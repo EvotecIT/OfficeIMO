@@ -60,7 +60,7 @@ Columns:
 | --- | --- | --- | --- | --- | --- |
 | Page size and orientation | Yes | Yes | Yes | Yes | Presets and custom sizes per section. |
 | Margins and gutter | Yes | Yes | Yes | Yes | Presets and physical units. |
-| Columns | Yes | Yes | Yes | Yes | Equal or individual widths and gaps, separator line. |
+| Columns | Yes | Yes | Yes | Yes | Equal or individual widths and gaps, separator line. PDF export balances both at the end of a section. |
 | Section breaks | Yes | Yes | Yes | Yes | `AddSection` with next page, continuous, odd and even page breaks; `RemoveSection`, `CloneSection`. |
 | Page borders | Yes | Yes | Yes | Yes | Built-in and custom borders per section. |
 | Page background | Yes | Yes | Yes | Yes | Colour or image through `Background`. |
@@ -114,7 +114,7 @@ Columns:
 | Extract pictures | n/a | Yes | n/a | n/a | `ToBytes`, `ToStream`, `Save`. |
 | Replace picture content | Yes | n/a | Yes | n/a | `WordImage.ReplaceImage` swaps the image bytes, including SVG with a PNG fallback, and keeps the size, position, wrapping, crop and alt text. The old image part is removed when nothing else uses it. |
 | Shapes and groups | Yes | Yes | Yes | Yes | `AddShape`, `AddShapeDrawing`, `Shapes`, shape groups. |
-| Text boxes | Yes | Yes | Yes | Yes | DrawingML and VML text boxes with autofit options. |
+| Text boxes | Yes | Yes | Yes | Yes | DrawingML and VML text boxes with autofit options. PDF export keeps DrawingML boxes between words on their line. |
 | WordArt | Yes | Partial | Yes | Yes | `AddWordArt` writes a borderless text box with text fill, outline, shadow, font and a preset warp; `WordTextBox.TextWarp` reads and changes the warp. Run text effects of existing WordArt are kept and drawn in PDF export but not exposed as typed properties. |
 | Charts | Yes | Yes | Yes | Yes | Bar, column, line, area, pie, doughnut, scatter, bubble, radar, stock (high-low-close and open-high-low-close), surface (3-D, wireframe and contour), the 3-D bar, line, area and pie variants, combo charts, and the Office 2016 waterfall, histogram, Pareto, box and whisker, treemap, sunburst and funnel charts, each with an embedded workbook. Loaded charts, the Office 2016 ones included, accept new data, a name and alt text. Classic formatting options don't apply to the Office 2016 charts, new treemap and sunburst charts take one category level, while loaded ones are drawn with all their levels, and they have no picture fallback for Word versions before 2016. |
 | SmartArt | Partial | Yes | Partial | Yes | Six layouts (basic process, hierarchy, cycle, picture organization chart, continuous block process and a custom layout), with node insertion, removal and text edits. PDF, page images and HTML draw a diagram from the drawing Office stored in the file, with its text as text. A diagram without one, or edited since, is laid out by the layout definition in the file. Hierarchies, organization charts, pyramids and the layouts that OfficeIMO writes keep the shapes of the stored drawing with the new labels while it has a shape for every label, and otherwise get an approximate layout. Both are reported. |

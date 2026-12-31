@@ -1,0 +1,94 @@
+{
+  "$schema": "https://raw.githubusercontent.com/EvotecIT/PSPublishModule/main/Schemas/powerforge.dotnetpublish.schema.json",
+  "SchemaVersion": 1,
+  "DotNet": {
+    "ProjectRoot": "../..",
+    "Configuration": "Release",
+    "Restore": false,
+    "Build": false,
+    "NoRestoreInPublish": false,
+    "NoBuildInPublish": false,
+    "MsBuildProperties": {
+      "AotValidation": "true"
+    }
+  },
+  "SigningProfiles": {
+    "OfficeIMO.Windows": {
+      "Provider": "CertificateStore",
+      "Enabled": true,
+      "IncludeDlls": true,
+      "OverwriteSigned": false,
+      "OnMissingTool": "Fail",
+      "OnSignFailure": "Fail",
+      "TimeoutSeconds": 300,
+      "Thumbprint": "92e95fb58effa6a4a75e77a33cdd6bfe6dd30f1a",
+      "TimestampUrl": "http://timestamp.digicert.com",
+      "Description": "OfficeIMO command line",
+      "Url": "https://officeimo.com"
+    }
+  },
+  "Targets": [
+    {
+      "Name": "Tool.Windows",
+      "Kind": "Cli",
+      "ProjectPath": "Sources/OfficeIMO.Tool/OfficeIMO.Tool.csproj",
+      "SupportedRuntimes": [ "win-x64", "win-arm64" ],
+      "Publish": {
+        "Framework": "net10.0",
+        "Runtimes": [ "win-x64", "win-arm64" ],
+        "Style": "AotSpeed",
+        "UseStaging": true,
+        "ClearOutput": true,
+        "KeepSymbols": false,
+        "KeepDocs": false,
+        "RenameTo": "officeimo",
+        "Zip": true,
+        "ZipNameTemplate": "officeimo-{version}-{rid}.zip",
+        "OutputPath": "Artifacts/Tool/{rid}/officeimo",
+        "SignProfile": "OfficeIMO.Windows",
+        "Components": {
+          "ComponentListPath": "officeimo.cdx.json",
+          "LicensesPath": "licenses/packages",
+          "LicenseTexts": {
+            "MIT": "Build/Tool/MIT.txt",
+            "Apache-2.0": "Sources/OfficeIMO.Adf/Schema/LICENSE-APACHE-2.0.txt"
+          }
+        }
+      }
+    },
+    {
+      "Name": "Tool.Linux",
+      "Kind": "Cli",
+      "ProjectPath": "Sources/OfficeIMO.Tool/OfficeIMO.Tool.csproj",
+      "SupportedRuntimes": [ "linux-x64", "linux-arm64" ],
+      "Publish": {
+        "Framework": "net10.0",
+        "Runtimes": [ "linux-x64", "linux-arm64" ],
+        "Style": "AotSpeed",
+        "UseStaging": true,
+        "ClearOutput": true,
+        "KeepSymbols": false,
+        "KeepDocs": false,
+        "RenameTo": "officeimo",
+        "Zip": true,
+        "ZipNameTemplate": "officeimo-{version}-{rid}.zip",
+        "OutputPath": "Artifacts/Tool/{rid}/officeimo",
+        "Components": {
+          "ComponentListPath": "officeimo.cdx.json",
+          "LicensesPath": "licenses/packages",
+          "LicenseTexts": {
+            "MIT": "Build/Tool/MIT.txt",
+            "Apache-2.0": "Sources/OfficeIMO.Adf/Schema/LICENSE-APACHE-2.0.txt"
+          }
+        }
+      }
+    }
+  ],
+  "Outputs": {
+    "ManifestJsonPath": "Artifacts/Tool/manifest.json",
+    "ManifestTextPath": "Artifacts/Tool/manifest.txt",
+    "ChecksumsPath": "Artifacts/Tool/SHA256SUMS.txt",
+    "RunReportPath": "Artifacts/Tool/run-report.json",
+    "RunReportMarkdownPath": "Artifacts/Tool/run-report.md"
+  }
+}

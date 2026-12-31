@@ -333,6 +333,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     && (cell.RowSpan > 1 || HasTableContentCutsInRow(safeBreakRanges, rowY, row.Height)
                         || cell.Inline.PagedPaintExtent > cell.Inline.Height + 0.0001D))
                     AppendTableCellLineBreakGroups(lineBreakGroups, cell, textY);
+                AppendCellPositionedVisuals(cell, cellX, rowY, cellHeight, PositionedPaintBand.Negative, cellVisuals, runningStringAssignments);
                 foreach (HtmlRenderVisual visual in cell.Visuals) {
                     cellVisuals.Add(visual.Translate(textX, textY, cellVisuals.Count));
                 }
@@ -341,6 +342,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 foreach (HtmlCssRunningStringAssignment assignment in cell.Inline.RunningStringAssignments) {
                     runningStringAssignments.Add(assignment.Translate(textY));
                 }
+                AppendCellPositionedVisuals(cell, cellX, rowY, cellHeight, PositionedPaintBand.NonNegative, cellVisuals, runningStringAssignments);
                 AddBoxOutlinePaint(cellVisuals, cell.Style, cellX, rowY, cell.Width, cellHeight, cell.Element);
                 string cellSource = HtmlRenderStyleResolver.DescribeSource(cell.Element);
                 var cellBox = new HtmlRenderRectangle(cellX, rowY, Math.Max(0.01D, cell.Width), Math.Max(0.01D, cellHeight));

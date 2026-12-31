@@ -1689,7 +1689,7 @@ public sealed partial class PdfReadPage {
                         pageWidth, pageHeight, invocation, activeForms, activeType3Glyphs, renderedType3PaintOrders,
                         type3GlyphBudget, paintOrderScale, textOutputBudget, pageContentBudget,
                         invocationTextClippingBudget, patternTextClippingBudget, contentNestingDepth, formOrderPrefix, formFonts, formTextState,
-                        overBackdrop, knocksOut);
+                        overBackdrop, knocksOut, pageContentBudget.GetFormResourceNames(formStream, formResources, formContent));
                     pageContentBudget.RecordProjectedTransparencyGroup(formOrderPrefix);
                     type3GroupVisitor(group, OfficeTransform.Identity, invocation.PaintOrder, formOrderPrefix, PdfPageDrawingEffect.Default);
                     continue;

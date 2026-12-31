@@ -32,6 +32,19 @@ public sealed partial class HtmlRenderingTests {
         }
     }
 
+    /// <summary>The empty part of a tall item below its text also has its own borders on every page.</summary>
+    [Fact]
+    public void HtmlPages_ClonedItemOfARowHasItsOwnBordersBelowItsText() {
+        HtmlRenderDocument document = HtmlRenderTestDriver.Render(FragmentStyle
+            + "<div style='display:flex;align-items:flex-start'><div style='width:100px;height:300px;box-sizing:border-box;border:5px solid red;box-decoration-break:clone'>Text</div>"
+            + ParallelRegionTable("A", 12) + "</div>", new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
+        OfficeRasterImage[] pages = document.Pages.Select(page => OfficeDrawingRasterRenderer.Render(page.CreateDrawing())).ToArray();
+
+        Assert.Equal(2, pages.Length);
+        Assert.Equal(OfficeColor.Red, pages[0].GetPixel(60, 197));
+        Assert.Equal(OfficeColor.Red, pages[1].GetPixel(60, 2));
+    }
+
     [Fact]
     public void HtmlPages_SlicedBoxOpensOnTheFirstPageAndClosesOnTheLast() {
         IReadOnlyList<OfficeRasterImage> pages = RenderDividedBox("", "<div id='box'>" + DividedBoxLines + "</div>");
