@@ -49,7 +49,7 @@ internal static partial class OfficePngReader {
     }
 
     private static bool TryDecodeRows(byte[] bytes, int reduction, CancellationToken cancellationToken, long retainedManagedBytes,
-        out OfficeRasterImage? image, OfficeIccPixelConverter? colors = null) {
+        out OfficeRasterImage? image, OfficeIccPixelConverter? colors = null, bool onlyStored = false) {
         image = null;
         if (!TryReadSize(bytes, out int width, out int height)) return false;
         int bitDepth = bytes[24], colorType = bytes[25];
@@ -94,14 +94,16 @@ internal static partial class OfficePngReader {
         }
         if (!IsSupportedColorLayout(colorType, bitDepth, palette) || !TryRemoveZlibFrame(bytes, data, out uint expectedChecksum)) return false;
 
-        using var source = new ImageDataStream(bytes, data);
+        List<(int Offset, int Length)>? stored = null;
+        if (onlyStored && !TryReadStoredBlocks(bytes, data, (stride + 1L) * height, out stored)) return false;
+        using var source = new ImageDataStream(bytes, stored ?? data);
         // The same rules as for a picture whose rows are inflated at once: exactly these rows and nothing after them.
-        if (reduction == 1 && !OfficeDeflateStreamValidator.TryValidateExact(source, (stride + 1L) * height, cancellationToken)) return false;
+        if (stored == null && reduction == 1 && !OfficeDeflateStreamValidator.TryValidateExact(source, (stride + 1L) * height, cancellationToken)) return false;
         OfficeReducedImageRows? reduced = reduction == 1 ? null : new OfficeReducedImageRows(width, height, reduction, colors);
         OfficeRasterImage result = reduced?.Image ?? new OfficeRasterImage(outputWidth, outputHeight);
         OfficeRasterImage row = reduced == null ? result : new OfficeRasterImage(width, 1);
         byte[] previous = new byte[stride], current = new byte[stride];
-        using var inflater = new DeflateStream(source, CompressionMode.Decompress);
+        using Stream inflater = stored != null ? source : new DeflateStream(source, CompressionMode.Decompress);
         uint checksum = OfficeAdler32.Begin();
         for (int y = 0; y < height; y++) {
             if ((y & 31) == 0) cancellationToken.ThrowIfCancellationRequested();
@@ -143,6 +145,38 @@ internal static partial class OfficePngReader {
             }
         }
         return OfficeZlibCodec.IsSupportedHeader(header >> 8, header & 0xFF);
+    }
+
+    /// <summary>
+    /// Whether a non-interlaced 8-bit picture is probably stored without compression and too large for a borrowed row buffer. Its rows
+    /// can be read where they are in the file, which saves a second copy of the picture.
+    /// </summary>
+    private static bool MayHoldLargeStoredRows(byte[] bytes) {
+        if (!TryReadSize(bytes, out int width, out int height) || bytes[24] != 8 || bytes[28] != 0 ||
+            !IsSupportedColorLayout(bytes[25], 8, new byte[3])) return false;
+        long rows = ((long)width * GetBitsPerPixel(bytes[25], 8) / 8L + 1L) * height;
+        return rows > MaximumPooledScanlineBytes && rows < bytes.LongLength;
+    }
+
+    // Accepts one data chunk made of nothing but uncompressed Deflate blocks that hold exactly the expected bytes.
+    private static bool TryReadStoredBlocks(byte[] bytes, List<(int Offset, int Length)> data, long expected,
+        out List<(int Offset, int Length)>? blocks) {
+        blocks = null;
+        if (data.Count != 1) return false;
+        int offset = data[0].Offset, end = offset + data[0].Length;
+        var found = new List<(int Offset, int Length)>();
+        for (bool last = false; !last;) {
+            if (end - offset < 5 || bytes[offset] > 1) return false;
+            last = bytes[offset] == 1;
+            int length = bytes[offset + 1] | bytes[offset + 2] << 8;
+            if ((length ^ 0xFFFF) != (bytes[offset + 3] | bytes[offset + 4] << 8) || length == 0 || length > end - offset - 5) return false;
+            found.Add((offset + 5, length));
+            expected -= length;
+            offset += 5 + length;
+        }
+        if (offset != end || expected != 0L) return false;
+        blocks = found;
+        return true;
     }
 
     /// <summary>Reads the image data chunks of a PNG as one stream without joining them.</summary>

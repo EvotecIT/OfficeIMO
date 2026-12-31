@@ -64,6 +64,12 @@ internal static partial class OfficePngReader {
                 return (containerValidation.IsFor(bytes) || OfficePngContainerValidator.TryValidate(bytes, cancellationToken, out _, out _)) &&
                     TryDecodeRows(bytes, reduction: 1, cancellationToken, retainedManagedBytes, out image);
             }
+            if (MayHoldLargeStoredRows(bytes) &&
+                (containerValidation.IsFor(bytes) || OfficePngContainerValidator.TryValidate(bytes, cancellationToken, out _, out _)) &&
+                TryDecodeRows(bytes, reduction: 1, cancellationToken, retainedManagedBytes, out image, onlyStored: true)) {
+                if (deepSamples != null) deepSamples.SourceBits = 8;
+                return true;
+            }
             if (!TryReadPayload(
                     bytes, cancellationToken, includeRgbaOutput: true,
                     retainedManagedBytes, out payload, containerValidation)) {

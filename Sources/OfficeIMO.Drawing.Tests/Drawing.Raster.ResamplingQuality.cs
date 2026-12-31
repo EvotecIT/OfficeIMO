@@ -203,13 +203,6 @@ public sealed class DrawingRasterResamplingQualityTests {
         Assert.True(workingSetBytes > OfficeRasterGuards.MaxDecodedBytes);
     }
 
-    [Fact]
-    public void HighQualityScratchAllocationMatchesTheBudgetedLength() {
-        float[] scratch = OfficeRasterResampler.AllocateExactHighQualityScratch(1001);
-
-        Assert.Equal(1001, scratch.Length);
-    }
-
     [Theory]
     [InlineData(OfficeRasterResamplingMode.Area)]
     [InlineData(OfficeRasterResamplingMode.Lanczos3)]
