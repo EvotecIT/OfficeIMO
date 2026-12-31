@@ -399,7 +399,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (markerContent == null && parent == null) markerContent = "• ";
         bool ordered = parent != null && string.Equals(parent.TagName, "ol", StringComparison.OrdinalIgnoreCase);
         string listStyle = style.ListStyleType.Length == 0 ? HtmlListSemantics.ResolveDefaultMarkerStyle(element) : style.ListStyleType;
-        int ordinal = HtmlListSemantics.TryResolveOrdinal(element, out int resolvedOrdinal) ? resolvedOrdinal : 1;
+        int ordinal = _counterStyles.TryResolveListOrdinal(element, out int resolvedOrdinal) ? resolvedOrdinal : 1;
         if (markerContent == null) {
             markerContent = _counterStyles.FormatListMarker(ordinal, listStyle, ordered, out bool markerLimited);
             if (markerLimited) ReportCounterRepresentationLimit(element, listStyle);

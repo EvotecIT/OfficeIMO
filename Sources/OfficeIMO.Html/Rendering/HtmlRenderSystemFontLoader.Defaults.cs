@@ -146,7 +146,7 @@ internal static partial class HtmlRenderSystemFontLoader {
             if (!style.Equals("none", StringComparison.OrdinalIgnoreCase)) {
                 bool ordered = element.ParentElement?.LocalName == "ol";
                 if (style.Length == 0) style = HtmlListSemantics.ResolveDefaultMarkerStyle(element);
-                int ordinal = HtmlListSemantics.TryResolveOrdinal(element, out int resolved) ? resolved : 1;
+                int ordinal = counterStyles.Value.TryResolveListOrdinal(element, out int resolved) ? resolved : 1;
                 cancellationToken.ThrowIfCancellationRequested();
                 string marker = counterStyles.Value.FormatListMarker(ordinal, style, ordered, out _);
                 if (marker.Length > 0) {
