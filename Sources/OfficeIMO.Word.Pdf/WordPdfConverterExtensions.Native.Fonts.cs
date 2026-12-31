@@ -27,18 +27,21 @@ namespace OfficeIMO.Word.Pdf {
 
             public NativeFontMap() : this(null) { }
 
-            public NativeFontMap(PdfCore.PdfConversionReport? report, WordDocument? document = null) {
+            public NativeFontMap(PdfCore.PdfConversionReport? report, WordDocument? document = null, bool windowsEdition = true) {
                 _report = report;
                 if (document.FontTableNode() is { Exists: true } fonts) {
                     foreach (OfficeXmlNode font in fonts.WElements("font")) {
                         string? primary = font.WAttr("name");
+                        string? alternateNames = font.WChild("altName").WVal();
+                        // Word doesn't draw a Japanese font with a Latin one.
+                        bool latinAlternate = font.WChild("charset").WAttr("val") == "80" && !string.IsNullOrWhiteSpace(alternateNames) &&
+                            PdfCore.PdfStandardFontMapper.TryMapFontFamily(OfficeFontFamilyParser.Quote(alternateNames!.Trim()), out _);
                         if (!string.IsNullOrWhiteSpace(primary)) {
                             _eastAsianSubstitutes[NormalizeNativeFontFamily(primary!)] =
-                                GetNativeEastAsianSubstitutes(primary!, font.WChild("charset").WAttr("val"), font.WChild("family").WVal());
+                                GetNativeEastAsianSubstitutes(primary!, font.WChild("charset").WAttr("val"), font.WChild("family").WVal(), latinAlternate, windowsEdition);
                             _latinSubstitutes[NormalizeNativeFontFamily(primary!)] = GetNativeLatinSubstitutes(font);
                         }
-                        string? alternateNames = font.WChild("altName").WVal();
-                        if (string.IsNullOrWhiteSpace(primary) || string.IsNullOrWhiteSpace(alternateNames)) continue;
+                        if (latinAlternate || string.IsNullOrWhiteSpace(primary) || string.IsNullOrWhiteSpace(alternateNames)) continue;
                         string key = NormalizeNativeFontFamily(primary!);
                         if (_declaredFontAlternates.ContainsKey(key)) continue;
                         int maximumAlternates = OfficeFontFamilyParser.DefaultMaximumCandidates - 1;

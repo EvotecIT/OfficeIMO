@@ -219,7 +219,7 @@ namespace OfficeIMO.Word.Pdf {
             cancellationToken.ThrowIfCancellationRequested();
             ResetNativeStyleLookupCache(document, options);
             OfficeDocumentProperties properties = document.Properties;
-            var nativeFontMap = new NativeFontMap(options?.Report, document);
+            var nativeFontMap = new NativeFontMap(options?.Report, document, NativeMarkupPaneLayout.For(options?.WordEdition ?? WordPdfWordEdition.Automatic).IsWindows);
             Dictionary<WordParagraph, WordDocumentTraversal.ResolvedListMarker> resolvedMarkers =
                 WordDocumentTraversal.BuildResolvedListMarkers(document, cancellationToken);
             using IDisposable listInfoScope = WordDocumentTraversal.UseResolvedListMarkers(document, resolvedMarkers);
