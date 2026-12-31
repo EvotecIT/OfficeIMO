@@ -62,12 +62,14 @@ internal static partial class PdfAdvancedUnderstandingStages {
         gutter = default;
         double end = right.Min(static line => line.XStart);
         PdfUnderstandingLine[] ending = left.Where(line => line.XEnd < end).ToArray();
-        if (ending.Length < MinimumFlowLines) return false;
+        // One line of a short column can be joined with its neighbor and end there.
+        int minimumEnding = left.Length > ending.Length ? MinimumFlowLines - 1 : MinimumFlowLines;
+        if (ending.Length < minimumEnding) return false;
         double top = Math.Min(ending.Max(static line => line.BaselineY), right.Max(static line => line.BaselineY));
         double bottom = Math.Max(ending.Min(static line => line.BaselineY), right.Min(static line => line.BaselineY));
         ending = ending.Where(line => line.BaselineY >= bottom && line.BaselineY <= top).ToArray();
         PdfUnderstandingLine[] starting = right.Where(line => line.BaselineY >= bottom && line.BaselineY <= top).ToArray();
-        if (ending.Length < MinimumFlowLines || starting.Length < MinimumFlowLines || !FillsColumn(ending) || !FillsColumn(starting)) return false;
+        if (ending.Length < minimumEnding || starting.Length < MinimumFlowLines || !FillsColumn(ending) || !FillsColumn(starting)) return false;
         double start = ending.Max(static line => line.XEnd);
         double fontSize = Math.Min(ending[0].FontSize, starting[0].FontSize);
         if (end - start < Math.Max(3D, fontSize * 0.5D)) return false;

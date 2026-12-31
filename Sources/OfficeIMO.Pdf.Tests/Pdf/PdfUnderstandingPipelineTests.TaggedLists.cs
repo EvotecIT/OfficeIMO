@@ -52,6 +52,15 @@ public partial class PdfUnderstandingPipelineTests {
     }
 
     [Fact]
+    public void TextBelowTheNestedItemsOfAListItemStaysBelowThem() {
+        PdfDocumentReadResult result = PdfDocument.Load(new System.IO.MemoryStream(CreateParagraphTaggedListPdf(nested: true, continued: true))).Read();
+        Assert.Equal(new[] { "Linked incident title Incident detail", "Neighboring incident" }, Assert.Single(result.Pages).ListItems.Select(static item => item.Text));
+        string markdown = result.ExtractMarkdown();
+        Assert.Equal(1, CountText(markdown, "Text below the nested list"));
+        Assert.True(markdown.IndexOf("Neighboring incident", StringComparison.Ordinal) < markdown.IndexOf("Text below the nested list", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void StructuredRead_RetainsNestedListLevelsFromNativePagesExport() {
         string path = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents",
             "IWorkCorpus", "native-exports", "list-counter-explicit-v15.4-pages.pdf");
@@ -302,13 +311,14 @@ public partial class PdfUnderstandingPipelineTests {
         Assert.Equal(1, CountText(result.ExtractMarkdown(), "Form incident"));
     }
 
-    private static byte[] CreateParagraphTaggedListPdf(bool nested = false, bool heading = false, bool trailing = false) {
+    private static byte[] CreateParagraphTaggedListPdf(bool nested = false, bool heading = false, bool trailing = false, bool continued = false) {
         string content = "/Lbl << /MCID 0 >> BDC BT /F1 12 Tf 50 " + (heading ? "710" : "700") + " Td (1.) Tj ET EMC\n" +
             "/Link << /MCID 1 >> BDC BT /F1 12 Tf 80 700 Td (Linked incident title) Tj ET EMC\n" +
             "/P << /MCID 2 >> BDC BT /F1 12 Tf 80 680 Td (Incident detail) Tj ET EMC\n" +
             "/Lbl << /MCID 3 >> BDC BT /F1 12 Tf 50 640 Td (2.) Tj ET EMC\n" +
             "/P << /MCID 4 >> BDC BT /F1 12 Tf 80 640 Td (Neighboring incident) Tj ET EMC\n" +
-            (trailing ? "BT /F1 12 Tf 80 620 Td (Unrelated paragraph) Tj ET\n" : string.Empty);
+            (trailing ? "BT /F1 12 Tf 80 620 Td (Unrelated paragraph) Tj ET\n" : string.Empty) +
+            (continued ? "/P << /MCID 5 >> BDC BT /F1 12 Tf 80 610 Td (Text below the nested list) Tj ET EMC\n" : string.Empty);
         var objects = new List<string> {
             "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 6 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
@@ -319,7 +329,7 @@ public partial class PdfUnderstandingPipelineTests {
             "<< /Type /StructElem /S /L /P 6 0 R /Pg 3 0 R /K [8 0 R " + (nested ? "" : "14 0 R") + "] >>",
             "<< /Type /StructElem /S /LI /P 7 0 R /K [9 0 R 10 0 R] >>",
             "<< /Type /StructElem /S /Lbl /P 8 0 R /K 0 >>",
-            "<< /Type /StructElem /S /LBody /P 8 0 R /K [11 0 R 13 0 R " + (nested ? "19 0 R" : "") + "] >>",
+            "<< /Type /StructElem /S /LBody /P 8 0 R /K [11 0 R 13 0 R " + (nested ? "19 0 R " : "") + (continued ? "20 0 R" : "") + "] >>",
             "<< /Type /StructElem /S /" + (heading ? "H2" : "P") + " /P 10 0 R /K [12 0 R] >>",
             "<< /Type /StructElem /S /Link /P 11 0 R /K 1 >>",
             "<< /Type /StructElem /S /P /P 10 0 R /K 2 >>",
@@ -327,9 +337,10 @@ public partial class PdfUnderstandingPipelineTests {
             "<< /Type /StructElem /S /Lbl /P 14 0 R /K 3 >>",
             "<< /Type /StructElem /S /LBody /P 14 0 R /K [17 0 R] >>",
             "<< /Type /StructElem /S /P /P 16 0 R /K 4 >>",
-            "<< /Nums [0 [9 0 R 12 0 R 13 0 R 15 0 R 17 0 R]] >>"
+            "<< /Nums [0 [9 0 R 12 0 R 13 0 R 15 0 R 17 0 R" + (continued ? " 20 0 R" : "") + "]] >>"
         };
         if (nested) objects.Add("<< /Type /StructElem /S /L /P 10 0 R /K [14 0 R] >>");
+        if (continued) objects.Add("<< /Type /StructElem /S /P /P 10 0 R /K 5 >>");
         return BuildClassicPdf(objects.ToArray());
     }
 }

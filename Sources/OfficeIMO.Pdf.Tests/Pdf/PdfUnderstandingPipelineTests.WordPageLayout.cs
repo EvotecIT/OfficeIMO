@@ -218,6 +218,81 @@ public partial class PdfUnderstandingPipelineTests {
     }
 
     [Fact]
+    public void LinkAroundAPictureLeadsToItsPage() {
+        // A line of a table of contents drawn as a picture that is a little smaller than its link.
+        string pdf = Encoding.ASCII.GetString(CreatePlainPages(Line(50, 720, "Contents") + "q 300 0 0 8 60 605 cm /Im1 Do Q\n", Line(50, 720, "The chapter begins here.")));
+        int annotated = pdf.IndexOf("/Resources << ", StringComparison.Ordinal);
+        pdf = pdf.Remove(annotated, 14).Insert(annotated, "/Annots [<< /Type /Annot /Subtype /Link /Rect [50 600 400 618] /Border [0 0 0] /Dest [6 0 R /Fit] >>] /Resources << /XObject << /Im1 9 0 R >> ")
+            .Replace("trailer\n", "9 0 obj\n<< /Type /XObject /Subtype /Image /Width 2 /Height 2 /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /ASCIIHexDecode /Length 9 >>\nstream\n00FF00FF>\nendstream\nendobj\ntrailer\n")
+            .Replace("/Size 8", "/Size 10");
+
+        using WordprocessingDocument word = ToWordPackage(Encoding.ASCII.GetBytes(pdf));
+
+        Body body = word.MainDocumentPart!.Document!.Body!;
+        Hyperlink link = Assert.Single(body.Descendants<Hyperlink>());
+        Assert.Contains(body.Descendants<BookmarkStart>(), bookmark => bookmark.Name!.Value == link.Anchor!.Value);
+        // Word keeps the link of a picture on the drawing.
+        var drawn = Assert.Single(link.Descendants<DocumentFormat.OpenXml.Drawing.HyperlinkOnClick>());
+        Assert.Equal("#" + link.Anchor!.Value, word.MainDocumentPart.HyperlinkRelationships.Single(relationship => relationship.Id == drawn.Id!.Value).Uri.ToString());
+    }
+
+    [Fact]
+    public void WordsWithATinyDeclaredSizeStayReadable() {
+        using WordprocessingDocument word = ToWordPackage(CreatePlainPages(Line(50, 720, "559", 0.01) + Line(70, 720, "Survivors, Executors, and Administrators", 8)));
+
+        Assert.Contains("559", word.MainDocumentPart!.Document!.Body!.InnerText);
+        Assert.All(word.MainDocumentPart.Document.Body.Descendants<Run>().SelectMany(static run => run.Descendants<FontSize>()), static size => Assert.Equal("16", size.Val!.Value));
+    }
+
+    [Fact]
+    public void NarrowTableColumnsKeepTheirLongestWordOnOneLine() {
+        int[] edges = { 10, 150, 178, 206 };
+        string[][] rows = { new[] { "Support provided", "Aubrey", "Bailey" }, new[] { "Fair rental value of lodging", "$1,000", "$1,000" }, new[] { "Total support for both parents", "$4,100", "$4,700" } };
+        var page = new StringBuilder("0 0 0 RG 0.5 w\n");
+        for (int row = 0; row <= rows.Length; row++) page.Append("10 ").Append(720 - row * 20).Append(" m 206 ").Append(720 - row * 20).Append(" l S\n");
+        foreach (int edge in edges) page.Append(edge).Append(" 720 m ").Append(edge).Append(" 660 l S\n");
+        for (int row = 0; row < rows.Length; row++) {
+            for (int column = 0; column < 3; column++) page.Append(Line(edges[column] + 1, 706 - row * 20, rows[row][column], 8));
+        }
+        string pdf = Encoding.ASCII.GetString(CreatePlainPages(page.ToString())).Replace("[0 0 612 792]", "[0 0 216 792]");
+
+        using WordprocessingDocument word = ToWordPackage(Encoding.ASCII.GetBytes(pdf));
+
+        Body body = word.MainDocumentPart!.Document!.Body!;
+        SectionProperties section = body.Descendants<SectionProperties>().Last();
+        double available = (section.GetFirstChild<PageSize>()!.Width!.Value - section.GetFirstChild<PageMargin>()!.Left!.Value - section.GetFirstChild<PageMargin>()!.Right!.Value) / 20D;
+        TableCellWidth[] widths = body.Descendants<TableRow>().First().Descendants<TableCellWidth>().ToArray();
+        Assert.Equal(3, widths.Length);
+        // "Aubrey" and "$4,100" take 26 points at this size, and the cell margins 9 more.
+        Assert.All(widths, width => Assert.True(double.Parse(width.Width!.Value!.TrimEnd('%'), CultureInfo.InvariantCulture) / 5000D * available >= 35D));
+    }
+
+    [Fact]
+    public void LineThatJoinsAShortListWithTheNextColumnIsDivided() {
+        string[] list = {
+            "1. You had income tax withheld from your", "2. You made tax payments for the last year",
+            "3. You qualify for the earned income credit.", "4. You qualify for the additional tax credit",
+            "5. You qualify for the American tax credit"
+        };
+        string[] text = {
+            "You must determine your filing status before", "you can determine whether you must file a tax",
+            "return, your standard deduction and your tax.", "You also use your status to determine whether",
+            "you are eligible to claim other deductions.", "Some taxpayers can choose between two of them", "and should compare the tax that each one gives.", "The rules for each status follow further below.",
+            "There are five filing statuses that apply."
+        };
+        var page = new StringBuilder();
+        for (int index = 0; index < list.Length; index++) page.Append(Line(50, 300 - index * 24, list[index], 8));
+        // Only the last line shares its baseline with the list.
+        for (int index = 0; index < text.Length - 1; index++) page.Append(Line(224, 306 - index * 12, text[index], 8));
+        page.Append(Line(230, 204, text[text.Length - 1], 8));
+
+        using WordprocessingDocument word = ToWordPackage(CreatePlainPages(page.ToString()));
+
+        Assert.DoesNotContain(word.MainDocumentPart!.Document!.Body!.Descendants<Paragraph>(), static paragraph =>
+            paragraph.InnerText.Contains("American tax credit", StringComparison.Ordinal) && paragraph.InnerText.Contains("five filing", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void HeaderPiecesAtBothEdgesStayApart() {
         // The left piece is ordinary page text on the same line, as some producers write it.
         string[] pages = Enumerable.Range(1, 3).Select(static page => Line(50, 760, "Report 29") +

@@ -27,6 +27,14 @@ internal sealed class PdfLogicalLineJoiner {
         if (line[end - 1] == '\u00AD') return (1, false);
         int tokenStart = end - 1;
         while (tokenStart > 0 && !char.IsWhiteSpace(line[tokenStart - 1])) tokenStart--;
+        if (char.IsUpper(next[0]) && char.IsLetter(line[end - 2])) {
+            // A name with a capital inside, such as "OfficeSuite", that the document also writes in one piece.
+            int nameStart = end - 1, nameEnd = 0;
+            while (nameStart > tokenStart && char.IsLetter(line[nameStart - 1])) nameStart--;
+            while (nameEnd < next.Length && char.IsLetter(next[nameEnd])) nameEnd++;
+            string name = line.Substring(nameStart, end - 1 - nameStart), rest = next.Substring(0, nameEnd);
+            if (_words.Contains(name + rest)) return (1, false);
+        }
         // Addresses, numbers and names ("COVID-19", "Anglo-Saxon") keep their hyphen.
         if (!char.IsLower(next[0]) || !char.IsLetter(line[end - 2]) || line.IndexOfAny(AddressCharacters, tokenStart, end - 1 - tokenStart) >= 0) return (0, false);
 

@@ -51,6 +51,31 @@ public partial class WordImage {
         }
     }
 
+    /// <summary>
+    /// Links a picture that has no link yet to an address or to a bookmark in the document. The link is also written on the
+    /// drawing, where Word keeps the links of pictures.
+    /// </summary>
+    internal void SetLink(Uri? uri, string? bookmarkName) {
+        WordParagraph paragraph = Paragraph;
+        OfficeXmlNode run = IsolateImageRun(OccurrenceNode.AncestorOrSelf(WordXml.W, "r"));
+        if (uri != null) WordHyperlink.AddHyperlinkContent(paragraph, new[] { run }, uri, moveContent: true);
+        else WordHyperlink.AddHyperlinkContent(paragraph, new[] { run }, bookmarkName!, moveContent: true);
+        OfficeXmlNode properties = EditFrameProperties();
+        if (!properties.IsNone) {
+            string? relationshipId = run.Parent.Attribute(WordXml.R, "id");
+            if (relationshipId == null) {
+                WordPartView owner = WordPackageView.PartContaining(_document, paragraph.ParagraphNode)
+                    ?? throw new InvalidOperationException("The image's relationship owner is missing.");
+                relationshipId = owner.AddHyperlinkRelationship("#" + bookmarkName, isExternal: false);
+            }
+            OfficeXmlNode link = properties.CreateElement(WordXml.A, "hlinkClick");
+            link.SetAttribute(WordXml.R, "id", relationshipId);
+            OfficeXmlNode first = properties.FirstChild;
+            if (first.IsNone) properties.Append(link); else properties.InsertBefore(link, first);
+        }
+        MarkImageChanged();
+    }
+
     /// <summary>Gets or sets the screen tip of the hyperlink wrapping this image.</summary>
     /// <remarks>
     /// Set <see cref="Hyperlink"/> first. Null or an empty string removes the screen tip; setting text on an image without a

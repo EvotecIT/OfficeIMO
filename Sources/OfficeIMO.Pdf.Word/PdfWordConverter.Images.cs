@@ -231,8 +231,8 @@ namespace OfficeIMO.Pdf.Word {
                     embeddedImage.VerticalFlip = frame.FlipVertical;
                 }
                 ApplyImagePlacementEffects(embeddedImage, image, assessment, options);
-                if (item.Link != null && TryResolveWordLinkTarget(item.Link, options, navigation, out WordLinkTarget target) && target.IsUri) {
-                    embeddedImage.Hyperlink = target.Uri;
+                if (item.Link != null && TryResolveWordLinkTarget(item.Link, options, navigation, out WordLinkTarget target)) {
+                    embeddedImage.SetLink(target.Uri, target.Anchor);
                     item.IsPictureLinked = true;
                     ReportReconstructedLink(item.Link, target, string.Empty, options);
                 }

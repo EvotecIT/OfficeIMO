@@ -163,8 +163,13 @@ namespace OfficeIMO.Pdf.Word {
                             itemEmitted = AddImage(target, page, item, sourcePageSizeApplied, options, navigation, imageContext);
                             // A picture that Word can't show leaves its link as text.
                             if (item.Link != null && !item.IsPictureLinked) {
-                                AddStandaloneLink(target, item.Link, item.LinkText, options, navigation);
-                                itemEmitted = true;
+                                // The target's internal name is no text for a reader.
+                                if (item.Link.IsInternalDestinationLink && string.IsNullOrWhiteSpace(item.Link.Contents)) {
+                                    ReportUncoveredInternalLink(item.Link, options);
+                                } else {
+                                    AddStandaloneLink(target, item.Link, item.LinkText, options, navigation);
+                                    itemEmitted = true;
+                                }
                             }
                             break;
                         case ImportItemKind.FormWidget:
@@ -490,7 +495,10 @@ namespace OfficeIMO.Pdf.Word {
             Math.Min(first.Y2, second.Y2) - Math.Max(first.Y1, second.Y1) >= (second.Y2 - second.Y1) * 0.8D &&
             first.Uri == second.Uri && first.DestinationName == second.DestinationName && first.DestinationPageNumber == second.DestinationPageNumber;
 
-        /// <summary>Finds the web links drawn over a picture without text; the smallest picture under the link takes it.</summary>
+        /// <summary>
+        /// Finds the links drawn over a picture without text. The smallest picture under the link takes it, or else the
+        /// largest one inside it, such as a line of a table of contents that was drawn as a picture.
+        /// </summary>
         private static Dictionary<PdfCore.PdfImagePlacement, PdfCore.PdfLogicalLinkAnnotation> FindImageLinks(
             PdfCore.PdfLogicalPage page,
             PdfWordExportOptions options,
@@ -499,12 +507,14 @@ namespace OfficeIMO.Pdf.Word {
             var result = new Dictionary<PdfCore.PdfImagePlacement, PdfCore.PdfLogicalLinkAnnotation>();
             if (!options.EmbedsImages) return result;
             foreach (PdfCore.PdfLogicalLinkAnnotation link in page.Links) {
-                if (consumedLinks.Contains(link) || !TryResolveWordLinkTarget(link, options, navigation, out WordLinkTarget target) || !target.IsUri ||
+                if (consumedLinks.Contains(link) || !TryResolveWordLinkTarget(link, options, navigation, out _) ||
                     GetCoveredText(page.TextBlocks, link).Length > 0) continue;
-                PdfCore.PdfImagePlacement? picture = page.Images
+                PdfCore.PdfImagePlacement[] pictures = page.Images
                     .SelectMany(image => image.Placements.Where(placement => ShouldQueueImage(page, image, placement, options)))
-                    .Where(placement => placement.X <= link.X1 + 6D && placement.Y <= link.Y1 + 6D && placement.X + placement.Width >= link.X2 - 6D && placement.Y + placement.Height >= link.Y2 - 6D)
-                    .OrderBy(static placement => placement.Width * placement.Height).FirstOrDefault();
+                    .OrderBy(static placement => placement.Width * placement.Height).ToArray();
+                PdfCore.PdfImagePlacement? picture =
+                    pictures.FirstOrDefault(placement => placement.X <= link.X1 + 6D && placement.Y <= link.Y1 + 6D && placement.X + placement.Width >= link.X2 - 6D && placement.Y + placement.Height >= link.Y2 - 6D) ??
+                    pictures.LastOrDefault(placement => placement.X >= link.X1 - 6D && placement.Y >= link.Y1 - 6D && placement.X + placement.Width <= link.X2 + 6D && placement.Y + placement.Height <= link.Y2 + 6D);
                 if (picture == null || result.ContainsKey(picture)) continue;
                 result.Add(picture, link);
                 consumedLinks.Add(link);
@@ -1021,16 +1031,16 @@ namespace OfficeIMO.Pdf.Word {
                 });
         }
 
+        /// <summary>The size of the first text, passing over words with a size too small to read.</summary>
         private static double? GetFirstPositiveFontSize(IReadOnlyList<PdfCore.PdfLogicalTextBlock> lines) {
-            for (int lineIndex = 0; lineIndex < lines.Count; lineIndex++) {
-                IReadOnlyList<PdfCore.PdfLogicalTextRun> runs = lines[lineIndex].Runs;
-                for (int runIndex = 0; runIndex < runs.Count; runIndex++) {
-                    if (runs[runIndex].FontSize > 0D) return runs[runIndex].FontSize;
+            double? tiny = null;
+            foreach (PdfCore.PdfLogicalTextBlock line in lines) {
+                foreach (double size in line.Runs.Select(static run => run.FontSize).Append(line.FontSize)) {
+                    if (size >= 1D) return size;
+                    if (size > 0D) tiny ??= size;
                 }
-                if (lines[lineIndex].FontSize > 0D) return lines[lineIndex].FontSize;
             }
-
-            return null;
+            return tiny;
         }
 
         private static double? ScaleEditableFontSize(double? fontSize, double scale) =>
@@ -1167,7 +1177,8 @@ namespace OfficeIMO.Pdf.Word {
             }
 
             WordTable table = document.AddTable(rowCount, columnCount, options.TableStyle);
-            PopulateTable(table, extraction.Table, data, headerRowIncluded, joiner, options, typographyScale);
+            PopulateTable(table, extraction.Table, data, headerRowIncluded, joiner, options, typographyScale,
+                GetSectionColumnWidth(document.Sections[document.Sections.Count - 1]));
             LinkTableCells(table, item.TableLinks, data, headerRowIncluded, joiner, options, navigation);
             // A horizontal merge removes cells from its row, so everything that finds cells by their column comes first.
             MergeSpannedCells(table, extraction.Table, data, headerRowIncluded);
@@ -1263,7 +1274,8 @@ namespace OfficeIMO.Pdf.Word {
             bool headerRowIncluded,
             PdfCore.PdfLogicalLineJoiner joiner,
             PdfWordExportOptions options,
-            double typographyScale) {
+            double typographyScale,
+            double availableWidth) {
             IReadOnlyList<WordTableRow> rows = table.Rows;
             table.RepeatHeaderRow = headerRowIncluded && options.RepeatHeaderRows;
             int rowOffset = headerRowIncluded ? 1 : 0;
@@ -1285,7 +1297,7 @@ namespace OfficeIMO.Pdf.Word {
             if (options.FitTablesToPageWidth) {
                 int[] columnWeights = BuildColumnWeights(sourceTable.Columns);
                 if (columnWeights.Length == data.Columns.Count) {
-                    columnWeights = ApplyMinimumColumnWeights(columnWeights, data);
+                    columnWeights = ApplyMinimumColumnWeights(columnWeights, data, availableWidth, GetTableFontSize(styles, typographyScale));
                     table.ColumnWidthsPercentage(columnWeights);
                 } else {
                     table.Width = WordTableWidth.Percent(100);
@@ -1344,34 +1356,58 @@ namespace OfficeIMO.Pdf.Word {
         }
 
         /// <summary>
-        /// A source column sized to its glyphs ("#" holding "10") becomes too narrow once Word adds cell margins, and
-        /// its figures wrap one digit per line. Each column keeps room for its longest word, then the weights are
-        /// rescaled to the same total.
+        /// A source column sized to its glyphs ("#" holding "10") becomes too narrow once Word adds cell margins, and its
+        /// words and figures break inside. Each column gets room for its longest word, taken from the wider columns.
         /// </summary>
-        internal static int[] ApplyMinimumColumnWeights(int[] weights, PdfCore.PdfLogicalTableData data) {
-            const double AssumedTableWidthPoints = 500D;
-            const double CharacterWidthPoints = 6.5D;
-            const double CellMarginPoints = 16D;
+        internal static int[] ApplyMinimumColumnWeights(int[] weights, PdfCore.PdfLogicalTableData data, double tableWidth, double fontSize) {
+            const double CharacterWidth = 0.6D;
+            const double CellMarginPoints = 12D;
             long total = weights.Sum(static weight => (long)weight);
-            if (total <= 0 || weights.Length != data.Columns.Count) return weights;
-            var adjusted = new double[weights.Length];
+            if (total <= 0 || weights.Length != data.Columns.Count || !IsFinitePositive(tableWidth)) return weights;
+            var minimum = new double[weights.Length];
             for (int columnIndex = 0; columnIndex < weights.Length; columnIndex++) {
                 int longest = LongestWord(data.Columns[columnIndex]);
                 foreach (IReadOnlyList<string> row in data.Rows) {
                     if (columnIndex < row.Count) longest = Math.Max(longest, LongestWord(row[columnIndex]));
                 }
-                double minimumShare = Math.Min(0.3D, (Math.Min(longest, 24) * CharacterWidthPoints + CellMarginPoints) / AssumedTableWidthPoints);
-                adjusted[columnIndex] = Math.Max(weights[columnIndex], minimumShare * total);
+                minimum[columnIndex] = (Math.Min(longest, 24) * fontSize * CharacterWidth + CellMarginPoints) / tableWidth * total;
+            }
+            double[] adjusted = weights.Select(static weight => (double)weight).ToArray();
+            if (minimum.Sum() >= total) {
+                adjusted = minimum;
+            } else {
+                // Widening one column can push the next one below its minimum.
+                var widened = new bool[weights.Length];
+                for (bool changed = true; changed;) {
+                    changed = false;
+                    double free = total, wide = 0D;
+                    for (int index = 0; index < weights.Length; index++) {
+                        if (widened[index]) free -= minimum[index]; else wide += weights[index];
+                    }
+                    for (int index = 0; index < weights.Length; index++) {
+                        adjusted[index] = widened[index] ? minimum[index] : weights[index] / wide * free;
+                        if (widened[index] || adjusted[index] >= minimum[index]) continue;
+                        widened[index] = changed = true;
+                    }
+                }
             }
             double adjustedTotal = adjusted.Sum();
             return adjusted.Select(weight => Math.Max(1, (int)Math.Round(weight / adjustedTotal * total))).ToArray();
         }
 
+        private static double GetTableFontSize(IReadOnlyList<IReadOnlyList<PdfCore.PdfLogicalTableCellStyle?>>? styles, double typographyScale) {
+            double largest = styles == null ? 0D : styles.SelectMany(static row => row).Max(static style => style?.FontSize) ?? 0D;
+            return ScaleEditableFontSize(largest > 0D ? largest : DefaultEditableTableFontSizePoints, typographyScale);
+        }
+
         private static int LongestWord(string? text) {
             if (string.IsNullOrEmpty(text)) return 0;
             int longest = 0, current = 0;
-            foreach (char value in text!) {
-                if (char.IsWhiteSpace(value)) { current = 0; continue; }
+            for (int index = 0; index < text!.Length; index++) {
+                // A currency sign set apart from its figure stays on the figure's line.
+                if (char.IsWhiteSpace(text[index]) && !(index > 0 && char.GetUnicodeCategory(text[index - 1]) == UnicodeCategory.CurrencySymbol)) { current = 0; continue; }
+                // A row of leader dots can break anywhere.
+                if (text[index] == '.' && index > 0 && text[index - 1] == '.') { current = 0; continue; }
                 current++;
                 if (current > longest) longest = current;
             }
