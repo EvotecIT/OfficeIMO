@@ -1,6 +1,6 @@
 {
   "kind": "fixed",
-  "pr": 0,
+  "pr": 5294,
   "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf"],
   "description": "Word to PDF export balances columns of different widths at the end of a section, and columns with pictures that text wraps around, as Word does. A text box between the words of a paragraph stays on its line with its size, fill and paragraphs. A tall row that goes on over the page beside a merged cell keeps one tagged cell per column."
 }
