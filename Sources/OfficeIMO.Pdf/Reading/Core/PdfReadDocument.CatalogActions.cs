@@ -240,7 +240,7 @@ internal sealed partial class PdfReadDocument {
         }
 
         if (TryReadCatalogActionType(dictionary, out string? actionType)) {
-            string? uri = string.Equals(actionType, "URI", StringComparison.Ordinal) ? TryReadText(dictionary, "URI") : null;
+            string? uri = string.Equals(actionType, "URI", StringComparison.Ordinal) ? TryReadUri(dictionary) : null;
             result.Add(new PdfCatalogAction(name, actionType!, source, triggerName, actionPath ?? GetDefaultCatalogActionPath(name, source), isChainedAction, uri, PdfActionPayloadFingerprint.Create(dictionary, _objects, _options.Limits, cancellationToken)));
         }
 

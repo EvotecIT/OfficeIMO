@@ -459,6 +459,31 @@ public sealed class ReaderPdfContentLossTests {
     private static string MixedPage(int contents) =>
         "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents " + contents + " 0 R /Resources << /Font << /F1 4 0 R >> /XObject << /Upper 8 0 R >> >> >>";
 
+    [Fact]
+    public void LinksAndPicturesCarryTheTextAReaderSees() {
+        const string content = "/P << /MCID 0 >> BDC BT /F1 12 Tf 20 200 Td (Read the ) Tj (city guide) Tj ( first) Tj ET EMC\n" +
+            "/Figure << /MCID 1 >> BDC q 80 0 0 40 20 100 cm /Im0 Do Q EMC\n";
+        // The address holds the UTF-8 bytes of "Kraków"; the annotation covers "city guide" only.
+        byte[] pdf = BuildPdf("<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 5 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /StructParents 0 /Annots [9 0 R] " +
+                "/Resources << /Font << /F1 10 0 R >> /XObject << /Im0 8 0 R >> >> /Contents 4 0 R >>",
+            Stream(content),
+            "<< /Type /StructTreeRoot /K [6 0 R 7 0 R] >>",
+            "<< /Type /StructElem /S /P /P 5 0 R /Pg 3 0 R /K 0 >>",
+            "<< /Type /StructElem /S /Figure /P 5 0 R /Pg 3 0 R /Alt (Map of the old town) /K 1 >>",
+            Image('A'),
+            "<< /Type /Annot /Subtype /Link /Rect [84 196 157 212] /A << /S /URI /URI (https://example.com/Krak\\303\\263w) >> >>",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>");
+
+        OfficeDocumentReadResult result = Read(pdf, ReaderProjection.Full);
+
+        OfficeDocumentLink link = Assert.Single(result.Links);
+        Assert.Equal("https://example.com/Krak\u00F3w", link.Uri);
+        Assert.Equal("city guide", link.Text);
+        Assert.Equal("Map of the old town", Assert.Single(result.Assets).AltText);
+    }
+
     private static OfficeDocumentReadResult Read(byte[] pdf, ReaderProjection projection) =>
         new OfficeDocumentReaderBuilder().AddPdfHandler().Build().ReadDocument(pdf, "document.pdf", new ReaderOptions { Projection = projection });
 

@@ -515,7 +515,7 @@ internal sealed partial class PdfReadDocument {
         }
 
         string? uri = string.Equals(actionType, "URI", StringComparison.Ordinal)
-            ? TryReadText(action, "URI")
+            ? TryReadUri(action)
             : null;
         actions.Add(new PdfFormWidgetAction(
             triggerName,
