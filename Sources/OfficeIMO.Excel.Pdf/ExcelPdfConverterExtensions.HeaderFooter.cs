@@ -575,7 +575,6 @@ namespace OfficeIMO.Excel.Pdf {
 
         /// <summary>Gives header or footer text the workbook body font and its size where the text states none.</summary>
         private static HeaderFooterTextStyle WithBodyFont(HeaderFooterTextStyle style, ExcelPdfExportOptions options) =>
-            string.IsNullOrWhiteSpace(options.RunningLineFontFamily) ||
             options.PdfOptions?.PageSetup.Header.FontFamily != null || options.PdfOptions?.PageSetup.Footer.FontFamily != null
                 ? style
                 : style with { FontSize = style.FontSize ?? options.RunningLineFontSize, FontFamilyName = style.FontFamilyName ?? options.RunningLineFontFamily };
@@ -597,7 +596,7 @@ namespace OfficeIMO.Excel.Pdf {
 
             double Extent(IEnumerable<HeaderFooterRun> runs) => runs.Where(run => !string.IsNullOrWhiteSpace(run.Text)).Select(run => {
                 HeaderFooterTextStyle style = WithBodyFont(run.Style, options);
-                (double ascent, double descent) = ExcelDefaultCellSizes.GetLineOutline(style.FontFamilyName);
+                (double ascent, double descent) = ExcelDefaultCellSizes.GetLineOutline(style.FontFamilyName ?? options.WorkbookFontFamily);
                 return (header ? ascent : descent) * (style.FontSize ?? defaultSize) * scale;
             }).DefaultIfEmpty(0D).Max();
 

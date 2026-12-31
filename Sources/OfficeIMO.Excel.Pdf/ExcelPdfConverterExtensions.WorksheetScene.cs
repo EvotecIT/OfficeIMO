@@ -360,8 +360,10 @@ namespace OfficeIMO.Excel.Pdf {
                 break;
             }
 
-            if (printed && geometry.PrintScale is { } print && geometry.WorkbookDigitWidthPixels != null) {
-                return print.Columns * 0.75D * Utilities.ExcelColumnGeometry.GetWidthPixels(
+            if (geometry.PrintScale is { } print && geometry.WorkbookDigitWidthPixels != null) {
+                // Excel wraps text for the height of a row in the width the column has on the screen. In a column that prints
+                // narrower, that can cut the last line off, so rows are fitted to the printed width there.
+                return (printed ? print.Columns : Math.Min(1D, print.Columns)) * 0.75D * Utilities.ExcelColumnGeometry.GetWidthPixels(
                     hasExplicitWidth ? width : null, null, (uint)geometry.BaseColumnWidth, geometry.WorkbookDigitWidthPixels.Value);
             }
 

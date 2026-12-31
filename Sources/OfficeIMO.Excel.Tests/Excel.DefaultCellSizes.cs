@@ -128,8 +128,8 @@ public sealed class ExcelDefaultCellSizeTests {
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf(new ExcelPdfExportOptions()).ToBytes());
         var letters = pdf.GetPage(1).Letters;
         double top = letters.First(letter => letter.Value == "w").StartBaseLine.Y, below = letters.Single(letter => letter.Value == "Z").StartBaseLine.Y;
-        // From the middle line of row 2 to row 4: one line more, the 80 pixels of row 3 and one line.
-        Assert.InRange((top - below) * 96D / 72D, 114D, 126D);
+        // From the middle line of row 2 to row 4: one line more, the 80 pixels of row 3 and one line, which print 3 % lower.
+        Assert.InRange((top - below) * 96D / 72D, 110D, 122D);
 
         // A height chosen for the image is the height of every row without one.
         Assert.Equal(new[] { 30D, 30D, 80D, 30D, 30D }, sheet.Range("A1:B5")
@@ -173,6 +173,26 @@ public sealed class ExcelDefaultCellSizeTests {
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf(new ExcelPdfExportOptions()).ToBytes());
         double Baseline(string text) => pdf.GetPage(1).Letters.Single(letter => letter.Value == text).StartBaseLine.Y;
         Assert.InRange(Baseline("P") - Baseline("Q") - shape.Y * 0.75D * 14.52D / 15D, -1D, 1D);
+    }
+
+    // A column of 30 characters is 157.5 points wide on the screen and 165.6 in print. Excel fits rows to the first, so 155 points of text take two lines.
+    [Fact]
+    public void RowsWrapTheirTextAsWideAsOnTheScreen() {
+        using ExcelDocument document = Workbook("Arial", 10, 12.75);
+        ExcelSheet sheet = document.Sheets[0];
+        sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(30));
+        sheet.Cell(2, 1).Value("WWWWWWWWWWWWWWW WWWWWWWWWWWWWWW").WrapText();
+        sheet.Cell(3, 1).Value("Z");
+        // Every letter of this font is half as wide as it is high.
+        var options = new ExcelPdfExportOptions {
+            PdfOptions = new OfficeIMO.Pdf.PdfCreateOptions().RegisterNamedFontFamily(new OfficeIMO.Pdf.PdfEmbeddedFontFamily("Arial",
+                OfficeIMO.TestAssets.ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(Enumerable.Range(32, 95).ToArray())))
+        };
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf(options).ToBytes());
+
+        double Baseline(string text) => pdf.GetPage(1).Letters.Single(letter => letter.Value == text).StartBaseLine.Y;
+        Assert.Equal(3D * 12.36D, Baseline("L") - Baseline("Z"), 0);
     }
 
     // A digit prints 49 (Aptos) or 47 (Calibri) dots of 600 DPI wide, whether or not the font can be read.
