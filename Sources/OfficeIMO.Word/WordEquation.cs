@@ -237,7 +237,7 @@ namespace OfficeIMO.Word {
 
         internal static IReadOnlyList<WordEquationContentSegment> GetVisibleContentSegments(
             OfficeXmlNode container, IReadOnlyList<WordEquationOccurrence> occurrences,
-            Func<OfficeXmlNode, bool>? includeElement = null, bool includeDeletedRevisions = false) {
+            Func<OfficeXmlNode, bool>? includeElement = null, bool includeDeletedRevisions = false, bool includeNoteMarks = false) {
             var segments = new List<WordEquationContentSegment>();
             var emittedEquations = new HashSet<WordEquation>();
             var emittedControlArtifacts = new HashSet<OfficeXmlNode>();
@@ -273,11 +273,11 @@ namespace OfficeIMO.Word {
                         AddSegment(WordEquationContentSegment.FromEquation(equation, source, element));
                     return;
                 }
-                if (IsSupportedRunArtifactElement(element) && source.Is(W, "r")) {
+                if ((IsSupportedRunArtifactElement(element) || includeNoteMarks && element.NamespaceId == W && element.LocalName is "footnoteRef" or "endnoteRef") && source.Is(W, "r")) {
                     // A VML text box's frame is the artifact; its story text stays readable for readers that only take text.
                     // It is read as the run's own text is, so revisions, tabs and hyphen controls come out the same.
                     string? boxText = element.NamespaceId == OfficeXmlNamespaces.Vml && element.Elements(OfficeXmlNamespaces.Vml, "textbox").Any()
-                        ? string.Concat(GetVisibleContentSegments(element, occurrences, includeElement, includeDeletedRevisions)
+                        ? string.Concat(GetVisibleContentSegments(element, occurrences, includeElement, includeDeletedRevisions, includeNoteMarks)
                             .Select(segment => segment.Equation?.Text ?? segment.VisibleText))
                         : null;
                     AddSegment(WordEquationContentSegment.FromRunArtifact(source, element, string.IsNullOrEmpty(boxText) ? null : boxText));

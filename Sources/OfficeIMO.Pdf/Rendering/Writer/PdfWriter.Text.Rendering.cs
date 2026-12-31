@@ -91,7 +91,8 @@ internal static partial class PdfWriter {
                 }
             }
 
-            AddImageLinkAnnotation(annotations, pageImage, block.LinkUri, block.LinkContents);
+            AddImageLinkAnnotation(annotations, pageImage, block.LinkUri ?? inlineImage.Link.Uri, block.LinkContents ?? inlineImage.Link.Contents,
+                destinationName: inlineImage.Link.DestinationName);
             sb.Append(pageImage.InlineDrawToken);
             if (inlineImage.FrameContent is { } content)
                 (page.InlineFrames ??= new List<InlineFrame>()).Add(new InlineFrame(content, x + margin.Left,

@@ -58,10 +58,6 @@ namespace OfficeIMO.Word.Pdf {
             out List<PdfCore.PdfTextRun?> runs) {
             runs = new List<PdfCore.PdfTextRun?>();
             if (segment.Equation is not { } equation || nativeFontMap?.MathFonts is not { } fonts || segment.EquationElement.IsNone) return false;
-            // Headers and footers, their tables included, are laid out while the PDF is written, after equations left as text are reported.
-            if (nativeDefaults.RunningContentContext != null) return false;
-            // A link needs text to click.
-            if (sourceRun.IsHyperlink) return false;
             NativeEquationRevision revision = default;
             // An equation changed only in part stays text.
             if (ShowsNativeRevisionMarkup && !TryGetNativeEquationRevision(segment.EquationElement, out revision)) return false;
@@ -87,7 +83,7 @@ namespace OfficeIMO.Word.Pdf {
                 Fonts = fonts
             };
             var layout = new NativeEquationLayout(renderOptions, nativeFontMap, new PdfCore.PdfInlineEquation(text), revision,
-                Math.Max(0D, ResolveNativeEquationLineShare(paragraph, nativeDefaults) - 1D), nativeFontMap.CancellationToken);
+                Math.Max(0D, ResolveNativeEquationLineShare(paragraph, nativeDefaults) - 1D), ResolveNativeEquationLink(sourceRun, nativeDefaults), nativeFontMap.CancellationToken);
             // Text that does not split along the layout stays whole on the first piece.
             bool readable = string.Equals(string.Concat(pieces.Select(piece => piece.Text)), text, StringComparison.Ordinal);
             string? PieceText(IEnumerable<WordEquationLayoutPiece> line, bool first) =>
@@ -128,13 +124,37 @@ namespace OfficeIMO.Word.Pdf {
             if (!runs.Any(run => run != null)) return false;
             if (CurrentNativeReviewMarkup is { } markup && (revision.Color.HasValue || markup.IsInRevision(segment.EquationElement)))
                 for (int index = 0; index < runs.Count; index++) runs[index] = runs[index]?.WithLayoutAnchor(markup.GetRevisedLineAnchor(segment.EquationElement));
-            nativeFontMap.DrawnEquations.Add(segment.EquationElement);
+            // Headers, footers and notes were recorded before the PDF is written; writing them changes nothing here.
+            if (!nativeFontMap.DrawnEquations.Contains(segment.EquationElement)) nativeFontMap.DrawnEquations.Add(segment.EquationElement);
             return true;
 
             // The lines and fences of a structure have the color of its control properties, or that of plain text in the paragraph.
             OfficeColor? ResolveColor(OfficeXmlNode node) {
                 if (!node.Is(WordXml.M, "r") && node.Child(WordXml.M, node.LocalName + "Pr").Child(WordXml.M, "ctrlPr") is { Exists: true } control) node = control;
                 return ResolveNativeEquationStyle(node, sourceRun, paragraph, tableRunStyle, nativeDefaults, nativeFontMap).Color ?? OfficeColor.Black;
+            }
+        }
+
+        private static (string? Uri, string? DestinationName, string? Contents) ResolveNativeEquationLink(WordParagraph sourceRun, NativeDocumentDefaults nativeDefaults) {
+            if (!sourceRun.IsHyperlink || sourceRun.Hyperlink is not { } hyperlink) return default;
+            (string? uri, _, string? destination) = ResolveNativeHyperlinkTarget(hyperlink, nativeDefaults.BookmarkTargets);
+            return uri == null && destination == null ? default : (uri, destination, GetNativeHyperlinkContents(hyperlink));
+        }
+
+        /// <summary>
+        /// Sets the equations of a header, a footer or a note once in advance: such a story is laid out while the PDF is written,
+        /// after the equations left as text are reported.
+        /// </summary>
+        private static void RecordNativeDeferredEquations(WordDocument document, IEnumerable<OfficeXmlNode> paragraphs, NativeDocumentDefaults nativeDefaults, NativeFontMap nativeFontMap) {
+            if (nativeFontMap.MathFonts == null) return;
+            foreach (OfficeXmlNode source in paragraphs) {
+                if (!source.HasDescendant(WordXml.M, "oMath")) continue;
+                WordParagraph paragraph = document.ParagraphView(source);
+                foreach (WordEquationContentSegment segment in GetNativeVisibleEquationContentSegments(paragraph)) {
+                    if (segment.EquationElement.IsNone || nativeFontMap.DrawnEquations.Contains(segment.EquationElement)) continue;
+                    TryCreateNativeEquationRuns(segment, CreateNativeEquationSegmentRun(segment, paragraph), paragraph, NativeTableRunStyleDefaults.Empty,
+                        nativeDefaults, nativeFontMap, out _);
+                }
             }
         }
 
@@ -263,10 +283,12 @@ namespace OfficeIMO.Word.Pdf {
             private readonly PdfCore.PdfInlineEquation _source;
             private readonly NativeEquationRevision _revision;
             private readonly CancellationToken _cancellationToken;
+            private readonly (string? Uri, string? DestinationName, string? Contents) _link;
             private readonly double _leading, _ascent, _descent, _extra;
 
             internal NativeEquationLayout(OfficeMathRenderOptions options, NativeFontMap fonts, PdfCore.PdfInlineEquation source, NativeEquationRevision revision,
-                double lineShare, CancellationToken cancellationToken) {
+                double lineShare, (string? Uri, string? DestinationName, string? Contents) link, CancellationToken cancellationToken) {
+                _link = link;
                 _options = options;
                 _source = source;
                 _revision = revision;
@@ -316,6 +338,7 @@ namespace OfficeIMO.Word.Pdf {
                     readable, OfficeLength.Points(Math.Min(0D, top - drawing.Height + bottom - descent))) {
                     EquationText = readable,
                     EquationSource = _source,
+                    Link = _link,
                     HangingSpace = display ? 0D : MeasureTrailingSpace(drawing, metrics.Width)
                 }.WithFrameMargin(0D, ascent - top, 0D, descent - bottom));
                 return true;

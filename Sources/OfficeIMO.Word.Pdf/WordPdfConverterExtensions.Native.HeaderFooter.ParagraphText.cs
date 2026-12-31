@@ -410,12 +410,40 @@ namespace OfficeIMO.Word.Pdf {
                 return Array.Empty<WordEquationContentSegment>();
             }
 
-            return WordConverterNodes.VisibleEquationContentSegments(
+            IReadOnlyList<WordEquationContentSegment> segments = WordConverterNodes.VisibleEquationContentSegments(
                 paragraph.Node(),
                 occurrences,
                 element => !element.IsW("r") ||
                     !IsNativeHiddenTextRun(paragraph._document.RunView(paragraph.Node(), element), paragraph),
-                includeDeletedRevisions: ShowsNativeRevisionMarkup);
+                includeDeletedRevisions: ShowsNativeRevisionMarkup, includeNoteMarks: true);
+            return NativeRunningContentScope.Value is { } context ? ShowNativeRunningFields(paragraph, segments, context) : segments;
+        }
+
+        /// <summary>Shows what the fields beside an equation say on the page being drawn, such as its number, instead of their stored result.</summary>
+        private static IReadOnlyList<WordEquationContentSegment> ShowNativeRunningFields(WordParagraph paragraph,
+            IReadOnlyList<WordEquationContentSegment> segments, PdfCore.PdfRunningContentContext context) {
+            var content = new List<(OfficeXmlNode Run, string Text, bool IsField, OfficeXmlNode SourceChild, PdfCore.PdfPageNumberStyle? FieldStyle)>();
+            if (!TryBuildNativeHeaderFooterParagraphText(paragraph, out _, out _, content, context)) return segments;
+            var texts = content.GroupBy(item => item.Run).ToDictionary(run => run.Key,
+                run => run.Any(item => item.IsField) ? string.Concat(run.Select(item => item.Text)) : null);
+            var fieldRuns = new HashSet<OfficeXmlNode>();
+            int depth = 0;
+            foreach (OfficeXmlNode node in paragraph.Node().DescendantElements()) {
+                if (node.IsW("fldChar")) depth = Math.Max(0, depth + (node.WAttr("fldCharType") switch { "begin" => 1, "end" => -1, _ => 0 }));
+                else if (node.IsW("t") && (depth > 0 || node.Ancestor(WordXml.W, "fldSimple").Exists)) fieldRuns.Add(node.Parent);
+            }
+            var result = new List<WordEquationContentSegment>(segments.Count);
+            var shown = new HashSet<OfficeXmlNode>();
+            foreach (WordEquationContentSegment segment in segments) {
+                OfficeXmlNode run = segment.SourceElement;
+                if (segment.Text == null || !run.IsW("r")) result.Add(segment);
+                else if (!texts.TryGetValue(run, out string? text)) {
+                    // The rest of a stored result whose first run already shows the value.
+                    if (!fieldRuns.Contains(run)) result.Add(segment);
+                } else if (text == null) result.Add(segment);
+                else if (shown.Add(run)) result.Add(WordEquationContentSegment.FromText(text, run));
+            }
+            return result;
         }
 
         /// <summary>

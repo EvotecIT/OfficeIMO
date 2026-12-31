@@ -108,7 +108,6 @@ public static partial class WordPdfConverterExtensions {
             if (source.IsNone) continue;
             if (!CanProjectNativePageNoteReference(reference) ||
                 reference.Ancestors().Any(control => control.IsRunContentControl() && !CanProjectNativePageNoteControl(control)) ||
-                reference.Parent.AncestorOrSelf(WordXml.W, "p").HasDescendant(WordXml.M, "oMath") ||
                 !CanProjectNativePageNote(source, section, defaults, fonts, options)) {
                 qualified = false;
             }
@@ -261,7 +260,7 @@ public static partial class WordPdfConverterExtensions {
                             data.Elements(WordXml.Pic, "pic").Count() != 1) return false;
                         break;
                 }
-            } else if (element.Is(WordXml.Wp, "anchor") && !IsNativeInlineAnchor(element) || element.Is(WordXml.M, "oMath")) return false;
+            } else if (element.Is(WordXml.Wp, "anchor") && !IsNativeInlineAnchor(element)) return false;
         }
         if (fieldDepth != 0) return false;
         foreach (OfficeXmlNode source in note.ModelDescendants("p")) {
@@ -275,6 +274,7 @@ public static partial class WordPdfConverterExtensions {
         if (recordDiagnostics)
             foreach (OfficeXmlNode source in note.ModelDescendants("p"))
                 RecordNativeParagraphBarTabDiagnostics(section._document.ParagraphView(source), options, "note paragraph");
+        if (recordDiagnostics) RecordNativeDeferredEquations(section._document, note.ModelDescendants("p"), defaults, fonts);
         return true;
     }
 
