@@ -28,6 +28,8 @@ internal readonly struct PdfLogicalInlineSegment {
 /// </summary>
 internal static class PdfLogicalInlineText {
     private const double VerticalTolerance = 2D;
+    // The middle of the letters stands about this part of the font size above their baseline.
+    private const double GlyphCenter = 0.4D;
 
     /// <summary>Projects styles and optional geometry-matched links when the runs describe the reflowed text exactly.</summary>
     internal static List<PdfLogicalInlineSegment>? SegmentAligned(string text, IReadOnlyList<PdfLogicalTextBlock> lines,
@@ -37,7 +39,7 @@ internal static class PdfLogicalInlineText {
         if (bodyRuns is null) {
             int firstLineStart = 0;
             if (!string.IsNullOrEmpty(listMarker) && lines.Count > 0 && !text.StartsWith(lines[0].Text, StringComparison.Ordinal) &&
-                ContentStructureExtractor.TryParseListItemText(lines[0].Text, out string marker, out string body, out _) &&
+                ContentStructureExtractor.TryParseListItemText(lines[0].Text, out string marker, out string body, out _, knownItem: true) &&
                 marker == listMarker) {
                 firstLineStart = Math.Max(0, lines[0].Text.LastIndexOf(body, StringComparison.Ordinal));
             }
@@ -61,7 +63,8 @@ internal static class PdfLogicalInlineText {
     }
 
     internal static bool Overlaps(PdfLogicalLinkAnnotation link, PdfLogicalTextBlock line) {
-        bool yOverlaps = line.BaselineY >= link.Y1 - VerticalTolerance && line.BaselineY <= link.Y2 + VerticalTolerance;
+        // A link can cover the letters without their baseline, so their middle counts too.
+        bool yOverlaps = line.BaselineY + Math.Max(VerticalTolerance, line.FontSize * GlyphCenter) >= link.Y1 && line.BaselineY <= link.Y2 + VerticalTolerance;
         return yOverlaps && GetHorizontalOverlap(link, line) > VerticalTolerance;
     }
 
@@ -75,13 +78,24 @@ internal static class PdfLogicalInlineText {
         for (int index = 0; index < texts.Count; index++) {
             if (texts[index].Length == 0) continue;
             if (builder.Length > 0) {
-                PdfLineJoin join = texts[index - 1].Length == 0 ? PdfLineJoin.Space : lines[index - 1].NextLine;
+                PdfLineJoin join = GetJoin(lines[index - 1], texts[index - 1], lines[index], texts[index]);
                 if (join == PdfLineJoin.Word) builder.Length--;
                 else if (join == PdfLineJoin.Space) builder.Append(' ');
             }
             builder.Append(texts[index]);
         }
         return builder.ToString();
+    }
+
+    /// <summary>
+    /// How the texts of two consecutive lines join. A text can be a part of its line, and what the line's ends say
+    /// holds only for a text that reaches them.
+    /// </summary>
+    internal static PdfLineJoin GetJoin(PdfLogicalTextBlock line, string text, PdfLogicalTextBlock next, string nextText) {
+        if (text.Length == 0 || line.NextLine == PdfLineJoin.Space) return PdfLineJoin.Space;
+        string end = text.TrimEnd(), lineEnd = line.Text.TrimEnd(), start = nextText.TrimStart(), nextStart = next.Text.TrimStart();
+        return (lineEnd.EndsWith(end, StringComparison.Ordinal) || end.EndsWith(lineEnd, StringComparison.Ordinal)) &&
+            (nextStart.StartsWith(start, StringComparison.Ordinal) || start.StartsWith(nextStart, StringComparison.Ordinal)) ? line.NextLine : PdfLineJoin.Space;
     }
 
     /// <summary>Prepares the runs of the lines read so far for the runs of the next line, like <see cref="JoinLines"/>.</summary>
@@ -227,7 +241,7 @@ internal static class PdfLogicalInlineText {
             }
 
             // Approximate the vertical center of horizontal glyphs from their baseline and font size.
-            double centerY = span.Y + span.FontSize * 0.4D;
+            double centerY = span.Y + span.FontSize * GlyphCenter;
             int source = 0;
             for (int index = start; index < end; index++) {
                 if (char.IsWhiteSpace(text[index])) continue;

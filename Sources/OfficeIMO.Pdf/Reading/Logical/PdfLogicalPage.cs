@@ -782,7 +782,8 @@ public sealed partial class PdfLogicalPage {
                 block.Text,
                 out string marker,
                 out string text,
-                out int level);
+                out int level,
+                knownItem: true);
             string firstLineText = parsed ? text : block.Text;
             IReadOnlyList<string> lineTexts = BuildListItemLineTexts(lines, block, firstLineText);
             result.Add(new PdfLogicalListItem(

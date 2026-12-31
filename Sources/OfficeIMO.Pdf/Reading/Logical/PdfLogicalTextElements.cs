@@ -425,7 +425,7 @@ public sealed class PdfLogicalListItem {
             string lineText = lineTexts[lineIndex];
             IReadOnlyList<PdfLogicalTextRun> lineRuns = SliceRuns(lines[lineIndex], lineText);
             if (lineText.Length == 0) continue;
-            if (result.Count > 0) PdfLogicalInlineText.JoinRuns(result, lineTexts[lineIndex - 1].Length == 0 ? PdfLineJoin.Space : lines[lineIndex - 1].NextLine);
+            if (result.Count > 0) PdfLogicalInlineText.JoinRuns(result, PdfLogicalInlineText.GetJoin(lines[lineIndex - 1], lineTexts[lineIndex - 1], lines[lineIndex], lineText));
             if (lineRuns.Count == 0) {
                 result.Add(new PdfLogicalTextRun(lineText, sourceSpan: null));
             } else {

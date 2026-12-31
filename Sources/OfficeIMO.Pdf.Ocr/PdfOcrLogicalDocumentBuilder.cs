@@ -155,7 +155,8 @@ internal static partial class PdfOcrLogicalDocumentBuilder {
                     cancellationToken,
                     orderingWork,
                     reconstruct,
-                    textDecodingDiagnostics: nativeAnalysis.TextDecodingDiagnostics);
+                    textDecodingDiagnostics: nativeAnalysis.TextDecodingDiagnostics,
+                    skippedBodyLetters: nativeAnalysis.Trace.Sum(static stage => stage.SkippedBodyLetters));
             }
         }
 

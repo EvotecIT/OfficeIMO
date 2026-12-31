@@ -49,7 +49,7 @@ public sealed partial class PdfLogicalPage {
             string marker = string.Join(" ", group.Lines.Select(static line => line.Label.Text).Where(static text => text.Length > 0));
             if (marker.Length == 0) {
                 int firstBody = Array.FindIndex(body, static text => text.Length > 0);
-                if (ContentStructureExtractor.TryParseListItemText(body[firstBody], out string inferredMarker, out string text, out _)) {
+                if (ContentStructureExtractor.TryParseListItemText(body[firstBody], out string inferredMarker, out string text, out _, knownItem: true)) {
                     marker = inferredMarker;
                     body[firstBody] = text;
                 }
@@ -59,7 +59,7 @@ public sealed partial class PdfLogicalPage {
             for (int index = 0; index < body.Length; index++) {
                 Consume();
                 if (body[index].Length == 0) continue;
-                if (runs.Count > 0) PdfLogicalInlineText.JoinRuns(runs, body[index - 1].Length == 0 ? PdfLineJoin.Space : lines[index - 1].NextLine);
+                if (runs.Count > 0) PdfLogicalInlineText.JoinRuns(runs, PdfLogicalInlineText.GetJoin(lines[index - 1], body[index - 1], lines[index], body[index]));
                 // Marker parsing removes a prefix of the owned text, never a substring
                 // rediscovered in a physical line that can also contain another item.
                 runs.AddRange(group.Lines[index].Body.GetRuns(group.Lines[index].Body.Text.Length - body[index].Length));

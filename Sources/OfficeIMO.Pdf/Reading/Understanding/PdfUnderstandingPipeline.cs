@@ -190,7 +190,7 @@ internal sealed partial class PdfUnderstandingPipeline {
         Type sourceProviderType,
         CancellationToken cancellationToken,
         long priorWorkUnits = 0, bool reconstructOcrLayout = false,
-        IReadOnlyList<PdfFontInspectionDiagnostic>? textDecodingDiagnostics = null) {
+        IReadOnlyList<PdfFontInspectionDiagnostic>? textDecodingDiagnostics = null, int skippedBodyLetters = 0) {
         Guard.NotNull(page, nameof(page));
         Guard.NotNull(runs, nameof(runs));
         Guard.NotNull(words, nameof(words));
@@ -240,7 +240,7 @@ internal sealed partial class PdfUnderstandingPipeline {
         }
         context.DecodedRuns = runs;
         var trace = new List<PdfUnderstandingStageTrace>(8) {
-            new PdfUnderstandingStageTrace("positioned-word-input", sourceProviderType, runs.Count, words.Count),
+            new PdfUnderstandingStageTrace("positioned-word-input", sourceProviderType, runs.Count, words.Count) { SkippedBodyLetters = skippedBodyLetters },
             new PdfUnderstandingStageTrace("positioned-line-input", sourceProviderType, words.Count, lines.Count)
         };
         IReadOnlyList<PdfUnderstandingTableCandidate> tableCandidates = NotNull(

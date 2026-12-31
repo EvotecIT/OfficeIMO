@@ -497,7 +497,7 @@ internal static partial class PdfDocumentSemanticEnricher {
         }
         PlaceIncompleteRows(grid, columnCount, workBudget);
         // Without text in every column of the complete rows, the cells of the others stay where the tags count them.
-        if (FindRowUnderOtherColumns(grid, columnCount, workBudget) is int shiftedRow) {
+        if (grid.GroupBy(static row => row.PageNumber).Select(page => FindRowUnderOtherColumns(page.ToList(), columnCount, workBudget)).FirstOrDefault(static row => row is not null) is int shiftedRow) {
             return new TaggedTableFailure(PdfTaggedTableFallbackReason.CellOrderConflictsWithLayout,
                 "Row " + (shiftedRow + 1).ToString(System.Globalization.CultureInfo.InvariantCulture) +
                 " has fewer cells than the table has columns, names no spans, and its cells stand under other columns than the tags give them.");
@@ -868,7 +868,7 @@ internal static partial class PdfDocumentSemanticEnricher {
     /// <summary>
     /// Finds a heading row that merges cells on the page without saying so in its tags: it stands above the first
     /// complete row with fewer cells than there are columns, and one of them is clear of the column its position
-    /// gives it, under a later one. Complete rows show where the columns are.
+    /// gives it, under a later one. Complete rows of the same page show where the columns are.
     /// </summary>
     private static int? FindRowUnderOtherColumns(List<TaggedGridRow> grid, int columnCount, PdfUnderstandingWorkBudget workBudget) {
         if (columnCount < 3) return null;

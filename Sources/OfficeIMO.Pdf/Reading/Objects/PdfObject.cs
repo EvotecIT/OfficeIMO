@@ -39,7 +39,9 @@ internal sealed class PdfStringObj : PdfObject {
     internal int? EncodedTokenLength { get; }
     internal int? EncodedTokenOffset { get; }
     /// <summary>The address this string holds. URI actions keep plain bytes, which producers write as UTF-8 beyond ASCII, without a mark.</summary>
-    internal string UriValue => PdfTextString.IsUnmarkedUtf8(RawBytes) ? System.Text.Encoding.UTF8.GetString(RawBytes) : Value;
+    internal string UriValue => _uriValue ??= PdfTextString.IsUnmarkedUtf8(RawBytes) ? System.Text.Encoding.UTF8.GetString(RawBytes) : Value;
+    // Many links can share one address.
+    private string? _uriValue;
 
     public PdfStringObj(string value, bool useTextStringEncoding = false) {
         Value = value;

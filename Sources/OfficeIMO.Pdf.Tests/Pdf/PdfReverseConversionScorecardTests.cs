@@ -52,9 +52,8 @@ public sealed class PdfReverseConversionScorecardTests {
             PdfCore.PdfDocumentReadResult logical = PdfCore.PdfDocumentReadResult.Load(source);
             Assert.NotEmpty(logical.Pages);
             // The routes put a word divided at the end of a line together again.
-            HashSet<string> sourceTokens = GetTokens(Regex.Replace(
-                string.Join(" ", logical.Pages.SelectMany(static page => page.TextBlocks).Select(static block => block.Text)),
-                @"\p{L}+- \p{L}+", string.Empty));
+            HashSet<string> sourceTokens = GetTokens(string.Join(" ", logical.Pages.Select(static page =>
+                PdfCore.PdfLogicalInlineText.JoinLines(page.TextBlocks, page.TextBlocks.Select(static block => block.Text).ToArray()))));
             Assert.True(sourceTokens.Count > 0,
                 "No source tokens were extracted for scorecard producer '" + producerId + "'. Page artifacts: " +
                 string.Join(", ", logical.Pages.Select(static page =>

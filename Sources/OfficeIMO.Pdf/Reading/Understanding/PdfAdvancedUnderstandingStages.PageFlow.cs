@@ -163,10 +163,12 @@ internal static partial class PdfAdvancedUnderstandingStages {
         return table.Rows.Count <= 3 && lines.Count > table.Rows.Count * table.Columns.Count * 6 && lines.Count(IsRunningText) * 4 < lines.Count;
     }
 
+    private static bool HasEmphasizedHeader(PdfUnderstandingTableCandidate table) => table.Evidence.Any(static item => item.Code == "table-header-emphasis");
+
     // Bills, contracts and transcripts number their lines in the margin. The text beside the numbers goes on from line to line.
     private static bool IsNumberedLines(PdfUnderstandingPageContext context, PdfUnderstandingTableCandidate table) {
         const int MinimumLines = 8;
-        if (table.Columns.Count != 2 || table.Rows.Count < MinimumLines) return false;
+        if (table.Columns.Count != 2 || table.Rows.Count < MinimumLines || HasEmphasizedHeader(table)) return false;
         context.ConsumeWork(table.Rows.Count);
         int numbered = 0, consecutive = 0, continued = 0, previous = -1;
         foreach (IReadOnlyList<string> row in table.Rows) {
@@ -246,7 +248,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
     // Bold headings on both sides of the gutter, above entries that each start anew, make a table. The lines of a
     // wrapped paragraph mostly continue in lower case or, in a script without case, hold sentence punctuation.
     private static bool HasHeadedEntries(PdfUnderstandingPageContext context, PdfUnderstandingTableCandidate table, ColumnGutter gutter, double top) {
-        if (!table.Evidence.Any(static item => item.Code == "table-header-emphasis")) return false;
+        if (!HasEmphasizedHeader(table)) return false;
         bool headsLeft = false, headsRight = false;
         int lines = 0, continued = 0;
         foreach (PdfUnderstandingLine line in table.SourceLines) {
