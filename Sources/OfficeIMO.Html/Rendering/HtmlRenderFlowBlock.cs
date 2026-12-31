@@ -703,11 +703,12 @@ internal sealed class HtmlRenderContinuationGroup {
 }
 
 internal sealed class HtmlRenderTrailingGroup {
-    internal HtmlRenderTrailingGroup(double startsAt, double contentEndsAt, double sourceEndsAt, double height, IEnumerable<HtmlRenderVisual> visuals) {
+    internal HtmlRenderTrailingGroup(double startsAt, double contentEndsAt, double sourceEndsAt, double height, IEnumerable<HtmlRenderVisual> visuals, double tail = 0D) {
         StartsAt = startsAt;
         ContentEndsAt = contentEndsAt;
         SourceEndsAt = sourceEndsAt;
         Height = height;
+        Tail = tail;
         Visuals = new List<HtmlRenderVisual>(visuals).AsReadOnly();
     }
 
@@ -715,6 +716,8 @@ internal sealed class HtmlRenderTrailingGroup {
     internal double ContentEndsAt { get; }
     internal double SourceEndsAt { get; }
     internal double Height { get; }
+    /// <summary>The part of the height that ends the surrounding boxes, which only follows the last occurrence.</summary>
+    internal double Tail { get; }
     internal IReadOnlyList<HtmlRenderVisual> Visuals { get; }
 
     internal bool AppliesAt(double offset) => offset >= StartsAt - 0.0001D && offset < ContentEndsAt - 0.0001D;
@@ -727,8 +730,13 @@ internal sealed class HtmlRenderTrailingGroup {
             ContentEndsAt + offsetY,
             resolvedSourceEnd,
             Height + Math.Max(0D, resolvedSourceEnd - translatedSourceEnd),
-            Visuals.Select((visual, index) => visual.Translate(offsetX, 0D, index)));
+            Visuals.Select((visual, index) => visual.Translate(offsetX, 0D, index)),
+            Tail + Math.Max(0D, resolvedSourceEnd - translatedSourceEnd));
     }
+
+    /// <summary>The occurrence on a page that more rows follow.</summary>
+    internal HtmlRenderTrailingGroup WithoutTail() => Tail <= 0.0001D ? this
+        : new HtmlRenderTrailingGroup(StartsAt, ContentEndsAt, SourceEndsAt, Height - Tail, Visuals);
 
     internal HtmlRenderTrailingGroup TranslatePaint(double offsetX, double offsetY) =>
         new HtmlRenderTrailingGroup(
@@ -736,7 +744,8 @@ internal sealed class HtmlRenderTrailingGroup {
             ContentEndsAt,
             SourceEndsAt,
             Height,
-            Visuals.Select(visual => visual.TranslateRelativePaint(offsetX, offsetY, visual.PaintOrder)));
+            Visuals.Select(visual => visual.TranslateRelativePaint(offsetX, offsetY, visual.PaintOrder)),
+            Tail);
 }
 
 internal sealed class HtmlRenderLineBreakGroup {

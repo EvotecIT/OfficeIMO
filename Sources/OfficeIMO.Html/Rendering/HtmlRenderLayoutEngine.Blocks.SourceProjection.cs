@@ -244,7 +244,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             PagedBlockFragment? plan = movesOwnKeep ? null
                 : PlanPagedFragment(paged, cursor, available, context.PageHeight,
                     canForceFragment: available >= context.PageHeight - 0.0001D, consumedBoundaries: consumedBoundaries);
-            if (plan?.Forced == true || plan?.Header != null || plan?.Footer != null) {
+            if (plan?.Forced == true || plan?.Header != null || plan?.Footer != null
+                || plan is { RepeatsEdges: true } && ResolveDividedBoxes(paged) is { Clones: true }) {
                 context.FailedReason = "forced-or-repeated-source-fragment";
                 return source;
             }

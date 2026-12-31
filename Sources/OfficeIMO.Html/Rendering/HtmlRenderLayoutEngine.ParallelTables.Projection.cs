@@ -49,7 +49,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                             false, false, false, null)
                         : PlanPagedFragment(cursor.Block, cursor.Offset,
                         available, context.PageHeight,
-                        canForceFragment: used <= 0.0001D && capacity >= context.PageHeight - 0.0001D);
+                        canForceFragment: used <= 0.0001D && capacity >= context.PageHeight - 0.0001D, startsPage: used <= 0.0001D);
                     if (fragment == null || fragment.End <= cursor.Offset + 0.0001D) break;
                     if (fragment.SuppressedHeader || fragment.SuppressedFooter || fragment.Forced)
                         cursor.Losses.Add(fragment);
@@ -59,9 +59,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     IReadOnlyList<HtmlRenderVisual> body = SliceBlockVisuals(cursor.Block, sourceStart, sourceEnd,
                         fragment, out bool placedHeader, out bool placedFooter);
                     if (fragment.Header != null) {
-                        if (!placedHeader) AppendParallelTablePaint(cursor, fragment.Header.Visuals, bandStart + used);
+                        if (!placedHeader) AppendParallelTablePaint(cursor, fragment.Header.Visuals, bandStart + used + fragment.EdgesAbove);
                         used += fragment.HeaderHeight;
                     }
+                    used += fragment.EdgesAbove;
                     AppendParallelTablePaint(cursor, body, bandStart + used);
                     foreach (HtmlCssRunningStringAssignment assignment in cursor.Block.RunningStringAssignments) {
                         ChargeLayoutOperation("parallel table running-string projection");

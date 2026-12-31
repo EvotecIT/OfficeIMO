@@ -502,7 +502,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var visuals = new List<HtmlRenderVisual>();
         var overflowContent = new List<HtmlRenderVisual>();
         var positionedRunningStringAssignments = new List<HtmlCssRunningStringAssignment>();
-        AddBoxPaint(visuals, style, style.MarginLeft, style.MarginTop, boxWidth, boxHeight, element);
+        AddDividedBoxPaint(visuals, style, style.MarginLeft, style.MarginTop, boxWidth, boxHeight, element);
         if (HtmlRenderSourceIdentity.TryGet(element, out string interactionSource)) {
             OfficeShape geometry = OfficeShape.Rectangle(Math.Max(0.01D, boxWidth), Math.Max(0.01D, boxHeight));
             geometry.FillColor = null;
@@ -560,7 +560,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             style.MarginTop + style.BorderTopWidth,
             Math.Max(0.01D, boxWidth - style.BorderLeftWidth - style.BorderRightWidth),
             Math.Max(0.01D, boxHeight - style.BorderTopWidth - style.BorderBottomWidth));
-        AddBoxOutlinePaint(visuals, style, style.MarginLeft, style.MarginTop, boxWidth, boxHeight, element);
+        AddDividedBoxOutlinePaint(visuals, style, style.MarginLeft, style.MarginTop, boxWidth, boxHeight, element);
 
         ReportUnsupportedLayout(element, style);
         double contentYForBreaks = contentY;

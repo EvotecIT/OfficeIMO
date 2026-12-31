@@ -109,6 +109,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         effectVisuals = AddFilterGroup(effectVisuals, style, style.MarginLeft, style.MarginTop, boxWidth, boxHeight, source);
         if (createsStackingContext && groupEffects?.CompositesAsGroup != true) effectVisuals = IsolateBlending(effectVisuals, source);
         if (clipPath != null) {
+            double rootFontSize = _styleResolver.RootFontSize, viewportWidth = CssViewportWidth, viewportHeight = CssViewportHeight;
             effectVisuals = new[] {
                 new HtmlRenderPathClipGroup(
                     style.MarginLeft + clipPath.X,
@@ -116,7 +117,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     clipPath.ClipPath,
                     effectVisuals,
                     0,
-                    source)
+                    source) {
+                    ClonedPath = style.BoxDecorationBreak == "clone"
+                        ? new HtmlRenderClonedClipPath(height => HtmlCssClipPathParser.TryResolve(style.ClipPath, boxWidth, height,
+                            style.Font.Size, rootFontSize, viewportWidth, viewportHeight,
+                            style.ContainerUnitWidth ?? double.NaN, style.ContainerUnitHeight ?? double.NaN,
+                            style, out HtmlCssResolvedClipPath? part, out _, style.CharacterAdvance) ? part : null,
+                            style.MarginLeft, style.MarginTop, boxWidth, boxHeight) : null
+                }
             };
         }
         if (legacyClip != null) {

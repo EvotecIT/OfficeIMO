@@ -3,13 +3,16 @@ namespace OfficeIMO.Html;
 internal sealed partial class HtmlRenderLayoutEngine {
     // The tables of a block whose repeated groups are painted inside the opacity, transforms and clips around the table.
     private readonly Dictionary<HtmlRenderFlowBlock, ISet<string>> _tablesRepeatedInsideEffects = new();
-    private RepeatedTableGroupPlacement? _repeatedGroupPlacement;
 
     private HtmlRenderFlowBlock QualifySharedTableRepetition(HtmlRenderFlowBlock block) {
         if (block.ContinuationGroups.Count == 0 && block.TrailingGroups.Count == 0) return block;
         var effectOwners = new HashSet<string>(StringComparer.Ordinal);
         var movedOwners = new HashSet<string>(StringComparer.Ordinal);
         CollectEffectTableOwners(block.Visuals, false, false, new List<HtmlRenderClipGroup>(), effectOwners, movedOwners);
+        // The backgrounds and borders of boxes around a table continue beside its repeated groups, beneath them.
+        if (ResolveDividedBoxes(block) != null) effectOwners.UnionWith(block.ContinuationGroups.Select(group => group.Visuals)
+            .Concat(block.TrailingGroups.Select(group => group.Visuals)).Select(visuals => RepeatedTable(visuals)?.StructureElementKey)
+            .OfType<string>().Where(owner => !movedOwners.Contains(owner)));
         var tablePaintEnds = new Dictionary<string, double>(StringComparer.Ordinal);
         double DiagnosticEnd(string? owner, double sourceEnd) {
             if (owner == null) return sourceEnd;
@@ -89,52 +92,31 @@ internal sealed partial class HtmlRenderLayoutEngine {
         PagedBlockFragment plan, out bool placesHeader, out bool placesFooter) {
         PagedBackgroundWindow window = ResolvePagedBackgroundWindow(start, plan);
         placesHeader = placesFooter = false;
-        if (!_tablesRepeatedInsideEffects.TryGetValue(block, out ISet<string>? owners)) return SliceBlockVisuals(block, start, end, window);
+        DividedBoxes? boxes = ResolveDividedBoxes(block);
+        if (!_tablesRepeatedInsideEffects.TryGetValue(block, out ISet<string>? owners) && boxes == null) return SliceBlockVisuals(block, start, end, window);
         HtmlRenderSemanticGroup? header = plan.Header == null ? null : RepeatedTable(plan.Header.Visuals);
         HtmlRenderSemanticGroup? footer = plan.Footer == null ? null : RepeatedTable(plan.Footer.Visuals);
-        placesHeader = header?.StructureElementKey is { } headerOwner && owners.Contains(headerOwner);
-        placesFooter = footer?.StructureElementKey is { } footerOwner && owners.Contains(footerOwner);
-        var placement = new RepeatedTableGroupPlacement(placesHeader ? plan.Header : null, header?.StructureElementKey,
-            placesFooter ? plan.Footer : null, footer?.StructureElementKey);
-        _repeatedGroupPlacement = placement;
+        placesHeader = header?.StructureElementKey is { } headerOwner && owners?.Contains(headerOwner) == true;
+        placesFooter = footer?.StructureElementKey is { } footerOwner && owners?.Contains(footerOwner) == true;
+        // Content after the last footer of a table can follow on this page. Boxes around both keep their edges for its end.
+        bool endsPage = plan.Footer == null || end < plan.Footer.ContentEndsAt - 0.0001D;
+        var division = new BoxDivision(boxes, start, end, window.End, plan.RepeatsEdges && plan.StartsPage, plan.RepeatsEdges && endsPage) {
+            Header = placesHeader ? plan.Header : null,
+            HeaderOwner = header?.StructureElementKey,
+            Footer = placesFooter ? plan.Footer : null,
+            FooterOwner = footer?.StructureElementKey,
+            PageHeader = plan.Header,
+            PageFooter = plan.Footer
+        };
+        _boxDivision = division;
         try {
             IReadOnlyList<HtmlRenderVisual> fragment = SliceBlockVisuals(block, start, end, window);
-            if (placesHeader && placement.Above <= 0D) ReportTableRepeatSuppressed(block, header!.StructureElementKey, header.Source, true, true);
-            if (placesFooter && placement.Below <= 0D) ReportTableRepeatSuppressed(block, footer!.StructureElementKey, footer.Source, false, true);
+            if (placesHeader && !division.PlacedHeader) ReportTableRepeatSuppressed(block, header!.StructureElementKey, header.Source, true, true);
+            if (placesFooter && !division.PlacedFooter) ReportTableRepeatSuppressed(block, footer!.StructureElementKey, footer.Source, false, true);
             return fragment;
         } finally {
-            _repeatedGroupPlacement = null;
+            _boxDivision = null;
         }
-    }
-
-    /// <summary>Adds the repeated groups of a sliced table directly above and below its rows.</summary>
-    private static void PlaceRepeatedTableGroups(RepeatedTableGroupPlacement placement, HtmlRenderSemanticGroup table, double height,
-        List<HtmlRenderVisual> fragment) {
-        if (placement.Above <= 0D && placement.Header is { } header && table.StructureElementKey == placement.HeaderOwner) {
-            foreach (HtmlRenderVisual visual in header.Visuals) fragment.Add(visual.Translate(0D, -header.Height, fragment.Count));
-            placement.Above = header.Height;
-        }
-        if (placement.Below <= 0D && placement.Footer is { } footer && table.StructureElementKey == placement.FooterOwner) {
-            foreach (HtmlRenderVisual visual in footer.Visuals) fragment.Add(visual.Translate(0D, height, fragment.Count));
-            placement.Below = footer.Height;
-        }
-    }
-
-    /// <summary>The repeated groups of one page fragment and the room they have taken above and below its rows.</summary>
-    private sealed class RepeatedTableGroupPlacement {
-        internal RepeatedTableGroupPlacement(HtmlRenderContinuationGroup? header, string? headerOwner, HtmlRenderTrailingGroup? footer, string? footerOwner) {
-            Header = header;
-            HeaderOwner = headerOwner;
-            Footer = footer;
-            FooterOwner = footerOwner;
-        }
-
-        internal HtmlRenderContinuationGroup? Header { get; }
-        internal string? HeaderOwner { get; }
-        internal HtmlRenderTrailingGroup? Footer { get; }
-        internal string? FooterOwner { get; }
-        internal double Above { get; set; }
-        internal double Below { get; set; }
     }
 
     // Finds the tables whose repeated groups need the containers of their rows, and those whose rows a page divides after

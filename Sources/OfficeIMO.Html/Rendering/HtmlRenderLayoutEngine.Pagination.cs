@@ -179,7 +179,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         canForceFragment: y <= ResolvePageBodyTop(pages.Count + 1, pageGeometry) + 0.0001D
                             && _pageFloatPlan.ReservedHeight(pages.Count + 1, "top") <= 0D
                             && _pageFloatPlan.ReservedHeight(pages.Count + 1, "bottom") <= 0D,
-                        consumedBoundaries: consumedBoundaries, includeProjectedBoundaries: true);
+                        consumedBoundaries: consumedBoundaries, includeProjectedBoundaries: true,
+                        startsPage: y <= ResolvePageBodyTop(pages.Count + 1, pageGeometry) + 0.0001D);
                     if (plan == null) {
                         CommitPage(pages, visuals, pageGeometry, currentPageName);
                         BeginPage(currentPageName);
@@ -206,10 +207,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         : Array.Empty<HtmlRenderVisual>();
                     if (repeatContinuation) {
                         if (!placedContinuation) foreach (HtmlRenderVisual visual in continuationGroup!.Visuals) {
-                            fragmentVisuals.Add(visual.Translate(0D, y, fragmentVisuals.Count));
+                            fragmentVisuals.Add(visual.Translate(0D, y + plan.EdgesAbove, fragmentVisuals.Count));
                         }
                         y += continuationHeight;
                     }
+                    y += plan.EdgesAbove;
 
                     foreach (HtmlRenderVisual visual in fragment) {
                         fragmentVisuals.Add(visual.Translate(0D, y, fragmentVisuals.Count));
@@ -343,6 +345,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ? CompleteFlowPlacement(placement, finished, flowPageCount, y) : ApplyPageMarginContent(finished);
         // Print fitting may lay the pages out again, so it draws their effects once it knows that they are final.
         if (!CapturePrintLayoutBoxes) finished = ProjectPaintEffects(finished);
+        finished = CompleteBoxDecorations(finished);
         return new HtmlRenderDocument(HtmlRenderMode.Paged, finished, _diagnostics, _fonts, _metadata, _bookmarkDefinitions);
     }
 

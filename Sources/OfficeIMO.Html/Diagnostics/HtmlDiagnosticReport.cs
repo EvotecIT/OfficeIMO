@@ -115,6 +115,12 @@ public sealed class HtmlDiagnosticReport : IReadOnlyList<HtmlDiagnostic> {
         _diagnostics.Clear();
     }
 
+    /// <summary>Removes the diagnostics that were added after the first ones.</summary>
+    internal void KeepFirst(int count) {
+        EnsureMutable();
+        if (_diagnostics.Count > count) _diagnostics.RemoveRange(count, _diagnostics.Count - count);
+    }
+
     /// <summary>
     /// Creates an independent copy of the current diagnostic report.
     /// </summary>

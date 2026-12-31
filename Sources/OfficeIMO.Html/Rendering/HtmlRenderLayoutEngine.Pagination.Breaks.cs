@@ -69,7 +69,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private static double FindFragmentEnd(HtmlRenderFlowBlock block, double start, double available, double? maximumEnd = null,
         double fullPageHeight = 0D, HtmlRenderTrailingGroup? reservedFooter = null,
         HtmlFragmentationScope fragmentationScope = HtmlFragmentationScope.Page,
-        bool isFreshFragmentainer = true) {
+        bool isFreshFragmentainer = true, Func<double, double>? edgesBelow = null) {
         double limit = Math.Min(maximumEnd ?? block.Height, Math.Min(block.Height, start + available));
         IReadOnlyList<double> offsets = block.BreakOffsets;
         if (block.SafeBreakRanges.Count > 0) {
@@ -77,6 +77,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             foreach (HtmlRenderBreakRange range in block.SafeBreakRanges) {
                 Add(range.Start);
                 Add(Math.Min(limit, range.End));
+                if (edgesBelow != null) Add(limit - edgesBelow(Math.Min(limit, range.End)));
             }
             // Keeps and paragraph constraints can reject the available limit.
             // Their endpoints are the only additional positions where that
@@ -105,6 +106,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         for (int index = UpperBound(offsets, limit + 0.0001D) - 1; index >= 0; index--) {
             double offset = offsets[index];
             if (offset <= start + 0.0001D) break;
+            // Cloned boxes that continue on the next page need room for their edges here.
+            if (edgesBelow != null && offset + edgesBelow(offset) > start + available + 0.0001D) continue;
             // Finishing the body with its reserved footer consumes the original
             // footer too. Authored keeps spanning that footer are then complete,
             // even though only body geometry belongs to the sliced fragment.
@@ -138,7 +141,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         && (!isFreshFragmentainer || range.Start > start + 0.0001D))
                 && !(range.Soft && pageLimit - range.Start > fullPageHeight * 0.5D + 0.0001D)));
 
-    private static HtmlRenderTrailingGroup? ResolveTrailingGroup(HtmlRenderFlowBlock block, double start, double available, double fullPageHeight, out double fragmentLimit) {
+    private static HtmlRenderTrailingGroup? ResolveTrailingGroup(HtmlRenderFlowBlock block, double start, double available, double fullPageHeight, out double fragmentLimit,
+        Func<double, double>? edgesBelow = null) {
         HtmlRenderTrailingGroup? active = block.TrailingGroups.FirstOrDefault(group => group.AppliesAt(start));
         if (active != null) {
             fragmentLimit = active.ContentEndsAt;
@@ -155,7 +159,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         double candidateAvailable = Math.Max(0D, available - upcoming.Height);
-        double candidateEnd = FindFragmentEnd(block, start, candidateAvailable, upcoming.ContentEndsAt, fullPageHeight, upcoming);
+        double candidateEnd = FindFragmentEnd(block, start, candidateAvailable, upcoming.ContentEndsAt, fullPageHeight, upcoming, edgesBelow: edgesBelow);
         if (candidateEnd > upcoming.StartsAt + 0.0001D) {
             fragmentLimit = upcoming.ContentEndsAt;
             return upcoming;

@@ -297,7 +297,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             continuationGroups: block.ContinuationGroups.Select(group => new HtmlRenderContinuationGroup(
                 group.StartsAfter, group.EndsAt, group.Height, wrap(group.Visuals, group.Height))),
             trailingGroups: block.TrailingGroups.Select(group => new HtmlRenderTrailingGroup(
-                group.StartsAt, group.ContentEndsAt, group.SourceEndsAt, group.Height, wrap(group.Visuals, group.Height))));
+                group.StartsAt, group.ContentEndsAt, group.SourceEndsAt, group.Height, wrap(group.Visuals, group.Height), group.Tail)));
 
     private sealed class FlattenedSemanticBoundary {
         internal FlattenedSemanticBoundary(

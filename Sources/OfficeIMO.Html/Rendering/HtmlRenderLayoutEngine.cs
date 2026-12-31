@@ -664,6 +664,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         _reportedParallelTableRepeats.Clear();
         _suppressedParallelTableRepeats.Clear();
         _tablesRepeatedInsideEffects.Clear();
+        ResetBoxDecorations();
         _activeSubgridOwner = null;
         _activeSubgridColumnSizes = null;
         _activeSubgridColumnLineNames = null;
@@ -748,7 +749,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         ApplyFixedAncestorLegacyClips(visuals);
         ApplyViewportOverflow(visuals, width, height);
         var page = new HtmlRenderPage(1, width, height, OrderPageFloatPaint(visuals), fonts: _fonts);
-        return new HtmlRenderDocument(HtmlRenderMode.Continuous, ProjectPaintEffects(new[] { page }), _diagnostics, _fonts, _metadata, _bookmarkDefinitions);
+        return new HtmlRenderDocument(HtmlRenderMode.Continuous, CompleteBoxDecorations(ProjectPaintEffects(new[] { page })), _diagnostics, _fonts, _metadata, _bookmarkDefinitions);
     }
 
     private void ExpandContinuousSurfaceForRootPositionedContent(

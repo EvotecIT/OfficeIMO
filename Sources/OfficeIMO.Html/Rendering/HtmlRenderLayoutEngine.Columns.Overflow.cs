@@ -64,7 +64,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                             ChargeLayoutOperations(selectedNodeCount, "column overflow selected materialization");
                             painted.Add(new MultiColumnFragment(selected, item.Start, item.End,
                                 item.Column, item.Y, carriesSourceFlow: ownsMetrics,
-                                backgroundWindowEnd: item.BackgroundWindowEnd));
+                                backgroundWindowEnd: item.BackgroundWindowEnd, repeatsEdges: item.RepeatsEdges));
                         }
                         ownsMetrics = false;
                     }

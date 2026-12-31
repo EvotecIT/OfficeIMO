@@ -58,7 +58,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             continuationGroups: block.ContinuationGroups.Select(group => new HtmlRenderContinuationGroup(
                 Shift(group.StartsAfter), Shift(group.EndsAt), group.Height, group.Visuals)),
             trailingGroups: block.TrailingGroups.Select(group => new HtmlRenderTrailingGroup(
-                Shift(group.StartsAt), Shift(group.ContentEndsAt), Shift(group.SourceEndsAt), group.Height, group.Visuals)),
+                Shift(group.StartsAt), Shift(group.ContentEndsAt), Shift(group.SourceEndsAt), group.Height, group.Visuals, group.Tail)),
             forcedBreaks: block.ForcedBreaks.Select(MapForcedBreak),
             pageName: block.PageName,
             stackingZIndex: block.StackingZIndex,
