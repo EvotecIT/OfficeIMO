@@ -39,6 +39,6 @@ positions of the PDF, together with the PowerPoint and Word exports beside the o
 - Without a visible name column the points are numbered.
 
 Not drawn as in the export: 14-point names of a radar chart are shortened there and wrap here, the box chart with a hidden
-row ends at 60 instead of 50, and one scatter axis has a step of 0.5 instead of 1.
+row ends at 60 instead of 50, and one scatter axis has a step of 0.5 instead of 1 in a PDF, where its plot is two points wider.
 
 The generator and workbooks use the repository's [MIT license](../../../../../LICENSE).

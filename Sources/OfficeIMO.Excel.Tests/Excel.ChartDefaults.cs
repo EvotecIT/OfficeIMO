@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using System.Text.RegularExpressions;
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
@@ -14,15 +13,15 @@ public sealed class ExcelChartDefaultsTests {
     [Fact]
     public void AutomaticAxesHaveTheLimitsAndStepsOfExcel() {
         using var document = ExcelDocument.Load(Fixture("excel-defaults.xlsx"));
-        Dictionary<string, string[]> texts = document.Sheets.SelectMany(sheet => sheet.Charts).Select(chart => Texts(Render(chart)))
-            .GroupBy(texts => texts.FirstOrDefault() ?? string.Empty).ToDictionary(group => group.Key, group => group.First());
+        string[][] charts = document.Sheets.SelectMany(sheet => sheet.Charts).Select(chart => Texts(Render(chart))).ToArray();
         var different = new List<string>();
         int compared = 0;
         foreach (string line in File.ReadLines(Fixture("excel-axes.csv")).Skip(1)) {
             // Sheet, chart, axis, minimum, maximum and unit, as Excel reports them.
             string[] cells = Regex.Matches(line, "(?:^|,)(?:\"([^\"]*)\"|([^,]*))").Cast<Match>().Select(match => match.Groups[1].Value + match.Groups[2].Value).ToArray();
             // Long titles take several lines, and a chart without a title has no name to find it by.
-            if (texts.FirstOrDefault(item => item.Key.Length > 0 && cells[1].StartsWith(item.Key, StringComparison.Ordinal) && (item.Key == cells[1] || !texts.ContainsKey(cells[1]))).Value is not { } shown) continue;
+            string[]? shown = charts.Where(texts => (string.Join(" ", texts) + " ").StartsWith(cells[1] + " ", StringComparison.Ordinal)).OrderBy(texts => texts.Length).FirstOrDefault();
+            if (shown == null) continue;
             compared++;
             double minimum = Parse(cells[3])!.Value, maximum = Parse(cells[4])!.Value, unit = Parse(cells[5])!.Value;
             bool logarithmic = cells[0].StartsWith("Logarithms", StringComparison.Ordinal) || cells[1].StartsWith("Logarithmic", StringComparison.Ordinal) && cells[2] == "X";
@@ -34,8 +33,7 @@ public sealed class ExcelChartDefaultsTests {
         }
 
         Assert.InRange(compared, 90, 112);
-        // The labels of this axis have room for a step of 0.5 by the width of the plot, which Excel measures a little smaller.
-        Assert.Equal(new[] { "Legends of points 3,\"Scatter, colours by point\",X" }, different.Select(line => string.Join(",", line.Split(',').Take(4))));
+        Assert.Empty(different);
     }
 
     [Fact]
@@ -45,7 +43,7 @@ public sealed class ExcelChartDefaultsTests {
 
         // Each line has the color of the point it leads to, also in the legend. No line leads to the first point.
         foreach ((string color, int lines) in new[] { ("#156082", 1), ("#E97132", 2), ("#196B24", 2), ("#0F9ED5", 2) })
-            Assert.Equal(lines, Regex.Matches(svg, "<(?:line|path) [^>]*stroke=\"" + color + "\" stroke-width=\"2.25\"").Count);
+            Assert.Equal(lines, Regex.Matches(svg, "<(?:line|path) [^>]*stroke=\"" + color + "\" stroke-width=\"3\"").Count);
         Assert.Equal(new[] { "North", "East", "South", "West" }, Texts(svg).Reverse().Take(4).Reverse());
     }
 
@@ -66,8 +64,11 @@ public sealed class ExcelChartDefaultsTests {
         Assert.DoesNotContain(hidden, texts);
     }
 
-    private static string Render(ExcelChart chart) =>
-        Encoding.UTF8.GetString(chart.ToImage(new OfficeIMO.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes);
+    // At the size of the chart in points, as in a PDF.
+    private static string Render(ExcelChart chart) {
+        Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
+        return OfficeDrawingSvgExporter.ToSvg(OfficeChartDrawingRenderer.Render(snapshot));
+    }
 
     private static string[] Texts(string svg) =>
         Regex.Matches(svg, "<text[^>]*>([^<]*)</text>").Cast<Match>().Select(match => match.Groups[1].Value).ToArray();

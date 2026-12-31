@@ -32,7 +32,7 @@ namespace OfficeIMO.Excel.Pdf {
             OfficeChartSnapshot chart, bool report = true) {
             var diagnostics = new List<OfficeDiagnostic>();
             OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(chart,
-                new OfficeChartRenderOptions { ExpandToMinimumCanvas = options.ChartRendering.ExpandToMinimumCanvas, Culture = options.Culture }, diagnostics);
+                new OfficeChartRenderOptions { MinimumCanvas = options.ChartRendering.MinimumCanvas, Culture = options.Culture }, diagnostics);
             if (!report) return drawing;
             foreach (OfficeDiagnostic diagnostic in diagnostics)
                 AddWarning(options, sheetName, diagnostic.Code, diagnostic.Message, diagnostic.LossKind);

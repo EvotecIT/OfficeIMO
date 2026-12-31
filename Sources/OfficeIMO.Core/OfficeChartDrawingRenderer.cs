@@ -39,7 +39,8 @@ public static partial class OfficeChartDrawingRenderer {
                 };
             }
         }
-        bool useMinimumCanvas = options?.ExpandToMinimumCanvas ?? true;
+        // Office draws a small chart at its own size.
+        bool useMinimumCanvas = options?.MinimumCanvas ?? !IsOfficeChart(snapshot.Layout);
         // A layout of the caller has no view.
         if (flattened) diagnostics?.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning, OfficeDiagnosticCodes.ChartFlattened,
             ReplacedViewNotice, snapshot.Name, OfficeConversionLossKind.Approximation));
@@ -99,8 +100,6 @@ public static partial class OfficeChartDrawingRenderer {
             OfficeDiagnosticSeverity.Warning, OfficeDiagnosticCodes.ChartApproximation, AreaPointStyleWarning,
             snapshot.Name, OfficeConversionLossKind.Approximation));
 
-        // Office draws a small chart at its own size.
-        useMinimumCanvas &= !IsOfficeChart(snapshot.Layout);
         double width = useMinimumCanvas ? Math.Max(MinimumChartCanvasWidth, snapshot.Width.ToPoints()) : Math.Max(1D, snapshot.Width.ToPoints());
         double height = useMinimumCanvas ? Math.Max(MinimumChartCanvasHeight, snapshot.Height.ToPoints()) : Math.Max(1D, snapshot.Height.ToPoints());
         OfficeChartStyle style = snapshot.Style;
