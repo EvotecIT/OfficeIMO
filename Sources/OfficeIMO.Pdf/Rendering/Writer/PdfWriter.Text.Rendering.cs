@@ -93,6 +93,9 @@ internal static partial class PdfWriter {
 
             AddImageLinkAnnotation(annotations, pageImage, block.LinkUri, block.LinkContents);
             sb.Append(pageImage.InlineDrawToken);
+            if (inlineImage.FrameContent is { } content)
+                (page.InlineFrames ??= new List<InlineFrame>()).Add(new InlineFrame(content, x + margin.Left,
+                    bottom + inlineElement.Height.ToPoints() - margin.Top, ResolveInlineFrameParent(taggingPage, parentElementIndex), suppressAccessibility));
             return;
         }
 
@@ -761,6 +764,11 @@ internal static partial class PdfWriter {
                 string separatorFontResource = GetFontResourceName(last.Font, last.NamedFont, ChooseNormal(opts.DefaultFont));
                 double separatorFontSize = EffectiveRichFontSize(last.FontSize, last.Baseline);
                 double separatorTextRise = TextRiseForBaseline(last.FontSize, last.Baseline) + last.LineAlignmentRise;
+                // After a picture or a link the text of the line has to be opened again.
+                EnsureTextMarkedContentOpen(sb, content, ref textMarkedContentOpen, structurePage, textStructElementIndex,
+                    structureType, defaultLeading, lineXOrigin + xCursor, lineY, pdfWordSpacing, separatorFontResource,
+                    opts.NeedsSyntheticOblique(last.Font, last.NamedFont), opts.NeedsSyntheticBold(last.Font, last.NamedFont), separatorFontSize,
+                    currentTextRise, last.Color ?? block.DefaultColor ?? opts.DefaultTextColor ?? global::OfficeIMO.OfficeColor.Black, isLinkLeadingWhitespace: false);
                 content.Font(separatorFontResource, separatorFontSize, opts.NeedsSyntheticOblique(last.Font, last.NamedFont), syntheticBold: opts.NeedsSyntheticBold(last.Font, last.NamedFont));
                 if (Math.Abs(separatorTextRise - currentTextRise) > 0.0001) {
                     content.TextRise(separatorTextRise);

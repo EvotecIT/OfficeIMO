@@ -139,6 +139,7 @@ internal static partial class PdfWriter {
         /// </summary>
         private void ApplyDeferredTextLayers(bool orderWithForegroundImages = false) {
             // Before the layers, because a shadow can become one of them.
+            PaintInlineFrames();
             CompleteTableShadows();
             if (behindTextCanvases.Count > 0) {
                 var behind = new System.Text.StringBuilder();

@@ -400,7 +400,7 @@ namespace OfficeIMO.Word.Pdf {
                     lineSpacing, pagination.WidowControl, pagination.KeepTogether ?? false, pagination.KeepWithNext ?? false,
                     justification.JustificationMode, justification.JustifyExplicitLineBreaks, justification.JustifyLastLine, justification.UseWordJustificationSpacing,
                     fitText: cell.FitText) { AlignJustifiedRemainderRight = justification.AlignJustifiedRemainderRight, IndentsFromRight = justification.IndentsFromRight, CompressJustifiedWordSpaces = justification.CompressJustifiedWordSpaces,
-                        AnchoredCanvas = drawings != null && drawings.TryGetValue(paragraph.Node(), out NativeCellDrawings? floating)
+                        AnchoredCanvas = drawings != null && drawings.TryGetValue(paragraph.Node(), out NativeCellDrawings? floating) && floating.Canvas != null
                             ? new PdfCore.PdfCanvasBlock(floating.Canvas.Items) { SpaceAbove = collapsedSpacing } : null, Frame = frame };
                 paragraphs.Add(cellParagraph);
                 if (blocks != null && !IsNativeNestedTableCellEndCarrier(cellElements, i, lastIndex, paragraph, getMarker, pagination))
@@ -650,9 +650,12 @@ namespace OfficeIMO.Word.Pdf {
                 : paragraph.IsHyperlink && paragraph.Hyperlink != null ? paragraph.Hyperlink.Text : paragraph.Text;
             if (nativeDefaults.RunningContentContext != null && !hasEquationContent)
                 content = AppendNativeHeaderFooterFormControlText(string.Concat(runs.Select(run => run.Text)), paragraph, inlineFields: true) ?? string.Empty;
-            // The text of a floating box is drawn with the box.
+            // The text of a placed box is drawn with the box.
             if (floating != null && runs.Count == 0 && !hasEquationContent) content = string.Empty;
-            bool hasRenderableRuns = runs.Any(run => IsNativeRenderableTextRun(run, paragraph));
+            Dictionary<OfficeXmlNode, PdfCore.PdfTextRun>? inlineBoxes = floating is { InlineBoxes.Count: > 0 } ? floating.InlineBoxes : null;
+            IReadOnlyList<WordParagraph> textRuns = inlineBoxes == null ? runs : runs.Where(run => !TryGetNativeInlineCellTextBox(inlineBoxes, run, out _, out _)).ToList();
+            if (inlineBoxes != null) content = string.Concat(textRuns.Select(run => run.Text));
+            bool hasRenderableRuns = inlineBoxes != null || runs.Any(run => IsNativeRenderableTextRun(run, paragraph));
             bool hasInlineImages = inlineImages != null && runs.Any(run =>
                 !IsNativeHiddenTextRun(run, paragraph) && (run.EnumerateImages().Any(image =>
                     inlineImages.ContainsKey(image.OccurrenceNode())) || TryGetNativeInlineObject(inlineImages, run, out _)));
@@ -668,6 +671,10 @@ namespace OfficeIMO.Word.Pdf {
                     offGrid.Next(result, sourceRun);
                     WordParagraph run = sourceRun;
                     if (IsNativeHiddenTextRun(run, paragraph)) {
+                        continue;
+                    }
+                    if (TryGetNativeInlineCellTextBox(inlineBoxes, run, out OfficeXmlNode boxNode, out PdfCore.PdfTextRun? box)) {
+                        result.AddRange(StyleNativeInlinePictures(new[] { (boxNode, box!) }, run, tableStyleDefaults, nativeDefaults, nativeFontMap, drawnObjects: true));
                         continue;
                     }
                     if (inlineControls.TryCreateRuns(run, tableStyleDefaults, nativeDefaults, nativeFontMap,
@@ -710,7 +717,7 @@ namespace OfficeIMO.Word.Pdf {
                 }
 
                 offGrid.Next(result, null);
-                string? supplementalText = GetNativeSupplementalTextAfterRuns(content, runs);
+                string? supplementalText = GetNativeSupplementalTextAfterRuns(content, textRuns);
                 if (!string.IsNullOrEmpty(supplementalText)) {
                     AddNativeCellText(result, supplementalText!, paragraph, tableStyleDefaults, nativeDefaults, nativeFontMap, tabStops, ref tabIndex);
                 }

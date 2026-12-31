@@ -84,11 +84,21 @@ internal static partial class PdfWriter {
                 GetTableRowsHeight(prepared.Rows.Heights, 0, table.Rows.Count, gap) + style.SpacingAfter.ToPoints() <= fullHeight + .001D &&
                 GroupRows(0, table.Rows.Count) == table.Rows.Count;
             if (keepWhole) minimumOnly = false;
+            // Header rows and the whole body rows that a table starts with. Word 2010 and earlier keep none of them together.
+            int startingRows = style.KeepsRepeatedHeaderWithWholeRowsOnly ||
+                GetTableRepeatHeaderRowCount(style) == 0 && style.MinimumBodyRowsOnFirstPage == 0 ? 0
+                : Math.Min(table.Rows.Count, style.HeaderRowCount + style.MinimumBodyRowsOnFirstPage);
+            int requiredFirstRows = style.KeepsRepeatedHeaderWithWholeRowsOnly ? 0 : style.HeaderRowCount + Math.Min(GetTableFirstPageBodyRowPreference(style, table.Rows.Count),
+                Math.Max(0, footerStart - style.HeaderRowCount));
+            bool StartsWithRequiredRows() => !initial || row >= Math.Max(1, requiredFirstRows);
             int repeated = !initial && row >= style.HeaderRowCount ? GetTableRepeatHeaderRowCount(style) : 0;
             double repeatedHeight = 0D;
             for (int header = 0; header < repeated; header++)
                 repeatedHeight += rows.Heights[header] + GetTableRowGapAfter(header, table.Rows.Count, gap);
             double textFrameHeight = Math.Max(0D, fullHeight - repeatedHeight);
+            // The first body row shares the frame with the header rows that stay with it.
+            double FrameHeightBelowHeader() => initial && row == style.HeaderRowCount && KeepsRepeatedHeaderWithFirstBodyFragment(style, table.Rows.Count)
+                ? Math.Max(0D, fullHeight - GetTableRowsHeight(rows.Heights, 0, row, gap)) : textFrameHeight;
             if (!initial && style.PageContinuationSpacingBefore.ToPoints() > 0D) {
                 double required = !tail && geometry.CellFlows.ContainsKey(row)
                     ? PlanContainedCellRow(geometry, row, cellsPosition, double.PositiveInfinity, textFrameHeight, true, out _)?.Height ?? 0D
@@ -126,7 +136,7 @@ internal static partial class PdfWriter {
                     GetTableRowPageBreakBefore(style, row)) break;
                 if (!tail && geometry.CellFlows.ContainsKey(row)) {
                     ReserveTableSpanRemainder(spans, style, rows, prepared.Widths, gap, row, textFrameHeight);
-                    int firstRows = initial && row == 0 ? GroupRows(0, Math.Min(table.Rows.Count, style.HeaderRowCount + GetTableFirstPageBodyRowPreference(style, table.Rows.Count))) : 0;
+                    int firstRows = initial && row == 0 ? GroupRows(0, startingRows) : 0;
                     double firstHeight = GetTableRowsHeight(rows.Heights, row, firstRows, gap);
                     if (firstRows > 0 && firstHeight <= textFrameHeight + .001D && firstHeight > room + .001D) break;
                     int lastRows = Math.Min(style.MinimumBodyRowsOnLastPage, Math.Max(0, footerStart - style.HeaderRowCount));
@@ -135,7 +145,7 @@ internal static partial class PdfWriter {
                         if (lastHeight <= textFrameHeight + .001D && lastHeight > room + .001D) break;
                     }
                     if (row == table.Rows.Count - 1) room = Math.Max(0D, room - style.SpacingAfter.ToPoints() - finalOutset);
-                    TableRowSlice? contained = PlanContainedCellRow(geometry, row, cellsPosition, room, textFrameHeight,
+                    TableRowSlice? contained = PlanContainedCellRow(geometry, row, cellsPosition, room, FrameHeightBelowHeader(),
                         minimumOnly, out var nextCells, cellsPosition == null ? rows.Heights[row]
                             : MeasureTableSpanRemainderHeight(spans, style, rows, prepared.Widths, gap, row, subtractAdmittedHeight: true));
                     if (contained == null) break;
@@ -151,7 +161,7 @@ internal static partial class PdfWriter {
                     contained.GapAfter = GapAfter(row);
                     used += contained.GapAfter;
                     row++; line = 0; cellsPosition = null;
-                    if (minimumOnly) break;
+                    if (minimumOnly && StartsWithRequiredRows()) break;
                     continue;
                 }
                 ReserveTableSpanRemainder(spans, style, rows, prepared.Widths, gap, row, textFrameHeight);
@@ -174,7 +184,7 @@ internal static partial class PdfWriter {
                     if (row == table.Rows.Count - 1 && height + style.SpacingAfter.ToPoints() + finalOutset > room + .001D)
                         room = Math.Max(0D, room - style.SpacingAfter.ToPoints() - finalOutset);
                     int minimumRows = initial && row == 0
-                        ? GroupRows(0, Math.Min(table.Rows.Count, style.HeaderRowCount + GetTableFirstPageBodyRowPreference(style, table.Rows.Count))) : 0;
+                        ? GroupRows(0, startingRows) : 0;
                     double groupHeight = GetTableRowsHeight(rows.Heights, row, minimumRows, gap);
                     int finalMinimum = Math.Min(style.MinimumBodyRowsOnLastPage, Math.Max(0, footerStart - style.HeaderRowCount));
                     if (line == 0 && finalMinimum > 0 && footerStart - row == finalMinimum && GroupRows(row, table.Rows.Count - row) == table.Rows.Count - row) {
@@ -190,7 +200,7 @@ internal static partial class PdfWriter {
                         height = minimumOnly ? rows.IntrinsicHeights[row] : Math.Min(height, room);
                     }
                     bool canSplit = remaining > 1 && GetTableRowAllowBreakAcrossPages(style, row) &&
-                        (row >= style.HeaderRowCount || height > textFrameHeight + .001D);
+                        (row >= GetTableRepeatHeaderRowCount(style) || height > textFrameHeight + .001D);
                     if (height > room + .001D || minimumOnly && canSplit) {
                         if (!canSplit) break;
                         take = GetPreparedTableRowSegmentLineCountThatFits(table, style, rows, columns, prepared.Widths,
@@ -224,11 +234,14 @@ internal static partial class PdfWriter {
                     used += slice.GapAfter;
                     row++; line = 0; tail = false;
                 } else { line += take; break; }
-                int requiredFirstRows = style.HeaderRowCount + Math.Min(GetTableFirstPageBodyRowPreference(style, table.Rows.Count),
-                    Math.Max(0, footerStart - style.HeaderRowCount));
-                if (minimumOnly && (!initial || row >= Math.Max(1, requiredFirstRows))) break;
+                if (minimumOnly && StartsWithRequiredRows()) break;
             }
             if (slices.Count == contentStart) return null;
+            // Repeated header rows go to the next frame when this one has no room for the start of the row below them.
+            bool HasBody(List<TableRowSlice> placed) => placed.Any(slice => slice.Row >= style.HeaderRowCount);
+            if (initial && available < fullHeight - .001D && KeepsRepeatedHeaderWithFirstBodyFragment(style, table.Rows.Count) && !HasBody(slices) &&
+                PlanTableFragment(prepared, null, fullHeight, fullHeight, finalOutset: finalOutset, honorsRowPageBreaks: honorsRowPageBreaks) is { } whole &&
+                HasBody(whole.Slices)) return null;
             var finalSpans = AdvancePlannedTableSpans(spans, style, rows, prepared.Widths, gap, textFrameHeight, -1);
             if (row < table.Rows.Count && tail && GetTableSpanRemainingLineCount(spans, rows, row) == 0) {
                 row++; line = 0; tail = false;
@@ -251,8 +264,8 @@ internal static partial class PdfWriter {
             var cuts = new Dictionary<(int Row, int Column), int>();
             foreach (TableSpanCellFlow span in spans.ActiveCells) {
                 if (span.Height <= .001D || completedRow >= 0 && span.EndRow != completedRow + 1) continue;
-                span.AlignmentLeadingHeight ??= ResolveTableSpanAlignmentLeadingHeight(span, style, rows, widths, gap, gap);
-                int count = span.Content == null ? GetTableSpanAdmittedLineCount(span, style, rows, fullHeight, 0D)
+                span.AlignmentLeadingHeight ??= ResolveTableSpanAlignmentLeadingHeight(span, style, rows, widths, gap, gap, span.Height);
+                int count = span.Content == null ? GetTableSpanAdmittedLineCount(span, style, rows, fullHeight, 0D, completesRows: completedRow >= 0)
                     : AdvanceTableSpanContent(span, FitTableSpanContent(style, span, span.Height, fullHeight, completedRow >= 0)) ? 1 : 0;
                 cuts.Add((span.Row, span.Cell.Column), count);
                 span.ConsumedLines += count;

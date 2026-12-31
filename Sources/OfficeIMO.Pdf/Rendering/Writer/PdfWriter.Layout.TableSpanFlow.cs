@@ -24,8 +24,9 @@ internal static partial class PdfWriter {
                         cell.Images.Count == 0 && cell.AnchoredImages.Count == 0 && cell.CheckBoxes.Count == 0 && cell.FormFields.Count == 0 &&
                         style.CellDataBars?.ContainsKey((row, cell.Column)) != true &&
                         style.CellIcons?.ContainsKey((row, cell.Column)) != true &&
-                        !Enumerable.Range(row, cell.RowSpan).Any(spanRow => GetTableRowFixedHeight(style, spanRow).HasValue ||
-                            !GetTableRowAllowBreakAcrossPages(style, spanRow))) {
+                        // In Word tables a merged cell goes on over the page whatever the heights and break rules of its rows are.
+                        (style.GrowLastSpannedRow || !Enumerable.Range(row, cell.RowSpan).Any(spanRow => GetTableRowFixedHeight(style, spanRow).HasValue ||
+                            !GetTableRowAllowBreakAcrossPages(style, spanRow)))) {
                         var flow = new TableSpanCellFlow(row, cell) { Content = content };
                         Cells.Add(flow);
                         anchors.Add((row, cell.Column), flow);
@@ -79,6 +80,8 @@ internal static partial class PdfWriter {
                         cell.ProcessedHeight += (row - cell.LastFragmentRow) * rowGap;
                     cell.Top = top;
                     cell.FirstFragmentRow = row;
+                    // Another column of the same page carries this part in a row of its own.
+                    cell.StructurePage = null;
                     cell.FragmentRowHeights.Clear();
                     cell.FragmentRowHeights.Add(top - bottom);
                 } else if (cell.LastFragmentRow == row) {

@@ -64,13 +64,14 @@ namespace OfficeIMO.Word.Pdf {
         /// with its run, and the other extents keep the text around it clear. It keeps its size past the end of a line, page or
         /// cell, and stands out of the top of an exact line that is lower.
         /// </summary>
-        private static PdfCore.PdfTextRun CreateNativeInlineDrawingRun(OfficeDrawing drawing, OfficeXmlNode node, NativeInlineObjectLine line = default) {
+        private static PdfCore.PdfTextRun CreateNativeInlineDrawingRun(OfficeDrawing drawing, OfficeXmlNode node, NativeInlineObjectLine line = default,
+            PdfCore.PdfCanvasFlowItem? content = null) {
             OfficeXmlNode inline = node.Child(Wp, "inline");
             double top = GetNativeInlineEffectExtent(inline, "t"), bottom = GetNativeInlineEffectExtent(inline, "b");
             return PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineImage(drawing,
                 global::OfficeIMO.OfficeLength.Points(drawing.Width), global::OfficeIMO.OfficeLength.Points(drawing.Height),
                 null, global::OfficeIMO.OfficeLength.Points(bottom + ReadNativeInlinePosition(node))) {
-                AllowFrameOverflow = true, PaintsAboveExactLine = true,
+                AllowFrameOverflow = true, PaintsAboveExactLine = true, FrameContent = content,
                 SpaceAbove = Math.Max(0D, line.Height - drawing.Height - top - bottom), LeadingBelow = line.Leading
             }
                 .WithFrameMargin(GetNativeInlineEffectExtent(inline, "l"), top, GetNativeInlineEffectExtent(inline, "r"), 0D));

@@ -35,6 +35,10 @@ internal static partial class PdfWriter {
             double padBottom = GetTableCellPaddingBottom(style, row, cell.Column);
             // A merged cell starts here even when its first content needs the next frame.
             if (first) AddTableCellNamedDestinationName(cell.NamedDestinationName, top);
+            // A cell without content in this part of its row still holds its column.
+            string headerScope = GetTableCellHeaderScope(style, row, cell.Column, header);
+            int? structure = RegisterStructureContainer(headerScope.Length != 0 ? "TH" : "TD", rowStructure,
+                headerScope, cell.ColumnSpan, rowSpan, logicalOrder: style.GetReadingOrder(cell.Column));
             if (fragment == null) {
                 if (first && cell.AnchoredImages.Count > 0) RenderTableCellAnchoredImages(cell, left + padLeft, top - padTop, null);
                 return;
@@ -47,9 +51,6 @@ internal static partial class PdfWriter {
                 ? GetTableCellVerticalAlignment(style, row, cell.Column, cell.ColumnSpan) : OfficeTextVerticalAlignment.Top;
             double offset = align == OfficeTextVerticalAlignment.Center ? unused / 2D : align == OfficeTextVerticalAlignment.Bottom ? unused : 0D;
             double contentTop = top - padTop - offset + style.RowBaselineOffset.ToPoints(), textTop = contentTop;
-            string headerScope = GetTableCellHeaderScope(style, row, cell.Column, header);
-            int? structure = RegisterStructureContainer(headerScope.Length != 0 ? "TH" : "TD", rowStructure,
-                headerScope, cell.ColumnSpan, rowSpan, logicalOrder: style.GetReadingOrder(cell.Column));
             TableCellContentFrame clip = GetTableCellInkClipFrame(style, row, cell.Column, left, top, width, height);
             int annotationStart = currentPage!.Annotations.Count, imageStart = currentPage.Images.Count, fieldStart = currentPage.FormFields.Count;
             var canvases = orderedCellCanvases;
@@ -64,6 +65,7 @@ internal static partial class PdfWriter {
             // A row of exact height holds more than it shows.
             if (cut) CutImagesAndFields(clip, imageStart, fieldStart);
             EndRoundedClip(sb);
+            PaintInlineFrames();
             orderedCellCanvases = canvases;
             orderedCellBorders = borders;
             orderedCellShadingClip = shadingClip;

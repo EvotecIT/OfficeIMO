@@ -86,7 +86,7 @@ internal static partial class PdfWriter {
                 double processedHeight = span.ProcessedHeight;
                 if (span.Height <= .001D && processedHeight > 0D && span.LastFragmentRow < row)
                     processedHeight += (row - span.LastFragmentRow) * rowGap;
-                double alignment = ResolveTableSpanAlignmentLeadingHeight(span, style, rows, widths, columnGap, rowGap);
+                double alignment = ResolveTableSpanAlignmentLeadingHeight(span, style, rows, widths, columnGap, rowGap, fragmentHeight);
                 int admitted = GetTableSpanAdmittedLineCount(span, style, rows, fullFrameHeight,
                     span.EndRow == table.Rows.Count ? closingPadding : 0D, fragmentHeight, processedHeight, alignment);
                 double cellX = tableX;
@@ -137,7 +137,7 @@ internal static partial class PdfWriter {
                     double processedHeight = span.ProcessedHeight;
                     if (span.Height <= .001D && processedHeight > 0D && span.LastFragmentRow < firstPhysicalRow)
                         processedHeight += (firstPhysicalRow - span.LastFragmentRow) * rowGap;
-                    double alignment = ResolveTableSpanAlignmentLeadingHeight(span, style, rows, widths, columnGap, rowGap);
+                    double alignment = ResolveTableSpanAlignmentLeadingHeight(span, style, rows, widths, columnGap, rowGap, fragmentHeight);
                     int admitted = GetTableSpanAdmittedLineCount(span, style, rows, fullFrameHeight,
                         span.EndRow == table.Rows.Count ? closingPadding : 0D, fragmentHeight, processedHeight, alignment);
                     double cellX = tableX;
@@ -161,7 +161,7 @@ internal static partial class PdfWriter {
             foreach (TableSpanCellFlow span in spans.Cells) {
                 if (span.Row > row || span.EndRow <= row) continue;
                 TableCellTextLayout lines = rows.Lines[span.Row][span.Cell.Column];
-                double alignment = ResolveTableSpanAlignmentLeadingHeight(span, style, rows, widths, columnGap, rowGap);
+                double alignment = ResolveTableSpanAlignmentLeadingHeight(span, style, rows, widths, columnGap, rowGap, span.Height + maximumHeight);
                 double leadingHeight = Math.Max(0D, alignment - span.ProcessedHeight);
                 double padding = GetTableCellPaddingTop(style, span.Row, span.Cell.Column) +
                     GetTableCellPaddingBottom(style, span.Row, span.Cell.Column);

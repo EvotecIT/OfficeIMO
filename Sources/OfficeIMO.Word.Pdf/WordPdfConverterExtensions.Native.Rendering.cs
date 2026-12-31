@@ -514,7 +514,8 @@ namespace OfficeIMO.Word.Pdf {
                         align: align,
                         fontSize: 10D,
                         spacingBefore: spacingBefore,
-                        spacingAfter: 4D);
+                        spacingAfter: 4D,
+                        style: CreateNativeControlFieldStyle(formField));
                     continue;
                 }
 
@@ -537,7 +538,8 @@ namespace OfficeIMO.Word.Pdf {
                     fontSize: 10D,
                     spacingBefore: spacingBefore,
                     spacingAfter: 4D,
-                    isComboBox: true);
+                    isComboBox: true,
+                    style: CreateNativeControlFieldStyle(formField));
             }
         }
 
@@ -550,7 +552,8 @@ namespace OfficeIMO.Word.Pdf {
                     size: 12D,
                     align: align,
                     spacingBefore: index == 0 ? 0D : 2D,
-                    spacingAfter: 4D);
+                    spacingAfter: 4D,
+                    style: CreateNativeControlFieldStyle(checkbox));
             }
         }
 
@@ -668,7 +671,7 @@ namespace OfficeIMO.Word.Pdf {
                         checkBoxes.Add(new PdfCore.PdfTableCellCheckBox(
                             GetNativeCheckBoxFieldName(sdtRun, checkBoxes.Count, "WordTableCheckBox"),
                             IsNativeCheckBoxChecked(sdtRun),
-                            size: global::OfficeIMO.OfficeLength.Points(12D)));
+                            size: global::OfficeIMO.OfficeLength.Points(12D), style: CreateNativeControlFieldStyle(sdtRun)));
                         continue;
                     }
 
@@ -738,7 +741,7 @@ namespace OfficeIMO.Word.Pdf {
                     GetNativeDatePickerValue(formField),
                     width: global::OfficeIMO.OfficeLength.Points(150D),
                     height: global::OfficeIMO.OfficeLength.Points(20D),
-                    fontSize: global::OfficeIMO.OfficeLength.Points(10D)));
+                    fontSize: global::OfficeIMO.OfficeLength.Points(10D), style: CreateNativeControlFieldStyle(formField)));
                 return;
             }
 
@@ -758,7 +761,7 @@ namespace OfficeIMO.Word.Pdf {
                 width: global::OfficeIMO.OfficeLength.Points(150D),
                 height: global::OfficeIMO.OfficeLength.Points(20D),
                 fontSize: global::OfficeIMO.OfficeLength.Points(10D),
-                isComboBox: true));
+                isComboBox: true, style: CreateNativeControlFieldStyle(formField)));
         }
 
         private static IEnumerable<WordParagraph> EnumerateNativeTableCellParagraphs(WordTableCell cell, int tableNestingDepth = 0, bool includeNestedTables = true) {

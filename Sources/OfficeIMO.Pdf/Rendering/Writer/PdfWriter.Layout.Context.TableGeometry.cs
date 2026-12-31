@@ -140,7 +140,10 @@ internal static partial class PdfWriter {
             if (cutsHeaders) fitted.RepeatHeaderRowCount = 0;
             fitted.RowAllowBreakAcrossPages = heights.Select((_, row) =>
                 (bool?)(StartsPage(row) || GetTableRowAllowBreakAcrossPages(style, row))).ToList();
-            fitted.RowPageBreakBefore = heights.Select((_, row) => StartsPage(row) || GetTableRowPageBreakBefore(style, row)).ToList();
+            // Repeated header rows start the page together with such a row right below them. Word leaves them alone on the page before.
+            bool headerStartsPage = KeepsRepeatedHeaderWithFirstBodyFragment(fitted, heights.Length) && StartsPage(style.HeaderRowCount);
+            fitted.RowPageBreakBefore = heights.Select((_, row) => headerStartsPage && row <= style.HeaderRowCount ? row == 0
+                : StartsPage(row) || GetTableRowPageBreakBefore(style, row)).ToList();
             return fitted;
         }
     }

@@ -23,7 +23,7 @@ public static partial class WordPdfConverterExtensions {
             IsNativeBarInMergeContinuation(paragraph)) return;
         List<WordParagraph> runs = GetNativeRuns(paragraph, includeInlineContentControls: true);
         IReadOnlyList<WordTextBox> boxes = GetNativeVisibleTextBoxes(paragraph, runs);
-        if (boxes.Count == 0 || FloatsNativeCellTextBoxes(paragraph, boxes, options, runningSection) ||
+        if (boxes.Count == 0 || PlacesNativeCellTextBoxes(paragraph, boxes, options, runningSection) ||
             !options.DiagnosedCellTextBoxParagraphs.Add(node)) return;
         AddNativeExportWarning(options, "native-mixed-text-box-layout-approximated", source + " text box",
             "Table-cell text boxes use flattened inline text. Inner paragraph boundaries and formatting, anchored positioning, shape geometry, wrapping and pagination are approximated.");
