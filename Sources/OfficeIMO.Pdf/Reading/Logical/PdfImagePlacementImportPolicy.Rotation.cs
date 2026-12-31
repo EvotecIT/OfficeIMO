@@ -54,6 +54,9 @@ internal static partial class PdfImagePlacementImportPolicy {
         (int left, int top, int right, int bottom) = GetVisibleCropPixels(raster.Width, raster.Height, assessment);
         int width = raster.Width - left - right, height = raster.Height - top - bottom;
         if (width <= 0 || height <= 0) return false;
+        // Turning needs a second canvas; an image too large for two is left out instead of ending the conversion.
+        if ((long)raster.Width * raster.Height * 4 + (long)width * height * 4 + 65536 > OfficeRasterGuards.MaxDecodedBytes ||
+            (long)width * height * 8 + 65536 > OfficeRasterGuards.MaxDecodedBytes) return false;
         if (assessment.Crop != null) raster = OfficeRasterTransforms.Crop(raster, left, top, width, height, cancellationToken);
         if (frame.FlipHorizontal || frame.FlipVertical) raster = OfficeRasterTransforms.Flip(raster, frame.FlipHorizontal, frame.FlipVertical, cancellationToken);
         if (frame.Rotation != 0D) raster = OfficeRasterTransforms.Rotate(raster, frame.Rotation, cancellationToken: cancellationToken);

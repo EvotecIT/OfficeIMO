@@ -30,7 +30,7 @@ public sealed partial class PdfLogicalPage {
         int artifactSpans = 0;
         // Printer's notes outside the crop box are not part of the page.
         PdfTextSpan[] level = OmittedArtifactTextSpans.Select(static span => span.WithPageFontSize()).Where(span => Math.Abs(span.RotationDegrees) <= 0.5D &&
-            span.Y >= bottom && span.Y <= bottom + height && span.X >= left - span.FontSize && span.X <= left + width).ToArray();
+            span.Y >= bottom && span.Y <= bottom + height && span.X + Math.Max(span.FontSize, span.Advance) >= left && span.X <= left + width).ToArray();
         foreach (TextLayoutEngine.TextLine line in TextLayoutEngine.BuildLines(level).SelectMany(SplitAtWideGaps)) {
             string text = line.Text.Trim();
             if (text.Length == 0) continue;

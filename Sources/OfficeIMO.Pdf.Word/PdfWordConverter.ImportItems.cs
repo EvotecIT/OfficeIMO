@@ -75,6 +75,8 @@ namespace OfficeIMO.Pdf.Word {
                 foreach (KeyValuePair<int, PdfCore.PdfLineJoin> later in next._joins) _joins[Lines.Count + later.Key] = later.Value;
                 _joins[Lines.Count - 1] = join;
                 int length = segments.Sum(static segment => segment.Text.Length);
+                // The mark can stand after a hyphen that is gone now.
+                foreach (SourceFootnote note in Footnotes) note.AnchorOffset = Math.Min(note.AnchorOffset, length);
                 foreach (SourceFootnote note in next.Footnotes) {
                     note.AnchorOffset += length;
                     Footnotes.Add(note);

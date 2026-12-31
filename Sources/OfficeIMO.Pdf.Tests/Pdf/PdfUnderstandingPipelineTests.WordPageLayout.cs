@@ -211,6 +211,19 @@ public partial class PdfUnderstandingPipelineTests {
     }
 
     [Fact]
+    public void TitleAndPageNumberBesideALeaderKeepTheirOwnLinks() {
+        string pdf = Encoding.ASCII.GetString(CreatePlainPages(Line(50, 700, "Yearly report ........................ 12")))
+            .Replace("/MediaBox [0 0 612 792]", "/MediaBox [0 0 612 792] /Annots [<< /Type /Annot /Subtype /Link /Rect [49 697 111 711] /Border [0 0 0] /A << /S /URI /URI (https://example.com/report) >> >>" +
+                " << /Type /Annot /Subtype /Link /Rect [181 697 200 711] /Border [0 0 0] /A << /S /URI /URI (https://example.com/page) >> >>]");
+
+        using WordprocessingDocument word = ToWordPackage(Encoding.ASCII.GetBytes(pdf));
+
+        MainDocumentPart main = word.MainDocumentPart!;
+        Assert.Equal(new[] { ("Yearly report", "https://example.com/report"), ("12", "https://example.com/page") }, main.Document!.Body!.Descendants<Hyperlink>()
+            .Select(link => (link.InnerText, main.HyperlinkRelationships.Single(relationship => relationship.Id == link.Id!.Value).Uri.ToString())));
+    }
+
+    [Fact]
     public void LinkOverAPictureStaysOnThePicture() {
         string pdf = Encoding.ASCII.GetString(CreatePlainPages(Line(50, 720, "Text above the badge.") +
                 "q 60 0 0 60 50 600 cm BI /W 2 /H 2 /CS /G /BPC 8 /F /AHx ID 00804020> EI Q\n" + Line(50, 560, "Text below the badge.")))

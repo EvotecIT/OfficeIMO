@@ -880,12 +880,17 @@ namespace OfficeIMO.Pdf.Word {
             paragraph.AddTabStop(OfficeLength.Points(textWidth / 20D), WordTabAlignment.Right, WordTabLeader.Dot);
             double fontSize = lines[0].FontSize;
             PdfCore.PdfLogicalTextRun? firstRun = lines[0].Runs.Count > 0 ? lines[0].Runs[0] : null;
+            // The title and the page number can lead to different places.
             PdfCore.PdfLogicalLinkAnnotation? link = item.Segments.Select(static segment => segment.Link).FirstOrDefault(static candidate => candidate != null);
+            PdfCore.PdfLogicalLinkAnnotation? valueLink = item.Segments.Select(static segment => segment.Link).LastOrDefault(static candidate => candidate != null);
             WordParagraph label = AddLeaderText(paragraph, match.Groups["label"].Value, link, options, navigation);
             paragraph.AddTab();
-            WordParagraph value = AddLeaderText(paragraph, match.Groups["value"].Value, link, options, navigation);
+            WordParagraph value = AddLeaderText(paragraph, match.Groups["value"].Value, valueLink, options, navigation);
             if (link != null && TryResolveWordLinkTarget(link, options, navigation, out WordLinkTarget reached)) {
                 ReportReconstructedLink(link, reached, match.Groups["label"].Value, options);
+            }
+            if (valueLink != null && valueLink != link && TryResolveWordLinkTarget(valueLink, options, navigation, out reached)) {
+                ReportReconstructedLink(valueLink, reached, match.Groups["value"].Value, options);
             }
             foreach (WordParagraph run in new[] { label, value }) {
                 if (fontSize > 0D) run.FontSize = OfficeLength.Points(ScaleEditableFontSize(fontSize, typographyScale));
@@ -1199,6 +1204,8 @@ namespace OfficeIMO.Pdf.Word {
             foreach (TableLink source in links) {
                 if (!TryResolveWordLinkTarget(source.Link, options, navigation, out WordLinkTarget target)) continue;
                 string text = ToWordText(words?.JoinDividedWords(source.Text) ?? source.Text);
+                // A link over the first half of a divided word lost its hyphen in the joined text.
+                if (text.Length > 1 && text[text.Length - 1] == '-' && !cells.Any(row => row.Any(candidate => candidate?.Text.Contains(text) == true))) text = text.Substring(0, text.Length - 1);
                 int row = -1, column = -1;
                 if (source.Cell is { } cell) {
                     row = cell.Row >= bodyStart ? cell.Row - bodyStart + (headerRowIncluded ? 1 : 0) : 0;

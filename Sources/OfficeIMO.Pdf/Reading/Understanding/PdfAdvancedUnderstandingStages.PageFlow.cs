@@ -123,8 +123,8 @@ internal static partial class PdfAdvancedUnderstandingStages {
                     context.ConsumeWork();
                     PdfUnderstandingLine line = lines[index];
                     bool covered = gutter.Covers(line.BaselineY);
-                    if (!covered && (gutter.End - gutter.Start < line.FontSize || !ReachesGutter(gutter, line, lines)) || line.XStart >= gutter.Start || line.XEnd <= gutter.End ||
-                        Math.Abs(line.RotationDegrees) > 2D) continue;
+                    if (line.XStart >= gutter.Start || line.XEnd <= gutter.End || Math.Abs(line.RotationDegrees) > 2D ||
+                        !covered && (gutter.End - gutter.Start < line.FontSize || !ReachesGutter(context, gutter, line, lines))) continue;
                     context.ConsumeWork(line.Words.Count);
                     PdfUnderstandingWord[] left = line.Words.Where(word => word.XEnd <= gutter.Start + 1.5D).ToArray();
                     PdfUnderstandingWord[] right = line.Words.Where(word => word.XEnd > gutter.Start + 1.5D).ToArray();

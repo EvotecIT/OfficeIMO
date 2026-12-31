@@ -8,5 +8,5 @@
     "OfficeIMO.Tool",
     "PSWriteOffice"
   ],
-  "description": "Converting a PDF to Word rebuilds text columns, including the short columns of an index, as Word columns, and keeps most paragraphs that continue in the next column in one piece. Links stay in their sentence, table cell or picture instead of repeating below it, including links to other pages. Words split at line ends are also joined in table cells and across columns. Text that goes on below the nested items of a list item stays below them, and table columns are wide enough for their longest word. Page numbers that start at another number or use Roman numerals become page fields, and odd and even pages share one pair of headers and footers. Rotated and mirrored images are placed in Word, and in RTF when turned by quarter turns. A dense source page can still take more than one page in Word."
+  "description": "Converting a PDF to Word rebuilds text columns as Word columns, joins paragraphs and words split across lines, columns and table cells, and keeps links in their sentence, table cell or picture. Printed page numbers become page fields, odd and even pages share one pair of headers and footers, and rotated and mirrored images are placed in Word, and in RTF when turned by quarter turns."
 }

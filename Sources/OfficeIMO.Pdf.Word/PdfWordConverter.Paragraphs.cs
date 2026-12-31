@@ -74,7 +74,7 @@ namespace OfficeIMO.Pdf.Word {
         private static void FindCenteredText(PdfCore.PdfLogicalPage page, List<ImportItem> items, List<ColumnRegion>? regions) {
             if (page.RotationDegrees != 0) return;
             (double pageWidth, _) = page.GetVisualPageSize();
-            double origin = page.Geometry.EffectiveBox?.Left ?? 0D;
+            double origin = page.Geometry.EffectiveBox?.Left ?? 0D, unit = page.UserUnit.GetValueOrDefault(1D);
             double textLeft = items.Where(static item => item.Bounds != null && item.Lines.Count > 0).Select(static item => item.Bounds!.Value.Left).DefaultIfEmpty(0D).Min();
             var starts = new Dictionary<ImportItem, ColumnRegion>();
             if (regions != null) {
@@ -94,7 +94,7 @@ namespace OfficeIMO.Pdf.Word {
                 }
                 double center = (left + right) / 2D, tolerance = Math.Max(2D, (right - left) * 0.012D);
                 item.IsCentered = bounds.Left - left >= 12D && right - bounds.Right >= 12D &&
-                    item.Lines.All(line => Math.Abs((line.XStart + line.XEnd) / 2D - origin - center) <= tolerance);
+                    item.Lines.All(line => Math.Abs(((line.XStart + line.XEnd) / 2D - origin) * unit - center) <= tolerance);
             }
         }
 

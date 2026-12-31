@@ -136,7 +136,11 @@ internal static partial class PdfDocumentSemanticEnricher {
                     " owns this contents entry's text on the page.", 0.99D), lastTitleText));
             if (string.IsNullOrEmpty(pageLabel) && !item.Words.Any(word => word.Text.Contains("...") || HasRole(word, "Link"))) unnumbered.Add(entries[entries.Count - 1]);
         }
-        // Some producers tag the title of the contents as its first item. It leads to no page while the entries do.
+        // Some producers tag the title of the contents as its first item. It leads to no page while the entries do. An
+        // entry with others nested below it is a part of the document.
+        for (int index = first; index + 1 < entries.Count; index++) {
+            if (entries[index + 1].Level > entries[index].Level) unnumbered.Remove(entries[index]);
+        }
         if (unnumbered.Count < entries.Count - first) entries.RemoveAll(unnumbered.Contains);
         for (int index = first; index < entries.Count; index++) {
             foreach (PdfUnderstandingLine line in entries[index].Lines) claimed.Add(line);

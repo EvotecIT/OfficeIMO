@@ -1,14 +1,16 @@
 namespace OfficeIMO.Pdf;
 
 public sealed partial class PdfLogicalPage {
-    private static void AddTaggedListItems(
+    /// <summary>Adds the items that tags describe and returns the lines that go on below the nested items of theirs.</summary>
+    private static HashSet<PdfLogicalTextBlock> AddTaggedListItems(
         int pageNumber,
         List<PdfLogicalTextBlock> textBlocks,
         Dictionary<PdfLogicalTextBlock, PdfUnderstandingSemanticElement> semantics,
         PdfUnderstandingPageResult analysis,
         List<PdfLogicalListItem> result,
         HashSet<PdfLogicalTextBlock> represented) {
-        if (analysis.TaggedListItems.Count == 0) return;
+        var released = new HashSet<PdfLogicalTextBlock>();
+        if (analysis.TaggedListItems.Count == 0) return released;
         var owners = new Dictionary<PdfTextSpan, (PdfTaggedListItemSource Item, bool Label)>();
         var groups = new Dictionary<PdfTaggedListItemSource, TaggedListProjection>();
         foreach (PdfTaggedListItemSource item in analysis.TaggedListItems) {
@@ -78,6 +80,7 @@ public sealed partial class PdfLogicalPage {
             });
             foreach (PdfLogicalTextBlock line in lines) represented.Add(line);
         }
+        return released;
 
         // The text of an item that goes on below its nested items is a paragraph of its own. Joined with the lines above
         // them, it would stand before the conditions that it follows.
@@ -103,7 +106,9 @@ public sealed partial class PdfLogicalPage {
                     }
                     if (!nested) continue;
                     // Without its marker, the rest of an item from the page before is ordinary text as a whole.
-                    if (lines.All(static line => line.Label.Text.Length == 0)) groups.Remove(pair.Key);
+                    bool whole = lines.All(static line => line.Label.Text.Length == 0);
+                    foreach (TaggedListLine line in whole ? lines : lines.Skip(index)) released.Add(line.Block);
+                    if (whole) groups.Remove(pair.Key);
                     else lines.RemoveRange(index, lines.Count - index);
                     break;
                 }

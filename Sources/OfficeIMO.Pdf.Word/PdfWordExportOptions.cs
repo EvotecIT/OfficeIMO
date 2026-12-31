@@ -142,7 +142,7 @@ namespace OfficeIMO.Pdf.Word {
         /// <summary>
         /// Whether imported PDF paragraphs and headings should suppress Word's style-level before/after spacing.
         /// When false (the default), reflowed paragraphs keep the document style's spacing so they read as separate
-        /// paragraphs. Table cells, list items and image paragraphs are always compact.
+        /// paragraphs, but no more space below them than the page shows where that is less than 6 points. Table cells, list items and image paragraphs are always compact.
         /// </summary>
         public bool PreserveCompactSourceSpacing { get; set; }
 

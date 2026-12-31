@@ -733,14 +733,15 @@ public sealed partial class PdfLogicalPage {
         var represented = new HashSet<PdfLogicalTextBlock>();
         AddContentsItems(pageNumber, textBlocks, analysis, links, result, represented);
         int firstVisualItem = result.Count;
-        AddTaggedListItems(pageNumber, textBlocks, semanticByTextBlock, analysis, result, represented);
+        // Text that no longer belongs to its item is ordinary text, even where its tag says list.
+        HashSet<PdfLogicalTextBlock> released = AddTaggedListItems(pageNumber, textBlocks, semanticByTextBlock, analysis, result, represented);
         // Some producers tag "List Bullet 2" items as separate flat lists, so tagged items also take
         // the nesting their indentation shows.
         var indentationLevelled = new HashSet<PdfLogicalListItem>(result.Skip(firstVisualItem));
         var semanticGroups = new Dictionary<PdfUnderstandingSemanticElement, List<PdfLogicalTextBlock>>();
         for (int blockIndex = 0; blockIndex < textBlocks.Count; blockIndex++) {
             PdfLogicalTextBlock block = textBlocks[blockIndex];
-            if (represented.Contains(block) || block.Kind != PdfLogicalElementKind.ListItem ||
+            if (represented.Contains(block) || released.Contains(block) || block.Kind != PdfLogicalElementKind.ListItem ||
                 !semanticByTextBlock.TryGetValue(block, out PdfUnderstandingSemanticElement? semantic) ||
                 semantic.Kind != PdfUnderstandingSemanticKind.ListItem ||
                 !PreservesListContinuationOwnership(semantic)) continue;
@@ -753,7 +754,7 @@ public sealed partial class PdfLogicalPage {
         for (int i = 0; i < listItems.Count; i++) {
             var item = listItems[i];
             PdfLogicalTextBlock? block = FindTextBlock(item.Line, textBlockLookup!, textBlockSourceIndex!, PdfLogicalElementKind.ListItem);
-            if (block is not null && !represented.Contains(block)) {
+            if (block is not null && !represented.Contains(block) && !released.Contains(block)) {
                 semanticByTextBlock.TryGetValue(block, out PdfUnderstandingSemanticElement? semantic);
                 IReadOnlyList<PdfLogicalTextBlock> lines = semantic is not null && semanticGroups.TryGetValue(semantic, out List<PdfLogicalTextBlock>? group)
                     ? group
@@ -765,7 +766,7 @@ public sealed partial class PdfLogicalPage {
 
         for (int blockIndex = 0; blockIndex < textBlocks.Count; blockIndex++) {
             PdfLogicalTextBlock block = textBlocks[blockIndex];
-            if (block.Kind != PdfLogicalElementKind.ListItem || represented.Contains(block)) continue;
+            if (block.Kind != PdfLogicalElementKind.ListItem || represented.Contains(block) || released.Contains(block)) continue;
             semanticByTextBlock.TryGetValue(block, out PdfUnderstandingSemanticElement? semantic);
             IReadOnlyList<PdfLogicalTextBlock> lines = semantic is not null && semanticGroups.TryGetValue(semantic, out List<PdfLogicalTextBlock>? group)
                 ? group

@@ -215,10 +215,7 @@ namespace OfficeIMO.Pdf.Word {
         /// <summary>Gives the section the columns of the region, widened in proportion to the text width of the section.</summary>
         private static void ApplyColumns(WordSection section, ColumnRegion? region) {
             if (region == null || region.Columns.Count < 2) {
-                if (section.ColumnCount > 1) {
-                    section.ColumnDefinitions = Array.Empty<WordSectionColumn>();
-                    section.ColumnCount = 1;
-                }
+                UseOneColumn();
                 return;
             }
 
@@ -240,7 +237,11 @@ namespace OfficeIMO.Pdf.Word {
 
             double available = GetSectionTextWidth(section) - gaps.Sum();
             double total = widths.Sum();
-            if (available < count * 36D) return;
+            if (available < count * 36D) {
+                region.ColumnBreaks.Clear();
+                UseOneColumn();
+                return;
+            }
             bool equal = widths.Max() - widths.Min() <= total / count * 0.08D && gaps.Take(count - 1).Max() - gaps.Take(count - 1).Min() < 1D;
             // Rounded up to whole twips, the columns would be wider than the text area.
             section.ColumnDefinitions = equal
@@ -250,6 +251,13 @@ namespace OfficeIMO.Pdf.Word {
             if (!equal) return;
             section.ColumnCount = count;
             section.ColumnsSpace = OfficeLength.Points(gaps[0]);
+
+            // A new section starts with the columns of the one before it.
+            void UseOneColumn() {
+                if (section.ColumnCount <= 1) return;
+                section.ColumnDefinitions = Array.Empty<WordSectionColumn>();
+                section.ColumnCount = 1;
+            }
         }
 
         private static double GetSectionTextWidth(WordSection section) =>

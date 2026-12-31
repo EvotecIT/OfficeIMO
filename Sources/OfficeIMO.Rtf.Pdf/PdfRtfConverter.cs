@@ -93,7 +93,8 @@ internal static class PdfRtfConverter {
             }
 
             // Images enter the text flow before the first block that starts below their top edge.
-            double blockTop = block.BaselineY + Math.Max(0D, block.FontSize) * 0.8D;
+            double blockTop = page.RotationDegrees == 0 ? block.BaselineY + Math.Max(0D, block.FontSize) * 0.8D
+                : -(block.VisualBounds?.Top ?? page.TransformBoundsToVisual(block.XStart, block.BaselineY, block.XEnd, block.BaselineY + Math.Max(0D, block.FontSize) * 0.8D).Top);
             while (nextImage < images.Count && images[nextImage].Top >= blockTop) {
                 RtfParagraph imageParagraph = AddImageParagraph(document, images[nextImage++]);
                 if (pendingPageBreak) {
@@ -182,8 +183,10 @@ internal static class PdfRtfConverter {
                     continue;
                 }
 
-                (_, double y, _, double height) = assessment.GetVisibleBounds(placement);
-                images.Add(new PageImage(format, pictureBytes, y + height, frame.IsOnItsSide ? frame.Height : frame.Width, frame.IsOnItsSide ? frame.Width : frame.Height,
+                (double x, double y, double width, double height) = assessment.GetVisibleBounds(placement);
+                // On a turned page, the top is where the reader sees it.
+                double top = page.RotationDegrees == 0 ? y + height : -page.TransformBoundsToVisual(x, y, x + width, y + height).Top;
+                images.Add(new PageImage(format, pictureBytes, top, frame.IsOnItsSide ? frame.Height : frame.Width, frame.IsOnItsSide ? frame.Width : frame.Height,
                     PdfCore.PdfImagePlacementImportPolicy.GetAlternativeText(image, placement)));
             }
         }

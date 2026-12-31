@@ -76,7 +76,8 @@ internal static partial class PdfAdvancedUnderstandingStages {
     }
 
     /// <summary>Whether no line between the gutter and the given line above or below it stands in the strip of the gutter.</summary>
-    private static bool ReachesGutter(ColumnGutter gutter, PdfUnderstandingLine line, List<PdfUnderstandingLine> lines) {
+    private static bool ReachesGutter(PdfUnderstandingPageContext context, ColumnGutter gutter, PdfUnderstandingLine line, List<PdfUnderstandingLine> lines) {
+        context.ConsumeWork(lines.Count);
         double low = Math.Min(line.BaselineY, gutter.Bottom), high = Math.Max(line.BaselineY, gutter.Top);
         if (line.BaselineY > gutter.Top) low = gutter.Top; else high = gutter.Bottom;
         foreach (PdfUnderstandingLine other in lines) {

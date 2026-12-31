@@ -367,11 +367,13 @@ internal static partial class PdfImagePlacementImportPolicy {
             double clipTop = page.Height - clip.Y;
 
             // A trim smaller than half a source pixel does not remove a visible pixel.
-            bool quarterTurn = !placement.IsAxisAligned;
+            bool quarterTurn = IsQuarterTurn(placement), turned = !quarterTurn && !placement.IsAxisAligned;
             int columns = quarterTurn ? image.Height : image.Width;
             int rows = quarterTurn ? image.Width : image.Height;
             double pixelWidth = columns > 0 ? placement.Width / columns : 0D;
             double pixelHeight = rows > 0 ? placement.Height / rows : 0D;
+            // At any other angle, a side of the page crosses the pixels both ways.
+            if (turned) pixelWidth = pixelHeight = image.Width > 0 && image.Height > 0 ? Math.Min(Length(placement.A, placement.B) / image.Width, Length(placement.C, placement.D) / image.Height) : 0D;
             double toleranceX = Math.Max(GeometryTolerance, pixelWidth / 2D);
             double toleranceY = Math.Max(GeometryTolerance, pixelHeight / 2D);
             double trimLeft = Trim(clipLeft - left, toleranceX);
@@ -381,7 +383,7 @@ internal static partial class PdfImagePlacementImportPolicy {
 
             if (trimLeft > 0D || trimRight > 0D || trimBottom > 0D || trimTop > 0D) {
                 // Only a rectangle parallel to the sides of the image is a crop.
-                if (quarterTurn && !IsQuarterTurn(placement)) return false;
+                if (turned) return false;
                 if (trimLeft + trimRight >= placement.Width - toleranceX ||
                     trimBottom + trimTop >= placement.Height - toleranceY) return false;
 
