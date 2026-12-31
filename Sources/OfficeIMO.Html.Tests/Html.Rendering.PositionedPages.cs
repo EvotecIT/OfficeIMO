@@ -48,7 +48,7 @@ public sealed partial class HtmlRenderingTests {
         if (lines > 0) Assert.True(Find("T" + Math.Min(2, lines - 1)).X < 200D);
     }
 
-    /// <summary>Rows inside a box of fixed height and inside columns repeat the headers of their tables where a page or column ends.</summary>
+    /// <summary>Rows inside a box of fixed height and inside columns fill each page or column on their own and repeat the headers of their tables.</summary>
     [Theory]
     [InlineData("height:900px", "display:flex")]
     [InlineData("height:100px", "display:flex")]
@@ -57,13 +57,15 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("columns:2;column-gap:0", "display:grid;grid-template-columns:1fr 1fr")]
     public void HtmlParallelRows_RepeatHeadersInsideFixedBoxesAndColumns(string container, string row) {
         var text = RenderFragments("<p>Intro</p><div style='" + container + "'><p>First</p><div style='" + row + "'><div style='flex:1'>" + ParallelRegionTable("A", 23)
-            + "</div><div style='flex:1;line-height:17px'>" + ParallelRegionTable("B", 14) + "</div></div></div>");
+            + "</div><div style='flex:1;line-height:33px'>" + ParallelRegionTable("B", 14) + "</div></div></div>");
 
         foreach ((string name, int count) in new[] { ("A", 23), ("B", 14) }) {
             for (int index = 0; index < count; index++) Assert.Single(text, item => item.Text.Text == name + index);
             var parts = text.Where(item => item.Text.Text.StartsWith(name, StringComparison.Ordinal)).GroupBy(item => (item.Page, Column: container.StartsWith("columns", StringComparison.Ordinal) && item.Text.X >= 200D)).ToArray();
             Assert.True(parts.Length > 1);
             Assert.All(parts, part => Assert.Equal(name + "H", part.OrderBy(item => item.Y).First().Text.Text));
+            // Each block fills the page or column on its own, whatever the row heights of the block beside it.
+            Assert.All(parts.Take(parts.Length - 1), part => Assert.True(part.Max(item => item.Y) >= (name == "A" ? 160D : 130D)));
         }
     }
 
