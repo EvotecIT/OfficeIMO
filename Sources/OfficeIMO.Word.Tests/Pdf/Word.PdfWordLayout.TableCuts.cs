@@ -114,6 +114,18 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(string.Concat(Enumerable.Range(1, 8).Select(line => "B" + line)) + "END", string.Concat(pdf.GetPage(1).Letters.Select(letter => letter.Value)));
     }
 
+    // The corners of a rounded box that grows with its text get rounder, and its text stays inside them on both sides.
+    [Fact]
+    public void SaveAsPdf_RoundedTextBoxInTheLineOfACellKeepsItsTextInsideItsFinalCorners() {
+        string box = LineBox(80D, 40D, string.Concat(Enumerable.Range(1, 8).Select(line => Exact("B" + line, 20D).Replace("</w:pPr>", "<w:jc w:val=\"right\"/></w:pPr>"))),
+            "<a:solidFill><a:srgbClr val=\"00FF00\"/></a:solidFill>", "<a:spAutoFit/>").Replace("prst=\"rect\"", "prst=\"roundRect\"");
+        using PdfPigDocument pdf = Render(Table(300D, Row(Cell(300D, Paragraph(null, 240, box)))));
+        PdfRectangle fill = Assert.Single(Painted(pdf, 1, 0D, 1D, 0D));
+        double corner = 80D * 0.16667D;
+        Assert.Equal(160D + 2D * corner * 0.29289D, fill.Height, 0.5D);
+        Assert.All(pdf.GetPage(1).GetWords(), word => Assert.Equal(fill.Right - corner * 0.29289D, word.Letters.Last().EndBaseLine.X, 0.5D));
+    }
+
     // The title of a content control is the name that a screen reader says for its field.
     [Fact]
     public void SaveAsPdf_TitleOfAContentControlNamesItsField() {

@@ -52,9 +52,15 @@ public static partial class WordPdfConverterExtensions {
         double outline = GetNativePlacedTextBoxOutlineInset(CreateNativePlacedTextBoxDecoration(box, frame));
         double contentWidth = frame.Width - frame.LeftInset - frame.RightInset - 2D * outline;
         IReadOnlyList<PdfCore.IPdfBlock> blocks = CaptureNativeTextBoxBlocks(pdf, section, box, contentWidth, getMarker, notes, options, defaults, fontMap);
-        // A box that resizes to fit its text takes the height of that text.
-        if (blocks.Count > 0 && GrowsNativeTextBoxWithText(box) && fontMap.MeasureFlowHeight(blocks, contentWidth) is { } textHeight)
-            frame = ResizeNativePlacedTextBox(box, frame, frame.Width, Math.Max(1D, textHeight + frame.TopInset + frame.BottomInset + 2D * outline));
+        // A box that resizes to fit its text takes the height of that text. Rounder corners of a higher box leave the text less width.
+        if (blocks.Count > 0 && GrowsNativeTextBoxWithText(box)) {
+            for (int pass = 0; pass < 8 && fontMap.MeasureFlowHeight(blocks, contentWidth) is { } textHeight; pass++) {
+                frame = ResizeNativePlacedTextBox(box, frame, frame.Width, Math.Max(1D, textHeight + frame.TopInset + frame.BottomInset + 2D * outline));
+                double width = frame.Width - frame.LeftInset - frame.RightInset - 2D * outline;
+                if (!(width > 0D) || Math.Abs(width - contentWidth) < .01D) break;
+                contentWidth = width;
+            }
+        }
         Func<OfficeShape, OfficeDrawing>? picture = PrepareNativeTextBoxPicture(box, frame, options, ref imageCount, out OfficeShape? pictureOutline);
         OfficeDrawing drawing;
         if (picture != null) drawing = picture(pictureOutline!);

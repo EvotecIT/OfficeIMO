@@ -88,7 +88,8 @@ internal static partial class PdfWriter {
                     processedHeight += (row - span.LastFragmentRow) * rowGap;
                 double alignment = ResolveTableSpanAlignmentLeadingHeight(span, style, rows, widths, columnGap, rowGap, fragmentHeight);
                 int admitted = GetTableSpanAdmittedLineCount(span, style, rows, fullFrameHeight,
-                    span.EndRow == table.Rows.Count ? closingPadding : 0D, fragmentHeight, processedHeight, alignment);
+                    span.EndRow == table.Rows.Count ? closingPadding : 0D, fragmentHeight, processedHeight, alignment,
+                    completesRows: span.EndRow == row + 1 && startLine + lineCount >= rows.LineCounts[row]);
                 double cellX = tableX;
                 for (int column = 0; column < span.Cell.Column; column++) cellX += widths[column] + columnGap;
                 double cellWidth = GetTableCellWidth(widths, span.Cell.Column, span.Cell.ColumnSpan, columnGap);
@@ -139,7 +140,8 @@ internal static partial class PdfWriter {
                         processedHeight += (firstPhysicalRow - span.LastFragmentRow) * rowGap;
                     double alignment = ResolveTableSpanAlignmentLeadingHeight(span, style, rows, widths, columnGap, rowGap, fragmentHeight);
                     int admitted = GetTableSpanAdmittedLineCount(span, style, rows, fullFrameHeight,
-                        span.EndRow == table.Rows.Count ? closingPadding : 0D, fragmentHeight, processedHeight, alignment);
+                        span.EndRow == table.Rows.Count ? closingPadding : 0D, fragmentHeight, processedHeight, alignment,
+                        completesRows: span.EndRow <= endRow);
                     double cellX = tableX;
                     for (int column = 0; column < span.Cell.Column; column++) cellX += widths[column] + columnGap;
                     double cellWidth = GetTableCellWidth(widths, span.Cell.Column, span.Cell.ColumnSpan, columnGap);
