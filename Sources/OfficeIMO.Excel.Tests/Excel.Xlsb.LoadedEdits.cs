@@ -44,6 +44,20 @@ public sealed partial class ExcelXlsbLoadedEditsTests {
         sheet.PageSetup.Orientation = OfficePageOrientation.Portrait;
         sheet.Unprotect();
         AssertSavesSameContent(document);
+
+        // Excel writes 10 00 with gridlines off, and 08 00 after a file without the 0x10 bit made it print them.
+        const int brtPrintOptions = 477;
+        sheet.PageSetup.HorizontalCentered = true;
+        byte[] centered = Save(document);
+        Assert.Equal("11-00", PrintOptions(centered));
+        foreach (string flags in new[] { "10-00", "08-00", "1F-00" }) {
+            byte[] payload = flags.Split('-').Select(static part => Convert.ToByte(part, 16)).ToArray();
+            using ExcelDocument read = Load(Rewrite(centered, Worksheet, (record, write) => write(record.Type, record.Type == brtPrintOptions ? payload : record.Data)));
+            using ExcelDocument converted = Load(ToXlsx(read));
+            Assert.Equal(flags, PrintOptions(Save(converted)));
+        }
+
+        static string PrintOptions(byte[] workbook) => BitConverter.ToString(Assert.Single(Records(workbook, Worksheet), static record => record.Type == brtPrintOptions).Data);
     }
 
     [Fact]
