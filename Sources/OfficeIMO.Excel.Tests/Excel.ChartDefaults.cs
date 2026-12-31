@@ -28,7 +28,7 @@ public sealed class ExcelChartDefaultsTests {
             var expected = new List<double>();
             for (double value = minimum; value <= maximum * (maximum > 0D ? 1.000001D : 0.999999D) + (logarithmic ? 0D : unit * 1E-6D); value = logarithmic ? value * unit : minimum + expected.Count * unit) expected.Add(value);
             double?[] numbers = shown.Select(Parse).ToArray();
-            if (!Follows(numbers, expected) && !Follows(numbers.Reverse().ToArray(), expected))
+            if (!Follows(numbers, expected) && !Follows(Enumerable.Reverse(numbers).ToArray(), expected))
                 different.Add(line + " | " + string.Join(" ", shown));
         }
 
@@ -44,7 +44,7 @@ public sealed class ExcelChartDefaultsTests {
         // Each line has the color of the point it leads to, also in the legend. No line leads to the first point.
         foreach ((string color, int lines) in new[] { ("#156082", 1), ("#E97132", 2), ("#196B24", 2), ("#0F9ED5", 2) })
             Assert.Equal(lines, Regex.Matches(svg, "<(?:line|path) [^>]*stroke=\"" + color + "\" stroke-width=\"3\"").Count);
-        Assert.Equal(new[] { "North", "East", "South", "West" }, Texts(svg).Reverse().Take(4).Reverse());
+        Assert.Equal(new[] { "North", "East", "South", "West" }, Enumerable.Reverse(Texts(svg)).Take(4).Reverse());
     }
 
     [Theory]
