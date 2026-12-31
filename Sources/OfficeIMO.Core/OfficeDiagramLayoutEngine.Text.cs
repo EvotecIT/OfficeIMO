@@ -72,22 +72,27 @@ internal sealed partial class OfficeDiagramLayoutEngine {
                     foreach (State state in sharing[shared]) state.FontSize = own * state.FontScale;
             }
         }
-        int steps = labels.Max(label => label.Steps.Count);
+        int step = 0, steps = labels.Max(label => label.Steps.Count);
         bool changesSizes = labels.Any(label => label.Steps.Any(step => step.Share != null || step.Wide != null || step.Tallest > 0D)) || _states.Values.Any(state => state.FollowsText.Any(type => !IsFont(type) && !type.EndsWith("Marg", StringComparison.Ordinal)));
         if (!changesSizes) {
             foreach (List<Label> group in groups) SetSize(group, Search(group, size => group.All(label => Fits(label, size * label.State.FontScale)), AllSteps), AllSteps);
+            ApplyFontLimits(labels, sharing);
         } else {
             // The sizes of the shapes depend on the text, so everything is placed again for each size that is tried.
             Dictionary<State, (double Width, double Height)>? least = null;
-            bool FitsAt(List<Label> group, double size, int step) {
-                SetSize(group, size, step);
+            bool Placed() {
                 Grow(labels, step);
                 least ??= _states.Values.ToDictionary(state => state, state => (state.ShrinkWidth, state.ShrinkHeight));
                 return _states.Values.All(state => state.ShrinkWidth > least[state].Width * 0.999D && state.ShrinkHeight > least[state].Height * 0.999D)
                     && labels.All(label => Fits(label, label.State.FontSize));
             }
+            bool FitsAt(List<Label> group, double size, int at) {
+                SetSize(group, size, at);
+                step = at;
+                return Placed();
+            }
             FitsAt(labels, 1D, int.MaxValue);
-            int step = 0;
+            step = 0;
             while (step < steps - 1 && !FitsAt(labels, 1D, step)) step++;
             double common = Search(labels, size => FitsAt(labels, size, step), step);
             SetSize(labels, common, step);
@@ -95,20 +100,28 @@ internal sealed partial class OfficeDiagramLayoutEngine {
             if (groups.Count is > 1 and <= 4) foreach (List<Label> group in groups) {
                 SetSize(group, Search(group, size => FitsAt(group, size, step), step, common), step);
             }
-            Grow(labels, step);
+            bool fitted = Placed();
+            if (!ApplyFontLimits(labels, sharing) || Placed() || !fitted) return;
+            // The shapes have followed their texts and no longer fit. All texts get smaller together, which keeps the limits.
+            List<State> texts = sharing.SelectMany(shared => shared).Where(state => state.FontSize > 0D && !state.KeepsFontSize).ToList();
+            for (int fit = 0; fit < MaximumFits && texts.All(state => state.FontSize > 1D); fit++) {
+                foreach (State state in texts) state.FontSize = Math.Max(1D, state.FontSize * 0.95D);
+                if (Placed()) break;
+            }
         }
-        ApplyFontLimits(labels, sharing);
     }
 
-    /// <summary>Applies the limits between the sizes of texts, which count for all texts of the same group.</summary>
-    private void ApplyFontLimits(List<Label> labels, ILookup<object, State> sharing) {
+    /// <summary>Applies the limits between the sizes of texts, which count for all texts of the same group. False when they already hold.</summary>
+    private bool ApplyFontLimits(List<Label> labels, ILookup<object, State> sharing) {
         var limits = _fontLimits.Where(limit => limit.Factor > 0D && limit.Target.FontSize > 0D && limit.Reference.FontSize > 0D && limit.Target.FontGroup != limit.Reference.FontGroup
             && !limit.Target.KeepsFontSize && !limit.Reference.KeepsFontSize).Distinct().ToList();
-        if (limits.Count == 0) return;
+        if (limits.Count == 0) return false;
+        bool resized = false;
         ILookup<object, Label> texts = labels.ToLookup(label => label.State.FontGroup);
         void SetSize(State one, double size) {
             foreach (State state in sharing[one.FontGroup]) {
                 _model.Charge(1);
+                resized = true;
                 state.FontSize = Math.Max(1D, size / one.FontScale * state.FontScale);
             }
         }
@@ -139,6 +152,7 @@ internal sealed partial class OfficeDiagramLayoutEngine {
             if (size > limit.Target.FontSize) SetSize(limit.Target, size);
         }
         Lower(upperOnly: false);
+        return resized;
     }
 
     // The largest whole size that fits.

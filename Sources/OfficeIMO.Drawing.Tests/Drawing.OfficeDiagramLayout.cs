@@ -41,10 +41,30 @@ public partial class DrawingTests {
     [InlineData("<dgm:constr type=\"primFontSz\" for=\"ch\" forName=\"a\" val=\"10\"/><dgm:constr type=\"primFontSz\" for=\"ch\" forName=\"b\" val=\"30\"/><dgm:constr type=\"primFontSz\" for=\"ch\" forName=\"a\" refType=\"primFontSz\" refFor=\"ch\" refForName=\"b\" op=\"gte\"/>", "30 30 65")]
     [InlineData("<dgm:constr type=\"primFontSz\" for=\"ch\" forName=\"b\" val=\"40\"/><dgm:constr type=\"primFontSz\" for=\"ch\" forName=\"c\" val=\"10\"/><dgm:constr type=\"primFontSz\" for=\"ch\" forName=\"a\" refType=\"primFontSz\" refFor=\"ch\" refForName=\"b\"/><dgm:constr type=\"primFontSz\" for=\"ch\" forName=\"a\" refType=\"primFontSz\" refFor=\"ch\" refForName=\"c\" op=\"lte\"/>", "10 10 10")]
     public void DiagramLayout_KeepsTheRelationsBetweenTheSizesOfTexts(string constraints, string expected) {
-        string items = string.Concat(new[] { "a", "b", "c" }.Select((name, index) => $"<dgm:forEach axis=\"ch\" ptType=\"node\" st=\"{index + 1}\" cnt=\"1\"><dgm:layoutNode name=\"{name}\"><dgm:alg type=\"tx\"/><dgm:shape type=\"rect\"/><dgm:presOf axis=\"self\"/></dgm:layoutNode></dgm:forEach>"));
-        XElement definition = XElement.Parse($"<dgm:layoutDef {DiagramNamespaces}><dgm:layoutNode name=\"root\"><dgm:alg type=\"lin\"/><dgm:shape/><dgm:presOf/><dgm:constrLst>{constraints}</dgm:constrLst>{items}</dgm:layoutNode></dgm:layoutDef>");
+        Assert.Equal(expected, string.Join(" ", LayOut(ThreeTexts(constraints), new[] { "A", "B", "C" }, 900D, 300D).Select(shape => FormattableString.Invariant($"{shape.FontSize}"))));
+    }
 
-        Assert.Equal(expected, string.Join(" ", LayOut(definition, new[] { "A", "B", "C" }, 900D, 300D).Select(shape => FormattableString.Invariant($"{shape.FontSize}"))));
+    [Fact]
+    public void DiagramLayout_MakesAShapeAsWideAsItsRaisedTextAsks() {
+        OfficeDiagramLayoutShape shape = LayOut(ThreeTexts("<dgm:constr type=\"primFontSz\" for=\"ch\" forName=\"a\" val=\"10\"/><dgm:constr type=\"primFontSz\" for=\"ch\" forName=\"b\" val=\"30\"/>"
+            + "<dgm:constr type=\"primFontSz\" for=\"ch\" forName=\"a\" refType=\"primFontSz\" refFor=\"ch\" refForName=\"b\" op=\"gte\"/><dgm:constr type=\"w\" for=\"ch\" forName=\"b\" val=\"50\"/><dgm:constr type=\"w\" for=\"ch\" forName=\"c\" val=\"50\"/>"
+            + "<dgm:constr type=\"w\" for=\"ch\" forName=\"a\" refType=\"primFontSz\" refFor=\"ch\" refForName=\"a\" fact=\"2\"/>"), new[] { "A", "B", "C" }, 900D, 300D)[0];
+
+        // Two millimeters for each point.
+        Assert.Equal((30D, 170.1D), (shape.FontSize, Math.Round(shape.Width, 1)));
+    }
+
+    [Fact]
+    public void DiagramLayout_GivesAReasonForTextThatGetsNoUsableSize() {
+        XElement definition = ThreeTexts("<dgm:constr type=\"primFontSz\" for=\"ch\" forName=\"b\" refType=\"primFontSz\" refFor=\"ch\" refForName=\"a\" fact=\"1E-200\"/><dgm:constr type=\"primFontSz\" for=\"ch\" forName=\"c\" refType=\"primFontSz\" refFor=\"ch\" refForName=\"b\" fact=\"1E-200\"/>");
+
+        Assert.False(OfficeDiagramLayoutEngine.TryLayout(DiagramData(new[] { "A", "B", "C" }), definition, 900D, 300D, "Arial", out _, out string? reason));
+        Assert.Contains("no usable size", reason, StringComparison.Ordinal);
+    }
+
+    private static XElement ThreeTexts(string constraints) {
+        string items = string.Concat(new[] { "a", "b", "c" }.Select((name, index) => $"<dgm:forEach axis=\"ch\" ptType=\"node\" st=\"{index + 1}\" cnt=\"1\"><dgm:layoutNode name=\"{name}\"><dgm:alg type=\"tx\"/><dgm:shape type=\"rect\"/><dgm:presOf axis=\"self\"/></dgm:layoutNode></dgm:forEach>"));
+        return XElement.Parse($"<dgm:layoutDef {DiagramNamespaces}><dgm:layoutNode name=\"root\"><dgm:alg type=\"lin\"/><dgm:shape/><dgm:presOf/><dgm:constrLst>{constraints}</dgm:constrLst>{items}</dgm:layoutNode></dgm:layoutDef>");
     }
 
     [Fact]
@@ -77,7 +97,16 @@ public partial class DrawingTests {
         XElement defaults = Assert.Single(written.Descendants(a + "defRPr"));
         Assert.Equal(("1", null), ((string?)defaults.Attribute("b"), (string?)defaults.Attribute("sz")));
 
-        data.Descendants(dgm + "prSet").Single().SetAttributeValue("custAng", "100000");
+        XElement properties = data.Descendants(dgm + "prSet").Single(), paragraph = data.Descendants(a + "p").Single();
+        properties.SetAttributeValue("custT", "1");
+        paragraph.Element(a + "r")!.AddFirst(new XElement(a + "rPr", new XAttribute("sz", 4000)));
+        Assert.True(Draw(out written, out why), why);
+        Assert.Equal("4000", (string?)Assert.Single(written.Descendants(a + "rPr")).Attribute("sz"));
+        paragraph.Add(new XElement(a + "r", new XElement(a + "rPr", new XAttribute("sz", 1200)), new XElement(a + "t", " small")));
+        Assert.False(Draw(out _, out why));
+        Assert.Contains("several sizes", why, StringComparison.Ordinal);
+
+        properties.SetAttributeValue("custAng", "100000");
         Assert.False(Draw(out _, out why));
         Assert.Contains("by hand", why, StringComparison.Ordinal);
     }

@@ -77,11 +77,20 @@ internal sealed class OfficeDiagramLayoutDrawing {
         }
         if (data.Element(Dgm + "ptLst")?.Elements(Dgm + "pt").Any(point => point.Element(Dgm + "spPr")?.Descendants().Any(element => element.Attributes().Any(attribute => attribute.Name.Namespace == R)) == true) == true)
             return "A shape of the diagram has a picture.";
+        if (shapes.Any(HasSeveralSizes)) return "A label of the diagram has text of several sizes.";
         var shown = new HashSet<OfficeDiagramPoint>(shapes.SelectMany(shape => shape.Paragraphs).Select(paragraph => paragraph.Point));
         foreach (OfficeDiagramPoint point in shapes.Count == 0 ? Enumerable.Empty<OfficeDiagramPoint>() : Items(shapes[0].Node.Point))
             if (!shown.Contains(point) && point.Element.Element(Dgm + "t")?.Descendants(A + "t").Any(text => text.Value.Trim().Length > 0) == true)
                 return "The layout definition shows an item of the diagram nowhere.";
         return shapes.Count == 0 ? "The layout definition makes no shapes." : null;
+    }
+
+    // A shape whose text size was set by hand keeps one size for its items and one for those below them.
+    private static bool HasSeveralSizes(OfficeDiagramLayoutShape shape) {
+        if (shape.Node.Presentation?.Attribute("custT")?.Value is not ("1" or "true")) return false;
+        List<(double? Given, double Written)> sizes = shape.Paragraphs.SelectMany(paragraph => paragraph.Element.Elements().Where(run => run.Element(A + "t")?.Value.Length > 0)
+            .Select(run => (OfficeDiagramNumber.Read(run.Element(A + "rPr")?.Attribute("sz")) / 100D, paragraph.Level > 0 ? shape.LowerFontSize : shape.FontSize))).ToList();
+        return sizes.Any(size => size.Given != null) && sizes.Any(size => size.Given == null || Math.Abs(size.Given.Value - size.Written) > 0.5D);
     }
 
     private static IEnumerable<OfficeDiagramPoint> Items(OfficeDiagramPoint point) {

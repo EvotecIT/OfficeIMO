@@ -230,13 +230,19 @@ public sealed class PowerPointSmartArtCachedDrawingTests {
     [Theory]
     [InlineData(PowerPointSmartArt.DiagramLayoutRelationshipType, false)]
     [InlineData(PowerPointSmartArt.DiagramColorsRelationshipType, true)]
+    [InlineData(PowerPointSmartArt.DiagramColorsRelationshipType, false)]
+    [InlineData(PowerPointSmartArt.DiagramQuickStyleRelationshipType, false)]
     public void ALabelIsEditedAlsoWhenAnotherPartOfTheDiagramCannotBeRead(string type, bool oversized) {
         using var presentation = PowerPointDocument.Load(RoadmapPath);
         PowerPointSmartArt smartArt = presentation.Slides.SelectMany(slide => slide.Shapes).OfType<PowerPointSmartArt>().Single();
         smartArt.OwnerPartRef.RelatedPart(type).ReplaceBytes(oversized ? new byte[4 * PowerPointSmartArt.MaximumCachedDrawingCharacters + 5] : System.Text.Encoding.UTF8.GetBytes("<dgm:layoutDef"));
+        string StoredStyles() => string.Concat(XDocument.Load(new MemoryStream(smartArt.OwnerPartRef.RelatedPart(PowerPointSmartArt.DiagramDrawingRelationshipType).ReadBytes()))
+            .Descendants().Where(element => element.Name.LocalName is "spPr" or "style"));
+        string styles = StoredStyles();
 
         smartArt.NodeTexts[0] = "Explore";
 
+        Assert.Equal(styles, StoredStyles());
         Assert.Equal("Explore", smartArt.NodeTexts[0]);
         Assert.True(smartArt.TryCreateCachedDrawing(out PowerPointGroupShape group, out string? reason), reason);
         PowerPointSlide slide = presentation.Slides.Single(item => item.Shapes.OfType<PowerPointSmartArt>().Any());

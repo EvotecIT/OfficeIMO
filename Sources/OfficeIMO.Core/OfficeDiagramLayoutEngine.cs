@@ -112,6 +112,8 @@ internal sealed partial class OfficeDiagramLayoutEngine {
         internal double CenterY => Y + Height / 2D;
 
         internal void JoinFontGroup(object group, double scale = 1D) {
+            // Shares of shares can get too small to calculate with.
+            if (!(scale > 1E-6D && scale < 1E6D)) throw new OfficeDiagramLayoutException("The layout definition gives a text no usable size.");
             if (!KeepsFontSize) (FontGroup, FontScale) = (group, scale);
         }
 
@@ -176,6 +178,8 @@ internal sealed partial class OfficeDiagramLayoutEngine {
                 shape.TextArea = (x * PointsPerMillimeter, y * PointsPerMillimeter, width * PointsPerMillimeter, height * PointsPerMillimeter);
                 shape.TextRotation = turn;
                 shape.Margins = (Margin(state, "lMarg"), Margin(state, "tMarg"), Margin(state, "rMarg"), Margin(state, "bMarg"));
+                if (new[] { shape.FontSize, x, y, width, height, shape.Margins.Left, shape.Margins.Top, shape.Margins.Right, shape.Margins.Bottom }.Any(value => double.IsNaN(value) || Math.Abs(value) > 1E9D))
+                    throw new OfficeDiagramLayoutException("The layout definition gives a text no usable size.");
             }
             result.Add(shape);
         }

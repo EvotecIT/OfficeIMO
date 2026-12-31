@@ -540,6 +540,25 @@ public sealed class WordSmartArtSharedPageTests {
     }
 
     [Fact]
+    public void DiagramLaidOutByItsDefinitionGivesEveryLabelItsOwnColor() {
+        using WordDocument document = WordDocument.Create();
+        WordSmartArt smartArt = AddStoredDiagram(document, document.AddParagraph("Before"));
+        const string Relationships = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
+        WordPackageXml.Replace(Assert.Single(WordPackageXml.Parts(document, Relationships + "diagramLayout")), Encoding.UTF8.GetBytes(
+            $"<dgm:layoutDef xmlns:dgm=\"http://schemas.openxmlformats.org/drawingml/2006/diagram\" {DiagramNamespaces}><dgm:layoutNode name=\"root\"><dgm:alg type=\"lin\"/><dgm:shape/><dgm:presOf/><dgm:forEach axis=\"ch\" ptType=\"node\"><dgm:layoutNode name=\"item\" styleLbl=\"node1\">" +
+            "<dgm:alg type=\"tx\"/><dgm:shape type=\"rect\"/><dgm:presOf axis=\"desOrSelf\" ptType=\"node\"/><dgm:constrLst><dgm:constr type=\"primFontSz\" val=\"10\"/></dgm:constrLst></dgm:layoutNode></dgm:forEach></dgm:layoutNode></dgm:layoutDef>"));
+        WordPackageXml.Replace(Assert.Single(WordPackageXml.Parts(document, Relationships + "diagramColors")), Encoding.UTF8.GetBytes(
+            $"<dgm:colorsDef xmlns:dgm=\"http://schemas.openxmlformats.org/drawingml/2006/diagram\" {DiagramNamespaces}><dgm:styleLbl name=\"node1\"><dgm:txFillClrLst meth=\"repeat\"><a:srgbClr val=\"FF0000\"/><a:srgbClr val=\"0000FF\"/></dgm:txFillClrLst></dgm:styleLbl></dgm:colorsDef>"));
+        smartArt.SetNodeText(0, "One");
+        smartArt.SetNodeText(1, "Two");
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf().ToBytes());
+        (double, double, double) ColorOf(string text) => pdf.GetPage(1).GetWords().Single(word => word.Text == text).Letters[0].Color.ToRGBValues();
+        Assert.Equal((1D, 0D, 0D), ColorOf("One"));
+        Assert.Equal((0D, 0D, 1D), ColorOf("Two"));
+    }
+
+    [Fact]
     public void EditedDiagramWithAnUnreadableLayoutKeepsItsStoredShapes() {
         using WordDocument document = WordDocument.Create();
         WordSmartArt smartArt = AddStoredDiagram(document, document.AddParagraph("Before"));

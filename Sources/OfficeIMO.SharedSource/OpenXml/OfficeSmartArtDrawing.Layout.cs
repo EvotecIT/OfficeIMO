@@ -43,16 +43,12 @@ namespace OfficeIMO.OpenXml.Internal {
             }
         }
 
-        /// <summary>A part of a diagram as an element, or null when it isn't well-formed or has more characters than a drawing may have.</summary>
-        internal static XElement? ReadDefinition(Stream stream, long maximumCharacters) {
-            try {
-                using XmlReader reader = XmlReader.Create(stream, new XmlReaderSettings {
-                    DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = maximumCharacters
-                });
-                return XElement.Load(reader);
-            } catch (XmlException) {
-                return null;
-            }
+        /// <summary>A part of a diagram as an element. A part that is not well-formed or too long throws, so that no drawing is written without its colours or style.</summary>
+        internal static XElement ReadDefinition(Stream stream, long maximumCharacters) {
+            using XmlReader reader = XmlReader.Create(stream, new XmlReaderSettings {
+                DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = maximumCharacters
+            });
+            return XElement.Load(reader);
         }
 
         /// <summary>A calculated drawing as a tree of its own.</summary>

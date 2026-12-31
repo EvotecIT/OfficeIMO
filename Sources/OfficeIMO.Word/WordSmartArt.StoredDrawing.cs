@@ -60,7 +60,7 @@ namespace OfficeIMO.Word {
             if (!OfficeSmartArtDrawing.TryCalculate(data, ReadDefinition, (long)Math.Round(width * 12700D), (long)Math.Round(height * 12700D),
                     font, colors, default, out XDocument drawing, out _)) return default;
             OfficeXmlTree tree = OfficeSmartArtDrawing.Parse(drawing.Root!);
-            return CreateGroup(tree, OfficeSmartArtDrawing.FindShapeTree(tree), dataPart, colors, dataPart, width, height, ref simplified, out _);
+            return CreateGroup(tree, OfficeSmartArtDrawing.FindShapeTree(tree), dataPart, colors, dataPart, width, height, true, ref simplified, out _);
 
             XElement? ReadDefinition(string name) {
                 WordDiagramPartKind kind = name == "lo" ? WordDiagramPartKind.Layout : name == "cs" ? WordDiagramPartKind.Colors : WordDiagramPartKind.Style;
@@ -87,7 +87,7 @@ namespace OfficeIMO.Word {
                     simplified = adapted = true;
                 }
                 OfficeXmlNode colors = root.PackageThemeNode().Child(A, "themeElements").Child(A, "clrScheme");
-                OfficeXmlNode group = CreateGroup(current, shapes, drawingPart, colors, dataPart, width, height, ref simplified, out bool scaled);
+                OfficeXmlNode group = CreateGroup(current, shapes, drawingPart, colors, dataPart, width, height, false, ref simplified, out bool scaled);
                 adapted |= scaled;
                 return group;
             } catch (Exception exception) when (IsUnreadable(exception)) {
@@ -97,7 +97,7 @@ namespace OfficeIMO.Word {
 
         /// <summary>Projects a drawing into a group in a tree of its own.</summary>
         private OfficeXmlNode CreateGroup(OfficeXmlTree current, int shapes, WordPartView owner, OfficeXmlNode colors, WordPartView dataPart, double width, double height,
-            ref bool simplified, out bool scaled) {
+            bool calculated, ref bool simplified, out bool scaled) {
             scaled = false;
             OfficeXmlTree output = OfficeSmartArtDrawing.CreateWordGroup(current, shapes,
                 new OfficeSmartArtDrawing.Frame(0L, 0L, (long)Math.Round(width * 12700D), (long)Math.Round(height * 12700D)), colors);
@@ -106,7 +106,8 @@ namespace OfficeIMO.Word {
             if (group.DescendantElements().Any(node => new[] { "cx", "cy", "blurRad", "dist" }.Any(name => node.Int64Attr(name) > MaximumShapeLength))) return default;
             scaled = FitFrame(group, width, height);
             simplified |= scaled;
-            OfficeXmlNode textColors = ReadTextColors(ref simplified);
+            // Every calculated shape already has its own colour of the set.
+            OfficeXmlNode textColors = calculated ? default : ReadTextColors(ref simplified);
             foreach (OfficeXmlNode shape in group.DescendantElements().Where(node => node.Is(WordXml.Wps, "wsp")).ToList()) {
                 OfficeXmlNode text = shape.Child(WordXml.Wps, "txBody");
                 if (text.IsNone) continue;
