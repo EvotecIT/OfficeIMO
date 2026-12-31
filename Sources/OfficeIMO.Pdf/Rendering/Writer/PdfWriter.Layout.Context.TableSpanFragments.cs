@@ -172,10 +172,14 @@ internal static partial class PdfWriter {
                 int last = range.StartLine + range.LineCount - 1;
                 if (last < startLine) continue;
                 if (last >= startLine + count) break;
-                double height = (startLine == 0 ? lines.TopSpacing : 0D) + range.Paragraph.SpacingAfter.ToPoints() +
-                    GetRichLineHeight(lines.LineBoxHeights, last, fallbackLeading);
-                for (int line = startLine; line < last; line++) height += GetRichLineHeight(lines.LineHeights, line, fallbackLeading);
-                if (height <= available + .001D || height > fullTextHeight + .001D) continue;
+                double own = range.Paragraph.SpacingAfter.ToPoints() + GetRichLineHeight(lines.LineBoxHeights, last, fallbackLeading);
+                double before = startLine == 0 ? lines.TopSpacing : 0D;
+                for (int line = startLine; line < last; line++) {
+                    double height = GetRichLineHeight(lines.LineHeights, line, fallbackLeading);
+                    if (line < range.StartLine) before += height;
+                    else own += height;
+                }
+                if (before + own <= available + .001D || own > fullTextHeight + .001D) continue;
                 return keepsFirstLine ? Math.Max(1, last - startLine) : last - startLine;
             }
             return count;

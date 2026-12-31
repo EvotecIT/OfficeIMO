@@ -54,7 +54,7 @@ internal sealed class PdfAutomaticColumnFit {
         fit.MaximumColumnWidths = Mirror(MaximumColumnWidths);
         return fit;
 
-        System.Collections.Generic.List<T>? Mirror<T>(System.Collections.Generic.IReadOnlyList<T>? values, T missing = default!) => values == null ? null
+        System.Collections.Generic.List<T>? Mirror<T>(System.Collections.Generic.IReadOnlyList<T>? values, T missing = default!) => values is not { Count: > 0 } ? null
             : Enumerable.Range(0, columns).Select(column => columns - 1 - column < values.Count ? values[columns - 1 - column] : missing).ToList();
     }
 

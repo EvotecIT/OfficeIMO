@@ -29,7 +29,8 @@ namespace OfficeIMO.Word.Pdf {
                         !WordConverterNodes.TryReadDrawingLayout(groupDrawing, out WordDrawingLayoutInfo layout) ||
                         layout.WidthPoints <= 0D || layout.HeightPoints <= 0D) continue;
                     OfficeXmlNode group = GetNativeDrawingShapeGroup(groupDrawing);
-                    var scene = new NativeGroupScene(layout.WidthPoints, layout.HeightPoints, layOutText);
+                    var scene = new NativeGroupScene(layout.WidthPoints, layout.HeightPoints,
+                        IsNativeCanvasDrawing(groupDrawing) && !DrawsNativeCanvasText(run, groupDrawing) ? null : layOutText);
                     if (TryAddNativeGroup(scene, group, run, groupDrawing, options, ref imageCount) ||
                         inCell && TryAddNativePartialGroup(ref scene, group, run, groupDrawing, options, ref imageCount))
                         objects[groupDrawing] = CreateNativeInlineDrawingRun(scene.HasText ? new OfficeDrawing(scene.Width, scene.Height) : scene.Drawing, groupDrawing,

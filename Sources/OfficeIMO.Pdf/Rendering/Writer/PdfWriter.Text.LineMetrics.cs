@@ -135,6 +135,8 @@ internal static partial class PdfWriter {
         double smallestTextSize = double.MaxValue;
         foreach (RichSeg segment in segments) {
             if (segment.InlineElement == null && segment.Text.Length > 0) smallestTextSize = Math.Min(smallestTextSize, segment.FontSize);
+            // The mark of a line of pictures sizes it, not the break behind the mark.
+            if (segment.EndsWithHardBreak && !segment.ContributesLineBoxDescent && segment.InlineElement == null) continue;
             // Empty separators move the baseline only when they paint a tab leader.
             if (segment.Text.Length == 0 && (segment.LeadingSpace || segment.LeadingIsTab) && segment.InlineElement == null &&
                 !HasPaintedRichTabLeader(segment, options)) continue;

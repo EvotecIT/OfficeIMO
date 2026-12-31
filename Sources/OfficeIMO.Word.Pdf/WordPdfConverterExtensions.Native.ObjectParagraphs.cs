@@ -114,19 +114,17 @@ public static partial class WordPdfConverterExtensions {
             string text = boxes.Count == 0 ? run.Text : string.Concat(run.EffectiveRunContentNodes().Where(child => !child.IsW("rPr"))
                 .Select(child => CreateNativeRunContentView(run, new[] { child })).Where(view => !view.NativeTextBoxes().Any()).Select(view => view.Text));
             foreach (char character in text) {
-                if (character is not (' ' or '\t') && (texts.Count == 0 || !ReferenceEquals(texts[texts.Count - 1], run))) texts.Add(run);
-                if (character is '\n' or '\u2028') EndLine(run);
+                // The break that ends a line is no text on it.
+                bool endsLine = character is '\n' or '\u2028';
+                if (character is not (' ' or '\t') && !endsLine && (texts.Count == 0 || !ReferenceEquals(texts[texts.Count - 1], run))) texts.Add(run);
+                if (endsLine) EndLine(run);
             }
         }
 
         void EndLine(WordParagraph end) {
             bool alone = pictures.Count > 0 && !labelled && (texts.Count == 0 ||
                 modern && texts.All(text => MeasureNativeInlineObjectLine(text, paragraph, defaults, fontMap, table).Height < line.Height - 0.01D));
-            if (alone && !modern) {
-                line = MeasureNativeInlineObjectLine(end, paragraph, defaults, fontMap, table);
-                // The strut of the ending character already gives the line its height; spacing below single has none.
-                if (line.Leading >= 0D) line = line with { Height = 0D };
-            }
+            if (alone && !modern) line = MeasureNativeInlineObjectLine(end, paragraph, defaults, fontMap, table);
             foreach ((OfficeXmlNode node, double leading) in pictures)
                 lines[node] = (alone ? line : default) with { WrappedLeading = modern ? Math.Max(0D, leading) : null };
             // A list label or other content outside the runs stands on the first line.

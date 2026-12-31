@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
+  "pr": 5297,
   "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf"],
   "description": "Word to PDF export places framed text and framed table rows as Word does: text before them stays clear of them, framed headings keep their place, and what does not fit on the page is no longer continued on the next one. Tables that split between pages, rows with cell margins of their own and indents wider than their cell also match Word, right-to-left tables start at the right, and a fixed table whose grid declares more columns than its rows use no longer stops the export."
 }

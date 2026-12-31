@@ -110,6 +110,19 @@ public partial class Word {
         Assert.InRange(FitColumn(pdf, "i", "j"), 290D, 310D);
     }
 
+    // An empty list of weights sets none, also for a table that starts at the right.
+    [Fact]
+    public void SaveAsPdf_RightToLeftAutomaticTableIgnoresAnEmptyListOfWeights() {
+        double Distance(List<double>? weights) {
+            using PdfPigDocument pdf = RenderTextFlow(FitTable(0, new[] { 1000, 5000 }, "<w:tr>" + FitCell("i", "<w:tcW w:w=\"1000\" w:type=\"dxa\"/>") +
+                FitCell("j", "<w:tcW w:w=\"5000\" w:type=\"dxa\"/>") + "</w:tr>").Replace("<w:tblPr>", "<w:tblPr><w:bidiVisual/>"), "",
+                tableStyle: new OfficeIMO.Pdf.PdfTableStyle { AutoFitColumns = true, ColumnWidthWeights = weights });
+            return FitColumn(pdf, "j", "i");
+        }
+        Assert.Equal(250D, Distance(null), 1D);
+        Assert.Equal(250D, Distance(new List<double>()), 1D);
+    }
+
     // A merged cell over the last two columns asks for more than they have. The three still share the table evenly.
     [Fact]
     public void SaveAsPdf_AutomaticMergedCellKeepsTheWeightsOfTheCallersTableStyle() {

@@ -146,6 +146,8 @@ internal static partial class PdfWriter {
         double currentRunDecorationTextRise = 0;
         var currentFrame = ResolveCurrentFrame(0, completedHeight, CurrentFrameFitHeight(lineHeight, includeCurrentRun: false), 0, true, out _);
         double currentLineHeight = Math.Max(lineHeight, minimumLineHeight ?? 0) + (currentFrame?.Gap ?? 0);
+        // The height that the row already has from its text on the other side of an object.
+        double earlierIntervalsHeight = 0D;
         double tabPastLineEnd = 0D;
         int tabPastLineEndLine = -1;
         List<(bool Tab, bool Text, bool Nothing)>? tabsFollowedBy = null;
@@ -495,7 +497,7 @@ internal static partial class PdfWriter {
             if (line.Count == 0) return;
             if (!ownLeading && endingSpace != null)
                 leading = ResolvePictureLineMarkLeading(endingSpace.Font, endingSpace.NamedFont, endingSpace.FontSize, options, lineSpacing);
-            currentLineHeight = Math.Max(lineHeight, currentLineInlineAscent + currentLineInlineObjectDescent + leading) + (currentFrame?.Gap ?? 0D);
+            currentLineHeight = Math.Max(earlierIntervalsHeight, Math.Max(lineHeight, currentLineInlineAscent + currentLineInlineObjectDescent + leading) + (currentFrame?.Gap ?? 0D));
         }
 
         // Before Word 2013 the spaces after a picture that reaches past the line's end start the next line.
@@ -653,6 +655,7 @@ internal static partial class PdfWriter {
                 currentLineHeight - (currentFrame?.Gap ?? 0D));
             admittedLineWidths.Add(CurrentMaxWidth());
             heights.Add(sameRow ? 0D : currentLineHeight);
+            earlierIntervalsHeight = sameRow ? currentLineHeight : 0D;
             if (!sameRow) completedHeight += currentLineHeight;
             // Lines of one paragraph carry similar segment counts; sizing from the last skips regrowing each line.
             lines.Add(new RichLine(lines[lines.Count - 1].Count));

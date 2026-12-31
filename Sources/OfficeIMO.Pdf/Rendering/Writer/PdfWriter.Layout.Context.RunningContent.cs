@@ -337,7 +337,11 @@ internal static partial class PdfWriter {
             using LayoutContext story = CreateRunningStory(source, layout, start, currentPage!,
                 layout.HasNonFlowTablePaint && !layout.IsCut ? 0D : Math.Max(0D, start - height - .001D));
             int firstImage = currentPage!.Images.Count, firstField = currentPage.FormFields.Count, firstAnnotation = currentPage.Annotations.Count;
-            story.ProcessRunningBlocks(layout);
+            // The story writes no document structure, so it paints the canvases in its lines itself.
+            var paintInlineCanvas = currentPage.PaintInlineCanvas;
+            currentPage.PaintInlineCanvas = story.RenderInlineCanvas;
+            try { story.ProcessRunningBlocks(layout); }
+            finally { currentPage.PaintInlineCanvas = paintInlineCanvas; }
             // Nothing but content that is skipped here: its first occurrence is recorded and the page stays empty.
             if (height <= 0D && !layout.HasNonFlowTablePaint) return;
             if (layout.IsCut) ReportCutRunningStory(source, layout);

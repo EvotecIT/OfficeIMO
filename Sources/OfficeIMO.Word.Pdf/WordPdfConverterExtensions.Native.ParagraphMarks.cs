@@ -29,24 +29,38 @@ namespace OfficeIMO.Word.Pdf {
         /// Adds the font that sizes a line of pictures to every such line that a line break ends, because the break's own
         /// descent does not count there. The font is that of the picture's run since Word 2013, that of the break before.
         /// </summary>
-        private static List<PdfCore.PdfTextRun> AddNativePictureLineMarks(List<PdfCore.PdfTextRun> runs, WordParagraph paragraph, IEnumerable<WordParagraph> source,
-            NativeTableStyleDefaults table, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap) {
+        private static List<PdfCore.PdfTextRun> AddNativePictureLineMarks(List<PdfCore.PdfTextRun> runs, WordParagraph paragraph, IReadOnlyList<WordParagraph> source,
+            IReadOnlyDictionary<OfficeXmlNode, PdfCore.PdfTextRun>? inlineImages, NativeTableStyleDefaults table, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap) {
             if (!runs.Any(run => run.InlineElement is PdfCore.PdfInlineImage) ||
                 ResolveNativeParagraphLineSpacing(paragraph, GetNativeParagraphStyleDefaults(paragraph), nativeDefaults, table).GridPitch is > NativeUnspacedLineGridPitch) return runs;
             bool modern = UsesModernNativeWordLayout(paragraph._document);
             var marked = new List<PdfCore.PdfTextRun>(runs.Count + 1);
-            bool endsWithPicture = false;
+            var pictureRuns = new Lazy<Dictionary<PdfCore.ImageBlock, WordParagraph>>(() => FindNativePictureRuns(source, inlineImages));
+            PdfCore.PdfInlineImage? endingPicture = null;
             foreach (PdfCore.PdfTextRun run in runs) {
-                if (endsWithPicture && run.InlineElement == null && run.Text.StartsWith("\n", StringComparison.Ordinal)) {
-                    PdfCore.PdfTextRun mark = modern ? CreateNativePictureLineStrut(paragraph, source, table, nativeDefaults, nativeFontMap) : run.WithText(string.Empty);
+                if (endingPicture != null && run.InlineElement == null && run.Text.StartsWith("\n", StringComparison.Ordinal)) {
+                    PdfCore.PdfTextRun mark = modern ? CreateNativePictureLineStrut(paragraph,
+                        pictureRuns.Value.TryGetValue(endingPicture.Block, out WordParagraph? own) ? new[] { own } : source, table, nativeDefaults, nativeFontMap) : run.WithText(string.Empty);
                     mark.IsLineBoxStrut = true;
                     mark.ContributesLineBoxDescent = false;
                     marked.Add(mark);
                 }
-                endsWithPicture = run.InlineElement is PdfCore.PdfInlineImage { EquationText: null, EquationSource: null };
+                endingPicture = run.InlineElement is PdfCore.PdfInlineImage { EquationText: null, EquationSource: null } picture ? picture : null;
                 marked.Add(run);
             }
             return marked;
+        }
+
+        /// <summary>Finds the run that each prepared picture stands in.</summary>
+        private static Dictionary<PdfCore.ImageBlock, WordParagraph> FindNativePictureRuns(IReadOnlyList<WordParagraph> source,
+            IReadOnlyDictionary<OfficeXmlNode, PdfCore.PdfTextRun>? inlineImages) {
+            var runs = new Dictionary<PdfCore.ImageBlock, WordParagraph>();
+            if (inlineImages == null) return runs;
+            foreach (WordParagraph run in source)
+                foreach (WordImage image in run.EnumerateImages())
+                    if (inlineImages.TryGetValue(image.OccurrenceNode(), out PdfCore.PdfTextRun? inline) && inline.InlineElement is PdfCore.PdfInlineImage picture)
+                        runs[picture.Block] = run;
+            return runs;
         }
 
         /// <summary>

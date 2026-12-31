@@ -57,6 +57,10 @@ internal static partial class PdfWriter {
                         remainingStyle = headingStyle?.Clone();
                         if (remainingStyle != null) {
                             remainingStyle.AnchoredCanvas = null;
+                            // The text now starts at the hanging indent, and so do the positions of its stops.
+                            PdfTabStop[]? stops = GetHeadingTabStops(remainingStyle, GetHeadingHangingIndent(headingStyle, HeadingWidth()));
+                            remainingStyle.ClearTabStops();
+                            foreach (PdfTabStop stop in stops ?? Array.Empty<PdfTabStop>()) remainingStyle.AddTabStop(stop);
                             remainingStyle.HangingIndent = 0D;
                         }
                         source = new HeadingBlock(hb.Level, hb.Text, hb.Alignment, hb.Color,

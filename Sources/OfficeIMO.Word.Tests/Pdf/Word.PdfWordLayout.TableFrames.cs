@@ -136,6 +136,18 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal((firstPage, lastPage), (PageOf(pdf, "M1"), PageOf(pdf, "M3")));
     }
 
+    // The paragraph moves on also when a tall one stands before it in the cell; together they are higher than a page.
+    [Theory]
+    [InlineData(3D, 1)]
+    [InlineData(30D, 2)]
+    public void SaveAsPdf_SecondParagraphOfAMergedCellNeedsRoomForTheSpaceAfterIt(double after, int page) {
+        string text = Exact("TALL", 730D) + Exact("M1", 20D).Replace("w:after=\"0\"", $"w:after=\"{Twips(after)}\"");
+        string rows = string.Concat(Enumerable.Range(1, 3).Select(row => Row(Cell(100D, row == 1 ? text : "<w:p/>",
+            row == 1 ? "<w:vMerge w:val=\"restart\"/>" : "<w:vMerge/>") + Cell(200D, Exact("S" + row, row == 1 ? 755D : 40D)))));
+        using PdfPigDocument pdf = RenderIn(WordCompatibilityMode.Word2013, Table(300D, rows) + Exact("END", 20D));
+        Assert.Equal((1, page), (PageOf(pdf, "TALL"), PageOf(pdf, "M1")));
+    }
+
     // A row can replace the cell margins of its table at all sides; the margins of a single cell still win.
     [Fact]
     public void SaveAsPdf_RowReplacesTheSideMarginsOfItsTable() {

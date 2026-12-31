@@ -766,7 +766,7 @@ namespace OfficeIMO.Word.Pdf {
                 result.Add(mark);
             }
             return StateNativeTextDirections(paragraph, ApplyNativeEastAsianSpacing(paragraph,
-                ApplyNativeCharacterGrid(paragraph, AddNativePictureLineMarks(result, paragraph, runs, tableStyleDefaults, nativeDefaults, nativeFontMap), nativeDefaults, tableStyleDefaults, offGrid.Runs),
+                ApplyNativeCharacterGrid(paragraph, AddNativePictureLineMarks(result, paragraph, runs, inlineImages, tableStyleDefaults, nativeDefaults, nativeFontMap), nativeDefaults, tableStyleDefaults, offGrid.Runs),
                 nativeDefaults, nativeFontMap, tableStyleDefaults));
         }
 

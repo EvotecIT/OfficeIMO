@@ -255,7 +255,7 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             var block = new PdfCore.TableBlock(rows, MapNativeTableAlignment(ResolveNativeTableAlignment(table, tableStyleDefaults)), style);
-            if (tableStyleDefaults.RightToLeft) block = MirrorNativeTable(block);
+            if (tableStyleDefaults.RightToLeft) block = MirrorNativeTable(block, IsNativeFloatingTablePosition(tablePosition));
             if (block.Style is { Position: { } position, BorderFrame.ReserveCellBorderOutsets: true } positioned) {
                 var (tops, bottoms) = PdfCore.PdfWriter.MeasureTableCellBorderFlowOutsets(block);
                 positioned.Position = position.WithBorderOutsets(tops.FirstOrDefault(), bottoms.LastOrDefault());

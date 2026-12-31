@@ -34,14 +34,17 @@ public static partial class WordPdfConverterExtensions {
     private static bool HasNativeCanvas(WordParagraph run) =>
         run.EffectiveRunContentNodes().Any(child => child.IsW("drawing") && IsNativeCanvasDrawing(child));
 
+    /// <summary>Whether a canvas draws its text itself, instead of leaving it to the run.</summary>
+    private static bool DrawsNativeCanvasText(WordParagraph run, OfficeXmlNode drawing) =>
+        drawing.Child(WordXml.Wp, "inline").IsNone || drawing.Ancestor(WordXml.W, "hdr").Exists || drawing.Ancestor(WordXml.W, "ftr").Exists ||
+        IsNativePlainBodyParagraph(run) && run.GetBodySection() is { } section && !HasNativeMultipleColumns(section);
+
     /// <summary>
     /// Takes the text of a canvas out of a copy of run content, since the canvas draws it and the text of the run must not.
     /// A canvas in the line of text of a table cell or of several columns is drawn without its text, which then follows it.
     /// </summary>
     private static OfficeXmlNode WithoutNativeCanvasText(WordParagraph run, OfficeXmlNode content, OfficeXmlNode copy) {
-        if (copy.IsW("drawing") && IsNativeCanvasDrawing(copy) &&
-            (content.Child(WordXml.Wp, "inline").IsNone || content.Ancestor(WordXml.W, "hdr").Exists || content.Ancestor(WordXml.W, "ftr").Exists ||
-                IsNativePlainBodyParagraph(run) && run.GetBodySection() is { } section && !HasNativeMultipleColumns(section))) {
+        if (copy.IsW("drawing") && IsNativeCanvasDrawing(copy) && DrawsNativeCanvasText(run, content)) {
             foreach (OfficeXmlNode box in copy.DescendantElements(WordXml.Wps, "txbx").ToList()) box.Remove();
         }
         return copy;
