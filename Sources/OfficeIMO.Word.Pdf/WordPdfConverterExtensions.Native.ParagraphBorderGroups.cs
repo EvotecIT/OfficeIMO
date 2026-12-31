@@ -182,14 +182,15 @@ public static partial class WordPdfConverterExtensions {
         return !HasNativeParagraphBorder(borders) && ParseNativeColor(GetNativeEffectiveParagraphShadingFill(paragraph)).HasValue;
     }
 
+    // Rounded, because different indents that add up to the same edge differ in the last bits of their sums.
     private static double ResolveNativeParagraphBorderGroupLeft(WordParagraph paragraph, NativeParagraphStyleDefaults defaults) {
         if (WordDocumentTraversal.GetListInfo(paragraph) is { } list) {
             (double left, double first) = ResolveNativeListIndentation(paragraph, defaults, list);
-            return left + Math.Min(first, 0D);
+            return Math.Round(left + Math.Min(first, 0D), 3);
         }
         double firstLine = paragraph.HangingIndent?.ToPoints() is { } hanging ? -hanging :
             paragraph.FirstLineIndent?.ToPoints() ?? defaults.FirstLineIndent ?? 0D;
-        return (paragraph.IndentStart?.ToPoints() ?? defaults.LeftIndent ?? 0D) + Math.Min(firstLine, 0D);
+        return Math.Round((paragraph.IndentStart?.ToPoints() ?? defaults.LeftIndent ?? 0D) + Math.Min(firstLine, 0D), 3);
     }
 
     private static bool NativeParagraphBordersMatch(NativeParagraphBorderSide first, NativeParagraphBorderSide second) {
