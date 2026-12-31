@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
@@ -36,6 +37,7 @@ namespace OfficeIMO.Tests {
         // Excel gives an 18-point title of a 360-point chart a twentieth of its width, whatever the scale of the picture.
         [Theory]
         [InlineData(1D)]
+        [InlineData(1.1D)]
         [InlineData(2D)]
         public void ChartsInSheetImagesAndAloneAreLaidOutInPoints(double scale) {
             using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
@@ -45,13 +47,19 @@ namespace OfficeIMO.Tests {
             sheet.Cell(2, 1).Value("Open");
             sheet.Cell(2, 2).Value(12);
             ExcelChart chart = sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Points(360), Height = OfficeLength.Points(216), Title = "Ticket status" });
+            string width = (480 * scale).ToString("0.###", CultureInfo.InvariantCulture), height = (288 * scale).ToString("0.###", CultureInfo.InvariantCulture);
             var range = new ExcelImageExportOptions { Scale = scale, Format = OfficeImageExportFormat.Svg };
             var alone = new OfficeIMO.OfficeChartImageExportOptions { Scale = scale, Format = OfficeImageExportFormat.Svg };
 
-            Assert.Contains($"width=\"{480 * scale}\" height=\"{288 * scale}\" viewBox=\"0 0 360 216\"", Encoding.UTF8.GetString(sheet.ToImage(range).Bytes), StringComparison.Ordinal);
-            Assert.Contains($"width=\"{480 * scale}px\" height=\"{288 * scale}px\" viewBox=\"0 0 360 216\"", Encoding.UTF8.GetString(chart.ToImage(alone).Bytes), StringComparison.Ordinal);
+            // A requested size is the size of the picture, also when its points are no whole number.
+            OfficeImageExportResult sized = chart.ToImage(new OfficeIMO.OfficeChartImageExportOptions { Scale = scale, Width = 480, Height = 288, Format = OfficeImageExportFormat.Png });
+            Assert.Equal((480, 288), (sized.Width, sized.Height));
 
-            // The raster picture of the sheet shows the same chart, pixel by pixel.
+            Assert.Contains($"width=\"{width}\" height=\"{height}\" viewBox=\"0 0 360 216\"", Encoding.UTF8.GetString(sheet.ToImage(range).Bytes), StringComparison.Ordinal);
+            Assert.Contains($"width=\"{Math.Ceiling(Math.Round(480 * scale, 6))}px\" height=\"{Math.Ceiling(Math.Round(288 * scale, 6))}px\" viewBox=\"0 0 360 216\"", Encoding.UTF8.GetString(chart.ToImage(alone).Bytes), StringComparison.Ordinal);
+
+            // The raster picture of the sheet shows the same chart, pixel by pixel where the chart starts on a whole pixel.
+            if (scale % 1D != 0D) return;
             ExcelVisualChart placed = Assert.Single(sheet.Range("A1:N20").CreateVisualSnapshot(range).Charts);
             Assert.True(OfficePngReader.TryDecode(sheet.Range("A1:N20").ToImage(range.WithFormat(OfficeImageExportFormat.Png)).Bytes, out OfficeRasterImage? sheetImage));
             alone.Format = OfficeImageExportFormat.Png;
