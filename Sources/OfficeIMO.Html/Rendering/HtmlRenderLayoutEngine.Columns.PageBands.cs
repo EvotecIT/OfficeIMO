@@ -21,6 +21,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         MultiColumnFragment[] last = plan.Fragments.Where(fragment => fragment.Column >= firstColumn).ToArray();
         double full = pageBands.Height(firstColumn);
         double smallest = Math.Min(full, last.Sum(fragment => fragment.Height) / count);
+        // A positioned box that the page cannot hold fills its columns.
+        IReadOnlyList<(HtmlRenderFlowBlock Block, double Extent)> positioned = ResolveContinuedColumnBoxes(blocks);
         Func<MultiColumnPlan> fill = rebuild;
         // Only the last page changes, so the search starts with the block that reaches it. Notes, figures and forced
         // breaks depend on what is above.
@@ -56,7 +58,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         bool Fits(MultiColumnPlan candidate, double height) => candidate.ColumnCount <= columns
             && candidate.Fragments.All(fragment => fragment.Column < firstColumn
-                || fragment.Y + ColumnFragmentExtent(fragment) <= height + 0.0001D);
+                || fragment.Y + ColumnFragmentExtent(fragment) <= height + 0.0001D)
+            && FitsContinuedColumnBoxes(candidate, positioned, height, columns, pageBands);
     }
 
     private double ColumnFragmentExtent(MultiColumnFragment fragment) =>

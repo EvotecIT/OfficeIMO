@@ -14,6 +14,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
     // Page floats, footnotes, running elements and fixed boxes are painted whole.
     private int _undividedLayoutDepth;
     private bool _slicesOnlyAnchors;
+    // Pages also divide the boxes that take their place from a whole set of columns rather than from the content of one.
+    private IElement? _paintedColumns;
 
     private void ResetPositionedAnchors() {
         _positionedAnchors.Clear();
@@ -23,9 +25,23 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// <summary>Whether the pages place this box, rather than the block or the column around it.</summary>
     private bool IsPlacedByPages(PositionedElementRequest request) => _options.Mode == HtmlRenderMode.Paged
         && request.Style.Position == "absolute" && !request.IsViewportFixed
-        && _columnContentDepth == 0 && _columnSourceFlowContext == null && _undividedLayoutDepth == 0
+        && _columnContentDepth == 0 && (_columnSourceFlowContext == null || ReferenceEquals(request.ContainingBlock, _paintedColumns)) && _undividedLayoutDepth == 0
         && !ReferenceEquals(request.Element, _document.Body) && !ReferenceEquals(request.Element, _document.DocumentElement)
         && !IsAbsoluteDocumentRoot(request.ContainingBlock);
+
+    /// <summary>Places the boxes that belong to a whole set of columns, not to the content of one.</summary>
+    private void AppendColumnsPositionedVisuals(IElement columns, HtmlRenderBoxStyle style, double boxWidth, double boxHeight, PositionedPaintBand band,
+        ICollection<HtmlRenderVisual> visuals, ICollection<HtmlCssRunningStringAssignment> runningStringAssignments) {
+        IElement? previous = _paintedColumns;
+        _paintedColumns = columns;
+        try {
+            AppendLocalPositionedVisuals(columns, Math.Max(1D, boxWidth - style.BorderLeftWidth - style.BorderRightWidth),
+                Math.Max(0.01D, boxHeight - style.BorderTopWidth - style.BorderBottomWidth),
+                style.MarginLeft + style.BorderLeftWidth, style.MarginTop + style.BorderTopWidth, band, visuals, runningStringAssignments);
+        } finally {
+            _paintedColumns = previous;
+        }
+    }
 
     private static bool KeepsStaticTop(PositionedElementRequest request) => IsAutoInset(request.Style.Top) && IsAutoInset(request.Style.Bottom);
 

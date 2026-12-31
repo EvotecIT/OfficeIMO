@@ -125,7 +125,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             plan = BuildPlan();
         }
         if (pageBands == null && (hadPhysicalColumnBands || declaredHeight.HasValue || style.ColumnFill != "auto"))
-            plan = ProjectMultiColumnPaintOverflow(plan, targetHeight, pageBands);
+            plan = ProjectMultiColumnPaintOverflow(plan, targetHeight, pageBands,
+                declaredHeight < _activePageGeometry.ContentHeight - 0.0001D && _options.Mode == HtmlRenderMode.Paged ? requestedCount : null);
         if (pageBands != null && _columnPaginationAttempt is { } attempt
             && ReferenceEquals(attempt.Element, element)) attempt.Context = pageBands.Context;
         EnsureMultiColumnLimit(plan.ColumnCount, pageBands);
@@ -155,15 +156,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double contentY = style.MarginTop + style.BorderTopWidth + style.PaddingTop;
         var positionedRunningStringAssignments = new List<HtmlCssRunningStringAssignment>();
         AddDividedBoxPaint(visuals, style, style.MarginLeft, style.MarginTop, boxWidth, boxHeight, element);
-        AppendLocalPositionedVisuals(
-            element,
-            Math.Max(1D, boxWidth - style.BorderLeftWidth - style.BorderRightWidth),
-            Math.Max(0.01D, boxHeight - style.BorderTopWidth - style.BorderBottomWidth),
-            style.MarginLeft + style.BorderLeftWidth,
-            style.MarginTop + style.BorderTopWidth,
-            PositionedPaintBand.Negative,
-            visuals,
-            positionedRunningStringAssignments);
+        AppendColumnsPositionedVisuals(element, style, boxWidth, boxHeight, PositionedPaintBand.Negative, visuals, positionedRunningStringAssignments);
         double contentX = style.MarginLeft + style.BorderLeftWidth + style.PaddingLeft;
         AddColumnRuleVisuals(visuals, style, contentX, contentY, columnWidth, gap,
             plan.PaintColumnCount, contentHeight, source, plan.RuleBands);
@@ -175,15 +168,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 visuals.Add(visual.Translate(x, y, visuals.Count));
             }
         }
-        AppendLocalPositionedVisuals(
-            element,
-            Math.Max(1D, boxWidth - style.BorderLeftWidth - style.BorderRightWidth),
-            Math.Max(0.01D, boxHeight - style.BorderTopWidth - style.BorderBottomWidth),
-            style.MarginLeft + style.BorderLeftWidth,
-            style.MarginTop + style.BorderTopWidth,
-            PositionedPaintBand.NonNegative,
-            visuals,
-            positionedRunningStringAssignments);
+        AppendColumnsPositionedVisuals(element, style, boxWidth, boxHeight, PositionedPaintBand.NonNegative, visuals, positionedRunningStringAssignments);
         AddDividedBoxOutlinePaint(visuals, style, style.MarginLeft, style.MarginTop, boxWidth, boxHeight, element);
 
         double pagedPaintExtent = _options.Mode == HtmlRenderMode.Paged && style.OverflowY == "visible"
@@ -255,6 +240,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double overflow = 0D;
         foreach (HtmlRenderFlowBlock block in blocks)
             overflow = Math.Max(overflow, ResolveColumnInFlowExtent(block) - block.Height);
+        IReadOnlyList<(HtmlRenderFlowBlock Block, double Extent)> positioned = ResolveContinuedColumnBoxes(blocks);
+        foreach ((_, double extent) in positioned) overflow = Math.Max(overflow, extent - totalHeight);
         upper += overflow;
         double lower = Math.Max(0.01D, Math.Min(upper, totalHeight / requestedCount));
         int fittingColumnCount = Math.Max(requestedCount,
@@ -285,7 +272,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     continue;
                 }
             }
-            bool fits = plan.ColumnCount <= fittingColumnCount && plan.BalanceExtent <= candidate + 0.0001D;
+            bool fits = plan.ColumnCount <= fittingColumnCount && plan.BalanceExtent <= candidate + 0.0001D
+                && FitsContinuedColumnBoxes(plan, positioned, candidate, fittingColumnCount, null);
             if (fits) upper = candidate;
             else lower = candidate;
         }

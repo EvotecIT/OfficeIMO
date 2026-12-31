@@ -240,6 +240,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IReadOnlyList<HtmlRenderVisual> clipEnvelopes = ResolveLocalFixedAncestorClips(request, containingWidth, containingHeight, originX, originY);
         bool followsColumnStaticPosition = _columnContentDepth > 0 && request.Style.Position == "absolute"
             && (IsAutoInset(request.Style.Top) && IsAutoInset(request.Style.Bottom)
+                // The part of a box below its containing block continues in the next columns.
+                || layer.Y >= 0D && layer.Y + layer.Block.Height > requestHeight + 0.0001D
                 || _emptyColumnBreakThreshold.HasValue && !request.Element.HasChildNodes
                     && request.Style.ExplicitHeight.HasValue && !request.Style.AvoidBreakInside
                     && !IsAtomicPaginationOwner(request.Style) && !HasBlockSizeContainment(request.Element));

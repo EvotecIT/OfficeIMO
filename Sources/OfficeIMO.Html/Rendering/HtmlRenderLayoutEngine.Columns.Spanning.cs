@@ -113,15 +113,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var visuals = new List<HtmlRenderVisual>();
         var positionedRunningStringAssignments = new List<HtmlCssRunningStringAssignment>();
         AddDividedBoxPaint(visuals, style, style.MarginLeft, style.MarginTop, boxWidth, boxHeight, element);
-        AppendLocalPositionedVisuals(
-            element,
-            Math.Max(1D, boxWidth - style.BorderLeftWidth - style.BorderRightWidth),
-            Math.Max(0.01D, boxHeight - style.BorderTopWidth - style.BorderBottomWidth),
-            style.MarginLeft + style.BorderLeftWidth,
-            style.MarginTop + style.BorderTopWidth,
-            PositionedPaintBand.Negative,
-            visuals,
-            positionedRunningStringAssignments);
+        AppendColumnsPositionedVisuals(element, style, boxWidth, boxHeight, PositionedPaintBand.Negative, visuals, positionedRunningStringAssignments);
         double contentX = style.MarginLeft + style.BorderLeftWidth + style.PaddingLeft;
         double contentY = style.MarginTop + style.BorderTopWidth + style.PaddingTop;
         double pagedPaintExtent = _options.Mode == HtmlRenderMode.Paged && style.OverflowY == "visible"
@@ -133,15 +125,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         foreach (HtmlRenderVisual visual in contentVisuals) {
             visuals.Add(visual.Translate(contentX, contentY, visuals.Count));
         }
-        AppendLocalPositionedVisuals(
-            element,
-            Math.Max(1D, boxWidth - style.BorderLeftWidth - style.BorderRightWidth),
-            Math.Max(0.01D, boxHeight - style.BorderTopWidth - style.BorderBottomWidth),
-            style.MarginLeft + style.BorderLeftWidth,
-            style.MarginTop + style.BorderTopWidth,
-            PositionedPaintBand.NonNegative,
-            visuals,
-            positionedRunningStringAssignments);
+        AppendColumnsPositionedVisuals(element, style, boxWidth, boxHeight, PositionedPaintBand.NonNegative, visuals, positionedRunningStringAssignments);
         AddDividedBoxOutlinePaint(visuals, style, style.MarginLeft, style.MarginTop, boxWidth, boxHeight, element);
 
         IEnumerable<double> breakOffsets = contentBreakOffsets

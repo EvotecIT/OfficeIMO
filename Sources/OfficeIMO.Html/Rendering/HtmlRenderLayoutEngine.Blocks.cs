@@ -529,7 +529,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             // Fragment positioned paint beyond the normal-flow box without
             // allocating that overflow to the following sibling.
             double positionedEnd = ResolveColumnStaticPositionPaintExtent(visuals);
-            if (_emptyColumnBreakThreshold.HasValue && positionedEnd > outerHeight && !style.AvoidBreakInside)
+            if (positionedEnd > outerHeight && !style.AvoidBreakInside)
                 contentSafeBreakRanges.Add(new HtmlRenderBreakRange(outerHeight - contentYForBreaks, positionedEnd - contentYForBreaks));
             columnOverflowExtent = Math.Max(columnOverflowExtent, positionedEnd);
             if (style.ExplicitHeight.HasValue || style.MaxHeight.HasValue || style.AspectRatio.HasValue)
