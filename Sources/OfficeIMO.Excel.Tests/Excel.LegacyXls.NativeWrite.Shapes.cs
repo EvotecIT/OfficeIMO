@@ -184,6 +184,16 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void LinkWhoseTextIsLongerThanItsRecordIsNotRead() {
+            byte[] record = new byte[40];
+            record[24] = 2; // The version of the link.
+            record[28] = 0x10; // It has a text to show.
+            BitConverter.GetBytes(0x3fffffff).CopyTo(record, 32);
+
+            Assert.False(OfficeIMO.Excel.LegacyXls.Biff.BiffHyperlinkReader.TryRead(record, out _));
+        }
+
+        [Fact]
         public void LinksTheFormatCannotHoldAreReported() {
             using ExcelDocument source = ExcelDocument.Create();
             ExcelSheet sheet = source.AddSheet("Data");

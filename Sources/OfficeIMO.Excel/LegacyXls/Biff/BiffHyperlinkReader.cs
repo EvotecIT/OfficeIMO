@@ -125,15 +125,11 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
             uint characterCount = BiffRecordReader.ReadUInt32(payload, offset);
             offset += 4;
-            if (characterCount == 0 || characterCount > int.MaxValue / 2) {
+            if (characterCount == 0 || characterCount > (payload.Length - offset) / 2) {
                 return false;
             }
 
-            int byteCount = checked((int)characterCount * 2);
-            if (offset + byteCount > payload.Length) {
-                return false;
-            }
-
+            int byteCount = (int)characterCount * 2;
             value = Encoding.Unicode.GetString(payload, offset, byteCount).TrimEnd('\0');
             offset += byteCount;
             return true;
