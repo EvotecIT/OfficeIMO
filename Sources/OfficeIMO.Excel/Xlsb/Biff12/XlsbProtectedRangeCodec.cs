@@ -13,15 +13,15 @@ internal sealed class XlsbProtectedRangeCodec {
     internal const string ElementName = "protectedRanges";
     internal const int BrtRangeProtection = 536, BrtRangeProtectionIso = 680;
     private const int MaximumRanges = 8191, MaximumNameLength = 255;
-    private static readonly string[] Attributes = new[] { "name", "sqref", "password" }.Concat(XlsbPasswordHash.Attributes).ToArray();
+    private static readonly string[] Attributes = new[] { "name", "sqref", "password", "securityDescriptor" }.Concat(ExcelProtectionHash.StrongHashAttributes).ToArray();
 
     private readonly XlsbWorksheetFeatureReader _owner;
-    private (string Name, string Ranges, XlsbPasswordHash Password)? _strong;
+    private (string Name, string Ranges, string? Users, XlsbPasswordHash Password)? _strong;
     private OfficeXmlNode _ranges;
 
     internal XlsbProtectedRangeCodec(XlsbWorksheetFeatureReader owner) => _owner = owner;
 
-    /// <summary>Reads one range. A range for named users or one that can't be read stays a native record.</summary>
+    /// <summary>Reads one range. One that can't be read stays a native record.</summary>
     internal bool TryRead(XlsbRecord record) {
         if (record.Type is not (BrtRangeProtection or BrtRangeProtectionIso)) {
             Complete();
@@ -37,17 +37,25 @@ internal sealed class XlsbProtectedRangeCodec {
             string ranges = XlsbWorksheetFeatureReader.ReadSqRfX(record.Data, ref offset, _owner.PartName);
             cursor.Skip(offset - cursor.Position);
             string name = cursor.ReadWideString(_owner.Options, MaximumNameLength);
-            uint descriptor = cursor.ReadUInt32();
-            if (descriptor != 0U || ranges.Length == 0 || name.Length == 0) return Keep();
+            uint length = cursor.ReadUInt32();
+            if (length > cursor.Remaining || ranges.Length == 0 || name.Length == 0) return Keep();
+            string? users = null;
+            if (length != 0) {
+                var descriptor = new byte[length];
+                Array.Copy(record.Data, cursor.Position, descriptor, 0, descriptor.Length);
+                cursor.Skip(descriptor.Length);
+                users = XlsbSecurityDescriptorCodec.Read(descriptor);
+                if (users == null) return Keep();
+            }
             XlsbPasswordHash password = isStrong ? XlsbPasswordHash.Read(cursor, spinCount) : new XlsbPasswordHash(legacy);
             if (cursor.Remaining != 0) return Keep();
             if (isStrong) {
-                _strong = (name, ranges, password);
+                _strong = (name, ranges, users, password);
                 return true;
             }
             if (_strong is { } strong) {
                 _strong = null;
-                if (strong.Name != name || strong.Ranges != ranges || legacy != 0) return Keep();
+                if (strong.Name != name || strong.Ranges != ranges || strong.Users != users || legacy != 0) return Keep();
                 password = strong.Password;
             }
             if (_ranges.IsNone) {
@@ -58,6 +66,7 @@ internal sealed class XlsbProtectedRangeCodec {
             password.Apply(range, "password");
             range.SetAttribute("sqref", ranges);
             range.SetAttribute("name", name);
+            range.SetAttribute("securityDescriptor", users);
             return true;
         } catch (Exception exception) when (exception is InvalidDataException or EndOfStreamException) {
             return Keep();
@@ -83,8 +92,7 @@ internal sealed class XlsbProtectedRangeCodec {
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (OfficeXmlNode item in collection.Children()) {
             if (!item.Is(OfficeXmlNamespaces.SpreadsheetML, "protectedRange")) throw Unsupported($"content '{item.LocalName}'");
-            if (item.FirstChild.Exists || item.Attribute("securityDescriptor") != null)
-                throw new NotSupportedException($"Native XLSB files with an allowed edit range for named users (a security descriptor) can't be written, on worksheet '{sheetName}'. Save as .xlsx.");
+            if (item.FirstChild.Exists) throw Unsupported("content");
             if (XlsbWorkbookMarkup.UnsupportedAttribute(item, Attributes) is string attribute) throw Unsupported($"attribute '{attribute}'");
             string name = item.Attribute("name") ?? string.Empty;
             if (!IsValidName(name) || !names.Add(name))
@@ -110,7 +118,11 @@ internal sealed class XlsbProtectedRangeCodec {
     private static void WriteRange(Stream payload, OfficeXmlNode item, string name, string sheetName) {
         XlsbPayloadWriter.WriteSqRfX(payload, item.Attribute("sqref"), sheetName, "allowed edit", MaximumRanges);
         XlsbPayloadWriter.WriteWideString(payload, name);
-        XlsbPayloadWriter.WriteUInt32(payload, 0U); // no security descriptor
+        byte[] descriptor = Array.Empty<byte>();
+        if (item.Attribute("securityDescriptor") is { Length: > 0 } users && !XlsbSecurityDescriptorCodec.TryWrite(users, out descriptor, out string? reason))
+            throw new NotSupportedException($"The users of allowed edit range '{name}' on worksheet '{sheetName}' can't be stored in an XLSB file: {reason}. Accounts of a domain need their full identifier (S-1-5-21-…). Save as .xlsx to keep the range as it is.");
+        XlsbPayloadWriter.WriteUInt32(payload, (uint)descriptor.Length);
+        payload.Write(descriptor, 0, descriptor.Length);
     }
 
     private static bool IsValidName(string name) => name.Length is > 0 and <= MaximumNameLength

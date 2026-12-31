@@ -11,6 +11,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
     /// </summary>
     internal static class XlsbCompatibilityVersionCodec {
         internal const int BrtWorkbookCompatibilityVersion = 5135;
+        private const int BrtEndBook = 132;
         private const int BrtFRTBegin = 35;
         private const int BrtFRTEnd = 36;
         private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
@@ -32,13 +33,30 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
 
         internal static void Write(Stream output, (uint WarnBelow, uint Set)? version) {
             if (version is not { } value) return;
+            foreach (XlsbRecord record in CreateBlock(value)) XlsbRecordWriter.Write(output, record.Type, record.Data);
+        }
+
+        /// <summary>Sets or removes the version among the records of a loaded workbook part.</summary>
+        internal static IReadOnlyList<XlsbRecord> Replace(IReadOnlyList<XlsbRecord> records, (uint WarnBelow, uint Set)? version) {
+            var result = new List<XlsbRecord>(records.Count + 3);
+            for (int index = 0; index < records.Count; index++) {
+                if (index + 1 < records.Count && records[index].Type == BrtFRTBegin && records[index + 1].Type == BrtWorkbookCompatibilityVersion) {
+                    while (index < records.Count && records[index].Type != BrtFRTEnd) index++;
+                    continue;
+                }
+                // The block closes the workbook, behind every other newer collection.
+                if (records[index].Type == BrtEndBook && version is { } value) result.AddRange(CreateBlock(value));
+                result.Add(records[index]);
+            }
+            return result;
+        }
+
+        private static XlsbRecord[] CreateBlock((uint WarnBelow, uint Set) version) {
             using var payload = new MemoryStream(12);
             XlsbPayloadWriter.WriteUInt32(payload, 0U); // FRTBlank
-            XlsbPayloadWriter.WriteUInt32(payload, value.WarnBelow);
-            XlsbPayloadWriter.WriteUInt32(payload, value.Set);
-            XlsbRecordWriter.Write(output, BrtFRTBegin, ProductVersion);
-            XlsbRecordWriter.Write(output, BrtWorkbookCompatibilityVersion, payload.ToArray());
-            XlsbRecordWriter.Write(output, BrtFRTEnd);
+            XlsbPayloadWriter.WriteUInt32(payload, version.WarnBelow);
+            XlsbPayloadWriter.WriteUInt32(payload, version.Set);
+            return new[] { new XlsbRecord(-1, 0, BrtFRTBegin, ProductVersion), new XlsbRecord(-1, 0, BrtWorkbookCompatibilityVersion, payload.ToArray()), new XlsbRecord(-1, 0, BrtFRTEnd, Array.Empty<byte>()) };
         }
 
         internal static (uint WarnBelow, uint Set)? Read(XlsbRecord record) {

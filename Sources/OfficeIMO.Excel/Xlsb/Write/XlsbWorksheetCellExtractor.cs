@@ -138,7 +138,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             // Comments and their VML drawing are compared with the source by XlsbWorksheetCommentRewrite.
             // The rewrite copies everything outside the cell table from the source, so a change it can't carry is left out
             // and the source keeps that content.
-            string? unsupportedPart = XlsbWorksheetContent.FindUnsupportedPart(sheet, "relationship-backed worksheet content");
+            string? unsupportedPart = XlsbWorksheetContent.FindUnsupportedPart(sheet, "relationship-backed worksheet content",
+                sourceSheet.HasOtherLegacyDrawing || sourceSheet.Comments?.VmlPartName != null);
             if (unsupportedPart != null) {
                 XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.WorksheetPart, sheet,
                     $"Native XLSB rewriting currently cannot modify {unsupportedPart} on worksheet '{sheet.Name}'; save as .xlsx to retain that change.");

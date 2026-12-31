@@ -20,7 +20,7 @@ internal sealed class XlsbSourceFormulas {
     internal XlsbSourceFormulas(XlsbWorkbook source, IReadOnlyList<ExcelLegacySheetBindings.Binding> bindings, XlsbExternalLinkTable links, XlsbReferenceMap references) {
         _changedColumns = references.ChangedColumnNames;
         for (int index = 0; index < source.ExternalLinks.Count; index++) {
-            if (links.SourceOf(index + 1) != source.ExternalLinks[index]) _movedLinks.Add(index + 1);
+            if (!links.IsUnmoved(index + 1, source.ExternalLinks[index])) _movedLinks.Add(index + 1);
         }
         var names = new HashSet<string>(source.Sheets.Select(static sheet => sheet.Name), StringComparer.OrdinalIgnoreCase);
         if (!bindings.Any(binding => binding.Original == null ? names.Contains(binding.Name) : binding.Name != binding.Original.Name)) return;

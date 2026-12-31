@@ -51,7 +51,10 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         }
 
         /// <summary>Returns the first worksheet relationship the native writers cannot carry.</summary>
-        internal static string? FindUnsupportedPart(ExcelSheet sheet, string externalContent) {
+        /// <param name="sheet">The worksheet being written.</param>
+        /// <param name="externalContent">What to call relationships to something outside the workbook.</param>
+        /// <param name="keepsDrawing">Whether the loaded worksheet has a drawing that can stay without notes, for objects such as form controls.</param>
+        internal static string? FindUnsupportedPart(ExcelSheet sheet, string externalContent, bool keepsDrawing = false) {
             ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(sheet);
             string? legacyId = sheet.WorksheetMetadataRoot.Child(Spreadsheet, "legacyDrawing")
                 .Attribute(OfficeXmlNamespaces.Relationships, "id");
@@ -69,7 +72,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     case ExcelPartKind.Slicers:
                     case ExcelPartKind.Timeline:
                         continue;
-                    case ExcelPartKind.VmlDrawing when legacyId != null && relationshipId == legacyId && hasNotes:
+                    case ExcelPartKind.VmlDrawing when legacyId != null && relationshipId == legacyId && (hasNotes || keepsDrawing):
                         continue;
                     case ExcelPartKind.VmlDrawing when headerId != null && relationshipId == headerId:
                         continue;

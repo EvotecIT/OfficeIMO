@@ -15,7 +15,6 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
     private readonly Dictionary<ushort, ushort> _mapped = new();
     private readonly List<(XlsbExternalLinkTable.Link? Link, int First, int Last)> _added = new(); // without a link: this workbook
     private readonly XlsbExternalReferences _otherWorkbooks;
-    internal HashSet<(uint Table, int Column)>? ReferencedColumns { get; set; }
     private readonly List<string> _addedFutureFunctions = new();
     private readonly Dictionary<string, int> _futureFunctionIndices = new(StringComparer.OrdinalIgnoreCase);
     private int _selfLink = -1;
@@ -157,7 +156,7 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
     private ushort ReferToLink(XlsbExternalLinkTable.Link link, int first, int last) {
         for (int index = 0; link.Source != null && index < _source.ExternalSheetReferences.Count; index++) {
             XlsbExternalSheetReference old = _source.ExternalSheetReferences[index];
-            if (old.FirstSheetIndex == first && old.LastSheetIndex == last && _source.FindExternalLink(old) == link.Source) return checked((ushort)index);
+            if (link.MapSheet(old.FirstSheetIndex) == first && link.MapSheet(old.LastSheetIndex) == last && _source.FindExternalLink(old) == link.Source) return checked((ushort)index);
         }
         return Add(link, first, last);
     }
@@ -195,7 +194,7 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
 
     private byte[] CompleteReferences(byte[] original, long maximumBytes) {
         var removed = new HashSet<string>(ExternalLinks.Removed(_source).Select(static link => link.RelationshipId), StringComparer.Ordinal);
-        if (_added.Count == 0 && AddedLinkIds.Count == 0 && removed.Count == 0) return original;
+        if (_added.Count == 0 && AddedLinkIds.Count == 0 && removed.Count == 0 && !ExternalLinks.Written.Any(static link => link.SheetPositions != null)) return original;
         using var input = new MemoryStream(original); var records = XlsbRecordReader.ReadAll(input);
         var tables = records.Where(record => record.Type == 362).ToArray();
         if (tables.Length > 1) throw new NotSupportedException("The native XLSB external-sheet table must be consolidated before appending references.");
@@ -216,7 +215,16 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
         for (int offset = 4; offset < old.Length; offset += 12) {
             uint link = Read(old, offset);
             if (link >= positions.Count) continue;
-            if (positions[(int)link] >= 0) { Put(combined, offset, (uint)positions[(int)link]); continue; }
+            if (positions[(int)link] >= 0) {
+                Put(combined, offset, (uint)positions[(int)link]);
+                if (ExternalLinks.Find(_source.FindExternalLink(_source.ExternalSheetReferences[(offset - 4) / 12])) is not { SheetPositions: not null } moved) continue;
+                // The sheets of a link follow the same order as before or a new one; an area without its first or last sheet stands for #REF!.
+                int first = moved.MapSheet(unchecked((int)Read(old, offset + 4))), last = moved.MapSheet(unchecked((int)Read(old, offset + 8)));
+                if (first < -1 && last < -1) continue;
+                if (first < 0 || last < first) first = last = -1;
+                Put(combined, offset + 4, unchecked((uint)first)); Put(combined, offset + 8, unchecked((uint)last));
+                continue;
+            }
             // Formulas refer to entries by position, so an entry of a removed link stays and stands for #REF!.
             Put(combined, offset, checked((uint)self)); Put(combined, offset + 4, uint.MaxValue); Put(combined, offset + 8, uint.MaxValue);
         }
