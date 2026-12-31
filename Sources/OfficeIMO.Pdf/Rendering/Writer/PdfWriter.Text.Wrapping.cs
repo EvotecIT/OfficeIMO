@@ -480,6 +480,21 @@ internal static partial class PdfWriter {
             return spaces;
         }
 
+        // Spaces that an object wider than the rest of the line leaves alone on it take the height of their own font, not the paragraph's.
+        void SizeLineBySpaces() {
+            var run = (currentRunAscent, currentRunDescent, currentRunContributesDescent, currentRunShift, currentRunIsInline);
+            foreach (PendingSpaceFragment fragment in pendingSpaceFragments) {
+                RichSeg space = fragment.Style;
+                if (space.LeadingIsTab) continue;
+                GetRichRunLineMetrics(space.Font, space.NamedFont, space.FontSize, space.Baseline, options, lineSpacing, out currentRunAscent, out currentRunDescent, space.ScriptLineBox);
+                (currentRunContributesDescent, currentRunShift, currentRunIsInline) = (true, space.BaselineShift - space.ScriptLineBox.Rise, false);
+                lines[lines.Count - 1].Add(new RichSeg(string.Empty, space.Bold, space.Italic, false, false, null, null, null, null, null, space.Font, space.FontSize,
+                    space.Baseline, 0D, namedFont: space.NamedFont, isLineBoxStrut: true, baselineShift: space.BaselineShift, scriptLineBox: space.ScriptLineBox));
+                RegisterLineHeight(space.FontSize);
+            }
+            (currentRunAscent, currentRunDescent, currentRunContributesDescent, currentRunShift, currentRunIsInline) = run;
+        }
+
         // Ends a line before a word, whose spaces stay behind.
         void EndLineBeforeWord(List<RichSeg> line) {
             if (pendingLeadingAdvance > 0D) {
@@ -1261,6 +1276,7 @@ internal static partial class PdfWriter {
                     if (!pendingLeadingIsTab) {
                         List<RichSeg>? spaces = EndLineAtSpaces();
                         currentLine = lines[lines.Count - 1];
+                        if (currentLine.Count == 0) SizeLineBySpaces();
                         if (spaces != null && currentLine.Count > 0) currentLine[currentLine.Count - 1].EndingSpaces = spaces;
                     }
                     if (endsAtSpace) {

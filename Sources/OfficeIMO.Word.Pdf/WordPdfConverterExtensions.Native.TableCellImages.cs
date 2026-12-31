@@ -56,7 +56,11 @@ namespace OfficeIMO.Word.Pdf {
         /// </summary>
         private static List<PdfCore.PdfTextRun> StyleNativeInlinePictures(IEnumerable<(OfficeXmlNode Node, PdfCore.PdfTextRun Object)> pictures, WordParagraph run,
             NativeTableStyleDefaults tableStyleDefaults, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap, bool drawnObjects = false) {
-            PdfCore.PdfTextRun style = CreateNativeCellTextRun(string.Empty, run, tableStyleDefaults, nativeDefaults, nativeFontMap);
+            // The text boxes of a group keep their own revisions, while the run takes the strike or underline of its own.
+            OfficeXmlNode source = run.RunNode();
+            WordParagraph styled = source.Exists && HoldsOnlyNativeTextBoxes(source) && source.Elements().LastOrDefault() is { Exists: true } content &&
+                ApplyNativeTrackedChangeMarkup(source, content) is var marked && marked != source ? run._document.RunView(run.Node(), marked) : run;
+            PdfCore.PdfTextRun style = CreateNativeCellTextRun(string.Empty, styled, tableStyleDefaults, nativeDefaults, nativeFontMap);
             // Word crosses a VML picture out like text, but through its middle. A deleted DrawingML picture has the strike where
             // text has it and a bar through its middle.
             // The strike of a chart, shape or group lies behind it, only a chart has the bar, and a VML shape has neither.

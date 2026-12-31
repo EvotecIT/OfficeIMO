@@ -86,6 +86,8 @@ public sealed class PdfInlineImage : PdfInlineElement {
     internal PdfInlineEquation? EquationSource { get; init; }
     /// <summary>White space at the end of the frame, in points, that may hang past the end of the line.</summary>
     internal double HangingSpace { get; init; }
+    /// <summary>What the frame shows instead of its drawing, in points from the frame's top left corner: shapes with laid-out text.</summary>
+    internal PdfCanvasBlock? Canvas { get; init; }
     /// <summary>How the strike of the run crosses the picture.</summary>
     internal PdfInlineImageStrike StrikePlacement { get; private init; } = PdfInlineImageStrike.Text;
 
@@ -120,6 +122,7 @@ public sealed class PdfInlineImage : PdfInlineElement {
         SpaceAbove = source.SpaceAbove;
         LeadingBelow = source.LeadingBelow;
         StrikePlacement = source.StrikePlacement;
+        Canvas = source.Canvas;
     }
 
     /// <summary>Projects the inline frame onto turned text axes without decoding or changing the image payload.</summary>
@@ -142,6 +145,7 @@ public sealed class PdfInlineImage : PdfInlineElement {
         SpaceAbove = source.SpaceAbove;
         LeadingBelow = source.LeadingBelow;
         StrikePlacement = source.StrikePlacement;
+        Canvas = source.Canvas;
     }
 
     /// <summary>Image fitting mode inside the requested inline frame.</summary>
