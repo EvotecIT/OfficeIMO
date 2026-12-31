@@ -74,6 +74,7 @@ public static partial class OfficeChartDrawingRenderer {
     // Leaves out words at the end, and characters of a first word that is too long by itself.
     private static string ShortenName(string text, double width, OfficeChartLayout layout) {
         const string ellipsis = "\u2026";
+        if (text.Length > MaximumMeasuredCategoryLabelCharacters) text = text.Substring(0, MaximumMeasuredCategoryLabelCharacters);
         if (MeasureAxisLabelWidth(text, layout) <= width) return text;
         bool Fits(string start) => MeasureAxisLabelWidth(start + ellipsis, layout) <= width;
         for (int end = text.LastIndexOf(' '); end > 0; end = text.LastIndexOf(' ', end - 1)) {
