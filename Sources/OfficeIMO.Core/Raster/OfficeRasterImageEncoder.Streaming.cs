@@ -42,7 +42,7 @@ internal static partial class OfficeRasterImageEncoder {
             destination.Write(encoded, 0, encoded.Length);
             return;
         }
-        EncodeTo(FitColors(image, format, effective, cancellationToken), format, destination, effective, effective.MaxEncodedBytes, cancellationToken);
+        EncodeTo(FitColors(image, format, effective, cancellationToken), format, destination, effective, effective.GetMaxEncodedBytes(image, format), cancellationToken);
     }
 
     // Engines pass the ceiling of the export they belong to.

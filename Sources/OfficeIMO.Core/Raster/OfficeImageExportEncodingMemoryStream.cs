@@ -9,6 +9,7 @@ internal sealed class OfficeImageExportEncodingMemoryStream : MemoryStream {
     private readonly CancellationToken _cancellationToken;
     private readonly long _retainedManagedBytes;
     private long _reservedBytes;
+    private long _knownLength;
 
     internal OfficeImageExportEncodingMemoryStream(
         OfficeImageExportEncodingBudget budget,
@@ -46,6 +47,16 @@ internal sealed class OfficeImageExportEncodingMemoryStream : MemoryStream {
         base.WriteByte(value);
     }
 
+    /// <summary>
+    /// Allocates the output once for an encoder that knows its size and bounds it by the size of the picture.
+    /// Nothing is copied while such output grows or when it is returned.
+    /// </summary>
+    internal void AllocateKnownLength(int length) {
+        if (length > _budget.RemainingBytes) _budget.Reserve(length);
+        _knownLength = length;
+        Capacity = length;
+    }
+
     /// <summary>Gives the bytes this encoder reserved back to the budget when its output is discarded.</summary>
     internal void ReleaseReservation() {
         _budget.Release(_reservedBytes);
@@ -54,6 +65,7 @@ internal sealed class OfficeImageExportEncodingMemoryStream : MemoryStream {
 
     internal byte[] ToBoundedArray() {
         _cancellationToken.ThrowIfCancellationRequested();
+        if (_knownLength > 0L && Length == _knownLength && Capacity == _knownLength) return GetBuffer();
         long backingBytes = TryGetBuffer(out ArraySegment<byte> segment) && segment.Array != null
             ? segment.Array.LongLength
             : Capacity;
@@ -82,6 +94,7 @@ internal sealed class OfficeImageExportEncodingMemoryStream : MemoryStream {
 
     private void EnsureCapacityFor(long requiredPosition) {
         long requiredLength = Math.Max(requiredPosition, Length);
+        if (requiredLength <= _knownLength) return;
         if (requiredLength > OfficeRasterGuards.MaxEncodedBytes) {
             throw new ArgumentException("Image encoding exceeds the encoded-size limit.");
         }
