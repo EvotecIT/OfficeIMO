@@ -51,11 +51,5 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 runs, text?.HorizontalAlignment ?? 1, text?.VerticalAlignment ?? 1, text?.LockedText ?? true));
             return true;
         }
-
-        private static ExcelDrawingPlacement ToPlacement(ushort anchorFlags) => (anchorFlags & 0x0003) switch {
-            0 => ExcelDrawingPlacement.MoveAndSize,
-            2 => ExcelDrawingPlacement.MoveOnly,
-            _ => ExcelDrawingPlacement.FreeFloating
-        };
     }
 }

@@ -59,7 +59,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 : pattern.Exists ? ResolveColor(pattern.Child(A, "fgClr")) : null) ?? automatic;
         }
 
-        private Line ReadLine(OfficeXmlNode properties, OfficeColor? automatic, double automaticWidth = 0.75d) {
+        private Line ReadLine(OfficeXmlNode properties, OfficeColor? automatic, double automaticWidth = 1d) {
             OfficeXmlNode line = properties.Child(A, "ln");
             OfficeColor? color = line.Child(A, "noFill").Exists ? null : line.Child(A, "solidFill") is var solid && solid.Exists ? ResolveColor(solid) ?? automatic : automatic;
             if (line.Child(A, "gradFill").Exists || line.Child(A, "pattFill").Exists) Lose("gradient and pattern lines");
@@ -176,7 +176,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             WriteRecord(0x1006, point ?? 0xffff, index, index, 0);
             Begin();
             WriteBarShape(group, series.Node);
-            Line line = ReadLine(outlined, isLine ? automatic : null, isLine ? 2.25d : 0.75d);
+            Line line = ReadLine(outlined, isLine ? automatic : null, isLine ? 2.25d : 1d);
             byte[] lineRecord = WriteLine(line);
             byte[]? areaRecord = null, markerRecord = null;
             if (isLine) {

@@ -1758,7 +1758,10 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             uint? fitToWidth = pageSetup.FitToWidth.HasValue ? pageSetup.FitToWidth.Value : null;
             uint? fitToHeight = pageSetup.FitToHeight.HasValue ? pageSetup.FitToHeight.Value : null;
             uint? scale = pageSetup.Scale.HasValue ? pageSetup.Scale.Value : null;
-            if (fitToWidth.HasValue || fitToHeight.HasValue || scale.HasValue || pageSetup.PageOrder.HasValue) {
+            // A sheet without printer settings prints on the paper of the printer. Page settings in XLSX name Letter when they name no paper,
+            // so they are left out while they only repeat what Excel does without them.
+            bool hasPrinterSettings = pageSetup.PaperSize.HasValue || pageSetup.Landscape.HasValue || scale.HasValue;
+            if (hasPrinterSettings || fitToWidth is not (null or 1U) || fitToHeight is not (null or 1U) || pageSetup.PageOrder == ExcelPageOrder.OverThenDown) {
                 sheet.SetPageSetupCore(fitToWidth, fitToHeight, scale, pageSetup.PageOrder);
             }
 

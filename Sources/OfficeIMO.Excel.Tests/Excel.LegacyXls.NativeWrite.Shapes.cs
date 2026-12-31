@@ -199,6 +199,39 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void ChartsFromExcelKeepTheirAutomaticTitleAndPlacementAndTheSheetItsPaper() {
+            using ExcelDocument document = ExcelDocument.Load(Path.Combine(AppContext.BaseDirectory, "Documents", "ExcelPreservationCorpus", "excel-shape-links.xls"));
+            using var archive = new ZipArchive(new MemoryStream(document.ToBytes()));
+            XElement Read(string name) {
+                using Stream part = archive.Entries.Single(entry => entry.FullName.EndsWith(name, StringComparison.Ordinal)).Open();
+                return XElement.Load(part);
+            }
+
+            XElement chart = Read("charts/chart1.xml").Elements().Single(item => item.Name.LocalName == "chart");
+            XElement title = chart.Elements().First();
+            Assert.Equal("title", title.Name.LocalName);
+            Assert.DoesNotContain(title.Elements(), item => item.Name.LocalName == "tx");
+            Assert.Equal("0", (string?)chart.Elements().Single(item => item.Name.LocalName == "autoTitleDeleted").Attribute("val"));
+            Assert.True(Assert.Single(document.Sheets[0].Charts).TryGetSnapshot(out ExcelChartInfo snapshot));
+            Assert.Equal("Count", snapshot.Title);
+            XElement anchor = Read("drawings/drawing1.xml").Elements().Single(item => item.Descendants(Xdr + "graphicFrame").Any());
+            Assert.Equal((Xdr + "twoCellAnchor", "twoCell"), (anchor.Name, (string?)anchor.Attribute("editAs")));
+            // Page settings that name no paper mean Letter, and this sheet leaves the paper to the printer.
+            Assert.DoesNotContain(Read("worksheets/sheet1.xml").Elements(), item => item.Name.LocalName == "pageSetup");
+        }
+
+        [Fact]
+        public void AutomaticChartLinesAndConnectorsAreStoredAsExcelStoresThem() {
+            using ExcelDocument document = ExcelDocument.Load(Path.Combine(AppContext.BaseDirectory, "Documents", "ExcelPreservationCorpus", "excel-shape-links.xlsx"));
+            using LegacyXlsLoadResult saved = ExcelDocument.LoadLegacyXlsWithReport(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls })));
+
+            Assert.All(saved.Workbook.ChartRecords.Select(record => record.LineFormat).Where(line => line is { Style: not 5 }), line => Assert.Equal(0, line!.Weight));
+            LegacyXlsDrawingShape connector = Assert.Single(saved.Workbook.DrawingRecords.SelectMany(record => record.ShapeEntries), shape => shape.ShapeType == 32);
+            Assert.Contains(saved.Workbook.DrawingRecords.Where(record => record.ShapeEntries.Contains(connector)).SelectMany(record => record.ShapeProperties),
+                item => item.Property.PropertyId == 0x0303 && item.Property.Value == 0U);
+        }
+
+        [Fact]
         public void LinksTheFormatCannotHoldAreReported() {
             using ExcelDocument source = ExcelDocument.Create();
             ExcelSheet sheet = source.AddSheet("Data");

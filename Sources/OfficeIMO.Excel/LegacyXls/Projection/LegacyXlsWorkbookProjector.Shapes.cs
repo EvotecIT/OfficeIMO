@@ -220,6 +220,12 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             return containers;
         }
 
+        private static ExcelDrawingPlacement ToPlacement(ushort anchorFlags) => (anchorFlags & 0x0003) switch {
+            0 => ExcelDrawingPlacement.MoveAndSize,
+            2 => ExcelDrawingPlacement.MoveOnly,
+            _ => ExcelDrawingPlacement.FreeFloating
+        };
+
         /// <summary>The frame of an anchor before the shape is turned, and the cells it lies between.</summary>
         private static bool TryReadAnchor(ExcelWorksheetGeometryIndex geometry, LegacyXlsDrawingAnchor anchor, OfficeXmlNode transform,
             out (int Column, long ColumnOffset, int Row, long RowOffset) from, out (int Column, long ColumnOffset, int Row, long RowOffset) to,
