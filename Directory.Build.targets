@@ -73,8 +73,9 @@
     <TieredPGO Condition="'$(TieredPGO)' == ''">false</TieredPGO>
   </PropertyGroup>
 
-  <!-- Every test run writes to its own temporary folder, which is deleted when the run ends (Sources/TestSupport/Runs). -->
-  <ItemGroup Condition="$([System.String]::Copy('$(MSBuildProjectName)').EndsWith('Tests'))">
+  <!-- Every test run writes to its own temporary folder, which is deleted when the run ends (Sources/TestSupport/Runs).
+       PSWriteOffice.Tests stays out: Pester loads it into PowerShell as a module, where the xUnit libraries are missing. -->
+  <ItemGroup Condition="$([System.String]::Copy('$(MSBuildProjectName)').EndsWith('Tests')) And '$(MSBuildProjectName)' != 'PSWriteOffice.Tests'">
     <Compile Include="$(MSBuildThisFileDirectory)Sources/TestSupport/Runs/*.cs" Link="Shared/Runs/%(Filename)%(Extension)" />
     <AssemblyAttribute Include="Xunit.TestFramework">
       <_Parameter1>OfficeIMO.TestSupport.TestRunFramework</_Parameter1>
