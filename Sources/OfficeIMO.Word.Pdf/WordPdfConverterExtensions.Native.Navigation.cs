@@ -24,6 +24,8 @@ public static partial class WordPdfConverterExtensions {
             ReadLinkTargets(document, cancellationToken);
             foreach (OfficeXmlNode paragraph in document.BodyNode().ModelDescendants("p")) {
                 cancellationToken.ThrowIfCancellationRequested();
+                // Word lists the headings of table cells in a table of contents, but gives them no PDF bookmark.
+                if (paragraph.Ancestor(WordXml.W, "tc").Exists) continue;
                 WordParagraph view = document.ParagraphView(paragraph);
                 if (GetNativeOutlineLevel(view) is not (> 0 and int level)) continue;
                 List<RunPiece> pieces = ReadRuns(document, paragraph);

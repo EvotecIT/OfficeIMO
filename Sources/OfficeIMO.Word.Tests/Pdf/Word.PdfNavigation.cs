@@ -28,7 +28,7 @@ public partial class Word {
         PdfDocumentInfo info = PdfInspector.Inspect(ReloadToPdf(source));
 
         Assert.Equal(new[] {
-            "Styled chapter [Direct level]", "Inherited level [Heading in a cell]", "Before the break and after it", "1 Numbered"
+            "Styled chapter [Direct level]", "Inherited level", "Before the break and after it", "1 Numbered"
         }, info.Bookmarks.Select(Describe));
         Assert.Equal(new int?[] { 1, 1, 1, 2 }, info.Bookmarks.Select(item => item.PageNumber));
 
