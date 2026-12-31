@@ -25,7 +25,7 @@ public static partial class WordPdfConverterExtensions {
             var drawings = new HashSet<OfficeXmlNode>();
             int imageCount = 0;
             List<WordParagraph> runs = GetNativeRuns(paragraph, includeInlineContentControls: true);
-            Dictionary<OfficeXmlNode, PdfCore.PdfTextRun> inlineBoxes = CreateNativeInlineCellTextBoxes(pdf, paragraph, runs, section, getMarker, notes,
+            Dictionary<OfficeXmlNode, PdfCore.PdfTextRun> inlineBoxes = CreateNativeInlineTextBoxes(pdf, paragraph, runs, section, getMarker, notes,
                 options, defaults, fontMap, ref imageCount);
             drawings.UnionWith(inlineBoxes.Keys);
             foreach (WordParagraph run in runs) {
