@@ -77,8 +77,11 @@ public sealed class PowerPointSmartArtCachedDrawingTests {
             writer.Write("</spTree></drawing>");
         }
         part.ReplaceBytes(buffer.ToArray());
+        Assert.True(smartArt.TryCreateCachedDrawing(out _, out string? layoutReason), layoutReason);
 
+        UseUnknownAlgorithm(smartArt);
         Assert.False(smartArt.TryCreateCachedDrawing(out _, out string? reason));
+        Assert.Contains("'later'", reason, StringComparison.Ordinal);
         Assert.Contains(oversizedXml ? "XML admission limits" : "supported shape count", reason, StringComparison.Ordinal);
     }
 
@@ -127,8 +130,13 @@ public sealed class PowerPointSmartArtCachedDrawingTests {
         Assert.Equal(expected, labels.Select(item => item.Text));
         Assert.Equal((originalGroup.Left.ToPoints(), originalGroup.Top.ToPoints(), originalGroup.Width.ToPoints(), originalGroup.Height.ToPoints()),
             (group.Left.ToPoints(), group.Top.ToPoints(), group.Width.ToPoints(), group.Height.ToPoints()));
-        Assert.Equal(originalLabels.Select(item => (item.Left.ToPoints(), item.Top.ToPoints(), item.Width.ToPoints(), item.Height.ToPoints())),
-            labels.Select(item => (item.Left.ToPoints(), item.Top.ToPoints(), item.Width.ToPoints(), item.Height.ToPoints())));
+        // The layout definition puts the items where PowerPoint had them.
+        Assert.All(originalLabels.Zip(labels, (before, after) => (before, after)), pair => {
+            Assert.InRange(pair.after.Left.ToPoints() - pair.before.Left.ToPoints(), -0.5D, 0.5D);
+            Assert.InRange(pair.after.Top.ToPoints() - pair.before.Top.ToPoints(), -0.5D, 0.5D);
+            Assert.InRange(pair.after.Width.ToPoints() - pair.before.Width.ToPoints(), -0.5D, 0.5D);
+            Assert.InRange(pair.after.Height.ToPoints() - pair.before.Height.ToPoints(), -0.5D, 0.5D);
+        });
 
         // Resolve fonts explicitly: neither case depends on fonts installed on the test host.
         var pdfOptions = new PdfCreateOptions { DefaultFont = PdfStandardFont.Helvetica };
@@ -165,9 +173,115 @@ public sealed class PowerPointSmartArtCachedDrawingTests {
         }).ToArray();
 
     [Theory]
-    [InlineData(false)]
+    [InlineData(1D, 1.5D)]
+    [InlineData(0.5D, 1D)]
+    public void ResizedSmartArtIsLaidOutForItsNewSize(double wider, double higher) {
+        using var presentation = PowerPointDocument.Load(RoadmapPath);
+        PowerPointSlide slide = presentation.Slides.Single(item => item.Shapes.OfType<PowerPointSmartArt>().Any());
+        PowerPointSmartArt smartArt = slide.Shapes.OfType<PowerPointSmartArt>().Single();
+        (double width, double height) = (smartArt.Width.ToPoints() * wider, smartArt.Height.ToPoints() * higher);
+        smartArt.Width = OfficeLength.Points(width);
+        smartArt.Height = OfficeLength.Points(height);
+
+        Assert.True(smartArt.TryCreateCachedDrawing(out PowerPointGroupShape group, out string? reason), reason);
+        var boxes = slide.GetGroupChildren(group).OfType<PowerPointTextBox>().Where(item => !string.IsNullOrWhiteSpace(item.Text)).ToArray();
+        Assert.Equal(4, boxes.Length);
+        // The boxes of this process keep their proportions, so a taller frame only moves them down.
+        Assert.All(boxes, box => {
+            Assert.InRange(box.Width.ToPoints() / box.Height.ToPoints(), 1.6D, 1.8D);
+            Assert.InRange(box.Top.ToPoints() + box.Height.ToPoints() / 2D, height / 2D - 1D, height / 2D + 1D);
+            Assert.InRange(box.Left.ToPoints() + box.Width.ToPoints(), 1D, width);
+        });
+    }
+
+    [Theory]
     [InlineData(true)]
-    public void CachedSmartArtRejectsWhitespaceEditsAndSwappedNodeLabels(bool swap) {
+    [InlineData(false)]
+    public void ALinkInALabelKeepsItsTargetWhenTheDrawingIsWrittenAgain(bool resize) {
+        const string RelationshipNamespace = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+        using var presentation = PowerPointDocument.Load(RoadmapPath);
+        PowerPointSmartArt smartArt = presentation.Slides.SelectMany(slide => slide.Shapes).OfType<PowerPointSmartArt>().Single();
+        var data = smartArt.OwnerPartRef.RelatedPart(PowerPointSmartArt.DiagramDataRelationshipType);
+        var drawing = smartArt.OwnerPartRef.RelatedPart(PowerPointSmartArt.DiagramDrawingRelationshipType);
+        // The same id stands for another target in the drawing.
+        string id = data.AddExternalHyperlink(new Uri("https://example.org/label"));
+        Assert.Equal(id, drawing.AddExternalHyperlink(new Uri("https://example.org/other")));
+        XDocument xml = XDocument.Load(new MemoryStream(data.ReadBytes()));
+        XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+        XElement run = xml.Descendants(a + "t").Single(item => item.Value == "Validate").Parent!;
+        if (run.Element(a + "rPr") == null) run.AddFirst(new XElement(a + "rPr"));
+        run.Element(a + "rPr")!.Add(new XElement(a + "hlinkClick", new XAttribute(XName.Get("id", RelationshipNamespace), id)));
+        using (var saved = new MemoryStream()) {
+            xml.Save(saved);
+            data.ReplaceBytes(saved.ToArray());
+        }
+
+        if (resize) smartArt.Width = OfficeLength.Points(smartArt.Width.ToPoints() * 0.8D);
+        else smartArt.NodeTexts[0] = "Explore";
+
+        using var reopened = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
+        PowerPointSmartArt read = reopened.Slides.SelectMany(slide => slide.Shapes).OfType<PowerPointSmartArt>().Single();
+        var written = read.OwnerPartRef.RelatedPart(PowerPointSmartArt.DiagramDrawingRelationshipType);
+        XElement link = Assert.Single(XDocument.Load(new MemoryStream(written.ReadBytes())).Descendants(a + "hlinkClick"));
+        Assert.True(written.TryGetRelationship(link.Attribute(XName.Get("id", RelationshipNamespace))!.Value, out var relationship));
+        Assert.Equal("https://example.org/label", relationship.Target);
+    }
+
+    [Theory]
+    [InlineData(PowerPointSmartArt.DiagramLayoutRelationshipType, false)]
+    [InlineData(PowerPointSmartArt.DiagramColorsRelationshipType, true)]
+    [InlineData(PowerPointSmartArt.DiagramColorsRelationshipType, false)]
+    [InlineData(PowerPointSmartArt.DiagramQuickStyleRelationshipType, false)]
+    public void ALabelIsEditedAlsoWhenAnotherPartOfTheDiagramCannotBeRead(string type, bool oversized) {
+        using var presentation = PowerPointDocument.Load(RoadmapPath);
+        PowerPointSmartArt smartArt = presentation.Slides.SelectMany(slide => slide.Shapes).OfType<PowerPointSmartArt>().Single();
+        smartArt.OwnerPartRef.RelatedPart(type).ReplaceBytes(oversized ? new byte[4 * PowerPointSmartArt.MaximumCachedDrawingCharacters + 5] : System.Text.Encoding.UTF8.GetBytes("<dgm:layoutDef"));
+        string StoredStyles() => string.Concat(XDocument.Load(new MemoryStream(smartArt.OwnerPartRef.RelatedPart(PowerPointSmartArt.DiagramDrawingRelationshipType).ReadBytes()))
+            .Descendants().Where(element => element.Name.LocalName is "spPr" or "style"));
+        string styles = StoredStyles();
+
+        smartArt.NodeTexts[0] = "Explore";
+
+        Assert.Equal(styles, StoredStyles());
+        Assert.Equal("Explore", smartArt.NodeTexts[0]);
+        Assert.True(smartArt.TryCreateCachedDrawing(out PowerPointGroupShape group, out string? reason), reason);
+        PowerPointSlide slide = presentation.Slides.Single(item => item.Shapes.OfType<PowerPointSmartArt>().Any());
+        Assert.Contains("Explore", slide.GetGroupChildren(group).OfType<PowerPointTextBox>().Select(text => text.Text));
+    }
+
+    // The frame of a shape on its side starts higher than the shape that shows, here above the slide.
+    [Fact]
+    public void ADiagramWithATurnedShapeAtTheTopOfTheSlideIsExportedToPdf() {
+        using var presentation = PowerPointDocument.Load(RoadmapPath);
+        PowerPointSmartArt smartArt = presentation.Slides.SelectMany(slide => slide.Shapes).OfType<PowerPointSmartArt>().Single();
+        smartArt.Top = OfficeLength.Points(0D);
+        var part = smartArt.OwnerPartRef.RelatedPart(PowerPointSmartArt.DiagramDrawingRelationshipType);
+        XDocument drawing = XDocument.Load(new MemoryStream(part.ReadBytes()));
+        XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+        XElement transform = drawing.Descendants(a + "xfrm").First();
+        transform.SetAttributeValue("rot", 5400000);
+        transform.Element(a + "off")!.SetAttributeValue("y", -635000);
+        using (var saved = new MemoryStream()) {
+            drawing.Save(saved);
+            part.ReplaceBytes(saved.ToArray());
+        }
+
+        PdfDocumentConversionResult result = presentation.ConvertToPdfWithEvidence();
+        Assert.DoesNotContain(result.Warnings, warning => warning.Code == "unsupported-smartart");
+        Assert.Contains("Validate", PdfDocument.Load(new MemoryStream(result.ToBytes())).ExtractText(), StringComparison.Ordinal);
+    }
+
+    private static void UseUnknownAlgorithm(PowerPointSmartArt smartArt) {
+        var layout = smartArt.OwnerPartRef.RelatedPart(PowerPointSmartArt.DiagramLayoutRelationshipType);
+        layout.ReplaceBytes(System.Text.Encoding.UTF8.GetBytes("<dgm:layoutDef xmlns:dgm=\"http://schemas.openxmlformats.org/drawingml/2006/diagram\"><dgm:layoutNode><dgm:alg type=\"later\"/></dgm:layoutNode></dgm:layoutDef>"));
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void OutdatedCachedSmartArtIsLaidOutAgainOrReported(bool swap, bool unknown) {
         using PowerPointDocument presentation = PowerPointDocument.Load(RoadmapPath);
         PowerPointSmartArt smartArt = presentation.Slides.SelectMany(slide => slide.Shapes).OfType<PowerPointSmartArt>().Single();
         Assert.True(smartArt.TryCreateCachedDrawing(out _, out string? current), current);
@@ -185,9 +299,14 @@ public sealed class PowerPointSmartArtCachedDrawingTests {
         data.Save(resultBytes);
         part.ReplaceBytes(resultBytes.ToArray());
 
-        Assert.False(smartArt.TryCreateCachedDrawing(out _, out _));
+        if (unknown) UseUnknownAlgorithm(smartArt);
         PdfDocumentConversionResult result = presentation.ConvertToPdfWithEvidence();
-        Assert.Contains(result.Warnings, warning => warning.Code == "unsupported-smartart");
+        Assert.Equal(unknown, result.Warnings.Any(warning => warning.Code == "unsupported-smartart"));
+        if (unknown) return;
+        Assert.True(smartArt.TryCreateCachedDrawing(out PowerPointGroupShape group, out string? reason), reason);
+        PowerPointSlide slide = presentation.Slides.Single(item => item.Shapes.OfType<PowerPointSmartArt>().Any());
+        Assert.Equal(new[] { first.Value, second.Value }, slide.GetGroupChildren(group).OfType<PowerPointTextBox>()
+            .Where(item => !string.IsNullOrWhiteSpace(item.Text)).OrderBy(item => item.Left.ToPoints()).Select(item => item.Text).Take(2));
     }
 
     [Fact]

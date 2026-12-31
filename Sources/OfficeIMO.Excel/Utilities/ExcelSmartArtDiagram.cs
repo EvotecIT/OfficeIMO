@@ -51,8 +51,9 @@ namespace OfficeIMO.Excel.Utilities {
         }
 
         /// <summary>
-        /// Reads the stored drawing of a SmartArt frame as a detached group of worksheet shapes. False when the frame holds
-        /// no diagram, or its stored drawing is missing, damaged or no longer shows the text of the diagram.
+        /// Reads the stored drawing of a SmartArt frame as a detached group of worksheet shapes. A diagram whose stored drawing is
+        /// missing, damaged or no longer shows its text is laid out by the definition in the file. False when the frame holds no
+        /// diagram or that isn't possible either.
         /// </summary>
         /// <param name="frame">The graphic frame.</param>
         /// <param name="workbookPart">The workbook, for its theme.</param>
@@ -78,21 +79,45 @@ namespace OfficeIMO.Excel.Utilities {
                     DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = maximumCharacters
                 })) data = XDocument.Load(reader);
                 storedDrawing = drawingPart.GetPartById(OfficeSmartArtDrawing.FindDrawingRelationship(data));
-                if (storedDrawing.Kind != ExcelPartKind.DiagramPersistLayout) return false;
-                using (Stream stream = storedDrawing.OpenRead()) OfficeSmartArtDrawing.Validate(stream, maximumCharacters);
-                OfficeXmlNode root = storedDrawing.Root;
-                OfficeXmlTree drawing = root.Tree ?? OfficeSmartArtDrawing.Parse(root.OuterXml());
-                int shapes = OfficeSmartArtDrawing.FindShapeTree(drawing);
-                if (shapes == OfficeXmlTree.NoNode || !OfficeSmartArtDrawing.MatchesDiagramText(data, drawing, shapes)) return false;
+                OfficeXmlNode colors = ExcelThemeColorResolver.FindColorScheme(workbookPart.Theme.Root);
+                if (!TryReadCurrentDrawing(data, storedDrawing, maximumCharacters, out OfficeXmlTree drawing, out int shapes)) {
+                    string font = ExcelDrawingShapeReader.ResolveThemeFontFamily("+mn-lt", workbookPart) ?? "Calibri";
+                    if (!OfficeSmartArtDrawing.TryCalculate(data, ReadDefinition, width, height, font, colors, default, out XDocument calculated, out _)) return false;
+                    storedDrawing = dataPart;
+                    drawing = OfficeSmartArtDrawing.Parse(calculated.Root!);
+                    shapes = OfficeSmartArtDrawing.FindShapeTree(drawing);
+                }
                 OfficeXmlNode transform = frame.Child(Xdr, "xfrm");
                 OfficeXmlTree output = OfficeSmartArtDrawing.CreateGroup(drawing, shapes, Xdr, string.Empty,
                     new OfficeSmartArtDrawing.Frame(0L, 0L, width, height, transform.Int32Attribute("rot") ?? 0,
                         transform.BooleanAttribute("flipH") == true, transform.BooleanAttribute("flipV") == true),
-                    ExcelThemeColorResolver.FindColorScheme(workbookPart.Theme.Root), default);
+                    colors, default);
                 group = new OfficeXmlNode(output, output.Root);
                 return true;
+
+                XElement? ReadDefinition(string name) {
+                    ExcelPartRef part = drawingPart.GetPartById(diagram.Attribute(OfficeXmlNamespaces.Relationships, name));
+                    if (!part.Exists) return null;
+                    using Stream stream = part.OpenRead();
+                    return OfficeSmartArtDrawing.ReadDefinition(stream, maximumCharacters);
+                }
             } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidOperationException or InvalidDataException or
                 FormatException or OverflowException or XmlException) {
+                return false;
+            }
+        }
+
+        private static bool TryReadCurrentDrawing(XDocument data, ExcelPartRef part, long maximumCharacters, out OfficeXmlTree drawing, out int shapes) {
+            drawing = null!;
+            shapes = OfficeXmlTree.NoNode;
+            if (part.Kind != ExcelPartKind.DiagramPersistLayout) return false;
+            try {
+                using (Stream stream = part.OpenRead()) OfficeSmartArtDrawing.Validate(stream, maximumCharacters);
+                OfficeXmlNode root = part.Root;
+                drawing = root.Tree ?? OfficeSmartArtDrawing.Parse(root.OuterXml());
+                shapes = OfficeSmartArtDrawing.FindShapeTree(drawing);
+                return shapes != OfficeXmlTree.NoNode && OfficeSmartArtDrawing.MatchesDiagramText(data, drawing, shapes);
+            } catch (Exception exception) when (exception is InvalidOperationException or InvalidDataException or FormatException or XmlException) {
                 return false;
             }
         }
