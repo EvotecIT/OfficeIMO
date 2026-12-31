@@ -93,7 +93,7 @@ namespace OfficeIMO.Tests {
             Assert.Null(snapshot.WorkbookPart.CalculationChainPart);
             CalculationProperties properties = snapshot.WorkbookPart.Workbook!
                 .GetFirstChild<CalculationProperties>()!;
-            Assert.True(properties.ForceFullCalculation?.Value ?? false);
+            Assert.Null(properties.ForceFullCalculation);
             Assert.True(properties.FullCalculationOnLoad?.Value ?? false);
         }
 

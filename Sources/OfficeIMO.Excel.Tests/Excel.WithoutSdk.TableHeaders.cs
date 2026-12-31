@@ -15,7 +15,8 @@ namespace OfficeIMO.Tests {
             byte[] source = CreateWorkbook(addCalculationChain: true);
             AssertSavesAsTheModel(source, sheet => sheet.Cell(2, 3).Value("  Total "), expectOwned: true, out string saved);
             Assert.Contains("Orders|B2:D4|1:Customer,2:Total,3:Paid", saved);
-            Assert.Contains("calcPr calcId=191029 fullCalcOnLoad=1 forceFullCalc=1", saved);
+            Assert.Contains("calcPr calcId=191029 fullCalcOnLoad=1", saved);
+            Assert.DoesNotContain("forceFullCalc", saved);
             Assert.Contains("calcChain False", saved);
         }
 
