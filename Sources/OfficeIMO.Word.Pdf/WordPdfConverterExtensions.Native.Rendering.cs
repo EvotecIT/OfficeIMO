@@ -6,7 +6,7 @@ using PdfCore = OfficeIMO.Pdf;
 namespace OfficeIMO.Word.Pdf {
 
     public static partial class WordPdfConverterExtensions {
-        private static void RenderNativeElement(INativePdfFlow pdf, WordElement element, WordSection activeSection, Func<WordParagraph, (int Level, string Marker)?> getMarker, IReadOnlyList<int> footnoteNumbers, NativeNoteNumbering footnoteNumbersById, WordPdfExportOptions? options, IReadOnlyList<NativeTableOfContentsEntry> tableOfContentsEntries, IReadOnlyDictionary<OfficeXmlNode, string> headingDestinations, double? contentWidth, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap = null, WordElement? nextElement = null) {
+        private static void RenderNativeElement(INativePdfFlow pdf, WordElement element, WordSection activeSection, Func<WordParagraph, (int Level, string Marker)?> getMarker, IReadOnlyList<int> footnoteNumbers, NativeNoteNumbering footnoteNumbersById, WordPdfExportOptions? options, IReadOnlyDictionary<OfficeXmlNode, IReadOnlyList<NativeTableOfContentsEntry>> tableOfContentsEntries, IReadOnlyDictionary<OfficeXmlNode, string> headingDestinations, double? contentWidth, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap = null, WordElement? nextElement = null) {
             nativeFontMap ??= new NativeFontMap();
             switch (element) {
                 case WordParagraph paragraph:
@@ -17,7 +17,7 @@ namespace OfficeIMO.Word.Pdf {
                         pdf is NativeSpacingCollapseFlow collapseFlow)
                         collapseFlow.RetainSuppressedSpacingAfter((CreateNativeParagraphStyle(paragraph, nativeDefaults, nativeFontMap).SpacingAfter?.ToPoints()));
                     break;
-                case WordTableOfContents tableOfContent when tableOfContent.ShowsStoredEntries:
+                case WordTableOfContents tableOfContent when ShowsNativeStoredEntries(tableOfContent):
                     // Entries with page references are drawn as stored, with the pages of their bookmarks. Field pagination lays out
                     // this same content, so its page numbers match the exported pages.
                     RenderNativeStructuredBlockContent(pdf, tableOfContent.Document, tableOfContent.SdtBlockNode(), activeSection, getMarker,
@@ -31,7 +31,8 @@ namespace OfficeIMO.Word.Pdf {
                             options, headingDestinations, nativeDefaults, nativeFontMap, null);
                     }
                     // An untitled table stays untitled: Word adds no heading above the entries.
-                    RenderNativeTableOfContents(pdf, tableOfContent, tableOfContentsEntries, contentWidth, nativeDefaults, nativeFontMap);
+                    RenderNativeTableOfContents(pdf, tableOfContent,
+                        tableOfContentsEntries.TryGetValue(tableOfContent.SdtBlockNode(), out IReadOnlyList<NativeTableOfContentsEntry>? listed) ? listed : Array.Empty<NativeTableOfContentsEntry>(), contentWidth, nativeDefaults, nativeFontMap);
                     break;
                 case WordTable table:
                     RenderNativeTable(pdf, table, getMarker, footnoteNumbersById, options, contentWidth, nativeDefaults, nativeFontMap);

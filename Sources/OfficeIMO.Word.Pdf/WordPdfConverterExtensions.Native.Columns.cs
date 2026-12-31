@@ -11,7 +11,7 @@ public static partial class WordPdfConverterExtensions {
         Dictionary<WordParagraph, (int Level, int Index)> listIndices,
         NativeNoteNumbering footnoteNumbersById,
         WordPdfExportOptions? options,
-        IReadOnlyList<NativeTableOfContentsEntry> tableOfContentsEntries,
+        IReadOnlyDictionary<OfficeXmlNode, IReadOnlyList<NativeTableOfContentsEntry>> tableOfContentsEntries,
         IReadOnlyDictionary<OfficeXmlNode, string> headingDestinations,
         NativeDocumentDefaults nativeDefaults,
         NativeFontMap nativeFontMap,
