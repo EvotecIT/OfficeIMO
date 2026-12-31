@@ -1,6 +1,7 @@
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
+using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
 
 namespace OfficeIMO.Excel {
     // The image export's reads through the shared chart readers, with the workbook theme's colour scheme as a node.
@@ -35,8 +36,8 @@ namespace OfficeIMO.Excel {
             OfficeOpenXmlChartErrorBars.Read(series, scheme, maximumPoints, selectVisibleAmounts);
 
         private static IReadOnlyList<OfficeChartPointStyle?>? ImageExportApplyNegativeFill(OfficeXmlNode series, ExcelChartSeries data,
-            IReadOnlyList<OfficeChartPointStyle?>? styles, OfficeXmlNode scheme) =>
-            OfficeOpenXmlChartPlotDetails.ApplyNegativeFill(series, data.Values, styles, scheme, data.Name);
+            IReadOnlyList<OfficeChartPointStyle?>? styles, OfficeXmlNode scheme, IReadOnlyList<int>? shown) =>
+            OfficeOpenXmlChartPlotDetails.ApplyNegativeFill(series, data.Values, styles, scheme, data.Name, shown);
 
         // Data points where the series' schema has none (surface series) are not schema-placed, and the point reader
         // never read them; the export keeps ignoring them.
@@ -67,6 +68,14 @@ namespace OfficeIMO.Excel {
 
         private static OfficeStrokeDashStyle? ImageExportReadTrendlineDash(OfficeXmlNode outline, bool projecting) =>
             projecting ? OfficeOpenXmlChartTrendlines.ReadDashOrApproximate(outline) : OfficeOpenXmlChartTrendlines.ReadDash(outline);
+
+        private static bool ImageExportIsDrawnFill(OfficeXmlNode fill, ExcelPartRef workbookPart) =>
+            fill.Is(A, "gradFill") ? OfficeOpenXmlChartPointStyles.IsSupportedGradient(fill, ImageExportColorScheme(workbookPart)) :
+            (fill.Is(A, "pattFill") || fill.Is(A, "blipFill")) && OfficeOpenXmlChartFills.IsSupported(fill, ImageExportColorScheme(workbookPart));
+
+        // The gradient, pattern or picture of the chart or plot area.
+        private static OfficeChartPointStyle? ImageExportReadSurfaceFill(OfficeXmlNode properties, ExcelPartRef workbookPart) =>
+            OfficeOpenXmlChartFills.ReadSurface(properties, ImageExportColorScheme(workbookPart));
 
         // Both callers pass a data point's or its marker's c:spPr, read as chart shape properties.
         private static bool ImageExportIsSupportedPointStyle(OfficeXmlNode properties, OfficeXmlNode scheme) =>

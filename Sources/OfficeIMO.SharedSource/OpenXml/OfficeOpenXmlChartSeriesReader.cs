@@ -283,13 +283,13 @@ namespace OfficeIMO.OpenXml.Internal {
                 markerSize ??= OfficeOpenXmlChartAutomaticColors.DocumentMarkerScale * OfficeOpenXmlChartAutomaticColors.ResolveMarkerSize(
                     OfficeOpenXmlChartAutomaticColors.ReadStyle(element.Ancestor(NsC, "chartSpace")));
             }
-            Reject(showMarkers && markerShape == OfficeChartMarkerShape.Picture, "picture markers");
+            Reject(showMarkers && markerShape == OfficeChartMarkerShape.Picture && !OfficeOpenXmlChartFills.IsSupported(markerProperties.Child(NsA, "blipFill"), scheme), "picture markers");
             Reject(connectLine && !outline.Child(NsA, "prstDash").IsNone && ReadDash(outline) == null,
                 "a line dash pattern");
             bool area = kind == OfficeChartType.Area || kind == OfficeChartType.AreaStacked || kind == OfficeChartType.AreaStacked100;
             Reject(!IsSupportedSeriesShape(properties, scheme, filled, area, connectLine, flatThreeDimensional),
                 "a series fill, line or effect");
-            Reject(showMarkers && (markerProperties.Child(NsA, "gradFill").Exists || !IsSupportedSeriesShape(markerProperties, scheme, true)),
+            Reject(showMarkers && !IsSupportedSeriesShape(markerProperties, scheme, true),
                 "a marker fill or effect");
             OfficeSeriesLineDetails? lineDetails = forDataUpdate ? null : OfficeOpenXmlChartPlotDetails.ReadLineDetails(element, SourceVisibility.Formats(visibility), scheme);
             bool ribbonHasFill = ribbon && properties.Child(NsA, "noFill").IsNone;
@@ -309,7 +309,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 for (int index = 0; index < pointColors.Length; index++) pointColors[index] ??= markerFill;
             }
             OfficeChartPointStyle? seriesPaint = OfficeOpenXmlChartPointStyles.ReadSeriesStyle(element, scheme);
-            if (filled && seriesPaint?.FillGradient != null) seriesColor = seriesPaint.FillColor;
+            if (filled && (seriesPaint?.FillGradient != null || seriesPaint?.Fill is OfficeChartPathFill)) seriesColor = seriesPaint.FillColor;
             if (ribbon && !forDataUpdate) {
                 // A 3-D ribbon projects its fill into a flat line. Its native edge's
                 // no-fill controls the ribbon border, not visibility of that projection.

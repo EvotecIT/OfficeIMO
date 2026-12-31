@@ -104,7 +104,7 @@ public static partial class OfficeChartDrawingRenderer {
         internal void Paint(IReadOnlyList<OfficeChartSpacePoint> points, OfficeChartSpacePoint normal, OfficeColor color, OfficeChartPointStyle? style, bool front) {
             OfficePoint[] projected = points.Select(Project).ToArray();
             // Patterns and gradients stay on the front; the other sides have their colour.
-            if (style != null && front && (style.Hatch != null || style.FillGradient != null)) {
+            if (style != null && front && style.HasDrawnFill) {
                 AddStyledPointPolygon(Drawing, projected, color, style, null, 0.75D);
                 return;
             }

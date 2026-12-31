@@ -68,7 +68,7 @@ public static partial class OfficeChartDrawingRenderer {
             OfficePoint[] top = angles.Select(angle => _camera.Project(At(angle, 1D, offsetX, offsetY, level)))
                 .Concat(whole ? Array.Empty<OfficePoint>() : new[] { _camera.Project(At(0D, 0D, offsetX, offsetY, level)) }).ToArray();
             double light = above ? AmbientLight + PieLight.Y * _cos - PieLight.Z * _sin + 0.2D * _sin * _cos : AmbientLight;
-            if (style != null && (style.Hatch != null || style.FillGradient != null)) AddStyledPointPolygon(_drawing, top, color, style, null, 0.75D);
+            if (style != null && style.HasDrawnFill) AddStyledPointPolygon(_drawing, top, color, style, null, 0.75D);
             else if (filled || line.HasValue) AddPolygonShape(_drawing, top, filled ? Shade(fill, light) : null, line, lineWidth, strokeLineJoin: OfficeStrokeLineJoin.Round);
 
             void AddRim() {

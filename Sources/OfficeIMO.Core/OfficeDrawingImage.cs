@@ -76,14 +76,17 @@ public sealed class OfficeDrawingImage : OfficeDrawingElement {
     /// <summary>Whether the transparency of the pixels is a soft mask of the source, which leaves the whole frame covered.</summary>
     internal bool IsSoftMasked { get; set; }
 
+    /// <summary>Whether the drawing shows the same bytes many times, so SVG stores them once.</summary>
+    internal bool IsRepeated { get; set; }
+
     internal byte[] EncodedBytes => _bytes;
 
     /// <summary>Returns a copy at another projection that keeps the payload, accessibility text, opacity and interpolation.</summary>
     internal OfficeDrawingImage WithProjection(OfficeImageProjection projection) =>
-        new OfficeDrawingImage(_bytes, ContentType, projection, AltText, Opacity, Interpolate, useDataSnapshot: true, AltTextTitle, Decorative) { IsSoftMasked = IsSoftMasked };
+        new OfficeDrawingImage(_bytes, ContentType, projection, AltText, Opacity, Interpolate, useDataSnapshot: true, AltTextTitle, Decorative) { IsSoftMasked = IsSoftMasked, IsRepeated = IsRepeated };
 
     internal OfficeDrawingImage WithOpacity(double opacity) =>
-        new OfficeDrawingImage(_bytes, ContentType, Projection, AltText, opacity, Interpolate, useDataSnapshot: true, AltTextTitle, Decorative) { IsSoftMasked = IsSoftMasked };
+        new OfficeDrawingImage(_bytes, ContentType, Projection, AltText, opacity, Interpolate, useDataSnapshot: true, AltTextTitle, Decorative) { IsSoftMasked = IsSoftMasked, IsRepeated = IsRepeated };
 
     /// <summary>An opaque image in the same frame.</summary>
     internal OfficeDrawingImage CreateFrameCoverage() => new OfficeDrawingImage(OpaquePixel.Value, "image/png",

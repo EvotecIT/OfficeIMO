@@ -55,6 +55,7 @@ public sealed class OfficeChartPointStyle {
         OutlineWidth = outlineWidth;
         ShowOutline = showOutline;
         OutlineJoin = outlineJoin;
+        if (hatch.HasValue) Fill = new OfficeChartPatternFill(OfficeChartPatternFill.ToPreset(hatch.Value), hatchColor!.Value, FillColor!.Value);
     }
 
     /// <summary>Solid fill or hatch background override.</summary>
@@ -99,6 +100,33 @@ public sealed class OfficeChartPointStyle {
     /// <summary>The style of a legend key, which Office draws without a shadow.</summary>
     internal OfficeChartPointStyle WithoutShadow() => Effects?.Shadow == null ? this : WithEffects(Effects with { Shadow = null });
 
+    /// <summary>The pattern, path gradient or picture that fills the shape, also for <see cref="Hatch"/>.</summary>
+    internal OfficeChartFill? Fill { get; private set; }
+
+    /// <summary>Whether the shape has a pattern, a gradient or a picture instead of one color.</summary>
+    internal bool HasDrawnFill => Fill != null || FillGradient != null;
+
+    internal static OfficeChartPointStyle CreateFilled(OfficeChartFill fill, OfficeColor? outlineColor = null, OfficeLength? outlineWidth = null, bool? showOutline = null,
+        OfficeStrokeLineJoin? outlineJoin = null) {
+        var pattern = fill as OfficeChartPatternFill;
+        OfficeChartHatchPattern? hatch = pattern?.Hatch;
+        return new(fill.Color, hatch: hatch, hatchColor: hatch.HasValue ? pattern!.Foreground : null, outlineColor: outlineColor, outlineWidth: outlineWidth,
+            showOutline: showOutline, outlineJoin: outlineJoin) { Fill = fill };
+    }
+
+    /// <summary>This style with the fill of a negative bar that Office inverts: a pattern swaps its colors and a gradient turns around.</summary>
+    internal OfficeChartPointStyle InvertFill() {
+        OfficeChartPointStyle inverted = Fill != null
+            ? CreateFilled(Fill.Inverted, OutlineColor, OutlineWidth, ShowOutline, OutlineJoin)
+            : CreateGradient(Reverse(FillGradient!.Stops), FillGradientAngle, OutlineColor, OutlineWidth, ShowOutline, OutlineJoin, FillGradientScaled);
+        inverted.OutlineCap = OutlineCap;
+        inverted.Effects = Effects;
+        return inverted;
+    }
+
+    internal static IReadOnlyList<OfficeGradientStop> Reverse(IReadOnlyList<OfficeGradientStop> stops) =>
+        stops.Reverse().Select(stop => new OfficeGradientStop(1D - stop.Offset, stop.Color)).ToArray();
+
     /// <summary>Linear gradient read from a native fill, whose first colour is <see cref="FillColor"/>.</summary>
     internal OfficeLinearGradient? FillGradient { get; private set; }
 
@@ -132,23 +160,24 @@ public sealed class OfficeChartPointStyle {
         static double Round(double value) => Math.Round(value, 12);
     }
 
-    /// <summary>Returns the fill of this style without its outline.</summary>
-    internal OfficeChartPointStyle FillOnly() =>
-        new(FillColor, NoFill, Hatch, HatchColor, showOutline: false) {
-            FillGradient = FillGradient, FillGradientAngle = FillGradientAngle, FillGradientScaled = FillGradientScaled, Effects = Effects
+    /// <summary>Returns the fill of this style without its outline, or with an inherited one when <paramref name="showOutline"/> is null.</summary>
+    internal OfficeChartPointStyle FillOnly(bool? showOutline = false) =>
+        new(FillColor, NoFill, Hatch, HatchColor, showOutline: showOutline) {
+            FillGradient = FillGradient, FillGradientAngle = FillGradientAngle, FillGradientScaled = FillGradientScaled, Effects = Effects, Fill = Fill
         };
 
     /// <summary>Combines point overrides with series paint without turning an inherited fill into no-fill.</summary>
     internal static OfficeChartPointStyle? Inherit(OfficeChartPointStyle? point, OfficeChartPointStyle? series) {
         if (point == null) return series;
         if (series == null) return point;
-        bool hasFill = point.NoFill || point.FillColor.HasValue || point.Hatch.HasValue;
+        bool hasFill = point.NoFill || point.FillColor.HasValue || point.Fill != null;
         OfficeChartPointStyle fill = hasFill ? point : series;
         return new OfficeChartPointStyle(hasFill ? point.FillColor : series.FillColor,
             hasFill ? point.NoFill : series.NoFill,
             hasFill ? point.Hatch : series.Hatch, hasFill ? point.HatchColor : series.HatchColor,
             point.OutlineColor ?? series.OutlineColor, point.OutlineWidth ?? series.OutlineWidth,
             point.ShowOutline ?? series.ShowOutline, point.OutlineJoin ?? series.OutlineJoin) {
+            Fill = fill.Fill,
             FillGradient = fill.FillGradient,
             FillGradientAngle = fill.FillGradientAngle,
             FillGradientScaled = fill.FillGradientScaled,

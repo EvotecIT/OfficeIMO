@@ -48,6 +48,26 @@ public sealed class PowerPointChartThreeDTests {
         Assert.Equal(2, fills.Count(color => color.R > color.B && color.R < 0xE9));
     }
 
+    [Fact]
+    public void RoundSidesDrawThePatternOfTheirSeries() {
+        int[] drawn = Enumerable.Range(1, 80).Where(slide => HasRoundBars(slide)).Select(slide => CountRed(slide)).ToArray();
+
+        Assert.NotEmpty(drawn);
+        Assert.All(drawn, count => Assert.InRange(count, 200, int.MaxValue));
+
+        static bool HasRoundBars(int slide) => Read(slide).Data.Series.Any(series => series.LineDetails?.Solid is OfficeChartSolid.Cylinder or OfficeChartSolid.Cone or OfficeChartSolid.ConeToMaximum);
+
+        static int CountRed(int slide) {
+            OfficeChartSnapshot chart = Read(slide);
+            var fill = OfficeChartPointStyle.CreateFilled(new OfficeChartPatternFill(OfficePresetPatternType.Wave, OfficeColor.Red, OfficeColor.White));
+            var patterned = new OfficeChartSnapshot(chart.ChartType, new OfficeChartData(chart.Data.Categories, chart.Data.Series.Select(series => series with { SeriesStyle = fill, PointStyles = null }).ToArray())) {
+                Width = chart.Width, Height = chart.Height, Style = chart.Style, Layout = chart.Layout with { ShowLegend = false }
+            };
+            OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(OfficeChartDrawingRenderer.Render(patterned));
+            return Enumerable.Range(0, image.Width * image.Height).Count(pixel => image.GetPixel(pixel % image.Width, pixel / image.Width) is { R: > 200, G: < 120, B: < 120 });
+        }
+    }
+
     // The colours of a surface stand for steps of its value axis, so its legend lists those instead of the series.
     [Fact]
     public void LegendOfASurfaceListsItsBands() {

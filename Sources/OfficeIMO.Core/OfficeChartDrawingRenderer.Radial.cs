@@ -514,7 +514,7 @@ public static partial class OfficeChartDrawingRenderer {
     private static void AddDoughnutSlice(OfficeDrawing drawing, double centerX, double centerY, double outerRadius, double innerRadius, double start, double sweep, OfficeColor color, OfficeChartPointStyle? pointStyle, bool separated) {
         if (!(outerRadius > 0D) || !(sweep > 0D)) return;
         AddStyledPointPath(drawing, OfficeGeometry.CreateCircularSectorPathCommands(centerX, centerY, outerRadius,
-            innerRadius, start, sweep), color, pointStyle, separated ? OfficeColor.White : null, 0.5D);
+            innerRadius, start, sweep), color, pointStyle, separated ? OfficeColor.White : null, 0.5D, slice: innerRadius <= 0D && sweep < 2D * Math.PI);
     }
 
 }
