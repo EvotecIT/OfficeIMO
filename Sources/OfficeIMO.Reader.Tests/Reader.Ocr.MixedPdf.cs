@@ -101,7 +101,7 @@ public sealed class ReaderMixedPdfOcrTests {
     // A few hidden characters are not the text of the picture.
     [InlineData("4711", true)]
     public async Task AScanWhoseWordsAreInTheFileIsNotOfferedAgain(string recognized, bool offered) {
-        byte[] scan = PdfDocument.Create().Image(PdfPngTestImages.CreateRgbPng(230, 230, 230), 400, 300).ToBytes();
+        byte[] scan = PdfDocument.Create().Image(PdfPngTestImages.CreateRgbPng(230, 230, 230), 440, 600).ToBytes();
         var engine = new DelegateOcrEngine("fixture", (_, _) => Task.FromResult(new OcrResult {
             Spans = recognized.Split(' ').Select((word, index) => new OcrTextSpan {
                 Level = OcrTextSpanLevel.Word, Text = word, Confidence = 1D, CoordinateUnit = OcrCoordinateUnit.Normalized,
