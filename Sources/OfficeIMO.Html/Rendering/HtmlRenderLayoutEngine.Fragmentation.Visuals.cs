@@ -12,6 +12,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlRenderVisual? owner = null) {
         var fragment = new List<HtmlRenderVisual>();
         foreach (HtmlRenderVisual visual in SliceCandidates(sourceVisuals, owner, start, end)) {
+            if (_slicesOnlyAnchors && !ContainsFlowAnchor(visual)) continue;
             int firstFragment = fragment.Count;
             try {
                 double visualTop = SliceTop(visual);
@@ -40,7 +41,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     SliceBorderLines(borderLines, start, end, fragment);
                     continue;
                 }
-                bool containsFlowAnchor = (_pageFloatEntries.Count > 0 || _columnEdgeFloatEntries.Count > 0) && ContainsFlowAnchor(visual);
+                bool containsFlowAnchor = (_pageFloatEntries.Count > 0 || _columnEdgeFloatEntries.Count > 0 || _positionedAnchors.Count > 0) && ContainsFlowAnchor(visual);
                 double visualBottom = SliceBottom(visual);
                 if (visual is HtmlRenderShape { CollapsedBorderBoundaryY: double boundary }
                     && Math.Abs(boundary - start) <= 0.0001D) {

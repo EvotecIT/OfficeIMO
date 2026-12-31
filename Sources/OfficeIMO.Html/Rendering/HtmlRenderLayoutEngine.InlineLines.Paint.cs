@@ -485,7 +485,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             lineBreakOffsets,
             floatPlacements == null ? flowExclusions
                 : floatPlacements.Select(static placement => new HtmlFloatExclusion(
-                    placement.X, placement.Y, placement.Width, placement.Height, placement.Run.FloatSide))
+                    placement.X, placement.Y, placement.Width, placement.Height, placement.Run.FloatSide, placement.Run.FloatGaps,
+                    placement.Run.FloatingBlock?.OwnerElement))
                     .Concat(flowExclusions ?? Array.Empty<HtmlFloatExclusion>()),
             forcedBreaks: forcedBreaks,
             lineBreakGroups: lineBreakGroups,

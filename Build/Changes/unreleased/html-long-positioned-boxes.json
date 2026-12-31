@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 5292,
+  "packages": ["OfficeIMO.Html", "OfficeIMO.Html.Pdf"],
+  "description": "Absolutely positioned boxes that are taller than their page continue on the next pages, where the rest of their content was lost before. A column break inside a float no longer moves the text beside it, and flex and grid rows in columns or in boxes of fixed height break block by block and repeat their table headers."
+}

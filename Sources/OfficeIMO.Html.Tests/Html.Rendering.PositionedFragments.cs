@@ -87,14 +87,13 @@ public sealed partial class HtmlRenderingTests {
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(HtmlConversionDocument.Parse(html), options);
 
-        int rowsPerPage = (int)(pageHeight / 20D);
-        Assert.Equal((8 + rowsPerPage - 1) / rowsPerPage, rendered.Pages.Count);
+        Assert.Equal((int)Math.Ceiling(160D / pageHeight), rendered.Pages.Count);
         for (int pageIndex = 0; pageIndex < rendered.Pages.Count; pageIndex++) {
             OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(rendered.Pages[pageIndex].CreateDrawing());
-            int firstRow = pageIndex * rowsPerPage;
-            for (int localRow = 0; localRow < Math.Min(rowsPerPage, 8 - firstRow); localRow++) {
-                OfficeColor expected = (firstRow + localRow) % 2 == 0 ? OfficeColor.Red : OfficeColor.Blue;
-                Assert.Equal(expected, raster.GetPixel(10, localRow * 20 + 10));
+            // A page end divides the row that it crosses.
+            for (int y = 5; y < pageHeight && pageIndex * pageHeight + y < 160D; y += 10) {
+                OfficeColor expected = (int)((pageIndex * pageHeight + y) / 20D) % 2 == 0 ? OfficeColor.Red : OfficeColor.Blue;
+                Assert.Equal(expected, raster.GetPixel(10, y));
             }
         }
     }
