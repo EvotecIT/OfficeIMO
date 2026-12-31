@@ -90,7 +90,8 @@ namespace OfficeIMO.Excel {
 
         /// <summary>The display text of a cell value that is not a shared string, from the cell's parts.</summary>
         private static string GetAutoFitText(ExcelCellValueType? dataType, uint styleIndex, string raw, AutoFitTextContext context, ExcelDateSystem dateSystem) {
-            if (string.IsNullOrEmpty(raw)) {
+            // A text format such as "Reference "@ shows its own text for empty inline text too.
+            if (string.IsNullOrEmpty(raw) && dataType != ExcelCellValueType.InlineString) {
                 return string.Empty;
             }
 

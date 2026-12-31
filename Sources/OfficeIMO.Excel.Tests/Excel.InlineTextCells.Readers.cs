@@ -84,6 +84,12 @@ public sealed partial class ExcelInlineTextCellTests {
         },
         ["image"] = Image,
         ["fit columns"] = document => { document.Sheets[0].AutoFitColumns(); return Saved(document); },
+        ["fit formatted empty text"] = document => {
+            document.Sheets[0].Range("A6:A9").AutoFilter();
+            document.Sheets[0].Cell(6, 1).NumberFormat("\"Reference of the whole order \"@");
+            document.Sheets[0].AutoFitColumns();
+            return Saved(document);
+        },
         ["fit rows"] = document => { document.Sheets[0].Range("A1:C9").Cell(2, 1).WrapText(); document.Sheets[0].AutoFitRows(); return Saved(document); },
         ["used range"] = document => new object[] {
             document.Sheets[0].UsedRange.Address, document.Sheets[0].TrimBlankEnd("A1:C10", CancellationToken.None), document.Sheets[0].MeasureStoredCells()
