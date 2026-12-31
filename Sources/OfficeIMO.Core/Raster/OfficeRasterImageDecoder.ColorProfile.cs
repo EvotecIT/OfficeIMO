@@ -1,7 +1,7 @@
 namespace OfficeIMO.Drawing;
 
 internal static partial class OfficeRasterImageDecoder {
-    /// <summary>True for a PNG with 16-bit samples, or a TIFF page of any depth, that has an ICC profile.</summary>
+    /// <summary>True for a PNG with 16-bit samples and a profile or gamma, or a TIFF page of any depth that has an ICC profile.</summary>
     private static bool HasDeepColorProfile(byte[]? bytes, OfficeRasterDecodeOptions options) {
         const int pngFirstChunk = 8, pngBitDepth = 24, iccProfile = 34675;
         if (bytes == null || bytes.Length <= pngBitDepth) return false;
@@ -11,25 +11,22 @@ internal static partial class OfficeRasterImageDecoder {
         // The profile comes before the image data. A chunk has a length, a name, its data and a checksum.
         for (long offset = pngFirstChunk; offset + 8 <= bytes.LongLength;) {
             ReadOnlySpan<byte> header = bytes.AsSpan((int)offset, 8);
-            if (header.Slice(4).SequenceEqual("iCCP"u8)) return true;
+            if (header.Slice(4).SequenceEqual("iCCP"u8) || header.Slice(4).SequenceEqual("gAMA"u8)) return true;
             if (header.Slice(4).SequenceEqual("IDAT"u8)) return false;
             offset += 12L + ((uint)header[0] << 24 | (uint)header[1] << 16 | (uint)header[2] << 8 | header[3]);
         }
         return false;
     }
 
-    /// <summary>Converts the pixels of a PNG, JPEG, WebP, TIFF or JPEG XR picture from its embedded ICC profile to sRGB. GIF and BMP only report it, and a JPEG 2000 picture with one is not decoded here.</summary>
+    /// <summary>Converts the pixels of a picture from its embedded ICC profile, or from the gamma and chromaticities of a PNG, to sRGB.</summary>
     /// <returns>Null, or the reason to report when the picture has a profile that cannot be applied.</returns>
     internal static string? ApplyEmbeddedColorProfile(byte[] bytes, OfficeImageFormat format, OfficeRasterDecodeOptions options, ref OfficeRasterImage image) {
         if (options.KeepSourceColors) return null;
-        if (format is OfficeImageFormat.Gif or OfficeImageFormat.Bmp)
-            return (OfficeImageMetadataInspector.Inspect(bytes, format, options.RetainedManagedBytes + image.PixelBuffer.LongLength, options.CancellationToken).Kinds &
-                OfficeImageMetadataKinds.Icc) != 0 ? OfficeRasterDecodeInfo.ColorProfileNotAppliedMessage : null;
         if (format is not (OfficeImageFormat.Png or OfficeImageFormat.Jpeg or OfficeImageFormat.Webp or
-            OfficeImageFormat.Tiff or OfficeImageFormat.JpegXr)) return null;
+            OfficeImageFormat.Tiff or OfficeImageFormat.JpegXr or OfficeImageFormat.Jpeg2000 or OfficeImageFormat.Gif or OfficeImageFormat.Bmp)) return null;
         long retained = options.RetainedManagedBytes + bytes.LongLength;
         long live = retained + image.PixelBuffer.LongLength + (options.DeepSamples?.Rgba?.LongLength ?? 0L) * sizeof(ushort);
-        byte[]? profile = OfficeImageMetadataInspector.ReadIccProfile(bytes, format, OfficeIccPixelConverter.GetMaximumProfileBytes(live),
+        byte[]? profile = OfficeImageMetadataInspector.ReadColorProfile(bytes, format, OfficeIccPixelConverter.GetMaximumProfileBytes(live),
             options.CancellationToken, out bool hasProfile, options.FrameIndex);
         if (!hasProfile) return null;
         bool inks = OfficeIccPixelConverter.HasColorSpace(profile, "CMYK");
@@ -65,7 +62,7 @@ internal static partial class OfficeRasterImageDecoder {
     /// </summary>
     internal static OfficeIccPixelConverter? TryCreateRowConverter(byte[] bytes, OfficeImageFormat format, long imageBytes,
         OfficeRasterDecodeOptions options, out long workingBytes) {
-        byte[]? profile = OfficeImageMetadataInspector.ReadIccProfile(bytes, format,
+        byte[]? profile = OfficeImageMetadataInspector.ReadColorProfile(bytes, format,
             OfficeIccPixelConverter.GetMaximumProfileBytes(bytes.LongLength + imageBytes), options.CancellationToken, out _);
         workingBytes = OfficeIccPixelConverter.GetWorkingBytes(profile);
         if (profile == null) return null;
@@ -75,9 +72,9 @@ internal static partial class OfficeRasterImageDecoder {
         return converter is { IsSrgb: false } && converter.IsGray == (components == 1) ? converter : null;
     }
 
-    /// <summary>Converts all frames of an animated WebP, which share one profile. An animated GIF only reports its profile.</summary>
+    /// <summary>Converts all frames of an animated WebP or GIF, which share one profile.</summary>
     private static string? ApplyEmbeddedColorProfile(byte[] bytes, OfficeImageFormat format, OfficeRasterDecodeOptions options, OfficeRasterImage[] frames) {
-        if (format != OfficeImageFormat.Webp) return ApplyEmbeddedColorProfile(bytes, format, options, ref frames[0]);
+        if (format is not (OfficeImageFormat.Webp or OfficeImageFormat.Gif)) return ApplyEmbeddedColorProfile(bytes, format, options, ref frames[0]);
         if (options.KeepSourceColors) return null;
         long live = options.RetainedManagedBytes + bytes.LongLength;
         foreach (OfficeRasterImage frame in frames) live += frame.PixelBuffer.LongLength;
@@ -85,7 +82,7 @@ internal static partial class OfficeRasterImageDecoder {
         return hasProfile ? OfficeIccPixelConverter.Apply(frames, null, profile, options.RetainedManagedBytes + bytes.LongLength, options.CancellationToken) : null;
     }
 
-    /// <summary>Color channels of the file: 1 for gray, 4 for the inks of a CMYK JPEG, JPEG XR or TIFF page, the number of channels of a multichannel JPEG XR, otherwise 3. The decoded pixels no longer tell.</summary>
+    /// <summary>Color channels of the file: 1 for gray, 4 for the inks of a CMYK JPEG, JPEG XR or TIFF page, the number of channels of a multichannel JPEG XR, otherwise 3. JPEG 2000 also counts as 3 without a profile of its inks. The decoded pixels no longer tell.</summary>
     internal static int CountComponents(byte[] bytes, OfficeImageFormat format, OfficeRasterDecodeOptions options) {
         const int pngColorType = 25, photometricInterpretation = 262;
         if (format == OfficeImageFormat.Png) return bytes.Length > pngColorType && (bytes[pngColorType] & 2) == 0 ? 1 : 3;

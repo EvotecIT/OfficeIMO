@@ -42,6 +42,48 @@ internal static partial class PdfWriter {
         void Include(double x) { left = Math.Min(left, x); right = Math.Max(right, x); }
     }
 
+    /// <summary>
+    /// The parts of a row that a wrap polygon takes. Through wrapping lets text into the gaps between them, such as the notch of
+    /// a U; otherwise, and where text keeps to one side of the picture, they count as one part.
+    /// </summary>
+    private static List<(double Left, double Right)> GetPolygonTextExclusions(TextExclusionBounds region, double bandBottom, double bandTop) {
+        var parts = new List<(double Left, double Right)>();
+        if (GetPolygonTextExclusion(region, bandBottom, bandTop) is not { } whole) return parts;
+        if (region.Kind != PdfImageTextWrapKind.Through || region.Side != PdfImageTextWrapSide.BothSides) {
+            parts.Add(whole);
+            return parts;
+        }
+        PdfImageTextExclusion wrap = region.Wrap!;
+        double low = bandBottom - wrap.DistanceTop, high = bandTop + wrap.DistanceBottom;
+        double originX = region.Left + region.PictureLeftOffset, originY = region.Top - region.PictureTopOffset;
+        (double X, double Y)[] points = wrap.Polygon!.Select(point => (originX + point.X * region.PictureWidth, originY - point.Y * region.PictureHeight)).ToArray();
+        // The outline inside the band and the inside of the picture along the band's two edges cover everything between them.
+        var lowCrossings = new List<double>();
+        var highCrossings = new List<double>();
+        for (int index = 0; index < points.Length; index++) {
+            (double ax, double ay) = points[index];
+            (double bx, double by) = points[(index + 1) % points.Length];
+            double At(double y) => ax + (bx - ax) * (y - ay) / (by - ay);
+            if (ay > low != by > low) lowCrossings.Add(At(low));
+            if (ay > high != by > high) highCrossings.Add(At(high));
+            if (Math.Max(ay, by) < low || Math.Min(ay, by) > high) continue;
+            double first = ay == by ? ax : At(Math.Max(low, Math.Min(ay, by))), last = ay == by ? bx : At(Math.Min(high, Math.Max(ay, by)));
+            parts.Add((Math.Min(first, last), Math.Max(first, last)));
+        }
+        foreach (List<double> crossings in new[] { lowCrossings, highCrossings }) {
+            crossings.Sort();
+            for (int index = 0; index + 1 < crossings.Count; index += 2) parts.Add((crossings[index], crossings[index + 1]));
+        }
+        parts.Sort();
+        var joined = new List<(double Left, double Right)>();
+        foreach ((double left, double right) in parts) {
+            double start = left - wrap.DistanceLeft, end = right + wrap.DistanceRight;
+            if (joined.Count > 0 && start <= joined[joined.Count - 1].Right) joined[joined.Count - 1] = (joined[joined.Count - 1].Left, Math.Max(joined[joined.Count - 1].Right, end));
+            else joined.Add((start, end));
+        }
+        return joined;
+    }
+
     /// <summary>Subtracts one exclusion without selecting or fitting a text interval.</summary>
     private static List<RichTextInterval> SubtractTextExclusion(IReadOnlyList<RichTextInterval> intervals,
         double left, double right) {
@@ -196,12 +238,13 @@ internal static partial class PdfWriter {
                 (double excludedLeft, double excludedRight) = WidenToTextSide(region.Side, region.Left, region.Right, left, width);
                 if (excludedRight <= left || excludedLeft >= left + width) continue;
                 if (region.Wrap?.Polygon != null) {
-                    if (GetPolygonTextExclusion(region, top - height, top) is not { } span) continue;
-                    (double spanLeft, double spanRight) = WidenToTextSide(region.Side, span.Left, span.Right, left, width);
-                    if (spanRight <= left || spanLeft >= left + width) continue;
-                    movesByLine = true;
-                    nextBoundary = Math.Max(nextBoundary, region.Bottom);
-                    intervals = SubtractTextExclusion(intervals, spanLeft, spanRight);
+                    foreach ((double Left, double Right) span in GetPolygonTextExclusions(region, top - height, top)) {
+                        (double spanLeft, double spanRight) = WidenToTextSide(region.Side, span.Left, span.Right, left, width);
+                        if (spanRight <= left || spanLeft >= left + width) continue;
+                        movesByLine = true;
+                        nextBoundary = Math.Max(nextBoundary, region.Bottom);
+                        intervals = SubtractTextExclusion(intervals, spanLeft, spanRight);
+                    }
                     continue;
                 }
                 nextBoundary = Math.Max(nextBoundary, region.Bottom);

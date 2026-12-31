@@ -88,6 +88,25 @@ public sealed class PdfPageExtractorOutlineTests {
     }
 
     [Fact]
+    public void SplitRemovesAnActionThatSeveralAnnotationsShareFromEachOfThem() {
+        // Pages one and two have buttons with one common action, which goes to page three; page three goes to itself.
+        byte[] source = BuildCompressedOutlinePdf(sharedAction: true);
+        using PdfDocument document = PdfDocument.Load(source);
+
+        IReadOnlyList<PdfDocument> parts = document.Pages.Split(new[] { OfficePageSelector.FromRange(1, 2), OfficePageSelector.From(3), OfficePageSelector.FromRange(1, 3) });
+
+        (int Buttons, int Actions)[] expected = { (3, 0), (1, 1), (4, 4) };
+        for (int index = 0; index < parts.Count; index++) {
+            PdfAnnotation[] buttons = PdfInspector.Inspect(parts[index].ToBytes()).Annotations.Where(static annotation => annotation.Subtype == "Screen").ToArray();
+            Assert.Equal(expected[index].Buttons, buttons.Length);
+            Assert.Equal(expected[index].Actions, buttons.Count(static button => button.ActionType == "GoTo"));
+        }
+        Assert.Contains(parts[0].Pipeline.Steps.Last().Diagnostics, entry => entry.StartsWith("1 go-to action ", StringComparison.Ordinal));
+        Assert.DoesNotContain(parts[1].Pipeline.Steps.Last().Diagnostics, entry => entry.Contains("go-to action", StringComparison.Ordinal));
+        foreach (PdfDocument part in parts) part.Dispose();
+    }
+
+    [Fact]
     public void ExtractRefusesBookmarkedDocumentReferencingMissingObjectWithTypedReason() {
         // Object 99 does not exist. The catalog-preserving writer would copy it with the bookmark, so extraction is
         // refused while planning instead of failing inside the writer.
@@ -128,17 +147,17 @@ public sealed class PdfPageExtractorOutlineTests {
     /// <summary>
     /// Three pages with a two-level outline (named, explicit and URI targets), a /Names /Dests tree with Kids and Limits,
     /// and named-destination links. With <paramref name="nestedNames"/> one tree node holds its child directly and a private
-    /// catalog entry refers to the other. The catalog /Dests name object /chapter.1 goes to page three while the tree's string
+    /// catalog entry refers to the other. With <paramref name="sharedAction"/> four buttons use one action object. The catalog /Dests name object /chapter.1 goes to page three while the tree's string
     /// (chapter.1) goes to page one. Every dictionary sits in one object stream behind an xref stream.
     /// </summary>
-    private static byte[] BuildCompressedOutlinePdf(string chapterOneExtra = "", bool nestedNames = false) {
+    private static byte[] BuildCompressedOutlinePdf(string chapterOneExtra = "", bool nestedNames = false, bool sharedAction = false) {
         const string chapters = "<< /Limits [(chapter.1) (chapter.3)] /Names [(chapter.1) [3 0 R /Fit] (chapter.3) [5 0 R /Fit]] >>";
         var packed = new List<(int Number, string Body)> {
             (1, "<< /Type /Catalog /Pages 2 0 R /Outlines 20 0 R /Names << /Dests 30 0 R >> /Dests << /chapter.1 [5 0 R /Fit] >> /PageMode /UseOutlines" + (nestedNames ? " /Private 32 0 R" : "") + " >>"),
             (2, "<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 3 /MediaBox [0 0 612 792] /Resources << /Font << /F1 6 0 R >> >> >>"),
-            (3, "<< /Type /Page /Parent 2 0 R /Contents 40 0 R /Annots [7 0 R 8 0 R] >>"),
-            (4, "<< /Type /Page /Parent 2 0 R /Contents 41 0 R /Annots [9 0 R] >>"),
-            (5, "<< /Type /Page /Parent 2 0 R /Contents 42 0 R >>"),
+            (3, "<< /Type /Page /Parent 2 0 R /Contents 40 0 R /Annots [7 0 R 8 0 R" + (sharedAction ? " 11 0 R 12 0 R" : "") + "] >>"),
+            (4, "<< /Type /Page /Parent 2 0 R /Contents 41 0 R /Annots [9 0 R" + (sharedAction ? " 13 0 R" : "") + "] >>"),
+            (5, "<< /Type /Page /Parent 2 0 R /Contents 42 0 R" + (sharedAction ? " /Annots [15 0 R]" : "") + " >>"),
             (6, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"),
             (7, "<< /Type /Annot /Subtype /Link /Rect [72 600 200 620] /Border [0 0 0] /A << /S /GoTo /D (chapter.3) >> >>"),
             (8, "<< /Type /Annot /Subtype /Link /Rect [72 560 200 580] /Border [0 0 0] /Dest (chapter.1) >>"),
@@ -155,6 +174,10 @@ public sealed class PdfPageExtractorOutlineTests {
             (32, nestedNames ? "<< /Limits [(part.1) (part.2)] /Names [(part.1) [3 0 R /XYZ 0 792 0]] /Kids [<< /Limits [(part.2) (part.2)] /Names [(part.2) [3 0 R /Fit]] >>] >>"
                 : "<< /Limits [(part.1) (part.1)] /Names [(part.1) [3 0 R /XYZ 0 792 0]] >>")
         };
+        if (sharedAction) {
+            foreach (int number in new[] { 11, 12, 13, 15 }) packed.Add((number, "<< /Type /Annot /Subtype /Screen /Rect [72 500 200 520] /A 14 0 R >>"));
+            packed.Add((14, "<< /S /GoTo /D [5 0 R /Fit] >>"));
+        }
         string[] pageText = { "Page one", "Page two", "Page three" };
         const int objectStream = 10;
         const int xrefStream = 50;

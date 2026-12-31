@@ -47,7 +47,7 @@ public static partial class WordPdfConverterExtensions {
             OfficeXmlNode shape = drawing.Child(WordXml.V, "shape");
             return IsNativeFloatingVmlPicture(shape) && TryReadNativeDrawingLayout(document, shape, out _, out anchor) && anchor != null;
         }
-        return drawing.IsW("drawing") && drawing.Child(WordXml.Wp, "anchor").Exists && TryReadNativeDrawingLayout(document, drawing, out _, out anchor) && anchor != null;
+        return drawing.IsW("drawing") && drawing.Child(WordXml.Wp, "anchor") is { Exists: true } frame && !IsNativeInlineAnchor(frame) && TryReadNativeDrawingLayout(document, drawing, out _, out anchor) && anchor != null;
     }
 
     /// <summary>Reads where a drawing is placed; for one in a table cell its offsets from the frame its anchor names.</summary>

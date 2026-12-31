@@ -21,7 +21,7 @@ public sealed class XpsTiffTwelveBitTests {
             document.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(105), global::OfficeIMO.OfficeLength.Pixels(57))).PlaceImageResource(source, 0, 0, 105, 57);
             byte[]? nativeIcc = null;
             if (Path.GetFileName(file).StartsWith("k6-", StringComparison.Ordinal)) {
-                Assert.Throws<NotSupportedException>(() => document.Pages[0].ToDrawing());
+                Assert.Empty(document.Pages[0].ToSvg().Diagnostics);
                 byte[] profileBytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "IccColorCorpus", "littlecms-cmyk-lut.icc"));
                 nativeIcc = File.ReadAllBytes(file + ".srgb");
                 string profileUri = document.AddResource("Profiles/source.icc", profileBytes, "application/vnd.ms-color.iccprofile");

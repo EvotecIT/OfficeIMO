@@ -15,10 +15,12 @@ internal static partial class PdfTaggedPageOrganizer {
             throw new ArgumentException("Select at least one existing page.", nameof(pageNumbers));
         var ordered = pageNumbers.Select(page => document.Pages[page - 1].ObjectNumber).ToArray();
         var retained = new HashSet<int>(ordered);
-        var removed = new HashSet<int>(document.Pages.Select(page => page.ObjectNumber).Where(page => !retained.Contains(page)));
         // Copies of repeated pages change the structure tree and add objects, so such an output shares nothing.
         if (retained.Count != ordered.Length) shared = null;
         int pagesObject = -1;
+        var index = shared?.GetIndex(document, token) ?? new NavigationIndex(document, token);
+        index.Select(retained);
+        HashSet<int> removed = index.RemovedPages, removedAnnotations = index.RemovedAnnotations;
         // Compound extraction sessions reuse their source reader, so each output edits its own fork of the parsed graph.
         byte[] output = PdfDocumentObjectGraphRewriter.Rewrite(source, document, options, outputEncryption: null, forkSource: true, forks: shared?.Rent(document, token),
             mutateObjectGraph: (objects, security) => {
@@ -27,13 +29,8 @@ internal static partial class PdfTaggedPageOrganizer {
                     throw new InvalidOperationException("Tagged page organization cannot update XFA page ownership.");
                 var state = document.GetCatalogRewriteState(token);
                 var pageLabels = PdfPageExtractor.BuildPageLabelsForPages(document.Objects, state, ordered, token);
-                var removedNames = CollectRemovedDestinationNames(objects, catalog, removed, token);
                 var overrides = PdfPageExtractor.BuildPageOverridesWithFilteredDestinationLinks(objects, ordered, null, state, retained,
-                    removedNames, report, token);
-                var removedAnnotations = new HashSet<int>();
-                foreach (int page in removed) {
-                    foreach (int annotation in AnnotationNumbers(objects, (PdfDictionary)objects[page].ReadOnlyValue)) removedAnnotations.Add(annotation);
-                }
+                    index.RemovedNames, report, token);
                 foreach (int page in ordered) {
                     token.ThrowIfCancellationRequested();
                     var dictionary = (PdfDictionary)objects[page].Value;
@@ -46,7 +43,7 @@ internal static partial class PdfTaggedPageOrganizer {
                     }
                 }
                 if (retained.Count != ordered.Length) ordered = CopyRepeatedPages(objects, catalog, ordered, token);
-                var leaving = ApplyNavigation(objects, document.Objects.Count, catalog, pageLabels, document.GetPageActionOwners(token), removed, removedNames, removedAnnotations, report, token);
+                var isLeaving = ApplyNavigation(objects, document.Objects.Count, catalog, pageLabels, index, report, token);
                 RemoveFieldsForAnnotations(objects, catalog, removedAnnotations, token);
                 if (catalog.Items.ContainsKey("StructTreeRoot")) PruneStructure(objects, catalog, removed, removedAnnotations, token, shared);
                 while (objects.ContainsKey(pagesObject)) pagesObject--;
@@ -60,7 +57,7 @@ internal static partial class PdfTaggedPageOrganizer {
                 catalog.Items["Pages"] = new PdfReference(pagesObject, 0);
                 // Unknown catalog extensions may reference pages. Fail before serialization rather than retain a removed page invisibly.
                 var reached = Collect();
-                var kept = reached.Where(leaving.Contains).ToArray();
+                var kept = reached.Where(isLeaving).ToArray();
                 if (kept.Length > 0) {
                     foreach (int number in kept) {
                         var dictionary = (PdfDictionary)objects[number].Value;

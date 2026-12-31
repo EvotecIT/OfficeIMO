@@ -32,7 +32,7 @@ public sealed partial class OfficeImageMetadata {
         if (OfficeTiffCodec.IsBigTiff(input)) throw new NotSupportedException("BigTIFF metadata can be read but not edited in place. Save the image as a new TIFF instead.");
     }
 
-    private static byte[] RewriteTiff(byte[] input, OfficeImageMetadata metadata, CancellationToken token, List<(long Start, long Length)>? pixelRangesOverride = null, bool preserveDensity = true, long additionallyRetainedBytes = 0L) {
+    private static byte[] RewriteTiff(byte[] input, OfficeImageMetadata metadata, CancellationToken token, List<(long Start, long Length)>? pixelRangesOverride = null, bool preserveDensity = true, long additionallyRetainedBytes = 0L, int exactLength = 0) {
         ThrowIfBigTiff(input);
         OfficeExifProfileCodec.Profile source = OfficeExifProfileCodec.Parse(input, imageTiff: true, cancellationToken: token, additionallyRetainedBytes: checked(additionallyRetainedBytes + metadata.RetainedProfileBytes));
         var changes = new Dictionary<OfficeExifTag, OfficeExifValue>();
@@ -100,7 +100,7 @@ public sealed partial class OfficeImageMetadata {
             int count = (int)OfficeExifProfileCodec.Read(source.Bytes, directory.Offset, 2, source.Little); long length = 6L + count * 12L;
             if (OfficeTiffPixelRanges.Overlaps(pixelRanges, directory.Offset, length)) throw new FormatException("A TIFF directory overlaps encoded pixel data and cannot be rewritten safely.");
         }
-        byte[] result = OfficeExifProfileCodec.Encode(source, changes, removed, imageTiff: true, cancellationToken: token, additionallyRetainedBytes: OfficeTiffPixelRanges.RetainedBytes(pixelRanges));
+        byte[] result = OfficeExifProfileCodec.Encode(source, changes, removed, imageTiff: true, cancellationToken: token, additionallyRetainedBytes: OfficeTiffPixelRanges.RetainedBytes(pixelRanges), exactLength: exactLength);
         token.ThrowIfCancellationRequested(); return result;
 
         void AddProfile(ushort id, OfficeExifDataType type, byte[]? bytes) {

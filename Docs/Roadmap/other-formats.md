@@ -6,9 +6,7 @@ This area covers XPS, DjVu, CHM, dBASE files, old word processor and spreadsheet
 
 - **More source applications**: Read and compare OpenXPS files and a wider set of Microsoft XPS files from independent applications, beyond the Ecma document, WPF, Ghostscript and generated files tested today.
 - **Line ends and gradients**: Check line caps on degenerate and mixed segments, repeating radial gradients and SVG focal gradients in more viewers, where those disagree with each other or with the specification.
-- **Image colors**: Apply ICC profiles in BMP, GIF and JPEG 2000 pictures, and PNG gamma and chromaticities. Show CMYK pictures without a profile in XPS files and as JPEG XR, which are left out today.
 - **TIFF images**: Check uncompressed CCITT, older JPEG-in-TIFF layouts, twelve-bit CMYK, sixteen-bit and lossless arithmetic JPEG TIFF files with independent encoders and decoders.
-- **Metadata of very large photos**: Write metadata set on `OfficeRasterEncodingOptions` into 48-megapixel PNG, WebP and TIFF files. Those files are saved at full size without it, and JPEG files with it.
 - **JPEG XR images**: Extend images with many channels or interleaved alpha beyond the [current sample formats](../../Sources/OfficeIMO.Xps/SUPPORT.md#jpeg-xr-image-resources).
 - **Document structure**: Check interleaved packages, story addresses across several documents and OpenXPS story fragments with independently made files, and recover known structure extensions.
 

@@ -300,8 +300,12 @@ public static class OfficeImageOptimizer {
                 format: "OfficeIMO.Drawing.ImageMetadata"));
         }
         // Unless the output keeps the color profile, the picture would show other colors, so its pixels take over what the profile says.
-        if ((metadata.Kinds & ~preservedMetadata & OfficeImageMetadataKinds.Icc) != 0 &&
-            OfficeIccPixelConverter.Apply(decoded, null, metadata.Icc ?? ReadColorProfile(picture, original.Format, cancellationToken),
+        // The gamma of a PNG and the profile of a BMP are not listed as metadata, and no new file keeps them.
+        bool dropsProfile = (metadata.Kinds & ~preservedMetadata & OfficeImageMetadataKinds.Icc) != 0;
+        byte[]? droppedProfile = dropsProfile || original.Format is OfficeImageFormat.Png or OfficeImageFormat.Bmp
+            ? metadata.Icc ?? ReadColorProfile(picture, original.Format, cancellationToken) : null;
+        if ((dropsProfile || droppedProfile != null) &&
+            OfficeIccPixelConverter.Apply(decoded, null, droppedProfile,
                 encodedBytes.LongLength, cancellationToken) != null) {
             notes.Add(new OfficeDiagnostic("IMAGE_COLOR_PROFILE_NOT_APPLIED", OfficeDiagnosticSeverity.Warning,
                 "The color profile was removed, but the colors could not be converted to sRGB and can look different.",
@@ -572,6 +576,7 @@ public static class OfficeImageOptimizer {
 
     private static byte[]? ReadColorProfile(byte[] picture, OfficeImageFormat format, System.Threading.CancellationToken cancellationToken) {
         try {
+            if (format == OfficeImageFormat.Png && OfficeImageMetadataInspector.ReadPngCalibration(picture, cancellationToken, out _) is { } calibration) return calibration;
             return OfficeImageMetadata.ReadIdentified(picture, format, picture.LongLength, cancellationToken).IccProfile;
         } catch (Exception exception) when (exception is FormatException or ArgumentException or OverflowException or NotSupportedException or IOException or InvalidDataException) {
             return null;

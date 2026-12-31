@@ -31,7 +31,14 @@ internal sealed class PdfCanvasMarginAnchorItem : PdfCanvasItem {
     internal double AuthoredLeftMargin { get; }
     /// <summary>The items move with the first line of their paragraph when earlier drawings or tables push it aside.</summary>
     internal bool FollowsLine { get; init; }
+    internal PdfTextColumnAnchor? Column { get; init; }
 }
+
+/// <summary>
+/// Marks a drawing placed as if the text had a single column between the page's margins, which moves to the column that its
+/// paragraph comes to stand in. An aligned drawing takes a share of the difference between the two widths.
+/// </summary>
+internal sealed record PdfTextColumnAnchor(double WidthShare, double AuthoredWidth);
 
 /// <summary>
 /// How a drawing placed between the page's stored margins moves when a tall header or footer narrows the room for the body:

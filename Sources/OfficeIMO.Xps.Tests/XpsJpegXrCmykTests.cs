@@ -54,13 +54,18 @@ public sealed class XpsJpegXrCmykTests {
     }
 
     [Fact]
-    public void UnprofiledCmykReportsItsMissingColorContract() {
+    public void UnprofiledCmykShowsPressColors() {
         var document = XpsDocument.Create();
         byte[] encoded = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "JpegXr", "cmyk8-frequency-q32-a0.jxr"));
         string uri = document.AddResource("Images/source.jxr", encoded, "image/jxr");
         var page = document.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(19), global::OfficeIMO.OfficeLength.Pixels(13))).PlaceImageResource(uri, 0, 0, 19, 13).Page;
-        Assert.Throws<NotSupportedException>(() => page.ToSvg());
-        var svg = page.ToSvg(new OfficeIMO.OfficeImageExportOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
-        Assert.Contains(svg.Diagnostics, d => d.Contains("CMYK image requires a usable ICC profile", StringComparison.Ordinal));
+        Assert.Empty(page.ToSvg().Diagnostics);
+        // Every pixel has its cyan, magenta, yellow and black amounts here.
+        byte[] inks = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "JpegXr", "cmyk8-frequency-q32-a0.cmyk"));
+        var image = OfficeDrawingRasterRenderer.Render(page.ToDrawing(), background: OfficeColor.White);
+        for (int y = 0; y < 13; y++) for (int x = 0; x < 19; x++) {
+            int offset = (y * 19 + x) * 4;
+            Assert.Equal(OfficeColorSpaceConverter.FromCmyk(inks[offset] / 255D, inks[offset + 1] / 255D, inks[offset + 2] / 255D, inks[offset + 3] / 255D), image.GetPixel(x, y));
+        }
     }
 }

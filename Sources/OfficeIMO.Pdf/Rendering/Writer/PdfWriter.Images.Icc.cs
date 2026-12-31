@@ -7,7 +7,7 @@ internal static partial class PdfWriter {
     /// <summary>Retains the source device profile without requiring a managed color transform. An unusable profile is left out and noted.</summary>
     private static void AttachImageIccProfile(byte[] data, OfficeImageFormat format, PdfImageStream image,
         int components, CancellationToken cancellationToken) {
-        byte[]? profile = OfficeImageMetadataInspector.ReadIccProfile(data, format, 4 * 1024 * 1024,
+        byte[]? profile = OfficeImageMetadataInspector.ReadColorProfile(data, format, 4 * 1024 * 1024,
             cancellationToken, out bool hasProfile);
         if (!hasProfile) return;
         if (profile == null || !OfficeIccProfileValidator.TryValidate(profile, 0, profile.Length, cancellationToken)) {

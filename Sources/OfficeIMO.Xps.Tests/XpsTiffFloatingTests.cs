@@ -20,7 +20,7 @@ public sealed class XpsTiffFloatingTests {
             document.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(57), global::OfficeIMO.OfficeLength.Pixels(51))).PlaceImageResource(source, 0, 0, 57, 51);
             if (fields[0].Contains("photo5", StringComparison.Ordinal)) {
                 var originalPage = document.Pages[0];
-                Assert.Throws<NotSupportedException>(() => originalPage.ToDrawing());
+                Assert.Empty(originalPage.ToSvg().Diagnostics);
                 byte[] profileBytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "IccColorCorpus", "littlecms-cmyk-lut.icc"));
                 Assert.True(OfficeIccColorProfile.TryCreate(profileBytes, out var profile));
                 string profileUri = document.AddResource("Profiles/source.icc", profileBytes, "application/vnd.ms-color.iccprofile");

@@ -759,8 +759,7 @@ including intermediate effect surfaces. `HtmlPdfExportOptions.MaxRasterPixels`
 also applies to managed raster fallback during PDF conversion. Encoded-byte
 limits remain separate.
 
-Raster decoding preserves encoded color channels and does not automatically apply embedded ICC or
-PNG gamma conversion. Normalize source colors explicitly when color-managed output is required.
+Pictures are converted to sRGB from their embedded ICC profile, or from the gamma and chromaticities of a PNG without one.
 
 The same managed path renders inline or block Presentation MathML as vector content. Fractions, roots, scripts, limits, fences, matrices, enclosures, and annotations retain logical text in the shared scene and searchable PDF output. Tagged PDF output retains a Formula container and its accessible description, including transformed and vertical equations. Unsupported structures use a diagnosed child-content fallback.
 
