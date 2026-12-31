@@ -1,4 +1,5 @@
 using AngleSharp.Dom;
+using System.Globalization;
 
 namespace OfficeIMO.Html;
 
@@ -9,8 +10,12 @@ internal sealed class HtmlInlineEdgeScope {
         Element = element;
         GeneratedSource = generatedSource;
         Style = style;
-        Start = style.MarginLeft + style.PaddingLeft + style.BorderLeftWidth;
-        End = style.MarginRight + style.PaddingRight + style.BorderRightWidth;
+        LeftEdge = style.MarginLeft + style.PaddingLeft + style.BorderLeftWidth;
+        RightEdge = style.MarginRight + style.PaddingRight + style.BorderRightWidth;
+        // The box's own direction decides which physical side its first line has (CSS 2.1 8.6).
+        RightToLeft = style.Direction == "rtl";
+        Start = RightToLeft ? RightEdge : LeftEdge;
+        End = RightToLeft ? LeftEdge : RightEdge;
         Clone = style.BoxDecorationBreak == "clone";
         PaintOffsetX = paintOffsetX;
     }
@@ -21,6 +26,9 @@ internal sealed class HtmlInlineEdgeScope {
     internal string? GeneratedSource { get; }
     internal bool HasPaintedFragment { get; set; }
     internal HtmlRenderBoxStyle Style { get; }
+    internal double LeftEdge { get; }
+    internal double RightEdge { get; }
+    internal bool RightToLeft { get; }
     internal double Start { get; }
     internal double End { get; }
     internal bool Clone { get; }
@@ -41,19 +49,44 @@ internal sealed class HtmlInlineEdgeBoundary {
 
 internal sealed partial class HtmlRenderLayoutEngine {
     private readonly HashSet<IElement> _reportedInlineEdgeFallbacks = new();
-    private readonly Dictionary<HtmlInlineEdgeScope, (double Left, double Right)> _currentInlineEdgeGeometry = new();
-    private HtmlInlineEdgeScope? ResolveInlineEdgeScope(IElement element, HtmlRenderBoxStyle style, HtmlRenderBoxStyle parentStyle, double paintOffsetX, string? generatedSource = null) {
+    private readonly Dictionary<HtmlInlineEdgeScope, List<(double Left, double Right)>> _currentInlineEdgeGeometry = new();
+
+    /// <summary>The part of an inline box on this line that holds a position. Reordered text can stand between two parts.</summary>
+    private bool TryGetInlineBoxPart(HtmlInlineEdgeScope scope, double x, out (double Left, double Right) part) {
+        part = default;
+        if (!_currentInlineEdgeGeometry.TryGetValue(scope, out List<(double Left, double Right)>? parts)) return false;
+        part = parts[0];
+        // Negative margins can move a later part before an earlier one, so the position decides, not the order.
+        foreach ((double Left, double Right) candidate in parts) {
+            if (x >= candidate.Left - 0.0001D && x <= candidate.Right + 0.0001D) part = candidate;
+        }
+        return true;
+    }
+    private HtmlInlineEdgeScope? ResolveInlineEdgeScope(IElement element, HtmlRenderBoxStyle style, double paintOffsetX, string? generatedSource = null) {
         if (style.Display != "inline" || style.MarginLeft == 0D && style.MarginRight == 0D && style.HorizontalInsets == 0D
             && (generatedSource == null || !HasInlineBoxPaint(style))) return null;
-        if (style.Direction == "rtl" || parentStyle.Direction == "rtl" || style.WritingMode != "horizontal-tb") {
+        if (style.WritingMode != "horizontal-tb") {
             if (_reportedInlineEdgeFallbacks.Add(element)) _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.InlinePaintEffectUnsupported,
-                "Horizontal inline box advances require a left-to-right horizontal formatting context; decoration paint retains its diagnosed fallback.",
+                "Horizontal inline box advances require a horizontal formatting context; decoration paint retains its diagnosed fallback.",
                 OfficeDiagnosticSeverity.Warning, generatedSource ?? HtmlRenderStyleResolver.DescribeSource(element),
-                "inline-edges;direction=" + parentStyle.Direction + ";writing-mode=" + style.WritingMode,
+                "inline-edges;writing-mode=" + style.WritingMode,
                 OfficeConversionLossKind.Approximation);
             return null;
         }
         return new HtmlInlineEdgeScope(element, style, paintOffsetX, generatedSource);
+    }
+
+    /// <summary>Reports boxes that repeat their edges on parts split by reordering: the line has room for one pair of edges only.</summary>
+    private void ReportSplitClonedInlineBoxes() {
+        foreach (KeyValuePair<HtmlInlineEdgeScope, List<(double Left, double Right)>> entry in _currentInlineEdgeGeometry) {
+            HtmlInlineEdgeScope scope = entry.Key;
+            if (!scope.Clone || entry.Value.Count < 2 || scope.Style.HorizontalInsets == 0D || !_reportedInlineEdgeFallbacks.Add(scope.Element)) continue;
+            _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.InlinePaintEffectUnsupported,
+                "The repeated edges of an inline box that text reordering splits cover the text beside them.",
+                OfficeDiagnosticSeverity.Warning, scope.GeneratedSource ?? HtmlRenderStyleResolver.DescribeSource(scope.Element),
+                "inline-edges;box-decoration-break=clone;parts=" + entry.Value.Count.ToString(CultureInfo.InvariantCulture),
+                OfficeConversionLossKind.Approximation);
+        }
     }
 
     private static HtmlInlineRun CreateInlineEdgeBoundary(HtmlInlineEdgeScope scope, bool opening,
@@ -101,8 +134,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         foreach (HtmlInlineEdgeScope scope in run.InlineEdgeScopes) {
             HtmlRenderBoxStyle style = scope.Style;
             if (scope.GeneratedSource == null || !HasInlineBoxPaint(style)
-                || !_currentInlineEdgeGeometry.TryGetValue(scope, out var edges)) continue;
-            // One fragment covers every segment of the box on this line.
+                || !_currentInlineEdgeGeometry.TryGetValue(scope, out var parts)) continue;
+            // The first segment paints every part of the box on this line.
             _currentInlineEdgeGeometry.Remove(scope);
             HtmlTextFaceMetrics? face = ResolveTextFaceMetrics(string.Empty, style);
             double height = IsUsableTextFaceMetrics(face) ? face!.Value.Height : style.Font.Size * 1.15D;
@@ -111,33 +144,20 @@ internal sealed partial class HtmlRenderLayoutEngine {
             bool start = scope.Clone || !scope.HasPaintedFragment && !ReferenceEquals(scope.FirstContent, scope);
             bool end = scope.Clone || line.EndsInlineScope(scope);
             scope.HasPaintedFragment = true;
-            HtmlRenderBoxStyle fragmentStyle = CreateInlineFragmentPaintStyle(style, start, end);
-            InlineFragmentRect box = ExpandInlineFragmentToBorderBox(
-                new InlineFragmentRect(edges.Left, baselineY - ascent, Math.Max(0D, edges.Right - edges.Left), height), fragmentStyle, start, end);
             var paint = new List<HtmlRenderVisual>();
-            AddGeneratedBoxPaint(paint, fragmentStyle, box.X, box.Y, box.Width, box.Height, scope.Element, scope.GeneratedSource);
-            AddGeneratedBoxOutlinePaint(paint, fragmentStyle, box.X, box.Y, box.Width, box.Height, scope.Element, scope.GeneratedSource);
+            for (int index = 0; index < parts.Count; index++) {
+                bool startPart = start && (scope.Clone || index == (scope.RightToLeft ? parts.Count - 1 : 0));
+                bool endPart = end && (scope.Clone || index == (scope.RightToLeft ? 0 : parts.Count - 1));
+                HtmlRenderBoxStyle fragmentStyle = CreateInlineFragmentPaintStyle(style, startPart, endPart);
+                InlineFragmentRect box = ExpandInlineFragmentToBorderBox(new InlineFragmentRect(parts[index].Left, baselineY - ascent,
+                    Math.Max(0D, parts[index].Right - parts[index].Left), height), fragmentStyle, startPart, endPart);
+                AddGeneratedBoxPaint(paint, fragmentStyle, box.X, box.Y, box.Width, box.Height, scope.Element, scope.GeneratedSource);
+                AddGeneratedBoxOutlinePaint(paint, fragmentStyle, box.X, box.Y, box.Width, box.Height, scope.Element, scope.GeneratedSource);
+            }
             foreach (HtmlRenderVisual visual in paint) {
                 AddInlineOwnedVisual(visuals, ownedVisuals,
                     visual.TranslateRelativePaint(run.PaintOffsetX, run.PaintOffsetY, visuals.Count), run.OwnerElement, formattingContainer);
             }
-        }
-    }
-
-    /// <summary>Reordered lines have no exact edges, so a generated box there spans the content it encloses.</summary>
-    private void RecordReorderedGeneratedBoxes(IReadOnlyList<InlineSegment> segments, double lineStart) {
-        _currentInlineEdgeGeometry.Clear();
-        double cursor = lineStart;
-        foreach (InlineSegment segment in segments) {
-            double left = cursor + segment.LeadingAdvance;
-            double right = left + segment.Width + segment.JustificationAdvance;
-            foreach (HtmlInlineEdgeScope scope in segment.Run.InlineEdgeScopes) {
-                if (scope.GeneratedSource == null) continue;
-                _currentInlineEdgeGeometry[scope] = _currentInlineEdgeGeometry.TryGetValue(scope, out var edges)
-                    ? (Math.Min(edges.Left, left), Math.Max(edges.Right, right))
-                    : (left, right);
-            }
-            cursor += segment.Advance;
         }
     }
 
@@ -163,34 +183,64 @@ internal sealed partial class HtmlRenderLayoutEngine {
             _inlineEdges.Add(scope, fragment);
         }
 
-        internal void RecordInlineScopePositions(double start, IDictionary<HtmlInlineEdgeScope, (double Left, double Right)> positions) {
+        /// <summary>
+        /// Gives each inline box on this line the edges it has here, at the physical ends of its content in paint
+        /// order, and records where each unbroken part of that content starts and ends. The segments are those of the line from left to
+        /// right, after any reordering. The line's width doesn't change.
+        /// </summary>
+        internal void PlaceInlineScopes(IReadOnlyList<InlineSegment> visual, double start,
+            IDictionary<HtmlInlineEdgeScope, List<(double Left, double Right)>> positions) {
             positions.Clear();
             // Most lines have no inline box edges; then no segment slot is read.
             if (_inlineEdges.Count == 0) return;
+            var ends = new Dictionary<HtmlInlineEdgeScope, (InlineSegment First, InlineSegment Last)>();
+            var parts = new List<(HtmlInlineEdgeScope Scope, InlineSegment First, InlineSegment Last)>();
+            var open = new Dictionary<HtmlInlineEdgeScope, int>();
+            foreach (InlineSegment segment in visual) {
+                segment.LeadingAdvance = 0D;
+                segment.TrailingAdvance = 0D;
+                if (!ContributesFlowContent(segment.Run)) continue;
+                foreach (HtmlInlineEdgeScope scope in segment.Run.InlineEdgeScopes) {
+                    if (!_inlineEdges.ContainsKey(scope)) continue;
+                    ends[scope] = (ends.TryGetValue(scope, out var known) ? known.First : segment, segment);
+                    if (open.TryGetValue(scope, out int part)) parts[part] = (scope, parts[part].First, segment);
+                    else {
+                        open.Add(scope, parts.Count);
+                        parts.Add((scope, segment, segment));
+                    }
+                }
+                foreach (HtmlInlineEdgeScope scope in open.Keys.Where(scope => !segment.Run.InlineEdgeScopes.Contains(scope)).ToArray()) open.Remove(scope);
+            }
+            foreach (KeyValuePair<HtmlInlineEdgeScope, (InlineSegment First, InlineSegment Last)> entry in ends) {
+                if (HasEdge(entry.Key, left: true)) entry.Value.First.LeadingAdvance += entry.Key.LeftEdge;
+                if (HasEdge(entry.Key, left: false)) entry.Value.Last.TrailingAdvance += entry.Key.RightEdge;
+            }
             var slots = new Dictionary<InlineSegment, (double Before, double After)>();
             double cursor = start;
-            foreach (InlineSegment segment in Segments) {
+            foreach (InlineSegment segment in visual) {
                 slots[segment] = (cursor, cursor + segment.Advance);
                 cursor += segment.Advance;
             }
-            foreach (KeyValuePair<HtmlInlineEdgeScope, InlineEdgeFragment> entry in _inlineEdges) {
-                HtmlInlineEdgeScope scope = entry.Key;
-                InlineEdgeFragment fragment = entry.Value;
-                double left = slots[fragment.First].Before;
-                foreach (HtmlInlineEdgeScope ancestor in fragment.First.Run.InlineEdgeScopes) {
-                    if (_inlineEdges.TryGetValue(ancestor, out InlineEdgeFragment? parent)
-                        && ReferenceEquals(parent.First, fragment.First)
-                        && (ancestor.Clone || ReferenceEquals(ancestor.FirstContent, fragment.First))) left += ancestor.Start;
-                    if (ReferenceEquals(ancestor, scope)) break;
+            foreach ((HtmlInlineEdgeScope partScope, InlineSegment first, InlineSegment last) in parts) {
+                double left = slots[first].Before;
+                foreach (HtmlInlineEdgeScope ancestor in first.Run.InlineEdgeScopes) {
+                    if (ends.TryGetValue(ancestor, out var parent) && ReferenceEquals(parent.First, first)
+                        && HasEdge(ancestor, left: true)) left += ancestor.LeftEdge;
+                    if (ReferenceEquals(ancestor, partScope)) break;
                 }
-                double right = slots[fragment.Last].After;
-                foreach (HtmlInlineEdgeScope ancestor in fragment.Last.Run.InlineEdgeScopes) {
-                    if (_inlineEdges.TryGetValue(ancestor, out InlineEdgeFragment? parent)
-                        && ReferenceEquals(parent.Last, fragment.Last) && (ancestor.Clone || parent.Closed)) right -= ancestor.End;
-                    if (ReferenceEquals(ancestor, scope)) break;
+                double right = slots[last].After;
+                foreach (HtmlInlineEdgeScope ancestor in last.Run.InlineEdgeScopes) {
+                    if (ends.TryGetValue(ancestor, out var parent) && ReferenceEquals(parent.Last, last)
+                        && HasEdge(ancestor, left: false)) right -= ancestor.RightEdge;
+                    if (ReferenceEquals(ancestor, partScope)) break;
                 }
-                positions[scope] = (left, right);
+                if (!positions.TryGetValue(partScope, out List<(double Left, double Right)>? scopeParts))
+                    positions.Add(partScope, scopeParts = new List<(double Left, double Right)>());
+                scopeParts.Add((left, right));
             }
+
+            bool HasEdge(HtmlInlineEdgeScope scope, bool left) => scope.Clone || (left != scope.RightToLeft
+                ? ReferenceEquals(scope.FirstContent, _inlineEdges[scope].First) : _inlineEdges[scope].Closed);
         }
 
         internal bool EndsInlineScope(HtmlInlineEdgeScope scope) =>

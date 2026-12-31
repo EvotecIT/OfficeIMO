@@ -52,7 +52,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             return;
         }
         HtmlInlineEdgeScope? edges = style.FloatSide == "none" && style.Position is not ("absolute" or "fixed")
-            ? ResolveInlineEdgeScope(element, style, parentStyle, inheritedPaintOffsetX + offsetX, source) : null;
+            ? ResolveInlineEdgeScope(element, style, inheritedPaintOffsetX + offsetX, source) : null;
         if (edges != null) runs.Add(CreateInlineEdgeBoundary(edges, true, link, inheritedPaintOffsetX + offsetX, inheritedPaintOffsetY + offsetY));
         AddGeneratedInlineFragments(
             content,

@@ -38,11 +38,27 @@ internal static class PdfInference {
     internal static IReadOnlyList<PdfInferenceEvidence> Snapshot(IEnumerable<PdfInferenceEvidence>? evidence) =>
         evidence is SingleEvidenceSnapshot snapshot ? snapshot : evidence?.ToArray() ?? Array.Empty<PdfInferenceEvidence>();
 
+    [ThreadStatic] private static SingleEvidenceSnapshot? s_last;
+
+    /// <summary>
+    /// A snapshot for lines and regions. Most of a page's rest on the same single reason, so equal neighbours share one.
+    /// Semantic elements must not: list items join the reasons of their parts and count equal ones separately.
+    /// </summary>
+    internal static IReadOnlyList<PdfInferenceEvidence> SharedSnapshot(IEnumerable<PdfInferenceEvidence>? evidence) =>
+        evidence is not PdfInferenceEvidence[] { Length: 1 } single || single[0] is null ? Snapshot(evidence)
+            : s_last is { } last && last.Matches(single[0]) ? last
+            : s_last = new SingleEvidenceSnapshot(single[0]);
+
     internal static IReadOnlyList<PdfInferenceEvidence> SingleEvidence(PdfInferenceEvidence evidence) =>
         new SingleEvidenceSnapshot(evidence);
 
     private sealed class SingleEvidenceSnapshot(PdfInferenceEvidence evidence) : IReadOnlyList<PdfInferenceEvidence> {
         public int Count => 1;
+
+        internal bool Matches(PdfInferenceEvidence other) => ReferenceEquals(evidence, other) ||
+            string.Equals(evidence.Code, other.Code, StringComparison.Ordinal) &&
+            string.Equals(evidence.Message, other.Message, StringComparison.Ordinal) &&
+            BitConverter.DoubleToInt64Bits(evidence.Contribution) == BitConverter.DoubleToInt64Bits(other.Contribution);
 
         public PdfInferenceEvidence this[int index] => index == 0 ? evidence : throw new ArgumentOutOfRangeException(nameof(index));
 

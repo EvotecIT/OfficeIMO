@@ -62,6 +62,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         InlineWordFitting wordFitting = CreateInlineWordFitting(runs, paragraphStyle,
             lines: lines);
         try {
+        bool secondLineStarted = false;
         for (int runIndex = 0; runIndex < runs.Count; runIndex++) {
             HtmlInlineRun run = runs[runIndex];
             if (ProcessInlineEdgeBoundary(run, line)) continue;
@@ -202,6 +203,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     whitespace = IsWhitespaceToken(normalizedToken);
                 }
 
+                bool startsSecondLine = run.StartsSecondLine && !whitespace && !secondLineStarted;
+                // Font fallback can split the word that starts the second line; its later parts stay with it.
+                secondLineStarted |= startsSecondLine;
+                if (startsSecondLine && lines.Count == 0 && line.HasFlowContent) {
+                    TrimTrailingWhitespace(line);
+                    lineAdmission.Add(line);
+                    line = new InlineLine();
+                }
+
                 bool hasTabs = preserveWhitespace && normalizedToken.IndexOf('\t') >= 0;
                 double tabExpandedWidth = hasTabs ? MeasureTabExpandedText(normalizedToken, run.Style, line.PreviewContentStart(run)) : 0D;
                 string paintToken = hasTabs ? normalizedToken.Replace("\t", string.Empty) : normalizedToken;
@@ -284,6 +294,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 if (!preventTokenWrapping && canBreakBefore && line.HasFlowContent
                     && previewAdvance > line.ResolveAvailableWidth(width) + 0.0001D) {
                     TrimTrailingWhitespace(line);
+                    line.EndsAtSpace |= whitespace && !preserveWhitespace;
                     lineAdmission.Add(line);
                     line = new InlineLine();
                     if (whitespace && !preserveWhitespace) continue;
