@@ -37,6 +37,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (rows.Count == 0 || !items.Any(item => item.Block.BreakBefore != HtmlPageBreakTarget.None
             || item.Block.BreakAfter != HtmlPageBreakTarget.None || item.Block.ForcedBreaks.Count > 0))
             return Array.Empty<HtmlRenderForcedBreak>();
+        // A break concerns only the items in its own rows.
+        var rowItems = new List<int>[rows.Count];
+        for (int row = 0; row < rowItems.Length; row++) rowItems[row] = new List<int>();
+        for (int index = 0; index < items.Count; index++) {
+            for (int row = items[index].FirstRow; row < items[index].EndRow; row++) rowItems[row].Add(index);
+        }
         var before = new HtmlPageBreakTarget[rows.Count + 1];
         var after = new HtmlPageBreakTarget[rows.Count + 1];
         var interior = new SortedDictionary<double, (HtmlRenderFlowBlock? Owner, List<HtmlRenderForcedBreak> Breaks)>();
@@ -48,8 +54,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 ChargeLayoutOperation("parallel forced break propagation");
                 if (cut.Edge == HtmlRenderBreakEdge.Leading) Request(before, item.FirstRow, cut.Target);
                 else if (cut.Edge == HtmlRenderBreakEdge.Trailing) Request(after, item.EndRow, cut.Target);
-                else if (cut.Target == HtmlPageBreakTarget.Column && isSafeBreak?.Invoke(item.Y + cut.Offset) == true || items.All(other => ReferenceEquals(other.Block, item.Block)
-                    || other.EndRow <= item.FirstRow || other.FirstRow >= item.EndRow || EndsBefore(other, item.Y + cut.Offset))) {
+                else if (cut.Target == HtmlPageBreakTarget.Column && isSafeBreak?.Invoke(item.Y + cut.Offset) == true
+                    || ItemsBetween(item.FirstRow, item.EndRow).All(other => ReferenceEquals(other.Block, item.Block) || EndsBefore(other, item.Y + cut.Offset))) {
                     AddInterior(item.Y + cut.Offset, item.Block, cut);
                 } else ignored |= ApplicableForcedFlowBreak(cut.Target) != HtmlPageBreakTarget.None;
             }
@@ -58,12 +64,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlPageBreakTarget[] boundaries = after.Zip(before, Combine).ToArray();
         for (int row = 1; row < rows.Count; row++) {
             if (boundaries[row] == HtmlPageBreakTarget.None) continue;
-            if (items.Any(item => item.FirstRow < row && item.EndRow > row && !EndsBefore(item, rows[row].Start))) {
+            if (ItemsBetween(row, row + 1).Any(item => item.FirstRow < row && !EndsBefore(item, rows[row].Start))) {
                 ignored = true;
                 continue;
             }
             // An item that spans both rows can still have content in the gap.
-            double gapStart = items.Where(item => item.FirstRow < row && item.EndRow > row).Select(ContentBottom)
+            double gapStart = ItemsBetween(row, row + 1).Where(item => item.FirstRow < row).Select(ContentBottom)
                 .Append(rows[row - 1].End).Max();
             AddInterior(rows[row].Start, null, new HtmlRenderForcedBreak(rows[row].Start, boundaries[row],
                 gapBefore: Math.Max(0D, rows[row].Start - gapStart)));
@@ -76,6 +82,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
             result.Add(new HtmlRenderForcedBreak(rows[rows.Count - 1].End, boundaries[rows.Count],
                 edge: HtmlRenderBreakEdge.Trailing, isAfter: true));
         return result;
+
+        IEnumerable<(HtmlRenderFlowBlock Block, double Y, int FirstRow, int EndRow)> ItemsBetween(int firstRow, int endRow) {
+            for (int row = firstRow; row < endRow; row++) {
+                foreach (int index in rowItems[row]) {
+                    ChargeLayoutOperation("parallel forced break propagation");
+                    yield return items[index];
+                }
+            }
+        }
 
         static bool EndsBefore((HtmlRenderFlowBlock Block, double Y, int FirstRow, int EndRow) item, double offset) =>
             ContentBottom(item) <= offset + 0.0001D;
@@ -126,10 +141,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
             scopes[item.FirstRow] |= style.AvoidBreakBeforeScope;
             scopes[item.EndRow] |= style.AvoidBreakAfterScope;
         }
+        double[] forcedOffsets = forcedBreaks.Select(item => item.Offset).OrderBy(offset => offset).ToArray();
+        ILookup<int, (HtmlRenderFlowBlock Block, double Y, int FirstRow, int EndRow)>? rowStarts = null;
         for (int row = 1; row < rows.Count; row++) {
-            if (scopes[row] == HtmlFragmentationScope.None
-                || forcedBreaks.Any(item => Math.Abs(item.Offset - rows[row].Start) <= 0.0001D)) continue;
-            double end = items.Where(item => item.FirstRow == row)
+            if (scopes[row] == HtmlFragmentationScope.None) continue;
+            int forced = UpperBound(forcedOffsets, rows[row].Start + 0.0001D) - 1;
+            if (forced >= 0 && forcedOffsets[forced] >= rows[row].Start - 0.0001D) continue;
+            rowStarts ??= items.ToLookup(item => item.FirstRow);
+            double end = rowStarts[row]
                 .Select(item => item.Y + FirstKeptContentExtent(item.Block)).DefaultIfEmpty(rows[row].Start).Max();
             if (end > rows[row - 1].Start + 0.0001D)
                 ranges.Add(new HtmlRenderAvoidBreakRange(rows[row - 1].Start, end, Scope: scopes[row]));

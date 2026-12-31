@@ -1163,6 +1163,19 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(nameof(HtmlRenderOptions.MaxGridTracks), exception.LimitName);
     }
 
+    [Theory]
+    [InlineData("<b style='grid-row:1000000'>A</b>", "")]
+    [InlineData("<b style='grid-row:span 100000'>A</b>", "")]
+    // No single style exceeds the limit here, but the rows that the spans leave empty add up below row 200.
+    [InlineData("<b style='grid-row:200'>A</b>", "<b style='grid-row:span 3'>B</b>")]
+    public void HtmlGrid_StopsAtEmptyRowsThatStylesCreate(string first, string repeated) {
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => HtmlRenderTestDriver.Render(
+            "<div style='display:grid'>" + first + string.Concat(Enumerable.Repeat(repeated, 200)) + "</div>", new HtmlRenderOptions()));
+
+        Assert.Equal(HtmlRenderDiagnosticCodes.GridTrackLimitExceeded, exception.Code);
+        Assert.Equal(nameof(HtmlRenderOptions.MaxGridTracks), exception.LimitName);
+    }
+
     [Fact]
     public void HtmlGrid_ColumnFlowAcceptsItemSpansBeyondExplicitRows() {
         const string html = "<div style='display:grid;grid-auto-flow:column;grid-template-rows:20px;grid-auto-rows:20px'>"

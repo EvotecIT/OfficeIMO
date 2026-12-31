@@ -10,6 +10,12 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("<div style='border:1px solid'><div style='padding:4px'>", "<div style='min-height:40px'>ITEM-{0}</div>", "</div></div>")]
     [InlineData("<div>", "<h4 style='break-after:avoid'>HEAD</h4><div style='min-height:40px'>ITEM-{0}</div>", "</div>")]
     [InlineData("<div>", "<div style='min-height:40px;break-inside:avoid'><p>ITEM-{0}</p><p>TEXT</p></div>", "</div>")]
+    [InlineData("<div style='display:grid;gap:4px'>", "<div>ITEM-{0}</div>", "</div>")]
+    [InlineData("<div style='display:grid;grid-template-columns:repeat(3,1fr);grid-auto-flow:dense'>", "<div>ITEM-{0}</div>", "</div>")]
+    [InlineData("<div>", "<div style='float:left;width:30%'>ITEM-{0}</div>", "</div>")]
+    [InlineData("<div><div style='float:left;width:150px;height:50000px'></div>", "<div style='float:left;width:25%'>ITEM-{0}</div>", "</div>")]
+    [InlineData("<div>", "<div><div style='float:left;width:30%'>ITEM-{0}</div><div style='clear:both'></div></div>", "</div>")]
+    [InlineData("<div>", "<div style='float:left;width:80px;height:10px'></div><p>ITEM-{0}</p>", "</div>")]
     public void HtmlManySizedBlocks_RenderWithinTheDefaultLimits(string before, string item, string after) {
         const int count = 2500;
         string html = "<style>body,h4,p{margin:0}</style>" + before

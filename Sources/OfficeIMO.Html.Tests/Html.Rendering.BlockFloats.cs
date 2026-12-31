@@ -39,12 +39,13 @@ public sealed class HtmlBlockFloatTests {
     }
 
     [Fact]
-    public void RepeatedFullWidthFloatsConsumeTheLayoutWorkBudget() {
-        string pair = "<div style='float:left;width:100%;height:1px;background:red'></div><div></div>";
-        var options = new HtmlRenderOptions { MaxLayoutOperations = 20_000 };
+    public void FloatsBesideEachOtherConsumeTheLayoutWorkBudget() {
+        // Each float has to find its place beside all the earlier ones, which still stand next to it.
+        string tall = "<div style='float:left;width:1px;height:1000px;background:red'></div>";
+        var options = new HtmlRenderOptions { MaxLayoutOperations = 60_000 };
 
         var error = Assert.Throws<OfficeLimitExceededException>(() =>
-            HtmlRenderTestDriver.Render(string.Concat(Enumerable.Repeat(pair, 120)), options));
+            HtmlRenderTestDriver.Render(string.Concat(Enumerable.Repeat(tall, 400)), options));
 
         Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), error.LimitName);
         Assert.Contains("inline float placement scans", error.Message);

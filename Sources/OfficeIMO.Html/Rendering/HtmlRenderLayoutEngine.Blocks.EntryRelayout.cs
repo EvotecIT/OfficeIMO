@@ -56,7 +56,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private bool TryRelayoutConstrainedEntry(IElement element, double containingWidth,
         HtmlRenderBoxStyle parentStyle, int depth, IElement? continuationTarget,
         int continuationLogicalCharacters, PagedFloatBoundary boundary,
-        IReadOnlyList<HtmlFloatExclusion>? inheritedFloats, ICollection<HtmlFloatExclusion>? emittedFloats,
+        HtmlFloatExclusionHistory? inheritedFloats, ICollection<HtmlFloatExclusion>? emittedFloats,
         InlineFloatContext? surroundingFloats, double gap, ConstrainedEntryRelayoutState state,
         out HtmlRenderFlowBlock reflowed) {
         reflowed = null!;
