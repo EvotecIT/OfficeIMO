@@ -12,17 +12,19 @@ internal static partial class OfficeSvgImageRenderer {
     // Keep the nearest-neighbor decoder's admission, static-frame selection,
     // caller-codec provenance and placeholder contracts. Only the final SVG
     // representation changes from pixel rectangles to one embedded image.
-    internal static bool TryCreateNearestDataUri(string? contentType, byte[] bytes,
-        IOfficeRasterImageCodec? imageCodec, int maximumCharacters, CancellationToken token, out string uri) {
-        uri = string.Empty;
+    internal static bool TryGetNearestEmbeddedImage(string? contentType, byte[] bytes,
+        IOfficeRasterImageCodec? imageCodec, CancellationToken token, out string embeddedType, out byte[] embedded) {
+        embeddedType = string.Empty;
+        embedded = Array.Empty<byte>();
         if (!TryDecodeRasterForSvg(bytes, contentType, imageCodec, token, out OfficeRasterImage? raster,
                 out bool useDecodedPayload, out string? colorNote) || raster == null) return false;
         if (!useDecodedPayload && TryResolveEmbeddableContentType(contentType, bytes, null, out string nativeType)) {
-            uri = CreateBoundedDataUri(nativeType, bytes, maximumCharacters, token);
+            embeddedType = nativeType;
+            embedded = bytes;
         } else {
             if (colorNote != null) (imageCodec as OfficeRasterImageFallbackCodec)?.AddColorNoteDiagnostic(colorNote);
-            byte[] png = OfficePngWriter.Encode(raster, cancellationToken: token);
-            uri = CreateBoundedDataUri("image/png", png, maximumCharacters, token);
+            embeddedType = "image/png";
+            embedded = OfficePngWriter.Encode(raster, cancellationToken: token);
         }
         return true;
     }
