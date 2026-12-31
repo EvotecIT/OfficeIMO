@@ -117,6 +117,10 @@ internal static partial class OfficeDrawingRasterRenderer {
         return false;
     }
 
+    /// <summary>Finds a rectangle that holds everything an element paints, or null when its content does not tell.</summary>
+    internal static (double Left, double Top, double Right, double Bottom)? MeasurePaint(OfficeDrawingElement element, System.Threading.CancellationToken cancellationToken) =>
+        GetPaintBounds(element, 0D, 0, new SamplingInspectionContext(cancellationToken));
+
     /// <summary>Finds a rectangle that holds everything a drawing paints, or null when its content does not tell.</summary>
     /// <param name="drawing">Measured drawing.</param>
     /// <param name="samplingMargin">How far resampling can spread a nested layer beyond its content.</param>

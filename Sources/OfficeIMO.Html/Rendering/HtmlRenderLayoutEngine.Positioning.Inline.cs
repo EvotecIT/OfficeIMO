@@ -217,9 +217,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         foreach (InlinePositionedPlacement placement in positionedPlacements) {
             PositionedLayer positioned = placement.Request.Resolve(this, placement.Rect.Width, placement.Rect.Height);
-            var positionedVisuals = positioned.Block.Visuals
-                .Select((visual, index) => visual.Translate(placement.Rect.X + positioned.X, placement.Rect.Y + positioned.Y, index).IdentifyOutOfFlowPaint())
-                .ToList();
+            List<HtmlRenderVisual> positionedVisuals = IsPlacedByPages(placement.Request)
+                ? CreatePositionedAnchors(placement.Request, positioned, placement.Rect.Width, placement.Rect.Height, placement.Rect.X, placement.Rect.Y).ToList()
+                : positioned.Block.Visuals.Select((visual, index) => visual.Translate(placement.Rect.X + positioned.X, placement.Rect.Y + positioned.Y, index).IdentifyOutOfFlowPaint()).ToList();
             var layer = new InlinePaintLayer(placement.Request.ZIndex, placement.Request.SourceOrder, positionedVisuals);
             IElement? ownerElement = FindNearestInlineStackingElement(placement.Request.ContainingBlock, formattingContainer);
             if (ownerElement != null) {

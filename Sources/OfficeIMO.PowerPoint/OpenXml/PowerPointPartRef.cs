@@ -257,6 +257,27 @@ namespace OfficeIMO.PowerPoint.OpenXml {
             return id;
         }
 
+        /// <summary>The id of a relationship with the type and target of one of another part, reusing one that this part has.</summary>
+        internal string GetOrAddRelationship(PowerPointRelationship relationship) {
+            OfficeOpcEditablePackage package = EditablePackage();
+            string relationshipsPart = OfficeOpcPartNames.GetRelationshipsPartName(_name);
+            string target = relationship.IsExternal ? relationship.Target
+                : _document?.UsesRootedAuthoringTargets == true ? relationship.TargetPart.Name : OfficeOpcPartNames.GetRelativeTarget(_name!, relationship.TargetPart.Name);
+            if (package.PartExists(relationshipsPart)) {
+                OfficeXmlTree tree = package.GetXml(relationshipsPart);
+                for (int node = tree.FindChild(tree.Root, OfficeXmlNamespaces.PackageRelationships, "Relationship"); node != OfficeXmlTree.NoNode;
+                    node = tree.FindNextSibling(node, OfficeXmlNamespaces.PackageRelationships, "Relationship")) {
+                    if (string.Equals(tree.GetAttribute(node, OfficeXmlNamespaces.None, "Type"), relationship.Type, StringComparison.Ordinal)
+                        && string.Equals(tree.GetAttribute(node, OfficeXmlNamespaces.None, "TargetMode"), "External", StringComparison.OrdinalIgnoreCase) == relationship.IsExternal
+                        && string.Equals(tree.GetAttribute(node, OfficeXmlNamespaces.None, "Target"), target, StringComparison.Ordinal)
+                        && tree.GetAttribute(node, OfficeXmlNamespaces.None, "Id") is { } existing) return existing;
+                }
+            }
+            string id = package.AddRelationship(_name, relationship.Type, target, relationship.IsExternal);
+            MarkRelationshipsEdited();
+            return id;
+        }
+
         /// <summary>
         /// The id of an internal hyperlink relationship to <paramref name="target"/>, written as a relative reference,
         /// reusing one that already points there.

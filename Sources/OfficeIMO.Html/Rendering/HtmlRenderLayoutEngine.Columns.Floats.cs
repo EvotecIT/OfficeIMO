@@ -48,6 +48,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (exclusions.Count == 0) return HasSignedFlowAllocation(children)
             ? new[] { BuildNormalFlowSurface(children, width, element) } : children;
 
+        RecordColumnFloatPlacements(element, exclusions);
         var visuals = new List<HtmlRenderVisual>();
         var layers = new List<FlowPaintLayer>();
         var offsets = new SortedSet<double>();
@@ -60,6 +61,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var continuationGroups = new List<HtmlRenderContinuationGroup>();
         var trailingGroups = new List<HtmlRenderTrailingGroup>();
         double height = 0D;
+        double contentEnd = 0D;
         object[] childBoundaries = CreateFlowBoundaries(children);
         for (int index = 0; index < children.Count; index++) {
             HtmlRenderFlowBlock child = children[index];
@@ -91,8 +93,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
             continuationGroups.AddRange(child.ContinuationGroups.Select(group => group.Translate(0D, height)));
             trailingGroups.AddRange(child.TrailingGroups.Select(group => group.Translate(0D, height)));
             height += child.NormalFlowAdvance;
+            // The empty block below the text only reaches the end of the floats.
+            if (child.OwnerElement != null || child.Visuals.Count > 0) contentEnd = height;
         }
         AppendFlowPaintLayers(visuals, layers);
+        // Below the text, the next part of a float starts the next column.
+        foreach (HtmlFloatExclusion exclusion in exclusions)
+            foreach (HtmlRenderBreakRange gap in exclusion.Gaps ?? Array.Empty<HtmlRenderBreakRange>())
+                if (exclusion.Y + gap.End >= contentEnd - 0.0001D) offsets.Add(exclusion.Y + gap.End);
         height = Math.Max(height, exclusions.Max(item => item.Bottom));
         RemoveColumnBreaksInsideFloats(offsets, exclusions);
         return new[] { new HtmlRenderFlowBlock(
@@ -102,7 +110,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             trailingGroups: trailingGroups, runningStringAssignments: runningStrings,
             inlineBreakProgress: progress, forcedBreaks: forcedBreaks, avoidBreakRanges: keeps,
             safeBreakRanges: HtmlRenderBreakRange.Exclude(safeBreakRanges,
-                exclusions.Select(item => new HtmlRenderBreakRange(item.Y, item.Bottom)))) };
+                exclusions.SelectMany(item => item.ContentRanges()))) };
     }
 
     private void RemoveColumnBreaksInsideFloats(SortedSet<double> offsets, IReadOnlyList<HtmlFloatExclusion> exclusions) {
@@ -111,14 +119,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // historical float for each cut.
         CheckCancellation();
         var intervals = new List<(double Start, double End)>();
-        foreach (HtmlFloatExclusion exclusion in exclusions.OrderBy(item => item.Y)) {
+        foreach (HtmlRenderBreakRange exclusion in exclusions.SelectMany(item => item.ContentRanges()).OrderBy(item => item.Start)) {
             CheckCancellation();
             ChargeLayoutOperation("column float interval");
-            if (intervals.Count > 0 && exclusion.Y < intervals[intervals.Count - 1].End - 0.0001D) {
+            if (intervals.Count > 0 && exclusion.Start < intervals[intervals.Count - 1].End - 0.0001D) {
                 var previous = intervals[intervals.Count - 1];
-                intervals[intervals.Count - 1] = (previous.Start, Math.Max(previous.End, exclusion.Bottom));
+                intervals[intervals.Count - 1] = (previous.Start, Math.Max(previous.End, exclusion.End));
             } else {
-                intervals.Add((exclusion.Y, exclusion.Bottom));
+                intervals.Add((exclusion.Start, exclusion.End));
             }
         }
         int interval = 0;

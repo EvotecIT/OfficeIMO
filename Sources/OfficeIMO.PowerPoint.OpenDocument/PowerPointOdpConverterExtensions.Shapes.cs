@@ -1,12 +1,45 @@
 using OfficeIMO.Drawing;
 using OfficeIMO.OpenDocument;
 using OfficeIMO.PowerPoint;
+using System.Globalization;
 using System.Xml.Linq;
 
 namespace OfficeIMO.PowerPoint.OpenDocument;
 
 public static partial class PowerPointOdpConverterExtensions {
     private const int MaximumOrientedContours = 256;
+
+    private static bool CanTurnOdpShape(PowerPointShape shape) => shape is PowerPointTextBox or PowerPointImage ||
+        shape is PowerPointAutoShape { ShapeType: not OfficePresetShapeType.Line };
+
+    /// <summary>Turns a shape around its centre. ODF turns it around the corner of the page first and then moves it into place.</summary>
+    private static void TurnOdpShape(OdpShape target, double degrees) {
+        if (degrees == 0D) return;
+        OfficeRect bounds = target.Bounds;
+        double angle = degrees * Math.PI / 180D, middle = bounds.Width.ToPoints() / 2D, centre = bounds.Height.ToPoints() / 2D;
+        double left = bounds.Left.ToPoints() + middle - (middle * Math.Cos(angle) - centre * Math.Sin(angle));
+        double top = bounds.Top.ToPoints() + centre - (middle * Math.Sin(angle) + centre * Math.Cos(angle));
+        target.Element.SetAttributeValue(OdfNamespaces.Svg + "x", null);
+        target.Element.SetAttributeValue(OdfNamespaces.Svg + "y", null);
+        target.NativeTransform = string.Format(CultureInfo.InvariantCulture, "rotate({0:0.########}) translate({1:0.####}pt {2:0.####}pt)", -angle, left, top);
+    }
+
+    /// <summary>Turns a rectangle into the freeform that the shape shows, where one path can hold it.</summary>
+    private static bool TryWriteOdpPath(PowerPointAutoShape source, OdpShape target) {
+        OfficeShape? geometry;
+        try {
+            geometry = source.CustomGeometry;
+        } catch (NotSupportedException) {
+            return false;
+        }
+        if (geometry == null || geometry.PathCommands.Count is 0 or > OdgShape.MaximumGeometryItems ||
+            geometry.Width is not (>= 1D and <= int.MaxValue) || geometry.Height is not (>= 1D and <= int.MaxValue)) return false;
+        target.Element.Name = OdfNamespaces.Draw + "path";
+        target.Element.SetAttributeValue(OdfNamespaces.Svg + "viewBox", new OdfViewBox(0, 0, (int)geometry.Width, (int)geometry.Height).ToString());
+        target.Element.SetAttributeValue(OdfNamespaces.Svg + "d", OdgShape.FormatCommands(geometry.PathCommands));
+        target.FillRule = OfficeFillRule.NonZero;
+        return true;
+    }
 
     /// <summary>Writes the outline of a native shape. The last PowerPoint shape it needs holds the text.</summary>
     private static PowerPointShape? AddOdpDrawnShape(PowerPointSlide slide, OdpShape source, OdfDrawnShape drawn, bool holdsText, PowerPointOdpSettings options, ref int unsupportedMeasurements) {

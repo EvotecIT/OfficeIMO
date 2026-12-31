@@ -31,6 +31,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         _sourceParallelRegions.Clear();
         _knownParallelRegions.Clear();
         _movedParallelRegions.Clear();
+        ResetColumnRows();
         _placedParallelRegions = null;
         _hasTransforms = null;
         _parallelRelayoutTarget = _parallelRelayoutOwner = _pagedRowItem = null;
@@ -43,6 +44,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             _parallelRegions.Remove(element);
             return false;
         }
+        items = RegisterColumnRows(element, style, items) ?? items;
         if (!_parallelRegions.ContainsKey(element) && _knownParallelRegions.Add(element)) {
             for (IElement? parent = element; parent != null; parent = parent.ParentElement) {
                 ChargeLayoutOperation("parallel region owners");
@@ -51,8 +53,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
         }
         _parallelRegions[element] = new ParallelRegion(contentY, width, rows, items, keeps, dropsGapsAtPageTop) {
-            HasPageBreaks = items.Any(item => item.Block.ForcedBreaks.Any(cut =>
-                cut.Edge == HtmlRenderBreakEdge.Interior && IsForcedPageBreak(cut.Target)))
+            HasPageBreaks = items.Any(item => HasInteriorPageBreak(item.Block))
         };
         return !_sourceParallelRegions.Contains(element);
     }
@@ -70,9 +71,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ChargeLayoutOperation("parallel item qualification");
             if (item.Style.WritingMode != "horizontal-tb" || item.Block.ForcedBreaks.Any(cut => cut.ChangesPageName)) return false;
         }
+        bool hasPageBreaks = items.Any(item => HasInteriorPageBreak(item.Block));
         for (IElement? parent = element.ParentElement; parent != null; parent = parent.ParentElement) {
-            if (_layoutStyles.TryGetValue(parent, out HtmlRenderBoxStyle? ancestor)
-                && (ancestor.WritingMode != "horizontal-tb" || HasBoundedHeight(ancestor))) return false;
+            // A break would move content out of a box that clips it at a fixed height.
+            if (_layoutStyles.TryGetValue(parent, out HtmlRenderBoxStyle? ancestor) && (ancestor.WritingMode != "horizontal-tb"
+                || hasPageBreaks && ancestor.OverflowY != "visible" && HasBoundedHeight(ancestor))) return false;
         }
         // Columns in an item end where their pages end and pass that on as breaks of the whole row.
         return !_pagedColumnRegions.Keys.Any(columns => ContainsElementOrSelf(element, columns));
@@ -84,6 +87,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// <summary>A region that is already divided comes out the same each time the box around it is laid out again.</summary>
     private bool TryGetProjectedParallelRegion(IElement element, double containingWidth, HtmlRenderBoxStyle style, out HtmlRenderFlowBlock block) {
         block = null!;
+        if (TryGetKeptColumnRows(element, containingWidth, style, out block)) return true;
         if (!_projectedParallelRegions.TryGetValue(element, out List<ProjectedParallelRegion>? layouts)
             || layouts.LastOrDefault(layout => layout.Width.Equals(containingWidth) && layout.Style.HasSameValues(style)) is not { } known) return false;
         CheckCancellation();
@@ -190,7 +194,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private bool IsOpenParallelRegion(IElement region) => _parallelRegions.ContainsKey(region)
-        && !_parallelRegionContexts.ContainsKey(region) && !_sourceParallelRegions.Contains(region);
+        && !_parallelRegionContexts.ContainsKey(region) && !_sourceParallelRegions.Contains(region) && !_columnRows.ContainsKey(region);
 
     private bool IsInsideDividedRegion(IElement region, IElement owner) {
         for (IElement? parent = region.ParentElement; parent != null && !ReferenceEquals(region, owner); parent = parent.ParentElement) {
@@ -308,6 +312,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
             Style = source.Style;
         }
 
+        private ParallelItem(ParallelItem item, Func<HtmlRenderFlowBlock, HtmlRenderFlowBlock> change)
+            : this(item._source, item.Block, change(item.Block), item.Row, item.EndRow, item.Offset, boundary => change(item._layout(boundary))) => Height = item.Height;
+
+        internal ParallelItem WithBlocks(Func<HtmlRenderFlowBlock, HtmlRenderFlowBlock> change) => new(this, change);
+
         internal IElement? Element => _source.Element;
         internal int Row { get; }
         internal int EndRow { get; }
@@ -352,7 +361,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     /// <summary>The page on which the content of a region starts, and the room for it there.</summary>
-    private sealed record ParallelRegionContext(double Remaining, int PageNumber, HtmlCssPageGeometry Geometry, string? PageName, bool CanMove);
+    private sealed record ParallelRegionContext(double Remaining, int PageNumber, HtmlCssPageGeometry Geometry, string? PageName, bool CanMove) {
+        /// <summary>The names of the following pages, for a box beside the flow. Its width does not follow the pages.</summary>
+        internal Func<int, string?>? PageNames { get; init; }
+
+        /// <summary>The heights of the columns that take the place of the pages, from the first one.</summary>
+        internal Func<int, double>? ColumnHeights { get; init; }
+    }
 
     private sealed record ProjectedParallelRegion(double Width, HtmlRenderBoxStyle Style, HtmlRenderFlowBlock Block);
 }

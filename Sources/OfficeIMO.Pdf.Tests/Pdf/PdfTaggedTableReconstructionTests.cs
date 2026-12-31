@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.RegularExpressions;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
@@ -105,6 +106,38 @@ public sealed class PdfTaggedTableReconstructionTests {
         Assert.Equal(
             table.Rows.SelectMany(static row => row).OrderBy(static text => text, StringComparer.Ordinal),
             table.SourceLines.Select(static line => line.Text).OrderBy(static text => text, StringComparer.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(false, 3)]
+    [InlineData(true, 3)]
+    [InlineData(true, 2)]
+    public void ATableOfHeaderCellsOnlyKeepsItsRowsBelowTheFirstUnlessTheyAreADeclaredHead(bool declared, int count) {
+        string[][] rows = new[] { new[] { "Account", "Protected" }, new[] { "Bank", "Yes" }, new[] { "Mail", "No" } }.Take(count).ToArray();
+        byte[] bytes = CreateTaggedDocument(canvas => canvas.Structure(PdfCanvasStructureRole.Table, table => table
+            .Structure(PdfCanvasStructureRole.TableBody, body => {
+                for (int index = 0; index < rows.Length; index++) {
+                    string[] cells = rows[index];
+                    double top = 120D + index * 20D;
+                    body.Structure(PdfCanvasStructureRole.TableRow, row => row
+                        .Structure(PdfCanvasStructureRole.TableHeaderCell, cell => Lines(cell, 0, top, cells[0]))
+                        .Structure(PdfCanvasStructureRole.TableHeaderCell, cell => Lines(cell, 1, top, cells[1])));
+                }
+            })));
+
+        if (declared) {
+            string pdf = Encoding.GetEncoding("ISO-8859-1").GetString(bytes);
+            Assert.Contains("/TBody", pdf, StringComparison.Ordinal);
+            bytes = Encoding.GetEncoding("ISO-8859-1").GetBytes(pdf.Replace("/TBody", "/THead"));
+        }
+        using PdfDocument document = PdfDocument.Load(new MemoryStream(bytes));
+        PdfLogicalTableData data = PdfLogicalTableAnalysis.Extract(Assert.Single(Assert.Single(document.Read().Pages).Tables));
+        if (declared && count == 2) {
+            Assert.Empty(data.Rows);
+            return;
+        }
+        Assert.Equal(rows[0], data.Columns);
+        Assert.Equal(rows.Skip(1), data.Rows);
     }
 
     [Fact]

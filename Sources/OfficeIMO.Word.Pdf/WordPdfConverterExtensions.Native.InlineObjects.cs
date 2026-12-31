@@ -73,19 +73,19 @@ namespace OfficeIMO.Word.Pdf {
         /// <summary>
         /// Places a drawing in its line of text. Like an inline picture, it stands on its bottom effect extent, raised or lowered
         /// with its run, and the other extents keep the text around it clear. It keeps its size past the end of a line, page or
-        /// cell, and stands out of the top of an exact line that is lower.
+        /// cell, and stands out of the top of an exact line that is lower. The part of an outline that lies outside its size takes no room.
         /// </summary>
         private static PdfCore.PdfTextRun CreateNativeInlineDrawingRun(OfficeDrawing drawing, OfficeXmlNode node, NativeInlineObjectLine line = default,
-            PdfCore.PdfCanvasFlowItem? content = null) {
+            PdfCore.PdfCanvasFlowItem? content = null, double outline = 0D) {
             OfficeXmlNode inline = node.Child(Wp, "inline");
             double top = GetNativeInlineEffectExtent(inline, "t"), bottom = GetNativeInlineEffectExtent(inline, "b");
             return PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineImage(drawing,
                 global::OfficeIMO.OfficeLength.Points(drawing.Width), global::OfficeIMO.OfficeLength.Points(drawing.Height),
                 null, global::OfficeIMO.OfficeLength.Points(bottom + ReadNativeInlinePosition(node))) {
                 AllowFrameOverflow = true, PaintsAboveExactLine = true, FrameContent = content,
-                SpaceAbove = Math.Max(0D, line.Height - drawing.Height - top - bottom), LeadingBelow = line.Leading
+                SpaceAbove = Math.Max(0D, line.Height - drawing.Height + 2D * outline - top - bottom), LeadingBelow = line.Leading
             }
-                .WithFrameMargin(GetNativeInlineEffectExtent(inline, "l"), top, GetNativeInlineEffectExtent(inline, "r"), 0D));
+                .WithFrameMargin(GetNativeInlineEffectExtent(inline, "l") - outline, top - outline, GetNativeInlineEffectExtent(inline, "r") - outline, -outline));
         }
 
         /// <summary>
@@ -106,6 +106,10 @@ namespace OfficeIMO.Word.Pdf {
             WordParagraph run, out List<(OfficeXmlNode Node, PdfCore.PdfTextRun Object)> objects) {
             objects = new List<(OfficeXmlNode, PdfCore.PdfTextRun)>();
             if (inlineObjects == null || inlineObjects.Count == 0) return false;
+            if (TryGetNativeInlineTextBox(inlineObjects, run, out OfficeXmlNode boxNode, out PdfCore.PdfTextRun? box)) {
+                objects.Add((boxNode, box!));
+                return true;
+            }
             foreach (OfficeXmlNode node in EnumerateNativeCharts(run).Select(chart => chart.DrawingNode())
                 .Concat(EnumerateNativeInlineGroups(run)).Concat(EnumerateNativeInlineSmartArt(run)).Concat(run.NativeShapes().Select(GetNativeInlineShapeKey)))
                 if (node.Exists && inlineObjects.TryGetValue(node, out PdfCore.PdfTextRun? inline)) objects.Add((node, inline));

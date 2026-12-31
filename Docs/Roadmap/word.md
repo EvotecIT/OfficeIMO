@@ -14,11 +14,7 @@ Open work for Word documents, including legacy DOC files and PDF export. The [Wo
 - **Hyphenation**: Hyphenate languages beyond US English and German, and check break choices against words where Word's own dictionary differs from the bundled patterns.
 - **Equations**: Typeset equations in headers, footers, notes and hyperlinks, which are written as linear text today, and break equations whose brackets are wider than the line.
 - **Page borders**: Draw art and compound page borders, which are plain lines today.
-- **Balanced columns beside pictures**: Count wrapped pictures that stand over a later column when balancing the text of a section. The last column can be longer than the others today.
-- **Unequal columns**: Add typed section properties for columns of different widths. PDF export already lays them out, but does not balance their text at the end of a section as Word does.
-- **Text boxes between words**: Keep a text box between the words of a body paragraph on its line. The line breaks around it today, and the box is [reported](../../Sources/OfficeIMO.Word.Pdf/README.md#what-it-exports).
 - **Line breaks and pagination**: Match Word's remaining line and page breaks across fonts, compatibility settings, character distribution, lines whose width changes and automatic line height for mixed Latin and East Asian fonts. Compare against pages produced by Word, because matching fonts alone don't prove the same layout.
-- **Tags of split rows**: Keep one tagged cell per column when a tall row beside a merged cell goes on over the page. The part on the next page gets extra cells in the same tagged row today.
 - **Short table frames**: Resolve widow and orphan rules when a table frame is too short for the smallest allowed fragment, without losing content.
 - **Fit Text beside nested tables**: Apply Word's Fit Text setting in cells that also hold a nested table.
 - **Tables in old DOC files**: Give a DOC table with exact line spacing and no cell margins the same height and pages as the same table in DOCX. It adds a page on short pages today.
@@ -32,6 +28,7 @@ Open work for Word documents, including legacy DOC files and PDF export. The [Wo
 - **Footnotes in more layouts**: Support footnotes in columns, references in headers, footers, floating tables and rotated or repeated header cells, and continuation on narrower pages.
 - **Footnote details**: Match Word for page-based numbering, merged-row cases, wider separator styles and superscript metrics.
 - **Fields and SmartArt**: Compare dynamic fields, SmartArt without a stored drawing, and combined pagination settings with Word-produced pages, and fix the differences.
+- **Created SmartArt**: Draw the diagrams that OfficeIMO creates in PDF, page images and HTML by their layout definition, as Word does, instead of in the approximate layout with small labels.
 - **Font substitution report**: State clearly which fonts the export substituted or embedded and what embedding adds to the file size.
 - **More Word reference documents**: Compare justified text, merged cells and row boundaries with Word over complete rendered pages and text positions.
 

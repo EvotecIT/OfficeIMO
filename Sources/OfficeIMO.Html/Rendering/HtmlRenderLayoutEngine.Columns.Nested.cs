@@ -39,6 +39,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         _nestedColumnRegions.Clear();
         _nestedColumnHeights.Clear();
         _nestedColumnFlows.Clear();
+        ResetColumnFloats();
     }
 
     /// <summary>Whether the columns can start again in each column around them, and registers them there.</summary>
@@ -64,7 +65,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private void ForgetNestedColumnFlows(IElement owner) {
         if (!_nestedColumnRegions.TryGetValue(owner, out List<IElement>? regions)) return;
-        foreach (IElement region in regions) _nestedColumnFlows.Remove(region);
+        _triedColumnRows.RemoveWhere(tried => regions.Contains(tried.Element));
+        foreach (IElement region in regions) {
+            _nestedColumnFlows.Remove(region);
+            _columnFloatBands.Remove(region);
+            ForgetColumnRows(region);
+        }
     }
 
     /// <summary>
@@ -82,14 +88,26 @@ internal sealed partial class HtmlRenderLayoutEngine {
             height += child.Height;
         }
         MultiColumnFragment[] fragments = plan.Fragments.Where(fragment => fragment.End > fragment.Start + 0.0001D).ToArray();
-        double ColumnHeight(int column) => pageBands?.Height(column) ?? targetHeight;
+        double ColumnHeight(int column) => pageBands?.PlannedHeight(column) ?? targetHeight;
         bool changed = false;
-        foreach (IElement region in regions) {
+        // What stands beside a float decides where its columns end, so the floats follow the other content.
+        foreach (IElement region in regions.OrderBy(_columnFloatParts.ContainsKey).ToArray()) {
             CheckCancellation();
             ChargeLayoutOperation("nested column position");
-            if (!_nestedColumnHeights.TryGetValue(region, out double natural)
-                || !TryResolveColumnContentOrigin(region, owner, out PositionedPoint origin)) continue;
-            double offset = origin.Y - top.Y;
+            bool isFloat = _columnFloatParts.ContainsKey(region);
+            if (isFloat && changed && regions.Any(other => !_columnFloatParts.ContainsKey(other))) {
+                _columnFloatBands.Remove(region);
+                continue;
+            }
+            double natural = 0D;
+            double offset;
+            if (isFloat) {
+                if (!_columnFloatOffsets.TryGetValue(region, out offset)) continue;
+            } else {
+                if (!_columnRows.ContainsKey(region) && !_nestedColumnHeights.TryGetValue(region, out natural)
+                    || !TryResolveColumnContentOrigin(region, owner, out PositionedPoint origin)) continue;
+                offset = origin.Y - top.Y;
+            }
             int low = 0, high = fragments.Length;
             while (low < high) {
                 int middle = low + ((high - low) >> 1);
@@ -99,6 +117,23 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (low == 0) continue;
             MultiColumnFragment holder = fragments[low - 1];
             double available = ColumnHeight(holder.Column) - holder.Y - (offset - starts[holder.Block] - holder.Start);
+            if (isFloat) {
+                changed |= UpdateColumnFloat(region, holder.Column, available, fragments, starts, plan.ColumnCount, ColumnHeight);
+                continue;
+            }
+            if (_columnRows.ContainsKey(region)) {
+                // Rows without a common place for a break can still start below the content before them, or in a column they skipped.
+                double before = 0D;
+                int first = holder.Column;
+                if (low > 1 && Math.Abs(starts[holder.Block] + holder.Start - offset + LeadingEdges(region)) <= 0.0001D && fragments[low - 2] is var previous && previous.Column < holder.Column) {
+                    first = previous.Column;
+                    before = ColumnHeight(first) - previous.Y - previous.Height - LeadingEdges(region);
+                }
+                if (!UpdateColumnRows(region, owner, holder.Column, available, first, before, plan.ColumnCount, ColumnHeight)) continue;
+                // The places of the content below and the columns of the floats follow from this one.
+                foreach (IElement other in regions) _columnFloatBands.Remove(other);
+                return true;
+            }
             bool needed = available > 0.0001D && (natural > available + 0.0001D || pageBands != null && _columnPageBreakRegions.Contains(region));
             _nestedColumnFlows.TryGetValue(region, out NestedColumnFlow? known);
             if (!needed) {
@@ -125,17 +160,18 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IReadOnlyList<HtmlRenderFlowBlock> children, double targetHeight, ColumnPageBands? pageBands,
         Func<IReadOnlyList<HtmlRenderFlowBlock>> layout, Func<IReadOnlyList<HtmlRenderFlowBlock>, double, MultiColumnPlan> build,
         Func<MultiColumnPlan, MultiColumnPlan> balance) {
-        int columns = Math.Max(requestedCount, plan.ColumnCount);
+        int columns = Math.Max(Math.Max(requestedCount, plan.ColumnCount), ColumnFloatNeeds(owner).Columns + 1);
         int lastBand = pageBands?.BandForColumn(plan.ColumnCount - 1) ?? 0;
         int balancing = balanced && pageBands != null ? 1 : 0;
-        int passes = _columnContentDepth == 0 ? MaximumNestedColumnPasses : MaximumNestedColumnPasses / 4;
+        int passes = (_columnContentDepth == 0 ? MaximumNestedColumnPasses : MaximumNestedColumnPasses / 4)
+            + 2 * _nestedColumnRegions[owner].Count(region => _columnRows.ContainsKey(region) || _columnFloatParts.ContainsKey(region));
         long passStart = _operationBudget.LayoutOperations, passCost = 0L;
         for (int pass = 0; pass < passes; pass++) {
             passCost = Math.Max(passCost, _operationBudget.LayoutOperations - passStart);
             passStart = _operationBudget.LayoutOperations;
             // The rest of the document needs its share of the layout operations.
             if (passStart + passCost > _options.MaxLayoutOperations * 3L / 4L) break;
-            if (UpdateNestedColumnFlows(owner, children, plan, targetHeight, pageBands)) {
+            if (UpdateNestedColumnFlows(owner, children, plan, targetHeight, pageBands) || ReleaseUnplacedColumnFloats(owner)) {
                 children = layout();
                 plan = build(children, targetHeight);
                 continue;
@@ -145,6 +181,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 if (plan.ColumnCount <= columns) return plan;
                 // A little more room for the lines that nested columns leave empty at their ends.
                 targetHeight *= 1D + 1D / 16D;
+                plan = build(children, targetHeight);
+            } else if (balancing == 1 && pageBands.BandForColumn(plan.ColumnCount - 1) > lastBand && pageBands.GrowBalancedBand(1D + 1D / 16D)) {
                 plan = build(children, targetHeight);
             } else if (balancing == 1 && pageBands.BandForColumn(plan.ColumnCount - 1) > lastBand) {
                 // Another page became the last one, so this one is full after all.
@@ -159,6 +197,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.MultiColumnValueUnsupported,
             "Some columns inside other columns did not find a stable place and keep an approximate one.",
             OfficeDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(owner), "nested columns");
+        // Rows divided for other columns than their own would repeat their headers in the wrong place.
+        if (ReleaseUnplacedColumnFloats(owner) | ReleaseColumnRows(owner)) plan = build(layout(), targetHeight);
+        // Without their rows, floats that held these can have registered only now.
+        if (ReleaseUnplacedColumnFloats(owner)) plan = build(layout(), targetHeight);
         return plan;
     }
 }

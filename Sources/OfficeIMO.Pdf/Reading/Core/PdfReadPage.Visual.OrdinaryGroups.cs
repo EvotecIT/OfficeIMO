@@ -111,7 +111,7 @@ public sealed partial class PdfReadPage {
         double paintOrderScale, TextContentParser.TextOutputBudget? textOutputBudget, PageContentBudget budget,
         PdfTextClippingBudget invocationClipping, PdfTextClippingBudget patternClipping,
         int nestingDepth, PdfContentOrderKey orderPrefix, PdfFontResourceSet fonts, PdfTextStateSnapshot textState,
-        bool overBackdrop, bool knocksOut) {
+        bool overBackdrop, bool knocksOut, PdfPageInvokedResourceNames invokedResourceNames) {
         using IDisposable knockoutScope = budget.BeginGroupMemberScope(knocksOut);
         var elements = new List<PdfPageDrawingElement>();
         CollectVisualPrimitivesAndForms(content, resources, transform, width, height,
@@ -135,7 +135,7 @@ public sealed partial class PdfReadPage {
             invocationTextClippingBudget: invocationClipping, patternTextClippingBudget: patternClipping,
             contentOrderPrefix: orderPrefix, initialRenderingIntent: invocation.RenderingIntent,
             initialFillColorSelection: invocation.FillColorSelection, initialStrokeColorSelection: invocation.StrokeColorSelection,
-            scaleStrokeWidthWithTransform: true, outlineStrokes: true, initialStrokeMiterLimit: invocation.StrokeMiterLimit,
+            invokedResourceNames: invokedResourceNames, scaleStrokeWidthWithTransform: true, outlineStrokes: true, initialStrokeMiterLimit: invocation.StrokeMiterLimit,
             initialTextState: textState, inheritedFontResources: fonts);
 
         var spans = new List<PdfTextSpan>();
@@ -164,7 +164,7 @@ public sealed partial class PdfReadPage {
             invocation.FillColor, invocation.FillColorSpace, 1D, invocation.PaintOrder, paintOrderScale * .000000001D,
             initialClipPath: invocation.ClipPath, contentNestingDepth: nestingDepth + 1,
             pageContentBudget: budget, textClippingBudget: invocationClipping, contentOrderPrefix: orderPrefix,
-            initialRenderingIntent: invocation.RenderingIntent);
+            initialRenderingIntent: invocation.RenderingIntent, invokedResourceNames: invokedResourceNames);
         foreach (var placement in placements) {
             var image = GetImageForPlacement(resources, placement, colorizeImageMasks: true, budget);
             if (image != null) elements.Add(PdfPageDrawingElement.FromImage(placement, image, elements.Count));
@@ -178,7 +178,8 @@ public sealed partial class PdfReadPage {
             initialStrokeDashStyle: invocation.StrokeDashStyle, initialStrokeDashPattern: invocation.StrokeDashPattern,
             initialStrokeLineCap: invocation.StrokeLineCap, initialStrokeLineJoin: invocation.StrokeLineJoin,
             initialRenderingIntent: invocation.RenderingIntent, contentNestingDepth: nestingDepth + 1,
-            textClippingBudget: invocationClipping, pageContentBudget: budget, contentOrderPrefix: orderPrefix);
+            textClippingBudget: invocationClipping, pageContentBudget: budget, contentOrderPrefix: orderPrefix,
+            invokedResourceNames: invokedResourceNames);
         SortGraphicsEffectTransitions(effects); OverlayDrawingEffects(elements, effects); SortDrawingElements(elements);
 
         var drawing = new OfficeDrawing(width, height) { CompositesOverBackdrop = overBackdrop, KnocksOutEarlierElements = knocksOut };
@@ -190,16 +191,36 @@ public sealed partial class PdfReadPage {
         var masks = new Dictionary<(PdfStream Group, PdfDictionary? ParentResources, OfficeSoftMaskMode Mode, OfficeColor Backdrop, Matrix2D Transform, double Width, double Height, OfficeIccRenderingIntent Intent), OfficeDrawingSoftMask>();
         var activeMasks = budget.ActiveSoftMasks;
         var outputBudget = textOutputBudget ?? CreateTextOutputBudget();
-        ReplayDrawingElements(drawing, height, elements, drawingScopes, budget, (destination, element) =>
+        ReplayDrawingElements(drawing, height, elements, drawingScopes, budget, (destination, element) => {
+            int first = destination.Elements.Count;
             AddDrawingElement(destination, height, transform, element, masks, activeMasks,
-                outputBudget, budget, type3GlyphBudget, invocationClipping, patternClipping, cancellationToken: budget.CancellationToken),
-            budget.CancellationToken);
+                outputBudget, budget, type3GlyphBudget, invocationClipping, patternClipping, cancellationToken: budget.CancellationToken);
+            MarkSource(destination, first, element, renderedType3PaintOrders);
+        }, budget.CancellationToken);
         ApplyPaintedGlyphMappings(drawing, registeredFonts, budget.PaintedGlyphMaps);
         double opacity = invocation.FillOpacity ?? 1D;
         if (opacity == 1D) return drawing;
         var surface = new OfficeDrawing(width, height) { CompositesOverBackdrop = overBackdrop };
         surface.AddEffectDrawing(drawing, OfficeTransform.Identity, opacity);
         return surface;
+    }
+
+    // Tells an adapter where in the page an element comes from, and which text it draws as shapes.
+    private static void MarkSource(OfficeDrawing drawing, int first, PdfPageDrawingElement element, RenderedType3TextTracker type3Text) {
+        PdfContentOrderKey? glyphText = type3Text.FindText(element.ContentOrderKey);
+        for (int added = first; added < drawing.Elements.Count; added++) {
+            drawing.Elements[added].SourcePaintOrder = element.PaintOrder;
+            drawing.Elements[added].SourceTextKey = glyphText;
+            if (drawing.Elements[added] is OfficeDrawingGroup group) MarkClippedText(group);
+        }
+
+        // A clip puts the text in a group of its own.
+        void MarkClippedText(OfficeDrawingGroup group) {
+            foreach (OfficeDrawingElement inner in group.InnerDrawing.Elements) {
+                if (inner is OfficeDrawingText) inner.SourcePaintOrder ??= element.PaintOrder;
+                else if (inner is OfficeDrawingGroup nested) MarkClippedText(nested);
+            }
+        }
     }
 
     private PdfFontResourceSet CreateInheritedFormFontResources(PdfFontResourceSet parent, PdfDictionary? resources,

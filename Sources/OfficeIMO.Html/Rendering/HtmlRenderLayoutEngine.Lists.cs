@@ -85,7 +85,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         IReadOnlyList<HtmlRenderVisual>? children = GetGroupChildren(visual);
-        if (children == null) {
+        if (children == null || visual is HtmlRenderLogicalTextGroup { IsFlowAnchor: true }) {
             marker = null;
             body = visual;
             return;

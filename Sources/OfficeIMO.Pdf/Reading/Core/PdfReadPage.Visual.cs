@@ -173,7 +173,7 @@ public sealed partial class PdfReadPage {
 
         cancellationToken.ThrowIfCancellationRequested();
         var drawingScopes = new List<TextContentParser.DrawingScope>();
-        List<PdfPageDrawingElement> pageElements = GetOrderedPageDrawingElements(size.Width, size.Height, pageTransform, textOutputBudget, pageContentBudget, type3GlyphBudget, invocationTextClippingBudget, patternTextClippingBudget, drawingScopes, cancellationToken);
+        List<PdfPageDrawingElement> pageElements = GetOrderedPageDrawingElements(size.Width, size.Height, pageTransform, textOutputBudget, pageContentBudget, type3GlyphBudget, invocationTextClippingBudget, patternTextClippingBudget, drawingScopes, out RenderedType3TextTracker type3Text, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         AddPaintedGlyphMappings(drawing, registeredFonts, pageElements, drawingScopes, paintedGlyphMaps, pageContentBudget, cancellationToken);
         IReadOnlyList<PdfPageDrawingEffectTransition> effects = GetGraphicsEffectTransitions(pageTransform, size.Height, pageContentBudget);
@@ -187,7 +187,9 @@ public sealed partial class PdfReadPage {
             cancellationToken.ThrowIfCancellationRequested();
             bool isRootPagePrimitive = element.Kind == PdfPageDrawingElementKind.Primitive &&
                 (element.ContentOrderKey == null || element.ContentOrderKey.Depth <= 1);
+            int first = destination.Elements.Count;
             AddDrawingElement(destination, size.Height, pageTransform, element, softMasks, activeSoftMasks, textOutputBudget, pageContentBudget, type3GlyphBudget, invocationTextClippingBudget, patternTextClippingBudget, allowRedundantPageClipRemoval: isRootPagePrimitive, cancellationToken);
+            MarkSource(destination, first, element, type3Text);
         }, cancellationToken);
         if (blendsWithPaper) {
             ApplyPaintedGlyphMappings(pageContent, registeredFonts, paintedGlyphMaps);
@@ -525,10 +527,11 @@ public sealed partial class PdfReadPage {
         PdfTextClippingBudget invocationTextClippingBudget,
         PdfTextClippingBudget patternTextClippingBudget,
         List<TextContentParser.DrawingScope> drawingScopes,
+        out RenderedType3TextTracker renderedType3PaintOrders,
         CancellationToken cancellationToken = default) {
         pageContentBudget.ResolvesImageMaskPatterns = true;
         var elements = new List<PdfPageDrawingElement>();
-        var renderedType3PaintOrders = new RenderedType3TextTracker();
+        renderedType3PaintOrders = new RenderedType3TextTracker();
         IReadOnlyList<PdfPageVisualPrimitive> primitives = GetVisualPrimitives(
             pageWidth,
             pageHeight,
@@ -1689,7 +1692,7 @@ public sealed partial class PdfReadPage {
                         pageWidth, pageHeight, invocation, activeForms, activeType3Glyphs, renderedType3PaintOrders,
                         type3GlyphBudget, paintOrderScale, textOutputBudget, pageContentBudget,
                         invocationTextClippingBudget, patternTextClippingBudget, contentNestingDepth, formOrderPrefix, formFonts, formTextState,
-                        overBackdrop, knocksOut);
+                        overBackdrop, knocksOut, pageContentBudget.GetFormResourceNames(formStream, formResources, formContent));
                     pageContentBudget.RecordProjectedTransparencyGroup(formOrderPrefix);
                     type3GroupVisitor(group, OfficeTransform.Identity, invocation.PaintOrder, formOrderPrefix, PdfPageDrawingEffect.Default);
                     continue;

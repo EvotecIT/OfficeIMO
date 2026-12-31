@@ -32,6 +32,17 @@ internal sealed class PdfContentOrderKey : IComparable<PdfContentOrderKey>, IEqu
         return new PdfContentOrderKey(segments);
     }
 
+    /// <summary>The first of the given keys that this content stands at or within.</summary>
+    internal PdfContentOrderKey? FindPrefix(HashSet<PdfContentOrderKey> keys) {
+        if (keys.Count == 0) return null;
+        PdfContentOrderKey prefix = Root;
+        for (int index = 0; index < _length; index++) {
+            prefix = prefix.Append(Segment(index));
+            if (keys.Contains(prefix)) return prefix;
+        }
+        return null;
+    }
+
     public int CompareTo(PdfContentOrderKey? other) {
         if (other == null) return 1;
         int commonLength = Math.Min(_length, other._length);

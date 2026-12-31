@@ -1,4 +1,5 @@
 using System.Text;
+using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 using Xunit;
 
@@ -385,6 +386,22 @@ public sealed class PdfRepeatedFormTests {
             new[] { Form(saves + "/Inner Do " + restores), Form(saves + "0 0 9 9 re f " + restores), Form("0 0 9 9 re f") }));
 
         Assert.Equal(4201, document.Render.Drawing(1).Elements.Count);
+    }
+
+    [Theory]
+    [InlineData("/Darker gs /F Do")]
+    [InlineData("[3 1 7] 2 d /F Do")]
+    public void AGroupKeepsItsColorSpaceAfterARestoreWithoutASave(string pageContent) {
+        const string Tint = "/DeviceRGB << /FunctionType 2 /Domain [0 1] /C0 [1 1 1] /C1 [0 1 0] /N 1 >>]";
+        // The restore has nothing to undo, so the fill still uses the color chosen before it.
+        byte[] pdf = Build(pageContent, "/ExtGState << /Darker << /BM /Multiply >> >> /XObject << /F 5 0 R >>",
+            new[] {
+                Form("/Spot cs 1 scn Q 0 0 200 200 re f", "/Group << /S /Transparency /I true >> /Resources << /ColorSpace << /Spot [/Separation /Spot " + Tint + " >> >>")
+            });
+
+        OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(PdfReadDocument.Open(pdf).Pages[0].ToDrawing(), background: OfficeColor.White);
+
+        Assert.Equal(OfficeColor.FromRgb(0, 255, 0), image.GetPixel(100, 100));
     }
 
     private static string Form(string content, string entries = "") =>

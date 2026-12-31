@@ -63,8 +63,8 @@ internal static partial class PdfWriter {
             scope.FrameOptions.MarginLeft = global::OfficeIMO.OfficeLength.Points(left);
             scope.FrameOptions.MarginRight = global::OfficeIMO.OfficeLength.Points(scope.FrameOptions.PageWidth.ToPoints() - left - scope.Widths[scope.ColumnIndex]);
             scope.FrameOptions.MarginTop = global::OfficeIMO.OfficeLength.Points(scope.FrameOptions.PageHeight.ToPoints() - scope.Top);
-            // The room that pictures leave differs between columns, so the last one takes what the balanced height leaves over.
-            double frameBottom = scope.HasWrappedPictures && scope.ColumnIndex == scope.Widths.Length - 1 ? 0D : scope.Top - scope.TargetHeight;
+            // The room that pictures leave and the widths differ between columns, so the last one takes what the balanced height leaves over.
+            double frameBottom = !scope.IsTrial && NeedsColumnTrial(scope) && scope.ColumnIndex == scope.Widths.Length - 1 ? 0D : scope.Top - scope.TargetHeight;
             scope.FrameOptions.MarginBottom = global::OfficeIMO.OfficeLength.Points(Math.Max(scope.ParentOptions.MarginBottom.ToPoints(), frameBottom));
             currentOpts = scope.FrameOptions;
             width = scope.Widths[scope.ColumnIndex];
@@ -90,11 +90,13 @@ internal static partial class PdfWriter {
             width = scope.ParentWidth;
             yStart = scope.ParentYStart;
             if (!forcePhysicalPage && scope.ColumnIndex + 1 < scope.Widths.Length) {
+                if (scope.IsTrial) scope.LeftColumns.Add((GetColumnLeft(scope, scope.ColumnIndex), GetColumnLeft(scope, scope.ColumnIndex) + scope.Widths[scope.ColumnIndex], y));
                 scope.ColumnIndex++;
                 EnterColumnFrame(scope);
                 ResumeActiveContainerScopesOnNewPage(scope.ContainerDepth);
                 return;
             }
+            if (scope.IsTrial) throw new ColumnTrialOverflowException();
             DrawColumnFlowSeparators(scope);
             y = scope.LowestY;
             PrepareActiveContainerScopesForPageBreak(0, scope.ContainerDepth);
@@ -128,14 +130,18 @@ internal static partial class PdfWriter {
 
         private sealed class ColumnFlowScope {
             public ColumnFlowScope(PdfMultiColumnOptions options, IReadOnlyList<IPdfBlock> blocks, PdfCreateOptions parent, double parentWidth, double parentYStart,
-                double top, double[] widths, double[] gaps, int containerDepth) {
-                Options = options; Blocks = blocks; ParentOptions = parent; FrameOptions = parent.Clone();
+                double top, double[] widths, double[] gaps, int containerDepth, PdfCreateOptions? frame = null, PdfCanvasAnchoredImageItem[]? wrappedPictures = null) {
+                Options = options; Blocks = blocks; ParentOptions = parent; FrameOptions = frame ?? parent.Clone();
                 ParentWidth = parentWidth; ParentYStart = parentYStart; Top = top; LowestY = top; LastOccupiedColumnBottom = top;
                 Widths = widths; Gaps = gaps; ContainerDepth = containerDepth;
-                WrappedPictures = GetWrappedPictures(blocks).ToArray();
+                WrappedPictures = wrappedPictures ?? GetWrappedPictures(blocks).ToArray();
             }
             public PdfMultiColumnOptions Options { get; }
             public bool IsRightToLeft { get; init; }
+            /// <summary>Whether the columns are only laid out to find their height.</summary>
+            public bool IsTrial { get; init; }
+            /// <summary>In a trial, the columns that content went on from, with the lowest place it reached in them.</summary>
+            public List<(double Left, double Right, double Bottom)> LeftColumns { get; } = new();
             public IReadOnlyList<IPdfBlock> Blocks { get; }
             public ColumnBalanceContent? PendingBalanceContent { get; set; }
             public PdfCreateOptions ParentOptions { get; set; }

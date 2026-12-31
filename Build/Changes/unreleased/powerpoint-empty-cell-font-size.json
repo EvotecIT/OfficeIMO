@@ -1,0 +1,11 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.PowerPoint.OpenDocument",
+    "OfficeIMO.Tool",
+    "PSWriteOffice"
+  ],
+  "description": "The font size of a table cell or paragraph without text now reaches the paragraph mark, also in ODP, so PowerPoint no longer makes rows with empty cells taller than set, and pictures of slides show the height such rows have in PowerPoint.",
+  "pr": 5293
+}

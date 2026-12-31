@@ -143,7 +143,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         ParallelPage page = pages.At(start);
         // An item that its page holds completely stays as it is.
         if (item.Block.Height <= page.End - start + 0.0001D && !HasInteriorPageBreak(item.Block))
-            return new DividedParallelItem(start, item.Height, ParallelItemBlock(item.Block, item.Block.Visuals, item.Height, item.Block.Height, item.Block.RunningStringAssignments));
+            return new DividedParallelItem(start, item.Height, ParallelItemBlock(item.Block, item.Block.Visuals, item.Height, item.Block.Height, item.Block.RunningStringAssignments)) { Pages = new[] { (page, 0) } };
         HtmlRenderBoxStyle style = NaturalParallelStyle(item);
         DividedParallelItem? divided = DivideParallelItem(item, style, start, pages, null);
         if (divided == null || !HasFixedParallelHeight(item.Style)) return divided;
@@ -156,10 +156,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (item.Style.MaxHeight is { } maximum)
                 height = Math.Max(item.Height, Math.Min(height, maximum + item.Style.MarginTop + item.Style.MarginBottom + (item.Style.BorderBox ? 0D : item.Style.VerticalInsets)));
         }
-        double source = divided.SourceAt(height);
+        // Cloned edges at the pages come on top of the height, as they do for blocks.
+        double source = divided.SourceAt(height + divided.ClonedEdges);
         if (item.Style.OverflowY == "visible" && Math.Abs(source - divided.FlowHeight) > 0.0001D
             && DivideParallelItem(item, WithParallelHeight(item.Style, source, source >= divided.FlowHeight), start, pages, divided) is { } sized) divided = sized;
-        return divided.WithHeight(height);
+        return divided.WithHeight(height + divided.ClonedEdges);
     }
 
     private static bool HasFixedParallelHeight(HtmlRenderBoxStyle style) => !style.AutoHeightLayoutStretch
@@ -183,6 +184,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlRenderBoxStyle filledStyle = WithParallelHeight(item.Style, natural.SourceAt(end - natural.Start), holdsContent: true);
         double[] places = NestedParallelPlaces(item);
         DividedParallelItem? filled = DivideParallelItem(item, filledStyle, natural.Start, pages, natural);
+        if (filled != null && filled.ClonedEdges > natural.ClonedEdges + 0.0001D) {
+            // The edges of cloned boxes on the added pages are part of the row's height.
+            filledStyle = WithParallelHeight(item.Style, natural.SourceAt(end - natural.Start) - filled.ClonedEdges + natural.ClonedEdges, holdsContent: true);
+            filled = DivideParallelItem(item, filledStyle, natural.Start, pages, natural);
+        }
         if (filled == null || places.Length == 0 || NestedParallelPlaces(item).Zip(places, (after, before) => Math.Abs(after - before) <= 0.0001D).All(same => same)) return filled;
         // The height moved rows inside the item, for example centered ones, so their pages end elsewhere.
         ForgetNestedParallelRegions(item.Element!);
@@ -226,7 +232,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ? new PagedFloatBoundary(page.End - start, pages.After(page.Start + 0.001D, HtmlPageBreakTarget.Page).Height) : null);
         HtmlRenderFlowBlock laidOut = Layout();
         HtmlRenderFlowBlock block = Prepare(laidOut);
-        double contentEnd = double.PositiveInfinity;
+        // Pages can divide the empty end of an item anywhere.
+        bool endsAnywhere = EndsAnywhere(block);
+        double contentEnd = endsAnywhere ? ParallelContentEnd(block) : double.PositiveInfinity;
         if (natural != null) {
             HtmlRenderFlowBlock known = natural.Source!;
             // Another height can also move content, for example a centered table. Its groups then no longer match.
@@ -237,13 +245,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
             block = QualifySharedTableRepetition(block.WithTrailingGroups(known.TrailingGroups));
         }
         var visuals = new List<HtmlRenderVisual>();
+        var parts = new List<(ParallelPage Page, int First)> { (page, 0) };
         var sourceBreaks = new List<double>();
         var fragments = new List<(double Source, double Place, double Size)>();
         var losses = new List<(HtmlRenderFlowBlock Block, PagedBlockFragment Fragment)>();
         var assignments = new List<HtmlCssRunningStringAssignment>();
         var consumedBoundaries = new HashSet<object>();
         foreach (HtmlRenderForcedBreak cut in block.ForcedBreaks) if (cut.Edge != HtmlRenderBreakEdge.Interior) consumedBoundaries.Add(cut.Boundary);
-        double offset = 0D, y = start, end = start;
+        double offset = 0D, y = start, end = start, clonedEdges = 0D;
         while (offset < block.Height - 0.0001D) {
             CheckCancellation();
             ChargeLayoutOperation("parallel item page fragment");
@@ -257,18 +266,29 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 relaid = Prepare(relaid);
                 CarryConsumedForcedBreaks(block, relaid, offset, consumedBoundaries);
                 block = relaid;
+                // The rows inside can take more room than before.
+                endsAnywhere = EndsAnywhere(block);
+                contentEnd = endsAnywhere ? ParallelContentEnd(block) : double.PositiveInfinity;
                 continue;
             }
-            // Below its content a taller item is empty, so it can fill any space.
+            // Below its content a taller item is empty, so it can fill any space. Cloned boxes keep room for their edges in it.
+            DividedBoxes? clones = ResolveDividedBoxes(block) is { Clones: true } divided ? divided : null;
+            double edgesAbove = clones != null && atTop && offset > 0.0001D ? clones.Above(offset) : 0D;
+            double emptyEnd = EmptyEnd(block, clones, offset, available - edgesAbove);
+            if (emptyEnd <= offset + 0.0001D) {
+                clones = null;
+                edgesAbove = 0D;
+                emptyEnd = Math.Min(block.Height, offset + available);
+            }
             PagedBlockFragment? fragment = offset <= 0.0001D && !atTop && block.AvoidBreakInside && block.Height <= page.Height + 0.0001D
                     && block.Height > available + 0.0001D ? null
-                : offset >= contentEnd - 0.0001D
-                ? new PagedBlockFragment(null, null, Math.Min(block.Height, offset + available), available, false, false, false, null)
+                : offset >= contentEnd - 0.0001D || endsAnywhere && contentEnd <= (clones == null ? offset + available : emptyEnd) + 0.0001D
+                ? new PagedBlockFragment(null, null, emptyEnd, available - edgesAbove, false, false, false, null) { EdgesAbove = edgesAbove, RepeatsEdges = clones != null, StartsPage = atTop }
                 : PlanPagedFragment(block, offset, available, page.Height, canForceFragment: atTop, consumedBoundaries: consumedBoundaries, startsPage: atTop);
             if (fragment != null && (fragment.End > offset + 0.0001D || fragment.AuthoredBreak != null)) {
                 if (fragment.SuppressedHeader || fragment.SuppressedFooter || fragment.Forced) losses.Add((block, fragment));
                 double sourceEnd = fragment.End < contentEnd - 0.0001D ? fragment.End
-                    : Math.Max(fragment.End, Math.Min(block.Height, offset + fragment.Available));
+                    : Math.Max(fragment.End, EmptyEnd(block, fragment.RepeatsEdges ? clones : null, offset, fragment.Available));
                 if (sourceEnd > offset + 0.0001D) {
                     IReadOnlyList<HtmlRenderVisual> body = SliceBlockVisuals(block, offset, sourceEnd, fragment, out bool placedHeader, out bool placedFooter);
                     if (fragment.Header != null) {
@@ -276,6 +296,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         y += fragment.HeaderHeight;
                     }
                     y += fragment.EdgesAbove;
+                    if (clones != null && fragment.RepeatsEdges) clonedEdges += fragment.EdgesAbove + (sourceEnd < block.Height - 0.0001D ? clones.Below(sourceEnd) : 0D);
                     AppendParallelPaint(visuals, body, y - start);
                     foreach (HtmlCssRunningStringAssignment assignment in block.RunningStringAssignments) {
                         ChargeLayoutOperation("parallel item running strings");
@@ -289,6 +310,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         if (!placedFooter) AppendParallelPaint(visuals, fragment.Footer.Visuals, y - start);
                         y += fragment.FooterHeight;
                         if (offset >= fragment.Footer.ContentEndsAt - 0.0001D) {
+                            AppendAnchorsBelowFooter(block, fragment.Footer, visuals, y - start);
                             offset = fragment.Footer.SourceEndsAt;
                             // Content after the last footer of a table can use the rest of the page.
                             continues = fragment.AuthoredBreak == null;
@@ -309,13 +331,20 @@ internal sealed partial class HtmlRenderLayoutEngine {
             sourceBreaks.Add(offset);
             if (continues && y < page.End - 0.0001D) continue;
             page = pages.After(page.Start + 0.001D, next);
+            parts.Add((page, visuals.Count));
             y = page.Start;
             if (next == HtmlPageBreakTarget.Page && !HasForcedBoundaryAt(block, offset)) offset = SkipUnpaintedLeadingMarginAtPageStart(block, offset);
         }
         double height = Math.Max(0.01D, end - start);
         return new DividedParallelItem(start, height, ParallelItemBlock(block, visuals, height, height, assignments)) {
-            Source = block, SourceContentEnd = ParallelContentEnd(block), SourceBreaks = sourceBreaks, Losses = losses, Fragments = fragments, FlowHeight = laidOut.Height
+            Source = block, SourceContentEnd = ParallelContentEnd(block), SourceBreaks = sourceBreaks, Losses = losses, Fragments = fragments, FlowHeight = laidOut.Height, Pages = parts, ClonedEdges = clonedEdges
         };
+
+        static double EmptyEnd(HtmlRenderFlowBlock source, DividedBoxes? clones, double from, double room) =>
+            from + room >= source.Height - 0.0001D ? source.Height : from + room - (clones?.BelowContent(from + room) ?? 0D);
+
+        static bool EndsAnywhere(HtmlRenderFlowBlock source) => !source.AvoidBreakInside && source.ForcedBreaks.Count == 0
+            && source.ContinuationGroups.Count == 0 && source.TrailingGroups.Count == 0;
 
         // An item can contain floats or text beside its table, which its footer must not skip.
         HtmlRenderFlowBlock Prepare(HtmlRenderFlowBlock source) => QualifySharedTableRepetition(PageParallelItem(source));
@@ -374,7 +403,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         internal ParallelPages(HtmlRenderLayoutEngine engine, ParallelRegionContext context) {
             _engine = engine;
             _context = context;
-            double height = engine.ResolvePageBodyContentHeight(context.PageNumber, context.Geometry);
+            double height = context.ColumnHeights?.Invoke(0) ?? engine.ResolvePageBodyContentHeight(context.PageNumber, context.Geometry);
             _pages.Add(new ParallelPage(0, context.PageNumber, context.Remaining - height, context.Remaining, height, context.Geometry, context.PageName));
         }
 
@@ -412,14 +441,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
         private void Add() {
             ParallelPage last = _pages[_pages.Count - 1];
             int number = last.Number + 1;
-            if (number > _engine._options.MaxPages)
+            if (_context.ColumnHeights == null && number > _engine._options.MaxPages)
                 throw new OfficeLimitExceededException(OfficeLimitOwners.Html, "MaxPages", _engine._options.MaxPages, message: "HTML rendering exceeded the configured maximum page count.");
             _engine.CheckCancellation();
             _engine.ChargeLayoutOperation("parallel region pages");
-            HtmlCssPageGeometry geometry = _engine._pageRules.ResolveGeometry(number, _context.PageName, _engine._options);
-            IsValid &= _engine.SameParallelPages(_context.Geometry, geometry);
-            double height = _engine.ResolvePageBodyContentHeight(number, geometry);
-            _pages.Add(new ParallelPage(last.Index + 1, number, last.End, last.End + height, height, geometry, _context.PageName));
+            string? name = _context.PageNames != null ? _context.PageNames(number) : _context.PageName;
+            HtmlCssPageGeometry geometry = _engine._pageRules.ResolveGeometry(number, name, _engine._options);
+            IsValid &= _context.PageNames != null || _engine.SameParallelPages(_context.Geometry, geometry);
+            double height = _context.ColumnHeights?.Invoke(last.Index + 1) ?? _engine.ResolvePageBodyContentHeight(number, geometry);
+            _pages.Add(new ParallelPage(last.Index + 1, number, last.End, last.End + height, height, geometry, name));
         }
     }
 
@@ -449,16 +479,20 @@ internal sealed partial class HtmlRenderLayoutEngine {
         internal HtmlRenderFlowBlock Block { get; }
         /// <summary>The unbroken block, when pages divide the item.</summary>
         internal HtmlRenderFlowBlock? Source { get; init; }
+        /// <summary>The pages of the item, each with the index of its first visual.</summary>
+        internal IReadOnlyList<(ParallelPage Page, int First)> Pages { get; init; } = Array.Empty<(ParallelPage, int)>();
         internal double SourceContentEnd { get; init; }
         /// <summary>The height of the unbroken box without the content that overflows it.</summary>
         internal double FlowHeight { get; init; }
+        /// <summary>The room that cloned boxes took for the edges they repeat at the pages.</summary>
+        internal double ClonedEdges { get; init; }
         internal IReadOnlyList<(double Source, double Place, double Size)> Fragments { get; init; } = Array.Empty<(double, double, double)>();
         internal IReadOnlyList<double> SourceBreaks { get; init; } = Array.Empty<double>();
         internal IReadOnlyList<(HtmlRenderFlowBlock Block, PagedBlockFragment Fragment)> Losses { get; init; } = Array.Empty<(HtmlRenderFlowBlock, PagedBlockFragment)>();
 
         internal DividedParallelItem WithHeight(double height) => new(Start, height,
             ParallelItemBlock(Block, Block.Visuals, height, Block.PagedPaintExtent, Block.RunningStringAssignments)) {
-            Source = Source, SourceContentEnd = SourceContentEnd, SourceBreaks = SourceBreaks, Losses = Losses, Fragments = Fragments, FlowHeight = FlowHeight
+            Source = Source, SourceContentEnd = SourceContentEnd, SourceBreaks = SourceBreaks, Losses = Losses, Fragments = Fragments, FlowHeight = FlowHeight, Pages = Pages, ClonedEdges = ClonedEdges
         };
 
         /// <summary>The height of the unbroken box that ends at a height of the divided one.</summary>
