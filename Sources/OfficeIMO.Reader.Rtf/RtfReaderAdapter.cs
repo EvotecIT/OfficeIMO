@@ -224,15 +224,17 @@ internal static partial class RtfReaderAdapter {
     }
 
     private static ReaderTable BuildReaderTable(RtfTable table, int index) {
-        RtfTableTraversalGuard.EnsureGridSize(table);
-        int columnCount = table.Rows.Count == 0 ? 0 : table.Rows.Max(static row => row.Cells.Count);
+        RtfTableGrid grid = RtfTableGrid.Create(table);
+        int columnCount = grid.ColumnCount;
+        RtfTableTraversalGuard.EnsureGridSize(columnCount, table.Rows.Count, table.Rows.Sum(static row => (long)row.Cells.Count));
         var rows = new List<IReadOnlyList<string>>();
+        var spans = new List<(int Row, int Column, int RowSpan, int ColumnSpan)>();
         for (int rowIndex = 0; rowIndex < table.Rows.Count; rowIndex++) {
-            RtfTableRow row = table.Rows[rowIndex];
-            var values = new List<string>(columnCount);
-            for (int columnIndex = 0; columnIndex < columnCount; columnIndex++) {
-                string text = columnIndex < row.Cells.Count ? CellText(row.Cells[columnIndex]) : string.Empty;
-                values.Add(text);
+            var values = new string[columnCount];
+            for (int column = 0; column < columnCount; column++) values[column] = string.Empty;
+            foreach (RtfTableGridCell cell in grid.Rows[rowIndex]) {
+                values[cell.Column] = CellText(cell.Source);
+                if (!cell.IsCovered) spans.Add((rowIndex, cell.Column, cell.RowSpan, cell.ColumnSpan));
             }
 
             rows.Add(values);
@@ -247,7 +249,7 @@ internal static partial class RtfReaderAdapter {
             Kind = "rtf-table",
             Columns = columns,
             Rows = rows,
-            MergedCells = ReaderTableMergedCells.Create(ReadMergedCells(table), 0, columns, rows),
+            MergedCells = ReaderTableMergedCells.Create(spans, 0, columns, rows),
             TotalRowCount = rows.Count,
             Location = new ReaderLocation {
                 SourceBlockIndex = index,
@@ -255,31 +257,6 @@ internal static partial class RtfReaderAdapter {
                 TableIndex = index
             }
         };
-    }
-
-    // Merge flags name the first cell of a merge and those that continue it. A cell only continues the one above when both
-    // are in the same column and end at the same boundary.
-    private static IEnumerable<(int Row, int Column, int RowSpan, int ColumnSpan)> ReadMergedCells(RtfTable table) {
-        IReadOnlyList<RtfTableRow> rows = table.Rows;
-        // For each column, the rows below that continue the merge of the row being read.
-        var continued = new Dictionary<int, int>();
-        for (int rowIndex = rows.Count - 1; rowIndex >= 0; rowIndex--) {
-            IReadOnlyList<RtfTableCell> cells = rows[rowIndex].Cells;
-            var runs = new Dictionary<int, int>();
-            for (int column = 0; column < cells.Count; column++) {
-                RtfTableCell cell = cells[column];
-                if (cell.HorizontalMerge == RtfTableCellMerge.Continue) continue;
-                int columnSpan = 1;
-                while (cell.HorizontalMerge == RtfTableCellMerge.First && column + columnSpan < cells.Count
-                    && cells[column + columnSpan].HorizontalMerge == RtfTableCellMerge.Continue) columnSpan++;
-                int rowSpan = 1;
-                if (cell.VerticalMerge != RtfTableCellMerge.None && continued.TryGetValue(column, out int below)
-                    && cell.RightBoundary == rows[rowIndex + 1].Cells[column].RightBoundary) rowSpan += below;
-                if (cell.VerticalMerge == RtfTableCellMerge.Continue) runs[column] = rowSpan;
-                else if (rowSpan > 1 || columnSpan > 1) yield return (rowIndex, column, rowSpan, columnSpan);
-            }
-            continued = runs;
-        }
     }
 
     private static string CellText(RtfTableCell cell) {
