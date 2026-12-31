@@ -16,7 +16,6 @@ internal static partial class PdfMerger {
     private static byte[] CompleteTaggedMerge(byte[] merged, IReadOnlyList<ImportedSource> sources,
         int primarySourceIndex, int pagesId, int catalogId, int infoId, PdfFileVersion fileVersion, PdfFileForm form,
         ref int outputObjectCount, CancellationToken cancellationToken) {
-        if (!sources.Any(source => PdfTaggedPageOrganizer.IsTagged(source.Document))) return merged;
         cancellationToken.ThrowIfCancellationRequested();
         if (sources[primarySourceIndex].Document.UncheckedXmpMetadata?.HasPdfUaIdentification == true &&
             sources.Any(source => !PdfTaggedPageOrganizer.IsTagged(source.Document)))
@@ -26,7 +25,7 @@ internal static partial class PdfMerger {
         // form resources that the existing merge policy has not attached to the final catalog yet.
         int objectCount = sources.Sum(source => source.Collector.ObjectIds.Count) + 3;
         PdfLoadOptions readOptions = PdfLoadOptions.ForComposedOutput(sources[primarySourceIndex].Document.ReadOptions,
-            sources.Select(source => source.Document.ReadOptions), merged, objectCount, form);
+            sources.Select(source => source.Document.ReadOptions), merged, objectCount, PdfFileForm.ClassicTable);
         var read = PdfReadDocument.OpenBorrowed(merged, readOptions, cancellationToken);
         Dictionary<int, PdfIndirectObject> objects = read.Objects;
         PdfRewriteFileForm.RemoveFileStructure(objects);

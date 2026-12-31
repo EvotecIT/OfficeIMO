@@ -4,10 +4,24 @@ namespace OfficeIMO.Pdf;
 internal static partial class PdfRedactionPlanner {
     private const double DefaultTextHeight = 12D;
 
+    private enum PlanPurpose {
+        /// <summary>A plan that can be shown, applied and compared with the result, so it covers every page.</summary>
+        Review,
+        /// <summary>The input of a text edit, which rewrites only the pages with an area.</summary>
+        TextRemoval,
+        /// <summary>A check of rewritten output, read only for its matches and findings.</summary>
+        Verification
+    }
+
     /// <summary>Plans redaction impact for bounded rectangle or exact path geometry.</summary>
     public static PdfRedactionPlan Plan(byte[] pdf, IEnumerable<PdfRedactionArea> areas, PdfTextLayoutOptions? layoutOptions = null, PdfLoadOptions? options = null, CancellationToken cancellationToken = default) {
-        return Plan(pdf, areas, layoutOptions, options, includeHiddenOptionalContentText: false, excludeGeneratedRedactionMarks: false, cancellationToken);
+        return Plan(pdf, areas, layoutOptions, options, PlanPurpose.Review, cancellationToken);
     }
+
+    /// <summary>Plans the removal of text by a text edit. The plan has no page identities to verify a redaction with.</summary>
+    internal static PdfRedactionPlan PlanTextRemoval(byte[] pdf, PdfRedactionArea[] areas, PdfTextLayoutOptions? layoutOptions, PdfLoadOptions? options,
+        PdfDocumentPreflight? preflight, CancellationToken cancellationToken) =>
+        Plan(pdf, areas, layoutOptions, options, PlanPurpose.TextRemoval, cancellationToken, preflight: preflight);
 
     private static PdfRedactionPlan CreateUnsupportedTextMappingPlan(byte[] pdf, PdfUnsupportedTextMappingException error,
         PdfLoadOptions? options, string code, PdfRedactionEntitySearch? entitySearch, CancellationToken cancellationToken) =>
@@ -16,8 +30,10 @@ internal static partial class PdfRedactionPlanner {
                 entitySearch == null ? error.Message : "Text cannot be searched safely because a font mapping is unsupported.") },
             Array.Empty<string>(), PdfRedactionPlan.ComputeSourceSha256(pdf), entitySearch: entitySearch);
 
-    internal static PdfRedactionPlan PlanForVerification(byte[] pdf, IEnumerable<PdfRedactionArea> areas, PdfLoadOptions? options, CancellationToken cancellationToken = default) {
-        return Plan(pdf, areas, layoutOptions: null, options, includeHiddenOptionalContentText: true, excludeGeneratedRedactionMarks: true, cancellationToken);
+    internal static PdfRedactionPlan PlanForVerification(byte[] pdf, IEnumerable<PdfRedactionArea> areas, PdfLoadOptions? options,
+        PdfDocumentPreflight? preflight = null, PdfReadDocument? document = null, CancellationToken cancellationToken = default) {
+        return Plan(pdf, areas, layoutOptions: null, options, PlanPurpose.Verification, cancellationToken,
+            document is null ? null : new PdfRedactionSearchReading(document), preflight);
     }
 
     private static PdfRedactionPlan Plan(
@@ -25,10 +41,10 @@ internal static partial class PdfRedactionPlanner {
         IEnumerable<PdfRedactionArea> areas,
         PdfTextLayoutOptions? layoutOptions,
         PdfLoadOptions? options,
-        bool includeHiddenOptionalContentText,
-        bool excludeGeneratedRedactionMarks,
+        PlanPurpose purpose,
         CancellationToken cancellationToken,
-        PdfRedactionSearchReading? searched = null) {
+        PdfRedactionSearchReading? searched = null,
+        PdfDocumentPreflight? preflight = null) {
         Guard.NotNull(pdf, nameof(pdf));
         Guard.NotNull(areas, nameof(areas));
         cancellationToken.ThrowIfCancellationRequested();
@@ -38,8 +54,7 @@ internal static partial class PdfRedactionPlanner {
         }
 
         try {
-            return PlanCore(pdf, areaArray, layoutOptions, options, includeHiddenOptionalContentText,
-                excludeGeneratedRedactionMarks, cancellationToken, searched);
+            return PlanCore(pdf, areaArray, layoutOptions, options, purpose, cancellationToken, searched, preflight);
         } catch (PdfUnsupportedTextMappingException error) {
             return CreateUnsupportedTextMappingPlan(pdf, error, options,
                 "redaction-source-text-mapping-unsupported",
@@ -52,12 +67,12 @@ internal static partial class PdfRedactionPlanner {
         PdfRedactionArea[] areaArray,
         PdfTextLayoutOptions? layoutOptions,
         PdfLoadOptions? options,
-        bool includeHiddenOptionalContentText,
-        bool excludeGeneratedRedactionMarks,
+        PlanPurpose purpose,
         CancellationToken cancellationToken,
-        PdfRedactionSearchReading? searched = null) {
+        PdfRedactionSearchReading? searched = null,
+        PdfDocumentPreflight? preflight = null) {
         cancellationToken.ThrowIfCancellationRequested();
-        PdfDocumentPreflight preflight = PdfInspector.Preflight(pdf, options, cancellationToken);
+        preflight ??= PdfInspector.Preflight(pdf, options, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         var findings = new List<PdfDiagnosticFinding>();
         if (!preflight.CanReadLogicalObjects) {
@@ -78,13 +93,18 @@ internal static partial class PdfRedactionPlanner {
         searched ??= new PdfRedactionSearchReading(PdfReadDocument.Open(pdf, options, cancellationToken));
         PdfReadDocument readDocument = searched.Document;
         cancellationToken.ThrowIfCancellationRequested();
-        if (!excludeGeneratedRedactionMarks) areaArray = CoverUnderlayBelowInvisibleText(readDocument, areaArray, findings, cancellationToken);
+        bool verifies = purpose == PlanPurpose.Verification;
+        if (!verifies) areaArray = CoverUnderlayBelowInvisibleText(readDocument, areaArray, findings, cancellationToken);
         IReadOnlyCollection<string> clearedFields = PdfRedactionPlan.FindClearedFields(readDocument, areaArray);
         var nestedPathPrimitivesByPage = new Dictionary<int, IReadOnlyList<PdfPageVisualPrimitive>>();
-        IReadOnlyList<string> pageIdentities = PdfRedactionPlan.CaptureReviewedPages(readDocument, areaArray, clearedFields, nestedPathPrimitivesByPage,
-            out IReadOnlyList<IReadOnlyList<PdfRedactionTextObjectScope>> reviewedTextObjectScopes, cancellationToken);
+        IReadOnlyList<string> pageIdentities = Array.Empty<string>();
+        IReadOnlyList<IReadOnlyList<PdfRedactionTextObjectScope>> reviewedTextObjectScopes = Array.Empty<IReadOnlyList<PdfRedactionTextObjectScope>>();
+        // A verification plan is read only for its matches and findings.
+        if (verifies) PdfRedactionPlan.CaptureResidualPages(readDocument, areaArray, nestedPathPrimitivesByPage, cancellationToken);
+        else pageIdentities = PdfRedactionPlan.CaptureReviewedPages(readDocument, areaArray, clearedFields, nestedPathPrimitivesByPage,
+            areaPagesOnly: purpose == PlanPurpose.TextRemoval, out reviewedTextObjectScopes, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        PdfDocumentReadResult logical = searched.Logical ?? PdfDocumentReadResult.From(readDocument, layoutOptions, cancellationToken);
+        PdfDocumentReadResult logical = searched.Logical ?? ReadAreaPages(readDocument, areaArray, layoutOptions, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         PdfDocumentInfo info = preflight.UncheckedDocumentInfo ?? PdfInspector.Inspect(pdf, options);
         var matches = new List<PdfRedactionMatch>();
@@ -101,7 +121,7 @@ internal static partial class PdfRedactionPlanner {
                 IReadOnlyList<PdfTextSpan> glyphSpans = searched.GetGlyphSpans(area.PageNumber, cancellationToken);
                 bool resolved = AddSelectedGlyphMatches(area, selection, glyphSpans, matches, cancellationToken);
                 // Verification plans run on the rewritten output, where selected glyphs are expected to be gone.
-                if (!resolved && !excludeGeneratedRedactionMarks && staleSelectionPages.Add(area.PageNumber)) {
+                if (!resolved && !verifies && staleSelectionPages.Add(area.PageNumber)) {
                     findings.Add(new PdfDiagnosticFinding(OfficeDiagnosticSeverity.Error, "redaction-search-selection-stale",
                         "This search mark no longer matches the document. Search again before applying it.",
                         pageNumber: area.PageNumber));
@@ -109,7 +129,7 @@ internal static partial class PdfRedactionPlanner {
             } else {
                 AddTextMatches(area, logical, matches);
             }
-            if (includeHiddenOptionalContentText && area.PageNumber <= readDocument.Pages.Count) {
+            if (verifies && area.PageNumber <= readDocument.Pages.Count) {
                 PdfReadPage residualPage = readDocument.Pages[area.PageNumber - 1];
                 if (residualPage.HasUnsupportedOptionalContentViewUsageApplications()) {
                     if (inconclusiveOptionalContentPages.Add(area.PageNumber)) {
@@ -132,7 +152,7 @@ internal static partial class PdfRedactionPlanner {
                 AddAnnotationMatches(area, info.Pages, matches, readDocument);
                 continue;
             }
-            if (includeHiddenOptionalContentText && area.PageNumber <= readDocument.Pages.Count) {
+            if (verifies && area.PageNumber <= readDocument.Pages.Count) {
                 if (!hiddenImagePlacementsByPage.TryGetValue(area.PageNumber, out IReadOnlyList<PdfImagePlacement>? hiddenImagePlacements)) {
                     hiddenImagePlacements = readDocument.Pages[area.PageNumber - 1]
                         .GetImagePlacementsIncludingHiddenOptionalContent(area.PageNumber);
@@ -147,7 +167,7 @@ internal static partial class PdfRedactionPlanner {
                 PdfReadPage page = readDocument.Pages[area.PageNumber - 1];
                 IReadOnlyList<PdfPageVisualPrimitive> primitives = nestedPathPrimitivesByPage[area.PageNumber];
                 if (!generatedMarksByPage.TryGetValue(area.PageNumber, out HashSet<int>? generatedMarks)) {
-                    generatedMarks = excludeGeneratedRedactionMarks
+                    generatedMarks = verifies
                         ? FindGeneratedRedactionMarks(areaArray, area.PageNumber, page, primitives) : new HashSet<int>();
                     generatedMarksByPage.Add(area.PageNumber, generatedMarks);
                 }
@@ -168,7 +188,7 @@ internal static partial class PdfRedactionPlanner {
             "redaction-search-field-name-unsupported", "A form field name holds searched text and cannot be changed safely."));
         if (forms.XfaHoldsSearch) {
             matches.Add(new PdfRedactionMatch(PdfRedactionMatchKind.FormField, areaArray[0], areaArray[0].PageNumber, 0D, 0D, 0D, 0D, "XFA form data", "XFA", null));
-            if (!forms.XfaCanBeRemoved && !excludeGeneratedRedactionMarks) {
+            if (!forms.XfaCanBeRemoved && !verifies) {
                 findings.Add(new PdfDiagnosticFinding(OfficeDiagnosticSeverity.Error, "redaction-search-form-xfa-unsupported",
                     "This form's content is defined by XFA data that holds the searched text, and removing that data would remove the form. It can't be redacted by search."));
             }
@@ -187,7 +207,7 @@ internal static partial class PdfRedactionPlanner {
             "redaction-search-outline-titles", "Matching bookmark titles will be cleared while their navigation links are retained."));
         if (navigation.DestinationMatch) findings.Add(new PdfDiagnosticFinding(OfficeDiagnosticSeverity.Error,
             "redaction-search-destination-unsupported", "A navigation destination identifier holds searched text and cannot be renamed safely."));
-        if ((preflight.Probe.HasBookmarks || preflight.Probe.HasOpenActions) && !PdfRedactionNavigation.CanPlanNavigation(readDocument, cancellationToken)) findings.Add(new PdfDiagnosticFinding(OfficeDiagnosticSeverity.Error,
+        if (purpose != PlanPurpose.TextRemoval && (preflight.Probe.HasBookmarks || preflight.Probe.HasOpenActions) && !PdfRedactionNavigation.CanPlanNavigation(readDocument, cancellationToken)) findings.Add(new PdfDiagnosticFinding(OfficeDiagnosticSeverity.Error,
             "redaction-navigation-unsupported", "PDF navigation contains an unsupported action or destination and cannot be preserved safely."));
         if (searchedMetadata.Owners.Count > 0 || searchedMetadata.Info) findings.Add(new PdfDiagnosticFinding(OfficeDiagnosticSeverity.Information,
             "redaction-search-metadata", "Metadata holding searched text will be removed, including matching catalog or page XMP and the Info dictionary."));
@@ -203,13 +223,16 @@ internal static partial class PdfRedactionPlanner {
             match.ImageDataSha256 = fingerprints;
         }
 
-        if (!excludeGeneratedRedactionMarks) AddTextCopyFinding(readDocument, areaArray, matches, findings, cancellationToken);
+        if (purpose == PlanPurpose.Review) AddTextCopyFinding(readDocument, areaArray, matches, findings, cancellationToken);
         findings.Add(new PdfDiagnosticFinding(
             OfficeDiagnosticSeverity.Information,
             "redaction-plan-only",
             "This plan reports intersections with the exact reviewed geometry. It does not remove or rewrite PDF content."));
         cancellationToken.ThrowIfCancellationRequested();
 
+        if (verifies) {
+            return new PdfRedactionPlan(preflight, areaArray, matches.AsReadOnly(), findings.AsReadOnly(), searchCriteria: null, PdfRedactionPlan.ComputeSourceSha256(pdf));
+        }
         HashSet<string> alternateTextSections = PdfRedactionApplier.CaptureAlternateTextSections(readDocument, cancellationToken);
         return new PdfRedactionPlan(
             preflight,
@@ -222,6 +245,18 @@ internal static partial class PdfRedactionPlanner {
             reviewedTextObjectScopes,
             alternateTextSections: alternateTextSections,
             alternateTextPlacements: PdfRedactionApplier.CaptureAlternateTextPlacements(readDocument, alternateTextSections, cancellationToken)) { ClearedFields = clearedFields };
+    }
+
+    /// <summary>Reads the text blocks and images of the pages that hold an area. Areas never match content of another page.</summary>
+    private static PdfDocumentReadResult ReadAreaPages(PdfReadDocument document, PdfRedactionArea[] areas, PdfTextLayoutOptions? layoutOptions, CancellationToken cancellationToken) {
+        PdfPageRange[] pages = areas.Select(static area => area.PageNumber).Where(page => page >= 1 && page <= document.Pages.Count)
+            .Distinct().OrderBy(static page => page).Select(static page => new PdfPageRange(page, page)).ToArray();
+        return pages.Length == 0
+            ? PdfDocumentReadResult.From(document, layoutOptions, cancellationToken)
+            : PdfDocumentReadEngine.Read(document, new PdfLoadOptions {
+                LayoutOptions = layoutOptions ?? new PdfTextLayoutOptions(),
+                PageSelector = PdfPageSelection.FromRanges(pages).ToPageSelector()
+            }, cancellationToken);
     }
 
     /// <summary>Plans redaction impact for a PDF file.</summary>
@@ -248,7 +283,7 @@ internal static partial class PdfRedactionPlanner {
                 continue;
             }
 
-            PdfTextSpanBounds bounds = GetTextBlockBounds(block, document.Pages[block.PageNumber - 1]);
+            PdfTextSpanBounds bounds = GetTextBlockBounds(block, document.Pages.First(page => page.PageNumber == block.PageNumber));
             if (!area.IntersectsRectangle(bounds.Left, bounds.Bottom, bounds.Width, bounds.Height)) {
                 continue;
             }

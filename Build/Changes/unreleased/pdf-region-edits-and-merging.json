@@ -1,0 +1,6 @@
+{
+  "kind": "performance",
+  "packages": ["OfficeIMO.Pdf"],
+  "description": "Redacting and editing text in long PDF files takes much less time and memory, merging tagged files is faster, and structured reads keep less in memory.",
+  "pr": 5282
+}
