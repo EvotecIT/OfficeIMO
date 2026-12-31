@@ -268,7 +268,8 @@ internal static partial class ExcelReaderAdapter {
             ? reader.GetSheetNames()
             : new[] { options.SheetName!.Trim() };
         // A chart sheet is read at its place among the tabs. A cell range selects cells, which it does not have.
-        IReadOnlyList<ExcelChartSheet> chartSheets = string.IsNullOrWhiteSpace(options.A1Range) ? document.ChartSheets : Array.Empty<ExcelChartSheet>();
+        IReadOnlyList<ExcelChartSheet> chartSheets = document.ChartSheets;
+        bool cellsOnly = !string.IsNullOrWhiteSpace(options.A1Range);
         if (chartSheets.Count > 0 && string.IsNullOrWhiteSpace(options.SheetName)) {
             var readable = new HashSet<string>(sheets.Concat(chartSheets.Select(static sheet => sheet.Name)), StringComparer.OrdinalIgnoreCase);
             sheets = document.GetTabNames().Where(readable.Contains).ToArray();
@@ -284,6 +285,7 @@ internal static partial class ExcelReaderAdapter {
         bool anyRead = false;
         foreach (string sheet in sheets) {
             if (chartSheets.FirstOrDefault(candidate => string.Equals(candidate.Name, sheet, StringComparison.OrdinalIgnoreCase)) is { } chartSheet) {
+                if (cellsOnly) continue;
                 foreach (ReaderChunk chunk in ExtractChartSheet(chartSheet, sourceName, readerOptions, firstChunk ? legacyWarnings : null, cancellationToken)) {
                     yield return chunk;
                     firstChunk = false;

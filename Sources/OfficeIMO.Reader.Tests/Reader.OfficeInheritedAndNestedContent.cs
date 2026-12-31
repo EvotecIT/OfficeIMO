@@ -165,6 +165,13 @@ public sealed class ReaderOfficeInheritedAndNestedContentTests {
         Assert.Equal("Chart: Orders by region\nAxis titles: Count\nSeries: Orders\nCategories: North", chunk.Text);
         Assert.Contains("Orders by region", result.GetText());
         Assert.DoesNotContain(result.Diagnostics, item => item.Message.Contains("Trend"));
+
+        // A cell range has nothing to select on a chart sheet, but a wrong name is still an error.
+        OfficeDocumentReadResult ReadRange(string? name) => new OfficeDocumentReaderBuilder()
+            .AddExcelHandler(new ReaderExcelOptions { SheetName = name, A1Range = "A1:B2" }).Build().ReadDocument(file, "book.xlsx");
+        Assert.DoesNotContain("Orders by region", ReadRange("Trend").GetText());
+        Assert.Equal("Data", Assert.Single(ReadRange(null).Chunks).Location.Sheet);
+        Assert.Throws<KeyNotFoundException>(() => ReadRange("Missing"));
     }
 
     [Fact]
