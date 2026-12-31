@@ -495,6 +495,11 @@ internal static partial class PdfDocumentSemanticEnricher {
                 "Row " + (conflictingRow + 1).ToString(System.Globalization.CultureInfo.InvariantCulture) +
                 " lists its cells in a different order than they appear on the page.");
         }
+        if (FindRowUnderOtherColumns(grid, columnCount, workBudget) is int shiftedRow) {
+            return new TaggedTableFailure(PdfTaggedTableFallbackReason.CellOrderConflictsWithLayout,
+                "Row " + (shiftedRow + 1).ToString(System.Globalization.CultureInfo.InvariantCulture) +
+                " has fewer cells than the table has columns, names no spans, and its cells stand under other columns than the tags give them.");
+        }
 
         // Drop rows and columns that hold no text anywhere in the selected rows: spreadsheet exports
         // tag unused grid tracks and spacer rows. Empty cells inside a kept row and column remain.
@@ -855,6 +860,46 @@ internal static partial class PdfDocumentSemanticEnricher {
             if (column >= 0 && cell.Resolved is TaggedTableCell resolved) cells[column] = resolved.Text;
         }
         return cells;
+    }
+
+    /// <summary>
+    /// Finds a heading row that merges cells on the page without saying so in its tags: it stands above the first
+    /// complete row with fewer cells than there are columns, and one of them is clear of the column its position
+    /// gives it, under a later one. Complete rows show where the columns are.
+    /// </summary>
+    private static int? FindRowUnderOtherColumns(List<TaggedGridRow> grid, int columnCount, PdfUnderstandingWorkBudget workBudget) {
+        if (columnCount < 3) return null;
+        var left = new double[columnCount];
+        var right = new double[columnCount];
+        for (int column = 0; column < columnCount; column++) (left[column], right[column]) = (double.MaxValue, double.MinValue);
+        int headingRows = -1, rowIndex = 0;
+        foreach (TaggedGridRow row in grid) {
+            workBudget.Consume(1 + row.Cells.Count);
+            if (row.Cells.Count >= columnCount && headingRows < 0) headingRows = rowIndex;
+            rowIndex++;
+            if (row.Cells.Count < columnCount) continue;
+            foreach (TaggedGridCell cell in row.Cells) {
+                if (cell.Resolved is not TaggedTableCell resolved) continue;
+                left[cell.Column] = Math.Min(left[cell.Column], resolved.Left);
+                right[cell.Column] = Math.Max(right[cell.Column], resolved.Right);
+            }
+        }
+        for (rowIndex = 0; rowIndex < headingRows; rowIndex++) {
+            TaggedGridRow row = grid[rowIndex];
+            if (row.Cells.Count < 2) continue;
+            // Spans, and columns taken by a cell above, explain the missing cells.
+            TaggedGridCell last = row.Cells[row.Cells.Count - 1];
+            if (last.Column != row.Cells.Count - 1 || row.Cells.Exists(static cell => cell.ColumnSpan > 1)) continue;
+            foreach (TaggedGridCell cell in row.Cells) {
+                workBudget.Consume(columnCount);
+                if (cell.Resolved is not TaggedTableCell resolved || left[cell.Column] > right[cell.Column] ||
+                    resolved.Right > left[cell.Column] && resolved.Left < right[cell.Column]) continue;
+                for (int column = cell.Column + 1; column < columnCount; column++) {
+                    if (resolved.Right > left[column] && resolved.Left < right[column]) return row.GridIndex;
+                }
+            }
+        }
+        return null;
     }
 
     /// <summary>

@@ -34,6 +34,8 @@ internal sealed partial class PdfReadDocument {
             parentTree = ResolveDict(parentTreeObject);
         }
 
+        IReadOnlyList<int> rootElements = ReadStructureElementReferences(
+            structTreeRoot.Items.TryGetValue("K", out PdfObject? kids) ? kids : null, cancellationToken);
         return new PdfTaggedContentInfo(
             markInfo is null ? null : TryReadBoolean(markInfo, "Marked"),
             markInfo is null ? null : TryReadBoolean(markInfo, "Suspects"),
@@ -42,9 +44,9 @@ internal sealed partial class PdfReadDocument {
             parentTreeObjectNumber,
             TryReadInteger(structTreeRoot, "ParentTreeNextKey"),
             ReadRoleMap(structTreeRoot, cancellationToken),
-            ReadStructureElementReferences(structTreeRoot.Items.TryGetValue("K", out PdfObject? kids) ? kids : null, cancellationToken),
+            rootElements,
             parentTree is null ? Array.Empty<int>() : ReadParentTreeIndexes(parentTree, cancellationToken),
-            ReadStructureElements(structTreeRoot, cancellationToken));
+            ReadStructureElements(structTreeRoot, rootElements, cancellationToken));
     }
 
     private bool? TryReadBoolean(PdfDictionary dictionary, string key) {
@@ -73,79 +75,102 @@ internal sealed partial class PdfReadDocument {
 
     private IReadOnlyList<PdfStructureElementInfo> ReadStructureElements(
         PdfDictionary structTreeRoot,
+        IReadOnlyList<int> rootElements,
         System.Threading.CancellationToken cancellationToken) {
         var orderedElements = new List<(int ObjectNumber, PdfIndirectObject Indirect)>();
         bool inObjectOrder = true;
         int previousObjectNumber = int.MinValue;
         foreach (var item in _objects) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (IsStructElement(item.Value)) {
+            if (HasStructElemType(item.Value)) {
                 inObjectOrder &= previousObjectNumber < item.Key;
                 previousObjectNumber = item.Key;
                 orderedElements.Add((item.Key, item.Value));
             }
         }
+        // Many producers leave out the optional type name. Such elements are known only by their place in the tree.
+        var found = new HashSet<int>();
+        for (int index = 0; index < orderedElements.Count; index++) found.Add(orderedElements[index].ObjectNumber);
+        inObjectOrder &= !AddReferencedElements(rootElements, found, orderedElements);
         if (orderedElements.Count == 0) return Array.Empty<PdfStructureElementInfo>();
-        if (!inObjectOrder) {
-            cancellationToken.ThrowIfCancellationRequested();
-            orderedElements.Sort(static (left, right) => left.ObjectNumber.CompareTo(right.ObjectNumber));
-            cancellationToken.ThrowIfCancellationRequested();
-        }
 
         PdfDictionary? classMap = ResolveDict(
             structTreeRoot.Items.TryGetValue("ClassMap", out PdfObject? classMapObject) ? classMapObject : null);
-        var elements = new PdfStructureElementInfo[orderedElements.Count];
+        var elements = new List<PdfStructureElementInfo>(orderedElements.Count);
         for (int index = 0; index < orderedElements.Count; index++) {
             cancellationToken.ThrowIfCancellationRequested();
             (int objectNumber, PdfIndirectObject indirect) = orderedElements[index];
-            if (indirect.ReadSimpleStructureElement(cancellationToken) is { } simple &&
-                CreateSimpleStructureElement(objectNumber, simple, cancellationToken) is { } element) {
-                elements[index] = element;
-                continue;
-            }
-
-            var dictionary = (PdfDictionary)indirect.ReadOnce();
-            string? structureType = TryReadName(dictionary, "S");
-            int rowSpan = 1;
-            int columnSpan = 1;
-            if (structureType is not null &&
-                (dictionary.Items.ContainsKey("A") || dictionary.Items.ContainsKey("C"))) {
-                ReadTableCellSpans(dictionary, classMap, ref rowSpan, ref columnSpan, cancellationToken);
-            }
-
-            int? pageObjectNumber = ReadReferenceObjectNumber(dictionary, "Pg");
-            int objectReferenceCount = 0;
-            IReadOnlyList<int> childElementObjectNumbers = Array.Empty<int>();
-            IReadOnlyList<PdfMarkedContentReference> markedContentReferences = Array.Empty<PdfMarkedContentReference>();
-            if (dictionary.Items.TryGetValue("K", out PdfObject? kids)) {
-                if (kids is PdfNumber number) {
-                    if (TryGetNonNegativeInteger(number, out int markedContentId)) {
-                        markedContentReferences = Array.AsReadOnly(
-                            new[] { new PdfMarkedContentReference(pageObjectNumber, markedContentId) });
-                    }
-                } else {
-                    var references = new List<PdfMarkedContentReference>();
-                    childElementObjectNumbers = ReadStructureChildren(
-                        kids, pageObjectNumber, references, ref objectReferenceCount, cancellationToken);
-                    if (references.Count > 0) markedContentReferences = references.AsReadOnly();
-                }
-            }
-
-            elements[index] = new PdfStructureElementInfo(
-                objectNumber,
-                structureType,
-                ReadReferenceObjectNumber(dictionary, "P"),
-                pageObjectNumber,
-                TryReadText(dictionary, "Lang"),
-                TryReadText(dictionary, "Alt"),
-                childElementObjectNumbers,
-                markedContentReferences,
-                objectReferenceCount,
-                rowSpan,
-                columnSpan);
+            PdfStructureElementInfo element =
+                indirect.ReadSimpleStructureElement(cancellationToken) is { } simple &&
+                CreateSimpleStructureElement(objectNumber, simple, cancellationToken) is { } read
+                    ? read
+                    : ReadStructureElement(objectNumber, indirect, classMap, cancellationToken);
+            elements.Add(element);
+            inObjectOrder &= !AddReferencedElements(element.ChildElementObjectNumbers, found, orderedElements);
+        }
+        if (!inObjectOrder) {
+            cancellationToken.ThrowIfCancellationRequested();
+            elements.Sort(static (left, right) => left.ObjectNumber.CompareTo(right.ObjectNumber));
+            cancellationToken.ThrowIfCancellationRequested();
         }
 
-        return Array.AsReadOnly(elements);
+        return elements.AsReadOnly();
+    }
+
+    private bool AddReferencedElements(IReadOnlyList<int> references, HashSet<int> found, List<(int ObjectNumber, PdfIndirectObject Indirect)> elements) {
+        bool added = false;
+        for (int index = 0; index < references.Count; index++) {
+            if (!found.Add(references[index])) continue;
+            elements.Add((references[index], _objects[references[index]]));
+            added = true;
+        }
+        return added;
+    }
+
+    private PdfStructureElementInfo ReadStructureElement(
+        int objectNumber,
+        PdfIndirectObject indirect,
+        PdfDictionary? classMap,
+        System.Threading.CancellationToken cancellationToken) {
+        var dictionary = (PdfDictionary)indirect.ReadOnce();
+        string? structureType = TryReadName(dictionary, "S");
+        int rowSpan = 1;
+        int columnSpan = 1;
+        if (structureType is not null &&
+            (dictionary.Items.ContainsKey("A") || dictionary.Items.ContainsKey("C"))) {
+            ReadTableCellSpans(dictionary, classMap, ref rowSpan, ref columnSpan, cancellationToken);
+        }
+
+        int? pageObjectNumber = ReadReferenceObjectNumber(dictionary, "Pg");
+        int objectReferenceCount = 0;
+        IReadOnlyList<int> childElementObjectNumbers = Array.Empty<int>();
+        IReadOnlyList<PdfMarkedContentReference> markedContentReferences = Array.Empty<PdfMarkedContentReference>();
+        if (dictionary.Items.TryGetValue("K", out PdfObject? kids)) {
+            if (kids is PdfNumber number) {
+                if (TryGetNonNegativeInteger(number, out int markedContentId)) {
+                    markedContentReferences = Array.AsReadOnly(
+                        new[] { new PdfMarkedContentReference(pageObjectNumber, markedContentId) });
+                }
+            } else {
+                var references = new List<PdfMarkedContentReference>();
+                childElementObjectNumbers = ReadStructureChildren(
+                    kids, pageObjectNumber, references, ref objectReferenceCount, cancellationToken);
+                if (references.Count > 0) markedContentReferences = references.AsReadOnly();
+            }
+        }
+
+        return new PdfStructureElementInfo(
+            objectNumber,
+            structureType,
+            ReadReferenceObjectNumber(dictionary, "P"),
+            pageObjectNumber,
+            TryReadText(dictionary, "Lang"),
+            TryReadText(dictionary, "Alt"),
+            childElementObjectNumbers,
+            markedContentReferences,
+            objectReferenceCount,
+            rowSpan,
+            columnSpan);
     }
 
     private PdfStructureElementInfo? CreateSimpleStructureElement(
@@ -337,10 +362,14 @@ internal sealed partial class PdfReadDocument {
     }
 
     private bool IsStructElementReference(int objectNumber, int generation) =>
-        _objects.TryGetValue(objectNumber, out PdfIndirectObject? indirect) && indirect.Generation == generation && IsStructElement(indirect);
+        _objects.TryGetValue(objectNumber, out PdfIndirectObject? indirect) && indirect.Generation == generation &&
+        (HasStructElemType(indirect) ||
+            // A summary names every type the reader knows. Another one is built here to see that it has none.
+            !(indirect.TryGetUnbuiltSummary(out PdfDeferredObjectSummary summary) && summary.KnownType is not null) &&
+            indirect.ReadOnce() is PdfDictionary dictionary && PdfSyntax.IsStructureElement(dictionary));
 
     // The load scan recorded the type of an unbuilt value, unless a reference holds it, so nothing is built to find the elements.
-    private bool IsStructElement(PdfIndirectObject indirect) =>
+    private bool HasStructElemType(PdfIndirectObject indirect) =>
         indirect.TryGetUnbuiltSummary(out PdfDeferredObjectSummary summary) && (summary.KnownType is not null || !summary.MayCarrySignatureData)
             ? summary.KnownType == "StructElem"
             : indirect.ReadOnce() is PdfDictionary dictionary && TryReadName(dictionary, "Type") == "StructElem";

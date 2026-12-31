@@ -296,6 +296,26 @@ public sealed class PdfTaggedTableReconstructionTests {
     }
 
     [Fact]
+    public void HeadingRowMergedOnlyOnThePageFallsBackToGeometry() {
+        // "Dose" stands over the last two columns, but its tags name no span and would put it over the second.
+        static void Row(PdfPageCanvas body, double top, params (int Column, string Text)[] cells) =>
+            body.Structure(PdfCanvasStructureRole.TableRow, row => {
+                foreach ((int column, string text) in cells) row.Structure(PdfCanvasStructureRole.TableCell, cell => Lines(cell, column, top, text));
+            });
+        byte[] bytes = CreateTaggedDocument(canvas => canvas.Structure(PdfCanvasStructureRole.Table, table =>
+            table.Structure(PdfCanvasStructureRole.TableBody, body => {
+                Row(body, 100D, (0, "Visit"), (2, "Dose"));
+                Row(body, 120D, (0, "One"), (1, "Arm"), (2, "10"), (3, "20"));
+                Row(body, 140D, (0, "Two"), (1, "Leg"), (2, "30"), (3, "40"));
+            })));
+
+        PdfDocumentReadResult read = PdfDocument.Load(new MemoryStream(bytes)).Read();
+
+        Assert.Equal(PdfTaggedTableFallbackReason.CellOrderConflictsWithLayout, Assert.Single(read.TaggedTableDiagnostics).Reason);
+        Assert.DoesNotContain(read.Pages[0].Tables.SelectMany(static table => table.Rows), static row => row.Count > 1 && row[1] == "Dose");
+    }
+
+    [Fact]
     public void PageSelectionWithoutTheTablePageIgnoresTheTable() {
         byte[] bytes = CreateTaggedDocument(
             canvas => canvas.Structure(PdfCanvasStructureRole.Paragraph, paragraph => Lines(paragraph, 0, 100D, "Introduction")),

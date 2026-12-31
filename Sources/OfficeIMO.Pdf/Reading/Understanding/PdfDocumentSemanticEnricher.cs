@@ -747,6 +747,7 @@ internal static partial class PdfDocumentSemanticEnricher {
             PdfReadPage readPage = document.Pages[pageNumber - 1];
             if (!taggedRoles.HasPage(pageNumber)) continue;
             var enriched = new List<PdfUnderstandingSemanticElement>(elements[pageIndex].Count);
+            var ownerByLine = new Dictionary<PdfUnderstandingLine, int>();
             double? bodyFontSize = BodyFontSizeBesideNotes(pages[pageIndex], readPage, taggedNotes, workBudget);
             for (int elementIndex = 0; elementIndex < elements[pageIndex].Count; elementIndex++) {
                 workBudget.Consume();
@@ -777,10 +778,11 @@ internal static partial class PdfDocumentSemanticEnricher {
                         }
                         listOwner = membership.Value.ObjectNumber;
                     }
-                    int? paragraphOwner = bestRole.Value.Kind == PdfUnderstandingSemanticKind.Paragraph
+                    int? paragraphOwner = bestRole.Value.Kind is PdfUnderstandingSemanticKind.Paragraph or PdfUnderstandingSemanticKind.Heading
                         ? taggedRoles.GetParagraphOwner(pageNumber, readPage, markedContentKeys)
                         : null;
                     matches.Add(new TaggedLineMatch(line, markedContentKeys.ToArray(), bestRole.Value, listOwner, paragraphOwner));
+                    if (paragraphOwner.HasValue && !listOwner.HasValue) ownerByLine[line] = paragraphOwner.Value;
                 }
                 if (matches.Count == 0) {
                     enriched.Add(current);
@@ -818,7 +820,7 @@ internal static partial class PdfDocumentSemanticEnricher {
                     }
                 }
             }
-            elements[pageIndex] = enriched;
+            elements[pageIndex] = JoinTaggedParagraphs(enriched, ownerByLine, workBudget);
         }
     }
 
@@ -1069,12 +1071,16 @@ internal static partial class PdfDocumentSemanticEnricher {
         int? contentsOwner = null;
         int contentsDepth = 0;
         int? paragraphOwner = null;
+        bool groupsParagraphs = false;
         while (current is not null && visited.Add(current.ObjectNumber)) {
             workBudget.Consume();
             pageObjectNumber ??= current.PageObjectNumber;
             if (!string.IsNullOrWhiteSpace(current.StructureType)) {
                 string candidate = ResolveRole(tagged, current.StructureType!);
-                if (string.Equals(candidate, "P", StringComparison.OrdinalIgnoreCase)) paragraphOwner ??= current.ObjectNumber;
+                // Some producers put the whole document in a heading. One around divisions with paragraphs is not the heading of their text.
+                if (groupsParagraphs && TryMapTaggedRole(candidate) is { Kind: PdfUnderstandingSemanticKind.Heading }) candidate = "Div";
+                groupsParagraphs |= candidate.ToUpperInvariant() is "DIV" or "SECT" or "PART" or "ART" && ContainsIgnoreCase(roles, "P");
+                if (TryMapTaggedRole(candidate) is { Kind: PdfUnderstandingSemanticKind.Paragraph or PdfUnderstandingSemanticKind.Heading }) paragraphOwner ??= current.ObjectNumber;
                 if (!listOwner.HasValue && string.Equals(candidate, "Lbl", StringComparison.OrdinalIgnoreCase)) listLabel = true;
                 // Some producers nest an L directly under another L, without an intervening LI.
                 if (string.Equals(candidate, "L", StringComparison.OrdinalIgnoreCase)) listContainerDepth++;
@@ -1142,7 +1148,27 @@ internal static partial class PdfDocumentSemanticEnricher {
                     "Tagged-PDF role " + match.Role.Name + " covers a short line set materially larger than the body text.",
                     0.7D));
         }
+        // Producers without a caption style tag a caption as a paragraph too. Its label still says what it is.
+        if (match.Role.Kind == PdfUnderstandingSemanticKind.Paragraph &&
+            current.Kind == PdfUnderstandingSemanticKind.Caption &&
+            IsLabelledCaption(current.Region.Text)) return current;
         return WithTaggedEvidenceCore(current, match);
+    }
+
+    /// <summary>Whether the text starts with a word and a number, in either order: "Figure 2.", "Рис. 2" or "2-rasm".</summary>
+    private static bool IsLabelledCaption(string text) {
+        string trimmed = text.TrimStart();
+        int index = 0;
+        bool letter = false, digit = false;
+        for (int word = 0; word < 2 && index < trimmed.Length; word++) {
+            for (; index < trimmed.Length && !char.IsWhiteSpace(trimmed[index]); index++) {
+                letter |= char.IsLetter(trimmed[index]);
+                digit |= CharUnicodeInfo.GetDecimalDigitValue(trimmed, index) >= 0;
+            }
+            if (letter && digit) return true;
+            while (index < trimmed.Length && char.IsWhiteSpace(trimmed[index])) index++;
+        }
+        return false;
     }
 
     private static PdfUnderstandingSemanticElement WithTaggedEvidenceCore(

@@ -28,8 +28,8 @@ internal static partial class PdfTaggedPageOrganizer {
                     if (copies.TryGetValue(reference.ObjectNumber, out int existing)) return new PdfReference(existing, 0);
                     if (!objects.TryGetValue(reference.ObjectNumber, out var original) || original.Generation != reference.Generation)
                         throw new InvalidOperationException("Page copying found an invalid object reference.");
-                    string? type = (original.Value as PdfDictionary)?.Get<PdfName>("Type")?.Name;
-                    if (type is "Page" or "Pages" or "StructElem" or "StructTreeRoot" or "Catalog") return value;
+                    if (original.Value is PdfDictionary target &&
+                        (target.Get<PdfName>("Type")?.Name is "Page" or "Pages" or "StructTreeRoot" or "Catalog" || PdfSyntax.IsStructureElement(target))) return value;
                     int number = Allocate(); copies.Add(reference.ObjectNumber, number);
                     objects.Add(number, new PdfIndirectObject(number, 0, Clone(original.Value, depth + 1)));
                     return new PdfReference(number, 0);
