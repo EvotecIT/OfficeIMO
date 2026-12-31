@@ -202,6 +202,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     whitespace = IsWhitespaceToken(normalizedToken);
                 }
 
+                if (run.StartsSecondLine && !whitespace && lines.Count == 0 && line.HasFlowContent) {
+                    TrimTrailingWhitespace(line);
+                    lineAdmission.Add(line);
+                    line = new InlineLine();
+                }
+
                 bool hasTabs = preserveWhitespace && normalizedToken.IndexOf('\t') >= 0;
                 double tabExpandedWidth = hasTabs ? MeasureTabExpandedText(normalizedToken, run.Style, line.PreviewContentStart(run)) : 0D;
                 string paintToken = hasTabs ? normalizedToken.Replace("\t", string.Empty) : normalizedToken;
@@ -284,6 +290,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 if (!preventTokenWrapping && canBreakBefore && line.HasFlowContent
                     && previewAdvance > line.ResolveAvailableWidth(width) + 0.0001D) {
                     TrimTrailingWhitespace(line);
+                    line.EndsAtSpace |= whitespace;
                     lineAdmission.Add(line);
                     line = new InlineLine();
                     if (whitespace && !preserveWhitespace) continue;

@@ -13,10 +13,10 @@ OfficeIMO renders HTML, MHTML and site bundles to PDF, images and Office formats
 ## Sizing and text layout
 
 - **Intrinsic sizes**: Extend content-based widths and heights to table wrappers, flex and grid boxes, images and percentage `fit-content()` values. Keep the CSS meaning of nested limits and cyclic percentages, and let strict conversion reject what remains unsupported.
-- **Decorated inline text**: Place padding, borders and font boxes of inline text correctly in right-to-left and vertical text, with percentage insets, generated leaders and mixed fonts, without changing word breaks.
+- **Decorated inline text**: Place padding, borders and font boxes of inline text correctly in vertical text, around generated leaders, in lines that mix fonts or hold inline blocks in another font, and beside boxes in right-to-left lines whose text is all left-to-right.
 - **Positioned content in split vertical text**: Place an absolutely positioned child without insets at its position in the text when a block splits the vertical inline element around it.
-- **First lines and floats**: Apply `::first-line` to the right words and leave the right space for floats in lines that mix emphasis, inline boxes and emergency breaks.
-- **Baselines with inline boxes**: Match browser baselines in lines that contain inline boxes, mixed scripts or very short line heights, compared with the same fonts.
+- **First lines and floats**: Keep the exact words in `::first-line` when a float has to wait below the first line, and in blocks whose first line belongs to a nested block.
+- **Baselines with inline boxes**: Match browser line heights in lines that mix scripts or fonts, and place inline boxes with `text-top`, `text-bottom` or `middle` by the font of their parent.
 - **Percentages inside shrink-to-fit boxes**: Keep content minimums, column priorities and caption widths for nested tables and cyclic percentages inside content-sized boxes, with the same result in PDF and images.
 - **Shared text details**: Measure right-to-left overrides the way they are drawn, and fit negative glyph advances to the layout width. Compare each with browsers using the same embedded fonts.
 - **More hyphenation languages**: Add `hyphens:auto` for languages beyond US English and German. Each language needs redistributable patterns with a known source, and checks of the actual breaks, long words and page boundaries.

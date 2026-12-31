@@ -45,7 +45,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         ApplyFirstLetterStyle(formattingContainer, width, parentStyle, runs);
         RemoveSuppressedInlineText(runs);
         var runsBeforeFirstLine = new List<HtmlInlineRun>(runs);
-        bool styledFirstLine = ApplyFirstLineStyle(formattingContainer, width, parentStyle, runs);
+        bool styledFirstLine = ApplyFirstLineStyle(formattingContainer, width, parentStyle, runs,
+            inheritedFloats: inheritedFloats, floatContext: floatContext);
         runs = ApplyScopedFontFallbacks(runs);
         double layoutWidth = width;
         double? renderWidth = null;
@@ -629,6 +630,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (!IsWhitespaceToken(segment.Text)) break;
             if (segment.Run.Style.BreakSpaces) break;
             line.RemoveAt(index);
+            line.EndsAtSpace = true;
         }
     }
 

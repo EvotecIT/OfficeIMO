@@ -16,6 +16,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return true;
     }
 
+    /// <summary>The whole-pixel box of a style's own font around its baseline, or null without a usable face.</summary>
+    private (double Ascent, double Descent)? MeasureInlineFontBox(HtmlRenderBoxStyle style) =>
+        IsUsableFontSize(style.Font.Size)
+        && TryResolveUsedInlineFontBox(ResolveTextFaceMetrics(string.Empty, style), out InlineTextLineMetrics box)
+            ? (box.Baseline, box.Height - box.Baseline) : null;
+
     /// <summary>
     /// Admits ordinary same-face text and empty struts at different sizes without
     /// broadening synthetic, mixed-face, displaced, bidi or atomic layout routes.

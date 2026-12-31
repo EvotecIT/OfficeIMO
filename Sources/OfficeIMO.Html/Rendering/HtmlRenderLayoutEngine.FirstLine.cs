@@ -11,12 +11,22 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double width,
         HtmlRenderBoxStyle parentStyle,
         List<HtmlInlineRun> targetRuns,
-        double? lineWidth = null) {
+        double? lineWidth = null,
+        HtmlFloatExclusionHistory? inheritedFloats = null,
+        InlineFloatContext? floatContext = null) {
         if (!TryCreateFirstLineStyles(formattingContainer, width, parentStyle, out FirstLineStyles firstLineStyles)) return false;
 
         IReadOnlyList<HtmlInlineRun> runs = PrepareArabicJoiningRuns(targetRuns);
         runs = PrepareConfiguredJoiningRuns(runs, parentStyle,
             run => CreateFirstLineRunStyle(run, firstLineStyles), reportLoss: false);
+        // Floats that already stand beside the block shorten its first line.
+        bool besideFloats = floatContext?.HasFloats == true || inheritedFloats?.Count > 0;
+        if (besideFloats) {
+            double lineTop = 0D;
+            double available = (floatContext ?? new InlineFloatContext(width, count => ChargeLayoutOperations(count, "inline float placement scans"), inheritedFloats))
+                .ResolveUsableBand(ref lineTop, ResolveTextLineMetrics(string.Empty, parentStyle).Height).Width;
+            lineWidth = Math.Min(lineWidth ?? width, available);
+        }
         width = Math.Max(0.01D, (lineWidth ?? width) - (parentStyle.TextIndent?.Resolve(width) ?? 0D));
         var styledRuns = new List<HtmlInlineRun>(runs.Count);
         PrepareInlineEdgeScopes(runs);
@@ -27,6 +37,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var previewLine = new InlineLine();
         bool firstLine = true;
         bool hasContent = false;
+        bool startsSecondLine = false;
+        bool floatWaits = false;
+        string previousText = string.Empty;
         double? widthBelowFirstLetter = null;
         for (int runIndex = 0; runIndex < runs.Count; runIndex++) {
             HtmlInlineRun run = runs[runIndex];
@@ -41,6 +54,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 if (run.IsFirstLetter && run.FloatingBlock != null) {
                     widthBelowFirstLetter = width;
                     width = Math.Max(0.01D, width - run.FloatingBlock.Width);
+                } else if (firstLine && run.FloatingBlock != null && !floatWaits) {
+                    double floatWidth = InlineFloatContext.OuterWidth(run);
+                    // A float that has no room beside the text, or has to clear another one, stands below this line.
+                    if (hasContent && previewLine.Width + floatWidth > width + 0.0001D || besideFloats && run.ClearSide != "none") floatWaits = true;
+                    else width = Math.Max(0.01D, width - Math.Max(0D, floatWidth));
+                    besideFloats = true;
                 }
                 if (firstLine && run.AtomicBlock != null) {
                     if (hasContent && previewLine.PreviewAdvance(run, run.AtomicBlock.Width) > width) firstLine = false;
@@ -72,7 +91,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         ? 2 : token.Length;
                 run.InlineTokenEndsRun = tokenIndex == tokens.Count - 1;
                 if (!firstLine) {
-                    styledRuns.Add(run.CloneText(token, logicalToken, run.Style, run.IsFirstLetter));
+                    AddSecondLineText(token, logicalToken);
                     continue;
                 }
                 if (token == "\u2028" || run.Style.PreserveWhitespace && (token == "\n" || token == "\r\n")) {
@@ -82,10 +101,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 }
 
                 HtmlRenderBoxStyle tokenStyle = run.IsFirstLetter ? run.Style : runFirstLineStyle;
-                string measuredToken = !run.Style.PreserveWhitespace && IsWhitespaceToken(token) ? " " : token;
+                IReadOnlyList<HtmlInlineRun> pieces = CreateFirstLinePieces(run, token, logicalToken, tokenStyle, previousText);
+                string styledToken = pieces.Count == 1 ? pieces[0].Text : string.Concat(pieces.Select(static piece => piece.Text));
+                string measuredToken = !run.Style.PreserveWhitespace && IsWhitespaceToken(token) ? " " : styledToken;
                 double tokenWidth = tokenStyle.PreserveWhitespace && measuredToken.IndexOf('\t') >= 0
                     ? MeasureTabExpandedText(measuredToken, tokenStyle, previewLine.PreviewContentStart(run))
-                    : MeasureInlineText(measuredToken, tokenStyle, run);
+                    : pieces.Count > 1 || !ReferenceEquals(pieces[0].Style, tokenStyle)
+                        ? pieces.Sum(piece => MeasureInlineText(piece.Text, piece.Style, run))
+                        : MeasureInlineText(measuredToken, tokenStyle, run);
                 bool followsFirstLetter = widthBelowFirstLetter.HasValue && !hasContent;
                 if (followsFirstLetter && !run.Style.PreserveWhitespace && IsWhitespaceToken(token)) {
                     // A space after the floated letter opens the line, where it collapses.
@@ -109,7 +132,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                             && MeasureInlineText(measuredToken, run.Style, run) <= width + 0.0001D);
                 if (moveWholeToken) {
                     firstLine = false;
-                    styledRuns.Add(run.CloneText(token, logicalToken, run.Style, run.IsFirstLetter));
+                    startsSecondLine = true;
+                    AddSecondLineText(token, logicalToken);
                     continue;
                 }
                 int split = -1;
@@ -118,7 +142,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     && previewAdvance > width
                     && !IsWhitespaceToken(token)
                     && remainingWidth > 0.0001D
-                    && TryResolveFirstLineTokenSplit(token, logicalToken, run.Style, tokenStyle, remainingWidth,
+                    && styledToken.Length == token.Length
+                    && TryResolveFirstLineTokenSplit(styledToken, logicalToken, run.Style, tokenStyle, remainingWidth,
                         wordFitting.GetPrecedingCategory(run, sourceStartOffset), out split, out prepared);
                 bool splits = TrySplit();
                 if (!splits && followsFirstLetter && previewAdvance > width + 0.0001D
@@ -130,12 +155,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     splits = TrySplit();
                 }
                 if (splits) {
-                    string prefix = token.Substring(0, split);
                     string suffix = token.Substring(split);
-                    HtmlInlineRun prefixRun = run.CloneText(prefix, logicalToken.Substring(0, split), tokenStyle, run.IsFirstLetter);
+                    IReadOnlyList<HtmlInlineRun> prefixPieces = CreateFirstLinePieces(run, token.Substring(0, split),
+                        logicalToken.Substring(0, split), tokenStyle, previousText);
+                    for (int piece = 0; piece < prefixPieces.Count - 1; piece++) styledRuns.Add(prefixPieces[piece]);
+                    HtmlInlineRun prefixRun = prefixPieces[prefixPieces.Count - 1];
                     prefixRun.EndsFirstLine = true;
                     prefixRun.FirstLineHyphen = prepared.HasValue ? run.Style.HyphenateCharacter : string.Empty;
-                    prefixRun.PreparedHyphenation = prepared?.SliceSource(0, split);
+                    if (prefixPieces.Count == 1) prefixRun.PreparedHyphenation = prepared?.SliceSource(0, split);
                     styledRuns.Add(prefixRun);
                     if (suffix.Length > 0) {
                         HtmlInlineRun suffixRun = run.CloneText(suffix, logicalToken.Substring(split), run.Style, run.IsFirstLetter);
@@ -147,18 +174,53 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     continue;
                 }
                 if (!preventWrapping && hasContent && previewAdvance > width
-                    && (IsWhitespaceToken(token) || canBreakBefore)) firstLine = false;
-                HtmlRenderBoxStyle appliedStyle = firstLine ? tokenStyle : run.Style;
-                styledRuns.Add(run.CloneText(token, logicalToken, appliedStyle, run.IsFirstLetter));
-                if (firstLine) {
-                    previewLine.Add(new InlineSegment(token, tokenWidth, run));
-                    if (!IsWhitespaceToken(token)) hasContent = true;
+                    && (IsWhitespaceToken(token) || canBreakBefore)) {
+                    firstLine = false;
+                    startsSecondLine = true;
+                    AddSecondLineText(token, logicalToken);
+                    continue;
                 }
+                styledRuns.AddRange(pieces);
+                previewLine.Add(new InlineSegment(token, tokenWidth, run));
+                if (!IsWhitespaceToken(token)) hasContent = true;
+                previousText = token;
+            }
+
+            void AddSecondLineText(string text, string logicalText) {
+                HtmlInlineRun next = run.CloneText(text, logicalText, run.Style, run.IsFirstLetter);
+                // The word can fit the first line in its own, smaller style, but it did not in the ::first-line style.
+                if (startsSecondLine && !IsWhitespaceToken(text)) {
+                    next.StartsSecondLine = true;
+                    startsSecondLine = false;
+                }
+                styledRuns.Add(next);
             }
         }
         targetRuns.Clear();
         targetRuns.AddRange(styledRuns);
         return true;
+    }
+
+    /// <summary>
+    /// The text of one token as ::first-line shows it. A text-transform or small capitals that only the first line
+    /// has are applied here, because the block's own ones were applied before its lines were known.
+    /// </summary>
+    private IReadOnlyList<HtmlInlineRun> CreateFirstLinePieces(HtmlInlineRun run, string text, string logicalText,
+        HtmlRenderBoxStyle style, string previousText) {
+        if (!run.IsFirstLetter && !IsWhitespaceToken(text)) {
+            if (!string.Equals(style.TextTransform, run.Style.TextTransform, StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(style.TextTransform, "none", StringComparison.OrdinalIgnoreCase)) {
+                // The text before it decides whether a letter starts a word.
+                text = logicalText = ApplyTextTransformSegments(new[] { previousText, text }, style, applySmallCaps: false)[1];
+            }
+            if (style.ApproximateSmallCaps && !run.Style.ApproximateSmallCaps) {
+                HtmlInlineRun capitals = run.CloneText(text, logicalText, style);
+                var pieces = new List<HtmlInlineRun> { capitals };
+                ApplySmallCaps(pieces, new[] { capitals }, intrinsic: false);
+                return pieces;
+            }
+        }
+        return new[] { run.CloneText(text, logicalText, style, run.IsFirstLetter) };
     }
 
     private bool TryCreateFirstLineStyles(IElement? formattingContainer, double width, HtmlRenderBoxStyle parentStyle,

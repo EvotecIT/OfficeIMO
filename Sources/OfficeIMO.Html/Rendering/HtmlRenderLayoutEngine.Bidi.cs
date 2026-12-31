@@ -350,7 +350,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IReadOnlyList<InlineSegment> sources,
         IReadOnlyList<InlineBidiElement> ordered) {
         var result = new List<InlineSegment>();
-        var firstGroups = new InlineSegment?[sources.Count];
         var lastGroups = new InlineSegment?[sources.Count];
         var groupElements = new List<(InlineSegment Group, InlineBidiElement[] Elements)>();
         // A source boundary inside an isolated number must not change its
@@ -410,16 +409,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 prepareFromRun: false);
             result.Add(group);
             groupElements.Add((group, ordered.Skip(start).Take(end - start).ToArray()));
-            firstGroups[sourceIndex] ??= group;
             lastGroups[sourceIndex] = group;
             start = end;
         }
-        // Reordering may split a source segment into several visual groups.
-        // Its box edges belong to the two visual ends, never to every group.
         for (int sourceIndex = 0; sourceIndex < sources.Count; sourceIndex++) {
-            if (firstGroups[sourceIndex] is not InlineSegment first || lastGroups[sourceIndex] is not InlineSegment last) continue;
-            first.LeadingAdvance += sources[sourceIndex].LeadingAdvance;
-            last.TrailingAdvance += sources[sourceIndex].TrailingAdvance;
+            if (lastGroups[sourceIndex] is not InlineSegment last) continue;
             if (TransferClusterJustification(sources[sourceIndex], sourceIndex, groupElements)) continue;
             last.JustificationAdvance += sources[sourceIndex].JustificationAdvance;
             // Reordered text keeps the added space at the end of its last visual group.

@@ -290,6 +290,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     previousWasCollapsibleSpace = false;
                 }
 
+                if (run.StartsSecondLine && !whitespace && lines.Count == 0 && line.HasFlowContent) {
+                    CommitFloatLine(lines, ref line, ref y, context, defaultLineHeight);
+                }
+
                 bool hasTabs = preserveWhitespace && normalizedToken.IndexOf('\t') >= 0;
                 double tabExpandedWidth = hasTabs ? MeasureTabExpandedText(normalizedToken, run.Style, line.PreviewContentStart(run)) : 0D;
                 string expandedToken = hasTabs ? normalizedToken.Replace("\t", string.Empty) : normalizedToken;
@@ -369,6 +373,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     continue;
                 }
                 if (!preventTokenWrapping && canBreakBefore && line.HasFlowContent && previewAdvance > line.AvailableWidth) {
+                    line.EndsAtSpace |= whitespace;
                     CommitFloatLine(lines, ref line, ref y, context, defaultLineHeight);
                     if (whitespace && !preserveWhitespace) continue;
                 }

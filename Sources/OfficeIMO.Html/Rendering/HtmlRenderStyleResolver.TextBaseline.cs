@@ -19,18 +19,23 @@ internal sealed partial class HtmlRenderStyleResolver {
         _ => 0
     };
 
-    // CSS 2.1 10.8.1 for an inline text box: its box is the line-height box, with the
-    // font's ascent at 0.8em and descent at 0.2em. The parent's x-height is 0.5em.
-    private static double ResolveVerticalAlignKeywordShift(string verticalAlign, double parentFontSize, double fontSize, double lineHeight) {
-        double ascent = lineHeight / 2D + fontSize * 0.3D;
+    // CSS 2.1 10.8.1 for an inline text box: its box is the line-height box around the font's own
+    // box, and the keywords place it against the parent's font box. The parent's x-height is 0.5em.
+    private double ResolveVerticalAlignKeywordShift(string verticalAlign, HtmlRenderBoxStyle text, HtmlRenderBoxStyle? parent, double lineHeight) {
+        (double fontAscent, double fontDescent) = MeasureFontBox(text);
+        double ascent = fontAscent + (lineHeight - fontAscent - fontDescent) / 2D;
         double descent = lineHeight - ascent;
+        (double parentAscent, double parentDescent) = MeasureFontBox(parent ?? text);
         return verticalAlign switch {
-            "middle" => ascent - lineHeight / 2D - parentFontSize * 0.25D,
-            "text-top" => ascent - parentFontSize * 0.8D,
-            "text-bottom" => parentFontSize * 0.2D - descent,
+            "middle" => ascent - lineHeight / 2D - (parent ?? text).Font.Size * 0.25D,
+            "text-top" => ascent - parentAscent,
+            "text-bottom" => parentDescent - descent,
             _ => 0D
         };
     }
+
+    private (double Ascent, double Descent) MeasureFontBox(HtmlRenderBoxStyle style) =>
+        _measureFontBox?.Invoke(style) ?? (style.Font.Size * 0.8D, style.Font.Size * 0.2D);
 
     private double ResolveTextBaselineOffset(
         string verticalAlign,
@@ -40,8 +45,10 @@ internal sealed partial class HtmlRenderStyleResolver {
         double lineHeight) {
         // Font size is already resolved, including the sup/sub default. CSS
         // vertical-align changes displacement, never the measurement or paint font.
-        if (verticalAlign == "super") return inheritedOffset - parentFontSize * 0.30D;
-        if (verticalAlign == "sub") return inheritedOffset + parentFontSize * 0.15D;
+        // CSS leaves the script positions open. Browsers raise by a third and lower by a fifth of the
+        // parent's size, plus a pixel, which also decides how much such a line grows.
+        if (verticalAlign == "super") return inheritedOffset - (parentFontSize / 3D + 1D);
+        if (verticalAlign == "sub") return inheritedOffset + parentFontSize / 5D + 1D;
         if (verticalAlign == "baseline") return inheritedOffset;
         return TryResolveLength(verticalAlign, lineHeight, fontSize, _rootFontSize, out double shift)
             ? inheritedOffset - shift

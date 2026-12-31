@@ -56,6 +56,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (ContributesFlowContent(segment.Run)) _flowContentCount++;
         }
 
+        /// <summary>Whether white space at the line's end was left out because the text wrapped there.</summary>
+        internal bool EndsAtSpace { get; set; }
+
         internal void RemoveAt(int index) {
             InlineSegment removed = Segments[index];
             if (ContributesFlowContent(removed.Run)) _flowContentCount--;
