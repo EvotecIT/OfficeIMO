@@ -143,10 +143,10 @@ internal static partial class OfficeDrawingSvgExporter {
                         ? idPrefix + "officeimo-image-clip-" + (++clipPathId).ToString(CultureInfo.InvariantCulture)
                         : null;
                     if (drawingImage.IsRepeated) AppendRepeatedImage(sb, drawingImage, imageCodec, idPrefix, tilingExpansionBudget, cancellationToken);
-                    else AppendImage(sb, drawingImage, imageClipPathId, imageCodec, cancellationToken);
+                    else AppendImage(sb, drawingImage, imageClipPathId, imageCodec, tilingExpansionBudget.Payloads, cancellationToken);
                     break;
                 case OfficeDrawingImagePattern imagePattern:
-                    AppendImagePattern(sb, imagePattern, imageCodec, idPrefix, ref clipPathId, cancellationToken);
+                    AppendImagePattern(sb, imagePattern, imageCodec, idPrefix, ref clipPathId, tilingExpansionBudget.Payloads, cancellationToken);
                     break;
                 case OfficeDrawingTilingPattern tilingPattern:
                     AppendTilingPattern(sb, tilingPattern, imageCodec, idPrefix, ref gradientId, ref clipPathId, cancellationToken, tilingExpansionBudget, rasterOptions, rasterTransform, textMetrics, textAsPaths, fontUsage);
@@ -366,19 +366,20 @@ internal static partial class OfficeDrawingSvgExporter {
         OfficeDrawingImage drawingImage,
         string? clipPathId,
         IOfficeRasterImageCodec? imageCodec,
+        SvgPayloads payloads,
         System.Threading.CancellationToken cancellationToken) {
         if (drawingImage.Opacity == 0D) return;
         byte[] bytes = drawingImage.EncodedBytes;
-        string dataUri;
+        string contentType;
+        byte[] embedded;
         bool resolved = drawingImage.Interpolate
-            ? OfficeSvgImageRenderer.TryCreateDataUri(drawingImage.ContentType, bytes, null, imageCodec,
-                sb.MaxCapacity - sb.Length, cancellationToken, out dataUri)
-            : OfficeSvgImageRenderer.TryCreateNearestDataUri(drawingImage.ContentType, bytes, imageCodec,
-                sb.MaxCapacity - sb.Length, cancellationToken, out dataUri);
+            ? OfficeSvgImageRenderer.TryGetEmbeddedImage(drawingImage.ContentType, bytes, null, imageCodec, cancellationToken, out contentType, out embedded)
+            : OfficeSvgImageRenderer.TryGetNearestEmbeddedImage(drawingImage.ContentType, bytes, imageCodec, cancellationToken, out contentType, out embedded);
         if (!resolved) {
             if (!drawingImage.Interpolate) throw new InvalidOperationException("SVG export cannot embed the source image.");
             return;
         }
+        string dataUri = payloads.CreateDataUri(sb, contentType, embedded, cancellationToken);
 
         if (drawingImage.Opacity < 1D) {
             sb.Append("<g")

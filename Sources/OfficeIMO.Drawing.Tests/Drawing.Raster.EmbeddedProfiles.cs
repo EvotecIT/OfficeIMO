@@ -229,7 +229,7 @@ public sealed class DrawingEmbeddedProfileTests {
 
         List<OfficeDiagnostic> Notes(string contentType) {
             var diagnostics = new List<OfficeDiagnostic>();
-            Assert.True(OfficeSvgImageRenderer.TryCreateNearestDataUri(contentType, encoded, new OfficeRasterImageFallbackCodec(null, diagnostics), int.MaxValue, default, out _));
+            Assert.True(OfficeSvgImageRenderer.TryGetNearestEmbeddedImage(contentType, encoded, new OfficeRasterImageFallbackCodec(null, diagnostics), default, out _, out _));
             return diagnostics;
         }
     }

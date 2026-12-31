@@ -20,8 +20,8 @@ internal static partial class OfficeDrawingSvgExporter {
         string? resourceIdPrefix = null,
         CancellationToken cancellationToken = default,
         bool embedFonts = true) =>
-        FinishSvg(BuildSvg(drawing, scale, sizeUnit, imageCodec, resourceIdPrefix, cancellationToken, maximumCharacters: null, embedFonts: embedFonts),
-            drawing, resourceIdPrefix, cancellationToken, maximumCharacters: null, embedFonts);
+        FinishSvg(BuildSvg(drawing, scale, sizeUnit, imageCodec, resourceIdPrefix, cancellationToken, maximumCharacters: null, out SvgPayloads payloads, embedFonts: embedFonts),
+            drawing, resourceIdPrefix, cancellationToken, maximumCharacters: null, payloads, embedFonts);
 
     /// <summary>Embeds the fonts that the text of finished SVG markup uses, once for the whole document.</summary>
     /// <param name="svg">Markup written by an OfficeIMO renderer, never an SVG from elsewhere.</param>
@@ -53,7 +53,7 @@ internal static partial class OfficeDrawingSvgExporter {
         IOfficeRasterImageCodec? imageCodec,
         string? resourceIdPrefix,
         CancellationToken cancellationToken,
-        int? maximumCharacters, long? maximumRasterPixels = null,
+        int? maximumCharacters, out SvgPayloads payloads, long? maximumRasterPixels = null,
         ICollection<OfficeDiagnostic>? diagnosticSink = null, string? diagnosticSource = null, bool embedFonts = true) {
         ArgumentNullException.ThrowIfNull(drawing);
         cancellationToken.ThrowIfCancellationRequested();
@@ -91,6 +91,7 @@ internal static partial class OfficeDrawingSvgExporter {
         int gradientId = 0;
         int clipPathId = 0;
         var tilingExpansionBudget = new SvgTilingExpansionBudget();
+        payloads = tilingExpansionBudget.Payloads;
         var rasterOptions = new OfficeDrawingRasterRenderOptions {
             Scale = scale, MaxRasterPixels = maximumRasterPixels ?? OfficeImageExportOptions.DefaultMaxRasterPixels,
             DiagnosticSink = diagnosticSink, DiagnosticSource = diagnosticSource
@@ -104,12 +105,12 @@ internal static partial class OfficeDrawingSvgExporter {
     }
 
     private static string FinishSvg(StringBuilder builder, OfficeDrawing drawing, string? resourceIdPrefix,
-        CancellationToken cancellationToken, int? maximumCharacters, bool embedFonts = true) {
+        CancellationToken cancellationToken, int? maximumCharacters, SvgPayloads? payloads = null, bool embedFonts = true) {
         string svg = ScopeEmbeddedFontFamilies(builder.ToString(), drawing.Fonts, ValidateResourceIdPrefix(resourceIdPrefix), cancellationToken, embedFonts);
         if (maximumCharacters.HasValue && svg.Length > maximumCharacters.Value)
             throw new ArgumentOutOfRangeException(nameof(maximumCharacters), "The encoded SVG exceeds its configured character ceiling.");
         cancellationToken.ThrowIfCancellationRequested();
-        return svg;
+        return payloads == null ? svg : payloads.Complete(svg, cancellationToken);
     }
 
     /// <summary>Converts a drawing to UTF-8 SVG bytes; the parameters are those of <see cref="ToSvg"/>.</summary>
@@ -120,9 +121,10 @@ internal static partial class OfficeDrawingSvgExporter {
         IOfficeRasterImageCodec? imageCodec = null,
         string? resourceIdPrefix = null,
         CancellationToken cancellationToken = default) {
-        string svg = ToSvg(drawing, scale, sizeUnit, imageCodec, resourceIdPrefix, cancellationToken);
+        string svg = FinishSvg(BuildSvg(drawing, scale, sizeUnit, imageCodec, resourceIdPrefix, cancellationToken, maximumCharacters: null, out SvgPayloads payloads),
+            drawing, resourceIdPrefix, cancellationToken, maximumCharacters: null);
         cancellationToken.ThrowIfCancellationRequested();
-        byte[] bytes = Encoding.UTF8.GetBytes(svg);
+        byte[] bytes = payloads.Complete(Encoding.UTF8.GetBytes(svg), long.MaxValue, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         return bytes;
     }
@@ -149,6 +151,7 @@ internal static partial class OfficeDrawingSvgExporter {
             ? int.MaxValue
             : (int)maximumUtf8Bytes;
         string svg;
+        SvgPayloads payloads;
         try {
             StringBuilder builder = BuildSvg(
                 drawing,
@@ -157,9 +160,10 @@ internal static partial class OfficeDrawingSvgExporter {
                 imageCodec,
                 resourceIdPrefix,
                 cancellationToken,
-                maximumCharacters, maximumRasterPixels, diagnosticSink, diagnosticSource);
+                maximumCharacters, out payloads, maximumRasterPixels, diagnosticSink, diagnosticSource);
 #if NET8_0_OR_GREATER
-            if (TryEncodeUtf8(builder, drawing.Fonts, maximumUtf8Bytes, cancellationToken, out byte[]? encoded)) return encoded;
+            if (TryEncodeUtf8(builder, drawing.Fonts, maximumUtf8Bytes, cancellationToken, out byte[]? encoded))
+                return payloads.Complete(encoded, maximumUtf8Bytes, cancellationToken);
 #endif
             svg = FinishSvg(builder, drawing, resourceIdPrefix, cancellationToken, maximumCharacters);
         } catch (ArgumentOutOfRangeException) {
@@ -176,7 +180,7 @@ internal static partial class OfficeDrawingSvgExporter {
                 byteCount,
                 maximumUtf8Bytes);
         }
-        byte[] bytes = EncodeUtf8(svg, checked((int)byteCount), cancellationToken);
+        byte[] bytes = payloads.Complete(EncodeUtf8(svg, checked((int)byteCount), cancellationToken), maximumUtf8Bytes, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         return bytes;
     }
