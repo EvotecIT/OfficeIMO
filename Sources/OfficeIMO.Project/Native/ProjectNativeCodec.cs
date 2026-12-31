@@ -216,6 +216,7 @@ internal static partial class ProjectNativeCodec {
             }
         }
         Warn(document, "PROJECT_NATIVE_PROJECT_GUID_UNREADABLE", "The project identifier stored in the file is not a valid GUID and was left out.", "/Project/Guid");
+        document.NativeSource!.ProjectGuidOmitted = true;
         return null;
     }
 

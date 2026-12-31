@@ -23,21 +23,24 @@ internal static partial class RtfSemanticReader {
                 }
             }
 
-            // WordArt keeps its words in a property instead of a text box.
-            if (shape.TextBoxParagraphs.Count == 0 && shape.ArtText is { } artText) {
-                foreach (string line in RtfShape.SplitArtText(artText)) {
-                    CountSemanticBlock();
-                    shape.AddTextBoxParagraph(line);
-                }
-            }
-
+            AddArtText(shape);
             return HasShapeContent(shape) ? shape : null;
+        }
+
+        /// <summary>WordArt keeps its words in a property instead of a text box.</summary>
+        private void AddArtText(RtfShape shape) {
+            if (shape.TextBoxParagraphs.Count != 0 || shape.ArtText is not { } artText) return;
+            foreach (string line in RtfShape.SplitArtText(artText)) {
+                CountSemanticBlock();
+                shape.AddTextBoxParagraph(line);
+            }
         }
 
         /// <summary>Reads the instructions of a shape whose group starts with something else than the shape control word.</summary>
         private void ReadDetachedShape(RtfGroup instructions, CharacterState state, int depth) {
             var shape = new RtfShape();
             ReadShapeInstructionGroup(instructions, shape, state, depth);
+            AddArtText(shape);
             if (HasShapeContent(shape)) AddShape(shape);
         }
 

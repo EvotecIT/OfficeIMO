@@ -6,4 +6,4 @@ Changes from OfficeIMO 4.1.0 for `OfficeIMO.Email`, `OfficeIMO.Reader.Email`. [A
 
 ## Contact and calendar files with invalid lines open
 
-`VCardDocument` and `IcsDocument` keep the valid entries of a file with invalid lines or unfinished entries instead of throwing `InvalidDataException`. `ContentLineLoadOptions.OnReport` gets each problem with its line number. Set `StrictParsing = true` to refuse such files as before, for example when you use loading to validate them.
+`VCardDocument` and `IcsDocument` keep the valid entries of a file with invalid lines or unfinished entries instead of throwing `InvalidDataException`. `ContentLineLoadOptions.OnReport` gets the first 100 problems with their line numbers and the count of the others. Set `StrictParsing = true` to refuse such files as before, for example when you use loading to validate them.

@@ -145,18 +145,21 @@ internal static class ContentLineCodec {
     }
 
     /// <summary>
-    /// Ends a component that has no END of its own. The next component of the same kind was read as a part of it, so those
-    /// go back beside it.
+    /// Ends a component that has no END of its own. The entries after it were read as parts of it, so those go back beside it.
     /// </summary>
     private static void CloseUnterminated(OpenComponent open, ContentLineProblems problems) {
         problems.AddUnterminated(open.Component.Name, open.Line);
         IList<ContentLineComponent> children = open.Component.Components;
-        ContentLineComponent[] following = children.Where(child => open.IsNamed(child.Name)).ToArray();
+        ContentLineComponent[] following = children.Where(StandsBeside).ToArray();
         if (following.Length == 0) return;
-        ContentLineComponent[] own = children.Where(child => !open.IsNamed(child.Name)).ToArray();
+        ContentLineComponent[] own = children.Where(child => !StandsBeside(child)).ToArray();
         children.Clear();
         foreach (ContentLineComponent child in own) children.Add(child);
         foreach (ContentLineComponent child in following) open.Siblings.Add(child);
+
+        // An event or task can hold an alarm, but no other entry of a calendar.
+        bool StandsBeside(ContentLineComponent child) => open.IsNamed(child.Name) || !open.IsNamed("VCALENDAR") &&
+            child.Name.ToUpperInvariant() is "VEVENT" or "VTODO" or "VJOURNAL" or "VFREEBUSY" or "VTIMEZONE";
     }
 
     /// <summary>Reads one line, or reports it and returns null when it does not follow the format.</summary>

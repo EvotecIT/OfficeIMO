@@ -199,6 +199,19 @@ public sealed class HtmlCoreTests {
     }
 
     [Fact]
+    public void HtmlConversionDocument_LegacyBytesIgnoreDeclarationsThatDoNotCount() {
+        byte[] invalid = { 0xE9 };
+        // The script goes on after a name that only starts like its own. The second declaration stands past the searched 64 KiB.
+        foreach (string between in new[] {
+            "<!--" + new string('x', 2000) + "--><script>let s = \"</scripting><meta charset=windows-1251>\";</script>",
+            "<!--" + new string('x', 65900) + "--><meta charset=windows-1251>"
+        }) {
+            byte[] html = Encoding.ASCII.GetBytes("<title>a").Concat(invalid).Concat(Encoding.ASCII.GetBytes("</title>" + between + "<p>caf")).Concat(invalid).Concat(Encoding.ASCII.GetBytes("</p>")).ToArray();
+            Assert.Contains(HtmlConversionDocument.Load(new MemoryStream(html)).SemanticDocument.Sections.SelectMany(section => section.Blocks), block => block.Text == "caf\u00E9");
+        }
+    }
+
+    [Fact]
     public async Task HtmlConversionDocument_LoadAsyncSniffsUndeclaredBytesWithoutSynchronousReads() {
         byte[] html = Encoding.ASCII.GetBytes("<p>").Concat(Encoding.UTF8.GetBytes("café")).Concat(Encoding.ASCII.GetBytes("</p>")).ToArray();
 

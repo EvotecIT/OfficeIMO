@@ -15,6 +15,7 @@ public sealed class RtfTextOutsideParagraphsTests {
     [InlineData(@"{\shpgrp{\*\shpinst\shpleft0}" + Shape + "}", "Boxword")]
     [InlineData(@"{\*\moMath\uc0{\mr \u945x}}", "αx")]
     [InlineData(@"{\shp{\*\shpinst{\sp{\sn shapeType}{\sv 136}}{\sp{\sn gtextUNICODE}{\sv Artword}}}}", "Artword")]
+    [InlineData(@"{\b\shp{\*\shpinst{\sp{\sn shapeType}{\sv 136}}{\sp{\sn gtextUNICODE}{\sv Artword}}}}", "Artword")]
     [InlineData(@"{\mmath{\*\moMathPara{\*\moMath{\mr x=}{\mf{\mfPr{\mtype bar}}{\mnum{\mr a+b}}{\mden{\mr 2}}}}}{\mmathPict picture}}", "x=(a+b)/2")]
     [InlineData(@"{\*\moMath{\msSup{\me{\mr x}}{\msup{\mr 2}}}{\mrad{\mdeg}{\me{\mr y}}}{\mnary{\mnaryPr{\mchr \u8721?}}{\msub{\mr i}}{\msup{\mr n}}{\me{\mr z}}}}", "x^2√y∑_i^n z")]
     [InlineData(@"{\field{\*\fldinst EQ \\f(a,b+1)\\r(3,x)\\b\\bc\\[(\\s\\up8(c))}{\fldrslt }}", "a/(b+1)3√x[c]")]
@@ -73,6 +74,18 @@ public sealed class RtfTextOutsideParagraphsTests {
         byte[] pdf = document.ToPdf(new RtfPdfExportOptions { OnReport = value => report = value }).ToBytes();
         Assert.NotEmpty(pdf);
         Assert.Contains(report!.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.UnsupportedImage);
+    }
+
+    [Theory]
+    [InlineData(@"{0}")]
+    [InlineData(@"{{\field{{\*\fldinst SHAPE}}{{\fldrslt {0}}}}}")]
+    public void APictureThatStartsATextBoxStaysInIt(string around) {
+        string shape = @"{\shp{\*\shpinst\shpleft0{\sp{\sn shapeType}{\sv 202}}{\shptxt\pard{\pict\pngblip 0102}Boxword\par}}}";
+        RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi A " + string.Format(around, shape) + @"\par}");
+
+        Assert.Empty(document.Blocks.OfType<RtfImage>());
+        Assert.Single(document.Blocks);
+        Assert.Contains(@"\pngblip", document.ToRtf());
     }
 
     [Fact]

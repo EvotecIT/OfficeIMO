@@ -181,7 +181,7 @@ internal sealed partial class HtmlTextEncodingResolver {
 
     private Encoding DefaultEncoding(Utf8Sniffer sniffer) {
         if (sniffer.IsUtf8) return Utf8;
-        if (PrescanHtmlEncoding(sniffer.Bytes, sniffer.Count, skipRawText: true) is { } declared) return WithReplacementDecoderFallback(declared);
+        if (PrescanHtmlEncoding(sniffer.Bytes, Math.Min(sniffer.Count, LateDeclarationLength), skipRawText: true) is { } declared) return WithReplacementDecoderFallback(declared);
         // A provider without windows-1252 keeps the earlier result: UTF-8 with replacement characters.
         Encoding? legacy = ResolveHtmlLabel("windows-1252");
         return legacy == null ? Utf8 : WithReplacementDecoderFallback(legacy);
@@ -295,8 +295,8 @@ internal sealed partial class HtmlTextEncodingResolver {
                 position++;
                 if (rawText != null) {
                     // Markup in a script or a style sheet is only text.
-                    string end = "</" + rawText;
-                    while (position < count && !StartsWithAsciiCaseInsensitive(bytes, count, position, end)) position++;
+                    string end = "/" + rawText;
+                    while (position < count && !(bytes[position] == 0x3C && IsElementStart(bytes, count, position, end))) position++;
                 }
                 continue;
             }

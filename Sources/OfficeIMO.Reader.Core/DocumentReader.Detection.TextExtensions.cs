@@ -55,9 +55,13 @@ internal static partial class DocumentReaderEngine {
         HasTextExtension(BuildExtensionDetection(sourceName!));
 
     private static bool HasBinarySignature(byte[] prefix) =>
-        IsOleCompound(prefix) || prefix.AsSpan().StartsWith("PK\u0003\u0004"u8) || prefix.AsSpan().StartsWith("%PDF-"u8) ||
+        IsOleCompound(prefix) || prefix.AsSpan().StartsWith("PK\u0003\u0004"u8) || HasPdfVersion(prefix) ||
         // Some of the other signatures are words that a text can start with.
         MatchSignature(prefix) != null && DecodeTextPrefix(prefix) == null;
+
+    // A text about PDF files can start with the signature, but hardly with a version after it.
+    private static bool HasPdfVersion(byte[] prefix) => prefix.Length > 7 && prefix.AsSpan().StartsWith("%PDF-"u8) &&
+        prefix[5] is >= (byte)'0' and <= (byte)'9' && prefix[6] == (byte)'.' && prefix[7] is >= (byte)'0' and <= (byte)'9';
 
     private static bool ContentOverridesExtension(ReaderOptions options, ReaderDetectionResult detection, bool hasExtensionHandler, bool pathInput) {
         if (!detection.IsMismatch) return false;

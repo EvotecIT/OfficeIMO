@@ -34,6 +34,18 @@ internal static partial class DocumentReaderEngine {
         ValidateUnchangedPathSource(source, token);
     }
 
+    // Seekable input is enumerated from its beginning, wherever the caller left it.
+    private static bool ContentContradictsName(Stream stream, string sourceName, ReaderOptions options) {
+        if (!stream.CanSeek) return false;
+        long position = stream.Position;
+        try {
+            stream.Position = 0;
+            return CreateReadDetectionOptions(stream, sourceName, options).Mode == ReaderDetectionMode.PreferContent;
+        } finally {
+            stream.Position = position;
+        }
+    }
+
     internal static IEnumerable<ReaderChunk> EnumerateChunks(Stream stream, string? name, ReaderOptions options, CancellationToken token) {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanRead) throw new ArgumentException("Stream must be readable.", nameof(stream));
@@ -43,7 +55,7 @@ internal static partial class DocumentReaderEngine {
         if (options.DetectionMode == ReaderDetectionMode.PreferContent ||
             !GetActiveHandlerRegistry().TryResolve(GetRoutingExtension(sourceName), out var handler) ||
             !handler.SupportsIncrementalStream || (!stream.CanSeek && options.ComputeHashes) ||
-            CreateReadDetectionOptions(stream, sourceName, options).Mode == ReaderDetectionMode.PreferContent) {
+            ContentContradictsName(stream, sourceName, options)) {
             foreach (var chunk in Read(stream, sourceName, options, token)) {
                 token.ThrowIfCancellationRequested();
                 yield return chunk;

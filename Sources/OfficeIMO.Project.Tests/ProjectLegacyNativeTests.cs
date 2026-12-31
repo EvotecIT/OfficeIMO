@@ -43,6 +43,25 @@ public sealed class ProjectLegacyNativeTests {
         Assert.Contains(reopened.ReadDiagnostics, diagnostic => diagnostic.Code == "PROJECT_NATIVE_PROJECT_GUID_UNREADABLE");
     }
 
+    [Theory]
+    [InlineData(ProjectFileFormat.Mpp12)]
+    [InlineData(ProjectFileFormat.Mpp14)]
+    public void AnUnreadableProjectIdentifierKeepsTheSummaryRowOutOfTheTasks(ProjectFileFormat format) {
+        using var document = ProjectNativeAuthoringTests.Create();
+        document.Guid = new Guid("0f8fad5b-d9cb-469f-a165-70867728950e");
+        using var initial = new MemoryStream(); document.Save(initial, Native(format, true));
+        Assert.True(OfficeCompoundFileReader.TryRead(initial.ToArray(), out OfficeCompoundFile? file, out var error), error);
+        string properties = file!.Streams.Keys.Single(name => name.StartsWith("   1", StringComparison.Ordinal) && name.EndsWith("/Props", StringComparison.Ordinal) && name.Split('/').Length == 2);
+        var changed = new ProjectNativePropertySet(file.Streams[properties], default);
+        changed.Set(0x02400029, 0, new byte[15]);
+
+        using var reopened = ProjectDocument.Load(new MemoryStream(OfficeCompoundFileWriter.Rewrite(file,
+            new Dictionary<string, byte[]> { [properties] = changed.Serialize(int.MaxValue, default) })));
+
+        Assert.Null(reopened.Guid);
+        Assert.Equal(document.AllTasks.Select(task => task.Name), reopened.AllTasks.Select(task => task.Name));
+    }
+
     [Fact]
     public void LegacyStructuralEditsKeepOptionalSecondaryMetadataInStepWithPrimaryRecords() {
         using var document = ProjectNativeAuthoringTests.Create();

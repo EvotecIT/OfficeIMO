@@ -84,11 +84,11 @@ internal static partial class ProjectNativeCodec {
         if (document.NativeSource?.CreatedByOfficeIMO != true || record.Integer(0x0b400017) != 0 || record.Integer(0x0b4000f9) != 0 ||
             record.Boolean(0x0b40005c) != true || record.Text(0x0b40000e) != (document.Name ?? "Project")) return false;
         Guid? projectIdentity = document.Guid ?? document.NativeSource.GeneratedIdentitySeed;
-        if (projectIdentity.HasValue && record.Value(0x0b400477) is ProjectNativeValue identity && identity.Length == 16)
+        if (projectIdentity.HasValue && !document.NativeSource.ProjectGuidOmitted && record.Value(0x0b400477) is ProjectNativeValue identity && identity.Length == 16)
             return new Guid(identity.Copy()) == ProjectNativeWriter.DeriveNativeGuid(projectIdentity.Value, 0, ProjectNativeWriter.SyntheticProjectSummaryKind);
-        // MPP8/9 schemas have no task GUID field. Explicit UID-zero tasks written by
+        // MPP8/9 schemas have no task GUID field, and without the project's GUID the expected value is unknown. Explicit UID-zero tasks written by
         // this package carry the ordinary task defaults; the native-only row does not.
-        return document.NativeInfo!.Profile.Version <= 9 && !record.Integer(0x0b400019).HasValue && !record.Integer(0x0b400080).HasValue;
+        return (document.NativeInfo!.Profile.Version <= 9 || document.NativeSource.ProjectGuidOmitted) && !record.Integer(0x0b400019).HasValue && !record.Integer(0x0b400080).HasValue;
     }
 
     private static readonly uint[] TaskBaselineStarts = { 0x1e2, 0x1ed, 0x1f8, 0x203, 0x20e, 0x220, 0x22b, 0x236, 0x241, 0x24c };

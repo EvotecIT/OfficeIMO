@@ -107,6 +107,11 @@ public sealed class ReaderDetectionTests {
             Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "input-kind-mismatch");
         }
         Assert.Contains(reader.Enumerate(package.ToArray(), "report.csv"), chunk => chunk.Text.Contains("Mislabeled words"));
+        // A stream is read from its beginning, wherever the caller left it.
+        package.Position = package.Length;
+        Assert.Contains(reader.Enumerate(package, "report.txt"), chunk => chunk.Text.Contains("Mislabeled words"));
+        Assert.Equal(package.Length, package.Position);
+        Assert.Equal(ReaderInputKind.Text, reader.ReadDocument(Encoding.ASCII.GetBytes("%PDF- is how a PDF file starts."), "notes.txt").Kind);
         // The same words also start a picture file.
         Assert.Equal(ReaderInputKind.Text, reader.ReadDocument(Encoding.ASCII.GetBytes("GIF89a is a picture format."), "notes.txt").Kind);
     }

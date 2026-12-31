@@ -83,6 +83,15 @@ public sealed class ContentLineCodecTests {
             "BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Test\r\nEND;X-PARAM=value:VCARD\r\n", Strict));
     }
 
+    [Fact]
+    public void EntriesAfterAnUnfinishedEventStandBesideItAndItsAlarmStaysInIt() {
+        using IcsDocument calendar = IcsDocument.Parse(string.Join("\r\n", "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Test//EN",
+            "BEGIN:VEVENT", "UID:1", "BEGIN:VALARM", "ACTION:DISPLAY", "BEGIN:VTODO", "UID:2", "END:VTODO", "END:VCALENDAR"));
+
+        Assert.Equal(new[] { "VEVENT", "VTODO" }, calendar.Calendars.Single().Components.Select(component => component.Name));
+        Assert.Equal("VALARM", calendar.Calendars.Single().Components[0].Components.Single().Name);
+    }
+
     private static ContentLineLoadOptions Strict => new ContentLineLoadOptions { StrictParsing = true };
 
     [Fact]

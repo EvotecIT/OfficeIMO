@@ -1001,8 +1001,8 @@ contacts.Save("updated.vcf");
 ```
 
 Lines that do not follow the format are left out and the other entries are kept. The report given to
-`ContentLineLoadOptions.OnReport` names each such line by its number. Set `StrictParsing = true` to refuse the whole file
-instead:
+`ContentLineLoadOptions.OnReport` names such lines by their numbers, up to 100 places, and counts the rest. Set
+`StrictParsing = true` to refuse the whole file instead. This example prints what was left out:
 
 ```csharp
 using OfficeIMO;
