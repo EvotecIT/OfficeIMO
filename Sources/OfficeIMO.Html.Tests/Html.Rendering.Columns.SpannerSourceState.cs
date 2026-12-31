@@ -180,26 +180,23 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Fact]
-    public void HtmlColumns_SpannerSourceStateClippedAncestorRetainsLogicalSourceWithoutLeakingSpannerPaint() {
+    public void HtmlColumns_SpannerSourceStateClippedAncestorHidesItsPartsButNotTheSpanner() {
         HtmlRenderDocument rendered = RenderDescendantSpanners("<p>P1</p><p>P2</p>"
             + "<div id='wrapper' style='clip-path:inset(0 100% 0 0)'><p>B1</p><p>B2</p>"
             + "<h2 id='spanner' class='spanner'>SPAN</h2><p>C1</p><p>C2</p></div>"
             + DescendantSpannerParagraphs("T", 4), extraCss: "#columns{background:blue}#spanner{background:red}");
 
         AssertDescendantSpannerSourceOnce(rendered, "P1", "P2", "B1", "B2", "SPAN", "C1", "C2", "T1", "T2", "T3", "T4", "AFTER");
-        Assert.Contains(rendered.NativeDiagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.MultiColumnValueUnsupported
-            && diagnostic.Source == "div#wrapper" && diagnostic.Detail?.Contains("clip-path", StringComparison.Ordinal) == true);
-        Assert.True(rendered.HasLoss);
-        Assert.Throws<HtmlConversionException>(() => rendered.ThrowIfLoss());
-        Assert.Contains(rendered.Pages.SelectMany(page => EnumerateRenderVisuals(page.Scene)).OfType<HtmlRenderPathClipGroup>(),
-            clip => clip.ClipPath.Kind == OfficeClipPathKind.Empty
-                && DescendantSpannerOwnedText(clip.Visuals).Any(text => text.Text == "SPAN"));
+        Assert.False(rendered.HasLoss);
+        HtmlRenderPathClipGroup[] clips = rendered.Pages.SelectMany(page => EnumerateRenderVisuals(page.Scene)).OfType<HtmlRenderPathClipGroup>().ToArray();
+        Assert.All(clips, clip => Assert.Equal(OfficeClipPathKind.Empty, clip.ClipPath.Kind));
+        Assert.Equal(new[] { "B1", "B2", "C1", "C2" }, clips.SelectMany(clip => DescendantSpannerOwnedText(clip.Visuals)).Select(text => text.Text).OrderBy(text => text));
         HtmlRenderShape spanner = Assert.Single(DescendantSpannerShapes(rendered), shape => shape.Source == "h2#spanner"
             && shape.Shape.FillColor == OfficeColor.Red);
-        Assert.Equal(140D, spanner.Width, 3);
+        Assert.Equal(300D, spanner.Width, 3);
         OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(Assert.Single(rendered.Pages).CreateDrawing());
         int x = (int)Math.Floor(spanner.X + spanner.Width - 10D), y = (int)Math.Floor(spanner.Y + 5D);
-        Assert.Equal(OfficeColor.Blue, raster.GetPixel(x, y));
+        Assert.Equal(OfficeColor.Red, raster.GetPixel(x, y));
     }
 
     private static string DescendantSpannerPositionedContent(bool beforeSpanner,

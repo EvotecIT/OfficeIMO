@@ -22,7 +22,7 @@ internal static partial class OfficeRasterResampler {
         bool withinLimit = simple
             ? TryGetSimpleWorkingSetBytes(sourceWidth, sourceHeight, width, height, retainedManagedBytes: 0, out workingSetBytes)
             : TryMeasureSeparableWorkingSet(sourceWidth, sourceHeight, width, height, mode, retainedManagedBytes: 0,
-                out _, out _, out _, out workingSetBytes, cancellationToken);
+                out _, out _, out workingSetBytes, cancellationToken);
         if (!withinLimit) {
             throw new ArgumentException("Raster resampling working set exceeds the managed image limit.");
         }

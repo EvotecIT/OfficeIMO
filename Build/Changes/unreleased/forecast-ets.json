@@ -1,0 +1,6 @@
+{
+  "kind": "added",
+  "packages": ["OfficeIMO.Excel"],
+  "description": "Workbooks calculate `FORECAST.ETS`, `FORECAST.ETS.CONFINT`, `FORECAST.ETS.SEASONALITY` and `FORECAST.ETS.STAT` with the results of Excel. The stored value stays when the season has to be found and is not clear, and in a few other cases that the Excel guide lists.",
+  "pr": 5283
+}

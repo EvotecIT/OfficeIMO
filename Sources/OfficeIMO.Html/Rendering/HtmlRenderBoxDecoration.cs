@@ -36,6 +36,13 @@ internal sealed class HtmlRenderBoxDecoration {
     internal void Release() => Paint = null;
 }
 
+/// <summary>
+/// The clip path of a box that spanning boxes divide. Its geometry is known only once all parts have their height, so until then
+/// the group clips to the whole part. The offsets lead from the group to the border box of the part.
+/// </summary>
+internal sealed record HtmlRenderDividedClipPath(
+    object Part, Func<double, HtmlCssResolvedClipPath?> Resolve, double OffsetX, double OffsetY);
+
 /// <summary>A clip path that each part of a box resolves against its own size.</summary>
 internal sealed record HtmlRenderClonedClipPath(
     Func<double, HtmlCssResolvedClipPath?> Resolve, double X, double Y, double Width, double Height) {
