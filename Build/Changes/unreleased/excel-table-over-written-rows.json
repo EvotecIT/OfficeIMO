@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "pr": 5244,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Adding a table over rows just written to a new workbook, and saving it, takes about half the time and a small part of the memory. The workbooks hold the same content."
+}
