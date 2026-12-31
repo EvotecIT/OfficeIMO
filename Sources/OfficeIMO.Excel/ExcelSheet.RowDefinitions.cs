@@ -9,6 +9,8 @@ namespace OfficeIMO.Excel {
         public IReadOnlyList<ExcelRowInfo> GetRowDefinitions() {
             // On a sheet that hides rows by default, a stored row without settings is a visible one.
             bool includesPlainRows = DefaultRowsHidden;
+            // So there a buffered write to a new row adds a definition.
+            if (includesPlainRows) MaterializeDeferredDataSetImportIfNeeded();
             if (_excelDocument.IsPackageDeferred) {
                 return _excelDocument.ReadWorksheetGridMarkup(this, worksheet => ReadRowDefinitions(worksheet.Child(OfficeXmlNamespaces.SpreadsheetML, "sheetData"), includesPlainRows));
             }
