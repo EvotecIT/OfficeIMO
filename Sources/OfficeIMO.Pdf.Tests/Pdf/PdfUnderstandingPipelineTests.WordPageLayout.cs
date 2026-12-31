@@ -98,6 +98,21 @@ public partial class PdfUnderstandingPipelineTests {
     }
 
     [Fact]
+    public void WordsDividedInATableCellAreJoined() {
+        var page = new StringBuilder("0 0 0 RG 0.5 w\n");
+        foreach (int y in new[] { 720, 700, 640, 620 }) page.Append("50 ").Append(y).Append(" m 350 ").Append(y).Append(" l S\n");
+        foreach (int x in new[] { 50, 150, 350 }) page.Append(x).Append(" 720 m ").Append(x).Append(" 620 l S\n");
+        page.Append(Line(55, 706, "Plan")).Append(Line(155, 706, "Rules")).Append(Line(55, 686, "Savings"))
+            .Append(Line(155, 686, "Money for the retire-")).Append(Line(155, 674, "ment is kept for pre- and post-tax pay un-")).Append(Line(155, 662, "der the plan"))
+            .Append(Line(55, 626, "Other")).Append(Line(155, 626, "None"));
+
+        using WordprocessingDocument word = ToWordPackage(CreatePlainPages(page.ToString()));
+
+        Assert.Contains(word.MainDocumentPart!.Document!.Body!.Descendants<TableCell>(),
+            static cell => cell.InnerText == "Money for the retirement is kept for pre- and post-tax pay under the plan");
+    }
+
+    [Fact]
     public void LinkedTableCellKeepsItsFormat() {
         string[][] rows = { new[] { "Name", "Page" }, new[] { "Report and notes", "Download" }, new[] { "Invoice", "Open" }, new[] { "Letter", "Open" } };
         var page = new StringBuilder("0 0 0 RG 0.5 w\n");

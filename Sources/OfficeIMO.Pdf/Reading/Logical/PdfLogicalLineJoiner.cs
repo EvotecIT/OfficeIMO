@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace OfficeIMO.Pdf;
 
 /// <summary>
@@ -45,12 +47,25 @@ internal sealed class PdfLogicalLineJoiner {
 
     /// <summary>Joins the words that line ends divided in text whose lines are joined by spaces already, such as a table cell.</summary>
     internal string JoinDividedWords(string text) {
-        for (int index = text.IndexOf(' '); index > 0 && index + 1 < text.Length; index = text.IndexOf(' ', index + 1)) {
-            if (!IsHyphen(text[index - 1])) continue;
-            (int dropped, bool space) = Join(text.Substring(0, index), text.Substring(index + 1));
-            if (!space) text = text.Remove(index - dropped, dropped + 1);
+        const int LongestWord = 256;
+        StringBuilder? joined = null;
+        // Everything before this place is in the joined text already.
+        int copied = 0;
+        for (int index = text.IndexOf(' '); index >= 0 && index + 1 < text.Length; index = text.IndexOf(' ', index + 1)) {
+            if (index == 0 || !IsHyphen(text[index - 1])) continue;
+            joined ??= new StringBuilder(text.Length);
+            joined.Append(text, copied, index - copied);
+            copied = index;
+            // Only the words beside the space decide.
+            int start = joined.Length, end = index + 1;
+            while (start > 0 && joined.Length - start < LongestWord && !char.IsWhiteSpace(joined[start - 1])) start--;
+            while (end < text.Length && end - index <= LongestWord && !char.IsWhiteSpace(text[end])) end++;
+            (int dropped, bool space) = Join(joined.ToString(start, joined.Length - start), text.Substring(index + 1, end - index - 1));
+            if (space) continue;
+            joined.Length -= dropped;
+            copied++;
         }
-        return text;
+        return joined == null ? text : joined.Append(text, copied, text.Length - copied).ToString();
     }
 
     /// <summary>The place in the joined text where the line after <paramref name="line"/> begins, counted from the start of this line.</summary>
