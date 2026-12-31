@@ -11,9 +11,9 @@ public partial class Excel {
         string plain = Path.Combine(AppContext.BaseDirectory, "Documents", "XlsbCorpus", "excel-generated", "basic-values-formula.xlsb");
         string folder = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
-        string source = Path.Combine(folder, "cell-watches.xlsb"), target = Path.Combine(folder, "target.xlsx");
+        string source = Path.Combine(folder, "custom-views.xlsb"), target = Path.Combine(folder, "target.xlsx");
         File.Copy(plain, source);
-        // A cell watch list (BrtBeginCellWatches), which the workbook model doesn't hold, goes before the sheet's end record.
+        // A list of custom views (BrtBeginUserShViews), which the workbook model doesn't hold, goes before the sheet's end record.
         using (ZipArchive archive = ZipFile.Open(source, ZipArchiveMode.Update)) {
             ZipArchiveEntry entry = archive.GetEntry("xl/worksheets/sheet1.bin")!;
             using var sheet = new MemoryStream();
@@ -23,7 +23,7 @@ public partial class Excel {
             entry.Delete();
             using Stream output = archive.CreateEntry("xl/worksheets/sheet1.bin").Open();
             output.Write(bytes, 0, bytes.Length - 3);
-            output.Write(new byte[] { 0xDD, 0x04, 0x00, 0x82, 0x01, 0x00 }, 0, 6);
+            output.Write(new byte[] { 0xA6, 0x03, 0x00, 0x82, 0x01, 0x00 }, 0, 6);
         }
 
         // The bookkeeping records Excel writes into every file are no loss.

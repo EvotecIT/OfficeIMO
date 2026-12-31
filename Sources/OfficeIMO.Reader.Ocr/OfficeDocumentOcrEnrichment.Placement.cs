@@ -11,7 +11,7 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
     internal static IReadOnlyList<ReaderChunk> PlaceChunks(IReadOnlyList<ReaderChunk>? existing, IReadOnlyList<ReaderChunk> recognized, SplitParts? splits = null) {
         IReadOnlyList<ReaderChunk> source = existing ?? Array.Empty<ReaderChunk>();
         if (recognized.Count == 0) return source;
-        IReadOnlyList<Anchor> anchors = AnchorChunks(source);
+        var anchors = new AnchorIndex(AnchorChunks(source));
         var result = new List<ReaderChunk>(source.Count + recognized.Count);
         int copied = 0, textStart = 0, markdownStart = 0, part = 0;
         bool followsRecognized = false;
@@ -32,7 +32,7 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
             int host = FindHost(chunk.Location, anchors, out bool precedes);
             if (host < 0) return (KeepOrder(chunk.Location, FindPosition(chunk.Location, anchors, source.Count), anchors), ChunkSplit.AfterChunk(), chunk);
             // Chunks and blocks can count their source blocks differently.
-            chunk.Location.SourceBlockIndex = source[host].Location.SourceBlockIndex;
+            if (chunk.Location.PicturePlace is not { IsPageEnd: true }) chunk.Location.SourceBlockIndex = source[host].Location.SourceBlockIndex;
             splits?.AddHost(source[host]);
             ChunkSplit split = precedes ? ChunkSplit.AfterChunk() : FindSplit(source[host], chunk.Location.PicturePlace);
             if (!split.IsInside) return (KeepOrder(chunk.Location, precedes ? host : host + 1, anchors), split, chunk);
@@ -51,7 +51,7 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
         void Cut(ReaderChunk chunk, int textEnd, int markdownEnd) {
             ids ??= new HashSet<string>(source.Select(static item => item?.Id ?? string.Empty), StringComparer.Ordinal);
             ReaderChunk? cut = CutChunk(chunk, textStart, textEnd, markdownStart, markdownEnd, ref part, ids);
-            if (cut != null) splits?.AddPart(chunk, cut, textStart, textEnd, markdownStart);
+            if (cut != null) splits?.AddPart(chunk, cut, textStart, textEnd, markdownStart, markdownEnd);
             Copy(cut);
         }
 
@@ -71,10 +71,9 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
     /// Moves a position behind or before the text of other pictures that was recognized earlier and stands there, so that the
     /// texts keep the order of the pictures.
     /// </summary>
-    private static int KeepOrder(ReaderLocation location, int position, IReadOnlyList<Anchor> anchors) {
+    private static int KeepOrder(ReaderLocation location, int position, AnchorIndex anchors) {
         if (location.PictureOrder is not int order) return position;
-        int next = 0, result = position;
-        while (next < anchors.Count && anchors[next].Start < position) next++;
+        int next = anchors.FindStart(position), result = position;
         for (int index = next; index < anchors.Count && OrderAt(index) <= order; index++) result = anchors[index].End;
         if (result != position) return result;
         for (int index = next - 1; index >= 0 && OrderAt(index) > order; index--) result = anchors[index].Start;
@@ -83,9 +82,13 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
         int? OrderAt(int index) => anchors[index].Start < 0 ? null : PictureOrderAt(location, anchors[index].Location);
     }
 
-    /// <summary>The order of the picture whose recognized text has a location in the same page, slide, sheet or file, or null.</summary>
+    /// <summary>
+    /// The order of the picture whose recognized text has a location in the same page, slide, sheet or file, or null. In a chunk
+    /// that holds several pages the texts of these pages can meet as well.
+    /// </summary>
     private static int? PictureOrderAt(ReaderLocation location, ReaderLocation? other) =>
-        other?.PictureOrder != null && string.Equals(location.Path, other.Path, StringComparison.Ordinal) && IsSameContainer(location, other) ? other.PictureOrder : null;
+        other?.PictureOrder != null && string.Equals(location.Path, other.Path, StringComparison.Ordinal)
+        && (location.PicturePlace is { IsPageEnd: true } || IsSameContainer(location, other)) ? other.PictureOrder : null;
 
     private static IReadOnlyList<Anchor> AnchorChunks(IReadOnlyList<ReaderChunk>? chunks) {
         var anchors = new List<Anchor>(chunks?.Count ?? 0);
@@ -97,8 +100,9 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
     /// Finds the chunk that shows a picture whose location names it: the last one up to that index, because pictures without a
     /// text of their own have no chunk. When <paramref name="precedes"/> is true, the picture stands before the returned chunk.
     /// </summary>
-    private static int FindHost(ReaderLocation location, IReadOnlyList<Anchor> anchors, out bool precedes) {
+    private static int FindHost(ReaderLocation location, AnchorIndex anchors, out bool precedes) {
         precedes = false;
+        if (location.PicturePlace is { IsPageEnd: true } end) return FindPageEndHost(location, end, anchors);
         if (location.BlockIndex is not int block) return -1;
         int next = -1, last = -1;
         string? id = location.PicturePlace?.ChunkId;
@@ -116,6 +120,18 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
         return next;
     }
 
+    /// <summary>Finds the chunk without a page of its own in which the page of a picture ends, also when a container copied it under another identity.</summary>
+    private static int FindPageEndHost(ReaderLocation location, ReaderPicturePlace place, AnchorIndex anchors) {
+        int copy = -1, last = -1;
+        for (int index = 0; index < anchors.Count; index++) {
+            if (anchors[index].Chunk is not ReaderChunk chunk || chunk.Location?.PictureOrder != null || Number(chunk.Location) != null || !IsSamePath(location, chunk.Location)) continue;
+            if (string.Equals(chunk.Id, place.ChunkId, StringComparison.Ordinal)) return index;
+            if (copy < 0 && place.TextLength == chunk.Text.Length && place.MarkdownLength == (chunk.Markdown?.Length ?? 0)) copy = index;
+            if (string.Equals(location.Path, chunk.Location?.Path, StringComparison.Ordinal)) last = index;
+        }
+        return copy >= 0 ? copy : last;
+    }
+
     /// <summary>
     /// Inserts recognized text into Markdown where its picture stands, or after the content of its page, slide or sheet when only
     /// that is known. Text whose place cannot be found follows the last located content before it, or the whole document.
@@ -126,7 +142,7 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
         if (recognized.Count == 0) return source;
         var builder = new System.Text.StringBuilder();
         int copied = 0;
-        IReadOnlyList<Anchor> anchors = LocateChunks(source, chunks);
+        var anchors = new AnchorIndex(LocateChunks(source, chunks));
         foreach (var (position, item) in recognized.Select(item => (Position: FindMarkdownPosition(source, item.Location, anchors), Item: item))
             .OrderBy(static entry => entry.Position)) {
             AppendParagraph(builder, source.Substring(copied, position - copied));
@@ -144,9 +160,10 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
             if (chunk?.Location?.LogicalOrder is not null) anchors.Add(new Anchor(chunk, -1, anchors.Count));
         }
         if (anchors.Count == 0) return;
+        var index = new AnchorIndex(anchors);
         foreach (ReaderLocation location in recognized) {
             if (location.LogicalOrder is not null || string.IsNullOrWhiteSpace(location.Path)) continue;
-            int anchor = FindPosition(location, anchors, end: -1, atFollowing: true);
+            int anchor = FindPosition(location, index, end: -1, atFollowing: true);
             if (anchor >= 0) location.LogicalOrder = anchors[anchor].Location!.LogicalOrder;
         }
     }
@@ -159,7 +176,7 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
         builder.Append(part);
     }
 
-    private static int FindMarkdownPosition(string markdown, ReaderLocation location, IReadOnlyList<Anchor> anchors) {
+    private static int FindMarkdownPosition(string markdown, ReaderLocation location, AnchorIndex anchors) {
         int host = FindHost(location, anchors, out bool precedes);
         if (host < 0) return KeepOrder(location, FindPosition(location, anchors, markdown.Length), anchors);
         Anchor anchor = anchors[host];
@@ -174,37 +191,33 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
         return Math.Max(anchor.Start, Math.Min(anchor.End, anchor.Start + split.Markdown - leading));
     }
 
-    private static int FindPosition(ReaderLocation location, IReadOnlyList<Anchor> anchors, int end, bool atFollowing = false) {
-        for (int index = anchors.Count - 1; index >= 0; index--) {
-            Anchor anchor = anchors[index];
-            if (IsSamePath(location, anchor.Location) && IsSameContainer(location, anchor.Location)
-                && (Occurrence(location, anchor) is not int occurrence || occurrence == anchor.Occurrence)) return anchor.End;
-        }
-        if (Number(location) is not int number) return end;
+    private static int FindPosition(ReaderLocation location, AnchorIndex anchors, int end, bool atFollowing = false) {
+        int same = anchors.FindLast(location);
+        if (same >= 0) return anchors[same].End;
+        if (Number(location) is null) return end;
         // The page itself has no located content, so its text goes between the pages around it.
-        int before = -1, later = -1;
-        for (int index = 0; index < anchors.Count; index++) {
-            Anchor anchor = anchors[index];
-            if (!IsSamePath(location, anchor.Location) || Number(anchor.Location) is not int other) continue;
-            bool precedes = Occurrence(location, anchor) is int occurrence ? anchor.Occurrence < occurrence : other < number;
-            if (precedes) before = anchor.End;
-            else if (later < 0) later = index;
-        }
-        if (before >= 0 || later < 0) return before >= 0 ? before : end;
+        (int before, int later) = anchors.FindAround(location);
+        if (before >= 0 || later < 0) return before >= 0 ? anchors[before].End : end;
         return atFollowing ? anchors[later].End : later == 0 ? 0 : anchors[later - 1].End;
     }
 
-    /// <summary>A chunk of the document and the positions that text placed before and after it takes.</summary>
+    /// <summary>A chunk or block of the document and the positions that text placed before and after it takes.</summary>
     private readonly struct Anchor {
-        internal Anchor(ReaderChunk? chunk, int start, int end, bool isExact = false) {
+        internal Anchor(ReaderChunk? chunk, int start, int end, bool isExact = false)
+            : this(chunk?.Location, chunk?.Kind == ReaderInputKind.Pdf, start, end) {
             Chunk = chunk;
-            Location = chunk?.Location;
+            IsExact = isExact;
+        }
+
+        internal Anchor(ReaderLocation? location, bool isPdf, int start, int end) {
+            Chunk = null;
+            Location = location;
             Start = start;
             End = end;
-            IsExact = isExact;
+            IsExact = false;
             // A PDF page can be selected more than once. Its chunks and OCR candidates carry the index of the selection there;
             // elsewhere the index counts blocks.
-            Occurrence = chunk?.Kind == ReaderInputKind.Pdf && Location?.PageNumber is not null ? Location.SourceBlockIndex : null;
+            Occurrence = isPdf && location?.PageNumber is not null ? location.SourceBlockIndex : null;
         }
         internal ReaderChunk? Chunk { get; }
         internal ReaderLocation? Location { get; }

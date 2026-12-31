@@ -53,6 +53,10 @@ public sealed class JpegLossless16Tests {
             Assert.True(OfficeTiffCodec.TryDecode(bytes, out var image), f[0] + " decode");
             for (int y = 0; y < 19; y++) for (int x = 0; x < 35; x++) {
                 int p = (y * 35 + x) * 4; var pixel = image!.GetPixel(x, y);
+                if (f[1] == "5") {
+                    Assert.True(DeviceCmykReference.Matches(expected, p, pixel, 1) && pixel.A == expected[p + 3], $"{f[0]} {x},{y}");
+                    continue;
+                }
                 Assert.Equal((expected[p], expected[p + 1], expected[p + 2], expected[p + 3]),
                     (pixel.R, pixel.G, pixel.B, pixel.A));
             }

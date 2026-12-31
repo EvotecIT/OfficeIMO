@@ -6,14 +6,15 @@ namespace OfficeIMO.Excel.Pdf {
         /// area, a row limit or hidden rows and columns), comments, sparklines and in-cell pictures count only in those cells.
         /// </summary>
         private static void ReportWorksheetContentOmissions(ExcelSheet? workbookSheet, ExcelPdfExportOptions options, string sheetName,
-            ISet<string>? exportedCells) {
+            ExportedCellSet? exportedCells) {
             if (workbookSheet == null) return;
             bool Exported(string reference) {
                 if (exportedCells == null) return true;
                 int sheetSeparator = reference.LastIndexOf('!');
                 string cell = sheetSeparator >= 0 ? reference.Substring(sheetSeparator + 1) : reference;
                 int rangeSeparator = cell.IndexOf(':');
-                return exportedCells.Contains(NormalizeCellReference(rangeSeparator >= 0 ? cell.Substring(0, rangeSeparator) : cell));
+                (int row, int column) = ExcelA1.ParseCellRef(NormalizeCellReference(rangeSeparator >= 0 ? cell.Substring(0, rangeSeparator) : cell));
+                return exportedCells.Contains(row, column);
             }
 
             // A threaded comment keeps a legacy note on the same cell for older readers, so count cells, not parts.

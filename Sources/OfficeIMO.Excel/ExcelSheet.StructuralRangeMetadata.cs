@@ -152,10 +152,14 @@ namespace OfficeIMO.Excel {
 
         private IEnumerable<OfficeXmlNode> LocalDataConsolidationSources(OfficeXmlNode sources) {
             string sheetName = Name;
-            return CompatibleRangeChildren(sources, "dataRef").Where(source =>
-                string.IsNullOrWhiteSpace(source.Attribute(OfficeXmlNamespaces.Relationships, "id"))
-                && string.Equals(source.Attribute("sheet"), sheetName, StringComparison.OrdinalIgnoreCase));
+            return CompatibleRangeChildren(sources, "dataRef").Where(source => IsDataConsolidationSource(source, sheetName));
         }
+
+        /// <summary>Whether a consolidation source is on the worksheet of this workbook with the given name. One with a relationship is in another workbook.</summary>
+        internal static bool IsDataConsolidationSource(OfficeXmlNode source, string sheetName) =>
+            string.IsNullOrWhiteSpace(source.Attribute(OfficeXmlNamespaces.Relationships, "id"))
+            && source.Attribute("sheet") is string name
+            && string.Equals(Utilities.ExcelSanitizer.DecodeXString(name), sheetName, StringComparison.OrdinalIgnoreCase);
 
         private void RemapShiftedWebPublishItems(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;

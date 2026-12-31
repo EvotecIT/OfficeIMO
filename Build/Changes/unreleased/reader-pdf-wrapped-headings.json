@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Reader.Pdf", "OfficeIMO.Rtf.Pdf", "OfficeIMO.Tool", "PSWriteOffice"],
+  "description": "A PDF heading that wraps onto several lines is one heading in the Reader and in RTF files, and PDF Markdown chunks no longer cut emoji and other characters in half.",
+  "pr": 5269
+}

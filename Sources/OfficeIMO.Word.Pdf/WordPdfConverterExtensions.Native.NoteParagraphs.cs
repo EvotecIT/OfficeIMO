@@ -25,7 +25,7 @@ public static partial class WordPdfConverterExtensions {
             if (TryRenderNativeJoinedParagraphs(flow, elements, ref index, ref rejectedJoinUntil, GetMarker,
                 notes, options, defaults, fonts)) continue;
             RenderNativeElement(flow, elements[index], section, GetMarker, Array.Empty<int>(), notes, options,
-                Array.Empty<NativeTableOfContentsEntry>(), destinations, contentWidth, defaults, fonts,
+                NativeTableOfContentsEntry.None, destinations, contentWidth, defaults, fonts,
                 nextElement: GetNextNativeRenderableElement(elements, index));
         }
     }

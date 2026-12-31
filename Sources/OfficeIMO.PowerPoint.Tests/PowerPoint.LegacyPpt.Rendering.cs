@@ -101,11 +101,9 @@ public sealed class PowerPointLegacyPptRenderingTests {
     public void GradientsPicturesFreeformsAndShadowsKeepTheirLookWhenSavedAsPpt() {
         using PowerPointDocument deck = PowerPointDocument.Load(Asset("SlideAppearance", "slide-appearance.pptx"));
         using PowerPointDocument binary = SaveAsPpt(deck);
-        IReadOnlyList<OfficeImageExportResult> before = deck.ToImages(new PowerPointImageExportOptions());
-        IReadOnlyList<OfficeImageExportResult> after = binary.ToImages(new PowerPointImageExportOptions());
         // Gradients, picture fills, theme shadows, recolored pictures, groups, placeholders, connectors, freeforms and preset shapes.
         foreach (int slide in new[] { 8, 10, 14, 18, 22, 23, 25, 27, 29, 30, 31, 32, 33 }) {
-            Assert.True(ShareOfChangedBlocks(before[slide - 1].Bytes, after[slide - 1].Bytes) < 0.01D, $"Slide {slide} looks different.");
+            Assert.True(ShareOfChangedBlocks(deck.Slides[slide - 1].ToImage().Bytes, binary.Slides[slide - 1].ToImage().Bytes) < 0.01D, $"Slide {slide} looks different.");
         }
     }
 

@@ -98,7 +98,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 && !HasInternalForcedBreak(block)
                 && y + block.Height > ResolvePageBodyBottom(pages.Count + 1, pageGeometry)
                 && (block.AvoidBreakInside
-                    || FindFragmentEnd(block, 0D, remainingHeight, fullPageHeight: contentHeight) <= 0.0001D)) {
+                    || !StartsWithPagedColumns(block, remainingHeight)
+                        && FindFragmentEnd(block, 0D, remainingHeight, fullPageHeight: contentHeight) <= 0.0001D)) {
                 CommitPage(pages, visuals, pageGeometry, currentPageName);
                 BeginPage(block.PageName);
                 currentPageName = block.PageName;
@@ -158,12 +159,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     double flexAvailable = ResolvePageBodyBottom(pages.Count + 1, pageGeometry) - y;
                     if (TryRelayoutBlockForColumns(block, blockOffset, flexAvailable, contentHeight,
                         pages.Count + 1, pageGeometry, out HtmlRenderFlowBlock columnBlock)) {
-                        block = QualifySharedTableRepetition(columnBlock.ForPagination());
+                        columnBlock = columnBlock.ForPagination();
+                        CarryConsumedForcedBreaks(block, columnBlock, blockOffset, consumedBoundaries);
+                        block = QualifySharedTableRepetition(columnBlock);
                         continue;
                     }
                     if (TryRelayoutBlockForParallelTables(block, blockOffset, flexAvailable, contentHeight,
                         pages.Count + 1, pageGeometry, out HtmlRenderFlowBlock parallelBlock)) {
                         block = QualifySharedTableRepetition(parallelBlock.ForPagination());
+                        ForgetColumnSiblings();
                         continue;
                     }
                     if (!_pagedFlexAlignedBlocks.Contains(block)
@@ -172,6 +176,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         && TryRelayoutBlockForFlexPagination(block, blockOffset, flexAvailable, contentHeight,
                             pages.Count + 1, pageGeometry, out HtmlRenderFlowBlock alignedFlexBlock)) {
                         block = QualifySharedTableRepetition(alignedFlexBlock.ForPagination());
+                        ForgetColumnSiblings();
                         _pagedFlexAlignedBlocks.Add(block);
                     }
                     double rawAvailable = ResolvePageBodyBottom(pages.Count + 1, pageGeometry) - y;

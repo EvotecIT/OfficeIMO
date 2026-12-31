@@ -24,9 +24,8 @@ public sealed class TiffJpegTests {
                 int r, g, b;
                 if (photo == 0 || photo == 1) r = g = b = photo == 0 ? 255 - expected[p] : expected[p];
                 else if (photo == 5) {
-                    r = 255 - Math.Min(255, expected[p] + expected[p + 3]);
-                    g = 255 - Math.Min(255, expected[p + 1] + expected[p + 3]);
-                    b = 255 - Math.Min(255, expected[p + 2] + expected[p + 3]);
+                    int[] color = DeviceCmykReference.ToRgb(expected[p] / 255D, expected[p + 1] / 255D, expected[p + 2] / 255D, expected[p + 3] / 255D);
+                    r = color[0]; g = color[1]; b = color[2];
                 } else { r = expected[p]; g = expected[p + 1]; b = expected[p + 2]; }
                 OfficeColor actual = image!.GetPixel(x, y);
                 int error = Math.Max(Math.Abs(actual.R - r), Math.Max(Math.Abs(actual.G - g), Math.Abs(actual.B - b)));

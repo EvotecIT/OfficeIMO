@@ -102,9 +102,11 @@ internal sealed partial class OfficeRasterCanvas {
         long cost = OfficeRasterResampler.GetAdditionalHighQualityPixelBufferCost(image.Width, image.Height, width, height);
         long retainedBytes = checked((long)Width * Height * 4L);
         // A single area pass needs float scratch proportional to the source height (or width).
-        // When that does not fit the remaining budget, average the source one row at a time instead.
-        // Not cached: a later render with room for the single pass should get that result.
-        if (cost > _transformedTextBudget.GetRemainingIntermediateSurfacePixels(long.MaxValue) &&
+        // When that does not fit the remaining budget or the limit for decoded pictures, average the source one row at a
+        // time instead. Not cached: a later render with room for the single pass should get that result.
+        if ((cost > _transformedTextBudget.GetRemainingIntermediateSurfacePixels(long.MaxValue) ||
+                !OfficeRasterResampler.TryGetHighQualityWorkingSetBytes(image.Width, image.Height, width, height,
+                    OfficeRasterResamplingMode.Area, retainedBytes, out _)) &&
             TryMinifyByStreamingArea(image, width, height, retainedBytes, out OfficeRasterImage streamed)) return streamed;
         _transformedTextBudget.ChargeIntermediateSurfacePixels(cost);
         OfficeRasterImage filtered = OfficeRasterResampler.Resize(image, width, height, OfficeRasterResamplingMode.Area,

@@ -1,0 +1,5 @@
+{
+  "kind": "performance",
+  "packages": ["OfficeIMO.Core"],
+  "description": "Equations with very tall brackets and bars, such as deeply nested ones, are laid out much faster."
+}

@@ -88,7 +88,7 @@ namespace OfficeIMO.Reader.Dbf {
             var location = new ReaderLocation { Path = path, BlockIndex = chunkIndex, SourceBlockIndex = firstRecord };
             var table = new ReaderTable {
                 Title = Path.GetFileName(path), Kind = "dbf", Summary = $"{schema.Dialect}; {schema.EncodingName}",
-                Location = location, Columns = columns, Rows = rows.ToArray(), TotalRowCount = rows.Count,
+                Location = location, Columns = columns, GeneratedColumns = ReaderTable.FindGeneratedColumns(columns, static _ => true), Rows = rows.ToArray(), TotalRowCount = rows.Count,
                 ColumnProfiles = ReaderTableProfiler.CreateProfiles(columns, rows)
             };
             var text = new StringBuilder().AppendLine(string.Join("\t", columns));

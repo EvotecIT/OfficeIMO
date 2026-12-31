@@ -1,12 +1,12 @@
 namespace OfficeIMO.Excel.Pdf {
     public static partial class ExcelPdfConverterExtensions {
         // Map authored row numbers after hidden-row filtering and any title-row prepend.
-        private static IReadOnlyList<int> GetPrintTitleRowIndexes(ExcelSheet? sheet, string?[,]? references, ExcelPdfExportOptions options) {
+        private static IReadOnlyList<int> GetPrintTitleRowIndexes(ExcelSheet? sheet, SheetCellReferences? references, ExcelPdfExportOptions options) {
             ExcelPrintTitles? titles = sheet?.PageSetup.PrintTitles;
             if (!options.Uses(ExcelPdfWorksheetFeatures.PrintTitleRows) || titles?.HasRows != true || references == null) return Array.Empty<int>();
             var indexes = new List<int>();
-            for (int row = 0; row < references.GetLength(0); row++) {
-                int source = GetOriginalRowNumber(references, row);
+            for (int row = 0; row < references.RowCount; row++) {
+                int source = references.SourceRow(row);
                 if (source >= titles.FirstRow!.Value && source <= titles.LastRow!.Value) indexes.Add(row);
             }
             return indexes;

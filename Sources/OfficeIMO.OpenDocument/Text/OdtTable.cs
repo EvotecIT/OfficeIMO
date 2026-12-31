@@ -282,8 +282,10 @@ public sealed class OdtTableCell {
 
     internal void SetSpans(int rows, int columns) {
         EnsureMaterialized();
-        _element.SetAttributeValue(OdfNamespaces.Table + "number-rows-spanned", rows > 1 ? rows : (int?)null);
-        _element.SetAttributeValue(OdfNamespaces.Table + "number-columns-spanned", columns > 1 ? columns : (int?)null);
+        // Excel ignores a merge that gives only one of the two counts.
+        bool spans = rows > 1 || columns > 1;
+        _element.SetAttributeValue(OdfNamespaces.Table + "number-rows-spanned", spans ? rows : (int?)null);
+        _element.SetAttributeValue(OdfNamespaces.Table + "number-columns-spanned", spans ? columns : (int?)null);
         Dirty();
     }
 

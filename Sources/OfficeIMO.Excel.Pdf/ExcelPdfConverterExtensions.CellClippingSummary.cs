@@ -36,14 +36,13 @@ namespace OfficeIMO.Excel.Pdf {
         /// fragment of one continued from an earlier page, is named by the merge's own top-left cell, which holds its text.
         /// </summary>
         private static Func<int, int, PdfCore.PdfTableCellDiagnosticAddress?>? CreateWorksheetCellAddress(string sheetName,
-            string?[,]? references, MergeLayoutData? merges) {
+            SheetCellReferences? references, MergeLayoutData? merges) {
             if (references == null) return null;
-            int rows = references.GetLength(0), columns = references.GetLength(1);
+            int rows = references.RowCount, columns = references.ColumnCount;
             return (row, column) => {
                 if (row < 0 || row >= rows || column < 0 || column >= columns) return null;
-                string? reference = merges?.GetRegion(row, column)?.Span.ImageAnchorReference ?? references[row, column];
-                if (string.IsNullOrEmpty(reference)) return null;
-                (int sheetRow, int sheetColumn) = ExcelA1.ParseCellRef(reference!);
+                (int sheetRow, int sheetColumn) = merges?.GetRegion(row, column)?.Span.ImageAnchorReference is { } anchor
+                    ? ExcelA1.ParseCellRef(anchor) : references.SourceCell(row, column);
                 return sheetRow > 0 ? new PdfCore.PdfTableCellDiagnosticAddress(sheetName, sheetRow, sheetColumn) : null;
             };
         }

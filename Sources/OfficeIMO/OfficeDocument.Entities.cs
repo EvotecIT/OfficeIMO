@@ -29,7 +29,7 @@ public static partial class OfficeDocument {
         return document.Diagnostics.Any(d => d.Category == OfficeDocumentDiagnosticCategory.Limit ||
             d.Severity == OfficeDiagnosticSeverity.Error ||
             (document.Kind == ReaderInputKind.Pdf && d.Code == "reader-warning" && d.Location?.SourceBlockKind == "attachment") ||
-            d.Code is "content-truncated" or "notebook-content-truncated" or "archive-content-omitted" or
+            d.Code is "content-truncated" or "content-split" or "subtitle-invalid-block" or "notebook-content-truncated" or "archive-content-omitted" or
                 "djvu.text.corrupt" or "EMAIL_ATTACHMENT_READER_FAILED" or
                 "unsupported-content" or "parse-failed" or "read-failed") ||
             document.Metadata.Any(m => m.Id == "epub-chapters-complete" && string.Equals(m.Value, "False", StringComparison.OrdinalIgnoreCase)) ||

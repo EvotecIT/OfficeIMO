@@ -52,10 +52,8 @@ internal static class EmailAddressBookReaderProjection {
         string markdownValue = markdown.ToString().TrimEnd();
         var warnings = new List<string>();
         if (textValue.Length > readerOptions.MaxChars) {
-            textValue = textValue.Substring(0, readerOptions.MaxChars);
-            markdownValue = markdownValue.Length <= readerOptions.MaxChars
-                ? markdownValue
-                : markdownValue.Substring(0, readerOptions.MaxChars);
+            textValue = DocumentReaderEngine.TruncateAdapterProjection(textValue, readerOptions.MaxChars);
+            markdownValue = DocumentReaderEngine.TruncateAdapterProjection(markdownValue, readerOptions.MaxChars);
             warnings.Add("Address-book entry projection was truncated due to ReaderOptions.MaxChars.");
         }
         string sourceId = ReaderSource.IdForName(entry.AddressList.SourcePath);

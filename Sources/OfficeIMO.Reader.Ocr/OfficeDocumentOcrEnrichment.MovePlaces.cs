@@ -3,16 +3,16 @@ namespace OfficeIMO.Reader;
 public static partial class OfficeDocumentOcrEnrichmentExtensions {
     /// <summary>The parts of the chunks and blocks that recognized text was put into.</summary>
     internal sealed class SplitParts {
-        internal Dictionary<ReaderChunk, List<(ReaderChunk Part, int TextStart, int TextEnd, int MarkdownStart)>> Chunks { get; } = new();
+        internal Dictionary<ReaderChunk, List<(ReaderChunk Part, int TextStart, int TextEnd, int MarkdownStart, int MarkdownEnd)>> Chunks { get; } = new();
         internal List<(OfficeDocumentBlock Host, OfficeDocumentBlock Part, int Start, int End)> Blocks { get; } = new();
 
         internal void AddHost(ReaderChunk chunk) {
             if (!Chunks.ContainsKey(chunk)) Chunks.Add(chunk, new());
         }
 
-        internal void AddPart(ReaderChunk chunk, ReaderChunk part, int textStart, int textEnd, int markdownStart) {
+        internal void AddPart(ReaderChunk chunk, ReaderChunk part, int textStart, int textEnd, int markdownStart, int markdownEnd) {
             AddHost(chunk);
-            Chunks[chunk].Add((part, textStart, textEnd, markdownStart));
+            Chunks[chunk].Add((part, textStart, textEnd, markdownStart, markdownEnd));
         }
     }
 
@@ -23,7 +23,7 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
     private static IReadOnlyList<OfficeDocumentOcrCandidate> MovePlaces(IReadOnlyList<OfficeDocumentOcrCandidate> candidates,
         IReadOnlyList<ReaderChunk>? chunks, SplitParts splits) {
         if (splits.Chunks.Count == 0 && splits.Blocks.Count == 0) return candidates.ToArray();
-        IReadOnlyList<Anchor> anchors = AnchorChunks(chunks);
+        var anchors = new AnchorIndex(AnchorChunks(chunks));
         var indexes = new HashSet<int?>(splits.Chunks.Keys.Select(static chunk => chunk.Location.BlockIndex));
         ILookup<int?, (OfficeDocumentBlock Host, OfficeDocumentBlock Part, int Start, int End)> blocks = splits.Blocks.ToLookup(static split => split.Host.Location.SourceBlockIndex);
         return candidates.Select(Move).ToArray();
@@ -56,8 +56,8 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
                 moved.MoveTo(chunk, place.TextOffset, place.MarkdownOffset);
                 return true;
             }
-            int index = parts.FindIndex(part => place.TextOffset <= part.TextEnd);
-            (ReaderChunk target, int textStart, _, int markdownStart) = parts[index < 0 ? parts.Count - 1 : index];
+            int index = parts.FindIndex(part => place.IsPageEnd ? place.MarkdownOffset <= part.MarkdownEnd : place.TextOffset <= part.TextEnd);
+            (ReaderChunk target, int textStart, _, int markdownStart, _) = parts[index < 0 ? parts.Count - 1 : index];
             moved.MoveTo(target, MoveOffset(chunk.Text, place.TextOffset, textStart, target.Text.Length),
                 MoveOffset(chunk.Markdown ?? string.Empty, place.MarkdownOffset, markdownStart, target.Markdown?.Length ?? 0));
             return true;
@@ -84,7 +84,7 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
             : candidates.Select(static (candidate, index) => CopyCandidate(candidate, index, candidate.Location)).ToArray();
 
     private static OfficeDocumentOcrCandidate CopyCandidate(OfficeDocumentOcrCandidate candidate, int? order, ReaderLocation location) => new() {
-        Id = candidate.Id, Kind = candidate.Kind, Order = order, Reason = candidate.Reason, Confidence = candidate.Confidence, AssetId = candidate.AssetId,
+        Id = candidate.Id, Kind = candidate.Kind, Order = order, Reason = candidate.Reason, Confidence = candidate.Confidence, AssetId = candidate.AssetId, ShownOrientation = candidate.ShownOrientation,
         ImageCount = candidate.ImageCount, TextBlockCount = candidate.TextBlockCount, Region = candidate.Region, Location = location
     };
 

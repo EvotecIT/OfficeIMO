@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Excel.OpenDocument"
+  ],
+  "description": "Excel workbooks converted to ODS keep the borders of their cells, also around merged cells.",
+  "pr": 5259
+}

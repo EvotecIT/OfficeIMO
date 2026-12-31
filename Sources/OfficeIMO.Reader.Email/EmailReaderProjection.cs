@@ -304,7 +304,8 @@ internal static partial class EmailReaderProjection {
                 Kind = ReaderInputKind.Text,
                 Location = new ReaderLocation { BlockIndex = index, SourceBlockIndex = index, SourceBlockKind = "text" },
                 Text = part,
-                Markdown = part
+                Markdown = part,
+                ContinuesPreviousChunk = index > 0
             });
             index++;
         }
@@ -354,20 +355,24 @@ internal static partial class EmailReaderProjection {
     private static void AddBody(string body, string bodyKind, string logicalPath, string subject, int messageIndex,
         Projection projection, ReaderOptions options, EmailDocumentProjectionCursor cursor) {
         int limit = Math.Max(256, options.MaxChars);
-        int partIndex = 0;
-        foreach (string part in DocumentReaderEngine.SplitAdapterProjection(body, limit)) {
+        IReadOnlyList<string> parts = DocumentReaderEngine.SplitAdapterProjection(body, limit);
+        for (int partIndex = 0; partIndex < parts.Count; partIndex++) {
+            string part = parts[partIndex];
             int blockIndex = cursor.NextBlockIndex++;
             projection.Chunks.Add(new ReaderChunk {
                 Id = $"email:body:{messageIndex.ToString("D6", CultureInfo.InvariantCulture)}:{partIndex.ToString("D4", CultureInfo.InvariantCulture)}",
                 Kind = ReaderInputKind.Email,
                 Location = new ReaderLocation { Path = logicalPath, BlockIndex = blockIndex, LogicalOrder = blockIndex, SourceBlockIndex = partIndex, HeadingPath = subject + " > Body", SourceBlockKind = bodyKind == "plain" ? "email-body" : "email-body-" + bodyKind, BlockAnchor = $"email-body-m{messageIndex}-{partIndex}" },
                 Text = part,
-                Markdown = bodyKind == "plain" ? part : "```" + bodyKind + "\n" + part + "\n```",
+                Markdown = bodyKind == "plain" ? part : FencePart(bodyKind, part, isLast: partIndex == parts.Count - 1),
+                ContinuesPreviousChunk = partIndex > 0,
                 Warnings = bodyKind == "plain" ? null : new[] { "EMAIL_" + bodyKind.ToUpperInvariant() + "_BODY_PRESERVED: The source body is retained without executing active content." }
             });
-            partIndex++;
         }
     }
+
+    // The next part follows directly, so the closing fence has to end its line.
+    internal static string FencePart(string language, string part, bool isLast) => "```" + language + "\n" + part + "\n```" + (isLast ? string.Empty : "\n");
 
     private static OfficeDocumentReadResult CreateResult(Projection projection, string sourceName, OfficeDocumentSource source) {
         OfficeDocumentReadResult result = DocumentReaderEngine.CreateDocumentResult(projection.Chunks, ReaderInputKind.Email, source,
@@ -499,7 +504,7 @@ internal static partial class EmailReaderProjection {
     }
 
     private static OfficeDocumentMetadataEntry Metadata(string id, string name, string value, string type, string category = "email.summary", string? sourceObjectId = null) => new OfficeDocumentMetadataEntry { Id = id, Category = category, Name = name, Value = value, ValueType = type, SourceObjectId = sourceObjectId };
-    private static OfficeDocumentDiagnostic MapDiagnostic(EmailDiagnostic diagnostic) => new OfficeDocumentDiagnostic { Severity = diagnostic.Severity == OfficeDiagnosticSeverity.Error ? OfficeDiagnosticSeverity.Error : diagnostic.Severity == OfficeDiagnosticSeverity.Warning ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Information, Category = diagnostic.Code == EmailStoreReaderProjection.SelectionLimitCode ? OfficeDocumentDiagnosticCategory.Limit : OfficeDocumentDiagnosticCategory.Adapter, Code = diagnostic.Code, Message = diagnostic.Message, Source = "OfficeIMO.Reader.Email", IsRecoverable = diagnostic.Severity != OfficeDiagnosticSeverity.Error, Location = diagnostic.Location == null ? null : new ReaderLocation { Path = diagnostic.Location } };
+    private static OfficeDocumentDiagnostic MapDiagnostic(EmailDiagnostic diagnostic) => new OfficeDocumentDiagnostic { Severity = diagnostic.Severity == OfficeDiagnosticSeverity.Error ? OfficeDiagnosticSeverity.Error : diagnostic.Severity == OfficeDiagnosticSeverity.Warning ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Information, Category = diagnostic.Code switch { EmailStoreReaderProjection.SelectionLimitCode => OfficeDocumentDiagnosticCategory.Limit, AttachmentFailedCode => OfficeDocumentDiagnosticCategory.Content, _ => OfficeDocumentDiagnosticCategory.Adapter }, Code = diagnostic.Code, Message = diagnostic.Message, Source = "OfficeIMO.Reader.Email", IsRecoverable = diagnostic.Severity != OfficeDiagnosticSeverity.Error, Location = diagnostic.Location == null ? null : new ReaderLocation { Path = diagnostic.Location } };
 
     private static string BuildSummary(EmailDocument document, EmailMailboxEntry? entry, string subject) {
         var builder = new StringBuilder().Append("# ").AppendLine(subject);

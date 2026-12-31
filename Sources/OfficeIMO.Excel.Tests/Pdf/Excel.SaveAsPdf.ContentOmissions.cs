@@ -14,6 +14,19 @@ public partial class Excel {
         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==");
 
     [Fact]
+    public void SaveAsPdf_CountsOnlyTheNotesInsideThePrintArea() {
+        using var document = CreateOmissionProbeWorkbook(sheet => {
+            sheet.PageSetup.PrintArea = "A1:B2,D4:D5";
+            // Two notes are printed. The others share only a row, only a column, or a row and a column of different areas.
+            foreach (string cell in new[] { "B2", "D5", "D1", "A5", "B4" }) sheet.AddComment(cell, "Note");
+        });
+
+        OfficeDiagnostic diagnostic = Assert.Single(ConvertOmissionProbe(document).Diagnostics, item => item.Code == OfficeDiagnosticCodes.CommentsOmitted);
+
+        Assert.StartsWith("2 cell(s)", diagnostic.Message);
+    }
+
+    [Fact]
     public void SaveAsPdf_ReportsCellsWithNotesAndThreadedCommentsAsOmittedOnce() {
         using var document = CreateOmissionProbeWorkbook(sheet => {
             sheet.AddComment(1, 1, "Legacy note");

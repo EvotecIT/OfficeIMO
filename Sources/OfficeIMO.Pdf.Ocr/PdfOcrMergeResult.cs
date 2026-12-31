@@ -74,7 +74,7 @@ public sealed class PdfOcrPageMergeResult {
     /// <summary>Detected or requested OCR language reported for this page, when available.</summary>
     public string? Language { get; }
 
-    internal PdfOcrPageMergeResult WithCanonicalText(string text, int maximumCharacters) {
+    internal PdfOcrPageMergeResult WithCanonicalText(string text, int maximumCharacters, string? diagnostic = null) {
         Guard.NotNull(text, nameof(text));
         if (text.Length > maximumCharacters) {
             throw PdfReadLimit.Exceeded(nameof(PdfOcrMergeOptions.MaxMergedTextCharactersPerPage), maximumCharacters, text.Length);
@@ -84,7 +84,7 @@ public sealed class PdfOcrPageMergeResult {
             Words,
             RejectedLowConfidenceCount,
             RejectedNativeOverlapCount,
-            Diagnostics,
+            diagnostic == null ? Diagnostics : Diagnostics.Concat(new[] { diagnostic }).ToArray(),
             text,
             Provider,
             Model,

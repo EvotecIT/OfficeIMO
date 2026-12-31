@@ -75,6 +75,7 @@ internal static class ExcelExtractionExtensions {
         string? blankRowsWarning = blankRows == 0 ? null
             : blankRows.ToString("N0", CultureInfo.InvariantCulture) + " rows in long blank stretches of the sheet were left out.";
         var headers = new List<string>(width);
+        var hasHeaderValue = new bool[width];
         bool headersResolved = false;
         int headerRow = 0;
 
@@ -94,7 +95,10 @@ internal static class ExcelExtractionExtensions {
                     headers.Clear();
                     headerRow = r1;
                     var hdrRow = chunk.Rows[0];
-                    for (int c = 0; c < chunk.ColCount; c++) headers.Add(ToCellString(hdrRow[c], $"Column{c + 1}", extract.DisplayProvider));
+                    for (int c = 0; c < chunk.ColCount; c++) {
+                        headers.Add(ToCellString(hdrRow[c], $"Column{c + 1}", extract.DisplayProvider));
+                        hasHeaderValue[c] = hdrRow[c] != null;
+                    }
                 } else {
                     headers.Clear();
                     for (int c = 0; c < chunk.ColCount; c++) headers.Add($"Column{c + 1}");
@@ -132,6 +136,7 @@ internal static class ExcelExtractionExtensions {
                     Rows = rowList,
                     FirstRow = chunk.StartRow + startRowOffset,
                     HeaderRow = headerRow,
+                    HasHeaderValue = hasHeaderValue,
                     FirstColumn = c1,
                     TotalRowCount = totalRows,
                     Truncated = truncated
@@ -161,6 +166,7 @@ internal static class ExcelExtractionExtensions {
                     Rows = partRows,
                     FirstRow = firstSourceRow + partStart,
                     HeaderRow = headerRow,
+                    HasHeaderValue = hasHeaderValue,
                     FirstColumn = c1,
                     // The last part also accounts for rows MaxTableRows dropped from the block.
                     TotalRowCount = lastPart ? partRows.Count + (totalRows - rowList.Count) : partRows.Count,

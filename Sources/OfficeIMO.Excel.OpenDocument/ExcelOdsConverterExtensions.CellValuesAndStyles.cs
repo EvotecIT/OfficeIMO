@@ -127,6 +127,7 @@ public static partial class ExcelOdsConverterExtensions {
         if (!string.IsNullOrWhiteSpace(style.FontFamily)) targetStyle.FontFamily = style.FontFamily;
         if (!string.IsNullOrWhiteSpace(style.FontColorHex)) targetStyle.Color = OfficeColor.Parse(style.FontColorHex!);
         if (!string.IsNullOrWhiteSpace(style.FillColorHex)) targetStyle.BackgroundColor = OfficeColor.Parse(style.FillColorHex!);
+        ApplyExcelBorder(targetStyle, style.Border);
         string? horizontal = ToOdfHorizontalAlignment(style.HorizontalAlignmentToken);
         if (horizontal != null) targetStyle.TextAlign = horizontal;
         string? vertical = ToOdfVerticalAlignment(style.VerticalAlignmentToken);
@@ -218,7 +219,7 @@ public static partial class ExcelOdsConverterExtensions {
         bool nonSolidPattern = !string.IsNullOrWhiteSpace(style.FillPatternToken) &&
             !string.Equals(style.FillPatternToken, "none", StringComparison.OrdinalIgnoreCase) &&
             !string.Equals(style.FillPatternToken, "solid", StringComparison.OrdinalIgnoreCase);
-        return style.Border != null ||
+        return style.Border?.Diagonal?.Style != null ||
             nonSolidPattern || style.FillGradientUnsupported || style.FillGradientStops.Count > 0 ||
             style.TextRotation.HasValue ||
             (style.HorizontalAlignment != null && ToOdfHorizontalAlignment(style.HorizontalAlignmentToken) == null) ||

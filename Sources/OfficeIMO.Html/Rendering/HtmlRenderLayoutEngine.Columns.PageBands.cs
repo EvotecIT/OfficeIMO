@@ -5,14 +5,66 @@ namespace OfficeIMO.Html;
 internal sealed partial class HtmlRenderLayoutEngine {
     /// <summary>Qualifies ordinary outer column flows for physical-page planning.</summary>
     private bool CanPaginateColumnRegion(IElement element, HtmlRenderBoxStyle style) =>
-        style.ColumnFill == "auto" && CanUseOuterColumnPageFlow(element, style);
+        (style.ColumnFill == "auto" || !style.MaxHeight.HasValue)
+        && CanUseOuterColumnPageFlow(element, style, reportsMovingAlignment: style.ColumnFill == "auto");
 
     /// <summary>
-    /// Checks the shared source and ancestor assumptions for outer page flow.
-    /// Balanced spanners use the ordinary fragment planner without allocating
-    /// the sequential physical column bands reserved for auto-fill regions.
+    /// Ends the columns of the last page at the same height. The pages before it are full, because their content
+    /// continues on the next page.
     /// </summary>
-    private bool CanUseOuterColumnPageFlow(IElement element, HtmlRenderBoxStyle style) {
+    private MultiColumnPlan BalanceLastColumnBand(IReadOnlyList<HtmlRenderFlowBlock> blocks, MultiColumnPlan plan,
+        ColumnPageBands pageBands, int count, Func<MultiColumnPlan> rebuild) {
+        int band = pageBands.BandForColumn(plan.ColumnCount - 1);
+        int firstColumn = band * count;
+        int columns = firstColumn + count;
+        if (count <= 1 || !pageBands.Supported || plan.ColumnCount > columns) return plan;
+        MultiColumnFragment[] last = plan.Fragments.Where(fragment => fragment.Column >= firstColumn).ToArray();
+        double full = pageBands.Height(firstColumn);
+        double smallest = Math.Min(full, last.Sum(fragment => fragment.Height) / count);
+        Func<MultiColumnPlan> fill = rebuild;
+        // Only the last page changes, so the search starts with the block that reaches it. Notes, figures and forced
+        // breaks depend on what is above.
+        if (last.Length > 0 && _footnoteEntries.Count == 0 && _columnEdgeFloatEntries.Count == 0
+            && ResolveColumnFlowBreaks(blocks).Forced.Count == 0) {
+            HtmlRenderFlowBlock block = last[0].Block;
+            MultiColumnFragment entry = plan.Fragments.First(fragment => ReferenceEquals(fragment.Block, block));
+            int firstBlock = 0;
+            while (!ReferenceEquals(blocks[firstBlock], block)) firstBlock++;
+            fill = () => BuildMultiColumnPlan(blocks, full, int.MaxValue, throwOnLimit: true, pageBands: pageBands,
+                balanceVisibleOverflow: true, initialColumn: entry.Column, initialY: entry.Y, firstBlock: firstBlock);
+        }
+        // A height that is too small needs columns on a page that the result does not have.
+        pageBands.IgnoresLaterPages = true;
+        try {
+            MultiColumnPlan result = Search(fill);
+            return Fits(result, pageBands.Height(firstColumn)) ? result : Search(rebuild);
+        } finally {
+            pageBands.IgnoresLaterPages = false;
+        }
+
+        MultiColumnPlan Search(Func<MultiColumnPlan> build) {
+            double lower = smallest;
+            double upper = full;
+            for (int iteration = 0; iteration < 24 && upper - lower > 0.0001D; iteration++) {
+                double candidate = (lower + upper) / 2D;
+                pageBands.BalanceBand(band, candidate);
+                if (Fits(build(), candidate)) upper = candidate;
+                else lower = candidate;
+            }
+            pageBands.BalanceBand(band, upper);
+            return rebuild();
+        }
+        bool Fits(MultiColumnPlan candidate, double height) => candidate.ColumnCount <= columns
+            && candidate.Fragments.All(fragment => fragment.Column < firstColumn
+                || fragment.Y + ColumnFragmentExtent(fragment) <= height + 0.0001D);
+    }
+
+    private double ColumnFragmentExtent(MultiColumnFragment fragment) =>
+        fragment.Start <= 0.0001D && fragment.End >= fragment.Block.Height - 0.0001D
+            ? ResolveColumnInFlowExtent(fragment.Block) : fragment.Height;
+
+    /// <summary>Checks the shared source and ancestor assumptions for outer page flow.</summary>
+    private bool CanUseOuterColumnPageFlow(IElement element, HtmlRenderBoxStyle style, bool reportsMovingAlignment = true) {
         if (_options.Mode != HtmlRenderMode.Paged || _activeColumnOwner != null
             || style.WritingMode != "horizontal-tb"
             || style.OverflowX != "visible" || style.OverflowY != "visible"
@@ -33,7 +85,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (flexOrGrid && (childStyle.MarginTopAuto || childStyle.MarginBottomAuto
                 || columnFlex && (ancestor.FlexDirection != "column" || ancestor.FlexWrap != "nowrap")
                 || !startsAtStableEdge)) {
-                _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.PagePseudoGeometryPending,
+                if (reportsMovingAlignment) _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.PagePseudoGeometryPending,
                     "Multi-column pagination retains its source layout inside a container whose vertical alignment can move when column height changes.",
                     OfficeDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(element));
                 return false;
@@ -78,6 +130,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         private readonly string _source;
         private readonly double? _declaredExtent;
         private readonly HashSet<int> _validated = new();
+        private int _balancedBand = -1;
+        private double _balancedHeight;
 
         internal ColumnPageBands(HtmlRenderLayoutEngine engine, ColumnPaginationContext context, int count,
             double sourceHeight, string source, double? declaredExtent = null) {
@@ -95,6 +149,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         internal double FreshHeight => Context.PageHeight;
         internal bool DeferredFirstBand { get; private set; }
         internal bool Supported { get; private set; } = true;
+        /// <summary>Whether pages after the balanced one are left alone while its height is searched.</summary>
+        internal bool IgnoresLaterPages { get; set; }
 
         internal void DeferFirstBand() {
             DeferredFirstBand = true;
@@ -102,10 +158,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
             _validated.Clear();
         }
 
+        /// <summary>Ends the columns of the last page at a height below the end of the page.</summary>
+        internal void BalanceBand(int band, double height) {
+            _balancedBand = band;
+            _balancedHeight = height;
+        }
+
         internal double Height(int column) {
             int band = BandForColumn(column);
             ValidateBand(band);
             double physical = band == 0 ? FirstHeight : FreshHeight;
+            if (band == _balancedBand) physical = Math.Min(physical, _balancedHeight);
             return !Supported ? _sourceHeight : _declaredExtent.HasValue
                 ? Math.Max(0.01D, Math.Min(physical, _declaredExtent.Value - Start(band))) : physical;
         }
@@ -115,6 +178,18 @@ internal sealed partial class HtmlRenderLayoutEngine {
             : double.PositiveInfinity;
 
         internal int BandForColumn(int column) => (int)Math.Min(column / _count, LastBand);
+        internal int NextPageColumn(int column) => (BandForColumn(column) + 1) * _count;
+
+        /// <summary>Whether a box fits the columns of a whole page, but not those that are left from here.</summary>
+        internal bool MovesToNextPage(int column, bool hasContentAbove, double available, double height) {
+            int band = BandForColumn(column);
+            if (band >= LastBand || ColumnInBand(column) == 0 && !hasContentAbove
+                && (band > 0 || FirstHeight >= FreshHeight - 0.0001D)) return false;
+            double rest = available + (_count - 1 - ColumnInBand(column)) * Height(column);
+            return height > rest + 0.0001D && height <= _count * FreshHeight + 0.0001D;
+        }
+
+        internal bool EndsPage(int column) => ColumnInBand(column) == _count - 1;
         internal int ColumnInBand(int column) => column - BandForColumn(column) * _count;
 
         internal double Start(int band) {
@@ -145,7 +220,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         private void ValidateBand(int band) {
-            if (!_validated.Add(band)) return;
+            if (IgnoresLaterPages && band > _balancedBand || !_validated.Add(band)) return;
             _engine.CheckCancellation();
             _engine.ChargeLayoutOperation("column physical page geometry");
             int pageNumber = Context.PageNumber + band + (DeferredFirstBand ? 1 : 0);

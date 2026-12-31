@@ -17,7 +17,7 @@ internal sealed partial class PdfUnderstandingReadingFrame {
             projected[index] = new PdfUnderstandingWord(word.Text, Math.Min(x, endX), Math.Max(x, endX),
                 y, word.FontSize, angle, word.SourceRuns.Select(run => _projectedRuns[run]).ToArray(),
                 word.Confidence, word.Evidence, advance, visual, sourceSequence: word.SourceSequence) {
-                IsSelectionBox = word.IsSelectionBox
+                IsSelectionBox = word.IsSelectionBox, ProviderLine = word.ProviderLine
             };
             _originalWords.Add(projected[index], word);
             _projectedWords.Add(word, projected[index]);

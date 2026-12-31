@@ -76,18 +76,14 @@ internal static partial class DocumentReaderEngine {
     private static IReadOnlyList<OfficeDocumentPage> AttachOcrCandidates(
         IReadOnlyList<OfficeDocumentPage> pages,
         IReadOnlyList<OfficeDocumentOcrCandidate> candidates) {
+        var candidatesByContainer = ReaderContainers.Group(candidates, static candidate => candidate.Location);
         for (int index = 0; index < pages.Count; index++) {
             OfficeDocumentPage page = pages[index];
-            page.OcrCandidates = candidates.Where(candidate => IsSameContainer(candidate.Location, page.Location)).ToArray();
+            var container = ReaderContainers.GetKey(page.Location);
+            // A page without a number or name of its own has no candidates.
+            page.OcrCandidates = container.Kind == 'f' ? Array.Empty<OfficeDocumentOcrCandidate>() : candidatesByContainer[container].ToArray();
         }
         return pages;
-    }
-
-    private static bool IsSameContainer(ReaderLocation left, ReaderLocation right) {
-        if (right.PageNumber.HasValue) return left.PageNumber == right.PageNumber;
-        if (right.Slide.HasValue) return left.Slide == right.Slide;
-        if (!string.IsNullOrWhiteSpace(right.Sheet)) return string.Equals(left.Sheet, right.Sheet, StringComparison.Ordinal);
-        return false;
     }
 
     private static IReadOnlyList<OfficeDocumentDiagnostic> RefreshOcrDiagnostics(

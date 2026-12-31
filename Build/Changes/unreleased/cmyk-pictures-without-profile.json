@@ -1,0 +1,8 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Core"
+  ],
+  "description": "CMYK JPEG, TIFF and JPEG 2000 pictures without a color profile now show the colors of a coated offset print, as CMYK colors on PDF pages do, instead of far too bright ones. Pictures with a usable profile keep using it.",
+  "pr": 5268
+}

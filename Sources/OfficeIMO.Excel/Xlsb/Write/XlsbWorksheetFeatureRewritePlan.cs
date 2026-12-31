@@ -38,6 +38,14 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     };
                 });
             }
+            foreach (var (element, begin, end, code, description) in XlsbWorksheetAnalysisCodec.Collections) {
+                if (XlsbWorksheetFeatureProjector.Matches(worksheet, source, element)) continue;
+                Edit(code, () => {
+                    if (source.UnreadAnalysis.Contains(element))
+                        throw new NotSupportedException($"Native XLSB rewriting cannot change worksheet '{context.Sheet.Name}' where it holds {description} that could not be read. Save as .xlsx to retain that change.");
+                    return new[] { new XlsbRecordBlockEdit(begin, end, XlsbWorksheetAnalysisCodec.CreateRecords(worksheet, element)) };
+                });
+            }
             if (!XlsbWorksheetFeatureProjector.Matches(worksheet, source, XlsbPhoneticSettingsCodec.ElementName)) {
                 Edit(XlsbWriteLoss.Codes.Layout, () => new[] { new XlsbRecordBlockEdit(XlsbPhoneticSettingsCodec.BrtPhoneticInfo,
                     XlsbPhoneticSettingsCodec.BrtPhoneticInfo, XlsbPhoneticSettingsCodec.CreateRecords(worksheet, context.Sheet.Name)) });

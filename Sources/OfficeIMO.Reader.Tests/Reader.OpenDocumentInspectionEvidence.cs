@@ -98,9 +98,16 @@ public sealed class ReaderOpenDocumentInspectionEvidenceTests {
     public void DrawingRichDiagnosticsHaveAnAggregateLimit() {
         OdgDocument source = OdgDocument.Create();
         OdgShape group = source.AddPage("Many grouped shapes").Shapes.AddGroup();
-        for (int index = 0; index <= 4096; index++) group.Children.AddRectangle(Box);
-
-        byte[] bytes = source.ToBytes();
+        group.Children.AddRectangle(Box);
+        // Copied in the file, because adding a shape looks through the ones before it.
+        byte[] bytes = Rewrite(source.ToBytes(), "content.xml", xml => {
+            XElement shape = xml.Descendants(XName.Get("rect", "urn:oasis:names:tc:opendocument:xmlns:drawing:1.0")).Single();
+            for (int index = 1; index <= 4096; index++) {
+                var copy = new XElement(shape);
+                copy.SetAttributeValue(shape.Name.Namespace + "name", "Copy " + index);
+                shape.Parent!.Add(copy);
+            }
+        });
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddOpenDocumentHandler().Build();
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(bytes, "many-shapes.odg", Inspection()));
         Assert.Equal("OpenDocument.MaxRichDiagnostics", error.LimitName);

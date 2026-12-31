@@ -106,7 +106,7 @@ internal static class PdfRtfConverter {
             RtfParagraph? paragraph = null;
             if (options.ImportHeadings && TryFindHeading(page, block, out PdfCore.PdfLogicalHeading? heading)) {
                 paragraph = AddHeading(document, heading!, runStyles);
-                consumed.Add(block);
+                consumed.UnionWith(heading!.Lines);
             } else if (options.ImportLists && TryFindListItem(page, block, out PdfCore.PdfLogicalListItem? listItem)) {
                 paragraph = AddListItem(document, listItem!, runStyles, lists);
                 consumed.Add(block);
@@ -272,7 +272,10 @@ internal static class PdfRtfConverter {
         paragraph.ParagraphSpacing(after: OfficeLength.Points(6));
         paragraph.Pagination(keepWithNext: true);
 
-        AppendStyledLine(paragraph, heading.Line, runStyles);
+        for (int index = 0; index < heading.Lines.Count; index++) {
+            if (index > 0) paragraph.AddText(" ");
+            AppendStyledLine(paragraph, heading.Lines[index], runStyles);
+        }
         foreach (RtfRun run in paragraph.Runs) run.Bold();
 
         return paragraph;

@@ -28,7 +28,7 @@ OfficeIMO renders HTML, MHTML and site bundles to PDF, images and Office formats
 - **Memory of very long tables**: Release the parsed document and its styles in blocks of rows too, which are now most of what a PDF of 100,000 rows holds during layout.
 - **Complex table borders**: Match browser print output for junctions of collapsed borders, three-dimensional border styles and clipped cells, compared at normal reading size.
 - **Page-margin boxes**: Support vertical writing, functional `fit-content()`, rounded corners, stacking order and more border styles in page headers and footers. Compare sizing under tight limits and tiled images with browsers.
-- **Column breaks and spanning blocks**: Honor page and column breaks in nested, floating and flex or grid column regions, and continue balanced columns that overflow without approximation.
+- **Column breaks and spanning blocks**: Honor page breaks inside columns, and page and column breaks in nested, floating and flex or grid column regions. Keep the whole top margin of a paragraph that a break moves to a new column. Continue every one of several hundred page-crossing column blocks in a single wrapper; today later ones keep an unbroken layout and are reported.
 - **Columns on changing pages**: Keep content in order and in place in columns beside floats and tables, with tall notes and figures, or across pages of different sizes.
 - **Clip paths around spanning headings**: Apply the `clip-path` of a box in columns when a heading inside it spans all columns.
 - **Side-by-side blocks beyond simple rows**: Repeat table headers and follow page breaks in each block of wrapped, reversed, spanning and nested flex or grid rows, and carry over intrinsic block sizes and aspect ratios.

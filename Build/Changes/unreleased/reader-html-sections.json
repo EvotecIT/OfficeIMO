@@ -1,0 +1,10 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Reader.Core",
+    "OfficeIMO.Reader.Html",
+    "OfficeIMO.Reader.Epub"
+  ],
+  "description": "Tables from HTML and EPUB files are on the chunk of the section that contains them. Lines that start with `#` or look like a table inside a code block are no longer read as headings or tables.",
+  "pr": 5269
+}

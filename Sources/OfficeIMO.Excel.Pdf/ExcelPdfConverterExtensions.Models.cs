@@ -66,7 +66,7 @@ namespace OfficeIMO.Excel.Pdf {
         }
 
         private sealed class SheetExportData {
-            public SheetExportData(object?[,] values, ExcelCellStyleInfo?[,]? styles, ExcelHyperlinkInfo?[,]? hyperlinks, string?[,]? cellReferences, MergeLayoutData? mergedCells, ColumnLayoutData? columnWidths, RowLayoutData? rowHeights, int headerRowCount, int firstBodyRowNumber, IReadOnlyList<ExcelTableVisual> structuredTables, ConditionalFillData? conditionalFills = null, IReadOnlyList<int>? printTitleColumnIndexes = null, IReadOnlyList<int>? printTitleRowIndexes = null) {
+            public SheetExportData(object?[,] values, ExcelCellStyleInfo?[,]? styles, ExcelHyperlinkInfo?[,]? hyperlinks, SheetCellReferences? cellReferences, MergeLayoutData? mergedCells, ColumnLayoutData? columnWidths, RowLayoutData? rowHeights, int headerRowCount, int firstBodyRowNumber, IReadOnlyList<ExcelTableVisual> structuredTables, ConditionalFillData? conditionalFills = null, IReadOnlyList<int>? printTitleColumnIndexes = null, IReadOnlyList<int>? printTitleRowIndexes = null) {
                 Values = values;
                 Styles = styles;
                 Hyperlinks = hyperlinks;
@@ -87,7 +87,7 @@ namespace OfficeIMO.Excel.Pdf {
             public object?[,] Values { get; }
             public ExcelCellStyleInfo?[,]? Styles { get; }
             public ExcelHyperlinkInfo?[,]? Hyperlinks { get; }
-            public string?[,]? CellReferences { get; }
+            public SheetCellReferences? CellReferences { get; }
             public MergeLayoutData? MergedCells { get; }
             public ColumnLayoutData? ColumnWidths { get; }
             public RowLayoutData? RowHeights { get; }
@@ -286,7 +286,7 @@ namespace OfficeIMO.Excel.Pdf {
 
         /// <summary>Which drawings of a worksheet a PDF leaves out: those in hidden cells alone and those outside the exported range.</summary>
         private sealed class WorksheetDrawingFilter {
-            internal WorksheetDrawingFilter(ExcelWorksheetGeometryIndex? hiddenCells, bool defaultRowsHidden, ISet<string>? exportedCells) {
+            internal WorksheetDrawingFilter(ExcelWorksheetGeometryIndex? hiddenCells, bool defaultRowsHidden, ExportedCellSet? exportedCells) {
                 HiddenCells = hiddenCells;
                 DefaultRowsHidden = defaultRowsHidden;
                 ExportedCells = exportedCells;
@@ -296,10 +296,10 @@ namespace OfficeIMO.Excel.Pdf {
             internal ExcelWorksheetGeometryIndex? HiddenCells { get; }
             /// <summary>Whether the rows that the sheet does not define are hidden.</summary>
             internal bool DefaultRowsHidden { get; }
-            private ISet<string>? ExportedCells { get; }
+            private ExportedCellSet? ExportedCells { get; }
             internal int HiddenDrawings { get; set; }
 
-            internal bool Exports(int row, int column) => ExportedCells == null || row > 0 && column > 0 && ExportedCells.Contains(ExcelA1.CellReference(row, column));
+            internal bool Exports(int row, int column) => ExportedCells == null || ExportedCells.Contains(row, column);
         }
 
         private sealed class WorksheetChartExportData {
@@ -314,7 +314,7 @@ namespace OfficeIMO.Excel.Pdf {
         }
 
         private sealed class RangeExportData {
-            public RangeExportData(object?[,] values, ExcelCellStyleInfo?[,]? styles, ExcelHyperlinkInfo?[,]? hyperlinks, string?[,]? cellReferences, MergeLayoutData? mergedCells, ColumnLayoutData? columnWidths, RowLayoutData? rowHeights) {
+            public RangeExportData(object?[,] values, ExcelCellStyleInfo?[,]? styles, ExcelHyperlinkInfo?[,]? hyperlinks, SheetCellReferences? cellReferences, MergeLayoutData? mergedCells, ColumnLayoutData? columnWidths, RowLayoutData? rowHeights) {
                 Values = values;
                 Styles = styles;
                 Hyperlinks = hyperlinks;
@@ -327,7 +327,7 @@ namespace OfficeIMO.Excel.Pdf {
             public object?[,] Values { get; }
             public ExcelCellStyleInfo?[,]? Styles { get; }
             public ExcelHyperlinkInfo?[,]? Hyperlinks { get; }
-            public string?[,]? CellReferences { get; }
+            public SheetCellReferences? CellReferences { get; }
             public MergeLayoutData? MergedCells { get; }
             public ColumnLayoutData? ColumnWidths { get; }
             public RowLayoutData? RowHeights { get; }
@@ -391,11 +391,11 @@ namespace OfficeIMO.Excel.Pdf {
             public IReadOnlyList<int> ColumnIndexes { get; }
 
             /// <summary>The worksheet row of each entry in <see cref="RowIndexes"/>, read once for all the objects placed on the page.</summary>
-            public int[] GetSourceRows(string?[,] references) =>
-                _sourceRows ??= RowIndexes.Select(row => GetOriginalRowNumber(references, row)).ToArray();
+            public int[] GetSourceRows(SheetCellReferences references) =>
+                _sourceRows ??= RowIndexes.Select(row => references.SourceRow(row)).ToArray();
 
             /// <summary>The worksheet column of each entry in <see cref="ColumnIndexes"/>.</summary>
-            public int[] GetSourceColumns(string?[,] references, int rows) =>
+            public int[] GetSourceColumns(SheetCellReferences references, int rows) =>
                 _sourceColumns ??= ColumnIndexes.Select(column => GetOriginalColumnNumber(references, column, rows)).ToArray();
 
             private int[]? _sourceRows, _sourceColumns;

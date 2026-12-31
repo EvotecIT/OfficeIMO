@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Reader.Image", "OfficeIMO.Reader.Ocr", "OfficeIMO.Reader.Pdf", "OfficeIMO.Tool", "PSWriteOffice"],
+  "description": "The Reader opens plain gray and RGB JPEG 2000 files, and sends images in a format that the OCR engine accepts. An image above `MaxInputBytesPerCandidate` is sent as JPEG when that fits. A PDF whose pages with native text also have large images reports them once as `ocr-mixed-pages-not-offered`, and recognized image files no longer say that OCR has not been run.",
+  "pr": 5269
+}

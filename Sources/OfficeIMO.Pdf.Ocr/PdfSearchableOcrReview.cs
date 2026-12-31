@@ -34,13 +34,8 @@ public sealed class PdfSearchableOcrReview {
     public PdfPageRenderResult RenderPage(int pageNumber, CancellationToken cancellationToken = default) {
         if (!Ocr.Pages.Any(page => page.PageNumber == pageNumber))
             throw new ArgumentOutOfRangeException(nameof(pageNumber), "Choose a page included in this review.");
-        return PdfPageImageRenderer.RenderPages(_source.GetBytesForOperation(cancellationToken),
-            new PdfImageExportOptions {
-                Format = global::OfficeIMO.OfficeImageExportFormat.Png, Scale = _options.Dpi / 96D,
-                PageSelector = OfficePageSelector.From(pageNumber),
-                MaxRasterPixels = _options.MaxPixelsPerPage, RasterOverflowBehavior = global::OfficeIMO.OfficeRasterOverflowBehavior.Throw,
-                ImageCodec = _options.ImageCodec, MaxOutputBytesPerPage = _options.MaxRenderedBytesPerPage
-            }, _source.ReadOptions, cancellationToken).Single();
+        PdfReadDocument document = PdfReadDocument.Open(_source.GetBytesForOperation(cancellationToken), _source.ReadOptions, cancellationToken);
+        return PdfOcr.RenderOcrPage(document, pageNumber, PdfOcr.CreateRenderOptions(document.Pages[pageNumber - 1], _options, cancellationToken), cancellationToken);
     }
 
     /// <summary>Creates a searchable artifact using all words accepted by the canonical merge policy.</summary>

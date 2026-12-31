@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Core", "OfficeIMO.Pdf", "OfficeIMO.Pdf.Ocr"],
+  "description": "PDF pages with large scans, for example A4 at 600 DPI or A3 at 400 DPI, are rendered and recognized instead of failing because reducing the image needed too much memory at once.",
+  "pr": 5269
+}

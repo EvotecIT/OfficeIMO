@@ -54,15 +54,9 @@ public sealed class BookProjectTests {
     }
 
     [Theory]
-    [InlineData("rename", EpubVersion.Epub3)]
-    [InlineData("move", EpubVersion.Epub3)]
-    [InlineData("remove", EpubVersion.Epub3)]
-    [InlineData("batch", EpubVersion.Epub3)]
-    [InlineData("rename", EpubVersion.Epub2)]
-    [InlineData("move", EpubVersion.Epub2)]
-    [InlineData("remove", EpubVersion.Epub2)]
-    [InlineData("batch", EpubVersion.Epub2)]
-    public void TruncatedNavigationCannotBeUsedToRewriteThePublication(string operation, EpubVersion version) {
+    [InlineData(EpubVersion.Epub3)]
+    [InlineData(EpubVersion.Epub2)]
+    public void TruncatedNavigationCannotBeUsedToRewriteThePublication(EpubVersion version) {
         var publication = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Book", Language = "en", Version = version });
         publication.AddChapter("one", "EPUB/one.xhtml", "One", "<p>One</p>");
         publication.AddChapter("two", "EPUB/two.xhtml", "Two", "<p>Two</p>");
@@ -70,12 +64,12 @@ public sealed class BookProjectTests {
             .Concat(Enumerable.Range(0, 100_000).Select(index => new EpubNavigationEntry("Section " + index, "EPUB/one.xhtml"))));
         var project = BookProject.FromEpub(publication.Write().Bytes);
         byte[] before = project.ToBytes();
-        Assert.Throws<InvalidDataException>(() => {
-            if (operation == "rename") project.RenameChapter(0, "Renamed");
-            else if (operation == "move") project.MoveChapter(0, 1);
-            else if (operation == "batch") project.ApplyEdits(new BookProjectEdits { Title = "Changed", ChapterTitles = new Dictionary<string, string> { ["one"] = "Renamed" } });
-            else project.RemoveChapter(1);
-        });
+        foreach (Action edit in new Action[] {
+            () => project.RenameChapter(0, "Renamed"),
+            () => project.MoveChapter(0, 1),
+            () => project.RemoveChapter(1),
+            () => project.ApplyEdits(new BookProjectEdits { Title = "Changed", ChapterTitles = new Dictionary<string, string> { ["one"] = "Renamed" } })
+        }) Assert.Throws<InvalidDataException>(edit);
         Assert.Equal(before, project.ToBytes());
     }
     [Theory]

@@ -47,23 +47,6 @@ namespace OfficeIMO.Excel.Pdf {
             return result;
         }
 
-        private static string?[,]? PrependRows(string?[,]? topRows, string?[,]? bodyRows, int topRowCount, int bodyRowCount, int columnCount) {
-            if (topRows == null && bodyRows == null) {
-                return null;
-            }
-
-            var result = new string?[topRowCount + bodyRowCount, columnCount];
-            if (topRows != null) {
-                CopyRows(topRows, result, 0, columnCount);
-            }
-
-            if (bodyRows != null) {
-                CopyRows(bodyRows, result, topRowCount, columnCount);
-            }
-
-            return result;
-        }
-
         private static MergeLayoutData? PrependRows(MergeLayoutData? topRows, MergeLayoutData? bodyRows, int topRowCount, int bodyRowCount, int columnCount) {
             if (topRows == null && bodyRows == null) {
                 return null;
@@ -121,16 +104,6 @@ namespace OfficeIMO.Excel.Pdf {
         }
 
         private static void CopyRows(ExcelHyperlinkInfo?[,] source, ExcelHyperlinkInfo?[,] target, int targetRowOffset, int columnCount) {
-            int rowCount = source.GetLength(0);
-            int sourceColumnCount = source.GetLength(1);
-            for (int row = 0; row < rowCount; row++) {
-                for (int column = 0; column < columnCount; column++) {
-                    target[targetRowOffset + row, column] = column < sourceColumnCount ? source[row, column] : null;
-                }
-            }
-        }
-
-        private static void CopyRows(string?[,] source, string?[,] target, int targetRowOffset, int columnCount) {
             int rowCount = source.GetLength(0);
             int sourceColumnCount = source.GetLength(1);
             for (int row = 0; row < rowCount; row++) {

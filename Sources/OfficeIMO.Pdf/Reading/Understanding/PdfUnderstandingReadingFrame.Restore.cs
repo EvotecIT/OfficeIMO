@@ -44,7 +44,7 @@ internal sealed partial class PdfUnderstandingReadingFrame {
                 word.SourceRuns.Select(RestoreRun).ToArray(), word.Confidence, word.Evidence, word.Advance,
                 word.VisualBounds is not null ? RestoreVisualBounds(word.VisualBounds)
                     : SourceVisualBounds(bounds.Left, bounds.Bottom, bounds.Right, bounds.Top), word.SourceSequence) {
-                IsSelectionBox = word.IsSelectionBox
+                IsSelectionBox = word.IsSelectionBox, ProviderLine = word.ProviderLine
             };
             words.Add(word, restored);
             return restored;
