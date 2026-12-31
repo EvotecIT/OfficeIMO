@@ -213,7 +213,7 @@ namespace OfficeIMO.Excel {
         /// <summary>Whether a name, range or spill in an ordinary formula stands for cells rather than an array of values.</summary>
         private bool IsRangeOperand(string text) {
             if (text.Length == 0 || text[0] == '{') return false;
-            if (_formulaLexicalScope != null && TryGetLexicalValue(text, out FormulaLexicalValue lexical)) return lexical.Reference.HasValue;
+            if (_formulaLexicalScope != null && TryGetLexicalValue(text, out FormulaLexicalValue lexical)) return lexical.Reference.HasValue || lexical.Array != null;
             FormulaReferenceSyntax syntax = GetFormulaReferenceSyntax(text);
             if (syntax.IsRange || syntax.CellRow > 0) return true;
             return MayBeRange(text) && TryResolveFormulaRangeReferenceWithError(text, out _, out _, out _, out _, out _, out _);
