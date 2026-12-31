@@ -5,7 +5,9 @@ namespace OfficeIMO.Pdf.Excel {
         // Text that wraps in the PDF keeps its lines, with room for a wider font.
         private const double WrappedColumnRoom = 1.2D;
         private const int WrappedColumnPadding = 2;
-        private const double MinimumWrappedColumnWidth = 8D;
+        private const double WrappedRowPadding = 2D;
+        // Short texts such as dates stay on one line, also when the PDF breaks them.
+        private const double MinimumWrappedColumnWidth = 18D;
 
         /// <summary>A table as it goes onto its worksheet: the texts of every row and where each row stands in the PDF.</summary>
         private sealed class TableSheet {
@@ -189,11 +191,11 @@ namespace OfficeIMO.Pdf.Excel {
 
             /// <summary>
             /// Wraps the texts that take several lines in the PDF. Fitted columns are then no wider than the longest line in them, so that
-            /// one long description does not push every other column off the screen.
+            /// one long description does not push every other column off the screen. Texts that fit on one line stay there.
             /// </summary>
             internal void WrapLongTexts(ExcelSheet sheet, bool fitsColumns, CancellationToken cancellationToken) {
-                var widths = new int[_columnCount];
-                var wrapped = new List<(int Row, int Column)>();
+                var widths = new double[_columnCount];
+                var wrapped = new List<(int Row, int Column, int Lines, string Text, int Padding)>();
                 var wide = new HashSet<(int Row, int Column)>();
                 foreach (Merge merge in _merges) {
                     if (merge.ColumnSpan == 1) continue;
@@ -206,26 +208,71 @@ namespace OfficeIMO.Pdf.Excel {
                         if (wide.Contains((row, column))) continue;
                         // The buttons of the filter stand beside the headings.
                         int padding = WrappedColumnPadding + (row < FirstBodyRow - 1 ? 2 : 0);
+                        string text = column < source.Table.Rows[source.Row].Count ? source.Table.Rows[source.Row][column] : string.Empty;
                         // Words that a narrow column broke are whole again.
-                        int word = column < source.Table.Rows[source.Row].Count ? source.Table.Rows[source.Row][column].Split(' ').Max(static part => part.Length) : 0;
-                        widths[column] = Math.Max(widths[column], (int)Math.Ceiling(Math.Max(word, layout.GetLongestLine(source.Row, column)) * WrappedColumnRoom) + padding);
-                        if (layout.GetLineCount(source.Row, column) > 1) wrapped.Add((row, column));
+                        int word = text.Split(' ').Max(static part => part.Length);
+                        widths[column] = Math.Max(widths[column], GetWidth(Math.Max(word, layout.GetLongestLine(source.Row, column)), padding));
+                        int lines = layout.GetLineCount(source.Row, column);
+                        if (lines > 1) wrapped.Add((row, column, lines, text, padding));
                     }
                 }
                 if (wrapped.Count == 0) return;
-                foreach ((int row, int column) in wrapped) sheet.Cell(row + 1, column + 1).SetWrapText();
-                if (!fitsColumns) return;
+                if (!fitsColumns) {
+                    foreach ((int row, int column, _, _, _) in wrapped) sheet.Cell(row + 1, column + 1).SetWrapText();
+                    return;
+                }
                 var wrappedColumns = new HashSet<int>(wrapped.Select(static cell => cell.Column));
                 var limits = new Dictionary<int, ExcelColumnWidth>();
                 foreach (ExcelColumnInfo definition in sheet.GetColumnDefinitions(cancellationToken)) {
                     if (!definition.CustomWidth || definition.StoredWidth is not double width) continue;
                     for (int column = Math.Max(1, definition.StartIndex); column <= Math.Min(_columnCount, definition.EndIndex); column++) {
-                        double limit = Math.Max(MinimumWrappedColumnWidth, widths[column - 1]);
+                        double limit = widths[column - 1] = Math.Max(MinimumWrappedColumnWidth, widths[column - 1]);
                         if (width > limit && wrappedColumns.Contains(column - 1)) limits.Add(column, ExcelColumnWidth.Characters(limit));
                     }
                 }
-                if (limits.Count > 0) sheet.ColumnWidths(limits);
+                // The other columns are as wide as their longest text.
+                if (limits.Count == 0) return;
+                sheet.ColumnWidths(limits);
+                var lineCounts = new Dictionary<int, int>();
+                foreach ((int row, int column, int lines, string text, int padding) in wrapped) {
+                    if (!limits.ContainsKey(column + 1) || GetWidth(text.Length, padding) <= widths[column]) continue;
+                    sheet.Cell(row + 1, column + 1).SetWrapText();
+                    lineCounts[row + 1] = Math.Max(Math.Min(lines, CountLines(text, widths[column])), lineCounts.TryGetValue(row + 1, out int most) ? most : 1);
+                }
                 sheet.AutoFitRows(cancellationToken: cancellationToken);
+                LimitRowHeights(sheet, lineCounts, cancellationToken);
+            }
+
+            private static double GetWidth(int characters, int padding) => Math.Ceiling(characters * WrappedColumnRoom) + padding;
+
+            // A column can be wider than in the PDF, so that a text takes fewer lines. Capital letters are wider than digits.
+            private static int CountLines(string text, double width) {
+                int lines = 1;
+                double used = 0D;
+                foreach (string word in text.Split(' ')) {
+                    double length = word.Sum(static letter => char.IsUpper(letter) ? 1.3D : 1D);
+                    if (used > 0D && used + 1D + length > width) {
+                        lines++;
+                        used = length;
+                    } else {
+                        used += (used > 0D ? 1D : 0D) + length;
+                    }
+                }
+                return lines;
+            }
+
+            // Fitted rows allow for more lines than a text takes.
+            private static void LimitRowHeights(ExcelSheet sheet, Dictionary<int, int> lineCounts, CancellationToken cancellationToken) {
+                List<(int Row, double Height)> rows = sheet.GetRowDefinitions().Where(static row => row.Height.HasValue)
+                    .Select(static row => (row.Index, row.Height!.Value.ToPoints())).ToList();
+                if (rows.Count == 0) return;
+                double line = rows.Min(static row => row.Height);
+                foreach ((int row, double height) in rows) {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (!lineCounts.TryGetValue(row, out int lines)) continue;
+                    double limit = lines * line + WrappedRowPadding;
+                    if (height > limit) sheet.SetExactRowHeight(row, OfficeLength.Points(limit));
+                }
             }
         }
     }

@@ -142,7 +142,7 @@ namespace OfficeIMO.Pdf.Excel {
                 if (options.AutoFitColumns) {
                     sheet.AutoFitColumns(cancellationToken: options.CancellationToken);
                 }
-                layout.WrapLongTexts(sheet, options.AutoFitColumns, options.CancellationToken);
+                layout.WrapLongTexts(sheet, options.AutoFitColumns && !options.PreserveColumnProportions, options.CancellationToken);
                 bool columnProportionsApplied = ApplyColumnProportions(sheet, extraction.Table.Columns, columns.Count, options);
 
                 string actualTableName = layout.IsRange ? string.Empty : FindActualTableName(workbook, sheet.Name, range, requestedTableName);

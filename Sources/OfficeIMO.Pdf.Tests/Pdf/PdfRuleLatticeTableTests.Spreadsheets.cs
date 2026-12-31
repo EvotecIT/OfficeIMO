@@ -127,6 +127,33 @@ public sealed partial class PdfRuleLatticeTableTests {
     }
 
     [Fact]
+    public void OnlyLongTextsWrapAndMakeTheirRowsHigher() {
+        double[] x = { 72, 121.2, 330 };
+        double[] y = { 700, 672, 644, 616 };
+        string[][] lines = {
+            new[] { "Date", "Details" }, new[] { "01 Mar|2026", "Rent" },
+            new[] { "04 Mar|2026", "Installation of the cabinet with|cable management and labels" }
+        };
+        StringBuilder content = Ruled(x, y);
+        for (int row = 0; row < lines.Length; row++) {
+            for (int column = 0; column < 2; column++) Write(content, x[column] + 3, y[row] - 11, lines[row][column].Split('|'));
+        }
+
+        using var stream = new MemoryStream();
+        using (PdfDocument source = PdfDocument.Load(Document(content, "Courier")))
+        using (ExcelDocument workbook = source.ToExcel()) workbook.Save(stream);
+        using SpreadsheetDocument package = SpreadsheetDocument.Open(stream, false);
+        S.Worksheet sheet = Assert.Single(package.WorkbookPart!.WorksheetParts).Worksheet!;
+        S.CellFormat[] formats = package.WorkbookPart.WorkbookStylesPart!.Stylesheet!.CellFormats!.Elements<S.CellFormat>().ToArray();
+
+        Assert.Equal(new[] { "B3" }, sheet.Descendants<S.Cell>().Where(cell => formats[(int)(cell.StyleIndex?.Value ?? 0U)].Alignment?.WrapText?.Value == true)
+            .Select(static cell => cell.CellReference!.Value!));
+        double[] heights = sheet.Descendants<S.Row>().Select(static row => row.Height!.Value).ToArray();
+        Assert.Equal(heights[0], heights[1]);
+        Assert.InRange(heights[2], heights[0] * 2, heights[0] * 2.3);
+    }
+
+    [Fact]
     public void TaggedRowsWithoutTheirEmptyCellsKeepEveryValueInItsColumn() {
         // Browsers tag no cell where a table holds nothing.
         string?[][] rows = {
