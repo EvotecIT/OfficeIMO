@@ -2,5 +2,5 @@
   "kind": "fixed",
   "pr": 5297,
   "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf"],
-  "description": "Word to PDF export places more lines and pages where Word has them. A line of pictures takes its height and extra line spacing from the font Word uses for it, spacing below single tightens it, and wrapped lines of a heading start at its hanging indent. The empty paragraph that ends a section after a table keeps its line since the Word 2013 layout, an empty paragraph with only a top border draws that border and leaves room for it in the body, headers and footers, boxed paragraphs with different indents share one box when they start at the same place, and a page break at the very end of the document adds no empty page."
+  "description": "Word to PDF export places more lines and pages where Word has them: lines of pictures take their height and extra spacing from the font Word uses for them, wrapped lines of a heading start at its hanging indent, and boxed paragraphs that start at the same place share one box. An empty paragraph that ends a section after a table keeps its line since the Word 2013 layout, one with only a top border draws it, and a page break at the very end of the document adds no empty page."
 }

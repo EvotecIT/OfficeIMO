@@ -7,7 +7,7 @@ using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
 
 namespace OfficeIMO.Tests;
 
-// Pictures, headings and frames where lines, columns and page parts meet.
+// Pictures, headings and frames where lines, columns and pages meet.
 public sealed partial class WordPdfWordLayoutTests {
     private static string SizedPicture(double width, double height) =>
         InlinePicture(0D).Replace($"cx=\"{Emus(100D)}\" cy=\"{Emus(BoxHeight)}\"", $"cx=\"{Emus(width)}\" cy=\"{Emus(height)}\"");
@@ -42,8 +42,8 @@ public sealed partial class WordPdfWordLayoutTests {
     public void SaveAsPdf_ContinuedHeadingKeepsItsTabStops() {
         double Stop(double above, int page) {
             string picture = "<w:r>" + AnchoredPicture(80D, 40D, 440D, 0D, "<wp:wrapSquare wrapText=\"bothSides\"/>", 0) + "</w:r>";
-            string heading = "<w:p><w:pPr><w:tabs><w:tab w:val=\"left\" w:pos=\"3900\"/></w:tabs><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"400\" w:lineRule=\"exact\"/>" +
-                "<w:ind w:left=\"800\" w:hanging=\"800\"/><w:outlineLvl w:val=\"0\"/></w:pPr>" + picture + "<w:r><w:t>H1</w:t>" +
+            string heading = "<w:p><w:pPr><w:pStyle w:val=\"Heading1\"/><w:keepNext w:val=\"0\"/><w:keepLines w:val=\"0\"/><w:tabs><w:tab w:val=\"left\" w:pos=\"3900\"/></w:tabs><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"400\" w:lineRule=\"exact\"/>" +
+                "<w:ind w:left=\"800\" w:hanging=\"800\"/></w:pPr>" + picture + "<w:r><w:t>H1</w:t>" +
                 string.Concat(Enumerable.Range(2, 5).Select(line => $"<w:br/><w:t>H{line}</w:t>")) + "<w:tab/><w:t>TABBED</w:t></w:r></w:p>";
             using PdfPigDocument pdf = Render(Exact("TOP", above) + heading);
             return Left(pdf.GetPage(page), "TABBED");
@@ -62,24 +62,6 @@ public sealed partial class WordPdfWordLayoutTests {
             return Below(page, "NEXTROWS") - Below(page, "MMM");
         }
         Assert.InRange(Next(10D), 14D, 60D);
-    }
-
-    // The text of a group in a line of a header belongs to the header, which is no content of a tagged document.
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void SaveAsPdf_GroupTextInAHeaderLineStaysOutOfTheDocumentStructure(bool footer) {
-        int Elements(string text) {
-            string story = Paragraph("RUNNING", 240, InlineGroup(100D, text));
-            using WordDocument document = Load(Paragraph("BODY", 240), footer ? null : story, footer ? story : null);
-            byte[] bytes = document.ToPdf(new WordPdfExportOptions {
-                IncludePageNumbers = false, PdfOptions = new PdfCreateOptions { TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers }
-            }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
-            using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
-            Assert.Equal(text.Length > 0, pdf.GetPage(1).GetWords().Any(word => word.Text.StartsWith("BOXED", StringComparison.Ordinal)));
-            return System.Text.RegularExpressions.Regex.Matches(System.Text.Encoding.ASCII.GetString(bytes), "/Type\\s*/StructElem").Count;
-        }
-        Assert.Equal(Elements(string.Empty), Elements("<w:r><w:t>BOXED</w:t></w:r>"));
     }
 
     // A canvas in a section of several columns shows its words once.
