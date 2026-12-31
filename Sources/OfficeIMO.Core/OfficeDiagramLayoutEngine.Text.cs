@@ -63,11 +63,11 @@ internal sealed partial class OfficeDiagramLayoutEngine {
         ILookup<object, State> sharing = _states.Values.ToLookup(state => state.FontGroup);
         List<List<Label>> groups = labels.GroupBy(label => label.Group).Select(group => group.ToList()).ToList();
         void SetSize(List<Label> group, double size, int step) {
-            foreach (List<Label> together in groups) foreach (Label label in together) {
-                if (!group.Contains(label)) break;
-                double smallest = together.Min(member => member.SmallestAt(step));
-                label.State.FontSize = Math.Min(together.Min(member => member.LargestAt(step)), Math.Max(size, smallest));
-                foreach (State other in sharing[label.State.FontGroup]) other.FontSize = label.State.FontSize;
+            foreach (List<Label> together in groups) {
+                if (group != labels && group != together) continue;
+                double own = Math.Min(together.Min(member => member.LargestAt(step)), Math.Max(size, together.Min(member => member.SmallestAt(step))));
+                foreach (object shared in together.Select(label => label.State.FontGroup).Distinct())
+                    foreach (State state in sharing[shared]) state.FontSize = own;
             }
         }
         int steps = labels.Max(label => label.Steps.Count);
@@ -130,7 +130,9 @@ internal sealed partial class OfficeDiagramLayoutEngine {
         foreach (XElement rule in node.Rules) if (((string?)rule.Attribute("for") ?? "self") == "self") Read(rule);
         foreach (OfficeDiagramLayoutNode above in Ancestors(node)) {
             foreach (XElement rule in above.Rules) {
-                if ((string?)rule.Attribute("type") is not ("primFontSz" or "secFontSz") || !Find(_states[above], rule, "for", "forName", "ptType").Contains(label.State)) continue;
+                _model.Charge(1);
+                if ((string?)rule.Attribute("type") is not ("primFontSz" or "secFontSz") || (string?)rule.Attribute("for") is not { } scope || scope != "des" && (scope != "ch" || node.Parent != above)
+                    || !IsNamed(node, rule, "forName", "ptType")) continue;
                 Read(rule);
                 // A rule for several shapes makes the text of all of them smaller.
                 label.Group = rule;
@@ -225,6 +227,7 @@ internal sealed partial class OfficeDiagramLayoutEngine {
     /// <summary>How tall a shape has to be for its text at a size, or no number where a word is too long for it.</summary>
     private double NeededHeight(Label label, double size) {
         State state = label.State;
+        _model.Charge(state.Node.Constraints.Count);
         (_, _, double width, double height, _) = TextArea(state);
         (width, height) = (width * PointsPerMillimeter, height * PointsPerMillimeter);
         double kept = state.FontSize;

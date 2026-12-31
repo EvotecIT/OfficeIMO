@@ -325,8 +325,7 @@ internal sealed partial class OfficeDiagramLayoutEngine {
     private static bool IsFont(string type) => type is "primFontSz" or "secFontSz";
 
     private List<State> Find(State state, XElement constraint, string relation, string named, string typed) {
-        string scope = (string?)constraint.Attribute(relation) ?? "self", name = (string?)constraint.Attribute(named) ?? string.Empty;
-        string type = (string?)constraint.Attribute(typed) ?? "all";
+        string scope = (string?)constraint.Attribute(relation) ?? "self";
         IEnumerable<OfficeDiagramLayoutNode> nodes = scope switch {
             "ch" => state.Node.Children,
             "des" => state.Node.Descendants(),
@@ -335,11 +334,15 @@ internal sealed partial class OfficeDiagramLayoutEngine {
         var result = new List<State>();
         foreach (OfficeDiagramLayoutNode node in nodes) {
             _model.Charge(1);
-            // A type is that of the points a layout node presents, so a spacer has none.
-            if ((name.Length == 0 || node.Name == name) && (type == "all" || node.Presented.Any(point => OfficeDiagramModel.IsType(point, type)))) result.Add(_states[node]);
+            if (IsNamed(node, constraint, named, typed)) result.Add(_states[node]);
         }
         return result;
     }
+
+    // A type is that of the points a layout node presents, so a spacer has none.
+    private static bool IsNamed(OfficeDiagramLayoutNode node, XElement constraint, string named, string typed) =>
+        ((string?)constraint.Attribute(named) is not { Length: > 0 } name || node.Name == name)
+        && ((string?)constraint.Attribute(typed) is not { } type || type == "all" || node.Presented.Any(point => OfficeDiagramModel.IsType(point, type)));
 
     private double Get(State state, string type) {
         if (type == "primFontSz" && state.FontSize > 0D) return state.FontSize;

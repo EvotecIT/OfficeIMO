@@ -111,11 +111,17 @@ internal sealed class OfficeDiagramLayoutTree {
                     break;
                 case "shape": node.Shape = element; break;
                 case "presOf": node.Presented.AddRange(_model.Select(point, element)); break;
-                case "constrLst": node.Constraints.AddRange(element.Elements(Dgm + "constr")); break;
-                case "ruleLst": node.Rules.AddRange(element.Elements(Dgm + "rule")); break;
+                case "constrLst": Add(node.Constraints, element.Elements(Dgm + "constr")); break;
+                case "ruleLst": Add(node.Rules, element.Elements(Dgm + "rule")); break;
                 case "varLst": ReadVariables(node, element); break;
             }
         }
+    }
+
+    private void Add(List<XElement> list, IEnumerable<XElement> elements) {
+        int count = list.Count;
+        list.AddRange(elements);
+        _model.Charge(list.Count - count);
     }
 
     // The document keeps the variables that were changed for this diagram, such as its direction.
@@ -143,6 +149,7 @@ internal sealed class OfficeDiagramLayoutTree {
         string function = (string?)condition.Attribute("func") ?? string.Empty, operation = (string?)condition.Attribute("op") ?? string.Empty;
         string expected = (string?)condition.Attribute("val") ?? string.Empty;
         double value;
+        _model.Charge(1);
         switch (function) {
             case "cnt": value = _model.Select(point, condition).Count; break;
             case "var":

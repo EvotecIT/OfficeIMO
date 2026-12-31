@@ -30,6 +30,11 @@ namespace OfficeIMO.OpenXml.Internal {
                 reason = "The layout definition is one that OfficeIMO writes.";
                 return false;
             }
+            // Word diagrams of version 4.1 and before, in which every item would fill the whole frame.
+            if (definition != null && !definition.Descendants(Dgm + "alg").Any()) {
+                reason = "The layout definition has no algorithm.";
+                return false;
+            }
             return OfficeDiagramLayoutDrawing.TryCreate(data.Root, definition, readPart("cs"), readPart("qs"), width / 12700D, height / 12700D, fontFamily, Resolve, out drawing, out reason);
 
             OfficeIMO.OfficeColor? Resolve(XElement color) {

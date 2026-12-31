@@ -597,6 +597,19 @@ namespace OfficeIMO.Word {
             using var output = new MemoryStream();
             xdoc.Save(output);
             dataPart.ReplaceContent(output.ToArray());
+            ReplaceReleasedLayout();
+        }
+
+        /// <summary>
+        /// Gives an edited diagram the current definition of its layout when it still has the one of version 4.1 or before,
+        /// which names no algorithm, so that Word draws its items over each other.
+        /// </summary>
+        private void ReplaceReleasedLayout() {
+            if (RelationshipIdsNode() is { Exists: true } ids && ids.Attribute(R, "lo") is { Length: > 0 } id
+                && GetDiagramOwner()?.GetDiagramPart(id, WordDiagramPartKind.Layout) is { Root: { Exists: true } root } part
+                && !root.Descendants(Dgm, "alg").Any() && TryDetectType() is { } type && SmartArtBuiltIn.LayoutDefinition(type) is { } current) {
+                part.ReplaceContent(current);
+            }
         }
 
         private void EnsureDiagramWritable() {

@@ -100,6 +100,7 @@ internal sealed partial class OfficeDiagramLayoutEngine {
 
     private void ScaleSizes(State state, double wide, double high) {
         foreach (State child in Children(state)) {
+            _model.Charge(1);
             foreach (string type in child.Values.Keys.ToList())
                 child.Values[type] *= IsHorizontal(type) ? wide : IsVertical(type) ? high : type is "sp" or "sibSp" or "diam" ? Math.Min(wide, high) : 1D;
             (child.PlacedWidth, child.PlacedHeight) = (child.PlacedWidth * wide, child.PlacedHeight * high);

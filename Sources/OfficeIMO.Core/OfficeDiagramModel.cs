@@ -116,6 +116,7 @@ internal sealed class OfficeDiagramModel {
     /// <c>hideLastTrans</c> select from a point. Each is a list with one entry for each axis that is followed.
     /// </summary>
     internal List<OfficeDiagramPoint> Select(OfficeDiagramPoint context, XElement selector) {
+        Charge(selector.Attributes().Sum(attribute => attribute.Value.Length) / 16);
         string[] axes = List(selector, "axis"), types = List(selector, "ptType"), starts = List(selector, "st");
         string[] counts = List(selector, "cnt"), steps = List(selector, "step"), hidden = List(selector, "hideLastTrans");
         var current = new List<OfficeDiagramPoint>();
