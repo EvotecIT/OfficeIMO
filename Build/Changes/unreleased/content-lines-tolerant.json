@@ -1,0 +1,8 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Email",
+    "OfficeIMO.Reader.Email"
+  ],
+  "description": "VCF and ICS files with invalid lines or unfinished entries open. The valid entries are kept and each invalid line is reported with its number. `ContentLineLoadOptions.StrictParsing` refuses such files as before."
+}

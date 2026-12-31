@@ -356,6 +356,8 @@ OfficeIMO.Email.ContentLineLoadOptions.MaxUnfoldedLineBytes.get -> int
 OfficeIMO.Email.ContentLineLoadOptions.MaxUnfoldedLineBytes.set -> void
 OfficeIMO.Email.ContentLineLoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
 OfficeIMO.Email.ContentLineLoadOptions.OnReport.set -> void
+OfficeIMO.Email.ContentLineLoadOptions.StrictParsing.get -> bool
+OfficeIMO.Email.ContentLineLoadOptions.StrictParsing.set -> void
 OfficeIMO.Email.ContentLineLoadOptionsFluent
 OfficeIMO.Email.ContentLineParameter
 OfficeIMO.Email.ContentLineParameter.ContentLineParameter(string! name) -> void
@@ -4289,6 +4291,7 @@ static OfficeIMO.Email.ContentLineLoadOptionsFluent.MaxInputBytes(this OfficeIMO
 static OfficeIMO.Email.ContentLineLoadOptionsFluent.MaxNestingDepth(this OfficeIMO.Email.ContentLineLoadOptions! contentLineLoadOptions, int value) -> OfficeIMO.Email.ContentLineLoadOptions!
 static OfficeIMO.Email.ContentLineLoadOptionsFluent.MaxProperties(this OfficeIMO.Email.ContentLineLoadOptions! contentLineLoadOptions, int value) -> OfficeIMO.Email.ContentLineLoadOptions!
 static OfficeIMO.Email.ContentLineLoadOptionsFluent.MaxUnfoldedLineBytes(this OfficeIMO.Email.ContentLineLoadOptions! contentLineLoadOptions, int value) -> OfficeIMO.Email.ContentLineLoadOptions!
+static OfficeIMO.Email.ContentLineLoadOptionsFluent.StrictParsing(this OfficeIMO.Email.ContentLineLoadOptions! contentLineLoadOptions, bool value = true) -> OfficeIMO.Email.ContentLineLoadOptions!
 static OfficeIMO.Email.ContentLineParameterFluent.Name(this OfficeIMO.Email.ContentLineParameter! contentLineParameter, string! value) -> OfficeIMO.Email.ContentLineParameter!
 static OfficeIMO.Email.ContentLineParameterFluent.Value(this OfficeIMO.Email.ContentLineParameter! contentLineParameter, string! item) -> OfficeIMO.Email.ContentLineParameter!
 static OfficeIMO.Email.ContentLineParameterFluent.Values(this OfficeIMO.Email.ContentLineParameter! contentLineParameter, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Email.ContentLineParameter!

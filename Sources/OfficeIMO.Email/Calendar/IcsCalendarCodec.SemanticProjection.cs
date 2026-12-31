@@ -18,7 +18,7 @@ internal static partial class IcsCalendarCodec {
         IcsDocument calendar;
         try {
             var found = new List<EmailDiagnostic>();
-            calendar = IcsDocument.Parse(text.TrimStart('\uFEFF'), limits, found);
+            calendar = IcsDocument.Parse(text.TrimStart('\uFEFF'), limits ?? ContentLineLoadOptions.StrictDefaults, found);
             ContentLineDocumentIO.AddAt(location, found, diagnostics);
         } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException) {
             diagnostics.Add(exception is OfficeLimitExceededException limit
