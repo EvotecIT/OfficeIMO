@@ -63,6 +63,26 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
+        /// <summary>Uses the cells of a form control: the column and row of two corners, each followed by its offset in EMUs.</summary>
+        internal static bool TryCreate(long[] corners, int placement, ExcelWorksheetGeometryIndex geometry, out LegacyXlsShapeAnchor result) {
+            result = default;
+            if (corners[0] is < 0 or > LastColumn || corners[2] is < 0 or > LastRow) return false;
+            var values = new int[9];
+            values[0] = placement;
+            for (int index = 0; index < corners.Length; index += 2) {
+                bool isColumn = index % 4 == 0;
+                int last = isColumn ? LastColumn : LastRow, units = isColumn ? 1024 : 256, cell = (int)Math.Max(0, Math.Min(last, corners[index]));
+                values[index + 1] = cell;
+                values[index + 2] = corners[index] > last ? units - 1 : Fraction(corners[index + 1], isColumn ? geometry.GetColumnLength(cell + 1) : geometry.GetRowLength(cell + 1), units);
+            }
+            result = new LegacyXlsShapeAnchor(corners[4] > LastColumn || corners[6] > LastRow, values);
+            return true;
+        }
+
+        /// <summary>The place of the object in columns and rows.</summary>
+        internal (double Left, double Top, double Right, double Bottom) Bounds =>
+            (_values[1] + _values[2] / 1024D, _values[3] + _values[4] / 256D, _values[5] + _values[6] / 1024D, _values[7] + _values[8] / 256D);
+
         // A chart has its transform directly in its frame.
         private static OfficeXmlNode TransformOf(OfficeXmlNode element) => element.LocalName == "graphicFrame"
             ? element.Child(ExcelChartXml.Xdr, "xfrm") : ExcelDrawingAnchorGeometry.TransformOf(element);

@@ -1,0 +1,122 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Xml.Linq;
+using OfficeIMO.Drawing;
+using OfficeIMO.Excel;
+using Xunit;
+
+namespace OfficeIMO.Tests {
+    public partial class ExcelLegacyXlsShapes {
+        private static readonly XNamespace Main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main", Relationships = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+
+        private static string ControlSample(string extension) => Path.Combine(AppContext.BaseDirectory, "Documents", "ExcelPreservationCorpus", "excel-form-controls." + extension);
+
+        [Theory]
+        [InlineData("xls", false)]
+        [InlineData("xls", true)]
+        [InlineData("xlsx", true)]
+        [InlineData("xlsb", true)]
+        public void FormControlsFromExcelKeepTheirStateAndCells(string extension, bool saveAsXls) {
+            // Excel saved the same controls in every format, so its XLSX file says what each of them has to be.
+            Control[] expected = Controls(File.ReadAllBytes(ControlSample("xlsx")));
+            Assert.Equal(17, expected.Length);
+            using ExcelDocument original = ExcelDocument.Load(ControlSample(extension));
+            using ExcelDocument copy = ExcelDocument.Load(new MemoryStream(original.ToBytes()));
+            using ExcelDocument? saved = saveAsXls ? SaveAsXls(extension == "xls" ? copy : original) : null;
+
+            Control[] actual = Controls((saved ?? original).ToBytes());
+
+            Assert.Equal(expected.Select(control => control.Description), actual.Select(control => control.Description));
+            for (int index = 0; index < expected.Length; index++) {
+                // XLS measures a place in fractions of its cell, which are smaller than two pixels.
+                Assert.All(expected[index].Offsets.Zip(actual[index].Offsets, (first, second) => Math.Abs(first - second)), difference => Assert.InRange(difference, 0L, 2L * 9525L));
+            }
+        }
+
+        [Fact]
+        public void EditingCellsLeavesTheRecordsOfFormControlsAsTheyAre() {
+            using ExcelDocument document = ExcelDocument.Load(ControlSample("xls"));
+            byte[] original = File.ReadAllBytes(ControlSample("xls"));
+            document["Lists"].Cell(10, 1).Value("Changed");
+
+            byte[] saved = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls });
+
+            // Bytes of the option button's object that only Excel's own record has.
+            byte[] own = { 0x0a, 0x00, 0x0c, 0x00, 0x01, 0x00, 0x11, 0x83 };
+            Find(original, own);
+            Find(saved, own);
+        }
+
+        [Fact]
+        public void EntriesColorsAndNotesStayWithFormControlsAndMacrosAreReported() {
+            XNamespace v = "urn:schemas-microsoft-com:vml", x = "urn:schemas-microsoft-com:office:excel";
+            using ExcelDocument source = ExcelDocument.Load(ControlSample("xlsx"));
+            source.Sheets[0].SetLegacyComment(1, 1, "Kept", "Reviewer", visible: false);
+            using ExcelDocument vml = EditPart(source, ".vml", root => {
+                XElement Data(string name) => root.Elements(v + "shape").Single(shape => (string?)shape.Attribute("id") == name).Element(x + "ClientData")!;
+                Data("RunButton").Add(new XElement(x + "FmlaMacro", "[0]!Run"));
+                Data("CheckOff").Add(new XElement(x + "Accel", "71"), new XElement(x + "Locked", "False"));
+            });
+            using ExcelDocument list = EditPart(vml, "ctrlProp14.xml", state => {
+                state.SetAttributeValue("fmlaRange", null);
+                state.Add(new XElement(state.Name.Namespace + "itemLst", new[] { "Red", "Zielony \u0105", "Blue", "White" }.Select(entry => new XElement(state.Name.Namespace + "item", new XAttribute("val", entry)))));
+            });
+            using ExcelDocument document = EditDrawing(list, drawing => {
+                XElement check = drawing.Descendants(Xdr + "sp").Single(shape => (string?)shape.Descendants(Xdr + "cNvPr").Single().Attribute("name") == "CheckMixed");
+                check.Descendants(A + "noFill").First().ReplaceWith(new XElement(A + "solidFill", new XElement(A + "srgbClr", new XAttribute("val", "FFFF00"))));
+            });
+
+            var messages = new List<string>();
+            using ExcelDocument saved = SaveAsXls(document, messages);
+            byte[] package = saved.ToBytes();
+
+            Assert.Equal("Kept", Assert.Single(saved.Sheets[0].GetComments()).Text);
+            Assert.Contains(messages, message => message.Contains("macros assigned to form controls", StringComparison.Ordinal));
+            Assert.Equal(17, Controls(package).Length);
+            Assert.Equal(new[] { "Red", "Zielony \u0105", "Blue", "White" }, Part(package, "ctrlProp14.xml").Descendants().Where(item => item.Name.LocalName == "item").Select(item => (string?)item.Attribute("val")));
+            Assert.Equal("4, 1", string.Join(", ", ((string)Part(package, "ctrlProp14.xml").Attribute("multiSel")!).Split(',').Select(int.Parse).OrderByDescending(entry => entry)));
+            XElement savedVml = Part(package, ".vml");
+            XElement flag = savedVml.Elements(v + "shape").Single(shape => (string?)shape.Attribute("id") == "CheckOff").Element(x + "ClientData")!;
+            Assert.Equal(("71", "False"), (flag.Element(x + "Accel")?.Value, flag.Element(x + "Locked")?.Value));
+            Assert.Equal("#ffff00", ((string?)savedVml.Elements(v + "shape").Single(shape => (string?)shape.Attribute("id") == "CheckMixed").Attribute("fillcolor"))?.ToLowerInvariant());
+        }
+
+        private sealed record Control(string Description, long[] Offsets);
+
+        // What a control is, shows and uses, from its own part, its reference in the worksheet and its shape.
+        private static Control[] Controls(byte[] package) {
+            XElement sheet = Part(package, "worksheets/sheet1.xml"), relationships = Part(package, "worksheets/_rels/sheet1.xml.rels"), drawing = Part(package, "drawings/drawing1.xml"), vml = Part(package, ".vml");
+            XNamespace v = "urn:schemas-microsoft-com:vml", office = "urn:schemas-microsoft-com:office:office", x = "urn:schemas-microsoft-com:office:excel";
+            return sheet.Descendants(Main + "control").Select(control => {
+                string target = (string)relationships.Elements().Single(item => (string?)item.Attribute("Id") == (string?)control.Attribute(Relationships + "id")).Attribute("Target")!;
+                string id = "_x0000_s" + (string)control.Attribute("shapeId")!, name = (string)control.Attribute("name")!;
+                // The width of the bar in a list depends on the display, and the order of selected entries says nothing.
+                IEnumerable<string> state = Part(package, Path.GetFileName(target)).Attributes().Where(item => !item.IsNamespaceDeclaration && !(item.Name.LocalName == "dx"))
+                    .Select(item => item.Name.LocalName + "=" + (item.Name.LocalName == "multiSel" ? string.Join(",", item.Value.Split(',').Select(int.Parse).OrderBy(entry => entry)) : item.Value)).OrderBy(item => item, StringComparer.Ordinal);
+                XElement properties = control.Element(Main + "controlPr")!, anchor = properties.Element(Main + "anchor")!;
+                XElement shape = drawing.Descendants(Xdr + "sp").Single(item => (string?)item.Descendants(Xdr + "cNvPr").Single().Attribute("name") == name);
+                Assert.Equal(id, (string?)shape.Descendants().Single(item => item.Name.LocalName == "compatExt").Attribute("spid"));
+                XElement old = vml.Elements(v + "shape").Single(item => (string?)item.Attribute(office + "spid") == id), data = old.Element(x + "ClientData")!;
+                Assert.Equal(name, (string?)old.Attribute("id"));
+                string oldState = string.Join(" ", new[] { "FmlaLink", "FmlaRange", "Checked", "Sel", "TextHAlign", "TextVAlign", "PrintObject" }.Select(item => data.Element(x + item)?.Value));
+                string text = string.Concat(shape.Descendants(A + "t").Select(item => item.Value));
+                Assert.Equal(text, string.Join(" ", (old.Element(v + "textbox")?.Value ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)));
+                bool isHidden = ((string?)old.Attribute("style") ?? string.Empty).Replace(" ", string.Empty).Contains("visibility:hidden");
+                string cells = string.Join(",", anchor.Descendants().Where(item => item.Name.LocalName is "col" or "row").Select(item => item.Value));
+                string font = string.Join(" ", shape.Descendants(A + "rPr").Select(run => $"{(string?)run.Attribute("sz")} {(string?)run.Element(A + "latin")?.Attribute("typeface")}"));
+                string settings = string.Join(" ", new[] { "print", "locked", "autoFill", "autoLine" }.Select(item => (string?)properties.Attribute(item) ?? "1"));
+                return new Control($"{name} {string.Join(" ", state)} | {settings} {(string?)anchor.Attribute("moveWithCells")}{(string?)anchor.Attribute("sizeWithCells")} {cells} hidden={isHidden} | {text} {font} | {oldState}",
+                    anchor.Descendants().Where(item => item.Name.LocalName is "colOff" or "rowOff").Select(item => long.Parse(item.Value)).ToArray());
+            }).ToArray();
+        }
+
+        private static XElement Part(byte[] package, string name) {
+            using var archive = new ZipArchive(new MemoryStream(package));
+            using Stream part = archive.Entries.Single(entry => entry.FullName.EndsWith(name, StringComparison.Ordinal)).Open();
+            return XElement.Load(part);
+        }
+    }
+}

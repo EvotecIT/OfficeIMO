@@ -9,7 +9,7 @@ using Xunit;
 
 namespace OfficeIMO.Tests {
     /// <summary>Saves text boxes, shapes, connectors, groups and SmartArt as .xls and reads them back.</summary>
-    public class ExcelLegacyXlsShapes {
+    public partial class ExcelLegacyXlsShapes {
         private static readonly XNamespace A = "http://schemas.openxmlformats.org/drawingml/2006/main";
         private static readonly XNamespace Xdr = "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing";
         private static readonly OfficeColor Red = OfficeColor.FromRgb(200, 30, 30), Yellow = OfficeColor.FromRgb(250, 230, 60);

@@ -27,7 +27,8 @@ namespace OfficeIMO.Excel {
         /// <summary>Moves the drawing that was added last behind the ones after a place, and counts only anchored drawings.</summary>
         internal void MoveLastDrawing(int index) {
             ExcelPartRef drawingPart = GetOrCreateDrawingsPart();
-            List<OfficeXmlNode> anchors = drawingPart.Root.Children().ToList().Where(ExcelDrawingAnchorGeometry.IsAnchor).ToList();
+            List<OfficeXmlNode> anchors = drawingPart.Root.Children().ToList()
+                .Where(static child => ExcelDrawingAnchorGeometry.IsAnchor(child) || child.Is(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent")).ToList();
             if (index >= anchors.Count - 1) return;
             OfficeXmlNode moved = anchors[anchors.Count - 1];
             moved.Remove();

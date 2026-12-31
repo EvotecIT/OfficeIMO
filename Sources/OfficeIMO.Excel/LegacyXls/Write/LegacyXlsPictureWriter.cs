@@ -21,7 +21,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             LegacyXlsChartWriter.Resources resources, uint shapeIdBase) {
             var records = new List<ShapeRecordSet>();
             ExcelPartRef drawings = ExcelPartRef.WorksheetForMetadata(sheet).Drawings;
-            if (drawings.IsNone) return records;
+            if (drawings.IsNone && !ExcelPartRef.WorksheetForMetadata(sheet).FirstPartOfKind(ExcelPartKind.VmlDrawing).Exists) return records;
 
             ExcelChart[] charts = sheet.ClassicCharts.ToArray();
             var links = new LegacyXlsDrawingLinks(sheet);
@@ -42,6 +42,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 ushort objectId = checked((ushort)(records.Count + 1));
                 records.Add(new ShapeRecordSet(BuildChartShape(chart, drawings, links, anchorRecord, isChild, shapeIdBase + objectId), BuildObjectPayload(clientData, objectId, isChart: true), chartRecords));
                 return true;
+            }
+
+            bool HasRoom(int count) {
+                if (records.Count + commentCount + count <= MaximumShapesPerDrawing) return true;
+                Omit(sheet, "more than 1,023 drawings and comments on a worksheet");
+                return false;
             }
 
             foreach (OfficeXmlNode element in ExcelDrawingMarkup.Children(drawings.Root).Where(ExcelDrawingAnchorGeometry.IsAnchor)
@@ -70,10 +76,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                         continue;
                     }
                 }
-                if (records.Count + commentCount + (shape.Exists ? LegacyXlsShapeWriter.CountObjects(shape) : 1) > MaximumShapesPerDrawing) {
-                    Omit(sheet, "more than 1,023 drawings and comments on a worksheet");
-                    break;
-                }
+                if (!HasRoom(shape.Exists ? LegacyXlsShapeWriter.CountObjects(shape) : 1)) break;
                 if (shape.Exists) {
                     if (anchor.IsCut) ReportCut(sheet);
                     shapes.Write(shape, shapePart, anchor, bounds.Width, bounds.Height, clientData);
@@ -91,6 +94,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     records.Add(new ShapeRecordSet(drawing, BuildObjectPayload(clientData, objectId, isChart: false)));
                 }
             }
+            shapes.WriteRemainingControls(geometry ?? ExcelPartRef.Worksheet(sheet).CreateWorksheetGeometry(), drawings, () => HasRoom(1));
+            shapes.CompleteControls(resources.Names, sheetIndex);
             return records;
         }
 
