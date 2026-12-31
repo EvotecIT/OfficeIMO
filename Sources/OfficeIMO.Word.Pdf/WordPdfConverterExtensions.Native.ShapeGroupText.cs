@@ -30,6 +30,9 @@ public static partial class WordPdfConverterExtensions {
         /// <summary>Whether the group is a diagram. Its text runs over a frame that is too small for it, where a text box clips it.</summary>
         internal bool IsDiagram { get; init; }
 
+        /// <summary>The fonts of the document, for the text of a diagram that is drawn with its shapes.</summary>
+        internal NativeFontMap? FontMap { get; init; }
+
         /// <summary>Whether content that cannot be drawn is left out, instead of the group taking another route.</summary>
         private bool LeavesOutUnsupported { get; init; }
 
@@ -40,7 +43,7 @@ public static partial class WordPdfConverterExtensions {
         internal bool LeaveOut() => LeftOut = LeavesOutUnsupported || IsDiagram;
 
         /// <summary>An empty scene of the same frame that leaves out what cannot be drawn.</summary>
-        internal NativeGroupScene WithoutUnsupported() => new(Width, Height, _layOutText) { IsDiagram = IsDiagram, LeavesOutUnsupported = true };
+        internal NativeGroupScene WithoutUnsupported() => new(Width, Height, _layOutText) { IsDiagram = IsDiagram, FontMap = FontMap, LeavesOutUnsupported = true };
 
         /// <summary>The drawing that takes the group's next shapes. A group without text is this one drawing.</summary>
         internal OfficeDrawing Drawing {
@@ -82,7 +85,7 @@ public static partial class WordPdfConverterExtensions {
         private bool AddDiagramText(WordDocument document, OfficeXmlNode body, OfficeXmlNode content, double x, double y, double width, double height, double rotation) {
             double Inset(string name) => (body.Int32Attr(name) ?? 0) / 12700D;
             double left = Inset("lIns"), top = Inset("tIns"), textWidth = width - left - Inset("rIns"), textHeight = height - top - Inset("bIns");
-            List<OfficeRichTextParagraph> paragraphs = CreateNativeDiagramText(GetNativeTextBoxParagraphs(document, content));
+            List<OfficeRichTextParagraph> paragraphs = CreateNativeDiagramText(GetNativeTextBoxParagraphs(document, content), FontMap);
             if (!(textWidth > 0D) || !(textHeight > 0D) || paragraphs.Count == 0) return false;
             // More height than the text can take, on the sides where it runs over.
             double room = paragraphs.Sum(paragraph => {

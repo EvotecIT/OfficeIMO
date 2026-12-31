@@ -96,13 +96,13 @@ internal static class WordShapeDrawing {
         if (group.IsNone || width <= 0D || height <= 0D) return null;
         var scene = new OfficeDrawing(width, height);
         OfficeXmlNode colorScheme = ReadColorScheme(run._document);
-        bool visible = AddGroupChildren(scene, group, 0D, 0D, width, height, run, drawing, colorScheme, textBoxes,
+        bool visible = AddGroupChildren(scene, group, 0D, 0D, width, height, run, drawing, colorScheme, new GroupPictures(), textBoxes,
             ref omittedContent, 0, cancellationToken);
         return visible || textBoxes.Count > 0 ? scene : null;
     }
 
     private static bool AddGroupChildren(OfficeDrawing scene, OfficeXmlNode group, double left, double top, double width, double height,
-        WordParagraph run, OfficeXmlNode drawing, OfficeXmlNode colorScheme, List<WordShapeGroupTextBox> textBoxes,
+        WordParagraph run, OfficeXmlNode drawing, OfficeXmlNode colorScheme, GroupPictures pictures, List<WordShapeGroupTextBox> textBoxes,
         ref bool omittedContent, int depth, CancellationToken cancellationToken) {
         if (depth >= MaximumGroupDepth) throw new InvalidDataException($"Word shape group nesting exceeds the limit of {MaximumGroupDepth} levels.");
         OfficeXmlNode transform = group.Elements().FirstOrDefault(child => child.LocalName == "grpSpPr").Child(WordXml.A, "xfrm");
@@ -143,14 +143,14 @@ internal static class WordShapeDrawing {
             double rotation = (childTransform.Int64Attribute("rot") ?? 0L) / DegreesPerRotationUnit;
             if (nested) {
                 if (rotation == 0D) {
-                    visible |= AddGroupChildren(scene, child, x, y, shapeWidth, shapeHeight, run, drawing, colorScheme, textBoxes,
+                    visible |= AddGroupChildren(scene, child, x, y, shapeWidth, shapeHeight, run, drawing, colorScheme, pictures, textBoxes,
                         ref omittedContent, depth + 1, cancellationToken);
                     continue;
                 }
                 // A rotated group turns its shapes and the frames of its text boxes about its center.
                 var rotatedGroup = new OfficeDrawing(scene.Width, scene.Height);
                 int firstTextBox = textBoxes.Count;
-                bool groupVisible = AddGroupChildren(rotatedGroup, child, x, y, shapeWidth, shapeHeight, run, drawing, colorScheme, textBoxes,
+                bool groupVisible = AddGroupChildren(rotatedGroup, child, x, y, shapeWidth, shapeHeight, run, drawing, colorScheme, pictures, textBoxes,
                     ref omittedContent, depth + 1, cancellationToken);
                 double centerX = x + shapeWidth / 2D, centerY = y + shapeHeight / 2D;
                 if (groupVisible) scene.AddEffectDrawing(rotatedGroup, OfficeTransform.RotateDegrees(rotation, centerX, centerY));
@@ -166,7 +166,7 @@ internal static class WordShapeDrawing {
 
             OfficeXmlNode properties = child.Elements(WordXml.Wps, "spPr").FirstOrDefault();
             if (properties.Child(WordXml.A, "blipFill") is { Exists: true } picture) {
-                if (CreatePictureFill(picture, CreatePresetGeometry(child, shapeWidth, shapeHeight), shapeWidth, shapeHeight) is { } filled) {
+                if (CreatePictureFill(picture, pictures, CreatePresetGeometry(child, shapeWidth, shapeHeight), shapeWidth, shapeHeight) is { } filled) {
                     scene.AddEffectDrawing(filled, OfficeTransform.RotateDegrees(rotation, shapeWidth / 2D, shapeHeight / 2D).Then(OfficeTransform.Translate(x, y)));
                     visible = true;
                 } else omittedContent = true;
@@ -179,7 +179,13 @@ internal static class WordShapeDrawing {
                     ApplyDrawingPaint(piece, child, colorScheme);
                     if (part.Fill == OfficePresetPartFill.None) piece.FillColor = null;
                     if (piece.FillColor == null) piece.FillGradient = null;
-                    else piece.FillColor = part.Tone(piece.FillColor.Value);
+                    else {
+                        piece.FillColor = part.Tone(piece.FillColor.Value);
+                        if (piece.FillGradient is { } gradient && part.Fill != OfficePresetPartFill.Normal) {
+                            piece.FillGradient = OfficeLinearGradient.CreateImported(gradient.StartX, gradient.StartY, gradient.EndX, gradient.EndY,
+                                gradient.Stops.Select(stop => new OfficeGradientStop(stop.Offset, part.Tone(stop.Color))).ToList());
+                        }
+                    }
                     if (!part.Stroked) (piece.StrokeColor, piece.StrokeWidth) = (null, 0D);
                     if (IsVisible(piece)) pieces.AddShapeForClippedRendering(piece, 0D, 0D);
                 }
@@ -254,10 +260,29 @@ internal static class WordShapeDrawing {
                 out geometry, horizontalFlip: flipHorizontal, verticalFlip: flipVertical) ? geometry : null;
     }
 
+    /// <summary>The pictures of a group. Shapes that show the same one share its bytes, and all that is drawn has one limit.</summary>
+    private sealed class GroupPictures {
+        private readonly Dictionary<(string? Part, string Relationship), byte[]?> _pictures = new();
+        private long _drawnBytes;
+
+        internal byte[]? Read(OfficeXmlNode fill) {
+            if (fill.Child(WordXml.A, "blip").Attribute(WordXml.R, "embed") is not { Length: > 0 } relationship) return null;
+            var key = (WordPackageView.OwnedPartContaining(fill)?.PartName, relationship);
+            if (!_pictures.TryGetValue(key, out byte[]? bytes)) {
+                if (!fill.TryGetRelatedImagePartBytes(relationship, MaximumPictureBytes - _drawnBytes, out bytes)) bytes = null;
+                _pictures[key] = bytes;
+            }
+            // Every shape writes the picture again.
+            if (bytes == null || bytes.LongLength > MaximumPictureBytes - _drawnBytes) return null;
+            _drawnBytes += bytes.LongLength;
+            return bytes;
+        }
+    }
+
     // A picture stretched over a shape, inside its outline.
-    private static OfficeDrawing? CreatePictureFill(OfficeXmlNode fill, OfficeShape? outline, double width, double height) {
+    private static OfficeDrawing? CreatePictureFill(OfficeXmlNode fill, GroupPictures pictures, OfficeShape? outline, double width, double height) {
         if (outline == null || width <= 0D || height <= 0D || fill.Child(WordXml.A, "stretch") is not { Exists: true } stretch ||
-            !fill.TryGetRelatedImagePartBytes(fill.Child(WordXml.A, "blip").Attribute(WordXml.R, "embed"), MaximumPictureBytes, out byte[]? bytes) || bytes == null ||
+            pictures.Read(fill) is not { } bytes ||
             !OfficeImageReader.TryIdentify(bytes, null, out OfficeImageInfo info) || info.Format is not (OfficeImageFormat.Png or OfficeImageFormat.Jpeg or OfficeImageFormat.Gif)) return null;
         OfficeXmlNode source = fill.Child(WordXml.A, "srcRect"), target = stretch.Child(WordXml.A, "fillRect");
         static double Edge(OfficeXmlNode rectangle, string name) => (rectangle.Int32Attribute(name) ?? 0) / 100000D;
@@ -270,9 +295,9 @@ internal static class WordShapeDrawing {
             OfficeShapeKind.Path => OfficeClipPath.Path(width, height, outline.PathCommands),
             _ => OfficeClipPath.Rectangle(width, height)
         };
-        return new OfficeDrawing(width, height).AddImage(bytes, null, new OfficeImageProjection(
+        return new OfficeDrawing(width, height).AddClippedImageSharedWithInterpolation(bytes, null, new OfficeImageProjection(
             new OfficeImagePlacement(Edge(target, "l") * width, Edge(target, "t") * height, targetWidth * width, targetHeight * height),
-            new OfficeImageSourceCrop(left, top, right, bottom)), new OfficeDrawingImageOptions { ClipPath = clip });
+            new OfficeImageSourceCrop(left, top, right, bottom)), interpolate: true, 0D, 0D, clip);
     }
 
     private static OfficeShape? CreateVmlGeometry(WordShape shape, OfficeXmlNode vml, double width, double height) {
@@ -327,7 +352,7 @@ internal static class WordShapeDrawing {
             } else if (fill.LocalName == "gradFill") {
                 // A gradient that does not run in a line reads as its first stop's color.
                 geometry.FillColor = OfficeXmlThemeColors.ResolveColor(fill.Child(WordXml.A, "gsLst").Child(WordXml.A, "gs"), colorScheme);
-                geometry.FillGradient = ReadLinearGradient(fill, colorScheme);
+                geometry.FillGradient = ReadLinearGradient(fill, colorScheme, geometry.Width, geometry.Height);
             }
         }
 
@@ -349,7 +374,7 @@ internal static class WordShapeDrawing {
         geometry.StrokeDashStyle = MapDash(outline.Child(WordXml.A, "prstDash").Attribute("val"));
     }
 
-    private static OfficeLinearGradient? ReadLinearGradient(OfficeXmlNode fill, OfficeXmlNode colorScheme) {
+    private static OfficeLinearGradient? ReadLinearGradient(OfficeXmlNode fill, OfficeXmlNode colorScheme, double width, double height) {
         OfficeXmlNode line = fill.Child(WordXml.A, "lin");
         if (line.IsNone) return null;
         var stops = new List<OfficeGradientStop>();
@@ -362,7 +387,7 @@ internal static class WordShapeDrawing {
         // The first and last colours go on to the ends.
         if (stops[0].Offset > 0D) stops.Insert(0, new OfficeGradientStop(0D, stops[0].Color));
         if (stops[stops.Count - 1].Offset < 1D) stops.Add(new OfficeGradientStop(1D, stops[stops.Count - 1].Color));
-        return OfficeLinearGradient.FromAngle(stops, (line.Int64Attribute("ang") ?? 0L) / DegreesPerRotationUnit);
+        return OfficeLinearGradient.FromOfficeAngle(stops, (line.Int64Attribute("ang") ?? 0L) / DegreesPerRotationUnit, IsOn(line.Attribute("scaled")), width, height);
     }
 
     private static void ApplyVmlPaint(OfficeShape geometry, WordShape shape) {

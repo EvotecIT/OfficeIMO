@@ -397,6 +397,21 @@ public sealed class WordSmartArtSharedPageTests {
         double Letter(string value) => Math.Round(Assert.Single(pdf.GetPage(1).Letters, letter => letter.Value == value).PointSize, 1);
     }
 
+    // A cell, a text in columns and a line of text take a diagram as one drawing. Its text keeps its font there too.
+    [Theory]
+    [InlineData("cell")]
+    [InlineData("columns")]
+    [InlineData("line")]
+    public void StoredDiagramDrawnAsOneObjectKeepsItsFont(string place) {
+        using WordDocument document = WordDocument.Create();
+        if (place == "columns") document.Sections[0].ColumnCount = 2;
+        AddStoredDiagram(document, place == "cell" ? document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0] : document.AddParagraph("Before "));
+        if (place == "line") document.Paragraphs.Single(paragraph => paragraph.IsSmartArt).AddText("after");
+        Assert.True(ReplaceInDiagram(document, "<a:rPr sz=\"1200\"/>", "<a:rPr sz=\"1200\"><a:latin typeface=\"Courier New\"/></a:rPr>"));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ConvertToPdfWithEvidence().ToBytes());
+        Assert.Contains("Courier", pdf.GetPage(1).Letters.First(letter => letter.Value == "N").FontName, StringComparison.Ordinal);
+    }
+
     // The background of a diagram is in its data, and so is the relationship of a picture there.
     [Fact]
     public void StoredDiagramShowsTheBackgroundPictureOfItsData() {

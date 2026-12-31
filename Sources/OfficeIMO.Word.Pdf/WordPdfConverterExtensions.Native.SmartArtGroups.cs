@@ -1,5 +1,6 @@
 using OfficeIMO.Drawing;
 using static OfficeIMO.Word.OpenXml.WordXml;
+using PdfCore = OfficeIMO.Pdf;
 
 namespace OfficeIMO.Word.Pdf;
 
@@ -52,11 +53,11 @@ public static partial class WordPdfConverterExtensions {
     /// out of date. Null when it shows nothing.
     /// </summary>
     private static OfficeDrawing? CreateNativeSmartArtDrawing(WordParagraph run, OfficeXmlNode content, WordPdfExportOptions? options,
-        string source, bool isHeaderFooter, bool reportDiagnostics, ref int imageCount, bool reportSimplified = false) {
+        string source, bool isHeaderFooter, bool reportDiagnostics, ref int imageCount, NativeFontMap? fontMap, bool reportSimplified = false) {
         if (CreateNativeRunContentView(run, new[] { content }).SmartArt is not { } smartArt) return null;
         OfficeXmlNode group = ReadNativeSmartArtGroup(run, content, options, out WordDrawingLayoutInfo layout, out bool simplified);
         if (group.Exists) {
-            var scene = new NativeGroupScene(layout.WidthPoints, layout.HeightPoints, layOutText: null) { IsDiagram = true };
+            var scene = new NativeGroupScene(layout.WidthPoints, layout.HeightPoints, layOutText: null) { IsDiagram = true, FontMap = fontMap };
             if (TryAddNativeGroup(scene, group, run, content, reportDiagnostics ? options : options?.CloneForProjection(), ref imageCount)) {
                 // Text of a drawing has no letter spacing.
                 simplified |= scene.LeftOut || group.DescendantElements(W, "rPr").Any(format => format.WChild("spacing").Exists);
@@ -115,14 +116,14 @@ public static partial class WordPdfConverterExtensions {
     }
 
     /// <summary>The paragraphs of a diagram's text for a drawing, which has no text flow of its own.</summary>
-    private static List<OfficeRichTextParagraph> CreateNativeDiagramText(IReadOnlyList<WordParagraph> paragraphs) {
+    private static List<OfficeRichTextParagraph> CreateNativeDiagramText(IReadOnlyList<WordParagraph> paragraphs, NativeFontMap? fontMap) {
         var result = new List<OfficeRichTextParagraph>(paragraphs.Count);
         foreach (WordParagraph paragraph in paragraphs) {
             OfficeXmlNode properties = paragraph.Node().WChild("pPr"), spacing = properties.WChild("spacing"), indent = properties.WChild("ind");
             var runs = new List<OfficeRichTextRun>();
             OfficeRichTextRun? bullet = null;
             foreach (WordParagraph run in GetNativeRuns(paragraph)) {
-                NativeResolvedTextStyle style = ResolveNativeTextRunStyle(run, paragraph);
+                NativeResolvedTextStyle style = ResolveNativeTextRunStyle(run, paragraph, nativeFontMap: fontMap);
                 OfficeXmlNode node = run.RunNode();
                 bool marker = node.WChild("tab").Exists;
                 string text = node.WChild("br").Exists ? "\n" : node.WChild("t").InnerText;
@@ -155,6 +156,11 @@ public static partial class WordPdfConverterExtensions {
         return result;
 
         static OfficeRichTextRun CreateRun(NativeCasedTextSegment segment) => new(segment.Text, OfficeLength.Points(segment.Style.EffectiveFontSize), segment.Style.Color ?? OfficeColor.Black,
-            segment.Style.Bold, segment.Style.Italic, segment.Style.Underline, segment.Style.FontFamily, segment.Style.Strike, baseline: segment.Style.Baseline);
+            segment.Style.Bold, segment.Style.Italic, segment.Style.Underline, segment.Style.FontFamily ?? GetStandardFamily(segment.Style.Font), segment.Style.Strike, baseline: segment.Style.Baseline);
+
+        // The text of a drawing names its font, also one of the standard fonts.
+        static string? GetStandardFamily(PdfCore.PdfStandardFont? font) => font is not { } standard ? null : PdfCore.PdfStandardFontMapper.GetFontFamily(standard) switch {
+            PdfCore.PdfStandardFont.TimesRoman => "Times", PdfCore.PdfStandardFont.Courier => "Courier", _ => null
+        };
     }
 }

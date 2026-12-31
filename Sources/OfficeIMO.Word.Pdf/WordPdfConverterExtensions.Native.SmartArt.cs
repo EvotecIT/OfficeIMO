@@ -8,7 +8,7 @@ public static partial class WordPdfConverterExtensions {
     /// <summary>Projects each visible diagram that is not placed with the shape groups once, leaving its placement and width constraint to native PDF flow.</summary>
     private static List<OfficeDrawing> PrepareNativeRunSmartArt(WordParagraph paragraph,
         IReadOnlyList<WordParagraph> runs, WordPdfExportOptions? options, string source, ref int imageCount,
-        bool isHeaderFooter = false, bool reportDiagnostics = true) {
+        bool isHeaderFooter = false, bool reportDiagnostics = true, NativeFontMap? fontMap = null) {
         var drawings = new List<OfficeDrawing>();
         var seen = new HashSet<OfficeXmlNode>();
         foreach (WordParagraph run in runs) {
@@ -24,7 +24,7 @@ public static partial class WordPdfConverterExtensions {
                     if (reportDiagnostics && !IsNativeHiddenShapeGroupDrawing(child)) WarnNativeStoredSmartArt(options, source, group, simplified);
                     continue;
                 }
-                if (CreateNativeSmartArtDrawing(run, child, options, source, isHeaderFooter, reportDiagnostics, ref imageCount) is { } drawing) drawings.Add(drawing);
+                if (CreateNativeSmartArtDrawing(run, child, options, source, isHeaderFooter, reportDiagnostics, ref imageCount, fontMap) is { } drawing) drawings.Add(drawing);
             }
         }
         return drawings;

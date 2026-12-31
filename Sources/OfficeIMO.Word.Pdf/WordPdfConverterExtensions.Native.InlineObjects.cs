@@ -10,7 +10,7 @@ namespace OfficeIMO.Word.Pdf {
         /// </summary>
         private static Dictionary<OfficeXmlNode, PdfCore.PdfTextRun> CreateNativeInlineObjects(WordParagraph paragraph,
             IReadOnlyList<WordParagraph> runs, WordPdfExportOptions? options, ref int imageCount, double? textWidth, bool supported,
-            Func<IReadOnlyDictionary<OfficeXmlNode, NativeInlineObjectLine>?> measureLines, bool inCell = false) {
+            Func<IReadOnlyDictionary<OfficeXmlNode, NativeInlineObjectLine>?> measureLines, NativeFontMap? fontMap, bool inCell = false) {
             var objects = new Dictionary<OfficeXmlNode, PdfCore.PdfTextRun>();
             if (!supported) return objects;
             // Measuring reads every run of the paragraph.
@@ -41,7 +41,7 @@ namespace OfficeIMO.Word.Pdf {
                     // Other paragraphs give the diagram a line of its own, as they do one wider than the text.
                     if (!inCell && (GetNativePlacedSmartArtGroup(paragraph, run, diagram, options).IsNone ||
                         !WordConverterNodes.TryReadDrawingLayout(diagram, out WordDrawingLayoutInfo size) || size.WidthPoints > textWidth)) continue;
-                    if (CreateNativeSmartArtDrawing(run, diagram, options, inCell ? "body table SmartArt" : "body paragraph SmartArt", isHeaderFooter: false, reportDiagnostics: inCell, ref imageCount, reportSimplified: true) is { } drawing)
+                    if (CreateNativeSmartArtDrawing(run, diagram, options, inCell ? "body table SmartArt" : "body paragraph SmartArt", isHeaderFooter: false, reportDiagnostics: inCell, ref imageCount, fontMap, reportSimplified: true) is { } drawing)
                         objects[diagram] = CreateNativeInlineDrawingRun(drawing, diagram, lines.Value?.TryGetValue(diagram, out NativeInlineObjectLine line) == true ? line : default);
                 }
                 foreach (WordShape shape in run.NativeShapes()) {
