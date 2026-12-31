@@ -7,9 +7,26 @@ public static partial class WordPdfConverterExtensions {
     /// <summary>The node that holds a floating picture's place: its anchored drawing, or its legacy shape.</summary>
     private static OfficeXmlNode GetNativeFloatingPictureNode(WordImage image) {
         OfficeXmlNode drawing = image.DrawingNode();
-        if (drawing.Exists) return drawing.Child(WordXml.Wp, "anchor").Exists ? drawing : default;
+        if (drawing.Exists) return drawing.Child(WordXml.Wp, "anchor") is { Exists: true } anchor && !IsNativeInlineAnchor(anchor) ? drawing : default;
         OfficeXmlNode shape = image.VmlShapeNode();
         return IsNativeFloatingVmlPicture(shape) ? shape : default;
+    }
+
+    /// <summary>
+    /// The PDF files that Word writes have a floating picture of a text box, a footnote or an endnote in its line of text,
+    /// whatever position and wrapping its anchor asks for.
+    /// </summary>
+    private static bool IsNativeInlineAnchor(OfficeXmlNode anchor) {
+        OfficeXmlNode data = anchor.Child(WordXml.A, "graphic").Child(WordXml.A, "graphicData");
+        return data.Elements(WordXml.Pic, "pic").Count() == 1 && GetNativeSourceDrawing(anchor.Parent).Ancestors().Any(story =>
+            story.IsW("txbxContent") || story.IsW("footnote") || story.IsW("endnote"));
+    }
+
+    /// <summary>The frame of a picture that stands in a line of text, or <see cref="OfficeXmlNode.None"/> for one that floats.</summary>
+    private static OfficeXmlNode GetNativeInlinePictureFrame(OfficeXmlNode drawing) {
+        if (drawing.IsNone) return default;
+        if (drawing.Child(WordXml.Wp, "inline") is { Exists: true } inline) return inline;
+        return drawing.Child(WordXml.Wp, "anchor") is { Exists: true } anchor && IsNativeInlineAnchor(anchor) ? anchor : default;
     }
 
     /// <summary>A setting of a legacy picture that is drawn or changes nothing on the page: its source, its crop and its colors.</summary>

@@ -3,6 +3,8 @@ namespace OfficeIMO.Pdf;
 internal static partial class PdfWriter {
     private sealed partial class LayoutContext {
         private readonly List<BlockSequenceScope> activeBlockSequences = new();
+        // How far the panels around the text being measured move it in from the edge of its column.
+        private double columnBalanceInset;
 
         /// <summary>Retains the actual sequence path so a leaf continuation includes unfinished wrappers and their following siblings.</summary>
         private bool HasColumnBalanceSequencePath(IList<IPdfBlock> blocks, ColumnFlowScope scope) {
@@ -39,8 +41,16 @@ internal static partial class PdfWriter {
             bool previousKeepsNext = content.PrefixKeepsNext;
             foreach (IPdfBlock block in content.Blocks) {
                 if (IsNonVisualFlowMarker(block)) continue;
+                double top = y;
                 List<ColumnBalanceUnit>? blockUnits = MeasureColumnBalanceUnits(block, scope, frameWidth);
                 if (blockUnits == null) return null;
+                if (scope.HasWrappedPictures) {
+                    y = top - blockUnits.Sum(unit => unit.SpacingBefore + unit.Height);
+                    if (y <= scope.ParentOptions.MarginBottom.ToPoints()) {
+                        y = scope.Top;
+                        RemoveColumnPictures(scope);
+                    }
+                }
                 if (scope.Options.HonorKeepWithNextWhenBalancing && previousKeepsNext && units.Count > 0 && blockUnits.Count > 0) {
                     units[units.Count - 1] = JoinColumnBalanceUnits(units[units.Count - 1], blockUnits[0]);
                     blockUnits.RemoveAt(0);
@@ -76,8 +86,11 @@ internal static partial class PdfWriter {
                 double? keptHeight = MeasureWholeBlockHeight(container, frame.X, frameWidth, currentOpts.DefaultFontSize.ToPoints());
                 return keptHeight.HasValue ? new() { new(keptHeight.Value) } : null;
             }
+            double outerInset = columnBalanceInset;
+            columnBalanceInset += frame.X + style.LeftPadding - scope.ParentOptions.MarginLeft.ToPoints();
             List<ColumnBalanceUnit>? units = MeasureWithContainerPaddingReservation(style, () =>
                 MeasureColumnBalanceContent(remainder ?? new ColumnBalanceContent(container.Blocks), scope, frame.ContentWidth), isContinuation: remainder != null);
+            columnBalanceInset = outerInset;
             if (units == null) return null;
             double firstHeight = remainder != null || container.Blocks.Count == 0 ? 0D :
                 MeasureWithContainerPaddingReservation(style, () => MeasureNextBlockFirstVisualHeight(

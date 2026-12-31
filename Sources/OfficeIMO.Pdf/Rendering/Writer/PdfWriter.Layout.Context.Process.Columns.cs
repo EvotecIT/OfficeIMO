@@ -63,7 +63,9 @@ internal static partial class PdfWriter {
             scope.FrameOptions.MarginLeft = global::OfficeIMO.OfficeLength.Points(left);
             scope.FrameOptions.MarginRight = global::OfficeIMO.OfficeLength.Points(scope.FrameOptions.PageWidth.ToPoints() - left - scope.Widths[scope.ColumnIndex]);
             scope.FrameOptions.MarginTop = global::OfficeIMO.OfficeLength.Points(scope.FrameOptions.PageHeight.ToPoints() - scope.Top);
-            scope.FrameOptions.MarginBottom = global::OfficeIMO.OfficeLength.Points(Math.Max(scope.ParentOptions.MarginBottom.ToPoints(), scope.Top - scope.TargetHeight));
+            // The room that pictures leave differs between columns, so the last one takes what the balanced height leaves over.
+            double frameBottom = scope.HasWrappedPictures && scope.ColumnIndex == scope.Widths.Length - 1 ? 0D : scope.Top - scope.TargetHeight;
+            scope.FrameOptions.MarginBottom = global::OfficeIMO.OfficeLength.Points(Math.Max(scope.ParentOptions.MarginBottom.ToPoints(), frameBottom));
             currentOpts = scope.FrameOptions;
             width = scope.Widths[scope.ColumnIndex];
             yStart = scope.Top;
@@ -130,6 +132,7 @@ internal static partial class PdfWriter {
                 Options = options; Blocks = blocks; ParentOptions = parent; FrameOptions = parent.Clone();
                 ParentWidth = parentWidth; ParentYStart = parentYStart; Top = top; LowestY = top; LastOccupiedColumnBottom = top;
                 Widths = widths; Gaps = gaps; ContainerDepth = containerDepth;
+                WrappedPictures = GetWrappedPictures(blocks).ToArray();
             }
             public PdfMultiColumnOptions Options { get; }
             public bool IsRightToLeft { get; init; }
@@ -146,6 +149,9 @@ internal static partial class PdfWriter {
             public double[] Widths { get; }
             public double[] Gaps { get; }
             public int ContainerDepth { get; }
+            /// <summary>The columns' drawings that text wraps around.</summary>
+            public PdfCanvasAnchoredImageItem[] WrappedPictures { get; }
+            public bool HasWrappedPictures => WrappedPictures.Length > 0;
             public int ColumnIndex { get; set; }
             // An imported line taller than the physical body frame uses a new
             // physical page for its continuation, including following blocks.

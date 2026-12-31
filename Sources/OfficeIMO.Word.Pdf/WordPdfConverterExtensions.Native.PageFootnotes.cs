@@ -256,13 +256,12 @@ public static partial class WordPdfConverterExtensions {
                     case "sdt" when element.IsRunContentControl() && !CanProjectNativePageNoteControl(element):
                         return false;
                     case "drawing":
-                        OfficeXmlNode data = element.Child(WordXml.Wp, "inline").Child(WordXml.A, "graphic").Child(WordXml.A, "graphicData");
-                        if (element.Child(WordXml.Wp, "anchor").Exists ||
-                            data.Attr("uri") != "http://schemas.openxmlformats.org/drawingml/2006/picture" ||
+                        OfficeXmlNode data = GetNativeInlinePictureFrame(element).Child(WordXml.A, "graphic").Child(WordXml.A, "graphicData");
+                        if (data.Attr("uri") != "http://schemas.openxmlformats.org/drawingml/2006/picture" ||
                             data.Elements(WordXml.Pic, "pic").Count() != 1) return false;
                         break;
                 }
-            } else if (element.Is(WordXml.Wp, "anchor") || element.Is(WordXml.M, "oMath")) return false;
+            } else if (element.Is(WordXml.Wp, "anchor") && !IsNativeInlineAnchor(element) || element.Is(WordXml.M, "oMath")) return false;
         }
         if (fieldDepth != 0) return false;
         foreach (OfficeXmlNode source in note.ModelDescendants("p")) {

@@ -6,7 +6,10 @@ namespace OfficeIMO.Word.Pdf;
 
 public static partial class WordPdfConverterExtensions {
     private readonly record struct NativeAnchoredImagePlacement(double X, double Y, bool MarginX, bool ParagraphY, bool FirstLineY, int LineCharacter, bool FollowsLine,
-        PdfCore.PdfVerticalMarginAnchor? VerticalMargins = null);
+        PdfCore.PdfVerticalMarginAnchor? VerticalMargins = null, PdfCore.PdfTextColumnAnchor? Column = null) {
+        internal PdfCore.PdfAnchoredImagePosition ToPosition(double marginLeft) =>
+            new(X, Y, MarginX, marginLeft, ParagraphY, FirstLineY, FollowsLine, VerticalMargins, Column);
+    }
 
     /// <summary>Shares supported picture-anchor geometry between running-story admission and emission.</summary>
     private static bool TryResolveNativeAnchoredImagePlacement(WordDocument document, OfficeXmlNode drawing,
@@ -38,9 +41,6 @@ public static partial class WordPdfConverterExtensions {
         bool paragraphY = layout.VerticalRelativeFrom is "paragraph" or "line";
         if ((marginX || marginY || layout.HorizontalRelativeFrom is "leftMargin" or "rightMargin" ||
             layout.VerticalRelativeFrom is "topMargin" or "bottomMargin") && section == null) return false;
-        // A flowing multi-column position needs the actual column chosen by pagination. In a table the cell is the column.
-        if (layout.HorizontalRelativeFrom == "column" && GetNativeDrawingOwner(drawing, "tc").IsNone && section?.Node().WChild("cols") is { IsNone: false } columns &&
-            (WordXml.ParseInt16(columns.WAttr("num")) > 1 || columns.Elements().Count() > 1)) return false;
         string? horizontal = marginX ? "margin" : layout.HorizontalRelativeFrom;
         string? vertical = paragraphY ? "paragraph" : layout.VerticalRelativeFrom;
         if (!TryGetNativeGroupAxis(horizontal, layout.HorizontalOffsetPoints, layout.HorizontalAlignment,
@@ -49,9 +49,20 @@ public static partial class WordPdfConverterExtensions {
                 pageSize.Height.ToPoints(), margins.Top.ToPoints(), margins.Bottom.ToPoints(), height, true, out double y)) return false;
         placement = new NativeAnchoredImagePlacement(x, y, marginX, paragraphY, layout.VerticalRelativeFrom == "line",
             layout.WrapKind == WordDrawingWrapKind.None ? GetNativeAnchorLineCharacter(document, drawing) : 0, FollowsNativeLine(document, drawing, layout),
-            CreateNativeVerticalMarginAnchor(vertical, layout.VerticalOffsetPoints.HasValue ? null : layout.VerticalAlignment, margins));
+            CreateNativeVerticalMarginAnchor(vertical, layout.VerticalOffsetPoints.HasValue ? null : layout.VerticalAlignment, margins),
+            CreateNativeTextColumnAnchor(drawing, layout, section, pageSize, margins));
         return true;
     }
+
+    /// <summary>
+    /// In a section with several columns, pagination finds the column that a column-relative position is measured from. In a
+    /// table cell the cell is the column, and a header or footer spans the margins.
+    /// </summary>
+    private static PdfCore.PdfTextColumnAnchor? CreateNativeTextColumnAnchor(OfficeXmlNode drawing, WordDrawingLayoutInfo layout,
+        WordSection? section, global::OfficeIMO.OfficePageSize pageSize, global::OfficeIMO.OfficeInsets margins) =>
+        layout.HorizontalRelativeFrom != "column" || section == null || !HasNativeMultipleColumns(section) || GetNativeDrawingOwner(drawing, "tc").Exists ? null
+            : new(layout.HorizontalOffsetPoints.HasValue ? 0D : layout.HorizontalAlignment switch { "center" => .5D, "right" => 1D, _ => 0D },
+                pageSize.Width.ToPoints() - margins.Left.ToPoints() - margins.Right.ToPoints());
 
     /// <summary>
     /// A drawing placed from the top or bottom margin, or between them, follows the margins that a tall header or footer
@@ -239,7 +250,7 @@ public static partial class WordPdfConverterExtensions {
                     zOrder: layout.RelativeHeight, style: imageStyle, linkUri: linkUri, linkContents: linkContents);
         });
         IReadOnlyList<PdfCore.PdfCanvasItem> items = FollowNativeVerticalMargins(imageCanvas.Items, placement.VerticalMargins);
-        if (placement.MarginX) items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasMarginAnchorItem(items, margins.Left.ToPoints()) { FollowsLine = placement.FollowsLine } };
+        if (placement.MarginX) items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasMarginAnchorItem(items, margins.Left.ToPoints()) { FollowsLine = placement.FollowsLine, Column = placement.Column } };
         if (placement.ParagraphY) items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasParagraphAnchorItem(items, placement.FirstLineY, placement.LineCharacter) };
         if (behindText) items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasBehindTextItem(items, layout.RelativeHeight) };
         else if (storyLayer) items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasInFrontOfTextItem(items, layout.RelativeHeight) };
