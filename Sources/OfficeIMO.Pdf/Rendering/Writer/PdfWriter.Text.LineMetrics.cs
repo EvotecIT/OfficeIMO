@@ -203,7 +203,7 @@ internal static partial class PdfWriter {
     private static double ResolveInlineLineAscent(PdfInlineElement inline, double descent, PdfLineSpacing? spacing) =>
         spacing?.LineGridPitch != null && inline is PdfInlineImage { EquationText: null, EquationSource: null }
             ? Math.Round(inline.LineAscent / LineGridPictureDot, MidpointRounding.AwayFromZero) * LineGridPictureDot
-            : inline.LineAscent - Math.Min(inline.SpaceAbove, Math.Max(0D, descent - Math.Max(0D, -inline.BaselineOffset.ToPoints())));
+            : inline.LineAscent - Math.Min(Math.Max(0D, inline.SpaceAbove), Math.Max(0D, descent - Math.Max(0D, -inline.BaselineOffset.ToPoints())));
 
     /// <summary>The room an inline object keeps below the baseline of its line.</summary>
     /// <remarks>

@@ -106,7 +106,7 @@ public static partial class WordPdfConverterExtensions {
             NativeInlineObjectLine line = runs.Where(run => run.NativeTextBoxes().Any(box => box.DrawingNode() == boxDrawing))
                 .Select(run => MeasureNativeInlineObjectLine(run, paragraph, defaults, fontMap)).FirstOrDefault();
             PdfCore.PdfTextRun boxLine = PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineBox(OfficeLength.Points(0.01D), OfficeLength.Points(inlineHeight),
-                borderWidth: OfficeLength.Zero) { LeadingBelow = line.Leading });
+                borderWidth: OfficeLength.Zero) { LeadingBelow = line.LeadingBelow });
             build = builder => builder.AddRuns(new[] { boxLine, mark });
         } else {
             // The anchor paragraph still owns an empty line in the font of its mark.

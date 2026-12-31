@@ -754,12 +754,12 @@ namespace OfficeIMO.Word.Pdf {
                 NeedsNativeParagraphMarkStrut(result, WordDocumentTraversal.GetListInfo(paragraph)?.MarkerVisible == true)) {
                 result.Add(CreateNativeParagraphMarkStrut(paragraph, tableStyleDefaults, nativeDefaults, nativeFontMap));
             } else if (EndsWithNativePicture(result) && !PictureLineLeavesOutNativeMark(paragraph, tableStyleDefaults, nativeDefaults)) {
-                PdfCore.PdfTextRun mark = CreateNativeParagraphMarkStrut(paragraph, tableStyleDefaults, nativeDefaults, nativeFontMap);
+                PdfCore.PdfTextRun mark = CreateNativePictureLineStrut(paragraph, runs, tableStyleDefaults, nativeDefaults, nativeFontMap);
                 mark.ContributesLineBoxDescent = false;
                 result.Add(mark);
             }
             return StateNativeTextDirections(paragraph, ApplyNativeEastAsianSpacing(paragraph,
-                ApplyNativeCharacterGrid(paragraph, AddNativePictureLineMarks(result, paragraph, tableStyleDefaults, nativeDefaults, nativeFontMap), nativeDefaults, tableStyleDefaults, offGrid.Runs),
+                ApplyNativeCharacterGrid(paragraph, AddNativePictureLineMarks(result, paragraph, runs, tableStyleDefaults, nativeDefaults, nativeFontMap), nativeDefaults, tableStyleDefaults, offGrid.Runs),
                 nativeDefaults, nativeFontMap, tableStyleDefaults));
         }
 

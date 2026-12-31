@@ -406,6 +406,8 @@ namespace OfficeIMO.Word.Pdf {
                                 nextElement: GetNextNativeRenderableElement(elements, i));
                         }
 
+                        if (currentSectionIndex + 1 < sections.Count && sections[currentSectionIndex + 1].BreakType == WordSectionBreakType.Continuous)
+                            RenderNativeSectionMarkAfterTable(flow, section, elements, nativeDefaults, nativeFontMap, options);
                         RenderNativeImplicitTerminalBodyBarParagraph(flow, section, options, nativeDefaults, nativeFontMap);
                         // Notes rendered at the end of the section are not body text, so the
                         // boundary is read before them.

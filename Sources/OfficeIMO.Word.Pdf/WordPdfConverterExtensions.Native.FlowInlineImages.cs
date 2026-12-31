@@ -79,7 +79,7 @@ namespace OfficeIMO.Word.Pdf {
                     AllowFrameOverflow = true,
                     PaintsAboveExactLine = paintsAboveExactLine,
                     SpaceAbove = above,
-                    LeadingBelow = line.Leading,
+                    LeadingBelow = line.LeadingBelow,
                     LeadingWhenWrapped = line.WrappedLeading
                 }));
                 return true;
