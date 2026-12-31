@@ -62,7 +62,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 ResolveBoxHeight(ResolveNaturalColumnRunHeight(children), boxWidth, style) - style.VerticalInsets);
         } else {
             // Another layout for the page places the same content, so the search is not repeated.
-            var content = (columnWidth, requestedCount, children.Count, naturalHeight);
+            var content = (columnWidth, requestedCount, children.Count, naturalHeight, ColumnPageSize);
             if (!_balancedColumnHeights.TryGetValue(element, out var known) || known.Content != content)
                 _balancedColumnHeights[element] = known = (content, ResolveBalancedColumnHeight(children, requestedCount, element, columnWidth));
             double balanced = known.Height;
@@ -189,7 +189,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     .Select(range => range.Translate(contentY)).ToArray(), visuals));
         block.UnfragmentedHeight = pageBands?.Context.UnfragmentedHeight;
         if (pagedColumnRegion && style.ColumnFill != "auto" && children.FirstOrDefault(child => child.Height > 0.0001D) is { } firstChild)
-            block.FirstColumnContentExtent = contentY + FirstKeptContentExtent(firstChild, HtmlFragmentationScope.Column);
+            block.FirstColumnContentExtent = contentY + Math.Max(
+                FirstKeptContentExtent(firstChild, HtmlFragmentationScope.Column), FirstKeptContentExtent(firstChild));
         block = ApplyColumnSourceOpacity(block);
         if (pagedColumnRegion) RegisterPagedColumnRegion(element, block);
         return true;
@@ -325,6 +326,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     continue;
                 }
 
+                // A box that may be divided between columns but not between pages needs the rest of this page.
+                if (start <= 0.0001D && pageBands != null && child.AvoidBreakInsideScope == HtmlFragmentationScope.Page
+                    && pageBands.MovesToNextPage(column, y > (floats?.Top(column) ?? 0D) + 0.0001D, available, remaining)) {
+                    column = pageBands.NextPageColumn(column);
+                    y = floats?.Top(column) ?? 0D;
+                    continue;
+                }
+
                 // Cloned boxes repeat their edges in each column that has room for more than these.
                 DividedBoxes? boxes = withoutEdges ? null : source.ClonedBoxes[childIndex];
                 double edgesAbove = start > 0.0001D ? boxes?.Above(start) ?? 0D : 0D;
@@ -357,6 +366,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     y = floats?.Top(column) ?? 0D;
                     continue;
                 }
+                // The next column after the last one of a page is on the next page.
+                bool endsPage = pageBands?.EndsPage(column) == true;
                 double end;
                 // The margin below an unbreakable box ends with the column.
                 double truncated = child.HasCollapsibleMargins && start <= 0.0001D && remaining > available + 0.0001D
@@ -370,8 +381,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     // remainder would otherwise fit this column whole.
                     end = nextForced - childSourceStart;
                 } else if (remaining <= available + 0.0001D
-                    && !ColumnKeepRequiresBacktracking(source, sourceStart, maximumEnd,
-                        sourceStart + available, freshHeight, freshColumn)) {
+                    && !ColumnKeepRequiresBacktracking(source.ColumnKeeps, sourceStart, maximumEnd,
+                        sourceStart + available, freshHeight, freshColumn)
+                    && !(endsPage && ColumnKeepRequiresBacktracking(source.PageKeeps, sourceStart, maximumEnd,
+                        sourceStart + available, freshHeight, freshColumn))) {
                     end = child.Height;
                 } else if (truncated > 0.0001D && remaining - truncated <= available + 0.0001D) {
                     end = child.Height - truncated;
@@ -381,7 +394,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         * (source.Metrics.LineBreakGroups.Count + source.Metrics.AvoidBreakRanges.Count)), "column source constraints");
                     end = FindFragmentEnd(source.Metrics, sourceStart, available,
                         Math.Min(maximumEnd, nextForced), fullPageHeight: freshHeight,
-                        fragmentationScope: HtmlFragmentationScope.Column, isFreshFragmentainer: freshColumn,
+                        fragmentationScope: endsPage ? HtmlFragmentationScope.Column | HtmlFragmentationScope.Page
+                            : HtmlFragmentationScope.Column, isFreshFragmentainer: freshColumn,
                         edgesBelow: edgesBelow) - childSourceStart;
                     if (end <= start + 0.0001D
                         && (y - edgesAbove > 0.0001D || columnHeight < freshHeight - 0.0001D)) {

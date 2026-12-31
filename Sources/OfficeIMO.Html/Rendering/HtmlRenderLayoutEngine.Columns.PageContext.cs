@@ -7,7 +7,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     // Regions that pages have not reached yet, by the child of the root that holds them.
     private readonly Dictionary<IElement, List<IElement>> _pendingColumnRegions = new();
     private readonly Dictionary<IElement, ColumnPaginationContext> _pagedColumnContexts = new();
-    private readonly Dictionary<IElement, ((double, int, int, double) Content, double Height)> _balancedColumnHeights = new();
+    private readonly Dictionary<IElement, ((double, int, int, double, (double, double, double)) Content, double Height)> _balancedColumnHeights = new();
     private readonly HashSet<IElement> _retainedSourceColumnRegions = new();
     private readonly HashSet<IElement> _deferredColumnWrappers = new();
     private ColumnPaginationAttempt? _columnPaginationAttempt;

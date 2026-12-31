@@ -5,9 +5,9 @@ namespace OfficeIMO.Tests;
 
 public sealed partial class HtmlRenderingTests {
     // Ten lines fit on a page of these documents.
-    private static HtmlRenderDocument RenderBalancedPages(string css, string body) => HtmlRenderTestDriver.Render(
+    private static HtmlRenderDocument RenderBalancedPages(string css, string body, int maxPages = 100) => HtmlRenderTestDriver.Render(
         "<style>@page{size:400px 240px;margin:20px}body,p,h2,ol{margin:0;padding:0;font:14px/20px Arial}p{orphans:1;widows:1}"
-        + ".c{columns:2;column-gap:20px}" + css + "</style>" + body, new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
+        + ".c{columns:2;column-gap:20px}" + css + "</style>" + body, new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, MaxPages = maxPages });
 
     private static string BalancedLines(int count, string name = "L") =>
         string.Concat(Enumerable.Range(1, count).Select(index => "<p>" + name + index + "</p>"));
@@ -56,6 +56,42 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(expected, texts.Select(text => text.Text.Trim()));
         Assert.All(rendered.Pages, page => Assert.NotEmpty(DescendantSpannerOwnedText(page.Scene)));
         Assert.All(texts, text => Assert.True(Math.Abs(text.X - 50D) < 0.01D || Math.Abs(text.X - 210D) < 0.01D, text.Text + " at " + text.X));
+    }
+
+    [Fact]
+    public void HtmlBalancedColumns_DoNotReadThePageAfterTheirLast() {
+        // The search for the height of the last page tries heights in which its only box does not fit.
+        HtmlRenderDocument rendered = RenderBalancedPages(".c div{height:120px;break-inside:avoid}",
+            "<div class='c'><div>L1</div><div>L2</div><div>L3</div></div>", maxPages: 2);
+
+        Assert.Equal(new[] { "L1" }, BalancedColumn(rendered, 1, left: true));
+        Assert.Equal(new[] { "L2" }, BalancedColumn(rendered, 1, left: false));
+        Assert.Equal(new[] { "L3" }, BalancedColumn(rendered, 2, left: true));
+    }
+
+    [Theory]
+    [InlineData("<div class='c'>{0}<div class='k'>{1}</div></div>", 17)]
+    [InlineData("<div class='c'>{0}<h2>HEAD</h2><p>K1</p></div>", 19)]
+    [InlineData("{0}<div class='c'><div class='k'>{1}</div></div>", 7)]
+    public void HtmlBalancedColumns_MoveContentThatAvoidsAPageBreakToTheNextPage(string body, int lines) {
+        HtmlRenderDocument rendered = RenderBalancedPages(".k{break-inside:avoid-page}h2{break-after:avoid-page}",
+            string.Format(body, BalancedLines(lines), BalancedLines(7, "K")));
+
+        Assert.All(DescendantSpannerOwnedText(rendered.Pages[0].Scene), text => Assert.StartsWith("L", text.Text.Trim()));
+        Assert.Contains("K1", BalancedColumn(rendered, 2, left: true).Concat(BalancedColumn(rendered, 2, left: false)));
+    }
+
+    [Fact]
+    public void HtmlBalancedColumns_KeepTheSizeOfTheirPageAfterANextPageWasTried() {
+        const string css = "@page{size:400px 440px}@page:first{size:400px 240px}.c p{height:10vh;background:red}";
+        string columns = string.Concat(Enumerable.Range(1, 30).Select(index => "<p>L" + index + "</p>"));
+
+        double[] Heights(string style) => EnumerateRenderVisuals(RenderBalancedPages(css, "<p>TOP</p><div class='c' style='" + style + "'>" + columns
+                + "</div><div style='height:390px;break-inside:avoid'>AFTER</div>").Pages[0].Scene)
+            .OfType<HtmlRenderShape>().Where(shape => shape.Source == "p").Select(shape => Math.Round(shape.Height, 3)).Distinct().ToArray();
+
+        Assert.NotEmpty(Heights(""));
+        Assert.Equal(Heights(""), Heights("break-after:avoid"));
     }
 
     [Theory]

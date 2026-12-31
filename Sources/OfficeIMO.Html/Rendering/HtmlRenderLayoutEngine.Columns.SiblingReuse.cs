@@ -14,10 +14,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private bool? _hasPagedColumns;
     private IElement? _columnRelayoutOwner;
 
-    private sealed record ColumnChildren(HtmlRenderBoxStyle Style, double Width, double? ContainingHeight, int Depth,
+    private sealed record ColumnChildren((double, double, double) Page, HtmlRenderBoxStyle Style, double Width, double? ContainingHeight, int Depth,
         IReadOnlyList<HtmlRenderFlowBlock> Blocks);
 
-    private sealed record ColumnSibling(HtmlRenderBoxStyle Style, double Width, double? ContainingHeight, int Depth, HtmlRenderFlowBlock Block);
+    private sealed record ColumnSibling((double, double, double) Page, HtmlRenderBoxStyle Style, double Width, double? ContainingHeight, int Depth, HtmlRenderFlowBlock Block);
+
+    /// <summary>Viewport units and the height of columns depend on the page, also when a layout only tries the next one.</summary>
+    private (double, double, double) ColumnPageSize => (CssViewportWidth, CssViewportHeight, _activePageGeometry.ContentHeight);
 
     private bool KeepsColumnSiblings => _hasPagedColumns ??= _options.Mode == HtmlRenderMode.Paged
         && _computedStyles.Elements.Values.Any(computed =>
@@ -59,7 +62,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             || !IsPageIndependentBlock(element)) return layout();
         double? containingHeight = ResolveContainingBlockHeight(parentStyle);
         if (_columnPaginationAttempt is { } attempt && !ContainsElementOrSelf(element, attempt.Element) && _columnSiblings.TryGetValue(element, out ColumnSibling? known)
-            && known.Depth == depth && known.Width.Equals(width) && known.ContainingHeight.Equals(containingHeight)
+            && known.Page == ColumnPageSize && known.Depth == depth && known.Width.Equals(width) && known.ContainingHeight.Equals(containingHeight)
             && known.Style.HasSameValues(style)) {
             CheckCancellation();
             ChargeLayoutOperation("kept block beside columns");
@@ -68,7 +71,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlRenderBoxStyle key = style.Clone();
         HtmlRenderFlowBlock block = layout();
         if (_columnSiblings.Count < MaximumKeptColumnSiblings || _columnSiblings.ContainsKey(element))
-            _columnSiblings[element] = new ColumnSibling(key, width, containingHeight, depth, block);
+            _columnSiblings[element] = new ColumnSibling(ColumnPageSize, key, width, containingHeight, depth, block);
         return block;
     }
 
@@ -78,7 +81,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             return BuildColumnChildren(element, width, style, depth);
         double? containingHeight = ResolveContainingBlockHeight(style);
         if (_columnPaginationAttempt != null && _columnChildren.TryGetValue(element, out ColumnChildren? known)
-            && known.Depth == depth && known.Width.Equals(width) && known.ContainingHeight.Equals(containingHeight)
+            && known.Page == ColumnPageSize && known.Depth == depth && known.Width.Equals(width) && known.ContainingHeight.Equals(containingHeight)
             && known.Style.HasSameValues(style)) {
             CheckCancellation();
             ChargeLayoutOperation("kept content of columns");
@@ -86,7 +89,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         HtmlRenderBoxStyle key = style.Clone();
         IReadOnlyList<HtmlRenderFlowBlock> blocks = BuildColumnChildren(element, width, style, depth);
-        _columnChildren[element] = new ColumnChildren(key, width, containingHeight, depth, blocks);
+        _columnChildren[element] = new ColumnChildren(ColumnPageSize, key, width, containingHeight, depth, blocks);
         return blocks;
     }
 
