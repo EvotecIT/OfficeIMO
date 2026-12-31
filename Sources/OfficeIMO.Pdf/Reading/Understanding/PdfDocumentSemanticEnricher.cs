@@ -307,18 +307,25 @@ internal static partial class PdfDocumentSemanticEnricher {
             if (!pagesByOffset.TryGetValue(Offset(number), out HashSet<int>? pages)) pagesByOffset.Add(Offset(number), pages = new HashSet<int>());
             pages.Add(number.PageNumber);
         }
-        var places = new Dictionary<int, (PageEdgeCandidate First, bool HasSeveral, int MostPages)>();
+        var places = new Dictionary<(int PageIndex, PageEdge Edge), (PageEdgeCandidate First, bool HasSeveral, int MostPages)>();
         foreach (PageEdgeCandidate number in numbers) {
             workBudget.Consume();
             int pages = pagesByOffset[Offset(number)].Count;
-            if (!places.TryGetValue(number.PageIndex, out (PageEdgeCandidate First, bool HasSeveral, int MostPages) place)) place = (number, false, 0);
+            if (!places.TryGetValue((number.PageIndex, number.Edge), out (PageEdgeCandidate First, bool HasSeveral, int MostPages) place)) place = (number, false, 0);
             bool sameHeight = number.Top < place.First.Bottom && number.Bottom > place.First.Top;
-            places[number.PageIndex] = (place.First, place.HasSeveral || !sameHeight && number.ExactSignature != place.First.ExactSignature, Math.Max(place.MostPages, pages));
+            places[(number.PageIndex, number.Edge)] = (place.First, place.HasSeveral || !sameHeight && number.ExactSignature != place.First.ExactSignature, Math.Max(place.MostPages, pages));
         }
 
         foreach (PageEdgeCandidate number in numbers) {
             workBudget.Consume();
-            (_, bool hasSeveral, int mostPages) = places[number.PageIndex];
+            (PageEdgeCandidate first, bool hasSeveral, int mostPages) = places[(number.PageIndex, number.Edge)];
+            // The number that counts on with the pages is the page number, at whichever edge it is. Otherwise, one number at each
+            // edge can be the ends of a scale, while several at the other edge say nothing about a single one here.
+            if (places.TryGetValue((number.PageIndex, number.Edge == PageEdge.Header ? PageEdge.Footer : PageEdge.Header), out var opposite) &&
+                (opposite.MostPages >= 2 || !opposite.HasSeveral && opposite.First.ExactSignature != first.ExactSignature)) {
+                hasSeveral = true;
+                mostPages = Math.Max(mostPages, opposite.MostPages);
+            }
             if (hasSeveral && (mostPages < 2 || pagesByOffset[Offset(number)].Count < mostPages)) {
                 candidates.Add(number);
                 continue;

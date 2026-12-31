@@ -368,6 +368,26 @@ public partial class PdfUnderstandingPipelineTests {
         Assert.Contains("PAGE", Assert.Single(word.MainDocumentPart.FooterParts, static part => part.Footer!.InnerText.Length > 0).Footer!.InnerXml);
     }
 
+    [Fact]
+    public void LoneNumberAboveACountingPageNumberStaysText() {
+        string body = Line(50, 500, "Body text of this page.");
+
+        IReadOnlyList<PdfLogicalPage> pages = PdfDocument.Load(new MemoryStream(CreatePlainPages(
+            body + Line(300, 30, "7"), Line(60, 765, "25") + body + Line(300, 30, "8") + Line(60, 60, "0"), body + Line(300, 30, "9")))).Read().Pages;
+
+        Assert.Equal(new[] { "7", "8", "9" }, pages.SelectMany(static page => page.TextBlocks)
+            .Where(static block => block.Kind is PdfLogicalElementKind.Header or PdfLogicalElementKind.Footer).Select(static block => block.Text));
+    }
+
+    [Fact]
+    public void ChartScaleAtTheTopLeavesThePageNumberAtTheBottom() {
+        string scale = string.Concat(new[] { "90", "60", "30" }.Select(static (value, index) => Line(60, 765 - index * 22, value)));
+
+        PdfLogicalPage page = Assert.Single(PdfDocument.Load(new MemoryStream(CreatePlainPages(scale + Line(50, 500, "Body text of this page.") + Line(300, 30, "7")))).Read().Pages);
+
+        Assert.Equal("7", Assert.Single(page.TextBlocks, static block => block.Kind is PdfLogicalElementKind.Header or PdfLogicalElementKind.Footer).Text);
+    }
+
     private static string Line(double x, double y, string text, double size = 10) =>
         string.Format(CultureInfo.InvariantCulture, "BT /F1 {0} Tf {1} {2} Td ({3}) Tj ET\n", size, x, y, text);
 
