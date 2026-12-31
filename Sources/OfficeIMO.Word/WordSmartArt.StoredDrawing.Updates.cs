@@ -4,6 +4,8 @@ using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     public partial class WordSmartArt {
+        // In hundredths of a point, as the file format allows.
+        private const int MaximumTextSize = 400000;
         private const string StoredDrawingNamespace = "http://schemas.microsoft.com/office/drawing/2008/diagram";
 
         /// <summary>
@@ -17,7 +19,7 @@ namespace OfficeIMO.Word {
                 OfficeXmlNode body = shape.Child(StoredDrawingNamespace, "txBody"), first = body.Child(A, "p");
                 OfficeXmlNode paragraphStyle = first.Child(A, "pPr"), end = first.Child(A, "endParaRPr");
                 OfficeXmlNode runStyle = first.Child(A, "r").Child(A, "rPr") is { Exists: true } style ? style : end;
-                int size = runStyle.Int32Attr("sz") ?? 1800;
+                int size = Math.Max(100, Math.Min(MaximumTextSize, runStyle.Int32Attr("sz") ?? 1800));
                 var paragraphs = new List<OfficeXmlNode>();
                 var runs = new List<OfficeXmlNode>();
                 foreach (string line in text.Split('\n')) {
@@ -68,7 +70,7 @@ namespace OfficeIMO.Word {
         /// <summary>Makes a drawing of a larger frame smaller, its text included, puts it in the middle and says whether it did.</summary>
         private static bool FitFrame(OfficeXmlNode group, double width, double height) {
             double left = 0D, top = 0D, right = 0D, bottom = 0D;
-            foreach (OfficeXmlNode transform in group.Elements().Select(child => child.Child(WordXml.Wps, "spPr").Child(A, "xfrm")).Where(transform => transform.Exists)) {
+            foreach (OfficeXmlNode transform in PlacedElements(group).Select(PlaceOf)) {
                 double x = (transform.Child(A, "off").Int64Attr("x") ?? 0L) / 12700D, y = (transform.Child(A, "off").Int64Attr("y") ?? 0L) / 12700D;
                 double w = (transform.Child(A, "ext").Int64Attr("cx") ?? 0L) / 12700D, h = (transform.Child(A, "ext").Int64Attr("cy") ?? 0L) / 12700D;
                 // A shape on its side takes its height across.
@@ -80,29 +82,51 @@ namespace OfficeIMO.Word {
             double scale = Math.Min(width / (right - left), height / (bottom - top));
             // What is left of the frame is on both sides, as in the layouts of Office.
             double shiftX = ((width - (right - left) * scale) / 2D - left * scale) * 12700D, shiftY = ((height - (bottom - top) * scale) / 2D - top * scale) * 12700D;
-            foreach (OfficeXmlNode shape in group.Elements().Where(child => child.Is(WordXml.Wps, "wsp"))) {
+            foreach (OfficeXmlNode element in PlacedElements(group)) {
+                foreach ((string name, string first, string second) in new[] { ("off", "x", "y"), ("ext", "cx", "cy") }) {
+                    OfficeXmlNode point = PlaceOf(element).Child(A, name);
+                    if (point.Int64Attr(first) is { } across) point.SetInt64Attribute(first, (long)Math.Round(across * scale + (first == "x" ? shiftX : 0D)));
+                    if (point.Int64Attr(second) is { } down) point.SetInt64Attribute(second, (long)Math.Round(down * scale + (second == "y" ? shiftY : 0D)));
+                }
+            }
+            // What is in a group has the scale of the group, except for text.
+            foreach (OfficeXmlNode shape in group.DescendantElements().Where(node => node.Is(WordXml.Wps, "wsp")).ToList()) {
                 OfficeXmlNode text = shape.Child(WordXml.Wps, "txBody"), body = text.Child(A, "bodyPr");
                 if (text.Exists) {
                     // Insets that are not given have a size too.
                     foreach ((string name, int inset) in new[] { ("lIns", 91440), ("tIns", 45720), ("rIns", 91440), ("bIns", 45720) })
                         if (body.Exists && body.Attr(name) == null) body.SetInt64Attribute(name, inset);
+                    // So does text without a size.
+                    foreach (OfficeXmlNode run in text.DescendantElements().Where(node => node.Is(A, "r") || node.Is(A, "br") || node.Is(A, "fld") || node.Is(A, "endParaRPr")).ToList()) {
+                        OfficeXmlNode format = run.Is(A, "endParaRPr") ? run : run.Child(A, "rPr");
+                        if (format.IsNone) {
+                            OfficeXmlNode first = run.Elements().FirstOrDefault();
+                            format = run.CreateElement(A, "rPr");
+                            format = first.Exists ? run.InsertBefore(format, first) : run.Append(format);
+                        }
+                        if (format.Attr("sz") == null) format.SetInt64Attribute("sz", 1800);
+                    }
                 }
                 foreach (OfficeXmlNode node in shape.DescendantElements().ToList()) {
-                    // The points of a freeform are in the coordinates of its path.
                     string[] lengths = node.LocalName switch {
-                        "off" => new[] { "x", "y" },
-                        "ext" => new[] { "cx", "cy" },
                         "bodyPr" => new[] { "lIns", "tIns", "rIns", "bIns" },
                         "pPr" => new[] { "marL", "marR", "indent" },
                         _ => Array.Empty<string>()
                     };
                     foreach (string name in lengths)
-                        if (node.Int64Attr(name) is { } length) node.SetInt64Attribute(name, (long)Math.Round(length * scale + (name == "x" ? shiftX : name == "y" ? shiftY : 0D)));
+                        if (node.Int64Attr(name) is { } length) node.SetInt64Attribute(name, (long)Math.Round(length * scale));
                     if (node.Int64Attr("sz") is { } size) node.SetInt64Attribute("sz", Math.Max(100L, (long)(size * scale / 100D) * 100L));
                     if (node.Is(A, "spcPts") && node.Int64Attr("val") is { } space) node.SetInt64Attribute("val", (long)Math.Round(space * scale));
                 }
             }
             return true;
         }
+
+        private static OfficeXmlNode PlaceOf(OfficeXmlNode element) =>
+            (element.Is(WordXml.Wpg, "grpSp") ? element.Child(WordXml.Wpg, "grpSpPr") : element.Child(WordXml.Wps, "spPr")).Child(A, "xfrm");
+
+        // The shapes and groups in the coordinates of the drawing. A group without a place leaves its shapes in those.
+        private static IEnumerable<OfficeXmlNode> PlacedElements(OfficeXmlNode group) => group.Elements().SelectMany(child =>
+            PlaceOf(child).Child(A, "ext").Exists ? new[] { child } : child.Is(WordXml.Wpg, "grpSp") ? PlacedElements(child) : Enumerable.Empty<OfficeXmlNode>());
     }
 }

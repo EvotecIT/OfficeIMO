@@ -52,7 +52,7 @@ public static partial class WordPdfConverterExtensions {
     /// out of date. Null when it shows nothing.
     /// </summary>
     private static OfficeDrawing? CreateNativeSmartArtDrawing(WordParagraph run, OfficeXmlNode content, WordPdfExportOptions? options,
-        string source, bool isHeaderFooter, bool reportDiagnostics, ref int imageCount) {
+        string source, bool isHeaderFooter, bool reportDiagnostics, ref int imageCount, bool reportSimplified = false) {
         if (CreateNativeRunContentView(run, new[] { content }).SmartArt is not { } smartArt) return null;
         OfficeXmlNode group = ReadNativeSmartArtGroup(run, content, options, out WordDrawingLayoutInfo layout, out bool simplified);
         if (group.Exists) {
@@ -61,6 +61,7 @@ public static partial class WordPdfConverterExtensions {
                 // Text of a drawing has no letter spacing.
                 simplified |= scene.LeftOut || group.DescendantElements(W, "rPr").Any(format => format.WChild("spacing").Exists);
                 if (reportDiagnostics) WarnNativeStoredSmartArt(options, source, group, simplified);
+                else if (reportSimplified && simplified) WarnNativeSimplifiedSmartArt(options, source);
                 return scene.Drawing;
             }
         }
@@ -69,7 +70,7 @@ public static partial class WordPdfConverterExtensions {
         try {
             drawing = WordSmartArtDrawingRenderer.CreateDrawing(smartArt, out projection, options?.CancellationToken ?? default);
         } catch (Exception exception) when (exception is InvalidOperationException or
-            KeyNotFoundException or ArgumentOutOfRangeException or System.Xml.XmlException) {
+            KeyNotFoundException or ArgumentOutOfRangeException or System.Xml.XmlException or FormatException or OverflowException) {
             // Diagram parts outside the semantic reader's supported relationship layout,
             // or malformed diagram data, must not discard the rest of the paragraph.
             drawing = null;
@@ -85,11 +86,14 @@ public static partial class WordPdfConverterExtensions {
 
     private static void WarnNativeStoredSmartArt(WordPdfExportOptions? options, string source, OfficeXmlNode group, bool simplified) {
         if (options == null) return;
-        if (simplified) WarnNativeSmartArt(options, "native-smart-art-persisted-layout", source,
-            "Painted the stored drawing of the SmartArt with approximate effects, fills, text formatting or, after an edit, text sizes and places.");
+        if (simplified) WarnNativeSimplifiedSmartArt(options, source);
         int shadows = group.DescendantElements(Wps, "spPr").Count(HasNativeReshapedShadow);
         if (shadows > 0) WarnNativeReshapedShadows(options, shadows);
     }
+
+    private static void WarnNativeSimplifiedSmartArt(WordPdfExportOptions? options, string source) =>
+        WarnNativeSmartArt(options, "native-smart-art-persisted-layout", source,
+            "Painted the stored drawing of the SmartArt with approximate effects, fills, text formatting or, after an edit, text sizes and places.");
 
     private static void WarnNativeSmartArt(WordPdfExportOptions? options, string code, string source, string message) {
         if (options != null && !options.Warnings.Any(warning => warning.Code == code && warning.Source == source && warning.Message == message))
@@ -124,10 +128,9 @@ public static partial class WordPdfConverterExtensions {
                 string text = node.WChild("br").Exists ? "\n" : node.WChild("t").InnerText;
                 if (marker && OfficeSymbolFontEncoding.IsSymbolFont(node.WChild("rPr").WChild("rFonts").WAttr("ascii") ?? string.Empty) && text.Length > 0 &&
                     OfficeSymbolFontEncoding.TryGetScalar(node.WChild("rPr").WChild("rFonts").WAttr("ascii"), text[0] & 0xFF, out int scalar)) text = char.ConvertFromUtf32(scalar);
-                var textRun = new OfficeRichTextRun(text, OfficeLength.Points(style.EffectiveFontSize > 0D ? style.EffectiveFontSize : style.FontSize ?? 18D), style.Color ?? OfficeColor.Black,
-                    style.Bold, style.Italic, style.Underline, style.FontFamily, style.Strike, baseline: style.Baseline);
-                if (marker) bullet = textRun;
-                else if (text.Length > 0) runs.Add(textRun);
+                if (!(style.EffectiveFontSize > 0D)) style = style with { EffectiveFontSize = style.FontSize ?? 18D };
+                if (marker) bullet = CreateRun(new NativeCasedTextSegment(text, style));
+                else if (text.Length > 0) runs.AddRange(GetNativeCaseSegments(text, style).Select(CreateRun));
             }
             if (runs.Count == 0) runs.Add(new OfficeRichTextRun(string.Empty,
                 OfficeLength.Points((properties.WChild("rPr").WChild("sz").WInt32("val") ?? 36) / 2D), OfficeColor.Black));
@@ -150,5 +153,8 @@ public static partial class WordPdfConverterExtensions {
                 : new OfficeRichTextParagraph(runs, label, alignment, lineSpacing, margins, indents) { KeepsFractionalAdvances = true });
         }
         return result;
+
+        static OfficeRichTextRun CreateRun(NativeCasedTextSegment segment) => new(segment.Text, OfficeLength.Points(segment.Style.EffectiveFontSize), segment.Style.Color ?? OfficeColor.Black,
+            segment.Style.Bold, segment.Style.Italic, segment.Style.Underline, segment.Style.FontFamily, segment.Style.Strike, baseline: segment.Style.Baseline);
     }
 }

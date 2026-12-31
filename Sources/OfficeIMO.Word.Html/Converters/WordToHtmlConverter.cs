@@ -2561,7 +2561,8 @@ namespace OfficeIMO.Word.Html {
                 try {
                     approximate = WordSmartArtDrawingRenderer.CreateDrawing(smartArt, out _, cancellationToken);
                     for (int index = 0; index < smartArt.NodeCount; index++) texts.Add(smartArt.GetNodeText(index));
-                } catch (Exception exception) when (exception is InvalidOperationException or KeyNotFoundException or ArgumentOutOfRangeException or System.Xml.XmlException) {
+                } catch (Exception exception) when (exception is InvalidOperationException or KeyNotFoundException or ArgumentOutOfRangeException or System.Xml.XmlException or
+                    FormatException or OverflowException) {
                     // Damaged diagram data leaves out the diagram, not the document.
                 }
                 IElement? image = approximate == null ? null : CreateDrawingImage(htmlDoc, () => approximate, options, ref embeddedImageBytes, "SmartArt", "WordSmartArt");

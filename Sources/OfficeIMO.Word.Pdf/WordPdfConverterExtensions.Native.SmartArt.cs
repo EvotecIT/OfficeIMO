@@ -7,11 +7,10 @@ namespace OfficeIMO.Word.Pdf;
 public static partial class WordPdfConverterExtensions {
     /// <summary>Projects each visible diagram that is not placed with the shape groups once, leaving its placement and width constraint to native PDF flow.</summary>
     private static List<OfficeDrawing> PrepareNativeRunSmartArt(WordParagraph paragraph,
-        IReadOnlyList<WordParagraph> runs, WordPdfExportOptions? options, string source,
+        IReadOnlyList<WordParagraph> runs, WordPdfExportOptions? options, string source, ref int imageCount,
         bool isHeaderFooter = false, bool reportDiagnostics = true) {
         var drawings = new List<OfficeDrawing>();
         var seen = new HashSet<OfficeXmlNode>();
-        int imageCount = 0;
         foreach (WordParagraph run in runs) {
             if (IsNativeHiddenTextRun(run, paragraph)) continue;
             // A source run may contain several diagrams or a picture before a diagram.
@@ -45,7 +44,8 @@ public static partial class WordPdfConverterExtensions {
                     "SmartArt nested in a header/footer table cell or text box is not mapped by the shared diagram flow.");
             return;
         }
-        PrepareNativeRunSmartArt(paragraph, runs, options, source, isHeaderFooter: true);
+        int imageCount = 0;
+        PrepareNativeRunSmartArt(paragraph, runs, options, source, ref imageCount, isHeaderFooter: true);
     }
 
     /// <summary>Enters semantic diagram scenes into the same measured flow as other body and running-content objects.</summary>

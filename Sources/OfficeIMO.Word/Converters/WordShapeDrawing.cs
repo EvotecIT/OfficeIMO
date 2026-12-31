@@ -357,7 +357,12 @@ internal static class WordShapeDrawing {
             if (OfficeXmlThemeColors.ResolveColor(stop, colorScheme) is not { } color) return null;
             stops.Add(new OfficeGradientStop(Math.Max(0D, Math.Min(1D, (WordSmartArtText.ReadPercent(stop.Attribute("pos")) ?? 0D))), color));
         }
-        return stops.Count < 2 ? null : OfficeLinearGradient.FromAngle(stops.OrderBy(stop => stop.Offset).ToList(), (line.Int64Attribute("ang") ?? 0L) / DegreesPerRotationUnit);
+        if (stops.Count < 2) return null;
+        stops = stops.OrderBy(stop => stop.Offset).ToList();
+        // The first and last colours go on to the ends.
+        if (stops[0].Offset > 0D) stops.Insert(0, new OfficeGradientStop(0D, stops[0].Color));
+        if (stops[stops.Count - 1].Offset < 1D) stops.Add(new OfficeGradientStop(1D, stops[stops.Count - 1].Color));
+        return OfficeLinearGradient.FromAngle(stops, (line.Int64Attribute("ang") ?? 0L) / DegreesPerRotationUnit);
     }
 
     private static void ApplyVmlPaint(OfficeShape geometry, WordShape shape) {

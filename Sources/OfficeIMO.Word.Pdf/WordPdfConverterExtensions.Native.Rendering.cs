@@ -162,7 +162,7 @@ namespace OfficeIMO.Word.Pdf {
             PdfCore.PdfCanvasBlock? textBoxCanvas = null;
             int groupedImageCount = 0;
             List<OfficeDrawing> smartArtDrawings = PrepareNativeRunSmartArt(paragraph, runs, options,
-                nativeDefaults.RunningContentContext == null ? "body paragraph SmartArt" : "header/footer SmartArt",
+                nativeDefaults.RunningContentContext == null ? "body paragraph SmartArt" : "header/footer SmartArt", ref groupedImageCount,
                 isHeaderFooter: nativeDefaults.RunningContentContext != null,
                 reportDiagnostics: nativeDefaults.RunningContentContext == null);
             if (textBoxes.Count > 0) {

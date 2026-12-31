@@ -233,6 +233,42 @@ namespace OfficeIMO.Tests {
             }
         }
 
+        [Fact]
+        public void Test_WordToHtml_SmartArtKeepsTheTextOfItsRun() {
+            using WordDocument document = WordDocument.Create();
+            WordSmartArt smartArt = document.AddParagraph("Before ").AddSmartArt(WordSmartArtType.CustomSmartArt1);
+            smartArt.ReplaceTexts(Enumerable.Range(0, smartArt.NodeCount).Select(index => "Node" + index).ToArray());
+            var run = document.Paragraphs.Single(paragraph => paragraph.IsSmartArt).RunNode();
+            run.Append(run.CreateElement(WordXml.W, "t")).SetInnerText("beside");
+
+            IElement body = ParseBody(document.ToHtml());
+
+            Assert.Contains("beside", body.TextContent, StringComparison.Ordinal);
+            Assert.Single(body.QuerySelectorAll("div.officeimo-shape-group"));
+        }
+
+        [Fact]
+        public void Test_WordToHtml_GradientBetweenInnerStopsKeepsTheirColorsToTheEnds() {
+            using WordDocument document = WordDocument.Create();
+            WordShape shape = document.AddParagraph().AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(80), OfficeLength.Points(40));
+            shape.FillColor = OfficeColor.Parse("#00AA00");
+            var solid = shape.ShapeDrawingNode.DescendantElements().First(node => node.Is(WordXml.A, "solidFill") && node.Parent.LocalName == "spPr");
+            var fill = solid.Parent.InsertBefore(solid.CreateElement(WordXml.A, "gradFill"), solid);
+            solid.Remove();
+            var stops = fill.Append(fill.CreateElement(WordXml.A, "gsLst"));
+            foreach ((string position, string color) in new[] { ("25000", "FF0000"), ("75000", "0000FF") }) {
+                var stop = stops.Append(stops.CreateElement(WordXml.A, "gs"));
+                stop.SetAttribute("pos", position);
+                stop.Append(stop.CreateElement(WordXml.A, "srgbClr")).SetAttribute("val", color);
+            }
+            fill.Append(fill.CreateElement(WordXml.A, "lin")).SetAttribute("ang", "0");
+
+            string svg = DecodeSvgImage(Assert.Single(ParseBody(document.ToHtml()).QuerySelectorAll("img")));
+
+            Assert.Contains("linearGradient", svg, StringComparison.Ordinal);
+            Assert.Contains("#FF0000", svg, StringComparison.OrdinalIgnoreCase);
+        }
+
         private static string DecodeSvgImage(IElement image) {
             const string prefix = "data:image/svg+xml;base64,";
             string source = image.GetAttribute("src") ?? string.Empty;

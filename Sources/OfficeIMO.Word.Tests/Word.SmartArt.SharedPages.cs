@@ -345,10 +345,22 @@ public sealed class WordSmartArtSharedPageTests {
     }
 
     // Office lays a diagram out again when its frame changes. Until then the stored drawing is made to fit the frame, text included.
-    [Fact]
-    public void StoredDiagramOfALargerFrameIsMadeToFit() {
+    // Text without a size has 18 points, and a group of shapes gets smaller like a shape.
+    [Theory]
+    [InlineData(true, false, 6D)]
+    [InlineData(false, false, 9D)]
+    [InlineData(true, true, 6D)]
+    public void StoredDiagramOfALargerFrameIsMadeToFit(bool sized, bool grouped, double size) {
         using WordDocument document = WordDocument.Create();
         WordSmartArt smartArt = AddStoredDiagram(document, document.AddParagraph("Before"));
+        if (!sized) Assert.True(ReplaceInDiagram(document, "<a:rPr sz=\"1200\"/>", string.Empty));
+        if (grouped) {
+            string extent = $"cx=\"{200 * 12700}\" cy=\"{100 * 12700}\"";
+            var part = Assert.Single(WordPackageXml.Parts(document, DiagramDrawingRelationshipType));
+            WordPackageXml.Replace(part, Encoding.UTF8.GetBytes(WordPackageXml.XDocument(part).ToString(System.Xml.Linq.SaveOptions.DisableFormatting)
+                .Replace("<dsp:sp ", "<dsp:grpSp><dsp:nvGrpSpPr/><dsp:grpSpPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext " + extent + "/><a:chOff x=\"0\" y=\"0\"/><a:chExt " + extent + "/></a:xfrm></dsp:grpSpPr><dsp:sp ")
+                .Replace("</dsp:sp>", "</dsp:sp></dsp:grpSp>")));
+        }
         WordNodeXml.Edit<DocumentFormat.OpenXml.Wordprocessing.Drawing>(document, smartArt.DrawingNode, drawing => {
             drawing.Inline!.Extent!.Cx = 100L * 12700L;
             drawing.Inline.Extent.Cy = 60L * 12700L;
@@ -359,7 +371,43 @@ public sealed class WordSmartArtSharedPageTests {
         var page = pdf.GetPage(1);
         var box = Assert.Single(page.Paths, path => path.IsFilled && path.FillColor?.ToRGBValues() == (1D, 0D, 0D)).GetBoundingRectangle()!.Value;
         Assert.Equal((100D, 50D), (Math.Round(box.Width, 1), Math.Round(box.Height, 1)));
-        Assert.Equal(6D, Assert.Single(page.GetWords(), word => word.Text == "Node0").Letters[0].PointSize, 1);
+        Assert.Equal(size, Assert.Single(page.GetWords(), word => word.Text == "Node0").Letters[0].PointSize, 1);
+    }
+
+    // A diagram in a line of text is one drawing, whose text has no letter spacing.
+    [Fact]
+    public void StoredDiagramInALineOfTextReportsLetterSpacingOnce() {
+        using WordDocument document = WordDocument.Create();
+        AddStoredDiagram(document, document.AddParagraph("Before "));
+        document.Paragraphs.Single(paragraph => paragraph.IsSmartArt).AddText("after");
+        Assert.True(ReplaceInDiagram(document, "<a:rPr sz=\"1200\"/>", "<a:rPr sz=\"1200\" spc=\"600\"/>"));
+        Assert.Single(document.ConvertToPdfWithEvidence().Warnings, warning => warning.Code == "native-smart-art-persisted-layout");
+    }
+
+    [Theory]
+    [InlineData("all", 12D)]
+    [InlineData("small", 9.5D)]
+    public void StoredDiagramDrawsCapitals(string capitals, double size) {
+        using WordDocument document = WordDocument.Create();
+        AddStoredDiagram(document, document.AddParagraph("Before"));
+        Assert.True(ReplaceInDiagram(document, "<a:rPr sz=\"1200\"/>", $"<a:rPr sz=\"1200\" cap=\"{capitals}\"/>"));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ConvertToPdfWithEvidence().ToBytes());
+        Assert.Equal((12D, size), (Letter("N"), Letter("D")));
+
+        double Letter(string value) => Math.Round(Assert.Single(pdf.GetPage(1).Letters, letter => letter.Value == value).PointSize, 1);
+    }
+
+    // The background of a diagram is in its data, and so is the relationship of a picture there.
+    [Fact]
+    public void StoredDiagramShowsTheBackgroundPictureOfItsData() {
+        using WordDocument document = WordDocument.Create();
+        AddStoredDiagram(document, document.AddParagraph("Before"));
+        var data = Assert.Single(WordPackageXml.Parts(document, DiagramDataRelationshipType));
+        byte[] picture = OfficePngWriter.Encode(new OfficeRasterImage(2, 2, OfficeColor.FromRgb(0, 0, 255)));
+        string id = data.AddImagePart("image/png", picture);
+        Assert.True(ReplaceInDiagram(document, "<dgm:bg/>", "<dgm:bg><a:blipFill><a:blip xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" r:embed=\"" + id + "\"/><a:stretch><a:fillRect/></a:stretch></a:blipFill></dgm:bg>"));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ConvertToPdfWithEvidence().ToBytes());
+        Assert.Single(pdf.GetPage(1).GetImages());
     }
 
     // Text that is taller than its frame in the diagram runs over it, on the sides that its anchor gives.

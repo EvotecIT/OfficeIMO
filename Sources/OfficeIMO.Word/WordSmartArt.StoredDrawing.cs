@@ -19,7 +19,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// The drawing that Office stores of the diagram, as a <c>wpg:wgp</c> group of Word shapes and text boxes, or
         /// <see cref="OfficeXmlNode.None"/> when there is none, it cannot be read, or the diagram has nodes that are not in it.
-        /// The group is a detached element of the stored drawing's part, which its pictures belong to.
+        /// The group is in a tree of its own that belongs to the stored drawing's part, which holds its pictures.
         /// </summary>
         /// <param name="width">The width of the diagram in points.</param>
         /// <param name="height">The height of the diagram in points.</param>
@@ -32,7 +32,7 @@ namespace OfficeIMO.Word {
                 WordPartView dataPart = GetDiagramDataPart();
                 XDocument data = LoadDiagramXDocument(dataPart);
                 if (OfficeSmartArtDrawing.FindDrawingRelationship(data) is not { Length: > 0 } id ||
-                    GetDiagramOwner()?.GetDiagramPart(id, WordDiagramPartKind.PersistLayout)?.Root is not { Exists: true, Tree: { } tree } root) return default;
+                    GetDiagramOwner()?.GetDiagramPart(id, WordDiagramPartKind.PersistLayout) is not { Root: { Exists: true, Tree: { } tree } root } drawingPart) return default;
                 int shapes = OfficeSmartArtDrawing.FindShapeTree(tree);
                 if (shapes == OfficeXmlTree.NoNode) return default;
                 OfficeXmlTree current = tree;
@@ -46,7 +46,8 @@ namespace OfficeIMO.Word {
                 OfficeXmlNode colors = root.PackageThemeNode().Child(A, "themeElements").Child(A, "clrScheme");
                 OfficeXmlTree output = OfficeSmartArtDrawing.CreateWordGroup(current, shapes,
                     new OfficeSmartArtDrawing.Frame(0L, 0L, (long)Math.Round(width * 12700D), (long)Math.Round(height * 12700D)), colors);
-                var group = new OfficeXmlNode(tree, tree.ImportElement(output, output.Root));
+                var group = new OfficeXmlNode(output, output.Root);
+                WordPackageView.SetProjectionOwner(group, drawingPart);
                 if (group.DescendantElements().Any(node => new[] { "cx", "cy", "blurRad", "dist" }.Any(name => node.Int64Attr(name) > MaximumShapeLength))) return default;
                 simplified |= FitFrame(group, width, height);
                 OfficeXmlNode textColors = ReadTextColors(ref simplified);
@@ -56,7 +57,7 @@ namespace OfficeIMO.Word {
                     if (!TryProjectText(shape, text, textColors, colors, ref simplified)) return default;
                     text.Remove();
                 }
-                AddCanvas(group, dataPart.Root);
+                AddCanvas(group, dataPart);
                 simplified |= ReplacePatterns(group, colors);
                 return group;
             } catch (Exception exception) when (exception is InvalidOperationException or KeyNotFoundException or ArgumentOutOfRangeException or
@@ -95,7 +96,8 @@ namespace OfficeIMO.Word {
         }
 
         // The data of the diagram holds the background behind its shapes and the outline in front of them.
-        private static void AddCanvas(OfficeXmlNode group, OfficeXmlNode model) {
+        private static void AddCanvas(OfficeXmlNode group, WordPartView dataPart) {
+            OfficeXmlNode model = dataPart.Root;
             OfficeXmlNode background = model.Child(Dgm, "bg"), outline = model.Child(Dgm, "whole").Child(A, "ln");
             if (Paint(background) is { Exists: true } fill)
                 AddFrame(fill, default, group.Elements().FirstOrDefault(child => child.Is(WordXml.Wps, "wsp") || child.Is(WordXml.Wpg, "grpSp")));
@@ -112,6 +114,8 @@ namespace OfficeIMO.Word {
                 SetPoint(transform, "ext", "cx", extent.Int64Attr("cx") ?? 0L, "cy", extent.Int64Attr("cy") ?? 0L);
                 properties.Append(properties.CreateElement(A, "prstGeom")).SetAttribute("prst", "rect");
                 properties.Append(fill.Exists ? fill.Clone() : properties.CreateElement(A, "noFill"));
+                // A picture behind the shapes is one of the data part.
+                WordPackageView.SetProjectionOwner(shape, dataPart);
                 if (line.Exists) properties.Append(line.Clone());
                 else properties.Append(properties.CreateElement(A, "ln")).Append(properties.CreateElement(A, "noFill"));
             }

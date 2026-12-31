@@ -119,9 +119,26 @@ internal sealed partial class WordPackageView {
     /// </summary>
     internal static WordPartView? OwnedPartContaining(OfficeXmlNode element) {
         if (DetachedOwnerOf(element) is { } detachedOwner) return detachedOwner;
+        if (element.Tree is { } projection && ProjectionOwners.TryGetValue(projection, out List<(OfficeXmlNode Root, WordPartView Part)>? owners)) {
+            for (OfficeXmlNode current = element; current.Exists; current = current.Parent) {
+                foreach ((OfficeXmlNode root, WordPartView part) in owners) if (current == root) return part;
+            }
+        }
         if (element.Tree is not { Package: { } package } tree) return null;
         string? partName = package.FindPartName(tree);
         return partName == null ? null : new WordPackageView(package).OwnedPart(partName);
+    }
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<OfficeXmlTree, List<(OfficeXmlNode Root, WordPartView Part)>> ProjectionOwners = new();
+
+    /// <summary>
+    /// Lets an element of a tree that was made from a part, and all that is in it, resolve relationships against that part for
+    /// as long as the tree is in use. The nearest element with a part of its own decides.
+    /// </summary>
+    internal static void SetProjectionOwner(OfficeXmlNode root, WordPartView part) {
+        // The document takes a tree for its own by the package.
+        root.Tree!.Package ??= part.Package.OwnedPackage;
+        ProjectionOwners.GetOrCreateValue(root.Tree).Add((root, part));
     }
 
     private static readonly System.Threading.AsyncLocal<DetachedOwner?> ActiveDetachedOwner = new();
