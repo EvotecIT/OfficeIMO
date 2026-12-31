@@ -264,6 +264,15 @@ internal sealed class PdfTaggedNoteSource {
     /// <summary>Returns where the text of a note starts after its printed mark, or 0 when the text does not start with the mark.</summary>
     internal static int FindLabelEnd(string text, IReadOnlyList<PdfLogicalTextBlock> lines, string mark) {
         int end = text.Length - text.TrimStart().Length;
+        // A note can print its mark in brackets, also when the text above does not.
+        if (end < text.Length && text[end] is '(' or '[' && mark[0] != text[end]) {
+            int close = text.IndexOf(text[end] == '(' ? ')' : ']', end);
+            if (close > 0 && text.Substring(end + 1, close - end - 1).Trim() == mark) {
+                end = close + 1;
+                while (end < text.Length && char.IsWhiteSpace(text[end])) end++;
+                return end;
+            }
+        }
         if (string.CompareOrdinal(text, end, mark, 0, mark.Length) != 0) return 0;
         end += mark.Length;
         bool hasSuffix = end < text.Length && (text[end] == ')' ||
