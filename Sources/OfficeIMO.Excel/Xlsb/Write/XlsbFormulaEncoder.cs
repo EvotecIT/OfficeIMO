@@ -18,7 +18,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         internal static bool TryEncode(string formulaText, LegacyXlsFormulaNameIndex names, int sheetIndex, Func<ushort, ushort>? mapExternal,
             out byte[] formulaPayload, out string? reason, bool arrayFormula = false, byte resultClass = 0,
             Func<string, bool, uint?>? declare = null, XlsbTableReferenceIndex? tables = null, XlsbExternalReferences? otherWorkbooks = null,
-            XlsbFormulaShapes? shapes = null) {
+            XlsbFormulaShapes? shapes = null, XlsbFormulaParser.PivotNameReader? pivotNames = null) {
             formulaPayload = Array.Empty<byte>();
             reason = null;
             ArgumentNullException.ThrowIfNull(formulaText);
@@ -34,7 +34,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
             var parser = new XlsbFormulaParser(formulaText, names, sheetIndex, mapExternal, declare, tables, otherWorkbooks,
                 // Excel stores names without a definition in cells. The formulas of names and rules ask for a class of their own.
-                allowsUndefinedNames: resultClass == 0);
+                allowsUndefinedNames: resultClass == 0, pivotNames: pivotNames);
             if (!parser.TryParse(out byte[] biff12Tokens, out byte[] extra, out reason)) return false;
             if (biff12Tokens.Length == 0 || biff12Tokens.Length > MaximumTokenBytes) {
                 reason = "The encoded formula is outside the XLSB formula-token size limit.";

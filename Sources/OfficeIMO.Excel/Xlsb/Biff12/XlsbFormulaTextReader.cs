@@ -24,7 +24,8 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
         private const int MaximumTextLength = 32_768;
 
         /// <remarks>extra is the formula's rgcb. The data of PtgArray, PtgMemArea and PtgList tokens is read from it in token order.</remarks>
-        internal static bool TryRead(byte[] tokens, out string? formulaText, XlsbWorkbook? workbook = null, int sheetIndex = -1, byte[]? extra = null, bool definesName = false) {
+        internal static bool TryRead(byte[] tokens, out string? formulaText, XlsbWorkbook? workbook = null, int sheetIndex = -1, byte[]? extra = null, bool definesName = false,
+            Func<uint, string?>? pivotName = null) {
             ArgumentNullException.ThrowIfNull(tokens);
 
             formulaText = null;
@@ -103,6 +104,12 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                     case 0x17:
                         if (!TryReadFormulaString(tokens, ref offset, out string? text)) return false;
                         stack.Push(new FormulaExpression(QuoteFormulaString(text!), AtomPrecedence));
+                        break;
+                    case 0x18 when pivotName != null && offset < tokens.Length && tokens[offset] == 0x1D:
+                        // PtgSxName: a field or an item in the formula of a pivot table.
+                        offset++;
+                        if (!TryReadUInt32(tokens, ref offset, out uint pivotIndex) || pivotName(pivotIndex) is not string pivotText) return false;
+                        stack.Push(new FormulaExpression(pivotText, AtomPrecedence));
                         break;
                     case 0x18:
                         // PtgList: a structured reference to a table decoded from the workbook's Table parts.

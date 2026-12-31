@@ -14,6 +14,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         private const string FutureFunctionPrefix = "_xlfn.";
         private const ushort IfErrorFunction = 0x01E0, UserDefinedFunction = 0x00FF;
 
+        /// <summary>Returns the length of the pivot field or item named at a position, or 0, and its number among the names of the formula.</summary>
+        internal delegate int PivotNameReader(string text, int position, out uint index);
+
         private readonly string _text;
         private readonly LegacyXlsFormulaNameIndex _names;
         private readonly int _sheetIndex;
@@ -22,6 +25,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         private readonly XlsbTableReferenceIndex? _tables;
         private readonly XlsbExternalReferences? _otherWorkbooks;
         private readonly bool _allowsUndefinedNames;
+        private readonly PivotNameReader? _pivotNames;
         private readonly List<byte> _tokens = new();
         private readonly List<byte> _extra = new();
         // Joined references that aren't all cells of one sheet, such as A1:INDEX(B:B,5) or (Data!A1,Sales), with the depth of the
@@ -36,7 +40,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         private string? _reason;
 
         internal XlsbFormulaParser(string text, LegacyXlsFormulaNameIndex names, int sheetIndex, Func<ushort, ushort>? mapExternal,
-            Func<string, bool, uint?>? declare, XlsbTableReferenceIndex? tables, XlsbExternalReferences? otherWorkbooks = null, bool allowsUndefinedNames = false) {
+            Func<string, bool, uint?>? declare, XlsbTableReferenceIndex? tables, XlsbExternalReferences? otherWorkbooks = null, bool allowsUndefinedNames = false,
+            PivotNameReader? pivotNames = null) {
             _text = text;
             _names = names;
             _sheetIndex = sheetIndex;
@@ -45,6 +50,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             _tables = tables;
             _otherWorkbooks = otherWorkbooks;
             _allowsUndefinedNames = allowsUndefinedNames;
+            _pivotNames = pivotNames;
         }
 
         /// <summary>The names in the formula, which it can call, by their index.</summary>
@@ -151,7 +157,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             if (!TryParseIntersection()) return false;
             // A union binds tighter than any arithmetic operator: (A1,B1+1) adds to the union.
             bool union = false;
-            while (_joinsUnions && Current == ',') {
+            while (_joinsUnions && _pivotNames == null && Current == ',') {
                 _position++;
                 SkipWhitespace();
                 if (!TryParseIntersection()) return false;
@@ -184,7 +190,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             while (true) {
                 int end = _position;
                 SkipWhitespace();
-                if (Current != ':') {
+                if (Current != ':' || _pivotNames != null) {
                     _position = end;
                     return true;
                 }
@@ -197,8 +203,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         private bool StartsReference() {
             char current = Current;
-            return char.IsLetter(current) || current is '_' or '\\' or '\'' or '$' or '(' or '['
-                || char.IsDigit(current) && ExcelFormulaReferenceRewriter.TryReadReferenceAt(_text, _position, out _);
+            return _pivotNames == null && (char.IsLetter(current) || current is '_' or '\\' or '\'' or '$' or '(' or '['
+                || char.IsDigit(current) && ExcelFormulaReferenceRewriter.TryReadReferenceAt(_text, _position, out _));
         }
 
         private bool TryParseOperand() {
@@ -217,12 +223,13 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     _tokens.Add(0x17);
                     AddString(_tokens, value);
                     return true;
-                case '{':
+                case '{' when _pivotNames == null:
                     return TryParseArrayConstant();
                 case '#':
                     return TryParseError();
             }
             if (ExcelFormulaSyntaxTree.TryReadFunctionName(_text, _position, out int length) && !IsIntersectedReference(length)) return TryParseCall(length);
+            if (_pivotNames != null) return TryParsePivotOperand();
             if (TryReadDeletedReference(out length)) return TryAddDeletedReference(length);
             if (ExcelFormulaReferenceRewriter.TryReadReferenceAt(_text, _position, out ExcelFormulaReferenceCandidate? candidate))
                 return TryAddReference(candidate!);
@@ -237,6 +244,16 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             if (ExcelFormulaSyntaxTree.TryReadStructuredReference(_text, _position, out length, out string? table, out string selector))
                 return TryAddStructuredReference(length, table, selector);
             return TryAddName();
+        }
+
+        /// <summary>Parses a field, an item or a constant. The formulas of a pivot table can't refer to cells or names of the workbook.</summary>
+        private bool TryParsePivotOperand() {
+            int length = _pivotNames!(_text, _position, out uint index);
+            if (length == 0) return char.IsDigit(Current) || Current == '.' ? TryParseNumber() : TryAddName();
+            _position += length;
+            _tokens.AddRange(new byte[] { 0x18, 0x1D }); // PtgSxName
+            AddUInt32(_tokens, index);
+            return true;
         }
 
         /// <summary>Whether a name in front of a spaced parenthesis is a cell or a defined name, as in A1 (A1:B2), and not a function, as in LOG10 (5).</summary>
@@ -301,7 +318,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         private bool TryParseError() {
             if (!TryReadError(out byte code)) return false;
-            if (code == ReferenceError) {
+            if (code == ReferenceError && _pivotNames == null) {
                 AddDeletedCell(null);
                 return true;
             }

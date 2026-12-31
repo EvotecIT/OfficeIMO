@@ -103,6 +103,11 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                 format.Choice("action", 2, new[] { "blank", "formatting" }, "formatting");
                 format.Number("dxfId", 4, uint.MaxValue);
             }, Area));
+            _tree.Collection(view, "conditionalFormats", "conditionalFormat", 560, 561, formats => _tree.Each(formats, "conditionalFormat", 558, 559, static format => {
+                format.Choice("scope", 4, new[] { "selection", "data", "field" }, "selection");
+                format.Choice("type", 4, new[] { "none", "all", "row", "column" }, "none");
+                format.Number("priority", 4);
+            }, format => _tree.Collection(format, "pivotAreas", "pivotArea", 641, 642, Area)));
             _tree.Collection(view, "chartFormats", "chartFormat", 483, 484, formats => _tree.Each(formats, "chartFormat", 481, 482, static format => {
                 format.Number("chart", 4);
                 format.Number("format", 4);
@@ -434,7 +439,9 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             if (read.Exists && !read.HasAttributes) read.Remove();
         }
 
-        private void Area(OfficeXmlNode owner) => _tree.Each(owner, "pivotArea", 247, 248, static area => {
+        private void Area(OfficeXmlNode owner) => Area(_tree, owner);
+
+        internal static void Area(XlsbRecordTree tree, OfficeXmlNode owner) => tree.Each(owner, "pivotArea", 247, 248, static area => {
             area.Number("field", 4, -1, signed: true);
             area.Choice("type", 1, AreaTypes, "normal");
             area.Flag("dataOnly", true);
@@ -449,7 +456,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             area.BitNumber("fieldPosition", 8, 0U);
             area.Unused(4);
             if (part) area.Range("offset");
-        }, area => _tree.Collection(area, "references", "reference", 249, 250, references => _tree.Each(references, "reference", 251, 252, static reference => {
+        }, area => tree.Collection(area, "references", "reference", 249, 250, references => tree.Each(references, "reference", 251, 252, static reference => {
             reference.Number("field", 4, uint.MaxValue);
             uint count = XlsbRecordTree.Count(reference, "x");
             // itmtypeData covers what is no subtotal. Without a subtotal of its own the reference is about the items.
@@ -462,7 +469,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             reference.Unused(7);
             if (reference.Reading) reference.Element.SetUInt32Attribute("count", count);
             else if (reference.ReadBoolean("byPosition") == true || reference.ReadBoolean("relative") == true) throw reference.Unsupported("byPosition");
-        }, reference => _tree.Each(reference, "x", 382, 383, static item => item.Number("v", 4)))));
+        }, reference => tree.Each(reference, "x", 382, 383, static item => item.Number("v", 4)))));
 
         private static void FilterFields(XlsbRecordFields filter) {
             filter.Number("fld", 4, signed: true);

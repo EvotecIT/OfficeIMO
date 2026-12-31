@@ -16,7 +16,7 @@ public sealed class ExcelXlsbPivotTableTests {
     private static readonly HashSet<string> Defaults = new(StringComparer.Ordinal) {
         "applyNumberFormats=0", "applyBorderFormats=0", "applyFontFormats=0", "applyPatternFormats=0", "applyAlignmentFormats=0",
         "cacheField@numFmtId=0", "showColStripes=0", "showRowStripes=0", "top10@percent=0", "top10@top=1", "filters@blank=0", "customFilter@operator=equal",
-        "sharedItems@containsBlank=0", "sharedItems@containsDate=0", "sharedItems@containsMixedTypes=0", "sharedItems@containsNonDate=1", "sharedItems@containsNumber=0",
+        "pivotArea@fieldPosition=0", "sharedItems@containsBlank=0", "sharedItems@containsDate=0", "sharedItems@containsMixedTypes=0", "sharedItems@containsNonDate=1", "sharedItems@containsNumber=0",
         "sharedItems@containsSemiMixedTypes=1", "sharedItems@containsString=1", "pivotTableDefinition@colGrandTotals=1", "pivotTableDefinition@rowGrandTotals=1", "compactData=1",
         "outlineData=0", "multipleFieldFilters=1", "preserveFormatting=1", "dataField@subtotal=sum",
     };
@@ -117,9 +117,50 @@ public sealed class ExcelXlsbPivotTableTests {
         AssertSame(expected, Load(PackageEntries.Replace(xlsb, second, part.ToArray())), "distances");
     }
 
+    // Excel saved each workbook in both formats, with calculated fields, calculated items or formats that follow the pivot table.
+    [Theory]
+    [InlineData("pivot-calculated-field")]
+    [InlineData("pivot-calculated-item")]
+    [InlineData("pivot-conditional-formats")]
+    public void Pivot_tables_with_formulas_and_formats_match_Excel(string name) {
+        string path = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "XlsbCorpus", "excel-generated", name);
+        byte[] xlsx = File.ReadAllBytes(path + ".xlsx"), xlsb = File.ReadAllBytes(path + ".xlsb");
+        string[] expected = Describe(xlsx);
+        using (ExcelDocument read = Load(xlsb)) AssertSame(expected, read, name + " read");
+
+        using ExcelDocument source = Load(xlsx);
+        byte[] written = source.ToBytes(ExcelFileFormat.Xlsb);
+
+        using (ExcelDocument loaded = Load(written)) AssertSame(expected, loaded, name + " written");
+        Assert.Equal(FormulaRecords(xlsb), FormulaRecords(written));
+
+        static string[] FormulaRecords(byte[] package) {
+            using var archive = new ZipArchive(new MemoryStream(package));
+            return archive.Entries.Where(static entry => entry.FullName.Contains("/pivot") && entry.FullName.EndsWith(".bin", StringComparison.Ordinal))
+                .OrderBy(static entry => entry.FullName, StringComparer.Ordinal)
+                .SelectMany(entry => XlsbRecordReader.ReadAll(new MemoryStream(PackageEntries.ReadBytes(package, entry.FullName)))).Where(static record => record.Type is 31 or 5153 or 183 or >= 243 and <= 260 or 382 or >= 558 and <= 561 or 641 or 642).Select(static record => record.Type + " " + BitConverter.ToString(record.Data)).ToArray();
+        }
+    }
+
+    [Theory]
+    [InlineData("Amount/2", "Amount/2")]
+    [InlineData("IF('amount'>3,-Amount%,\"none\")", "IF(Amount>3,-Amount%,\"none\")")]
+    [InlineData("Amount*A1", null)] // cells
+    [InlineData("SUM(Amount:Amount)", null)]
+    [InlineData("Missing+1", null)]
+    public void The_formula_of_a_calculated_field_is_kept_or_reported(string formula, string? expected) {
+        using ExcelDocument document = CreateReport(new ExcelPivotCalculatedField("Half", formula));
+        if (expected == null) {
+            Assert.Throws<OfficeConversionException>(() => document.ToBytes(ExcelFileFormat.Xlsb));
+            return;
+        }
+        using ExcelDocument loaded = Load(document.ToBytes(ExcelFileFormat.Xlsb));
+        Assert.Contains(Describe(loaded.ToBytes(ExcelFileFormat.Xlsx)), line => line.EndsWith("cacheField databaseField=0 formula=" + expected + " name=Half", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void A_pivot_table_that_xlsb_cannot_hold_is_reported() {
-        using ExcelDocument document = CreateReport(new ExcelPivotCalculatedField("Half", "Amount/2"));
+        using ExcelDocument document = CreateReport(new ExcelPivotCalculatedField("Half", "Amount/A2"));
         Assert.Throws<OfficeConversionException>(() => document.ToBytes(ExcelFileFormat.Xlsb));
         using ExcelDocument loaded = Load(document.ToBytes(ExcelFileFormat.Xlsb, new ExcelSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Empty(loaded.GetPivotTables());
