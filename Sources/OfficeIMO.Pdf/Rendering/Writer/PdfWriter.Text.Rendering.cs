@@ -717,7 +717,7 @@ internal static partial class PdfWriter {
                     double y1 = baselineY - desc;
                     double y2 = baselineY + asc;
                     AddRichTextLinkAnnotation(annots, structurePage, x1, y1, x2, y2, s.Uri, s.DestinationName, s.Contents, linkStructElementIndex,
-                        afterTab: s.LeadingIsTab && s.LeadingTabLeader == PdfTabLeaderStyle.None && FollowsSameLink(lines[li], si));
+                        afterTab: s.LeadingIsTab && s.LeadingTabLeader == PdfTabLeaderStyle.None && FollowsSameLink(segs, si));
                 }
                 if (s.LayoutAnchor != null) {
                     var (above, below) = GetRichLineBand(lines[li], s, runFontSize, opts);

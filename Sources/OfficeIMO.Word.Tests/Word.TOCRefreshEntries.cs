@@ -712,6 +712,21 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void Test_TableOfContent_RefreshEntriesTakesOnlyTcFieldsInsideTheBookmark() {
+            using WordDocument document = WordDocument.Create();
+            WordTableOfContents toc = document.AddTableOfContents(minLevel: 1, maxLevel: 3);
+            SetTocInstruction(toc, " TOC \\f \"A\" \\b \"Scope\" ");
+            AppendBodyParagraph(document, new Paragraph(
+                new SimpleField { Instruction = " TC \"Before\" \\f \"A\" " },
+                new BookmarkStart { Id = "90", Name = "Scope" },
+                new SimpleField { Instruction = " TC \"Inside\" \\f \"A\" " },
+                new BookmarkEnd { Id = "90" },
+                new SimpleField { Instruction = " TC \"After\" \\f \"A\" " }));
+
+            Assert.Equal("Inside", Assert.Single(toc.Refresh().Entries).Text);
+        }
+
+        [Fact]
         public void Test_TableOfContent_RefreshEntriesHonorsCustomStyleOnlySourceSwitches() {
             string filePath = Path.Combine(_directoryWithFiles, "TocRefreshEntriesCustomStyleOnlySources.docx");
 

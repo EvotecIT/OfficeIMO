@@ -176,7 +176,8 @@ namespace OfficeIMO.Word {
 
                 if (!sourceOptions.IncludeTocEntryFields) yield break;
                 foreach ((OfficeXmlNode field, string code) in EnumerateTocEntryInstructions(paragraph)) {
-                    if (TryReadTocEntry(code, tcEntryTypeFilter, out string text, out int level, out bool hidesPageNumber))
+                    if ((scopedParagraphs == null || scopedParagraphs.Contains(field)) &&
+                        TryReadTocEntry(code, tcEntryTypeFilter, out string text, out int level, out bool hidesPageNumber))
                         yield return new ListedParagraph(paragraph, field, text, level, ApplyLevelRange: false, pageNumber, hidesPageNumber);
                 }
             }
@@ -194,7 +195,8 @@ namespace OfficeIMO.Word {
             foreach (OfficeXmlNode node in WordFieldInventory.EnumerateFieldContent(body)) {
                 if (node == range.Start) inRange = true;
                 if (node == range.End) break;
-                if (inRange && node.Is(TocNamespace, "p")) paragraphs.Add(node);
+                // A TC field counts by its own place, which matters in the paragraphs that the bookmark starts and ends in.
+                if (inRange && (node.Is(TocNamespace, "p") || node.Is(TocNamespace, "fldSimple") || node.Is(TocNamespace, "fldChar"))) paragraphs.Add(node);
             }
 
             OfficeXmlNode first = FindBookmarkBoundaryParagraph(range.Start, atStart: true);
