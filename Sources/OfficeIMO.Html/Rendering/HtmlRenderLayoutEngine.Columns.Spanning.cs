@@ -44,13 +44,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     includeGeneratedBefore: index == 0,
                     includeGeneratedAfter: index == partitions.Count - 1);
             }
-            bool childPageBreaks = ResolveColumnFlowBreaks(children).HasPageBreaks;
-            if (childPageBreaks) {
-                _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.MultiColumnValueUnsupported,
-                    "Authored page breaks inside multi-column content retain the source-flow fallback.",
-                    OfficeDiagnosticSeverity.Warning, source, "page breaks in column content");
-            }
-            HtmlRenderFlowBlock? prefix = pagedColumnRegion && hasPrecedingSpanner && children.Count > 0 && !childPageBreaks
+            RegisterColumnPageBreaks(element, ResolveColumnFlowBreaks(children), pagedColumnRegion);
+            HtmlRenderFlowBlock? prefix = pagedColumnRegion && hasPrecedingSpanner && children.Count > 0
                 ? BuildSpanningFlowBlock(pieces.Skip(originPiece).Concat(new[] { children[0] }).ToArray(), contentWidth, source, true)
                 : null;
             HtmlRenderFlowBlock? columnSet = BuildMultiColumnPartition(
@@ -104,7 +99,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         HtmlRenderFlowBlock content = ApplyColumnSourceOpacity(
-            BuildSpanningFlowBlock(pieces, contentWidth, source, directSpanners), partitions);
+            ApplyDividedClipPaths(BuildSpanningFlowBlock(pieces, contentWidth, source, directSpanners), partitions), partitions);
         IReadOnlyList<HtmlRenderVisual> contentVisuals = content.Visuals;
         IReadOnlyList<double> contentBreakOffsets = content.BreakOffsets;
         var contentSafeBreakRanges = new List<HtmlRenderBreakRange>(content.SafeBreakRanges);
@@ -177,7 +172,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         block.UnfragmentedHeight = columnContext?.UnfragmentedHeight;
         if (columnContext != null && _columnPaginationAttempt is { } attempt
             && ReferenceEquals(attempt.Element, element)) attempt.Context = columnContext;
-        if (pagedColumnRegion) RegisterPagedColumnRegion(element, block);
+        if (pagedColumnRegion) RegisterPagedColumnRegion(element, block, containingWidth, style, depth);
         return true;
     }
 
@@ -197,9 +192,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         _columnContentDepth++;
         _columnBreakFallbackDepth++;
+        int outerSpannerDepth = _columnSpannerDepth;
+        _columnSpannerDepth = _columnContentDepth;
         try {
             return LayoutElement(element, width, style, parentStyle, depth);
         } finally {
+            _columnSpannerDepth = outerSpannerDepth;
             _columnBreakFallbackDepth--;
             _columnContentDepth--;
         }
@@ -247,7 +245,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         origin = pageBands?.Context;
         bool balanced = !finalPartition || style.ColumnFill != "auto";
         // Balanced columns that end on this page keep their layout.
-        if (balanced && pageBands != null && targetHeight <= pageBands.FirstHeight + 0.0001D) {
+        if (balanced && pageBands != null && !ResolveColumnFlowBreaks(children).HasPageBreaks && targetHeight <= pageBands.FirstHeight + 0.0001D) {
             pageBands = null;
             columnContext = null;
         }
@@ -317,7 +315,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             runningStringAssignments.Add(assignment);
         }
         return new HtmlRenderFlowBlock(contentWidth, partitionHeight, visuals,
-            HtmlPageBreakTarget.None, HtmlPageBreakTarget.None, false, source, breakOffsets,
+            ResolveColumnFlowBreaks(children).PageBreakBefore, ResolveColumnFlowBreaks(children).PageBreakAfter, false, source, breakOffsets,
             lineBreakGroups: lineBreakGroups, forcedBreaks: forcedBreaks,
             avoidBreakRanges: avoidBreakRanges, safeBreakRanges: safeBreakRanges,
             runningStringAssignments: runningStringAssignments,

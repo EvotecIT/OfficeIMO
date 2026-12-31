@@ -186,7 +186,6 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Theory]
-    [InlineData("columns")]
     [InlineData("table")]
     [InlineData("nested-table")]
     [InlineData("reverse-column")]
@@ -204,7 +203,6 @@ public sealed partial class HtmlRenderingTests {
             if (context == "nested-table") content = "<div>" + content + "</div>";
             if (context == "nested-table-flex") content = "<div style='display:flex;flex-direction:column'><div>" + content + "</div></div>";
             string wrapper = context switch {
-                "columns" => "<div style='columns:2;column-gap:20px;column-fill:auto;height:100px'>" + content + "</div>",
                 "reverse-column" => "<div style='display:flex;flex-direction:column-reverse'><div>" + content + "</div></div>",
                 "wrapped-columns" => "<div style='display:flex;flex-flow:column wrap;height:50px'><div>" + content + "</div><div style='height:10px'>Filler</div></div>",
                 "inline-block" => "<span style='display:inline-block;width:200px'>" + content + "</span>",

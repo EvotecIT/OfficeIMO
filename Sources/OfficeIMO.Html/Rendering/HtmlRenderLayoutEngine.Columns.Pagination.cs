@@ -12,7 +12,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         out IReadOnlyList<double> pageBreakOffsets,
         ColumnPageBands? pageBands = null) {
         pageBreakOffsets = Array.Empty<double>();
-        if (_options.Mode != HtmlRenderMode.Paged || pageBands == null && plan.PaintColumnCount <= requestedCount) return plan;
+        if (_options.Mode != HtmlRenderMode.Paged && pageBands?.Nested == null || pageBands == null && plan.PaintColumnCount <= requestedCount) return plan;
 
         // Continuous multicol overflow advances inline. Paged overflow instead
         // resumes the requested column set in the next fragmentainer. Keep the
