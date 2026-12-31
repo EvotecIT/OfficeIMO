@@ -133,6 +133,45 @@ public sealed class PdfPowerPointPageLayoutTests {
         Assert.All(struck.Paragraphs.SelectMany(static paragraph => paragraph.Runs), static run => Assert.True(run.Strikethrough));
     }
 
+    [Fact]
+    public void TurnedTextStaysOnItsBaselineAndALineInAnotherColourStaysALine() {
+        using PowerPointDocument deck = Convert(Build("0 g BT /F1 10 Tf 0 1 -1 0 100 50 Tm (Axis title) Tj 1 0 0 1 150 100 Tm (Linked words) Tj ET 1 0 0 rg 150 97 58 1 re f", string.Empty));
+
+        PowerPointSlide slide = Assert.Single(deck.Slides);
+        PowerPointTextBox axis = Assert.Single(slide.TextBoxes, static box => box.Text == "Axis title");
+        Assert.InRange(axis.Left.ToPoints() + axis.Width.ToPoints() / 2D, 94D, 98.5D);
+        Assert.InRange(axis.Top.ToPoints() + axis.Height.ToPoints() / 2D + axis.Width.ToPoints() / 2D, 149D, 151D);
+        PowerPointTextBox words = Assert.Single(slide.TextBoxes, static box => box.Text == "Linked words");
+        Assert.All(words.Paragraphs.SelectMany(static paragraph => paragraph.Runs), static run => Assert.False(run.Underline));
+        Assert.Contains(slide.Shapes, static shape => shape.FillColor == OfficeColor.FromRgb(255, 0, 0) || shape.StrokeColor == OfficeColor.FromRgb(255, 0, 0));
+    }
+
+    [Fact]
+    public void OnlyTheUnderlinedLineOfAParagraphIsUnderlinedAndALineOutsideItsClipIsLeftOut() {
+        using PowerPointDocument deck = Convert(Build("0 g BT /F1 10 Tf 1 0 0 1 20 150 Tm (This first line of the text is underlined) Tj 1 0 0 1 20 138 Tm (and the second line of it is not marked) Tj ET " +
+            "20 148 162.3 0.6 re f q 100 0 100 100 re W n 0 G 1 w 0 50 m 100 50 l S Q", string.Empty));
+
+        PowerPointSlide slide = Assert.Single(deck.Slides);
+        PowerPointTextRun[] runs = slide.TextBoxes.SelectMany(static box => box.Paragraphs).SelectMany(static paragraph => paragraph.Runs).ToArray();
+        Assert.Equal("This first line of the text is underlined", string.Concat(runs.Where(static run => run.Underline).Select(static run => run.Text)).Trim());
+        Assert.Contains("second line of it is not marked", string.Concat(runs.Where(static run => !run.Underline).Select(static run => run.Text)), StringComparison.Ordinal);
+        Assert.All(slide.Shapes, static shape => Assert.IsType<PowerPointTextBox>(shape));
+    }
+
+    [Theory]
+    [InlineData("/Fm1 Do", "/Group << /S /Transparency /I true /CS /DeviceGray >>")]
+    [InlineData("/GS1 gs /Fm1 Do", "")]
+    public void AnImageInsideAGroupOrABlendedPageComesOnceBelowTheTextAfterIt(string content, string group) {
+        using PowerPointDocument deck = Convert(Build("q " + content + " Q 0 g BT /F1 14 Tf 60 70 Td (Caption) Tj ET",
+            "/XObject << /Fm1 6 0 R >> /ExtGState << /GS1 << /Type /ExtGState /BM /Multiply >> >>",
+            Image, Stream("/Type /XObject /Subtype /Form /BBox [0 0 300 200] " + group + " /Resources << /XObject << /Im1 5 0 R >> >>", "q 100 0 0 60 50 50 cm /Im1 Do Q")));
+
+        PowerPointShape[] shapes = Assert.Single(deck.Slides).Shapes.ToArray();
+        Assert.Equal(2, shapes.Length);
+        Assert.IsType<PowerPointImage>(shapes[0]);
+        Assert.Equal("Caption", Assert.IsType<PowerPointTextBox>(shapes[1]).Text);
+    }
+
     private static string Image => Stream("/Type /XObject /Subtype /Image /Width 2 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /ASCIIHexDecode", "40C0>");
 
     private static PowerPointDocument Convert(byte[] pdf) => PdfDocument.Load(pdf).ConvertToPowerPointWithEvidence(PdfPowerPointExportOptions.CreateEditableContent()).Value;

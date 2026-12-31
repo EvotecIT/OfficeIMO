@@ -96,8 +96,8 @@ public static partial class PdfPowerPointConverterExtensions {
             if (drawing != null) {
                 foreach (OfficeDrawingElement element in drawing.Elements) {
                     _cancellationToken.ThrowIfCancellationRequested();
-                    // The annotations of a page have no order and lie above its content.
-                    order = Math.Max(order, element.SourcePaintOrder ?? double.MaxValue);
+                    // A group made for clipping or blending has the order of what it holds. The annotations of a page have none and lie above its content.
+                    order = Math.Max(order, FindFirstOrder(element) ?? double.MaxValue);
                     Visit(drawing, element, order, OfficeTransform.Identity, VisibleWindow.Open, 1D, 0);
                 }
             }
@@ -110,6 +110,12 @@ public static partial class PdfPowerPointConverterExtensions {
                 int index = Graphics.FindIndex(graphic => graphic.Order > image.Placement.PaintOrder);
                 Graphics.Insert(index < 0 ? Graphics.Count : index, CreateImageGraphic(image, image.Placement.PaintOrder));
             }
+        }
+
+        private static double? FindFirstOrder(OfficeDrawingElement element) {
+            if (element.SourcePaintOrder is { } own) return own;
+            OfficeDrawing? inner = (element as OfficeDrawingGroup)?.InnerDrawing ?? (element as OfficeDrawingEffectGroup)?.InnerDrawing;
+            return inner?.Elements.Select(FindFirstOrder).FirstOrDefault(static order => order != null);
         }
 
         // Returns false only while a group is tried as shapes and holds something that has no editable form.
@@ -243,6 +249,9 @@ public static partial class PdfPowerPointConverterExtensions {
                 PdfCore.PdfTextSpan[] spans = text.Spans.Where(static span => !string.IsNullOrWhiteSpace(span.Text) && Math.Abs(span.RotationDegrees) < 0.01D).ToArray();
                 PdfCore.PdfTextSpan[] covered = spans.Where(span => span.X >= left - tolerance && span.X + span.Advance <= right + tolerance).ToArray();
                 if (covered.Length == 0 || covered.Min(static span => span.X) - left > tolerance || right - covered.Max(static span => span.X + span.Advance) > tolerance) continue;
+                // An underline has the colour of its text; a line in another one stays a line.
+                OfficeColor color = (shape.Kind == OfficeShapeKind.Line ? shape.StrokeColor : shape.FillColor) ?? OfficeColor.Black;
+                if (covered.Any(span => !SameColor(span.Color ?? OfficeColor.Black, color))) return false;
                 // Text of one style is written as one piece, so the line has to hold for all of it.
                 HashSet<PdfCore.PdfTextSpan> pieces = new(covered);
                 if (text.Runs.Any(run => run.SourceSpan is { } span && !pieces.Contains(span) && !string.IsNullOrWhiteSpace(run.Text) &&
@@ -252,6 +261,9 @@ public static partial class PdfPowerPointConverterExtensions {
             }
             return false;
         }
+
+        private static bool SameColor(OfficeColor left, OfficeColor right) =>
+            Math.Abs(left.R - right.R) + Math.Abs(left.G - right.G) + Math.Abs(left.B - right.B) <= 48;
 
         private bool VisitImage(OfficeDrawing canvas, OfficeDrawingImage image, double order, OfficeTransform toPage, VisibleWindow window, double opacity) {
             if (_strict) return false;
@@ -471,7 +483,9 @@ public static partial class PdfPowerPointConverterExtensions {
         contours.RemoveAll(static contour => contour.Count < 3);
         if (contours.Count == 0) return false;
         var outlines = contours.Select(static contour => PptCore.PowerPointSlide.FlattenContour(contour)).ToList();
-        if (contours.Count == 1) return PptCore.PowerPointSlide.CanEncodeEvenOddFillAsNonZero(contours[0]);
+        // An outline that crosses itself, such as a star, has holes of its own.
+        if (!contours.All(static contour => PptCore.PowerPointSlide.CanEncodeEvenOddFillAsNonZero(contour))) return false;
+        if (contours.Count == 1) return true;
         var bounds = outlines.Select(static outline => (Left: outline.Min(static point => point.X), Top: outline.Min(static point => point.Y),
             Right: outline.Max(static point => point.X), Bottom: outline.Max(static point => point.Y))).ToList();
         var result = new List<OfficePathCommand>(commands.Count);
@@ -537,16 +551,12 @@ public static partial class PdfPowerPointConverterExtensions {
         top = Math.Max(top, window.Top);
         right = Math.Min(right, window.Right);
         bottom = Math.Min(bottom, window.Bottom);
-        if (right < left || bottom < top) {
+        if (right < left || bottom < top || line && right - left < 0.01D && bottom - top < 0.01D) {
             visible = false;
             return true;
         }
         OfficeShape trimmed = line ? OfficeShape.Line(new OfficePoint(0D, 0D), new OfficePoint(right - left, bottom - top))
             : OfficeShape.Rectangle(Math.Max(0.01D, right - left), Math.Max(0.01D, bottom - top));
-        if (line && right - left < 0.01D && bottom - top < 0.01D) {
-            visible = false;
-            return true;
-        }
         placed = new OfficeDrawingShape(CopyStyle(shape, trimmed, OfficeTransform.Identity, shape.FillColor.HasValue, shape.StrokeColor.HasValue), left, top);
         return true;
     }

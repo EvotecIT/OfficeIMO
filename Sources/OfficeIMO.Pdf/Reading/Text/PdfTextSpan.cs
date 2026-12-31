@@ -802,12 +802,16 @@ public sealed partial class PdfTextSpan {
     private bool IsRotatedTextInside(PdfPageClipPath clip, double pageHeight, double height, double tolerance) {
         double width = Advance > 0D ? Advance : PdfUnicodeScalarAnalysis.CountScalars(Text) * FontSize * 0.55D;
         double angle = RotationDegrees * Math.PI / 180D, cos = Math.Cos(angle), sin = Math.Sin(angle);
+        double left = double.MaxValue, top = double.MaxValue, right = double.MinValue, bottom = double.MinValue;
         for (int corner = 0; corner < 4; corner++) {
             double along = (corner & 1) == 0 ? 0D : width, up = (corner & 2) == 0 ? 0D : height;
             double x = X + along * cos - up * sin, y = pageHeight - (Y + along * sin + up * cos);
+            left = Math.Min(left, x); right = Math.Max(right, x);
+            top = Math.Min(top, y); bottom = Math.Max(bottom, y);
             if (x + tolerance < clip.X || x - tolerance > clip.X + clip.Width || y + tolerance < clip.Y || y - tolerance > clip.Y + clip.Height) return false;
         }
-        return true;
+        // The tolerance is for the outer strokes, not for a small letter right beside the clip.
+        return tolerance < 0.1D || right > clip.X && left < clip.X + clip.Width && bottom > clip.Y && top < clip.Y + clip.Height;
     }
 
     internal bool CanProjectCompleteText(PdfLogicalPage page) {

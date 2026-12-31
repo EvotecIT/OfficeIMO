@@ -382,6 +382,7 @@ public static partial class PdfPowerPointConverterExtensions {
         PptCore.PowerPointTextBox textBox,
         PdfCore.PdfLogicalTextBlock block,
         double scale,
+        SlideLinks links,
         CancellationToken cancellationToken,
         IReadOnlyList<PdfCore.PdfLogicalTextRun>? runs = null) {
         PptCore.PowerPointParagraph paragraph = textBox.Paragraphs[0];
@@ -395,11 +396,13 @@ public static partial class PdfPowerPointConverterExtensions {
 
         paragraph.Text = sourceRuns[0].Text;
         ApplyEditableTextRunStyle(paragraph.Runs[0], sourceRuns[0], block.FontSize, scale);
+        links.ApplyDrawnLine(paragraph.Runs[0], sourceRuns[0]);
         for (int runIndex = 1; runIndex < sourceRuns.Count; runIndex++) {
             cancellationToken.ThrowIfCancellationRequested();
             PdfCore.PdfLogicalTextRun sourceRun = sourceRuns[runIndex];
             PptCore.PowerPointTextRun targetRun = paragraph.AddText(sourceRun.Text);
             ApplyEditableTextRunStyle(targetRun, sourceRun, block.FontSize, scale);
+            links.ApplyDrawnLine(targetRun, sourceRun);
         }
     }
 
@@ -446,12 +449,13 @@ public static partial class PdfPowerPointConverterExtensions {
             EditableBounds bounds = tableBounds[source];
             PptCore.PowerPointTable table = CreateEditableTable(slide, page, extraction, segment, headerRowIncluded, bounds, placement, isContinuation: false, options, cancellationToken);
             ApplySourceGrid(table, page, source, segment, bounds, cells, placement);
-            if (!FitTable(table, bounds.Height + 2D * placement.Scale, GetTableRoom(page, lines, bounds, placement, presentation.SlideSize.Height.ToPoints()), out double shrink)) {
+            double room = GetTableRoom(page, lines, bounds, placement, presentation.SlideSize.Height.ToPoints());
+            if (!FitTable(table, bounds.Height + 2D * placement.Scale, room, out double shrink)) {
                 slide.RemoveShape(table);
                 tableLines.Release(lines);
                 continue;
             }
-            created.Add(source, new NativeTable(table, lines, shrink));
+            created.Add(source, new NativeTable(table, lines, shrink, room));
             tableLines.Add(lines);
         }
         return created;
@@ -518,7 +522,10 @@ public static partial class PdfPowerPointConverterExtensions {
                 if (primary) {
                     NativeTable native = nativeTables[extraction.Table];
                     native.Table.BringToFront();
-                    if (segments.Count == 1) ApplySourceCellText(native.Table, page, extraction.Table, native.Lines, GetEditableTypographyScale(page, placement.Scale) * native.Shrink, links, cancellationToken);
+                    if (segments.Count == 1) {
+                        ApplySourceCellText(native.Table, page, extraction.Table, native.Lines, GetEditableTypographyScale(page, placement.Scale) * native.Shrink, links, cancellationToken);
+                        ShrinkTableToRoom(native.Table, native.Room);
+                    }
                 } else CreateEditableTable(slide, page, extraction, segment, headerRowIncluded, GetContinuationTableBounds(presentation, options), placement, isContinuation: true, options, cancellationToken);
                 entries.Add(new PdfPowerPointTableImportEntry(
                     pageIndex,

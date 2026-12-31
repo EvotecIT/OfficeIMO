@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.RegularExpressions;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
@@ -107,9 +108,12 @@ public sealed class PdfTaggedTableReconstructionTests {
             table.SourceLines.Select(static line => line.Text).OrderBy(static text => text, StringComparer.Ordinal));
     }
 
-    [Fact]
-    public void ATableOfHeaderCellsOnlyKeepsItsRowsBelowTheFirst() {
-        string[][] rows = { new[] { "Account", "Protected" }, new[] { "Bank", "Yes" }, new[] { "Mail", "No" } };
+    [Theory]
+    [InlineData(false, 3)]
+    [InlineData(true, 3)]
+    [InlineData(true, 2)]
+    public void ATableOfHeaderCellsOnlyKeepsItsRowsBelowTheFirstUnlessTheyAreADeclaredHead(bool declared, int count) {
+        string[][] rows = new[] { new[] { "Account", "Protected" }, new[] { "Bank", "Yes" }, new[] { "Mail", "No" } }.Take(count).ToArray();
         byte[] bytes = CreateTaggedDocument(canvas => canvas.Structure(PdfCanvasStructureRole.Table, table => table
             .Structure(PdfCanvasStructureRole.TableBody, body => {
                 for (int index = 0; index < rows.Length; index++) {
@@ -121,8 +125,17 @@ public sealed class PdfTaggedTableReconstructionTests {
                 }
             })));
 
+        if (declared) {
+            string pdf = Encoding.GetEncoding("ISO-8859-1").GetString(bytes);
+            Assert.Contains("/TBody", pdf, StringComparison.Ordinal);
+            bytes = Encoding.GetEncoding("ISO-8859-1").GetBytes(pdf.Replace("/TBody", "/THead"));
+        }
         using PdfDocument document = PdfDocument.Load(new MemoryStream(bytes));
         PdfLogicalTableData data = PdfLogicalTableAnalysis.Extract(Assert.Single(Assert.Single(document.Read().Pages).Tables));
+        if (declared && count == 2) {
+            Assert.Empty(data.Rows);
+            return;
+        }
         Assert.Equal(rows[0], data.Columns);
         Assert.Equal(rows.Skip(1), data.Rows);
     }

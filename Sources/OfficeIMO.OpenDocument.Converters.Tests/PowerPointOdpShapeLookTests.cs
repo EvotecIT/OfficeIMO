@@ -25,7 +25,7 @@ public sealed class PowerPointOdpShapeLookTests {
 
         OdpDocument odp = OdpDocument.Load(new MemoryStream(source.ConvertToOdpWithEvidence().Value.ToBytes()));
 
-        Assert.Single(odp.Slides[0].Element.Elements(OdfNamespaces.Draw + "path"));
+        Assert.Single(odp.Slides[0].Shapes, static shape => shape.Element.Name == OdfNamespaces.Draw + "path");
         OdpTextBox box = Assert.Single(odp.Slides[0].Shapes.OfType<OdpTextBox>());
         Assert.Null(box.FillColor);
         Assert.Null(box.StrokeColor);

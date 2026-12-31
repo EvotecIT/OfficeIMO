@@ -304,8 +304,10 @@ public static partial class PdfPowerPointConverterExtensions {
         }
         // A source line remains one line when substitution changes its measured width.
         double widenedWidth = bounds.Width * 1.08D + Math.Max(1D, block.FontSize) * placement.Scale;
+        // A shape turns around its centre, so the added width moves turned text unless the box starts elsewhere.
+        double turn = visualRotation * Math.PI / 180D, added = (widenedWidth - bounds.Width) / 2D;
         PptCore.PowerPointTextBox textBox = slide.AddTextBox(string.Empty,
-            OfficeLength.Points(bounds.Left), OfficeLength.Points(bounds.Top),
+            OfficeLength.Points(bounds.Left + added * (Math.Cos(turn) - 1D)), OfficeLength.Points(bounds.Top + added * Math.Sin(turn)),
             OfficeLength.Points(widenedWidth), OfficeLength.Points(bounds.Height));
         textBox.TextMargins(OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Zero);
         textBox.DisableTextWrapping();
@@ -316,7 +318,7 @@ public static partial class PdfPowerPointConverterExtensions {
         double typographyScale = GetEditableTypographyScale(page, placement.Scale);
         if (text.PartialRuns == null && PdfCore.PdfLogicalInlineText.Segment(new[] { block }, page.Links) is { Count: > 0 } segments) {
             WriteSegments(textBox.Paragraphs[0], segments, block.FontSize, typographyScale, links, new[] { block });
-        } else ApplyEditableTextRuns(textBox, block, typographyScale, cancellationToken, text.PartialRuns);
+        } else ApplyEditableTextRuns(textBox, block, typographyScale, links, cancellationToken, text.PartialRuns);
         if (Math.Abs(visualRotation) > 0.01D) {
             textBox.Rotation = visualRotation;
         }

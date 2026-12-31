@@ -168,7 +168,8 @@ internal static class PdfLogicalInlineText {
         IReadOnlyList<PdfLogicalTextBlock> lines,
         IReadOnlyList<PdfLogicalLinkAnnotation> links,
         bool exactLinkBoundaries = false, int firstLineStart = 0,
-        Action<PdfLogicalLinkAnnotation, PdfSelectionQuad>? onQuadMapped = null) {
+        Action<PdfLogicalLinkAnnotation, PdfSelectionQuad>? onQuadMapped = null,
+        Func<PdfLogicalTextRun, PdfLogicalTextRun, bool>? keepsApart = null) {
         var segments = new List<PdfLogicalInlineSegment>();
         for (int lineIndex = 0; lineIndex < lines.Count; lineIndex++) {
             PdfLogicalTextBlock line = lines[lineIndex];
@@ -196,7 +197,7 @@ internal static class PdfLogicalInlineText {
                     if (index < runEnd && ReferenceEquals(owners[index], owners[pieceStart])
                         && ReferenceEquals(ownerQuads?[index], ownerQuads?[pieceStart])) continue;
                     Add(segments, new PdfLogicalInlineSegment(line.Text.Substring(pieceStart, index - pieceStart), run,
-                        owners[pieceStart], ownerQuads?[pieceStart]));
+                        owners[pieceStart], ownerQuads?[pieceStart]), keepsApart);
                     pieceStart = index;
                 }
             }
@@ -472,12 +473,12 @@ internal static class PdfLogicalInlineText {
         return null;
     }
 
-    private static void Add(List<PdfLogicalInlineSegment> segments, PdfLogicalInlineSegment segment) {
+    private static void Add(List<PdfLogicalInlineSegment> segments, PdfLogicalInlineSegment segment, Func<PdfLogicalTextRun, PdfLogicalTextRun, bool>? keepsApart = null) {
         if (segment.Text.Length == 0) return;
         if (segments.Count > 0) {
             PdfLogicalInlineSegment previous = segments[segments.Count - 1];
             if (ReferenceEquals(previous.Link, segment.Link) && ReferenceEquals(previous.Quad, segment.Quad)
-                && ((segment.Run is null && IsBlank(segment.Text)) || SameStyle(previous.Run, segment.Run))) {
+                && ((segment.Run is null && IsBlank(segment.Text)) || SameStyle(previous.Run, segment.Run) && !(previous.Run is { } left && segment.Run is { } right && keepsApart?.Invoke(left, right) == true))) {
                 segments[segments.Count - 1] = new PdfLogicalInlineSegment(previous.Text + segment.Text,
                     previous.Run ?? segment.Run, previous.Link, previous.Quad);
                 return;

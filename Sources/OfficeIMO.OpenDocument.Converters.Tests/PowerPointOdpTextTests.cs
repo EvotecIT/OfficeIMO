@@ -37,6 +37,16 @@ public sealed class PowerPointOdpTextTests {
     }
 
     [Fact]
+    public void ACellWithoutTextKeepsTheHeightOfItsFontSize() {
+        using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream());
+        source.AddSlide(PowerPointSlideLayoutType.Blank).AddTable(1, 1).GetCell(0, 0).FontSize = OfficeLength.Points(11.5);
+
+        OdpDocument converted = source.ConvertToOdpWithEvidence().Value;
+        OdpParagraph paragraph = Assert.Single(Assert.Single(converted.Slides[0].Shapes.OfType<OdpTable>()).Cell(0, 0).Paragraphs);
+        Assert.Equal(11.5D, paragraph.FontSize!.Value.ToPoints(), 2);
+    }
+
+    [Fact]
     public void GroupsDiagramsChartsAndCommentsKeepTheirText() {
         using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream());
         PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);

@@ -25,8 +25,9 @@ internal static class PdfFontStyleEvidence {
         if (string.IsNullOrEmpty(baseFont)) return default;
         string name = baseFont!.Substring(baseFont.IndexOf('+') + 1);
         bool italic = HasStyleSuffix(name, "Italic") || HasStyleSuffix(name, "Oblique") ||
-            EndsWith("-ReguItal") || EndsWith("-MediItal") || StartsWith("CMTI") || StartsWith("CMMI") || StartsWith("CMBXTI");
-        return (EndsWith("-Medi") || EndsWith("-MediItal") || StartsWith("CMBX"), italic);
+            EndsWith("-ReguItal") || EndsWith("-MediItal") || StartsWith("CMTI") || StartsWith("CMMI") || StartsWith("CMBXTI") ||
+            StartsWith("CMSL") || StartsWith("CMBXSL") || StartsWith("CMSSI");
+        return (EndsWith("-Medi") || EndsWith("-MediItal") || StartsWith("CMBX") || StartsWith("CMSSBX"), italic);
 
         bool EndsWith(string style) => name.EndsWith(style, StringComparison.Ordinal);
         bool StartsWith(string family) => name.StartsWith(family, StringComparison.Ordinal);

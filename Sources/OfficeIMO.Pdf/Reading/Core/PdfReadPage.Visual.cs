@@ -189,11 +189,7 @@ public sealed partial class PdfReadPage {
                 (element.ContentOrderKey == null || element.ContentOrderKey.Depth <= 1);
             int first = destination.Elements.Count;
             AddDrawingElement(destination, size.Height, pageTransform, element, softMasks, activeSoftMasks, textOutputBudget, pageContentBudget, type3GlyphBudget, invocationTextClippingBudget, patternTextClippingBudget, allowRedundantPageClipRemoval: isRootPagePrimitive, cancellationToken);
-            PdfContentOrderKey? glyphText = type3Text.FindText(element.ContentOrderKey);
-            for (int added = first; added < destination.Elements.Count; added++) {
-                destination.Elements[added].SourcePaintOrder = element.PaintOrder;
-                destination.Elements[added].SourceTextKey = glyphText;
-            }
+            MarkSource(destination, first, element, type3Text);
         }, cancellationToken);
         if (blendsWithPaper) {
             ApplyPaintedGlyphMappings(pageContent, registeredFonts, paintedGlyphMaps);

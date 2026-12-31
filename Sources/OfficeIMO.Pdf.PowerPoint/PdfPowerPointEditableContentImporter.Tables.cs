@@ -30,7 +30,7 @@ public static partial class PdfPowerPointConverterExtensions {
     }
 
     /// <summary>A table on a slide with the lines of the page that it holds, and the share of their size that its letters have.</summary>
-    private sealed record NativeTable(PptCore.PowerPointTable Table, IReadOnlyList<PdfCore.PdfLogicalTextBlock> Lines, double Shrink);
+    private sealed record NativeTable(PptCore.PowerPointTable Table, IReadOnlyList<PdfCore.PdfLogicalTextBlock> Lines, double Shrink, double Room);
 
     /// <summary>
     /// Finds the lines whose text the cells of a table hold. Returns false when lines and cells differ, or when a row or
@@ -195,6 +195,23 @@ public static partial class PdfPowerPointConverterExtensions {
                 for (int column = 0; column < table.ColumnCount; column++) table.GetCell(row, column).FontSize = OfficeLength.Points(Math.Max(1D, Math.Round(size * share, 1)));
             }
         }
+    }
+
+    /// <summary>Makes the letters of a table smaller while the lines given back to its cells take more room than there is.</summary>
+    private static void ShrinkTableToRoom(PptCore.PowerPointTable table, double room) {
+        for (int step = 0; step < 6 && PptCore.PowerPointSlideImageRenderer.MeasureShownTableHeight(table) > room; step++) {
+            foreach (PptCore.PowerPointTableCell cell in table.EnumerateAnchorCells().Select(static anchor => anchor.Cell)) {
+                if (cell.Text.Length == 0) {
+                    if (cell.FontSize is { } size) cell.FontSize = Smaller(size);
+                    continue;
+                }
+                foreach (PptCore.PowerPointTextRun run in cell.Paragraphs.SelectMany(static paragraph => paragraph.Runs)) {
+                    if (run.FontSize is { } size) run.FontSize = Smaller(size);
+                }
+            }
+        }
+
+        static OfficeLength Smaller(OfficeLength size) => OfficeLength.Points(Math.Max(1D, Math.Round(size.ToPoints() * 0.95D, 1)));
     }
 
     /// <summary>The height from the top of a table to the next text below it, or to the end of the slide.</summary>

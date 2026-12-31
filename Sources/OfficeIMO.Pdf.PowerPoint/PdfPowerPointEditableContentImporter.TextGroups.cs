@@ -101,6 +101,10 @@ public static partial class PdfPowerPointConverterExtensions {
 
         internal bool IsDecorated(PdfCore.PdfLogicalTextRun? run) => run?.SourceSpan is { } span && DrawnLines.ContainsKey(span);
 
+        internal bool DrawnLinesDiffer(PdfCore.PdfLogicalTextRun left, PdfCore.PdfLogicalTextRun right) => FindDrawnLine(left) != FindDrawnLine(right);
+
+        private bool? FindDrawnLine(PdfCore.PdfLogicalTextRun run) => run.SourceSpan is { } span && DrawnLines.TryGetValue(span, out bool struck) ? struck : null;
+
         internal void ApplyDrawnLine(PptCore.PowerPointTextRun run, PdfCore.PdfLogicalTextRun source) {
             if (source.SourceSpan is not { } span || !DrawnLines.TryGetValue(span, out bool struck)) return;
             if (struck) run.Strikethrough = true;
@@ -415,7 +419,10 @@ public static partial class PdfPowerPointConverterExtensions {
         foreach (PdfCore.PdfLogicalTextBlock line in lines) {
             // A slide has no letters squeezed in width, so such a line counts with its natural one.
             double squeeze = line.Spans.Count == 0 ? 1D : line.Spans.Max(static span => Math.Abs(span.HorizontalScale));
-            source += (line.XEnd - line.XStart) / (squeeze > 0.1D && squeeze < 1D ? squeeze : 1D);
+            // Letters set closer together than their widths, which a slide doesn't do either.
+            double tight = line.Spans.Sum(static span => span.GlyphPaintedAdvances is { Count: > 0 } painted && Math.Abs(span.HorizontalScale) > 0.1D
+                ? Math.Max(0D, painted.Sum() - Math.Abs(span.Advance)) : 0D);
+            source += (line.XEnd - line.XStart + tight) / (squeeze > 0.1D && squeeze < 1D ? squeeze : 1D);
             foreach (PdfCore.PdfLogicalTextRun run in line.Runs) {
                 string family = ResolvePowerPointFontFamily(run.BaseFont);
                 shown &= PptCore.PowerPointTextMeasure.IsOfficeFamily(family);
@@ -446,7 +453,7 @@ public static partial class PdfPowerPointConverterExtensions {
             while (end < lines.Count && !breaks.Contains(lines[end - 1])) end++;
             if (start > 0) paragraph.AddLineBreak();
             WriteSegments(paragraph, PdfCore.PdfLogicalInlineText.Segment(lines.Skip(start).Take(end - start).ToArray(), page.Links,
-                firstLineStart: start == 0 ? firstLineStart : 0), fallbackFontSize, scale, links, lines, continues: start > 0);
+                firstLineStart: start == 0 ? firstLineStart : 0, keepsApart: links.DrawnLinesDiffer), fallbackFontSize, scale, links, lines, continues: start > 0);
             start = end;
         }
     }

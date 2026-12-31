@@ -49,7 +49,10 @@ public sealed partial class OfficeDrawing {
     /// </summary>
     internal OfficeDrawing CreateElementWithoutText(OfficeDrawingElement element, Func<OfficeDrawingElement, bool>? keepsText = null) {
         var single = new OfficeDrawing(Width, Height);
-        single._elements.Add(element.CloneElement());
+        OfficeDrawingElement clone = element.CloneElement();
+        clone.SourcePaintOrder = element.SourcePaintOrder;
+        clone.SourceTextKey = element.SourceTextKey;
+        single._elements.Add(clone);
         if (keepsText != null) single._fonts = CloneFonts();
         single.RemoveText(keepsText);
         return single;

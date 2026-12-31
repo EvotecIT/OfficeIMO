@@ -82,8 +82,6 @@ internal sealed class PdfLineBreakWords {
         bool lowercase = char.IsLower(end[end.Length - 2]) && char.IsLower(start[0]);
         // Neither part is a word of the document, or at least one is not where line ends nearly always divide words.
         bool unknown = _dividesWords ? Count(before) == 0 || Count(after) == 0 : _dividesSomeWords && Count(before) == 0 && Count(after) == 0;
-        // "maximum-|likelihood": a long word of the document after another long part is a word of a compound, not the rest of one.
-        if (before.Length >= 6 && after.Length >= 6 && Count(after) > 0) return PdfLineJoin.Hyphen;
         return unknown && lowercase && before.Length > 1 && after.Length > 1
             ? PdfLineJoin.Word
             : PdfLineJoin.Hyphen;

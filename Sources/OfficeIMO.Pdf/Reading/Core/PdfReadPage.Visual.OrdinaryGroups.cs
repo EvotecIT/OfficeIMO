@@ -190,16 +190,27 @@ public sealed partial class PdfReadPage {
         var masks = new Dictionary<(PdfStream Group, PdfDictionary? ParentResources, OfficeSoftMaskMode Mode, OfficeColor Backdrop, Matrix2D Transform, double Width, double Height, OfficeIccRenderingIntent Intent), OfficeDrawingSoftMask>();
         var activeMasks = budget.ActiveSoftMasks;
         var outputBudget = textOutputBudget ?? CreateTextOutputBudget();
-        ReplayDrawingElements(drawing, height, elements, drawingScopes, budget, (destination, element) =>
+        ReplayDrawingElements(drawing, height, elements, drawingScopes, budget, (destination, element) => {
+            int first = destination.Elements.Count;
             AddDrawingElement(destination, height, transform, element, masks, activeMasks,
-                outputBudget, budget, type3GlyphBudget, invocationClipping, patternClipping, cancellationToken: budget.CancellationToken),
-            budget.CancellationToken);
+                outputBudget, budget, type3GlyphBudget, invocationClipping, patternClipping, cancellationToken: budget.CancellationToken);
+            MarkSource(destination, first, element, renderedType3PaintOrders);
+        }, budget.CancellationToken);
         ApplyPaintedGlyphMappings(drawing, registeredFonts, budget.PaintedGlyphMaps);
         double opacity = invocation.FillOpacity ?? 1D;
         if (opacity == 1D) return drawing;
         var surface = new OfficeDrawing(width, height) { CompositesOverBackdrop = overBackdrop };
         surface.AddEffectDrawing(drawing, OfficeTransform.Identity, opacity);
         return surface;
+    }
+
+    // Tells an adapter where in the page an element comes from, and which text it draws as shapes.
+    private static void MarkSource(OfficeDrawing drawing, int first, PdfPageDrawingElement element, RenderedType3TextTracker type3Text) {
+        PdfContentOrderKey? glyphText = type3Text.FindText(element.ContentOrderKey);
+        for (int added = first; added < drawing.Elements.Count; added++) {
+            drawing.Elements[added].SourcePaintOrder = element.PaintOrder;
+            drawing.Elements[added].SourceTextKey = glyphText;
+        }
     }
 
     private PdfFontResourceSet CreateInheritedFormFontResources(PdfFontResourceSet parent, PdfDictionary? resources,
