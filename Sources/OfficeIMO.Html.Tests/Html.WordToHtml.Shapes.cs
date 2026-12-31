@@ -203,6 +203,36 @@ namespace OfficeIMO.Tests {
             Assert.Contains("transform:rotate(90deg)", label.GetAttribute("style"), StringComparison.Ordinal);
         }
 
+        // A diagram with a stored drawing is its shapes with text over them. One without is a picture that its labels describe.
+        [Theory]
+        [InlineData(WordSmartArtType.CustomSmartArt1, true)]
+        [InlineData(WordSmartArtType.BasicProcess, false)]
+        public void Test_WordToHtml_SmartArtIsDrawnWithItsText(object type, bool stored) {
+            using WordDocument document = WordDocument.Create();
+            WordSmartArt smartArt = document.AddParagraph("Before ").AddSmartArt((WordSmartArtType)type);
+            document.Paragraphs.Single(paragraph => paragraph.IsSmartArt).Alignment = OfficeAlignment.Center;
+            string[] labels = Enumerable.Range(0, smartArt.NodeCount).Select(index => "Node" + index).ToArray();
+            smartArt.ReplaceTexts(labels);
+            var diagnostics = new List<string>();
+
+            IElement body = ParseBody(document.ToHtml(new WordHtmlExportOptions {
+                OnReport = _ => diagnostics.AddRange(_.Diagnostics.Select(diagnostic => diagnostic.Code))
+            }));
+
+            Assert.Equal("Before", body.Children[0].TextContent.Trim());
+            IElement image = Assert.Single(body.QuerySelectorAll("img"));
+            if (stored) {
+                IElement diagram = Assert.Single(body.QuerySelectorAll("div.officeimo-shape-group"));
+                Assert.EndsWith("margin:0 auto", diagram.GetAttribute("style"), StringComparison.Ordinal);
+                Assert.Equal(labels, diagram.QuerySelectorAll("div.officeimo-textbox").Select(box => box.TextContent.Trim()));
+                Assert.Contains("<rect", DecodeSvgImage(image), StringComparison.Ordinal);
+                Assert.Contains("word-smart-art-simplified", diagnostics);
+            } else {
+                Assert.Equal(string.Join(", ", labels), image.GetAttribute("alt"));
+                Assert.Contains("word-smart-art-layout-approximated", diagnostics);
+            }
+        }
+
         private static string DecodeSvgImage(IElement image) {
             const string prefix = "data:image/svg+xml;base64,";
             string source = image.GetAttribute("src") ?? string.Empty;

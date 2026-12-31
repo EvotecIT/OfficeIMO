@@ -83,7 +83,7 @@ namespace OfficeIMO.Excel.Utilities {
                 OfficeXmlNode root = storedDrawing.Root;
                 OfficeXmlTree drawing = root.Tree ?? OfficeSmartArtDrawing.Parse(root.OuterXml());
                 int shapes = OfficeSmartArtDrawing.FindShapeTree(drawing);
-                if (shapes == OfficeXmlTree.NoNode || !OfficeSmartArtDrawing.MatchesDiagramText(data, drawing, shapes, out _)) return false;
+                if (shapes == OfficeXmlTree.NoNode || !OfficeSmartArtDrawing.MatchesDiagramText(data, drawing, shapes)) return false;
                 OfficeXmlNode transform = frame.Child(Xdr, "xfrm");
                 OfficeXmlTree output = OfficeSmartArtDrawing.CreateGroup(drawing, shapes, Xdr, string.Empty,
                     new OfficeSmartArtDrawing.Frame(0L, 0L, width, height, transform.Int32Attribute("rot") ?? 0,

@@ -13,7 +13,6 @@ Creating, reading, converting, editing, checking and rendering PDF files. [PDF c
 ## Excel, PowerPoint and HTML to PDF
 
 - **Excel page geometry**: Match Excel in PDF and page images for whole-percent fit scaling, column width units, leading blank columns, header and footer margins, stacked drawings and rich text in text boxes. Avoid clipping when fitting to more than one page, and keep automatic breaks in PNG pages.
-- **SmartArt appearance**: Draw Word SmartArt from the drawing Office stores in the file, through the reader that PowerPoint and Excel share. Word output approximates styles, effects and connectors today.
 - **PowerPoint text fitting**: Wrap cached SmartArt text and text in fixed frames as PowerPoint does, including hyphen breaks such as `Round-trip`. Tell differences caused by a substituted font apart from unsupported shaping.
 - **Wider Office reference set**: Compare more native Word, Excel and PowerPoint exports, covering shapes, SmartArt, charts, floating and grouped objects, headers, print layout, inherited backgrounds and theme inheritance.
 - **HTML links to table headers**: Keep the PDF destination of named links to table headers inside clipped, transformed containers.

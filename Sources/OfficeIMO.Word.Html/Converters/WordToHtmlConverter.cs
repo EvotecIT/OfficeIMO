@@ -597,6 +597,14 @@ namespace OfficeIMO.Word.Html {
                             }
                             appendedDrawing = true;
                         }
+                        foreach (OfficeXmlNode content in run.EffectiveRunContentNodes()) {
+                            if (!WordSmartArt.IsDiagram(content) || !includeAll && !HostsDrawing(artifactElement, content)) continue;
+                            if (CreateSmartArtElement(run, content) is { } diagram) {
+                                if (diagram.Block) (textBoxes ??= new()).Add((diagram.Element, diagram.Anchored));
+                                else target.Add(diagram.Element);
+                            }
+                            appendedDrawing = true;
+                        }
                         if (appendedDrawing) return true;
                     }
 
@@ -2458,18 +2466,20 @@ namespace OfficeIMO.Word.Html {
 
             // A shape group as one SVG drawing of its shapes. Its text boxes are laid over the drawing at their places,
             // in a positioned block that, like a text box, goes beside its paragraph rather than in it.
-            (IElement Element, bool Anchored, bool Block)? CreateShapeGroupElement(WordParagraph run, OfficeXmlNode drawing) {
+            (IElement Element, bool Anchored, bool Block)? CreateShapeGroupElement(WordParagraph run, OfficeXmlNode drawing, OfficeXmlNode diagram = default) {
                 if (!WordConverterNodes.TryReadDrawingLayout(drawing, out WordDrawingLayoutInfo layout)) {
                     AddShapeGroupOmittedDiagnostic();
                     return null;
                 }
                 double width = layout.Width.ToPoints(), height = layout.Height.ToPoints();
                 var groupTextBoxes = new List<WordShapeGroupTextBox>();
-                OfficeDrawing? scene = WordShapeDrawing.CreateGroupDrawing(run, drawing, width, height, groupTextBoxes,
-                    out bool omittedContent, cancellationToken);
+                bool omittedContent;
+                OfficeDrawing? scene = diagram.Exists
+                    ? WordShapeDrawing.CreateGroupDrawing(run, drawing, diagram, width, height, groupTextBoxes, out omittedContent, cancellationToken)
+                    : WordShapeDrawing.CreateGroupDrawing(run, drawing, width, height, groupTextBoxes, out omittedContent, cancellationToken);
                 if (omittedContent) {
                     AddExportDiagnostic(options, "word-shape-group-content-omitted",
-                        "Pictures, custom geometry or other content in a Word shape group were not drawn in HTML.",
+                        "Pictures, geometry without a shared form or other content in a Word shape group were not drawn in HTML.",
                         OfficeConversionLossKind.Omission);
                 }
                 if (scene == null) return null;
@@ -2501,6 +2511,10 @@ namespace OfficeIMO.Word.Html {
                 SetOutputAttribute(container, "class", "officeimo-shape-group", "WordShapeGroup:class");
                 var containerStyles = new List<string> { "position:relative", "width:" + FormatPoints(width), "height:" + FormatPoints(height) };
                 if (placement != null) containerStyles.AddRange(placement);
+                // Beside its paragraph, a group in the line of text stands where the paragraph aligns it.
+                if (!anchored && AlignmentCss(WordRunFormatting.EnumerateEffectiveParagraphPropertySources(run)) is ("center" or "right") and var side) {
+                    containerStyles.Add(side == "center" ? "margin:0 auto" : "margin-left:auto");
+                }
                 SetOutputAttribute(container, "style", string.Join(";", containerStyles), "WordShapeGroup:style");
                 if (image != null) {
                     SetOutputAttribute(image, "style", "position:absolute;left:0;top:0;width:100%;height:100%", "WordShapeGroup:image");
@@ -2528,6 +2542,42 @@ namespace OfficeIMO.Word.Html {
                     container.AppendChild(box);
                 }
                 return (container, anchored, true);
+            }
+
+            // A diagram is the shapes that Office stored of it, with text over them. Without a current stored drawing it is one
+            // picture in an approximate layout, which its nodes describe.
+            (IElement Element, bool Anchored, bool Block)? CreateSmartArtElement(WordParagraph run, OfficeXmlNode drawing) {
+                var smartArt = new WordSmartArt(document, run, drawing);
+                bool hasLayout = WordConverterNodes.TryReadDrawingLayout(drawing, out WordDrawingLayoutInfo layout);
+                bool simplified = false;
+                OfficeXmlNode group = hasLayout ? smartArt.CreateStoredDrawingGroup(layout.WidthPoints, layout.HeightPoints, out simplified) : default;
+                if (group.Exists && CreateShapeGroupElement(run, drawing, group) is { } stored) {
+                    if (simplified) AddExportDiagnostic(options, "word-smart-art-simplified",
+                        "The stored drawing of a SmartArt diagram is shown with approximate fills, text formatting or, after an edit, text sizes and places.", OfficeConversionLossKind.Approximation);
+                    return stored;
+                }
+                OfficeDrawing? approximate = null;
+                var texts = new List<string>();
+                try {
+                    approximate = WordSmartArtDrawingRenderer.CreateDrawing(smartArt, out _, cancellationToken);
+                    for (int index = 0; index < smartArt.NodeCount; index++) texts.Add(smartArt.GetNodeText(index));
+                } catch (Exception exception) when (exception is InvalidOperationException or KeyNotFoundException or ArgumentOutOfRangeException or System.Xml.XmlException) {
+                    // Damaged diagram data leaves out the diagram, not the document.
+                }
+                IElement? image = approximate == null ? null : CreateDrawingImage(htmlDoc, () => approximate, options, ref embeddedImageBytes, "SmartArt", "WordSmartArt");
+                if (image == null) {
+                    AddExportDiagnostic(options, "word-smart-art-omitted", "A SmartArt diagram was not drawn in HTML because its data could not be read.", OfficeConversionLossKind.Omission);
+                    return null;
+                }
+                SetOutputAttribute(image, "alt", GetDrawingDescription(drawing) ?? string.Join(", ", texts.Where(text => !string.IsNullOrWhiteSpace(text))), "WordSmartArt:alt");
+                SetOutputAttribute(image, "width", FormatPixels(approximate!.Width), "WordSmartArt:width");
+                SetOutputAttribute(image, "height", FormatPixels(approximate.Height), "WordSmartArt:height");
+                AddExportDiagnostic(options, "word-smart-art-layout-approximated",
+                    "A SmartArt diagram without a current stored drawing is shown as a picture of its text in an approximate layout.", OfficeConversionLossKind.Approximation);
+                bool anchored = hasLayout && layout.Placement != WordDrawingPlacementKind.Inline;
+                if (anchored && GetDrawingFloatStyles(drawing, approximate.Width, document) is { } placement)
+                    SetOutputAttribute(image, "style", string.Join(";", placement), "WordSmartArt:style");
+                return (image, anchored, false);
             }
 
             void AddShapeGroupOmittedDiagnostic() =>

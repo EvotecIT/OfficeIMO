@@ -473,7 +473,7 @@ namespace OfficeIMO.Word.Pdf {
                 RecordNativeCellTextBoxDiagnostic(paragraph, options, source);
             }
 
-            if (!mapsSmartArt && GetNativeRuns(paragraph).Any(run => run.IsSmartArt)) {
+            if (!mapsSmartArt && GetNativeRuns(paragraph).Any(run => run.IsSmartArt && !IsNativeCellSmartArt(paragraph, run))) {
                 AddNativeExportWarning(
                     options,
                     "native-body-smart-art-unsupported",

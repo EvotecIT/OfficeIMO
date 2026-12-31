@@ -31,7 +31,13 @@ public static partial class WordPdfConverterExtensions {
         internal bool IsDiagram { get; init; }
 
         /// <summary>Whether content that cannot be drawn is left out, instead of the group taking another route.</summary>
-        internal bool LeavesOutUnsupported { get; private init; }
+        private bool LeavesOutUnsupported { get; init; }
+
+        /// <summary>Whether something was left out.</summary>
+        internal bool LeftOut { get; private set; }
+
+        /// <summary>Leaves out what cannot be drawn, or returns false when the group then takes another route. A diagram has none.</summary>
+        internal bool LeaveOut() => LeftOut = LeavesOutUnsupported || IsDiagram;
 
         /// <summary>An empty scene of the same frame that leaves out what cannot be drawn.</summary>
         internal NativeGroupScene WithoutUnsupported() => new(Width, Height, _layOutText) { IsDiagram = IsDiagram, LeavesOutUnsupported = true };
@@ -49,7 +55,7 @@ public static partial class WordPdfConverterExtensions {
 
         /// <summary>Adds the text of a box over the shapes drawn so far, or returns false when it needs another route.</summary>
         internal bool TryAddText(WordDocument document, OfficeXmlNode shape, OfficeXmlNode content, double x, double y, double width, double height, double outline, double rotation = 0D) {
-            if (_layOutText == null) return false;
+            if (_layOutText == null) return IsDiagram && AddDiagramText(document, shape.Child(WordXml.Wps, "bodyPr"), content, x, y, width, height, rotation);
             OfficeXmlNode body = shape.Child(WordXml.Wps, "bodyPr");
             if (body.Int32Attr("rot") is > 0 or < 0 || rotation != 0D && WordXml.ParseBoolean(body.Attr("upright")) == true || body.Attr("vert") is { } vertical && vertical != "horz" || body.Int32Attr("numCol") is > 1 ||
                 body.Child(WordXml.A, "normAutofit").Exists || body.Child(WordXml.A, "prstTxWarp") is { Exists: true } warp && warp.Attr("prst") != "textNoShape" ||
@@ -69,6 +75,32 @@ public static partial class WordPdfConverterExtensions {
                     target => Place(target, 0D, 0D)));
             }
             _open = null;
+            return HasText = true;
+        }
+
+        // Draws the text with the shapes, where the group has no text flow. It runs over a frame that is too small, as in Office.
+        private bool AddDiagramText(WordDocument document, OfficeXmlNode body, OfficeXmlNode content, double x, double y, double width, double height, double rotation) {
+            double Inset(string name) => (body.Int32Attr(name) ?? 0) / 12700D;
+            double left = Inset("lIns"), top = Inset("tIns"), textWidth = width - left - Inset("rIns"), textHeight = height - top - Inset("bIns");
+            List<OfficeRichTextParagraph> paragraphs = CreateNativeDiagramText(GetNativeTextBoxParagraphs(document, content));
+            if (!(textWidth > 0D) || !(textHeight > 0D) || paragraphs.Count == 0) return false;
+            // More height than the text can take, on the sides where it runs over.
+            double room = paragraphs.Sum(paragraph => {
+                double size = paragraph.Runs.Max(run => run.FontSize.ToPoints());
+                return paragraph.Margins.Top + paragraph.Margins.Bottom + 3D * size * (1D + paragraph.Runs.Sum(run => run.Text.Length) * Math.Max(1D, size / textWidth));
+            });
+            room = Math.Min(room, 10000D);
+            (OfficeTextVerticalAlignment anchor, double above, double below) = body.Attr("anchor") switch {
+                "ctr" => (OfficeTextVerticalAlignment.Center, room, room), "b" => (OfficeTextVerticalAlignment.Bottom, room, 0D), _ => (OfficeTextVerticalAlignment.Top, 0D, room)
+            };
+            var text = new OfficeDrawing(textWidth, above + textHeight + below);
+            try {
+                text.AddRichTextParagraphs(paragraphs, 0D, 0D, text.Width, text.Height, anchor, wrapText: body.Attr("wrap") != "none");
+            } catch (ArgumentException) {
+                // More text than a drawing takes.
+                return false;
+            }
+            Drawing.AddEffectDrawing(text, OfficeTransform.Translate(left, top - above).Then(OfficeTransform.RotateDegrees(rotation, width / 2D, height / 2D)).Then(OfficeTransform.Translate(x, y)));
             return HasText = true;
         }
 

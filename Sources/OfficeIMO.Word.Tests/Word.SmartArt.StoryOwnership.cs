@@ -3,6 +3,7 @@ using DocumentFormat.OpenXml.Drawing.Diagrams;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using Dsp = DocumentFormat.OpenXml.Office.Drawing;
 using Xunit;
 
@@ -85,12 +86,16 @@ public sealed class WordSmartArtStoryOwnershipTests {
         Assert.Equal("Footer", footerArt.GetNodeText(0));
         Assert.Equal(WordSmartArtType.BasicProcess, headerArt.LayoutType);
         Assert.Equal(WordSmartArtType.Cycle, footerArt.LayoutType);
-        Assert.Contains(headerArt.GetPersistedLayoutShapes(), shape => shape.Text == "Header");
-        Assert.Contains(footerArt.GetPersistedLayoutShapes(), shape => shape.Text == "Footer");
+        Assert.Contains(StoredTexts(headerArt), text => text == "Header");
+        Assert.Contains(StoredTexts(footerArt), text => text == "Footer");
         headerArt.SetNodeText(0, "Changed header");
         Assert.Equal("Body", Assert.Single(reloaded.SmartArts).GetNodeText(0));
         Assert.Equal("Footer", footerArt.GetNodeText(0));
     }
+
+    /// <summary>The text of each box of the drawing that a diagram stores, or nothing when the drawing is not current.</summary>
+    internal static List<string> StoredTexts(WordSmartArt smartArt) => smartArt.CreateStoredDrawingGroup(1000D, 1000D, out _).DescendantElements()
+        .Where(node => node.LocalName == "txbxContent").Select(box => string.Concat(box.DescendantElements().Where(node => node.LocalName == "t").Select(node => node.InnerText))).ToList();
 
     private static WordHeaderFooter GetStory(WordDocument document, bool footer) => footer
         ? Assert.IsType<WordFooter>(document.Sections[0].PageSetup.GetFooter(OfficeHeaderFooterKind.Default))
@@ -112,7 +117,7 @@ public sealed class WordSmartArtStoryOwnershipTests {
             var data = (DiagramDataPart)owner.GetPartById(ids.DataPart!.Value!);
             Dsp.DataModelExtensionBlock extension = data.DataModelRoot!.Descendants<Dsp.DataModelExtensionBlock>().Single();
             Assert.IsType<DiagramPersistLayoutPart>(owner.GetPartById(extension.RelId!.Value!));
-            Assert.NotEmpty(smartArt.GetPersistedLayoutShapes());
+            Assert.NotEmpty(StoredTexts(smartArt));
         }
     }
 }
