@@ -1,0 +1,6 @@
+{
+  "kind": "performance",
+  "packages": ["OfficeIMO.Core", "OfficeIMO.Pdf"],
+  "description": "Rendering a PDF page with many large JPEG pictures as a PNG needs much less memory, because each picture is decoded once, when it is drawn. Pages of layered scans also allocate less.",
+  "pr": 5288
+}

@@ -18,6 +18,8 @@ internal sealed class PdfColorFunctionResolutionContext {
     internal long RemainingCalculatorValidationWork;
     // Many small images can name one large mask, and each result is as large as the mask.
     internal long RemainingFineMaskPixels = 3L * OfficeIMO.Drawing.OfficeRasterGuards.MaxPixels;
+    // Whether large JPEG images that need normalization are decoded only when they are drawn.
+    internal bool DefersLargeImages;
     internal PdfIccProfileRetentionBudget IccProfileRetentionBudget { get; }
     internal Dictionary<PdfObject, Dictionary<long, PdfColorFunction>> FunctionCache { get; } =
         new Dictionary<PdfObject, Dictionary<long, PdfColorFunction>>(PdfColorSpaceFunctionResolver.PdfObjectReferenceComparer.Instance);

@@ -39,31 +39,41 @@ internal static partial class ResourceResolver {
             if (pair.Key is not ("Mask" or "SMask")) dictionary.Items.Add(pair.Key, pair.Value);
         }
         PdfExtractedImagePayload unmasked = buildUnmasked(new PdfStream(dictionary, stream.Data));
-        if (!unmasked.Facts.IsImageFile || !OfficeRasterImageDecoder.TryDecode(unmasked.Bytes,
-                new OfficeRasterDecodeOptions { CancellationToken = cancellationToken, ApplyExifOrientation = false, KeepSourceColors = true }, out OfficeRasterImage? image, out _) ||
-            image == null || image.Width != width || image.Height != height) return false;
-
-        byte[] pixels = image.PixelBuffer;
+        if (!unmasked.Facts.IsImageFile) return false;
         int[] imageColumns = MapPixelCenters(outputWidth, width), maskColumns = MapPixelCenters(outputWidth, maskWidth);
         int[] imageRows = MapPixelCenters(outputHeight, height), maskRows = MapPixelCenters(outputHeight, maskHeight);
+        bool complete = false;
         byte[] png = OfficePngWriter.EncodeStoredScanlines(outputWidth, outputHeight, 8, 6, null, (scanlines, start) => {
+            // The rows of an uncompressed payload are read one by one, so the picture is not held a second time.
+            int next = 0;
+            complete = OfficePngReader.TryReadStoredRows(unmasked.Bytes, width, height, (y, row) => {
+                for (; next < outputHeight && imageRows[next] == y; next++) Combine(scanlines, start, next, row, 0);
+            }, cancellationToken) && next == outputHeight;
+            if (complete || !OfficeRasterImageDecoder.TryDecode(unmasked.Bytes,
+                    new OfficeRasterDecodeOptions { CancellationToken = cancellationToken, ApplyExifOrientation = false, KeepSourceColors = true },
+                    out OfficeRasterImage? image, out _) || image == null || image.Width != width || image.Height != height) return;
             for (int row = 0; row < outputHeight; row++) {
                 if ((row & 63) == 0) cancellationToken.ThrowIfCancellationRequested();
-                int target = start + row * (outputWidth * 4 + 1) + 1;
-                int imageRow = imageRows[row] * width;
-                int maskRow = maskRows[row] * maskWidth;
-                for (int column = 0; column < outputWidth; column++, target += 4) {
-                    int source = (imageRow + imageColumns[column]) * 4;
-                    scanlines[target] = pixels[source];
-                    scanlines[target + 1] = pixels[source + 1];
-                    scanlines[target + 2] = pixels[source + 2];
-                    int alpha = opacity[maskRow + maskColumns[column]];
-                    scanlines[target + 3] = (byte)((pixels[source + 3] * alpha + 127) / 255);
-                }
+                Combine(scanlines, start, row, image.PixelBuffer, imageRows[row] * width);
             }
+            complete = true;
         });
+        if (!complete) return false;
         composite = new PdfExtractedImagePayload(png, true, "png", OfficeImageInfo.GetContentType(OfficeImageFormat.Png), true, maskKind, true);
         return true;
+
+        void Combine(byte[] scanlines, int start, int row, byte[] pixels, int imageRow) {
+            int target = start + row * (outputWidth * 4 + 1) + 1;
+            int maskRow = maskRows[row] * maskWidth;
+            for (int column = 0; column < outputWidth; column++, target += 4) {
+                int source = (imageRow + imageColumns[column]) * 4;
+                scanlines[target] = pixels[source];
+                scanlines[target + 1] = pixels[source + 1];
+                scanlines[target + 2] = pixels[source + 2];
+                int alpha = opacity[maskRow + maskColumns[column]];
+                scanlines[target + 3] = (byte)((pixels[source + 3] * alpha + 127) / 255);
+            }
+        }
     }
 
     /// <summary>Finds the source sample under the center of each output pixel along one axis.</summary>

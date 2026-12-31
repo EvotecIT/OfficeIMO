@@ -4,7 +4,8 @@ namespace OfficeIMO.Drawing;
 /// Positioned image element inside an <see cref="OfficeDrawing"/> canvas.
 /// </summary>
 public sealed class OfficeDrawingImage : OfficeDrawingElement {
-    private readonly byte[] _bytes;
+    private readonly byte[]? _bytes;
+    private readonly OfficeDeferredImageBytes? _deferred;
 
     /// <summary>
     /// Creates an image drawing element.
@@ -37,7 +38,8 @@ public sealed class OfficeDrawingImage : OfficeDrawingElement {
             throw new ArgumentOutOfRangeException(nameof(opacity), "Image opacity must be between 0 and 1.");
         }
 
-        _bytes = useDataSnapshot ? bytes : (byte[])bytes.Clone();
+        _deferred = useDataSnapshot ? OfficeDeferredImageBytes.Find(bytes) : null;
+        if (_deferred == null) _bytes = useDataSnapshot ? bytes : (byte[])bytes.Clone();
         ContentType = OfficeImageInfo.TryNormalizeImageContentType(contentType, out string normalizedContentType)
             ? normalizedContentType
             : OfficeImageInfo.NormalizeContentType(contentType);
@@ -50,7 +52,7 @@ public sealed class OfficeDrawingImage : OfficeDrawingElement {
     }
 
     /// <summary>Embedded source image bytes.</summary>
-    public byte[] Bytes => (byte[])_bytes.Clone();
+    public byte[] Bytes => (byte[])EncodedBytes.Clone();
 
     /// <summary>Normalized content type (MIME type), when available.</summary>
     public string ContentType { get; }
@@ -79,14 +81,14 @@ public sealed class OfficeDrawingImage : OfficeDrawingElement {
     /// <summary>Whether the drawing shows the same bytes many times, so SVG stores them once.</summary>
     internal bool IsRepeated { get; set; }
 
-    internal byte[] EncodedBytes => _bytes;
+    internal byte[] EncodedBytes => _bytes ?? _deferred!.GetBytes();
 
     /// <summary>Returns a copy at another projection that keeps the payload, accessibility text, opacity and interpolation.</summary>
     internal OfficeDrawingImage WithProjection(OfficeImageProjection projection) =>
-        new OfficeDrawingImage(_bytes, ContentType, projection, AltText, Opacity, Interpolate, useDataSnapshot: true, AltTextTitle, Decorative) { IsSoftMasked = IsSoftMasked, IsRepeated = IsRepeated };
+        new OfficeDrawingImage(_bytes ?? _deferred!.Handle, ContentType, projection, AltText, Opacity, Interpolate, useDataSnapshot: true, AltTextTitle, Decorative) { IsSoftMasked = IsSoftMasked, IsRepeated = IsRepeated };
 
     internal OfficeDrawingImage WithOpacity(double opacity) =>
-        new OfficeDrawingImage(_bytes, ContentType, Projection, AltText, opacity, Interpolate, useDataSnapshot: true, AltTextTitle, Decorative) { IsSoftMasked = IsSoftMasked, IsRepeated = IsRepeated };
+        new OfficeDrawingImage(_bytes ?? _deferred!.Handle, ContentType, Projection, AltText, opacity, Interpolate, useDataSnapshot: true, AltTextTitle, Decorative) { IsSoftMasked = IsSoftMasked, IsRepeated = IsRepeated };
 
     /// <summary>An opaque image in the same frame.</summary>
     internal OfficeDrawingImage CreateFrameCoverage() => new OfficeDrawingImage(OpaquePixel.Value, "image/png",

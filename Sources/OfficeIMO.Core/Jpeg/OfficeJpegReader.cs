@@ -289,6 +289,11 @@ internal static partial class OfficeJpegReader {
                         baselineState = BaselineState.TryCreateBands(frame, scan, orientation,
                             checked(data.LongLength + retainedManagedBytes), adobeTransform, options.HighQualityChroma, options.Reduction, options.Colors);
                     }
+                    if (baselineState is null && returnColorComponents && !options.HighQualityChroma && !options.AllowTruncated &&
+                        IsFollowedByEndOfImage(data, scanEnd)) {
+                        baselineState = BaselineState.TryCreateComponentBands(frame, scan, orientation, checked(data.LongLength + retainedManagedBytes),
+                            UsesYccTransform(frame, adobeTransform, requestedColorTransform, usePdfColorTransformDefault));
+                    }
                     baselineState ??= BaselineState.Create(
                         frame, orientation, checked(data.LongLength + retainedManagedBytes), preserveRaw16, options.Reduction);
                     DecodeBaselineScan(

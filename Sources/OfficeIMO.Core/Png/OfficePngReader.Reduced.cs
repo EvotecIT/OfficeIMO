@@ -48,8 +48,16 @@ internal static partial class OfficePngReader {
                 includeRgbaOutput: true, retainedManagedBytes);
     }
 
+    /// <summary>
+    /// Hands out the RGBA rows of an uncompressed PNG one by one without expanding the picture. The row buffer is used again for the
+    /// next row. False, possibly after some rows, when the file is not such a PNG of this size.
+    /// </summary>
+    internal static bool TryReadStoredRows(byte[] bytes, int width, int height, Action<int, byte[]> readRow, CancellationToken cancellationToken) =>
+        TryReadSize(bytes, out int actualWidth, out int actualHeight) && actualWidth == width && actualHeight == height &&
+        TryDecodeRows(bytes, 1, cancellationToken, 0L, out _, onlyStored: true, readRow: readRow);
+
     private static bool TryDecodeRows(byte[] bytes, int reduction, CancellationToken cancellationToken, long retainedManagedBytes,
-        out OfficeRasterImage? image, OfficeIccPixelConverter? colors = null, bool onlyStored = false) {
+        out OfficeRasterImage? image, OfficeIccPixelConverter? colors = null, bool onlyStored = false, Action<int, byte[]>? readRow = null) {
         image = null;
         if (!TryReadSize(bytes, out int width, out int height)) return false;
         int bitDepth = bytes[24], colorType = bytes[25];
@@ -100,7 +108,8 @@ internal static partial class OfficePngReader {
         // The same rules as for a picture whose rows are inflated at once: exactly these rows and nothing after them.
         if (stored == null && reduction == 1 && !OfficeDeflateStreamValidator.TryValidateExact(source, (stride + 1L) * height, cancellationToken)) return false;
         OfficeReducedImageRows? reduced = reduction == 1 ? null : new OfficeReducedImageRows(width, height, reduction, colors);
-        OfficeRasterImage result = reduced?.Image ?? new OfficeRasterImage(outputWidth, outputHeight);
+        bool singleRow = reduced != null || readRow != null;
+        OfficeRasterImage result = reduced?.Image ?? new OfficeRasterImage(outputWidth, readRow != null ? 1 : outputHeight);
         OfficeRasterImage row = reduced == null ? result : new OfficeRasterImage(width, 1);
         byte[] previous = new byte[stride], current = new byte[stride];
         using Stream inflater = stored != null ? source : new DeflateStream(source, CompressionMode.Decompress);
@@ -116,8 +125,9 @@ internal static partial class OfficePngReader {
             }
             checksum = OfficeAdler32.Append(OfficeAdler32.AppendByte(checksum, (byte)filter), current, 0, stride);
             Unfilter(current, previous, bytesPerPixel, filter, cancellationToken);
-            ExpandScanline(current, width, reduced == null ? y : 0, colorType, bitDepth, palette, transparency, row, cancellationToken);
+            ExpandScanline(current, width, singleRow ? 0 : y, colorType, bitDepth, palette, transparency, row, cancellationToken);
             reduced?.Add(row.PixelBuffer, y, cancellationToken);
+            readRow?.Invoke(y, row.PixelBuffer);
             (previous, current) = (current, previous);
         }
         if (inflater.ReadByte() >= 0 || checksum != expectedChecksum) return false;
