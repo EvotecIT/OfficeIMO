@@ -204,6 +204,7 @@ public sealed class HtmlCoreTests {
         // The script goes on after a name that only starts like its own. The second declaration stands past the searched 64 KiB.
         foreach (string between in new[] {
             "<!--" + new string('x', 2000) + "--><script>let s = \"</scripting><meta charset=windows-1251>\";</script>",
+            "<!--" + new string('x', 2000) + "--><xmp><meta charset=windows-1251></xmp>",
             "<!--" + new string('x', 65900) + "--><meta charset=windows-1251>"
         }) {
             byte[] html = Encoding.ASCII.GetBytes("<title>a").Concat(invalid).Concat(Encoding.ASCII.GetBytes("</title>" + between + "<p>caf")).Concat(invalid).Concat(Encoding.ASCII.GetBytes("</p>")).ToArray();

@@ -409,7 +409,7 @@ internal sealed partial class HtmlTextEncodingResolver {
     private Encoding NormalizeHtmlDeclaredEncoding(Encoding encoding) =>
         IsUtf16(encoding) ? Utf8 : encoding;
 
-    private static readonly string[] RawTextElements = { "script", "style", "title", "textarea" };
+    private static readonly string[] RawTextElements = { "script", "style", "title", "textarea", "xmp", "iframe", "noembed", "noframes" };
 
     private bool IsMetaStart(byte[] bytes, int count, int position) =>
         StartsWithAsciiCaseInsensitive(bytes, count, position, "<meta")

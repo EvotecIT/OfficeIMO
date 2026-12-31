@@ -92,6 +92,16 @@ public sealed class ContentLineCodecTests {
         Assert.Equal("VALARM", calendar.Calendars.Single().Components[0].Components.Single().Name);
     }
 
+    [Theory]
+    [InlineData("STANDARD", "DAYLIGHT")]
+    [InlineData("DAYLIGHT", "STANDARD")]
+    public void TheOtherTimeOfAZoneStandsBesideAnUnfinishedOne(string unfinished, string complete) {
+        using IcsDocument calendar = IcsDocument.Parse(string.Join("\r\n", "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Test//EN", "BEGIN:VTIMEZONE", "TZID:Zone",
+            "BEGIN:" + unfinished, "TZOFFSETTO:+0100", "BEGIN:" + complete, "TZOFFSETTO:+0200", "END:" + complete, "END:VTIMEZONE", "END:VCALENDAR"));
+
+        Assert.Equal(new[] { unfinished, complete }, calendar.Calendars.Single().Components.Single().Components.Select(component => component.Name));
+    }
+
     private static ContentLineLoadOptions Strict => new ContentLineLoadOptions { StrictParsing = true };
 
     [Fact]

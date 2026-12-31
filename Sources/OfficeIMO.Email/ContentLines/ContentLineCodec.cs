@@ -157,8 +157,9 @@ internal static class ContentLineCodec {
         foreach (ContentLineComponent child in own) children.Add(child);
         foreach (ContentLineComponent child in following) open.Siblings.Add(child);
 
-        // An event or task can hold an alarm, but no other entry of a calendar.
-        bool StandsBeside(ContentLineComponent child) => open.IsNamed(child.Name) || !open.IsNamed("VCALENDAR") &&
+        // An event or task can hold an alarm, but no other entry of a calendar. The two kinds of time in a time zone take turns.
+        bool StandsBeside(ContentLineComponent child) => open.IsNamed(child.Name) ||
+            (open.IsNamed("STANDARD") || open.IsNamed("DAYLIGHT")) && child.Name.ToUpperInvariant() is "STANDARD" or "DAYLIGHT" || !open.IsNamed("VCALENDAR") &&
             child.Name.ToUpperInvariant() is "VEVENT" or "VTODO" or "VJOURNAL" or "VFREEBUSY" or "VTIMEZONE";
     }
 
