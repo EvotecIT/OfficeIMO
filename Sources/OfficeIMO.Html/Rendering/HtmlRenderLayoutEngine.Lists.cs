@@ -131,7 +131,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 children,
                 pathClip.PaintOrder,
                 pathClip.Source,
-                pathClip.LayoutY);
+                pathClip.LayoutY) { ClonedPath = pathClip.ClonedPath };
         }
 
         if (visual is HtmlRenderEffectGroup effect) {

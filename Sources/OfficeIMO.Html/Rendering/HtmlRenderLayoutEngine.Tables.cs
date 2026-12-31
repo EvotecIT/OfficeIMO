@@ -488,6 +488,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     columnWidths, columnOffsets, contentX, boundaryY, style.Direction == "rtl", source);
             }
         }
+        _hasRepeatedTableGroups |= _options.Mode == HtmlRenderMode.Paged && continuationVisuals.Count + trailingVisuals.Count > 0;
         double continuationSourceEnd = headerStart + continuationHeight;
         if (style.BorderCollapse == "collapse") {
             // Repeated row groups start at grid centerlines. Reserve the outside

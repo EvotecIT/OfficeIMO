@@ -174,6 +174,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ChargeLayoutOperation("constrained projection formatting boundary");
             if (!ContainsElementOrSelf(owner, item.Key)) continue;
             HtmlRenderBoxStyle style = item.Value;
+            // The content is placed before its box adds the edges that every part repeats.
+            if (style.BoxDecorationBreak == "clone" && style.VerticalInsets > 0D) return "cloned-box-decoration-source-owner";
             if (style.WritingMode != "horizontal-tb" || HasMultiColumnLayout(style)
                 || style.Display is "flex" or "inline-flex" or "grid" or "inline-grid" or "table" or "inline-table"
                 || style.FloatSide != "none" || (ShouldExtractOutOfFlow(style) && !IsRootWrapper(item.Key))
