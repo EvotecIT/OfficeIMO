@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "pr": 5255,
+  "packages": [
+    "OfficeIMO.Html",
+    "OfficeIMO.Html.Pdf"
+  ],
+  "description": "Columns that are longer than a page fill the columns of each page in turn and are balanced on the last page, also around headings that span all columns, so the text reads in order as in browsers. Text in front of an item that comes from `::before`, such as a clause number, stays on the first line when the item holds another list, and table cells without their own padding use 1px, as in browsers."
+}

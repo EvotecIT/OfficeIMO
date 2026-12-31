@@ -58,7 +58,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var blocks = new List<HtmlRenderFlowBlock>();
         IElement? continuationChild = FindDirectChildContaining(container, continuationTarget);
         bool seekingContinuation = continuationChild != null;
-        if (includeGeneratedBefore && !seekingContinuation) AddGeneratedContentBlock(blocks, container, HtmlPseudoElementKind.Before, width, parentStyle, floatContext, 0D);
+        includeGeneratedBefore &= !seekingContinuation;
+        // Inline generated content stands on the line of the text beside it.
+        bool joinsBefore = includeGeneratedBefore && JoinsInlineContent(container, HtmlPseudoElementKind.Before, nodes, width, parentStyle);
+        bool joinsAfter = includeGeneratedAfter && JoinsInlineContent(container, HtmlPseudoElementKind.After, nodes, width, parentStyle);
+        if (includeGeneratedBefore && !joinsBefore) AddGeneratedContentBlock(blocks, container, HtmlPseudoElementKind.Before, width, parentStyle, floatContext, 0D);
         double flowHeight = blocks.Sum(block => block.NormalFlowAdvance);
         var adjoiningMargins = new AdjoiningMarginState();
         var inlineNodes = new List<INode>();
@@ -108,7 +112,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 entry = entries.Current;
                 readEntries?.Add(entry);
             } else {
-                trailingInlineHeight = FlushInlineNodes(blocks, inlineNodes, width, parentStyle, container, depth, out hasTrailingLineBoxes, pageBoundary?.Shift(flowHeight), activeFloats, emittedFloats, flowHeight, floatContext.At(width, 0D, flowHeight));
+                trailingInlineHeight = FlushInline(out hasTrailingLineBoxes, last: true);
                 flowHeight += trailingInlineHeight;
                 if (pager == null || !pager.TryRestart(blocks, complete: true, out ChildFlowRestart restart)) break;
                 // The loop moves on to the entry that starts the next page.
@@ -118,8 +122,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (entry.TableNodes != null) {
                 if (seekingContinuation && !entry.TableNodes.OfType<IElement>().Any(element => ReferenceEquals(element, continuationChild))) continue;
                 seekingContinuation = false;
-                double inlineHeight = FlushInlineNodes(blocks, inlineNodes, width, parentStyle, container, depth, out _,
-                    pageBoundary?.Shift(flowHeight), activeFloats, emittedFloats, flowHeight, floatContext.At(width, 0D, flowHeight));
+                double inlineHeight = FlushInline(out _);
                 flowHeight += inlineHeight;
                 HtmlRenderBoxStyle tableStyle = CreateAnonymousBoxStyle(parentStyle, "table", "anonymous-table");
                 double tableY = flowHeight;
@@ -161,7 +164,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     continue;
                 }
                 if (HtmlCssRunningElementParser.TryParsePosition(childStyle.Position, out string runningElementName)) {
-                    double inlineHeight = FlushInlineNodes(blocks, inlineNodes, width, parentStyle, container, depth, out bool hasInlineLineBoxes, pageBoundary?.Shift(flowHeight), activeFloats, emittedFloats, flowHeight, floatContext.At(width, 0D, flowHeight));
+                    double inlineHeight = FlushInline(out bool hasInlineLineBoxes);
                     flowHeight += inlineHeight;
                     if (inlineHeight > 0D || hasInlineLineBoxes) adjoiningMargins.Clear();
                     IReadOnlyList<HtmlCssRunningStringAssignment> assignments = CaptureRunningElement(
@@ -189,7 +192,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     ? CreateFlattenedSemanticBoundary(element, childStyle)
                     : null;
                 if (childStyle.Display == "contents" && HasBlockChildren(element, width, childStyle, depth + 1)) {
-                    double inlineHeight = FlushInlineNodes(blocks, inlineNodes, width, parentStyle, container, depth, out _, pageBoundary?.Shift(flowHeight), activeFloats, emittedFloats, flowHeight, floatContext.At(width, 0D, flowHeight));
+                    double inlineHeight = FlushInline(out _);
                     flowHeight += inlineHeight;
                     bool carriesContinuation = ContainsElementOrSelf(element, continuationTarget);
                     List<HtmlFloatExclusion>? flattenedFloats = activeFloats != null
@@ -229,7 +232,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         inlineNodes.Add(node);
                         continue;
                     }
-                    double inlineHeight = FlushInlineNodes(blocks, inlineNodes, width, parentStyle, container, depth, out bool hasInlineLineBoxes, pageBoundary?.Shift(flowHeight), activeFloats, emittedFloats, flowHeight, floatContext.At(width, 0D, flowHeight));
+                    double inlineHeight = FlushInline(out bool hasInlineLineBoxes);
                     flowHeight += inlineHeight;
                     if (inlineHeight > 0D || hasInlineLineBoxes) {
                         adjoiningMargins.Clear();
@@ -249,7 +252,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
                 if (HtmlRenderStyleResolver.IsBlockElement(element, childStyle)) {
                     double leadingY = blocks.Count == 0 ? leadingFloatMargin ?? 0D : flowHeight;
-                    double inlineHeight = FlushInlineNodes(blocks, inlineNodes, width, parentStyle, container, depth, out bool hasInlineLineBoxes, pageBoundary?.Shift(leadingY), activeFloats, emittedFloats, flowHeight, floatContext.At(width, 0D, leadingY));
+                    double inlineHeight = FlushInline(out bool hasInlineLineBoxes, leadingY);
                     flowHeight += inlineHeight;
                     if (inlineHeight > 0D || hasInlineLineBoxes) {
                         adjoiningMargins.Clear();
@@ -326,7 +329,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     var floatPlacementState = floatContext.CapturePlacementState();
                     HtmlRenderFlowBlock LayoutPlacedChild() {
                         floatContext.RestorePlacementState(floatPlacementState);
-                        return LayoutElement(
+                        return floatContext.HasFloats || activeFloats?.Count > 0 || continuationTarget != null
+                            ? LayoutChild() : LayoutColumnSibling(element, width, childStyle, parentStyle, depth + 1, LayoutChild);
+                        HtmlRenderFlowBlock LayoutChild() => LayoutElement(
                             element,
                             width,
                             childStyle,
@@ -483,8 +488,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
             flowHeight = floatContext.Bottom;
         }
         if (trailingInlineHeight > 0D || hasTrailingLineBoxes) adjoiningMargins.Clear();
-        if (includeGeneratedAfter) AddGeneratedContentBlock(blocks, container, HtmlPseudoElementKind.After, width, parentStyle, floatContext, flowHeight);
+        if (includeGeneratedAfter && !joinsAfter) AddGeneratedContentBlock(blocks, container, HtmlPseudoElementKind.After, width, parentStyle, floatContext, flowHeight);
         return blocks;
+
+        double FlushInline(out bool hasLineBoxes, double? top = null, bool last = false) {
+            double y = top ?? flowHeight;
+            return FlushInlineNodes(blocks, inlineNodes, width, parentStyle, container, depth, out hasLineBoxes, pageBoundary?.Shift(y),
+                activeFloats, emittedFloats, flowHeight, floatContext.At(width, 0D, y), joinsBefore && blocks.Count == 0, joinsAfter && last);
+        }
 
         int ReturnTo(ChildFlowRestart restart) {
             blocks.RemoveRange(restart.Blocks, blocks.Count - restart.Blocks);
@@ -493,6 +504,26 @@ internal sealed partial class HtmlRenderLayoutEngine {
             adjoiningMargins = restart.Margins;
             return restart.Entry;
         }
+    }
+
+    /// <summary>Whether inline generated content has text or an inline element next to it, which then share a line.</summary>
+    private bool JoinsInlineContent(IElement container, HtmlPseudoElementKind kind, IEnumerable<INode> nodes, double width, HtmlRenderBoxStyle parentStyle) {
+        if (!_generatedContent.TryGetContent(container, kind, out _)
+            || !_styleResolver.TryResolvePseudo(container, kind, width, parentStyle, out HtmlRenderBoxStyle style)
+            || !style.Display.StartsWith("inline", StringComparison.Ordinal) || style.FloatSide != "none"
+            || style.Position is "absolute" or "fixed") return false;
+        foreach (INode node in kind == HtmlPseudoElementKind.Before ? nodes : nodes.Reverse()) {
+            if (node is IText text) {
+                if (text.Data.All(IsCollapsibleCssWhitespace)) continue;
+                return true;
+            }
+            if (node is not IElement element || ShouldSkipElement(element)) continue;
+            HtmlRenderBoxStyle child = _styleResolver.Resolve(element, width, parentStyle);
+            if (child.Display == "none") continue;
+            return child.Display.StartsWith("inline", StringComparison.Ordinal) && child.FloatSide == "none"
+                && child.Position is "static" or "relative" or "sticky" && !ContainsFloatingDescendant(element, width, child, 1);
+        }
+        return false;
     }
 
     private static IElement? FindDirectChildContaining(IElement container, IElement? target) {

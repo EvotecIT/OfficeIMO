@@ -155,9 +155,9 @@ internal sealed partial class HtmlRenderStyleResolver {
     private static double ResolveDefaultCellPadding(IElement cell) {
         for (IElement? ancestor = cell.ParentElement; ancestor != null; ancestor = ancestor.ParentElement) {
             if (!ancestor.LocalName.Equals("table", StringComparison.OrdinalIgnoreCase)) continue;
-            return HtmlLegacyAttributes.TryPixels(ancestor.GetAttribute("cellpadding"), out double padding) ? padding : 2D;
+            return HtmlLegacyAttributes.TryPixels(ancestor.GetAttribute("cellpadding"), out double padding) ? padding : 1D;
         }
-        return 2D;
+        return 1D;
     }
 
     // A row or row group with authored vertical-align keeps it, so its valign attribute no longer applies.
