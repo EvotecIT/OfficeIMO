@@ -86,6 +86,7 @@ public sealed class ReaderOfficeInheritedAndNestedContentTests {
     [InlineData("report.xlsx", "core", null, "The core properties")]
     [InlineData("report.xlsx", "docProps/app.xml", null, "The application properties")]
     [InlineData("report.xlsx", "docProps/custom.xml", "<Properties", "The custom properties")]
+    [InlineData("report.xlsx", "docProps/custom.xml", null, "The custom properties")]
     [InlineData("report.docx", "/charts/chart", null, "A chart was not read")]
     [InlineData("report.docx", "core", "<cp:coreProperties", "The core properties")]
     [InlineData("report.docx", "core", "<cp:wrong xmlns:cp=\"urn:wrong\"/>", "The core properties")]
@@ -120,6 +121,42 @@ public sealed class ReaderOfficeInheritedAndNestedContentTests {
             Assert.Contains("Kept text", result.GetText());
             if (projection != ReaderProjection.Text) Assert.Contains(result.Diagnostics, item => item.Message.Contains(warning) && item.Severity == OfficeDiagnosticSeverity.Warning);
         }
+    }
+
+    [Theory]
+    [InlineData("core", "The core properties")]
+    [InlineData("docProps/custom.xml", "The custom properties")]
+    public void MissingPropertiesOfAWorkbookMarkedAsSignedAreReported(string part, string warning) {
+        // The mark for a signature makes the workbook load as a whole instead of sheet by sheet.
+        byte[] file = EditParts(CreateEmptyWorkbook(), "docProps/app.xml", static xml => xml.Replace("</Properties>", "<DigSig/></Properties>"));
+
+        OfficeDocumentReadResult result = Read(EditParts(file, part, static _ => null), "report.xlsx", ReaderProjection.Full);
+
+        Assert.Contains(result.Diagnostics, item => item.Message.Contains(warning));
+        Assert.DoesNotContain(Read(file, "report.xlsx", ReaderProjection.Full).Diagnostics, static item => item.Message.Contains("properties of the workbook"));
+    }
+
+    [Fact]
+    public void IncrementalReadOfAnEmptyWorkbookReportsDamagedProperties() {
+        string path = Path.Combine(Path.GetTempPath(), "officeimo-" + Guid.NewGuid().ToString("N") + ".xlsx");
+        try {
+            File.WriteAllBytes(path, EditParts(CreateEmptyWorkbook(), "core", static _ => null));
+            ReaderChunk chunk = Assert.Single(new OfficeDocumentReaderBuilder().AddExcelHandler().Build().Enumerate(path));
+
+            Assert.Empty(chunk.Text);
+            Assert.Contains(chunk.Warnings!, static warning => warning.Contains("The core properties"));
+        } finally {
+            File.Delete(path);
+        }
+    }
+
+    private static byte[] CreateEmptyWorkbook() {
+        using ExcelDocument workbook = ExcelDocument.Create();
+        workbook.AddSheet("Report");
+        workbook.Properties.Title = "Title";
+        workbook.ApplicationProperties.Company = "Example";
+        workbook.CustomProperties.Set("Region", new OfficeCustomProperty("North"));
+        return workbook.ToBytes();
     }
 
     [Fact]

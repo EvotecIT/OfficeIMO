@@ -26,18 +26,27 @@ namespace OfficeIMO.Excel {
         /// <summary>The kinds of document properties that are missing or damaged, for a read that reports them.</summary>
         internal IReadOnlyList<string> GetDamagedPropertyParts() {
             var damaged = new List<string>();
-            Check("core", () => _ = Properties.Title);
-            Check("application", () => _ = ApplicationProperties.ApplicationName);
-            if (_customPropertiesDamaged) damaged.Add("custom");
+            Check("core", ExcelPartKind.CoreProperties, () => _ = Properties.Title);
+            Check("application", ExcelPartKind.ApplicationProperties, () => _ = ApplicationProperties.ApplicationName);
+            if (_customPropertiesDamaged || IsPackagePartMissing(ExcelPartKind.CustomProperties)) damaged.Add("custom");
             return damaged;
 
-            void Check(string name, Action read) {
+            void Check(string name, ExcelPartKind kind, Action read) {
                 try {
                     read();
+                    if (IsPackagePartMissing(kind)) damaged.Add(name);
                 } catch (Exception exception) when (IsDamagedPart(exception)) {
                     damaged.Add(name);
                 }
             }
+        }
+
+        /// <summary>True when the package refers to a part of this kind that it does not have.</summary>
+        private bool IsPackagePartMissing(ExcelPartKind kind) {
+            string type = ExcelPackagePartTypes.Get(kind).RelationshipType;
+            return TryReadOwnedPackage((package, _) => IsMissing(package), out bool missing) ? missing : IsMissing(Package.Opc);
+
+            bool IsMissing(OfficeOpcEditablePackage package) => package.GetRelatedPartName(null, type) is { } name && !package.PartExists(name);
         }
 
         internal static bool IsDamagedPart(Exception exception) => exception is InvalidDataException
