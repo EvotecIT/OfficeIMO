@@ -1,0 +1,9 @@
+{
+  "kind": "performance",
+  "pr": 5296,
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Rendering PDF pages with detailed vector drawings, such as maps, takes about a quarter less time, and pages with gradients take about a tenth less. Pixels are unchanged, and pictures made from Word, Excel, PowerPoint and HTML use the same faster shape, gradient and layer drawing."
+}

@@ -622,6 +622,15 @@ internal sealed partial class OfficeRasterCanvas {
         if (first > last) return;
         ReadOnlySpan<uint> source = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, uint>(
             image.PixelBuffer.AsSpan(((sourceRow * image.Width) + (int)(first + sourceOffset)) * 4, (last - first + 1) * 4));
+        int openFirst = first, openLast = last;
+        if (blendMode == OfficeBlendMode.Normal && _image != null &&
+            (_clipRegion == null || _clipRegion.TryGetUnclippedColumns(y, ref openFirst, ref openLast))) {
+            CompositeOpenPixels(source.Slice(openFirst - first, openLast - openFirst + 1), _image, openFirst, y, opacity);
+            if (openFirst == first && openLast == last) return;
+        } else {
+            openFirst = last + 1;
+            openLast = last;
+        }
         for (int index = 0; index < source.Length; index++) {
 #if NET8_0_OR_GREATER
             int skipped = source.Slice(index).IndexOfAnyExcept(0U);
@@ -630,6 +639,10 @@ internal sealed partial class OfficeRasterCanvas {
 #else
             if (source[index] == 0U) continue;
 #endif
+            if (first + index >= openFirst && first + index <= openLast) {
+                index = openLast - first;
+                continue;
+            }
             OfficeColor pixel = image.GetPixel((int)(first + sourceOffset) + index, sourceRow);
             if (pixel.A == 0) continue;
             if (blendMode == OfficeBlendMode.Normal) {
@@ -638,6 +651,44 @@ internal sealed partial class OfficeRasterCanvas {
                 double clip = GetClipCoverage(first + index, y);
                 if (clip > 0D) CompositeBlendPixel(first + index, y, ApplyCoverage(pixel, opacity * clip), blendMode);
             }
+        }
+    }
+
+    // Composites source-over pixels that no clip touches, giving what BlendPixel gives for each of them: opaque pixels
+    // replace the target, and equal neighbours over equal targets, as in a flat tint, blend once.
+    private void CompositeOpenPixels(ReadOnlySpan<uint> source, OfficeRasterImage image, int x, int y, double opacity) {
+        _cancellationToken.ThrowIfCancellationRequested();
+        Span<uint> target = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, uint>(
+            image.PixelBuffer.AsSpan(((y * image.Width) + x) * 4, source.Length * 4));
+        ReadOnlySpan<byte> channels = System.Runtime.InteropServices.MemoryMarshal.Cast<uint, byte>(source);
+        bool unchanged = opacity >= 0.999D;
+        uint lastSource = 0U, lastTarget = 0U, lastResult = 0U;
+        for (int index = 0; index < source.Length; index++) {
+            uint pixel = source[index];
+            if (pixel == 0U) {
+#if NET8_0_OR_GREATER
+                int skipped = source.Slice(index).IndexOfAnyExcept(0U);
+                if (skipped < 0) return;
+                index += skipped - 1;
+#endif
+                continue;
+            }
+            byte alpha = channels[index * 4 + 3];
+            if (alpha == 0) continue;
+            if (unchanged && alpha == 255) {
+                int end = index + 1;
+                while (end < source.Length && channels[end * 4 + 3] == 255) end++;
+                source.Slice(index, end - index).CopyTo(target.Slice(index));
+                index = end - 1;
+                continue;
+            }
+            uint backdrop = target[index];
+            if (pixel == lastSource && backdrop == lastTarget) {
+                target[index] = lastResult;
+                continue;
+            }
+            image.BlendPixel(x + index, y, ApplyCoverage(OfficeColor.FromRgba(channels[index * 4], channels[index * 4 + 1], channels[index * 4 + 2], alpha), opacity));
+            lastSource = pixel; lastTarget = backdrop; lastResult = target[index];
         }
     }
 
