@@ -13,6 +13,7 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
     private LegacyXlsFormulaNameIndex? _names;
     private XlsbTableReferenceIndex? _tables;
     private readonly Dictionary<ushort, ushort> _mapped = new();
+    private readonly XlsbFormulaShapes _shapes = new();
     private readonly List<(XlsbExternalLinkTable.Link? Link, int First, int Last)> _added = new(); // without a link: this workbook
     private readonly XlsbExternalReferences _otherWorkbooks;
     private readonly List<(string Name, bool Undefined)> _declaredNames = new();
@@ -64,7 +65,7 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
         int sheetIndex = Array.FindIndex(sheets, sheet => sheet.Name == sheetName);
         _tables ??= CreateTableIndex(sheets);
         bool result = XlsbFormulaEncoder.TryEncode(text, _names, sheetIndex,
-            MapReference, out payload, out reason, arrayFormula, resultClass, Declare, _tables, _otherWorkbooks);
+            MapReference, out payload, out reason, arrayFormula, resultClass, Declare, _tables, _otherWorkbooks, _shapes);
         return result;
     }
 
@@ -87,6 +88,7 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
     /// <summary>Forgets the positions of names, which change when an added name is left out.</summary>
     internal void ResetNames() {
         _names = null;
+        _shapes.Clear();
         _declaredNames.Clear();
         _declaredIndices.Clear();
     }

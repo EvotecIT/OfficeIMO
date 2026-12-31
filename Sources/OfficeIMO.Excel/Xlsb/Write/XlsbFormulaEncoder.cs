@@ -17,7 +17,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         /// returns null when the target workbook cannot provide the name.</remarks>
         internal static bool TryEncode(string formulaText, LegacyXlsFormulaNameIndex names, int sheetIndex, Func<ushort, ushort>? mapExternal,
             out byte[] formulaPayload, out string? reason, bool arrayFormula = false, byte resultClass = 0,
-            Func<string, bool, uint?>? declare = null, XlsbTableReferenceIndex? tables = null, XlsbExternalReferences? otherWorkbooks = null) {
+            Func<string, bool, uint?>? declare = null, XlsbTableReferenceIndex? tables = null, XlsbExternalReferences? otherWorkbooks = null,
+            XlsbFormulaShapes? shapes = null) {
             formulaPayload = Array.Empty<byte>();
             reason = null;
             ArgumentNullException.ThrowIfNull(formulaText);
@@ -25,6 +26,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 reason = $"Formula text exceeds the supported limit of {MaxFormulaCharacters} characters.";
                 return false;
             }
+            bool hasShape = shapes != null && shapes.TryRead(formulaText, sheetIndex, arrayFormula, resultClass);
+            if (hasShape && shapes!.TryEncode(out formulaPayload)) return true;
             if (ExceedsSyntacticNestingLimit(formulaText)) {
                 reason = $"Formula syntactic nesting exceeds the supported depth of {MaximumNestingDepth}.";
                 return false;
@@ -47,6 +50,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             WriteUInt32(payload, checked((uint)extra.Length)); // cb
             payload.Write(extra, 0, extra.Length); // rgcb: the data of arrays and of tables in other workbooks, in token order
             formulaPayload = payload.ToArray();
+            if (hasShape) shapes!.Add(formulaPayload, biff12Tokens.Length);
             return true;
         }
 
