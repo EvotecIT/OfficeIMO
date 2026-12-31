@@ -65,6 +65,63 @@ public partial class Word {
         Assert.InRange(destination.DestinationTop!.Value - baseline, 5D, 20D);
     }
 
+    [Theory]
+    [InlineData(@" TOC \o ""1-9"" \h \z \u ", "1 Numbered 2|1.1 Nested in a cell 2|Cell level 2|Own level 2|Chapter style 2|In a box 2")]
+    [InlineData(@" TOC \o ""1-1"" \h ", "1 Numbered 2|In a box 2")]
+    [InlineData(@" TOC \h \t ""Appendix,4"" ", "Named style 2")]
+    [InlineData(@" TOC \h \c ""Figure"" ", "")]
+    public void SaveAsPdf_GeneratedContentsFollowTheSwitchesOfTheField(string instruction, string expected) {
+        using WordDocument source = CreateFootnoteDiagnosticDocument();
+        WordPartXml.EditStyles(source, styles => styles.Append(
+            new W.Style(new W.StyleName { Val = "Chapter" }, new W.StyleParagraphProperties(new W.OutlineLevel { Val = 0 })) { Type = W.StyleValues.Paragraph, StyleId = "Chapter" },
+            new W.Style(new W.StyleName { Val = "Appendix" }) { Type = W.StyleValues.Paragraph, StyleId = "Annex" }));
+        source.AddTableOfContents().TextNoContent = "Stored text";
+        source.AddPageBreak();
+        WordParagraph numbered = source.AddList(WordListStyle.Headings111).AddItem("Numbered");
+        numbered.Style = WordParagraphStyle.Heading1;
+        int listId = 0;
+        numbered.Edit(p => listId = p.ParagraphProperties!.NumberingProperties!.NumberingId!.Val!.Value);
+        WordTableCell cell = source.AddTable(1, 1).Rows[0].Cells[0];
+        cell.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text("Nested in a cell").Edit(p => p.ParagraphProperties = new W.ParagraphProperties(
+            new W.ParagraphStyleId { Val = "Heading2" }, new W.NumberingProperties(new W.NumberingLevelReference { Val = 1 }, new W.NumberingId { Val = listId })));
+        cell.Paragraphs[0].Text("Cell level").OutlineLevel = 2;
+        source.AddParagraph("Own level").OutlineLevel = 1;
+        source.AddParagraph("Chapter style").Edit(p => p.ParagraphProperties = new W.ParagraphProperties(new W.ParagraphStyleId { Val = "Chapter" }));
+        source.AddParagraph("Named style").Edit(p => p.ParagraphProperties = new W.ParagraphProperties(new W.ParagraphStyleId { Val = "Annex" }));
+        source.AddParagraph("A title").Style = WordParagraphStyle.Title;
+        WordParagraph hidden = source.AddParagraph("Hidden heading");
+        hidden.Style = WordParagraphStyle.Heading1;
+        hidden.Hidden = true;
+        source.AddParagraph("Anchor").AddTextBox("In a box", new WordTextBoxOptions { Wrapping = WordTextWrapping.InFrontOfText }).Paragraphs[0].Style = WordParagraphStyle.Heading1;
+        source.PageSetup.Header.AddParagraph("Header heading").Style = WordParagraphStyle.Heading1;
+        WordPartXml.EditDocument(source, markup => {
+            foreach (W.SimpleField field in markup.Descendants<W.SimpleField>().Where(field => field.Instruction!.Value!.Contains("TOC"))) field.Instruction = instruction;
+            foreach (W.FieldCode code in markup.Descendants<W.FieldCode>().Where(code => code.Text.Contains("TOC"))) code.Text = instruction;
+        });
+
+        byte[] bytes = ReloadToPdf(source);
+
+        PdfDocumentInfo info = PdfInspector.Inspect(bytes);
+        PdfLinkAnnotation[] links = info.LinkAnnotations.Where(link => link.DestinationName != null).ToArray();
+        Assert.Equal(expected, string.Join("|", links.Select(link => link.Contents!.Replace("Table of contents: ", string.Empty) + " " +
+            Assert.Single(info.NamedDestinations, item => item.Name == link.DestinationName).PageNumber)));
+    }
+
+    [Fact]
+    public void SaveAsPdf_GeneratedContentsKeepAHeadingThatIsNotDrawn() {
+        using WordDocument source = CreateFootnoteDiagnosticDocument();
+        source.AddTableOfContents();
+        WordTextBox box = source.AddParagraph("Anchor").AddTextBox("First line", new WordTextBoxOptions { Wrapping = WordTextWrapping.InFrontOfText });
+        box.Height = global::OfficeIMO.OfficeLength.Points(20);
+        for (int line = 0; line < 5; line++) box.Paragraphs[0].AddParagraphAfterSelf().Text = "More text";
+        WordParagraph cut = box.Paragraphs[0].AddParagraphAfterSelf();
+        cut.Text = "Cut off";
+        cut.Style = WordParagraphStyle.Heading1;
+
+        using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
+        Assert.Contains("Cut off", PdfDocument.Load(document.ToPdf(FootnoteDiagnosticOptions()).ToBytes()).Reader.TextByPage()[0]);
+    }
+
     private static byte[] ReloadToPdf(WordDocument source) {
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(FootnoteDiagnosticOptions());

@@ -78,14 +78,17 @@ internal static partial class PdfWriter {
                 }
                 style.IndentsFromRight = tableOfContents.IsRightToLeft;
                 style.AddTabStop(global::OfficeIMO.OfficeLength.Points(1D), PdfTabAlignment.Right, options.Leader).IsFrameRightRelative = true;
+                // A mark for text that is on no page, such as that of a shape that is not drawn, has no page number.
+                bool unplaced = hasResolvedSectionPages && IsUnplacedPageMark(entry.DestinationName, sectionPageNumbers);
                 string pageText = sectionPageNumbers.TryGetValue(entry.DestinationName, out int pageNumber)
                     ? FormatSectionPageNumber(options, pageNumber)
                     : "0000";
                 // Tagged output nests each entry as TOCI > Reference > (Link, page number);
                 // the dot leader is painted as a layout artifact.
+                PdfTextRun title = PdfTextRun.LinkToBookmark(entry.Title, entry.DestinationName, underline: false, contents: entry.LinkContents);
                 var paragraph = new RichParagraphBlock(
-                    new[] {
-                        PdfTextRun.LinkToBookmark(entry.Title, entry.DestinationName, underline: false, contents: entry.LinkContents),
+                    unplaced ? new[] { title } : new[] {
+                        title,
                         PdfTextRun.Tab(options.Leader, PdfTabAlignment.Right),
                         PdfTextRun.Create(pageText)
                     },
@@ -119,11 +122,14 @@ internal static partial class PdfWriter {
 
         public void ValidateTableOfContentsDestinations(IReadOnlyDictionary<string, int> resolved) {
             foreach (string destination in tableOfContentsDestinations) {
-                if (!resolved.ContainsKey(destination)) {
+                if (!resolved.ContainsKey(destination) && !IsUnplacedPageMark(destination, resolved)) {
                     throw new InvalidOperationException("Table of contents destination '" + destination + "' was not emitted by the final layout.");
                 }
             }
         }
+
+        private bool IsUnplacedPageMark(string destination, IReadOnlyDictionary<string, int> resolved) =>
+            !resolved.ContainsKey(destination) && documentOptions.PageMarkNavigation?.HasDestination(destination) == true;
 
         private static string FormatSectionPageNumber(PdfTableOfContentsOptions options, int pageNumber) {
             string result = options.PageNumberFormatter?.Invoke(pageNumber)

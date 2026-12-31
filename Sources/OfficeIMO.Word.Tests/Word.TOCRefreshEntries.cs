@@ -132,15 +132,19 @@ namespace OfficeIMO.Tests {
                 document.AddPageBreak();
                 AddOutlineLevelParagraph(document, "Outline child", 1);
                 AddOutlineLevelParagraph(document, "Outline appendix", 3);
+                // Word keeps the level of a built-in heading, whatever the paragraph sets.
+                WordParagraph heading = document.AddParagraph("Heading with a level");
+                heading.Style = WordParagraphStyle.Heading1;
+                heading.OutlineLevel = 9;
                 document.AddParagraph("Plain body text");
 
                 WordTableOfContentsRefreshReport report = toc.Refresh();
 
-                Assert.Equal(2, report.EntryCount);
+                Assert.Equal(3, report.EntryCount);
                 Assert.Equal(1, report.SkippedHeadingCount);
-                Assert.Equal(new[] { "Outline root", "Outline child" }, report.Entries.Select(entry => entry.Text).ToArray());
-                Assert.Equal(new[] { 1, 2 }, report.Entries.Select(entry => entry.PageNumber).ToArray());
-                AssertGeneratedEntries(toc, "Outline root", "Outline child");
+                Assert.Equal(new[] { "Outline root", "Outline child", "Heading with a level" }, report.Entries.Select(entry => entry.Text).ToArray());
+                Assert.Equal(new[] { 1, 2, 2 }, report.Entries.Select(entry => entry.PageNumber).ToArray());
+                AssertGeneratedEntries(toc, "Outline root", "Outline child", "Heading with a level");
                 Assert.DoesNotContain("Outline appendix", TocText(toc));
                 Assert.DoesNotContain("Plain body text", TocText(toc));
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
@@ -151,10 +155,10 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
-                AssertGeneratedEntries(toc, "Outline root", "Outline child");
+                AssertGeneratedEntries(toc, "Outline root", "Outline child", "Heading with a level");
                 Assert.DoesNotContain("Outline appendix", TocText(toc));
                 Assert.DoesNotContain("Plain body text", TocText(toc));
-                Assert.Equal(2, toc.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Equal(3, toc.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
             }
         }
 

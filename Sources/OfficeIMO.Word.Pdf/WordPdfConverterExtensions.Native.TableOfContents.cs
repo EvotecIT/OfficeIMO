@@ -7,16 +7,23 @@ namespace OfficeIMO.Word.Pdf {
 
     public static partial class WordPdfConverterExtensions {
         private sealed class NativeTableOfContentsEntry {
-            public NativeTableOfContentsEntry(string text, int level, string? destinationName) {
+            public NativeTableOfContentsEntry(string text, int level, string destinationName) {
                 Text = text;
                 Level = level;
                 DestinationName = destinationName;
             }
 
+            /// <summary>For the stories other than the body, which hold no generated table of contents.</summary>
+            internal static readonly IReadOnlyDictionary<OfficeXmlNode, IReadOnlyList<NativeTableOfContentsEntry>> None =
+                new Dictionary<OfficeXmlNode, IReadOnlyList<NativeTableOfContentsEntry>>();
+
             public string Text { get; }
             public int Level { get; }
-            public string? DestinationName { get; }
+            public string DestinationName { get; }
         }
+
+        // The headings do not hold the entries of an index or a list of captions, so the stored ones are all there is.
+        private static bool ShowsNativeStoredEntries(WordTableOfContents contents) => contents.ShowsStoredEntries || contents.ListsOtherThanHeadings;
 
         private static Dictionary<OfficeXmlNode, string> BuildNativeHeadingDestinations(WordDocument document) {
             var destinations = new Dictionary<OfficeXmlNode, string>();
@@ -80,20 +87,6 @@ namespace OfficeIMO.Word.Pdf {
 
             nextSuffixByBaseName[baseName] = suffix;
             return name;
-        }
-
-        private static IReadOnlyList<NativeTableOfContentsEntry> BuildNativeTableOfContentsEntries(WordDocument document, IReadOnlyDictionary<OfficeXmlNode, string> headingDestinations) {
-            var entries = new List<NativeTableOfContentsEntry>();
-            foreach (WordSection section in document.Sections) {
-                foreach (WordElement element in EnumerateNativeTableOfContentsElements(section)) {
-                    if (element is not WordParagraph paragraph || paragraph.Node().IsNone ||
-                        !headingDestinations.TryGetValue(paragraph.Node(), out string? destination)) continue;
-                    string text = GetNativeParagraphDisplayText(paragraph);
-                    if (!string.IsNullOrWhiteSpace(text))
-                        entries.Add(new NativeTableOfContentsEntry(text, GetNativeTableOfContentsHeadingLevel(paragraph), destination));
-                }
-            }
-            return entries;
         }
 
         private static IEnumerable<WordElement> EnumerateNativeTableOfContentsElements(WordSection section) {
@@ -169,15 +162,13 @@ namespace OfficeIMO.Word.Pdf {
             var levelStyles = new Dictionary<int, (PdfCore.PdfParagraphStyle? Style, bool ContextualSpacing)>();
             // Each level read goes through the whole table of contents field, so it is read once rather than for each entry.
             int minLevel = tableOfContent.MinLevel;
-            int maxLevel = tableOfContent.MaxLevel;
             PdfCore.PdfTableOfContentsEntry[] navigation = entries
-                .Where(_ => _.Level >= minLevel && _.Level <= maxLevel && !string.IsNullOrEmpty(_.DestinationName))
                 .Select(entry => {
                     if (!levelStyles.TryGetValue(entry.Level, out var levelStyle)) {
                         levelStyle = CreateNativeTableOfContentsEntryStyle(tableOfContent.Document, entry.Level, nativeDefaults, nativeFontMap);
                         levelStyles.Add(entry.Level, levelStyle);
                     }
-                    return new PdfCore.PdfTableOfContentsEntry(NormalizeNativeDirectText(entry.Text), entry.DestinationName!, entry.Level,
+                    return new PdfCore.PdfTableOfContentsEntry(NormalizeNativeDirectText(entry.Text), entry.DestinationName, entry.Level,
                         "Table of contents: " + NormalizeNativeDirectText(entry.Text)) { ParagraphStyle = levelStyle.Style };
                 }).ToArray();
             // Word shares the space between paragraphs: the next entry's space before is reduced by the declared space after.
@@ -201,8 +192,9 @@ namespace OfficeIMO.Word.Pdf {
             if (navigation.Length > 0) {
                 pdf.TableOfContents(new PdfCore.PdfTableOfContentsOptions {
                     Title = null,
-                    MinLevel = minLevel,
-                    MaxLevel = maxLevel,
+                    // The entries of a style or field that the table names can have a level outside its range.
+                    MinLevel = Math.Min(minLevel, navigation.Min(entry => entry.Level)),
+                    MaxLevel = 9,
                     IndentPerLevel = global::OfficeIMO.OfficeLength.Points(22D),
                     Entries = navigation
                 });
