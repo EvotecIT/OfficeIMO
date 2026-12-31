@@ -57,6 +57,21 @@ public partial class Excel {
         Assert.Equal("#NUM!", actual);
     }
 
+    [Theory]
+    [InlineData("FORECAST.ETS(3,I1:I2,H1:H2,0)", 3e155)]
+    [InlineData("FORECAST.ETS.STAT(I1:I2,H1:H2,1,0)", 0.9)]
+    [InlineData("FORECAST.ETS.STAT(I1:I2,H1:H2,2,0)", 0.001)]
+    public void FormulaEvaluator_ExponentialSmoothingFitsVeryLargeValues(string formula, double expected) {
+        using ExcelDocument workbook = CreateForecastWorkbook(formula);
+        for (int index = 1; index <= 2; index++) {
+            workbook.Sheets[0].CellValue(index, 8, index);
+            workbook.Sheets[0].CellValue(index, 9, index * 1e155);
+        }
+        workbook.Calculate();
+        Assert.True(workbook.Sheets[0].TryGetCachedFormulaValue(1, 7, out string? actual));
+        Assert.Equal(expected, double.Parse(actual!, CultureInfo.InvariantCulture), expected * 1e-10);
+    }
+
     private static ExcelDocument CreateForecastWorkbook(string formula) {
         double[] values = { 115.99, 94.78, 88.1, 108.11, 120.97, 106.94, 97.76, 119.07, 127.5, 108.18, 98.32, 134.51, 138.53, 122.24, 112.34,
             137.63, 143.42, 128.93, 123.14, 142.03, 151.64, 137.86, 128.55, 155.54 };

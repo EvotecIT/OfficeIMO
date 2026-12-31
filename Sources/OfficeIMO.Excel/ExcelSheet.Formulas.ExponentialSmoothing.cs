@@ -65,6 +65,11 @@ namespace OfficeIMO.Excel {
             }
 
             double[] points = evenSeries.Values;
+            // A power of two keeps every digit, and the squares of very large or small values stay in range.
+            double largest = points.Max(static point => Math.Abs(point));
+            if (!IsFinite(largest)) { result = FormulaArgumentValue.Error("#NUM!"); return true; }
+            double scale = largest == 0 ? 1 : Math.Pow(2, Math.Floor(Math.Log(largest, 2)));
+            points = Array.ConvertAll(points, point => point / scale);
             double? number;
             if (function == "FORECAST.ETS.STAT" && special == 8) number = evenSeries.StepSize;
             else {
@@ -75,9 +80,9 @@ namespace OfficeIMO.Excel {
                     var model = new FormulaForecastModel(points, FormulaForecastModel.UsableSeason(points.Length, period.Value) ?? 0);
                     if (model.HasUncertainTrend && (hasTarget || special == 2)) return false;
                     number = function switch {
-                        "FORECAST.ETS" => model.Forecast(evenSeries.StepsAfterLast(target)),
-                        "FORECAST.ETS.CONFINT" => model.ConfidenceInterval(evenSeries.StepsAfterLast(target), special),
-                        _ => model.Statistic((int)special)
+                        "FORECAST.ETS" => scale * model.Forecast(evenSeries.StepsAfterLast(target)),
+                        "FORECAST.ETS.CONFINT" => scale * model.ConfidenceInterval(evenSeries.StepsAfterLast(target), special),
+                        _ => (special is 6 or 7 ? scale : 1) * model.Statistic((int)special)
                     };
                 }
             }
