@@ -48,6 +48,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         IElement containingBlock = fixedContainingBlock ?? ResolveAbsoluteContainingBlock(element, container, parentStyle);
+        RecordPositionedBoxAncestors(container, containingBlock);
         var request = new PositionedElementRequest(
             element,
             container,
