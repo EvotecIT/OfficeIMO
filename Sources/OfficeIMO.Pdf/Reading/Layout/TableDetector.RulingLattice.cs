@@ -632,7 +632,7 @@ internal static partial class TableDetector {
 
     private static PdfStructuredTable? BuildLatticeTable(List<PdfTextSpan> spans, double[] x, double[] y,
         List<PdfTableRuling> verticals, List<PdfTableRuling> horizontals, bool inSeries, PdfUnderstandingPageContext context,
-        bool linesAreRows = false) {
+        bool linesAreRows = false, bool rowsAreKnown = false) {
         int columnCount = x.Length - 1, rowCount = y.Length - 1;
         var cells = new List<PdfTextSpan>?[rowCount * columnCount];
         // Pieces of runs split at a divider map back to their run, which the table owns as a whole.
@@ -755,12 +755,12 @@ internal static partial class TableDetector {
             // The first row with text is the header, whose cells may all wrap to the same lines; a body row where
             // most multi-line cells wrap is one row of long values, not several rows folded together. So is a row of
             // closed cells with a paragraph in one of them.
-            if (textRows > 0 && !labelWraps && StacksFigures(baselines, figures, context)) {
+            if (!rowsAreKnown && textRows > 0 && !labelWraps && StacksFigures(baselines, figures, context)) {
                 // The text says better where columns without rules are.
                 if (sideBySide || linesAreRows) return null;
                 AddLineBoundaries(lineBoundaries, baselines, rowRuns[row].Max(static run => run.FontSize));
             }
-            else if (textRows > 0 && !(enclosed && paragraph) && stacked * 2 >= multiLine && IsFoldedRow(baselines, CountLongestCell(baselines), filled)) foldedRows++;
+            else if (!rowsAreKnown && textRows > 0 && !(enclosed && paragraph) && stacked * 2 >= multiLine && IsFoldedRow(baselines, CountLongestCell(baselines), filled)) foldedRows++;
             if (filled > 0) textRows++;
         }
         if (lineBoundaries.Count > 0) {
