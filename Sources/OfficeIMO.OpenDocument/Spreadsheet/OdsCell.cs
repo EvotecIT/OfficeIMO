@@ -356,8 +356,10 @@ public sealed class OdsCell {
             .ToArray();
 
     internal void SetSpans(long rows, long columns) {
-        _element.SetAttributeValue(OdfNamespaces.Table + "number-rows-spanned", rows > 1 ? rows : (long?)null);
-        _element.SetAttributeValue(OdfNamespaces.Table + "number-columns-spanned", columns > 1 ? columns : (long?)null);
+        // Excel ignores a merge that gives only one of the two counts.
+        bool spans = rows > 1 || columns > 1;
+        _element.SetAttributeValue(OdfNamespaces.Table + "number-rows-spanned", spans ? rows : (long?)null);
+        _element.SetAttributeValue(OdfNamespaces.Table + "number-columns-spanned", spans ? columns : (long?)null);
         Dirty();
     }
 

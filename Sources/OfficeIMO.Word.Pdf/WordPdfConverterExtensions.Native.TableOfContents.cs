@@ -7,20 +7,39 @@ namespace OfficeIMO.Word.Pdf {
 
     public static partial class WordPdfConverterExtensions {
         private sealed class NativeTableOfContentsEntry {
-            public NativeTableOfContentsEntry(string text, int level, string? destinationName) {
+            public NativeTableOfContentsEntry(string text, int level, string destinationName, string? number, bool hidesPageNumber) {
                 Text = text;
                 Level = level;
                 DestinationName = destinationName;
+                Number = number;
+                HidesPageNumber = hidesPageNumber;
             }
+
+            /// <summary>For the stories other than the body, which hold no generated table of contents.</summary>
+            internal static readonly IReadOnlyDictionary<OfficeXmlNode, IReadOnlyList<NativeTableOfContentsEntry>> None =
+                new Dictionary<OfficeXmlNode, IReadOnlyList<NativeTableOfContentsEntry>>();
 
             public string Text { get; }
             public int Level { get; }
-            public string? DestinationName { get; }
+            public string DestinationName { get; }
+            /// <summary>The number that the text starts with, when a tab stands after it.</summary>
+            public string? Number { get; }
+            public bool HidesPageNumber { get; }
         }
 
-        private static Dictionary<OfficeXmlNode, string> BuildNativeHeadingDestinations(WordDocument document) {
+        // The headings do not hold the entries of an index or a list of captions, so the stored ones are all there is.
+        private static bool ShowsNativeStoredEntries(WordTableOfContents contents) => contents.ShowsStoredEntries || contents.ListsOtherThanHeadings;
+
+        private const string NativeHeadingDestinationPrefix = "officeimo-heading-";
+
+        /// <summary>The bookmarks that have the name of a generated destination, as a document that was made from such a PDF can have.</summary>
+        private static string[] GetNativeHeadingDestinationBookmarks(WordDocument document) => GetNativeLinkRoots(document)
+            .SelectMany(root => root.ModelDescendants("bookmarkStart")).Select(bookmark => bookmark.WAttr("name")).OfType<string>()
+            .Where(name => name.StartsWith(NativeHeadingDestinationPrefix, StringComparison.Ordinal)).ToArray();
+
+        private static Dictionary<OfficeXmlNode, string> BuildNativeHeadingDestinations(WordDocument document, IEnumerable<string> bookmarkNames) {
             var destinations = new Dictionary<OfficeXmlNode, string>();
-            var used = new HashSet<string>(StringComparer.Ordinal);
+            var used = new HashSet<string>(bookmarkNames, StringComparer.Ordinal);
             var nextSuffixByBaseName = new Dictionary<string, int>(StringComparer.Ordinal);
             int headingIndex = 0;
 
@@ -48,7 +67,7 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static string CreateNativeHeadingDestinationName(string text, int headingIndex, HashSet<string> used, Dictionary<string, int> nextSuffixByBaseName) {
-            var builder = new StringBuilder("officeimo-heading-");
+            var builder = new StringBuilder(NativeHeadingDestinationPrefix);
             foreach (char ch in text) {
                 if (char.IsLetterOrDigit(ch)) {
                     builder.Append(char.ToLowerInvariant(ch));
@@ -63,7 +82,7 @@ namespace OfficeIMO.Word.Pdf {
 
             string baseName = builder.ToString().TrimEnd('-');
             if (baseName.Length <= "officeimo-heading".Length) {
-                baseName = "officeimo-heading-" + headingIndex.ToString(CultureInfo.InvariantCulture);
+                baseName = NativeHeadingDestinationPrefix + headingIndex.ToString(CultureInfo.InvariantCulture);
             }
 
             if (!used.Contains(baseName)) {
@@ -80,20 +99,6 @@ namespace OfficeIMO.Word.Pdf {
 
             nextSuffixByBaseName[baseName] = suffix;
             return name;
-        }
-
-        private static IReadOnlyList<NativeTableOfContentsEntry> BuildNativeTableOfContentsEntries(WordDocument document, IReadOnlyDictionary<OfficeXmlNode, string> headingDestinations) {
-            var entries = new List<NativeTableOfContentsEntry>();
-            foreach (WordSection section in document.Sections) {
-                foreach (WordElement element in EnumerateNativeTableOfContentsElements(section)) {
-                    if (element is not WordParagraph paragraph || paragraph.Node().IsNone ||
-                        !headingDestinations.TryGetValue(paragraph.Node(), out string? destination)) continue;
-                    string text = GetNativeParagraphDisplayText(paragraph);
-                    if (!string.IsNullOrWhiteSpace(text))
-                        entries.Add(new NativeTableOfContentsEntry(text, GetNativeTableOfContentsHeadingLevel(paragraph), destination));
-                }
-            }
-            return entries;
         }
 
         private static IEnumerable<WordElement> EnumerateNativeTableOfContentsElements(WordSection section) {
@@ -169,16 +174,20 @@ namespace OfficeIMO.Word.Pdf {
             var levelStyles = new Dictionary<int, (PdfCore.PdfParagraphStyle? Style, bool ContextualSpacing)>();
             // Each level read goes through the whole table of contents field, so it is read once rather than for each entry.
             int minLevel = tableOfContent.MinLevel;
-            int maxLevel = tableOfContent.MaxLevel;
+            (ISet<int> withoutPageNumber, string separator) = tableOfContent.ReadPageNumberSwitches();
+            separator = string.Join("\t", separator.Split('\t').Select(NormalizeNativeDirectText));
             PdfCore.PdfTableOfContentsEntry[] navigation = entries
-                .Where(_ => _.Level >= minLevel && _.Level <= maxLevel && !string.IsNullOrEmpty(_.DestinationName))
                 .Select(entry => {
                     if (!levelStyles.TryGetValue(entry.Level, out var levelStyle)) {
                         levelStyle = CreateNativeTableOfContentsEntryStyle(tableOfContent.Document, entry.Level, nativeDefaults, nativeFontMap);
                         levelStyles.Add(entry.Level, levelStyle);
                     }
-                    return new PdfCore.PdfTableOfContentsEntry(NormalizeNativeDirectText(entry.Text), entry.DestinationName!, entry.Level,
-                        "Table of contents: " + NormalizeNativeDirectText(entry.Text)) { ParagraphStyle = levelStyle.Style };
+                    return new PdfCore.PdfTableOfContentsEntry(NormalizeNativeDirectText(entry.Number == null ? entry.Text : entry.Text.Substring(entry.Number.Length + 1)),
+                        entry.DestinationName, entry.Level, "Table of contents: " + NormalizeNativeDirectText(entry.Text)) {
+                        ParagraphStyle = levelStyle.Style,
+                        Number = entry.Number == null ? null : NormalizeNativeDirectText(entry.Number),
+                        PageNumberSeparator = entry.HidesPageNumber || withoutPageNumber.Contains(entry.Level) ? null : separator
+                    };
                 }).ToArray();
             // Word shares the space between paragraphs: the next entry's space before is reduced by the declared space after.
             // Each level has its own TOC style, so contextual spacing drops the space between consecutive entries of one level.
@@ -201,8 +210,9 @@ namespace OfficeIMO.Word.Pdf {
             if (navigation.Length > 0) {
                 pdf.TableOfContents(new PdfCore.PdfTableOfContentsOptions {
                     Title = null,
-                    MinLevel = minLevel,
-                    MaxLevel = maxLevel,
+                    // The entries of a style or field that the table names can have a level outside its range.
+                    MinLevel = Math.Min(minLevel, navigation.Min(entry => entry.Level)),
+                    MaxLevel = 9,
                     IndentPerLevel = global::OfficeIMO.OfficeLength.Points(22D),
                     Entries = navigation
                 });

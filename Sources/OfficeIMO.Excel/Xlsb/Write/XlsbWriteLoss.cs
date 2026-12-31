@@ -70,6 +70,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             internal const string ConditionalFormatting = "xlsb-write-conditional-formatting";
             internal const string PageBreak = "xlsb-write-page-break";
             internal const string IgnoredError = "xlsb-write-ignored-error";
+            internal const string Scenario = "xlsb-write-scenario";
+            internal const string DataConsolidation = "xlsb-write-data-consolidation";
+            internal const string CellWatch = "xlsb-write-cell-watch";
             internal const string DataValidation = "xlsb-write-data-validation";
             internal const string Drawing = "xlsb-write-drawing";
             internal const string Comment = "xlsb-write-comment";

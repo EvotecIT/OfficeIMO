@@ -1,0 +1,8 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Rows, columns and cells can be inserted, deleted and moved in loaded XLSB workbooks that have scenarios, watched cells or a data consolidation, whose references follow the cells. Conversions between XLSX, XLS and XLSB keep them, and a consolidation follows a renamed worksheet.",
+  "pr": 5267
+}

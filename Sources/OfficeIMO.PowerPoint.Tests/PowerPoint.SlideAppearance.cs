@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO.Compression;
 using System.Xml.Linq;
 using OfficeIMO.Core.Internal.OpenXml;
@@ -16,29 +17,29 @@ public sealed class PowerPointSlideAppearanceTests {
 
     // Points of the 960 x 540 slide, away from text, with the colours of the PowerPoint export.
     [Theory]
-    [InlineData(10, 330, 150, "B0CEDC")] // a transparent picture fill
-    [InlineData(11, 140, 490, "306A37")] // a gradient towards the edges of a rectangle
-    [InlineData(13, 42, 350, "9B9B9B")] // an enlarged shadow
-    [InlineData(13, 570, 530, "B2B2B2")] // a cast shadow
-    [InlineData(14, 360, 265, "7096A7")] // the shadow seen through a transparent fill
-    [InlineData(16, 756, 280, "B2EBFE")] // a glow
-    [InlineData(16, 720, 470, "FAFBFC")] // a soft edge
-    [InlineData(11, 870, 70, "3C8433")] // a circular gradient that starts in a corner
-    [InlineData(19, 594, 304, "51A3C9")] // the lit top of a wide bevel
-    [InlineData(19, 594, 506, "2A6580")] // its bottom in the shade
-    [InlineData(21, 498, 52, "FFFFFF")] // a picture cut to an ellipse
-    [InlineData(22, 90, 70, "ACCAD7")] // a transparent picture
-    [InlineData(23, 800, 110, "156082")] // a mirrored group
-    [InlineData(23, 270, 330, "7030A0")] // the fill of a group
-    [InlineData(25, 100, 300, "4D7A8F")] // the transparent fill of the layout over its shadow
-    [InlineData(33, 422, 158, "4EA72E")] // a preset shape drawn in several parts
-    public void ImagesAndPdfHaveTheColoursOfPowerPoint(int number, int x, int y, string expected) {
+    [InlineData(10, "330 150 B0CEDC")] // a transparent picture fill
+    [InlineData(11, "140 490 306A37; 870 70 3C8433")] // a gradient towards the edges of a rectangle, a circular gradient that starts in a corner
+    [InlineData(13, "42 350 9B9B9B; 570 530 B2B2B2")] // an enlarged shadow, a cast shadow
+    [InlineData(14, "360 265 7096A7")] // the shadow seen through a transparent fill
+    [InlineData(16, "756 280 B2EBFE; 720 470 FAFBFC")] // a glow, a soft edge
+    [InlineData(19, "594 304 51A3C9; 594 506 2A6580")] // the lit top of a wide bevel, its bottom in the shade
+    [InlineData(21, "498 52 FFFFFF")] // a picture cut to an ellipse
+    [InlineData(22, "90 70 ACCAD7")] // a transparent picture
+    [InlineData(23, "800 110 156082; 270 330 7030A0")] // a mirrored group, the fill of a group
+    [InlineData(25, "100 300 4D7A8F")] // the transparent fill of the layout over its shadow
+    [InlineData(33, "422 158 4EA72E")] // a preset shape drawn in several parts
+    public void ImagesAndPdfHaveTheColoursOfPowerPoint(int number, string points) {
         using PowerPointDocument presentation = PowerPointDocument.Load(Fixture);
-        AssertColour(presentation.Slides[number - 1].ToImage().Bytes, x, y, expected);
+        AssertColours(presentation.Slides[number - 1].ToImage().Bytes);
 
         foreach (int index in Enumerable.Range(0, presentation.Slides.Count).Where(index => index != number - 1).Reverse()) presentation.RemoveSlide(index);
         PdfDocument pdf = PdfDocument.Load(new MemoryStream(presentation.ToPdf().ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })));
-        AssertColour(pdf.ToImages()[0].Bytes, x, y, expected);
+        AssertColours(pdf.ToImages()[0].Bytes);
+
+        void AssertColours(byte[] png) {
+            foreach (string[] point in points.Split(';').Select(item => item.Trim().Split(' ')))
+                AssertColour(png, int.Parse(point[0], CultureInfo.InvariantCulture), int.Parse(point[1], CultureInfo.InvariantCulture), point[2]);
+        }
     }
 
     [Theory]

@@ -9,9 +9,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         private static readonly HashSet<string> Supported = new(StringComparer.Ordinal) {
             "sheetPr", "dimension", "sheetViews", "sheetFormatPr", "cols", "sheetData",
-            "sheetProtection", "protectedRanges", "autoFilter", "sortState", "mergeCells", "conditionalFormatting", "dataValidations",
+            "sheetProtection", "protectedRanges", "scenarios", "autoFilter", "sortState", "dataConsolidate", "mergeCells", "conditionalFormatting", "dataValidations",
             "phoneticPr", "hyperlinks", "printOptions", "pageMargins", "pageSetup", "headerFooter",
-            "rowBreaks", "colBreaks", "ignoredErrors", "legacyDrawing", "legacyDrawingHF", "tableParts", "drawing",
+            "rowBreaks", "colBreaks", "cellWatches", "ignoredErrors", "legacyDrawing", "legacyDrawingHF", "tableParts", "drawing",
         };
 
         internal static bool IsSupported(OfficeXmlNode element) =>

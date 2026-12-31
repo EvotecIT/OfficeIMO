@@ -218,12 +218,13 @@ public sealed class HtmlPaintEffectTests {
 
     [Fact]
     public void OversizedRasterEffectsAreReportedInsteadOfDrawn() {
-        // Together the boxes need about twice the bitmap budget of one document.
-        string boxes = string.Concat(Enumerable.Repeat("<div style='width:1000px;height:900px;background:red;filter:blur(3px)'></div>", 36));
+        const string Shadow = "<div style='width:1000px;height:900px;background:red;filter:drop-shadow(4px 4px blue)'></div>";
+        bool IsReported(int boxes) => HtmlRenderTestDriver.Render(string.Concat(Enumerable.Repeat(Shadow, boxes)), new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 1000D })
+            .Diagnostics.Any(item => item.Code == HtmlRenderDiagnosticCodes.CssPropertyUnsupported && item.Message.Contains("drop-shadow", StringComparison.Ordinal));
 
-        HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(boxes, new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 1000D });
-
-        Assert.Contains(rendered.Diagnostics, item => item.Code == HtmlRenderDiagnosticCodes.CssPropertyUnsupported && item.Message.Contains("blur", StringComparison.Ordinal));
+        // One box fits the bitmap budget of a document. Together the boxes need about twice as much.
+        Assert.False(IsReported(1));
+        Assert.True(IsReported(36));
     }
 
     [Theory]

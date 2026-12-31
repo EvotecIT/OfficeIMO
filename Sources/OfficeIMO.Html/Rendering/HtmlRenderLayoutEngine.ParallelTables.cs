@@ -139,7 +139,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool isRoot = ReferenceEquals(owner, root);
         if (!isRoot && !ReferenceEquals(owner.ParentElement, root)) return false;
         HtmlRenderBoxStyle rootStyle = ResolveRootStyle(root, geometry.ContentWidth);
-        HtmlRenderBoxStyle style = isRoot ? rootStyle : _styleResolver.Resolve(owner, geometry.ContentWidth, rootStyle);
+        HtmlRenderBoxStyle style = isRoot ? rootStyle : ResolveTopLevelBlockStyle(owner, geometry.ContentWidth, rootStyle);
         double leading = isRoot ? 0D : block.LeadingFlowAdjustment;
         var boundary = new PagedFloatBoundary(offset + available + leading, pageHeight, offset + leading);
         // The completed normal-flow placements include margins collapsed through

@@ -73,7 +73,7 @@ namespace OfficeIMO.Excel.Pdf {
         private static Func<int, double>? CalculateAutomaticRowHeights(WorksheetPdfExportPlan plan, ExcelCellTextMeasurer measurer, ExcelPdfExportOptions options,
             ExcelDateSystem dateSystem) {
             SheetExportData data = plan.ExportData;
-            string?[,]? references = data.CellReferences;
+            SheetCellReferences? references = data.CellReferences;
             ExcelCellStyleInfo?[,]? styles = data.Styles;
             if (references == null || styles == null) return null;
             int rows = Math.Min(plan.ExportedRows, data.Values.GetLength(0));
@@ -83,8 +83,8 @@ namespace OfficeIMO.Excel.Pdf {
             for (int column = 0; column < columns; column++) columnWidths[column] = GetExportedColumnWidthPoints(plan, column);
             for (int row = 0; row < rows; row++) {
                 options.CancellationToken.ThrowIfCancellationRequested();
-                int sourceRow = GetOriginalRowNumber(references, row);
-                if (sourceRow <= 0 || HasStoredRowHeight(plan.Geometry, sourceRow)) continue;
+                int sourceRow = references.SourceRow(row);
+                if (HasStoredRowHeight(plan.Geometry, sourceRow)) continue;
                 double height = 0D;
                 for (int column = 0; column < columns; column++) {
                     ExcelCellStyleInfo? style = styles[row, column];
@@ -102,7 +102,7 @@ namespace OfficeIMO.Excel.Pdf {
                         parts = GetAllCellTextParts(data, row, column, text, style);
                     }
                     height = Math.Max(height, measurer.GetCellHeight(style, parts, region == null ? columnWidths[column] : double.MaxValue,
-                        GetWorksheetCellInsets(options, plan.SheetName, references[row, column])));
+                        GetWorksheetCellInsets(options, plan.SheetName, references, row, column)));
                 }
 
                 height = ExcelRowHeightFitter.RoundUp(height, plan.Geometry.DefaultRowHeight, double.MaxValue);

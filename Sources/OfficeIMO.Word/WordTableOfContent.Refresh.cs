@@ -73,36 +73,63 @@ namespace OfficeIMO.Word {
                 throw new InvalidOperationException("Table of contents content block is missing.");
             }
 
-            string? tcEntryTypeFilter = GetTocEntryTypeFilter(instruction);
-            string? bookmarkScope = GetTocBookmarkScope(instruction);
-            IReadOnlyDictionary<string, int> customStyleLevels = GetTocCustomStyleLevels(instruction);
-            TocSourceOptions sourceOptions = GetTocSourceOptions(instruction, customStyleLevels);
-            var headings = CollectHeadingEntries(tcEntryTypeFilter, customStyleLevels, bookmarkScope, sourceOptions).ToArray();
+            OfficeXmlNode body = WordFieldInventory.BodyNode(_document);
+            if (body.IsNone) throw new InvalidOperationException("Document body is missing.");
+            if (_document._ownedModel is { } model) WordOwnedEdits.PrepareBodyEdit(model);
+
+            var headings = new List<TocHeadingEntry>();
+            var bookmarks = new TocBookmarkState(body);
+            foreach (ListedParagraph listed in EnumerateListedParagraphs(instruction)) {
+                string text = listed.FieldText ?? GetParagraphText(listed.Paragraph);
+                if (string.IsNullOrWhiteSpace(text)) continue;
+                if (listed.FieldText == null) RemoveImportedTableTocBookmarks(listed.Paragraph, bookmarks);
+                string bookmarkName = EnsureBookmark(listed.Paragraph, bookmarks, headings.Count);
+                headings.Add(new TocHeadingEntry(text, listed.Level, listed.PageNumber, bookmarkName, listed.ApplyLevelRange, listed.HidesPageNumber));
+            }
+
             // Reading the levels goes through the whole table of contents, so it is read once rather than for each heading.
             (int minLevel, int maxLevel) = GetConfiguredLevels();
             var included = headings
                 .Where(_ => !_.ApplyLevelRange || (_.Level >= minLevel && _.Level <= maxLevel))
                 .ToArray();
-            skipped = headings.Length - included.Length;
+            skipped = headings.Count - included.Length;
             return included;
         }
 
-        private IReadOnlyList<TocHeadingEntry> CollectHeadingEntries(
-            string? tcEntryTypeFilter,
-            IReadOnlyDictionary<string, int> customStyleLevels,
-            string? bookmarkScope,
-            TocSourceOptions sourceOptions) {
+        /// <summary>
+        /// A paragraph that a table of contents lists. The text is that of its TC field, or null for the text of the paragraph
+        /// itself, which can be empty.
+        /// </summary>
+        internal readonly record struct ListedParagraph(OfficeXmlNode Paragraph, OfficeXmlNode Field, string? FieldText, int Level, bool ApplyLevelRange, int PageNumber, bool HidesPageNumber = false);
+
+        /// <summary>The levels whose entries show no page number, and the text between the entry and the page number of the others.</summary>
+        internal (ISet<int> LevelsWithoutPageNumber, string Separator) ReadPageNumberSwitches() {
+            string instruction = GetTocInstruction();
+            return (GetTocPageNumberSuppressedLevels(instruction), GetTocPageNumberSeparator(instruction));
+        }
+
+        /// <summary>
+        /// The paragraphs that this table lists by the switches of its field, in the order of its entries. Reads what a refresh
+        /// lists, without changing the document.
+        /// </summary>
+        internal IReadOnlyList<ListedParagraph> ReadListedParagraphs() {
+            if (ContentNode.IsNone || ListsOtherThanHeadings) return Array.Empty<ListedParagraph>();
+            (int minLevel, int maxLevel) = GetConfiguredLevels();
+            return EnumerateListedParagraphs(GetTocInstruction())
+                .Where(listed => !listed.ApplyLevelRange || (listed.Level >= minLevel && listed.Level <= maxLevel)).ToArray();
+        }
+
+        // Each paragraph is read when the caller asks for the next one, so the caller can add a bookmark to the one it has.
+        private IEnumerable<ListedParagraph> EnumerateListedParagraphs(string instruction) {
             const int W = TocNamespace;
             const string Word2010 = "http://schemas.microsoft.com/office/word/2010/wordml";
             OfficeXmlNode body = WordFieldInventory.BodyNode(_document);
-            if (body.IsNone) throw new InvalidOperationException("Document body is missing.");
-            if (_document._ownedModel is { } model) WordOwnedEdits.PrepareBodyEdit(model);
-            HashSet<OfficeXmlNode>? scopedParagraphs = bookmarkScope == null
-                ? null : FindScopedHeadingParagraphs(body, bookmarkScope);
-
-            var entries = new List<TocHeadingEntry>();
-            var bookmarks = new TocBookmarkState(body);
-            Dictionary<string, OfficeXmlNode> styles = ReadTocStyles();
+            string? tcEntryTypeFilter = GetTocEntryTypeFilter(instruction);
+            IReadOnlyDictionary<string, int> customStyleLevels = GetTocCustomStyleLevels(instruction);
+            TocSourceOptions sourceOptions = GetTocSourceOptions(instruction, customStyleLevels);
+            HashSet<OfficeXmlNode>? scopedParagraphs = GetTocBookmarkScope(instruction) is { } bookmarkScope
+                ? FindScopedHeadingParagraphs(body, bookmarkScope) : null;
+            var styles = new TocStyles(GetTocStylesRoot());
 
             OfficeXmlNode control = SdtNode;
             var sectionStarts = new WordSectionPageStarts(body);
@@ -110,17 +137,16 @@ namespace OfficeIMO.Word {
             foreach (OfficeXmlNode child in body.Children()) {
                 if (child == control) continue;
                 if (child.Is(W, "p")) {
-                    ProcessParagraph(child);
+                    foreach (ListedParagraph listed in ReadParagraph(child)) yield return listed;
                 } else if (child.Is(W, "tbl") || child.Is(W, "sdt")) {
                     foreach (OfficeXmlNode node in WordFieldInventory.EnumerateFieldContent(child)) {
-                        if (node.Is(W, "p") && !node.AncestorOrSelf(W, "txbxContent").Exists) ProcessParagraph(node);
+                        if (!node.Is(W, "p") || node.AncestorOrSelf(W, "txbxContent").Exists) continue;
+                        foreach (ListedParagraph listed in ReadParagraph(node)) yield return listed;
                     }
                 }
             }
 
-            return entries;
-
-            void ProcessParagraph(OfficeXmlNode paragraph) {
+            IEnumerable<ListedParagraph> ReadParagraph(OfficeXmlNode paragraph) {
                 OfficeXmlNode properties = paragraph.Child(W, "pPr");
                 if (HasTocPageBreakBefore(properties)) pageNumber++;
 
@@ -128,36 +154,31 @@ namespace OfficeIMO.Word {
                     HashSet<string>? seenIds = null;
                     foreach (OfficeXmlNode candidate in WordFieldInventory.EnumerateFieldContent(paragraph)) {
                         if (!candidate.Is(W, "p") || !candidate.AncestorOrSelf(W, "txbxContent").Exists ||
-                            GetHeadingLevel(candidate, customStyleLevels, sourceOptions, styles) == null) continue;
+                            !sourceOptions.IncludeTocEntryFields && GetHeadingLevel(candidate, customStyleLevels, sourceOptions, styles) == null) continue;
                         string? id = candidate.Attributes().FirstOrDefault(attr => attr.NamespaceUri == Word2010 && attr.LocalName == "paraId").Value;
                         if (!string.IsNullOrWhiteSpace(id) && !(seenIds ??= new HashSet<string>(StringComparer.Ordinal)).Add(id!))
                             continue;
-                        ProcessEntries(candidate);
+                        foreach (ListedParagraph listed in ReadEntries(candidate)) yield return listed;
                     }
                 }
-                ProcessEntries(paragraph);
+                foreach (ListedParagraph listed in ReadEntries(paragraph)) yield return listed;
                 foreach (OfficeXmlNode node in WordFieldInventory.EnumerateFieldContent(paragraph)) {
                     if (node.Is(W, "br") && node.Attribute(W, "type") == "page") pageNumber++;
                 }
                 if (sectionStarts.StartsNewPageAfter(paragraph)) pageNumber++;
             }
 
-            void ProcessEntries(OfficeXmlNode paragraph) {
-                if (scopedParagraphs != null && !scopedParagraphs.Contains(paragraph)) return;
+            IEnumerable<ListedParagraph> ReadEntries(OfficeXmlNode paragraph) {
+                if (scopedParagraphs != null && !scopedParagraphs.Contains(paragraph)) yield break;
 
-                if (GetHeadingLevel(paragraph, customStyleLevels, sourceOptions, styles) is { } heading) {
-                    string text = GetParagraphText(paragraph);
-                    if (!string.IsNullOrWhiteSpace(text)) {
-                        RemoveImportedTableTocBookmarks(paragraph, bookmarks);
-                        string bookmarkName = EnsureBookmark(paragraph, bookmarks, entries.Count);
-                        entries.Add(new TocHeadingEntry(text, heading.Level, pageNumber, bookmarkName, heading.ApplyLevelRange));
-                    }
-                }
+                if (GetHeadingLevel(paragraph, customStyleLevels, sourceOptions, styles) is { } heading)
+                    yield return new ListedParagraph(paragraph, default, null, heading.Level, heading.ApplyLevelRange, pageNumber);
 
-                if (!sourceOptions.IncludeTocEntryFields) return;
-                foreach (string instruction in EnumerateTocEntryInstructions(paragraph)) {
-                    if (TryCreateTocEntry(instruction, tcEntryTypeFilter, paragraph, bookmarks, entries.Count, pageNumber, out TocHeadingEntry? entry))
-                        entries.Add(entry!);
+                if (!sourceOptions.IncludeTocEntryFields) yield break;
+                foreach ((OfficeXmlNode field, string code) in EnumerateTocEntryInstructions(paragraph)) {
+                    if ((scopedParagraphs == null || scopedParagraphs.Contains(field)) &&
+                        TryReadTocEntry(code, tcEntryTypeFilter, out string text, out int level, out bool hidesPageNumber))
+                        yield return new ListedParagraph(paragraph, field, text, level, ApplyLevelRange: false, pageNumber, hidesPageNumber);
                 }
             }
         }
@@ -174,7 +195,8 @@ namespace OfficeIMO.Word {
             foreach (OfficeXmlNode node in WordFieldInventory.EnumerateFieldContent(body)) {
                 if (node == range.Start) inRange = true;
                 if (node == range.End) break;
-                if (inRange && node.Is(TocNamespace, "p")) paragraphs.Add(node);
+                // A TC field counts by its own place, which matters in the paragraphs that the bookmark starts and ends in.
+                if (inRange && (node.Is(TocNamespace, "p") || node.Is(TocNamespace, "fldSimple") || node.Is(TocNamespace, "fldChar"))) paragraphs.Add(node);
             }
 
             OfficeXmlNode first = FindBookmarkBoundaryParagraph(range.Start, atStart: true);
@@ -201,29 +223,30 @@ namespace OfficeIMO.Word {
             return default;
         }
 
-        private static IEnumerable<string> EnumerateTocEntryInstructions(OfficeXmlNode paragraph) {
+        // The TC fields of a paragraph in their order, without those of the text boxes in it.
+        private static IEnumerable<(OfficeXmlNode Field, string Instruction)> EnumerateTocEntryInstructions(OfficeXmlNode paragraph) {
             const int W = TocNamespace;
-            OfficeXmlNode[] content = WordFieldInventory.EnumerateFieldContent(paragraph).ToArray();
-            foreach (OfficeXmlNode node in content) {
-                if (node.Is(W, "fldSimple") && node.Attribute(W, "instr") is { } instruction && IsTocEntryInstruction(instruction))
-                    yield return instruction;
-            }
-
             List<string>? current = null;
-            foreach (OfficeXmlNode node in content) {
-                if (node.Is(W, "fldChar")) {
+            OfficeXmlNode start = default;
+            foreach (OfficeXmlNode node in WordFieldInventory.EnumerateFieldContent(paragraph)) {
+                bool simple = node.Is(W, "fldSimple"), mark = node.Is(W, "fldChar");
+                if (!simple && !mark && !node.Is(W, "instrText") || node.AncestorOrSelf(W, "p") != paragraph) continue;
+                if (simple) {
+                    if (node.Attribute(W, "instr") is { } instruction && IsTocEntryInstruction(instruction)) yield return (node, instruction);
+                } else if (mark) {
                     string? marker = node.Attribute(W, "fldCharType");
                     if (marker == "begin") {
                         current = new List<string>();
+                        start = node;
                     } else if (marker == "end" && current != null) {
                         string instruction = string.Concat(current);
-                        if (IsTocEntryInstruction(instruction)) yield return instruction;
+                        if (IsTocEntryInstruction(instruction)) yield return (start, instruction);
                         current = null;
                     }
-                } else if (node.Is(W, "instrText")) {
+                } else {
                     string instruction = node.InnerText;
                     if (current != null) current.Add(instruction);
-                    else if (IsTocEntryInstruction(instruction)) yield return instruction;
+                    else if (IsTocEntryInstruction(instruction)) yield return (node, instruction);
                 }
             }
         }
@@ -237,24 +260,9 @@ namespace OfficeIMO.Word {
             return parsed.FieldType == WordFieldType.TC;
         }
 
-        private bool TryCreateTocEntry(
-            string instruction,
-            string? tcEntryTypeFilter,
-            OfficeXmlNode paragraph,
-            TocBookmarkState bookmarks,
-            int entryIndex,
-            int pageNumber,
-            out TocHeadingEntry? entry) {
-            entry = null;
-            if (!TryReadTocEntry(instruction, tcEntryTypeFilter, out string text, out int level)) return false;
-
-            string bookmarkName = EnsureBookmark(paragraph, bookmarks, entryIndex);
-            entry = new TocHeadingEntry(text, level, pageNumber, bookmarkName, applyLevelRange: false);
-            return true;
-        }
-
         /// <summary>Reads a TC field that this table lists: one with text, a valid level and the entry type the table asks for.</summary>
-        private static bool TryReadTocEntry(string instruction, string? tcEntryTypeFilter, out string text, out int level) {
+        private static bool TryReadTocEntry(string instruction, string? tcEntryTypeFilter, out string text, out int level, out bool hidesPageNumber) {
+            hidesPageNumber = false;
             text = string.Empty;
             level = 1;
             WordFieldInventory.ParsedFieldInstruction parsed = WordFieldInventory.ParseInstruction(instruction);
@@ -267,9 +275,10 @@ namespace OfficeIMO.Word {
                 return false;
             }
 
+            // Word takes C, for contents, as the type where either field names none.
             string? entryType = GetSingleSwitchValue(parsed, "\\f", normalizeQuotes: true);
-            if (!string.IsNullOrEmpty(tcEntryTypeFilter) &&
-                !string.Equals(entryType, tcEntryTypeFilter, StringComparison.OrdinalIgnoreCase)) {
+            if (!string.Equals(string.IsNullOrEmpty(entryType) ? "C" : entryType, string.IsNullOrEmpty(tcEntryTypeFilter) ? "C" : tcEntryTypeFilter,
+                StringComparison.OrdinalIgnoreCase)) {
                 return false;
             }
 
@@ -282,6 +291,7 @@ namespace OfficeIMO.Word {
                 level = ClampLevel(parsedLevel);
             }
 
+            hidesPageNumber = HasTocSwitch(parsed, "\\n");
             return true;
         }
 
@@ -445,12 +455,28 @@ namespace OfficeIMO.Word {
             WordPackageView.For(_document).Main?.FirstPart(WordPackageView.StylesRelationshipType)
                 ?.RootNamed(TocNamespace, "styles") ?? default;
 
-        private Dictionary<string, OfficeXmlNode> ReadTocStyles() {
-            var styles = new Dictionary<string, OfficeXmlNode>(StringComparer.Ordinal);
-            foreach (OfficeXmlNode style in GetTocStylesRoot().Children(TocNamespace, "style")) {
-                if (style.Attribute(TocNamespace, "styleId") is { } id && !styles.ContainsKey(id)) styles.Add(id, style);
+        /// <summary>The paragraph styles of the document, each with the styles it is based on.</summary>
+        private sealed class TocStyles {
+            private readonly Dictionary<string, OfficeXmlNode> _styles = new(StringComparer.Ordinal);
+            private readonly Dictionary<string, IReadOnlyList<OfficeXmlNode>> _chains = new(StringComparer.Ordinal);
+
+            internal TocStyles(OfficeXmlNode root) {
+                foreach (OfficeXmlNode style in root.Children(TocNamespace, "style")) {
+                    if (style.Attribute(TocNamespace, "styleId") is { } id && !_styles.ContainsKey(id)) _styles.Add(id, style);
+                }
             }
-            return styles;
+
+            /// <summary>The style with this identifier after the styles it is based on; empty when the document does not define it.</summary>
+            internal IReadOnlyList<OfficeXmlNode> GetChain(string styleId) {
+                if (_chains.TryGetValue(styleId, out IReadOnlyList<OfficeXmlNode>? known)) return known;
+                var chain = new List<OfficeXmlNode>();
+                var visited = new HashSet<string>(StringComparer.Ordinal);
+                for (string? id = styleId; id != null && visited.Add(id) && _styles.TryGetValue(id, out OfficeXmlNode style);
+                     id = style.Child(TocNamespace, "basedOn").Attribute(TocNamespace, "val")) chain.Add(style);
+                chain.Reverse();
+                _chains.Add(styleId, chain);
+                return chain;
+            }
         }
 
         private void AddCustomStyleAliases(Dictionary<string, int> levels, IReadOnlyDictionary<string, int> requestedNames) {
@@ -472,37 +498,29 @@ namespace OfficeIMO.Word {
         }
 
         private static (int Level, bool ApplyLevelRange)? GetHeadingLevel(OfficeXmlNode paragraph,
-            IReadOnlyDictionary<string, int> customStyleLevels, TocSourceOptions sourceOptions,
-            IReadOnlyDictionary<string, OfficeXmlNode> styles) {
+            IReadOnlyDictionary<string, int> customStyleLevels, TocSourceOptions sourceOptions, TocStyles styles) {
             const int W = TocNamespace;
             OfficeXmlNode properties = paragraph.Child(W, "pPr");
-            int? outline = OfficeXmlViewValues.ParseInt32(properties.Child(W, "outlineLvl").Attribute(W, "val"));
-            if (sourceOptions.IncludeOutlineLevels && outline is >= 0 and <= 8) return (outline.Value + 1, true);
-
             string? styleId = properties.Child(W, "pStyle").Attribute(W, "val");
-            if (string.IsNullOrWhiteSpace(styleId)) return null;
-            if (sourceOptions.IncludeCustomStyles && customStyleLevels.TryGetValue(styleId!, out int customLevel))
-                return (customLevel, false);
+            IReadOnlyList<OfficeXmlNode> chain = string.IsNullOrWhiteSpace(styleId) ? Array.Empty<OfficeXmlNode>() : styles.GetChain(styleId!);
+            int heading = GetBuiltInHeadingLevel(styleId, chain);
+            if (sourceOptions.IncludeOutlineLevels && heading == 0 &&
+                OfficeXmlViewValues.ParseInt32(properties.Child(W, "outlineLvl").Attribute(W, "val")) is >= 0 and <= 8 and int own)
+                return (own + 1, true);
+            if (sourceOptions.IncludeCustomStyles && !string.IsNullOrWhiteSpace(styleId) &&
+                customStyleLevels.TryGetValue(styleId!, out int customLevel)) return (customLevel, false);
+            if (heading > 0 && sourceOptions.IncludeHeadingStyles) return (heading, true);
+            // Word lists a style with an outline level for \o as well. Only the own level of a paragraph needs \u.
+            if (!sourceOptions.IncludeOutlineLevels && !sourceOptions.IncludeHeadingStyles) return null;
+            return WordOutlineLevel.Get(sourceOptions.IncludeOutlineLevels ? properties : default, heading, chain) is > 0 and int level ? (level, true) : null;
+        }
 
-            if (sourceOptions.IncludeHeadingStyles && styleId!.Length == 8 &&
-                styleId.StartsWith("Heading", StringComparison.Ordinal) && styleId[7] is >= '1' and <= '9')
-                return (styleId[7] - '0', true);
-            if (!styles.TryGetValue(styleId!, out OfficeXmlNode style)) return null;
-
-            if (sourceOptions.IncludeHeadingStyles && style.Child(W, "name").Attribute(W, "val") is { } name) {
-                Match match = Regex.Match(name, "^heading (?<level>[1-9])(_[0-9]+)?$", RegexOptions.IgnoreCase);
-                if (match.Success) return (match.Groups["level"].Value[0] - '0', true);
-            }
-            if (!sourceOptions.IncludeOutlineLevels) return null;
-
-            var visited = new HashSet<string>(StringComparer.Ordinal);
-            while (style.Exists && style.Attribute(W, "styleId") is { } id && visited.Add(id)) {
-                outline = OfficeXmlViewValues.ParseInt32(style.Child(W, "pPr").Child(W, "outlineLvl").Attribute(W, "val"));
-                if (outline.HasValue) return outline is >= 0 and <= 8 ? (outline.Value + 1, true) : null;
-                if (style.Child(W, "basedOn").Attribute(W, "val") is not { } parent || !styles.TryGetValue(parent, out style))
-                    break;
-            }
-            return null;
+        // Importing styles can add a number to the name of a heading style that the document already has.
+        private static int GetBuiltInHeadingLevel(string? styleId, IReadOnlyList<OfficeXmlNode> chain) {
+            if (WordBuiltInStyleNames.GetHeadingLevel(styleId) is > 0 and int level) return level;
+            if (chain.Count == 0 || chain[chain.Count - 1].Child(TocNamespace, "name").Attribute(TocNamespace, "val") is not { } name) return 0;
+            Match match = Regex.Match(name, "^heading (?<level>[1-9])(_[0-9]+)?$", RegexOptions.IgnoreCase);
+            return match.Success ? match.Groups["level"].Value[0] - '0' : 0;
         }
 
         private static TocSourceOptions GetTocSourceOptions(string instruction, IReadOnlyDictionary<string, int> customStyleLevels) {
@@ -752,12 +770,13 @@ namespace OfficeIMO.Word {
         }
 
         private sealed class TocHeadingEntry {
-            internal TocHeadingEntry(string text, int level, int pageNumber, string bookmarkName, bool applyLevelRange) {
+            internal TocHeadingEntry(string text, int level, int pageNumber, string bookmarkName, bool applyLevelRange, bool hidesPageNumber) {
                 Text = text;
                 Level = level;
                 PageNumber = pageNumber;
                 BookmarkName = bookmarkName;
                 ApplyLevelRange = applyLevelRange;
+                HidesPageNumber = hidesPageNumber;
             }
 
             internal string Text { get; }
@@ -769,6 +788,8 @@ namespace OfficeIMO.Word {
             internal string BookmarkName { get; }
 
             internal bool ApplyLevelRange { get; }
+
+            internal bool HidesPageNumber { get; }
 
             internal WordTableOfContentsEntry ToPublicEntry() {
                 return new WordTableOfContentsEntry(Text, Level, PageNumber, BookmarkName);

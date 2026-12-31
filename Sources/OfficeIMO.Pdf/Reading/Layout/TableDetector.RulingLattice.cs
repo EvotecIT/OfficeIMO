@@ -703,6 +703,7 @@ internal static partial class TableDetector {
         var lineBoundaries = new List<double>();
         var rowRuns = new List<PdfTextSpan>[rowCount];
         bool[] usedColumns = new bool[columnCount];
+        var wrappedCells = new List<(int Row, List<CellLine> Lines)>?[columnCount];
         int fullRows = 0, foldedRows = 0, textRows = 0, filledCells = 0;
         long textLength = 0;
         for (int row = 0; row < rowCount; row++) {
@@ -728,6 +729,7 @@ internal static partial class TableDetector {
                     foreach (TextLayoutEngine.TextLine line in cellLines) baselines.Add((line.Y, column));
                     if (cellLines.Count > 1) {
                         multiLine++;
+                        AddWrappedCell(wrappedCells, row, column, cellLines);
                         bool wraps = WrapsInCell(cellLines, x[column], x[column + 1], out bool runsOn);
                         if (!wraps && !StartsWithLabel(cellLines)) stacked++;
                         paragraph |= runsOn;
@@ -773,6 +775,8 @@ internal static partial class TableDetector {
         // above and below a block of data). When they make up a good part of the table the grid would fold them
         // together; a wrapped header among ruled rows is not that.
         if (foldedRows * 3 >= textRows) return null;
+
+        JoinBrokenWords(values, wrappedCells, x);
 
         // Columns with no text anywhere come from doubled borders, decorative edges and stray dividers, unless their
         // cells are drawn as wide as any other: columns left to fill in, or without a value on this page.

@@ -207,10 +207,9 @@ public sealed partial class HtmlRenderingTests {
         Assert.Contains(rendered.Pages.SelectMany(page => page.Visuals).OfType<HtmlRenderText>(), text => text.Text.Contains("One", StringComparison.Ordinal));
         Assert.Contains(rendered.Pages.SelectMany(page => page.Visuals).OfType<HtmlRenderText>(), text => text.Text.Contains("Six", StringComparison.Ordinal));
         Assert.All(rendered.Pages, page => {
-            HtmlRenderClipGroup fragment = Assert.Single(page.Visuals.OfType<HtmlRenderClipGroup>(), group => group.Source == "div::column-rule");
-            HtmlRenderShape rule = Assert.Single(fragment.Visuals.OfType<HtmlRenderShape>(), shape => shape.Source == "div::column-rule");
+            HtmlRenderShape rule = Assert.Single(page.Visuals.OfType<HtmlRenderShape>(), shape => shape.Source == "div::column-rule");
             Assert.Equal(OfficeShapeKind.Line, rule.Shape.Kind);
-            Assert.True(rule.Shape.Height > fragment.ClipHeight);
+            Assert.True(rule.Y >= 0D && rule.Y + rule.Shape.Height <= page.Height + 0.001D);
         });
         Assert.DoesNotContain(rendered.Diagnostics, diagnostic =>
             diagnostic.Code == HtmlRenderDiagnosticCodes.ForcedFragment

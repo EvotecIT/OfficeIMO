@@ -130,6 +130,9 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         /// <summary>True when an allowed edit range is for named users or can't be read.</summary>
         internal bool HasUnprojectedProtectedRanges { get; set; }
 
+        /// <summary>The elements of the scenarios, consolidation or watched cells that could not be read and stay native records.</summary>
+        internal HashSet<string> UnreadAnalysis { get; } = new(StringComparer.Ordinal);
+
         /// <summary>The pivot tables that could be decoded.</summary>
         internal List<XlsbPivotTable> PivotTables { get; } = new List<XlsbPivotTable>();
 

@@ -62,6 +62,21 @@ namespace OfficeIMO.Excel {
             }
         }
 
+        /// <summary>
+        /// Leaves the retained arrays to the collector, for an operation that goes on for long after it is done with them.
+        /// The next one still takes those that are alive.
+        /// </summary>
+        internal void ReleaseIdle() {
+            lock (_sync) {
+                foreach (List<Slot> slots in _slots.Values) {
+                    for (int index = 0; index < slots.Count; index++) {
+                        if (slots[index].Strong is { } array) slots[index] = new Slot(new WeakReference<T[]>(array));
+                    }
+                }
+                _strongElements = 0;
+            }
+        }
+
         /// <summary>Weakens arrays unused since before the last full collection and for a few seconds; returns whether strongly held arrays remain.</summary>
         private bool Trim() {
             int fullCollections = GC.CollectionCount(2);

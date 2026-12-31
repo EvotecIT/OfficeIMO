@@ -22,6 +22,30 @@ public sealed class OpenDocumentValidationContractTests {
         Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Diagnostics.Select(item => item.Id + ": " + item.Message)));
     }
 
+    // Excel shows no merged cell when one of the two counts is missing.
+    [Fact]
+    public void MergedCellsNameBothTheirRowsAndTheirColumns() {
+        OdsDocument sheets = OdsDocument.Create();
+        OdsSheet sheet = sheets.AddSheet("Data");
+        sheet.MergeCells(0, 0, 1, 2);
+        sheet.MergeCells(2, 0, 3, 1);
+        OdtDocument text = OdtDocument.Create();
+        text.AddTable(3, 3, "Results").MergeCells(0, 0, 1, 2);
+        OdpDocument slides = OdpDocument.Create();
+        slides.AddSlide("Results").AddTable(OdfTestGeometry.Cm(1, 1, 12, 4), 3, 3, "Results").MergeCells(0, 0, 2, 1);
+
+        Assert.Equal(new[] { ("1", "2"), ("3", "1") }, Spans(sheets));
+        Assert.Equal(new[] { ("1", "2") }, Spans(text));
+        Assert.Equal(new[] { ("2", "1") }, Spans(slides));
+
+        static (string?, string?)[] Spans(OdfDocument document) {
+            XNamespace table = "urn:oasis:names:tc:opendocument:xmlns:table:1.0";
+            return document.Package.GetXml("content.xml").Descendants(table + "table-cell")
+                .Select(cell => ((string?)cell.Attribute(table + "number-rows-spanned"), (string?)cell.Attribute(table + "number-columns-spanned")))
+                .Where(spans => spans != (null, null)).ToArray();
+        }
+    }
+
     [Fact]
     public void ReportsMissingManifestTargetsAndIncorrectMediaTypes() {
         OdtDocument document = OdtDocument.Create();
