@@ -7,13 +7,13 @@ namespace OfficeIMO.Tests;
 
 public partial class DrawingTests {
     [Fact]
-    public void PngDecodePreservesEncodedChannelsWithoutClaimingGammaConversion() {
+    public void PngDecodeConvertsLinearSamples() {
         byte[] png = EncodeUntaggedMetadataPng(new OfficeRasterImage(40, 30, OfficeColor.FromRgb(128, 128, 128)));
         byte[] gamma = new byte[4];
         WriteBigEndianInt32(gamma, 0, 100000);
         byte[] linear = InsertPngChunkBefore(png, "IDAT", "gAMA", gamma);
         Assert.True(OfficeRasterImageDecoder.TryDecode(linear, out OfficeRasterImage? decoded));
-        Assert.Equal(OfficeColor.FromRgb(128, 128, 128), decoded!.GetPixel(20, 15));
+        Assert.Equal(OfficeColor.FromRgb(188, 188, 188), decoded!.GetPixel(20, 15));
         string? output = Environment.GetEnvironmentVariable("OFFICEIMO_RASTER_CONFORMANCE_ARTIFACTS");
         if (!string.IsNullOrWhiteSpace(output)) {
             System.IO.Directory.CreateDirectory(output);

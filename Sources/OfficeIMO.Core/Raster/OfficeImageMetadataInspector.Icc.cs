@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Provenance;
 
 namespace OfficeIMO.Drawing;
 
@@ -11,6 +12,23 @@ internal static partial class OfficeImageMetadataInspector {
         token.ThrowIfCancellationRequested();
         hasProfile = false;
         if (data.Length > OfficeRasterGuards.MaxEncodedBytes) return null;
+        if (format == OfficeImageFormat.Jpeg2000) return OfficeJpeg2000Decoder.ReadIccProfile(data, maximumBytes, token, out hasProfile);
+        if (format == OfficeImageFormat.Gif) {
+            try {
+                _ = OfficeProvenanceGif.RewriteMetadataProfiles(data, null, null, OfficeImageMetadataProfileKinds.None, false, token, out OfficeImageMetadataProfileKinds present, out _, out byte[]? icc, readOnly: true);
+                hasProfile = (present & OfficeImageMetadataProfileKinds.Icc) != 0;
+                return icc?.Length <= maximumBytes ? icc : null;
+            } catch (FormatException) {
+                // Pixels can be readable where the extension blocks are not.
+                return null;
+            }
+        }
+        if (format == OfficeImageFormat.Bmp) {
+            // A bitmap can also name a profile file, which is not read.
+            if (!OfficeBmpStructureValidator.TryValidate(data, token, out OfficeBmpStructureValidator.Layout layout)) return null;
+            hasProfile = layout.ProfileLength != 0;
+            return hasProfile && layout.EmbeddedProfile && layout.ProfileLength <= maximumBytes ? Slice(data, layout.ProfileOffset, layout.ProfileLength, token) : null;
+        }
         if (format == OfficeImageFormat.JpegXr) return ReadJpegXrIcc(data, maximumBytes, token, out hasProfile);
         if (format == OfficeImageFormat.Jpeg) {
             var snapshot = new OfficeImageMetadataSnapshot();

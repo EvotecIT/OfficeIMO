@@ -706,7 +706,8 @@ It does not normalize embedded ICC profiles, PNG gamma, or chromaticities. The p
 Processing methods keep the profile. Colors passed to drawing methods are sRGB, so an image with another profile is converted to sRGB
 when you draw a color other than black or white, or an image with a different profile, onto it. AVIF and HEIC pictures with only color codes, HDR ones included, load as sRGB.
 Documents, drawings and format conversions apply the embedded profile of a picture and report one they cannot apply.
-CMYK pixels of a JPEG, TIFF or JPEG 2000 file load as RGB through `OfficeColorSpaceConverter.FromCmyk`, which approximates a coated offset print. An embedded profile takes precedence in documents, drawings and conversions.
+A PNG without a profile whose gamma and chromaticities differ from sRGB gets a small profile with these values in `image.Metadata.IccProfile` when it is loaded.
+CMYK pixels of a JPEG, TIFF, JPEG XR or JPEG 2000 file load as RGB through `OfficeColorSpaceConverter.FromCmyk`, which approximates a coated offset print. An embedded profile takes precedence in documents, drawings and conversions.
 
 For already unpacked, tightly packed 8-bit RGB, CMYK, or supported multichannel device samples, use the explicit raster
 converter with the corresponding embedded profile bytes:

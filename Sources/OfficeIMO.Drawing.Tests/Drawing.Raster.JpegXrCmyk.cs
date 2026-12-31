@@ -16,7 +16,7 @@ public class DrawingRasterJpegXrCmykTests {
             byte[] encoded = File.ReadAllBytes(Path.Combine(Corpus, fields[0]));
             Assert.True(OfficeImageReader.TryIdentifyByContent(encoded, null, out var metadata), fields[0]);
             Assert.Equal(int.Parse(fields[1]), metadata.Width); Assert.Equal(int.Parse(fields[2]), metadata.Height);
-            Assert.False(OfficeRasterImageDecoder.TryDecode(encoded, out _));
+            Assert.True(OfficeRasterImageDecoder.TryDecode(encoded, out _));
             Assert.True(OfficeIccRasterConverter.TryDecodeToSrgb(encoded, profile!, new OfficeRasterDecodeOptions(), out var image), fields[0]);
             byte[] expected = JpegXrTestFixture.ConvertDeviceReference(
                 File.ReadAllBytes(Path.Combine(Corpus, Path.ChangeExtension(fields[0], ".cmyk"))), int.Parse(fields[3]), int.Parse(fields[4]), profile!);

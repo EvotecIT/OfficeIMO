@@ -166,8 +166,8 @@ public sealed class PublicImageMetadataTests {
         Assert.Throws<ArgumentException>(() => stream.Write(new byte[257], 0, 257));
         Assert.Equal(0L, stream.Length);
         using var finalCopy = new OfficeMetadataRewriteStream(OfficeRasterGuards.MaxDecodedBytes - 500L, 256, System.Threading.CancellationToken.None);
-        finalCopy.Write(new byte[256], 0, 256);
-        Assert.Throws<ArgumentException>(() => finalCopy.ToArray());
+        finalCopy.Write(new byte[250], 0, 250);
+        Assert.ThrowsAny<ArgumentException>(() => finalCopy.ToArray());
         using var cancellation = new System.Threading.CancellationTokenSource();
         using var cancellable = new OfficeMetadataRewriteStream(0, 256, cancellation.Token);
         cancellable.WriteByte(42); cancellation.Cancel();

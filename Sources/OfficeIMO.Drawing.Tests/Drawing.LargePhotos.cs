@@ -155,6 +155,43 @@ public sealed class LargePhotoTests {
         Assert.Contains(result.Metadata.Diagnostics, note => note.Code == "IMAGE_APPENDED_DATA_REMOVED");
     }
 
+    // The pixels and the file take 74 MB each, so together with the new version of the file and its copy they exceed the limit.
+    [Theory]
+    [InlineData(OfficeImageExportFormat.Png)]
+    [InlineData(OfficeImageExportFormat.Tiff)]
+    public void LargePhotoIsWrittenWithItsMetadata(OfficeImageExportFormat format) {
+        const int size = 4300;
+        var pixels = new byte[size * size * 4];
+        for (int index = 0; index < pixels.Length; index += 4) {
+            pixels[index] = (byte)index; pixels[index + 1] = (byte)(index >> 10); pixels[index + 2] = (byte)(index >> 18); pixels[index + 3] = 255;
+        }
+        var metadata = new OfficeImageMetadata { XmpProfile = Encoding.UTF8.GetBytes("<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"/>") };
+        metadata.SetExifValue(OfficeExifTag.Make, "Camera");
+
+        byte[] encoded = OfficeRasterImage.FromOwnedRgba32(size, size, pixels).ToBytes(format, new OfficeRasterEncodingOptions {
+            Metadata = metadata, Png = new OfficePngEncodeOptions { Compression = OfficePngCompression.Stored },
+            Tiff = new OfficeTiffEncodeOptions { Compression = OfficeTiffCompression.None }
+        });
+
+        Assert.InRange(encoded.Length, 70_000_000, 80_000_000);
+        OfficeImageMetadata read = OfficeImageMetadata.Read(encoded);
+        Assert.Equal(metadata.XmpProfile, read.XmpProfile);
+        Assert.Equal("Camera", read.GetExifValue(OfficeExifTag.Make)!.Value);
+    }
+
+    [Theory]
+    [InlineData(OfficeImageExportFormat.Png)]
+    [InlineData(OfficeImageExportFormat.Tiff)]
+    public void MetadataIsWrittenTheSameWhenTheFileDoesNotFitTwice(OfficeImageExportFormat format) {
+        byte[] encoded = Photo(1205, 899, gray: false).ToBytes(format, new OfficeRasterEncodingOptions { Png = new OfficePngEncodeOptions { Compression = OfficePngCompression.Stored } });
+        var metadata = new OfficeImageMetadata { XmpProfile = Encoding.UTF8.GetBytes("<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"/>") };
+        metadata.SetExifValue(OfficeExifTag.Make, "Camera");
+        // Leaves room for the file and its new version, but not for another copy.
+        long retained = OfficeRasterGuards.MaxDecodedBytes - encoded.LongLength * 5L / 2L;
+
+        Assert.Equal(OfficeImageMetadata.Apply(encoded, metadata), OfficeImageMetadata.ApplyCore(encoded, metadata, default, retained));
+    }
+
     private static void AssertSamePixelsWithLittleMemory(byte[] jpeg, long pixels, int samplesPerPixel) {
         long retained = LargestRetainedBytes(jpeg);
         // The pixels, the file and all samples together no longer fit, so this did not take the normal route.
