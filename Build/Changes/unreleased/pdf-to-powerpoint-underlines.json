@@ -9,5 +9,5 @@
     "OfficeIMO.PowerPoint.OpenDocument"
   ],
   "description": "Links in a PDF converted to PowerPoint or ODP have the underline of the page: in its color, or none where the page has none, instead of the one that PowerPoint adds. A line below some words of a sentence becomes their underline and moves with them, links on turned text are kept, and a frame around a word stays on it when the text shrinks to fit. Slide images, PDF and ODP also show the color of an underline, and leave out one that a presentation hides. PowerPoint itself underlines every link in an ODP file.",
-  "pr": 0
+  "pr": 5303
 }
