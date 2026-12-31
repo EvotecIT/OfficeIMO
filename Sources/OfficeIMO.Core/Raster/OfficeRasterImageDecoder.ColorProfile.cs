@@ -58,6 +58,23 @@ internal static partial class OfficeRasterImageDecoder {
         return null;
     }
 
+    /// <summary>
+    /// Prepares the conversion of a PNG or JPEG whose rows are converted while they are decoded. Null when nothing has to be
+    /// converted, or when <see cref="ApplyEmbeddedColorProfile(byte[], OfficeImageFormat, OfficeRasterDecodeOptions, ref OfficeRasterImage)"/>
+    /// reports the profile instead.
+    /// </summary>
+    internal static OfficeIccPixelConverter? TryCreateRowConverter(byte[] bytes, OfficeImageFormat format, long imageBytes,
+        OfficeRasterDecodeOptions options, out long workingBytes) {
+        byte[]? profile = OfficeImageMetadataInspector.ReadIccProfile(bytes, format,
+            OfficeIccPixelConverter.GetMaximumProfileBytes(bytes.LongLength + imageBytes), options.CancellationToken, out _);
+        workingBytes = OfficeIccPixelConverter.GetWorkingBytes(profile);
+        if (profile == null) return null;
+        int components = CountComponents(bytes, format, options);
+        if (components == 4) return OfficeIccPixelConverter.CreateForInks(profile);
+        OfficeIccPixelConverter? converter = OfficeIccPixelConverter.Create(profile);
+        return converter is { IsSrgb: false } && converter.IsGray == (components == 1) ? converter : null;
+    }
+
     /// <summary>Converts all frames of an animated WebP, which share one profile. An animated GIF only reports its profile.</summary>
     private static string? ApplyEmbeddedColorProfile(byte[] bytes, OfficeImageFormat format, OfficeRasterDecodeOptions options, OfficeRasterImage[] frames) {
         if (format != OfficeImageFormat.Webp) return ApplyEmbeddedColorProfile(bytes, format, options, ref frames[0]);

@@ -25,6 +25,22 @@ internal static partial class OfficeJpegReader {
             out _);
     }
 
+    // Finds the components that hold cyan, magenta, yellow and black, or Y, Cb, Cr and black.
+    private static void FindInkComponents(JpegFrame frame, bool isYcck, out int first, out int second, out int third, out int black) {
+        if (!isYcck && Find('C', 'M', 'Y', 'K', out first, out second, out third, out black) ||
+            Find(1, 2, 3, 4, out first, out second, out third, out black) ||
+            isYcck && Find('C', 'M', 'Y', 'K', out first, out second, out third, out black)) return;
+        (first, second, third, black) = (0, 1, 2, 3);
+
+        bool Find(int id1, int id2, int id3, int id4, out int index1, out int index2, out int index3, out int index4) {
+            index1 = FindComponentIndex(frame.Components, id1);
+            index2 = FindComponentIndex(frame.Components, id2);
+            index3 = FindComponentIndex(frame.Components, id3);
+            index4 = FindComponentIndex(frame.Components, id4);
+            return index1 >= 0 && index2 >= 0 && index3 >= 0 && index4 >= 0;
+        }
+    }
+
     private static byte[] ComposeColorComponents(
         JpegFrame frame,
         BaselineComponentState[] states,
@@ -60,36 +76,10 @@ internal static partial class OfficeJpegReader {
             // PDF Decode arrays own polarity. APP14 still selects the color transform,
             // but only standalone/ICC-image callers need Adobe's inverted CMYK normalized.
             bool invertAdobe = adobeTransform.HasValue && (!usePdfColorTransformDefault || outputRgba);
-            var cIndex = FindComponentIndex(frame.Components, (byte)'C');
-            var mIndex = FindComponentIndex(frame.Components, (byte)'M');
-            var yIndex = FindComponentIndex(frame.Components, (byte)'Y');
-            var kIndex = FindComponentIndex(frame.Components, (byte)'K');
-            if (cIndex < 0 || mIndex < 0 || yIndex < 0 || kIndex < 0) {
-                cIndex = FindComponentIndex(frame.Components, 1);
-                mIndex = FindComponentIndex(frame.Components, 2);
-                yIndex = FindComponentIndex(frame.Components, 3);
-                kIndex = FindComponentIndex(frame.Components, 4);
-                if (cIndex < 0 || mIndex < 0 || yIndex < 0 || kIndex < 0) {
-                    cIndex = 0;
-                    mIndex = 1;
-                    yIndex = 2;
-                    kIndex = 3;
-                }
-            }
-
             var isYcck = requestedColorTransform.HasValue
                 ? requestedColorTransform.Value == 1
                 : adobeTransform == 2;
-            var ycckY = FindComponentIndex(frame.Components, 1);
-            var ycckCb = FindComponentIndex(frame.Components, 2);
-            var ycckCr = FindComponentIndex(frame.Components, 3);
-            var ycckK = FindComponentIndex(frame.Components, 4);
-            if (isYcck && (ycckY < 0 || ycckCb < 0 || ycckCr < 0 || ycckK < 0)) {
-                ycckY = cIndex;
-                ycckCb = mIndex;
-                ycckCr = yIndex;
-                ycckK = kIndex;
-            }
+            FindInkComponents(frame, isYcck, out int cIndex, out int mIndex, out int yIndex, out int kIndex);
 
             for (var y = 0; y < frame.Height; y++) {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -97,10 +87,10 @@ internal static partial class OfficeJpegReader {
                     byte c;
                     byte m;
                     byte y0;
-                    var kVal = SampleComponent(states, isYcck ? ycckK : kIndex, x, y, maxH, maxV, 0, highQualityChroma, imageWidth: frame.Width, imageHeight: frame.Height);
+                    var kVal = SampleComponent(states, kIndex, x, y, maxH, maxV, 0, highQualityChroma, imageWidth: frame.Width, imageHeight: frame.Height);
 
                     if (isYcck) {
-                        SampleYccToRgb(frame, states, ycckY, ycckCb, ycckCr, x, y,
+                        SampleYccToRgb(frame, states, cIndex, mIndex, yIndex, x, y,
                             highQualityChroma, out byte r, out byte g, out byte b);
                         if (invertAdobe) {
                             // YCCK conversion already complements the three native CMY

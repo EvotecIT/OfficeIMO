@@ -374,8 +374,9 @@ internal static partial class OfficeDrawingRasterRenderer {
         int reduction = OfficeRasterReducedDecoder.ChooseReduction(format, width, height, targetWidth, targetHeight,
             Math.Min(OfficeRasterGuards.MaxPixels, available));
         if (reduction == 0 || !transformedTextBudget.TryChargeReducedSource(Math.Max((long)width * height, bytes.Length))) return false;
-        if (!OfficeRasterReducedDecoder.TryDecode(bytes, format, reduction, cancellationToken, out image) || image == null) return false;
-        if (OfficeRasterImageDecoder.ApplyEmbeddedColorProfile(bytes, format, new OfficeRasterDecodeOptions { CancellationToken = cancellationToken }, ref image) is string colorNote)
+        if (!OfficeRasterReducedDecoder.TryDecodeToSrgb(bytes, format, width, height, reduction, cancellationToken,
+                out image, out string? colorNote) || image == null) return false;
+        if (colorNote != null)
             diagnosticSink?.Add(OfficeImageExportDiagnostics.CreateColorNote(colorNote, diagnosticSource));
         transformedTextBudget.ChargeIntermediateSurfacePixels((long)image.Width * image.Height, maximumRasterPixels);
         if (reduction > 1 && (image.Width < targetWidth || image.Height < targetHeight)) {

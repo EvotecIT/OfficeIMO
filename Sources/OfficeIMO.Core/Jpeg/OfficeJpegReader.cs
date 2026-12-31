@@ -284,9 +284,10 @@ internal static partial class OfficeJpegReader {
                 if (!progressive) {
                     ValidateBaselineScan(scan, frame, quantTables, dcTables, acTables);
                     // A truncated scan leaves rows out, which only complete planes show as empty.
-                    if (baselineState is null && !returnColorComponents && options.Reduction == 1 && !options.AllowTruncated && IsFollowedByEndOfImage(data, scanEnd)) {
+                    if (baselineState is null && !returnColorComponents && (options.Reduction == 1 || options.Colors != null) &&
+                        !options.AllowTruncated && IsFollowedByEndOfImage(data, scanEnd)) {
                         baselineState = BaselineState.TryCreateBands(frame, scan, orientation,
-                            checked(data.LongLength + retainedManagedBytes), adobeTransform, options.HighQualityChroma);
+                            checked(data.LongLength + retainedManagedBytes), adobeTransform, options.HighQualityChroma, options.Reduction, options.Colors);
                     }
                     baselineState ??= BaselineState.Create(
                         frame, orientation, checked(data.LongLength + retainedManagedBytes), preserveRaw16, options.Reduction);

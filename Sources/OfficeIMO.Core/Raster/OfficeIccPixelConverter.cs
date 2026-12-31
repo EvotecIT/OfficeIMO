@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-/// <summary>Converts decoded pixels from the RGB or gray ICC profile of a picture to sRGB, for every raster format alike.</summary>
+/// <summary>Converts decoded pixels from the RGB or gray ICC profile of a picture to sRGB, for every raster format alike, and rows of CMYK inks.</summary>
 /// <remarks>
 /// Conversion is relative colorimetric, and colors outside sRGB are clipped. Matrix and gray profiles use prepared tables and also
 /// convert samples of more than eight bits. Table-based (LUT) profiles convert eight-bit samples color by color.
@@ -20,6 +20,9 @@ internal sealed class OfficeIccPixelConverter {
     private readonly OfficeIccColorProfile _profile;
     private readonly double[]?[] _curves = new double[3][];
     private readonly double[] _matrix = new double[9];
+    // The curves of the channels at each eight-bit level, and sRGB for each level of gray.
+    private double[][]? _levels;
+    private byte[]? _grayLevels;
     // Neighbouring pixels repeat colors, so a small table of recent results saves most conversions.
     private int[]? _recentKeys, _recentColors;
 
@@ -33,6 +36,12 @@ internal sealed class OfficeIccPixelConverter {
     }
 
     internal bool IsGray => _profile.ComponentCount == 1;
+
+    /// <summary>True when the four bytes of a pixel are its CMYK inks.</summary>
+    internal bool HasInks => _profile.ComponentCount == 4;
+
+    /// <summary>True once rows were converted while a picture was decoded, so the decoded picture must not be converted again.</summary>
+    internal bool HasConvertedRows { get; private set; }
 
     /// <summary>True when samples of any depth can be converted.</summary>
     internal bool HasMatrix => _profile.HasMatrixInput;
@@ -51,6 +60,12 @@ internal sealed class OfficeIccPixelConverter {
         var converter = new OfficeIccPixelConverter(profile);
         return converter.TryCompareWithSrgb() ? converter : null;
     }
+
+    /// <summary>Returns null when the profile is damaged, unsupported or does not describe CMYK inks.</summary>
+    internal static OfficeIccPixelConverter? CreateForInks(byte[]? profileBytes) =>
+        profileBytes is { Length: <= MaximumProfileBytes } && HasColorSpace(profileBytes, "CMYK") &&
+        OfficeIccColorProfile.TryCreate(profileBytes, out OfficeIccColorProfile? profile) && profile is { ComponentCount: 4 } &&
+        profile.TryConvert(new double[4], OfficeIccRenderingIntent.RelativeColorimetric, out _) ? new OfficeIccPixelConverter(profile) : null;
 
     /// <summary>True when the profile header names the four-letter device color space. Other models can have as many components.</summary>
     internal static bool HasColorSpace(byte[]? profileBytes, string signature) => profileBytes is { Length: > 20 } &&
@@ -104,7 +119,7 @@ internal sealed class OfficeIccPixelConverter {
         byte[] pixels = image.PixelBuffer;
         if (!HasMatrix) {
             if (deep != null) deep.Rgba = null; // Table-based profiles give eight-bit colors.
-            ConvertColors(pixels, cancellationToken);
+            ConvertColors(pixels, 0, pixels.Length, cancellationToken);
             return;
         }
         if (deep?.Rgba is { } samples) {
@@ -117,10 +132,46 @@ internal sealed class OfficeIccPixelConverter {
             }
             return;
         }
-        ConvertBytes(pixels, cancellationToken);
+        ConvertBytes(pixels, 0, pixels.Length, cancellationToken);
     }
 
-    private void ConvertBytes(byte[] pixels, CancellationToken cancellationToken) {
+    /// <summary>Converts a row of pixels in place, from RGBA or from the inks of a CMYK picture. All rows share the prepared tables.</summary>
+    internal void ConvertRow(byte[] pixels, int length, CancellationToken cancellationToken) {
+        HasConvertedRows = true;
+        if (HasInks) ConvertInks(pixels, length, cancellationToken);
+        else if (HasMatrix) ConvertBytes(pixels, 0, length, cancellationToken);
+        else ConvertColors(pixels, 0, length, cancellationToken);
+    }
+
+    private void ConvertInks(byte[] pixels, int length, CancellationToken cancellationToken) {
+        cancellationToken.ThrowIfCancellationRequested();
+        var inks = new double[4];
+        if (_recentKeys == null) {
+            // Every key is possible here. An empty slot holds zero, a key of the first slot, which starts with a key of another slot instead.
+            _recentKeys = new int[1 << 16];
+            _recentKeys[0] = 1;
+        }
+        int[] keys = _recentKeys, colors = _recentColors ??= new int[1 << 16];
+        for (int offset = 0; offset < length; offset += 4) {
+            int cyan = pixels[offset], magenta = pixels[offset + 1], yellow = pixels[offset + 2], black = pixels[offset + 3];
+            int key = cyan << 24 | magenta << 16 | yellow << 8 | black;
+            int slot = GetRecentSlot(key);
+            if (keys[slot] != key) {
+                inks[0] = cyan / 255D; inks[1] = magenta / 255D; inks[2] = yellow / 255D; inks[3] = black / 255D;
+                int light = 255 - black;
+                colors[slot] = TryConvert(inks, out OfficeColor color) ? color.R << 16 | color.G << 8 | color.B
+                    : (255 - cyan) * light / 255 << 16 | (255 - magenta) * light / 255 << 8 | (255 - yellow) * light / 255;
+                keys[slot] = key;
+            }
+            int converted = colors[slot];
+            pixels[offset] = (byte)(converted >> 16); pixels[offset + 1] = (byte)(converted >> 8); pixels[offset + 2] = (byte)converted;
+            pixels[offset + 3] = byte.MaxValue;
+        }
+    }
+
+    private static int GetRecentSlot(int key) => (int)((uint)(key * -1640531527) >> 16);
+
+    private void PrepareLevels() {
         var red = new double[256];
         var gray = new byte[256];
         double[] green = IsGray ? red : new double[256], blue = IsGray ? red : new double[256];
@@ -133,8 +184,15 @@ internal sealed class OfficeIccPixelConverter {
             green[level] = _profile.EvaluateToneCurve(1, level / 255D);
             blue[level] = _profile.EvaluateToneCurve(2, level / 255D);
         }
-        double[] m = _matrix;
-        for (int offset = 0; offset < pixels.Length; offset += 4) {
+        _grayLevels = gray;
+        _levels = new[] { red, green, blue };
+    }
+
+    private void ConvertBytes(byte[] pixels, int start, int length, CancellationToken cancellationToken) {
+        if (_levels == null) PrepareLevels();
+        double[] m = _matrix, red = _levels![0], green = _levels[1], blue = _levels[2];
+        byte[] gray = _grayLevels!;
+        for (int offset = start, end = start + length; offset < end; offset += 4) {
             if ((offset & 0xFFFF) == 0) cancellationToken.ThrowIfCancellationRequested();
             if (IsGray) {
                 pixels[offset] = pixels[offset + 1] = pixels[offset + 2] = gray[pixels[offset]];
@@ -147,13 +205,13 @@ internal sealed class OfficeIccPixelConverter {
         }
     }
 
-    private void ConvertColors(byte[] pixels, CancellationToken cancellationToken) {
+    private void ConvertColors(byte[] pixels, int start, int length, CancellationToken cancellationToken) {
         var components = new double[3];
         int[] keys = _recentKeys ??= new int[1 << 16], colors = _recentColors ??= new int[1 << 16];
-        for (int offset = 0; offset < pixels.Length; offset += 4) {
+        for (int offset = start, end = start + length; offset < end; offset += 4) {
             if ((offset & 0xFFFF) == 0) cancellationToken.ThrowIfCancellationRequested();
             int key = pixels[offset] << 16 | pixels[offset + 1] << 8 | pixels[offset + 2];
-            int slot = (int)((uint)(key * -1640531527) >> 16);
+            int slot = GetRecentSlot(key);
             if (keys[slot] != key + 1) {
                 components[0] = pixels[offset] / 255D; components[1] = pixels[offset + 1] / 255D; components[2] = pixels[offset + 2] / 255D;
                 colors[slot] = TryConvert(components, out OfficeColor color) ? color.R << 16 | color.G << 8 | color.B : key;
