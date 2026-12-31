@@ -406,10 +406,14 @@ public sealed class WordSmartArtSharedPageTests {
         using WordDocument document = WordDocument.Create();
         if (place == "columns") document.Sections[0].ColumnCount = 2;
         AddStoredDiagram(document, place == "cell" ? document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0] : document.AddParagraph("Before "));
+        document.AddParagraph("Q").FontFamily = "Courier New";
         if (place == "line") document.Paragraphs.Single(paragraph => paragraph.IsSmartArt).AddText("after");
         Assert.True(ReplaceInDiagram(document, "<a:rPr sz=\"1200\"/>", "<a:rPr sz=\"1200\"><a:latin typeface=\"Courier New\"/></a:rPr>"));
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ConvertToPdfWithEvidence().ToBytes());
-        Assert.Contains("Courier", pdf.GetPage(1).Letters.First(letter => letter.Value == "N").FontName, StringComparison.Ordinal);
+        // A computer without the font draws both in the same substitute.
+        Assert.Equal(Font("Q"), Font("N"));
+
+        string Font(string value) => Assert.Single(pdf.GetPage(1).Letters, letter => letter.Value == value).FontName!.Split('+').Last();
     }
 
     // The background of a diagram is in its data, and so is the relationship of a picture there.
