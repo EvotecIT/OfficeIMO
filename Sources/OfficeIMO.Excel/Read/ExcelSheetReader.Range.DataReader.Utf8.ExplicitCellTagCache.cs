@@ -105,9 +105,7 @@ namespace OfficeIMO.Excel {
                 Vector128<byte> suffixBytes = Vector128.Create<byte>(bytes);
                 Vector128<byte> suffixMask = Vector128.Create<byte>(mask);
                 // The part after the style number lets a tag with another style match too.
-                int tailStart = suffix.StartsWith("\" s=\""u8) ? 5 : suffix.Length;
-                while (tailStart < suffix.Length && (uint)(suffix[tailStart] - '0') <= 9) tailStart++;
-                ReadOnlySpan<byte> tail = suffix.Slice(tailStart);
+                ReadOnlySpan<byte> tail = AfterStyleNumber(suffix);
                 bytes.Clear();
                 tail.CopyTo(bytes);
                 mask.Clear();
@@ -137,6 +135,12 @@ namespace OfficeIMO.Excel {
                 while (start < tag.Length && (uint)((tag[start] | 0x20) - 'a') < 26) start++;
                 end = start;
                 while (end < tag.Length && (uint)(tag[end] - '0') <= 9) end++;
+            }
+
+            private static ReadOnlySpan<byte> AfterStyleNumber(ReadOnlySpan<byte> suffix) {
+                int start = suffix.StartsWith("\" s=\""u8) ? 5 : suffix.Length;
+                while (start < suffix.Length && (uint)(suffix[start] - '0') <= 9) start++;
+                return suffix.Slice(start);
             }
 
             private struct Utf8ExplicitCellTagCacheEntry {

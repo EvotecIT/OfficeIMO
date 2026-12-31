@@ -495,7 +495,7 @@ namespace OfficeIMO.Excel {
                     if (daySerialText.Length == 5 && timeTicks % TimeSpan.TicksPerMinute == 0) {
                         writer.Write("><v>");
                         writer.Write(daySerialText);
-                        writer.Write(FiveDigitDayMinuteFractionSuffixes[checked((int)(timeTicks / TimeSpan.TicksPerMinute))]);
+                        if (timeTicks != 0) writer.Write(MinuteFractions.Suffixes[checked((int)(timeTicks / TimeSpan.TicksPerMinute))]);
                         writer.Write("</v></c>");
                         return;
                     }
@@ -546,6 +546,11 @@ namespace OfficeIMO.Excel {
             }
 
 #if NET7_0_OR_GREATER
+            /// <summary>The fraction of a day for each whole minute after a five-digit day, created with the first time of day.</summary>
+            private static class MinuteFractions {
+                internal static readonly string[] Suffixes = CreateFiveDigitDayMinuteFractionSuffixes();
+            }
+
             private static string[] CreateFiveDigitDayMinuteFractionSuffixes() {
                 const int fractionDigitCount = 12;
                 const ulong fractionScale = 1_000_000_000_000UL;

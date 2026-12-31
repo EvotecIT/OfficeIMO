@@ -170,8 +170,10 @@ namespace OfficeIMO.Excel {
                     "><v>"u8.CopyTo(output);
                     daySerial.TryFormat(output.Slice(4), out _, default, CultureInfo.InvariantCulture);
                     int suffixEnd = 9;
-                    foreach (char digit in FiveDigitDayMinuteFractionSuffixes[(int)(timeTicks / TimeSpan.TicksPerMinute)]) {
-                        output[suffixEnd++] = (byte)digit;
+                    if (timeTicks != 0) {
+                        foreach (char digit in MinuteFractions.Suffixes[(int)(timeTicks / TimeSpan.TicksPerMinute)]) {
+                            output[suffixEnd++] = (byte)digit;
+                        }
                     }
                     return CloseUtf8Value(output, suffixEnd);
                 }
