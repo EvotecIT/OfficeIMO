@@ -240,7 +240,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (TryGetNextForcedBreak(block.ForcedBreaks, offset, out HtmlRenderForcedBreak? cut) && cut!.Offset > offset + 0.0001D
                 && cut.Offset <= start + 0.0001D) continue;
             if (start - LeadingEdges(element) > offset + 0.0001D && !CanStartParallelRow(region, 0, Enumerable.Range(0, region.Items.Count)
-                    .Where(item => region.Items[item].Row == 0), region.Rows[0].Start, new ParallelPage(0, pageNumber, remaining - pageHeight, remaining, pageHeight, _activePageGeometry, null))) {
+                    .Where(item => region.Items[item].Row == 0), region.Rows[0].Start, new ParallelPage(0, pageNumber, remaining - pageHeight, remaining, pageHeight, _activePageGeometry, null),
+                    ResolveParallelRowBreaks(region)[1])) {
                 // The page has no room for the first content, so the whole region goes to the next one.
                 _movedParallelRegions[element] = pageNumber;
                 continue;

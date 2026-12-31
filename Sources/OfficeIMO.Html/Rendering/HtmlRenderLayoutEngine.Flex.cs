@@ -297,7 +297,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (style.OverflowY == "visible") {
                 foreach (FlowPaintLayer layer in itemPaintLayers) {
                     if (layer.Y + layer.Block.PagedPaintExtent <= pagedPaintExtent + 0.0001D) continue;
-                    foreach (var bounds in ParallelPaintBounds(layer.Block.Visuals, imagesOnly: false)) pagedPaintExtent = Math.Max(pagedPaintExtent, layer.Y + bounds.Bottom);
+                    foreach (var bounds in ParallelPaintBounds(layer.Block.Visuals, imagesOnly: false)) {
+                        var visible = rowClip.Intersect(new ParallelBounds(bounds.Left + layer.X, bounds.Top + layer.Y, bounds.Right + layer.X, bounds.Bottom + layer.Y));
+                        if (!visible.IsEmpty) pagedPaintExtent = Math.Max(pagedPaintExtent, visible.Bottom);
+                    }
                 }
             }
         } else if (_options.Mode == HtmlRenderMode.Paged && (style.ExplicitHeight.HasValue

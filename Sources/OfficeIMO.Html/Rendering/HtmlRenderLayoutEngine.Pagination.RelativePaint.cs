@@ -28,8 +28,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // For content that a page's part of a moved box takes along: the pages of its lines and images, and where a page of
         // a source page ends for the paint around them.
         private readonly Dictionary<HtmlRenderVisual, int> _movedTargets = new();
-        private readonly Dictionary<(int Source, int Page), double> _movedEnds = new(), _movedStarts = new();
-        private readonly List<(HtmlRenderVisual Visual, int Source, double Top, double Bottom)> _movedLines = new();
+        private readonly Dictionary<(HtmlRenderVisual Part, int Page), double> _movedEnds = new(), _movedStarts = new();
+        private readonly List<(HtmlRenderVisual Visual, HtmlRenderVisual Part, int Source, double Top, double Bottom)> _movedLines = new();
         private double _movedMaximum;
         private int _materialized;
 
@@ -48,7 +48,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             double maximum = _starts[_starts.Count - 1];
             for (int source = 0; source < flowPageCount; source++) {
                 foreach (HtmlRenderVisual visual in _pages[source].Scene) {
-                    Inspect(visual, source, double.NegativeInfinity, double.PositiveInfinity, OfficeTransform.Identity, false, ref maximum);
+                    Inspect(visual, source, double.NegativeInfinity, double.PositiveInfinity, OfficeTransform.Identity, null, ref maximum);
                 }
             }
             while (maximum > _starts[_starts.Count - 1] + Epsilon
@@ -62,7 +62,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 AppendWindow(_pages[_pages.Count - 1]);
             }
 
-            foreach (var line in _movedLines) PlaceMovedLine(line.Visual, line.Source, line.Top, line.Bottom);
+            foreach (var line in _movedLines) PlaceMovedLine(line.Visual, line.Part, line.Source, line.Top, line.Bottom);
 
             var scenes = _pages.Select(page => new List<HtmlRenderVisual>()).ToList();
             for (int source = 0; source < flowPageCount; source++) {
@@ -72,7 +72,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         continue;
                     }
                     foreach (KeyValuePair<int, HtmlRenderVisual> item in Route(
-                        visual, source, double.NegativeInfinity, double.PositiveInfinity, OfficeTransform.Identity, false)) {
+                        visual, source, double.NegativeInfinity, double.PositiveInfinity, OfficeTransform.Identity, null)) {
                         scenes[item.Key].Add(item.Value);
                     }
                 }
@@ -85,7 +85,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             _starts.Add(_starts[_starts.Count - 1] + Math.Max(1D, page.Height - page.Margins.Top - page.Margins.Bottom));
 
         private bool Inspect(HtmlRenderVisual visual, int source, double clipTop, double clipBottom,
-            OfficeTransform transform, bool isMoved, ref double maximum) {
+            OfficeTransform transform, HtmlRenderVisual? moved, ref double maximum) {
             _engine.ChargeLayoutOperation("relative paint window inspection");
             if (visual.IsOutOfFlowPaint) return false;
             Constrain(visual, transform, ref clipTop, ref clipBottom);
@@ -93,23 +93,23 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (visual.PaintChildren is { } children) {
                 if (visual is HtmlRenderEffectGroup effect) {
                     transform = effect.Transform.Then(transform);
-                    isMoved |= effect.TransformedBox?.DividesBeforeMoving == true;
+                    if (effect.TransformedBox?.DividesBeforeMoving == true) moved ??= visual;
                 }
                 // A singular effect has no two-dimensional paint support. Keep
                 // its existing source representation; it cannot supply an
                 // invertible physical-window clip or require overflow pages.
                 if (!transform.TryInvert(out _)) return false;
                 foreach (HtmlRenderVisual child in children) {
-                    relative |= Inspect(child, source, clipTop, clipBottom, transform, isMoved, ref maximum);
+                    relative |= Inspect(child, source, clipTop, clipBottom, transform, moved, ref maximum);
                 }
-            } else if (isMoved && visual is not HtmlRenderLayoutBox) {
+            } else if (moved != null && visual is not HtmlRenderLayoutBox) {
                 HtmlRenderRectangle bounds = PaintBounds(visual, transform);
                 double top = Math.Max(bounds.Y, clipTop), bottom = Math.Min(bounds.Bottom, clipBottom);
                 if (bounds.Width > Epsilon && bottom > top + Epsilon) {
                     // Paint before the first page has no page to go to.
                     relative = Virtual(source, bottom) > _starts[source + 1] + Epsilon || source > 0 && Virtual(source, top) < _starts[source] - Epsilon;
                     if (relative) _movedMaximum = Math.Max(_movedMaximum, Virtual(source, bottom));
-                    if (IsLine(visual)) _movedLines.Add((visual, source, top, bottom));
+                    if (IsLine(visual)) _movedLines.Add((visual, moved, source, top, bottom));
                 }
             } else if (CanMove(visual)) {
                 relative = true;
@@ -124,18 +124,18 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         private Dictionary<int, HtmlRenderVisual> Route(HtmlRenderVisual visual, int source, double clipTop, double clipBottom,
-            OfficeTransform transform, bool isMoved) {
+            OfficeTransform transform, HtmlRenderVisual? moved) {
             _engine.ChargeLayoutOperation("relative paint routing");
             if (!_relativeTrees.Contains(visual) || visual.IsOutOfFlowPaint
                 || visual is HtmlRenderLogicalTextGroup { IsFlowAnchor: true }) return AtSource(visual, source);
             Constrain(visual, transform, ref clipTop, ref clipBottom);
             if (visual.PaintChildren is { } children) {
                 OfficeTransform childTransform = visual is HtmlRenderEffectGroup effect ? effect.Transform.Then(transform) : transform;
-                isMoved |= visual is HtmlRenderEffectGroup { TransformedBox.DividesBeforeMoving: true };
+                if (visual is HtmlRenderEffectGroup { TransformedBox.DividesBeforeMoving: true }) moved ??= visual;
                 if (!childTransform.TryInvert(out _)) return AtSource(visual, source);
                 var groups = new Dictionary<int, List<HtmlRenderVisual>>();
                 foreach (HtmlRenderVisual child in children) {
-                    foreach (KeyValuePair<int, HtmlRenderVisual> item in Route(child, source, clipTop, clipBottom, childTransform, isMoved)) {
+                    foreach (KeyValuePair<int, HtmlRenderVisual> item in Route(child, source, clipTop, clipBottom, childTransform, moved)) {
                         if (!groups.TryGetValue(item.Key, out List<HtmlRenderVisual>? group)) groups[item.Key] = group = new();
                         group.Add(item.Value);
                     }
@@ -157,7 +157,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 }
                 return result;
             }
-            if (!isMoved && !CanMove(visual)) return AtSource(visual, source);
+            if (moved == null && !CanMove(visual)) return AtSource(visual, source);
 
             HtmlRenderRectangle paintBounds = PaintBounds(visual, transform);
             if (paintBounds.Width <= Epsilon) return AtSource(visual, source);
@@ -169,9 +169,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
             double virtualBottom = Virtual(source, bottom);
             bool isWhole = _movedTargets.TryGetValue(visual, out int wholeTarget);
             if (isWhole && wholeTarget == source) return AtSource(visual, source);
-            int target = isWhole ? wholeTarget : Math.Max(0, FindWindow(virtualTop) - (isMoved ? 1 : 0));
-            for (; target < _pages.Count && (isWhole ? target == wholeTarget : WindowStart(source, target, isMoved) < virtualBottom - Epsilon); target++) {
-                if (!isWhole && WindowEnd(source, target, isMoved) <= virtualTop + Epsilon) continue;
+            int target = isWhole ? wholeTarget : Math.Max(0, FindWindow(virtualTop) - (moved != null ? 1 : 0));
+            for (; target < _pages.Count && (isWhole ? target == wholeTarget : WindowStart(moved, target) < virtualBottom - Epsilon); target++) {
+                if (!isWhole && WindowEnd(moved, target) <= virtualTop + Epsilon) continue;
                 if ((visual is HtmlRenderNamedDestination || visual is HtmlRenderBookmarkAnchor)
                     && !_ownedNavigation.Add(visual)) break;
                 double dy = OffsetY(source, target);
@@ -186,8 +186,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         projected.LayoutY, projected.LayoutHeight);
                 }
                 double pageTop = _pages[target].Margins.Top - _starts[target];
-                double visibleTop = isWhole ? top + dy : Math.Max(top + dy, pageTop + WindowStart(source, target, isMoved));
-                double visibleBottom = isWhole ? bottom + dy : Math.Min(bottom + dy, pageTop + WindowEnd(source, target, isMoved));
+                double visibleTop = isWhole ? top + dy : Math.Max(top + dy, pageTop + WindowStart(moved, target));
+                double visibleBottom = isWhole ? bottom + dy : Math.Min(bottom + dy, pageTop + WindowEnd(moved, target));
                 if (visibleBottom <= visibleTop + Epsilon) continue;
                 if (visibleTop > paintBounds.Y + dy + Epsilon || visibleBottom < paintBounds.Bottom + dy - Epsilon) {
                     Count();
@@ -200,7 +200,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         /// <summary>A line or an image of a moved part goes whole to the page that shows most of it, if it fits there with the margins.</summary>
-        private void PlaceMovedLine(HtmlRenderVisual visual, int source, double top, double bottom) {
+        private void PlaceMovedLine(HtmlRenderVisual visual, HtmlRenderVisual part, int source, double top, double bottom) {
             double virtualTop = Virtual(source, top), virtualBottom = Virtual(source, bottom);
             int target = FindWindow((virtualTop + virtualBottom) / 2D);
             if (!FitsPage(source, target, top, bottom)) target = FindWindow(virtualTop);
@@ -208,18 +208,18 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (!FitsPage(source, target, top, bottom)) return;
             _movedTargets[visual] = target;
             if (virtualBottom > _starts[target + 1] + Epsilon)
-                _movedEnds[(source, target)] = _movedEnds.TryGetValue((source, target), out double end) ? Math.Max(end, virtualBottom) : virtualBottom;
+                _movedEnds[(part, target)] = _movedEnds.TryGetValue((part, target), out double end) ? Math.Max(end, virtualBottom) : virtualBottom;
             if (virtualTop < _starts[target] - Epsilon)
-                _movedStarts[(source, target)] = _movedStarts.TryGetValue((source, target), out double start) ? Math.Min(start, virtualTop) : virtualTop;
+                _movedStarts[(part, target)] = _movedStarts.TryGetValue((part, target), out double start) ? Math.Min(start, virtualTop) : virtualTop;
         }
 
         // The paint around moved lines changes pages where the lines do.
-        private double WindowEnd(int source, int page, bool isMoved) =>
-            isMoved && _movedEnds.TryGetValue((source, page), out double end) ? end
-            : isMoved && _movedStarts.TryGetValue((source, page + 1), out double next) ? next
-            : isMoved && page == _pages.Count - 1 ? _starts[page + 1] + _pages[page].Margins.Bottom : _starts[page + 1];
+        private double WindowEnd(HtmlRenderVisual? moved, int page) =>
+            moved != null && _movedEnds.TryGetValue((moved, page), out double end) ? end
+            : moved != null && _movedStarts.TryGetValue((moved, page + 1), out double next) ? next
+            : moved != null && page == _pages.Count - 1 ? _starts[page + 1] + _pages[page].Margins.Bottom : _starts[page + 1];
 
-        private double WindowStart(int source, int page, bool isMoved) => page == 0 ? _starts[0] : WindowEnd(source, page - 1, isMoved);
+        private double WindowStart(HtmlRenderVisual? moved, int page) => page == 0 ? _starts[0] : WindowEnd(moved, page - 1);
 
         private double Virtual(int source, double y) => _starts[source] + y - _pages[source].Margins.Top;
 

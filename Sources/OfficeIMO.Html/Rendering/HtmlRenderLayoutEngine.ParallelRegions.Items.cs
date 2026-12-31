@@ -31,7 +31,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (!pages.IsValid) return Reject();
             ParallelPage page = pages.At(start);
             bool canMove = row > 0 ? start > page.Start + 0.0001D : context.CanMove;
-            if (canMove && !CanStartParallelRow(region, row, startingItems[row], start, page)) {
+            if (canMove && !CanStartParallelRow(region, row, startingItems[row], start, page, breaks[row + 1])) {
                 if (row == 0) {
                     // The page before has no room for the first content, so the whole region goes to the next one.
                     _movedParallelRegions[element] = page.Number;
@@ -63,11 +63,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 OfficeDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(element));
             // Regions inside were divided for places that no longer apply.
             ForgetColumnSiblings();
-            foreach (IElement nested in _parallelRegionsInside[element]) {
-                if (ReferenceEquals(nested, element)) continue;
-                _parallelRegionContexts.Remove(nested);
-                _projectedParallelRegions.Remove(nested);
-            }
+            ForgetNestedParallelRegions(element);
             return null;
         }
     }
@@ -115,11 +111,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     /// <summary>Whether every item that starts on this page has room for its first content, and the rows it stays with do.</summary>
-    private bool CanStartParallelRow(ParallelRegion region, int row, IEnumerable<int> items, double start, ParallelPage page) {
+    private bool CanStartParallelRow(ParallelRegion region, int row, IEnumerable<int> items, double start, ParallelPage page, HtmlPageBreakTarget breakAfter) {
         double source = region.Rows[row].Start;
-        foreach (HtmlRenderAvoidBreakRange keep in region.Keeps) {
+        // A forced break after the row wins over keeping it with the next one.
+        if (breakAfter == HtmlPageBreakTarget.None) foreach (HtmlRenderAvoidBreakRange keep in region.Keeps) {
             ChargeLayoutOperation("parallel rows kept together");
-            if (Math.Abs(keep.Start - source) <= 0.0001D && keep.End - keep.Start <= page.Height + 0.0001D
+            if ((keep.Scope & HtmlFragmentationScope.Page) != 0 && Math.Abs(keep.Start - source) <= 0.0001D && keep.End - keep.Start <= page.Height + 0.0001D
                 && start + keep.End - keep.Start > page.End + 0.0001D) return false;
         }
         return items.All(index => CanStartParallelItem(region.Items[index], start + region.Items[index].Offset, page));
@@ -151,8 +148,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
         DividedParallelItem? divided = DivideParallelItem(item, style, start, pages, null);
         if (divided == null || !HasFixedParallelHeight(item.Style)) return divided;
         // A box with its own height keeps it. The pages take its repeated groups and the room they leave from the empty end.
-        double height = item.Style.AspectRatio.HasValue && !item.Style.ExplicitHeight.HasValue && !item.Style.MinHeight.HasValue
-            && item.Style.OverflowY == "visible" ? Math.Max(item.Height, divided.Height) : item.Height;
+        // Other limits let it grow with its divided content.
+        double height = item.Height;
+        if (!item.Style.ExplicitHeight.HasValue && item.Style.OverflowY == "visible") {
+            height = Math.Max(height, ReferenceEquals(style, item.Style) && !item.Style.AspectRatio.HasValue
+                ? divided.PlaceOf(divided.SourceContentEnd) + item.Style.MarginBottom + item.Style.BorderBottomWidth + item.Style.PaddingBottom : divided.Height);
+            if (item.Style.MaxHeight is { } maximum)
+                height = Math.Max(item.Height, Math.Min(height, maximum + item.Style.MarginTop + item.Style.MarginBottom + (item.Style.BorderBox ? 0D : item.Style.VerticalInsets)));
+        }
         double source = divided.SourceAt(height);
         if (item.Style.OverflowY == "visible" && Math.Abs(source - divided.FlowHeight) > 0.0001D
             && DivideParallelItem(item, WithParallelHeight(item.Style, source, source >= divided.FlowHeight), start, pages, divided) is { } sized) divided = sized;
@@ -177,7 +180,30 @@ internal sealed partial class HtmlRenderLayoutEngine {
             || item.Style.Display is "table" or "inline-table") return null;
         DividedParallelItem? natural = divided.Source != null ? divided : DivideParallelItem(item, NaturalParallelStyle(item), divided.Start, pages, null);
         if (natural == null) return null;
-        return DivideParallelItem(item, WithParallelHeight(item.Style, natural.SourceAt(end - natural.Start), holdsContent: true), natural.Start, pages, natural);
+        HtmlRenderBoxStyle filledStyle = WithParallelHeight(item.Style, natural.SourceAt(end - natural.Start), holdsContent: true);
+        double[] places = NestedParallelPlaces(item);
+        DividedParallelItem? filled = DivideParallelItem(item, filledStyle, natural.Start, pages, natural);
+        if (filled == null || places.Length == 0 || NestedParallelPlaces(item).Zip(places, (after, before) => Math.Abs(after - before) <= 0.0001D).All(same => same)) return filled;
+        // The height moved rows inside the item, for example centered ones, so their pages end elsewhere.
+        ForgetNestedParallelRegions(item.Element!);
+        filled = DivideParallelItem(item, filledStyle, natural.Start, pages, null);
+        if (filled != null && filled.Start + filled.Height <= end + 0.0001D) return filled;
+        ForgetNestedParallelRegions(item.Element!);
+        return DivideParallelItem(item, NaturalParallelStyle(item), natural.Start, pages, null);
+    }
+
+    private double[] NestedParallelPlaces(ParallelItem item) =>
+        item.Element == null || !_parallelRegionsInside.TryGetValue(item.Element, out List<IElement>? inside) ? Array.Empty<double>()
+            : inside.Where(nested => _projectedParallelRegions.ContainsKey(nested))
+                .Select(nested => TryResolveParallelContentStart(nested, item.Element, out double top) ? top : 0D).ToArray();
+
+    private void ForgetNestedParallelRegions(IElement element) {
+        if (!_parallelRegionsInside.TryGetValue(element, out List<IElement>? inside)) return;
+        foreach (IElement nested in inside) {
+            if (ReferenceEquals(nested, element)) continue;
+            _parallelRegionContexts.Remove(nested);
+            _projectedParallelRegions.Remove(nested);
+        }
     }
 
     /// <summary>The empty end of an item would repeat with the footer of its table, so items with tables start from their own height.</summary>
@@ -272,7 +298,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 }
                 if (fragment.AuthoredBreak is { } authored && offset < block.Height - 0.0001D) {
                     ConsumePagedForcedBreak(block, authored, consumedBoundaries);
-                    next = authored.Target;
+                    // The breaks after and before two neighbors share one place.
+                    IReadOnlyList<int> entries = HtmlRenderForcedBreakBoundaryIndex.Of(block.ForcedBreaks, authored.Boundary, out int inspected);
+                    next = entries.Count < 2 ? authored.Target : FoldForcedPageBoundary(block.ForcedBreaks, entries[0], block.ForcedBreaks.Count, out inspected).Target;
+                    ChargeLayoutOperations(inspected, "parallel item page boundary");
                     continues = false;
                 }
             } else if (atTop) return null;
@@ -437,6 +466,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (height >= Height - 0.0001D) return Source!.Height + height - Height;
             (double source, double place, double size) = Fragments.LastOrDefault(fragment => fragment.Place <= height + 0.0001D);
             return source + Math.Min(size, height - place);
+        }
+
+        /// <summary>The place of a position in the unbroken box.</summary>
+        internal double PlaceOf(double offset) {
+            (double source, double place, _) = Fragments.LastOrDefault(fragment => fragment.Source < offset - 0.0001D);
+            return place + offset - source;
         }
 
         internal void ReportLosses(HtmlRenderLayoutEngine engine) {

@@ -33,6 +33,39 @@ public sealed partial class HtmlRenderingTests {
         Assert.DoesNotContain(rendered.NativeDiagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.TableHeaderRepeatSuppressed);
     }
 
+    /// <summary>A block that may grow holds its repeated headers, so the next row starts below its last table row.</summary>
+    [Theory]
+    [InlineData("min-height:1px")]
+    [InlineData("max-height:900px")]
+    public void HtmlParallelRows_NextRowStartsBelowRepeatedHeaders(string limit) {
+        var text = RenderDividedRows("<div style='" + limit + "'>" + ParallelRegionTable("A", 18) + "</div><div>Beside</div><div>Next</div>");
+
+        // The pages hold 8, 9 and 1 of the 18 rows below the repeated header.
+        (int page, double y, _) = Assert.Single(text, item => item.Text.Text == "A17");
+        (int nextPage, double nextY, _) = Assert.Single(text, item => item.Text.Text == "Next");
+        Assert.Equal(page, nextPage);
+        Assert.InRange(nextY, y + 19.9D, 200D);
+    }
+
+    /// <summary>A row stays on its page when only columns or a forced break lie between it and the next row.</summary>
+    [Theory]
+    [InlineData("break-after:avoid-column", "break-inside:avoid;height:60px")]
+    [InlineData("break-after:avoid", "break-before:page")]
+    public void HtmlParallelRows_KeepsOnlyApplyBetweenRowsOfAPage(string first, string second) {
+        string lines = string.Concat(Enumerable.Range(0, 12).Select(index => "<p>L" + index + "</p>"));
+        var text = RenderDividedRows("<div>" + lines + "</div><div>Beside</div><div style='height:130px;" + first + "'>Row</div><div>Beside</div>"
+            + "<div style='" + second + "'>Next</div>");
+
+        Assert.Equal(1, Assert.Single(text, item => item.Text.Text == "L11").Page);
+        Assert.Equal(1, Assert.Single(text, item => item.Text.Text == "Row").Page);
+        Assert.Equal(2, Assert.Single(text, item => item.Text.Text == "Next").Page);
+    }
+
+    private static IReadOnlyList<(int Page, double Y, HtmlRenderText Text)> RenderDividedRows(string rows) =>
+        ParallelRegionText(HtmlRenderTestDriver.Render("<!DOCTYPE html><style>@page{size:300px 200px;margin:0}body{margin:0;font:10px/20px Arial}td,th{padding:0;height:20px}"
+            + "table{border-spacing:0}p{margin:0}.r{display:flex;flex-wrap:wrap;align-items:flex-start}.r>*{width:150px}</style><p>Intro</p><div class='r'>"
+            + rows + "</div>", new HtmlRenderOptions { Mode = HtmlRenderMode.Paged }));
+
     /// <summary>A transform moves each page's part of a table with its repeated header, on to the pages where that puts it.</summary>
     [Theory]
     [InlineData("transform:translateY(60px)")]
