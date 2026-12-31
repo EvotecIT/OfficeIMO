@@ -680,7 +680,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     ushort legacyColumn = checked((ushort)(effectiveColumn - 1));
                     var coordinate = (legacyRow, legacyColumn);
                     LegacyXlsCell? legacyCell = ConvertCell(sheet, sharedStrings, sheetIndex, cell, legacyRow, legacyColumn, styleTable, dateSystem, formulaNameIndex, sharedFormulaTable, arrayFormulaTable, fontTable);
-                    int position = (legacyRow << 16) | legacyColumn;
+                    int position = legacyRow * 256 + legacyColumn;
                     if (cellsByCoordinate == null) {
                         if (position > lastPosition) {
                             lastPosition = position;
