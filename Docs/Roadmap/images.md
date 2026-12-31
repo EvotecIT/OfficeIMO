@@ -11,8 +11,3 @@ Reading, editing, drawing and saving raster and SVG images in `OfficeIMO.Core`. 
 - **HEIC on Windows and Linux**: Establish a licensed way to read HEIC photos on hosts without a system codec. Keep OfficeIMO free of COM and of any bundled or owned HEVC decoder.
 - **Clear HEIC codec errors**: Report the `image-codec-unavailable` diagnostic and its `NoPlatformCodec` reason through the shared document conversion API, as direct image decoding does.
 - **Remaining metafile records**: Draw XOR gradient fills, EMF+ line caps and path gradients, and device-dependent bitmaps in EMF and WMF pictures. Leave PCX and other uncommon formats to a codec supplied by the caller.
-
-## SVG text
-
-- **Same shortened labels in SVG and raster images**: Raster output shortens an unwrapped single line that is wider than its frame, while SVG writes it whole. Give both the same text, and size chart category labels from the measured font so they are not shortened.
-- **Vertical text without a vertical shaper**: Raster output stacks upright letters where a browser turns Latin text sideways. Turn it in the managed layout too.

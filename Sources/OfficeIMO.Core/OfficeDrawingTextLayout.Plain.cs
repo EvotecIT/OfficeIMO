@@ -53,6 +53,21 @@ internal static partial class OfficeDrawingTextLayout {
     }
 
     /// <summary>
+    /// The part of an unwrapped line that SVG and raster output show: the whole line when it fits the frame, and otherwise its beginning
+    /// with an ellipsis. Lines with breaks of their own, positioned text and text that is clipped instead stay whole.
+    /// </summary>
+    internal static string ShortenToFrame(OfficeDrawingText text, string line, OfficeRasterCanvas textMetrics, double outputScale = 1D) {
+        if (text.OverflowBehavior != OfficeTextOverflowBehavior.Ellipsis || text.TextAdvanceWidth.HasValue || text.GlyphTransform.HasValue ||
+            text.OutlineStrokeColor.HasValue || text.BaselineScale != 1D || text.BaselineOffset != 0D || !text.FeatureSettings.IsDefault ||
+            !string.Equals(text.FontPalette, "normal", StringComparison.OrdinalIgnoreCase) || line.IndexOfAny(LineBreaks) >= 0) return line;
+        // A frame of exactly the measured width holds its text at every output scale.
+        double size = (text.Font.Size > 0D ? text.Font.Size : 10D) * outputScale;
+        return textMetrics.FitTextToWidth(line, size, text.Width * outputScale * (1D + 1E-9D), text.Font.FamilyName, text.Font.Style);
+    }
+
+    private static readonly char[] LineBreaks = { '\r', '\n' };
+
+    /// <summary>
     /// The lines of text without a frame to wrap or align in. As in SVG output, the first baseline is one font size below the top
     /// and only the line breaks of the text itself start a line.
     /// </summary>
@@ -63,10 +78,9 @@ internal static partial class OfficeDrawingTextLayout {
         Func<string?, double, double> measure = (value, size) =>
             textMetrics.MeasureText(value, size * outputScale, text.Font.FamilyName, text.Font.Style) / outputScale;
         IReadOnlyList<OfficeTextLine> lines = OfficeTextLayoutEngine.MeasureUnwrappedLines(text.RasterText, fontSize, measure);
-        // A single line obeys the overflow rule of the text; lines with breaks of their own stay whole.
-        if (lines.Count == 1 && text.OverflowBehavior == OfficeTextOverflowBehavior.Ellipsis && lines[0].Width > text.Width) {
-            string shortened = OfficeTextLayoutEngine.FindFittingTextElementSlice(lines[0].Text, fontSize, text.Width, measure, trimStart: false, ellipsis: "...");
-            lines = new[] { new OfficeTextLine(shortened, measure(shortened, fontSize)) };
+        if (lines.Count == 1) {
+            string shortened = ShortenToFrame(text, lines[0].Text, textMetrics, outputScale);
+            if (!string.Equals(shortened, lines[0].Text, StringComparison.Ordinal)) lines = new[] { new OfficeTextLine(shortened, measure(shortened, fontSize)) };
         }
         double width = 0D;
         foreach (OfficeTextLine line in lines) width = Math.Max(width, line.Width);

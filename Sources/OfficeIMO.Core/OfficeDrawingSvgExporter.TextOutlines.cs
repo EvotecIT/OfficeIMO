@@ -90,11 +90,9 @@ internal static partial class OfficeDrawingSvgExporter {
             bool strokes = stroked?.OutlineStrokeColor == null;
             void Begin() {
                 if (attributes < 0) {
-                    // Whether vertical text could be shaped is known before its first glyph is painted.
-                    bool clipped = definitions != null && !canvas.CapturedVerticalFallback;
-                    if (clipped) target.Append(definitions);
+                    if (definitions != null) target.Append(definitions);
                     target.Append("<g");
-                    if (clipped) target.AppendClipPathReference(clipId!);
+                    if (definitions != null) target.AppendClipPathReference(clipId!);
                     attributes = target.Length;
                     target.Append('>');
                 }

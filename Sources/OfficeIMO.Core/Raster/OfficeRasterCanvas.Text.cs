@@ -100,29 +100,6 @@ internal sealed partial class OfficeRasterCanvas {
         string? fontFamily = null) =>
         DrawTextCore(text, x, y, width, height, color, fontSize, alignment, style, fontFamily, OfficeTextOverflowBehavior.Ellipsis, null);
 
-    internal void DrawBaselineText(
-        string? text,
-        double x,
-        double y,
-        double width,
-        double height,
-        OfficeColor color,
-        double fontSize,
-        OfficeAlignment alignment,
-        OfficeFontStyle style,
-        string? fontFamily) {
-        if (string.IsNullOrEmpty(text) || color.A == 0 || width <= 0D || height <= 0D) return;
-        // Drawing text already supplies its content rectangle. The canvas's standalone
-        // DrawText inset must not shrink that rectangle a second time.
-        double size = ResolveRasterTextSize(fontSize, height, positioned: false);
-        string value = FitRasterText(text!, size, Math.Max(1D, width), fontFamily, style,
-            featureSettings: null, textDirection: OfficeTextDirection.Auto);
-        DrawTextCore(
-            value, x, y, width, height, color, fontSize, alignment, style, fontFamily,
-            OfficeTextOverflowBehavior.Clip, textAdvanceWidth: null,
-            baselineFontSize: fontSize);
-    }
-
     internal void DrawPositionedText(
         string? text,
         double x,

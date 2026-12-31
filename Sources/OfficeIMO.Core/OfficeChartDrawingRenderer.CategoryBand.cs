@@ -188,10 +188,10 @@ public static partial class OfficeChartDrawingRenderer {
         double determinant = 2D - 2D * cos;
         // Without a turn there is no point that moves the box.
         if (determinant < 1E-9D) {
-            drawing.AddText(text, left, top, width, height, font, color, OfficeAlignment.Center, height);
+            AddLabelText(drawing, text, left, top, width, height, font, color, OfficeAlignment.Center, height);
             return;
         }
-        drawing.AddText(text, left, top, width, height, font, color, OfficeAlignment.Center, height, rotationDegrees: degrees,
+        AddLabelText(drawing, text, left, top, width, height, font, color, OfficeAlignment.Center, height, rotationDegrees: degrees,
             rotationCenterX: ((1D - cos) * x - sin * y) / determinant,
             rotationCenterY: (sin * x + (1D - cos) * y) / determinant);
     }

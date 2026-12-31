@@ -32,6 +32,7 @@ public sealed class DrawingSvgTextOutlinesTests {
             new OfficeRichTextRun(" and struck text that wraps", OfficeLength.Points(16), OfficeColor.Green, fontFamily: Latin, strikethrough: true)
         }, 10, 10, 160, 130, OfficeAlignment.Justify, rotationDegrees: 5, rotationCenterX: 90, rotationCenterY: 75),
         ["vertical"] = d => d.AddVerticalText("ABC", 100, 10, 40, 140, new OfficeFontInfo(Latin, 24, OfficeFontStyle.Underline), OfficeColor.Navy),
+        ["vertical words"] = d => d.AddVerticalText("Two gauges", 100, 10, 40, 140, new OfficeFontInfo(Latin, 24), OfficeColor.Navy),
         ["Devanagari"] = d => d.AddText("क्षत्रिय हिन्दी में लिखा पाठ", 10, 10, 120, 130, new OfficeFontInfo(Hindi, 24), OfficeColor.Navy, wrapText: true),
         ["Arabic with Latin"] = d => d.AddText("السلام عليكم OfficeIMO", 10, 10, 140, 130, new OfficeFontInfo(Arabic + ", " + Latin, 24), OfficeColor.Navy, OfficeAlignment.Right, wrapText: true)
     };
@@ -48,6 +49,20 @@ public sealed class DrawingSvgTextOutlinesTests {
         Assert.DoesNotContain("<text", svg);
         Assert.DoesNotContain("data:font", svg);
         AssertLooksLikeRaster(drawing, svg);
+    }
+
+    [Fact]
+    public void LinesWiderThanTheirFrameAreShortenedAsInRasterOutput() {
+        OfficeDrawing drawing = CreateDrawing();
+        LayoutCases["overflowing line"](drawing);
+
+        string svg = OfficeDrawingSvgExporter.ToSvg(drawing);
+        AssertLooksLikeRaster(drawing, svg);
+
+        XElement text = Assert.Single(XElement.Parse(svg).Descendants(), e => e.Name.LocalName == "text");
+        Assert.EndsWith("...", text.Value);
+        // Assistive technology still gets the whole text.
+        Assert.Equal("This single line is far too long for the frame that holds it", text.Attribute("aria-label")?.Value);
     }
 
     [Theory]
@@ -106,6 +121,31 @@ public sealed class DrawingSvgTextOutlinesTests {
         byte[] Pixels(string text) => Render(CreateDrawing().AddText(text, 10, 10, 200, 60, new OfficeFontInfo(Latin, 16), OfficeColor.Black), 2D).GetPixels();
 
         Assert.Equal(Pixels("A   B\nAB  C"), Pixels("A\tB\nAB\tC"));
+    }
+
+    [Theory]
+    [InlineData("WWWW", OfficeAlignment.Left, 90D, null, "W...")]
+    [InlineData("123456 \u05e9\u05dc\u05d5\u05dd", OfficeAlignment.Start, 0D, null, "123...")]
+    [InlineData("123456 \u05e9\u05dc\u05d5\u05dd", OfficeAlignment.End, 0D, null, "123...")]
+    [InlineData("WWWW", OfficeAlignment.Left, 0D, "dark", "WWWW")]
+    public void ShortenedTextIsTheSameInBothOutputs(string text, OfficeAlignment alignment, double rotation, string? palette, string expected) {
+        OfficeDrawing drawing = CreateDrawing();
+        drawing.AddStyledText(text, 90, 20, expected.StartsWith("1", StringComparison.Ordinal) ? 46 : 44, 40, new OfficeFontInfo(Latin, 20), OfficeColor.Navy, alignment, null,
+            OfficeTextVerticalAlignment.Top, rotation, null, null, false, false, false, false, false, null, null, OfficeTextDecorationStyle.None, OfficeTextDecorationStyle.None, OfficeTextBaseline.Normal, 0, 1D, 0D,
+            fontPalette: palette);
+
+        string svg = OfficeDrawingSvgExporter.ToSvg(drawing);
+
+        Assert.Equal(expected, Assert.Single(XElement.Parse(svg).Descendants(), e => e.Name.LocalName == "text").Value);
+        AssertLooksLikeRaster(drawing, svg);
+    }
+
+    [Fact]
+    public void AccentsOnTheirOwnAreDrawnInVerticalText() {
+        OfficeDrawing drawing = CreateDrawing().AddFont("Accents", Font("SourceSansPro-Regular.otf"));
+        drawing.AddVerticalText("\u0301", 100, 40, 40, 100, new OfficeFontInfo("Accents", 60), OfficeColor.Black);
+
+        Assert.Contains(Render(drawing, 1D).GetPixels(), value => value == 0);
     }
 
     [Fact]

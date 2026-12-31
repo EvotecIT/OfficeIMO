@@ -1,0 +1,8 @@
+{
+  "kind": "changed",
+  "pr": 5222,
+  "packages": [
+    "OfficeIMO.Core"
+  ],
+  "description": "Images of vertical text without a vertical shaper turn Latin letters on their side, as browsers show the SVG, instead of stacking them upright. East Asian characters stay upright."
+}
