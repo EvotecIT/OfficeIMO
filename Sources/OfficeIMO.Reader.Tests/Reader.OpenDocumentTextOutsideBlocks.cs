@@ -1,5 +1,7 @@
 using Xunit;
+using System.IO.Compression;
 using System.Text;
+using OfficeIMO.OpenDocument;
 using OfficeIMO.Reader;
 using OfficeIMO.Reader.OpenDocument;
 
@@ -75,6 +77,52 @@ public sealed class ReaderOpenDocumentTextOutsideBlocksTests {
             .Replace("opendocument.text\"", "opendocument.presentation\"").Replace("office:text>", "office:presentation>")
             .Replace("<office:document ", "<office:document xmlns:presentation=\"urn:oasis:names:tc:opendocument:xmlns:presentation:1.0\" "));
         Assert.Contains(reader.ReadDocument(slides, "sample.fodp").Blocks, block => block.Text == "Footer: Footerword" && block.Location.Slide == 1);
+    }
+
+    [Fact]
+    public void Reader_ReadsTheTitlesOfALinkedChartWhoseObjectHoldsAnEmptyParagraph() {
+        OdtDocument source = OdtDocument.Create();
+        source.AddParagraph("Chartplace");
+        byte[] file;
+        using (var package = new MemoryStream()) {
+            package.Write(source.ToBytes(), 0, source.ToBytes().Length);
+            using (var zip = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
+                Replace(zip, "content.xml", static xml => xml.Replace("Chartplace", "<draw:frame xmlns:draw=\"urn:oasis:names:tc:opendocument:xmlns:drawing:1.0\"><draw:object "
+                    + "xmlns:xlink=\"http://www.w3.org/1999/xlink\" xlink:href=\"./Object 1\"><loext:p xmlns:loext=\"urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0\"/></draw:object></draw:frame>"));
+                Replace(zip, "META-INF/manifest.xml", static xml => xml.Replace("</manifest:manifest>",
+                    "<manifest:file-entry manifest:full-path=\"Object 1/content.xml\" manifest:media-type=\"text/xml\"/></manifest:manifest>"));
+                using var writer = new StreamWriter(zip.CreateEntry("Object 1/content.xml").Open());
+                writer.Write("<office:document-content xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" xmlns:chart=\"urn:oasis:names:tc:opendocument:xmlns:chart:1.0\" "
+                    + "xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\"><office:body><office:chart><chart:chart><chart:title><text:p>Titleword</text:p></chart:title>"
+                    + "<chart:subtitle><text:p>Subtitleword</text:p></chart:subtitle></chart:chart></office:chart></office:body></office:document-content>");
+            }
+            file = package.ToArray();
+        }
+
+        OfficeDocumentReadResult result = new OfficeDocumentReaderBuilder().AddOpenDocumentHandler().Build().ReadDocument(file, "chart.odt");
+
+        Assert.Contains("Titleword; Subtitleword", result.GetText());
+
+        static void Replace(ZipArchive zip, string name, Func<string, string> change) {
+            ZipArchiveEntry entry = zip.GetEntry(name)!;
+            string xml;
+            using (var reader = new StreamReader(entry.Open())) xml = reader.ReadToEnd();
+            entry.Delete();
+            using var writer = new StreamWriter(zip.CreateEntry(name).Open());
+            writer.Write(change(xml));
+        }
+    }
+
+    [Fact]
+    public void Reader_PutsHeadersAndFootersAfterTheBodyInTheText() {
+        byte[] file = Text("<style:header><text:p>Headerone</text:p><text:p>Headertwo</text:p></style:header><style:footer><text:p>Footerword</text:p></style:footer>",
+            "<text:p>Bodyone</text:p><text:p>Bodytwo</text:p><text:p>Bodythree</text:p>");
+
+        string text = new OfficeDocumentReaderBuilder().AddOpenDocumentHandler().Build().ReadDocument(file, "sample.fodt").GetText();
+
+        int[] order = new[] { "Bodyone", "Bodytwo", "Bodythree", "Headerone", "Headertwo", "Footerword" }.Select(word => text.IndexOf(word, StringComparison.Ordinal)).ToArray();
+        Assert.DoesNotContain(-1, order);
+        Assert.Equal(order.OrderBy(static index => index), order);
     }
 
     private static byte[] Text(string headers, string body) {
