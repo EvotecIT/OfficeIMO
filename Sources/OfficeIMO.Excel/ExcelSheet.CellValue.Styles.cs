@@ -314,7 +314,7 @@ namespace OfficeIMO.Excel {
                 if (sharedText == null) return false;
                 text = sharedText;
             } else {
-                text = cell.Type == ExcelStoredCellType.String ? Utilities.ExcelSanitizer.DecodeXString(value) : value;
+                text = cell.IsEscapedText ? Utilities.ExcelSanitizer.DecodeXString(value) : value;
             }
 
             return true;
@@ -329,7 +329,8 @@ namespace OfficeIMO.Excel {
             if (compact is { } stored) {
                 if (stored.Value == null) return null;
                 TryReadStoredCellText(stored, sharedStrings, out string text);
-                return CreateCellValueSnapshot(text, stored.Value, null, stored.ValueType,
+                // Inline text is no value of its own in markup either, so the snapshot shows the text it reads as.
+                return CreateCellValueSnapshot(text, stored.Type == ExcelStoredCellType.InlineString ? null : stored.Value, null, stored.ValueType,
                     stored.HasStyle ? stored.Style : 0U, dateStyles);
             }
 

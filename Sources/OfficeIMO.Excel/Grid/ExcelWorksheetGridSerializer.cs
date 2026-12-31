@@ -219,12 +219,7 @@ namespace OfficeIMO.Excel {
                     _text.Append('<').Append(_value);
                     AppendLeafContent(_value, value.InnerText);
                 }
-                if (inlineText.Exists) {
-                    _text.Append('<').Append(_inlineString).Append("><").Append(_inlineText);
-                    if (preservesSpace) AppendAttribute("xml:space", "preserve");
-                    AppendLeafContent(_inlineText, inlineText.InnerText);
-                    AppendEnd(_inlineString);
-                }
+                if (inlineText.Exists) AppendInlineText(inlineText.InnerText, preservesSpace);
                 AppendEnd(_cell);
                 return true;
             }
@@ -233,6 +228,13 @@ namespace OfficeIMO.Excel {
             private static bool IsPlainText(OfficeXmlNode text, out bool preservesSpace) {
                 preservesSpace = text.Attribute(OfficeXmlNamespaces.Xml, "space") == "preserve";
                 return text.Tree!.AttributeCountOf(text.Node) == (preservesSpace ? 1 : 0);
+            }
+
+            private void AppendInlineText(string text, bool preservesSpace) {
+                _text.Append('<').Append(_inlineString).Append("><").Append(_inlineText);
+                if (preservesSpace) AppendAttribute("xml:space", "preserve");
+                AppendLeafContent(_inlineText, text);
+                AppendEnd(_inlineString);
             }
 
             private void AppendLeafContent(string name, string text) {
@@ -281,8 +283,13 @@ namespace OfficeIMO.Excel {
                     return;
                 }
 
-                _text.Append("><").Append(_value);
-                AppendLeafContent(_value, value);
+                if (cell.Type == ExcelStoredCellType.InlineString) {
+                    _text.Append('>');
+                    AppendInlineText(value, cell.PreservesSpace);
+                } else {
+                    _text.Append("><").Append(_value);
+                    AppendLeafContent(_value, value);
+                }
                 AppendEnd(_cell);
                 if (_text.Length >= 32_768) Flush();
             }

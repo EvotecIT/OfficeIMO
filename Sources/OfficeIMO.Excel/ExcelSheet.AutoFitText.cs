@@ -88,9 +88,10 @@ namespace OfficeIMO.Excel {
             return GetAutoFitText(cell.ValueType, styleIndex, cell.Value ?? string.Empty, context, _excelDocument.DateSystem);
         }
 
-        /// <summary>The display text of a cell value that is neither a shared nor an inline string, from the cell's parts.</summary>
+        /// <summary>The display text of a cell value that is not a shared string, from the cell's parts.</summary>
         private static string GetAutoFitText(ExcelCellValueType? dataType, uint styleIndex, string raw, AutoFitTextContext context, ExcelDateSystem dateSystem) {
-            if (string.IsNullOrEmpty(raw)) {
+            // A text format such as "Reference "@ shows its own text for empty inline text too.
+            if (string.IsNullOrEmpty(raw) && dataType != ExcelCellValueType.InlineString) {
                 return string.Empty;
             }
 
@@ -115,7 +116,7 @@ namespace OfficeIMO.Excel {
                 return FormatAutoFitNumericText(styleIndex, raw, context, dateSystem);
             }
 
-            return dataType == ExcelCellValueType.String ? FormatAutoFitTextValue(Utilities.ExcelSanitizer.DecodeXString(raw), styleIndex, context) : raw;
+            return dataType is ExcelCellValueType.String or ExcelCellValueType.InlineString ? FormatAutoFitTextValue(Utilities.ExcelSanitizer.DecodeXString(raw), styleIndex, context) : raw;
         }
 
         private static string FormatAutoFitTextValue(ExcelGridCell cell, string text, AutoFitTextContext context) =>
@@ -200,7 +201,7 @@ namespace OfficeIMO.Excel {
         private static IReadOnlyList<AutoFitTextRun>? GetCellAutoFitRichTextRuns(ExcelWorksheetScan.CellValueView cell,
             uint styleIndex, int? sharedId, AutoFitTextContext context) {
             if (sharedId is int id) return GetSharedStringAutoFitRichTextRuns(id, styleIndex, context);
-            if (cell.ValueType != XCellValues.InlineString) return null;
+            if (cell.ValueType != XCellValues.InlineString || cell.InlineString.IsNone) return null;
             return FormatAutoFitRichTextRuns(GetInlineStringRichTextRuns(cell.InlineString), styleIndex, context);
         }
 
