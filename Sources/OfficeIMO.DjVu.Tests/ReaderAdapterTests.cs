@@ -101,6 +101,19 @@ public sealed class ReaderAdapterTests {
     }
 
     [Fact]
+    public void RecognizedTextKeepsTheSelectedPageOrder() {
+        // Only page 2 has stored text.
+        var rich = DjVuDocument.Load(Fixture("reader-book.djvu")).ReadDocument(formatOptions: new ReaderDjVuOptions { PageSelector = OfficePageSelector.From(3, 2, 1) });
+
+        var result = rich.ApplyOcrResults(rich.OcrCandidates.Select(candidate => new OfficeDocumentOcrTextResult { CandidateId = candidate.Id, Text = "Scan " + candidate.Location.PageNumber })).Document;
+
+        Assert.Equal(new[] { 3, 2, 1 }, result.Chunks.Select(chunk => chunk.Location.PageNumber!.Value).Distinct());
+        Assert.Equal(new[] { 3, 2, 1 }, result.Blocks.Select(block => block.Location.PageNumber!.Value).Distinct());
+        Assert.StartsWith("Scan 3", result.Markdown);
+        Assert.EndsWith("Scan 1", result.Markdown);
+    }
+
+    [Fact]
     public void DjVuTransportRequiresItsVersionedSchemaAndRetainsGeometry() {
         var rich = DjVuDocument.Load(Fixture("reader-book.djvu")).ReadDocument();
         string json = OfficeDocumentReadResultJson.ToJson(rich);

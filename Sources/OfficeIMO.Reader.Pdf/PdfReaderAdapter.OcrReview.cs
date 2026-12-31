@@ -7,6 +7,7 @@ internal static partial class PdfReaderAdapter {
     /// <summary>Finds what to recognize. The visible part of an image that the page shows in part is added to <paramref name="assets"/>.</summary>
     private static IEnumerable<OfficeDocumentOcrCandidate> BuildDocumentOcrCandidates(IReadOnlyList<PdfLogicalPage> pages, SourceMetadata source,
         List<OfficeDocumentAsset> assets, ReaderPdfOptions options, CancellationToken cancellationToken) {
+        var assetsByPage = ReaderContainers.Group(assets, static asset => asset.Location, bySelection: true, cancellationToken);
         for (int pageIndex = 0; pageIndex < pages.Count; pageIndex++) {
             cancellationToken.ThrowIfCancellationRequested();
             PdfLogicalPage page = pages[pageIndex];
@@ -49,17 +50,17 @@ internal static partial class PdfReaderAdapter {
                 continue;
             }
             PdfLogicalImage? image = page.Images.Count == 1 ? page.Images[0] : null;
-            OfficeDocumentAsset? asset = assets.FirstOrDefault(asset => IsPageSelection(asset.Location, pageNumber, selectionIndex));
+            ReaderLocation location = OcrReviewLocation(source, pageNumber, selectionIndex);
 
             yield return new OfficeDocumentOcrCandidate {
                 Id = idPrefix + "-ocr-0000",
                 Kind = image == null ? "page" : "image",
                 Reason = reason,
                 Confidence = 0.85D,
-                AssetId = asset?.Id,
+                AssetId = assetsByPage[ReaderContainers.GetKey(location, bySelection: true)].FirstOrDefault()?.Id,
                 ImageCount = page.Images.Count,
                 TextBlockCount = page.TextBlocks.Count,
-                Location = OcrReviewLocation(source, pageNumber, selectionIndex),
+                Location = location,
                 Region = BuildOcrCandidateRegion(page, image)
             };
         }

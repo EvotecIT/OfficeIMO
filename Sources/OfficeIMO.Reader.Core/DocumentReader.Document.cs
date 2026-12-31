@@ -374,13 +374,17 @@ internal static partial class DocumentReaderEngine {
     }
 
     private static IEnumerable<OfficeDocumentOcrCandidate> BuildChunkDocumentOcrCandidates(IReadOnlyList<OfficeDocumentBlock> blocks, IReadOnlyList<OfficeDocumentAsset> assets) {
+        Dictionary<(char Kind, int Number, string? Name, int? Selection), int>? textBlockCounts = null;
         for (int i = 0; i < assets.Count; i++) {
             OfficeDocumentAsset asset = assets[i];
             if (!string.Equals(asset.Kind, "image", StringComparison.OrdinalIgnoreCase)) {
                 continue;
             }
 
-            int textBlockCount = CountSubstantiveTextBlocksForAssetContainer(blocks, asset.Location);
+            textBlockCounts ??= CountSubstantiveTextBlocks(blocks);
+            var container = ReaderContainers.GetKey(asset.Location);
+            // A file without pages, slides or sheets counts all of its blocks.
+            textBlockCounts.TryGetValue(container.Kind == 'f' ? default : container, out int textBlockCount);
             string reason = textBlockCount == 0
                 ? "Image asset has no substantive native text in the same document container."
                 : "Image asset may contain text that native extraction cannot inspect.";
@@ -398,17 +402,12 @@ internal static partial class DocumentReaderEngine {
         }
     }
 
-    private static int CountSubstantiveTextBlocksForAssetContainer(IReadOnlyList<OfficeDocumentBlock> blocks, ReaderLocation location) {
-        IEnumerable<OfficeDocumentBlock> candidates = blocks;
-        if (location.PageNumber.HasValue) {
-            candidates = candidates.Where(block => block.Location.PageNumber == location.PageNumber);
-        } else if (location.Slide.HasValue) {
-            candidates = candidates.Where(block => block.Location.Slide == location.Slide);
-        } else if (!string.IsNullOrWhiteSpace(location.Sheet)) {
-            candidates = candidates.Where(block => string.Equals(block.Location.Sheet, location.Sheet, StringComparison.Ordinal));
-        }
-
-        return candidates.Count(static block => HasSubstantiveNativeText(block.Text));
+    /// <summary>Counts the blocks with text of their own in each page, slide and sheet, and in the whole document under the default key.</summary>
+    private static Dictionary<(char Kind, int Number, string? Name, int? Selection), int> CountSubstantiveTextBlocks(IReadOnlyList<OfficeDocumentBlock> blocks) {
+        var counts = ReaderContainers.Group(blocks.Where(static block => HasSubstantiveNativeText(block.Text)), static block => block.Location)
+            .ToDictionary(static group => group.Key, static group => group.Count());
+        counts[default] = counts.Values.Sum();
+        return counts;
     }
 
     private static bool HasSubstantiveNativeText(string? text) {

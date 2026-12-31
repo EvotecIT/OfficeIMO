@@ -38,6 +38,13 @@ internal static partial class DocumentReaderEngine {
         return EnumerateAdapterProjection(value, firstPartMaxChars, subsequentPartMaxChars).ToArray();
     }
 
+    /// <summary>Changes the length of a part that would end between the two code units of a character: it is left out, or taken whole when it is the only one.</summary>
+    internal static int KeepScalarWhole(string value, int offset, int length) {
+        int boundary = offset + length;
+        return boundary < value.Length && char.IsHighSurrogate(value[boundary - 1]) && char.IsLowSurrogate(value[boundary])
+            ? length == 1 ? 2 : length - 1 : length;
+    }
+
     /// <summary>Produces one bounded projection at a time so adapters can enforce chunk budgets before retaining a full split.</summary>
     internal static IEnumerable<string> EnumerateAdapterProjection(string value, int firstPartMaxChars, int subsequentPartMaxChars) {
         if (string.IsNullOrEmpty(value)) yield break;
@@ -48,12 +55,7 @@ internal static partial class DocumentReaderEngine {
         int limit = firstLimit;
         while (offset < value.Length) {
             int length = Math.Min(limit, value.Length - offset);
-            int boundary = offset + length;
-            if (boundary < value.Length &&
-                char.IsHighSurrogate(value[boundary - 1]) &&
-                char.IsLowSurrogate(value[boundary])) {
-                length = length == 1 ? 2 : length - 1;
-            }
+            length = KeepScalarWhole(value, offset, length);
 
             yield return value.Substring(offset, length);
             offset += length;
