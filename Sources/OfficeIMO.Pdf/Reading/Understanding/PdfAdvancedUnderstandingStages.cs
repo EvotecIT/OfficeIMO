@@ -358,8 +358,9 @@ internal static partial class PdfAdvancedUnderstandingStages {
             context.ThrowIfCancellationRequested();
             Action<PdfUnsupportedTextMappingException, int?>? onUnmappableText =
                 context.InspectionTextRecovery is { } recovery ? recovery.RecordUnmappableText : null;
+            List<(double Y, int Letters)>? artifacts = null;
             // Each call decodes fresh spans that nothing else holds, so they take the page font size in place.
-            IReadOnlyList<PdfTextSpan> source = context.Page.GetTextSpans(context.CancellationToken, onUnmappableText);
+            IReadOnlyList<PdfTextSpan> source = context.Page.GetTextSpans(context.CancellationToken, onUnmappableText, RecordArtifactText);
             var runs = new PdfTextSpan[source.Count];
             for (int index = 0; index < runs.Length; index++) {
                 context.ConsumeWork();
@@ -368,7 +369,25 @@ internal static partial class PdfAdvancedUnderstandingStages {
                 runs[index] = run;
             }
             MarkScannedPageText(context, runs);
+            if (artifacts is not null) context.SkippedBodyLetters = CountBodyLetters(context, artifacts, runs);
             return Array.AsReadOnly(runs);
+
+            void RecordArtifactText(double y, string text) {
+                int letters = text.Count(char.IsLetter);
+                if (letters > 0) (artifacts ??= new List<(double, int)>()).Add((y, letters));
+            }
+        }
+
+        /// <summary>The letters marked as artifacts that stand between lines of the page's text, where no running header or footer is.</summary>
+        private static int CountBodyLetters(PdfUnderstandingPageContext context, List<(double Y, int Letters)> artifacts, PdfTextSpan[] runs) {
+            context.ConsumeWork(artifacts.Count + runs.Length);
+            double top = double.MinValue, bottom = double.MaxValue;
+            foreach (PdfTextSpan run in runs) {
+                if (string.IsNullOrWhiteSpace(run.Text) || Math.Abs(run.RotationDegrees) > 0.5D) continue;
+                top = Math.Max(top, run.Y);
+                bottom = Math.Min(bottom, run.Y);
+            }
+            return artifacts.Where(item => item.Y < top - 1D && item.Y > bottom + 1D).Sum(static item => item.Letters);
         }
 
         // Scanning software writes the words it recognized as hidden text over or under a picture of the page.

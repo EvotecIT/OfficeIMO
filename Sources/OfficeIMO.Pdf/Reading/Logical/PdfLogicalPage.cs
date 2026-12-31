@@ -254,11 +254,25 @@ public sealed partial class PdfLogicalPage {
     /// <summary>One sentence naming the pages with skipped table borders, or null when there are none.</summary>
     internal static string? DescribeSkippedTableBorders(IReadOnlyList<PdfLogicalPage> pages) {
         int[] skipped = pages.Where(static page => page.HasSkippedTableBorders).Select(static page => page.PageNumber).ToArray();
-        if (skipped.Length == 0) return null;
+        return skipped.Length == 0 ? null : ListPages(skipped) + ": too many lines and fills are drawn to look for table borders, so tables that only borders reveal were kept as text.";
+    }
+
+    internal const string SkippedBodyTextCode = "pdf-body-artifact-text-omitted";
+
+    /// <summary>One sentence naming the pages whose body has text marked as an artifact, or null when there are none.</summary>
+    internal static string? DescribeSkippedBodyText(IReadOnlyList<PdfLogicalPage> pages) {
+        // A side note or a table header repeated on the next page is shorter than this.
+        const int minimumLetters = 80;
+        int[] skipped = pages.Where(static page => page.Analysis.Trace.Any(static stage => stage.SkippedBodyLetters >= minimumLetters))
+            .Select(static page => page.PageNumber).ToArray();
+        return skipped.Length == 0 ? null : ListPages(skipped) + ": text between the other lines is marked as a page decoration (artifact) and was left out. " +
+            "Load the file with PdfLoadOptions.IncludeArtifactText to keep it.";
+    }
+
+    private static string ListPages(int[] pages) {
         const int listed = 10;
-        return "Page " + string.Join(", ", skipped.Take(listed)) +
-            (skipped.Length > listed ? " and " + (skipped.Length - listed).ToString(System.Globalization.CultureInfo.InvariantCulture) + " more" : string.Empty) +
-            ": too many lines and fills are drawn to look for table borders, so tables that only borders reveal were kept as text.";
+        return "Page " + string.Join(", ", pages.Take(listed)) +
+            (pages.Length > listed ? " and " + (pages.Length - listed).ToString(System.Globalization.CultureInfo.InvariantCulture) + " more" : string.Empty);
     }
 
     /// <summary>Number of visible vector drawing primitives recovered from the source page.</summary>

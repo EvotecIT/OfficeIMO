@@ -350,7 +350,7 @@ internal sealed partial class PdfUnderstandingPipeline {
             if (phase == PageReadPhase.Decode) return null;
         }
         var trace = new List<PdfUnderstandingStageTrace>(8);
-        trace.Add(new PdfUnderstandingStageTrace("glyph-decoding", _glyphDecoding.GetType(), 0, runs.Count));
+        trace.Add(new PdfUnderstandingStageTrace("glyph-decoding", _glyphDecoding.GetType(), 0, runs.Count) { SkippedBodyLetters = context.SkippedBodyLetters });
         IReadOnlyList<PdfUnderstandingWord> words = NotNull(_wordGrouping.GroupWords(context, runs), nameof(IPdfWordGroupingStage));
         EnsureCount(words.Count, _limits.MaxWordsPerPage, nameof(_limits.MaxWordsPerPage));
         EnsureTextCharacters(words.Select(static word => word.Text), _limits.MaxTextCharactersPerPage, nameof(_limits.MaxTextCharactersPerPage));

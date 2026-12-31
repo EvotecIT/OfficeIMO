@@ -11,6 +11,15 @@ internal static partial class PdfReaderAdapter {
         AddMissingPageDiagnostics(diagnostics, pages, source);
         // An inspection read already reports every page whose text could not be decoded.
         if (!hasPageOutcomes) AddOmittedTextDiagnostics(diagnostics, pages, source);
+        if (PdfLogicalPage.DescribeSkippedBodyText(pages) is { } skippedBodyText) {
+            diagnostics.Add(new OfficeDocumentDiagnostic {
+                Severity = OfficeDiagnosticSeverity.Warning,
+                Category = OfficeDocumentDiagnosticCategory.Content,
+                Code = PdfLogicalPage.SkippedBodyTextCode,
+                Message = skippedBodyText,
+                IsRecoverable = true
+            });
+        }
         AddChunkWarnings(diagnostics, chunks);
         AddOcrDiagnostics(diagnostics, ocrCandidates);
         AddPdfPreflightDiagnostics(diagnostics, preflight);

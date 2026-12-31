@@ -105,6 +105,7 @@ public sealed class PdfUnderstandingPageContext {
     internal bool SkipPaintedBorders { get; set; }
     /// <summary>Set when a page draws more lines and fills than the painted-border pass reads.</summary>
     internal bool SkippedTableBorders { get; set; }
+    internal int SkippedBodyLetters { get; set; }
     internal void RewindWork(long consumed) => _workBudget.Rewind(consumed);
     internal PdfUnderstandingReadingFrame? ReadingFrame { get; private set; }
     internal void SetReadingFrame(PdfUnderstandingReadingFrame frame) {
@@ -374,6 +375,8 @@ public sealed class PdfUnderstandingStageTrace {
     public int OutputCount { get; }
     /// <summary>On the table-detection stage: the page draws too many lines to look for table borders.</summary>
     internal bool SkippedTableBorders { get; init; }
+    /// <summary>On the glyph-decoding stage: letters left out as artifacts although they stand among the text of the page.</summary>
+    internal int SkippedBodyLetters { get; init; }
 }
 
 /// <summary>All intermediate and final artifacts for one page.</summary>

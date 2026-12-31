@@ -142,6 +142,19 @@ public partial class PdfUnderstandingPipelineTests {
         Assert.Empty(result.Pages[2].Headings);
     }
 
+    [Theory]
+    [InlineData(660, true)]
+    // At the top of the page the same text is a running header.
+    [InlineData(760, false)]
+    public void TextMarkedAsAnArtifactIsReportedOnlyBetweenOtherLines(int y, bool reported) {
+        PdfDocumentReadResult result = ReadPlain(Text(72, 700, 14, "The first line of the page") +
+            "/Artifact BMC\n" + Text(72, y, 14, "This sentence belongs to the text of the page although the file calls it", "a decoration, so whoever reads the result has to know about it") + "EMC\n" +
+            Text(72, 600, 14, "The last line of the page"));
+
+        Assert.Equal(reported, PdfReaderAdapter.ReadDocument(result).Diagnostics.Any(static item => item.Code == "pdf-body-artifact-text-omitted"));
+        Assert.Equal(reported, result.ToHtmlResult().Report.Diagnostics.Any(static item => item.Code == "pdf-body-artifact-text-omitted"));
+    }
+
     private static string LeaderRow(string name, string value, int y) =>
         Text(72, y, 14, name) + Text(160, y, 14, new string('.', 60)) + Text(400, y, 14, value);
 
