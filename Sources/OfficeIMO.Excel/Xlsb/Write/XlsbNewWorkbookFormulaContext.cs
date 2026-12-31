@@ -13,6 +13,7 @@ internal sealed class XlsbNewWorkbookFormulaContext : IXlsbFormulaEncodingContex
     private readonly ExcelDocument _document;
     private readonly IReadOnlyList<ExcelSheet> _sheets;
     private readonly Dictionary<ushort, ushort> _mapped = new();
+    private readonly XlsbFormulaShapes _shapes = new();
     private readonly List<(int Link, int First, int Last)> _ranges = new();
     private readonly XlsbExternalReferences _otherWorkbooks;
     private readonly List<(string Name, bool Undefined)> _declaredNames = new();
@@ -75,7 +76,7 @@ internal sealed class XlsbNewWorkbookFormulaContext : IXlsbFormulaEncodingContex
         _tables ??= XlsbTableReferenceIndex.Create(_leftOutTableSheets is { Count: > 0 } leftOut
             ? _sheets.Where(sheet => !leftOut.Contains(sheet.Name)) : _sheets);
         return XlsbFormulaEncoder.TryEncode(text, _names, sheetIndex, MapReference, out payload, out reason, arrayFormula, resultClass,
-            Declare, _tables, _otherWorkbooks);
+            Declare, _tables, _otherWorkbooks, _shapes);
     }
 
     // Only references between the workbook's own sheets are taken from this table. XlsbExternalLinkTable answers for other

@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "pr": 5231,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Saving a workbook as XLSB is faster and allocates less when formulas are filled down a sheet. Saved files stay the same."
+}
