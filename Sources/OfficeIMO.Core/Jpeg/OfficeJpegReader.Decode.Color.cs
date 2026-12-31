@@ -407,9 +407,7 @@ internal static partial class OfficeJpegReader {
     private static void WriteCmykPixel(byte[] output, int pixel, byte cyan, byte magenta, byte yellow, byte black, bool outputRgba) {
         int target = pixel * 4;
         if (outputRgba) {
-            output[target] = ApplyCmyk(cyan, black);
-            output[target + 1] = ApplyCmyk(magenta, black);
-            output[target + 2] = ApplyCmyk(yellow, black);
+            OfficeColorSpaceConverter.FromCmykBytes(cyan, magenta, yellow, black, out output[target], out output[target + 1], out output[target + 2]);
             output[target + 3] = 255;
             return;
         }

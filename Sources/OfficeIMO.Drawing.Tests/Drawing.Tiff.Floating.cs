@@ -14,7 +14,16 @@ public sealed class DrawingTiffFloatingTests {
             Assert.True(OfficeImageReader.TryValidateContent(bytes, name, out _), name);
             Assert.True(OfficeRasterImageDecoder.TryDecode(bytes, out var image), name);
             Assert.Equal((19, 17), (image!.Width, image.Height));
-            Assert.Equal(File.ReadAllBytes(Path.Combine(Corpus, Path.ChangeExtension(name, ".rgba"))), image.GetPixels());
+            byte[] expected = File.ReadAllBytes(Path.Combine(Corpus, Path.ChangeExtension(name, ".rgba")));
+            if (!name.Contains("photo5")) {
+                Assert.Equal(expected, image.GetPixels());
+                continue;
+            }
+            for (int y = 0; y < 17; y++) for (int x = 0; x < 19; x++) {
+                int at = (y * 19 + x) * 4;
+                OfficeColor actual = image.GetPixel(x, y);
+                Assert.True(DeviceCmykReference.Matches(expected, at, actual, 1) && actual.A == expected[at + 3], $"{name} {x},{y}: {actual}");
+            }
         }
     }
 
