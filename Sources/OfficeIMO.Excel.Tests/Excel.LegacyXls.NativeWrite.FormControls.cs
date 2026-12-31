@@ -83,6 +83,24 @@ namespace OfficeIMO.Tests {
             Assert.Equal("#ffff00", ((string?)savedVml.Elements(v + "shape").Single(shape => (string?)shape.Attribute("id") == "CheckMixed").Attribute("fillcolor"))?.ToLowerInvariant());
         }
 
+        [Fact]
+        public void FormControlsHaveShapeNumbersThatExcelAccepts() {
+            using ExcelDocument source = ExcelDocument.Load(ControlSample("xlsx"));
+            source.DuplicateSheet(source.Sheets[0], "Second");
+            foreach (ExcelSheet sheet in source.Sheets) sheet.SetLegacyComment(1, 1, "Kept", "Reviewer", visible: false);
+
+            using ExcelDocument loaded = SaveAsXls(source);
+            byte[] package = loaded.ToBytes();
+
+            int[][] numbers = new[] { "sheet1.xml", "sheet2.xml", "sheet3.xml" }.Take(loaded.Sheets.Count)
+                .Select(name => Part(package, "worksheets/" + name).Descendants(Main + "control").Select(control => int.Parse((string)control.Attribute("shapeId")!)).ToArray())
+                .Where(sheet => sheet.Length != 0).ToArray();
+            Assert.Equal(new[] { 17, 17 }, numbers.Select(sheet => sheet.Length));
+            // Excel refuses a workbook with a control below 1,025, and each drawing has blocks of 1,024 numbers of its own.
+            Assert.All(numbers.SelectMany(sheet => sheet), number => Assert.InRange(number, 1025, int.MaxValue));
+            Assert.Empty(numbers[0].Select(number => number / 1024).Intersect(numbers[1].Select(number => number / 1024)));
+        }
+
         private sealed record Control(string Description, long[] Offsets);
 
         // What a control is, shows and uses, from its own part, its reference in the worksheet and its shape.

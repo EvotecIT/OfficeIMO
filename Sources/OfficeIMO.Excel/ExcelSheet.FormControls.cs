@@ -9,6 +9,11 @@ using OfficeIMO.OpenXml.Internal;
 using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
 
 namespace OfficeIMO.Excel {
+    public partial class ExcelDocument {
+        /// <summary>The highest number that an imported form control of any worksheet has.</summary>
+        internal int LastFormControlShapeId { get; set; }
+    }
+
     public partial class ExcelSheet {
         private const string Drawing2010Namespace = "http://schemas.microsoft.com/office/drawing/2010/main";
 
@@ -58,11 +63,12 @@ namespace OfficeIMO.Excel {
             return shape;
         }
 
-        // Shape numbers come in blocks of 1,024 for each drawing, and the drawing lists the blocks it uses.
+        // Shape numbers come in blocks of 1,024 from 1,024 on, and the drawing lists the blocks it uses. Excel doesn't open a
+        // workbook with controls below that. The controls of each worksheet start in a block that no other worksheet with controls uses.
         private int NextFormControlShapeId(XElement root) {
             XNamespace v = "urn:schemas-microsoft-com:vml", office = "urn:schemas-microsoft-com:office:office";
             int highest = _lastFormControlShapeId != 0 ? _lastFormControlShapeId : root.Descendants(v + "shape").Select(static item => TryGetVmlShapeId(item, out int number) ? number : 0).DefaultIfEmpty().Max();
-            if (highest == 0) highest = 1024 * (_excelDocument.Sheets.ToList().IndexOf(this) + 1);
+            if (_lastFormControlShapeId == 0) highest = Math.Max(highest, 1024 * (_excelDocument.LastFormControlShapeId / 1024 + 1));
             string block = (++highest / 1024).ToString(CultureInfo.InvariantCulture);
             XAttribute? blocks = root.Elements(office + "shapelayout").Elements(office + "idmap").Attributes("data").FirstOrDefault();
             if (blocks != null && !blocks.Value.Split(',').Contains(block)) blocks.Value = root.Elements(v + "shape").Any() ? blocks.Value + "," + block : block;
@@ -72,7 +78,7 @@ namespace OfficeIMO.Excel {
                     new XElement(v + "path", new XAttribute("shadowok", "f"), new XAttribute(office + "extrusionok", "f"), new XAttribute("strokeok", "f"), new XAttribute("fillok", "f"), new XAttribute(office + "connecttype", "rect")),
                     new XElement(office + "lock", new XAttribute(v + "ext", "edit"), new XAttribute("shapetype", "t"))));
             }
-            return _lastFormControlShapeId = highest;
+            return _excelDocument.LastFormControlShapeId = _lastFormControlShapeId = highest;
         }
 
         private static XElement CreateFormControlVml(ImportedFormControl source, OfficeXmlNode drawing, string name, string shapeId, int order) {
