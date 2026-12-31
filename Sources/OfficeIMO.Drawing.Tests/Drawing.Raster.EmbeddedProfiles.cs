@@ -103,10 +103,10 @@ public sealed class DrawingEmbeddedProfileTests {
     [Fact]
     public void ResizingKeepsTheColorsOfAPngGammaAndABmpProfile() {
         var picture = new OfficeRasterImage(16, 16, OfficeColor.FromRgb(60, 128, 195));
-        byte[] png = WithCalibration(picture.ToBytes(OfficeImageExportFormat.Png), 100000, null);
+        byte[] png = WithCalibration(OfficePngWriter.EncodeScanlines(16, 16, 8, 0, Enumerable.Range(0, 16 * 17).Select(index => (byte)(index % 17 == 0 ? 0 : 128)).ToArray()), 100000, null);
         byte[] bmp = picture.ToBytes(OfficeImageExportFormat.Bmp, new OfficeRasterEncodingOptions { Metadata = new OfficeImageMetadata { IccProfile = Profile("icc-dci-p3-matrix.icc") } });
         foreach (byte[] original in new[] { png, bmp, picture.ToBytes(OfficeImageExportFormat.Png) }) {
-            OfficeImageOptimizationResult result = OfficeImageOptimizer.Optimize(original, new OfficeImageOptimizationRequest(8, 8));
+            OfficeImageOptimizationResult result = OfficeImageOptimizer.Optimize(original, new OfficeImageOptimizationRequest(8, 8) { MetadataPolicy = OfficeImageMetadataPolicy.Strip, OutputDpiX = 96, OutputDpiY = 96 });
             byte[] resized = result.Bytes;
             Assert.Empty(result.Metadata.Diagnostics);
 
