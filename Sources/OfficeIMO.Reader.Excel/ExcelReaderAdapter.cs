@@ -287,6 +287,7 @@ internal static partial class ExcelReaderAdapter {
                 foreach (ReaderChunk chunk in ExtractChartSheet(chartSheet, sourceName, readerOptions, firstChunk ? legacyWarnings : null, cancellationToken)) {
                     yield return chunk;
                     firstChunk = false;
+                    anyRead = true;
                 }
                 continue;
             }

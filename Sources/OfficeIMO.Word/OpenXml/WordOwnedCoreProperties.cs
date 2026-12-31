@@ -52,11 +52,11 @@ internal static class WordOwnedCoreProperties {
         }
     }
 
-    /// <summary>Whether the core properties part, or one of several, does not follow the format.</summary>
+    /// <summary>Whether the core properties part, or one of several, is missing although the package refers to it, or does not follow the format.</summary>
     internal static bool IsDamaged(WordPackageModel model) {
         try {
             _ = Read(model, WordCoreProperty.Title);
-            return false;
+            return WordOwnedSave.RelatedPartNames(model, sourcePart: null, CoreRelationship).Any(target => !model.Package.PartExists(target));
         } catch (Exception exception) when (exception is XmlException or InvalidDataException) {
             return true;
         }

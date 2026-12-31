@@ -158,7 +158,8 @@ namespace OfficeIMO.PowerPoint {
         internal static PowerPointParagraphContent Create(IReadOnlyList<PowerPointInlineContent> inlines, int? level,
             string? bulletCharacter, bool isNumbered, PowerPointNumberingScheme? numberingScheme, int? numberingStartAt,
             Func<int, PowerPointEffectiveParagraphStyle?>? inherited) {
-            if (inherited != null && HasText(inlines) && inherited(level ?? 0) is { } style) {
+            if (!HasText(inlines)) return new PowerPointParagraphContent(inlines, level, null, isNumbered: false, null, null);
+            if (inherited != null && inherited(level ?? 0) is { } style) {
                 bulletCharacter = style.IsPictureBullet ? PictureBullet : style.BulletCharacter is { Length: > 0 } bullet ? bullet : null;
                 isNumbered = style.IsNumbered;
                 numberingScheme = style.NumberingScheme;

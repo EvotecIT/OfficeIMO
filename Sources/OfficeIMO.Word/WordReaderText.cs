@@ -122,7 +122,7 @@ internal sealed class WordReaderText {
 
     private void Append(OfficeXmlNode element, int depth) {
         if (WordXml.IsLockedCanvas(element)) {
-            AppendLockedCanvas(element);
+            AppendLockedCanvas(element, depth);
             return;
         }
         if (element.IsNone || element.LocalName == "extLst" || !element.IsModelElement() || !WordXml.IsWordStoryMarkup(element)) return;
@@ -178,20 +178,30 @@ internal sealed class WordReaderText {
     }
 
     // The shapes of a locked canvas hold DrawingML text, each paragraph on a line of its own like the text of a text box.
-    private void AppendLockedCanvas(OfficeXmlNode canvas) {
+    private void AppendLockedCanvas(OfficeXmlNode canvas, int depth) {
         int start = _text.Length;
         BreakLine();
         int content = _text.Length;
-        foreach (OfficeXmlNode node in canvas.DescendantElements()) {
-            if (node.Is(WordXml.A, "p")) BreakLine();
-            else if (node.Is(WordXml.A, "t")) _text.Append(node.InnerText);
-            else if (node.Is(WordXml.A, "br")) _text.Append('\n');
-        }
+        AppendShapeText(canvas, depth);
         if (_text.Length == content) {
             _text.Length = start;
         } else {
             BreakLine();
             _boxEnd = _text.Length;
+        }
+    }
+
+    private void AppendShapeText(OfficeXmlNode parent, int depth) {
+        if (depth >= MaximumDepth) throw new InvalidDataException("Word inline text exceeds the supported depth.");
+        foreach (OfficeXmlNode node in WordAlternateContentResolver.EnumerateEffectiveChildren(parent)) {
+            if (node.LocalName == "extLst" || !WordXml.IsWordStoryMarkup(node)) continue;
+            if (node.Is(WordXml.A, "t")) {
+                _text.Append(node.InnerText);
+                continue;
+            }
+            if (node.Is(WordXml.A, "p")) BreakLine();
+            else if (node.Is(WordXml.A, "br")) _text.Append('\n');
+            AppendShapeText(node, depth + 1);
         }
     }
 

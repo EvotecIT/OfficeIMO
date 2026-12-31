@@ -63,22 +63,28 @@ internal sealed class WordGraphicText {
 
     // Word doesn't show a drawing between a field's begin and separate marks.
     private static IEnumerable<OfficeXmlNode> ShownDrawings(WordParagraph paragraph, bool textBoxes) =>
-        Drawings(paragraph.Node().Elements(), textBoxes).Where(drawing => {
-            // The run of this paragraph, not one of a text box around the drawing.
-            OfficeXmlNode run = default;
-            for (OfficeXmlNode parent = drawing.Parent; parent.Exists && parent != paragraph.Node(); parent = parent.Parent) {
-                if (parent.IsW("r")) run = parent;
-            }
-            return WordComplexFieldRunVisibility.BeforeRun(paragraph.Node(), run).GetVisibleRun(run, out var shown).Exists &&
-                shown?.Any(child => drawing.IsInside(child)) != false;
-        });
+        Drawings(paragraph.Node().Elements(), textBoxes).Where(drawing => IsShown(paragraph.Node(), drawing));
+
+    // A drawing in a text box is in a run of its own paragraph and in one of each paragraph around the box.
+    private static bool IsShown(OfficeXmlNode paragraph, OfficeXmlNode drawing) {
+        OfficeXmlNode run = default;
+        for (OfficeXmlNode parent = drawing.Parent; parent.Exists; parent = parent.Parent) {
+            if (parent.IsW("r")) run = parent;
+            if (!parent.IsW("p")) continue;
+            if (!WordComplexFieldRunVisibility.BeforeRun(parent, run).GetVisibleRun(run, out var shown).Exists ||
+                shown?.Any(child => drawing.IsInside(child)) == false) return false;
+            if (parent == paragraph) return true;
+            run = default;
+        }
+        return false;
+    }
 
     // The drawings and the graphic frames of groups and canvases that show a chart or diagram. Follows the branch Word shows
     // of each compatibility block, and leaves out deleted content.
     private static IEnumerable<OfficeXmlNode> Drawings(IEnumerable<OfficeXmlNode> content, bool textBoxes) {
         foreach (OfficeXmlNode element in content) {
             if (!WordXml.IsWordStoryMarkup(element) && !WordXml.IsLockedCanvas(element)) continue;
-            if (element.IsW("del") || element.IsW("moveFrom") || element.IsW("p") && !textBoxes) continue;
+            if (element.LocalName == "extLst" || element.IsW("del") || element.IsW("moveFrom") || element.IsW("p") && !textBoxes) continue;
             // Chart data written into the drawing itself refers to no chart, and Word shows nothing for it.
             if ((element.IsW("drawing") || element.LocalName == "graphicFrame") &&
                 (GraphicUri(element) is WordSmartArt.DiagramGraphicDataUri or OfficeOpenXmlChartExWriter.Namespace || WordChart.IsChartFrame(element))) {

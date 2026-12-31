@@ -148,6 +148,12 @@ internal static OfficeDocumentReadResult Project(PowerPointDocument presentation
             ReaderInputKind.PowerPoint,
             capabilities: new[] { OfficeDocumentReaderBuilderPowerPointExtensions.HandlerId },
             assets: images?.Results);
+        if (chunks.Length == 0 && sourceWarnings is { Count: > 0 }) {
+            var warningLocation = new ReaderLocation { Path = sourceName };
+            result.Diagnostics = result.Diagnostics
+                .Concat(sourceWarnings.Distinct(StringComparer.Ordinal).Select(warning => DocumentReaderEngine.BuildWarningDiagnostic(warning, warningLocation)))
+                .ToArray();
+        }
         result = PowerPointRichMapping.Apply(presentation, readerOptions, options, result, cancellationToken);
         result = PowerPointInspectionProjection.Apply(presentation, readerOptions, result, cancellationToken);
         return images?.Report(result) ?? result;

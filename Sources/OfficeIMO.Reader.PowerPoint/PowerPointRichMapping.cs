@@ -174,6 +174,7 @@ internal static partial class PowerPointRichMapping {
         var lists = new ReaderListIdentitySequence(shapeLocation.BlockAnchor + "-");
         for (int paragraphIndex = 0; paragraphIndex < paragraphs.Count; paragraphIndex++) {
             PowerPointParagraphContent paragraph = paragraphs[paragraphIndex];
+            bool isBlank = string.IsNullOrWhiteSpace(paragraph.Text);
             bool isList = paragraph.BulletCharacter != null || paragraph.IsNumbered;
             int level = paragraph.Level ?? 0;
             string? marker = paragraph.BulletCharacter;
@@ -182,7 +183,7 @@ internal static partial class PowerPointRichMapping {
                 numberingState.Clear();
             } else if (!isList) {
                 // PowerPoint shows no marker on a blank paragraph and counts on after it.
-                if (!string.IsNullOrWhiteSpace(paragraph.Text)) numberingState.Clear();
+                if (!isBlank) numberingState.Clear();
             } else if (paragraph.IsNumbered) {
                 foreach (int nestedLevel in numberingState.Keys
                              .Where(candidate => candidate > level)
@@ -201,8 +202,8 @@ internal static partial class PowerPointRichMapping {
             }
             string kind = isTitle ? "heading" : isList ? "list-item" : "paragraph";
             string? listId = null;
-            if (isTitle || !isList) lists.Break();
-            else listId = lists.Next(level);
+            if (isList && !isTitle) listId = lists.Next(level);
+            else if (isTitle || !isBlank) lists.Break();
             ReaderLocation location = BuildPowerPointLocation(
                 shapeLocation.Path,
                 shapeLocation.Slide!.Value,

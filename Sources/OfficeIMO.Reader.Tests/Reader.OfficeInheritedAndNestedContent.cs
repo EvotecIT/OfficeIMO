@@ -3,6 +3,8 @@ using System.Text;
 using System.Text.Json;
 using OfficeIMO.Excel;
 using OfficeIMO.PowerPoint;
+using OfficeIMO.Reader.Excel;
+using OfficeIMO.Reader.PowerPoint;
 using OfficeIMO.Tests;
 using OfficeIMO.Word;
 using Xunit;
@@ -21,7 +23,7 @@ public sealed class ReaderOfficeInheritedAndNestedContentTests {
         string slide = Shape(2, "<p:ph type=\"title\"/>", Paragraph("Title"))
             + Shape(3, "<p:ph type=\"subTitle\" idx=\"4\"/>", Paragraph("Subtitle"))
             + Shape(4, "<p:ph idx=\"1\"/>", Paragraph("Master bullet") + Paragraph("Layout number", "<a:pPr lvl=\"1\"/>") + Paragraph("")
-                + Paragraph("Next number", "<a:pPr lvl=\"1\"/>") + Paragraph("Switched off", "<a:pPr><a:buNone/></a:pPr>") + Paragraph("Own", "<a:pPr><a:buChar char=\"-\"/></a:pPr>"))
+                + Paragraph("", "<a:pPr lvl=\"1\"><a:buAutoNum type=\"arabicPeriod\" startAt=\"3\"/></a:pPr>") + Paragraph("Next number", "<a:pPr lvl=\"1\"/>") + Paragraph("Switched off", "<a:pPr><a:buNone/></a:pPr>") + Paragraph("Own", "<a:pPr><a:buChar char=\"-\"/></a:pPr>"))
             + Shape(5, "<p:ph idx=\"1\"/>", Paragraph("Shape bullet"), "<a:lvl1pPr><a:buChar char=\"&#8594;\"/></a:lvl1pPr>")
             + Shape(6, "<p:ph idx=\"2\"/>", Paragraph("Off in layout"))
             + Shape(7, string.Empty, Paragraph("Plain box"));
@@ -40,6 +42,7 @@ public sealed class ReaderOfficeInheritedAndNestedContentTests {
                 "Shape bullet|list-item|\u2192", "Off in layout||", "Plain box||"
             }, result.Blocks.Where(block => !string.IsNullOrWhiteSpace(block.Text))
                 .Select(block => block.Text + "|" + (block.Kind == "list-item" ? block.Kind : string.Empty) + "|" + block.Marker));
+            Assert.Equal(result.Blocks.Single(block => block.Text == "Layout number").ListId, result.Blocks.Single(block => block.Text == "Next number").ListId);
         }
         Assert.Equal(Read(deck, "deck.pptx", ReaderProjection.TextAndMetadata).GetText(), Read(deck, "deck.pptx", ReaderProjection.Text).GetText());
     }
@@ -86,6 +89,7 @@ public sealed class ReaderOfficeInheritedAndNestedContentTests {
     [InlineData("report.docx", "/charts/chart", null, "A chart was not read")]
     [InlineData("report.docx", "core", "<cp:coreProperties", "The core properties")]
     [InlineData("report.docx", "core", "<cp:wrong xmlns:cp=\"urn:wrong\"/>", "The core properties")]
+    [InlineData("report.docx", "core", null, "The core properties")]
     [InlineData("report.pptx", "core", "<cp:coreProperties", "The core properties")]
     [InlineData("report.pptx", "core", null, "The core properties")]
     public void DamagedOptionalPartLeavesTheRestReadableAndIsReported(string name, string part, string? content, string warning) {
@@ -164,6 +168,44 @@ public sealed class ReaderOfficeInheritedAndNestedContentTests {
     }
 
     [Fact]
+    public void ChartSheetIsReadWhenTheWorksheetsAreTooLarge() {
+        byte[] file;
+        using (ExcelDocument workbook = ExcelDocument.Create()) {
+            ExcelSheet sheet = workbook.AddSheet("Data");
+            for (int row = 1; row <= 3; row++) {
+                sheet.Cell(row, 1).Value("Item " + row);
+                sheet.Cell(row, 2).Value(row);
+            }
+            sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B3", new ExcelChartOptions { ChartSheetName = "Trend", Title = "Orders by region" });
+            file = workbook.ToBytes();
+        }
+
+        OfficeDocumentReadResult result = new OfficeDocumentReaderBuilder().AddExcelHandler(new ReaderExcelOptions { MaxProjectedCells = 1 }).Build()
+            .ReadDocument(file, "book.xlsx");
+
+        Assert.Contains("Orders by region", result.GetText());
+        Assert.Contains(result.Diagnostics, item => item.Message.Contains("The cells of worksheet 'Data' were not read"));
+    }
+
+    [Fact]
+    public void DamagedPropertiesAreReportedForAPresentationWithoutShownSlides() {
+        byte[] file;
+        using (PowerPointDocument presentation = PowerPointDocument.Create()) {
+            PowerPointSlide slide = presentation.AddSlide();
+            slide.AddTextBox("Hidden text");
+            slide.Hidden = true;
+            presentation.Properties.Title = "Title";
+            file = presentation.ToBytes();
+        }
+
+        OfficeDocumentReadResult result = new OfficeDocumentReaderBuilder().AddPowerPointHandler(new ReaderPowerPointOptions { IncludeHiddenSlides = false }).Build()
+            .ReadDocument(EditParts(file, "core", _ => "<cp:coreProperties"), "deck.pptx");
+
+        Assert.Empty(result.Chunks);
+        Assert.Single(result.Diagnostics, item => item.Message.Contains("The core properties"));
+    }
+
+    [Fact]
     public void ChartSheetsOfABinaryWorkbookAreReadOrReported() {
         string path = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "ExcelPreservationCorpus", "excel-populated-macro.xls");
 
@@ -193,6 +235,49 @@ public sealed class ReaderOfficeInheritedAndNestedContentTests {
         Assert.Equal(new[] { "North", "South" }, payload.RootElement.GetProperty("categories").EnumerateArray().Select(item => item.GetString()));
         Assert.Equal(new[] { 10.5, 20 }, payload.RootElement.GetProperty("series")[0].GetProperty("values").EnumerateArray().Select(item => item.GetDouble()));
         Assert.Contains(result.Blocks, block => block.Location.BlockAnchor == visual.Location!.BlockAnchor && block.Text.StartsWith("Sales", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ValuesOfAWordChartWithAMixedTitleAreRead() {
+        byte[] file;
+        using (WordDocument document = WordDocument.Create()) {
+            document.AddChart(OfficeChartType.Line, new OfficeChartData(new[] { "North" }, new[] { new OfficeSeries("Orders", new double[] { 7 }) }), new WordChartOptions { Title = "Sales" });
+            file = document.ToBytes();
+        }
+        file = EditParts(file, "/charts/chart", xml => {
+            int title = xml.IndexOf("Sales", StringComparison.Ordinal);
+            int end = xml.IndexOf("</a:r>", title, StringComparison.Ordinal) + "</a:r>".Length;
+            return xml.Insert(end, "<a:r><a:rPr sz=\"3000\" b=\"1\" i=\"1\"><a:latin typeface=\"Courier New\"/></a:rPr><a:t> total</a:t></a:r>");
+        });
+
+        ReaderVisual visual = Assert.Single(Read(file, "report.docx", ReaderProjection.Full).Visuals);
+
+        using JsonDocument payload = JsonDocument.Parse(visual.Content);
+        Assert.Equal("Sales total", payload.RootElement.GetProperty("title").GetString());
+        Assert.Equal(7, payload.RootElement.GetProperty("series")[0].GetProperty("values")[0].GetDouble());
+    }
+
+    [Fact]
+    public void DamagedChartAloneInAFootnoteIsReported() {
+        byte[] file;
+        using (WordDocument document = WordDocument.Create()) {
+            document.AddParagraph("Body").AddFootnote("Note text");
+            file = document.ToBytes();
+        }
+        const string chart = "<w:r><w:drawing><wp:inline xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\"><wp:extent cx=\"9\" cy=\"9\"/><wp:docPr id=\"8\" name=\"Chart\"/>"
+            + "<a:graphic xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/chart\"><c:chart xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\" "
+            + "xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" r:id=\"rId99\"/></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>";
+        file = EditParts(file, "word/footnotes.xml", xml => {
+            int text = xml.IndexOf("Note text", StringComparison.Ordinal);
+            int start = xml.LastIndexOf("<w:r>", text, StringComparison.Ordinal);
+            int end = xml.IndexOf("</w:r>", text, StringComparison.Ordinal) + "</w:r>".Length;
+            return xml.Substring(0, start) + chart + xml.Substring(end);
+        });
+
+        OfficeDocumentReadResult result = Read(file, "report.docx", ReaderProjection.Full);
+
+        Assert.Contains("Body", result.GetText());
+        Assert.Single(result.Diagnostics, item => item.Message.StartsWith("A chart was not read", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -235,6 +320,11 @@ public sealed class ReaderOfficeInheritedAndNestedContentTests {
                 + "<a:sp><a:spPr/><a:txSp><a:txBody><a:bodyPr/><a:p><a:r><a:t>Nested text</a:t></a:r></a:p></a:txBody></a:txSp></a:sp>"
                 + "<a:graphicFrame><a:nvGraphicFramePr/>" + graphicXml + "<a:xfrm/></a:graphicFrame></lc:lockedCanvas>", string.Empty)
         };
+        // Word shows neither what an extension list holds nor what stands between the begin and separate marks of a field.
+        string extension = "<a:extLst xmlns:a=\"" + a + "\"><a:ext uri=\"{0}\">" + (container == "lockedCanvas" ? "<a:p><a:r><a:t>Nested text</a:t></a:r></a:p>" : string.Empty) + frame + "</a:ext></a:extLst>";
+        string hidden = "<w:p><w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r>" + chart + "</w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r></w:p>";
+        content = container == "textBox" ? content.Replace("</w:txbxContent>", hidden + "</w:txbxContent>")
+            : content.Insert(content.LastIndexOf("</", StringComparison.Ordinal), extension);
         string drawing = "<w:drawing><wp:inline xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\"><wp:extent cx=\"900000\" cy=\"900000\"/><wp:docPr id=\"8\" name=\"Outer\"/>"
             + "<a:graphic xmlns:a=\"" + a + "\"><a:graphicData uri=\"" + kind + "\">" + content + "</a:graphicData></a:graphic></wp:inline></w:drawing>";
         if (requires.Length > 0) {

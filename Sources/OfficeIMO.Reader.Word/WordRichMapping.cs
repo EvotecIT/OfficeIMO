@@ -215,12 +215,16 @@ internal static class WordRichMapping {
         string text = string.Join(
             Environment.NewLine,
             noteParagraphs.Select(static paragraph => paragraph.Text).Where(static value => !string.IsNullOrWhiteSpace(value)));
-        if (string.IsNullOrWhiteSpace(text)) return;
-
         string identity = referenceId.HasValue
             ? kind + ":" + referenceId.Value.ToString(CultureInfo.InvariantCulture)
             : kind + ":ordinal:" + noteIndex.ToString(CultureInfo.InvariantCulture);
         if (!emitted.Add(identity)) return;
+        if (string.IsNullOrWhiteSpace(text)) {
+            // A note can hold nothing but a chart that cannot be read.
+            var emptyLocation = new ReaderLocation { Path = sourcePath, SourceBlockKind = kind };
+            foreach (WordParagraphInfo paragraph in noteParagraphs) AddWordParagraphCharts(paragraph, emptyLocation, options, visuals, diagnostics);
+            return;
+        }
 
         string reference = referenceId.HasValue
             ? referenceId.Value.ToString(CultureInfo.InvariantCulture).Replace("-", "negative-")
@@ -345,8 +349,11 @@ internal static class WordRichMapping {
                 }
                 continue;
             }
-            if (options.Projection != ReaderProjection.Full || graphic.Source is not { } chart
-                || !chart.TryGetOfficeSnapshot(null, null, out OfficeChartSnapshot snapshot, out _, out _, ignoreColors: true)) continue;
+            if (options.Projection != ReaderProjection.Full || graphic.Source is not { } chart) continue;
+            if (!chart.TryGetOfficeSnapshot(null, null, out OfficeChartSnapshot snapshot, out string? reason, out _, dataOnly: true)) {
+                diagnostics.Add(DocumentReaderEngine.BuildWarningDiagnostic("The values of a chart were not read. " + reason, ownerLocation));
+                continue;
+            }
             visuals.Add(ReaderChartVisual.Create("officeimo-word-chart", snapshot, graphic.Chart!.AxisTitles,
                 CloneWordLocation(ownerLocation, "chart", ownerLocation.BlockAnchor)));
         }
