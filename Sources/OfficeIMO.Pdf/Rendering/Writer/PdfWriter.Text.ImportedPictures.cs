@@ -32,6 +32,6 @@ internal static partial class PdfWriter {
 
     private sealed partial class LayoutContext {
         private bool CanOverflowImportedPictureLine(IReadOnlyList<RichSeg> line) =>
-            !isRunningContent && HasImportedOverflowPicture(line);
+            cutsRunningStory || !isRunningContent && HasImportedOverflowPicture(line);
     }
 }
