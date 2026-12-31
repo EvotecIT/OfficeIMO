@@ -71,6 +71,9 @@ namespace OfficeIMO.Word {
         internal int? ModifiedCellSourceRow { get; set; }
         internal bool MixedCell { get; set; }
 
+        /// <summary>Whether a changed cell only spans or merges other columns or rows, with the same content.</summary>
+        internal bool ChangesOnlyCellShape { get; set; }
+
         // A cell deletion reports its source location. Keep the paired row even when row findings are filtered out.
         internal int? DeletedCellTargetRow { get; set; }
         internal int DeletedCellTargetIndex { get; set; }

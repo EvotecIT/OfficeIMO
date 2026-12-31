@@ -328,14 +328,14 @@ public partial class DrawingTests {
 
     [Fact]
     public void RasterCanvas_ReportsOneManagedFallbackApproximation() {
+        // The managed shaper declines a required ligature that the font has no rule for.
         var diagnostics = new List<OfficeDiagnostic>();
         var fonts = new OfficeFontFaceCollection().Add(
             ManagedTextShapingTestAssets.FamilyName,
             ManagedTextShapingTestAssets.CreateFont(
                 0x0627,
-                0x0628,
-                0xFE8D,
-                0xFE8F));
+                0x0644,
+                0xFEFB));
         var canvas = new OfficeRasterCanvas(
             new OfficeRasterImage(120, 40, OfficeColor.White),
             font: null,
@@ -343,9 +343,9 @@ public partial class DrawingTests {
             diagnosticSink: diagnostics,
             diagnosticSource: "managed Arabic test");
 
-        canvas.MeasureText("اب", 18D, ManagedTextShapingTestAssets.FamilyName);
+        canvas.MeasureText("لا", 18D, ManagedTextShapingTestAssets.FamilyName);
         canvas.DrawTextLine(
-            "اب",
+            "لا",
             0D,
             0D,
             18D,

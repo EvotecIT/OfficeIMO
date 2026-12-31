@@ -117,7 +117,7 @@ public class OfficeImageExportOptions : OfficeOutputOptions {
     }
 
     /// <summary>
-    /// Optional host text shaper used for deterministic complex-script raster output.
+    /// Text shaper for raster output. Without one, complex scripts use <see cref="OfficeManagedTextShapingProvider"/>.
     /// </summary>
     /// <remarks>
     /// Hosts can adapt HarfBuzz, DirectWrite, Core Text, or another shaping engine without adding

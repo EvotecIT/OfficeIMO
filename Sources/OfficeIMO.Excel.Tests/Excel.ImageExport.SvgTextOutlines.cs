@@ -95,6 +95,29 @@ public sealed class ExcelSvgTextOutlinesTests {
         AssertEachShapeOnce(svg[1]);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CellTextOfALargerPngStandsOnTheBaselineOfTheSvg(bool rich) {
+        using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
+        ExcelSheet sheet = document.AddSheet("Report");
+        if (rich) sheet.Cell(1, 1).RichText(new ExcelRichTextRun("HH") { Italic = true }, new ExcelRichTextRun("HHH"));
+        else sheet.Cell(1, 1).Value("HHHHH");
+        ExcelImageExportOptions options = Options();
+        options.Scale = 1D;
+        options.SvgTextAsPaths = false;
+
+        XElement svg = XElement.Parse(Encoding.UTF8.GetString(sheet.Range("A1:A1").ToImage(options.WithFormat(OfficeImageExportFormat.Svg)).Bytes));
+        double baseline = svg.Descendants().Where(e => e.Name.LocalName == "text")
+            .Select(e => double.Parse(e.Attribute("y")!.Value, System.Globalization.CultureInfo.InvariantCulture)).Distinct().Single();
+        ExcelImageExportOptions large = options.WithFormat(OfficeImageExportFormat.Png);
+        large.Scale = 3D;
+        Assert.True(OfficeRasterImageDecoder.TryDecode(sheet.Range("A1:A1").ToImage(large).Bytes, out OfficeRasterImage? image));
+        int foot = Enumerable.Range(0, image!.Height).Last(y => Enumerable.Range(0, image.Width).Count(x => image.GetPixel(x, y).R < 128) >= 15);
+
+        Assert.InRange((foot + 1) / 3D - baseline, -0.25D, 0.25D);
+    }
+
     [Fact]
     public void RepeatedLettersOfASheetAreDefinedOnce() {
         using ExcelDocument document = ExcelDocument.Create(new MemoryStream());

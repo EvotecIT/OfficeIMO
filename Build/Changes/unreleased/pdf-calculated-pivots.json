@@ -1,0 +1,9 @@
+{
+  "kind": "performance",
+  "pr": 5218,
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.Excel.Pdf"
+  ],
+  "description": "Exporting a workbook to PDF calculates pivot tables that have no saved cells with about 80 percent less memory allocated and in less than half the time, measured with six pivot tables over 20,000 rows. The PDF files stay the same."
+}

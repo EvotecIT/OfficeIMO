@@ -41,7 +41,7 @@ internal static partial class OfficeTextLayoutEngine {
         var layout = LayoutRichTextBlockCore(normalized, width, double.MaxValue, lineHeightFactor, measure,
             false, OfficeTextOverflowBehavior.Clip, indent, truncated, token,
             hardBreakStartsParagraph: false, tabStops: tabs, leaderBudget: leaderBudget, nativeFlowLineEnds: lineEnds,
-            nativeFlowTabs: plan.Tabs, nativeFlowScale: scale, nativeGeneratedHyphens: hyphens);
+            nativeFlowTabs: plan.Tabs, layoutScale: scale, nativeGeneratedHyphens: hyphens);
         for (int i = 0; i < layout.Lines.Count && i < plan.Lines.Count; i++) {
             if (plan.Lines[i].FittingWidth is double fittingWidth) {
                 var line = layout.Lines[i];

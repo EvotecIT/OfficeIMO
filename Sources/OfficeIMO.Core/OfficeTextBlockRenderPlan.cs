@@ -259,6 +259,10 @@ internal sealed class OfficeTextBlockRenderPlan {
         return CreateFromRectangle(layout, left, top, resolvedWidth, resolvedHeight, horizontalAlignment, verticalAlignment);
     }
 
+    /// <summary>The same placement in the pixels of an image.</summary>
+    internal OfficeTextBlockRenderPlan Scale(double scale) => scale == 1D ? this
+        : new(Layout.Scale(scale), Left * scale, Top * scale, Width * scale, Height * scale, HorizontalAlignment, VerticalAlignment);
+
     /// <summary>
     /// Creates background bounds around the measured text block.
     /// </summary>

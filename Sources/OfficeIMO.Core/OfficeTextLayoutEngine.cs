@@ -534,7 +534,7 @@ internal static partial class OfficeTextLayoutEngine {
         double layoutFontSize = shrinkToFit && !effectiveWrap
             ? FitSingleLineFontSize(layoutText, resolvedFontSize, width, minFontSize, measure)
             : resolvedFontSize;
-        double lineHeight = Math.Max(1D, Math.Ceiling(layoutFontSize * lineFactor));
+        double lineHeight = RoundLineHeight(layoutFontSize * lineFactor);
         IReadOnlyList<OfficeTextLine> lines;
         bool clipped = boundedText.Length < sourceText.Length || layoutText.Length < expandedText.Length;
 
@@ -903,6 +903,13 @@ internal static partial class OfficeTextLayoutEngine {
         double height = lines.Count * lineHeight;
         return new OfficeTextBlockLayout(lines, fontSize, lineHeight, width, height, clipped);
     }
+
+    /// <summary>
+    /// Rounds a line height up to a whole document unit. A layout made in the pixels of an image gives its scale, so that
+    /// its lines keep the places they have in the document at every size.
+    /// </summary>
+    private static double RoundLineHeight(double lineHeight, double scale = 1D) =>
+        Math.Max(1D, Math.Ceiling(Math.Round(lineHeight / scale, 9))) * scale;
 
     private static double NormalizePositive(double value, double fallback) =>
         value > 0D && !double.IsNaN(value) && !double.IsInfinity(value) ? value : fallback;
