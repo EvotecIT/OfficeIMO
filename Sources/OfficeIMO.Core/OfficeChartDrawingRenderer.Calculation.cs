@@ -58,7 +58,7 @@ public static partial class OfficeChartDrawingRenderer {
                 DataLabelPosition = calculation.Kind == OfficeChartType.Funnel ? OfficeChartDataLabelPosition.Center : replacement.DataLabelPosition,
                 PlotDetails = (replacement.PlotDetails ?? new OfficeChartPlotDetails()) with {
                     Calculation = calculation,
-                    CategoryLevels = IsHierarchyChart(calculation.Kind) ? stored.PlotDetails.CategoryLevels : replacement.PlotDetails?.CategoryLevels
+                    CategoryLevels = IsHierarchyChart(calculation.Kind) || calculation.Kind is OfficeChartType.Pareto or OfficeChartType.Histogram ? stored.PlotDetails.CategoryLevels : replacement.PlotDetails?.CategoryLevels
                 }
             } : replacement;
 
@@ -89,9 +89,10 @@ public static partial class OfficeChartDrawingRenderer {
         IReadOnlyList<OfficeSeries> looks = snapshot.Data.Series.Where(IsLine).ToList();
         if (looks.Count == 0) looks = calculation.Lines ?? looks;
         // Every series has columns of its own. They stand beside each other by position, under the names of the first.
+        IReadOnlyList<string> grouped = GetOutermostNames(snapshot.Data.Categories, layout.PlotDetails!.CategoryLevels);
         List<List<(string Name, double Value)>> columns = sources.Select((source, index) => {
             List<(string Name, double Value)> own = calculation.Binning is { } binning
-                ? CountValues(source, binning, layout, snapshot.Name) : AddUpNames(calculation.Names.TryGetValue(index, out OfficeChartSeriesNames? given) ? given.Names : snapshot.Data.Categories, TrimEnd(source.Values, index == 0 ? snapshot.Data.Categories : null));
+                ? CountValues(source, binning, layout, snapshot.Name) : AddUpNames(calculation.Names.TryGetValue(index, out OfficeChartSeriesNames? given) ? GetOutermostNames(given.Names, given.Levels) : grouped, TrimEnd(source.Values, index == 0 ? grouped : null));
             return pareto ? own.Where(column => column.Value >= 0D).OrderByDescending(column => column.Value).ToList() : own;
         }).ToList();
         int count = Math.Max(1, columns.Max(own => own.Count));
@@ -124,8 +125,17 @@ public static partial class OfficeChartDrawingRenderer {
             }
             layout = layout with { SecondaryValueAxis = layout.SecondaryValueAxis ?? new OfficeChartValueAxisLayout(0D, 1D, 0.1D, numberFormat: "0%") };
         }
-        layout = layout with { PlotDetails = layout.PlotDetails! with { CategoryFormats = null, CategoryLevels = null, DateAxis = null } };
+        layout = layout with { PlotDetails = layout.PlotDetails! with { CategoryFormats = null, CategoryLevels = null, DateAxis = null, NameHeight = snapshot.Height.ToPoints() } };
         return snapshot.WithLayout(layout).WithData(OfficeChartType.ColumnClustered, new OfficeChartData(names, series));
+    }
+
+    // Of nested names Office adds up the values of the outermost ones. A row without one does not belong to the name above it.
+    private static IReadOnlyList<string> GetOutermostNames(IReadOnlyList<string> names, OfficeChartCategoryLevels? levels) {
+        if (levels is not { Outer.Count: > 0 }) return names;
+        string[] outer = Enumerable.Repeat(string.Empty, names.Count).ToArray();
+        foreach (OfficeChartCategoryGroup group in levels.Outer[levels.Outer.Count - 1])
+            if (group.Start < outer.Length) outer[group.Start] = group.Name;
+        return outer;
     }
 
     // A shorter series has no columns past its end; the first one keeps those with a name.
@@ -254,7 +264,7 @@ public static partial class OfficeChartDrawingRenderer {
         // The gap is measured in the room of all boxes of a name instead of in one box.
         layout = layout with {
             BarGapWidthPercent = Math.Min(500, layout.BarGapWidthPercent * series.Count), BarOverlapPercent = 0,
-            PlotDetails = layout.PlotDetails! with { CategoryFormats = null, CategoryLevels = null, DateAxis = null }
+            PlotDetails = layout.PlotDetails! with { CategoryFormats = null, CategoryLevels = null, DateAxis = null, NameHeight = snapshot.Height.ToPoints() }
         };
         return snapshot.WithLayout(layout).WithData(OfficeChartType.ColumnClustered, new OfficeChartData(names, series));
     }

@@ -477,9 +477,8 @@ internal static class OfficeOpenXmlChartExReader {
                 int.TryParse(fill, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int color) && 299 * (color >> 16) + 587 * (color >> 8 & 255) + 114 * (color & 255) > 150_000;
             result.Add(RestateLabels(series.Element(Cx + "dataLabels")));
             if (data.Element(Cx + "strDim") is { } names) {
-                XElement? nested = IsHierarchy ? NestedNames(names) : null;
-                if (!IsHierarchy && names.Elements(Cx + "lvl").Skip(1).Any())
-                    OfficeOpenXmlChartFidelityScope.Record("Only the inner names of the nested categories are drawn.");
+                // The other charts only use the innermost names.
+                XElement? nested = IsHierarchy || _type is OfficeChartType.Pareto or OfficeChartType.Histogram && !_counts ? NestedNames(names) : null;
                 if ((nested ?? Source(names, "str")) is { } source) result.Add(new XElement(C + "cat", source));
             } else if (data.Elements(Cx + "numDim").FirstOrDefault(item => Attribute(item, "type") == "cat") is { } dates && Source(dates, "num") is { } source) {
                 result.Add(new XElement(C + "cat", source));

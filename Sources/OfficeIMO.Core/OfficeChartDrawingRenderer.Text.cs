@@ -503,6 +503,7 @@ public static partial class OfficeChartDrawingRenderer {
 
         for (int i = 0; i < categories.Count; i += stride) {
             string label = FormatCategoryAxisLabel(categories[i], layout, i);
+            if (layout.PlotDetails?.FitsLabelsInBars == true) label = ShortenName(label, labelWidth - AxisLabelHorizontalPadding, layout);
             IReadOnlyList<string>? joinedNames = joinedLevels == null ? null : GetJoinedNames(label, i, joinedLevels, slot, layout);
             if (joinedNames == null ? string.IsNullOrWhiteSpace(label) : joinedNames.Count == 0) {
                 continue;

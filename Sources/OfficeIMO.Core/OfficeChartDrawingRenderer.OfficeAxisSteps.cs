@@ -50,7 +50,7 @@ public static partial class OfficeChartDrawingRenderer {
             (contentTop > 0D ? OfficeTitleExtraHeight : 0D) - (topLegendHeight + bottomLegendHeight > 0D ? OfficeLegendExtraHeight : 0D));
         layout = layout with { PlotDetails = details with { MaximumVerticalIntervals = FitIntervals(plotHeight, VerticalIntervalSize, verticalRest, verticalSize) } };
         if (layout.PlotAreaLayout == null && layout.PlotDetails!.DataTable == null)
-            plotWidth = Math.Max(1D, plotWidth - GetVerticalLabelWidth(snapshot, layout, barChart, percentDefaults));
+            plotWidth = Math.Max(1D, plotWidth - GetVerticalLabelWidth(snapshot, layout, barChart, percentDefaults, width));
         layout = layout with { PlotDetails = layout.PlotDetails! with { MaximumHorizontalIntervals =
             FitHorizontalIntervals(plotWidth, horizontalSize, details.BubbleAxisMargin.HasValue ? MaximumBubbleAxisIntervals : MaximumOfficeAxisIntervals) } };
         if (layout.SecondaryValueAxis?.Look is { } look && snapshot.Data.Series.Any(series => series.AxisGroup == OfficeChartAxisGroup.Secondary))
@@ -93,12 +93,11 @@ public static partial class OfficeChartDrawingRenderer {
     }
 
     // The room for the labels of the vertical axis, which stand on one side of an automatic plot.
-    private static double GetVerticalLabelWidth(OfficeChartSnapshot snapshot, OfficeChartLayout layout, bool barChart, bool percentDefaults) {
+    private static double GetVerticalLabelWidth(OfficeChartSnapshot snapshot, OfficeChartLayout layout, bool barChart, bool percentDefaults, double chartWidth) {
         if (!(barChart ? layout.ShowCategoryAxis && layout.ShowCategoryAxisLabels : layout.ShowValueAxis && layout.ShowValueAxisLabels)) return 0D;
         ValueRange range = GetPrimaryValueAxisRange(snapshot, layout, barChart, snapshot.Data.Series.Any(series => series.AxisGroup == OfficeChartAxisGroup.Secondary));
-        double width = GetVerticalAxisLabelBandWidth(snapshot, range, GetValueAxisMajorTicks(range, GetValueAxisMajorUnit(layout, horizontal: barChart)),
-            layout, percentDefaults, barChart, minimumWidth: 0D);
-        return width - AxisLabelHorizontalPadding;
+        return GetVerticalAxisLabelBandWidth(snapshot, range, GetValueAxisMajorTicks(range, GetValueAxisMajorUnit(layout, horizontal: barChart)),
+            layout, percentDefaults, barChart, chartWidth, minimumWidth: 0D) - AxisLabelHorizontalPadding;
     }
 
     private static int FitVerticalIntervals(double height, double fontSize) => FitIntervals(height, VerticalIntervalSize, VerticalIntervalRest, fontSize);
