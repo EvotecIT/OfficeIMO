@@ -108,7 +108,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
             : block.Visuals;
         effectVisuals = AddFilterGroup(effectVisuals, style, style.MarginLeft, style.MarginTop, boxWidth, boxHeight, source);
         if (createsStackingContext && groupEffects?.CompositesAsGroup != true) effectVisuals = IsolateBlending(effectVisuals, source);
-        if (clipPath != null) {
+        bool dividedClip = clipPath != null && element != null && style.BoxDecorationBreak != "clone"
+            && TryGetColumnSourceFragment(element, out _);
+        if (dividedClip) {
+            effectVisuals = new[] { CreateDividedClipPath(element!, block, effectVisuals, style, boxWidth, boxHeight, source) };
+        } else if (clipPath != null) {
             double rootFontSize = _styleResolver.RootFontSize, viewportWidth = CssViewportWidth, viewportHeight = CssViewportHeight;
             effectVisuals = new[] {
                 new HtmlRenderPathClipGroup(
@@ -163,7 +167,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         // The clip path wraps the completed box. Its descendants may have
         // reported overflow before this boundary was available.
-        if (_options.Mode == HtmlRenderMode.Paged && clipPath != null && pagedPaintExtent > block.Height) {
+        if (_options.Mode == HtmlRenderMode.Paged && clipPath != null && !dividedClip && pagedPaintExtent > block.Height) {
             var bounds = transform.TransformRectangleBounds(style.MarginLeft + clipPath.X, style.MarginTop + clipPath.Y,
                 clipPath.ClipPath.Width, clipPath.ClipPath.Height);
             pagedPaintExtent = Math.Max(block.Height, Math.Min(pagedPaintExtent, bounds.Bottom));

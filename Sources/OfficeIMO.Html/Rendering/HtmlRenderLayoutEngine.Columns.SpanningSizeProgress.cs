@@ -91,6 +91,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             return Math.Max(0D, total - current);
         }
 
+        internal double SizeOf(ColumnSourceFragment fragment) => Sizes.TryGetValue(fragment, out double size) ? size : 0D;
+
         internal void Record(ColumnSourceFragment fragment, double height) {
             _totals.TryGetValue(fragment.Element, out double total);
             Sizes.TryGetValue(fragment, out double previous);

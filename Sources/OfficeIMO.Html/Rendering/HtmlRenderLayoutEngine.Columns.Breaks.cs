@@ -80,18 +80,21 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 events.Add(boundary);
             }
             if (item.Target == HtmlPageBreakTarget.Column) boundary.Column = true;
-            else if (IsForcedPageBreak(item.Target)) boundary.Page = true;
+            else if (IsForcedPageBreak(item.Target)) boundary.Page = CombineForcedPageTargets(boundary.Page, item.Target);
         }
         DividedBoxes?[] cloned = children.Select(child => ResolveDividedBoxes(child) is { Clones: true } boxes ? boxes : null).ToArray();
         return new ColumnFlowBreaks(children, cloned, metrics, columnKeeps, pageKeeps, events.OrderBy(item => item.Offset).ThenBy(item => item.ChildIndex).ToArray(),
-            forced.Any(item => IsForcedPageBreak(item.Target)));
+            PageBreakAt(HtmlRenderBreakEdge.Leading), PageBreakAt(HtmlRenderBreakEdge.Trailing));
+
+        HtmlPageBreakTarget PageBreakAt(HtmlRenderBreakEdge edge) => forced.Where(item => item.Edge == edge)
+            .Aggregate(HtmlPageBreakTarget.None, (target, item) => CombineForcedPageTargets(target, item.Target));
     }
 
     private double ResolveNaturalColumnRunHeight(IReadOnlyList<HtmlRenderFlowBlock> children) {
         ColumnFlowBreaks source = ResolveColumnFlowBreaks(children);
         double start = 0D, height = 0D;
         foreach (ColumnForcedBoundary boundary in source.Forced) {
-            if (!boundary.Column || boundary.Page) continue;
+            if (!boundary.Column) continue;
             height = Math.Max(height, boundary.Offset - start);
             start = boundary.Offset;
         }
@@ -132,10 +135,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private sealed class ColumnFlowBreaks {
         internal ColumnFlowBreaks(IReadOnlyList<HtmlRenderFlowBlock> children, IReadOnlyList<DividedBoxes?> clonedBoxes, HtmlRenderFlowBlock metrics, IReadOnlyList<HtmlRenderAvoidBreakRange> columnKeeps,
             IReadOnlyList<HtmlRenderAvoidBreakRange> pageKeeps,
-            IReadOnlyList<ColumnForcedBoundary> forced, bool hasPageBreaks) {
+            IReadOnlyList<ColumnForcedBoundary> forced, HtmlPageBreakTarget pageBreakBefore, HtmlPageBreakTarget pageBreakAfter) {
             Children = children;
             ClonedBoxes = clonedBoxes;
-            HasPageBreaks = hasPageBreaks;
+            PageBreakBefore = pageBreakBefore;
+            PageBreakAfter = pageBreakAfter;
             Metrics = metrics;
             ColumnKeeps = columnKeeps;
             PageKeeps = pageKeeps;
@@ -145,7 +149,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         internal IReadOnlyList<HtmlRenderAvoidBreakRange> PageKeeps { get; }
         /// <summary>The boxes of each child that repeat their edges in every column.</summary>
         internal IReadOnlyList<DividedBoxes?> ClonedBoxes { get; }
-        internal bool HasPageBreaks { get; }
+        /// <summary>Whether a page break stands between two boxes of the content.</summary>
+        internal bool HasPageBreaks => Forced.Any(boundary => boundary.Page != HtmlPageBreakTarget.None);
+        /// <summary>A page break before the first or after the last box belongs to the columns as a whole.</summary>
+        internal HtmlPageBreakTarget PageBreakBefore { get; }
+        internal HtmlPageBreakTarget PageBreakAfter { get; }
         internal HtmlRenderFlowBlock Metrics { get; }
         internal IReadOnlyList<HtmlRenderAvoidBreakRange> ColumnKeeps { get; }
         internal IReadOnlyList<ColumnForcedBoundary> Forced { get; }
@@ -156,6 +164,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
         internal int ChildIndex { get; }
         internal double Offset { get; }
         internal bool Column { get; set; }
-        internal bool Page { get; set; }
+        internal HtmlPageBreakTarget Page { get; set; }
     }
 }
