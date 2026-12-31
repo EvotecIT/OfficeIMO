@@ -3,8 +3,8 @@ namespace OfficeIMO.Drawing;
 internal static partial class OfficeJpeg2000Decoder {
     /// <summary>
     /// Decodes a JP2 file or codestream to RGBA for the raster pipeline: gray, RGB and sYCC with optional alpha,
-    /// palettes, and CMYK through a device conversion. ICC profiles are not applied; their samples are used as
-    /// gray or RGB by channel count.
+    /// palettes, and CMYK through a device conversion. ICC profiles are applied afterwards; until then
+    /// their samples are used as gray, RGB or inks by channel count.
     /// </summary>
     internal static bool TryDecodeRaster(byte[] bytes, OfficeRasterDecodeOptions options, out OfficeRasterImage? image) {
         image = null;

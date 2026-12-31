@@ -10,7 +10,8 @@ namespace OfficeIMO.Drawing {
             // Project before encoding so TIFF-relative opaque fields fail before pixel compression.
             _ = snapshot.PrepareForEncoding(format.GetContainerFormat(), out _);
             byte[] bytes = Encode(image, format, effective, MetadataCeiling(options), cancellationToken, snapshot.RetainedEncodingBytes);
-            return ApplyMetadata(snapshot, bytes, options, cancellationToken, image.PixelBuffer.LongLength + 24L);
+            // The pixels stay within the raster limit, and the limit here bounds what writing the metadata adds to them.
+            return ApplyMetadata(snapshot, bytes, options, cancellationToken, 24L);
         }
 
         /// <summary>Encodes several frames as an animation, as the pages of one TIFF file, or as the entries of one icon.</summary>

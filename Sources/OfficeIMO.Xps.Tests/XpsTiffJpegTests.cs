@@ -63,7 +63,7 @@ public sealed class XpsTiffJpegTests {
                 (folder == "TiffJpeg" || folder == "TiffJpegExtended" || hasAlphaCorpus) && fields[1] == "5";
             if (isCmyk) {
                 var originalPage = document.Pages[0];
-                Assert.Throws<NotSupportedException>(() => originalPage.ToDrawing());
+                Assert.Empty(originalPage.ToSvg().Diagnostics);
                 byte[] profile = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "IccColorCorpus", "littlecms-cmyk-lut.icc"));
                 string profileUri = document.AddResource("Profiles/source.icc", profile, "application/vnd.ms-color.iccprofile");
                 var markup = originalPage.GetMarkup();

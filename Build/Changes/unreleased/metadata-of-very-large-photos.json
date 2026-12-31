@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Core"
+  ],
+  "description": "Photos with 48 megapixels can be saved as PNG and TIFF together with their metadata, which failed before with an error about the memory limit.",
+  "pr": 5276
+}

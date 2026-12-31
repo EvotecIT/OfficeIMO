@@ -29,7 +29,7 @@ public sealed class XpsTiffLosslessAlphaPrecisionTests {
         foreach (string line in File.ReadLines(Path.Combine(corpus, "manifest.csv")).Skip(1)) {
             string[] row = line.Split(',');
             if (profiled && row[1] is not ("2" or "5" or "6")) continue;
-            if (!profiled && row[1] == "5") continue; // XPS requires an explicit CMYK profile.
+            if (!profiled && row[1] == "5") continue; // The reference has no colors for inks without a profile.
             byte[] expected = File.ReadAllBytes(Path.Combine(corpus, row[0] + (profiled ? ".icc-rgba" : ".rgba")));
             int width = corpusName != "TiffJpegLosslessAlphaPrecision" ? int.Parse(row[5]) : 35;
             int height = corpusName != "TiffJpegLosslessAlphaPrecision" ? int.Parse(row[6]) : 19;

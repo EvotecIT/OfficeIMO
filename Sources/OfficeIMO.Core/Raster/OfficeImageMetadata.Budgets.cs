@@ -10,13 +10,13 @@ public sealed partial class OfficeImageMetadata {
         }
     }
 
-    private static OfficeMetadataRewriteStream CreateRewriteStream(byte[] input, OfficeImageMetadata? metadata, CancellationToken token, long additionallyRetainedBytes = 0L) {
+    private static OfficeMetadataRewriteStream CreateRewriteStream(byte[] input, OfficeImageMetadata? metadata, CancellationToken token, long additionallyRetainedBytes = 0L, int exactLength = 0) {
         long profiles = metadata?.RetainedProfileBytes ?? 0L;
         // Encoding and framing can coexist with the supplied profiles and one metadata clone.
         // Reserve their transient storage before creating output; pre-size output so normal
         // image-sized writes do not double a raster-sized backing array.
         long retained = checked(input.LongLength + additionallyRetainedBytes + profiles * 4L + 65536L);
         long capacity = Math.Min(OfficeRasterGuards.MaxEncodedBytes, checked(input.LongLength + profiles + 65536L));
-        return new OfficeMetadataRewriteStream(retained, checked((int)capacity), token);
+        return new OfficeMetadataRewriteStream(retained, exactLength > 0 ? exactLength : checked((int)capacity), token);
     }
 }
