@@ -183,9 +183,13 @@ public static partial class PdfLogicalMarkdownExtensions {
             int cursor = 0;
             foreach (PdfLogicalTextBlock line in lines) {
                 foreach (PdfTextSpan span in line.Spans) {
-                    if (string.IsNullOrEmpty(span.Text) ||
-                        !PdfLogicalTextBlock.TryFindNormalizedSpan(text, span.Text, cursor, out int index, out int end) ||
-                        CountNonWhitespace(text, cursor, index) > MaximumAlignmentSkip) continue;
+                    if (string.IsNullOrEmpty(span.Text)) continue;
+                    if (!TryFind(span.Text, out int index, out int end)) {
+                        // The hyphen of a word broken over two lines is left out of the joined text.
+                        string word = span.Text.TrimEnd();
+                        if (word.Length < 2 || word[word.Length - 1] is not ('-' or '\u00AD' or '\u2010') ||
+                            !TryFind(word.Substring(0, word.Length - 1), out index, out end)) continue;
+                    }
                     var indexes = new int[span.Text.Length];
                     int target = index;
                     for (int source = 0; source < span.Text.Length; source++) {
@@ -201,6 +205,10 @@ public static partial class PdfLogicalMarkdownExtensions {
                 }
             }
             return result;
+
+            bool TryFind(string value, out int index, out int end) =>
+                PdfLogicalTextBlock.TryFindNormalizedSpan(text, value, cursor, out index, out end) &&
+                CountNonWhitespace(text, cursor, index) <= MaximumAlignmentSkip;
         }
 
         private static int CountNonWhitespace(string text, int start, int end) {
