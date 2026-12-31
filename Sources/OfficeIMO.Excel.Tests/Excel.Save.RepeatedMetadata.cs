@@ -80,6 +80,25 @@ public sealed class ExcelRepeatedMetadataSaveTests {
         Assert.Equal(8, reopened["Data"].Cell(2, 1).GetValue<int>());
     }
 
+    [Fact]
+    public void Save_replaces_the_relationship_of_missing_core_properties() {
+        byte[] source;
+        using (var created = ExcelDocument.Create()) {
+            created.AddSheet("Data").Cell(1, 1).Value(7);
+            source = PackageEntries.Remove(created.ToBytes(), "docProps/core.xml");
+        }
+
+        byte[] saved;
+        using (var document = ExcelDocument.Load(new MemoryStream(source))) {
+            document["Data"].Cell(2, 1).Value(8);
+            saved = document.ToBytes();
+        }
+
+        using var reopened = ExcelDocument.Load(new MemoryStream(saved));
+        Assert.Equal(8, reopened["Data"].Cell(2, 1).GetValue<int>());
+        Assert.NotNull(reopened.Properties.Modified);
+    }
+
     private static void AssertRepeatedMetadataPackage(string path, int expectedCellValue) {
         using (var archive = ZipFile.OpenRead(path)) {
             Assert.Single(archive.Entries, entry => entry.FullName == "docProps/core.xml");

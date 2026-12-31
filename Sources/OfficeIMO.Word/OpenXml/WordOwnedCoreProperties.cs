@@ -35,6 +35,46 @@ internal static class WordOwnedCoreProperties {
         return values.TryGetValue(property, out object? value) ? value : null;
     }
 
+    /// <summary>
+    /// Reads a property for display. A damaged part gives the values that can still be read, or null, so a document opens
+    /// whatever its properties hold. Updating fields and changing properties use the strict <see cref="Read"/>.
+    /// </summary>
+    internal static object? ReadShown(WordPackageModel model, WordCoreProperty property) {
+        try {
+            return Read(model, property);
+        } catch (Exception exception) when (exception is XmlException or InvalidDataException) {
+            (int ns, string name) = Names[(int)property];
+            OfficeXmlNode element = FindReadableRoot(model).Child(ns, name);
+            if (element.IsNone) return null;
+            string text = element.InnerText ?? string.Empty;
+            if (!IsCoreDate(property)) return text;
+            return DateTime.TryParseExact(text.Trim(), CorePropertyTimestampFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime date) ? date : null;
+        }
+    }
+
+    /// <summary>Whether the core properties part, or one of several, does not follow the format.</summary>
+    internal static bool IsDamaged(WordPackageModel model) {
+        try {
+            _ = Read(model, WordCoreProperty.Title);
+            return false;
+        } catch (Exception exception) when (exception is XmlException or InvalidDataException) {
+            return true;
+        }
+    }
+
+    // The first part that is XML at all.
+    private static OfficeXmlNode FindReadableRoot(WordPackageModel model) {
+        foreach (string target in WordOwnedSave.RelatedParts(model, sourcePart: null, CoreRelationship)) {
+            try {
+                OfficeXmlTree tree = model.Package.GetXml(target);
+                return new OfficeXmlNode(tree, tree.Root);
+            } catch (Exception exception) when (exception is XmlException or InvalidDataException) {
+                // The next part may be readable.
+            }
+        }
+        return default;
+    }
+
     internal static void Write(WordPackageModel model, WordCoreProperty property, object? value) {
         OfficeXmlNode root = GetRoot(model, create: value != null);
         if (root.Tree is not { } tree) return;

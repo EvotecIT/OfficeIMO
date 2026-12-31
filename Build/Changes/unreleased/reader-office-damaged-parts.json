@@ -1,0 +1,12 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.Word",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Reader.Word",
+    "OfficeIMO.Reader.Excel",
+    "OfficeIMO.Reader.PowerPoint"
+  ],
+  "description": "Workbooks with a missing or damaged chart part, Office files with missing or damaged document properties, and PPT files with a group whose shapes are all unknown are read instead of refused. A warning names a chart or properties that could not be read."
+}
