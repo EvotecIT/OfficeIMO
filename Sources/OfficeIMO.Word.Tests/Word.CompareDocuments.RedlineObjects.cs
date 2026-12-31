@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using System.IO;
 using System.Linq;
 using DocumentFormat.OpenXml;
@@ -160,6 +161,53 @@ namespace OfficeIMO.Tests {
                 using WordprocessingDocument package = WordprocessingDocument.Open(path, false);
                 return string.Join("|", package.MainDocumentPart!.Document.Body!.Elements<Paragraph>()
                     .Select(paragraph => paragraph.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any() ? "picture" : paragraph.InnerText));
+            }
+        }
+
+        // "@" is a logo, "%" a photo and "#" starts a table cell.
+        [Theory]
+        // The same logo stays elsewhere, or comes back beside other text.
+        [InlineData("Opening words|@Signed by the board|Closing words|@", "Opening words|Closing words|@")]
+        [InlineData("Opening words|Signed by @ the board|Closing words|@", "Opening words|Closing words|@")]
+        [InlineData("Opening words|Signed by the board@|Closing words|@", "Opening words|Closing words|@")]
+        // The new picture stands in a table.
+        [InlineData("@|Opening words|Closing words", "#%|Opening words|Closing words")]
+        [InlineData("Opening words|@Signed by the board|Closing words", "#%|Opening words|Closing words")]
+        [InlineData("Opening words|Closing words|@Signed by the board", "#%|Entirely new terms")]
+        public void CompareReturnsARemovedPictureToItsOwnParagraph(string original, string edited) {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_redline_object_picture_home_");
+            string sourcePath = prefix + "source.docx", targetPath = prefix + "target.docx", output = prefix + "output.docx";
+            Write(sourcePath, original);
+            Write(targetPath, edited);
+            WordDocumentComparer.Compare(sourcePath, targetPath, output);
+
+            Assert.Equal(edited, Read(ResolveRedline(output, output, accept: true)));
+            Assert.Equal(original, Read(ResolveRedline(output, output, accept: false)));
+
+            void Write(string path, string lines) {
+                using WordDocument document = WordDocument.Create(path);
+                foreach (string line in lines.Split('|')) {
+                    string text = line.TrimStart('#');
+                    WordParagraph paragraph = line.StartsWith("#", StringComparison.Ordinal) ? document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0] : document.AddParagraph();
+                    foreach (Match part in Regex.Matches(text, "[@%]|[^@%]+")) {
+                        if (part.Value is "@" or "%") {
+                            paragraph.AddImage(Path.Combine(_directoryWithImages, part.Value == "@" ? "EvotecLogo.png" : "Kulek.jpg"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                        } else {
+                            paragraph.AddText(part.Value);
+                        }
+                    }
+                }
+                document.Save();
+            }
+
+            static string Read(string path) {
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, false);
+                return string.Join("|", package.MainDocumentPart!.Document.Body!.Descendants<Paragraph>().Select(paragraph =>
+                    (paragraph.Ancestors<TableCell>().Any() ? "#" : string.Empty) + string.Concat(paragraph.Descendants().Select(node => node switch {
+                        Text text => text.Text,
+                        DocumentFormat.OpenXml.Wordprocessing.Drawing drawing => drawing.InnerXml.Contains("Kulek") ? "%" : "@",
+                        _ => string.Empty
+                    }))));
             }
         }
 
