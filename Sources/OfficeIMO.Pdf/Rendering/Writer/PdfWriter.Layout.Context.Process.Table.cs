@@ -128,7 +128,9 @@ internal static partial class PdfWriter {
             double? fragmentBottom = null;
             // The frame around a table in the text keeps this room; a floating table has no such frame.
             double closingRoom = style.Position == null || unboundedFloat || pageBounded ? 0D : style.BreakBorders?.BottomRoom ?? 0D;
-            double TableBaseBottom() => unboundedFloat ? -currentOpts.PageHeight.ToPoints()
+            // What such a frame holds beyond the page is lost with it; no other page takes it up.
+            double UnboundedDepth() => Math.Max(currentOpts.PageHeight.ToPoints(), remainingRowHeights[0]);
+            double TableBaseBottom() => unboundedFloat ? -UnboundedDepth()
                 : fragmentBottom.HasValue ? fragmentBottom.Value
                 : pageBounded ? 0
                 : style.Position?.VerticalAnchor == PdfTableAnchor.Margin ? FootnoteBodyBottom - GetRunningFooterRoom() : FootnoteBodyBottom + closingRoom;
@@ -139,7 +141,7 @@ internal static partial class PdfWriter {
                 fragmentBottom = null;
                 pageBounded = false;
             }
-            double ResolveTableMaxContentHeight() => unboundedFloat ? 2D * currentOpts.PageHeight.ToPoints()
+            double ResolveTableMaxContentHeight() => unboundedFloat ? currentOpts.PageHeight.ToPoints() + UnboundedDepth()
                 : pageBounded ? currentOpts.PageHeight.ToPoints() : GetFullPageContentHeight() - closingRoom;
             double maxContentHeight = ResolveTableMaxContentHeight();
             bool tableFrameHasBodyContent = y < GetCurrentFramePageStartY() - .001D;
@@ -290,7 +292,8 @@ internal static partial class PdfWriter {
                 }
                 if (ReferenceEquals(currentPage, pageBeforeTable) && clearsEarlierText) flowYBeforeTable = textYBeforeTable;
                 AvoidFloatingTable(verticalPosition, xOrigin, tableWidth, tableContentHeight);
-                ClearEarlierTextOfTable(tb, verticalPosition, style, earlierText, xOrigin, tableWidth, tableContentHeight, flowYBeforeTable);
+                double heightOnPage = fragmentBottom is double pageEnd && !SplitsAtWordTextBottom(verticalPosition) ? Math.Min(tableContentHeight, y - pageEnd) : tableContentHeight;
+                ClearEarlierTextOfTable(tb, verticalPosition, style, earlierText, xOrigin, tableWidth, heightOnPage, flowYBeforeTable);
             }
             (double[] Tops, double[] Bottoms)? borderOutsets = null;
             double pictureIndent = 0D;
@@ -783,7 +786,7 @@ internal static partial class PdfWriter {
                     NewPage(preserveEmptyPage: preserve, forcePhysicalPage: forcePhysicalPage);
                     tableFrameHasBodyContent = false;
                     LeaveSplitFragment();
-                    PdfTableStyle continuationStyle = PrepareTableBorderContinuation(tb, style, rowIndex);
+                    PdfTableStyle continuationStyle = PrepareTableBorderContinuation(tb, style, rowIndex, startLine);
                     bool paddingChanged = !ReferenceEquals(style, continuationStyle);
                     style = continuationStyle;
                     ReflowTableForCurrentFrame(rowIndex, startLine, paddingChanged);

@@ -48,7 +48,7 @@ internal static partial class PdfWriter {
             double available, double fullHeight, bool minimumOnly = false, double finalOutset = 0D, bool honorsRowPageBreaks = false) {
             TableBlock table = prepared.Table;
             PdfTableStyle style = position == null ? prepared.Style
-                : PrepareTableBorderContinuation(table, prepared.Style, position.Row);
+                : PrepareTableBorderContinuation(table, prepared.Style, position.Row, position.Line);
             int columns = prepared.Columns, footerStart = table.Rows.Count - style.FooterRowCount;
             var start = position ?? new TableFlowCursor(0, 0, CreateTableSpanFlow(prepared));
             TableSpanFlow spans = start.Spans.CloneCursor();
@@ -252,7 +252,7 @@ internal static partial class PdfWriter {
             foreach (TableSpanCellFlow span in spans.ActiveCells) {
                 if (span.Height <= .001D || completedRow >= 0 && span.EndRow != completedRow + 1) continue;
                 span.AlignmentLeadingHeight ??= ResolveTableSpanAlignmentLeadingHeight(span, style, rows, widths, gap, gap);
-                int count = span.Content == null ? GetTableSpanAdmittedLineCount(span, style, rows, fullHeight, 0D)
+                int count = span.Content == null ? GetTableSpanAdmittedLineCount(span, style, rows, fullHeight, 0D, beforePageBreak: completedRow < 0)
                     : AdvanceTableSpanContent(span, FitTableSpanContent(style, span, span.Height, fullHeight, completedRow >= 0)) ? 1 : 0;
                 cuts.Add((span.Row, span.Cell.Column), count);
                 span.ConsumedLines += count;

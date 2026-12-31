@@ -25,7 +25,7 @@ internal static partial class PdfWriter {
                 double width = GetTableCellWidth(columnWidths, cell.Column, cell.ColumnSpan, columnGap);
                 int admitted = acceptedLineCounts != null ? acceptedLineCounts[(span.Row, span.Cell.Column)]
                     : GetTableSpanAdmittedLineCount(span, style, rows, fullFrameHeight,
-                        span.EndRow == table.Rows.Count ? closingPadding : 0D);
+                        span.EndRow == table.Rows.Count ? closingPadding : 0D, beforePageBreak: completedRow < 0);
                 bool continues = completedRow < 0 || span.ConsumedLines + admitted < GetTableSpanLineCount(span, rows);
                 var corners = GetTableSpanFragmentCorners(table, span, columnWidths.Length, cornerRadius,
                     logicalTopBoundary, logicalBottomBoundary, continues);
@@ -49,7 +49,7 @@ internal static partial class PdfWriter {
                 TableCellTextLayout lines = rows.Lines[row][cell.Column];
                 int admittedLines = acceptedLineCounts != null ? acceptedLineCounts[(span.Row, span.Cell.Column)]
                     : GetTableSpanAdmittedLineCount(span, style, rows, fullFrameHeight,
-                        span.EndRow == table.Rows.Count ? closingPadding : 0D);
+                        span.EndRow == table.Rows.Count ? closingPadding : 0D, beforePageBreak: completedRow < 0);
                 bool continues = completedRow < 0 || span.ConsumedLines + admittedLines < GetTableSpanLineCount(span, rows);
                 var corners = GetTableSpanFragmentCorners(table, span, columnWidths.Length, cornerRadius,
                     logicalTopBoundary, logicalBottomBoundary, continues);
@@ -134,9 +134,13 @@ internal static partial class PdfWriter {
             return Math.Min(unusedHeight, GetCenteredTableCellOffset(logicalHeight, textHeight, trailing));
         }
 
+        /// <summary>
+        /// Counts the lines of a merged cell that its rows in this frame hold. Before a page break, an imported Word table
+        /// also needs room for the space after a paragraph to end the paragraph there.
+        /// </summary>
         private static int GetTableSpanAdmittedLineCount(TableSpanCellFlow span, PdfTableStyle style,
             PreparedFlowTableRows rows, double fullFrameHeight, double closingPadding,
-            double? fragmentHeight = null, double? processedHeight = null, double? alignmentLeadingHeight = null) {
+            double? fragmentHeight = null, double? processedHeight = null, double? alignmentLeadingHeight = null, bool beforePageBreak = false) {
             int row = span.Row;
             TableCellLayout cell = span.Cell;
             TableCellTextLayout lines = rows.Lines[row][cell.Column];
@@ -147,8 +151,28 @@ internal static partial class PdfWriter {
             int count = LimitTableCellLineCountToHeight(lines, span.ConsumedLines,
                 Math.Max(0, lines.LineCount - span.ConsumedLines), rows.Leadings[row], available);
             double fullTextHeight = Math.Max(0D, fullFrameHeight - closingPadding - padding);
+            if (beforePageBreak && style.GrowLastSpannedRow)
+                count = LimitLinesToParagraphSpacing(lines, span.ConsumedLines, count, rows.Leadings[row], available, fullTextHeight,
+                    keepsFirstLine: !style.UsesWord2013TableLayout);
             return LimitTableRowFragmentToParagraphBoundaries(rows.Lines[row], new[] { cell },
                 span.ConsumedLines, count, fullTextHeight, available + .001D < fullTextHeight);
+        }
+
+        /// <summary>Takes back the last line of a paragraph whose following space is cut off here but not by a whole frame.</summary>
+        private static int LimitLinesToParagraphSpacing(TableCellTextLayout lines, int startLine, int count, double fallbackLeading,
+            double available, double fullTextHeight, bool keepsFirstLine) {
+            if (lines.ParagraphRanges == null) return count;
+            foreach (TableCellParagraphRange range in lines.ParagraphRanges) {
+                int last = range.StartLine + range.LineCount - 1;
+                if (last < startLine) continue;
+                if (last >= startLine + count) break;
+                double height = (startLine == 0 ? lines.TopSpacing : 0D) + range.Paragraph.SpacingAfter.ToPoints() +
+                    GetRichLineHeight(lines.LineBoxHeights, last, fallbackLeading);
+                for (int line = startLine; line < last; line++) height += GetRichLineHeight(lines.LineHeights, line, fallbackLeading);
+                if (height <= available + .001D || height > fullTextHeight + .001D) continue;
+                return keepsFirstLine ? Math.Max(1, last - startLine) : last - startLine;
+            }
+            return count;
         }
 
         private static (bool TopLeft, bool TopRight, bool BottomRight, bool BottomLeft) GetTableSpanFragmentCorners(

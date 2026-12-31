@@ -197,6 +197,13 @@ internal static partial class PdfWriter {
                 wrap.LineHeights.Add(paragraphLeading);
             }
 
+            // An indent wider than the cell leaves each letter a line of its own, which starts at the indent beyond the cell's edge.
+            double beyondCell = Math.Max(0D, Math.Min(paragraph.LeftIndent.ToPoints(), MaximumSafeCellIndent) - paragraphStyle.IndentStart.ToPoints());
+            if (beyondCell > 0D) {
+                if (paragraphStyle.IndentsFromRight) beyondCell = -beyondCell;
+                alignmentFrame = (alignmentFrame.X + beyondCell, alignmentFrame.Width, alignmentFrame.FirstLineX + beyondCell, alignmentFrame.FirstLineWidth);
+            }
+
             // Rows beside a drawing are painted from the cell's edge, not from the paragraph's.
             foreach (List<RichSeg> line in wrap.Lines)
                 if (line is RichLine { Fragments: { } fragments } row)
@@ -257,9 +264,11 @@ internal static partial class PdfWriter {
         return new TableCellTextLayout(lines, lineHeights, lineAlignments, lineXOffsets, lineWidths, topSpacing, lineBoxHeights, paragraphRanges);
     }
 
+    private const double MaximumSafeCellIndent = double.MaxValue / 8D;
+
     private static PdfParagraphStyle CreateTableCellParagraphStyle(PdfTableCellParagraph paragraph, double availableWidth) {
         const double minimumTextWidth = 0.001D;
-        const double maximumSafeIndentMagnitude = double.MaxValue / 8D;
+        const double maximumSafeIndentMagnitude = MaximumSafeCellIndent;
         double safeWidth = double.IsNaN(availableWidth) || double.IsInfinity(availableWidth)
             ? minimumTextWidth
             : System.Math.Min(maximumSafeIndentMagnitude, System.Math.Max(minimumTextWidth, availableWidth));
