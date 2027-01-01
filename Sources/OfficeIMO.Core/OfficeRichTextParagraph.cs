@@ -134,5 +134,5 @@ public sealed class OfficeRichTextParagraph {
     internal static OfficeRichTextRun CopyRun(OfficeRichTextRun run) => new OfficeRichTextRun(
         run.FontSizePoints, run.Text, run.Color, run.Bold, run.Italic, run.Underline, run.FontFamily,
         run.Strikethrough, run.BackgroundColor, run.UnderlineStyle, run.StrikethroughStyle,
-        run.Baseline, run.ParagraphIndent) { AutomaticPairKerningThreshold = run.AutomaticPairKerningThreshold, LanguageId = run.LanguageId, LinkUri = run.LinkUri, LinkDestinationName = run.LinkDestinationName };
+        run.Baseline, run.ParagraphIndent) { AutomaticPairKerningThreshold = run.AutomaticPairKerningThreshold, LanguageId = run.LanguageId, LinkUri = run.LinkUri, LinkDestinationName = run.LinkDestinationName, DecorationColor = run.DecorationColor };
 }

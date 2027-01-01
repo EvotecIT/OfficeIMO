@@ -27,6 +27,8 @@ public sealed class OfficeRichTextRun {
     // Native document adapters keep annotations attached through wrapping and shrinking.
     internal string? LinkUri { get; set; }
     internal string? LinkDestinationName { get; set; }
+    /// <summary>The color of the underline and strikethrough. Null takes the color of the text.</summary>
+    internal OfficeColor? DecorationColor { get; set; }
     /// <summary>Marks a run whose letters a document adapter paints itself. The adapter reads it before layout; copies made for layout drop it.</summary>
     internal object? Paint { get; set; }
     internal OfficeFontStyle FontStyle => (Bold ? OfficeFontStyle.Bold : OfficeFontStyle.Regular)
@@ -164,14 +166,14 @@ public sealed class OfficeRichTextRun {
         if (languageId > ushort.MaxValue) throw new System.ArgumentOutOfRangeException(nameof(languageId));
         return new OfficeRichTextRun(FontSizePoints, Text, Color, Bold, Italic, Underline, FontFamily, Strikethrough,
             BackgroundColor, UnderlineStyle, StrikethroughStyle, Baseline, ParagraphIndent) {
-            AutomaticPairKerningThreshold = AutomaticPairKerningThreshold, LanguageId = languageId, LinkUri = LinkUri, LinkDestinationName = LinkDestinationName
+            AutomaticPairKerningThreshold = AutomaticPairKerningThreshold, LanguageId = languageId, LinkUri = LinkUri, LinkDestinationName = LinkDestinationName, DecorationColor = DecorationColor
         };
     }
 
     /// <summary>Creates a styled copy that starts a paragraph with its own indentation.</summary>
     public OfficeRichTextRun WithParagraphIndent(OfficeTextParagraphIndent paragraphIndent) =>
         new OfficeRichTextRun(FontSizePoints, Text, Color, Bold, Italic, Underline, FontFamily, Strikethrough,
-            BackgroundColor, UnderlineStyle, StrikethroughStyle, Baseline, paragraphIndent) { AutomaticPairKerningThreshold = AutomaticPairKerningThreshold, LanguageId = LanguageId, LinkUri = LinkUri, LinkDestinationName = LinkDestinationName };
+            BackgroundColor, UnderlineStyle, StrikethroughStyle, Baseline, paragraphIndent) { AutomaticPairKerningThreshold = AutomaticPairKerningThreshold, LanguageId = LanguageId, LinkUri = LinkUri, LinkDestinationName = LinkDestinationName, DecorationColor = DecorationColor };
 
     /// <summary>Creates a copy with transformed text casing while preserving all drawing styles.</summary>
     public OfficeRichTextRun WithTextCase(OfficeTextCase textCase, System.Globalization.CultureInfo? culture = null) =>
@@ -188,5 +190,5 @@ public sealed class OfficeRichTextRun {
             UnderlineStyle,
             StrikethroughStyle,
             Baseline,
-            ParagraphIndent) { AutomaticPairKerningThreshold = AutomaticPairKerningThreshold, LanguageId = LanguageId, LinkUri = LinkUri, LinkDestinationName = LinkDestinationName };
+            ParagraphIndent) { AutomaticPairKerningThreshold = AutomaticPairKerningThreshold, LanguageId = LanguageId, LinkUri = LinkUri, LinkDestinationName = LinkDestinationName, DecorationColor = DecorationColor };
 }

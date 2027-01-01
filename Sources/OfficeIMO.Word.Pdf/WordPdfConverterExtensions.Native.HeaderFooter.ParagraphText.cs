@@ -423,7 +423,8 @@ namespace OfficeIMO.Word.Pdf {
         private static IReadOnlyList<WordEquationContentSegment> ShowNativeRunningFields(WordParagraph paragraph,
             IReadOnlyList<WordEquationContentSegment> segments, PdfCore.PdfRunningContentContext context) {
             var content = new List<(OfficeXmlNode Run, string Text, bool IsField, OfficeXmlNode SourceChild, PdfCore.PdfPageNumberStyle? FieldStyle)>();
-            if (!TryBuildNativeHeaderFooterParagraphText(paragraph, out _, out _, content, context)) return segments;
+            var emptyFields = new Dictionary<OfficeXmlNode, OfficeXmlNode>();
+            if (!TryBuildNativeHeaderFooterParagraphText(paragraph, out _, out _, content, context, emptyFields)) return segments;
             var texts = content.GroupBy(item => item.Run).ToDictionary(run => run.Key, run => run.ToList());
             var fieldRuns = new HashSet<OfficeXmlNode>();
             var positions = new Dictionary<OfficeXmlNode, int>();
@@ -440,7 +441,7 @@ namespace OfficeIMO.Word.Pdf {
             var missing = new Queue<(int Position, OfficeXmlNode Run)>();
             int last = 0;
             foreach (var item in content) {
-                if (positions.TryGetValue(item.Run, out int position)) last = position;
+                if (positions.TryGetValue(emptyFields.TryGetValue(item.Run, out OfficeXmlNode field) ? field : item.Run, out int position)) last = position;
                 if (item.IsField && !stored.Contains(item.Run) && shown.Add(item.Run)) missing.Enqueue((last, item.Run));
             }
             foreach (WordEquationContentSegment segment in segments) {

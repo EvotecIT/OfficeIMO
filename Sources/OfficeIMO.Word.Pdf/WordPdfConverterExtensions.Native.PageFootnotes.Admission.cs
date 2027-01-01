@@ -3,11 +3,17 @@ using PdfCore = OfficeIMO.Pdf;
 namespace OfficeIMO.Word.Pdf;
 
 public static partial class WordPdfConverterExtensions {
-    // The PDF owner currently qualifies one single-column body. Select the existing Word fallback before attaching
-    // any definitions, including when an unsupported section comes later.
+    // Word 2010 and earlier layout puts a note below the column of its reference, with a separator of its own, and not
+    // in an area that the columns share. Select the fallback before attaching any definitions, also when such a section comes later.
     private static string? GetNativePageFootnoteBodyProfileGap(IReadOnlyList<WordSection> sections) =>
-        sections.Any(section => (section.ColumnCount ?? 1) > 1)
-            ? "The document body contains a multi-column section, outside the current page-note body profile." : null;
+        sections.Any(section => (section.ColumnCount ?? 1) > 1 && !UsesModernNativeWordLayout(section._document))
+            ? "The document uses the layout of Word 2010 or earlier and contains a multi-column section, where each column has notes of its own." : null;
+
+    /// <summary>What a note cannot hold when it is laid out in a narrower frame than its section: tables and pictures that are made for one width.</summary>
+    private static bool FitsNativePageNoteFrame(OfficeXmlNode note, double frameWidth) => note.DescendantElements().All(element =>
+        !element.IsW("tbl") && (!element.IsW("drawing") ||
+            element.DescendantElements().Where(extent => extent.Is(WordXml.Wp, "extent")).All(extent =>
+                WordXml.ParseInt64(extent.Attr("cx")) is long width && width / 12700D <= frameWidth + .001D)));
 
     // Endnotes continue over pages of ordinary flow only, without canvas or non-flow table peers.
     private static string? GetNativePageFootnoteElementProfileGap(IEnumerable<WordElement> source,
@@ -55,18 +61,28 @@ public static partial class WordPdfConverterExtensions {
         return null;
     }
 
-    // A note keeps its line breaks when it continues, so it needs pages at least as wide. A section that starts a
-    // page finishes the notes before it; only the continuous sections that follow can receive their remainder.
-    private static bool[] FindNativeSectionsContinuingNarrower(IReadOnlyList<WordSection> sections, WordPdfExportOptions? options) {
-        var result = new bool[sections.Count];
+    // The narrowest frame that holds a part of a section's notes, or null where all of them have its full width. A section
+    // that starts a page finishes the notes before it; only the continuous sections that follow can receive their remainder.
+    private static double?[] FindNativeNarrowFootnoteFrames(IReadOnlyList<WordSection> sections, WordPdfExportOptions? options) {
+        var result = new double?[sections.Count];
         double narrowestFollowing = double.PositiveInfinity;
         for (int index = sections.Count - 1; index >= 0; index--) {
             double width = GetNativeFootnoteSectionWidth(sections[index], options);
-            result[index] = narrowestFollowing < width && !NativeDoubleEquals(narrowestFollowing, width);
+            double narrowest = Math.Min(narrowestFollowing, GetNativeNarrowestColumnWidth(sections[index], width));
+            result[index] = narrowest < width && !NativeDoubleEquals(narrowest, width) ? narrowest : null;
             narrowestFollowing = sections[index].BreakType == WordSectionBreakType.Continuous
-                ? Math.Min(narrowestFollowing, width) : double.PositiveInfinity;
+                ? Math.Min(narrowest, width) : double.PositiveInfinity;
         }
         return result;
+    }
+
+    private static double GetNativeNarrowestColumnWidth(WordSection section, double sectionWidth) {
+        int count = section.ColumnCount ?? 1;
+        if (count <= 1) return sectionWidth;
+        IReadOnlyList<WordSectionColumn> columns = section.ColumnDefinitions;
+        if (columns.Count > 0) return columns.Min(column => column.Width.ToPoints());
+        double gap = section.ColumnsSpace is OfficeLength spacing && spacing >= OfficeLength.Zero ? spacing.ToPoints() : 36D;
+        return (sectionWidth - gap * (count - 1)) / count;
     }
 
     private static double GetNativeFootnoteSectionWidth(WordSection section, WordPdfExportOptions? options) {

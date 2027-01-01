@@ -197,7 +197,6 @@ public partial class Word {
     [InlineData("equation")]
     [InlineData("textbox")]
     [InlineData("floating-picture")]
-    [InlineData("footnote")]
     [InlineData("page-field")]
     [InlineData("split-page-field")]
     public void SaveAsPdf_FrameWithContentTheFrameCannotDrawKeepsOrdinaryRendering(string content) {
@@ -225,9 +224,6 @@ public partial class Word {
             case "floating-picture":
                 framed.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(32),
                     OfficeIMO.OfficeLength.Pixels(32), new WordImageOptions { Wrapping = WordTextWrapping.Square });
-                break;
-            case "footnote":
-                framed.AddFootnote("NOTE");
                 break;
             case "page-field":
                 framed.AddField(WordFieldType.Page);

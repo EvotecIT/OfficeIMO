@@ -68,14 +68,17 @@ public static partial class WordPdfConverterExtensions {
         string? label;
         string? destination = null;
         PdfCore.PdfFootnoteDefinition? definition = null;
+        PdfCore.PdfPageNumberText? number = null;
         NativeNoteKey? key = GetNativeNoteReferenceKey(child);
         if (key.HasValue && notes != null && notes.TryGetValue(key.Value, out int token)) {
             label = notes.GetLabel(token);
             noteToken = token;
             notes.TryGetPageFootnote(key.Value, out definition);
-            destination = string.IsNullOrEmpty(label) ? null : GetNativePageNoteDestination(key.Value);
+            if (definition != null) number = notes.GetPageNumber(token);
+            destination = string.IsNullOrEmpty(label) && number == null ? null : GetNativePageNoteDestination(key.Value);
         } else if (IsNativeNoteReferenceMark(child) && defaults.NoteBodyLabel != null) {
             label = defaults.NoteBodyLabel;
+            number = defaults.NoteBodyNumber;
         } else return false;
         NativeResolvedTextStyle style = ResolveNativeTextRunStyle(source, paragraph, table, defaults, fonts);
         marker = style.ApplyTo(new PdfCore.PdfTextRun(label, bold: style.Bold,
@@ -84,6 +87,7 @@ public static partial class WordPdfConverterExtensions {
             standardFont: style.Font, fontFamily: style.FontFamily, baseline: style.Baseline,
             backgroundColor: style.BackgroundColor, underlineStyle: style.UnderlineStyle,
             strikethroughStyle: style.StrikeStyle, linkDestinationName: destination));
+        if (number != null) marker = marker.WithPageNumber(number);
         if (definition != null) marker = marker.WithFootnoteReference(definition);
         marker.IsLabel = true;
         return true;

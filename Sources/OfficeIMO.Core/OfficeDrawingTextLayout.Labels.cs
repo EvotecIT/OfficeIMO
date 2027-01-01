@@ -19,7 +19,7 @@ internal static partial class OfficeDrawingTextLayout {
         double size = fontScale == 1D ? original.FontSizePoints * scale : Math.Max(1D, original.FontSizePoints * scale * fontScale);
         var run = new OfficeRichTextRun(size, original.Text, original.Color, original.Bold, original.Italic,
             original.Underline, original.FontFamily, original.Strikethrough, original.BackgroundColor, original.UnderlineStyle,
-            original.StrikethroughStyle, original.Baseline, null) { AutomaticPairKerningThreshold = original.AutomaticPairKerningThreshold * scale, LanguageId = original.LanguageId, LinkUri = original.LinkUri, LinkDestinationName = original.LinkDestinationName };
+            original.StrikethroughStyle, original.Baseline, null) { AutomaticPairKerningThreshold = original.AutomaticPairKerningThreshold * scale, LanguageId = original.LanguageId, LinkUri = original.LinkUri, LinkDestinationName = original.LinkDestinationName, DecorationColor = original.DecorationColor };
         var layout = OfficeTextLayoutEngine.LayoutRichTextBlockWithMetrics(new[] { run }, double.MaxValue, double.MaxValue,
             paragraph.LineHeightFactor ?? 1.2, measure, false, measurePaint: measurePaint, cancellationToken: cancellationToken, layoutScale: scale);
         OfficeRichTextLine line = layout.Lines.Count == 0 ? new OfficeRichTextLine(Array.Empty<OfficeRichTextSegment>()) : layout.Lines[0];

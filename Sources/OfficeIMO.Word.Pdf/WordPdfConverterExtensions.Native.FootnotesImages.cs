@@ -190,9 +190,21 @@ namespace OfficeIMO.Word.Pdf {
 
         private static NativeNoteKey GetNativeEndnoteKey(long referenceId) => new(NativeNoteKind.Endnote, referenceId);
 
+        private static void RenderNativeFlowNoteSeparator(INativePdfFlow pdf, bool endnotes, WordSection section, NativeNoteNumbering notes,
+            WordPdfExportOptions? options, NativeDocumentDefaults defaults, NativeFontMap fonts) {
+            OfficeXmlNode separator = endnotes
+                ? ResolveNativeEndnoteSeparator(section._document)
+                : ResolveNativePageFootnoteStories(section._document).Separator;
+            if (CanProjectNativePageNote(separator, section, defaults, fonts, options))
+                RenderNativeNoteParagraphs(pdf, separator, section, notes, options, defaults, fonts, label: null);
+            else if (options != null) AddNativeExportWarning(options, "native-note-flow-separator-omitted",
+                endnotes ? "endnotes" : "footnotes",
+                "The section-flow separator story is outside the supported paragraph profile and was omitted.");
+        }
+
         private static void RenderNativeFootnotes(INativePdfFlow pdf, IReadOnlyList<PdfFootnote> footnotes,
             WordSection section, NativeNoteNumbering notes, WordPdfExportOptions? options,
-            NativeDocumentDefaults defaults, NativeFontMap fonts) {
+            NativeDocumentDefaults defaults, NativeFontMap fonts, bool separators = true) {
             if (footnotes.Count == 0) {
                 return;
             }
@@ -204,17 +216,9 @@ namespace OfficeIMO.Word.Pdf {
                 if (endnoteKind && TryRenderNativeContinuedEndnotes(pdf, group, section, notes, options, defaults, fonts)) continue;
                 foreach (PdfFootnote footnote in group) {
                     options?.CancellationToken.ThrowIfCancellationRequested();
-                    if (previousKind != footnote.IsEndnote) {
-                        OfficeXmlNode separator = footnote.IsEndnote
-                            ? ResolveNativeEndnoteSeparator(section._document)
-                            : ResolveNativePageFootnoteStories(section._document).Separator;
-                        if (CanProjectNativePageNote(separator, section, defaults, fonts, options))
-                            RenderNativeNoteParagraphs(pdf, separator, section, notes, options, defaults, fonts, label: null);
-                        else if (options != null) AddNativeExportWarning(options, "native-note-flow-separator-omitted",
-                            footnote.IsEndnote ? "endnotes" : "footnotes",
-                            "The section-flow separator story is outside the supported paragraph profile and was omitted.");
-                        previousKind = footnote.IsEndnote;
-                    }
+                    if (separators && previousKind != footnote.IsEndnote)
+                        RenderNativeFlowNoteSeparator(pdf, footnote.IsEndnote, section, notes, options, defaults, fonts);
+                    previousKind = footnote.IsEndnote;
                     NativeNoteKey key = footnote.IsEndnote ? GetNativeEndnoteKey(footnote.ReferenceId)
                         : GetNativeFootnoteKey(footnote.ReferenceId);
                     pdf.Bookmark(GetNativePageNoteDestination(key));

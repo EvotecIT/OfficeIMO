@@ -346,7 +346,8 @@ internal static partial class OfficeTextBlockRenderer {
                     flipHorizontal,
                     flipVertical,
                     segment.UnderlineStyle,
-                    segment.StrikethroughStyle);
+                    segment.StrikethroughStyle,
+                    segment.DecorationColor);
                 cursor += segment.Width;
             }
 
@@ -404,7 +405,7 @@ internal static partial class OfficeTextBlockRenderer {
             strikethrough: segment.Strikethrough, textAdvanceWidth: null,
             underlineStyle: segment.UnderlineStyle,
             strikethroughStyle: segment.StrikethroughStyle,
-            baseline: segment.Baseline, featureSettings: segment.KerningFeatures);
+            baseline: segment.Baseline, decorationColor: segment.DecorationColor, featureSettings: segment.KerningFeatures);
         if (linked) builder.Append("</a>");
         return builder;
     }
@@ -749,8 +750,10 @@ internal static partial class OfficeTextBlockRenderer {
         }
 
         builder.Append('"');
-        if (decorationColor.HasValue) {
-            builder.AppendPaintAttribute("text-decoration-color", decorationColor.Value);
+        if (decorationColor is { } paint) {
+            // SVG has no opacity of its own for this color.
+            builder.AppendAttribute("text-decoration-color", paint.A == byte.MaxValue ? OfficeSvgFormatting.ToCssColor(paint)
+                : FormattableString.Invariant($"rgba({paint.R},{paint.G},{paint.B},{OfficeSvgFormatting.ToOpacity(paint):0.###})"));
         }
         OfficeTextDecorationStyle pattern = OfficeTextDecorationStyles.Pattern(underline ? underlineStyle : strikethroughStyle);
         if (pattern == OfficeTextDecorationStyle.Single) {

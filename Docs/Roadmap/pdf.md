@@ -13,7 +13,7 @@ Creating, reading, converting, editing, checking and rendering PDF files. [PDF c
 ## Excel, PowerPoint and HTML to PDF
 
 - **Excel page geometry**: Match Excel in PDF and page images for whole-percent fit scaling, column width units, leading blank columns, header and footer margins, stacked drawings and rich text in text boxes. Avoid clipping when fitting to more than one page, and keep automatic breaks in PNG pages.
-- **PowerPoint text fitting**: Wrap cached SmartArt text and text in fixed frames as PowerPoint does, including hyphen breaks such as `Round-trip`. Tell differences caused by a substituted font apart from unsupported shaping. When text from a PDF is shrunk to fit its box, keep the line breaks of the page, so that marks drawn around a word stay on it. Avoid a second underline where PowerPoint underlines a link that the PDF underlines in another color.
+- **PowerPoint text fitting**: Wrap cached SmartArt text and text in fixed frames as PowerPoint does, including hyphen breaks such as `Round-trip`. Tell differences caused by a substituted font apart from unsupported shaping.
 - **Wider Office reference set**: Compare more native Word, Excel and PowerPoint exports, covering shapes, SmartArt, charts, floating and grouped objects, headers, print layout, inherited backgrounds and theme inheritance.
 - **HTML links to table headers**: Keep the PDF destination of named links to table headers inside clipped, transformed containers.
 
@@ -54,7 +54,7 @@ Creating, reading, converting, editing, checking and rendering PDF files. [PDF c
 - **JPEG 2000 and JBIG2**: Decode Part 2 extensions, high-throughput JPEG 2000 (Part 15) and JBIG2 `EXTTEMPLATE` and color extensions, with output identical to an independent decoder. Keep explicit failures for unsupported content.
 - **CCITT fax images**: Recover uncompressed modes and damaged rows within output limits, and open large inline 600-dpi scans from Ghostscript, which exceed the raster limits today.
 - **Page scale and rotation everywhere**: Apply `/UserUnit`, rotation and crop boxes equally in every renderer, viewer interaction and PDF conversion, checked with files from independent producers.
-- **Rendering speed**: Reduce further the time and memory of pages with layered JPEG 2000 scans and photographs under an output profile, with equal pixels. Set a speed target for text, image and vector pages against an independent renderer with visually equal output. Render PDFs that OfficeIMO writes no slower than equal reports from other producers.
+- **Rendering speed**: Reduce further the time and memory of pages with dense text, layered JPEG 2000 scans and photographs under an output profile, with equal pixels. Set a speed target for text, image and vector pages against an independent renderer with visually equal output. Render PDFs that OfficeIMO writes no slower than equal reports from other producers.
 
 ## Editing pages
 

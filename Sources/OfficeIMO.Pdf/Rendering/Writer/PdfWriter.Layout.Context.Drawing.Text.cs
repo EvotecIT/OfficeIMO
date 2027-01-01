@@ -214,10 +214,10 @@ internal static partial class PdfWriter {
                     linkDestinationName: string.IsNullOrWhiteSpace(value) ? null : segment.LinkDestinationName,
                     backgroundColor: ToPdfColor(segment.BackgroundColor),
                     fontFamily: segment.FontFamily, underlineStyle: segment.UnderlineStyle,
-                    strikethroughStyle: segment.StrikethroughStyle, decorationColor: ToPdfColor(decorationColor))
+                    strikethroughStyle: segment.StrikethroughStyle, decorationColor: ToPdfColor(segment.DecorationColor ?? decorationColor))
                     .WithFeatureSettings(segment.KerningFeatures ?? OfficeTextFeatureSettings.Default);
                 WriteDrawingPositionedRun(run, x, contentTopY - renderedBaseline, advance,
-                    clipX, clipY, clipWidth, clipHeight, segment.Color, decorationColor,
+                    clipX, clipY, clipWidth, clipHeight, segment.Color, segment.DecorationColor ?? decorationColor,
                     prepared: segment.PreparedShaping);
             }
         }

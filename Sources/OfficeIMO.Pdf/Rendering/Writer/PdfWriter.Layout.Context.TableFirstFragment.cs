@@ -6,7 +6,7 @@ internal static partial class PdfWriter {
         private IEnumerable<RichSeg> GetFirstTableFootnoteSegments(TableBlock table) {
             PdfTableStyle style = table.GetLayoutStyle(currentOpts);
             int columns = GetTableColumnCount(table);
-            if (columns == 0 || table.Rows.Count == 0 || !ValidateTableFootnotePlacement(table, style, columns))
+            if (columns == 0 || table.Rows.Count == 0 || !TableHasFootnotes(table, columns))
                 return Enumerable.Empty<RichSeg>();
             style = PreparePairedTableBorders(table, style);
             double gap = GetTableCellSpacing(style);
@@ -18,21 +18,27 @@ internal static partial class PdfWriter {
             PreparedFlowTableRows rows = PrepareFlowTableRows(table, style, columns, columnLayout.Widths,
                 gap, gap, style.HeaderRowCount, footerStart);
             var spans = new TableSpanFlow(table, style, columns, style.HeaderRowCount, footerStart);
-            double firstHeight = MeasureTableFirstFragmentHeight(table, style, rows, columns, columnLayout.Widths, gap, out _);
-            int count = rows.LineCounts[0];
-            if (!style.KeepTogether && GetTableRowAllowBreakAcrossPages(style, 0) && !TableRowHasViewport(table, 0, columns)) {
-                IReadOnlyList<TableCellLayout> cells = GetTableCellLayouts(table, 0, columns);
-                if (spans.CoversRow(0)) cells = cells.Where(cell => !spans.Contains(0, cell.Column)).ToArray();
-                for (int candidate = 1; candidate <= rows.LineCounts[0]; candidate++) {
-                    if (!IsTableRowFragmentBoundaryAllowed(rows.Lines[0], cells, 0, candidate,
+            double firstHeight = MeasureTableFirstFragmentHeight(table, style, rows, columns, columnLayout.Widths, gap, out bool completes, out int startingRows);
+            // The rows above the last one of the group are whole.
+            int last = completes ? startingRows : startingRows - 1;
+            double left = currentOpts.MarginLeft.ToPoints(), closing = GetClosingTextPadding(style.SpacingAfter.ToPoints());
+            IEnumerable<RichSeg> whole = last == 0 ? Enumerable.Empty<RichSeg>() : GetTableGroupFootnoteSegments(table, style, rows, columns,
+                columnLayout.Widths, gap, gap, spans, 0, last, y, left, GetMeasuredContinuationFrameHeight(), closing);
+            if (completes) return whole;
+            double wholeHeight = GetTableRowsHeight(rows.Heights, 0, last, gap);
+            int count = rows.LineCounts[last];
+            if (!style.KeepTogether && GetTableRowAllowBreakAcrossPages(style, last) && !TableRowHasViewport(table, last, columns)) {
+                IReadOnlyList<TableCellLayout> cells = GetTableCellLayouts(table, last, columns);
+                if (spans.CoversRow(last)) cells = cells.Where(cell => !spans.Contains(last, cell.Column)).ToArray();
+                for (int candidate = 1; candidate <= rows.LineCounts[last]; candidate++) {
+                    if (!IsTableRowFragmentBoundaryAllowed(rows.Lines[last], cells, 0, candidate,
                         GetMeasuredContinuationFrameHeight(), requireDefaultFirstFragment: true)) continue;
                     count = candidate;
                     break;
                 }
             }
-            return GetTableRowFootnoteSegments(table, style, rows, columns, columnLayout.Widths, gap, gap,
-                spans, 0, 0, count, y, firstHeight, currentOpts.MarginLeft.ToPoints(),
-                GetMeasuredContinuationFrameHeight(), GetClosingTextPadding(style.SpacingAfter.ToPoints()));
+            return whole.Concat(GetTableRowFootnoteSegments(table, style, rows, columns, columnLayout.Widths, gap, gap,
+                spans, last, 0, count, y - wholeHeight, firstHeight - wholeHeight, left, GetMeasuredContinuationFrameHeight(), closing));
         }
 
         /// <summary>Preflights a breakable first row at its first legal cell boundary instead of requiring the entire row.</summary>

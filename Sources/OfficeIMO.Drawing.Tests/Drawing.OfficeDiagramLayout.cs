@@ -26,6 +26,18 @@ public partial class DrawingTests {
         Assert.Equal(expected, string.Join(" ", shapes.Select(shape => FormattableString.Invariant($"{Math.Round(shape.X, 1) + 0D},{Math.Round(shape.Y, 1)},{Math.Round(shape.Width, 1)},{Math.Round(shape.Height, 1)}"))));
     }
 
+    // Groups twice as wide as high are 200 by 100 points with gaps of 40, and half of that fits the frame.
+    [Fact]
+    public void DiagramLayout_KeepsTheProportionsOfGroupsWhenALineGetsSmaller() {
+        XElement definition = Definition("lin", "<dgm:param type=\"linDir\" val=\"fromT\"/>",
+            "<dgm:constr type=\"w\" for=\"ch\" forName=\"group\" refType=\"w\"/><dgm:constr type=\"h\" for=\"ch\" forName=\"group\" refType=\"h\"/><dgm:constr type=\"h\" for=\"ch\" forName=\"space\" refType=\"w\" refFor=\"ch\" refForName=\"group\" fact=\"0.2\"/>",
+            "<dgm:layoutNode name=\"group\"><dgm:alg type=\"composite\"><dgm:param type=\"ar\" val=\"2\"/></dgm:alg><dgm:shape/><dgm:presOf/>" + ItemNode + "</dgm:layoutNode>" + SpaceNode);
+
+        IReadOnlyList<OfficeDiagramLayoutShape> shapes = LayOut(definition, new[] { "One", "Two", "Six" }, 200D, 190D);
+
+        Assert.Equal("50,0,100,50 50,70,100,50 50,140,100,50", string.Join(" ", shapes.Select(shape => FormattableString.Invariant($"{Math.Round(shape.X, 1)},{Math.Round(shape.Y, 1) + 0D},{Math.Round(shape.Width, 1)},{Math.Round(shape.Height, 1)}"))));
+    }
+
     // "A" has two items below it and "B" none, so "B" moves in above the second one. The last three have all others below "A", by turns on both sides of a line.
     [Theory]
     [InlineData("tCtrCh", "fromL", "t", 2, 280D, 200D, "A 60,25 A1 0,125 A2 120,125 B 180,25")]
@@ -157,6 +169,47 @@ public partial class DrawingTests {
 
         Assert.False(OfficeDiagramLayoutEngine.TryLayout(DiagramData(new[] { "A", "B", "C" }), definition, 900D, 300D, "Arial", out _, out string? reason));
         Assert.Contains("no usable size", reason, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void DiagramLayout_FitsDrawnTextInTheFontThatReplacesAMissingOne() {
+        // Wide and narrow letters, so that some of the words are wider in the replacement than the estimate says.
+        string[] words = { "WWWWWWWW", "mmmmmmmm", "Illilllli", "@@@@@@@@" };
+        OfficeTrueTypeFont.TryLoadDefault(out OfficeTrueTypeFont? replacement);
+
+        foreach (string word in words) {
+            Assert.True(OfficeDiagramLayoutEngine.TryLayout(DiagramData(new[] { word }), Definition("lin", "", "", ItemNode), 200D, 200D, "No Such Family", out IReadOnlyList<OfficeDiagramLayoutShape> shapes, out string? reason, drawn: true), reason);
+            OfficeDiagramLayoutShape shape = Assert.Single(shapes);
+            if (replacement != null) Assert.InRange(replacement.Measure(word, shape.FontSize), 1D, shape.Width - shape.Margins.Left - shape.Margins.Right);
+        }
+    }
+
+    [Theory]
+    [InlineData("downArrow", 0D, 28D)]
+    [InlineData("upArrow", 28D, 0D)]
+    [InlineData("rightArrow", 0D, 0D)]
+    public void DiagramDrawing_KeepsArrowTextWhereTheHeadIsAsWideAsTheShaft(string arrow, double top, double bottom) {
+        XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main", dsp = "http://schemas.microsoft.com/office/drawing/2008/diagram";
+        string item = ItemNode.Replace("type=\"rect\"/>", $"type=\"{arrow}\"><dgm:adjLst><dgm:adj idx=\"1\" val=\"0.7\"/><dgm:adj idx=\"2\" val=\"0.4\"/></dgm:adjLst></dgm:shape>");
+
+        Assert.True(OfficeDiagramLayoutDrawing.TryCreate(DiagramData(new[] { "One" }), Definition("lin", "", "", item), null, null, 200D, 100D, "Arial", null, out XDocument drawing, out string? reason), reason);
+
+        double Read(XElement transform, string element, string name) => Math.Round((double)transform.Element(a + element)!.Attribute(name)! / 12700D, 1);
+        XElement shape = Assert.Single(drawing.Descendants(a + "xfrm")), text = Assert.Single(drawing.Descendants(dsp + "txXfrm"));
+        double height = Read(shape, "ext", "cy"), width = Read(shape, "ext", "cx");
+        Assert.Equal((200D, 100D), (width, height));
+        if (arrow == "rightArrow") Assert.Equal((0D, 15D, 172D, 70D), (Read(text, "off", "x"), Read(text, "off", "y"), Read(text, "ext", "cx"), Read(text, "ext", "cy")));
+        else Assert.Equal((30D, top, 140D, 100D - top - bottom), (Read(text, "off", "x"), Read(text, "off", "y"), Read(text, "ext", "cx"), Read(text, "ext", "cy")));
+    }
+
+    [Fact]
+    public void DiagramDrawing_DrawsConnectorsWithoutAStyleWithTheSecondLineOfTheTheme() {
+        XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+        string connector = "<dgm:forEach axis=\"followSib\" ptType=\"sibTrans\" cnt=\"1\"><dgm:layoutNode name=\"line\"><dgm:alg type=\"conn\"><dgm:param type=\"dim\" val=\"1D\"/><dgm:param type=\"endSty\" val=\"noArr\"/></dgm:alg><dgm:shape type=\"conn\"/><dgm:presOf/></dgm:layoutNode></dgm:forEach>";
+
+        Assert.True(OfficeDiagramLayoutDrawing.TryCreate(DiagramData(new[] { "One", "Two" }), Definition("lin", "", "", ItemNode + connector), null, null, 300D, 100D, "Arial", null, out XDocument drawing, out string? reason), reason);
+
+        Assert.Equal(new[] { "2", "2", "2" }, drawing.Descendants(a + "lnRef").Select(line => (string?)line.Attribute("idx")));
     }
 
     private static XElement ThreeTexts(string constraints) {
