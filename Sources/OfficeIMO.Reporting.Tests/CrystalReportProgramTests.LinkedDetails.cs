@@ -84,8 +84,12 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData(false, 1)]
     [InlineData(true, 0)]
     [InlineData(true, 1)]
-    public void LinkedDetailResolvesOnlyVisibleRowsUsingTheNativeCountAndLanguageFormulas(bool delivery, byte fieldEvaluation) {
-        using var source = LinkedDetailReport(localize: true, delivery: delivery, fieldEvaluation: fieldEvaluation).Report;
+    [InlineData(true, 1, true)]
+    public void LinkedDetailResolvesOnlyVisibleRowsUsingTheNativeCountAndLanguageFormulas(bool delivery, byte fieldEvaluation,
+        bool compound = false) {
+        using var source = LinkedDetailReport(localize: true, delivery: delivery, fieldEvaluation: fieldEvaluation,
+            filter: compound ? "{Items.Code} + {Lines.DeliveryCount} = 0" : null,
+            language: compound ? "If {Lines.Locale} = 9 Then 'DE' Else 'EN'" : null).Report;
         var native = CrystalReport.ReadLinkedDataPlan(source, []);
         var plan = CrystalReport.ReadLinkedDataExchange(ReportLinkedDataSerializer.Write(native));
         source.Position = 0;
@@ -168,8 +172,8 @@ public sealed partial class CrystalReportProgramTests {
 
     private static (MemoryStream Report, int DefinitionBytes) LinkedDetailReport(string? conflict = null, int ordinal = 2,
         bool localize = false, bool delivery = false, byte fieldEvaluation = 0, bool unusedDependency = false,
-        byte[]? childSelection = null) {
-        string suppression = delivery && !unusedDependency ? "{Items.Code}=0 AND {Lines.DeliveryCount}=0" : "{Items.Code}=0";
+        byte[]? childSelection = null, string? filter = null, string? language = null) {
+        string suppression = filter ?? (delivery && !unusedDependency ? "{Items.Code}=0 AND {Lines.DeliveryCount}=0" : "{Items.Code}=0");
         byte[] visibility = Record(0x0077, Record(0x0076,
             Record(0x0071, Name("Section_Visibility"), [8, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2]),
             Word(delivery ? 2 : 1), Reference("Items.Code", 0, 0), delivery ? Reference("Lines.DeliveryCount", 0, 3) : [],
@@ -177,7 +181,7 @@ public sealed partial class CrystalReportProgramTests {
         int languageField = delivery ? 4 : 3;
         var countType = fieldEvaluation == 1 ? CrystalSavedFieldType.Number : CrystalSavedFieldType.Int32;
         byte[] formulas = [.. visibility,
-            .. (localize ? Calculated("LineLanguage", "Switch({Lines.Locale}=9,'DE',True,'EN')", CrystalSavedFieldType.String,
+            .. (localize ? Calculated("LineLanguage", language ?? "Switch({Lines.Locale}=9,'DE',True,'EN')", CrystalSavedFieldType.String,
                 false, true, [Reference("Lines.Locale", 0, languageField)], textBytes: 6, fieldEvaluation: fieldEvaluation == 1) : []),
             .. (conflict == "Formula" ? Calculated("Line", "{Different.LineNum}", CrystalSavedFieldType.Number, false, true,
                 [Reference("Different.LineNum", 0, 2)]) : [])];
