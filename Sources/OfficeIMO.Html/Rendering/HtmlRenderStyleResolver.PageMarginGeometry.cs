@@ -39,15 +39,15 @@ internal sealed partial class HtmlRenderStyleResolver {
             style.IntrinsicMinHeight = intrinsicMinHeight.HasValue;
             style.IntrinsicMaxHeight = intrinsicMaxHeight.HasValue;
             ApplyAutoMargins(computed, style);
-            ApplyMarginLength(computed.GetValue("margin-left"), stripWidth, style.Font.Size, ref style.MarginLeft);
-            ApplyMarginLength(computed.GetValue("margin-right"), stripWidth, style.Font.Size, ref style.MarginRight);
-            ApplyMarginLength(computed.GetValue("margin-top"), stripHeight, style.Font.Size, ref style.MarginTop);
-            ApplyMarginLength(computed.GetValue("margin-bottom"), stripHeight, style.Font.Size, ref style.MarginBottom);
-            ApplyLength(computed.GetValue("padding-left"), stripWidth, style.Font.Size, ref style.PaddingLeft);
-            ApplyLength(computed.GetValue("padding-right"), stripWidth, style.Font.Size, ref style.PaddingRight);
+            style.MarginLeft = ApplyMarginLength(computed.GetValue("margin-left"), stripWidth, style.Font.Size, style.MarginLeft);
+            style.MarginRight = ApplyMarginLength(computed.GetValue("margin-right"), stripWidth, style.Font.Size, style.MarginRight);
+            style.MarginTop = ApplyMarginLength(computed.GetValue("margin-top"), stripHeight, style.Font.Size, style.MarginTop);
+            style.MarginBottom = ApplyMarginLength(computed.GetValue("margin-bottom"), stripHeight, style.Font.Size, style.MarginBottom);
+            style.PaddingLeft = ApplyLength(computed.GetValue("padding-left"), stripWidth, style.Font.Size, style.PaddingLeft);
+            style.PaddingRight = ApplyLength(computed.GetValue("padding-right"), stripWidth, style.Font.Size, style.PaddingRight);
             // Paged margin contexts use their containing height for vertical percentages.
-            ApplyLength(computed.GetValue("padding-top"), stripHeight, style.Font.Size, ref style.PaddingTop);
-            ApplyLength(computed.GetValue("padding-bottom"), stripHeight, style.Font.Size, ref style.PaddingBottom);
+            style.PaddingTop = ApplyLength(computed.GetValue("padding-top"), stripHeight, style.Font.Size, style.PaddingTop);
+            style.PaddingBottom = ApplyLength(computed.GetValue("padding-bottom"), stripHeight, style.Font.Size, style.PaddingBottom);
             if (HtmlCssBoxStrokeParser.TryParseBorder(computed, stripWidth, style.Font.Size, _rootFontSize,
                     paperWidth, paperHeight, paperWidth, paperHeight, style.Color,
                     out HtmlRenderBorderEdges borders, out string detail, _activeCharacterAdvance)) {
