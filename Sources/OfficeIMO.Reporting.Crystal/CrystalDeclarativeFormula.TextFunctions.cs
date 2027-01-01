@@ -1,34 +1,134 @@
 using System.Text;
 using OfficeIMO.Reporting.Model;
+using FieldType = OfficeIMO.Reporting.Crystal.CrystalSavedFieldType;
 using TokenKind = OfficeIMO.Reporting.Crystal.CrystalFormulaTokens.TokenKind;
 
 namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalDeclarativeFormula {
     private sealed partial class Parser {
-        private Operand ReadTextFunction(int depth) {
-            Require(depth < MaximumSyntaxDepth, "The text function exceeds the formula nesting limit.");
-            string function = Read(TokenKind.Word).ToUpperInvariant();
-            Expect(TokenKind.Symbol, "(");
-            var result = function switch {
-                "JOIN" => ReadJoinedList(depth),
-                "INSTR" => ReadPosition(depth),
-                "SPACE" => ReadSpaces(),
-                "DAYOFWEEK" => ReadWeekday(depth),
-                "WEEKDAYNAME" => ReadWeekdayText(depth, null),
-                "REPLICATESTRING" => ReadRepeatedDayText(depth),
-                _ => ReadTextTransform(function, depth)
-            };
-            Expect(TokenKind.Symbol, ")");
-            return result;
+        private const int MaxCharacters = CrystalFormulaTokens.MaximumStringCharacters;
+
+        private Operand TextFunction(string function, Operand[] inputs) {
+            string name = _name;
+            switch (function) {
+                case "SPACE":
+                case "REPLICATESTRING":
+                    if (function == "SPACE") Signature(inputs, FieldType.Number);
+                    else Signature(inputs, FieldType.String, FieldType.Number);
+                    IntegerArgument(inputs[inputs.Length - 1], 0, MaxCharacters);
+                    return Call(FieldType.String, inputs, (args, scope, token) => {
+                        string text = args.Length == 1 ? " " : (string)args[0];
+                        int copies = Integer(args[args.Length - 1], 0, MaxCharacters, name);
+                        if ((long)text.Length * copies > MaxCharacters) throw StringTooLong(name);
+                        if (text.Length == 0) return string.Empty;
+                        scope.SpendWork(copies + (long)text.Length * copies);
+                        if (text.Length == 1) return new string(text[0], copies);
+                        var output = new StringBuilder(text.Length * copies);
+                        for (int i = 0; i < copies; ++i) {
+                            token.ThrowIfCancellationRequested();
+                            output.Append(text);
+                        }
+                        return output.ToString();
+                    });
+                case "CHRW":
+                    Signature(inputs, FieldType.Number);
+                    IntegerArgument(inputs[0], 0, char.MaxValue);
+                    return Call(FieldType.String, inputs, (args, _, _) => {
+                        char value = (char)Integer(args[0], 0, char.MaxValue, name);
+                        if (char.IsSurrogate(value)) throw OutOfRange(name);
+                        return value.ToString();
+                    });
+                case "ASCW":
+                case "LENGTH":
+                case "LEN":
+                    Signature(inputs, FieldType.String);
+                    return Call(FieldType.Number, inputs, (args, _, _) => {
+                        string value = (string)args[0];
+                        if (function != "ASCW") return (double)value.Length;
+                        if (value.Length == 0 || char.IsSurrogate(value[0])) throw OutOfRange(name);
+                        return (double)value[0];
+                    }, integer: true);
+                case "LEFT":
+                case "RIGHT":
+                case "MID":
+                    bool mid = function == "MID";
+                    Require(inputs.Length == 2 || mid && inputs.Length == 3, "The substring arguments are incomplete.");
+                    Require(inputs[0].Type == FieldType.String, "A substring requires a string.");
+                    IntegerArgument(inputs[1], mid ? 1 : 0, MaxCharacters);
+                    if (inputs.Length == 3) IntegerArgument(inputs[2], 0, MaxCharacters);
+                    return Call(FieldType.String, inputs, (args, scope, _) => {
+                        string text = (string)args[0];
+                        int index = Integer(args[1], mid ? 1 : 0, MaxCharacters, name);
+                        int length = !mid ? index : args.Length == 3 ? Integer(args[2], 0, MaxCharacters, name) : text.Length;
+                        if (length == 0) return string.Empty;
+                        int start = mid ? Math.Min(index - 1, text.Length) : function == "RIGHT" ? Math.Max(0, text.Length - length) : 0;
+                        int count = Math.Min(length, text.Length - start);
+                        scope.SpendWork(count + 1L);
+                        return Slice(text, start, count, name);
+                    });
+                case "REPLACE":
+                    Signature(inputs, FieldType.String, FieldType.String, FieldType.String);
+                    CheckSearch(inputs[1]);
+                    return Call(FieldType.String, inputs, (args, scope, token) => {
+                        string text = (string)args[0], search = (string)args[1], replacement = (string)args[2];
+                        if (search.Length == 0) throw OutOfRange(name);
+                        scope.SpendWork((long)text.Length * search.Length);
+                        int size = text.Length;
+                        if (replacement.Length > search.Length) {
+                            for (int i = 0; (i = text.IndexOf(search, i, StringComparison.Ordinal)) >= 0; i += search.Length) {
+                                token.ThrowIfCancellationRequested();
+                                size += replacement.Length - search.Length;
+                                if (size > MaxCharacters) throw StringTooLong(name);
+                            }
+                        }
+                        scope.SpendWork(size);
+                        return text.Replace(search, replacement);
+                    });
+                case "INSTR":
+                case "INSTRREV":
+                    bool reverse = function == "INSTRREV";
+                    bool start = inputs.Length == 3;
+                    if (!start) Signature(inputs, FieldType.String, FieldType.String);
+                    else if (reverse) Signature(inputs, FieldType.String, FieldType.String, FieldType.Number);
+                    else Signature(inputs, FieldType.Number, FieldType.String, FieldType.String);
+                    if (start) IntegerArgument(inputs[reverse ? 2 : 0], 1, MaxCharacters);
+                    int first = start && !reverse ? 1 : 0;
+                    CheckSearch(inputs[first + 1]);
+                    return Call(FieldType.Number, inputs, (args, scope, _) => {
+                        string text = (string)args[first], search = (string)args[first + 1];
+                        if (search.Length == 0) throw OutOfRange(name);
+                        scope.SpendWork(1L + (long)text.Length * search.Length);
+                        int offset = start ? Integer(args[reverse ? 2 : 0], 1, MaxCharacters, name) - 1
+                            : reverse ? text.Length - 1 : 0;
+                        if (offset >= text.Length || offset < 0) return 0d;
+                        return 1d + (reverse ? text.LastIndexOf(search, offset, StringComparison.Ordinal)
+                            : text.IndexOf(search, offset, StringComparison.Ordinal));
+                    }, integer: true);
+                default:
+                    Signature(inputs, FieldType.String);
+                    return function switch {
+                        "TRIM" => MapText(inputs[0], (text, _) => text.Trim(' ')),
+                        "LTRIM" or "TRIMLEFT" => MapText(inputs[0], (text, _) => text.TrimStart(' ')),
+                        "RTRIM" or "TRIMRIGHT" => MapText(inputs[0], (text, _) => text.TrimEnd(' ')),
+                        "UCASE" or "UPPERCASE" => MapText(inputs[0], (text, scope) => text.ToUpper(scope.Culture)),
+                        "LCASE" or "LOWERCASE" => MapText(inputs[0], (text, scope) => text.ToLower(scope.Culture)),
+                        "PROPERCASE" => MapText(inputs[0], (text, scope) => scope.Culture.TextInfo.ToTitleCase(text.ToLower(scope.Culture))),
+                        _ => throw _tokens.Unsupported(_current.Offset, "Unsupported string function.")
+                    };
+            }
+
+            void CheckSearch(Operand search) =>
+                Require(search.Definition is not ReportExpressionDefinition.Literal { Text.Length: 0 },
+                    "A nonempty search string is required.");
         }
 
-        private Operand ReadSpaces() {
-            int length = ReadTextCount();
-            return new Operand(CrystalSavedFieldType.String, false, (scope, _) => {
-                scope.SpendWork(length + 1L);
-                return new string(' ', length);
-            });
+        private static string Slice(string text, int start, int count, string location) {
+            if (SplitsPair(start) || SplitsPair(start + count))
+                throw new ReportException("CRYSTAL_FORMULA_RANGE", location, "A text boundary would split a surrogate pair.");
+            return text.Substring(start, count);
+
+            bool SplitsPair(int at) => at > 0 && at < text.Length && char.IsSurrogatePair(text, at - 1);
         }
 
         private Operand TextInput(int depth) {
@@ -44,61 +144,6 @@ internal sealed partial class CrystalDeclarativeFormula {
             return value;
         }
 
-        private Operand ReadTextTransform(string function, int depth) {
-            var input = TextInput(depth);
-            switch (function) {
-                case "TRIM": return MapText(input, (text, _) => text.Trim(' '));
-                case "UPPERCASE": return MapText(input, (text, scope) => text.ToUpper(scope.Culture));
-                case "LOWERCASE": return MapText(input, (text, scope) => text.ToLower(scope.Culture));
-                case "LEFT":
-                case "RIGHT":
-                case "MID":
-                    Expect(TokenKind.Symbol, ",");
-                    int start = 0;
-                    if (function == "MID") {
-                        start = ReadTextCount(positive: true) - 1;
-                        Expect(TokenKind.Symbol, ",");
-                    }
-                    int length = ReadTextCount();
-                    string location = _name;
-                    return MapText(input, (text, _) => {
-                        if (length == 0) return string.Empty;
-                        int offset = function == "RIGHT" ? Math.Max(0, text.Length - length) : Math.Min(start, text.Length);
-                        int count = Math.Min(length, text.Length - offset);
-                        if (SplitsPair(offset) || SplitsPair(offset + count))
-                            throw new ReportException("CRYSTAL_FORMULA_RANGE", location, "A text boundary would split a surrogate pair.");
-                        return text.Substring(offset, count);
-
-                        bool SplitsPair(int at) => at > 0 && at < text.Length && char.IsSurrogatePair(text, at - 1);
-                    });
-                case "REPLACE":
-                    Expect(TokenKind.Symbol, ",");
-                    string search = ReadSearchText();
-                    Expect(TokenKind.Symbol, ",");
-                    string replacement = Read(TokenKind.String);
-                    string name = _name;
-                    return MapText(input, (text, scope) => {
-                        scope.SpendWork((long)text.Length * search.Length);
-                        if (replacement.Length > search.Length) {
-                            int size = text.Length;
-                            for (int i = 0; (i = text.IndexOf(search, i, StringComparison.Ordinal)) >= 0; i += search.Length) {
-                                size += replacement.Length - search.Length;
-                                if (size > CrystalFormulaTokens.MaximumStringCharacters) throw StringTooLong(name);
-                            }
-                            scope.SpendWork(size);
-                        }
-                        return text.Replace(search, replacement);
-                    });
-                default: throw _tokens.Unsupported(_current.Offset, "Unsupported string function.");
-            }
-        }
-
-        private string ReadSearchText() {
-            string search = Read(TokenKind.String);
-            Require(search.Length is > 0 and <= 64, "The search requires a non-empty literal of up to 64 characters.");
-            return search;
-        }
-
         private Operand MapText(Operand input, Func<string, ReportScope, string> transform) {
             string name = _name;
             return new Operand(CrystalSavedFieldType.String, input.RequiresDetailRows, (scope, token) => {
@@ -110,62 +155,6 @@ internal sealed partial class CrystalDeclarativeFormula {
                 scope.SpendWork(output.Length);
                 return output;
             }, input.Depth + 1, input.PrintUsage);
-        }
-
-        private Operand ReadPosition(int depth) {
-            int start = 0;
-            if (_current.Kind == TokenKind.Integer) {
-                start = ReadTextCount(positive: true) - 1;
-                Expect(TokenKind.Symbol, ",");
-            }
-            var input = TextInput(depth);
-            Expect(TokenKind.Symbol, ",");
-            string search = ReadSearchText();
-            return new Operand(CrystalSavedFieldType.Number, input.RequiresDetailRows, (scope, token) => {
-                token.ThrowIfCancellationRequested();
-                if (input.Value(scope, token) is not string text) return null;
-                scope.SpendWork(1L + (long)text.Length * search.Length);
-                return start >= text.Length ? 0d : 1d + text.IndexOf(search, start, StringComparison.Ordinal);
-            }, input.Depth + 1, input.PrintUsage, IsInteger: true);
-        }
-
-        private Operand ReadWeekday(int depth) {
-            var input = ReadValue(depth + 1);
-            Require(IsDateType(input.Type), "DayOfWeek requires a Date or DateTime operand.");
-            return new Operand(CrystalSavedFieldType.Number, input.RequiresDetailRows, (scope, token) =>
-                input.Value(scope, token) is DateTime value ? (double)value.DayOfWeek + 1 : null,
-                input.Depth + 1, input.PrintUsage, IsInteger: true);
-        }
-
-        private Operand ReadRepeatedDayText(int depth) {
-            string literal = Read(TokenKind.String);
-            Expect(TokenKind.Symbol, ",");
-            return ReadWeekdayText(depth, literal);
-        }
-
-        private Operand ReadWeekdayText(int depth, string? repeated) {
-            // Restrict both consumers to a known one-based weekday, so the repeat count is at most seven.
-            Expect(TokenKind.Word, "DayOfWeek");
-            Expect(TokenKind.Symbol, "(");
-            var day = ReadWeekday(depth + 1);
-            Expect(TokenKind.Symbol, ")");
-            string name = _name;
-            return new Operand(CrystalSavedFieldType.String, day.RequiresDetailRows, (scope, token) => {
-                if (day.Value(scope, token) is not double number) return null;
-                int count = (int)number;
-                if (repeated is null) {
-                    string label = scope.Culture.DateTimeFormat.GetDayName((DayOfWeek)(count - 1));
-                    if (label.Length > CrystalFormulaTokens.MaximumStringCharacters) throw StringTooLong(name);
-                    scope.SpendWork(label.Length + 1L);
-                    return label;
-                }
-                int size = repeated.Length * count;
-                if (size > CrystalFormulaTokens.MaximumStringCharacters) throw StringTooLong(name);
-                scope.SpendWork(size + 1L);
-                var result = new StringBuilder(size);
-                for (int i = 0; i < count; i++) result.Append(repeated);
-                return result.ToString();
-            }, day.Depth + 1, day.PrintUsage);
         }
     }
 }

@@ -67,8 +67,7 @@ internal sealed partial class CrystalDeclarativeFormula {
             return input;
         }
 
-        private Operand ReadNumberFunction(int depth, ReportNumberFunction function) {
-            var input = ReadNumberArgument(depth);
+        private Operand NumberFunction(Operand input, ReportNumberFunction function) {
             return new Operand(CrystalSavedFieldType.Number, input.RequiresDetailRows, Evaluate, 1 + input.Depth, input.PrintUsage,
                 IsInteger: function == ReportNumberFunction.Truncate || input.IsInteger,
                 Definition: input.Definition is { } value ? new ReportExpressionDefinition.NumberFunction(function, value) : null);

@@ -29,6 +29,22 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Fact]
+    public void DynamicFunctionArgumentsPreserveCalendarBoundariesAndEagerChoiceEvaluation() {
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Label", typeof(string));
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 1000)
+            .WithRecord(rows.Rows.Add("A"));
+        var label = ReadLabelFunction("ToText(Day(DateAdd('d', Length({Items.Label}), Date(2024, 2, 28))), 0)"
+            + " & '/' & Mid('abcd', Sqr(Length({Items.Label})), 2)");
+        Assert.Equal("29/ab", label.Evaluate(scope, default));
+        Assert.Equal("", ReadLabelFunction("Choose(2, {Items.Label})").Evaluate(scope, default));
+        var eager = ReadLabelFunction("Choose(Length({Items.Label}), 'first', ToText(1 / 0, 0))");
+        Assert.Equal("CRYSTAL_FORMULA_DIVIDE_BY_ZERO", Assert.Throws<ReportException>(() => eager.Evaluate(scope, default)).Code);
+        var invalid = ReadLabelFunction("Mid('abc', Length({Items.Label}) - 1, 2)");
+        Assert.Equal("CRYSTAL_FORMULA_RANGE", Assert.Throws<ReportException>(() => invalid.Evaluate(scope, default)).Code);
+    }
+
+    [Fact]
     public void DayNumberNameAndRepeatUseTheSameDateAndRunCulture() {
         byte[] Day(string name, string formula, CrystalSavedFieldType type = CrystalSavedFieldType.String) =>
             Calculated(name, formula, type, false, true, [Reference("Items.Date", 0, 2)]);
@@ -84,7 +100,7 @@ public sealed partial class CrystalReportProgramTests {
     [Theory]
     [InlineData(11)]
     [InlineData(12)]
-    public void EarlierVersionsCannotNestQualifiedTextFunctions(int version) {
+    public void ScalarFunctionsUseTheBoundFieldAcrossNativeVersions(int version) {
         byte[] Data(string formula) => [.. Record(0x0064, Word(version), new byte[3]),
             .. DeclarativeDefinition(extraFormulas: Calculated("Legacy", formula, CrystalSavedFieldType.String, false,
                 true, [Reference("Items.Label", 0, 1)]))];
@@ -93,8 +109,13 @@ public sealed partial class CrystalReportProgramTests {
             var data = Data(formula);
             return CrystalReportProgram.Read(data, CrystalDatabaseField.ReadPushedFields(data, limits, default), 16, limits, default);
         }
-        Assert.NotNull(Load("'' & {Items.Label}").ComputedFields[7].Expression);
-        Assert.Throws<ReportException>(() => Load("'' & UpperCase({Items.Label})"));
+        var expression = Load("'' & UpperCase({Items.Label})").ComputedFields[7].Expression;
+        Assert.NotNull(expression);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Label", typeof(string));
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 500);
+        Assert.Equal("VALUE", expression.Evaluate(scope.WithRecord(rows.Rows.Add("value")), default));
+        Assert.Throws<ReportException>(() => Load("'' & UpperCase({Items.Other})"));
     }
 
     [Fact]

@@ -204,8 +204,8 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                 Advance();
                 return new Operand(CrystalSavedFieldType.Number, false, (scope, _) => scope.FormulaNumbers![slot]);
             }
-            if (_allowVersionFourteenFunctions && _current.Kind == TokenKind.Word
-                && CrystalFormulaTokens.IsTextFunction(_current.Text)) return ReadTextFunction(depth);
+            if (_current.Kind == TokenKind.Word && CrystalFormulaTokens.IsScalarFunction(_current.Text))
+                return ReadFunction(depth);
             if (Take(TokenKind.Word, "True")) return Constant(CrystalSavedFieldType.Boolean, true);
             if (Take(TokenKind.Word, "False")) return Constant(CrystalSavedFieldType.Boolean, false);
             if (Take(TokenKind.Word, "IsNull")) return ReadNullCheck();
@@ -219,8 +219,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             if (!_basicSyntax && Take(TokenKind.Word, "If")) return ReadIf(depth);
             if (Take(TokenKind.Word, "DateDiff")) return ReadDateDifference(depth);
             if (Take(TokenKind.Word, "CDbl") || Take(TokenKind.Word, "ToNumber")) return ReadNumberArgument(depth);
-            if (Take(TokenKind.Word, "Abs")) return ReadNumberFunction(depth, ReportNumberFunction.Absolute);
-            if (Take(TokenKind.Word, "Truncate")) return ReadNumberFunction(depth, ReportNumberFunction.Truncate);
+            if (Take(TokenKind.Word, "Abs")) return NumberFunction(ReadNumberArgument(depth), ReportNumberFunction.Absolute);
             if (Take(TokenKind.Word, "Date")) return ReadDate(depth, includeTime: false);
             if (Take(TokenKind.Word, "DateTime")) return ReadDate(depth, includeTime: true);
             if (Take(TokenKind.Word, "CurrentDate")) return ReadCurrentDate();

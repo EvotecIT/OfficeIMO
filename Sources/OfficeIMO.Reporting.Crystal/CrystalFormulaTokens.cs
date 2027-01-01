@@ -18,11 +18,18 @@ internal sealed class CrystalFormulaTokens(string source, string name, bool basi
         "PreviousIsNull", "NextIsNull", "PageNumber", "TotalPageCount", "RecordNumber", "Sum", "Count", "Color",
         "BeforeReadingRecords", "WhileReadingRecords", "WhilePrintingRecords", "EvaluateAfter"
     };
-    private static readonly HashSet<string> TextFunctions = new(StringComparer.OrdinalIgnoreCase) {
-        "UpperCase", "LowerCase", "Trim", "Space", "Left", "Right", "Mid", "Replace", "InStr", "Join",
-        "DayOfWeek", "WeekdayName", "ReplicateString"
+    private static readonly HashSet<string> ScalarFunctions = new(StringComparer.OrdinalIgnoreCase) {
+        "UpperCase", "UCase", "LowerCase", "LCase", "ProperCase", "Trim", "TrimLeft", "TrimRight", "LTrim", "RTrim",
+        "Space", "Left", "Right", "Mid", "Replace", "InStr", "InStrRev", "Join", "Length", "Len", "AscW", "ChrW",
+        "DayOfWeek", "WeekDay", "WeekdayName", "MonthName", "Day", "Month", "Year", "Hour", "Minute", "Second",
+        "DateAdd", "ReplicateString", "Choose"
     };
-    internal static bool IsTextFunction(string name) => TextFunctions.Contains(name);
+    private static readonly HashSet<string> MathFunctions = new(StringComparer.OrdinalIgnoreCase) {
+        "Pi", "Sgn", "Int", "Fix", "Round", "RoundUp", "Truncate", "MRound", "Ceiling", "Floor", "Remainder",
+        "Sin", "Cos", "Tan", "Atn", "Exp", "Log", "Sqr"
+    };
+    internal static bool IsMathFunction(string name) => MathFunctions.Contains(name);
+    internal static bool IsScalarFunction(string name) => ScalarFunctions.Contains(name) || IsMathFunction(name);
 
     private int _position;
     private int _count;
@@ -76,7 +83,7 @@ internal sealed class CrystalFormulaTokens(string source, string name, bool basi
         new("CRYSTAL_DATA_UNSUPPORTED", $"{name} at character {offset + 1}", message);
 
     internal static bool IsReservedVariableWord(string value) =>
-        ReservedVariableWords.Contains(value) || IsTextFunction(value)
+        ReservedVariableWords.Contains(value) || IsScalarFunction(value)
         || value.Equals("Split", StringComparison.OrdinalIgnoreCase) || value.Equals("Array", StringComparison.OrdinalIgnoreCase);
 
     private Token ReadNumber(char first, int start) {

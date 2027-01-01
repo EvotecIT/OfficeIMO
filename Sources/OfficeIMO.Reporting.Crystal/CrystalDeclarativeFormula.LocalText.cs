@@ -25,7 +25,7 @@ internal sealed partial class CrystalDeclarativeFormula {
                 Expect(TokenKind.Symbol, ":=");
                 Expect(TokenKind.Word, "InStr");
                 Expect(TokenKind.Symbol, "(");
-                var position = ReadPosition(0);
+                var position = TextFunction("INSTR", ReadArguments(0));
                 Require(position.PrintUsage == PrintFields.None, "A local search cannot depend on print state.");
                 positions.Add(name, assignments.Count);
                 assignments.Add(NumberAsText(position, 0));
