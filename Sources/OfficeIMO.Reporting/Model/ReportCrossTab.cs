@@ -76,7 +76,7 @@ internal sealed record ReportCrossTab(string Dataset, IReadOnlyList<ReportCrossT
         }
     }
 
-    private static object? Key(object? value, ReportCrossTabAxis axis, ReportScope scope) {
+    internal static object? Key(object? value, ReportCrossTabAxis axis, ReportScope scope) {
         if (axis.Grouping != ReportCrossTabGrouping.FieldValue) {
             value = value switch {
                 DateTime date when axis.Grouping == ReportCrossTabGrouping.CalendarYear => date.Year,
@@ -102,8 +102,14 @@ internal sealed record ReportCrossTab(string Dataset, IReadOnlyList<ReportCrossT
 /// <summary>A group identified by its value and ancestor path, with a separate root for grand totals.</summary>
 internal sealed class ReportCrossTabMember(ReportCrossTabMember? parent, object? value) {
     private Dictionary<Key, ReportCrossTabMember>? _children;
+    private int _index;
     internal ReportCrossTabMember? Parent { get; } = parent;
     internal object? Value { get; } = value;
+
+    // The full path dictionary is already required for aggregation. Reuse it for
+    // display formulas instead of searching the entire axis for every cell.
+    internal int ChildIndex(object value) =>
+        _children is not null && _children.TryGetValue(new Key(value), out var member) ? member._index : -1;
 
     internal ReportCrossTabMember Child(object? value) {
         _children ??= new();
@@ -122,8 +128,10 @@ internal sealed class ReportCrossTabMember(ReportCrossTabMember? parent, object?
             token.ThrowIfCancellationRequested();
             sorted.Add(child);
         }
+        int index = 0;
         foreach (var child in sorted) {
             token.ThrowIfCancellationRequested();
+            child._index = index++;
             yield return child;
             foreach (var descendant in child.OrderedDescendants(comparer, token)) yield return descendant;
         }

@@ -5,16 +5,19 @@ namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalDeclarativeFormula {
     internal static CrystalDeclarativeFormula CompilePrint(CrystalPrintCondition condition, Func<string, ReferenceKind, Operand> resolve,
-        string? groupField = null, Func<ReportSummaryOperation, string, string?, Operand>? resolveSummary = null) {
+        string? groupField = null, Func<ReportSummaryOperation, string, string?, Operand>? resolveSummary = null,
+        CrystalCrossTabBinding? grid = null) {
         CrystalSavedFieldType? currentField = condition.Property switch {
             CrystalPrintProperty.ObjectVisibility => CrystalSavedFieldType.Number,
             CrystalPrintProperty.DisplayString when condition.DisplaysCurrentNumber => CrystalSavedFieldType.Number,
             CrystalPrintProperty.DisplayString when condition.DisplayFieldType == CrystalSavedFieldType.String => CrystalSavedFieldType.String,
             _ => null
         };
-        var parser = new Parser(condition.Name, condition.Source, resolve, condition.Property, currentField, resolveSummary: resolveSummary);
+        var parser = new Parser(condition.Name, condition.Source, resolve, condition.Property, currentField, resolveSummary: resolveSummary) { Grid = grid };
         var result = parser.ReadPrintResult(condition, groupField);
-        return new CrystalDeclarativeFormula(condition.Source, result, parser.UsesCurrentField);
+        return new CrystalDeclarativeFormula(condition.Source, result, parser.UsesCurrentField) {
+            RequiresGridAlias = parser.UsesGridAlias
+        };
     }
 
     private sealed partial class Parser {
@@ -42,6 +45,7 @@ internal sealed partial class CrystalDeclarativeFormula {
             if (property == CrystalPrintProperty.SectionBackgroundColor) Take(TokenKind.Symbol, ";");
             if (property == CrystalPrintProperty.DisplayString) {
                 Require(result.Type == CrystalSavedFieldType.String, "The display formula must return text.");
+                Require(Grid is null || !RequiresFreshRows, "The cross-tab display must be stable across fragments.");
                 Require(!condition.DisplaysCurrentNumber || UsesCurrentField, "The display formula must read the current number.");
             }
             bool usesPageNumber = condition.AllowsPageNumber && result.PrintUsage == PrintFields.PageNumber;

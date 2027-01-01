@@ -134,7 +134,7 @@ internal sealed partial class CrystalLayoutReader {
             if (visibility.DisplayString is { } display) {
                 bool summary = bandType == 0x008f && field.Pool == 2 && display.DisplaysCurrentNumber
                     && _sums.TryGetValue(field.Index, out var aggregate) && aggregate.Operation == ReportSummaryOperation.Sum;
-                Require(display.DisplayFieldType == fieldType && ((bandType == 0x0095 && field.Pool is 0 or 1) || summary)
+                Require(!display.GridDisplay && display.DisplayFieldType == fieldType && ((bandType == 0x0095 && field.Pool is 0 or 1) || summary)
                     && !(field.Pool == 1 && _orderedFields.Contains(field.Index)) && !expression.DependsOnPage
                     && !formatting.SuppressZero && (conditions?.SuppressIfZero != true || display.DisplaysCurrentNumber),
                     "Conditional display string field");

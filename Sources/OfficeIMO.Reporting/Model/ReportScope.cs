@@ -79,6 +79,7 @@ internal sealed class ReportScope {
 
     internal IReadOnlyList<DataRow> Rows { get; }
     internal object? CurrentFieldValue { get; private init; }
+    internal ReportCrossTabCell? GridCell { get; private init; }
     internal int RemainingWork => _state.RemainingWork;
 
     internal string LinkedHeader => _state.ChildBands?.LinkedNumber?.Header ??
@@ -107,12 +108,12 @@ internal sealed class ReportScope {
 
     internal ReportScope WithFormulaLocals(IReadOnlyList<object?> values) =>
         new(_state, Rows, _name, _parent, _recordGroup, PageNumber, PageCount, HorizontalPageNumber, IsPageFooter) {
-            Position = Position, FormulaLocals = values, CurrentFieldValue = CurrentFieldValue
+            Position = Position, FormulaLocals = values, CurrentFieldValue = CurrentFieldValue, GridCell = GridCell
         };
 
-    internal ReportScope WithCurrentFieldValue(object? value) =>
+    internal ReportScope WithCurrentFieldValue(object? value, ReportCrossTabCell? grid = null) =>
         new(_state, Rows, _name, _parent, _recordGroup, PageNumber, PageCount, HorizontalPageNumber, IsPageFooter) {
-            Position = Position, CurrentFieldValue = value
+            Position = Position, CurrentFieldValue = value, GridCell = grid
         };
 
     internal ReportScope ForPageFooter(DataRow? row) =>

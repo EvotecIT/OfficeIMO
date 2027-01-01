@@ -80,6 +80,8 @@ The paginator keeps nested groups together when they fit and repeats the request
 
 For fields with numeric highlighting, inspect `CrystalReportObject.Highlights` in priority order. Each rule has an inclusive threshold and a text color. A missing background keeps the original fill. The first matching rule sets both colors. Null values keep the base appearance.
 
+A cross-tab display formula can use the full matrix on every page. For example, `GridValueAt(CurrentRowIndex, GetColumnPathIndexOf(), CurrentSummaryIndex)` reads the row total. A display formula must also use `CurrentFieldValue`. Formatting changes the caption and leaves the numeric sum intact. See the [function index](FORMULAS.md) for the supported groups and labels.
+
 A supported chart uses the declared group summary and the shared chart renderer. Its presentation differs from the native plot. Strict output rejects this difference. Check the [support matrix](../OfficeIMO.Reporting/SUPPORT.md) before choosing an export policy.
 
 ## Inspect the definition

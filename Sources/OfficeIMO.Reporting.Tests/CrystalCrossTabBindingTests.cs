@@ -244,16 +244,31 @@ public sealed class CrystalCrossTabBindingTests {
         return CrystalReportProgram.Read(definition, fields, promptStreamLength, limits, default);
     }
 
+    internal static byte[] PlacedMonthlyDefinition(byte[] display, Func<byte[], byte[]> placement) =>
+        Definition(monthlyAxis: true, interval: 4, version: 14, display: display, placement: placement);
+
     private static byte[] Definition(int rowOrderOrdinal = 0, int measureKey = ObjectKey, byte[]? childRecord = null,
         bool conflictingField = false, bool missingAxisEnd = false, int chartKey = ObjectKey,
         int chartSource = 2, byte[]? chartBodyExtra = null, bool compactAxis = false, byte interval = 0, int version = 11,
-        int chartSourceOptions = 1, bool monthlyAxis = false) {
+        int chartSourceOptions = 1, bool monthlyAxis = false, byte[]? display = null, Func<byte[], byte[]>? placement = null) {
         var columnType = compactAxis ? CrystalSavedFieldType.DateTime : monthlyAxis ? CrystalSavedFieldType.Date : CrystalSavedFieldType.String;
         var amountType = monthlyAxis ? CrystalSavedFieldType.Number : CrystalSavedFieldType.Currency;
         byte[] header = Record(0x00b8, Record(0x009e),
             [0, 1, 0, 1], new byte[16], Word(ObjectKey << 8), new byte[31]);
         byte[] references = [.. new byte[4], .. Enumerable.Repeat(byte.MaxValue, 8), .. new byte[15], 1, 0, 0, 0];
         byte[] axisEnd = Record(0x00e6);
+        byte[] axes = [
+            .. Axis(string.Empty, compact: compactAxis), .. axisEnd,
+            .. Axis(ColumnField, fieldOrdinal: 1, orderName: ColumnOrder, orderOrdinal: 1, compact: compactAxis, interval: interval), .. axisEnd,
+            .. Axis(string.Empty, compact: compactAxis), .. axisEnd,
+            .. Axis(RowField, orderName: RowOrder, orderOrdinal: rowOrderOrdinal, compact: compactAxis), .. missingAxisEnd ? [] : axisEnd
+        ];
+        byte[] layout = placement?.Invoke(axes) ?? [
+            .. Record(0x008d), .. Record(0x00b9, header, references), .. axes, .. childRecord ?? [], .. Record(0x00ba),
+            .. (monthlyAxis ? [] : Chart(chartSource, chartSourceOptions, chartKey, chartBodyExtra)),
+            .. conflictingField ? Record(0x009f, Record(0x009e), Reference("Conflicting.Region", 0, 0), new byte[9]) : [],
+            .. Record(0x008e)
+        ];
         return [
             .. (compactAxis || monthlyAxis ? Record(0x0064, Word(version), new byte[3]) : []),
             .. Record(0x016d, new byte[32]),
@@ -262,17 +277,11 @@ public sealed class CrystalCrossTabBindingTests {
             .. Declaration("Amount", amountType), .. Declaration("Country", CrystalSavedFieldType.String),
             .. Formula(RowOrder, 5, "if IsNull ({" + RowField + "})\r\nthen 2\r\nelse 2", Reference(RowField, 0, 0)),
             .. Formula(ColumnOrder, 5, "if IsNull ({" + ColumnField + "})\r\nthen 2\r\nelse 2", Reference(ColumnField, 0, 1)),
+            .. display ?? [],
             .. Summary(0, measureKey, amountType: amountType), .. Summary(1, 0, amountType: amountType),
             .. AxisName(1), .. AxisName(2), .. Selection(),
             .. Formula("Group Selection", 2, string.Empty),
-            .. Record(0x008d), .. Record(0x00b9, header, references),
-            .. Axis(string.Empty, compact: compactAxis), .. axisEnd,
-            .. Axis(ColumnField, fieldOrdinal: 1, orderName: ColumnOrder, orderOrdinal: 1, compact: compactAxis, interval: interval), .. axisEnd,
-            .. Axis(string.Empty, compact: compactAxis), .. axisEnd,
-            .. Axis(RowField, orderName: RowOrder, orderOrdinal: rowOrderOrdinal, compact: compactAxis), .. missingAxisEnd ? [] : axisEnd,
-            .. childRecord ?? [], .. Record(0x00ba), .. (monthlyAxis ? [] : Chart(chartSource, chartSourceOptions, chartKey, chartBodyExtra)),
-            .. conflictingField ? Record(0x009f, Record(0x009e), Reference("Conflicting.Region", 0, 0), new byte[9]) : [],
-            .. Record(0x008e),
+            .. layout,
             .. Record(0x0160, [0, 1, 2, 0, 0], Word(0), Word(0),
                 [0, 2, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0]),
             .. Formula("Saved Data Selection", 23, string.Empty)

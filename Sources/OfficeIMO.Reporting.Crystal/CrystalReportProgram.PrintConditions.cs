@@ -84,8 +84,9 @@ internal sealed partial class CrystalReportProgram {
             case CrystalPrintProperty.DisplayString:
                 bool stringField = IsAttributes(1, 9);
                 bool currentNumber = IsAttributes(1, 15);
+                bool gridDisplay = isVersionFourteen && currentNumber && references.Length == 0;
                 Require(source.Length != 0 && (currentNumber
-                    ? references.Length == 1 && references[0].Pool == 0
+                    ? (gridDisplay || references.Length == 1 && references[0].Pool == 0)
                         && metadata.Matches([11, 0, 140, 0, 0, 0, 1, 0, 0, 0, 1, 24])
                     : references.Length == 2 && (stringField
                         ? metadata.Matches([11, 0, 255, 0, 0, 0, 1, 0, 0, 1, 255, 254])
@@ -93,6 +94,7 @@ internal sealed partial class CrystalReportProgram {
                     "Conditional display string attributes");
                 condition = condition with {
                     DisplaysCurrentNumber = currentNumber,
+                    GridDisplay = gridDisplay,
                     DisplayFieldType = stringField ? CrystalSavedFieldType.String : CrystalSavedFieldType.Number
                 };
                 break;
@@ -121,7 +123,7 @@ internal sealed partial class CrystalReportProgram {
         return condition with { ToolTip = empty ? null : text.Text, IsEmpty = empty };
     }
 
-    private void BindPrintConditions(CancellationToken token) {
+    private void BindPrintConditions(CancellationToken token, IReadOnlyList<CrystalCrossTabBinding> crossTabs) {
         var summaries = new Dictionary<int, ReportRecordSummary>(_sums.Count);
         foreach (var sum in _sums) {
             token.ThrowIfCancellationRequested();
@@ -132,8 +134,14 @@ internal sealed partial class CrystalReportProgram {
             var condition = _printConditions[ordinal];
             if (condition.Property is not (CrystalPrintProperty.ObjectVisibility or CrystalPrintProperty.SectionVisibility
                 or CrystalPrintProperty.FontColor or CrystalPrintProperty.SectionBackgroundColor or CrystalPrintProperty.DisplayString)) continue;
+            CrystalCrossTabBinding? grid = null;
+            if (condition.GridDisplay) {
+                Require(crossTabs.Count == 1 && crossTabs[0].Definition.IsSimpleSum
+                    && crossTabs[0].ValueField.Type == CrystalSavedFieldType.Number, "Cross-tab display scope");
+                grid = crossTabs[0];
+            }
             try {
-                _printConditions[ordinal] = BindPrintCondition(condition, summaries);
+                _printConditions[ordinal] = BindPrintCondition(condition, summaries, grid);
             } catch (ReportException ex) when (ex.Code == "CRYSTAL_DATA_UNSUPPORTED") {
                 string location = ex.Location == "Contents" ? condition.Name : ex.Location;
                 _printConditions[ordinal] = condition with { BindingError = $"{location}. {ex.Message}" };
@@ -141,10 +149,11 @@ internal sealed partial class CrystalReportProgram {
         }
     }
 
-    private CrystalPrintCondition BindPrintCondition(CrystalPrintCondition condition, IReadOnlyDictionary<int, ReportRecordSummary> summaries) {
+    private CrystalPrintCondition BindPrintCondition(CrystalPrintCondition condition, IReadOnlyDictionary<int, ReportRecordSummary> summaries,
+        CrystalCrossTabBinding? grid) {
         var tokens = new CrystalFormulaTokens(condition.Source, condition.Name);
         var first = tokens.Read();
-        if (first.Kind == TokenKind.End && condition.References.Length == 0) return condition with { IsEmpty = true };
+        if (!condition.GridDisplay && first.Kind == TokenKind.End && condition.References.Length == 0) return condition with { IsEmpty = true };
         if (condition.Property == CrystalPrintProperty.ObjectVisibility && condition.References.Length == 0 && IsWord(first, "CurrentFieldValue")) {
             Require(tokens.Read() is { Kind: TokenKind.Symbol, Text: "=" } && tokens.Read() is { Kind: TokenKind.Integer, Text: "0" }
                 && tokens.Read().Kind == TokenKind.End, "Current-field suppression expression");
@@ -239,7 +248,7 @@ internal sealed partial class CrystalReportProgram {
             }
             return DeclarativeOperand(reference, slot => _computedFields.TryGetValue(slot, out var field)
                 ? field : throw Unsupported("Unresolved print condition calculated field"));
-        }, groupField, condition.UsesFooterCount ? ResolveFooterCount : null);
+        }, groupField, condition.UsesFooterCount ? ResolveFooterCount : null, grid);
         Require(used.Count == references.Count, "Unused print condition dependency");
         return condition with { Formula = formula };
     }

@@ -53,6 +53,8 @@ internal sealed partial class CrystalLayoutReader {
         int rowRole = 0, columnRole = 0;
         ushort axisEnd = 0;
         var totalBounds = new List<ReportRectangle>();
+        bool usesAliases = false;
+        var displays = new Dictionary<(bool AllRows, bool AllColumns), ReportExpression>();
         var cellPositions = new Dictionary<(int Row, int Column), (int X, int Y, int Width)>();
         CrystalCrossTabRecords.ReadBody(records, _token, (tag, schema, record) => {
             Require(schema == Schema, "Cross-tab print record schema");
@@ -89,7 +91,10 @@ internal sealed partial class CrystalLayoutReader {
                     Require(records.ReadRecord(0x00db, Schema).Matches([0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0]),
                         "Cross-tab summary cell options");
                     var (summary, number, fieldPosition) = ReadCrossTabField(records, records.ReadRecord(0x00a1, Schema),
-                        binding.ValueField.Type, objectFormat);
+                        binding.ValueField.Type, objectFormat, display => {
+                            usesAliases |= display.RequiresGridAlias;
+                            displays.Add((row == 0, column == 0), display);
+                        });
                     Require(summary == ("Sum of " + binding.ValueField.Name, 2, binding.SummaryOrdinal),
                         "Cross-tab summary cell field");
                     Require(fieldPosition == CrossTabContent(columnX, rowY, width, height), "Cross-tab summary cell padding");
@@ -125,7 +130,7 @@ internal sealed partial class CrystalLayoutReader {
                     throw Unsupported($"Cross-tab print record {tag:x4} is outside the positioned layout profile.");
             }
         });
-        Require(axisEnd == 0 && (rowRole == 0 && columnRole == 0 ||
+        Require(axisEnd == 0 && (!usesAliases && rowRole == 0 && columnRole == 0 ||
             rowRole == binding.Rows.Count + 1 && columnRole == binding.Columns.Count + 1), "Incomplete cross-tab axis prototypes");
         if (rowLabel is null || columnLabel is null || value is null || text is null || cellPositions.Count != 4 || totalBounds.Count != 4) {
             throw Unsupported("The cross-tab is missing its authored grid styles or totals.");
@@ -156,6 +161,7 @@ internal sealed partial class CrystalLayoutReader {
             rowLabel, monthly ? columnLabel with { NumberFormat = ReportCrossTab.CalendarMonthDateFormat } : columnLabel,
             value, text, RepeatRowLabels: false, AllowHorizontalContinuation: false,
             CellPadding: Points(CrossTabCellPaddingTwips)) {
+            Displays = displays.Count == 0 ? null : displays,
             RowTotalsFirst = leadingTotals,
             ColumnTotalsFirst = leadingTotals,
             RowTotalWidth = leadingTotals ? Points(totalWidth) : null
@@ -196,14 +202,21 @@ internal sealed partial class CrystalLayoutReader {
     }
 
     private ((string Name, int Pool, int Index) Field, ReportCrossTabCellStyle Style, ReportRectangle TextBounds) ReadCrossTabField(
-        CrystalRecordReader records, CrystalRecordReader wrapper, CrystalSavedFieldType type, byte[]? objectFormat = null) {
+        CrystalRecordReader records, CrystalRecordReader wrapper, CrystalSavedFieldType type, byte[]? objectFormat = null,
+        Action<CrystalDeclarativeFormula>? setDisplay = null) {
         var field = wrapper.ReadRecord(0x009f, Schema);
         var (width, height) = ReadObjectSize(field.ReadRecord(0x009e, Schema));
         bool matches = field.TryReadFieldObjectReference(_limits.MaxTextCharacters,
             ref _remainingCharacters, out var reference, out int highlights);
         Require(matches && wrapper.Remaining == 0 && highlights == 0 && field.Remaining == 0, "Cross-tab cell references");
         var (left, top) = ReadObjectPosition(records);
-        var alignment = ReadObjectFormat(records, out bool grows, expectedTail: objectFormat ?? CrossTabObjectFormatTail);
+        var alignment = ReadObjectFormat(records, out bool grows, out var properties, supportsVisibility: false,
+            expectedTail: objectFormat ?? CrossTabObjectFormatTail, supportsDisplayString: setDisplay is not null);
+        if (properties.DisplayString is { } display) {
+            if (setDisplay is null || !display.GridDisplay || display.Formula is null || type != CrystalSavedFieldType.Number)
+                throw Unsupported("Cross-tab display string binding");
+            setDisplay(display.Formula);
+        }
         Require(!grows && alignment == 0 && ReadTextBorder(records) == default, "Cross-tab cell frame");
         var font = ReadFont(records);
         Require(!font.Underline, "Cross-tab cell underlining");

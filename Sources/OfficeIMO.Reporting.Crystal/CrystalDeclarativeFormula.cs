@@ -279,6 +279,8 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                 Advance();
                 return IntegerConstant(constant);
             }
+            if (Grid is { } grid && _current.Kind == TokenKind.Word && ReadGridFunction(grid, depth) is { } cell)
+                return cell;
             if (_currentFieldType is { } currentType && Take(TokenKind.Word, "CurrentFieldValue")) {
                 UsesCurrentField = true;
                 string name = _name;

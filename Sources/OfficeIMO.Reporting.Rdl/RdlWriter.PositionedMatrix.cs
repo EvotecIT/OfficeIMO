@@ -9,6 +9,10 @@ internal sealed partial class RdlWriter {
         const string location = "Crystal cross-tab";
         var definition = matrix.Definition;
         var layout = matrix.Layout;
+        if (layout.Displays is not null) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_CROSS_TAB_DISPLAY", location,
+                "The editable matrix cannot preserve the cell display formulas.");
+        }
         if (layout.Hierarchy is { } hierarchy) {
             return WritePositionedGroupedMatrix(matrix, hierarchy, availableWidth, bodyHeight, headerHeight, binding);
         }

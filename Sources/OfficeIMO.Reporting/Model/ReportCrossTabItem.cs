@@ -16,6 +16,7 @@ internal sealed record ReportCrossTabLayout(double LabelWidth, double ColumnWidt
     internal bool ColumnTotalsFirst { get; init; }
     internal double? RowTotalWidth { get; init; }
     internal ReportCrossTabHierarchyLayout? Hierarchy { get; init; }
+    internal IReadOnlyDictionary<(bool AllRows, bool AllColumns), ReportExpression>? Displays { get; init; }
 }
 
 internal readonly record struct ReportCrossTabColumns(int Start, int Count, bool IncludeRowLabel);
@@ -145,16 +146,26 @@ internal sealed partial class ReportCrossTabItem : ReportItem {
             object? value = header
                 ? (dataColumn == values.Columns.Count ? _layout.TotalLabel : values.Columns[dataColumn].Value)
                 : values.Value(dataRow, dataColumn);
-            Add(value, header ? _layout.ColumnLabel : _layout.Value, ColumnWidthAt(column, values.Columns.Count));
+            string? caption = null;
+            if (!header && _layout.Displays is { } displays &&
+                displays.TryGetValue((dataRow == values.Rows.Count, dataColumn == values.Columns.Count), out var display)) {
+                var cellScope = scope.WithCurrentFieldValue(value, new ReportCrossTabCell(values, _layout, row, column));
+                caption = (string?)display.Evaluate(cellScope, token) ?? string.Empty;
+            }
+            Add(value, header ? _layout.ColumnLabel : _layout.Value, ColumnWidthAt(column, values.Columns.Count), caption);
         }
         return new ReportBand(height, items);
 
-        void Add(object? value, ReportCrossTabCellStyle style, double width) {
+        void Add(object? value, ReportCrossTabCellStyle style, double width, string? caption = null) {
             var rectangle = new ReportRectangle(left, 0, width, height);
             var cell = CellText(value, style, rectangle, scope, header, _layout.CellPadding);
+            if (caption is not null) {
+                scope.SpendWork(caption.Length);
+                cell = cell with { Value = caption, HasDisplayOverride = true };
+            }
             // The same key must survive on every tile. A fixed heading has one
             // line, while data and the logical table retain the original value.
-            if (value is int or string && style.NumberFormat is null) {
+            if (caption is not null || value is int or string && style.NumberFormat is null) {
                 var fontStyle = cell.Bold ? OfficeFontStyle.Bold : OfficeFontStyle.Regular;
                 double padding = 2 * cell.ContentPadding;
                 if (!forFlow && cell.Value.Length != 0 && (cell.Value.IndexOfAny(HeadingBreaks) >= 0
@@ -162,7 +173,7 @@ internal sealed partial class ReportCrossTabItem : ReportItem {
                     || ReportStandardTextMetrics.PortableWidth1000(cell.Value, cell.FontSize, fontStyle)
                         * cell.FontSize / 1000 > width - padding - .05)) {
                     throw new ReportException("REPORT_CROSS_TAB_KEY_WIDTH", Name,
-                        "A cross-tab key cannot fit on one line in its fixed cell.");
+                        "A cross-tab label cannot fit on one line in its fixed cell.");
                 }
                 cell = cell with { ClipOverflow = false };
             }
@@ -193,7 +204,7 @@ internal sealed partial class ReportCrossTabItem : ReportItem {
             ? _layout.RowTotalWidth ?? _layout.ColumnWidth
             : _layout.ColumnWidth;
 
-    private static int DataIndex(int position, int detailCount, bool totalsFirst) =>
+    internal static int DataIndex(int position, int detailCount, bool totalsFirst) =>
         totalsFirst ? position == 0 ? detailCount : position - 1 : position;
 
     private static bool IsDimension(double value) => value > 1 && !double.IsInfinity(value);
