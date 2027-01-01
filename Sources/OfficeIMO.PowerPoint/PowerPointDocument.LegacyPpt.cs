@@ -367,12 +367,7 @@ namespace OfficeIMO.PowerPoint {
                 ApplyLegacyShapeStyle(slide.PartRef, projectedProperties, shape);
                 ApplyLegacyShapeTransform(projectedProperties.GetOrAddChild(LegacyPptXml.A, "xfrm",
                     AShapePropertiesView.Order), shape);
-                if (shape.Freeform is { } freeform) OfficeDrawingGeometryWriter.SetCustomGeometry(projectedProperties, freeform.Width, freeform.Height, freeform.Paths, freeform.TextArea);
-                OfficeXmlNode preset = projectedProperties.Child(LegacyPptXml.A, "prstGeom");
-                if (!preset.IsNone) {
-                    LegacyPptShapeGeometryMapper.ApplyExactPresetAdjustments(shape.OfficeArtShapeType,
-                        shape.Geometry, preset);
-                }
+                LegacyPptShapeGeometryMapper.Apply(shape, projectedProperties);
             }
             if (projectedElement.Is(LegacyPptXml.P, "pic")) {
                 ApplyLegacyPictureEditingProperties(projectedElement, shape);
