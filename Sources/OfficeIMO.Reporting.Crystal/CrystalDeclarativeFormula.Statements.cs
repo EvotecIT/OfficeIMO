@@ -68,13 +68,13 @@ internal sealed partial class CrystalDeclarativeFormula {
                 ReadBasicSeparators();
                 _formula = Declare("Formula", type, Shape.Scalar);
             }
-            if (OrderedGlobals is not null) {
+            if (OrderedGlobals is not null && !IsReadPass) {
                 Expect(TokenKind.Word, "WhilePrintingRecords");
                 EndStatement();
             }
             bool early = Take(TokenKind.Word, "BeforeReadingRecords");
             bool reading = early || Take(TokenKind.Word, "WhileReadingRecords");
-            Require(!reading || OrderedGlobals is null, "A formula can have only one evaluation time.");
+            Require(!reading || OrderedGlobals is null || IsReadPass && !early, "A formula can have only one evaluation time.");
             if (reading) EndStatement();
             if (Take(TokenKind.Word, "Option")) {
                 Expect(TokenKind.Word, "Loop");
@@ -93,10 +93,10 @@ internal sealed partial class CrystalDeclarativeFormula {
             int slots = _variables.Count, limit = _loopLimit;
             var output = _formula;
             var globals = _variables.Values.Where(variable => variable.Global).Select(variable => variable.Slot).ToArray();
-            bool ordinal = body.Projection is { Ordinal: true } increment && (output is null || increment.Target == output);
+            bool ordinal = !IsReadPass && body.Projection is { Ordinal: true } increment && (output is null || increment.Target == output);
             if (OrderedGlobals is not null) {
-                Require(globals.Length > 0 && _programPrint == PrintFields.None && !_requiresRows,
-                    "A print program requires its declared global variables and independent operands.");
+                Require(globals.Length > 0 && _programPrint == PrintFields.None && _requiresRows == IsReadPass,
+                    "The global program reads values unavailable at its evaluation time.");
                 Ordered = new OrderedProgram(globals.Length, Run);
             }
             var definition = ordinal ? new ReportExpressionDefinition.DetailRecordNumber()

@@ -8,9 +8,11 @@ using OfficeIMO.Reporting.Rdl;
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
-    [Fact]
-    public void NativeReadPassNumberRemainsWithItsRecordAfterSelectionAndSorting() {
-        using var source = ReadPassNumberReport();
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void NativeReadPassNumberRemainsWithItsRecordAfterSelectionAndSorting(bool basic) {
+        using var source = ReadPassNumberReport(basic: basic);
         var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(double));
@@ -27,7 +29,7 @@ public sealed partial class CrystalReportProgramTests {
         var prepared = definition.Compile(ReportOutputs.Pdf | ReportOutputs.HtmlResponsive | ReportOutputs.ExcelData | ReportOutputs.Json)
             .Prepare(options);
 
-        object?[] values = [65d, 20d, null, 70d];
+        object?[] values = basic ? [130d, 40d, null, 140d] : [65d, 20d, null, 70d];
         foreach (var run in new[] { prepared.Run(), prepared.Run() }) {
             Assert.Equal(values, run.Pages.Select(page => Assert.IsType<PlacedReportText>(Assert.Single(page.Items)).ScalarValue));
             Assert.Equal(values, Assert.Single(run.FlowSections).Body.Select(band =>
@@ -36,7 +38,7 @@ public sealed partial class CrystalReportProgramTests {
         }
         using var data = new MemoryStream();
         prepared.Run().SaveAsDataJson(data);
-        Assert.Contains("\"field\":\"@Reading\",\"operation\":\"sum\",\"type\":\"double\",\"value\":155",
+        Assert.Contains("\"field\":\"@Reading\",\"operation\":\"sum\",\"type\":\"double\",\"value\":" + (basic ? "310" : "155"),
             Encoding.UTF8.GetString(data.ToArray()));
 
         using var rdl = new MemoryStream();
@@ -77,15 +79,17 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains(diagnostic, failure.Message);
     }
 
-    private static MemoryStream ReadPassNumberReport(string variable = "Rolling", bool cyclic = false, bool pageHeader = false) {
+    private static MemoryStream ReadPassNumberReport(string variable = "Rolling", bool cyclic = false, bool pageHeader = false, bool basic = false) {
         byte[] flags = new byte[19];
         flags[2] = flags[10] = 1;
         byte[] selection = Formula("Record Selection", 1, "{Items.Filter} = \"Use\"",
             dependency: Reference("Items.Filter", 0, 2), flags: flags);
         byte[] formulas = [
-            .. Calculated("Total reading", "global numbervar Rolling := Rolling + {@Amount};",
+            .. Calculated("Total reading", basic
+                ? "WhileReadingRecords\r\nGlobal Rolling As Number\r\nRolling = Rolling + {@Amount} * 2\r\nFormula = Rolling"
+                : "global numbervar Rolling := Rolling + {@Amount};",
                 CrystalSavedFieldType.Number, false, true, [Reference("@Amount", 1, 8)],
-                fieldEvaluation: true, recurringGlobal: true),
+                fieldEvaluation: true, recurringGlobal: true, basicSyntax: basic),
             .. Calculated("Amount", "If {Items.Adjustment} <> 0 Then " + (cyclic ? "{@Reading}" : "{Items.Adjustment}") + " Else {Items.Code}",
                 CrystalSavedFieldType.Number, false, true,
                 [Reference("Items.Adjustment", 0, 3), .. (cyclic ? new[] { Reference("@Reading", 1, 9) } : []), Reference("Items.Code", 0, 0)]),

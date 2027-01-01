@@ -64,14 +64,16 @@ internal sealed partial class CrystalDeclarativeFormula {
             }
             Require(char.IsLetter(name[0]) && !CrystalFormulaTokens.IsReservedVariableWord(name)
                 && (!_basicSyntax || !BasicReservedNames.Contains(name)), "The local requires a distinct variable name.");
-            // Parse the initializer before binding its slot. A self-reference is not an implicit default.
-            var initializer = !_basicSyntax && Take(TokenKind.Symbol, ":=") ? ReadAssignedValue(type, shape, depth) : null;
             if (global) {
                 Require(OrderedGlobals is not null && depth == 0 && type == FieldType.Number && shape == Shape.Scalar,
-                    "Global print variables require a top-level Number declaration.");
+                    "A global requires a top-level Number declaration.");
                 OrderedGlobals!.Add(name);
             }
-            var variable = Declare(name, type, shape, global);
+            // A recurring assignment may read the previous value. A local initializer
+            // cannot refer to a slot before it has been assigned.
+            var variable = global ? Declare(name, type, shape, global: true) : null;
+            var initializer = !_basicSyntax && Take(TokenKind.Symbol, ":=") ? ReadAssignedValue(type, shape, depth) : null;
+            variable ??= Declare(name, type, shape);
             if (length is not null) return Resize(variable, length, false);
             if (initializer is not null) return Store(variable, initializer);
             if (global) return new Statement(_ => Control.Continue, Declaration: true);

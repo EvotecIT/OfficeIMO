@@ -2,23 +2,22 @@ using System.Data;
 
 namespace OfficeIMO.Reporting.Model;
 
-/// <summary>Materializes a recurring numeric accumulator in the order received from the data source.</summary>
-internal sealed class ReportReadPassNumber(string name, Func<ReportScope, CancellationToken, object?> operand)
+/// <summary>Materializes a stateful numeric expression in the order received from the data source.</summary>
+internal sealed class ReportReadPassNumber(string name, int slots, Func<ReportScope, double[], CancellationToken, object?> advance)
     : ReportExpression(name) {
     internal double?[] EvaluateSourceRows(DataTable input, ReportScope scope, CancellationToken token) {
-        scope.SpendWork(input.Rows.Count);
+        scope.SpendWork((long)input.Rows.Count + slots);
         var values = new double?[input.Rows.Count];
-        double total = 0;
+        var state = new double[slots];
         int index = 0;
         foreach (DataRow row in input.Rows) {
             token.ThrowIfCancellationRequested();
-            object? value = operand(scope.WithRecord(row), token);
+            object? value = advance(scope.WithRecord(row), state, token);
             if (value is double number) {
-                total += number;
-                if (double.IsNaN(total) || double.IsInfinity(total)) {
+                if (double.IsNaN(number) || double.IsInfinity(number)) {
                     throw new ReportException("REPORT_READ_PASS_RANGE", Source, "The read-pass accumulator must remain finite.");
                 }
-                values[index] = total;
+                values[index] = number;
             } else if (value is not null) {
                 throw new ReportException("REPORT_READ_PASS_VALUE", Source, "The read-pass accumulator requires a Number operand.");
             }

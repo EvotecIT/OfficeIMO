@@ -507,7 +507,7 @@ internal sealed partial class CrystalReportProgram {
             }
             if (isVersionFourteen && TryReadSharedNumber(ordinal, name, source, dependencies, metadata, formula, wrapper)) return;
             try {
-                ReadCalculatedField(ordinal, name, originalSource, source, dependencies, metadata, formula, wrapper, isVersionFourteen);
+                ReadCalculatedField(ordinal, name, originalSource, dependencies, metadata, formula, wrapper, isVersionFourteen);
             } catch (ReportException ex) when (ex.Code == "CRYSTAL_DATA_UNSUPPORTED" && ex.Location == "Contents") {
                 throw new ReportException(ex.Code, name, ex.Message, ex);
             }
@@ -716,7 +716,7 @@ internal sealed partial class CrystalReportProgram {
         }
     }
 
-    private void ReadCalculatedField(int ordinal, string name, string originalSource, string source,
+    private void ReadCalculatedField(int ordinal, string name, string originalSource,
         (string Name, int Pool, int Index)[] references, CrystalRecordReader metadata,
         CrystalRecordReader formula, CrystalRecordReader wrapper, bool isVersionFourteen) {
         Require(name.Length != 0 && _computedNames.Add(name) && wrapper.Matches([0, 0, 0, 0]), "Calculated field binding");
@@ -735,35 +735,8 @@ internal sealed partial class CrystalReportProgram {
         }
         var tokens = new CrystalFormulaTokens(originalSource, name);
         var first = tokens.Read();
-        if (ReadDeclarativeFormula(ordinal, name, originalSource, references, metadata, formula, tokens, first, isVersionFourteen)) return;
-
-        Require(references.Length == 1 && metadata.Matches([6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]), "Calculated number binding");
-        var field = Resolve(references[0]);
-        Require(field.Type == CrystalSavedFieldType.Number
-            && formula.Matches([0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
-            "Calculated number formula attributes");
-        ReadCalculatedNumber(ordinal, name, source, field);
-    }
-
-    private void ReadCalculatedNumber(int ordinal, string name, string source, CrystalDatabaseField field) {
-        const string number = @"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)";
-        var terms = Regex.Match(source, @"\A" + Regex.Escape("{" + field.Name + "}")
-            + $@"\s*\*\s*({number})\s*/\s*({number})\z", RegexOptions.CultureInvariant);
-        if (!terms.Success || !double.TryParse(terms.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double multiplier)
-            || !double.TryParse(terms.Groups[2].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double divisor)
-            || double.IsInfinity(multiplier) || double.IsInfinity(divisor) || divisor == 0) {
-            throw Unsupported("Calculated number formula");
-        }
-        var expression = new CrystalStaticExpression(name, scope => {
-            object? value = scope.CurrentRecordField(field.Name);
-            if (value is not double numeric) return null;
-            double result = numeric * multiplier / divisor;
-            if (double.IsNaN(result) || double.IsInfinity(result)) {
-                throw new ReportException("CRYSTAL_FORMULA_RANGE", name, "The calculated report number must be finite.");
-            }
-            return result;
-        }, definition: new ReportExpressionDefinition.ScaledNumber(field.Name, multiplier, divisor));
-        _computedFields.Add(ordinal, new CrystalComputedField(name, CrystalSavedFieldType.Number, expression));
+        Require(ReadDeclarativeFormula(ordinal, name, originalSource, references, metadata, formula, tokens, first, isVersionFourteen),
+            "Calculated number formula");
     }
 
     private static ReportSummaryOperation SummaryOperation(int operation, bool isVersionEleven, bool isVersionFourteen) =>

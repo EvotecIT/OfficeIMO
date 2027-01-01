@@ -15,7 +15,16 @@ internal sealed partial class CrystalDeclarativeFormula {
         return new CrystalDeclarativeFormula(source, operand) { _ordered = parser.Ordered };
     }
 
+    internal static ReportReadPassNumber CompileReadNumber(string name, string source, bool basicSyntax, ISet<string> globals,
+        Func<string, ReferenceKind, Operand> resolve) {
+        var parser = new Parser(name, source, resolve, basicSyntax: basicSyntax) { OrderedGlobals = globals, IsReadPass = true };
+        parser.Compile(CrystalSavedFieldType.Number, declaresCurrentDate: false);
+        var program = parser.Ordered!;
+        return new ReportReadPassNumber(name, program.Slots, program.Advance);
+    }
+
     private sealed partial class Parser {
+        internal bool IsReadPass { get; init; }
         internal ISet<string>? OrderedGlobals { get; init; }
         internal OrderedProgram? Ordered { get; private set; }
     }
