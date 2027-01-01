@@ -55,6 +55,13 @@ public sealed class PdfOcrTextDirectionTests {
     }
 
     [Fact]
+    public async Task StackedWordsOfOneProviderLineStayUpright() {
+        PdfSearchableOcrResult result = await Recognize(new[] { Word("Total", 0.2D, 0.1D, 0.08D, 0.02D, 1), Word("amount", 0.2D, 0.13D, 0.1D, 0.02D, 1) });
+
+        Assert.All(result.Ocr.Pages[0].Words, static word => Assert.Equal(word.Geometry.BottomLeft.Y, word.Geometry.BottomRight.Y, 6));
+    }
+
+    [Fact]
     public async Task KeepsLeftToRightWordsOfARightToLeftLineInOrder() {
         // "התקן ISO 9001 חל" and "ISO 9001 תקן" as the page shows them, without lines or an order of the provider.
         OcrTextSpan[] spans = {

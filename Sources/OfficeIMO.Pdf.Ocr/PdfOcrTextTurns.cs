@@ -23,7 +23,7 @@ internal static class PdfOcrTextTurns {
                 continue;
             }
             int turn = GetLineTurn(members.Select(index => getBounds(words[index])).ToArray());
-            if (turn == 0) continue;
+            if (turn == 0 || !StandBelowEachOther(members)) continue;
             foreach (int index in members) Set(index, turn);
             blocks[(line.Key.Block, line.Key.Paragraph)] = turn;
         }
@@ -47,6 +47,14 @@ internal static class PdfOcrTextTurns {
         return turns;
 
         void Set(int index, int turn) => (turns ??= new int[words.Count])[index] = turn;
+
+        // A provider can also give two ordinary lines as one. Their words are wide, while those of a turned line are tall.
+        bool StandBelowEachOther(int[] members) {
+            int[] several = members.Where(index => getText(words[index]).Length > 1).ToArray();
+            return several.Length == 0
+                ? members.All(index => IsIdeographic(getText(words[index])))
+                : several.Count(index => getBounds(words[index]) is var bounds && bounds.Height > bounds.Width) * 2 > several.Length;
+        }
 
         bool IsTall(T word) {
             PdfLogicalVisualBounds bounds = getBounds(word);
