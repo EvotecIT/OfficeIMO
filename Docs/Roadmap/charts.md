@@ -5,6 +5,7 @@ Drawing charts from Word, Excel and PowerPoint files in images and PDF. The [ima
 ## Chart types
 
 - **Outer names of 3-D charts seen from the side**: Draw the outer levels of nested category names where the category axis runs away from the reader, and where a chart does not separate the levels. They are left out and reported today.
+- **Value axis steps of 3-D charts**: Choose the same steps as Office close to the limit, where Excel, Word and PowerPoint take different ones for the same chart.
 - **Map charts**: Draw the map charts of Office 2016 and later, which need geographic data. They keep their data and formatting, but images and PDF leave them out with a reported reason today.
 - **Nested names in new treemap and sunburst charts**: Create these charts with several levels of names. Those of existing files are drawn with all levels; new ones have one.
 - **East Asian and complex script fonts of Office 2016 charts**: use the fonts that an Office 2016 chart sets for these scripts; PowerPoint and Word keep the picture of such a chart, and other drawings report the difference today.
