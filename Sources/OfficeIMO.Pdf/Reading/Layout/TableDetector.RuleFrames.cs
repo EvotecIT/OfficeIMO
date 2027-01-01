@@ -89,18 +89,21 @@ internal static partial class TableDetector {
         List<double> sizes = gaps.Where(static texts => texts.Count > 0).Select(static texts => texts.Max(static line => line.FontSize)).ToList();
         RegionLine? names = FindNamesAbove(lines, rules) ?? gaps[0].Find(static line => line.Phrases.Count > 1);
         context.ConsumeWork(lines.Count);
+        // Whether a gap opens a table depends on the gaps after it, so the last one comes first.
+        var opens = new bool[gaps.Length + 1];
+        for (int gap = gaps.Length - 1; gap > 0; gap--) opens[gap] = OpensTable(gap);
         var parts = new List<List<PdfTableRuling>>();
         int first = 0;
         for (int gap = 0; gap <= gaps.Length; gap++) {
             if (gap < gaps.Length && !StandsApart(gap)) continue;
             if (gap > first) parts.Add(rules.GetRange(first, gap - first + 1));
-            first = OpensTable(gap) ? gap : gap + 1;
+            first = opens[gap] ? gap : gap + 1;
         }
         return parts;
 
         // Names that come again between two rules belong to the table they start, with the rule above them.
         // Rows without rules can follow them, up to the rule that ends the table.
-        bool OpensTable(int gap) => names is not null && gap > 0 && gap < gaps.Length && gaps[gap].Count > 0 && IsNames(gaps[gap][0]) &&
+        bool OpensTable(int gap) => names is not null && gaps[gap].Count > 0 && IsNames(gaps[gap][0]) &&
             (gaps[gap].TrueForAll(IsNames) || gap + 1 == gaps.Length || StandsApart(gap + 1)) && above[gap] <= Math.Max(Median(heads), 1D) * 2D + gaps[gap][0].FontSize;
 
         bool IsNames(RegionLine line) => line.Phrases.Count == names!.Phrases.Count &&
@@ -111,7 +114,7 @@ internal static partial class TableDetector {
             if (texts.Count == 0) return true;
             // The names of the columns come again for the next table, with its heading above them at most.
             if (names is not null && gap > 0 && texts.Find(static line => line.Phrases.Count > 1) is { } firstNames && IsNames(firstNames)) return true;
-            if (gap + 1 < gaps.Length && OpensTable(gap + 1) && texts.TrueForAll(static line => line.Phrases.Count == 1)) return true;
+            if (opens[gap + 1] && texts.TrueForAll(static line => line.Phrases.Count == 1)) return true;
             double size = texts.Max(static line => line.FontSize);
             if (texts.Count(line => line.Phrases.Count == 1 && line.Phrases[0].To - line.Phrases[0].From >= (right - left) * 0.75D) is int full &&
                 full >= 3 && full * 2 > texts.Count) return true;
