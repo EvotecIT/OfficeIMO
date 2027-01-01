@@ -72,6 +72,7 @@ namespace OfficeIMO.Word {
 
             foreach (var story in WordTemplateStories.EditStories(document)) {
                 ProcessContainer(story.Root, story.Part, scope, state);
+                if (state.RepeatedBlockCount > 0) WordContentParts.Separate(story.Root);
             }
 
             return new WordTemplateResult(
