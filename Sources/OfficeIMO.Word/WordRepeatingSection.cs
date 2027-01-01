@@ -91,7 +91,7 @@ public sealed class WordRepeatingSection : WordElement {
     /// </summary>
     private void RemoveIdentities(OfficeXmlNode copy) {
         _document.AssignNewSdtIds(copy);
-        WordDrawingIdAllocator.Reassign(_document, copy);
+        WordContentParts.CopyDrawings(_document, copy);
         foreach (OfficeXmlNode node in WordFieldInventory.EnumerateFieldContent(copy, reserveInactiveCompatibilityIds: true).ToList()) {
             if (node.NamespaceId != WordXml.W) continue;
             if (node.LocalName is "p" or "tr") {

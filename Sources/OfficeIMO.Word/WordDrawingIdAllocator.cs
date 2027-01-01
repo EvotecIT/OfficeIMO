@@ -55,6 +55,26 @@ namespace OfficeIMO.Word {
             WatermarkNumberStart(node) is > 0 and int start && long.TryParse(node.Attribute("id")!.Substring(start), NumberStyles.None,
                 CultureInfo.InvariantCulture, out long number) && number < HighestWatermarkNumber ? number : 0;
 
+        // Word numbers the shapes of inline objects from 1025 on.
+        private const string ObjectShapePrefix = "_x0000_i";
+        private const long FirstObjectShape = 1025;
+
+        /// <summary>A shape id such as <c>_x0000_i1025</c> that no object in the document has.</summary>
+        internal static string ReserveObjectShape(WordDocument document) {
+            WordPackageModel model = document.Model;
+            ReservationState reservation = OwnedReservations.GetValue(model, Seed);
+            lock (reservation.SyncRoot) {
+                Refresh(model, reservation);
+                reservation.HighestObjectShape = Math.Max(FirstObjectShape, reservation.HighestObjectShape + 1);
+                return ObjectShapePrefix + reservation.HighestObjectShape.ToString(CultureInfo.InvariantCulture);
+            }
+        }
+
+        private static long ObjectShapeNumber(OfficeXmlNode node) =>
+            node.Is(WordXml.V, "shape") && node.Attribute("id") is { } id && id.StartsWith(ObjectShapePrefix, StringComparison.Ordinal) &&
+            long.TryParse(id.Substring(ObjectShapePrefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out long number) &&
+            number < int.MaxValue / 2 ? number : 0;
+
         private static void Refresh(WordPackageModel model, ReservationState reservation) {
             // A rescan picks up ids written outside the allocator and keeps the ones handed out to content the
             // package doesn't hold yet, such as an image in a table that isn't attached.
@@ -62,6 +82,7 @@ namespace OfficeIMO.Word {
             ReservationState current = Seed(model);
             reservation.HighestReserved = Math.Max(reservation.HighestReserved, current.HighestReserved);
             reservation.HighestWatermark = Math.Max(reservation.HighestWatermark, current.HighestWatermark);
+            reservation.HighestObjectShape = Math.Max(reservation.HighestObjectShape, current.HighestObjectShape);
             reservation.Seeded = true;
         }
 
@@ -89,20 +110,21 @@ namespace OfficeIMO.Word {
 
         private static ReservationState Seed(WordPackageModel model) {
             uint largest = 0U;
-            long watermark = 0;
+            long watermark = 0, objectShape = 0;
             Accumulate(new OfficeXmlNode(model.Document, model.Document.Root));
-            string[] stories = { "header", "footer", "footnotes", "endnotes", "comments" };
+            string[] stories = { "header", "footer", "footnotes", "endnotes", "comments", "numbering" };
             foreach (string name in WordOwnedSave.RelatedParts(model, stories.Select(story =>
                          OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + story).ToArray())) {
                 OfficeXmlTree tree = model.Package.GetXml(name);
                 Accumulate(new OfficeXmlNode(tree, tree.Root));
             }
-            return new ReservationState { HighestReserved = largest, HighestWatermark = watermark, Seeded = true };
+            return new ReservationState { HighestReserved = largest, HighestWatermark = watermark, HighestObjectShape = objectShape, Seeded = true };
 
             void Accumulate(OfficeXmlNode root) {
                 foreach (OfficeXmlNode child in WordFieldInventory.EnumerateFieldContent(root, reserveInactiveCompatibilityIds: true)) {
                     if (IsDrawingIdentifier(child) && child.UInt32Attribute("id") is uint id && id > largest) largest = id;
                     watermark = Math.Max(watermark, WatermarkNumber(child));
+                    objectShape = Math.Max(objectShape, ObjectShapeNumber(child));
                 }
             }
         }
@@ -136,6 +158,7 @@ namespace OfficeIMO.Word {
             internal object SyncRoot { get; } = new();
             internal uint HighestReserved { get; set; }
             internal long HighestWatermark { get; set; }
+            internal long HighestObjectShape { get; set; }
             internal bool Seeded { get; set; }
         }
     }

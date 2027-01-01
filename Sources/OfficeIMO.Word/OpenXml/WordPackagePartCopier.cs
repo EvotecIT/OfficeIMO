@@ -67,13 +67,41 @@ internal sealed class WordPackagePartCopier {
     }
 
     private const string ChartExRelationshipType = "http://schemas.microsoft.com/office/2014/relationships/chartEx";
+    private const string DiagramPrefix = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "diagram";
+    private const string DiagramDataRelationshipType = DiagramPrefix + "Data";
 
     /// <summary>
     /// Whether a copy of content that refers to a part through <paramref name="relationshipType"/> needs its own copy of
     /// the part: a chart's markup and embedded workbook change when one copy's data does, while a picture never changes.
+    /// The same goes for a SmartArt diagram, an embedded object and a control.
     /// </summary>
     internal static bool IsCopiedWithContent(string relationshipType) =>
-        relationshipType == OfficeOpcRelationshipTypes.Chart || relationshipType == ChartExRelationshipType;
+        relationshipType is OfficeOpcRelationshipTypes.Chart or ChartExRelationshipType or OfficeOpcRelationshipTypes.Package or
+            OfficeOpcRelationshipTypes.OleObject or OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "control" or
+            DiagramDataRelationshipType or DiagramPrefix + "Layout" or DiagramPrefix + "QuickStyle" or DiagramPrefix + "Colors" or
+            "http://schemas.microsoft.com/office/2007/relationships/diagramDrawing";
+
+    /// <summary>
+    /// Copies the drawing that Office stores with a diagram. It belongs to the part that shows the diagram, and the diagram's
+    /// data names its relationship there, so the copy <paramref name="dataCopy"/> has to name one of its own part.
+    /// </summary>
+    /// <param name="type">The type of the relationship that was copied. Only a diagram's data has a stored drawing.</param>
+    /// <param name="dataCopy">The copied data part.</param>
+    /// <param name="sourceOwner">The source part that shows the diagram.</param>
+    /// <param name="owner">The destination part that shows the copy.</param>
+    /// <param name="sourceLinks">The relationships of <paramref name="sourceOwner"/> when the caller has read them.</param>
+    internal void CopyDiagramDrawing(string type, string dataCopy, string sourceOwner, string owner, IReadOnlyDictionary<string, Link>? sourceLinks = null) {
+        if (type != DiagramDataRelationshipType) return;
+        OfficeXmlTree data = _destination.GetXml(dataCopy);
+        foreach (OfficeXmlNode extension in new OfficeXmlNode(data, data.Root).DescendantElements().Where(node => node.LocalName == "dataModelExt").ToList()) {
+            if (extension.Attribute("relId") is not { Length: > 0 } id) continue;
+            Link drawing = sourceLinks == null ? Links(_source, sourceOwner).FirstOrDefault(link => link.Id == id)
+                : sourceLinks.TryGetValue(id, out Link known) ? known : default;
+            if (drawing.Part is not { } part) continue;
+            extension.SetAttribute("relId", _destination.AddRelationship(owner, drawing.Type, RelationshipTarget(owner, Copy(part)),
+                id: OfficeOpcEditablePackage.RandomRelationshipId()));
+        }
+    }
 
     /// <summary>A target relative to the source part's folder when the part is under it, and the absolute part name otherwise.</summary>
     internal static string RelationshipTarget(string sourcePart, string part) {
