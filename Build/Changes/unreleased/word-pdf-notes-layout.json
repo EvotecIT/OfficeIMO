@@ -2,5 +2,5 @@
   "kind": "fixed",
   "pr": 0,
   "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf", "OfficeIMO.Word.Html"],
-  "description": "PDF files of Word documents place footnotes as Word does in more layouts: in text columns, in repeated table headings, turned cells, floating tables and framed or bordered paragraphs, and in long notes that continue on a narrower page. Footnote numbers can restart on every page, continuous numbers after a restart count all earlier notes, also in HTML, and endnotes fill the columns of their section."
+  "description": "PDF files of Word documents place footnotes as Word does in more layouts: in text columns, in repeated table headings, turned cells, floating tables and framed or bordered paragraphs, and in long notes that continue on a narrower page. Footnote numbers can restart on every page, continuous numbers after a restart count all earlier notes, also in HTML, and endnotes fill the columns of their section. A page number field without stored text stays after an equation in front of it in headers and footers, and footnotes with equations are no longer reported as omitted when they are drawn."
 }
