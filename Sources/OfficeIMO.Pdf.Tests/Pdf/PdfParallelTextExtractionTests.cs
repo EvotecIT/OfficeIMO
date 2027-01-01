@@ -69,6 +69,37 @@ public class PdfParallelTextExtractionTests {
         }
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(4)]
+    public void ALongReadStoresEqualDataOnceAndKeepsEveryPageAsReadAlone(int maxDegreeOfParallelism) {
+        // The same words in styles that differ in one property each: color, scale, character spacing, mode and font.
+        string[] styles = { "", "1 0 0 rg ", "90 Tz ", "2 Tc ", "1 Tr ", "/F2 12 Tf " };
+        byte[] pdf = BuildPdf(24, page => "q BT /F1 12 Tf " + styles[page % styles.Length] + "72 600 Td (Repeated words) Tj ET Q ");
+        using PdfDocument document = PdfDocument.Load(pdf);
+
+        PdfDocumentReadResult read = document.Read(new PdfLoadOptions { MaxDegreeOfParallelism = maxDegreeOfParallelism });
+
+        foreach (PdfLogicalPage page in read.Pages) {
+            using PdfDocument alone = PdfDocument.Load(pdf);
+            Assert.Equal(Describe(alone.Read(new PdfLoadOptions { PageSelector = OfficePageSelector.From(page.PageNumber) }).Pages[0]), Describe(page));
+        }
+        if (maxDegreeOfParallelism == 1) {
+            string[] repeated = read.Pages.SelectMany(static page => page.Analysis!.Words).Select(static word => word.Text)
+                .Where(static text => text == "Repeated").ToArray();
+            Assert.Equal(24, repeated.Length);
+            Assert.All(repeated, text => Assert.Same(repeated[0], text));
+        }
+
+        static string[] Describe(PdfLogicalPage page) => page.Analysis!.DecodedRuns.Select(static run => string.Join(" ", run.Text, run.RestampText,
+                run.FontResource, run.BaseFont, run.Color, run.HorizontalScale.ToString("R", CultureInfo.InvariantCulture), run.TextRenderingMode,
+                string.Join(",", run.CharacterAdvances!.Concat(run.GlyphPaintedAdvances!).Select(static value => value.ToString("R", CultureInfo.InvariantCulture))),
+                string.Concat(run.GlyphBytes!.Select(static code => code[0].ToString("X2", CultureInfo.InvariantCulture))), run.ContentOrderKey is null, run.TextObjectOrderKey is null))
+            .Concat(page.Analysis.Words.Select(static word => word.Text))
+            .Concat(page.Analysis.Lines.Select(static line => line.Text + string.Join("|", line.Evidence.Select(static reason => reason.Message))))
+            .Concat(page.Analysis.Regions.Select(static region => region.Text + string.Join("|", region.Evidence.Select(static reason => reason.Message)))).ToArray();
+    }
+
     [Fact]
     public void ACallersStageSeesThePagesInOrderOnTheCallingThread() {
         var stage = new RecordingStage();
@@ -122,7 +153,8 @@ public class PdfParallelTextExtractionTests {
         };
         for (int page = 1; page <= pageCount; page++) {
             int contentObject = 6 + (page - 1) * 2;
-            objects.Add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> " +
+            objects.Add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R " +
+                "/F2 << /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >> >> " +
                 "/XObject << /X1 4 0 R >> >> /Contents " + contentObject.ToString(CultureInfo.InvariantCulture) + " 0 R >>");
             string pageText = "Page " + page.ToString(CultureInfo.InvariantCulture) + " body";
             objects.Add(Stream("<<", extraContent(page) + "BT /F1 12 Tf 72 700 Td (" + pageText + ") Tj ET /X1 Do"));

@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "pr": 5307,
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Structured reads of long PDF files keep up to about 20 percent less memory, because equal text, glyph widths and styles of different pages are stored once. Merging files with many links allocates less."
+}

@@ -132,7 +132,7 @@ public sealed class PdfLinkAnnotation {
     }
 
     /// <summary>One-based page number when known; null when read directly from a page without document context.</summary>
-    public int? PageNumber { get; }
+    public int? PageNumber { get; private set; }
 
     /// <summary>URI action target opened by the link annotation, or null for an internal named-destination link.</summary>
     public string? Uri { get; }
@@ -168,7 +168,7 @@ public sealed class PdfLinkAnnotation {
     public PdfOpenActionDestinationMode? RemoteDestinationMode { get; }
 
     /// <summary>One-based destination page number when the link targets a simple direct destination array.</summary>
-    public int? DestinationPageNumber { get; }
+    public int? DestinationPageNumber { get; private set; }
 
     internal int? DestinationPageObjectNumber { get; }
 
@@ -228,6 +228,12 @@ public sealed class PdfLinkAnnotation {
 
     /// <summary>URI link quadrilaterals in native user space. Null uses the rectangle, and an empty list disables inline placement.</summary>
     internal IReadOnlyList<PdfSelectionQuad>? QuadRegions { get; init; }
+
+    /// <summary>Completes a link just read from its page, which nothing else refers to yet.</summary>
+    internal void SetPageNumbers(int pageNumber, int? destinationPageNumber) {
+        PageNumber = pageNumber;
+        DestinationPageNumber = destinationPageNumber;
+    }
 
     internal PdfLinkAnnotation WithPageNumber(int pageNumber) =>
         new PdfLinkAnnotation(Uri, DestinationName, Contents, X1, Y1, X2, Y2, pageNumber, DestinationPageNumber, DestinationPageObjectNumber, DestinationTop, DestinationMode, DestinationLeft, DestinationBottom, DestinationRight, NamedAction, RemoteFile, RemoteDestinationName, RemoteDestinationPageNumber, RemoteDestinationTop, RemoteDestinationMode, RemoteDestinationLeft, RemoteDestinationBottom, RemoteDestinationRight) { SourceObjectNumber = SourceObjectNumber, QuadRegions = QuadRegions };

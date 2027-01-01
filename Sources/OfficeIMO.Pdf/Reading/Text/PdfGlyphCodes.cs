@@ -32,6 +32,14 @@ internal sealed class PdfGlyphCodes : IReadOnlyList<byte[]> {
         return new PdfGlyphCodes(bytes, width);
     }
 
+    internal bool HasSameContent(PdfGlyphCodes other) => _width == other._width && _codes.AsSpan().SequenceEqual(other._codes);
+
+    internal int GetContentHash() {
+        int hash = _width;
+        foreach (byte value in _codes) hash = PdfTextSpan.SharedData.Mix(hash, value);
+        return hash;
+    }
+
     public int Count => _codes.Length / _width;
 
     public byte[] this[int index] => _width == 1

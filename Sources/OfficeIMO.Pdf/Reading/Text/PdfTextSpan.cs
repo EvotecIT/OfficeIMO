@@ -157,7 +157,7 @@ public sealed partial class PdfTextSpan {
         set { if (value != null || _rare != null) Rare.SpacedPaintedGlyphCenters = value; }
     }
     internal IReadOnlyList<int>? GlyphCharacterLengths { get; }
-    internal IReadOnlyList<byte[]>? GlyphBytes { get; }
+    internal IReadOnlyList<byte[]>? GlyphBytes { get; private set; }
     internal IReadOnlyList<double>? GlyphPaintedAdvances { get; private set; }
     // The parser's direction is 1 or -1, and spans built without one use 0; any other value lives in the rare state.
     internal double CharacterAdvanceDirection => _characterAdvanceDirection == OtherCharacterAdvanceDirection
@@ -621,6 +621,27 @@ public sealed partial class PdfTextSpan {
             style.Color = color;
             style.TextRenderingMode = 0;
             return style;
+        }
+
+        internal bool HasSameContent(TextStyle other) => ReferenceEquals(this, other) ||
+            SameBits(TextSpaceFontSize, other.TextSpaceFontSize) && SameBits(RestampFontSize, other.RestampFontSize) &&
+            SameBits(TransformA, other.TransformA) && SameBits(TransformB, other.TransformB) &&
+            SameBits(TransformC, other.TransformC) && SameBits(TransformD, other.TransformD) &&
+            SameBits(HorizontalScale, other.HorizontalScale) && TextRenderingMode == other.TextRenderingMode &&
+            ContentStreamObjectNumber == other.ContentStreamObjectNumber && Nullable.Equals(Color, other.Color) &&
+            FontWeight == other.FontWeight && FontDescriptorFlags == other.FontDescriptorFlags &&
+            ReferenceEquals(DrawingFontSource, other.DrawingFontSource) &&
+            string.Equals(FontResource, other.FontResource, StringComparison.Ordinal) &&
+            string.Equals(BaseFont, other.BaseFont, StringComparison.Ordinal) &&
+            string.Equals(VisualPaintIdentity, other.VisualPaintIdentity, StringComparison.Ordinal) &&
+            string.Equals(DeclaredDrawingFontFamily, other.DeclaredDrawingFontFamily, StringComparison.Ordinal);
+
+        internal int GetContentHash() {
+            int hash = SharedData.Mix(FontResource.GetHashCode(), BitConverter.DoubleToInt64Bits(TextSpaceFontSize));
+            hash = SharedData.Mix(hash, BitConverter.DoubleToInt64Bits(TransformA));
+            hash = SharedData.Mix(hash, BitConverter.DoubleToInt64Bits(TransformB));
+            hash = SharedData.Mix(hash, Color.GetHashCode());
+            return SharedData.Mix(hash, System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(DrawingFontSource!));
         }
 
         private static bool SameBits(double left, double right) =>
