@@ -45,6 +45,24 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(new[] { "/", "/", "SHOWN/" }, ReadHeaders(pdf));
     }
 
+    // The spaces a line can end with size their line no more than an ordinary space. Other spaces do.
+    [Theory]
+    [InlineData("x{0}", "\u3000", false)]
+    [InlineData("{0}", "\u3000", false)]
+    [InlineData("x{0}x", "\u2003", false)]
+    [InlineData("x{0}x", "\u2004", true)]
+    public void SaveAsPdf_LargeSpaceThatCanEndALineDoesNotRaiseIt(string line, string space, bool raises) {
+        static string Sized(string text, int size) => text.Length == 0 ? "" :
+            "<w:r><w:rPr><w:sz w:val=\"" + size + "\"/></w:rPr><w:t xml:space=\"preserve\">" + text + "</w:t></w:r>";
+        string Body(string inner) => "<w:p><w:r><w:t>ABOVE</w:t></w:r></w:p><w:p>" + inner + "</w:p><w:p><w:r><w:t>BELOW</w:t></w:r></w:p>";
+        static double Distance(PdfPigDocument pdf) => Baseline(pdf, "ABOVE") - Baseline(pdf, "BELOW");
+        string[] parts = line.Split(new[] { "{0}" }, StringSplitOptions.None);
+        using PdfPigDocument plain = Render(Body(Sized(line.Replace("{0}", ""), 20)));
+        using PdfPigDocument spaced = Render(Body(Sized(parts[0], 20) + Sized(space, 96) + Sized(parts[1], 20)));
+        if (raises) Assert.True(Distance(spaced) > Distance(plain) + 20D);
+        else Assert.Equal(Distance(plain), Distance(spaced), 0.3D);
+    }
+
     // Columns end level before a section that goes on along the page, whatever margins it has.
     [Theory]
     [InlineData(720)]
