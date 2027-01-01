@@ -153,7 +153,8 @@ internal sealed partial class CrystalDeclarativeFormula {
             return Track(input);
         }
 
-        private static Statement Store(Variable variable, Operand expression) {
+        private Statement Store(Variable variable, Operand expression) {
+            _writesGlobal |= variable.Global;
             bool scalar = variable.Shape == Shape.Scalar;
             return new Statement(frame => {
                 if (expression.Value(frame.Scope, frame.Token) is not { } value) return Control.Null;

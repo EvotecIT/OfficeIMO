@@ -23,7 +23,18 @@ internal sealed partial class CrystalDeclarativeFormula {
         return new ReportReadPassNumber(name, program.Slots, program.Advance);
     }
 
+    internal static CrystalSharedNumberExpression CompileSharedNumber(string name, string source, bool basicSyntax,
+        SharedNumberRole role, Func<string, ReferenceKind, Operand> resolve) {
+        var symbols = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var parser = new Parser(name, source, resolve, basicSyntax: basicSyntax) { OrderedGlobals = symbols, SharedRole = role };
+        var type = role == SharedNumberRole.Reset ? CrystalSavedFieldType.String : CrystalSavedFieldType.Number;
+        parser.Compile(type, declaresCurrentDate: false);
+        return new CrystalSharedNumberExpression(source, name, symbols.Single(), role, parser.Ordered!.Advance);
+    }
+
     private sealed partial class Parser {
+        internal SharedNumberRole? SharedRole { get; init; }
+        private bool _writesGlobal;
         internal bool IsReadPass { get; init; }
         internal ISet<string>? OrderedGlobals { get; init; }
         internal OrderedProgram? Ordered { get; private set; }

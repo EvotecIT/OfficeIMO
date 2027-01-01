@@ -69,7 +69,10 @@ internal sealed class ReportScope {
     internal object? CurrentFieldValue { get; private init; }
     internal int RemainingWork => _state.RemainingWork;
 
-    internal double LinkedTotal => _state.ChildBands?.LinkedTotal ??
+    internal string LinkedHeader => _state.ChildBands?.LinkedNumber?.Header ??
+        throw new ReportException("REPORT_SUBREPORT_SCOPE", "Report", "The linked header was not prepared.");
+
+    internal double LinkedTotal => _state.ChildBands?.LinkedNumber?.Total ??
         throw new ReportException("REPORT_SUBREPORT_SCOPE", "Report", "The linked total was not prepared.");
 
     internal double LinkedRunningValue => Rows.Count == 1 && _state.LinkedValues?.TryGetValue(Rows[0], out double value) == true

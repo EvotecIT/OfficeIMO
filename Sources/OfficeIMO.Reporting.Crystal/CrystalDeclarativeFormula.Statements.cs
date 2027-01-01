@@ -93,10 +93,15 @@ internal sealed partial class CrystalDeclarativeFormula {
             int slots = _variables.Count, limit = _loopLimit;
             var output = _formula;
             var globals = _variables.Values.Where(variable => variable.Global).Select(variable => variable.Slot).ToArray();
-            bool ordinal = !IsReadPass && body.Projection is { Ordinal: true } increment && (output is null || increment.Target == output);
+            bool ordinal = SharedRole is null && !IsReadPass && body.Projection is { Ordinal: true } increment && (output is null || increment.Target == output);
             if (OrderedGlobals is not null) {
-                Require(globals.Length > 0 && _programPrint == PrintFields.None && _requiresRows == IsReadPass,
-                    "The global program reads values unavailable at its evaluation time.");
+                bool readsRows = IsReadPass || SharedRole == SharedNumberRole.Update;
+                Require(globals.Length > 0 && _programPrint == PrintFields.None && _requiresRows == readsRows,
+                    "The program reads values unavailable at its evaluation time.");
+                if (SharedRole is { } role) {
+                    Require(globals.Length == 1 && _writesGlobal == (role != SharedNumberRole.Total),
+                        "The shared variable must be written by the header and detail only.");
+                }
                 Ordered = new OrderedProgram(globals.Length, Run);
             }
             var definition = ordinal ? new ReportExpressionDefinition.DetailRecordNumber()
@@ -167,7 +172,7 @@ internal sealed partial class CrystalDeclarativeFormula {
         private Statement ReadStatement(int depth) {
             Require(depth < MaximumSyntaxDepth, "The statement nesting limit was exceeded.");
             if (_basicSyntax ? Take(TokenKind.Word, "Dim") : Take(TokenKind.Word, "Local")) return ReadDeclaration(depth);
-            if (Take(TokenKind.Word, "Global")) return ReadDeclaration(depth, global: true);
+            if (Take(TokenKind.Word, SharedRole is null ? "Global" : "Shared")) return ReadDeclaration(depth, global: true);
             if (Take(TokenKind.Word, "ReDim")) return ReadResize(depth);
             if (Take(TokenKind.Word, "For")) return ReadFor(depth + 1);
             if (Take(TokenKind.Word, "While")) return ReadWhile(depth + 1);

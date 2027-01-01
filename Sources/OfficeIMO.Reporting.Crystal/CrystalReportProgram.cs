@@ -299,11 +299,11 @@ internal sealed partial class CrystalReportProgram {
         }
         bool onDemandLink = rootInvocations?.Values.Any(item => item.IsOnDemand && item.Links.Count != 0) == true;
         if (onDemandLink) {
-            Require(isVersionFourteen && rootInvocations!.Count == 1 && _sharedNumber is null && _modernIntegerSelection
+            Require(isVersionFourteen && rootInvocations!.Count == 1 && SharedNumberName is null && _modernIntegerSelection
                 && _parameters.Count == 0 && _group is null && _selection is ReportRecordSelection.RowPredicate predicate
                 && predicate.Field == rootInvocations.Values.Single().Links[0].SourceReference, "On-demand detail link scope");
         }
-        Require(!_modernIntegerSelection || onDemandLink || _sharedNumber is not null, "Integer selection without a qualified link");
+        Require(!_modernIntegerSelection || onDemandLink || SharedNumberName is not null, "Integer selection without a qualified link");
         ValidateSharedNumber(rootInvocations);
         ValidateVariableDirectory();
         BindPrintConditions(token);
@@ -316,7 +316,7 @@ internal sealed partial class CrystalReportProgram {
         return new CrystalCompiledDefinition(new ReportDataset(CrystalLayoutReader.DatasetName, fields, types, execution),
             _parameters, _parameterBindings, _computedFields, _recordSelectionUsesParameters, _printConditions, _sums, runningSums,
             crossTabs, _chartGrids) {
-                SharedNumber = _sharedNumber, LinkedSumField = _linkedSumField,
+                SharedNumber = _sharedProgram,
                 SqlDayDifferences = _sqlDayDifferences, HasProcedureGroups = procedureGroups,
                 HasTabularOnlyOptions = tabularOnlyOptions && !textRegister && !integerMatrix,
                 VariableCount = _declaredVariables?.Count ?? 0, IsVersionTen = isLegacyTen,
@@ -668,7 +668,7 @@ internal sealed partial class CrystalReportProgram {
         Require(parameterReference.Name == "?" + parameter.Name && _include is null, "Conflicting selection parameter");
         string fieldToken = Regex.Escape("{" + field.Name + "}");
         string parameterToken = Regex.Escape("{?" + parameter.Name + "}");
-        if (_linkedSumField is not null && _parameterLinks is { Count: 1 }
+        if (_sharedProgram is { Role: SharedNumberRole.Update } && _parameterLinks is { Count: 1 }
             && _parameterLinks.Values.Single().SelectionField == fieldReference.Index
             && field.Type == CrystalSavedFieldType.Int32 && parameter.ValueType == typeof(double)
             && SelectionMatches(source, fieldToken + @"\s*=\s*" + parameterToken)) {

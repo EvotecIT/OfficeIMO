@@ -10,8 +10,7 @@ internal sealed record CrystalCompiledDefinition(ReportDataset Dataset, IReadOnl
     IReadOnlyDictionary<int, ReportChartGrid> ChartGrids) {
     internal IReadOnlyDictionary<int, CrystalStaticExpression> SqlDayDifferences { get; init; }
         = new Dictionary<int, CrystalStaticExpression>();
-    internal string? SharedNumber { get; init; }
-    internal string? LinkedSumField { get; init; }
+    internal CrystalSharedNumberExpression? SharedNumber { get; init; }
     internal bool HasProcedureGroups { get; init; }
     internal bool CommandUsesParameters => ParameterBindings.Any(binding => binding.IsCommand);
     internal int VariableCount { get; init; }

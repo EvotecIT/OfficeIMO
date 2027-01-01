@@ -188,7 +188,7 @@ public static partial class CrystalReport {
         var savedChildren = new Dictionary<int, DataTable>();
         int childPrintBytes = 0;
         try {
-            if (compiled.LinkedSumField is not null && !embeddedPlacement) {
+            if (compiled.SharedNumber is { Role: SharedNumberRole.Update } && !embeddedPlacement) {
                 throw new ReportException("CRYSTAL_PRINT_UNSUPPORTED", "Contents", "The shared total requires its parent report.");
             }
             if (rootInvocations?.FirstOrDefault(item => item.IsOnDemand || (item.Links.Count == 0 && (linkedData is not null
@@ -233,7 +233,7 @@ public static partial class CrystalReport {
                 ? ReadIndex(compound, catalog!, decodedBytes + resources.BytesRead + childPrintBytes, formatKey, settings, cancellationToken, prefix)
                 : null;
             return new CrystalReportCompilation(definition, saved, compiled.RecordSelectionUsesParameters, compiled.CommandUsesParameters,
-                resources.BytesRead + childPrintBytes, compiled.SharedNumber, compiled.LinkedSumField);
+                resources.BytesRead + childPrintBytes, compiled.SharedNumber);
         } catch {
             DisposeSavedChildren();
             throw;
@@ -264,7 +264,7 @@ public static partial class CrystalReport {
             }
         }
 
-        (ReportDocument Definition, string? SumField) CompilePositionedChild(CrystalSubreportInvocation child, ReportDataset? input, ReportSection parentSection) {
+        (ReportDocument Definition, ReportLinkedNumber? Number) CompilePositionedChild(CrystalSubreportInvocation child, ReportDataset? input, ReportSection parentSection) {
             int beforeChild = bytesBeforePrint + resources.BytesRead + childPrintBytes;
             bool childUsesSavedData = input is null && useSavedData;
             try {
@@ -291,12 +291,14 @@ public static partial class CrystalReport {
                 childPrintBytes += childDecodedBytes - beforeChild + result.PrintResourceBytes + childSavedBytes;
                 // A child that cannot print blocks the parent's presentation; the parent keeps its tabular compile.
                 if (result.Definition.PrintDiagnostic is { } blocked) throw blocked;
-                if (!string.Equals(compiled.SharedNumber, result.SharedNumber, StringComparison.OrdinalIgnoreCase)
-                    || (compiled.SharedNumber is not null) != (result.LinkedSumField is not null)) {
+                if (compiled.SharedNumber is null && result.SharedNumber is null) return (result.Definition, null);
+                if (compiled.SharedNumber is not { Role: SharedNumberRole.Reset } reset
+                    || result.SharedNumber is not { Role: SharedNumberRole.Update } update
+                    || !string.Equals(reset.Symbol, update.Symbol, StringComparison.OrdinalIgnoreCase)) {
                     throw new ReportException("CRYSTAL_PRINT_UNSUPPORTED", child.Site.ObjectName,
                         "The child and parent must use the same shared number.");
                 }
-                return (result.Definition, result.LinkedSumField);
+                return (result.Definition, new ReportLinkedNumber(reset.Initialize, update.Advance));
             } catch (OfficeDecompressionSizeLimitException exception) {
                 throw OfficeInspectionLimit.Exceeded("crystal-subreport-definition",
                     nameof(settings.MaxResourceBytes), settings.ResourceByteBudget(), exception);
@@ -308,7 +310,7 @@ public static partial class CrystalReport {
     }
 
     private readonly record struct CrystalReportCompilation(ReportDocument Definition, DataTable? SavedData,
-        bool RecordSelectionUsesParameters, bool CommandUsesParameters, int PrintResourceBytes, string? SharedNumber, string? LinkedSumField);
+        bool RecordSelectionUsesParameters, bool CommandUsesParameters, int PrintResourceBytes, CrystalSharedNumberExpression? SharedNumber);
 
     private static (IReadOnlyList<ReportParameter> Parameters, int Length) ReadCapturedParameters(
         OfficeCompoundFileReader.ReadSession compound, CrystalCompiledDefinition compiled, byte[]? formatKey,

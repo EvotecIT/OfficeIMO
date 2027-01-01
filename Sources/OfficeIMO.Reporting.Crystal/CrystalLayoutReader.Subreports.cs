@@ -8,7 +8,7 @@ internal sealed partial class CrystalLayoutReader {
         Require(details.Count == 1 && !details[0].HasSectionSuppression && !details[0].SuppressesIfBlank,
             "Shared number detail visibility");
         if (_subreport) {
-            Require(_embeddedBand == ReportBandKind.Detail && HasSingleUse(details[0], SharedNumberRole.Add),
+            Require(_embeddedBand == ReportBandKind.Detail && HasSingleUse(details[0], SharedNumberRole.Update),
                 "Linked running value placement");
         } else {
             var headers = Bands(0x008d);
