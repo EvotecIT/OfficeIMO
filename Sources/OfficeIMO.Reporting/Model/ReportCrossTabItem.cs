@@ -28,6 +28,7 @@ internal sealed record ReportCrossTabPageHeader(IReadOnlyList<ReportItem> Items,
 
 /// <summary>Produces a logical table and placed page fragments from the same evaluated cross-tab.</summary>
 internal sealed partial class ReportCrossTabItem : ReportItem {
+    private static readonly char[] HeadingBreaks = ['\r', '\n', '\t', '\u0085', '\u2028', '\u2029'];
     private readonly ReportCrossTab _definition;
     private readonly ReportCrossTabLayout _layout;
 
@@ -151,13 +152,17 @@ internal sealed partial class ReportCrossTabItem : ReportItem {
         void Add(object? value, ReportCrossTabCellStyle style, double width) {
             var rectangle = new ReportRectangle(left, 0, width, height);
             var cell = CellText(value, style, rectangle, scope, header, _layout.CellPadding);
-            // Cutting even one digit can make distinct signed keys indistinguishable.
-            if (value is int && style.NumberFormat is null) {
+            // The same key must survive on every tile. A fixed heading has one
+            // line, while data and the logical table retain the original value.
+            if (value is int or string && style.NumberFormat is null) {
                 var fontStyle = cell.Bold ? OfficeFontStyle.Bold : OfficeFontStyle.Regular;
-                if (!forFlow && ReportStandardTextMetrics.PortableWidth1000(cell.Value, cell.FontSize, fontStyle)
-                    * cell.FontSize / 1000 > width - 2 * cell.ContentPadding - .05) {
+                double padding = 2 * cell.ContentPadding;
+                if (!forFlow && cell.Value.Length != 0 && (cell.Value.IndexOfAny(HeadingBreaks) >= 0
+                    || cell.FontSize > height - padding
+                    || ReportStandardTextMetrics.PortableWidth1000(cell.Value, cell.FontSize, fontStyle)
+                        * cell.FontSize / 1000 > width - padding - .05)) {
                     throw new ReportException("REPORT_CROSS_TAB_KEY_WIDTH", Name,
-                        "An integer cross-tab key cannot fit in its fixed cell without losing digits.");
+                        "A cross-tab key cannot fit on one line in its fixed cell.");
                 }
                 cell = cell with { ClipOverflow = false };
             }

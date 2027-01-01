@@ -44,6 +44,12 @@ internal sealed partial class RdlWriter {
                 new ReportExpressionDefinition.Field(chart.Summary.Field), InGroup: true, IsCalculated: false,
                 SumIntegerAsNumber: chart.Summary.SumIntegerAsNumber), groupBinding, PositionedScope.Group, location)
         };
+        if (chart.IsShape && chart.Summary.Operation is ReportSummaryOperation.Sum or ReportSummaryOperation.Average
+            or ReportSummaryOperation.Minimum or ReportSummaryOperation.Maximum) {
+            _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_CHART_NEGATIVE", OfficeDiagnosticSeverity.Warning,
+                "The editable chart keeps the aggregate expression but cannot reject negative shares on refresh.",
+                location, lossKind: OfficeConversionLossKind.Omission));
+        }
         return WriteChart(chart, bounds, location, chart.Dataset, label, group, sorting, ChartPointValues(value));
 
         string GroupCategoryLabel() => chart.Group switch {

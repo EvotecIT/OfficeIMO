@@ -27,15 +27,24 @@ public sealed partial class CrystalReportProgramTests {
                 .Select(text => (text.Appearance.TextRgb, text.Appearance.BackgroundRgb)));
     }
 
-    [Fact]
-    public void UnknownHighlightComparisonLeavesTheDefinitionPartialAndBlocksPrinting() {
-        using var source = HighlightedDetail(unknownComparison: true);
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void UnknownDisplayOptionsLeaveTheDefinitionPartialAndBlockOnlyPrinting(bool comparison, bool suffix) {
+        using var source = HighlightedDetail(comparison, suffix);
         Assert.False(CrystalReport.ReadDefinition(source).IsComplete);
         source.Position = 0;
-        Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", CrystalReport.Load(source).PrintDiagnostic?.Code);
+        var document = CrystalReport.Load(source);
+        Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", document.PrintDiagnostic?.Code);
+        using var rows = document.CreateDataTable("Records");
+        rows.Rows.Add(42d, "A");
+        var data = new ReportData { Tables = { ["Records"] = rows } };
+        data.Parameters.Set("LanguageCode", 11d);
+        var result = document.Compile(ReportOutputs.ExcelData).Prepare(data).Run();
+        Assert.Equal(42d, Assert.Single(result.Tables).Rows[0]["Items.Code"]);
     }
 
-    private static MemoryStream HighlightedDetail(bool unknownComparison = false) {
+    private static MemoryStream HighlightedDetail(bool unknownComparison = false, bool unknownSuffix = false) {
         static byte[] Rule(byte comparison, string amount, int text, int fill) =>
             Record(0x00bf, [comparison], Name(amount), Name("0.00"), [0], Dword(text), Dword(fill), [0]);
         byte[] field = [
@@ -43,7 +52,8 @@ public sealed partial class CrystalReportProgramTests {
             .. NativeTextProperties(true, Reference(string.Empty, 0, 0xffff), 0, 0), .. NativeTextFont(),
             .. Record(0x00ea), .. Record(0x00f1, Record(0x00f0, Word(0)), UnsetTextReferences(1)), .. Record(0x00f9),
             .. Record(0x00f9, Record(0x00f8, Word(0), [1], Word(1), Word(1), Word(2), [9, 0],
-                Word(0), [0], Name(","), Name("."), Name(""), new byte[6], Name("<Default Format>")), UnsetTextReferences(14)),
+                Word(0), [0], Name(","), Name("."), Name(""), new byte[6], Name("<Default Format>"),
+                unknownSuffix ? [0x7f] : []), UnsetTextReferences(14)),
             .. Record(0x00ef), .. Record(0x00f3), .. Record(0x00f7), .. Record(0x00f5),
             .. Record(0x00fb, Record(0x00fa, [1], new byte[16], Dword(65536), Dword(0), [0]), UnsetTextReferences(7)),
             .. Record(0x00eb), .. Rule(3, "0.00", 0x0000ff, 0x02000000),

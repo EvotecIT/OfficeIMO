@@ -310,9 +310,9 @@ internal sealed partial class CrystalDefinitionReader {
                 if (++_numericFormats > 2) return false;
                 if (record.Remaining == 0) return true;
                 if (_numericFormats == 1) {
-                    item.NumberFormat = CrystalLayoutReader.ReadCurrencyProperties(record, value => budget.Text(value), out var format);
+                    item.NumberFormat = CrystalLayoutReader.ReadCurrencyProperties(record, value => budget.Text(value));
                     ReadConditions(record, 14, _objectConditions, static _ => null);
-                    return format.Remaining == 0 && record.Remaining == 0;
+                    return record.Remaining == 0;
                 }
                 var number = CrystalLayoutReader.ReadNumberProperties(record, CrystalSavedFieldType.Number,
                     false, false, false, false, false, value => budget.Text(value),

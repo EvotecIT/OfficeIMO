@@ -50,6 +50,7 @@ public sealed partial class CrystalReportProgramTests {
         var conversion = ReportResultExports.SaveRdl(report, rdl, OfficeLossPolicy.Report);
         Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_CRYSTAL_CHART_APPEARANCE"
             && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
+        Assert.DoesNotContain(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_CRYSTAL_CHART_NEGATIVE");
         var doc = XDocument.Load(rdl);
         var ns = doc.Root!.Name.Namespace;
         var shape = Assert.Single(doc.Descendants(ns + "Chart"));
@@ -86,7 +87,9 @@ public sealed partial class CrystalReportProgramTests {
         Assert.InRange((double)plot.Later / plot.Earlier, 2.85, 3.15);
 
         using var rdl = new MemoryStream();
-        ReportResultExports.SaveRdl(report, rdl, OfficeLossPolicy.Report);
+        var exchange = ReportResultExports.SaveRdl(report, rdl, OfficeLossPolicy.Report);
+        Assert.Contains(exchange.Diagnostics, issue => issue.Code == "RDL_EXPORT_CRYSTAL_CHART_NEGATIVE"
+            && issue.LossKind == OfficeConversionLossKind.Omission);
         var xml = XDocument.Load(rdl);
         var ns = xml.Root!.Name.Namespace;
         var shape = Assert.Single(xml.Descendants(ns + "Chart"));

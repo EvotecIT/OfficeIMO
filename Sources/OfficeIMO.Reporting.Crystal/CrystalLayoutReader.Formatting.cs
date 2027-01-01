@@ -216,9 +216,8 @@ internal sealed partial class CrystalLayoutReader {
     private enum EmbeddedFieldKind { None, SpecialField, Database, Calculated }
     private enum DataRefreshField { None, Date, Time }
 
-    internal static string ReadCurrencyProperties(CrystalRecordReader currency, Func<CrystalRecordReader, string> readString,
-        out CrystalRecordReader format) {
-        format = currency.ReadRecord(0x00f8, Schema);
+    internal static string ReadCurrencyProperties(CrystalRecordReader currency, Func<CrystalRecordReader, string> readString) {
+        var format = currency.ReadRecord(0x00f8, Schema);
         Require(format.ReadUInt16() == 0 && format.ReadNarrow() == 3 && format.ReadUInt16() == 1
             && format.ReadUInt16() == 1 && format.ReadUInt16() == 2 && format.ReadNarrow() == 9
             && format.ReadNarrow() == 2 && format.ReadUInt16() == 0 && format.ReadNarrow() is 0 or 1,
@@ -227,6 +226,7 @@ internal sealed partial class CrystalLayoutReader {
             "Unqualified currency separators or symbol");
         Require(format.ReadUInt16() == 0 && format.ReadUInt16() == 0 && format.ReadUInt16() == 0
             && readString(format) == "<Default Format>", "Unqualified currency signs or zero value");
+        Require(format.Remaining == 0, "Additional currency formatting");
         return "$#,##0.00;($#,##0.00)";
     }
 
@@ -257,8 +257,9 @@ internal sealed partial class CrystalLayoutReader {
         string? numberFormat = null;
         CultureInfo? numberCulture = null;
         if (type == CrystalSavedFieldType.Currency) {
-            numberFormat = ReadCurrencyProperties(currency, ReadString, out _);
+            numberFormat = ReadCurrencyProperties(currency, ReadString);
             ReadUnsetReferences(currency, 14);
+            Require(currency.Remaining == 0, "Additional currency conditions");
         } else if (explicitFormat == GroupPercentageFormat) {
             ReadGroupPercentageFormat(numeric);
             numberCulture = CultureInfo.GetCultureInfo("en-US");
@@ -402,12 +403,15 @@ internal sealed partial class CrystalLayoutReader {
         return interpretation;
     }
 
+    private static bool HasDefaultNumericOptions(CrystalRecordReader format, bool allowEmpty = false) =>
+        (allowEmpty && format.Remaining == 0) || format.Matches([0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]);
+
     private void ReadGroupPercentageFormat(CrystalRecordReader wrapper) {
         var format = wrapper.ReadRecord(0x00f8, Schema);
         Require(format.Consume([0, 0, 1, 0, 1, 0, 1, 0, 2, 9, 2, 0, 0, 3])
             && ReadString(format) == "," && ReadString(format) == "." && ReadString(format) == "%"
             && format.Consume(new byte[6]) && ReadString(format) == "<Default Format>"
-            && format.Matches([0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]), "Group percentage display format");
+            && HasDefaultNumericOptions(format), "Group percentage display format");
         ReadUnsetReferences(wrapper, 14);
         Require(wrapper.Remaining == 0, "Additional group percentage formatting");
     }
@@ -443,7 +447,7 @@ internal sealed partial class CrystalLayoutReader {
             && !suppressZero && negativeStyle == 1 && leadingZero == 0 && (grouping, decimals, rounding) is (0, 1, 10) or (1, 2, 9)) {
             Require(format.Consume(new byte[4]) && readString(format).Length == 0 && readString(format).Length == 0
                 && readString(format).Length == 0 && format.Consume(new byte[6]) && readString(format).Length == 0
-                && format.Matches([0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]), "Group number separators or display options");
+                && HasDefaultNumericOptions(format), "Group number separators or display options");
             readUnset(wrapper, 14);
             Require(wrapper.Remaining == 0, "Group number conditions");
             return (grouping == 0 ? "#.0" : "#,###.00", null, false, false);
@@ -470,8 +474,8 @@ internal sealed partial class CrystalLayoutReader {
             && readString(format) == "<Default Format>", "Clipped, signed, or custom zero values");
         readUnset(wrapper, 14);
         Require(!integral || inactiveSymbol == "$", "Integral field currency symbol");
-        Require(!(clipOverflow || isPageNumber || integral || digitsOnly) || (wrapper.Remaining == 0
-            && format.Matches([0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0])), "Additional integral field formatting");
+        Require(wrapper.Remaining == 0 && HasDefaultNumericOptions(format,
+            allowEmpty: !(clipOverflow || isPageNumber || integral || digitsOnly)), "Additional numeric formatting");
         // A separate negative format section controls display while the bound value remains signed.
         string pattern = (digitsOnly, bracketed, grouping) switch {
             (true, _, 1) => "#,##0;#,##0",

@@ -116,6 +116,18 @@ public sealed class ReportCrossTabTests {
             wide.Pages[1].Items.OfType<PlacedReportText>().Select(cell => cell.ScalarValue));
         Assert.Empty(wide.Pages[2].Items);
         Assert.Equal(4, Assert.Single(wide.FlowSections).Body.Count(band => band.FlowRow is not null));
+        foreach (var key in new[] { "C\nWest", "C\rEast", "C West East North" }) {
+            rows.Rows[4]["Product"] = key;
+            var options = new ReportData { Tables = { ["Records"] = rows } };
+            foreach (var mode in new[] { ReportOutputs.Pdf, ReportOutputs.HtmlPages }) {
+                var prepared = definition.Compile(mode, OfficeLossPolicy.Fail).Prepare(options);
+                Assert.Equal("REPORT_CROSS_TAB_KEY_WIDTH", Assert.Throws<ReportException>(() => prepared.Run()).Code);
+            }
+            var flow = definition.Compile(ReportOutputs.HtmlResponsive | ReportOutputs.ExcelData).Prepare(options).Run();
+            var headings = Assert.Single(flow.FlowSections).Body.First(band => band.FlowRow is not null).FlowRow!;
+            Assert.Contains(key, ScalarValues(headings));
+            Assert.Equal(key, Assert.Single(flow.Tables).Rows[4]["Product"]);
+        }
         rows.Rows.RemoveAt(4);
         for (int i = 0; i < 6; i++) rows.Rows.Add(i, "A", 1d);
         var tall = Run();
