@@ -39,7 +39,8 @@ public sealed partial class PdfReadPage {
                 double scale = Math.Sqrt(Math.Abs(transform.A * transform.D - transform.B * transform.C));
                 if (!(scale > 0D) || double.IsInfinity(scale)) continue;
                 var key = (stream, type3.Resources, type3.FontBox, (glyph.FillColor, glyph.StrokeColor, glyph.FillOpacity, glyph.StrokeOpacity, glyph.RenderingIntent),
-                    (glyph.StrokeWidth, glyph.StrokeDashStyle, glyph.StrokeDashPattern, glyph.StrokeLineCap, glyph.StrokeLineJoin), scale, contentNestingDepth);
+                    (glyph.StrokeWidth, glyph.StrokeDashStyle, glyph.StrokeDashPattern, glyph.StrokeLineCap, glyph.StrokeLineJoin), scale, contentNestingDepth,
+                    pageContentBudget.CurrentShadingScale, pageContentBudget.SamplesPatternTile);
                 if (!glyphs.TryGetValue(key, out var drawn)) {
                     drawn = CreateType3GlyphDrawing(stream, type3, glyph, scale, type3GlyphBudget, tilingPatternResourceCache,
                         textOutputBudget, pageContentBudget, contentNestingDepth, out bool supported);
@@ -149,6 +150,7 @@ public sealed partial class PdfReadPage {
         internal Dictionary<(PdfStream Stream, PdfDictionary Resources, (double X1, double Y1, double X2, double Y2) FontBox,
             (OfficeColor Fill, OfficeColor Stroke, double? FillOpacity, double? StrokeOpacity, OfficeIccRenderingIntent Intent) Paint,
             (double Width, OfficeStrokeDashStyle? DashStyle, PdfStrokeDashPattern? Dash, OfficeStrokeLineCap? Cap, OfficeStrokeLineJoin? Join) Pen,
-            double Scale, int Depth), (OfficeDrawing Drawing, (double X1, double Y1, double X2, double Y2) Box)?> Type3GlyphDrawings { get; } = new();
+            double Scale, int Depth, double ShadingScale, bool SamplesPatternTile),
+            (OfficeDrawing Drawing, (double X1, double Y1, double X2, double Y2) Box)?> Type3GlyphDrawings { get; } = new();
     }
 }

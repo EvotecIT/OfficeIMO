@@ -477,7 +477,7 @@ public sealed partial class PdfReadPage {
                     textClippingBudget);
             PdfFontResourceSet fontResources = GlyphProgramCanUseFonts(content) || content.Contains("Tf")
                 ? _fontResourceCache.GetOrCreate(resources, _objects)
-                : PdfFontResourceCache.Empty;
+                : PdfFontResourceCache.CreateEmpty();
             Dictionary<string, PdfFontResource> fonts = fontResources.Fonts;
             Dictionary<string, Func<byte[], double>> widthProviders = fontResources.WidthProviders;
             PdfPageInvokedResourceNames invokedResources = GetInvokedResourceNames(

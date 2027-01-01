@@ -159,7 +159,26 @@ public partial class PdfPageImageRendererTests {
         OfficeColor[] together = Draw(runs);
 
         Assert.All(alone, page => Assert.Contains(page, pixel => pixel != OfficeColor.White));
-        Assert.Equal(together.Select((_, index) => alone.Select(page => page[index]).FirstOrDefault(pixel => pixel != OfficeColor.White, OfficeColor.White)), together);
+        Assert.Equal(together.Select((_, index) => alone.Select(page => page[index])
+            .Where(pixel => pixel != OfficeColor.White).DefaultIfEmpty(OfficeColor.White).First()), together);
+    }
+
+    [Fact]
+    public void FontsOfADocumentDoNotReachTheNextOne() {
+        // The pattern has no resources of its own and its text takes its font from a graphics state of the page.
+        OfficeColor[] Draw() => ReferencePixels(RenderReferencePage("/Pattern cs /P1 scn 20 20 100 100 re f",
+            "<< /ExtGState << /G1 << /Font [7 0 R 20] >> >> /Pattern << /P1 5 0 R >> >>",
+            BuildStreamObject(5, "<< /Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 20 20] /XStep 20 /YStep 20", "/G1 gs BT (X) Tj ET"),
+            "6 0 obj\nnull\nendobj", InnerFont()));
+
+        OfficeColor[] first = Draw(), second = Draw();
+
+        Assert.Contains(OfficeColor.Black, first);
+        Assert.Equal(first, second);
+        PdfFontResourceSet unused = new PdfFontResourceCache().GetOrCreate(null, new Dictionary<int, PdfIndirectObject>());
+        Assert.Empty(unused.Fonts);
+        Assert.Empty(unused.Decoders);
+        Assert.Empty(unused.WidthProviders);
     }
 
     [Fact]
