@@ -1242,7 +1242,9 @@ internal static partial class PdfWriter {
             }
             double spaceW = text.IndexOfAny(SoftLineSplitChars) >= 0
                 ? run.LineBreakRules?.Punctuation.HasFlag(PdfPunctuationFit.WideSpaces) == true
-                    ? EffectiveRichFontSize(runFontSize, baseline) * currentRunHorizontalTextScaling / 200D + currentRunCharacterSpacing
+                    ? currentRunCharacterSpacing + (run.LineBreakRules.Punctuation.HasFlag(PdfPunctuationFit.AverageSpaces) && options != null &&
+                        AverageCharacterWidth(fontForRun, currentRunNamedFont, runFontSize, baseline, currentRunHorizontalTextScaling, options) is double average
+                        ? average : EffectiveRichFontSize(runFontSize, baseline) * currentRunHorizontalTextScaling / 200D)
                     : MeasureRichText(" ", fontForRun, currentRunNamedFont, runFontSize, baseline, options, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing)
                 : 0D;
             currentRunSpaceFormat = new SpaceSeparatorFormat(fontForRun, currentRunNamedFont, runFontSize, baseline,
