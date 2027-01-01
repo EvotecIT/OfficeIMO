@@ -130,7 +130,7 @@ internal sealed class OcrStraightening {
     private (OfficeScanProcessor.TextLineEstimate Lines, bool Measured) Measure(OcrRequest request, CancellationToken token) {
         if ((!_acceptsPng && !_acceptsJpeg) || Decode(request, token) is not OfficeRasterImage image) return default;
         try {
-            return (OfficeScanProcessor.EstimateTextLines(image, Limits.MaxAnalysisSamples, Limits.MaxAnalysisOperations, token), true);
+            return (OfficeScanProcessor.EstimateTextLines(image, Limits, token), true);
         } catch (OfficeLimitExceededException) {
             return default;
         }

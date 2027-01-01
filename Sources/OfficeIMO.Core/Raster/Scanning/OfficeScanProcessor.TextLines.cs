@@ -25,19 +25,25 @@ public static partial class OfficeScanProcessor {
     private const double CoarseAngleStep = 0.25D;
     private const int FineAngleSteps = 6;
     private const int MinimumShapes = 8;
+    // How much darker than its surroundings ink is. The lower step is for faint print on a page where nothing else stands out.
+    private const int InkContrast = 24, FaintInkContrast = 12;
+    // The grain of blank paper and the edge of a page leave some faint shapes too, but fewer than lines of text.
+    private const int MinimumFaintShapes = 100;
 
     /// <summary>
     /// Finds the angle at which the shapes of the size of characters stand on common lines. Borders, rules, pictures and
     /// shades are left out because of their size, so they neither hide nor invent an angle. The angle is right for text
     /// that lies on its side too.
     /// </summary>
-    internal static TextLineEstimate EstimateTextLines(OfficeRasterImage image, int maximumSamples,
-        long maximumOperations, CancellationToken token) {
+    /// <exception cref="OfficeLimitExceededException">The analysis needs more work or memory than the options allow.</exception>
+    internal static TextLineEstimate EstimateTextLines(OfficeRasterImage image, OfficeScanProcessingOptions options, CancellationToken token) {
+        long maximumOperations = options.MaxAnalysisOperations;
         int steps = (int)(LargestLean / CoarseAngleStep), measurements = 4 * (2 * steps + 1 + 2 * FineAngleSteps + 1);
         if (maximumOperations / measurements < MinimumShapes)
             throw OfficeScanLimit.Exceeded(nameof(OfficeScanProcessingOptions.MaxAnalysisOperations), maximumOperations, (long)measurements * MinimumShapes,
                 "Deskew analysis exceeds MaxAnalysisOperations.");
-        ShapeEdges edges = FindShapeEdges(image, (int)Math.Min(maximumSamples, maximumOperations / measurements), token);
+        CheckMemory(GetTextLineWorkingBytes(image, options), options);
+        ShapeEdges edges = FindShapeEdges(image, (int)Math.Min(options.MaxAnalysisSamples, maximumOperations / measurements), token);
         if (edges.Count < MinimumShapes) return default;
         int extent = 2 * (edges.Width + edges.Height) + 5;
         var bins = new int[extent];
@@ -105,19 +111,33 @@ public static partial class OfficeScanProcessor {
         internal int Left, Top, Right, Bottom, Pixels, LeftY, RightY, TopX, BottomX;
     }
 
+    private static int GetAnalysisScale(OfficeRasterImage image) => (Math.Max(image.Width, image.Height) + TextLineAnalysisSize - 1) / TextLineAnalysisSize;
+
+    /// <summary>The most memory that <see cref="EstimateTextLines"/> can hold, with the picture itself.</summary>
+    private static long GetTextLineWorkingBytes(OfficeRasterImage image, OfficeScanProcessingOptions options) {
+        const long shapeBytes = 9L * sizeof(int), pointBytes = 2L * sizeof(double);
+        int scale = GetAnalysisScale(image);
+        long width = image.Width / scale, pixels = width * (image.Height / scale);
+        // The smallest shape covers more than ten pixels together with the gap around it.
+        long shapes = pixels / 10L;
+        // A list that grows holds up to three times its content. The last term is for the shapes of two neighboring rows.
+        return (long)image.Width * image.Height * 4L + pixels * 2L + shapes * shapeBytes * 3L +
+            Math.Min(shapes, options.MaxAnalysisSamples) * pointBytes * 4L + width * 256L;
+    }
+
     private static ShapeEdges FindShapeEdges(OfficeRasterImage image, int maximumSamples, CancellationToken token) {
-        int longest = Math.Max(image.Width, image.Height);
-        int scale = (longest + TextLineAnalysisSize - 1) / TextLineAnalysisSize;
+        int scale = GetAnalysisScale(image);
         int width = image.Width / scale, height = image.Height / scale;
         if (width < 16 || height < 16) return default;
         byte[] gray = Shrink(image, scale, width, height, token);
-        bool[] ink = FindInk(gray, width, height, token);
-        List<Shape> shapes = FindShapes(ink, width, height, token);
-        int longestShape = Math.Max(24, Math.Max(width, height) / 5), thickestShape = Math.Max(16, Math.Max(width, height) / 20);
-        shapes.RemoveAll(shape => {
-            int w = shape.Right - shape.Left + 1, h = shape.Bottom - shape.Top + 1;
-            return shape.Pixels < 5 || Math.Max(w, h) < 3 || Math.Max(w, h) > longestShape || Math.Min(w, h) > thickestShape || Math.Min(w, h) < 2;
-        });
+        var ink = new bool[gray.Length];
+        FindInk(gray, ink, InkContrast, width, height, token);
+        List<Shape> shapes = FindCharacters(ink, width, height, token);
+        if (shapes.Count < MinimumShapes) {
+            FindInk(gray, ink, FaintInkContrast, width, height, token);
+            shapes = FindCharacters(ink, width, height, token);
+            if (shapes.Count < MinimumFaintShapes) return default;
+        }
         int every = Math.Max(1, (shapes.Count + maximumSamples - 1) / maximumSamples), count = (shapes.Count + every - 1) / every;
         OfficePoint[] top = new OfficePoint[count], bottom = new OfficePoint[count], left = new OfficePoint[count], right = new OfficePoint[count];
         double middleX = width / 2D, middleY = height / 2D;
@@ -150,10 +170,9 @@ public static partial class OfficeScanProcessor {
     }
 
     // Ink is darker than its surroundings, which holds in a shadow and beside a dark border too.
-    private static bool[] FindInk(byte[] gray, int width, int height, CancellationToken token) {
-        const int radius = 12, contrast = 24;
+    private static void FindInk(byte[] gray, bool[] ink, int contrast, int width, int height, CancellationToken token) {
+        const int radius = 12;
         var columns = new int[width];
-        var ink = new bool[gray.Length];
         for (int y = 0; y < Math.Min(radius, height); y++) for (int x = 0; x < width; x++) columns[x] += gray[y * width + x];
         for (int y = 0; y < height; y++) {
             token.ThrowIfCancellationRequested();
@@ -168,17 +187,21 @@ public static partial class OfficeScanProcessor {
                 ink[y * width + x] = (gray[y * width + x] + contrast) * area < sum;
             }
         }
-        return ink;
     }
 
-    // Joins the runs of ink of neighboring rows.
-    private static List<Shape> FindShapes(bool[] ink, int width, int height, CancellationToken token) {
-        var shapes = new List<Shape>();
+    // Joins the runs of ink of neighboring rows. Only shapes that reach the last row are kept beside the finished characters,
+    // so a dotted or noisy picture doesn't fill the memory with its runs.
+    private static List<Shape> FindCharacters(bool[] ink, int width, int height, CancellationToken token) {
+        int longest = Math.Max(24, Math.Max(width, height) / 5), thickest = Math.Max(16, Math.Max(width, height) / 20);
+        var characters = new List<Shape>();
+        List<Shape> shapes = new(), open = new();
         var parents = new List<int>();
         List<(int Start, int End, int Shape)> previous = new(), current = new();
         for (int y = 0; y < height; y++) {
             token.ThrowIfCancellationRequested();
             current.Clear();
+            parents.Clear();
+            for (int i = 0; i < shapes.Count; i++) parents.Add(i);
             int row = y * width, near = 0;
             for (int x = 0; x < width; x++) {
                 if (!ink[row + x]) continue;
@@ -191,11 +214,29 @@ public static partial class OfficeScanProcessor {
                 for (int i = near; i < previous.Count && previous[i].Start <= x + 1; i++) Join(previous[i].Shape, shape);
                 current.Add((start, x, shape));
             }
+            CloseShapes(y);
             (previous, current) = (current, previous);
         }
-        var joined = new List<Shape>();
-        for (int i = 0; i < shapes.Count; i++) if (parents[i] == i) joined.Add(shapes[i]);
-        return joined;
+        foreach (Shape shape in shapes) AddCharacter(shape);
+        return characters;
+
+        void CloseShapes(int y) {
+            for (int i = 0; i < current.Count; i++) current[i] = (current[i].Start, current[i].End, Root(current[i].Shape));
+            open.Clear();
+            for (int i = 0; i < shapes.Count; i++) {
+                if (parents[i] != i) continue;
+                if (shapes[i].Bottom < y) { AddCharacter(shapes[i]); continue; }
+                parents[i] = open.Count;
+                open.Add(shapes[i]);
+            }
+            for (int i = 0; i < current.Count; i++) current[i] = (current[i].Start, current[i].End, parents[current[i].Shape]);
+            (shapes, open) = (open, shapes);
+        }
+
+        void AddCharacter(Shape shape) {
+            int w = shape.Right - shape.Left + 1, h = shape.Bottom - shape.Top + 1;
+            if (shape.Pixels >= 5 && Math.Max(w, h) >= 3 && Math.Max(w, h) <= longest && Math.Min(w, h) <= thickest && Math.Min(w, h) >= 2) characters.Add(shape);
+        }
 
         int Root(int shape) {
             while (parents[shape] != shape) shape = parents[shape] = parents[parents[shape]];

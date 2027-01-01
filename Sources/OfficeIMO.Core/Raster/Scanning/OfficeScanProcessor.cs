@@ -21,8 +21,7 @@ public static partial class OfficeScanProcessor {
         double quarterRotation = effective.ClockwiseQuarterTurns * 90D;
         steps.Add(new OfficeScanProcessingStep("orientation", effective.ClockwiseQuarterTurns != 0,
             "Explicit clockwise quarter-turns: " + effective.ClockwiseQuarterTurns.ToString(CultureInfo.InvariantCulture) + "."));
-        TextLineEstimate skew = effective.Deskew ? EstimateTextLines(source, effective.MaxAnalysisSamples,
-            effective.MaxAnalysisOperations, cancellationToken) : default;
+        TextLineEstimate skew = effective.Deskew ? EstimateTextLines(source, effective, cancellationToken) : default;
         bool correctSkew = effective.Deskew && skew.Confidence >= effective.MinimumDeskewConfidence &&
             Math.Abs(skew.Degrees) >= 0.1D && Math.Abs(skew.Degrees) < effective.MaximumDeskewAngleDegrees - 0.1D;
         double correction = correctSkew ? -skew.Degrees : 0D;
@@ -38,7 +37,8 @@ public static partial class OfficeScanProcessor {
         CheckPixels((long)width * height, effective);
         OfficeTransform transform = rotation.Then(OfficeTransform.Translate(-bounds.Left, -bounds.Top));
         // Includes retained source, transformation/output buffers, local background buffers, and analysis scratch.
-        long workingBytes = sourcePixels * 4L + (long)width * height * 11L + analysisBytes;
+        long workingBytes = Math.Max(sourcePixels * 4L + (long)width * height * 11L + analysisBytes,
+            effective.Deskew ? GetTextLineWorkingBytes(source, effective) : 0L);
         CheckMemory(workingBytes, effective);
         OfficeRasterImage output = OfficeRasterResampler.Transform(source, transform, width, height,
             FindEdgeColor(source), cancellationToken);
