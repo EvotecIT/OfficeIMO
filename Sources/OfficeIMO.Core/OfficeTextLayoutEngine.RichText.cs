@@ -439,7 +439,7 @@ internal static partial class OfficeTextLayoutEngine {
                 builder.SourceTextEnd = token.SourceEnd;
                 continue;
             }
-            double hanging = wrap && measure.HangsPunctuation ? ResolveHangingAdvance(builder, token, builder.MeasureWidthAfter(token), availableWidth, measure) : 0D;
+            double hanging = wrap && (measure.HangsPunctuation || measure.HangingHyphens) ? ResolveHangingAdvance(builder, token, builder.MeasureWidthAfter(token), availableWidth, measure) : 0D;
             if (wrap && hanging <= 0D && builder.MeasureWidthAfter(token) > availableWidth && !builder.IsEmpty) {
                 if (!AddRichTextLine(lines, builder)) {
                     clipped = true;
@@ -542,7 +542,8 @@ internal static partial class OfficeTextLayoutEngine {
             }
             double availableWidth = Math.Max(0D, maxWidth - builder.OffsetX);
             double fittingWidth = builder.MeasureFittingWidthAfter(current.Run, current.Text, following.Run, following.Text);
-            if (fittingWidth > availableWidth && !builder.IsEmpty) {
+            bool hangs = !hasCurrent && measure.HangingHyphens && token.EndsInsideWord;
+            if (fittingWidth > availableWidth && !builder.IsEmpty && !hangs) {
                 if (!AddRichTextLine(lines, builder)) {
                     return false;
                 }

@@ -54,8 +54,8 @@ public class ExcelDrawingsInHiddenCellsTests {
 
         ExcelVisualImage picture = Assert.Single(sheet.CreateVisualSnapshot().Images);
         AssertBox((64, y, 128, height), picture.X, picture.Y, picture.Width, picture.Height);
-        // Rows print 1.6 % higher than they are shown in this font, and a picture that sizes with them does as well.
-        double printed = placement == ExcelDrawingPlacement.MoveAndSize ? 15.24D / 15D : 1D;
+        // Rows print 1.6 % higher than they are shown in this font, and so does a picture that starts and ends in them.
+        const double printed = 15.24D / 15D;
         Assert.Equal(height * 0.75D * printed, PdfPictureHeights(document).Single(), 1);
     }
 

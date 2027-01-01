@@ -36,11 +36,11 @@ public sealed class ExcelConditionalIconFidelityTests {
             Assert.Equal(3, points.Length);
             double minY = points.Min(point => point.Y), maxY = points.Max(point => point.Y);
             double minX = points.Min(point => point.X), maxX = points.Max(point => point.X);
-            // Ascending values select down, sideways, and (five-arrow only) up.
+            // Ascending values select down, sideways (five arrows only) and up.
             if (index == 0) {
                 Assert.Single(points, point => Math.Abs(point.Y - maxY) < 0.001D);
                 Assert.Equal(2, points.Count(point => Math.Abs(point.Y - minY) < 0.001D));
-            } else if (count == 5 && index == yellow.Length - 1) {
+            } else if (index == yellow.Length - 1) {
                 Assert.Single(points, point => Math.Abs(point.Y - minY) < 0.001D);
                 Assert.Equal(2, points.Count(point => Math.Abs(point.Y - maxY) < 0.001D));
             } else {
@@ -184,7 +184,7 @@ public sealed class ExcelConditionalIconFidelityTests {
     public void IconBounds_StayAtLeftInWideCellsAndScaleWithTheCell() {
         var normal = OfficeConditionalIconRenderer.GetCellBounds(80, 32);
         var wide = OfficeConditionalIconRenderer.GetCellBounds(800, 32);
-        Assert.Equal(3D, normal.X);
+        Assert.Equal(1.27D, normal.X, 2);
         Assert.Equal(normal, wide);
         var scaled = OfficeConditionalIconRenderer.GetCellBounds(800, 32, 0.5D);
         Assert.Equal((normal.X / 2D, normal.Y / 2D, normal.Size / 2D), scaled);
@@ -197,51 +197,30 @@ public sealed class ExcelConditionalIconFidelityTests {
         // Inspect serialized paths with their CTM applied. Managed PDF raster projection
         // currently keeps unscaled stroke widths; Poppler separately verifies this fixture.
         var primitives = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(bytes)).Pages[0].GetIdentityVisualPrimitives(scaleStrokeWidthWithTransform: true);
-        var cross = primitives.Where(item => item.Kind == PdfCore.PdfPageVisualPrimitiveKind.Line &&
-            item.StrokeColor is OfficeColor color && IsColor(color, 0)).ToArray();
-        var check = primitives.Where(item => item.Kind == PdfCore.PdfPageVisualPrimitiveKind.Line &&
-            item.StrokeColor is OfficeColor color && IsColor(color, 2)).ToArray();
-        Assert.Equal(2, cross.Length);
-        Assert.Equal(2, check.Length);
-        // An X needs both diagonals, rather than a filled diamond or circular substitute.
-        Assert.True((cross[0].X2 - cross[0].X1) * (cross[0].Y2 - cross[0].Y1) *
-            (cross[1].X2 - cross[1].X1) * (cross[1].Y2 - cross[1].Y1) < 0D);
-        Assert.Equal(check[0].X2, check[1].X1, 3);
-        Assert.Equal(check[0].Y2, check[1].Y1, 3);
-        Assert.True(Math.Abs(check[1].X2 - check[1].X1) > Math.Abs(check[0].X2 - check[0].X1));
-        // The shared artwork uses a 14% stroke inside its nominal 12pt PDF box.
-        Assert.All(cross.Concat(check), line => Assert.Equal(12D * 0.14D * scale, line.StrokeWidth, 3));
-
-        var badge = Assert.Single(primitives, item => item.FillColor is OfficeColor color &&
-            IsColor(color, 1) && item.Y >= 24D * scale && item.Y < 48D * scale);
-        Assert.Equal(12D * scale, badge.Width, 3);
-        Assert.Equal(badge.Width, badge.Height, 3);
-        var stem = Assert.Single(primitives, item => item.Kind == PdfCore.PdfPageVisualPrimitiveKind.Line &&
-            item.StrokeColor is OfficeColor color && color.R == 255 && color.G == 255 && color.B == 255);
-        Assert.Equal(stem.X1, stem.X2, 3);
-        Assert.True(Math.Abs(stem.Y2 - stem.Y1) > stem.StrokeWidth);
-        var dot = Assert.Single(primitives, item => item.FillColor is OfficeColor color &&
-            color.R == 255 && color.G == 255 && color.B == 255 && (item.FillOpacity ?? 1D) == 1D);
-        Assert.True(dot.Width > 0D && dot.Width < badge.Width / 4D);
-        Assert.Equal(dot.Width, dot.Height, 3);
+        PdfCore.PdfPageVisualPrimitive[] Filled(int symbol) => primitives.Where(item => item.FillColor is OfficeColor color && IsColor(color, symbol)).ToArray();
+        // A cross and a check mark are outlines with corners inside their box, rather than a diamond or a circle.
+        Assert.Equal(12, Assert.Single(Filled(0)).PathCommands.Count(command => command.Kind is OfficePathCommandKind.MoveTo or OfficePathCommandKind.LineTo));
+        Assert.Equal(6, Assert.Single(Filled(2)).PathCommands.Count(command => command.Kind is OfficePathCommandKind.MoveTo or OfficePathCommandKind.LineTo));
+        // The exclamation mark is a stem with a dot under it.
+        var mark = Filled(1).OrderBy(item => item.Y).ToArray();
+        Assert.Equal(2, mark.Length);
+        Assert.True(mark[0].Height > mark[1].Height * 2D && mark[0].Y + mark[0].Height <= mark[1].Y);
+        Assert.All(new[] { 0, 1, 2 }.SelectMany(Filled), item => Assert.True(item.Width <= 12D * scale && item.Height <= 12D * scale));
     }
 
     private static void AssertSymbolArtwork(OfficeRasterImage image, double rowHeight) {
-        // Each authored 24pt row has one icon. Brown badge outlines and antialiased
-        // red edges can satisfy another icon's color predicate, so inspect its own row.
+        // Each authored 24pt row has one icon. Antialiased edges can satisfy another icon's color predicate, so inspect its own row.
         var cross = FindColorBounds(image, 0, 0D, rowHeight);
         var warning = FindColorBounds(image, 1, rowHeight, rowHeight * 2D);
         var check = FindColorBounds(image, 2, rowHeight * 2D, rowHeight * 3D);
         Assert.True(cross.Count > 4, "Expected a visible cross in the first row.");
-        Assert.True(warning.Count > 4, "Expected a visible exclamation badge in the second row.");
+        Assert.True(warning.Count > 4, "Expected a visible exclamation mark in the second row.");
         Assert.True(check.Count > 4, "Expected a visible check mark in the third row.");
         // Open strokes in the check/cross must not turn into filled circles or diamonds.
         Assert.True(check.Count < check.Area * 0.70D, "Check mark must have open background around its strokes.");
         Assert.True(cross.Count < cross.Area * 0.70D, "Cross must have open background around its strokes.");
         Assert.False(IsColor(image.GetPixel(cross.Left + 1, (cross.Top + cross.Bottom) / 2), 0));
-        Assert.True(warning.Count > warning.Area * 0.45D, "Warning badge should surround its exclamation mark.");
-        OfficeColor stem = image.GetPixel((warning.Left + warning.Right) / 2, warning.Top + (warning.Bottom - warning.Top) / 3);
-        Assert.True(stem.R > 220 && stem.G > 220 && stem.B > 220, "Warning badge must contain a light exclamation stem.");
+        Assert.True(warning.Bottom - warning.Top > (warning.Right - warning.Left) * 2, "An exclamation mark is higher than wide.");
     }
 
     private static (int Left, int Top, int Right, int Bottom, int Count, int Area) FindColorBounds(

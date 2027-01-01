@@ -13,7 +13,7 @@ namespace OfficeIMO.Excel.Pdf {
             ExcelHyperlinkInfo?[,]? hyperlinks = SelectCells(source.Hyperlinks, rows, columns);
             SheetCellReferences? references = source.CellReferences?.Select(rows, columns);
             Dictionary<(int Row, int Column), string>? conditionalFills = source.ConditionalFills == null ? null : SelectCellVisuals(source.ConditionalFills.FillColors, rows, columns);
-            Dictionary<(int Row, int Column), ConditionalDataBarCell>? dataBars = source.ConditionalFills == null ? null : SelectCellVisuals(source.ConditionalFills.DataBars, rows, columns);
+            Dictionary<(int Row, int Column), ExcelDataBar>? dataBars = source.ConditionalFills == null ? null : SelectCellVisuals(source.ConditionalFills.DataBars, rows, columns);
             Dictionary<(int Row, int Column), ConditionalIconCell>? icons = source.ConditionalFills == null ? null : SelectCellVisuals(source.ConditionalFills.Icons, rows, columns);
             MergeLayoutData? merged = source.MergedCells == null ? null : new MergeLayoutData(rows.Count, columns.Count);
             if (merged != null) {
