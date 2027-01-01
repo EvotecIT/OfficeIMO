@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 5349,
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Hebrew and Arabic lines with punctuation, and justified ones, keep the spaces between their words when copied in Firefox and other pdf.js viewers. Long Arabic lines also keep their word order in Chrome and MuPDF."
+}

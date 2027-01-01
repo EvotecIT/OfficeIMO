@@ -267,7 +267,7 @@ namespace OfficeIMO.PowerPoint {
                         if (vertical is { } down && paragraph.LineSpacing is OfficeLineSpacing spacing) {
                             DrawVerticalParagraph(drawing, down, CreateRenderedParagraph(runs, label, paragraph.Alignment, spacing, paragraph.Indent, paragraph.SoftHyphens,
                                     paragraph.BaselineRatio, paragraph.WordBreaks, paragraph.TabStops, paragraph.HangsPunctuation, paragraph.Continues),
-                                textLeft + x, firstY + y, (wrap ? Math.Max(columns.Width, paragraph.MeasuredWidth) : columns.Width) + 0.000001D, textTop + textHeight / 2D, y > 0D ? paragraph.SpaceBefore : 0D, wrap,
+                                textLeft + x, firstY + y, (wrap ? Math.Max(columns.Width - paragraph.RightMargin, paragraph.MeasuredWidth) : columns.Width) + 0.000001D, textTop + textHeight / 2D, y > 0D ? paragraph.SpaceBefore : 0D, wrap,
                                 MeasureAlongLine(textBox, MeasureText), MeasureText, transform,
                                 // Without the turn of the text, an upright letter is turned back.
                                 transform == null ? new OfficeImageFrameTransform(-turn, centerX, centerY, false, false) : uprightTransform, StackedLineShare(textBox, runs), cancellationToken);
@@ -275,7 +275,7 @@ namespace OfficeIMO.PowerPoint {
                         }
                         // Leading advances the next origin. It must not clip the current glyphs.
                         double renderHeight = Math.Max(paragraph.Height, paragraph.PaintedHeight) + 0.01D;
-                        double renderWidth = (wrap ? Math.Max(columns.Width, paragraph.MeasuredWidth) : columns.Width) + 0.000001D;
+                        double renderWidth = (wrap ? Math.Max(columns.Width - paragraph.RightMargin, paragraph.MeasuredWidth) : columns.Width) + 0.000001D;
                         var content = new OfficeDrawing(renderWidth, renderHeight);
                         if (paragraph.LineSpacing is OfficeLineSpacing lineSpacing) {
                             // Keep the measured leading across every visual line.

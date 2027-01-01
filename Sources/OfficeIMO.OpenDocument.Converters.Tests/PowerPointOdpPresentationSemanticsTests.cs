@@ -158,7 +158,7 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
     }
 
     [Fact]
-    public void TextBodyPictureEffectsAndTextGeometryHaveExplicitLoss() {
+    public void PictureEffectsHaveExplicitLossAndTextKeepsItsOutline() {
         using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream(), new PowerPointCreateOptions());
         PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);
         PowerPointTextBox box = slide.AddTextBox("Inset text",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(40));
@@ -172,8 +172,7 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
         OdfConversionResult<OdpDocument> conversion = source.ConvertToOdpWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "shape-appearance" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
-        Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "shape-geometry" &&
-            mapping.Status == OdfConversionMappingStatus.Unsupported);
+        Assert.DoesNotContain(conversion.Report.Mappings, mapping => mapping.Feature == "shape-geometry");
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdpWithEvidence(
             new PowerPointOdpExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
@@ -682,7 +681,7 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
     }
 
     [Fact]
-    public void ShapesWithoutFillStayEmptyAndGradientsKeepAColor() {
+    public void ShapesWithoutFillStayEmptyAndGradientsKeepTheirColors() {
         using PowerPointDocument powerPoint = PowerPointDocument.Create(new MemoryStream(), new PowerPointCreateOptions());
         PowerPointSlide slide = powerPoint.AddSlide(PowerPointSlideLayoutType.Blank);
         for (int index = 0; index < 2; index++)
@@ -696,16 +695,16 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
 
         using PowerPointDocument loaded = fixture.Load();
         OdfConversionResult<OdpDocument> fromPowerPoint = loaded.ConvertToOdpWithEvidence();
-        // Only the gradient is reported.
-        Assert.Equal(1, Assert.Single(fromPowerPoint.Report.Mappings, mapping => mapping.Feature == "shape-appearance").Count);
+        Assert.DoesNotContain(fromPowerPoint.Report.Mappings, mapping => mapping.Feature == "shape-appearance");
         OdpShape[] shapes = fromPowerPoint.Value.Slides[0].Shapes.ToArray();
         Assert.Equal("none", shapes[0].ReadGraphicProperty(OdfNamespaces.Draw + "fill"));
         Assert.Equal("none", shapes[0].ReadGraphicProperty(OdfNamespaces.Draw + "stroke"));
-        Assert.Equal(OfficeColor.FromRgb(0x11, 0x22, 0x33), shapes[1].FillColor);
+        Assert.Equal("gradient", shapes[1].ReadGraphicProperty(OdfNamespaces.Draw + "fill"));
 
         OdfConversionResult<PowerPointDocument> back = fromPowerPoint.Value.ConvertToPowerPointWithEvidence();
         using PowerPointDocument converted = back.Value;
         Assert.DoesNotContain(back.Report.Mappings, mapping => mapping.Feature == "shape-appearance");
         Assert.Null(converted.Slides[0].Shapes[0].FillColor);
+        Assert.Equal(new[] { OfficeColor.FromRgb(0x11, 0x22, 0x33), OfficeColor.FromRgb(0x44, 0x55, 0x66) }, converted.Slides[0].Shapes[1].Fill.GradientStops.Select(static stop => stop.Color));
     }
 }

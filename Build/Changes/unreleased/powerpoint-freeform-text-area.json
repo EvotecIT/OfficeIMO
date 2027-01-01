@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.PowerPoint.OpenDocument"
+  ],
+  "description": "PowerPoint shows the text of freeform shapes inside them instead of at their corner. PDF and slide images end lines at the right margin of a paragraph and draw dashes as long as PowerPoint does.",
+  "pr": 5338
+}

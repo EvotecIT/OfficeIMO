@@ -95,6 +95,15 @@ internal static partial class PdfWriter {
             double repeatedHeight = 0D;
             for (int header = 0; header < repeated; header++)
                 repeatedHeight += rows.Heights[header] + GetTableRowGapAfter(header, table.Rows.Count, gap);
+            // As in tables of plain text, the headers stay out where the row could not go on below them under its paragraph rules.
+            // A row of an exact height can be shorter than its first line and still fit whole.
+            if (repeated > 0 && !tail && !geometry.CellFlows.ContainsKey(row) && rows.LineCounts[row] - line > 1 &&
+                (line > 0 || rows.Heights[row] > available - repeatedHeight + .001D) && GetTableRowAllowBreakAcrossPages(style, row) &&
+                GetPreparedTableRowSegmentLineCountThatFits(table, style, rows, columns, prepared.Widths, gap, row, line, available - repeatedHeight,
+                    fullHeight, canMoveToNextFrame: true) == 0) {
+                repeated = 0;
+                repeatedHeight = 0D;
+            }
             double textFrameHeight = Math.Max(0D, fullHeight - repeatedHeight);
             // The first body row shares the frame with the header rows that stay with it.
             double FrameHeightBelowHeader() => initial && row == style.HeaderRowCount && KeepsRepeatedHeaderWithFirstBodyFragment(style, table.Rows.Count)

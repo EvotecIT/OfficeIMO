@@ -21,7 +21,11 @@ public static partial class PowerPointOdpConverterExtensions {
         internal int Equations;
         internal int ListParagraphs;
         internal int ApproximatedLists;
-        internal Dictionary<(OdpListLabel, int), string> ListStyles { get; } = new();
+        internal Dictionary<(string, OdpListLabel, int), string> ListStyles { get; } = new();
+        internal Dictionary<(string, string, string?), string> DateStyles { get; } = new();
+        internal int FirstSlideNumber = 1;
+        internal int KeptFields;
+        internal int UnsupportedParagraphLayout;
         internal int ApproximatedAlignments;
         internal int SkippedBasicFormatting;
         internal int UnsupportedHyperlinkTooltips;
@@ -82,8 +86,8 @@ public static partial class PowerPointOdpConverterExtensions {
                         continue;
                     }
                     if (inlineNode.Kind == PowerPointParagraphInlineKind.Field) {
-                        state.Fields++;
                         if (inlineNode.Run == null) {
+                            state.Fields++;
                             targetParagraph.AddText(inlineNode.Text);
                             continue;
                         }
@@ -116,10 +120,12 @@ public static partial class PowerPointOdpConverterExtensions {
                         ApplyPowerPointRun(run, link, options, PowerPointEffectiveRunStyleResolver.ResolveLinkColor(run, state.Slide) ?? color, inheritsBold, inherited);
                         if (scale < 1D && link.FontSize is { } linkSize) link.FontSize = Shrink(linkSize, scale);
                         if (!string.IsNullOrWhiteSpace(run.HyperlinkTooltip)) state.UnsupportedHyperlinkTooltips++;
+                        if (inlineNode.Kind == PowerPointParagraphInlineKind.Field) CountField(inlineNode, link.Element, inherited);
                     } else {
                         OdpRun words = targetParagraph.AddRun(run.Text);
                         ApplyPowerPointRun(run, words, options, color, inheritsBold, inherited);
                         if (scale < 1D && words.FontSize is { } size) words.FontSize = Shrink(size, scale);
+                        if (inlineNode.Kind == PowerPointParagraphInlineKind.Field) CountField(inlineNode, words.Element, inherited);
                     }
                     if (inlineNode.Kind != PowerPointParagraphInlineKind.Field) state.TextRuns++;
                 }
@@ -132,15 +138,18 @@ public static partial class PowerPointOdpConverterExtensions {
             }
             (double labelledSize, double fontSize) = ReadFontSizes(sourceParagraph, textBox);
             ApplyPowerPointParagraphSpacing(layout, Shrink(OfficeLength.Points(fontSize), scale).ToPoints(), targetParagraph, placeholder);
+            if (!ApplyPowerPointTabStops(layout, targetParagraph, state.Document)) state.UnsupportedParagraphLayout++;
             // PowerPoint shows no label, and counts no number, for a paragraph without text.
             if (inlineNodes.Any(static node => node.Text.Length > 0)) {
-                if (numbering.CreateMarker(layout) == null) lists.End();
+                OdpListPicture? picture = layout.IsPictureBullet ? StorePictureBullet(layout, sourceParagraph, labelledSize, state) : null;
+                if (layout.IsPictureBullet && picture == null) state.UnsupportedParagraphLayout++;
+                if (numbering.CreateMarker(layout) == null && !layout.IsPictureBullet) lists.End();
                 else {
                     OfficeColor? labelColor = ReadBulletColor(sourceParagraph, textBox);
                     // PowerPoint gives the label of an ODP item the color of its first words, but that of a link keeps the color of ordinary text.
                     if (options.IncludeBasicFormatting && inlineNodes.First(static node => node.Text.Length > 0).Run?.Hyperlink != null) labelColor ??= textColor;
                     OdpListLabel label = CreateOdpListLabel(layout, labelledSize,
-                        PowerPointEffectiveRunStyleResolver.ResolveThemeFontReference(layout.BulletFontFamily, sourceParagraph.OwnerPartRef), labelColor, out bool approximated);
+                        PowerPointEffectiveRunStyleResolver.ResolveThemeFontReference(layout.BulletFontFamily, sourceParagraph.OwnerPartRef), labelColor, out bool approximated) with { Picture = picture };
                     MatchLabelToText(targetParagraph, textColor);
                     lists.Add(targetParagraph.Element, label, numbering.LastNumber(layout.Level));
                     if (approximated) state.ApproximatedLists++;
@@ -148,6 +157,11 @@ public static partial class PowerPointOdpConverterExtensions {
                 }
             } else lists.End();
             state.Paragraphs++;
+        }
+
+        void CountField(PowerPointParagraphInline field, XElement words, PowerPointEffectiveRunStyle? inherited) {
+            if (TryAddOdpField(field, words, state, inherited?.Language ?? field.Run?.Language)) state.KeptFields++;
+            else state.Fields++;
         }
     }
 
@@ -162,7 +176,11 @@ public static partial class PowerPointOdpConverterExtensions {
         return value;
     }
 
+    private static bool IsOdpField(XElement element) => OdtField.TryGetKind(element.Name, out _) ||
+        element.Name.Namespace == OdfNamespaces.Presentation && element.Name.LocalName is "date-time" or "header" or "footer";
+
     private static void CopyOdpParagraphsToPowerPoint(
+        OdpDocument document,
         IReadOnlyList<OdpParagraph> sourceParagraphs,
         Func<IEnumerable<string>, IReadOnlyList<PowerPointParagraph>> setParagraphs,
         IReadOnlyList<OdpSlide> slides,
@@ -185,10 +203,13 @@ public static partial class PowerPointOdpConverterExtensions {
         Func<string?, string?>? readField = null,
         OdpShape? owner = null,
         OdpTableCell? darkCell = null,
-        OdpTableCell? cell = null) {
+        OdpTableCell? cell = null,
+        Dictionary<string, string>? bulletPictures = null,
+        (string Type, string? Language, bool Exact)? dateField = null, Dictionary<XElement, bool>? fields = null, XElement? notes = null) {
         Dictionary<XElement, OdfParagraphPlacement>? placements = !options.IncludeBasicFormatting ? null
             : owner != null ? OdgPage.ReadParagraphPlacements(owner.Document, owner.Element)
-            : cell != null ? OdgPage.ReadParagraphPlacements(cell.Presentation, cell.Element) : null;
+            : cell != null ? OdgPage.ReadParagraphPlacements(cell.Presentation, cell.Element)
+            : notes?.Descendants(OdfNamespaces.Draw + "frame").SelectMany(frame => OdgPage.ReadParagraphPlacements(document, frame)).GroupBy(static pair => pair.Key).ToDictionary(static pair => pair.Key, static pair => pair.First().Value);
         bool placeholder = owner?.Element.Attribute(OdfNamespaces.Presentation + "class") != null;
         var numbering = new Dictionary<int, (long Number, int Start, PowerPointNumberingScheme Scheme)>();
         OdpInlineLeaf[][] sourceInlineNodes = sourceParagraphs
@@ -209,7 +230,7 @@ public static partial class PowerPointOdpConverterExtensions {
                 ref unsupportedWritingModes,
                 ref approximatedParagraphAlignments);
             if (placements != null && placements.TryGetValue(sourceParagraph.Element, out OdfParagraphPlacement? placement))
-                ApplyOdpPlacement(sourceParagraph, placement, targetParagraph, placeholder, numbering);
+                unsupportedMeasurements += ApplyOdpPlacement(sourceParagraph, placement, targetParagraph, placeholder, numbering, document, bulletPictures ?? new Dictionary<string, string>());
             if (placeholder) targetParagraph.Alignment ??= OfficeAlignment.Left;
             OdpInlineLeaf[] inlineNodes = sourceInlineNodes[index];
             var convertedLinks = new HashSet<OdpHyperlink>();
@@ -305,9 +326,18 @@ public static partial class PowerPointOdpConverterExtensions {
                     OdpInlineNode node = leaf.Node;
                     bool isPageNumber = node.QualifiedName == OdpPageNumberField.ToString(), isSlideNumber = isPageNumber && IsSlideNumber(node.Element!);
                     string text = (isPageNumber && !isSlideNumber ? null : readField?.Invoke(node.QualifiedName)) ?? node.Text;
+                    string? fieldType = isSlideNumber ? "slidenum" : node.Element == null ? null
+                        : node.Element.Name == OdfNamespaces.Presentation + "date-time" ? dateField?.Type : ReadOdpDateField(document, node.Element);
+                    bool keepsField = fieldType != null && (isSlideNumber || (node.Element!.Name == OdfNamespaces.Presentation + "date-time" ? dateField is { Exact: true } :
+                        IsSameDateForm(document, node.Element, fieldType)));
+                    if (fields != null && node.Element != null && (fieldType != null || IsOdpField(node.Element))) fields[node.Element] = keepsField;
                     IReadOnlyList<PowerPointTextRun> targetRuns;
-                    if (isSlideNumber) {
-                        targetRuns = new[] { targetParagraph.AddField("slidenum", text) };
+                    if (fieldType != null) {
+                        PowerPointTextRun field = targetParagraph.AddField(fieldType, text);
+                        string? language = isSlideNumber ? null : node.Element!.Name == OdfNamespaces.Presentation + "date-time" ? dateField?.Language
+                            : ReadOdpDateLanguage(document, (string?)node.Element.Attribute(OdfNamespaces.Style + "data-style-name"), node.Element);
+                        if (language != null) field.Language = language;
+                        targetRuns = new[] { field };
                         useExistingRun = false;
                     } else {
                         targetRuns = AddInlineRuns(text);
@@ -332,7 +362,7 @@ public static partial class PowerPointOdpConverterExtensions {
                                 ref approximatedFontFamilyLists, ref unsupportedFontFamilies);
                         }
                     }
-                    if (node.Kind == OdpInlineNodeKind.Other) approximatedRuns++;
+                    if (node.Kind == OdpInlineNodeKind.Other && !keepsField) approximatedRuns++;
                     OdpHyperlink? hyperlink = leaf.TargetLink;
                     if (options.IncludeBasicFormatting && (leaf.Run?.UnderlineColor ?? leaf.StyleLink?.UnderlineColor ?? sourceParagraph.UnderlineColor) is { A: > 0 } underlineColor)
                         foreach (PowerPointTextRun targetRun in targetRuns) if (targetRun.Underline) targetRun.SetUnderlineFill(underlineColor);

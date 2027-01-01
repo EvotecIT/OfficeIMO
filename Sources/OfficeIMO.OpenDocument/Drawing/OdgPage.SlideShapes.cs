@@ -34,6 +34,8 @@ internal sealed class OdfParagraphPlacement {
     internal double After { get; set; }
     /// <summary>Where the first line, or the list label in front of it, starts from <see cref="Left"/>.</summary>
     internal double FirstLine { get; set; }
+    /// <summary>Where the positions of the tab stops count from.</summary>
+    internal double TabOrigin { get; set; }
     /// <summary>The list level style, or null outside lists.</summary>
     internal XElement? ListLevel { get; set; }
     internal string? Label { get; set; }
@@ -102,6 +104,8 @@ public sealed partial class OdgPage {
         var result = new Dictionary<XElement, OdfParagraphPlacement>();
         var losses = new HashSet<string>(StringComparer.Ordinal);
         OdfDrawingListResolver? lists = null;
+        bool relativeTabs = (string?)document.Styles.FindDefaultProperties(OdfStyleFamily.Paragraph, OdfNamespaces.Style + "paragraph-properties")
+            ?.Attribute(OdfNamespaces.Text + "relative-tab-stop-position") is not ("false" or "0");
         try { lists = new OdfDrawingListResolver(shape, losses); }
         catch (Exception exception) when (exception is NotSupportedException or FormatException or ArgumentException) { }
         foreach (XElement paragraph in OdfTextTraversal.Paragraphs(shape.TextRoot)) {
@@ -113,12 +117,16 @@ public sealed partial class OdgPage {
                     Right = ParagraphMargin(source, "margin-right"), Before = ParagraphMargin(source, "margin-top"), After = ParagraphMargin(source, "margin-bottom")
                 };
                 if (lists?.For(paragraph) is { } entry) {
+                    // A picture stands where a character would.
+                    if (entry.Level.Name == OdfNamespaces.Text + "list-level-style-image" && paragraph.Parent?.Name == OdfNamespaces.Text + "list-item" &&
+                        !paragraph.ElementsBeforeSelf().Any(OdfTextTraversal.IsParagraph)) entry = new OdfDrawingListResolver.Entry(entry.Level, "\u2022", entry.Number);
                     OfficeTextParagraphIndent hanging = OfficeTextParagraphIndent.Empty;
                     OfficeTextParagraphLabel? label = ProjectListLabel(entry, source, OdfTextStyleResolver.ResolveFontSize(source.Styles, losses), losses, ref left, ref hanging, ref tabOrigin);
                     indent = label == null ? 0D : label.Position - left;
                     placement.ListLevel = entry.Level; placement.Label = entry.Label; placement.Number = entry.Number; placement.LabelRun = label?.Run;
                 }
                 placement.Left = left; placement.FirstLine = indent;
+                placement.TabOrigin = relativeTabs ? tabOrigin : 0D;
                 result[paragraph] = placement;
             } catch (Exception exception) when (exception is FormatException or ArgumentException or NotSupportedException or OverflowException) { }
         }

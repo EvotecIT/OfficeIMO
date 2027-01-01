@@ -625,7 +625,18 @@ internal static partial class PdfWriter {
             bool CanRepeatHeaderWithSegment(int rowIndex, int startLine, bool requireWholeRow) =>
                 hasRepeatableHeader &&
                 rowIndex >= headerRowCount &&
-                repeatHeaderHeight + GetRequiredSegmentHeight(rowIndex, startLine, requireWholeRow) <= y - TableBottom() + 0.001;
+                repeatHeaderHeight + GetRequiredSegmentHeight(rowIndex, startLine, requireWholeRow) <= y - TableBottom() + 0.001 &&
+                (requireWholeRow || HasLegalFragmentBelowHeaders(rowIndex, startLine));
+
+            // Word leaves the repeated headers out on a page where the row could not go on below them without breaking its paragraph rules.
+            bool HasLegalFragmentBelowHeaders(int rowIndex, int startLine) {
+                if (rowLineCounts[rowIndex] - startLine <= 1 || TableRowHasViewport(tb, rowIndex, cols) || !GetTableRowAllowBreakAcrossPages(style, rowIndex)) return true;
+                double available = GetRowFragmentRoom(rowIndex) - repeatHeaderHeight;
+                return TryGetAlignedTableRowCells(tb, style, preparedRows, spanFlow, cols, colPixel, colGapPx, rowIndex, startLine, available,
+                        MaximumContinuationHeight(), activeColumnFlow?.Options.BalanceTableRowLines == true, out _, out _) ||
+                    GetPreparedTableRowSegmentLineCountThatFits(tb, style, preparedRows, cols, colPixel, colGapPx, rowIndex, startLine, available,
+                        MaximumContinuationHeight(), canMoveToNextFrame: true, spanFlow: spanFlow) > 0;
+            }
 
             void ApplyTablePageContinuationSpacing(double requiredFirstSegmentHeight, int rowIndex, int startLine,
                 bool requireWholeRow, bool continuingSpanTail) {

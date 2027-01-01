@@ -1,6 +1,7 @@
 using System.Text;
 using System.Xml.Linq;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Drawing;
 using OfficeIMO.OpenDocument;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint.OpenXml;
@@ -167,10 +168,7 @@ public static partial class PowerPointOdpConverterExtensions {
             text.ContentDescendants(Drawing, "t").Any(node => !string.IsNullOrWhiteSpace(node.InnerText)) ||
             properties.Exists && (HasUnmappedPowerPointShapeAppearance(properties) ||
                 HasProperties(properties) && !DefaultPowerPointNotesShapeProperties.Value.Contains(MarkupSignature(properties)!)) ||
-            shape.Child(Presentation, "style").Exists || HasProperties(text.Child(Drawing, "bodyPr")) ||
-            text.ContentDescendants(Drawing, "rPr").Any(run =>
-                run.Attributes().Any(attribute => attribute.LocalName is "b" or "i" or "sz" or "u" or "strike" or "baseline" or "cap")) ||
-            text.ContentDescendants(Drawing, "pPr").Any(paragraph => paragraph.HasAttribute("algn") || paragraph.HasAttribute("rtl"));
+            shape.Child(Presentation, "style").Exists || HasProperties(text.Child(Drawing, "bodyPr"));
     }
 
     private static int CountUnmappedPowerPointHandoutMaster(PowerPointPartRef presentation) =>
@@ -223,26 +221,33 @@ public static partial class PowerPointOdpConverterExtensions {
         return signature.ToString();
     }
 
-    private static bool MapPowerPointMasterAndLayout(PowerPointPartRef slide, OdpDocument target, OdpSlide targetSlide,
-        Dictionary<PowerPointPartRef, string> masterNames, Dictionary<PowerPointPartRef, string> layoutNames,
+    private static bool MapPowerPointMasterAndLayout(PowerPointSlide sourceSlide, PowerPointPartRef slide, OdpDocument target, OdpSlide targetSlide,
+        Dictionary<(PowerPointPartRef Master, string Shapes), string> masterNames, Dictionary<PowerPointPartRef, string> layoutNames,
         HashSet<PowerPointPartRef> solidMasters, ref int mappedMasters, ref int mappedLayouts, ref int mappedMasterBackgrounds,
-        ref int approximatedMasterLayouts, out bool suppressInheritedBackground) {
+        ref int approximatedMasterLayouts, out bool suppressInheritedBackground, Action<(OdpMasterPage Page, PowerPointShape[] Shapes)> addShapes) {
         suppressInheritedBackground = false;
         PowerPointPartRef layout = slide.RelatedPart(PowerPointPartRef.SlideLayoutRelationshipType);
         PowerPointPartRef master = layout.RelatedPart(PowerPointPartRef.SlideMasterRelationshipType);
         if (master.IsNone) return false;
         if (HasUnmappedMasterOrLayoutContent(master, layout)) approximatedMasterLayouts++;
 
-        if (!masterNames.TryGetValue(master, out string? masterName)) {
+        // The members of a group come after it.
+        PowerPointShape[] shapes = sourceSlide.EnumerateShownInheritedShapes().Where(static shape => shape is not PowerPointGroupShape).ToArray();
+        // Light words need a dark background, so slides with a light and a dark one don't share them.
+        OfficeColor? background = TryGetDirectMasterBackground(master, out _) && !SlideBackground(slide.Root).Exists && !SlideBackground(layout.Root).Exists ? sourceSlide.GetBackgroundColors().Color
+            : sourceSlide.GetBackground() is { Kind: PowerPointSlideBackgroundKind.SolidColor, Color: { A: 255 } own } ? own : null;
+        bool dark = shapes.Any(static shape => shape is PowerPointTextBox or PowerPointTable) && background is { } shown && !IsLight(shown);
+        var key = (master, (dark ? "dark|" : string.Empty) + string.Join("|", shapes.Select(static shape => shape.OwnerPartRef.Name + "#" + shape.XmlElement.Node.ToString(System.Globalization.CultureInfo.InvariantCulture))));
+        if (!masterNames.TryGetValue(key, out string? masterName)) {
             OdpMasterPage targetMaster = masterNames.Count == 0
                 ? target.MasterPages[0]
                 : target.AddMasterPage("Master" + (masterNames.Count + 1));
             masterName = targetMaster.Name;
-            masterNames.Add(master, masterName);
+            masterNames.Add(key, masterName);
+            if (shapes.Length > 0) addShapes((targetMaster, shapes));
             if (TryGetDirectMasterBackground(master, out OdfColor color)) {
                 targetMaster.BackgroundColor = color;
-                solidMasters.Add(master);
-                mappedMasterBackgrounds++;
+                if (solidMasters.Add(master)) mappedMasterBackgrounds++;
             }
         }
         targetSlide.MasterPageName = masterName;
@@ -287,10 +292,10 @@ public static partial class PowerPointOdpConverterExtensions {
     }
 
     private static int CountUnmappedUnusedPowerPointMastersAndLayouts(PowerPointPartRef presentation,
-        IReadOnlyDictionary<PowerPointPartRef, string> usedMasters, IReadOnlyDictionary<PowerPointPartRef, string> usedLayouts) {
+        HashSet<PowerPointPartRef> usedMasters, IReadOnlyDictionary<PowerPointPartRef, string> usedLayouts) {
         int count = 0;
         foreach (PowerPointPartRef master in MasterParts(presentation)) {
-            if (!usedMasters.ContainsKey(master) &&
+            if (!usedMasters.Contains(master) &&
                 (HasDrawingContent(master.Root) || HasAuthoredPowerPointMasterContent(master) || SlideBackground(master.Root).Exists)) count++;
             foreach (PowerPointPartRef layout in LayoutParts(master)) {
                 if (!usedLayouts.ContainsKey(layout) &&
@@ -309,7 +314,7 @@ public static partial class PowerPointOdpConverterExtensions {
         return (baseline.MasterPages[0].Name, baseline.Layouts[0].Name);
     });
 
-    private static int CountUnmappedOdpMasterLayouts(OdpDocument source) {
+    private static int CountUnmappedOdpMasterLayouts(OdpDocument source, ISet<XElement> shownMasterShapes) {
         IReadOnlyList<OdpMasterPage> masters = source.MasterPages;
         IReadOnlyList<OdpPresentationLayout> layouts = source.Layouts;
         if (masters.Count == 0 && layouts.Count == 0) return 0;
@@ -317,7 +322,9 @@ public static partial class PowerPointOdpConverterExtensions {
         XNamespace presentation = "urn:oasis:names:tc:opendocument:xmlns:presentation:1.0";
         XNamespace draw = "urn:oasis:names:tc:opendocument:xmlns:drawing:1.0";
         XDocument styles = source.Package.GetXml("styles.xml");
-        bool hasContent = styles.Descendants(style + "master-page").Any(master => master.Elements().Any()) ||
+        bool hasContent = styles.Descendants(style + "master-page").Any(master => master.Elements().Any(element =>
+                element.Name.Namespace != OdfNamespaces.Draw || element.Attribute(OdfNamespaces.Presentation + "class") != null ||
+                !element.DescendantsAndSelf().Any(shownMasterShapes.Contains))) ||
             styles.Descendants(style + "presentation-page-layout").Any(layout =>
                 layout.Elements(presentation + "placeholder").Any() || layout.Elements().Any(element =>
                     element.Name != presentation + "placeholder"));

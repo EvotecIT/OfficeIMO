@@ -7,11 +7,8 @@ Open work for exporting and converting presentations. The [PowerPoint support ma
 - **Created SmartArt hierarchies**: Say in the layout definition where the lines between the levels bend. Without that, Office and our exports draw the bend at the edge of the upper box instead of midway.
 - **Reflections, depth and bevel materials**: Draw the reflections, compound lines, depth and turned views of shapes, and bevels of metal, plastic and other materials or under other lights, which are reported today, checked against PowerPoint-produced pages.
 - **Text effects**: Draw the gradients and reflections of letters, and curved text, which are reported today, and check the outlines, shadows and glows of letters against PowerPoint-produced pages.
+- **Freeforms without a text area**: Draw the text of a freeform that states no text area where PowerPoint shows it, around the top left corner. Images and PDF files place it inside the shape today. Files that OfficeIMO writes state the area.
 - **PPT and PPTX side by side**: Save the same decks from PowerPoint as PPT and PPTX and compare page count, text and pages, because the test decks have no such pairs yet.
 - **Effects in saved PPT files**: Keep bevels, the gradients and transparency of letters, and the exact theme colors of some fills. Saving 88 test decks as PPT visibly changes 34 of 1030 slides, 30 of them with charts kept as pictures.
 - **Shape details in saved PPT files**: Keep shapes with soft edges at their exact size. Keep the hole of an adjusted donut, the rings of block arcs and no-smoking signs, and the corner of a rounded callout beside its pointer, which PowerPoint shows a few points off.
 - **Placeholders in saved PPT files**: Leave out the empty title placeholders that a slide without them gets. Find out why text in a placeholder without a place in the layout moves up by a few points.
-
-## OpenDocument conversion
-
-- **PowerPoint and ODP**: Write text that shrinks to fit its box, picture bullets, right margins and tab stops. Carry over more fields, notes formatting, master layout, advanced shapes, media and animation timing. Check with files from several producers, and report every loss under strict conversion.
