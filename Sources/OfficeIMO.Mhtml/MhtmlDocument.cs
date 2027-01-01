@@ -425,7 +425,8 @@ public sealed partial class MhtmlDocument : IDisposable {
 
     private static EmailDocument CreateMimeDocument(string html, IEnumerable<MhtmlResource> resources,
         string? contentLocation, string? rootContentId, string? subject) {
-        var document = EmailDocument.Create()
+        // EmailDocument.Create notes the time for the Date header, which would make every save of the same page different.
+        var document = new EmailDocument()
             .Format(EmailFileFormat.Eml)
             .OutlookItemKind(OutlookItemKind.Message)
             .Subject(subject);

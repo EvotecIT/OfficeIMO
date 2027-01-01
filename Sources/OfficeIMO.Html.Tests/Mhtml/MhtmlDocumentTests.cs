@@ -8,6 +8,14 @@ using Xunit;
 namespace OfficeIMO.Html.Tests;
 
 public sealed class MhtmlDocumentTests {
+    [Fact]
+    public void CreatedArchiveDoesNotStateWhenItWasMade() {
+        string archive = System.Text.Encoding.UTF8.GetString(MhtmlDocument.Create("<p>Page</p>", new MhtmlCreateOptions { Subject = "Page" }).ToBytes());
+
+        Assert.Contains("Subject: Page", archive, StringComparison.Ordinal);
+        Assert.DoesNotContain("\nDate:", archive, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData(HtmlRenderIntentProfile.ScreenMediaPaged)]
     [InlineData(HtmlRenderIntentProfile.ScreenSnapshotPaged)]
