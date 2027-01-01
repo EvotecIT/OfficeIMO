@@ -62,6 +62,29 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Fact]
+    public void StandaloneSheetChecksItsPageOptionsEvenWithoutAPrinterOrRectangleExtension() {
+        static void Check(byte[] options, bool duplicate = false, bool extraSheet = false) {
+            var report = PrinterPageDefinition(1, 9, "", 11904, 16834, 100, 2, [], 2, withoutPrinter: true,
+                standardSetup: true, setupExtension: options, duplicateSetup: duplicate);
+            if (extraSheet) report = [.. report, .. Record(0x018e, Dword(11904), Dword(16834), UnsetTextReferences(4), Word(1))];
+            using var source = new MemoryStream(OfficeCompoundFileWriter.Write([
+                new OfficeCompoundStream("Contents", DefinitionStream(report))
+            ]));
+            Assert.False(CrystalReport.ReadDefinition(source).IsComplete);
+            source.Position = 0;
+            var document = CrystalReport.Load(source);
+            Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", document.PrintDiagnostic?.Code);
+            Assert.Empty(document.Compile(ReportOutputs.ExcelData).Diagnostics);
+        }
+
+        byte[] unknown = CompactPortraitPageSetup(2);
+        unknown[83] = 90;
+        Check(unknown);
+        Check([], duplicate: true);
+        Check([], extraSheet: true);
+    }
+
+    [Fact]
     public void StandaloneCompactA4DoubleWordRequiresTheFullMatchingSetupAndRectangle() {
         ReportDocument Read(int width, byte[] extension, byte[] setup) {
             var source = PrinterPageDefinition(1, 9, "", width, 16841, 100, 2, extension, 2, withoutPrinter: true,

@@ -279,12 +279,12 @@ internal sealed partial class CrystalLayoutReader {
             Require(pageSetupCount == 1 && paperRectangleCount <= 1 && printer is null, "Mailing label paper setup");
             if (!hasPaperRectangle && defaultPaperTwips is { } supplied) (paperWidth, paperHeight) = supplied;
         }
+        bool legacySetup = defaultPrinterPaper && (_isVersionEleven ? pageSetup.Is(CrystalPaperStyle.Eleven)
+            : _embeddedBand == ReportBandKind.PageHeader ? pageSetup.Is(CrystalPaperStyle.LegacyEmbedded)
+            : pageSetup.Style is CrystalPaperStyle.Legacy or CrystalPaperStyle.LegacyAlternate);
         if (defaultPrinterPaper && pageSetupCount == 1 && !hasPaperRectangle && printer is null
             && defaultPaperTwips is { } printerPaper) {
-            bool matchesSetup = _isVersionEleven ? pageSetup.Is(CrystalPaperStyle.Eleven)
-                : _embeddedBand == ReportBandKind.PageHeader ? pageSetup.Is(CrystalPaperStyle.LegacyEmbedded)
-                : pageSetup.Style is CrystalPaperStyle.Legacy or CrystalPaperStyle.LegacyAlternate;
-            Require(matchesSetup, "Legacy default-printer page setup options");
+            Require(legacySetup, "Legacy default-printer page setup options");
             (paperWidth, paperHeight) = printerPaper;
         }
         if (matrixDefaultPaper) {
@@ -338,6 +338,15 @@ internal sealed partial class CrystalLayoutReader {
         double rightMarginOverlap = Points(Math.Min(margins[1], allowance));
         double measurementWidth = width - Points((long)margins[0] + margins[1]) + rightMarginOverlap;
         ValidateInBandDrawings(measurementWidth);
+        if (printer is null) {
+            // A standalone sheet has no driver to validate its option block.
+            // Check every nonempty block even when the rectangle has no extension.
+            Require(pageSetupCount == 1 && paperRectangleCount <= 1, "Multiple paper rectangles or page setups");
+            Require(pageSetup.Style == CrystalPaperStyle.Absent || explicitLetterPaper || mailingLabelSetup
+                || matrixDefaultPaper || letterPageRectangleSetup || legacySetup || roundedDefaultForm
+                || standaloneA4 && pageSetup.Length == 103 && pageSetup.Is(CrystalPaperStyle.Compact),
+                "Paper options");
+        }
         var reportHeaders = Bands(0x008d);
         ValidateSpanningReportHeaderBoxes(reportHeaders, measurementWidth);
         var pageHeader = Bands(0x0091);
