@@ -36,7 +36,8 @@ public sealed partial class WordPdfWordLayoutTests {
     public void SaveAsPdf_HeaderGroupInACellIsNotReported() {
         string line = Paragraph(null, 240, InlineGroup(100D, "<w:r><w:t>GROUPED</w:t></w:r>"));
         using WordDocument document = Load(Paragraph("BODY", 240), header: Table(300D, Row(Cell(300D, line))) + "<w:p/>");
-        Assert.Empty(document.ConvertToPdfWithEvidence().Warnings);
+        // A font that this machine lacks is a report of its own.
+        Assert.DoesNotContain(document.ConvertToPdfWithEvidence().Warnings, warning => warning.Code != "font-family-substitution");
     }
 
     // The groups of a header line do not join the structure of a tagged PDF, which the body's own groups do.
