@@ -140,7 +140,7 @@ public static partial class PowerPointOdpConverterExtensions {
     private static bool HasUnmappedPowerPointShapeAppearance(OfficeXmlNode properties) {
         if (properties.HasAttributes) return true;
         OfficeXmlNode[] fills = properties.Children().ToList().Where(IsFillElement).ToArray();
-        if (fills.Length > 1 || fills.Length == 1 && !IsDirectShapeFill(fills[0]) && !fills[0].Is(Drawing, "noFill")) return true;
+        if (fills.Length > 1 || fills.Length == 1 && !IsDirectShapeFill(fills[0]) && !fills[0].Is(Drawing, "noFill") && !IsMappedPowerPointGradient(fills[0]) && !IsMappedPowerPointPictureFill(fills[0])) return true;
         OfficeXmlNode outline = properties.Child(Drawing, "ln");
         if (outline.Exists && !IsDirectRgbOutline(outline)) return true;
         return properties.Children().ToList().Any(child => child.LocalName is "effectLst" or "effectDag" or "scene3d" or "sp3d");
@@ -159,8 +159,9 @@ public static partial class PowerPointOdpConverterExtensions {
     private static bool IsUntransformedRgb(OfficeXmlNode element) => element.Is(Drawing, "srgbClr") && element.FirstChild.IsNone;
 
     private static bool IsDirectRgbOutline(OfficeXmlNode outline) =>
-        outline.Attributes().All(attribute => attribute.LocalName == "w") &&
-        outline.Children().Count == 1 && (IsDirectShapeFill(outline.FirstChild) || outline.FirstChild.Is(Drawing, "noFill"));
+        outline.Attributes().All(static attribute => attribute.LocalName is "w" or "cap" || (attribute.LocalName, attribute.Value) is ("cmpd", "sng") or ("algn", "ctr")) &&
+        outline.Children().ToList() is { Count: > 0 } parts && (IsDirectShapeFill(parts[0]) || parts[0].Is(Drawing, "noFill")) &&
+        parts.Skip(1).All(static part => part.LocalName is "prstDash" or "round" or "bevel" or "miter" or "headEnd" or "tailEnd");
 
     private static bool HasUnmappedPictureBlipAppearance(OfficeXmlNode picture) {
         OfficeXmlNode fill = picture.Child(Presentation, "blipFill");
@@ -187,6 +188,8 @@ public static partial class PowerPointOdpConverterExtensions {
             if (shape.Child(Presentation, "txBody").IsNone) return false;
             OfficeXmlNode properties = shape.Child(Presentation, "spPr");
             OfficeXmlNode preset = properties.Child(Drawing, "prstGeom");
+            // Only frames can be placeholders, so these become rectangles. Other shapes keep their outline around the text.
+            if (Placeholder(shape, "nvSpPr").IsNone) return false;
             return properties.Child(Drawing, "custGeom").Exists ||
                 preset.Exists && (preset.Attribute("prst") != "rect" || preset.Child(Drawing, "avLst").FirstChild.Exists);
         }));
@@ -194,22 +197,17 @@ public static partial class PowerPointOdpConverterExtensions {
     private static int CountUnmappedPowerPointParagraphLayout(IReadOnlyList<PowerPointPartRef> slides) =>
         CountInSlidesAndNotes(slides, root =>
             root.ContentDescendants(Drawing, "pPr").Count(properties =>
-                HasUnmappedAttributes(properties) || properties.Children().ToList().Any(static child => child.LocalName is "tabLst" or "buBlip")) +
+                HasUnmappedAttributes(properties)) +
             root.ContentDescendants(Drawing, "lstStyle").Sum(style => style.Children().ToList().Count(level =>
                 level.LocalName.StartsWith("lvl", StringComparison.Ordinal) &&
                 level.LocalName.EndsWith("pPr", StringComparison.Ordinal) && (!IsListStyleOfTextBox(style, root) ? HasProperties(level) :
                     HasUnmappedAttributes(level) || level.BooleanAttribute("rtl") == true || level.Children().ToList().Any(static child =>
-                        child.LocalName is "tabLst" or "buBlip" or "extLst" || child.LocalName == "defRPr" && HasUnmappedPowerPointTextBoxDefaults(child))))));
+                        child.LocalName == "extLst" || child.LocalName == "defRPr" && HasUnmappedPowerPointTextBoxDefaults(child))))));
 
     private static bool HasUnmappedAttributes(OfficeXmlNode paragraph) =>
-        paragraph.Attributes().Any(static attribute => attribute.LocalName is not ("algn" or "rtl" or "lvl" or "marL" or "indent"));
-
-    private static int CountUnmappedPowerPointTransitionTiming(IReadOnlyList<PowerPointSlide> slides) =>
-        slides.Count(slide => {
-            OfficeXmlNode transition = slide.GetTransitionNode();
-            return transition.Child(Presentation, "sndAc").Exists || transition.Attributes().Any(attribute =>
-                attribute.LocalName is "advTm" or "advClick" or "spd" or "dur");
-        });
+        paragraph.Attributes().Any(static attribute => attribute.LocalName is not ("algn" or "rtl" or "lvl" or "marL" or "marR" or "indent" or "defTabSz") &&
+            // PowerPoint states its own defaults on many paragraphs.
+            (attribute.LocalName, attribute.Value) is not (("eaLnBrk", "1" or "true") or ("latinLnBrk", "0" or "false") or ("hangingPunct", _) or ("fontAlgn", "auto" or "base")));
 
     private static bool HasPowerPointDynamicSlideBackground(PowerPointPartRef slide) {
         OfficeXmlNode background = slide.Root.Child(Presentation, "cSld").Child(Presentation, "bg");

@@ -613,6 +613,21 @@ namespace OfficeIMO.PowerPoint {
             properties.AddOrdered(OfficeXmlNamespaces.DrawingML, "buChar", ATextParagraphPropertiesView.Order).SetAttribute("char", bulletChar.ToString());
         }
 
+        /// <summary>Shows a picture of the paragraph's part in front of the paragraph.</summary>
+        internal void SetPictureBullet(string relationshipId) {
+            OfficeXmlNode properties = EnsureProperties();
+            ClearBulletInternal(properties);
+            OfficeXmlNode bullet = properties.AddOrdered(OfficeXmlNamespaces.DrawingML, "buBlip", ATextParagraphPropertiesView.Order);
+            bullet.Append(bullet.CreateElement(OfficeXmlNamespaces.DrawingML, "blip")).SetAttribute(OfficeXmlNamespaces.Relationships, "embed", relationshipId);
+            MarkEdited();
+        }
+
+        /// <summary>Sets a paragraph attribute that has no property of its own.</summary>
+        internal void SetLayoutAttribute(string name, string? value) {
+            EnsureProperties().SetAttribute(name, value);
+            MarkEdited();
+        }
+
         /// <summary>
         /// Applies the numbering style and continues the list unless a start value is supplied.
         /// </summary>

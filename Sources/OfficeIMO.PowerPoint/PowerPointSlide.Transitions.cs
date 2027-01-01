@@ -191,6 +191,13 @@ namespace OfficeIMO.PowerPoint {
             transition.SetAttribute(P14Namespace, "dur", ToMillisecondsString(seconds));
         }
 
+        /// <summary>Adds the element that holds the timing of a slide change, for a slide that changes without an effect.</summary>
+        internal void EnsureTransitionNode() {
+            if (GetTransitionNode().Exists) return;
+            CreateDirectTransition(PartRef.Root);
+            PartRef.MarkEdited();
+        }
+
         internal OfficeXmlNode GetTransitionNode() => GetTransitionNode(PartRef.Root, OwnerDocument.SlideTransitionCompatibilityTarget);
 
         private static OfficeXmlNode GetTransitionNode(OfficeXmlNode root, OfficeOpenXmlFileFormatVersion? target = null) {

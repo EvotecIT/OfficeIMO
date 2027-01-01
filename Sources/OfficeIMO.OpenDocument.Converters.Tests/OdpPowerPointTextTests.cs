@@ -91,9 +91,14 @@ public sealed class OdpPowerPointTextTests {
             "<draw:page draw:style-name=\"dp1\" draw:master-page-name=\"Standard\" presentation:use-footer-name=\"f\"/>" +
             "<draw:page draw:style-name=\"dp2\" draw:master-page-name=\"Standard\" presentation:use-footer-name=\"f\"/>");
 
-        Assert.Equal(new[] { "Confidential", "Quarterly", "Page 1" }, target.Slides[0].TextBoxes.Select(box => box.Text));
-        Assert.Equal("Stamp", target.Slides[0].TextBoxes.First().AltText);
-        Assert.Equal(new[] { "Confidential" }, target.Slides[1].TextBoxes.Select(box => box.Text));
+        // Both slides take the text of the master page from their layout. The first slide has its own layout with the number.
+        PowerPointTextBox stamp = Assert.Single(target.Slides[0].Layout!.Shapes.OfType<PowerPointTextBox>(), static box => box.Text == "Confidential");
+        Assert.Equal("Stamp", stamp.AltText);
+        Assert.Equal(new[] { "Quarterly" }, target.Slides[0].TextBoxes.Select(box => box.Text));
+        Assert.Empty(target.Slides[1].TextBoxes);
+        Assert.Equal(PowerPointParagraphInlineKind.Field, Assert.Single(target.Slides[0].Layout!.Shapes.OfType<PowerPointTextBox>(), static box => box.Text == "Page 1").Paragraphs[0].InlineNodes[1].Kind);
+        Assert.Single(target.Slides[1].Layout!.Shapes.OfType<PowerPointTextBox>(), static box => box.Text == "Confidential");
+        Assert.DoesNotContain(target.Slides[1].Layout!.Shapes.OfType<PowerPointTextBox>(), static box => box.Text == "Page 1");
         Assert.Contains(report.Mappings, mapping => mapping.Feature == "slide-headers-footers" && mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
     }
 
@@ -118,11 +123,12 @@ public sealed class OdpPowerPointTextTests {
 
         Assert.NotNull(slide.Descendants(p + "bg").Single().Descendants(a + "gradFill").Single());
         XElement[] shapes = slide.Descendants(p + "spPr").ToArray();
-        Assert.Equal(3, shapes.Length); // The strip of the master page, the shape and the line.
-        Assert.Single(shapes[1].Descendants(a + "custGeom"));
-        Assert.Single(shapes[1].Elements(a + "gradFill"));
-        Assert.Equal(330 * 60000, (int)shapes[1].Element(a + "xfrm")!.Attribute("rot")!);
-        XElement line = shapes[2].Element(a + "ln")!;
+        Assert.Equal(2, shapes.Length); // The strip of the master page is on the layout.
+        Assert.Single(target.Slides[0].Layout!.Shapes, static shape => shape.Fill?.GradientStops?.Count > 1);
+        Assert.Single(shapes[0].Descendants(a + "custGeom"));
+        Assert.Single(shapes[0].Elements(a + "gradFill"));
+        Assert.Equal(330 * 60000, (int)shapes[0].Element(a + "xfrm")!.Attribute("rot")!);
+        XElement line = shapes[1].Element(a + "ln")!;
         Assert.True(line.Element(a + "prstDash") != null || line.Element(a + "custDash") != null);
         Assert.Single(line.Elements(a + "tailEnd"));
     }

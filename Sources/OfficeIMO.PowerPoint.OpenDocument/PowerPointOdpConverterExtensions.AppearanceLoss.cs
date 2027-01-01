@@ -41,13 +41,24 @@ public static partial class PowerPointOdpConverterExtensions {
             OdfNamespaces.Style + "paragraph-properties");
         XElement? authored = EffectiveOdfStyleProperties(source, OdfStyleFamily.Paragraph, styleName,
             OdfNamespaces.Style + "paragraph-properties", includeDefault: false);
-        if (paragraph?.Attributes().Any(attribute => authored?.Attribute(attribute.Name) == null) == true)
-            return true;
-        if (paragraph != null && (paragraph.HasElements || paragraph.Attributes().Any(attribute =>
-            attribute.Name != OdfNamespaces.Fo + "text-align" &&
-            attribute.Name != OdfNamespaces.Fo + "line-height" &&
-            attribute.Name != OdfNamespaces.Style + "writing-mode"))) return true;
+        if (paragraph != null && (paragraph.Elements().Any(static child => child.Name != OdfNamespaces.Style + "tab-stops" ? child.HasAttributes || child.HasElements : !IsMappedOdpTabStops(child)) ||
+            paragraph.Attributes().Any(attribute => !IsMappedOdpParagraphProperty(attribute, authored?.Attribute(attribute.Name) == null)))) return true;
         return HasUnmappedOdpCharacterSpacing(source, OdfStyleFamily.Paragraph, styleName);
+    }
+
+    private static bool IsMappedOdpParagraphProperty(XAttribute attribute, bool isDefault) {
+        XName name = attribute.Name;
+        if (name == OdfNamespaces.Fo + "text-align" || name == OdfNamespaces.Fo + "line-height" || name == OdfNamespaces.Style + "writing-mode") return !isDefault;
+        if (name == OdfNamespaces.Fo + "margin" || name == OdfNamespaces.Fo + "margin-left" || name == OdfNamespaces.Fo + "margin-right" ||
+            name == OdfNamespaces.Fo + "margin-top" || name == OdfNamespaces.Fo + "margin-bottom" || name == OdfNamespaces.Fo + "text-indent" ||
+            name == OdfNamespaces.Style + "tab-stop-distance") return OdfLength.ParseOfficeLength(attribute.Value) != null;
+        // What these say is what PowerPoint does anyway.
+        return name == OdfNamespaces.Text + "relative-tab-stop-position" || name == OdfNamespaces.Text + "enable-numbering" ||
+            name == OdfNamespaces.Style + "vertical-align" && attribute.Value is "auto" or "baseline" || name == OdfNamespaces.Style + "line-break" && attribute.Value is "strict" ||
+            name == OdfNamespaces.Style + "punctuation-wrap" || name == OdfNamespaces.Style + "text-autospace" ||
+            name == OdfNamespaces.Style + "font-independent-line-spacing" && attribute.Value is "false" or "0" ||
+            name == OdfNamespaces.Style + "auto-text-indent" && attribute.Value is "false" or "0" ||
+            name == OdfNamespaces.Fo + "hyphenation-ladder-count" && attribute.Value == "no-limit";
     }
 
     private static bool HasUnmappedOdpCharacterSpacing(OdpDocument source, OdfStyleFamily family,
@@ -226,7 +237,6 @@ public static partial class PowerPointOdpConverterExtensions {
                     (properties.HasAttributes || properties.HasElements));
         return notes.HasAttributes || defaultFrameAppearance || notes.Descendants().Any(element =>
             element.Name == OdfNamespaces.Text + "h" ||
-            element.Name == OdfNamespaces.Text + "list" ||
             element.Name.Namespace == OdfNamespaces.Table ||
             element.Name.Namespace == OdfNamespaces.Draw &&
             element.Name != OdfNamespaces.Draw + "frame" &&
@@ -245,9 +255,7 @@ public static partial class PowerPointOdpConverterExtensions {
         return properties?.Element(OdfNamespaces.Presentation + "sound") != null ||
             slide.Element.Element(OdfNamespaces.Presentation + "sound") != null ||
             properties?.Attribute(OdfNamespaces.Presentation + "transition-change") != null ||
-            properties?.Attribute(OdfNamespaces.Presentation + "duration") != null ||
-            slide.Element.Attribute(OdfNamespaces.Presentation + "transition-change") != null ||
-            slide.Element.Attribute(OdfNamespaces.Presentation + "duration") != null;
+            slide.Element.Attribute(OdfNamespaces.Presentation + "transition-change") != null;
     }
 
     private static bool HasUnmappedOdpTableAppearance(OdpTable table) {

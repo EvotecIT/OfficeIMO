@@ -39,4 +39,31 @@ public sealed class PowerPointOdpShapeLookTests {
         Assert.Equal(20D, triangle.Top.ToPoints(), 1);
         Assert.Equal(0.4D, triangle.FillOpacity!.Value, 2);
     }
+
+    [Fact]
+    public void TextKeepsTheShapeAroundItAndLinesTheirArrowheads() {
+        using PowerPointDocument source = PowerPointDocument.Create();
+        PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);
+        slide.AddTextShape(OfficePresetShapeType.Star5, "Star", OfficeLength.Points(20D), OfficeLength.Points(20D), OfficeLength.Points(90D), OfficeLength.Points(90D));
+        slide.AddTextShape(OfficePresetShapeType.Line, "On a line", OfficeLength.Points(20D), OfficeLength.Points(130D), OfficeLength.Points(90D), OfficeLength.Points(30D));
+        PowerPointAutoShape line = slide.AddLine(OfficeLength.Points(20D), OfficeLength.Points(200D), OfficeLength.Points(120D), OfficeLength.Points(200D));
+        line.StrokeColor = OfficeColor.FromRgb(0, 90, 158);
+        line.StrokeWidth = OfficeLength.Points(3D);
+        line.StrokeDashStyle = OfficeStrokeDashStyle.Dash;
+        line.EndArrow = OfficeLineMarkerKind.Triangle;
+
+        OdfConversionResult<OdpDocument> conversion = source.ConvertToOdpWithEvidence();
+        Assert.DoesNotContain(conversion.Report.Mappings, static mapping => mapping.Feature is "shape-geometry" or "shape-appearance");
+        using PowerPointDocument again = OdpDocument.Load(new MemoryStream(conversion.Value.ToBytes())).ConvertToPowerPointWithEvidence().Value;
+        PowerPointTextBox[] words = again.Slides[0].Shapes.OfType<PowerPointTextBox>().ToArray();
+        Assert.Equal(new[] { "Star", "On a line" }, words.Select(static box => box.Text));
+        Assert.All(words, static box => Assert.True(box.ContainsCustomGeometry));
+        PowerPointShape arrow = Assert.Single(again.Slides[0].Shapes, static shape => shape is not PowerPointTextBox);
+        Assert.NotNull(arrow.EndArrow);
+        // ODP measures dashes, so the line comes back with a pattern of its own.
+        using var package = new System.IO.Compression.ZipArchive(new MemoryStream(again.ToBytes()));
+        using var part = new StreamReader(package.GetEntry("ppt/slides/slide1.xml")!.Open());
+        Assert.Contains("custDash", part.ReadToEnd());
+        Assert.Empty(again.ValidateDocument());
+    }
 }

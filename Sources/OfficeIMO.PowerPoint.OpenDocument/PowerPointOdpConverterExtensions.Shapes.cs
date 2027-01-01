@@ -9,8 +9,7 @@ namespace OfficeIMO.PowerPoint.OpenDocument;
 public static partial class PowerPointOdpConverterExtensions {
     private const int MaximumOrientedContours = 256;
 
-    private static bool CanTurnOdpShape(PowerPointShape shape) => shape is PowerPointTextBox or PowerPointImage ||
-        shape is PowerPointAutoShape { ShapeType: not OfficePresetShapeType.Line };
+    private static bool CanTurnOdpShape(PowerPointShape shape) => shape is PowerPointTextBox or PowerPointImage or PowerPointAutoShape or PowerPointConnector or PowerPointMedia;
 
     /// <summary>Turns a shape around its centre. ODF turns it around the corner of the page first and then moves it into place.</summary>
     private static void TurnOdpShape(OdpShape target, double degrees) {
@@ -22,23 +21,6 @@ public static partial class PowerPointOdpConverterExtensions {
         target.Element.SetAttributeValue(OdfNamespaces.Svg + "x", null);
         target.Element.SetAttributeValue(OdfNamespaces.Svg + "y", null);
         target.NativeTransform = string.Format(CultureInfo.InvariantCulture, "rotate({0:0.########}) translate({1:0.####}pt {2:0.####}pt)", -angle, left, top);
-    }
-
-    /// <summary>Turns a rectangle into the freeform that the shape shows, where one path can hold it.</summary>
-    private static bool TryWriteOdpPath(PowerPointAutoShape source, OdpShape target) {
-        OfficeShape? geometry;
-        try {
-            geometry = source.CustomGeometry;
-        } catch (NotSupportedException) {
-            return false;
-        }
-        if (geometry == null || geometry.PathCommands.Count is 0 or > OdgShape.MaximumGeometryItems ||
-            geometry.Width is not (>= 1D and <= int.MaxValue) || geometry.Height is not (>= 1D and <= int.MaxValue)) return false;
-        target.Element.Name = OdfNamespaces.Draw + "path";
-        target.Element.SetAttributeValue(OdfNamespaces.Svg + "viewBox", new OdfViewBox(0, 0, (int)geometry.Width, (int)geometry.Height).ToString());
-        target.Element.SetAttributeValue(OdfNamespaces.Svg + "d", OdgShape.FormatCommands(geometry.PathCommands));
-        target.FillRule = OfficeFillRule.NonZero;
-        return true;
     }
 
     /// <summary>Writes the outline of a native shape. The last PowerPoint shape it needs holds the text.</summary>
@@ -185,6 +167,8 @@ public static partial class PowerPointOdpConverterExtensions {
         }
         return groups;
     }
+
+    private static bool HasOdpFill(OdpShape shape) => shape.ReadGraphicProperty(OdfNamespaces.Draw + "fill") is "solid" or "gradient" or "bitmap";
 
     private static bool HasOdpFill(OfficeShape shape) => shape.FillColor.HasValue || shape.FillGradient != null || shape.FillRadialGradient != null;
 
@@ -368,7 +352,7 @@ public static partial class PowerPointOdpConverterExtensions {
         switch (gradient.Style) {
             case OdfGradientStyle.Linear:
                 // ODF counts from top to bottom, PowerPoint from left to right.
-                return OfficeShapeFill.LinearGradient(90D - gradient.AngleDegrees, new[] { new OfficeGradientStop(0D, start), new OfficeGradientStop(border, start), new OfficeGradientStop(1D, end) });
+                return OfficeShapeFill.LinearGradient(90D - gradient.AngleDegrees, border == 0D ? new[] { new OfficeGradientStop(0D, start), new OfficeGradientStop(1D, end) } : new[] { new OfficeGradientStop(0D, start), new OfficeGradientStop(border, start), new OfficeGradientStop(1D, end) });
             case OdfGradientStyle.Axial:
                 return OfficeShapeFill.LinearGradient(90D - gradient.AngleDegrees, new[] {
                     new OfficeGradientStop(0D, end), new OfficeGradientStop(border / 2D, end), new OfficeGradientStop(0.5D, start),
@@ -402,12 +386,14 @@ public static partial class PowerPointOdpConverterExtensions {
     }
 
     /// <summary>Copies indents, spacing and the list label of a paragraph.</summary>
-    private static void ApplyOdpPlacement(OdpParagraph source, OdfParagraphPlacement placement, PowerPointParagraph target, bool placeholder, Dictionary<int, (long Number, int Start, PowerPointNumberingScheme Scheme)> numbering) {
+    private static void ApplyOdpPlacement(OdpParagraph source, OdfParagraphPlacement placement, PowerPointParagraph target, bool placeholder, Dictionary<int, (long Number, int Start, PowerPointNumberingScheme Scheme)> numbering, OdpDocument document, Dictionary<string, string> bulletPictures) {
         double left = Math.Min(4000D, placement.Left), first = Math.Max(-left, Math.Min(4000D, placement.FirstLine));
         if (placeholder || left > 0D || first != 0D) {
             target.IndentStart = OfficeLength.Points(left);
             target.FirstLineIndent = OfficeLength.Points(first);
         }
+        if (placeholder || placement.Right > 0D) target.SetLayoutAttribute("marR", OfficeLength.Points(Math.Min(4000D, placement.Right)).ToEmus().ToString(CultureInfo.InvariantCulture));
+        ApplyOdpTabStops(source, placement.TabOrigin, target);
         if (placeholder || placement.Before > 0D) target.SpacingBefore = OfficeLength.Points(Math.Min(1584D, placement.Before));
         if (placeholder || placement.After > 0D) target.SpacingAfter = OfficeLength.Points(Math.Min(1584D, placement.After));
         XElement? level = placement.ListLevel;
@@ -417,12 +403,20 @@ public static partial class PowerPointOdpConverterExtensions {
             if (placeholder) target.ClearBullet();
             return;
         }
+        int depth = int.TryParse((string?)level.Attribute(OdfNamespaces.Text + "level"), out int declared) ? Math.Min(9, Math.Max(1, declared)) : 1;
+        if (depth > 1) target.Level = depth - 1;
+        if (level.Name == OdfNamespaces.Text + "list-level-style-image") {
+            double textSize = source.InlineNodes.Select(static node => node.Run?.FontSize ?? node.Hyperlink?.FontSize).FirstOrDefault(static size => size != null)?.ToPoints()
+                ?? (source.FontSizeValue is { } own && own.TryToPoints(out double ownPoints) ? ownPoints : PowerPointTextDefaults.DefaultFontSizePoints);
+            if (TryApplyOdpPictureBullet(document, level, textSize, target, bulletPictures)) {
+                numbering.Remove(depth);
+                return;
+            }
+        }
         // The round bullet of the symbol font that comes with LibreOffice looks at 45 % like the ordinary one at full size.
         bool largeDot = (string?)level.Attribute(OdfNamespaces.Text + "bullet-char") == "\u25CF" && placement.LabelRun?.FontFamily is "StarSymbol" or "OpenSymbol";
         // Its square bullet has a code that other fonts use for something else.
         bool square = (string?)level.Attribute(OdfNamespaces.Text + "bullet-char") == "\uE00A" && placement.LabelRun?.FontFamily is null or "StarSymbol" or "OpenSymbol";
-        int depth = int.TryParse((string?)level.Attribute(OdfNamespaces.Text + "level"), out int declared) ? Math.Min(9, Math.Max(1, declared)) : 1;
-        if (depth > 1) target.Level = depth - 1;
         foreach (int deeper in numbering.Keys.Where(key => key > depth).ToArray()) numbering.Remove(deeper);
         if (level.Name == OdfNamespaces.Text + "list-level-style-number") {
             PowerPointNumberingScheme scheme = ReadOdpNumberingScheme(level);

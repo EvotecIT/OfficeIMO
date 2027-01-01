@@ -1,5 +1,6 @@
 using OfficeIMO.Drawing;
 using OfficeIMO.OpenDocument;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint;
 using System.Globalization;
 using System.Xml.Linq;
@@ -25,6 +26,14 @@ public static partial class PowerPointOdpConverterExtensions {
                 OfficeAlignment.Right => OfficeTextAreaAlignment.Right,
                 _ => OfficeTextAreaAlignment.Left
             } : OfficeTextAreaAlignment.Left;
+        }
+
+        OfficeXmlNode fit = PowerPointEffectiveRunStyleResolver.ResolveAutoFit(source, out _);
+        if (target is OdpTextBox) target.AutoGrowHeight = fit.Is(Drawing, "spAutoFit");
+        if (fit.Is(Drawing, "normAutofit")) {
+            // The text already has the size that fits. This keeps later edits inside the box; programs read one or the other.
+            target.TextFitMode = OdfTextFitMode.ShrinkToFit;
+            target.EnsureGraphicStyle().SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Draw + "fit-to-size", "shrink-to-fit");
         }
 
         OfficeLength Margin(string attribute, double standard) =>
