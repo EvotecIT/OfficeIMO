@@ -178,6 +178,7 @@ public sealed class PdfUnderstandingWord {
     /// <summary>What the words of one piece of text have in common.</summary>
     internal sealed class WordStyle(double fontSize, double rotationDegrees, double confidence, IReadOnlyList<PdfInferenceEvidence> evidence, PdfLogicalVisualBounds? visualBounds) {
         private WordStyle? _joined;
+        private bool _isJoined;
         internal double FontSize => fontSize;
         internal double RotationDegrees => rotationDegrees;
         internal double Confidence => confidence;
@@ -191,8 +192,13 @@ public sealed class PdfUnderstandingWord {
             BitConverter.DoubleToInt64Bits(confidence) == BitConverter.DoubleToInt64Bits(certainty);
 
         /// <summary>The style of a word of this style after another piece of text was joined to it.</summary>
-        internal WordStyle Join(IReadOnlyList<PdfInferenceEvidence> reasons) => _joined ??=
-            new WordStyle(fontSize, rotationDegrees, Math.Min(confidence, 0.95D), PdfInference.Snapshot(evidence.Concat(reasons)), null);
+        internal WordStyle Join(IReadOnlyList<PdfInferenceEvidence> reasons) {
+            if (_joined is not null) return _joined;
+            var joined = new WordStyle(fontSize, rotationDegrees, Math.Min(confidence, 0.95D), PdfInference.Snapshot(evidence.Concat(reasons)), null) { _isJoined = true };
+            // Only the first join is kept: a word of many pieces would otherwise hold the growing reasons of each step.
+            if (!_isJoined) _joined = joined;
+            return joined;
+        }
     }
     /// <summary>Decoded word text.</summary>
     public string Text { get; private set; }

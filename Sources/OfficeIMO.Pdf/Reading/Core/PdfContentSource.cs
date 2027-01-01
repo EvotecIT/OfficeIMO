@@ -113,7 +113,8 @@ internal readonly struct PdfContentSource {
 
     /// <summary>
     /// False when the content cannot hold this operator of letters. An operator ends at a delimiter, so the same letters
-    /// inside a longer word or at the start of a literal string are none. True can also mean letters inside other text.
+    /// inside a longer word or at the start of a literal string are none. A damaged number can end in the letter e, and the
+    /// operator after it is still read. True can also mean letters inside other text.
     /// </summary>
     internal bool MayHoldOperator(string name) => Text is string text
         ? MayHoldOperator(new PdfStringContentText(text), name)
@@ -124,7 +125,7 @@ internal readonly struct PdfContentSource {
             int found = text.IndexOf(name, start, Length - start);
             if (found < 0) return false;
             int end = found + name.Length;
-            if ((found == 0 || !(IsAsciiLetter(text[found - 1]) || text[found - 1] == '(')) &&
+            if ((found == 0 || !IsAsciiLetter(text[found - 1]) && text[found - 1] != '(' || text[found - 1] is 'e' or 'E') &&
                 (end == Length || !IsAsciiLetter(text[end]))) return true;
             start = found + 1;
         }

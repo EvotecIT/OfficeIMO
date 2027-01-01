@@ -37,6 +37,7 @@ public sealed class PdfReadScanOptimizationTests {
     [InlineData("/Form1 Do")]
     [InlineData("/Form1%c\nDo")]
     [InlineData("BT /F1 12 Tf (Do) Tj ET q/Form1 Do")]
+    [InlineData("q 40 0 0 40 20 20 cm 0eBI /W 1 /H 1 /BPC 8 /CS /G ID x EI Q")]
     public void StructuredReadFindsImagesHoweverTheirOperatorIsSeparated(string content) {
         byte[] source = CreatePage(content, "q 40 0 0 40 20 20 cm BI /W 1 /H 1 /BPC 8 /CS /G ID x EI Q");
 
