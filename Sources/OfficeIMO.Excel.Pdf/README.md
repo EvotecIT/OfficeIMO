@@ -152,7 +152,7 @@ Manual row and column breaks also divide merged cells. Each fragment retains the
 
 - Workbook content is read through `OfficeIMO.Excel`; layout and PDF writing use `OfficeIMO.Pdf`.
 - Some worksheet content is not drawn. Each sheet that has it reports one omission with a count: comments and notes (`comments-omitted`, counted per commented cell), sparklines (`sparklines-omitted`), native in-cell pictures (`worksheet-image`), embedded objects without a stored picture (`embedded-objects-omitted`) and form or ActiveX controls (`form-controls-omitted`). Pictures, charts, SmartArt and drawings that cannot be exported are reported as omissions too.
-- SmartArt is drawn with the worksheet canvas, from the drawing Office stored in the file. A diagram without a drawing that matches its text is laid out by the layout definition in the file. One whose definition cannot be followed, such as a hierarchy or a pyramid, and any shape of a diagram that cannot be drawn, is reported as `worksheet-smart-art`.
+- SmartArt is drawn with the worksheet canvas, from the drawing Office stored in the file. A diagram without a drawing that matches its text is laid out by the layout definition in the file. One whose definition cannot be followed, and any shape of a diagram that cannot be drawn, is reported as `worksheet-smart-art`.
 - Gridlines and row and column headings that a sheet asks to print are not drawn.
 - Worksheet-canvas conditional icons use shared vector artwork and reserve space before cell text. The flow-table profile retains generic indicators; exact native icon pixels and print insets are not guaranteed.
 - Shapes paint above worksheet pictures and charts. Mixed DrawingML object stacking and rich-text runs within a shape are not fully reproduced.
