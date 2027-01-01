@@ -25,5 +25,5 @@
     "OfficeIMO.Rtf",
     "OfficeIMO.Word"
   ],
-  "description": "Reading a document keeps its text when a nested file exceeds a limit of its own format, the syntax is damaged, the name does not match the content or a text file uses an older code page, and a warning says so. Wide sheets, headers and footers, embedded Word files, field links, contact fields and mixed XML text are read in full and in order, and large HTML pages take about half the time and memory allocations."
+  "description": "Reading a document keeps its text when a nested file exceeds a limit of its own format, the syntax is damaged, the name does not match the content or a text file uses an older code page, and a warning says so. Wide sheets, headers and footers, embedded Word files, field links, contact fields and mixed XML text are read in full and in order, and large HTML pages are read faster with about half the memory allocations."
 }
