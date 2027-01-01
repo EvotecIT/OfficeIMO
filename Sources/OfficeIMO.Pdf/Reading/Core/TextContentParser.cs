@@ -635,6 +635,8 @@ internal static partial class TextContentParser {
         Matrix2D textMatrix = Matrix2D.Identity;
         Matrix2D lineMatrix = Matrix2D.Identity;
         (PdfUnsupportedTextMappingException Failure, int? Stream)? unknownTextPosition = null;
+        // One replacement text can cover several parts of a column. Only the first one adds a run, which then reaches to the last.
+        (MarkedContentState State, PdfTextSpan Span, double StartX, double StartY)? replacedColumn = null;
         // Paint selects glyphs by code. Reading text and redaction need the text and refuse a code without it.
         const double DefaultCompositeAdvance = 1000D;
         bool drawsUnmappedCodes = !useLogicalTextFilters && !requireMappedText;
@@ -1353,11 +1355,17 @@ internal static partial class TextContentParser {
                     (length == 1 && code[0] == 0x20 ? wordSpacing : 0D) + (kerningAfterByte?[index - 1] ?? 0D);
             }
             textMatrix = Matrix2D.Multiply(columnMatrix, Matrix2D.Translation(0D, move));
-            if (spans.Count == firstSpan + 1) {
+            (double endX, double endY) = textMatrix.Transform(0D, 0D);
+            (endX, endY) = ctm.Transform(endX, endY);
+            MarkedContentState? replacing = GetActiveActualTextState();
+            if (spans.Count == firstSpan && replacing is not null && replacedColumn is { } first && ReferenceEquals(first.State, replacing) &&
+                PdfVerticalColumn.Create(first.StartX, first.StartY, endX, endY, first.Span.PageFontSize) is { } whole && first.Span.VerticalColumn is { } part &&
+                whole.Advance > part.Advance && Math.Abs(PdfAdvancedUnderstandingStages.NormalizeAngle(whole.RotationDegrees - part.RotationDegrees)) <= 0.5D) {
+                first.Span.VerticalColumn = whole;
+            } else if (spans.Count == firstSpan + 1) {
                 (double startX, double startY) = columnMatrix.Transform(0D, 0D);
-                (double endX, double endY) = textMatrix.Transform(0D, 0D);
                 (startX, startY) = ctm.Transform(startX, startY);
-                (endX, endY) = ctm.Transform(endX, endY);
+                if (replacing is not null) replacedColumn = (replacing, spans[firstSpan], startX, startY);
                 spans[firstSpan].VerticalColumn = PdfVerticalColumn.Create(startX, startY, endX, endY, spans[firstSpan].PageFontSize);
             }
             return true;

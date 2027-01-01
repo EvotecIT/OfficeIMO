@@ -1,17 +1,19 @@
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfAdvancedUnderstandingStages {
-    /// <summary>How far text can lean without being turned. Lines of one block also differ by this much, in a slightly uneven scan for example.</summary>
-    private const double UprightAngle = 2D;
+    /// <summary>How much the angles of the lines of one block can differ, in a slightly uneven scan for example.</summary>
+    private const double AngleSpread = 2D;
+    /// <summary>Lines that lean less than this read in order by their height, also together with straight lines between them.</summary>
+    private const double MinimumTurn = 10D;
 
     /// <summary>Groups text that is turned against the page by its angle, and gives the mean angle of each group.</summary>
     internal static IEnumerable<(double Angle, List<T> Items)> GroupTurned<T>(IEnumerable<T> items, Func<T, double> getRotation) {
         // Upside-down text lies in the middle of this range, so that nothing turned falls on both of its ends.
         var turned = items.Select(item => (Angle: (getRotation(item) % 360D + 360D) % 360D, Item: item))
-            .Where(static entry => entry.Angle > UprightAngle && entry.Angle < 360D - UprightAngle).OrderBy(static entry => entry.Angle).ToList();
+            .Where(static entry => entry.Angle > MinimumTurn && entry.Angle < 360D - MinimumTurn).OrderBy(static entry => entry.Angle).ToList();
         for (int start = 0, end; start < turned.Count; start = end) {
             double sum = turned[start].Angle;
-            for (end = start + 1; end < turned.Count && turned[end].Angle - turned[start].Angle <= UprightAngle; end++) sum += turned[end].Angle;
+            for (end = start + 1; end < turned.Count && turned[end].Angle - turned[start].Angle <= AngleSpread; end++) sum += turned[end].Angle;
             yield return (sum / (end - start), turned.GetRange(start, end - start).ConvertAll(static entry => entry.Item));
         }
     }

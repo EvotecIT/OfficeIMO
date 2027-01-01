@@ -8,10 +8,35 @@ internal static partial class TextLayoutEngine {
     /// </summary>
     internal static List<TextLine> OrderByDominantQuarterTurn(List<TextLine> lines) {
         if (!TryGetQuarterTurnFrame(lines, out PdfTextBaselineCoordinates frame)) return lines;
+        List<TextLine> headings = TakeHeadingsOverVerticalWriting(ref lines, frame);
         _ = ProjectInFrameOrder(lines, frame, alongOrigin: 0D, out int[] order);
-        var ordered = new List<TextLine>(lines.Count);
-        foreach (int index in order) ordered.Add(lines[index]);
-        return ordered;
+        foreach (int index in order) headings.Add(lines[index]);
+        return headings;
+    }
+
+    // In the frame of its columns, a horizontal heading above vertical writing would be read after all of them.
+    private static List<TextLine> TakeHeadingsOverVerticalWriting(ref List<TextLine> lines, PdfTextBaselineCoordinates frame) {
+        var headings = new List<TextLine>();
+        int letters = 0, ideographs = 0;
+        double start = double.PositiveInfinity;
+        foreach (TextLine line in lines) {
+            if (line.Spans.Count == 0 || Math.Abs(PdfAdvancedUnderstandingStages.NormalizeAngle(line.Spans[0].RotationDegrees + 90D)) > 2D) continue;
+            foreach (PdfTextSpan span in line.Spans) start = Math.Min(start, frame.Along(span));
+            foreach (char character in line.Text) {
+                if (!char.IsLetter(character)) continue;
+                letters++;
+                if (PdfVerticalText.IsUprightCharacter(character)) ideographs++;
+            }
+        }
+        if (letters == 0 || ideographs * 2 < letters) return headings;
+        var others = new List<TextLine>(lines.Count);
+        foreach (TextLine line in lines) {
+            bool above = line.Spans.Count > 0 && Math.Abs(PdfAdvancedUnderstandingStages.NormalizeAngle(line.Spans[0].RotationDegrees)) <= 2D &&
+                line.Spans.All(span => frame.Along(span) <= start);
+            (above ? headings : others).Add(line);
+        }
+        if (headings.Count > 0) lines = others;
+        return headings;
     }
 
     /// <summary>
@@ -22,6 +47,7 @@ internal static partial class TextLayoutEngine {
     internal static string? EmitQuarterTurnText(List<TextLine> lines, PdfPageBox pageBox, Options options,
         PdfTextLayoutOptions? layoutOptions) {
         if (!TryGetQuarterTurnFrame(lines, out PdfTextBaselineCoordinates frame)) return null;
+        List<TextLine> headings = TakeHeadingsOverVerticalWriting(ref lines, frame);
         double first = frame.Along(pageBox.Left, pageBox.Bottom);
         double alongMin = first, alongMax = first;
         foreach (double along in new[] {
@@ -32,7 +58,8 @@ internal static partial class TextLayoutEngine {
             alongMax = Math.Max(alongMax, along);
         }
         List<TextLine> projected = ProjectInFrameOrder(lines, frame, alongMin, out _);
-        return EmitText(projected, DetectColumns(projected, alongMax - alongMin, options), layoutOptions);
+        string text = EmitText(projected, DetectColumns(projected, alongMax - alongMin, options), layoutOptions);
+        return headings.Count == 0 ? text : EmitOrderedText(headings) + "\n" + text;
     }
 
     // The frame of the dominant quarter turn, at the text's actual mean angle, so text a degree or two off the

@@ -40,14 +40,32 @@ internal static class PdfOcrTextTurns {
         if (columns.Length == 0) return turns;
         foreach (int index in columns) Set(index, 1);
         int[] continuing = Enumerable.Range(0, words.Count).Where(index => turns![index] == 0 && getLine(words[index]).Line is null && getText(words[index]).Length <= 2).ToArray();
-        var places = new ColumnPlaces<PdfLogicalVisualBounds>(columns.Concat(continuing).Max(index => getBounds(words[index]).Width));
-        foreach (int index in columns) places.Add(getBounds(words[index]), getBounds(words[index]));
-        foreach (int index in continuing) {
+        if (continuing.Length == 0) return turns;
+        var places = new ColumnPlaces<int>(columns.Concat(continuing).Max(index => getBounds(words[index]).Width));
+        foreach (int index in continuing) places.Add(getBounds(words[index]), index);
+        // Each word found goes on with the next one: "東京", "人" and "間" are one column.
+        var reached = new Queue<int>(columns);
+        while (reached.Count > 0) {
             cancellationToken.ThrowIfCancellationRequested();
-            PdfLogicalVisualBounds bounds = getBounds(words[index]);
-            if (places.Near(bounds).Any(column => ContinuesColumn(column, bounds))) Set(index, 1);
+            int previous = reached.Dequeue();
+            PdfLogicalVisualBounds bounds = getBounds(words[previous]);
+            foreach (int next in places.Near(bounds).ToArray()) {
+                // Words of ordinary lines can stand below each other as well, such as the numbers of a list.
+                if (turns![next] != 0 || !MayShareBlock(previous, next) || !ContinuesColumn(bounds, getBounds(words[next])) ||
+                    !IsIdeographic(getText(words[previous])) && !IsIdeographic(getText(words[next]))) continue;
+                Set(next, 1);
+                places.Remove(getBounds(words[next]), next);
+                reached.Enqueue(next);
+            }
         }
         return turns;
+
+        bool MayShareBlock(int first, int second) {
+            var one = getLine(words[first]);
+            var other = getLine(words[second]);
+            return (one.Block is null || other.Block is null || one.Block == other.Block) &&
+                (one.Paragraph is null || other.Paragraph is null || one.Paragraph == other.Paragraph);
+        }
 
         void Set(int index, int turn) => (turns ??= new int[words.Count])[index] = turn;
 

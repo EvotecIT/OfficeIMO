@@ -58,7 +58,23 @@ public sealed class PdfOcrTextDirectionTests {
     public async Task StackedWordsOfOneProviderLineStayUpright() {
         PdfSearchableOcrResult result = await Recognize(new[] { Word("Total", 0.2D, 0.1D, 0.08D, 0.02D, 1), Word("amount", 0.2D, 0.13D, 0.1D, 0.02D, 1) });
 
+        Assert.Equal(new[] { "Total", "amount" }, result.Ocr.Pages[0].Words.Select(static word => word.Text));
         Assert.All(result.Ocr.Pages[0].Words, static word => Assert.Equal(word.Geometry.BottomLeft.Y, word.Geometry.BottomRight.Y, 6));
+    }
+
+    [Fact]
+    public async Task ShortWordsGoOnWithTheColumnOfTheirBlock() {
+        OcrTextSpan[] spans = {
+            Word("間", 0.5D, 0.22D, 0.03D, 0.03D), Word("人", 0.5D, 0.18D, 0.03D, 0.03D), Word("東京", 0.5D, 0.1D, 0.03D, 0.07D), Word("大阪の町", 0.45D, 0.1D, 0.03D, 0.14D),
+            Word("OK", 0.45D, 0.25D, 0.03D, 0.02D)
+        };
+        foreach (OcrTextSpan span in spans) span.BlockId = span.Text == "OK" ? "2" : "1";
+
+        PdfSearchableOcrResult result = await Recognize(spans);
+
+        Assert.Equal("東京人間大阪の町OK", WithoutSpaces(result.Ocr.Text));
+        PdfRecognizedWord other = result.Ocr.Pages[0].Words.Single(static word => word.Text == "OK");
+        Assert.Equal(other.Geometry.BottomLeft.Y, other.Geometry.BottomRight.Y, 6);
     }
 
     [Fact]

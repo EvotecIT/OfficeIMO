@@ -30,6 +30,28 @@ public sealed class PdfReadingDirectionTests {
     }
 
     [Fact]
+    public void HeadingAboveVerticalWritingReadsFirst() =>
+        AssertReads("人間の自由すべての人間は、生まれながら自由である。", Page("Identity-V", At(60, 740, "人間の自由", font: "F3") +
+            At(300, 700, "すべての人間は、生まれながら") + At(270, 700, "自由である。")), static text => text.Replace(" ", string.Empty));
+
+    [Fact]
+    public void ReplacementTextCoversAllPartsOfItsColumn() {
+        PdfTextSpan Read(string content) => Assert.Single(PdfVerticalText.Turn(PdfReadDocument.Open(Page("Identity-V",
+            "/Span << /ActualText <FEFF4EBA9593> >> BDC " + content + " EMC")).Pages[0].GetTextSpans()));
+        PdfTextSpan whole = Read("BT /F1 12 Tf 300 700 Td <4EBA9593> Tj ET"), parts = Read("BT /F1 12 Tf 300 700 Td <4EBA> Tj <9593> Tj ET");
+
+        Assert.Equal(whole.Advance, parts.Advance, 6);
+        Assert.Equal(whole.Y, parts.Y, 6);
+    }
+
+    [Fact]
+    public void StraightLineBetweenLeaningOnesKeepsItsPlace() {
+        string Leaning(double y, double degrees, string text) => At(100, y, text, Math.Cos(degrees * Math.PI / 180D), Math.Sin(degrees * Math.PI / 180D));
+
+        AssertReads("First line Second line Third line", Page("Identity-H", Leaning(700, 3, "First line") + Leaning(685, 1, "Second line") + Leaning(670, 3, "Third line")));
+    }
+
+    [Fact]
     public void RowsOfSingleCharactersAreNoColumns() =>
         AssertReads("甲乙丙A", Page("Identity-H", At(100, 700, "甲") + At(100, 688, "丙") + At(106, 700, "乙") + At(106, 688, "A")), static text => text.Replace(" ", string.Empty));
 
@@ -118,12 +140,13 @@ public sealed class PdfReadingDirectionTests {
             "%PDF-1.7",
             "1 0 obj", "<< /Type /Catalog /Pages 2 0 R >>", "endobj",
             "2 0 obj", "<< /Type /Pages /Count 1 /Kids [3 0 R] >>", "endobj",
-            "3 0 obj", "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R /F2 5 0 R >> >> /Contents 4 0 R >>", "endobj",
+            "3 0 obj", "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R /F2 5 0 R /F3 8 0 R >> >> /Contents 4 0 R >>", "endobj",
             "4 0 obj", "<< /Length " + content.Length + " >>", "stream", content, "endstream", "endobj",
             "5 0 obj", "<< /Type /Font /Subtype /Type0 /BaseFont /Test /Encoding /" + encoding + " /DescendantFonts [6 0 R] /ToUnicode 7 0 R >>", "endobj",
             "6 0 obj", "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Test /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /DW 500 /W [1456 1479 0] >>", "endobj",
             "7 0 obj", "<< /Length " + map.Length + " >>", "stream", map, "endstream", "endobj",
-            "trailer", "<< /Root 1 0 R /Size 8 >>", "%%EOF"
+            "8 0 obj", "<< /Type /Font /Subtype /Type0 /BaseFont /Test /Encoding /Identity-H /DescendantFonts [6 0 R] /ToUnicode 7 0 R >>", "endobj",
+            "trailer", "<< /Root 1 0 R /Size 9 >>", "%%EOF"
         }));
     }
 }
