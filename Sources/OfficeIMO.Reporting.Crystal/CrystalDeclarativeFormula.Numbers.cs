@@ -1,3 +1,4 @@
+using System.Globalization;
 using OfficeIMO.Reporting.Model;
 using TokenKind = OfficeIMO.Reporting.Crystal.CrystalFormulaTokens.TokenKind;
 
@@ -44,6 +45,12 @@ internal sealed partial class CrystalDeclarativeFormula {
             }
         }
 
+        // The native double-to-decimal cast differs between runtimes. Use the same
+        // portable representation as report text and require a lossless trip back.
+        private static bool TryExactDecimal(double value, out decimal amount) =>
+            decimal.TryParse(OfficeRoundTripNumberText.Format(value, CultureInfo.InvariantCulture), NumberStyles.Float,
+                CultureInfo.InvariantCulture, out amount) && (double)amount == value;
+
         private Operand CurrencyNumber(Operand value) {
             string name = _name;
             return new Operand(CrystalSavedFieldType.Number, value.RequiresDetailRows, Evaluate, value.Depth, value.PrintUsage);
@@ -53,7 +60,7 @@ internal sealed partial class CrystalDeclarativeFormula {
                 var result = value.Value(scope, token);
                 if (result is null) return null;
                 decimal money = RequireCurrency(result, name);
-                if ((decimal)(double)money != money)
+                if (!TryExactDecimal((double)money, out var roundTrip) || roundTrip != money)
                     throw new ReportException("CRYSTAL_FORMULA_RANGE", name, "The Number field cannot preserve the Currency result.");
                 return (double)money;
             }

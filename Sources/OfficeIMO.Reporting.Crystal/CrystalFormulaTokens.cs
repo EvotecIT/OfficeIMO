@@ -37,6 +37,11 @@ internal sealed class CrystalFormulaTokens(string source, string name, bool basi
     private static readonly HashSet<string> RangeFunctions = new(StringComparer.OrdinalIgnoreCase) {
         "HasLowerBound", "HasUpperBound", "GetLowerBound", "GetUpperBound", "IncludesLowerBound", "IncludesUpperBound"
     };
+    private static readonly HashSet<string> FinancialFunctions = new(StringComparer.OrdinalIgnoreCase) {
+        "CumIPMT", "CumPrinc", "DB", "DDB", "DollarDE", "DollarFR", "Effect", "FV", "FVSchedule", "IPmt", "IRR", "ISPMT",
+        "MIRR", "Nominal", "NPer", "NPV", "Pmt", "PPmt", "PV", "Rate", "SLN", "SYD", "VDB", "XIRR", "XNPV"
+    };
+    internal static bool IsFinancialFunction(string name) => FinancialFunctions.Contains(name);
     private static readonly HashSet<string> DateRanges = new(StringComparer.OrdinalIgnoreCase) {
         "WeekToDateFromSun", "MonthToDate", "YearToDate", "Last7Days", "Last4WeeksToSun", "LastFullWeek", "LastFullMonth",
         "AllDatesToToday", "AllDatesToYesterday", "AllDatesFromToday", "AllDatesFromTomorrow",
@@ -48,7 +53,7 @@ internal sealed class CrystalFormulaTokens(string source, string name, bool basi
     internal static bool IsRangeFunction(string name) => RangeFunctions.Contains(name);
     internal static bool IsMathFunction(string name) => MathFunctions.Contains(name);
     internal static bool IsScalarFunction(string name) =>
-        ScalarFunctions.Contains(name) || IsMathFunction(name) || IsRangeFunction(name) || IsArrayFunction(name);
+        ScalarFunctions.Contains(name) || IsFinancialFunction(name) || IsMathFunction(name) || IsRangeFunction(name) || IsArrayFunction(name);
 
     private int _position;
     private int _count;

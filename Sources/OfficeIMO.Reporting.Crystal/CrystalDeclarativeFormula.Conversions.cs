@@ -23,8 +23,7 @@ internal sealed partial class CrystalDeclarativeFormula {
                         if (args[0] is double numeric) {
                             if (numeric < (double)long.MinValue / 10000d || numeric > (double)long.MaxValue / 10000d)
                                 throw OutOfRange(name);
-                            money = (decimal)numeric;
-                            if ((double)money != numeric) throw OutOfRange(name);
+                            if (!TryExactDecimal(numeric, out money)) throw OutOfRange(name);
                         } else {
                             var text = (string)args[0];
                             scope.SpendWork(text.Length);

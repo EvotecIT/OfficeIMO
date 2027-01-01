@@ -15,6 +15,7 @@ internal sealed partial class CrystalDeclarativeFormula {
             Operand result;
             if (CrystalFormulaTokens.IsArrayFunction(function)) result = ReadArrayFunction(function, depth);
             else if (CrystalFormulaTokens.IsRangeFunction(function)) result = ReadRangeFunction(function, depth);
+            else if (CrystalFormulaTokens.IsFinancialFunction(function)) result = ReadFinancialFunction(function, depth);
             else {
                 var arguments = ReadArguments(depth);
                 result = function switch {
