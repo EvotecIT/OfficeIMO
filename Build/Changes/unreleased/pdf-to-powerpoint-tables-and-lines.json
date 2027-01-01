@@ -4,5 +4,6 @@
     "OfficeIMO.Pdf.PowerPoint",
     "OfficeIMO.Pdf"
   ],
-  "description": "PDF pages converted to PowerPoint or ODP keep centred table cells and their lines, put words on both sides of a column line in text boxes of their own, and make single lines in a wider font smaller where they would run off the slide or into other content. Root signs and large brackets of TeX fonts are read as the characters they show."
+  "description": "PDF pages converted to PowerPoint or ODP keep centred table cells and their lines, put words on both sides of a column line in text boxes of their own, and make single lines in a wider font smaller where they would run off the slide or into other content. Root signs and large brackets of TeX fonts are read as the characters they show.",
+  "pr": 5317
 }
