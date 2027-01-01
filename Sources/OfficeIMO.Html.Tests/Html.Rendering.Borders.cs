@@ -60,13 +60,10 @@ public sealed partial class HtmlRenderingTests {
         });
         HtmlRenderShape[] edges = rendered.Pages.SelectMany(page => EnumerateRenderVisuals(page.Scene))
             .OfType<HtmlRenderShape>().ToArray();
-        Assert.Contains(edges, shape => shape.Source is "div#title" or "div#title:border-top"
-            && shape.Shape.StrokeColor == OfficeColor.FromRgb(0x4D, 0x80, 0x55)
-            && shape.Shape.StrokeWidth == 1D);
-        Assert.Contains(edges, shape => shape.Source is "div#content" or "div#content:border-top"
-            && shape.Shape.StrokeColor == OfficeColor.FromRgb(0x4D, 0x80, 0x55));
-        Assert.DoesNotContain(edges, shape => shape.Source == "div#reset:border-top");
-        Assert.Contains(edges, shape => shape.Source == "div#reset:border-right");
+        Assert.Equal((1D, OfficeColor.FromRgb(0x4D, 0x80, 0x55)), DrawnBorderSide(edges, "div#title", "top"));
+        Assert.Equal(OfficeColor.FromRgb(0x4D, 0x80, 0x55), DrawnBorderSide(edges, "div#content", "top")?.Color);
+        Assert.Null(DrawnBorderSide(edges, "div#reset", "top"));
+        Assert.NotNull(DrawnBorderSide(edges, "div#reset", "right"));
     }
 
     [Fact]
@@ -91,12 +88,9 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(string.Empty, styles[document.Document.QuerySelector("#color-only")!].GetValue("border"));
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(document);
-        Assert.Contains(rendered.Pages[0].Visuals.OfType<HtmlRenderShape>(), shape =>
-            shape.Source == "div#box:border-top"
-            && shape.Shape.StrokeColor == OfficeColor.FromRgb(248, 249, 250)
-            && shape.Shape.StrokeWidth == 1D);
-        Assert.DoesNotContain(rendered.Pages[0].Visuals.OfType<HtmlRenderShape>(), shape =>
-            shape.Source == "div#box:border-right" || shape.Source == "div#color-only:border-top");
+        Assert.Equal((1D, OfficeColor.FromRgb(248, 249, 250)), DrawnBorderSide(rendered.Pages[0], "div#box", "top"));
+        Assert.Null(DrawnBorderSide(rendered.Pages[0], "div#box", "right"));
+        Assert.Null(DrawnBorderSide(rendered.Pages[0], "div#color-only", "top"));
     }
 
     [Fact]
@@ -121,7 +115,7 @@ public sealed partial class HtmlRenderingTests {
             .Where(shape => shape.Source == "span#clone" && shape.Shape.FillColor == OfficeColor.FromRgb(0xCC, 0xFF, 0xEE))
             .ToList();
         List<HtmlRenderShape> sliceEdges = rendered.Pages[0].Visuals.OfType<HtmlRenderShape>()
-            .Where(shape => shape.Source != null && shape.Source.StartsWith("span#slice:border-", StringComparison.Ordinal))
+            .Where(shape => shape.Source != null && shape.Source.StartsWith("span#slice:border", StringComparison.Ordinal))
             .ToList();
         List<HtmlRenderShape> cloneBorders = rendered.Pages[0].Visuals.OfType<HtmlRenderShape>()
             .Where(shape => shape.Source == "span#clone" && shape.Shape.StrokeColor == OfficeColor.Blue)
@@ -129,8 +123,8 @@ public sealed partial class HtmlRenderingTests {
 
         Assert.True(sliceBackgrounds.Count >= 2);
         Assert.Equal(sliceBackgrounds.Count, cloneBackgrounds.Count);
-        Assert.Single(sliceEdges, shape => shape.Source == "span#slice:border-left");
-        Assert.Single(sliceEdges, shape => shape.Source == "span#slice:border-right");
+        Assert.Single(sliceEdges, shape => DrawnBorderSide(new[] { shape }, "span#slice", "left") != null);
+        Assert.Single(sliceEdges, shape => DrawnBorderSide(new[] { shape }, "span#slice", "right") != null);
         Assert.Equal(cloneBackgrounds.Count, cloneBorders.Count);
         Assert.All(cloneBorders, shape => Assert.Equal(OfficeColor.Blue, shape.Shape.StrokeColor));
         Assert.True(HtmlComputedStyleEngine.IsApplicableSupports("(box-decoration-break:slice)"));
@@ -154,14 +148,13 @@ public sealed partial class HtmlRenderingTests {
         List<HtmlRenderShape> edges = rendered.Pages
             .SelectMany(page => EnumerateRenderVisuals(page.Scene))
             .OfType<HtmlRenderShape>()
-            .Where(shape => shape.Source != null && shape.Source.StartsWith("span#paged-slice:border-", StringComparison.Ordinal))
+            .Where(shape => shape.Source != null && shape.Source.StartsWith("span#paged-slice:border", StringComparison.Ordinal))
             .ToList();
 
         Assert.True(rendered.Pages.Count >= 2);
-        Assert.Single(edges, shape => shape.Source == "span#paged-slice:border-left");
-        Assert.Single(edges, shape => shape.Source == "span#paged-slice:border-right");
-        Assert.DoesNotContain(rendered.Pages.Skip(1).SelectMany(page => EnumerateRenderVisuals(page.Scene)).OfType<HtmlRenderShape>(),
-            shape => shape.Source == "span#paged-slice:border-left");
+        Assert.Single(edges, shape => DrawnBorderSide(new[] { shape }, "span#paged-slice", "left") != null);
+        Assert.Single(edges, shape => DrawnBorderSide(new[] { shape }, "span#paged-slice", "right") != null);
+        Assert.NotNull(DrawnBorderSide(rendered.Pages[0], "span#paged-slice", "left"));
     }
 
     [Fact]
@@ -342,7 +335,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Contains(mixed, shape => shape.Source == "div#mixed-border:border-top" && shape.Shape.StrokeWidth == 2D && shape.Shape.StrokeColor == OfficeColor.Red);
         Assert.Contains(mixed, shape => shape.Source == "div#mixed-border:border-right" && shape.Shape.StrokeWidth == 3D && shape.Shape.StrokeDashStyle == OfficeStrokeDashStyle.Dash && shape.Shape.StrokeColor == OfficeColor.Green);
         Assert.Contains(mixed, shape => shape.Source == "div#mixed-border:border-bottom" && shape.Shape.StrokeWidth == 4D && shape.Shape.StrokeDashStyle == OfficeStrokeDashStyle.Dot && shape.Shape.StrokeColor == OfficeColor.Blue);
-        Assert.Equal(2, mixed.Count(shape => shape.Source != null && shape.Source.StartsWith("div#mixed-border:border-left-", StringComparison.Ordinal) && Math.Abs(shape.Shape.StrokeWidth - 5D / 3D) < 0.0001D));
+        Assert.Equal(2, mixed.Count(shape => shape.Source != null && shape.Source.StartsWith("div#mixed-border:border-left-", StringComparison.Ordinal) && shape.Shape.StrokeWidth == 2D));
         Assert.All(mixed, shape => Assert.Equal(OfficeShapeKind.Path, shape.Shape.Kind));
         Assert.Contains(rendered.Pages[0].Visuals.OfType<HtmlRenderShape>(), shape =>
             shape.Source != null && shape.Source.StartsWith("div#groove-border:border-left", StringComparison.Ordinal));
@@ -388,30 +381,27 @@ public sealed partial class HtmlRenderingTests {
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(HtmlConversionDocument.Parse(html), options);
         List<HtmlRenderShape> groove = rendered.Pages[0].Visuals.OfType<HtmlRenderShape>()
-            .Where(shape => shape.Source != null && shape.Source.StartsWith("div#groove:border-", StringComparison.Ordinal))
+            .Where(shape => shape.Source != null && shape.Source.StartsWith("div#groove:border", StringComparison.Ordinal))
             .ToList();
         List<HtmlRenderShape> ridge = rendered.Pages[0].Visuals.OfType<HtmlRenderShape>()
-            .Where(shape => shape.Source != null && shape.Source.StartsWith("div#ridge:border-", StringComparison.Ordinal))
+            .Where(shape => shape.Source != null && shape.Source.StartsWith("div#ridge:border", StringComparison.Ordinal))
             .ToList();
         List<HtmlRenderShape> inset = rendered.Pages[0].Visuals.OfType<HtmlRenderShape>()
-            .Where(shape => shape.Source != null && shape.Source.StartsWith("div#inset:border-", StringComparison.Ordinal))
+            .Where(shape => shape.Source != null && shape.Source.StartsWith("div#inset:border", StringComparison.Ordinal))
             .ToList();
         List<HtmlRenderShape> outset = rendered.Pages[0].Visuals.OfType<HtmlRenderShape>()
-            .Where(shape => shape.Source != null && shape.Source.StartsWith("div#outset:border-", StringComparison.Ordinal))
+            .Where(shape => shape.Source != null && shape.Source.StartsWith("div#outset:border", StringComparison.Ordinal))
             .ToList();
-        OfficeColor dark = OfficeColorTransforms.Shade(OfficeColor.Gray, 0.55D);
-        OfficeColor light = OfficeColorTransforms.Tint(OfficeColor.Gray, 0.55D);
+        OfficeColor dark = OfficeColor.FromRgb(0x2C, 0x2C, 0x2C);
+        OfficeColor light = OfficeColor.FromRgb(0xD4, 0xD4, 0xD4);
         string svg = HtmlConversionDocument.Parse(html).ToSvg(options);
         byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf(new HtmlPdfExportOptions(options))).ToBytes();
 
-        Assert.Equal(8, groove.Count);
-        Assert.Equal(8, ridge.Count);
-        Assert.Equal(4, inset.Count);
-        Assert.Equal(4, outset.Count);
-        Assert.All(new[] { groove, ridge, inset, outset }, shapes => {
-            Assert.Contains(shapes, shape => shape.Shape.StrokeColor == dark);
-            Assert.Contains(shapes, shape => shape.Shape.StrokeColor == light);
-            Assert.All(shapes, shape => Assert.Equal(OfficeStrokeDashStyle.Solid, shape.Shape.StrokeDashStyle));
+        // One shape for each tone. The tones of a groove and an inset border start dark at the top.
+        Assert.All(new[] { (groove, 3D, dark), (ridge, 3D, light), (inset, 6D, dark), (outset, 6D, light) }, expected => {
+            (List<HtmlRenderShape> shapes, double width, OfficeColor top) = expected;
+            Assert.Equal(new[] { dark, light }, shapes.Select(shape => shape.Shape.FillColor!.Value).OrderBy(color => color.R));
+            Assert.Equal((width, top), DrawnBorderSide(shapes, shapes[0].Source!.Split(':')[0], "top"));
         });
         OfficeDrawing svgDrawing = HtmlSvgPaintAssertions.Read(Encoding.UTF8.GetBytes(svg));
         Assert.Empty(DrawingTestTraversal.Elements(svgDrawing).OfType<OfficeDrawingImage>());

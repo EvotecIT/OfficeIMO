@@ -155,12 +155,13 @@ internal sealed class HtmlRenderBorderLines : HtmlRenderVisual {
         internal Grid(string source) => _source = source;
 
         internal void Add(in HtmlRenderBorderLineSource source, bool horizontal, double x, double y, double length,
-            OfficeColor color, double width, OfficeStrokeDashStyle dashStyle, OfficeStrokeLineCap lineCap, double? boundaryY) {
+            OfficeColor color, double width, OfficeStrokeDashStyle dashStyle, double? boundaryY,
+            double before, double after) {
             if (_count == 0 || At(_count - 1) is var previous
                 && (previous.Horizontal != horizontal || !horizontal && previous.Boundary != source.Boundary)) _runStarts.Add(_count);
             if (_count % BlockSize == 0) _blocks.Add(new Line[BlockSize]);
             _blocks[_count / BlockSize][_count % BlockSize] = new Line(
-                NumberOf(new Stroke(color, width, dashStyle, lineCap)), length, x, y, horizontal, boundaryY ?? y, source);
+                NumberOf(new Stroke(color, width, dashStyle)), length, x, y, horizontal, boundaryY ?? y, source, before, after);
             HtmlRenderShape line = Build(_count, 0);
             _bounds = _count == 0 ? new Bounds(line) : _bounds.Include(line);
             if (horizontal) _horizontalReach = Math.Max(_horizontalReach, Math.Abs(y - (boundaryY ?? y)) + line.LayoutHeight);
@@ -188,10 +189,10 @@ internal sealed class HtmlRenderBorderLines : HtmlRenderVisual {
         internal HtmlRenderShape Build(int index, int paintOrder) {
             ref Line line = ref At(index);
             Stroke stroke = _strokes[line.StrokeNumber];
-            OfficeShape shape = _shapes.Get(line.Horizontal, line.Length, stroke.Color, stroke.Width, stroke.DashStyle, stroke.LineCap);
+            OfficeShape shape = _shapes.Get(line.Horizontal, line.Length + line.Before + line.After, stroke.Color, stroke.Width, stroke.DashStyle);
             return HtmlRenderShape.CreateCollapsedBorderStroke(line.Horizontal, line.X, line.Y, shape, paintOrder,
                 new HtmlRenderBorderLineSource(_source, line.Horizontal ? "-h-" : "-v-", line.Boundary, line.Segment, line.Part).ToString(),
-                line.BoundaryY);
+                line.BoundaryY, line.Before, line.After);
         }
 
         internal int RunEnd(int index) {
@@ -218,10 +219,11 @@ internal sealed class HtmlRenderBorderLines : HtmlRenderVisual {
         }
     }
 
-    private readonly record struct Stroke(OfficeColor Color, double Width, OfficeStrokeDashStyle DashStyle, OfficeStrokeLineCap LineCap);
+    private readonly record struct Stroke(OfficeColor Color, double Width, OfficeStrokeDashStyle DashStyle);
 
     private readonly struct Line {
-        internal Line(int strokeNumber, double length, double x, double y, bool horizontal, double boundaryY, in HtmlRenderBorderLineSource source) {
+        internal Line(int strokeNumber, double length, double x, double y, bool horizontal, double boundaryY, in HtmlRenderBorderLineSource source,
+            double before, double after) {
             StrokeNumber = strokeNumber;
             Length = length;
             X = x;
@@ -231,6 +233,8 @@ internal sealed class HtmlRenderBorderLines : HtmlRenderVisual {
             Boundary = source.Boundary;
             Segment = source.Segment;
             Part = source.Stroke;
+            Before = (float)before;
+            After = (float)after;
         }
 
         internal double Length { get; }
@@ -242,6 +246,9 @@ internal sealed class HtmlRenderBorderLines : HtmlRenderVisual {
         internal int Segment { get; }
         internal bool Horizontal { get; }
         internal HtmlRenderBorderStroke Part { get; }
+        // Half line widths, painted beyond the row at each end.
+        internal float Before { get; }
+        internal float After { get; }
     }
 }
 

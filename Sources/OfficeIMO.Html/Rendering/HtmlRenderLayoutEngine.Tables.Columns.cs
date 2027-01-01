@@ -3,12 +3,12 @@ using AngleSharp.Dom;
 namespace OfficeIMO.Html;
 
 internal sealed partial class HtmlRenderLayoutEngine {
-    private IReadOnlyList<double> ResolveTableColumnWidths(IReadOnlyList<TableFormattingRow> rows, IElement table, int columnCount, double contentWidth, double captionMinimumWidth, HtmlRenderBoxStyle tableStyle, int depth, int legacyBorderWidth, CollapsedTableBorderLayout? collapsedBorders, out double usedWidth) {
+    private IReadOnlyList<double> ResolveTableColumnWidths(IReadOnlyList<TableFormattingRow> rows, IElement table, int columnCount, double contentWidth, double captionMinimumWidth, HtmlRenderBoxStyle tableStyle, int depth, CollapsedTableBorderLayout? collapsedBorders, out double usedWidth) {
         if (tableStyle.TableLayout == "fixed") {
             return ResolveFixedTableColumnWidths(rows, table, columnCount, contentWidth, tableStyle, collapsedBorders, out usedWidth);
         }
 
-        ResolveAutoTableColumnContributions(rows, table, columnCount, contentWidth, tableStyle, depth, legacyBorderWidth, collapsedBorders,
+        ResolveAutoTableColumnContributions(rows, table, columnCount, contentWidth, tableStyle, depth, collapsedBorders,
             out double[] minimums, out double[] preferred, out bool[] authoredWidths, out double[] percentages,
             out double[] contentMinimums, out bool hasSpanningPercentageWidths);
         double minimumAllowed = tableStyle.MinWidth.HasValue
@@ -28,7 +28,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     /// <summary>Collects column constraints once for both table layout and non-paint intrinsic sizing.</summary>
     private void ResolveAutoTableColumnContributions(IReadOnlyList<TableFormattingRow> rows, IElement table,
-        int columnCount, double contentWidth, HtmlRenderBoxStyle tableStyle, int depth, int legacyBorderWidth, CollapsedTableBorderLayout? collapsedBorders,
+        int columnCount, double contentWidth, HtmlRenderBoxStyle tableStyle, int depth, CollapsedTableBorderLayout? collapsedBorders,
         out double[] minimums, out double[] preferred, out bool[] authoredWidths, out double[] percentages,
         out double[] contentMinimums, out bool hasSpanningPercentageWidths) {
         minimums = new double[columnCount];
@@ -45,7 +45,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var spanningContent = new List<(int Column, int Span, double Minimum, double Preferred)>();
         var spanningPercentages = new List<(int Column, int Span, double Percentage)>();
         var occupancy = new int[columnCount];
-        var usedStyles = new UsedTableCellStyles(legacyBorderWidth);
+        var usedStyles = new UsedTableCellStyles();
         for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++) {
             int column = 0;
             foreach (TableFormattingCell cell in rows[rowIndex].Cells) {
@@ -59,9 +59,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 HtmlRenderBoxStyle cellStyle = ReadFormattingCellStyle(cell, contentWidth);
                 HtmlRenderBorderInsets collapsedInsets = default;
                 bool hasCollapsedInsets = collapsedBorders != null && collapsedBorders.Cells.TryGetInsets(cell, out collapsedInsets);
-                if (hasCollapsedInsets || !cellStyle.HasBorderLayout && !cellStyle.BorderDeclared) {
-                    cellStyle = usedStyles.Get(cellStyle, hasCollapsedInsets ? collapsedInsets : null);
-                }
+                if (hasCollapsedInsets) cellStyle = usedStyles.Get(cellStyle, collapsedInsets);
                 if (span == 1 && cellStyle.ExplicitWidth.HasValue) {
                     if (cellStyle.ExplicitWidthUsesPercentage) {
                         percentages[column] = Math.Max(percentages[column], cellStyle.ExplicitWidth.Value / Math.Max(0.01D, contentWidth));
@@ -125,7 +123,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlRenderBoxStyle style, double availableWidth, int depth) {
         EnsureDepth(depth, table);
         style = _styleResolver.ResolveIntrinsicMeasurementStyle(table, style).Clone();
-        int legacyBorderWidth = PrepareTableBoxStyleForSizing(table, style, anonymous: false);
+        PrepareTableBoxStyleForSizing(style);
         if (style.TableLayout == "fixed" && style.ExplicitWidth.HasValue && !style.ExplicitWidthUsesPercentage) {
             double fixedWidth = ResolveFixedTableIntrinsicOuterWidth(table, style, availableWidth, depth);
             return (fixedWidth, fixedWidth);
@@ -133,13 +131,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
         TableFormattingStructure formatting = BuildTableFormattingStructure(table, availableWidth, style, depth);
         int columnCount = Math.Max(DetermineColumnCount(formatting.SizingRows), DetermineDeclaredColumnCount(table));
         CollapsedTableBorderLayout? collapsedBorders = ResolveCollapsedTableBorderLayout(table, style,
-            formatting.SizingRows, columnCount, availableWidth, legacyBorderWidth);
+            formatting.SizingRows, columnCount, availableWidth);
         if (collapsedBorders != null) style.TableCollapsedBorderInsets = collapsedBorders.TableInsets;
         double captionMinimum = Math.Max(0D, MeasureTableCaptionMinimumWidth(formatting.Caption, availableWidth, style) - style.HorizontalInsets);
         double minimum = captionMinimum;
         double maximum = captionMinimum;
         if (columnCount > 0) {
-            ResolveAutoTableColumnContributions(formatting.SizingRows, table, columnCount, availableWidth, style, depth, legacyBorderWidth, collapsedBorders,
+            ResolveAutoTableColumnContributions(formatting.SizingRows, table, columnCount, availableWidth, style, depth, collapsedBorders,
                 out double[] minimums, out double[] preferred, out _, out double[] percentages, out double[] contentMinimums, out _);
             double spacing = style.BorderCollapse == "collapse" ? 0D : style.BorderSpacingX * (columnCount + 1);
             minimum = Math.Max(minimum, (percentages.Any(value => value > 0D) ? contentMinimums : minimums).Sum() + spacing);

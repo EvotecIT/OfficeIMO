@@ -493,6 +493,44 @@ public class PdfMergerPolicyTests {
         Assert.Equal(1, outline.PageNumber);
     }
 
+    [Theory]
+    [InlineData("/A << /S /GoTo /D (two) >>", PdfMergeStructureMode.KeepPrimary)]
+    [InlineData("/A << /Type /Action /S /GoTo /D (two) /NewWindow true >>", PdfMergeStructureMode.KeepPrimary)]
+    [InlineData("/A << /S /GoTo /D (two) >>", PdfMergeStructureMode.Combine)]
+    [InlineData("/A << /S /GoTo /D (two) >>", PdfMergeStructureMode.Drop)]
+    [InlineData("/Dest (two)", PdfMergeStructureMode.Drop)]
+    public void Merge_KeepsBookmarksThatUseNamedDestinations(string destination, PdfMergeStructureMode namedDestinations) {
+        byte[] source = BuildNamedBookmarkPdf(destination);
+        var options = new PdfMergeOptions { Policy = new PdfMergePolicy { NamedDestinations = namedDestinations } };
+
+        PdfReadDocument merged = PdfReadDocument.Open(PdfMerger.MergeResult(options, source, source).ToBytes());
+
+        Assert.Equal(4, merged.Pages.Count);
+        PdfBookmarkItem bookmark = Assert.Single(merged.Bookmarks);
+        Assert.Equal("Second page", bookmark.Title);
+        Assert.Equal(2, bookmark.PageNumber);
+        Assert.Equal(90D, bookmark.DestinationTop);
+    }
+
+    [Theory]
+    [InlineData("1", null)]
+    [InlineData("2", 1)]
+    public void Interleave_KeepsNamedBookmarksOnlyWhileTheirPageIsSelected(string pages, int? expectedPage) {
+        var selected = new PdfInterleaveSource(BuildNamedBookmarkPdf("/A << /S /GoTo /D (two) >>")) { PageSelector = OfficePageSelector.Parse(pages) };
+
+        PdfInterleaveResult result = PdfPageInterleaver.Interleave(new[] { selected, new PdfInterleaveSource(BuildHiddenFormFieldPdf()) });
+
+        Assert.Equal(expectedPage, PdfReadDocument.Open(result.ToBytes()).Bookmarks.SingleOrDefault()?.PageNumber);
+        Assert.Equal(expectedPage.HasValue ? 1 : 0, PdfReadDocument.Open(result.ToBytes()).Bookmarks.Count);
+    }
+
+    [Fact]
+    public void Merge_StillRefusesBookmarksThatStartFurtherActions() {
+        byte[] source = BuildNamedBookmarkPdf("/A << /S /GoTo /D (two) /Next << /S /URI /URI (https://example.com) >> >>");
+
+        Assert.True(PdfInspector.Preflight(source).HasRewriteBlocker(PdfRewriteBlockerKind.Outlines));
+    }
+
     [Fact]
     public void Merge_MaterializesSourceAcroFormDefaultsOnImportedFields() {
         byte[] primary = PdfDocument.Create().TextField("Primary", value: "one").ToBytes();
@@ -700,6 +738,16 @@ public class PdfMergerPolicyTests {
         "<< /Fields [6 0 R] /DA (/F1 9 Tf 0 g) /Q 2 /DR << /Font << /F1 7 0 R >> >> >>",
         "<< /FT /Tx /T (Incoming) /V (two) >>",
         "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+
+    private static byte[] BuildNamedBookmarkPdf(string destination) => BuildRawPdf(
+        "<< /Type /Catalog /Pages 2 0 R /Outlines 7 0 R /Names << /Dests << /Names [(one) [3 0 R /XYZ 0 100 0] (two) [5 0 R /XYZ 0 90 0]] >> >> >>",
+        "<< /Type /Pages /Count 2 /Kids [3 0 R 5 0 R] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 120] /Contents 4 0 R >>",
+        "<< /Length 0 >>\nstream\n\nendstream",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 120] /Contents 6 0 R >>",
+        "<< /Length 0 >>\nstream\n\nendstream",
+        "<< /Type /Outlines /First 8 0 R /Last 8 0 R /Count 1 >>",
+        "<< /Title (Second page) /Parent 7 0 R " + destination + " >>");
 
     private static byte[] BuildDestinationlessOutlineParentPdf() => BuildRawPdf(
         "<< /Type /Catalog /Pages 2 0 R /Outlines 5 0 R >>",

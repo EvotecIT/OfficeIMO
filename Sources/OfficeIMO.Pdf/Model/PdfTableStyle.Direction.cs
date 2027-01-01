@@ -7,6 +7,21 @@ public partial class PdfTableStyle {
     /// </summary>
     internal bool IsRightToLeft { get; private set; }
 
+    /// <summary>
+    /// Copies this style as <see cref="ToRightToLeft"/> does for a Word table, whose alignments and cell margins name sides of the page
+    /// while the left border of a cell is the one where it starts, on the right.
+    /// </summary>
+    internal PdfTableStyle ToWordRightToLeft(int columns, IReadOnlyDictionary<(int Row, int Column), int> columnSpans) {
+        PdfTableStyle style = Clone();
+        style.Alignments = Enumerable.Range(0, Math.Max(columns, Alignments?.Count ?? 0))
+            .Select(column => Alignments != null && column < Alignments.Count ? Alignments[column] : OfficeAlignment.Left).ToList();
+        if (_cellAlignments != null) style.CellAlignments = _cellAlignments.ToDictionary(item => item.Key, item => item.Value);
+        if (CellBorders != null)
+            style.CellBorders = CellBorders.ToDictionary(item => item.Key,
+                item => item.Value.MirrorSides(columnSpans.TryGetValue(item.Key, out int span) ? span : 1));
+        return style.ToRightToLeft(columns, columnSpans);
+    }
+
     /// <summary>Position of a drawn cell in reading order.</summary>
     internal int GetReadingOrder(int column) => IsRightToLeft ? -column : column;
 
@@ -43,6 +58,7 @@ public partial class PdfTableStyle {
         style.AutoFitColumnPreferredWidthPoints = Reverse(AutoFitColumnPreferredWidthPoints, null);
         style.ImportedColumnWidthFractions = Reverse(ImportedColumnWidthFractions, null);
         if (StoredColumnWidths != null) style.StoredColumnWidths = Enumerable.Reverse(StoredColumnWidths).ToList();
+        style.AutomaticColumnFit = AutomaticColumnFit?.ToRightToLeft(columns);
         style.CellFills = MirrorCells(CellFills);
         style.CellDataBars = MirrorCells(CellDataBars);
         style.CellIcons = MirrorCells(CellIcons);

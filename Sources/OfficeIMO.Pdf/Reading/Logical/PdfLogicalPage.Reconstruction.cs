@@ -164,7 +164,8 @@ public sealed partial class PdfLogicalPage {
         IReadOnlyList<PdfAnnotation> readAnnotations = page.GetAnnotations(cancellationToken);
         var annotations = new List<PdfAnnotation>(readAnnotations.Count);
         for (int i = 0; i < readAnnotations.Count; i++) {
-            annotations.Add(readAnnotations[i].WithPageNumber(pageNumber));
+            readAnnotations[i].SetPageNumber(pageNumber);
+            annotations.Add(readAnnotations[i]);
         }
 
         if (pageFormWidgets is not null) {

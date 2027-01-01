@@ -52,8 +52,10 @@ internal static class PdfInference {
     internal static IReadOnlyList<PdfInferenceEvidence> SingleEvidence(PdfInferenceEvidence evidence) =>
         new SingleEvidenceSnapshot(evidence);
 
-    private sealed class SingleEvidenceSnapshot(PdfInferenceEvidence evidence) : IReadOnlyList<PdfInferenceEvidence> {
+    internal sealed class SingleEvidenceSnapshot(PdfInferenceEvidence evidence) : IReadOnlyList<PdfInferenceEvidence> {
         public int Count => 1;
+
+        internal PdfInferenceEvidence Evidence => evidence;
 
         internal bool Matches(PdfInferenceEvidence other) => ReferenceEquals(evidence, other) ||
             string.Equals(evidence.Code, other.Code, StringComparison.Ordinal) &&

@@ -28,7 +28,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// <summary>Uses the same fixed-track constraints for nested atomic measurement and subsequent paint.</summary>
     private double ResolveFixedTableIntrinsicOuterWidth(IElement table, HtmlRenderBoxStyle style, double availableWidth, int depth) {
         style = style.Clone();
-        int legacyBorderWidth = PrepareTableBoxStyleForSizing(table, style, anonymous: false);
+        PrepareTableBoxStyleForSizing(style);
         double tableWidth = ResolveBoxWidth(Math.Max(1D, availableWidth - style.MarginLeft - style.MarginRight), style);
         double contentWidth = Math.Max(1D, tableWidth - style.HorizontalInsets);
         TableFormattingStructure formatting = BuildTableFormattingStructure(table, contentWidth, style, depth);
@@ -38,7 +38,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (rowColumnCount > 0) {
             int columnCount = Math.Max(rowColumnCount, DetermineDeclaredColumnCount(table));
             CollapsedTableBorderLayout? collapsedBorders = ResolveCollapsedTableBorderLayout(table, style,
-                formatting.SizingRows, columnCount, contentWidth, legacyBorderWidth);
+                formatting.SizingRows, columnCount, contentWidth);
             if (collapsedBorders != null) {
                 style.TableCollapsedBorderInsets = collapsedBorders.TableInsets;
                 tableWidth = ResolveBoxWidth(Math.Max(1D, availableWidth - style.MarginLeft - style.MarginRight), style);

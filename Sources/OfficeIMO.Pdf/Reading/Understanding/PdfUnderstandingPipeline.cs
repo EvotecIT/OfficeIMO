@@ -167,13 +167,28 @@ internal sealed partial class PdfUnderstandingPipeline {
         int degree = UsesOnlyBuiltInStages && pageNumbers.Distinct().Count() == pageNumbers.Length
             ? PdfPageParallelReader.ResolveDegree(maxDegreeOfParallelism ?? document.ReadOptions.MaxDegreeOfParallelism, pageNumbers.Length)
             : 1;
+        // Equal data is stored once across the pages of a longer read. A caller's stage may keep what it returned, so
+        // only pages of the built-in stages take part. Each worker borrows its own tables, which end with this read.
+        var sharedData = pageNumbers.Length >= MinimumPagesForSharedData && UsesOnlyBuiltInStages
+            ? new System.Collections.Concurrent.ConcurrentBag<PdfTextSpan.SharedData>() : null;
         return Array.AsReadOnly(PdfPageParallelReader.Read(
             pageNumbers.Length,
             degree,
-            (index, token) => RunPage(document.Pages[pageNumbers[index] - 1], pageNumbers[index],
-                skipPaintedBorders?.Contains(pageNumbers[index]) == true, sharePageOperations, token),
+            (index, token) => {
+                PdfUnderstandingPageResult page = RunPage(document.Pages[pageNumbers[index] - 1], pageNumbers[index],
+                    skipPaintedBorders?.Contains(pageNumbers[index]) == true, sharePageOperations, token);
+                if (sharedData is not null) {
+                    if (!sharedData.TryTake(out PdfTextSpan.SharedData? tables)) tables = new PdfTextSpan.SharedData();
+                    tables.Apply(page, token);
+                    sharedData.Add(tables);
+                }
+                return page;
+            },
             cancellationToken));
     }
+
+    // Shorter documents keep too little for the tables to pay.
+    private const int MinimumPagesForSharedData = 16;
 
     private bool UsesOnlyBuiltInStages =>
         !_restrictLogicalProjectionToReadingOrder &&
@@ -552,13 +567,11 @@ internal sealed partial class PdfUnderstandingPipeline {
 
     private static System.Collections.ObjectModel.ReadOnlyCollection<PdfReadingOrderEvidence> BuildReadingOrderEvidence(IReadOnlyList<PdfUnderstandingRegion> ordered, Type providerType) {
         var result = new PdfReadingOrderEvidence[ordered.Count];
+        IReadOnlyList<PdfInferenceEvidence> evidence = PdfInference.SingleEvidence(new PdfInferenceEvidence(
+            "reading-order-provider",
+            "Reading order was produced by " + providerType.FullName + ".",
+            0.5D));
         for (int i = 0; i < ordered.Count; i++) {
-            var evidence = new[] {
-                new PdfInferenceEvidence(
-                    "reading-order-provider",
-                    "Reading order was produced by " + providerType.FullName + ".",
-                    0.5D)
-            };
             // Direction and bidi metadata are not yet part of positioned-text contracts. Do not
             // manufacture confidence by comparing a provider result with an LTR-only geometry rule.
             result[i] = new PdfReadingOrderEvidence(i, ordered[i], ordered[i].Confidence, evidence);

@@ -219,7 +219,7 @@ namespace OfficeIMO.Word.Pdf {
             cancellationToken.ThrowIfCancellationRequested();
             ResetNativeStyleLookupCache(document, options);
             OfficeDocumentProperties properties = document.Properties;
-            var nativeFontMap = new NativeFontMap(options?.Report, document);
+            var nativeFontMap = new NativeFontMap(options?.Report, document, NativeMarkupPaneLayout.For(options?.WordEdition ?? WordPdfWordEdition.Automatic).IsWindows);
             Dictionary<WordParagraph, WordDocumentTraversal.ResolvedListMarker> resolvedMarkers =
                 WordDocumentTraversal.BuildResolvedListMarkers(document, cancellationToken);
             using IDisposable listInfoScope = WordDocumentTraversal.UseResolvedListMarkers(document, resolvedMarkers);
@@ -416,6 +416,8 @@ namespace OfficeIMO.Word.Pdf {
                                 nextElement: GetNextNativeRenderableElement(elements, i));
                         }
 
+                        if (currentSectionIndex + 1 < sections.Count && sections[currentSectionIndex + 1].BreakType == WordSectionBreakType.Continuous)
+                            RenderNativeSectionMarkAfterTable(flow, section, elements, nativeDefaults, nativeFontMap, options);
                         RenderNativeImplicitTerminalBodyBarParagraph(flow, section, options, nativeDefaults, nativeFontMap);
                         // Notes rendered at the end of the section are not body text, so the
                         // boundary is read before them.

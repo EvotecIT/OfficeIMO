@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 5308,
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "PDF files whose bookmarks use named destinations, as most LaTeX papers do, can be merged and rewritten instead of being refused. Bookmarks also keep their page when a merge removes or combines named destinations."
+}
