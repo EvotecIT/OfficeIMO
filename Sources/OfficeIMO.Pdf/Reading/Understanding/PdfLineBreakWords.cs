@@ -26,8 +26,11 @@ internal sealed class PdfLineBreakWords {
     private const int MaximumWordLength = 100;
     private readonly Dictionary<string, int> _words = new(StringComparer.Ordinal);
     private readonly HashSet<string> _afterOpenHyphen = new(StringComparer.Ordinal);
-    // The longer parts of the words written with a hyphen, and those words themselves where both parts are in small letters.
-    private readonly HashSet<string> _firstParts = new(StringComparer.Ordinal), _lastParts = new(StringComparer.Ordinal), _compounds = new(StringComparer.Ordinal);
+    // The longer parts of the words written with a hyphen, those words themselves where both parts are in small letters, and all with a longer first part.
+    private readonly HashSet<string> _firstParts = new(StringComparer.Ordinal), _lastParts = new(StringComparer.Ordinal), _compounds = new(StringComparer.Ordinal),
+        _hyphenated = new(StringComparer.Ordinal);
+    // The first parts that several of those words share.
+    private readonly HashSet<string> _sharedFirstParts = new(StringComparer.Ordinal);
     private readonly HashSet<string> _dividedCompounds = new(StringComparer.Ordinal);
     private bool _dividesWords, _dividesSomeWords, _joinsCompounds;
 
@@ -72,17 +75,20 @@ internal sealed class PdfLineBreakWords {
     }
 
     /// <summary>
-    /// Finds the breaks at the hyphen of a compound that the document has nowhere else: "task-|specific" where "task-based" or
-    /// "language-specific" is one of its words, the latter only if "task" or "specific" stands there on its own as well.
+    /// Finds the breaks at the hyphen of a compound that the document has nowhere else: "task-|specific" where "task-based" and
+    /// "task-oriented" are two of its words, or where "language-specific" is one and "task" or "specific" stands there on its own.
+    /// One such word with the same first part is enough if the second part is a word, or begins one as in "specifically": "after-school" doesn't tell about "after-|noon".
     /// The rest of a divided word, as in "general-|ization", ends other words too.
     /// </summary>
     private void FindDividedCompounds(List<(string Before, string After)> breaks, PdfUnderstandingWorkBudget budget) {
         var endings = new Dictionary<string, List<string>>(StringComparer.Ordinal);
         var joined = new Dictionary<string, string>(StringComparer.Ordinal);
+        string[]? sorted = null;
         foreach ((string before, string after) in breaks) {
             if (before.Length < PartLength || after.Length < PartLength) continue;
             // The rest of a word can look like the second part of a compound, as in "misunder-|standing" where "long-standing" is one.
-            if (!_firstParts.Contains(before) && (!_lastParts.Contains(after) || Count(before) == 0 && Count(after) == 0)) continue;
+            bool first = _sharedFirstParts.Contains(before) || _firstParts.Contains(before) && BeginsWord(after);
+            if (!first && (!_lastParts.Contains(after) || Count(before) == 0 && Count(after) == 0)) continue;
             string compound = before + HyphenKey + after;
             if (!_dividedCompounds.Add(compound)) continue;
             joined[before + after] = compound;
@@ -99,6 +105,16 @@ internal sealed class PdfLineBreakWords {
             for (int length = 2 * PartLength; length < word.Length; length++) {
                 if (joined.TryGetValue(word.Substring(0, length), out string? compound)) _dividedCompounds.Remove(compound);
             }
+        }
+
+        bool BeginsWord(string part) {
+            if (sorted is null) {
+                budget.Consume(_words.Count);
+                sorted = _words.Keys.ToArray();
+                Array.Sort(sorted, StringComparer.Ordinal);
+            }
+            int index = Array.BinarySearch(sorted, part, StringComparer.Ordinal);
+            return index >= 0 || ~index < sorted.Length && sorted[~index].StartsWith(part, StringComparison.Ordinal);
         }
     }
 
@@ -191,7 +207,7 @@ internal sealed class PdfLineBreakWords {
                     Increment(previous + HyphenKey + word);
                     // A soft hyphen only marks where a word can be divided.
                     bool hyphenated = text[index - 1] != SoftHyphen;
-                    if (hyphenated && previous.Length >= PartLength) _firstParts.Add(previous);
+                    if (hyphenated && previous.Length >= PartLength && _hyphenated.Add(previous + HyphenKey + word) && !_firstParts.Add(previous)) _sharedFirstParts.Add(previous);
                     if (hyphenated && word.Length >= PartLength) _lastParts.Add(word);
                     if (hyphenated && previous.Length >= PartLength && word.Length >= PartLength && char.IsLower(text[previousStart]) && char.IsLower(text[index])) _compounds.Add(previous + HyphenKey + word);
                 }

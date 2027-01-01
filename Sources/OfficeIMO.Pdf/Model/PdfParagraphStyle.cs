@@ -9,6 +9,8 @@ public sealed class PdfParagraphStyle {
     internal PdfCanvasBlock? AnchoredCanvas { get; set; }
     /// <summary>The line below the text of a cell paragraph. Its room is part of the spacing after.</summary>
     internal PdfTableCellParagraphFrame? CellFrame { get; set; }
+    /// <summary>Whether each line of a table cell's paragraph is stretched or condensed to the width of the cell.</summary>
+    internal bool FitsCellWidth { get; set; }
     private readonly System.Collections.Generic.List<PdfTabStop> _tabStops = new();
     private double? _lineHeight;
     private global::OfficeIMO.OfficeLength? _fontSize;
@@ -200,6 +202,7 @@ public sealed class PdfParagraphStyle {
         var clone = new PdfParagraphStyle {
             AnchoredCanvas = AnchoredCanvas,
             CellFrame = CellFrame,
+            FitsCellWidth = FitsCellWidth,
             TextWhitespaceMode = TextWhitespaceMode,
             JustificationMode = JustificationMode,
             JustifyExplicitLineBreaks = JustifyExplicitLineBreaks,

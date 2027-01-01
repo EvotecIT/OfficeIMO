@@ -293,9 +293,7 @@ public sealed partial class PdfReadPage {
         nestingDepth.Maximum = Math.Max(nestingDepth.Maximum, contentNestingDepth);
         bool supported = true;
         Dictionary<string, PdfFontResource> fonts = _fontResourceCache.GetFonts(resources, _objects, forDrawing: true, pageContentBudget.CancellationToken);
-        Dictionary<string, Func<byte[], double>> widthProviders = resources == null
-            ? new Dictionary<string, Func<byte[], double>>(StringComparer.Ordinal)
-            : ResourceResolver.GetFontWidthProvidersForResources(resources, _objects);
+        Dictionary<string, Func<byte[], double>> widthProviders = _fontResourceCache.GetOrCreate(resources, _objects).WidthProviders;
         var visualPageSize = (Width: projectionPageWidth, Height: projectionPageHeight);
         PdfPageInvokedResourceNames invokedResources = GetInvokedResourceNames(
             content, resources, pageContentBudget.CancellationToken.ThrowIfCancellationRequested);
@@ -1150,10 +1148,10 @@ public sealed partial class PdfReadPage {
 
         var spans = new List<PdfTextSpan>();
         var drawingScopes = new List<TextContentParser.DrawingScope>();
-        Dictionary<string, Func<byte[], int, string>> decoders = MergeDecoders(
-            ResourceResolver.GetBudgetedFontDecoders(PageDictionary, _objects),
-            ResourceResolver.GetBudgetedFontDecodersForForm(form.Dictionary, _objects));
-        Dictionary<string, Func<byte[], double>> widthProviders = MergeWidthProviders(ResourceResolver.GetFontWidthProviders(PageDictionary, _objects), ResourceResolver.GetFontWidthProviders(form.Dictionary, _objects));
+        PdfFontResourceSet pageFonts = _fontResourceCache.GetOrCreate(pageResources, _objects, cancellationToken: cancellationToken);
+        PdfFontResourceSet ownFonts = GetOwnFontResources(form.Dictionary, cancellationToken);
+        Dictionary<string, Func<byte[], int, string>> decoders = MergeDecoders(pageFonts.Decoders, ownFonts.Decoders);
+        Dictionary<string, Func<byte[], double>> widthProviders = MergeWidthProviders(pageFonts.WidthProviders, ownFonts.WidthProviders);
         Dictionary<string, PdfFontResource> fonts = MergeFonts(_fontResourceCache.GetFonts(pageResources, _objects, forDrawing: true, cancellationToken), _fontResourceCache.GetFonts(resources, _objects, forDrawing: true, cancellationToken));
         PdfContentSource transformedContent = WrapReusedContentWithTransform(content, transform, out int transformedOffset);
         CollectTextAndForms(

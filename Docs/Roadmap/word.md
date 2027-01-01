@@ -13,8 +13,6 @@ Open work for Word documents, including legacy DOC files and PDF export. The [Wo
 
 - **Hyphenation**: Hyphenate languages beyond US English and German, and check break choices against words where Word's own dictionary differs from the bundled patterns.
 - **Line breaks and pagination**: Match Word's remaining line and page breaks across fonts, compatibility settings, character distribution, lines whose width changes and automatic line height for mixed Latin and East Asian fonts. Compare against pages produced by Word, because matching fonts alone don't prove the same layout.
-- **Short table frames**: Resolve widow and orphan rules when a table frame is too short for the smallest allowed fragment, without losing content.
-- **Fit Text beside nested tables**: Apply Word's Fit Text setting in cells that also hold a nested table.
 - **Tables in old DOC files**: Give a DOC table with exact line spacing and no cell margins the same height and pages as the same table in DOCX. It adds a page on short pages today.
 - **Editable plain text controls**: Export plain text content controls as editable PDF fields on request, with one setting that covers every kind of control. They stay static text by default, as in Word's own PDF files.
 - **Form controls with a background**: Keep inline controls with a run background editable in the PDF, with the background under neighboring text and a clean replacement of the shown value. They are static and reported today.

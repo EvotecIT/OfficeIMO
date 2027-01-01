@@ -68,6 +68,9 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
             latticeRulings = Array.Empty<PdfTableRuling>();
             canRefineExistingGeometry = false;
         }
+        // Reading the rules also collected what the page fills.
+        if (tables.Count > 0 && context.ReadingFrame is null && context.Page.GetCollectedTablePaint() is { } paint)
+            tables.RemoveAll(table => TableDetector.HoldsBarValues(table, paint.Fills, context));
         var candidates = new PdfPageTableCandidates(context, nativeLines, rulings, latticeRulings, canRefineExistingGeometry);
         if (rulings.Count > 0) {
             foreach (PdfStructuredTable ruled in TableDetector.RecoverClosedRulingTables(candidates)) {

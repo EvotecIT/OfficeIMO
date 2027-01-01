@@ -104,7 +104,7 @@ public sealed partial class PdfReadPage {
                         allowSupportedType3Patterns: !type3.IsUncolored,
                         allowSupportedType3TransparencyGroups: true,
                         requireNestedType3Uncolored: type3.IsUncolored,
-                        inheritedFontResources: GlyphProgramCanUseFonts(glyphContent) ? null : PdfFontResourceCache.Empty,
+                        inheritedFontResources: GlyphProgramCanUseFonts(glyphContent) ? null : PdfFontResourceCache.CreateEmpty(),
                         type3ImageVisitor: (placement, image, effect) => localImages.Add((placement, image, effect)),
                         type3PrimitiveVisitor: (primitive, effect) => localPrimitives.Add((primitive, effect)),
                         type3GroupVisitor: (drawing, transform, paintOrder, key, effect) => localGroups.Add((drawing, transform, paintOrder, key, effect)),
@@ -1334,7 +1334,7 @@ public sealed partial class PdfReadPage {
             Dictionary<string, PdfPageColorSpace> colorSpaces = GetColorSpaceResources(resources, invokedResources.ColorSpaces, pageContentBudget);
             PdfFontResourceSet fontResources = GlyphProgramCanUseFonts(content)
                 ? _fontResourceCache.GetOrCreate(resources, _objects, forDrawing: true, cancellationToken: pageContentBudget.CancellationToken)
-                : PdfFontResourceCache.Empty;
+                : PdfFontResourceCache.CreateEmpty();
             Dictionary<string, PdfFontResource> fonts = fontResources.Fonts;
             Dictionary<string, Func<byte[], double>> widthProviders = fontResources.WidthProviders;
             IReadOnlyDictionary<string, PdfPageGraphicsStateResource> graphicsStates = GetGraphicsStateResources(resources, pageContentBudget);

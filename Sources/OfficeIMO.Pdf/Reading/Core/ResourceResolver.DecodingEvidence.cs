@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace OfficeIMO.Pdf;
 
 internal static partial class ResourceResolver {
@@ -50,10 +52,15 @@ internal static partial class ResourceResolver {
         if (!useWinAnsiFallback && (source == PdfTextDecodingSource.WinAnsiFallback || unmapped > 0)) {
             source = PdfTextDecodingSource.Unmappable;
         }
+        bool numbersGlyphs = source == PdfTextDecodingSource.WinAnsiFallback && NumbersItsGlyphs(font);
+        if (numbersGlyphs && font.Differences is { Count: > 0 } named) {
+            // The codes that the document names itself keep their characters.
+            foreach (byte code in bytes) if (!named.ContainsKey(code)) unmapped++;
+        }
         // Identity maps select CIDs. Their numeric values are not Unicode when
         // neither ToUnicode nor another supported character map supplied text.
         PdfFontInspectionDiagnosticCode? failureCode = source == PdfTextDecodingSource.WinAnsiFallback &&
-            font.FontSubtype == "Type0" && font.Encoding is "Identity-H" or "Identity-V"
+            (font.FontSubtype == "Type0" && font.Encoding is "Identity-H" or "Identity-V" || numbersGlyphs)
                 ? PdfFontInspectionDiagnosticCode.UnmappableText : null;
         // Without unmapped bytes the evidence depends only on the font and the source, so text runs
         // of one font share an immutable instance instead of allocating one per span.
@@ -65,6 +72,25 @@ internal static partial class ResourceResolver {
             }
         }
         return CreateDecodingEvidence(font, source, unmapped, failureCode);
+    }
+
+    /// <summary>
+    /// Whether an embedded font numbers its glyphs instead of naming characters, and most of the numbers are no printable
+    /// ASCII. The codes of such a font, as old fonts for Arabic have them, are no Western letters.
+    /// </summary>
+    private static bool NumbersItsGlyphs(PdfFontResource font) => font.HasBuiltinEncoding && (font.NumbersItsGlyphs ??= Evaluate(font));
+
+    private static bool Evaluate(PdfFontResource font) {
+        if (font.BuiltinEncoding is not { } names) return false;
+        string?[] values = GetBuiltinEncodingValues(font);
+        int numbered = 0, printable = 0;
+        for (int code = 0; code < names.Length; code++) {
+            if (names[code] is not { Length: > 0 } name || name == ".notdef") continue;
+            if (values[code] != null || !char.IsDigit(name[name.Length - 1]) && !name.EndsWith(code.ToString("x2", CultureInfo.InvariantCulture), StringComparison.OrdinalIgnoreCase)) return false;
+            numbered++;
+            if (code is > 0x20 and < 0x7F) printable++;
+        }
+        return numbered > 0 && printable * 2 < numbered;
     }
 
     private const int DecodingEvidenceSourceSlots = 16;

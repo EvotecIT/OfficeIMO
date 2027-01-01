@@ -99,6 +99,23 @@ public sealed class PdfTextQualityReviewRegressionTests {
     }
 
     [Theory]
+    [InlineData(OfficeAlignment.Start)]
+    [InlineData(OfficeAlignment.Justify)]
+    public void RightToLeftLinesWithPunctuationArePaintedFromTheLeft(OfficeAlignment alignment) {
+        // Some readers drop the space between two words when the second one is painted to the left of the first.
+        string text = string.Join(" ", Enumerable.Repeat("\u05D0\u05D1\u05D2 (\u05D3\u05D4), \u05D5\u05D6: \u05D7\u05D8.", 12));
+        byte[] data = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(text.Distinct().Select(character => (int)character).ToArray());
+        byte[] pdf = PdfDocument.Create(new PdfCreateOptions().FontFamily(new PdfEmbeddedFontFamily("Bidi", data)))
+            .Paragraph(paragraph => paragraph.AddText(text), alignment).ToBytes();
+
+        Assert.Equal(text, string.Join(" ", PdfReadDocument.Open(pdf).ExtractText().Split(new[] { ' ', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)));
+        using var independent = UglyToad.PdfPig.PdfDocument.Open(pdf);
+        var lines = independent.GetPage(1).Letters.GroupBy(letter => Math.Round(letter.StartBaseLine.Y, 2)).ToArray();
+        Assert.True(lines.Length > 1);
+        Assert.All(lines, line => Assert.Equal(line.OrderBy(letter => letter.StartBaseLine.X).Select(letter => letter.StartBaseLine.X), line.Select(letter => letter.StartBaseLine.X)));
+    }
+
+    [Theory]
     [InlineData("\u05D0\u05D1 \u05D2\u05D3", "\u05D0\u05D1\u05D2\u05D3", false, true)]
     [InlineData("\u05D0\u05D1,\u05D2\u05D3", "\u05D0\u05D1\u05D2\u05D3,", false, true)]
     [InlineData("\u05D0\u05D1, \u05D2\u05D3 (42)", "\u05D0\u05D1, \u05D2\u05D3 (42)", false, false)]

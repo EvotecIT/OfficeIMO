@@ -84,12 +84,17 @@ public static partial class WordPdfConverterExtensions {
                 while (first < end && !HasFootnotes(sections[first])) first++;
                 if (first == end || GetNativeNoteColumnCount(sections[first]) == 0) first = start;
             }
-            double narrowest = double.PositiveInfinity;
-            // Notes keep the margins of the section that starts their page, also in columns of their own.
-            for (int index = start; index < first; index++)
-                narrowest = Math.Min(narrowest, PdfCore.PdfFootnoteOptions.GetNoteColumns(GetNativeFootnoteSectionWidth(sections[index], options), GetNativeNoteColumnCount(sections[first])).Width);
-            for (int index = first; index < end; index++)
-                narrowest = Math.Min(narrowest, GetNativeNarrowestNoteFrame(sections[index], GetNativeFootnoteSectionWidth(sections[index], options)));
+            // Columns of their own divide the margins of the section that starts the page, which can be any section up to the one of the note.
+            double narrowest = double.PositiveInfinity, pageWidth = double.PositiveInfinity;
+            for (int index = start; index < end; index++) {
+                double width = GetNativeFootnoteSectionWidth(sections[index], options);
+                pageWidth = Math.Min(pageWidth, width);
+                if (index < first) continue;
+                // Only a note of the section itself can ask for the section's note columns.
+                int noteColumns = GetNativeNoteColumnCount(sections[index]);
+                narrowest = Math.Min(narrowest, noteColumns > 0 && HasFootnotes(sections[index])
+                    ? PdfCore.PdfFootnoteOptions.GetNoteColumns(pageWidth, noteColumns).Width : GetNativeNarrowestTextColumn(sections[index], width));
+            }
             for (int index = first; index < end; index++) {
                 double width = GetNativeFootnoteSectionWidth(sections[index], options);
                 result[index] = narrowest < width && !NativeDoubleEquals(narrowest, width) ? narrowest : null;
@@ -115,9 +120,7 @@ public static partial class WordPdfConverterExtensions {
     // As many as a section can have text columns. Word itself offers four.
     private const int MaximumNativeNoteColumns = 45;
 
-    private static double GetNativeNarrowestNoteFrame(WordSection section, double sectionWidth) {
-        if (GetNativeNoteColumnCount(section) is int noteColumns and > 0)
-            return PdfCore.PdfFootnoteOptions.GetNoteColumns(sectionWidth, noteColumns).Width;
+    private static double GetNativeNarrowestTextColumn(WordSection section, double sectionWidth) {
         int count = section.ColumnCount ?? 1;
         if (count <= 1) return sectionWidth;
         IReadOnlyList<WordSectionColumn> columns = section.ColumnDefinitions;

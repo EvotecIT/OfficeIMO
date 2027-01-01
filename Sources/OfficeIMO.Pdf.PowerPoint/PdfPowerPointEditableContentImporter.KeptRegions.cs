@@ -22,11 +22,14 @@ public static partial class PdfPowerPointConverterExtensions {
 
     // Letters can reach a little out of the place that the page has for them.
     private static (double Left, double Top, double Right, double Bottom)? MeasureLetters(OfficeDrawingText text) {
-        double margin = text.Font.Size + (text.OutlineStrokeColor.HasValue ? text.OutlineStrokeWidth : 0D) + (text.RotationDegrees == 0D ? 0D : text.Width + text.Height);
-        if (text.GlyphTransform is not { } transform) return (text.X - margin, text.Y - margin, text.X + text.Width + margin, text.Y + text.Height + margin);
+        // The outline keeps its width when the letters are slanted, and its corners can reach out further.
+        double outline = text.OutlineStrokeColor.HasValue
+            ? text.OutlineStrokeWidth * (text.OutlineStrokeLineJoin == OfficeStrokeLineJoin.Miter ? Math.Max(1D, text.OutlineStrokeMiterLimit * 0.5D) : 1D) : 0D;
+        double margin = text.Font.Size + (text.RotationDegrees == 0D ? 0D : text.Width + text.Height);
+        if (text.GlyphTransform is not { } transform) return (text.X - margin - outline, text.Y - margin - outline, text.X + text.Width + margin + outline, text.Y + text.Height + margin + outline);
         // Slanted letters are painted where the transform moves that place.
         var moved = transform.TransformRectangleBounds(text.X - margin, text.Y - margin, text.Width + 2D * margin, text.Height + 2D * margin);
-        return (moved.Left, moved.Top, moved.Right, moved.Bottom);
+        return (moved.Left - outline, moved.Top - outline, moved.Right + outline, moved.Bottom + outline);
     }
 
     /// <summary>Paints a kept region and adds it as one picture. It holds only pixels that the page shows.</summary>

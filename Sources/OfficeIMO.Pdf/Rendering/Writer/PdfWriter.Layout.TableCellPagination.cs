@@ -15,13 +15,18 @@ internal static partial class PdfWriter {
         for (int count = maximumLineCount; count > 0; count--) {
             if (IsTableRowFragmentBoundaryAllowed(layouts, cells, startLine, count, fullFrameHeight, requireDefaultFirstFragment)) return count;
         }
-        return canMoveToNextFrame ? 0 : maximumLineCount;
+        if (canMoveToNextFrame) return 0;
+        // A frame too short for all rules gives up keeping paragraphs with the next one before it leaves single lines.
+        for (int count = maximumLineCount; count > 0; count--) {
+            if (IsTableRowFragmentBoundaryAllowed(layouts, cells, startLine, count, fullFrameHeight, requireDefaultFirstFragment, keepsWithNext: false)) return count;
+        }
+        return maximumLineCount;
     }
 
     /// <summary>Tests one boundary for both continuation fitting and first-fragment preflight.</summary>
     private static bool IsTableRowFragmentBoundaryAllowed(TableCellTextLayout[] layouts,
         IReadOnlyList<TableCellLayout> cells, int startLine, int count, double fullFrameHeight,
-        bool requireDefaultFirstFragment = false) {
+        bool requireDefaultFirstFragment = false, bool keepsWithNext = true) {
         int boundary = startLine + count;
         bool allowed = true;
         foreach (TableCellLayout cell in cells) {
@@ -37,7 +42,7 @@ internal static partial class PdfWriter {
             for (int index = 0; index < ranges.Count; index++) {
                 TableCellParagraphRange range = ranges[index];
                 int end = range.StartLine + range.LineCount;
-                if (boundary == end && range.Paragraph.KeepWithNext && index + 1 < ranges.Count) {
+                if (keepsWithNext && boundary == end && range.Paragraph.KeepWithNext && index + 1 < ranges.Count) {
                     allowed = false;
                     break;
                 }

@@ -31,7 +31,12 @@ public partial class PdfUnderstandingPipelineTests {
     }
 
     [Theory]
-    [InlineData("a task-based plan, a well-known place, long-term goals", "This is a task-", "specific model", "This is a task-specific model")]
+    [InlineData("a task-based plan, a task-oriented place, long-term goals", "This is a task-", "specific model", "This is a task-specific model")]
+    [InlineData("a task-based plan, a well-known place, long-term goals that are specifically ours", "This is a task-", "specific model", "This is a task-specific model")]
+    // A soft hyphen in the same word says nothing about its hyphen.
+    [InlineData("a task\\255based idea, a task-based plan, a well-known place, long-term goals that are specifically ours", "This is a task-", "specific model", "This is a task-specific model")]
+    // One other word with the same first part says nothing about a second part that is no word of the document.
+    [InlineData("an after-school plan, a well-known place, long-term goals after all", "We meet this after-", "noon again", "We meet this afternoon again")]
     [InlineData("a language-specific plan, a well-known place, long-term goals of one task", "This is a task-", "specific model", "This is a task-specific model")]
     [InlineData("a community-based plan, a well-known place, long-term goals based on it", "Ask a faith-", "based agency", "Ask a faith-based agency")]
     // Neither part is a word by itself, so that the second can be the rest of one.
