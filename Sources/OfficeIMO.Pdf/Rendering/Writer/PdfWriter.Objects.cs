@@ -485,10 +485,7 @@ internal static partial class PdfWriter {
 
     private sealed class PageStructElement {
         // Source admission order survives deferred serialization and clipping.
-        public PageStructElement? NextNavigationSource {
-            get => _rare?.NextNavigationSource;
-            set { if (_rare != null || value != null) (_rare ??= new RareValues()).NextNavigationSource = value; }
-        }
+        public PageStructElement? NextNavigationSource { get; set; }
         public bool NavigationSourceRemoved { get; set; }
         public PdfListNumbering? ListNumbering {
             get => _rare?.ListNumbering;
@@ -565,18 +562,13 @@ internal static partial class PdfWriter {
         public bool IsOnSeveralPages { get; set; }
         public PageStructElement? TreeParent { get; set; }
         public int TreeChildCount { get; set; }
-        /// <summary>Elements that name this one as their parent object, in page and source order.</summary>
-        public System.Collections.Generic.List<PageStructElement>? ReferencedChildren {
-            get => _rare?.ReferencedChildren;
-            set { if (_rare != null || value != null) (_rare ??= new RareValues()).ReferencedChildren = value; }
-        }
+        /// <summary>Where the elements that name this one as their parent object stand in the child index of the tree.</summary>
+        public int ReferencedChildStart { get; set; } = -1;
+        public int ReferencedChildCount { get; set; }
         /// <summary>The rows, row groups and cells of a table part, in reading order.</summary>
         public System.Collections.Generic.List<PageStructElement>? TableChildren { get; set; }
         /// <summary>The identifiers of the header cells that apply to this table cell.</summary>
-        public string[]? TableHeaderIds {
-            get => _rare?.TableHeaderIds;
-            set { if (_rare != null || value != null) (_rare ??= new RareValues()).TableHeaderIds = value; }
-        }
+        public string[]? TableHeaderIds { get; set; }
         /// <summary>The parent that writes this merged leaf's marked content; null when the element writes its own object.</summary>
         public PageStructElement? MergedInto { get; set; }
         /// <summary>The merged leaf whose marked content this element writes.</summary>
@@ -586,7 +578,6 @@ internal static partial class PdfWriter {
         private RareValues? _rare;
 
         private sealed class RareValues {
-            public PageStructElement? NextNavigationSource;
             public PdfListNumbering? ListNumbering;
             public string? Language;
             public System.Collections.Generic.List<int>? AdditionalMarkedContentIds;
@@ -600,8 +591,6 @@ internal static partial class PdfWriter {
             public System.Collections.Generic.List<int>? AdditionalAnnotationStructParentIndexes;
             public IReadOnlyList<PdfEmbeddedFile> AssociatedFiles = Array.Empty<PdfEmbeddedFile>();
             public IReadOnlyList<int> AssociatedFileIds = Array.Empty<int>();
-            public System.Collections.Generic.List<PageStructElement>? ReferencedChildren;
-            public string[]? TableHeaderIds;
         }
     }
 

@@ -74,7 +74,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         double EmptyRowJoin(int row, int boundary, HtmlRenderBorderSide edge) {
-            if (row <= 0 || row >= rows.Count - 1 || rows[row].Cells.Count != 0
+            if (row <= 0 || row >= rows.Count - 1 || rows[row].HasCells
                 || edge.Style != "solid" || rows[row].Height <= 0D) return 0D;
             // Repeated row groups copy complete strokes. A join must not
             // extend a header or footer stroke outside its reusable bounds.

@@ -38,6 +38,19 @@ public sealed class HtmlEmptyRowBorderTests {
     }
 
     [Fact]
+    public void RowWithoutItsLastCellDoesNotJoinTheVerticalEdgesAroundIt() {
+        var rendered = HtmlRenderTestDriver.Render(
+            "<style>table{border-collapse:collapse}td{padding:0;border:10px solid black;border-block-color:blue;width:20px;height:10px}" +
+            ".short td{height:0;border-width:0}</style>" +
+            "<table><tr><td></td><td></td></tr><tr class='short'><td></td></tr><tr><td></td><td></td></tr></table>",
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 100, Margins = HtmlRenderMargins.All(0) });
+        HtmlRenderShape Edge(int row) => Assert.Single(rendered.Pages[0].Visuals.OfType<HtmlRenderShape>(), shape => shape.Source == "table:collapsed-border-v-2-" + row);
+        // The vertical edges take the corners here, so they meet in the middle of the short row and do not overlap.
+        HtmlRenderShape above = Edge(0), below = Edge(2);
+        Assert.Equal(above.Y + above.Height, below.Y, 3);
+    }
+
+    [Fact]
     public void DoubleHorizontalRulesKeepTheGapAtTheEdges() {
         var rendered = HtmlRenderTestDriver.Render(
             "<style>table{border-collapse:collapse}td{padding:0;border:10px solid black;border-style:double solid;width:20px;height:10px}</style>" +

@@ -1,0 +1,10 @@
+{
+  "kind": "performance",
+  "packages": [
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Html",
+    "OfficeIMO.Html.Pdf"
+  ],
+  "description": "Writing an HTML table of 100,000 rows to a tagged PDF holds about a third less memory while the pages are written, and a little less during layout. The PDF is the same.",
+  "pr": 5352
+}
