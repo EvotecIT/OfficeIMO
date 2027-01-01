@@ -104,22 +104,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private bool _hasColumnBoxParts;
 
-    /// <summary>Whether a positioned box in columns goes on below an offset. Only the content around it could start there with new lines.</summary>
-    private bool CutsColumnBox(HtmlRenderFlowBlock block, double offset) {
-        if (!_hasColumnBoxParts) return false;
-        var above = new HashSet<object>();
-        var below = new HashSet<object>();
-        foreach (HtmlRenderVisual visual in block.Visuals) Collect(visual);
-        return above.Overlaps(below);
-
-        void Collect(HtmlRenderVisual visual) {
-            CheckCancellation();
-            ChargeLayoutOperation("column boxes at a page end");
-            if (visual.PaintProjectionIdentity is ColumnBoxPart part) (visual.LayoutY < offset - 0.0001D ? above : below).Add(part.Box);
-            else if (visual.InvariantPaintChildren is { } children) foreach (HtmlRenderVisual child in children) Collect(child);
-        }
-    }
-
     /// <summary>Reports the columns of positioned boxes that lie beside the paper.</summary>
     private void ReportColumnsOutsidePages(IReadOnlyList<HtmlRenderPage> pages) {
         if (!_hasColumnBoxParts) return;

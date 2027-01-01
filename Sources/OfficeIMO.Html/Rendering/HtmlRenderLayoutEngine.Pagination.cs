@@ -1,21 +1,28 @@
 namespace OfficeIMO.Html;
 
 internal sealed partial class HtmlRenderLayoutEngine {
-    /// <summary>Whether a float goes on below an offset. Only the text beside it could start there with new lines.</summary>
-    private bool CutsFloat(HtmlRenderFlowBlock block, double offset) {
-        if (!MayHaveFloatingElements()) return false;
+    /// <summary>The same object for all paint of a float.</summary>
+    private sealed class FloatPaint {
+    }
+
+    /// <summary>Whether a float or a positioned box in columns goes on below an offset. Only the content around it could start there with new lines.</summary>
+    private bool CutsBoxBesideText(HtmlRenderFlowBlock block, double offset) {
+        if (!_hasColumnBoxParts && !MayHaveFloatingElements()) return false;
+        var above = new HashSet<object>();
+        var below = new HashSet<object>();
         var pending = new Stack<HtmlRenderVisual>(block.Visuals);
         while (pending.Count > 0) {
             CheckCancellation();
-            ChargeLayoutOperation("floats at a page end");
+            ChargeLayoutOperation("boxes beside text at a page end");
             HtmlRenderVisual visual = pending.Pop();
-            if (visual.LayoutY >= offset - 0.0001D && visual.PaintChildren == null) continue;
             if ((visual.PaintPhase == HtmlRenderPaintPhase.Float || visual.AtomicSourcePaintPhase == HtmlRenderPaintPhase.Float)
                 && visual.LayoutY < offset - 0.0001D && visual.LayoutY + visual.LayoutHeight > offset + 0.0001D) return true;
-            if (visual.PaintChildren is not { } children) continue;
+            object? box = visual.PaintProjectionIdentity is ColumnBoxPart part ? part.Box : visual.PaintProjectionIdentity as FloatPaint;
+            if (box != null) (visual.LayoutY < offset - 0.0001D ? above : below).Add(box);
+            if (visual.InvariantPaintChildren is not { } children) continue;
             foreach (HtmlRenderVisual child in children) pending.Push(child);
         }
-        return false;
+        return above.Overlaps(below);
     }
 
     private HtmlRenderDocument RenderPaged(IReadOnlyList<HtmlRenderFlowBlock> blocks) {
@@ -321,7 +328,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                             pageHeight = pageGeometry.Height;
                             contentHeight = ResolvePageBodyContentHeight(pages.Count + 1, pageGeometry);
                         }
-                        if (continuationProgress.HasValue && (CutsFloat(block, blockOffset) || CutsColumnBox(block, blockOffset))) continuationProgress = null;
+                        if (continuationProgress.HasValue && CutsBoxBesideText(block, blockOffset)) continuationProgress = null;
                         if (RequiresPageRelayout(block, pageGeometry) && !KeepsColumnsOnPage(block, pageGeometry, continuationProgress?.OwnerElement)) {
                             if (continuationProgress.HasValue) ReopenColumnRegionsFrom(block.OwnerElement, continuationProgress.Value.OwnerElement);
                             if (continuationProgress.HasValue
