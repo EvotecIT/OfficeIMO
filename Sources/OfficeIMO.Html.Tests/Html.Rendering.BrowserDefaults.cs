@@ -230,9 +230,9 @@ public sealed partial class HtmlRenderingTests {
     [Theory]
     [InlineData("border-style:initial", null, 0D)]
     [InlineData("border:0", null, 0D)]
-    [InlineData("border-color:red", "#FF0000", 1D)]
-    [InlineData("border-style:solid", "#C0C0C0", 1D)]
-    [InlineData("border-width:initial", "#C0C0C0", 3D)]
+    [InlineData("border-color:red;border-style:dashed", "#FF0000", 2D)]
+    [InlineData("border-style:solid", "#C0C0C0", 2D)]
+    [InlineData("border-style:solid;border-width:initial", "#C0C0C0", 3D)]
     public void FieldsetFrame_KeepsWhatTheStylesheetDoesNotChange(string css, string? color, double width) {
         HtmlRenderDocument rendered = RenderFlex("<!DOCTYPE html><fieldset style='" + css + "'>Text</fieldset>", 400D);
 
