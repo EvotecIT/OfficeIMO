@@ -38,16 +38,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 // The lines of vertical text run along the height, and their number decides the width.
                 PageMarginIntrinsicSize lines = intrinsic;
                 bool side = IsSide(box.Position);
-                double stripHeight = side ? Math.Max(0D, page.Height - page.Margins.Top - page.Margins.Bottom)
-                    : Math.Max(0D, IsTopMargin(box.Position) ? page.Margins.Top : page.Margins.Bottom);
+                // The height of a side box, and with it its width, is known when the boxes of that side have shared it.
+                if (side) {
+                    sizes[box.Position] = lines;
+                    bounds[box.Position] = default;
+                    continue;
+                }
+                double stripHeight = Math.Max(0D, IsTopMargin(box.Position) ? page.Margins.Top : page.Margins.Bottom);
                 double height = ResolvePageMarginFixedHeight(box, lines, stripHeight);
                 double blockExtent = LayoutPageMarginVerticalText(value, box, height - box.Typography.VerticalInsets).Extent;
                 intrinsic = new PageMarginIntrinsicSize(true, blockExtent, blockExtent);
-                if (side) {
-                    sizes[box.Position] = lines;
-                    bounds[box.Position] = new PageMarginAxisBounds(0D, 0D, ResolvePageMarginFixedWidth(box.Typography, intrinsic, fixedExtent));
-                    continue;
-                }
                 fixedHeights[box.Position] = height;
             }
             if (!physical) {
@@ -91,8 +91,19 @@ internal sealed partial class HtmlRenderLayoutEngine {
             Set(bottom, page.Height - page.Margins.Bottom - c, c);
 
             void Set(HtmlCssPageMarginPosition position, double start, double extent) {
-                if (bounds.TryGetValue(position, out var previous))
-                    bounds[position] = new PageMarginAxisBounds(start, extent, previous.FixedWidth);
+                if (!bounds.TryGetValue(position, out var previous)) return;
+                double? width = previous.FixedWidth;
+                if (boxes[position].HasVerticalText) {
+                    HtmlCssPageMarginTemplate box = boxes[position];
+                    HtmlRenderBoxStyle style = box.Typography;
+                    double lineLength = extent - style.VerticalInsets
+                        - (style.MarginTopAuto ? 0D : style.MarginTop) - (style.MarginBottomAuto ? 0D : style.MarginBottom);
+                    text.TryGetValue(position, out string? value);
+                    double lines = LayoutPageMarginVerticalText(value ?? string.Empty, box, Math.Max(0D, lineLength)).Extent;
+                    width = ResolvePageMarginFixedWidth(style, new PageMarginIntrinsicSize(true, lines, lines),
+                        IsLeftMargin(position) ? page.Margins.Left : page.Margins.Right);
+                }
+                bounds[position] = new PageMarginAxisBounds(start, extent, width);
             }
         }
 

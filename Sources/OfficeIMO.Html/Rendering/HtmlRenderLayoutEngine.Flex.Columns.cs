@@ -353,12 +353,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
         item.Style = style;
     }
 
-    private static void ApplyColumnFlexMainSize(FlexItem item) {
+    private void ApplyColumnFlexMainSize(FlexItem item) {
         HtmlRenderBoxStyle style = item.Style.Clone();
         double targetBoxHeight = Math.Max(0.01D, item.MainSize - style.MarginTop - style.MarginBottom);
         style.ExplicitHeight = style.BorderBox
             ? targetBoxHeight
-            : Math.Max(0.01D, targetBoxHeight - style.VerticalInsets);
+            : Math.Max(0.01D, targetBoxHeight - ResolveFlexItemInsetStyle(item, style).VerticalInsets);
+        style.ExplicitHeightIsAssigned = true;
         item.Style = style;
     }
 

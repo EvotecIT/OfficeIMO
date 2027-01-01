@@ -67,6 +67,10 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("<div style='display:flex;width:500px'><div id=b style='flex:1 0 min-content;min-width:100px'>" + Words + "</div><div style='flex:1 0 0px'></div></div>", 280D, 20D)]
     [InlineData("<div style='display:flex;width:200px'><div id=b style='flex:0 1 max-content;min-width:0;max-width:120px'>" + Words + "</div><div style='flex:0 1 180px;min-width:0'></div></div>", 100D, 60D)]
     [InlineData("<div style='display:flex'><div id=b style='flex:none;flex-basis:content;width:20px'>" + Words + "</div></div>", 180D, 20D)]
+    [InlineData("<div style='display:flex'><input id=b style='box-sizing:content-box;flex:1 1 0px;min-width:0;width:stretch;height:40px'></div>", 300D, 50D)]
+    [InlineData("<div style='display:flex'><input id=b style='box-sizing:content-box;flex:none;width:stretch;height:40px'></div>", 300D, 50D)]
+    [InlineData("<div style='display:flex;flex-direction:column;height:90px'><textarea id=b style='flex:1 1 0px;min-height:0'></textarea></div>", 300D, 90D)]
+    [InlineData("<div style='display:flex;flex-direction:column;height:90px'><textarea id=b style='flex:1 1 0px;min-height:0;height:stretch;width:stretch'></textarea></div>", 300D, 90D)]
     public void HtmlBoxSize_StretchesOrFollowsItsContent(string content, double width, double height) {
         HtmlRenderDocument rendered = RenderBoxWidths(content);
 

@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "pr": 5323,
+  "packages": [
+    "OfficeIMO.Html",
+    "OfficeIMO.Html.Pdf"
+  ],
+  "description": "A text area or another form control that grows in a flex column no longer runs over the end of the column by its own padding and borders."
+}

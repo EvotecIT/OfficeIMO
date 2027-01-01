@@ -61,10 +61,34 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Fact]
-    public void HtmlPageMarginVerticalText_LinesOutsideTheBoxAreCutWithANotice() {
-        HtmlRenderDocument rendered = RenderSideCornerMargins("@left-middle{content:'ALPHA BETA GAMMA';writing-mode:vertical-rl;height:50px;width:30px}");
+    public void HtmlPageMarginVerticalText_WidthFollowsTheHeightThatTheBoxesShare() {
+        const string box = "{content:'ALPHA BETA GAMMA DELTA';writing-mode:vertical-rl;width:max-content}";
+        HtmlRenderDocument rendered = RenderSideCornerMargins("@left-top" + box + "@left-bottom" + box);
+        HtmlRenderPage page = Assert.Single(rendered.Pages);
+
+        // One line of 220px would fit the whole side of 300px, but each box gets half of it.
+        foreach (string position in new[] { "left-top", "left-bottom" }) {
+            Assert.Equal(150D, PageMarginGeometryBox(page, position).Height, 6);
+            Assert.Equal(40D, PageMarginGeometryBox(page, position).Width, 6);
+        }
+        rendered.ThrowIfLoss();
+    }
+
+    [Fact]
+    public void HtmlPageMarginVerticalText_CharacterUnitsMeasureUprightText() {
+        HtmlRenderDocument rendered = RenderSideCornerMargins(
+            "@left-middle{content:'A';writing-mode:vertical-rl;text-orientation:upright;line-height:1ch;width:max-content;height:50px}");
+
+        Assert.Equal(20D, PageMarginGeometryBox(Assert.Single(rendered.Pages), "left-middle").Width, 6);
+    }
+
+    [Theory]
+    [InlineData("ALPHA BETA GAMMA", "height:50px;width:30px", "margin-width")]
+    [InlineData("A", "height:1px;width:30px", "margin-height")]
+    public void HtmlPageMarginVerticalText_LinesOutsideTheBoxAreCutWithANotice(string text, string size, string detail) {
+        HtmlRenderDocument rendered = RenderSideCornerMargins("@left-middle{content:'" + text + "';writing-mode:vertical-rl;" + size + "}");
 
         Assert.Contains(rendered.NativeDiagnostics, diagnostic => diagnostic.Source == "@page @left-middle"
-            && diagnostic.Detail == "margin-width" && diagnostic.LossKind == OfficeConversionLossKind.Omission);
+            && diagnostic.Detail == detail && diagnostic.LossKind == OfficeConversionLossKind.Omission);
     }
 }
