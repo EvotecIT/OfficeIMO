@@ -59,7 +59,12 @@ internal static partial class PdfPageExtractor {
         var namedDestinationNameTree = BuildNamedDestinationNameTreeForPages(sourceObjects, catalogState.NamedDestinationNameTree, copiedPageObjectIds, catalogState.GetNamedDestinationPageIndexForRepeatedUse(), cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         var openAction = BuildOpenActionForPages(sourceObjects, catalogState.OpenAction, copiedPageObjectIds, cancellationToken);
-        var outlines = BuildOutlinesForPages(sourceObjects, catalogState.Outlines, copiedPageObjectIds, cancellationToken);
+        HashSet<string>? removedNames = null;
+        if (catalogState.Outlines is not null && catalogState.SourcePageObjectNumbers?.Count > copiedPageObjectIds.Count) {
+            removedNames = GetNamedDestinationNames(sourceObjects, catalogState.NamedDestinations, catalogState.NamedDestinationNameTree, cancellationToken);
+            removedNames.ExceptWith(GetNamedDestinationNames(sourceObjects, namedDestinations, namedDestinationNameTree, cancellationToken));
+        }
+        var outlines = BuildOutlinesForPages(sourceObjects, catalogState.Outlines, copiedPageObjectIds, removedNames, cancellationToken);
         var pageLabels = BuildPageLabelsForPages(sourceObjects, catalogState.PageLabels, orderedPageObjectNumbers, outputPageIndexOffset, outputPageIndexByPageObjectNumber, catalogState.SourcePageIndexes, catalogState.PageLabelEntries, cancellationToken);
         string? pageMode = outlines is null && string.Equals(catalogState.PageMode, "UseOutlines", StringComparison.Ordinal)
             ? null
@@ -116,7 +121,7 @@ internal static partial class PdfPageExtractor {
         ICollection<string>? report,
         CancellationToken cancellationToken) {
         HashSet<string>? availableDestinationNames = removedDestinationNames is null
-            ? GetNamedDestinationNames(sourceObjects, catalogState, cancellationToken)
+            ? GetNamedDestinationNames(sourceObjects, catalogState.NamedDestinations, catalogState.NamedDestinationNameTree, cancellationToken)
             : null;
         Func<string, bool, bool> isNameAvailable = availableDestinationNames is not null
             ? (name, _) => availableDestinationNames.Contains(name)
@@ -168,19 +173,20 @@ internal static partial class PdfPageExtractor {
     
     private static HashSet<string> GetNamedDestinationNames(
         Dictionary<int, PdfIndirectObject> sourceObjects,
-        CatalogRewriteState catalogState,
+        PdfObject? namedDestinations,
+        PdfObject? namedDestinationNameTree,
         CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var names = new HashSet<string>(StringComparer.Ordinal);
     
-        if (ResolveDictionary(sourceObjects, catalogState.NamedDestinations) is PdfDictionary directDestinations) {
+        if (ResolveDictionary(sourceObjects, namedDestinations) is PdfDictionary directDestinations) {
             foreach (var name in directDestinations.Items.Keys) {
                 cancellationToken.ThrowIfCancellationRequested();
                 names.Add(name);
             }
         }
     
-        if (ResolveDictionary(sourceObjects, catalogState.NamedDestinationNameTree) is PdfDictionary nameTree &&
+        if (ResolveDictionary(sourceObjects, namedDestinationNameTree) is PdfDictionary nameTree &&
             nameTree.Items.TryGetValue("Names", out var namesObject) &&
             ResolveObject(sourceObjects, namesObject) is PdfArray nameArray) {
             for (int i = 0; i + 1 < nameArray.Items.Count; i += 2) {

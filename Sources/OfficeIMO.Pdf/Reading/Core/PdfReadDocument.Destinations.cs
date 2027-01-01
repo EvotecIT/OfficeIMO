@@ -138,6 +138,11 @@ internal sealed partial class PdfReadDocument {
         }
     }
 
+    /// <summary>The destination that a name or a string refers to, or null when the value is neither or the file doesn't define it.</summary>
+    internal PdfNamedDestination? FindNamedDestination(PdfObject destination) =>
+        TryReadDestinationName(destination, out string? name, out PdfNamedDestinationTokenKind kind) &&
+        _namedDestinationsFeature.GetValue().TryGet(name!, kind, out PdfNamedDestination? found) ? found : null;
+
     private bool TryCreateNamedDestination(string name, PdfObject destinationObject, out PdfNamedDestination destination,
         System.Threading.CancellationToken cancellationToken) {
         destination = null!;
