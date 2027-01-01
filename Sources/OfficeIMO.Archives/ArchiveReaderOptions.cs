@@ -17,6 +17,9 @@ public class ArchiveReaderOptions {
     /// the archive is still listed, with the name shown in code page 437 and a <see cref="ArchiveEntry.Diagnostic"/>, and
     /// reading or extracting that member asks for this setting. The machine's own code page is never used.</summary>
     public int? ZipLegacyCodePage { get; set; }
+    /// <summary>Read a ZIP member whose name has an unknown encoding under its code page 437 name, for ingestion that shows
+    /// names but never uses them as file paths.</summary>
+    internal bool ReadProvisionalZipNames { get; set; }
     /// <summary>Code page for TAR member names and link targets that are not valid UTF-8, such as 28591 (Latin-1). Null, the
     /// default, refuses such names, because TAR does not record their encoding. Valid UTF-8 names are never affected.</summary>
     public int? TarLegacyCodePage { get; set; }

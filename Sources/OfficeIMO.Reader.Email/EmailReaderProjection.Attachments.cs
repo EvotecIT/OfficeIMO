@@ -67,8 +67,10 @@ internal static partial class EmailReaderProjection {
         bool declaredText = declaredHtml || attachment.ContentType?.StartsWith("text/", StringComparison.OrdinalIgnoreCase) == true;
         bool binary = false;
         // The content decides when the name says nothing, when the caller prefers it, and when the declared type contradicts the name.
+        // Web pages are often named like an Office file, and their concealed text has to be found.
         bool inspect = hasHandler
-            ? options.DetectionMode == ReaderDetectionMode.PreferContent || declaredText && (kind == ReaderInputKind.Unknown || IsDocumentKind(kind))
+            ? options.DetectionMode == ReaderDetectionMode.PreferContent ||
+              kind is ReaderInputKind.Word or ReaderInputKind.Excel or ReaderInputKind.PowerPoint || declaredText && (kind == ReaderInputKind.Unknown || IsDocumentKind(kind))
             : !plainText && !NamesFormat(sourceName);
         if (inspect && HasPayload(attachment)) {
             Stream? content = null;
@@ -183,8 +185,8 @@ internal static partial class EmailReaderProjection {
     private static void AttachmentFailure(Projection projection, ReaderChunk attachmentChunk, string attachmentPath, Exception exception) {
         projection.AttachmentFailed++;
         AttachmentOutcome(projection, attachmentChunk, attachmentPath, AttachmentFailedCode,
-            exception.InnerException is OfficeLimitExceededException limit
-                ? "The attachment exceeds a read limit: " + limit.Message
+            (exception as OfficeLimitExceededException ?? exception.InnerException as OfficeLimitExceededException) is { } limit
+                ? "The attachment exceeds a read limit: " + ReaderLimit.Describe(limit)
                 : exception.GetType().Name + " while extracting the attachment.", OfficeDiagnosticSeverity.Warning);
     }
 

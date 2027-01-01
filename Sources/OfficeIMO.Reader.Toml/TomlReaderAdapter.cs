@@ -51,20 +51,26 @@ internal static class TomlReaderAdapter {
         try {
             source.Measure(parseStream, computeHashes, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-            document = TomlDocument.Load(parseStream, loadOptions);
-        } catch (OfficeLimitExceededException ex) when (ex.Owner == OfficeLimitOwners.Toml) {
-            throw ReaderLimit.Exceeded(ex.LimitName, ex.Limit, ex);
-        } catch (TomlException ex) {
-            parseError = "TOML parse error (" + ex.Code + "): " + ex.Message;
+            long start = parseStream.Position;
+            try {
+                document = TomlDocument.Load(parseStream, loadOptions);
+            } catch (OfficeLimitExceededException ex) when (ex.Owner == OfficeLimitOwners.Toml) {
+                parseError = "The TOML was read as plain text. " + ReaderLimit.Exceeded(ex.LimitName, ex.Limit, ex).Message;
+            } catch (TomlException ex) {
+                parseError = "TOML parse error (" + ex.Code + "): " + ex.Message;
+            }
+            if (parseError != null) {
+                yield return source.Enrich(BuildWarningChunk(source.Path, "toml-warning-0000", parseError), computeHashes);
+                parseStream.Position = start;
+                foreach (ReaderChunk chunk in TextReaderAdapter.ReadUnparsed(parseStream, source.Path, ReaderInputKind.Toml, "toml", effectiveReaderOptions, cancellationToken)) {
+                    yield return source.Enrich(chunk, computeHashes);
+                }
+                yield break;
+            }
         } finally {
             if (ownsParseStream) {
                 parseStream.Dispose();
             }
-        }
-
-        if (parseError != null) {
-            yield return source.Enrich(BuildWarningChunk(source.Path, "toml-warning-0000", parseError), computeHashes);
-            yield break;
         }
 
         var rows = new List<StructuredRow>(Math.Min(chunkRows, 1024));

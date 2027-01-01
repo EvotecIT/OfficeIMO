@@ -52,20 +52,27 @@ internal static class YamlReaderAdapter {
         try {
             source.Measure(parseStream, computeHashes, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-            document = YamlDocument.Load(parseStream, loadOptions, cancellationToken);
-        } catch (OfficeLimitExceededException ex) when (ex.Owner == OfficeLimitOwners.Yaml) {
-            parseError = "YAML parse error (" + ex.Code + "): " + ex.Message;
-        } catch (YamlException ex) {
-            parseError = "YAML parse error (" + ex.Code + "): " + ex.Message;
+            long start = parseStream.Position;
+            try {
+                document = YamlDocument.Load(parseStream, loadOptions, cancellationToken);
+            } catch (OfficeLimitExceededException ex) when (ex.Owner == OfficeLimitOwners.Yaml) {
+                parseError = "YAML parse error (" + ex.Code + "): " + ex.Message;
+            } catch (YamlException ex) {
+                parseError = "YAML parse error (" + ex.Code + "): " + ex.Message;
+            }
+            if (parseError != null) {
+                // Templates such as Helm charts are YAML only after they are rendered, but their text is still worth reading.
+                yield return source.Enrich(BuildWarningChunk(sourcePath, "yaml-warning-0000", parseError), computeHashes);
+                parseStream.Position = start;
+                foreach (ReaderChunk chunk in TextReaderAdapter.ReadUnparsed(parseStream, sourcePath, ReaderInputKind.Yaml, "yaml", effectiveReaderOptions, cancellationToken)) {
+                    yield return source.Enrich(chunk, computeHashes);
+                }
+                yield break;
+            }
         } finally {
             if (ownsParseStream) {
                 parseStream.Dispose();
             }
-        }
-
-        if (parseError != null) {
-            yield return source.Enrich(BuildWarningChunk(sourcePath, "yaml-warning-0000", parseError), computeHashes);
-            yield break;
         }
 
         using var lifetime = document;

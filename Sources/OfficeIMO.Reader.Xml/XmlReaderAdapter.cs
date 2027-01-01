@@ -49,7 +49,9 @@ internal static partial class XmlReaderAdapter {
             string? parseError = null;
             try {
                 rows = ReadRows(parseStream, options, cancellationToken);
-            } catch (Exception ex) when (ex is not OperationCanceledException && !ReaderLimit.IsTerminal(ex)) {
+            } catch (OfficeLimitExceededException ex) {
+                parseError = "The XML was read as plain text. " + ex.Message;
+            } catch (Exception ex) when (ex is not OperationCanceledException) {
                 parseError = "XML parse error: " + ex.GetType().Name + ".";
             }
             if (parseError != null) {

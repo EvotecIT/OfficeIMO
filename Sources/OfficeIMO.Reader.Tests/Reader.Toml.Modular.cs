@@ -61,12 +61,14 @@ public sealed class ReaderTomlModularTests {
     }
 
     [Fact]
-    public void InvalidTomlBecomesAWarningChunkWithTheErrorPosition() {
+    public void InvalidTomlKeepsItsTextAfterAWarningWithTheErrorPosition() {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("a = 1\na = 2\n"), writable: false);
-        ReaderChunk chunk = Assert.Single(TomlReaderAdapter.Read(stream, sourceName: "broken.toml"));
+        List<ReaderChunk> chunks = TomlReaderAdapter.Read(stream, sourceName: "broken.toml").ToList();
+        ReaderChunk chunk = chunks[0];
         Assert.Equal("toml-warning-0000", chunk.Id);
         Assert.Contains(TomlErrorCodes.DuplicateKey, chunk.Text);
         Assert.Contains("line 2, column 1", chunk.Text);
+        Assert.Equal("a = 1\na = 2\n", Assert.Single(chunks.Skip(1)).Text);
     }
 
     [Fact]
@@ -82,7 +84,7 @@ public sealed class ReaderTomlModularTests {
     [InlineData("MaxDepth", "a.b.c.d.e = 1\n")]
     [InlineData("MaxNodes", "a = 1\nb = 2\nc = 3\n")]
     [InlineData("MaxScalarLength", "a = \"0123456789\"\n")]
-    public void TomlLimitsThrowTheNamedReaderLimit(string limit, string toml) {
+    public void TomlBeyondALimitKeepsItsTextAndNamesTheLimit(string limit, string toml) {
         var options = new ReaderTomlOptions {
             MaxDepth = limit == "MaxDepth" ? 2 : null,
             MaxNodes = limit == "MaxNodes" ? 2 : null,
@@ -90,10 +92,9 @@ public sealed class ReaderTomlModularTests {
         };
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddTomlHandler(options).Build();
 
-        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
-            reader.ReadDocument(Encoding.UTF8.GetBytes(toml), "bounded.toml", new ReaderOptions { ComputeHashes = false }));
-        Assert.Equal(limit, error.LimitName);
-        Assert.IsType<OfficeLimitExceededException>(error.InnerException);
+        OfficeDocumentReadResult result = reader.ReadDocument(Encoding.UTF8.GetBytes(toml), "bounded.toml", new ReaderOptions { ComputeHashes = false });
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Message.Contains(limit));
+        Assert.Contains(toml, result.Chunks.Select(chunk => chunk.Text));
     }
 
     [Theory]
@@ -105,7 +106,7 @@ public sealed class ReaderTomlModularTests {
         Func<OfficeDocumentReadResult> read = () => reader.ReadDocument(Encoding.UTF8.GetBytes("a = 1\nb = 2\nc = 3\n"), "nested.toml");
 
         if (exceeds) {
-            Assert.Equal("MaxNodes", Assert.Throws<OfficeLimitExceededException>(() => read()).LimitName);
+            Assert.Contains(read().Diagnostics, diagnostic => diagnostic.Message.Contains("MaxNodes"));
         } else {
             Assert.Equal(3, Assert.Single(read().Chunks).Tables![0].Rows.Count);
         }

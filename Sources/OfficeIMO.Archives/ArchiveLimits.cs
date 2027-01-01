@@ -13,6 +13,7 @@ internal sealed partial class ArchiveLimits {
         }
         if (options.ZipLegacyCodePage <= 0) throw new ArgumentOutOfRangeException(nameof(options.ZipLegacyCodePage));
         ZipLegacyCodePage = options.ZipLegacyCodePage;
+        ReadProvisionalZipNames = options.ReadProvisionalZipNames;
         if (options.TarLegacyCodePage <= 0) throw new ArgumentOutOfRangeException(nameof(options.TarLegacyCodePage));
         TarLegacyCodePage = options.TarLegacyCodePage;
         Window = Positive(options.MaxWindowBytes, nameof(options.MaxWindowBytes));
@@ -58,6 +59,7 @@ internal sealed partial class ArchiveLimits {
     }
     internal ArchiveOperationBudget Operation { get; }
     internal int? ZipLegacyCodePage { get; }
+    internal bool ReadProvisionalZipNames { get; }
     internal int? TarLegacyCodePage { get; }
     internal long Window { get; }
     internal string? ZipPassword { get; }

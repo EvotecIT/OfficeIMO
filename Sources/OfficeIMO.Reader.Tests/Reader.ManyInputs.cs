@@ -28,7 +28,8 @@ public sealed class ReaderManyInputsTests : IDisposable {
 
         Assert.Equal(600, error.DocumentCount);
         Assert.Equal(paths, error.Outcomes.Select(outcome => outcome.Path));
-        Assert.Equal(new[] { 300, 301, 302 }, error.Outcomes.Where(outcome => !outcome.Succeeded).Select(outcome => outcome.Index));
+        // The values of an over-nested file are not read, but its text is.
+        Assert.Equal(new[] { 300, 302 }, error.Outcomes.Where(outcome => !outcome.Succeeded).Select(outcome => outcome.Index));
         Assert.Same(error.Outcomes[300].Error, error.InnerException);
         Assert.Equal(600, (await reader.ReadDocumentsAsync(Enumerable.Repeat(good, 600))).Count);
     }
@@ -40,7 +41,7 @@ public sealed class ReaderManyInputsTests : IDisposable {
 
         ReaderIngestResult result = Reader().ReadFolderDetailed(_folder, options: new ReaderOptions { MaxInputBytes = 100 });
 
-        Assert.Equal(new[] { true, false, false, true }, result.Files.Select(file => file.Parsed));
+        Assert.Equal(new[] { true, false, true, true }, result.Files.Select(file => file.Parsed));
         Assert.All(result.Files.Where(file => !file.Parsed), file => Assert.NotEmpty(file.Warnings!));
     }
 

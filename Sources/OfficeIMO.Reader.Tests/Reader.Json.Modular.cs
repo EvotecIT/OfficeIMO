@@ -119,7 +119,7 @@ public sealed class ReaderJsonModularTests {
     [InlineData("MaxScalarLength", 2, "{\"k\":\"abc\"}", true)]
     [InlineData("MaxScalarLength", 2, "{\"abc\":1}", true)]
     [InlineData("MaxScalarLength", 2, "[123]", true)]
-    public void JsonLimitsThrowTheNamedLimitOnceExceeded(string limit, int value, string json, bool exceeds) {
+    public void JsonBeyondALimitKeepsItsTextAndNamesTheLimit(string limit, int value, string json, bool exceeds) {
         var options = new ReaderJsonOptions {
             MaxDepth = limit == "MaxDepth" ? value : 32,
             MaxNodes = limit == "MaxNodes" ? value : 200_000,
@@ -135,10 +135,11 @@ public sealed class ReaderJsonModularTests {
             return;
         }
 
-        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => read());
-        Assert.Equal(limit, error.LimitName);
-        Assert.Equal(value, error.Limit);
-        Assert.Contains("Raise " + limit, error.Message, StringComparison.Ordinal);
+        OfficeDocumentReadResult limited = read();
+        Assert.Empty(limited.Tables);
+        Assert.Contains(json, limited.Chunks.Select(chunk => chunk.Text));
+        Assert.Contains(limited.Diagnostics, diagnostic => diagnostic.Message.Contains($"({value:N0}", StringComparison.Ordinal)
+            && diagnostic.Message.Contains("Raise " + limit, StringComparison.Ordinal));
     }
 
     [Fact]
@@ -183,7 +184,7 @@ public sealed class ReaderJsonModularTests {
         Assert.Equal(json, Read("a.json5", "{rate: 1.50, rate: 3.0, max: 1E5}"));
     }
 
-    // What follows the limit is not JSON, so reading it at all would give a warning instead of the limit.
+    // What follows the limit is not JSON, so reading it at all would give another warning than the limit.
     [Theory]
     [InlineData("MaxDepth", 1, "[[], NaN]")]
     [InlineData("MaxNodes", 3, "[1, 2, 3, NaN]")]
@@ -197,8 +198,8 @@ public sealed class ReaderJsonModularTests {
             ("a.json5", json5), ("a.json", json5.Replace("'", "\"").Replace("{abcde", "{\"abcde\""))
         }) {
             using var stream = new MemoryStream(Encoding.UTF8.GetBytes(text));
-            OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => JsonReaderAdapter.Read(stream, name, jsonOptions: options).ToList());
-            Assert.Equal((limit, (long?)value), (error.LimitName, error.Limit));
+            string warning = Assert.Single(JsonReaderAdapter.Read(stream, name, jsonOptions: options).SelectMany(chunk => chunk.Warnings ?? Array.Empty<string>()));
+            Assert.Contains("Raise " + limit, warning);
         }
     }
 

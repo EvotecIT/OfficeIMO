@@ -375,7 +375,8 @@ internal static partial class DocumentReaderEngine {
 
         try {
             byte[] prefix = ReadDetectionPrefix(stream, options.MaxProbeBytes);
-            DetectionCandidate candidate = DetectContent(prefix, IsCutOff(stream, prefix, options.MaxProbeBytes));
+            DetectionCandidate candidate = ResolveOfficeNamedText(
+                DetectContent(prefix, IsCutOff(stream, prefix, options.MaxProbeBytes)), extensionResult, prefix);
             bool zipContainer = candidate.Kind == ReaderInputKind.Zip && candidate.ContentExtension == null;
             bool containerInspected = false;
 
@@ -428,7 +429,8 @@ internal static partial class DocumentReaderEngine {
 
         try {
             byte[] prefix = await ReadDetectionPrefixAsync(stream, options.MaxProbeBytes, cancellationToken).ConfigureAwait(false);
-            DetectionCandidate candidate = DetectContent(prefix, IsCutOff(stream, prefix, options.MaxProbeBytes));
+            DetectionCandidate candidate = ResolveOfficeNamedText(
+                DetectContent(prefix, IsCutOff(stream, prefix, options.MaxProbeBytes)), extensionResult, prefix);
             bool zipContainer = candidate.Kind == ReaderInputKind.Zip && candidate.ContentExtension == null;
             bool containerInspected = false;
             if (zipContainer && options.InspectContainers && restorePosition) {
@@ -713,6 +715,9 @@ internal static partial class DocumentReaderEngine {
         if (LooksLikeEmailMessage(trimmed)) {
             return DetectionCandidate.High(ReaderInputKind.Email, "message/rfc822", "text:rfc-message-headers");
         }
+        if (LooksLikeWebArchive(trimmed)) {
+            return DetectionCandidate.High(ReaderInputKind.Html, "multipart/related", "text:web-archive-headers", contentExtension: ".mht");
+        }
         if (lower.StartsWith("{\\rtf", StringComparison.Ordinal)) {
             return DetectionCandidate.High(ReaderInputKind.Rtf, "application/rtf", "signature:rtf");
         }
@@ -919,6 +924,15 @@ internal static partial class DocumentReaderEngine {
             position++;
             return true;
         }
+    }
+
+    /// <summary>Word and Excel write web archives with MIME headers but without a sender, recipient or subject.</summary>
+    private static bool LooksLikeWebArchive(string text) {
+        if (!text.StartsWith("MIME-Version:", StringComparison.OrdinalIgnoreCase)) return false;
+        int headersEnd = text.Replace("\r\n", "\n").IndexOf("\n\n", StringComparison.Ordinal);
+        return headersEnd > 0 && text.Replace("\r\n", "\n").Substring(0, headersEnd).Split('\n').Any(static line =>
+            line.StartsWith("Content-Type:", StringComparison.OrdinalIgnoreCase) &&
+            line.Substring("Content-Type:".Length).TrimStart().StartsWith("multipart/related", StringComparison.OrdinalIgnoreCase));
     }
 
     private static bool LooksLikeEmailMessage(string text) {
@@ -1180,7 +1194,7 @@ internal static partial class DocumentReaderEngine {
     }
 
     private sealed class DetectionCandidate {
-        private DetectionCandidate(
+        public DetectionCandidate(
             ReaderInputKind kind,
             ReaderDetectionConfidence confidence,
             string? mediaType,

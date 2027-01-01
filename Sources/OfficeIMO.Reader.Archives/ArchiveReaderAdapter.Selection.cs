@@ -50,7 +50,7 @@ internal static partial class ArchiveReaderAdapter {
     }
 
     private static bool SelectMember(string archivePath, string path, ReadContext context) {
-        if (IsNamedNestedArchive(path, context.Archive) || ShouldAttemptRead(path)
+        if (IsNamedNestedArchive(path, context.Archive) || ShouldAttemptRead(path) || context.IsSelectedUnknownMember(archivePath, path)
             || context.ReaderOptions.DetectionMode == ReaderDetectionMode.PreferContent) return true;
         context.ReportSkippedMember(archivePath, path, "Skipped archive entry because its name is unsupported by the configured Reader.");
         return false;

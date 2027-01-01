@@ -63,7 +63,7 @@ internal static partial class ArchiveReaderAdapter {
             yield return chunk;
         }
         ThrowIfChanged(zipPath, archiveStream, length, lastWrite);
-        context.PublishSkippedMembers();
+        if (context.PublishSkippedMembers() is { } skipped) yield return skipped;
     }
 
     private static void ThrowIfChanged(string path, Stream stream, long length, DateTime lastWrite) {
@@ -111,7 +111,7 @@ internal static partial class ArchiveReaderAdapter {
                          OperationBudget(archiveOptions), context)) {
                 yield return chunk;
             }
-            context.PublishSkippedMembers();
+            if (context.PublishSkippedMembers() is { } skipped) yield return skipped;
         } finally {
             if (ownsArchiveStream) archiveStream.Dispose();
         }
@@ -200,6 +200,7 @@ internal static partial class ArchiveReaderAdapter {
     private static IEnumerable<ReaderChunk> ReadZip(Stream source, string archivePath, int nestedDepth, ArchiveOperationBudget budget,
         ReadContext context) {
         using var archive = OpenInspection(source, InspectionOptions(context.Archive, budget), nestedDepth, context.Token);
+        context.SelectUnknownMembers(archivePath, archive.Entries.Where(entry => entry.Kind == ArchiveEntryKind.File), static entry => entry.Path);
         ArchiveTraversalOptions policy = context.Traversal;
         var traversal = archive.Traverse(new ArchiveTraversalOptions {
             MaxSelectedEntryCount = policy.MaxSelectedEntryCount, MaxDiagnostics = policy.MaxDiagnostics, MaxPathDepth = policy.MaxPathDepth,
@@ -211,6 +212,14 @@ internal static partial class ArchiveReaderAdapter {
             context.Token.ThrowIfCancellationRequested();
             yield return BuildWarningChunk(context.Source, archivePath, diagnostic.EntryPath ?? string.Empty, context.Warnings.Next(),
                 diagnostic.Message, context.ReaderOptions.ComputeHashes);
+        }
+
+        ArchiveEntry[] provisional = traversal.Entries.Where(static entry => entry.HasProvisionalName).ToArray();
+        if (provisional.Length > 0) {
+            yield return BuildWarningChunk(context.Source, archivePath, string.Empty, context.Warnings.Next(),
+                $"{provisional.Length.ToString(CultureInfo.InvariantCulture)} ZIP {(provisional.Length == 1 ? "name is" : "names are")} not UTF-8 and "
+                + $"without a declared encoding, such as {provisional[0].Path}. They are shown in code page 437. "
+                + "Set ZipLegacyCodePage to the code page they were written in.", context.ReaderOptions.ComputeHashes);
         }
 
         var duplicatePathSet = new HashSet<string>(traversal.Entries.GroupBy(item => item.Path, StringComparer.Ordinal)
@@ -267,12 +276,15 @@ internal static partial class ArchiveReaderAdapter {
             using var content = new MemoryStream(bytes!, 0, (int)length, writable: false, publiclyVisible: true);
             archive = DocumentReaderEngine.ResolvesToHandler(content, entryName, readerOptions,
                 OfficeDocumentReaderBuilderArchiveExtensions.HandlerId, context.Token);
+            // Under a name that says nothing, a program or picture must not come back as text.
+            if (!archive && readerOptions.DetectionMode != ReaderDetectionMode.PreferContent && !ShouldAttemptRead(entryName)
+                && !ReaderNestedContent.CanReadContent(content, entryName, readerOptions, context.Token, out _)) throw new NotSupportedException();
             if (!archive) document = ReadMemberDocument(content, entryName, virtualPath, budget, context);
         } catch (NotSupportedException) when (!ShouldAttemptRead(entryName)) {
             context.ReportSkippedMember(archivePath, entryName,
                 "Skipped archive entry because its content is unsupported by the configured Reader.");
         } catch (Exception ex) when (IsRecoverable(ex)) {
-            parseError = $"Skipped archive entry due parse error: {ex.GetType().Name}.";
+            parseError = "Skipped archive entry due parse error: " + Describe(ex);
         }
         if (parseError != null) {
             yield return BuildWarningChunk(context.Source, archivePath, entryName, context.Warnings.Next(), parseError, readerOptions.ComputeHashes,
@@ -331,7 +343,7 @@ internal static partial class ArchiveReaderAdapter {
                 using var nestedStream = new MemoryStream(bytes!, 0, (int)length, writable: false);
                 nestedChunks = ReadContainer(nestedStream, BuildVirtualPath(archivePath, entryName), nestedDepth + 1, budget.CreateNested(), context).ToList();
             } catch (Exception ex) when (IsRecoverable(ex)) {
-                error = $"Skipped nested archive due archive parse error: {ex.GetType().Name}.";
+                error = "Skipped nested archive due archive parse error: " + Describe(ex);
             }
         }
         if (error != null) {
@@ -348,6 +360,11 @@ internal static partial class ArchiveReaderAdapter {
         (nestedDepth > 0 || ReaderReadScope.Current is { Depth: > 0 }) && !error.LimitName.StartsWith("Operation.", StringComparison.Ordinal)
             ? new InvalidDataException(error.Message, error)
             : ReaderLimit.Exceeded(error.LimitName, error.Limit, error);
+
+    // A limit names the setting to raise, so the caller needs its message.
+    private static string Describe(Exception error) =>
+        (error as OfficeLimitExceededException ?? error.InnerException as OfficeLimitExceededException) is { } limit
+            ? ReaderLimit.Describe(limit) : error.GetType().Name + ".";
 
     private static bool IsRecoverable(Exception error) => !ReaderLimit.IsTerminal(error)
         && error is not (OperationCanceledException or OfficeLimitExceededException { Owner: OfficeLimitOwners.Archives });
@@ -411,7 +428,7 @@ internal static partial class ArchiveReaderAdapter {
     }
 
     private static ArchiveReaderOptions InspectionOptions(ReaderArchiveOptions options, ArchiveOperationBudget budget) => new() {
-        OperationBudget = budget, ZipLegacyCodePage = options.ZipLegacyCodePage, TarLegacyCodePage = options.TarLegacyCodePage, Password = options.Password,
+        OperationBudget = budget, ZipLegacyCodePage = options.ZipLegacyCodePage, ReadProvisionalZipNames = true, TarLegacyCodePage = options.TarLegacyCodePage, Password = options.Password,
         MaxInputBytes = options.MaxInputBytes, MaxEntryCount = options.MaxEntryCount,
         // Inventory preserves oversized entries so ingestion policy can skip them with a warning.
         MaxEntryBytes = long.MaxValue, MaxExpandedBytes = long.MaxValue,
@@ -419,11 +436,17 @@ internal static partial class ArchiveReaderAdapter {
         MaxDecompressionWorkBytes = long.MaxValue
     };
 
+    private const long MaxUnknownMemberBytes = 32L * 1024 * 1024;
+
     /// <summary>State shared by every container and member of one read.</summary>
     private sealed class ReadContext {
         private readonly bool _captureDiagnostics = ReaderReadScope.CapturesDiagnostics;
         private List<OfficeDocumentDiagnostic>? _skippedMembers;
         private bool _skippedMemberDiagnosticsTruncated;
+        private readonly HashSet<string> _unknownMembers = new(StringComparer.Ordinal);
+        private long _unknownMemberBytes = MaxUnknownMemberBytes;
+        private int _uncapturedSkips;
+        private string? _firstUncapturedSkip;
 
         internal ReadContext(ReaderSource source, ReaderOptions readerOptions, ArchiveTraversalOptions traversal,
             ReaderArchiveOptions archive, CancellationToken token) {
@@ -442,8 +465,25 @@ internal static partial class ArchiveReaderAdapter {
         internal CancellationToken Token { get; }
         internal string? TopLevelName { get; set; }
 
+        /// <summary>Selects members without a known extension, such as README, for recognition by content. The smallest come first
+        /// within a fixed total, so programs, pictures and videos do not use up the budget of the documents.</summary>
+        internal void SelectUnknownMembers(string archivePath, IEnumerable<ArchiveEntry> entries, Func<ArchiveEntry, string> name) {
+            foreach (ArchiveEntry entry in entries.Where(entry => entry.CanRead && entry.Length <= _unknownMemberBytes
+                         && !IsNamedNestedArchive(name(entry), Archive) && !ShouldAttemptRead(name(entry))).OrderBy(static entry => entry.Length)) {
+                if (entry.Length > _unknownMemberBytes) break;
+                if (_unknownMembers.Add(BuildVirtualPath(archivePath, name(entry)))) _unknownMemberBytes -= entry.Length;
+            }
+        }
+
+        internal bool IsSelectedUnknownMember(string archivePath, string name) => _unknownMembers.Contains(BuildVirtualPath(archivePath, name));
+
         internal void ReportSkippedMember(string archivePath, string name, string warning) {
-            if (!_captureDiagnostics || _skippedMemberDiagnosticsTruncated) return;
+            if (!_captureDiagnostics) {
+                _firstUncapturedSkip ??= BuildVirtualPath(archivePath, name);
+                _uncapturedSkips++;
+                return;
+            }
+            if (_skippedMemberDiagnosticsTruncated) return;
 
             var diagnostics = _skippedMembers ??= new List<OfficeDocumentDiagnostic>();
             int limit = Math.Max(1, Traversal.MaxDiagnostics);
@@ -457,8 +497,12 @@ internal static partial class ArchiveReaderAdapter {
             _skippedMemberDiagnosticsTruncated = true;
         }
 
-        internal void PublishSkippedMembers() {
+        /// <summary>Records the skipped members. A read that only returns chunks gets one chunk that counts them.</summary>
+        internal ReaderChunk? PublishSkippedMembers() {
             if (_skippedMembers != null) ReaderReadScope.RecordDiagnostics(_skippedMembers);
+            return _uncapturedSkips == 0 ? null : BuildWarningChunk(Source, Source.Path, string.Empty, Warnings.Next(),
+                $"Skipped {_uncapturedSkips.ToString(CultureInfo.InvariantCulture)} archive {(_uncapturedSkips == 1 ? "entry" : "entries")} "
+                + $"in a format the configured Reader does not read, such as {_firstUncapturedSkip}.", ReaderOptions.ComputeHashes);
         }
 
         private static OfficeDocumentDiagnostic SkippedMemberDiagnostic(string path, string warning) =>

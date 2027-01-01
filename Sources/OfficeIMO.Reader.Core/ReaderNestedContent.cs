@@ -75,6 +75,8 @@ public static class ReaderNestedContent {
                     }
                 }
                 result = DocumentReaderEngine.ReadDocument(input, sourceName, options, cancellationToken);
+            } catch (OfficeLimitExceededException exception) when (ReaderLimit.ForNestedDocument(exception) is var nested && nested != exception) {
+                throw nested;
             } finally { if (ownsInput) input.Dispose(); }
         }
         ReaderReadScope.RecordNested(containerPath, result);

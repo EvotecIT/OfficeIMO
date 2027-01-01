@@ -283,9 +283,10 @@ public sealed class ReaderYamlModularTests {
         const string yaml = "root:\n  child:\n    value: \"aaaaaaaaaaaaaaaa\"\n";
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(yaml), writable: false);
 
-        var chunk = Assert.Single(reader.Enumerate(stream, "limited.yaml"));
+        ReaderChunk[] chunks = reader.Enumerate(stream, "limited.yaml").ToArray();
 
-        var warning = Assert.Single(chunk.Warnings ?? Array.Empty<string>());
+        Assert.Equal(yaml, Assert.Single(chunks.Skip(1)).Text);
+        var warning = Assert.Single(chunks[0].Warnings ?? Array.Empty<string>());
         Assert.StartsWith("YAML parse error (Yaml.Limit.Exceeded)", warning, StringComparison.Ordinal);
         Assert.Contains(limit, warning, StringComparison.Ordinal);
     }

@@ -157,13 +157,13 @@ public sealed class ArchiveReaderFormatTests {
     }
 
     [Fact]
-    public void AZipMemberWithAnUndeclaredNameIsSkippedWithAWarning() {
-        byte[] zip = ArchiveZipInspectionTests.Zip(("a.txt", "lost"), ("b.txt", "read"));
+    public void AZipMemberWithAnUndeclaredNameIsReadWithAWarning() {
+        byte[] zip = ArchiveZipInspectionTests.Zip(("a.txt", "kept"), ("b.txt", "read"));
         zip[30] = zip[ArchiveZipInspectionTests.Central(zip) + 46] = 0xa3; // "Ł" in code page 1250, not valid UTF-8
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddArchiveHandler().Build();
         ReaderChunk[] chunks = reader.Enumerate(new MemoryStream(zip), "names.zip").ToArray();
         Assert.Contains(chunks, chunk => chunk.Text == "read");
-        Assert.DoesNotContain(chunks, chunk => chunk.Text == "lost");
+        Assert.Contains(chunks, chunk => chunk.Text == "kept" && chunk.Location.Path == "names.zip::\u00fa.txt");
         Assert.Contains(chunks, chunk => chunk.Warnings?.Any(warning => warning.Contains("ZipLegacyCodePage")) == true);
     }
 
