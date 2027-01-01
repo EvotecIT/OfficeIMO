@@ -93,10 +93,10 @@ internal static class OfficeOpenXmlChartExReader {
         OfficeChartType type = ReadType(stored) ?? snapshot.ChartType;
         IReadOnlyList<OfficeSeries> all = snapshot.Data.Series;
         stored.RemoveAll(IsParetoLine);
-        if (type == OfficeChartType.Pareto && all.Count > stored.Count && snapshot.Layout.PlotDetails is { Calculation: { } calculation } details) {
-            // The lines come after the columns they are calculated from, so only their look is kept.
-            snapshot = snapshot.WithLayout(snapshot.Layout with { PlotDetails = details with { Calculation = calculation with { Lines = all.Skip(stored.Count).ToArray() } } });
-            all = all.Take(stored.Count).ToArray();
+        if (type == OfficeChartType.Pareto && snapshot.Layout.PlotDetails is { Calculation: { } calculation } details) {
+            // The lines are calculated from the columns, so only their look is kept. Hidden cells can leave fewer columns than are stored.
+            snapshot = snapshot.WithLayout(snapshot.Layout with { PlotDetails = details with { Calculation = calculation with { Lines = all.Where(series => series.ChartType == OfficeChartType.Line).ToArray() } } });
+            all = all.Where(series => series.ChartType != OfficeChartType.Line).ToArray();
         }
         return snapshot.WithData(type, new OfficeChartData(snapshot.Data.Categories, all.Select((series, index) =>
             (index < stored.Count && stored[index].Element(Cx + "tx")?.Element(Cx + "txData")?.Element(Cx + "v") is { Value: "" } &&
@@ -136,6 +136,9 @@ internal static class OfficeOpenXmlChartExReader {
             entries.Where(entry => entry.LocalName == "look").Select(look => OfficeOpenXmlChartPointStyles.ReadStyle(look, scheme) ?? new OfficeChartPointStyle()).ToArray(),
             entries.Where(entry => entry.LocalName == "totals").Select(entry => entry.Attribute("lines") != "0").ToArray());
     }
+
+    /// <summary>Whether a restated plot area draws boxes, whose single labels count the numbers of each box instead of the stored values.</summary>
+    internal static bool HasBoxes(OfficeXmlNode plot) => ReadNotes(plot).Exists(entry => entry.LocalName == "box");
 
     /// <summary>What the renderer calculates for a restated plot area; null for any other chart.</summary>
     internal static OfficeChartCalculation? ReadCalculation(OfficeXmlNode plot, OfficeXmlNode scheme) {

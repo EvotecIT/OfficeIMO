@@ -234,6 +234,9 @@ internal sealed record OfficeChartCalculation(OfficeChartType Kind) {
     /// <summary>What each series of a box and whisker chart shows.</summary>
     internal IReadOnlyList<OfficeChartBoxSettings>? Boxes { get; init; }
 
+    /// <summary>Whether a caller replaced the layout of the file, so that settings of single labels count boxes instead of the numbers of each box.</summary>
+    internal bool LabelsCountBoxes { get; init; }
+
     /// <summary>The lines inside and around the boxes of each series that has no outline of its own.</summary>
     internal IReadOnlyList<OfficeChartPointStyle>? BoxLines { get; init; }
 

@@ -248,8 +248,48 @@ namespace OfficeIMO.Tests {
             reopened.Sheets.Single(sheet => sheet.Name == source[0]).ColumnHidden(source[1].TrimStart('$')[0] - 'A' + 1, true);
 
             Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
-            Assert.Equal("Second", snapshot.Data.Series[0].Name);
-            Assert.Equal(4, OfficeChartDrawingRenderer.Render(snapshot).Elements.OfType<OfficeDrawingText>().Count(text => text.Text.Contains(", ")));
+            Assert.Equal("Second", snapshot.Data.Series.Single().Name);
+            Assert.Equal(type == OfficeChartType.Pareto ? 1 : 0, snapshot.Layout.PlotDetails!.Calculation!.Lines?.Count ?? 0);
+            // The category axis names the four bins and nothing else.
+            OfficeDrawingText[] texts = OfficeChartDrawingRenderer.Render(snapshot).Elements.OfType<OfficeDrawingText>().ToArray();
+            double row = texts.First(text => text.Text.Contains(", ")).Y;
+            string[] names = texts.Where(text => Math.Abs(text.Y - row) < 1D).Select(text => text.Text).ToArray();
+            Assert.Equal(4, names.Length);
+            Assert.All(names, name => Assert.Contains(", ", name));
+        }
+
+        // The labels of a box count its eight visible values first, so its third quartile has the number 10.
+        [Fact]
+        public void Test_ModernCharts_HiddenBoxLabelsStayHiddenWhenARowIsHidden() {
+            byte[] bytes;
+            using (ExcelDocument document = ExcelDocument.Create()) {
+                double[] values = { 1D, 2D, 4D, 8D, 16D, 32D, 64D, 128D, 256D };
+                document.AddSheet("Values").AddChart(OfficeChartType.BoxWhisker, new OfficeChartData(values.Select(value => "A"), new[] { new OfficeSeries("Marks", values) }),
+                    new ExcelChartOptions { Row = 12 });
+                bytes = document.ToBytes();
+            }
+            string part = Assert.Single(PackageEntries.Names(bytes), name => name.Contains("/extendedCharts/chart") && !name.Contains("_rels")), formula = string.Empty;
+            byte[] Label(bool hide) => PackageEntries.RewriteXml(bytes, part, root => {
+                formula = root.Descendants().First(element => element.Name.LocalName == "numDim").Elements().Single(element => element.Name.LocalName == "f").Value;
+                var layout = root.Descendants().Single(element => element.Name.LocalName == "layoutPr");
+                var cx = layout.Name.Namespace;
+                foreach (var old in layout.Parent!.Elements(cx + "dataLabels").ToList()) old.Remove();
+                layout.Parent.Element(cx + "dataId")!.AddBeforeSelf(new System.Xml.Linq.XElement(cx + "dataLabels",
+                    new System.Xml.Linq.XElement(cx + "visibility", new System.Xml.Linq.XAttribute("seriesName", 0), new System.Xml.Linq.XAttribute("categoryName", 0), new System.Xml.Linq.XAttribute("value", 1)),
+                    hide ? new System.Xml.Linq.XElement(cx + "dataLabelHidden", new System.Xml.Linq.XAttribute("idx", 10)) : null));
+            });
+
+            string[] all = Texts(Label(false)), shown = Texts(Label(true));
+
+            Assert.Equal("56", Assert.Single(all.Except(shown)));
+
+            string[] Texts(byte[] content) {
+                using ExcelDocument document = ExcelDocument.Load(new MemoryStream(content));
+                string[] source = formula.Replace("'", string.Empty).Replace("$", string.Empty).Split('!');
+                document.Sheets.Single(sheet => sheet.Name == source[0]).RowHidden(int.Parse(new string(source[1].Split(':')[1].Where(char.IsDigit).ToArray())), true);
+                Assert.True(document.Sheets.SelectMany(sheet => sheet.Charts).Single().TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
+                return OfficeChartDrawingRenderer.Render(snapshot).Elements.OfType<OfficeDrawingText>().Select(text => text.Text).ToArray();
+            }
         }
 
         [Fact]

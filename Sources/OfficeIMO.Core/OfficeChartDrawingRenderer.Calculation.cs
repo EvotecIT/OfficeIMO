@@ -57,7 +57,7 @@ public static partial class OfficeChartDrawingRenderer {
                 BarGapWidthPercent = GapOr(replacement, stored.BarGapWidthPercent), ReverseCategoryAxis = calculation.Kind == OfficeChartType.Funnel || replacement.ReverseCategoryAxis,
                 DataLabelPosition = calculation.Kind == OfficeChartType.Funnel ? OfficeChartDataLabelPosition.Center : replacement.DataLabelPosition,
                 PlotDetails = (replacement.PlotDetails ?? new OfficeChartPlotDetails()) with {
-                    Calculation = calculation,
+                    Calculation = calculation with { LabelsCountBoxes = true },
                     CategoryLevels = IsHierarchyChart(calculation.Kind) || calculation.Kind is OfficeChartType.Pareto or OfficeChartType.Histogram ? stored.PlotDetails.CategoryLevels : replacement.PlotDetails?.CategoryLevels
                 }
             } : replacement;
@@ -270,7 +270,7 @@ public static partial class OfficeChartDrawingRenderer {
                 : calculation.BoxLines is { } looks && index < looks.Count ? looks[index] : source.SeriesStyle;
             int labels = 0;
             OfficeChartBox?[] boxes = values.Select(group => {
-                OfficeChartBox? box = CreateBox(group, settings, lines, calculation.Boxes == null ? null : labels);
+                OfficeChartBox? box = CreateBox(group, settings, lines, calculation.Boxes == null || calculation.LabelsCountBoxes ? null : labels);
                 if (box != null) labels += box.Count + 4;
                 return box;
             }).ToArray();

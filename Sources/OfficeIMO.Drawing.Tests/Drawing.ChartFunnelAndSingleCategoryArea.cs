@@ -192,15 +192,19 @@ public sealed class DrawingChartFunnelAndSingleCategoryAreaTests {
 
     // The label settings of a file count every number of a box, those of a caller count the boxes.
     [Theory]
-    [InlineData(false, "2")]
-    [InlineData(true, "1")]
-    public void SelectedLabelsOfBoxesCountTheBoxesUnlessTheyComeFromAFile(bool stored, string expected) {
+    [InlineData(false, false, "2")]
+    [InlineData(true, false, "1")]
+    [InlineData(true, true, "2")]
+    public void SelectedLabelsOfBoxesCountTheBoxesUnlessTheyComeFromAFile(bool stored, bool replaced, string expected) {
         var calculation = new OfficeChartCalculation(OfficeChartType.BoxWhisker) { Boxes = new[] { new OfficeChartBoxSettings() } };
-        OfficeDrawing drawing = Render(OfficeChartType.BoxWhisker, new[] { "A", "B" }, new OfficeChartLayout {
+        var layout = new OfficeChartLayout {
             ShowLegend = false, ShowDataLabels = true, ShowDataLabelValues = true, ShowValueAxisLabels = false,
-            DataLabelPointIndexes = new Dictionary<int, IReadOnlyCollection<int>> { [0] = new[] { 1 } },
-            PlotDetails = stored ? new OfficeChartPlotDetails { Calculation = calculation } : null
-        }, new OfficeSeries("Marks", new[] { 1D, 2D }));
+            DataLabelPointIndexes = new Dictionary<int, IReadOnlyCollection<int>> { [0] = new[] { 1 } }
+        };
+        var snapshot = new OfficeChartSnapshot(OfficeChartType.BoxWhisker, new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Marks", new[] { 1D, 2D }) })) {
+            Layout = stored ? layout with { PlotDetails = new OfficeChartPlotDetails { Calculation = calculation } } : layout
+        };
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot, new OfficeChartRenderOptions { Layout = replaced ? layout : null });
 
         Assert.Equal(expected, AllTexts(drawing).Where(text => double.TryParse(text, out _)).Distinct().Single());
     }
