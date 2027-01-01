@@ -94,20 +94,20 @@ internal static partial class TableDetector {
             PdfStructuredTable? joined = BuildFromRows(rows, new[] { x[0] - 1D }.Concat(x.Skip(1).Take(x.Length - 2)).Concat(new[] { x[x.Length - 1] + 1D }).ToArray(), y, candidates);
             return joined is not null && joined.Rows.Count >= upper.Rows.Count + lower.Rows.Count ? joined : null;
         }
+    }
 
-        // Years alone name the columns.
-        static bool HoldsFigures(RegionLine line, double[] x) {
-            int names = 0, figures = 0, years = 0;
-            foreach (NumberPiece? cell in line.GetCells(x)) {
-                if (cell is not { } value) continue;
-                if (value.Text.Any(char.IsLetter) && !IsFigure(value.Text)) names++;
-                else if (IsFigure(value.Text)) {
-                    figures++;
-                    if (TryReadMark(value.Text, out double year) && year is >= EarliestYear and <= LatestYear && value.Text.Length == 4) years++;
-                }
+    // Names with as many figures at least. Years alone name the columns.
+    private static bool HoldsFigures(RegionLine line, double[] x) {
+        int names = 0, figures = 0, years = 0;
+        foreach (NumberPiece? cell in line.GetCells(x)) {
+            if (cell is not { } value) continue;
+            if (value.Text.Any(char.IsLetter) && !IsFigure(value.Text)) names++;
+            else if (IsFigure(value.Text)) {
+                figures++;
+                if (TryReadMark(value.Text, out double year) && year is >= EarliestYear and <= LatestYear && value.Text.Length == 4) years++;
             }
-            return names > 0 && figures >= names && years < figures;
         }
+        return names > 0 && figures >= names && years < figures;
     }
 
     private static (double Left, double Right, double Bottom, double Top) GetExtent(PdfStructuredTable table, PdfUnderstandingPageContext context) {
@@ -188,7 +188,9 @@ internal static partial class TableDetector {
         double pitch = fontSize * 1.3D;
         for (int index = 1; index < known.Count; index++) pitch = Math.Max(pitch, known[index - 1].Y - known[index].Y);
         pitch = Math.Min(pitch, fontSize * 3D) * 1.25D;
-        List<RegionLine> page = TakeRegion(lines, x[0] - fontSize * 0.3D, double.MaxValue, double.MinValue, double.MaxValue, context);
+        // Text that starts past the right end of the list is beside it.
+        List<RegionLine> page = TakeRegion(lines, x[0] - fontSize * 0.3D, double.MaxValue, double.MinValue, double.MaxValue, context)
+            .ConvertAll(line => TakePhrases(line, x[2]));
         int first = page.FindIndex(line => line.Y <= known[0].Y + 0.5D), last = page.FindLastIndex(line => line.Y >= known[known.Count - 1].Y - 0.5D);
         if (first < 0 || last < first) return null;
         int top = first, bottom = last;
@@ -210,6 +212,12 @@ internal static partial class TableDetector {
             for (int column = 0; column < 2; column++) if (cells[column] is { } cell && Math.Abs(cell.From - starts[column]) > fontSize * 0.3D) return false;
             return true;
         }
+    }
+
+    /// <summary>The line without the phrases that start to the right of a limit, unless none is left of it.</summary>
+    private static RegionLine TakePhrases(RegionLine line, double right) {
+        int beside = line.Phrases.FindIndex(phrase => phrase.From > right);
+        return beside < 1 ? line : new RegionLine(line.Y, line.FontSize, line.Words.FindAll(word => word.From < line.Phrases[beside].From));
     }
 
     private static PdfStructuredTable? ReadList(List<RegionLine> lines, double[] x, PdfPageTableCandidates candidates) {
@@ -337,9 +345,18 @@ internal static partial class TableDetector {
     }
 
     private static bool HoldsRowRules(List<RegionLine> lines, double[] x, PdfPageTableCandidates candidates) {
-        List<PdfTableRuling> horizontal = candidates.GetLatticeRules().Horizontal;
-        candidates.Context.ConsumeWork(horizontal.Count + 1L);
+        PdfUnderstandingPageContext context = candidates.Context;
         double middle = x[1];
-        return horizontal.Count(rule => rule.Left < middle && rule.Right > middle && rule.Top < lines[0].Y && rule.Top > lines[lines.Count - 1].Y) * 2 >= lines.Count - 1;
+        try {
+            using (context.UseBorderBudget()) {
+                List<PdfTableRuling> horizontal = candidates.GetLatticeRules().Horizontal;
+                context.ConsumeWork(horizontal.Count + 1L);
+                return horizontal.Count(rule => rule.Left < middle && rule.Right > middle && rule.Top < lines[0].Y && rule.Top > lines[lines.Count - 1].Y) * 2 >= lines.Count - 1;
+            }
+        } catch (OfficeLimitExceededException) when (context.IsBorderBudgetExhausted) {
+            // Borders are optional: without them the text decides alone.
+            context.SkippedTableBorders = true;
+            return false;
+        }
     }
 }
