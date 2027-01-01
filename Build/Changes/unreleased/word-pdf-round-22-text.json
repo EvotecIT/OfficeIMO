@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
+  "pr": 5316,
   "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf"],
   "description": "Word to PDF shows both the old and the new label of a list item that a tracked change renumbers, and gives balanced spaces the width they have in Word. Missing Arabic fonts take the face Word takes, and emoji in the Word for Mac layout keep their full width when Apple Color Emoji is not installed."
 }
