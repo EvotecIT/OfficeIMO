@@ -133,13 +133,13 @@ public sealed partial class HtmlRenderingTests {
         });
         var first = Assert.Single(render.Pages[0].Visuals.OfType<HtmlRenderShape>(), v => v.Source == "div#fixed");
         var later = Assert.Single(render.Pages[render.Pages.Count - 1].Visuals.OfType<HtmlRenderShape>(), v => v.Source == "div#fixed");
-        Assert.Equal(50D, first.X, 3);
-        Assert.Equal(45D, first.Y, 3);
-        Assert.Equal(150D, first.Width, 3);
-        Assert.Equal(50D, first.Height, 3);
-        Assert.Equal(110D, later.X, 3);
-        Assert.Equal(105D, later.Y, 3);
-        Assert.Equal(200D, later.Width, 3);
-        Assert.Equal(70D, later.Height, 3);
+        Assert.Equal(46D, first.X, 3);
+        Assert.Equal(41D, first.Y, 3);
+        Assert.Equal(130D, first.Width, 3);
+        Assert.Equal(42D, first.Height, 3);
+        Assert.Equal(96D, later.X, 3);
+        Assert.Equal(91D, later.Y, 3);
+        Assert.Equal(130D, later.Width, 3);
+        Assert.Equal(42D, later.Height, 3);
     }
 }

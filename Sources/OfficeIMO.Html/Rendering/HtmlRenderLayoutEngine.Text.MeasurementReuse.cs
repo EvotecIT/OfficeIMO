@@ -11,11 +11,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private OfficeIMO.Core.Internal.OfficeSegmentedDictionary<TextWidthKey, double>? _registeredTextWidths;
     private object? _registeredTextWidthsGeneration;
 
-    private bool TryMeasureRegisteredText(string text, OfficeFontInfo font, out double width) {
+    private bool TryMeasureRegisteredText(string text, OfficeFontInfo font, OfficeFontFaceDescriptor descriptor, out double width) {
         if (text.Length == 0 || text.Length > MaximumRememberedTextWidthLength)
-            return _fonts.TryMeasureText(text, font.Size, font.FamilyName, font.Style, out width);
+            return _fonts.TryMeasureText(text, font.Size, font.FamilyName, descriptor, out width);
 
-        var key = new TextWidthKey(text, font.FamilyName, font.Style, font.Size);
+        var key = new TextWidthKey(text, font.FamilyName, descriptor, font.Size);
         if (ReferenceEquals(_fonts.SelectionGeneration, _registeredTextWidthsGeneration)
             && _registeredTextWidths!.TryGetValue(key, out width)) {
             // A negative width marks text that no registered face can measure.
@@ -24,7 +24,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             return false;
         }
 
-        bool measured = _fonts.TryMeasureText(text, font.Size, font.FamilyName, font.Style, out width);
+        bool measured = _fonts.TryMeasureText(text, font.Size, font.FamilyName, descriptor, out width);
         if (!ReferenceEquals(_fonts.SelectionGeneration, _registeredTextWidthsGeneration)) {
             _registeredTextWidths = new OfficeIMO.Core.Internal.OfficeSegmentedDictionary<TextWidthKey, double>();
             _registeredTextWidthsGeneration = _fonts.SelectionGeneration;
@@ -38,19 +38,19 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private readonly struct TextWidthKey : IEquatable<TextWidthKey> {
         private readonly string _text;
         private readonly string _family;
-        private readonly OfficeFontStyle _style;
+        private readonly OfficeFontFaceDescriptor _face;
         private readonly long _sizeBits;
 
-        internal TextWidthKey(string text, string family, OfficeFontStyle style, double size) {
+        internal TextWidthKey(string text, string family, OfficeFontFaceDescriptor face, double size) {
             _text = text;
             _family = family;
-            _style = style;
+            _face = face;
             _sizeBits = BitConverter.DoubleToInt64Bits(size);
         }
 
         public bool Equals(TextWidthKey other) =>
             _sizeBits == other._sizeBits
-            && _style == other._style
+            && _face.Equals(other._face)
             && string.Equals(_text, other._text, StringComparison.Ordinal)
             && string.Equals(_family, other._family, StringComparison.Ordinal);
 
@@ -60,7 +60,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             unchecked {
                 int hash = StringComparer.Ordinal.GetHashCode(_text);
                 hash = (hash * 397) ^ (_family == null ? 0 : StringComparer.Ordinal.GetHashCode(_family));
-                return (((hash * 397) ^ _sizeBits.GetHashCode()) * 397) ^ (int)_style;
+                return (((hash * 397) ^ _sizeBits.GetHashCode()) * 397) ^ _face.GetHashCode();
             }
         }
     }

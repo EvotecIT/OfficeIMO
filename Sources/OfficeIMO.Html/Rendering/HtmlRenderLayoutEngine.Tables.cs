@@ -23,6 +23,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         _tableFormattingKeys.Add(structureKey);
         HtmlRenderSemanticGroupRole tableRole = formatting.SemanticTable ? HtmlRenderSemanticGroupRole.Table : HtmlRenderSemanticGroupRole.Division;
         ReportUnsupportedTableValues(table, style);
+        foreach ((IElement positionedCaption, HtmlRenderBoxStyle captionStyle) in formatting.PositionedCaptions) {
+            HtmlRenderBoxStyle blockStyle = captionStyle.Clone();
+            blockStyle.Display = "block";
+            RegisterOutOfFlowElement(table, positionedCaption, blockStyle, style, depth + 1);
+        }
         IReadOnlyList<TableFormattingRow> sourceRows = formatting.Rows;
         if (sourceRows.Count > _options.MaxTableRows) {
             throw HtmlDomLimit.Exceeded(
@@ -86,7 +91,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     0,
                     source, logicalOrder: GetSemanticSourceOrder(table))
             };
-            return new HtmlRenderFlowBlock(style.Display == "inline-table" ? tableWidth + style.MarginLeft + style.MarginRight : containingWidth, emptyHeight, semanticEmptyVisuals, style.BreakBefore, style.BreakAfter, style.AvoidBreakInside, source, pageName: style.PageName);
+            var emptyAssignments = new List<HtmlCssRunningStringAssignment>();
+            if (!formatting.Anonymous) {
+                // A table without rows can still hold a positioned caption.
+                double emptyBoxHeight = topCaptionHeight + emptyTableHeight + bottomCaptionHeight;
+                List<HtmlRenderVisual> below = new(), above = new();
+                AppendTablePositionedVisuals(table, style, tableWidth, emptyBoxHeight, PositionedPaintBand.Negative, below, emptyAssignments);
+                AppendTablePositionedVisuals(table, style, tableWidth, emptyBoxHeight, PositionedPaintBand.NonNegative, above, emptyAssignments);
+                if (below.Count + above.Count > 0) semanticEmptyVisuals = below.Concat(semanticEmptyVisuals).Concat(above).ToArray();
+            }
+            return new HtmlRenderFlowBlock(style.Display == "inline-table" ? tableWidth + style.MarginLeft + style.MarginRight : containingWidth, emptyHeight, semanticEmptyVisuals, style.BreakBefore, style.BreakAfter, style.AvoidBreakInside, source, pageName: style.PageName, runningStringAssignments: emptyAssignments);
         }
 
         int columnCount = Math.Max(rowColumnCount, DetermineDeclaredColumnCount(table));

@@ -43,14 +43,11 @@ OfficeIMO renders HTML, MHTML and site bundles to PDF, images and Office formats
 
 ## HTML report export
 
-- **Complete report content**: Keep every section, table row, link target and expanded `details` block of a script-free HtmlForgeX report in the PDF, in portrait and landscape. Compare counted input with the text read back from the file.
-- **Grid reports**: Keep reading order, column widths and positioned parts of alert queues and dashboards built with grid and subgrid, in complete printed reports in both orientations.
 - **Rounded shapes in reports**: Draw rounded backgrounds, borders, clips and shadows correctly in complete reports, including the cases that have caused export errors.
 - **Report fonts and limits**: Convert complete reports with registered fonts in both orientations within the default outline limit, with less conversion cost and working cancellation.
 - **Fixed browser-size components**: Reflow report parts saved at browser viewport size when printing, or handle them as oversized boxes, without losing content.
 - **Report tables and drawings**: Match browsers in header styling, column widths, backgrounds and page placement of tables in complex report sections. Name the source element and the missing feature when an SVG effect is omitted.
 - **Report cost**: Set opt-in time, memory and file-size budgets for first and repeated conversions of complete reports, once all their content is kept.
-- **Page background**: Correct page backgrounds at the paper edge in reports, and stop needless warnings about zero-width borders.
 
 ## Unfamiliar pages
 
