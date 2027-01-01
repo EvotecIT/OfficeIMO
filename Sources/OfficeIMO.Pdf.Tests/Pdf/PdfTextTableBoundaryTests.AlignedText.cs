@@ -112,11 +112,12 @@ public sealed partial class PdfTextTableBoundaryTests {
         var content = new StringBuilder();
         for (int part = 0; part < 3; part++) {
             double top = 700 - part * 120;
-            foreach (double y in new[] { top, top - 20, top - 60 }) Fill(content, 72, y, 468, 0.5);
+            foreach (double y in new[] { top, top - 20, top - 72 }) Fill(content, 72, y, 468, 0.5);
             Row(content, top + 20, "Week " + part, "", "");
             Row(content, top - 14, "Task", "Owner", "Status");
             Row(content, top - 34, "Workspace tour", "Facilities", "Ready");
-            Row(content, top - 52, "Role and goals", "Manager", "Planned");
+            Row(content, top - 52, "Review questions and", "Manager", "Planned");
+            Row(content, top - 64, "blockers", "", "");
         }
 
         IReadOnlyList<PdfLogicalTable> tables = Assert.Single(Read(content.ToString())).Tables;
@@ -125,7 +126,7 @@ public sealed partial class PdfTextTableBoundaryTests {
         Assert.All(tables, static table => Assert.Equal(new[] {
             new[] { "Task", "Owner", "Status" },
             new[] { "Workspace tour", "Facilities", "Ready" },
-            new[] { "Role and goals", "Manager", "Planned" }
+            new[] { "Review questions and blockers", "Manager", "Planned" }
         }, table.Rows));
     }
 
