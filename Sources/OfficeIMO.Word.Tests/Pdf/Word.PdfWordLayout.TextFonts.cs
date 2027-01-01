@@ -22,6 +22,25 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.StartsWith(font, FontOf(pdf, shown), StringComparison.Ordinal);
     }
 
+    // A header whose indent leaves its text no width is drawn as plain lines, whose first run holds the bullet and the gap after it.
+    // Its character and its font still belong together.
+    [Theory]
+    [InlineData(WordListLevelSuffix.Tab)]
+    [InlineData(WordListLevelSuffix.Space)]
+    [InlineData(WordListLevelSuffix.Nothing)]
+    public void SaveAsPdf_BulletOfAHeaderIsDrawnWithAFontThatHasIt(WordListLevelSuffix suffix) {
+        if (!PdfEmbeddedFontFamily.TryFromSystem("Symbol", out _)) return;
+        using WordDocument document = WordDocument.Create();
+        WordList list = document.PageSetup.Header.AddList(WordListStyle.Bulleted);
+        list.Numbering.Levels[0].LevelSuffix = suffix;
+        list.Numbering.Levels[0].IndentStart = OfficeLength.Points(500D);
+        list.AddItem("ITEM");
+        document.AddParagraph("BODY");
+        using PdfPigDocument pdf = Export(document);
+        Assert.Equal("\u2022", pdf.GetPage(1).Letters[0].Value);
+        Assert.DoesNotContain("Symbol", FontOf(pdf, "\u2022"), StringComparison.Ordinal);
+    }
+
     // Arial has some of the shapes Calibri lacks, and Cambria others. Check marks come from the symbol font.
     [Theory]
     [InlineData("\u25A0", "Arial")]
@@ -91,12 +110,27 @@ public sealed partial class WordPdfWordLayoutTests {
     [InlineData("ar-SA", "12. 3", "123")]
     [InlineData("ar-SA", "xy 12", "")]
     [InlineData("he-IL", "12", "")]
-    public void SaveAsPdf_NumbersOfARightToLeftRunHaveTheAsciiFont(string language, string text, string inAsciiFont) {
+    // The language can come from a paragraph or character style.
+    [InlineData(null, "12", "12")]
+    [InlineData(null, "12", "", "<w:pStyle w:val=\"HebrewText\"/>")]
+    [InlineData(null, "12", "", "", "<w:rStyle w:val=\"HebrewMark\"/>")]
+    [InlineData("ar-SA", "12", "12", "<w:pStyle w:val=\"HebrewText\"/>")]
+    // Small capitals change the size inside the run, not what a number follows.
+    [InlineData("ar-SA", "xy 12", "", "", "<w:smallCaps/>")]
+    [InlineData("ar-SA", "12 xy", "12", "", "<w:smallCaps/>")]
+    public void SaveAsPdf_NumbersOfARightToLeftRunHaveTheAsciiFont(string? language, string text, string inAsciiFont, string paragraph = "", string run = "") {
         if (!new[] { "Cambria", "Georgia" }.All(name => PdfEmbeddedFontFamily.TryFromSystem(name, out _))) return;
-        using PdfPigDocument pdf = Render("<w:p><w:r><w:rPr><w:rFonts w:ascii=\"Georgia\" w:hAnsi=\"Georgia\" w:cs=\"Cambria\"/><w:rtl/><w:lang w:bidi=\"" +
-            language + "\"/></w:rPr><w:t>" + text + "</w:t></w:r></w:p>");
-        Assert.Equal(inAsciiFont.OrderBy(character => character), pdf.GetPage(1).Letters
-            .Where(letter => letter.FontName!.Contains("Georgia", StringComparison.Ordinal)).SelectMany(letter => letter.Value).OrderBy(character => character));
+        const string hebrew = "<w:rPr><w:lang w:bidi=\"he-IL\"/></w:rPr></w:style>";
+        bool style = run.StartsWith("<w:rStyle", StringComparison.Ordinal);
+        using PdfPigDocument pdf = Render("<w:p><w:pPr>" + paragraph + "</w:pPr><w:r><w:rPr>" + (style ? run : "") +
+            "<w:rFonts w:ascii=\"Georgia\" w:hAnsi=\"Georgia\" w:cs=\"Cambria\"/>" + (style ? "" : run) + "<w:rtl/>" +
+            (language == null ? "" : "<w:lang w:bidi=\"" + language + "\"/>") + "</w:rPr><w:t>" + text + "</w:t></w:r></w:p>",
+            styles: "<w:style w:type=\"paragraph\" w:customStyle=\"1\" w:styleId=\"HebrewText\"><w:name w:val=\"HebrewText\"/>" + hebrew +
+                "<w:style w:type=\"character\" w:customStyle=\"1\" w:styleId=\"HebrewMark\"><w:name w:val=\"HebrewMark\"/>" + hebrew);
+        static string Sorted(IEnumerable<char> characters) => new(characters.Where(character => character != ' ').OrderBy(character => character).ToArray());
+        var letters = pdf.GetPage(1).Letters;
+        Assert.Equal(Sorted(text), Sorted(letters.SelectMany(letter => letter.Value)), ignoreCase: true);
+        Assert.Equal(Sorted(inAsciiFont), Sorted(letters.Where(letter => letter.FontName!.Contains("Georgia", StringComparison.Ordinal)).SelectMany(letter => letter.Value)));
     }
 
     // An empty line is as tall as the font of its paragraph mark, which for a right-to-left mark is the complex-script font.

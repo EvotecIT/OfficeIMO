@@ -149,9 +149,7 @@ namespace OfficeIMO.Word.Pdf {
             if (run.Text?.Any(character => character is >= '0' and <= '9') != true) return false;
             OfficeXmlNode properties = GetNativeRunProperties(run);
             if (!ResolveNativeRunOnOff(run, properties, "rtl")) return false;
-            string? language = properties.WChild("lang").WAttr("bidi") ??
-                WordStyleCatalog.For(run._document).DocumentDefaultsNode().WChild("rPrDefault").WChild("rPr").WChild("lang").WAttr("bidi");
-            return GetNativeThemeComplexScript(language) != "Hebr";
+            return GetNativeThemeComplexScript(ResolveNativeRunValue(run, properties, runProperties => runProperties.WChild("lang").WAttr("bidi"))) != "Hebr";
         }
 
         // One comma, full stop or colon between two digits belongs to the number.
