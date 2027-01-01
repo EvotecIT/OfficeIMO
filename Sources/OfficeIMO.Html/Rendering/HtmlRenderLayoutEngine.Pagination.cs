@@ -1,6 +1,33 @@
 namespace OfficeIMO.Html;
 
 internal sealed partial class HtmlRenderLayoutEngine {
+    /// <summary>The same object for all paint of a float.</summary>
+    private sealed class FloatPaint {
+    }
+
+    /// <summary>Whether a float or a positioned box in columns goes on below an offset. Only the content around it could start there with new lines.</summary>
+    private bool CutsBoxBesideText(HtmlRenderFlowBlock block, double offset) {
+        if (!_hasColumnBoxParts && !MayHaveFloatingElements()) return false;
+        var above = new HashSet<object>();
+        var below = new HashSet<object>();
+        var pending = new Stack<(HtmlRenderVisual Visual, object? Box)>(block.Visuals.Select(visual => (visual, (object?)null)));
+        while (pending.Count > 0) {
+            CheckCancellation();
+            ChargeLayoutOperation("boxes beside text at a page end");
+            (HtmlRenderVisual visual, object? box) = pending.Pop();
+            if ((visual.PaintPhase == HtmlRenderPaintPhase.Float || visual.AtomicSourcePaintPhase == HtmlRenderPaintPhase.Float)
+                && visual.LayoutY < offset - 0.0001D && visual.LayoutY + visual.LayoutHeight > offset + 0.0001D) return true;
+            box ??= visual.PaintProjectionIdentity is ColumnBoxPart part ? part.Box : visual.PaintProjectionIdentity as FloatPaint;
+            if (visual.InvariantPaintChildren is { } children) {
+                // A group can start above its first paint.
+                foreach (HtmlRenderVisual child in children) pending.Push((child, box));
+            } else if (box != null) {
+                (visual.LayoutY < offset - 0.0001D ? above : below).Add(box);
+            }
+        }
+        return above.Overlaps(below);
+    }
+
     private HtmlRenderDocument RenderPaged(IReadOnlyList<HtmlRenderFlowBlock> blocks) {
         _runningStringValues.Clear();
         _rootFlowFragments.Clear();
@@ -144,6 +171,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     pageWidth = pageGeometry.Width;
                     pageHeight = pageGeometry.Height;
                     contentHeight = ResolvePageBodyContentHeight(pages.Count + 1, pageGeometry);
+                    if (RequiresPageRelayout(block, pageGeometry) && block.OwnerElement != null) {
+                        // Nothing of the block is on the page before, so its columns start again with the size of this page.
+                        ReopenColumnRegions(block.OwnerElement);
+                        block = RelayoutTopLevelBlockForPage(block, pageGeometry).ForPagination();
+                        while (TryRelayoutBlockForColumns(block, 0D, ResolvePageBodyBottom(pages.Count + 1, pageGeometry) - y, contentHeight,
+                            pages.Count + 1, pageGeometry, out HtmlRenderFlowBlock columnBlock)) block = columnBlock.ForPagination();
+                        consumedBoundaries.Clear();
+                        ConsumeUnenteredPageBoundaries(block, consumedBoundaries);
+                        foreach (HtmlRenderForcedBreak item in block.ForcedBreaks)
+                            if (item.Edge == HtmlRenderBreakEdge.Leading && !item.Projected && IsForcedPageBreak(item.Target)) consumedBoundaries.Add(item.Boundary);
+                    }
                 }
             }
 
@@ -293,7 +331,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
                             pageHeight = pageGeometry.Height;
                             contentHeight = ResolvePageBodyContentHeight(pages.Count + 1, pageGeometry);
                         }
-                        if (RequiresPageRelayout(block, pageGeometry)) {
+                        bool needsRelayout = RequiresPageRelayout(block, pageGeometry);
+                        if (needsRelayout && continuationProgress.HasValue && CutsBoxBesideText(block, blockOffset)) continuationProgress = null;
+                        if (needsRelayout && !KeepsColumnsOnPage(block, pageGeometry, continuationProgress?.OwnerElement)) {
+                            if (continuationProgress.HasValue) ReopenColumnRegionsFrom(block.OwnerElement, continuationProgress.Value.OwnerElement);
                             if (continuationProgress.HasValue
                                 && TryRelayoutInlineContinuation(block, pageGeometry, continuationProgress.Value, consumedHeight + blockOffset, out HtmlRenderFlowBlock reflowed)) {
                                 _pageContinuation = (block.OwnerElement, pageGeometry, continuationProgress.Value, consumedHeight + blockOffset);
@@ -353,6 +394,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IReadOnlyList<HtmlRenderPage> finished = ProjectRelativePagedPaint(pages);
         finished = _options.FlowPlacement is { } placement
             ? CompleteFlowPlacement(placement, finished, flowPageCount, y) : ApplyPageMarginContent(finished);
+        ReportColumnsOutsidePages(finished);
         // Print fitting may lay the pages out again, so it draws their effects once it knows that they are final.
         if (!CapturePrintLayoutBoxes) finished = ProjectPaintEffects(finished);
         finished = CompleteBoxDecorations(finished);

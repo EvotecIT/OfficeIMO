@@ -3,10 +3,11 @@ namespace OfficeIMO.Pdf;
 public sealed partial class PdfRedactionPlan {
     /// <summary>Projects only authorized metadata and annotation-edge cleanup throughout each fingerprint graph.</summary>
     private static Func<PdfDictionary, string, bool> CreateIdentityEntryFilter(PdfReadDocument document,
-        IReadOnlyList<PdfRedactionArea> areas, HashSet<int> removedAnnotations) {
+        IReadOnlyList<PdfRedactionArea> areas, HashSet<int> removedAnnotations, out bool leavesOutMetadata) {
         var metadata = PdfRedactionApplier.SearchMetadataHolders(document.Objects, document.CatalogDictionary, document.TrailerRaw,
             document.Pages.Select(static page => page.ObjectNumber).ToArray(), PdfRedactionApplier.GetSearchCriteria(areas), document.ReadOptions.Limits);
         var metadataOwners = new HashSet<PdfDictionary>(metadata.Owners);
+        leavesOutMetadata = metadataOwners.Count > 0;
         HashSet<PdfDictionary> annotations = PdfRedactionApplier.GetAnnotationOwners(document.Objects);
         return (dictionary, key) => {
             if (key == "Metadata" && metadataOwners.Contains(dictionary)) return false;

@@ -109,20 +109,20 @@ internal static partial class PdfWriter {
             lower = offset - thickness;
             return true;
         }
-        double unit = placement.Unit;
+        (upper, lower, lineThickness) = MeasureDoubleUnderline(offset, thickness, placement.Unit, MeasureDeviceLine(font, namedFont, fontSize, options, placement.Unit).Descent);
+        return true;
+    }
+
+    private static (double Upper, double Lower, double Thickness) MeasureDoubleUnderline(double offset, double thickness, double unit, double descent) {
         double bottom = Math.Round((thickness / 2D - offset) / unit);
         double line = Math.Ceiling(Math.Round(thickness / unit) / 2D), gap = Math.Round(1D / unit);
         double first = Math.Ceiling((bottom - Math.Round(thickness / unit)) / 2D);
-        double descent = MeasureDeviceLine(font, namedFont, fontSize, options, unit).Descent;
         double second = Math.Max(bottom, first + 2D * line + gap) - line;
         if (first > 0D && second + line > Math.Max(bottom, descent)) {
             first = Math.Max(0D, descent - 2D * line - gap);
             second = Math.Max(bottom, Math.Max(descent, first + 2D * line + 1D)) - line;
         }
-        upper = -(first + line / 2D) * unit;
-        lower = -(second + line / 2D) * unit;
-        lineThickness = line * unit;
-        return true;
+        return (-(first + line / 2D) * unit, -(second + line / 2D) * unit, line * unit);
     }
 
     /// <summary>Adds the rule of a stretch of text where its font places it.</summary>

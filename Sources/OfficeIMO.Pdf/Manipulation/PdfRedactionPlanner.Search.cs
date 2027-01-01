@@ -4,7 +4,7 @@ namespace OfficeIMO.Pdf;
 
 internal static partial class PdfRedactionPlanner {
     /// <summary>Derives reviewable redaction rectangles from literal text, bounded regex, logical element kinds, and AcroForm field names.</summary>
-    public static PdfRedactionPlan Search(byte[] pdf, PdfRedactionSearchOptions search, PdfTextLayoutOptions? layoutOptions = null, PdfLoadOptions? readOptions = null, System.Threading.CancellationToken cancellationToken = default) {
+    public static PdfRedactionPlan Search(byte[] pdf, PdfRedactionSearchOptions search, PdfTextLayoutOptions? layoutOptions = null, PdfLoadOptions? readOptions = null, PdfRedactionReadPages? readPages = null, System.Threading.CancellationToken cancellationToken = default) {
         search = PdfOperationCancellation.Bind(search, createWhenNull: false, cancellationToken)!;
         Guard.NotNull(search, nameof(search));
         if (search.Entities.Count > 0) {
@@ -12,14 +12,14 @@ internal static partial class PdfRedactionPlanner {
             search.EntitySearch = new PdfRedactionEntitySearch(search.Entities, search.MinimumConfidence);
         }
         try {
-            return SearchCore(pdf, search, layoutOptions, readOptions);
+            return SearchCore(pdf, search, layoutOptions, readOptions, readPages);
         } catch (PdfUnsupportedTextMappingException error) {
             return CreateUnsupportedTextMappingPlan(pdf, error, readOptions,
                 "redaction-search-text-mapping-unsupported", search.EntitySearch, search.CancellationToken);
         }
     }
 
-    private static PdfRedactionPlan SearchCore(byte[] pdf, PdfRedactionSearchOptions search, PdfTextLayoutOptions? layoutOptions, PdfLoadOptions? readOptions) {
+    private static PdfRedactionPlan SearchCore(byte[] pdf, PdfRedactionSearchOptions search, PdfTextLayoutOptions? layoutOptions, PdfLoadOptions? readOptions, PdfRedactionReadPages? readPages) {
         Guard.NotNull(pdf, nameof(pdf)); Guard.NotNull(search, nameof(search));
         search.CancellationToken.ThrowIfCancellationRequested();
         if (search.RegexTimeout <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(search), "Regex timeout must be positive.");
@@ -41,7 +41,7 @@ internal static partial class PdfRedactionPlanner {
         search = search.BindPages(readDocument.Pages.Count);
         var reading = new PdfRedactionSearchReading(readDocument);
         if (search.TextSelection == PdfRedactionTextSelection.MatchedGlyphs)
-            return SearchMatchedGlyphs(pdf, reading, search, expressions, layoutOptions, readOptions);
+            return SearchMatchedGlyphs(pdf, reading, search, expressions, layoutOptions, readOptions, readPages);
         PdfDocumentReadResult logical = PdfDocumentReadResult.From(readDocument, layoutOptions, search.CancellationToken);
         reading.Logical = logical;
         search.CancellationToken.ThrowIfCancellationRequested();
@@ -142,14 +142,14 @@ internal static partial class PdfRedactionPlanner {
             for (int index = 0; index < areas.Count; index++) areas[index] = areas[index].WithSearchCriteria(textCriteria);
         }
         if (areas.Count == 0) return new PdfRedactionPlan(PdfInspector.Preflight(pdf, readOptions, search.CancellationToken), Array.Empty<PdfRedactionArea>(), Array.Empty<PdfRedactionMatch>(), NoMatchFindings(pdf, readDocument, search).Concat(selectionFindings).ToArray(), DescribeCriteria(search), PdfRedactionPlan.ComputeSourceSha256(pdf), PdfRedactionPlan.CapturePageIdentities(readDocument, Array.Empty<PdfRedactionArea>()), searchMatchCase: search.MatchCase, searchRegexOptions: search.RegexOptions, searchRegexTimeout: search.RegexTimeout, searchPageNumbers: search.SearchedPages.ToArray(), entitySearch: search.EntitySearch);
-        PdfRedactionPlan planned = PlanSearched(pdf, areas.Select(area => area.WithSearchCriteria(textCriteria)), layoutOptions, readOptions, reading, search.CancellationToken);
+        PdfRedactionPlan planned = PlanSearched(pdf, areas.Select(area => area.WithSearchCriteria(textCriteria)), layoutOptions, readOptions, reading, readPages, search.CancellationToken);
         search.CancellationToken.ThrowIfCancellationRequested();
         return new PdfRedactionPlan(planned.Preflight, planned.Areas, planned.Matches, planned.Findings.Concat(selectionFindings).ToArray(), DescribeCriteria(search), planned.SourceSha256, planned.PageIdentities, planned.ReviewedTextObjectScopes, search.MatchCase, search.RegexOptions, search.RegexTimeout, alternateTextSections: planned.AlternateTextSections, alternateTextPlacements: planned.AlternateTextPlacements) { ClearedFields = planned.ClearedFields };
     }
 
     private static PdfRedactionPlan PlanSearched(byte[] pdf, IEnumerable<PdfRedactionArea> areas, PdfTextLayoutOptions? layoutOptions,
-        PdfLoadOptions? readOptions, PdfRedactionSearchReading reading, CancellationToken cancellationToken) =>
-        Plan(pdf, areas, layoutOptions, readOptions, PlanPurpose.Review, cancellationToken, reading);
+        PdfLoadOptions? readOptions, PdfRedactionSearchReading reading, PdfRedactionReadPages? readPages, CancellationToken cancellationToken) =>
+        Plan(pdf, areas, layoutOptions, readOptions, PlanPurpose.Review, cancellationToken, reading, readPages: readPages);
 
     // A note on a page with no text match can still hold the searched word. The area gives that page a place
     // in the plan, so the annotation is listed for review, without painting anything or touching page content.

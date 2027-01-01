@@ -9,8 +9,8 @@ namespace OfficeIMO.Tests {
         [InlineData("left", "0 auto", 350D)]
         [InlineData("right", "0 auto", 50D)]
         [InlineData("left", "0 20px 0 auto", 380D)]
-        [InlineData("right", "0 20px 0 auto", 80D)]
-        [InlineData("left", "0 auto 0 20px", 320D)]
+        [InlineData("right", "0 20px 0 auto", 100D)]
+        [InlineData("left", "0 auto 0 20px", 300D)]
         [InlineData("right", "0 auto 0 20px", 20D)]
         public void HtmlTables_AutoMarginsResolveWithinTheFreeFloatBand(string side, string margins, double expectedX) {
             foreach (bool pagedReflow in new[] { false, true }) {

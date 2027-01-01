@@ -128,8 +128,9 @@ namespace OfficeIMO.PowerPoint {
             if (!source.ForegroundOpacity.HasValue && !source.BackgroundOpacity.HasValue) {
                 return null;
             }
-            double first = source.ForegroundOpacity ?? 1D;
-            double last = source.BackgroundOpacity ?? first;
+            // With a list of colors, the two opacities change places.
+            double last = source.ForegroundOpacity ?? 1D;
+            double first = source.BackgroundOpacity ?? last;
             return first + (last - first) * position;
         }
 
@@ -182,8 +183,9 @@ namespace OfficeIMO.PowerPoint {
             if (!source.Style.FillOpacity.HasValue && !source.Style.FillBackOpacity.HasValue) {
                 return null;
             }
-            double first = source.Style.FillOpacity ?? 1D;
-            double last = source.Style.FillBackOpacity ?? first;
+            // With a list of colors, the two opacities change places.
+            double last = source.Style.FillOpacity ?? 1D;
+            double first = source.Style.FillBackOpacity ?? last;
             return first + (last - first) * position;
         }
 
