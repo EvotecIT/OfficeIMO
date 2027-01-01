@@ -62,7 +62,8 @@ internal static partial class PdfRedactionApplier {
     private static HashSet<string> FindRemovedAlternateText(Dictionary<int, PdfIndirectObject> objects, int[] pages, PdfRedactionPlan plan, PdfReadLimits limits, System.Threading.CancellationToken cancellationToken) {
         var removed = new HashSet<string>(StringComparer.Ordinal);
         if (plan.AlternateTextPlacements.Values.All(static page => page.Count == 0)) return removed;
-        Dictionary<int, Dictionary<string, int>> current = CountAlternateTextPlacements(objects, pages, limits, plan.AlternateTextSections.Contains, cancellationToken);
+        Dictionary<int, Dictionary<string, int>> current = CountAlternateTextPlacements(objects, pages, limits, plan.AlternateTextSections.Contains, cancellationToken,
+            pageNumber => plan.AlternateTextPlacements.TryGetValue(pageNumber, out Dictionary<string, int>? reviewed) && reviewed.Count > 0);
         foreach (KeyValuePair<int, Dictionary<string, int>> page in plan.AlternateTextPlacements) {
             current.TryGetValue(page.Key, out Dictionary<string, int>? kept);
             foreach (KeyValuePair<string, int> value in page.Value) {
@@ -77,13 +78,14 @@ internal static partial class PdfRedactionApplier {
 
     // Counted per painted placement: a scrubbed copy of a form replaces one placement, and its section is the one that is gone.
     private static Dictionary<int, Dictionary<string, int>> CountAlternateTextPlacements(Dictionary<int, PdfIndirectObject> objects, int[] pages, PdfReadLimits limits,
-        Func<string, bool> counts, System.Threading.CancellationToken cancellationToken) {
+        Func<string, bool> counts, System.Threading.CancellationToken cancellationToken, Func<int, bool>? includesPage = null) {
         StructureLinks structure = ReadStructureLinks(objects, cancellationToken);
         var forms = new Dictionary<PdfStream, Dictionary<string, int>>();
         var open = new HashSet<PdfStream>();
         var result = new Dictionary<int, Dictionary<string, int>>();
         for (int index = 0; index < pages.Length; index++) {
             cancellationToken.ThrowIfCancellationRequested();
+            if (includesPage?.Invoke(index + 1) == false) continue;
             if (!objects.TryGetValue(pages[index], out PdfIndirectObject? item) || item.Value is not PdfDictionary page || !page.Items.TryGetValue("Contents", out PdfObject? contents)) continue;
             result[index + 1] = Count(ReadPageContent(objects, contents, limits), GetInheritedDictionary(objects, page, "Resources"), pages[index]);
         }
@@ -98,11 +100,10 @@ internal static partial class PdfRedactionApplier {
                 }
             }
             PdfDictionary? xObjects = resources is null ? null : ResolveDictionary(objects, resources.Items.TryGetValue("XObject", out PdfObject? listed) ? listed : null);
-            if (xObjects is null) return total;
+            if (xObjects is null || !xObjects.Items.Values.Any(entry => FindForm(entry) is not null)) return total;
             PdfContentStreamInterpreter.Interpret(content, limits.MaxContentOperations, operation => {
                 if (operation.Name != "Do" || operation.Operands.Count == 0 || operation.Operands[operation.Operands.Count - 1] is not string name ||
-                    !xObjects.Items.TryGetValue(name, out PdfObject? entry) || PdfObjectLookup.Resolve(objects, entry) is not PdfStream form ||
-                    !string.Equals(form.Dictionary.Get<PdfName>("Subtype")?.Name, "Form", StringComparison.Ordinal)) return;
+                    !xObjects.Items.TryGetValue(name, out PdfObject? entry) || FindForm(entry) is not PdfStream form) return;
                 foreach (KeyValuePair<string, int> inner in CountForm(form, (entry as PdfReference)?.ObjectNumber ?? 0, resources!)) Add(total, inner.Key, inner.Value);
             }, maxNestingDepth: limits.MaxContentNestingDepth, maxGraphicsStateDepth: limits.MaxGraphicsStateDepth, maxOperands: limits.MaxContentOperands);
             return total;
@@ -116,6 +117,9 @@ internal static partial class PdfRedactionApplier {
             open.Remove(form);
             return forms[form] = total;
         }
+
+        PdfStream? FindForm(PdfObject entry) =>
+            PdfObjectLookup.Resolve(objects, entry) is PdfStream form && form.Dictionary.Get<PdfName>("Subtype")?.Name == "Form" ? form : null;
 
         static void Add(Dictionary<string, int> total, string key, int count) =>
             total[key] = total.TryGetValue(key, out int existing) ? existing + count : count;

@@ -95,7 +95,9 @@ public sealed partial class PdfDocumentRedactions {
         applyOptions = PdfOperationCancellation.Bind(applyOptions, createWhenNull: true, cancellationToken);
         verificationOptions ??= new PdfRedactionVerificationOptions { RequireCompleteStreamInspection = true, CheckManagedRendering = true };
         verificationOptions = PdfOperationCancellation.Bind(verificationOptions, createWhenNull: true, cancellationToken);
-        return _document.ApplyEdit(ApplyWithEvidence(plan, applyOptions, verificationOptions, layoutOptions, null, cancellationToken), nameof(Apply), cancellationToken);
+        PdfRedactionApplyResult result = _document.ApplyEdit(ApplyWithEvidence(plan, applyOptions, verificationOptions, layoutOptions, null, cancellationToken), nameof(Apply), cancellationToken);
+        _document.KeepRedactionReadPages(result.ReadPages);
+        return result;
     }
 
     /// <summary>Applies a reviewed plan to a copy of this document's bytes, leaving the document unchanged.</summary>
