@@ -24,7 +24,7 @@ internal static partial class TableDetector {
                 tables.RemoveAt(index--);
                 continue;
             }
-            lines ??= ReadRegionLines(candidates.Lines, context);
+            lines ??= candidates.GetRegionLines();
             if (lines.Count == 0) return;
             if (!TryVerify(table, lines, candidates, out PdfStructuredTable? whole)) tables.RemoveAt(index--);
             else if (whole is not null) {

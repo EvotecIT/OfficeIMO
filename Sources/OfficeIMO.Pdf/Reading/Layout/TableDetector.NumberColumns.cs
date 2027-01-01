@@ -549,7 +549,7 @@ internal static partial class TableDetector {
         return false;
     });
 
-    private readonly struct NumberPiece {
+    internal readonly struct NumberPiece {
         internal NumberPiece(string text, double from, double to) {
             Text = text;
             From = from;

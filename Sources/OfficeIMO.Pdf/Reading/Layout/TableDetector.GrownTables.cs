@@ -18,7 +18,7 @@ internal static partial class TableDetector {
         foreach (PdfStructuredTable table in tables.Where(static table => CanGrow(table)).OrderByDescending(static table => table.Rows.Count).ToArray()) {
             context.ConsumeWork(tables.Count + 1L);
             if (!tables.Contains(table)) continue;
-            lines ??= ReadRegionLines(candidates.Lines, context);
+            lines ??= candidates.GetRegionLines();
             if (lines.Count == 0) return;
             (double left, double right, double bottom, double top) = GetExtent(table, context);
             bool ruled = table.Kind == "ruling-lattice";
@@ -36,7 +36,7 @@ internal static partial class TableDetector {
             }
         }
         if (!candidates.Lines.Exists(static line => line.Spans.Any(static span => span.Text.Any(char.IsDigit)))) return;
-        lines ??= ReadRegionLines(candidates.Lines, context);
+        lines ??= candidates.GetRegionLines();
         foreach ((double left, double right, double bottom, double top) in FindAmountLists(lines, context)) {
             if (Grow(lines, left, right, bottom, top, joinMarks: true, candidates) is not { } grown) continue;
             grown.Kind = "band-group";

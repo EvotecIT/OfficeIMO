@@ -22,7 +22,7 @@ internal static partial class TableDetector {
         List<RegionLine>? lines = null;
         foreach (List<PdfTableRuling> rules in CollectRuleSeries(horizontal, context)) {
             if (rules.Count < 2) continue;
-            lines ??= ReadRegionLines(candidates.Lines, context);
+            lines ??= candidates.GetRegionLines();
             if (lines.Count == 0) return result;
             rules.RemoveAll(rule => Underlines(rule, lines, context));
             if (rules.Count < 2) continue;

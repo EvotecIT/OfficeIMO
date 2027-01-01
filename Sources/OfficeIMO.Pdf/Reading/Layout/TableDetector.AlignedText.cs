@@ -5,7 +5,7 @@ internal static partial class TableDetector {
     private const double PhraseGapInFontSizes = 0.6D;
 
     /// <summary>One line of a table region: its words, and the phrases they make at ordinary word spacing.</summary>
-    private sealed class RegionLine {
+    internal sealed class RegionLine {
         /// <param name="y">The baseline.</param>
         /// <param name="fontSize">The size of the largest letters.</param>
         /// <param name="words">The words from left to right.</param>
@@ -71,7 +71,7 @@ internal static partial class TableDetector {
     }
 
     /// <summary>Cuts the lines of a page into words once; every region of the page takes its part of them.</summary>
-    private static List<RegionLine> ReadRegionLines(List<TextLayoutEngine.TextLine> lines, PdfUnderstandingPageContext context) {
+    internal static List<RegionLine> ReadRegionLines(List<TextLayoutEngine.TextLine> lines, PdfUnderstandingPageContext context) {
         var ordered = new List<TextLayoutEngine.TextLine>(lines.Count);
         foreach (TextLayoutEngine.TextLine line in lines) {
             context.ConsumeWork(line.Spans.Count + 1L);
