@@ -63,7 +63,9 @@ internal sealed partial class CrystalReportProgram {
             || invocations?.Values.Any(child => child.Links.Any(link => link.SelectionField.HasValue)) == true;
         if (SharedNumberName is null) {
             if (!selectionLink) {
-                Require(!_modernIntegerSelection, "Integer selection without a qualified link");
+                // No child consumes the predicate in a standalone report. A placement must
+                // still prove its selection link and source, even with no shared variables.
+                Require(_integerSelectionField is null || invocations is null && !_isChild, "Integer selection without a qualified link");
                 return;
             }
             // The same declared equality links active and expanded children.
@@ -73,12 +75,13 @@ internal sealed partial class CrystalReportProgram {
                     && _parameters.Count == 1 && _selection is ReportRecordSelection.LinkedIntegerEquals,
                     "Linked detail selection");
             } else {
-                Require(versionFourteen && _modernIntegerSelection && _parameters.Count == 0 && _group is null
+                Require(versionFourteen && _integerSelectionField is not null && _parameters.Count == 0 && _group is null
                     && invocations is { Count: 1 } && invocations.Values.Single() is
                         { Site.Band: ReportBandKind.Detail, Links.Count: 1 } detail
                     && detail.Links[0] is { SourceKind: CrystalLinkSourceKind.Field, SourceType: CrystalSavedFieldType.Int32, SelectionField: not null }
                     && _selection is ReportRecordSelection.RowPredicate predicate
-                    && predicate.Field == detail.Links[0].SourceReference, "Integer detail link scope");
+                    && predicate.Field == _integerSelectionField && _integerSelectionField == detail.Links[0].SourceReference,
+                    "Integer detail link scope");
             }
             return;
         }

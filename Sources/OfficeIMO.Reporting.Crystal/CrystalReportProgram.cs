@@ -45,7 +45,7 @@ internal sealed partial class CrystalReportProgram {
     private ReportRecordSelection? _selection;
     private bool _recordSelectionUsesParameters;
     private bool _selectionRequiresRefresh;
-    private bool _modernIntegerSelection;
+    private string? _integerSelectionField;
     private Func<CrystalReportProperties>? ReadProperties { get; init; }
     private int _remainingCharacters;
     private int _remainingParameterItems;
@@ -580,7 +580,6 @@ internal sealed partial class CrystalReportProgram {
         }
         if (kind == 1 && isVersionEleven && !_isChild && references is 1 or 2 && dependencies.All(item => item.Pool == 0)
             && Resolve(dependencies[0]).Type == CrystalSavedFieldType.String && TryReadTextSet(source, dependencies)) return;
-        _modernIntegerSelection |= integerSelection && isVersionFourteen;
         if (kind == 1) {
             ReadFieldSelection(source, dependencies, isVersionFourteen, integerSelection, dateSelection && selectionFlag == 0);
             return;

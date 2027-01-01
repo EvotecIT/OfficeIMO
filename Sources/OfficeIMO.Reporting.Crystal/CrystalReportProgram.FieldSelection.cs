@@ -163,6 +163,13 @@ internal sealed partial class CrystalReportProgram {
         Require(modern || integerSelection || projection is ReportRecordSelection.TextEquals or ReportRecordSelection.TextEqualsParameter
             or ReportRecordSelection.NumberAtLeastParameter or ReportRecordSelection.TextContainsPatternParameter
             or ReportRecordSelection.LinkedIntegerEquals, "Record selection producer");
+        if (modern && integerSelection) {
+            // A single integer operand can omit the second selection flag. Require a fully
+            // bound row predicate on that exact field before checking any child placement.
+            Require(projection is ReportRecordSelection.RowPredicate or ReportRecordSelection.RuntimePredicate
+                && projection.Field == _fields[first].Name, "Integer record predicate");
+            _integerSelectionField = projection.Field;
+        }
         _include = (row, scope, token) => predicate.Evaluate(scope.WithRecord(row), token) is true;
         _selection = projection;
         _selectionRequiresRefresh = predicate.RequiresFreshRows;

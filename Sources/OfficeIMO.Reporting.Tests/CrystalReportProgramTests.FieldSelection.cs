@@ -74,6 +74,26 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Fact]
+    public void StandaloneIntegerSelectionRunsBeforeBothPrintAndDataExport() {
+        const string expression = "If IsNull({Items.Code}) Then True Else Abs({Items.Code} - 11) = 1";
+        using var source = NativeFieldSelectionReport(expression, false, singleColumn: true);
+        var report = CrystalReport.Load(source);
+        using var rows = report.CreateDataTable("Records");
+        rows.Rows.Add(10, "Lower", 7, "Open");
+        rows.Rows.Add(11, "Equal", 8, "Open");
+        rows.Rows.Add(12, "Upper", 9, "Closed");
+        rows.Rows.Add(DBNull.Value, "Missing", 10, DBNull.Value);
+        var data = new ReportData { Tables = { ["Records"] = rows } };
+        data.Parameters.Set("LanguageCode", 9d);
+
+        var result = report.Compile(ReportOutputs.ExcelData | ReportOutputs.Pdf).Prepare(data).Run();
+        string[] expected = ["Lower", "Upper", "Missing"];
+        Assert.Equal(expected, Assert.Single(result.Tables).Rows.Cast<DataRow>().Select(r => (string)r["Items.Label"]));
+        Assert.Equal(expected, result.Pages.SelectMany(p => p.Items).OfType<PlacedReportText>().Select(t => t.Value));
+        Assert.Equal(4, rows.Rows.Count);
+    }
+
+    [Fact]
     public void ParameterizedRowFormulasFilterBeforeLayoutAndFailClosedOnAnUntranslatableFilter() {
         const string expression = "If IsNull({Items.Other}) Then False Else "
             + "Abs({Items.Code} - {?LanguageCode}) = 1 And {Items.Status} Like 'O*' And {Items.Other} > 0";
@@ -125,8 +145,9 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     private static MemoryStream NativeFieldSelectionReport(string predicate, bool withTextClause, int producer = 14,
-        bool parameterized = false) {
-        byte[][] references = [Reference("Items.Code", 0, 0), Reference("Items.Other", 0, 2),
+        bool parameterized = false, bool singleColumn = false) {
+        byte[][] references = [Reference("Items.Code", 0, 0),
+            .. (singleColumn ? Array.Empty<byte[]>() : new[] { Reference("Items.Other", 0, 2) }),
             .. (parameterized ? new[] { Reference("?LanguageCode", 5, 0) } : Array.Empty<byte[]>()),
             .. (withTextClause ? new[] { Reference("Items.Status", 0, 3) } : Array.Empty<byte[]>())];
         byte[] attributes = new byte[19];
@@ -139,8 +160,12 @@ public sealed partial class CrystalReportProgramTests {
         byte[] contents = [.. Record(0x0064, Word(producer), new byte[3]),
             .. DeclarativeDefinition(codeType: CrystalSavedFieldType.Int32, recordSelection: selection,
                 extraFields: [.. Field("Other", CrystalSavedFieldType.Int32), .. Field("Status", CrystalSavedFieldType.String)],
-                extraFormulas: Calculated("Source status", "{Items.Status}", CrystalSavedFieldType.String, hasFormula: false, hasField: true,
-                    [Reference("Items.Status", 0, 3)])),
+                extraFormulas: [
+                    .. Calculated("Source status", "{Items.Status}", CrystalSavedFieldType.String, hasFormula: false, hasField: true,
+                        [Reference("Items.Status", 0, 3)]),
+                    .. singleColumn ? Calculated("Other value", "{Items.Other}", CrystalSavedFieldType.Number,
+                        hasFormula: false, hasField: true, [Reference("Items.Other", 0, 2)]) : []
+                ]),
             .. RecordScopedPageLayout(includePageHeader: false, includeReportFooter: false, pageHeight: 6000)];
         return new MemoryStream(OfficeCompoundFileWriter.Write([
             new OfficeCompoundStream("Contents", DefinitionStream(contents)), new OfficeCompoundStream("PromptManager", new byte[16])
