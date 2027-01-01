@@ -175,7 +175,23 @@ internal static partial class PdfRedactionVerification {
         PdfRedactionVerificationOptions options,
         PdfLoadOptions? readOptions,
         IReadOnlyList<PdfRedactionMatch> appliedImageMatches,
-        bool allowWiderRemoval = false) {
+        bool allowWiderRemoval = false,
+        PdfRedactionReadPages? readPages = null) =>
+        VerifyAppliedPlan(redactedPdf, reviewedPlan, options, readOptions, appliedImageMatches, allowWiderRemoval, readPages, out _);
+
+    /// <summary>
+    /// Checks the rewritten file. <paramref name="readPages"/> is an empty record that receives what the check reads of it, and
+    /// <paramref name="residualPlan"/> is what is left in the reviewed areas, or null when the pages could not be compared.
+    /// </summary>
+    internal static PdfRedactionVerificationReport VerifyAppliedPlan(
+        byte[] redactedPdf,
+        PdfRedactionPlan reviewedPlan,
+        PdfRedactionVerificationOptions options,
+        PdfLoadOptions? readOptions,
+        IReadOnlyList<PdfRedactionMatch> appliedImageMatches,
+        bool allowWiderRemoval,
+        PdfRedactionReadPages? readPages,
+        out PdfRedactionPlan? residualPlan) {
         Guard.NotNull(reviewedPlan, nameof(reviewedPlan));
         readOptions = PdfLoadOptions.WithArtifactText(readOptions);
         options.CancellationToken.ThrowIfCancellationRequested();
@@ -224,7 +240,8 @@ internal static partial class PdfRedactionVerification {
                 OpenRewritten(),
                 reviewedPlan.Areas,
                 reviewedPlan.ReviewedTextObjectScopes,
-                reviewedPlan.ClearedFields);
+                reviewedPlan.ClearedFields,
+                readPages);
             if (!reviewedPlan.PageIdentities.SequenceEqual(rewrittenPageIdentities, StringComparer.Ordinal)) {
                 pageIdentityMatches = false;
                 issues.Add(new PdfRedactionVerificationIssue(
@@ -247,10 +264,10 @@ internal static partial class PdfRedactionVerification {
             }
         }
 
-        PdfRedactionPlan? residualPlan = reviewedPlan.Areas.Count == 0 || !pageIdentityMatches
+        residualPlan = reviewedPlan.Areas.Count == 0 || !pageIdentityMatches
             ? null
             : PdfRedactionPlanner.PlanForVerification(redactedPdf, reviewedPlan.Areas, readOptions,
-                rewrittenPreflight, rewrittenPreflight.CanReadLogicalObjects ? OpenRewritten() : null, options.CancellationToken);
+                rewrittenPreflight, rewrittenPreflight.CanReadLogicalObjects ? OpenRewritten() : null, readPages, options.CancellationToken);
         bool hasResidualText = residualPlan is not null &&
             !residualPlan.Matches.Any(static match => match.Kind == PdfRedactionMatchKind.TextBlock) &&
             HasResidualTextIntersection(OpenRewritten(), reviewedPlan.Areas, options.CancellationToken);
