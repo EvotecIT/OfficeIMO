@@ -27,6 +27,7 @@ namespace OfficeIMO.OpenXml.Internal {
         // The namespaces of groups and shapes. Only Word has two.
         private readonly int _groups, _shapes;
         private readonly bool _word;
+        private IReadOnlyDictionary<string, OfficeIMO.OfficeColor>? _textColors;
 
         private OfficeSmartArtDrawing(int groups, int shapes, bool word = false) {
             _groups = groups;
@@ -53,16 +54,18 @@ namespace OfficeIMO.OpenXml.Internal {
         /// <param name="frame">The frame of the diagram.</param>
         /// <param name="colorScheme">The colour scheme of the theme.</param>
         /// <param name="colorMap">What the text and background colours stand for, or none.</param>
+        /// <param name="textColors">The text colours of the shapes by their identifier, or none for those of the drawing (<see cref="ReadTextColors"/>).</param>
         internal static OfficeXmlTree CreateGroup(OfficeXmlTree drawing, int shapeTree, int markup, string name, Frame frame,
-            OfficeXmlNode colorScheme, OfficeXmlNode colorMap) =>
-            new OfficeSmartArtDrawing(markup, markup).CreateGroup(drawing, shapeTree, "grpSp", name, frame, colorScheme, colorMap);
+            OfficeXmlNode colorScheme, OfficeXmlNode colorMap, IReadOnlyDictionary<string, OfficeIMO.OfficeColor>? textColors = null) =>
+            new OfficeSmartArtDrawing(markup, markup) { _textColors = textColors }.CreateGroup(drawing, shapeTree, "grpSp", name, frame, colorScheme, colorMap);
 
         /// <summary>
         /// Builds the group as <c>wpg:wgp</c>. All text is in rectangles of its own, still as DrawingML in a <c>txBody</c>
         /// element, which the caller replaces with the paragraphs of a Word text box.
         /// </summary>
-        internal static OfficeXmlTree CreateWordGroup(OfficeXmlTree drawing, int shapeTree, Frame frame, OfficeXmlNode colorScheme) =>
-            new OfficeSmartArtDrawing(drawing.Namespaces.GetId(WordGroupNamespace), drawing.Namespaces.GetId(WordShapeNamespace), word: true)
+        internal static OfficeXmlTree CreateWordGroup(OfficeXmlTree drawing, int shapeTree, Frame frame, OfficeXmlNode colorScheme,
+            IReadOnlyDictionary<string, OfficeIMO.OfficeColor>? textColors = null) =>
+            new OfficeSmartArtDrawing(drawing.Namespaces.GetId(WordGroupNamespace), drawing.Namespaces.GetId(WordShapeNamespace), word: true) { _textColors = textColors }
                 .CreateGroup(drawing, shapeTree, "wgp", string.Empty, frame, colorScheme, default);
 
         private OfficeXmlTree CreateGroup(OfficeXmlTree drawing, int shapeTree, string element, string name, Frame frame,
@@ -177,20 +180,24 @@ namespace OfficeIMO.OpenXml.Internal {
             OfficeXmlNode shapeTransform = properties == OfficeXmlTree.NoNode
                 ? default
                 : new OfficeXmlNode(drawing, properties).Child(D, "xfrm");
-            // A text transform that only turns the text has the position and size of the shape. Word keeps text off the
-            // outline of its own shape, which a diagram does not, so there all text has a rectangle of its own.
+            // A text transform that only turns the text has the position and size of the shape. Ordinary shapes keep text off
+            // their outline, which a diagram does not, so the text of all but rectangles has a rectangle of its own. In Word all text has.
+            OfficeXmlNode preset = properties == OfficeXmlTree.NoNode ? default : new OfficeXmlNode(drawing, properties).Child(D, "prstGeom");
             bool separateText = text != OfficeXmlTree.NoNode && (_word ? ReadVisibleText(drawing, text, false).Trim().Length > 0 : textTransform != OfficeXmlTree.NoNode && (
                 ReadLong(drawing, textTransform, shapeTransform, "off", "x") != (ReadInt64(shapeTransform.Child(D, "off"), "x") ?? 0L) ||
                 ReadLong(drawing, textTransform, shapeTransform, "off", "y") != (ReadInt64(shapeTransform.Child(D, "off"), "y") ?? 0L) ||
                 ReadLong(drawing, textTransform, shapeTransform, "ext", "cx") != (ReadInt64(shapeTransform.Child(D, "ext"), "cx") ?? 0L) ||
                 ReadLong(drawing, textTransform, shapeTransform, "ext", "cy") != (ReadInt64(shapeTransform.Child(D, "ext"), "cy") ?? 0L) ||
-                GetRotation(drawing, textTransform) % 21600000 != 0));
+                GetRotation(drawing, textTransform) % 21600000 != 0 ||
+                // Last, so that a position that cannot be read is always found.
+                preset.Attribute("prst") != "rect"));
             int shape = CreateShape(output, ref nextId);
             int shapeProperties = output.CreateElement(_shapes, "spPr");
             ImportChildren(output, shapeProperties, drawing, properties);
             output.Append(shape, shapeProperties);
-            if (style != OfficeXmlTree.NoNode) output.Append(shape, CloneStyle(output, drawing, style));
-            if (text != OfficeXmlTree.NoNode && !separateText && !_word) output.Append(shape, colors.WithTextColor(output, CloneTextBody(output, drawing, text), drawing, style));
+            int shapeStyle = CloneStyle(output, drawing, source, style);
+            if (shapeStyle != OfficeXmlTree.NoNode) output.Append(shape, shapeStyle);
+            if (text != OfficeXmlTree.NoNode && !separateText && !_word) output.Append(shape, colors.WithTextColor(output, CloneTextBody(output, drawing, text), shapeStyle));
             output.Append(target, colors.Resolve(output, shape));
             if (!separateText) return;
             // The cached text rectangle (dsp:txXfrm) can differ from the shape, for example for the
@@ -214,10 +221,11 @@ namespace OfficeIMO.OpenXml.Internal {
             output.Append(outline, output.CreateElement(D, "noFill"));
             output.Append(labelProperties, outline);
             output.Append(label, labelProperties);
-            if (style != OfficeXmlTree.NoNode) output.Append(label, CloneStyle(output, drawing, style));
+            int labelStyle = CloneStyle(output, drawing, source, style);
+            if (labelStyle != OfficeXmlTree.NoNode) output.Append(label, labelStyle);
             int body = CloneTextBody(output, drawing, text);
-            // Word reads the colour of the diagram's text from more places, so the caller picks it.
-            output.Append(label, _word ? body : colors.WithTextColor(output, body, drawing, style));
+            // For Word the caller takes the colour from the style.
+            output.Append(label, _word ? body : colors.WithTextColor(output, body, labelStyle));
             output.Append(target, colors.Resolve(output, label));
         }
 
@@ -243,26 +251,30 @@ namespace OfficeIMO.OpenXml.Internal {
                         && output.LocalNameOf(parent) is "lnRef" or "fillRef" or "effectRef" or "fontRef") continue;
                     OfficeIMO.OfficeColor? resolved = OfficeXmlThemeColors.ResolveColor(new OfficeXmlNode(output, color), _scheme, colorMap: _colorMap);
                     if (resolved is not OfficeIMO.OfficeColor value) continue;
-                    int literal = output.CreateElement(D, "srgbClr");
-                    output.SetAttribute(literal, OfficeXmlNamespaces.None, "val", value.ToRgbHex());
-                    if (value.A < 255) {
-                        int alpha = output.CreateElement(D, "alpha");
-                        output.SetAttribute(alpha, OfficeXmlNamespaces.None, "val", Format((int)Math.Round(value.A * 100000D / 255D)));
-                        output.Append(literal, alpha);
-                    }
-                    output.InsertBefore(parent, literal, color);
+                    output.InsertBefore(parent, CreateLiteral(output, value), color);
                     output.Remove(color);
                 }
                 return shape;
             }
 
+            internal static int CreateLiteral(OfficeXmlTree output, OfficeIMO.OfficeColor value) {
+                int literal = output.CreateElement(D, "srgbClr");
+                output.SetAttribute(literal, OfficeXmlNamespaces.None, "val", value.ToRgbHex());
+                if (value.A < 255) {
+                    int alpha = output.CreateElement(D, "alpha");
+                    output.SetAttribute(alpha, OfficeXmlNamespaces.None, "val", Format((int)Math.Round(value.A * 100000D / 255D)));
+                    output.Append(literal, alpha);
+                }
+                return literal;
+            }
+
             // SmartArt text takes its colour from the style's font reference unless its run, paragraph or list level sets one.
-            internal int WithTextColor(OfficeXmlTree output, int body, OfficeXmlTree drawing, int style) {
-                int fontReference = style == OfficeXmlTree.NoNode ? OfficeXmlTree.NoNode : drawing.FindChild(style, D, "fontRef");
+            internal int WithTextColor(OfficeXmlTree output, int body, int style) {
+                int fontReference = style == OfficeXmlTree.NoNode ? OfficeXmlTree.NoNode : output.FindChild(style, D, "fontRef");
                 int fontColor = OfficeXmlTree.NoNode;
-                for (int child = fontReference == OfficeXmlTree.NoNode ? OfficeXmlTree.NoNode : drawing.FirstChildOf(fontReference);
-                     child != OfficeXmlTree.NoNode; child = drawing.NextSiblingOf(child)) {
-                    if (IsColor(drawing, child)) {
+                for (int child = fontReference == OfficeXmlTree.NoNode ? OfficeXmlTree.NoNode : output.FirstChildOf(fontReference);
+                     child != OfficeXmlTree.NoNode; child = output.NextSiblingOf(child)) {
+                    if (IsColor(output, child)) {
                         fontColor = child;
                         break;
                     }
@@ -280,7 +292,7 @@ namespace OfficeIMO.OpenXml.Internal {
                     if (HasFill(run) || HasFill(paragraphProperties.Child(D, "defRPr"))
                         || HasFill(new OfficeXmlNode(output, body).Child(D, "lstStyle").Child(D, "lvl" + Format(level) + "pPr").Child(D, "defRPr"))) continue;
                     int fill = output.CreateElement(D, "solidFill");
-                    output.Append(fill, output.ImportElement(drawing, fontColor));
+                    output.Append(fill, output.ImportElement(output, fontColor));
                     output.InsertBefore(properties, fill, output.FirstChildOf(properties));
                 }
                 return body;
@@ -295,7 +307,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 }
             }
 
-            private static bool IsColor(OfficeXmlTree tree, int node) =>
+            internal static bool IsColor(OfficeXmlTree tree, int node) =>
                 tree.KindOf(node) == OfficeXmlTreeNodeKind.Element && tree.NamespaceOf(node) == D
                 && tree.LocalNameOf(node) is "schemeClr" or "srgbClr" or "scrgbClr" or "hslClr" or "sysClr" or "prstClr";
         }
@@ -328,9 +340,26 @@ namespace OfficeIMO.OpenXml.Internal {
             return shape;
         }
 
-        private int CloneStyle(OfficeXmlTree output, OfficeXmlTree drawing, int style) {
+        // The style of a shape with the text colour that the colours of the diagram give it.
+        private int CloneStyle(OfficeXmlTree output, OfficeXmlTree drawing, int shape, int style) {
+            OfficeIMO.OfficeColor? textColor = _textColors != null && drawing.GetAttribute(shape, OfficeXmlNamespaces.None, "modelId") is { } id
+                && _textColors.TryGetValue(id, out OfficeIMO.OfficeColor given) ? given : null;
+            if (style == OfficeXmlTree.NoNode && textColor == null) return OfficeXmlTree.NoNode;
             int clone = output.CreateElement(_shapes, "style");
             ImportChildren(output, clone, drawing, style);
+            if (textColor is not { } color) return clone;
+            int font = output.FindChild(clone, D, "fontRef");
+            if (font == OfficeXmlTree.NoNode) {
+                font = output.CreateElement(D, "fontRef");
+                output.SetAttribute(font, OfficeXmlNamespaces.None, "idx", "minor");
+                output.Append(clone, font);
+            }
+            for (int child = output.FirstChildOf(font); child != OfficeXmlTree.NoNode;) {
+                int next = output.NextSiblingOf(child);
+                if (Colors.IsColor(output, child)) output.Remove(child);
+                child = next;
+            }
+            output.Append(font, Colors.CreateLiteral(output, color));
             return clone;
         }
 

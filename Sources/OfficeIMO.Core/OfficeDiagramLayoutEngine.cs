@@ -324,8 +324,8 @@ internal sealed partial class OfficeDiagramLayoutEngine {
         } else {
             weak = true;
         }
-        // One constraint for several items gives all of them the size at which the longest text fits.
-        if (isFont && !followsFont && (operation == "equ" || targets[0] != state)) foreach (State target in targets) target.JoinFontGroup(constraint);
+        // One constraint for several items gives all of them the size at which the longest text fits. The levels of a pyramid only do that when it asks for it.
+        if (isFont && !followsFont && (operation == "equ" || targets[0] != state && state.Node.Algorithm != "pyra")) foreach (State target in targets) target.JoinFontGroup(constraint);
         bool changed = false;
         int depth = state.Node.Depth;
         OfficeDiagramLayoutNode? tree = source == null || final ? null : TreeOf(source.Node, state.Node);

@@ -26,6 +26,18 @@ public partial class DrawingTests {
         Assert.Equal(expected, string.Join(" ", shapes.Select(shape => FormattableString.Invariant($"{Math.Round(shape.X, 1) + 0D},{Math.Round(shape.Y, 1)},{Math.Round(shape.Width, 1)},{Math.Round(shape.Height, 1)}"))));
     }
 
+    // Groups twice as wide as high are 200 by 100 points with gaps of 40, and half of that fits the frame.
+    [Fact]
+    public void DiagramLayout_KeepsTheProportionsOfGroupsWhenALineGetsSmaller() {
+        XElement definition = Definition("lin", "<dgm:param type=\"linDir\" val=\"fromT\"/>",
+            "<dgm:constr type=\"w\" for=\"ch\" forName=\"group\" refType=\"w\"/><dgm:constr type=\"h\" for=\"ch\" forName=\"group\" refType=\"h\"/><dgm:constr type=\"h\" for=\"ch\" forName=\"space\" refType=\"w\" refFor=\"ch\" refForName=\"group\" fact=\"0.2\"/>",
+            "<dgm:layoutNode name=\"group\"><dgm:alg type=\"composite\"><dgm:param type=\"ar\" val=\"2\"/></dgm:alg><dgm:shape/><dgm:presOf/>" + ItemNode + "</dgm:layoutNode>" + SpaceNode);
+
+        IReadOnlyList<OfficeDiagramLayoutShape> shapes = LayOut(definition, new[] { "One", "Two", "Six" }, 200D, 190D);
+
+        Assert.Equal("50,0,100,50 50,70,100,50 50,140,100,50", string.Join(" ", shapes.Select(shape => FormattableString.Invariant($"{Math.Round(shape.X, 1)},{Math.Round(shape.Y, 1) + 0D},{Math.Round(shape.Width, 1)},{Math.Round(shape.Height, 1)}"))));
+    }
+
     // "A" has two items below it and "B" none, so "B" moves in above the second one. The last three have all others below "A", by turns on both sides of a line.
     [Theory]
     [InlineData("tCtrCh", "fromL", "t", 2, 280D, 200D, "A 60,25 A1 0,125 A2 120,125 B 180,25")]

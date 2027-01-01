@@ -75,8 +75,11 @@ internal sealed class OfficeDiagramLayoutDrawing {
                 && !(attribute.Value == "100000" && attribute.Name.LocalName is "custScaleX" or "custScaleY" or "custRadScaleRad")))
                 return "A shape of the diagram was moved, turned or resized by hand.";
         }
-        if (data.Element(Dgm + "ptLst")?.Elements(Dgm + "pt").Any(point => point.Element(Dgm + "spPr")?.Descendants().Any(element => element.Attributes().Any(attribute => attribute.Name.Namespace == R)) == true) == true)
-            return "A shape of the diagram has a picture.";
+        // A picture belongs to the shape that it was put into, so it must not get lost with it.
+        var placed = new HashSet<XElement>(shapes.Select(shape => shape.Node.Presentation?.Parent).OfType<XElement>());
+        if ((data.Element(Dgm + "ptLst")?.Elements(Dgm + "pt") ?? Enumerable.Empty<XElement>()).Any(point => !placed.Contains(point) && point.Element(Dgm + "spPr")?.Descendants(A + "blip").Any() == true))
+            return "A picture of the diagram belongs to no shape of the layout definition.";
+        if (shapes.Any(shape => shape.Node.Shape?.Attribute(R + "blip")?.Value.Length > 0)) return "The layout definition has a picture of its own.";
         if (shapes.Any(HasSeveralSizes)) return "A label of the diagram has text of several sizes.";
         var shown = new HashSet<OfficeDiagramPoint>(shapes.SelectMany(shape => shape.Paragraphs).Select(paragraph => paragraph.Point));
         foreach (OfficeDiagramPoint point in shapes.Count == 0 ? Enumerable.Empty<OfficeDiagramPoint>() : Items(shapes[0].Node.Point))
@@ -132,9 +135,10 @@ internal sealed class OfficeDiagramLayoutDrawing {
         bool line = shape.Path != null || shape.Arc != null || shape.Preset == "line", hidden = (string?)node.Shape?.Attribute("hideGeom") is "1" or "true";
         XElement? style = _styles.TryGetValue(label, out XElement? given) ? given.Element(Dgm + "style") : null, colors = _colors.TryGetValue(label, out XElement? set) ? set : null;
         XElement? fill = Pick(colors?.Element(Dgm + "fillClrLst"), index, count), outline = Pick(colors?.Element(Dgm + "linClrLst"), index, count), text = Pick(colors?.Element(Dgm + "txFillClrLst"), index, count);
-        XElement lineReference = Reference(style, "lnRef", line ? "1" : "2", outline ?? Scheme(line ? "accent1" : "lt1")), fillReference = Reference(style, "fillRef", "1", fill ?? Scheme("accent1"));
+        // A label without colours has those of the style.
+        XElement lineReference = Reference(style, "lnRef", line ? "1" : "2", outline ?? Scheme("accent1")), fillReference = Reference(style, "fillRef", "1", fill ?? Scheme("accent1"));
         XElement effectReference = Reference(style, "effectRef", "0", fill ?? Scheme("accent1")), fontReference = Reference(style, "fontRef", "minor", text);
-        if (fontReference.IsEmpty && colors == null) fontReference.Add(Scheme(line ? "tx1" : "lt1"));
+        if (fontReference.IsEmpty && (colors == null || style == null)) fontReference.Add(Scheme(line ? "tx1" : "lt1"));
         string preset = shape.Preset ?? (string?)node.Shape?.Attribute("type") ?? "rect";
         var transform = new XElement(A + "xfrm", Point("off", "x", shape.X, "y", shape.Y), Point("ext", "cx", shape.Width, "cy", shape.Height));
         if (Angle(shape.Rotation) is var turn && turn != 0L) transform.SetAttributeValue("rot", turn);
@@ -143,7 +147,7 @@ internal sealed class OfficeDiagramLayoutDrawing {
         XElement? Changed(params string[] names) => changed?.Elements().FirstOrDefault(element => element.Name.Namespace == A && names.Contains(element.Name.LocalName));
         properties.Add(hidden ? Geometry("rect", null) : Changed("prstGeom", "custGeom") ?? (line ? LineGeometry(shape) : Geometry(preset, shape.Adjustments ?? Adjustments(node, preset))));
         if (hidden || line) properties.Add(new XElement(A + "noFill"));
-        else if (Changed("noFill", "solidFill", "gradFill", "pattFill") is { } ownFill) properties.Add(ownFill);
+        else if (Changed("noFill", "solidFill", "gradFill", "pattFill", "blipFill") is { } ownFill) properties.Add(ownFill);
         else if (fillReference.Attribute("idx")?.Value == "0") properties.Add(new XElement(A + "noFill"));
         else if (fillReference.Attribute("idx")?.Value == "1") properties.Add(new XElement(A + "solidFill", fillReference.Elements()));
         if (hidden || lineReference.Attribute("idx")?.Value == "0" && Changed("ln") == null) properties.Add(new XElement(A + "ln", new XElement(A + "noFill")));
@@ -175,18 +179,53 @@ internal sealed class OfficeDiagramLayoutDrawing {
     // The colours of a list are repeated, or spread over all shapes of a label once or there and back.
     private XElement? Pick(XElement? list, int index, int count) {
         List<XElement> colors = list?.Elements().ToList() ?? new List<XElement>();
+        return Pick(colors, (string?)list?.Attribute("meth") ?? "span", index, count, _resolve);
+    }
+
+    private static XElement? Pick(List<XElement> colors, string method, int index, int count, Func<XElement, OfficeColor?>? resolve) {
         if (colors.Count < 2) return colors.FirstOrDefault();
-        string method = (string?)list!.Attribute("meth") ?? "span";
         if (method == "repeat") return colors[index % colors.Count];
         double share = method == "cycle" ? 1D - Math.Abs(1D - 2D * index / count) : count < 2 ? 0D : index / (count - 1D);
         double position = share * (colors.Count - 1);
         int first = Math.Min(colors.Count - 2, (int)position);
         double part = position - first;
-        if (part <= 1E-9D || part >= 1D - 1E-9D || _resolve?.Invoke(colors[first]) is not { } from || _resolve(colors[first + 1]) is not { } to) return colors[part < 0.5D ? first : first + 1];
+        if (part <= 1E-9D || part >= 1D - 1E-9D || resolve?.Invoke(colors[first]) is not { } from || resolve(colors[first + 1]) is not { } to) return colors[part < 0.5D ? first : first + 1];
         byte Mix(byte left, byte right) => (byte)Math.Round(left + (right - left) * part);
         var mixed = new XElement(A + "srgbClr", new XAttribute("val", OfficeColor.FromRgb(Mix(from.R, to.R), Mix(from.G, to.G), Mix(from.B, to.B)).ToRgbHex()));
         if (Mix(from.A, to.A) is var alpha && alpha < 255) mixed.Add(new XElement(A + "alpha", new XAttribute("val", Whole(alpha * 100000D / 255D))));
         return mixed;
+    }
+
+    /// <summary>
+    /// The text colours that the colours of a diagram give its shapes, by the identifier of the shape. Office writes only the
+    /// text colour of the quick style into a stored drawing, and shows the one of the colours.
+    /// </summary>
+    /// <param name="data">The data model.</param>
+    /// <param name="colors">The colours of the diagram.</param>
+    /// <param name="resolve">Gives the literal colour for a colour element.</param>
+    internal static Dictionary<string, OfficeColor> ReadTextColors(XElement? data, XElement? colors, Func<XElement, OfficeColor?> resolve) {
+        var result = new Dictionary<string, OfficeColor>(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, (List<XElement> Colors, string Method)> lists = ReadLabels(colors).Select(label => (label.Key, List: label.Value.Element(Dgm + "txFillClrLst")))
+            .Where(label => label.List?.HasElements == true)
+            .ToDictionary(label => label.Key, label => (label.List!.Elements().ToList(), (string?)label.List.Attribute("meth") ?? "span"), StringComparer.Ordinal);
+        if (lists.Count == 0) return result;
+        XElement? previous = null;
+        foreach (XElement point in data?.Element(Dgm + "ptLst")?.Elements(Dgm + "pt") ?? Enumerable.Empty<XElement>()) {
+            XElement? before = previous;
+            previous = point;
+            if ((string?)point.Attribute("modelId") is not { Length: > 0 } id || point.Element(Dgm + "prSet") is not { } shape ||
+                (string?)shape.Attribute("presStyleLbl") is not { } label || !lists.TryGetValue(label, out var list)) continue;
+            int count = Math.Max(1, Number(shape.Attribute("presStyleCnt"))), index = Math.Max(0, Math.Min(count - 1, Number(shape.Attribute("presStyleIdx"))));
+            if (Pick(list.Colors, list.Method, index, count, resolve) is { } color && resolve(color) is { } value) {
+                result[id] = value;
+                // A text that has no number among the texts isn't stored. The shape before it shows it, in the colour of the text.
+                if (label == "revTx" && Number(shape.Attribute("presStyleCnt")) == 0 && (string?)before?.Attribute("modelId") is { } shown && shape.Attribute("presAssocID") is { } item
+                    && item.Value == (string?)before!.Element(Dgm + "prSet")?.Attribute("presAssocID")) result[shown] = value;
+            }
+        }
+        return result;
+
+        static int Number(XAttribute? attribute) => int.TryParse(attribute?.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int value) ? value : 0;
     }
 
     private static XElement Geometry(string preset, IEnumerable<KeyValuePair<string, double>>? adjustments) => new(A + "prstGeom", new XAttribute("prst", preset),

@@ -45,11 +45,9 @@ public sealed class WordSmartArtSharedPageTests {
         }
 
         var conversion = document.ConvertToPdfWithEvidence();
-        const string warningCode = "native-smart-art-layout-approximated";
-        Assert.Contains(conversion.Warnings, warning => warning.Code == warningCode &&
-            warning.LossKind == OfficeConversionLossKind.Approximation);
-        Assert.DoesNotContain(conversion.Warnings, warning => warning.Code == "native-body-smart-art-unsupported");
-        AssertSharedSvgPages(document, conversion, labels.Concat(new[] { "Before diagram", "After diagram" }).ToArray(), warningCode);
+        // The pages show the diagram as its definition lays it out, so nothing is approximated.
+        Assert.DoesNotContain(conversion.Warnings, warning => warning.Code.Contains("smart-art", StringComparison.Ordinal));
+        AssertSharedSvgPages(document, conversion, labels.Concat(new[] { "Before diagram", "After diagram" }).ToArray());
     }
 
     [Fact]
@@ -58,6 +56,7 @@ public sealed class WordSmartArtSharedPageTests {
         WordSmartArt smartArt = document.AddSmartArt(WordSmartArtType.BasicProcess);
         while (smartArt.NodeCount < 3) smartArt.AddNode("Node");
         string[] labels = SetNodeLabels(smartArt);
+        UseUnknownAlgorithm(document);
         OfficeImageExportResult image = document.ToImage(
             new WordImageExportOptions {
                 Format = OfficeImageExportFormat.Svg
@@ -82,6 +81,7 @@ public sealed class WordSmartArtSharedPageTests {
         string[] labels = SetNodeLabels(smartArt);
         WordPackageXml.Edit(document, Assert.Single(WordPackageXml.Parts(document, DiagramLayoutRelationshipType)),
             xml => new DocumentFormat.OpenXml.Drawing.Diagrams.LayoutDefinition(xml), layout => layout.UniqueId = "urn:officeimo:unknown-layout");
+        UseUnknownAlgorithm(document);
         var conversion = document.ConvertToPdfWithEvidence();
         Assert.Contains(conversion.Warnings, warning => warning.Code == "native-smart-art-layout-approximated" &&
             warning.Message.Contains("text layout", StringComparison.Ordinal));
@@ -94,6 +94,7 @@ public sealed class WordSmartArtSharedPageTests {
         WordSmartArt smartArt = document.AddSmartArt(WordSmartArtType.CustomSmartArt1);
         string[] labels = SetNodeLabels(smartArt);
         string modelId = StoredModels(document)[labels[0]];
+        UseUnknownAlgorithm(document);
         WordPackageXml.Edit(document, Assert.Single(WordPackageXml.Parts(document, DiagramDrawingRelationshipType)),
             xml => new DocumentFormat.OpenXml.Office.Drawing.Drawing(xml),
             drawing => drawing.Descendants<DocumentFormat.OpenXml.Office.Drawing.Shape>().First(shape => shape.ModelId?.Value == modelId).Remove());
@@ -120,6 +121,7 @@ public sealed class WordSmartArtSharedPageTests {
         using WordDocument document = WordDocument.Create();
         WordSmartArt smartArt = document.AddSmartArt(WordSmartArtType.CustomSmartArt1);
         for (int index = 0; index < smartArt.NodeCount; index++) smartArt.SetNodeText(index, index switch { 0 => "Node0", 1 => "Node1", 2 => "Alpha Gamma", _ => string.Empty });
+        UseUnknownAlgorithm(document);
         foreach (var shape in StoredModels(document)) models[shape.Key] = shape.Value;
         WordNodeXml.Edit<DocumentFormat.OpenXml.Wordprocessing.Drawing>(document, smartArt.DrawingNode, drawing => {
             drawing.Inline!.Extent!.Cx = 300L * 12700L;
@@ -177,7 +179,15 @@ public sealed class WordSmartArtSharedPageTests {
         return models;
     }
 
-    /// <summary>Adds a diagram of 200 by 100 points whose stored drawing is one red box around the only text.</summary>
+    /// <summary>Gives a diagram a layout definition that can't be followed, so that only its stored drawing or the approximate layout is left.</summary>
+    private static void UseUnknownAlgorithm(WordDocument document) {
+        var part = Assert.Single(WordPackageXml.Parts(document, DiagramLayoutRelationshipType));
+        System.Xml.Linq.XDocument layout = WordPackageXml.XDocument(part);
+        foreach (System.Xml.Linq.XElement algorithm in layout.Descendants().Where(element => element.Name.LocalName == "alg")) algorithm.SetAttributeValue("type", "unknown");
+        WordPackageXml.Replace(part, Encoding.UTF8.GetBytes(layout.ToString(System.Xml.Linq.SaveOptions.DisableFormatting)));
+    }
+
+    /// <summary>Adds a diagram of 200 by 100 points whose stored drawing is one red box around the only text, and whose layout can't be followed.</summary>
     private static WordSmartArt AddStoredDiagram(WordDocument document, WordParagraph paragraph, string paragraphProperties = "", string more = "") {
         WordSmartArt smartArt = paragraph.AddSmartArt(WordSmartArtType.CustomSmartArt1);
         for (int index = 0; index < smartArt.NodeCount; index++) smartArt.SetNodeText(index, index == 0 ? "Node0" : string.Empty);
@@ -185,6 +195,7 @@ public sealed class WordSmartArtSharedPageTests {
             drawing.Inline!.Extent!.Cx = 200L * 12700L;
             drawing.Inline.Extent.Cy = 100L * 12700L;
         });
+        UseUnknownAlgorithm(document);
         string model = StoredModels(document)["Node0"];
         string extent = $"cx=\"{200 * 12700}\" cy=\"{100 * 12700}\"";
         WordPackageXml.Replace(Assert.Single(WordPackageXml.Parts(document, DiagramDrawingRelationshipType)), Encoding.UTF8.GetBytes(
@@ -559,6 +570,26 @@ public sealed class WordSmartArtSharedPageTests {
     }
 
     [Fact]
+    public void PictureInADiagramStaysWhenItIsLaidOutByItsDefinition() {
+        using var file = new MemoryStream();
+        using (WordDocument created = WordDocument.Create()) {
+            WordSmartArt smartArt = created.AddSmartArt(WordSmartArtType.CustomSmartArt1);
+            for (int index = 0; index < smartArt.NodeCount; index++) smartArt.SetNodeText(index, "Node" + index);
+            created.Save(file);
+        }
+        using (var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(file, true))
+            DiagramPicture.AddToFirstBox(package.MainDocumentPart!.DiagramDataParts.Single());
+        using WordDocument document = WordDocument.Load(new MemoryStream(file.ToArray()));
+
+        var conversion = document.ConvertToPdfWithEvidence();
+
+        Assert.DoesNotContain(conversion.Warnings, warning => warning.Code.StartsWith("native-smart-art-", StringComparison.Ordinal));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(conversion.ToBytes());
+        Assert.Single(pdf.GetPage(1).GetImages());
+        Assert.Contains("Node4", pdf.GetPage(1).Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void EditedDiagramWithAnUnreadableLayoutKeepsItsStoredShapes() {
         using WordDocument document = WordDocument.Create();
         WordSmartArt smartArt = AddStoredDiagram(document, document.AddParagraph("Before"));
@@ -745,13 +776,13 @@ public sealed class WordSmartArtSharedPageTests {
     }
 
     [Theory]
-    [InlineData(false, WordSmartArtType.BasicProcess, "native-smart-art-layout-approximated")]
-    [InlineData(true, WordSmartArtType.BasicProcess, "native-smart-art-layout-approximated")]
-    [InlineData(false, WordSmartArtType.CustomSmartArt1, "native-smart-art-persisted-layout")]
-    [InlineData(true, WordSmartArtType.CustomSmartArt1, "native-smart-art-persisted-layout")]
-    [InlineData(false, WordSmartArtType.CustomSmartArt2, null)]
-    [InlineData(true, WordSmartArtType.CustomSmartArt2, null)]
-    public void HeaderAndFooterSmartArtEnterSharedRunningContent(bool footer, object typeValue, string? warningCode) {
+    [InlineData(false, WordSmartArtType.BasicProcess)]
+    [InlineData(true, WordSmartArtType.BasicProcess)]
+    [InlineData(false, WordSmartArtType.CustomSmartArt1)]
+    [InlineData(true, WordSmartArtType.CustomSmartArt1)]
+    [InlineData(false, WordSmartArtType.CustomSmartArt2)]
+    [InlineData(true, WordSmartArtType.CustomSmartArt2)]
+    public void HeaderAndFooterSmartArtEnterSharedRunningContent(bool footer, object typeValue) {
         var type = (WordSmartArtType)typeValue;
         using WordDocument document = WordDocument.Create();
         WordHeaderFooter story = footer ? document.PageSetup.Footer : document.PageSetup.Header;
@@ -770,9 +801,8 @@ public sealed class WordSmartArtSharedPageTests {
         using WordDocument reopened = WordDocument.Load(new System.IO.MemoryStream(document.ToBytes()));
         var conversion = reopened.ConvertToPdfWithEvidence();
         Assert.DoesNotContain(conversion.Warnings, warning => warning.Code == "native-header-footer-smart-art-unsupported");
-        // The second design has a layout definition by which its new labels are laid out.
-        Assert.Equal(warningCode == null ? Array.Empty<string>() : new[] { warningCode },
-            conversion.Warnings.Select(warning => warning.Code).Where(code => code.StartsWith("native-smart-art", StringComparison.Ordinal)).Distinct());
+        // The new labels are laid out by the definition of the diagram.
+        Assert.DoesNotContain(conversion.Warnings, warning => warning.Code.StartsWith("native-smart-art", StringComparison.Ordinal));
         var read = PdfReadDocument.Open(conversion.ToBytes());
         Assert.Equal(2, read.Pages.Count);
         Assert.All(read.Pages, page => {
@@ -798,7 +828,7 @@ public sealed class WordSmartArtSharedPageTests {
     }
 
     private static void AssertSharedSvgPages(WordDocument document, PdfDocumentConversionResult conversion,
-        string[] labels, string warningCode) {
+        string[] labels, string? warningCode = null) {
         var expected = conversion.ToImages(new PdfImageExportOptions { Format = OfficeImageExportFormat.Svg, Scale = .5D });
         var actual = document.ToImages(new WordImageExportOptions { Format = OfficeImageExportFormat.Svg, Scale = .5D });
         Assert.Equal(expected.Count, actual.Count);
@@ -807,7 +837,7 @@ public sealed class WordSmartArtSharedPageTests {
         // match the PDF route; text recall comes from the actual page spans.
         string text = string.Concat(document.CreateVisualSnapshots().SelectMany(page => page.TextSpans).Select(span => span.Text));
         Assert.All(labels, label => Assert.Contains(label, text, StringComparison.Ordinal));
-        Assert.Contains(actual.SelectMany(image => image.Diagnostics), diagnostic => diagnostic.Code == warningCode &&
+        if (warningCode != null) Assert.Contains(actual.SelectMany(image => image.Diagnostics), diagnostic => diagnostic.Code == warningCode &&
             diagnostic.LossKind == OfficeConversionLossKind.Approximation);
     }
 }

@@ -80,7 +80,10 @@ namespace OfficeIMO.Excel.Utilities {
                 })) data = XDocument.Load(reader);
                 storedDrawing = drawingPart.GetPartById(OfficeSmartArtDrawing.FindDrawingRelationship(data));
                 OfficeXmlNode colors = ExcelThemeColorResolver.FindColorScheme(workbookPart.Theme.Root);
-                if (!TryReadCurrentDrawing(data, storedDrawing, maximumCharacters, out OfficeXmlTree drawing, out int shapes)) {
+                IReadOnlyDictionary<string, OfficeColor>? textColors = null;
+                if (TryReadCurrentDrawing(data, storedDrawing, maximumCharacters, out OfficeXmlTree drawing, out int shapes)) {
+                    textColors = OfficeSmartArtDrawing.ReadTextColors(data, ReadDefinition, colors, default, out _);
+                } else {
                     string font = ExcelDrawingShapeReader.ResolveThemeFontFamily("+mn-lt", workbookPart) ?? "Calibri";
                     if (!OfficeSmartArtDrawing.TryCalculate(data, ReadDefinition, width, height, font, colors, default, out XDocument calculated, out _)) return false;
                     storedDrawing = dataPart;
@@ -91,7 +94,7 @@ namespace OfficeIMO.Excel.Utilities {
                 OfficeXmlTree output = OfficeSmartArtDrawing.CreateGroup(drawing, shapes, Xdr, string.Empty,
                     new OfficeSmartArtDrawing.Frame(0L, 0L, width, height, transform.Int32Attribute("rot") ?? 0,
                         transform.BooleanAttribute("flipH") == true, transform.BooleanAttribute("flipV") == true),
-                    colors, default);
+                    colors, default, textColors);
                 group = new OfficeXmlNode(output, output.Root);
                 return true;
 

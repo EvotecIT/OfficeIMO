@@ -4,7 +4,7 @@ Open work for exporting and converting presentations. The [PowerPoint support ma
 
 ## PDF and image export
 
-- **SmartArt**: Follow layout definitions with pictures when a diagram has no current stored drawing. Take text colors that Office leaves out of a stored drawing from the color definition.
+- **Created SmartArt hierarchies**: Say in the layout definition where the lines between the levels bend. Without that, Office and our exports draw the bend at the edge of the upper box instead of midway.
 - **Reflections, depth and bevel materials**: Draw the reflections, compound lines, depth and turned views of shapes, and bevels of metal, plastic and other materials or under other lights, which are reported today, checked against PowerPoint-produced pages.
 - **Text effects**: Draw the gradients and reflections of letters, and curved text, which are reported today, and check the outlines, shadows and glows of letters against PowerPoint-produced pages.
 - **PPT and PPTX side by side**: Save the same decks from PowerPoint as PPT and PPTX and compare page count, text and pages, because the test decks have no such pairs yet.

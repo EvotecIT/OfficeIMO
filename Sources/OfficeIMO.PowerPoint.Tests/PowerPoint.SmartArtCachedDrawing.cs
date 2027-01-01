@@ -228,6 +228,31 @@ public sealed class PowerPointSmartArtCachedDrawingTests {
     }
 
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void APictureInADiagramStaysWhenTheDiagramIsLaidOutAgain(bool unstored) {
+        using var file = new MemoryStream();
+        byte[] source = System.IO.File.ReadAllBytes(RoadmapPath);
+        file.Write(source, 0, source.Length);
+        using (var package = PresentationDocument.Open(file, true)) {
+            SlidePart slide = package.PresentationPart!.SlideParts.Single(part => part.DiagramDataParts.Any());
+            DiagramPicture.AddToFirstBox(slide.DiagramDataParts.Single());
+            if (unstored) slide.DeletePart(slide.Parts.Single(part => part.OpenXmlPart.RelationshipType == PowerPointSmartArt.DiagramDrawingRelationshipType).OpenXmlPart);
+        }
+        using var presentation = PowerPointDocument.Load(new MemoryStream(file.ToArray()));
+        presentation.Slides.SelectMany(slide => slide.Shapes).OfType<PowerPointSmartArt>().Single().NodeTexts[0] = "Explore";
+
+        using var reopened = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
+        PowerPointSlide shown = reopened.Slides.Single(item => item.Shapes.OfType<PowerPointSmartArt>().Any());
+        PowerPointSmartArt smartArt = shown.Shapes.OfType<PowerPointSmartArt>().Single();
+        Assert.True(smartArt.TryCreateCachedDrawing(out PowerPointGroupShape group, out string? reason), reason);
+        PowerPointShape box = shown.GetGroupChildren(group).First();
+        Assert.True(OfficeRasterImageDecoder.TryDecode(shown.ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Png, Scale = 1D }).Bytes, out OfficeRasterImage? image));
+        double scale = image!.Width / reopened.SlideSize.Width.ToPoints();
+        Assert.Equal(DiagramPicture.Color, image.GetPixel((int)((smartArt.Left.ToPoints() + box.Left.ToPoints() + box.Width.ToPoints() / 2D) * scale), (int)((smartArt.Top.ToPoints() + box.Top.ToPoints() + 6D) * scale)));
+    }
+
+    [Theory]
     [InlineData(PowerPointSmartArt.DiagramLayoutRelationshipType, false)]
     [InlineData(PowerPointSmartArt.DiagramColorsRelationshipType, true)]
     [InlineData(PowerPointSmartArt.DiagramColorsRelationshipType, false)]
