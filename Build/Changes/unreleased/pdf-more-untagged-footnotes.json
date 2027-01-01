@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
   "packages": ["OfficeIMO.Pdf", "OfficeIMO.Pdf.Word"],
-  "description": "Footnotes of untagged PDF files are also found beside charts and under tables, and become Markdown and Word footnotes in Hebrew and Arabic text. A mark that is printed more than once links to the same note each time, the items of a list in a note stay separate paragraphs, and marks in list items become Word footnotes."
+  "description": "Footnotes of untagged PDF files are also found beside charts and under tables, and become Markdown and Word footnotes in Hebrew and Arabic text. A mark that is printed more than once links to the same note each time, the items of a list in a note stay separate paragraphs, and marks in list items become Word footnotes.",
+  "pr": 5355
 }
