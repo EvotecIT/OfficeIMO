@@ -72,10 +72,15 @@ internal static partial class TableDetector {
         foreach (PdfStructuredTable part in parts) tables.Remove(part);
         return null;
 
-        // The names of the columns come again for the next table.
-        bool StartsAgain(PdfStructuredTable table) => table.YTop < whole.YTop - 1D && table.Columns.Count == whole.Columns.Count &&
-            table.Rows[0].Skip(1).Count(static name => name.Length > 0) > 1 && table.Rows[0].Skip(1).SequenceEqual(whole.Rows[0].Skip(1), StringComparer.Ordinal) &&
-            table.Rows.Skip(1).Any(static row => row.Skip(1).Count(static cell => IsFigure(cell)) > 1);
+        // The names of the columns come again for the next table, below a heading of its own or the same one.
+        bool StartsAgain(PdfStructuredTable table) {
+            string[] names = table.Rows[0].ToArray();
+            if (table.YTop >= whole.YTop - 1D || names.Length != whole.Columns.Count || names.Skip(1).Count(static name => name.Length > 0) < 2) return false;
+            context.ConsumeWork(whole.Rows.Count + table.Rows.Count);
+            bool hasFigures = table.Rows.Skip(1).Any(static row => row.Skip(1).Count(static cell => IsFigure(cell)) > 1);
+            if (!hasFigures && (names[0].Length == 0 || names.Any(static name => IsFigure(name)))) return false;
+            return whole.Rows.Count(row => row.Skip(hasFigures ? 1 : 0).SequenceEqual(names.Skip(hasFigures ? 1 : 0), StringComparer.Ordinal)) > 1;
+        }
 
         // Text of the next column of the page, on baselines of its own, goes back to where it belongs.
         bool IsBeside(PdfTextSpan run) {
@@ -203,6 +208,7 @@ internal static partial class TableDetector {
         var page = new List<RegionLine>();
         var states = new List<GrowthState>();
         int first = -1, last = -1;
+        List<double>? clipped = null;
         foreach (RegionLine line in lines) {
             context.ConsumeWork(line.Phrases.Count + 1L);
             List<NumberPiece> words = line.Words.FindAll(word => word.From >= left - 1D && word.From <= right + 1D);
@@ -283,7 +289,7 @@ internal static partial class TableDetector {
                 }
                 // Nothing but figures above the names of the columns are no row.
                 if (direction < 0 && growth.HasNames && growth.HoldsFigures && own.All(static cell => cell is { } value && IsFigure(value.Text))) break;
-                if (!growth.IsInLine(own)) break;
+                if (IsClipped(line) || !growth.IsInLine(own)) break;
                 if (!growth.HoldsExpectedFigure(own)) {
                     waiting++;
                     continue;
@@ -306,6 +312,8 @@ internal static partial class TableDetector {
                 context.ConsumeWork(line.Words.Count + columnCount);
                 if (states[index] != GrowthState.Inside || line.Y - page[index + 1].Y > line.FontSize * (index == firstRow - 1 ? LargestRowPitch : 1.9D) ||
                     Math.Abs(line.FontSize - fontSize) > fontSize * 0.25D) break;
+                // A year over several columns names none of them.
+                if (columnCount > 2 && line.Phrases.Count == 1 && IsFigure(line.Phrases[0].Text) || IsClipped(line)) break;
                 // One text above names for most of the columns is the title of the table.
                 if (line.Phrases.Count == 1 && (named.Skip(1).Count(static value => value) * 2 >= columnCount - 1 || growth.HasNames)) break;
                 NumberPiece?[] own = line.GetCells(limits);
@@ -317,6 +325,16 @@ internal static partial class TableDetector {
                 reached = index;
             }
             return named.Skip(1).Count(static value => value) * 2 >= columnCount - 1 ? reached : firstRow;
+        }
+
+        // Text that is partly clipped must not reach a cell in full.
+        bool IsClipped(RegionLine line) {
+            if (clipped is null) {
+                context.ConsumeWork(candidates.Lines.Sum(static source => source.VisibleSpansByX.Length + 1L));
+                clipped = candidates.Lines.Where(source => source.VisibleSpansByX.Any(span => !span.CanProjectCompleteText(context.Height))).Select(static source => source.Y).ToList();
+            }
+            context.ConsumeWork(clipped.Count + 1L);
+            return clipped.Exists(y => Math.Abs(y - line.Y) <= 0.5D);
         }
     }
 

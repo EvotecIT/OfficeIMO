@@ -1317,12 +1317,16 @@ internal static partial class PdfDocumentSemanticEnricher {
             var runs = new HashSet<PdfTextSpan>(whole.NativeSourceRuns);
             List<PdfUnderstandingTableCandidate> pieces = taggedTables.FindAll(table => {
                 workBudget.Consume(table.NativeSourceRuns.Count);
-                return table.Columns.Count == whole.Columns.Count && table.NativeSourceRuns.All(run => string.IsNullOrWhiteSpace(run.Text) || runs.Contains(run));
+                return table.Columns.Count == whole.Columns.Count && ReachesItsColumns(table, whole) && table.NativeSourceRuns.All(run => string.IsNullOrWhiteSpace(run.Text) || runs.Contains(run));
             });
             // Wrapped texts can be rows of their own in the tags.
             if (pieces.Count < 2 || pieces.Sum(static table => table.Rows.Count) * 3 > whole.Rows.Count * 4) continue;
             taggedTables.RemoveAll(pieces.Contains);
         }
+
+        // Tables side by side fill one column each of what looks like one table.
+        static bool ReachesItsColumns(PdfUnderstandingTableCandidate table, PdfUnderstandingTableCandidate whole) =>
+            whole.Columns.Count(column => Math.Min(column.To, table.Columns[table.Columns.Count - 1].To) - Math.Max(column.From, table.Columns[0].From) > 2D) >= Math.Max(2, whole.Columns.Count - 1);
     }
 
     internal static IReadOnlyList<PdfUnderstandingTableCandidate> RemoveFullyAccountedGeometricTables(

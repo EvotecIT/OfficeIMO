@@ -146,20 +146,25 @@ internal static partial class TableDetector {
         int end = start + 1;
         var pitches = new List<double>();
         double previousY = rows[start].Line.Y;
-        int crossing = 0, between = 0;
+        int crossing = 0, between = 0, wrapped = 0;
         for (int index = start + 1; index < rows.Length; index++) {
             NumberLine row = rows[index];
             consumeWork?.Invoke(1L + row.Pieces.Count);
             // The lines of a text beside the table have baselines of their own. So do the rows of another table there, which
             // can share them with a text below this one.
             if (columns.LineCount > 1 && !row.HasOnlyMarks && row.Pieces.Count > 0 &&
-                row.Pieces[row.ValueCount >= MinimumNumberColumns && columns.IsCrossedBy(row) ? row.FirstValue : 0].From >= columns.GetColumns()[columns.GetColumns().Count - 1].To + row.FontSize) continue;
+                row.Pieces[row.ValueCount >= MinimumNumberColumns && columns.IsCrossedBy(row) ? row.FirstValue : 0].From >= columns.GetColumns()[columns.GetColumns().Count - 1].To + row.FontSize) {
+                // A text that starts beside the values of a row goes on below them, and the next row stands below its end.
+                if (previousY - row.Line.Y <= row.FontSize * MaximumParagraphLeading && ++wrapped < 8 &&
+                    rows[end - 1].Pieces.Exists(piece => Math.Abs(piece.From - row.Pieces[0].From) <= row.FontSize * 0.1D)) previousY = row.Line.Y;
+                continue;
+            }
             double gap = previousY - row.Line.Y;
             double pitch = pitches.Count == 0 ? row.FontSize * 1.6D : Median(new List<double>(pitches));
             if (gap > Math.Max(row.FontSize * 2.8D, pitch * 2.4D)) break;
             previousY = row.Line.Y;
             if (row.HasOnlyMarks && columns.TryAddMarks(row, index)) {
-                crossing = between = 0;
+                crossing = between = wrapped = 0;
                 end = index + 1;
                 continue;
             }
@@ -174,7 +179,7 @@ internal static partial class TableDetector {
                 if (++between >= 4 || crossing >= 2) break;
                 continue;
             }
-            crossing = between = 0;
+            crossing = between = wrapped = 0;
             if (!columns.TryAdd(row, index)) break;
             if (gap > 0.5D) pitches.Add(gap);
             end = index + 1;
@@ -231,9 +236,20 @@ internal static partial class TableDetector {
         }
 
         int openLabel = -1;
-        double openY = 0D;
-        for (int index = firstRow; index < end; index++) {
+        double openY = 0D, noteFrom = 0D, noteY = 0D;
+        for (int index = firstRow; index < rows.Length; index++) {
             NumberLine row = rows[index];
+            // A text behind the values goes on below its first line, also in the last row.
+            if (!columns.HasLine(index) && trailing.Count > 0 && trailing[trailing.Count - 1].Length > 0 && row.Pieces.Count > 0 &&
+                Math.Abs(row.Pieces[0].From - noteFrom) <= row.FontSize * 0.1D && noteY - row.Line.Y <= row.FontSize * MaximumParagraphLeading) {
+                AddRuns(row, row.Pieces[0].From, row.Pieces[row.Pieces.Count - 1].To);
+                trailing[trailing.Count - 1] += " " + string.Join(" ", row.Pieces.Select(static piece => piece.Text));
+                sourceLines.Add(row.Line);
+                noteY = row.Line.Y;
+                table.YBottom = Math.Min(table.YBottom, noteY);
+                continue;
+            }
+            if (index >= end) break;
             var cells = new string[values.Count + offset];
             for (int cell = 0; cell < cells.Length; cell++) cells[cell] = string.Empty;
             bool placesValues = columns.HasLine(index);
@@ -287,7 +303,8 @@ internal static partial class TableDetector {
             table.MutableRows.Add(cells);
             trailing.Add(note);
             openLabel = !placesValues && note.Length == 0 && cells.Skip(1).All(static cell => cell.Length == 0) ? table.MutableRows.Count - 1 : -1;
-            openY = row.Line.Y;
+            openY = noteY = row.Line.Y;
+            noteFrom = kept.FirstOrDefault(piece => piece.From >= right).From;
         }
 
         if (hasLabels) table.MutableColumns.Add(new PdfStructuredTableColumn { From = labelFrom, To = firstValue });

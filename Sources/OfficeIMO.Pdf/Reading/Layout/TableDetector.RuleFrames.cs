@@ -144,6 +144,7 @@ internal static partial class TableDetector {
             rule.Top > bottom + LatticeMinimumCellSize && rule.Bottom < top - LatticeMinimumCellSize);
         if (dividers.Count > 0 && rules.Count < MinimumFrameRules) return null;
         List<RegionLine> inside = TakeRegion(lines, left - RowRuleEndTolerance, right, bottom, top, context);
+        if (dividers.Count > 0 && EndsInsideCells()) return null;
         // Two rules alone can also bound a page with its title.
         if (rules.Count == 2 && HasOwnTitle(inside, (left + right) / 2D)) {
             inside.RemoveAt(0);
@@ -161,7 +162,8 @@ internal static partial class TableDetector {
         levels[0] = top;
         levels[levels.Length - 1] = bottom;
         int[] parts = inside.Select(line => FirstCell(levels, line.Middle, ascending: false)).ToArray();
-        if (PartsTables(dividers, inside, fontSize, context)) return null;
+        List<PdfTableRuling> sides = dividers.Count == 0 ? dividers : verticals.FindAll(rule => Math.Abs(rule.Left - left) <= RowRuleEndTolerance || Math.Abs(rule.Left - right) <= RowRuleEndTolerance);
+        if (PartsTables(dividers, sides, inside, fontSize, context)) return null;
         // The last rule is the first of a grid, and what stands above it is that grid's title.
         if (rules.Count > MinimumFrameRules && !inside.Where((_, index) => parts[index] == rules.Count - 2).Any(static line => line.Phrases.Count > 1) &&
             verticals.Exists(rule => Math.Abs(rule.Top - bottom) <= LatticeTouchTolerance && rule.Left >= left - RowRuleEndTolerance && rule.Left <= right)) return null;
@@ -251,6 +253,20 @@ internal static partial class TableDetector {
         PdfStructuredTable? table = BuildFromRows(rows, x, y, candidates);
         if (table is not null) table.HasOpenDividers = dividers.Count > 0;
         return table;
+
+        // A rule that crosses a divider and ends above or below the middle of a text parts no rows.
+        bool EndsInsideCells() {
+            double highest = rules[0].Top - LatticeMinimumCellSize, lowest = rules[rules.Count - 1].Top + LatticeMinimumCellSize;
+            context.ConsumeWork(horizontals.Count * (dividers.Count + 1L));
+            return horizontals.Exists(rule => rule.Top < highest && rule.Top > lowest &&
+                dividers.Exists(divider => rule.Left < divider.Left - RowRuleEndTolerance && rule.Right > divider.Left + RowRuleEndTolerance) && (EndsInText(rule.Left) || EndsInText(rule.Right)));
+        }
+
+        bool EndsInText(double place) {
+            if (place <= left + RowRuleEndTolerance || place >= right - RowRuleEndTolerance || dividers.Exists(divider => Math.Abs(divider.Left - place) <= RowRuleEndTolerance)) return false;
+            context.ConsumeWork(inside.Sum(static line => line.Phrases.Count + 1L));
+            return inside.Exists(line => line.Phrases.Exists(phrase => phrase.From < place && phrase.To > place));
+        }
     }
 
     /// <summary>
@@ -316,8 +332,11 @@ internal static partial class TableDetector {
         if (row is not null) y.Add(above.Y - above.FontSize * 0.3D);
     }
 
-    /// <summary>Whether space without text or dividers parts the dividers of one table from those of the next.</summary>
-    private static bool PartsTables(List<PdfTableRuling> dividers, List<RegionLine> lines, double fontSize, PdfUnderstandingPageContext context) {
+    /// <summary>
+    /// Whether space parts the dividers of one table from those of the next: space without text, or with a text that has no
+    /// lines at its sides while the rows above and below have them.
+    /// </summary>
+    private static bool PartsTables(List<PdfTableRuling> dividers, List<PdfTableRuling> sides, List<RegionLine> lines, double fontSize, PdfUnderstandingPageContext context) {
         if (dividers.Count < 2) return false;
         // Dividers between the names of the next table start below the rows of this one.
         double highest = dividers.Max(static rule => rule.Top);
@@ -326,8 +345,10 @@ internal static partial class TableDetector {
         double reached = double.MaxValue;
         foreach (PdfTableRuling rule in dividers.OrderByDescending(static rule => rule.Top)) {
             if (reached != double.MaxValue && reached - rule.Top >= fontSize) {
-                context.ConsumeWork(lines.Count);
+                context.ConsumeWork(lines.Count + sides.Count * 3L);
                 if (!lines.Exists(line => line.Middle < reached && line.Middle > rule.Top)) return true;
+                double middle = (reached + rule.Top) / 2D;
+                if (!sides.Exists(side => side.Top > middle && side.Bottom < middle) && sides.Exists(side => side.Bottom >= middle) && sides.Exists(side => side.Top <= middle)) return true;
             }
             reached = Math.Min(reached, rule.Bottom);
         }
