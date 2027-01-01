@@ -56,3 +56,10 @@ static OfficeIMO.Reporting.ReportInventoryOptionsFluent.MaxDegreeOfParallelism(t
 static OfficeIMO.Reporting.ReportInventoryOptionsFluent.MaxEntries(this OfficeIMO.Reporting.ReportInventoryOptions! reportInventoryOptions, int value) -> OfficeIMO.Reporting.ReportInventoryOptions!
 static OfficeIMO.Reporting.ReportInventoryOptionsFluent.MaxFileBytes(this OfficeIMO.Reporting.ReportInventoryOptions! reportInventoryOptions, int value) -> OfficeIMO.Reporting.ReportInventoryOptions!
 static OfficeIMO.Reporting.ReportInventoryOptionsFluent.Recurse(this OfficeIMO.Reporting.ReportInventoryOptions! reportInventoryOptions, bool value = true) -> OfficeIMO.Reporting.ReportInventoryOptions!
+OfficeIMO.Reporting.ReportDatabase
+OfficeIMO.Reporting.ReportDatabase.ReportDatabase(System.Collections.Generic.IReadOnlyDictionary<string!, string!>! tables, System.Func<OfficeIMO.Reporting.ReportQuery!, System.Threading.CancellationToken, System.Data.Common.DbConnection?>! approve, System.Collections.Generic.IReadOnlyList<(string! LeftField, string! RightField, bool LeftOuter)>? joins = null, string? uniqueOrderField = null) -> void
+OfficeIMO.Reporting.ReportDocument.WithDatabaseAsync(OfficeIMO.Reporting.ReportDatabase! database, OfficeIMO.Reporting.ReportData? data = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Reporting.ReportDocument!>!
+OfficeIMO.Reporting.ReportQuery
+OfficeIMO.Reporting.ReportQuery.CommandText.get -> string!
+OfficeIMO.Reporting.ReportQuery.Dataset.get -> string!
+OfficeIMO.Reporting.ReportQuery.Parameters.get -> System.Collections.Generic.IReadOnlyList<(string! Name, System.Data.DbType Type, object! Value)>!

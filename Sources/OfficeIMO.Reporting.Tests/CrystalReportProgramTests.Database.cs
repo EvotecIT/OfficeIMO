@@ -1,0 +1,113 @@
+using System.Data;
+using OfficeIMO.Reporting.Crystal;
+
+namespace OfficeIMO.Reporting.Tests;
+
+public sealed partial class CrystalReportProgramTests {
+    [Fact]
+    public async Task ApprovedDatabaseReadKeepsAnIndependentSnapshotAndRechecksSelection() {
+        using var source = DatabaseReport(join: true);
+        var report = CrystalReport.Load(source);
+        using var rows = report.CreateDataTable("Records");
+        rows.Rows.Add(9, "Below", 9);
+        rows.Rows.Add(11, "Selected", 11);
+        rows.Rows.Add(12, "Unmatched", DBNull.Value);
+        var data = new ReportData();
+        data.Parameters.Set("LanguageCode", 11d);
+        var connection = new ReportTestConnection(rows);
+        var tables = new Dictionary<string, string> { ["Items"] = "sales.Items", ["Lookup"] = "Labels" };
+        ReportQuery? proposal = null;
+        int approvals = 0;
+        var database = new ReportDatabase(tables, (query, _) => {
+            approvals++;
+            proposal = query;
+            return connection;
+        }, [("Items.Code", "Lookup.RefId", true)], uniqueOrderField: "Items.Code");
+        tables.Clear();
+
+        Assert.Equal(0, approvals);
+        var bound = await report.WithDatabaseAsync(database, data);
+        Assert.NotNull(proposal);
+        Assert.Equal("Records", proposal.Dataset);
+        Assert.Equal("SELECT \"Items\".\"Code\" AS \"Items.Code\", \"Items\".\"Label\" AS \"Items.Label\", "
+            + "\"Lookup\".\"RefId\" AS \"Lookup.RefId\" FROM \"sales\".\"Items\" AS \"Items\" "
+            + "LEFT JOIN \"Labels\" AS \"Lookup\" ON \"Items\".\"Code\" = \"Lookup\".\"RefId\" "
+            + "WHERE \"Items\".\"Code\" >= @p0 ORDER BY \"Items\".\"Code\"", proposal.CommandText);
+        Assert.Equal(("@p0", DbType.Int32, (object)11), Assert.Single(proposal.Parameters));
+        Assert.Equal(proposal.CommandText, connection.Statement);
+        Assert.Equal(proposal.Parameters.Single(), Assert.Single(connection.Inputs));
+        Assert.True(connection.Released);
+        data.Parameters.Set("LanguageCode", 9d);
+        rows.Clear();
+        using var first = bound.ToDataTable();
+        Assert.Equal(new[] { "Selected", "Unmatched" }, first.Rows.Cast<DataRow>().Select(row => row["Items.Label"]));
+        Assert.Equal(DBNull.Value, first.Rows[1]["Lookup.RefId"]);
+        first.Clear();
+        Assert.Equal(1, bound.CountPages());
+        using var another = bound.ToDataTable();
+        Assert.Equal(2, another.Rows.Count);
+        Assert.Equal(1, approvals);
+        Assert.Equal(1, connection.Opens);
+        Assert.Equal(1, connection.Commands);
+    }
+
+    [Fact]
+    public async Task DatabaseReadValidatesBeforeApprovalAndFailsClosedOnLimitsOrProviderErrors() {
+        using var source = DatabaseReport("{Items.Label} = 'Ready'");
+        var report = CrystalReport.Load(source);
+        var tables = new Dictionary<string, string> { ["Items"] = "Inventory" };
+        int approvals = 0;
+        ReportQuery? proposal = null;
+        var policy = new ReportDatabase(tables, (query, _) => {
+            approvals++;
+            proposal = query;
+            return null;
+        }, uniqueOrderField: "Items.Code");
+        var data = new ReportData { MaxRows = 1 };
+        Assert.Equal("REPORT_PARAMETER_MISSING", (await Assert.ThrowsAsync<ReportException>(() => report.WithDatabaseAsync(policy, data))).Code);
+        data.Parameters.Set("LanguageCode", 11d);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => report.WithDatabaseAsync(policy, data, new CancellationToken(true)));
+        Assert.Equal(0, approvals);
+        Assert.Equal("REPORT_DATABASE_DECLINED", (await Assert.ThrowsAsync<ReportException>(() => report.WithDatabaseAsync(policy, data))).Code);
+        Assert.Equal(1, approvals);
+        Assert.NotNull(proposal);
+        Assert.DoesNotContain("Ready", proposal.CommandText);
+        Assert.DoesNotContain("WHERE", proposal.CommandText);
+        Assert.Empty(proposal.Parameters);
+
+        using var rows = report.CreateDataTable("Records");
+        rows.Rows.Add(1, "Ready");
+        rows.Rows.Add(2, "Ready");
+        var connection = new ReportTestConnection(rows);
+        var limited = new ReportDatabase(tables, (_, _) => connection);
+        var limit = await Assert.ThrowsAsync<OfficeLimitExceededException>(() => report.WithDatabaseAsync(limited, data));
+        Assert.Equal("REPORT_ROW_LIMIT", limit.Code);
+        Assert.True(connection.Released);
+        var failing = new ReportTestConnection(rows) { OnExecute = () => throw new InvalidOperationException("private provider detail") };
+        var error = await Assert.ThrowsAsync<ReportException>(() =>
+            report.WithDatabaseAsync(new ReportDatabase(tables, (_, _) => failing), data));
+        Assert.Equal("REPORT_DATABASE_READ", error.Code);
+        Assert.Null(error.InnerException);
+        Assert.DoesNotContain("private provider detail", error.ToString());
+        Assert.True(failing.Released);
+    }
+
+    private static MemoryStream DatabaseReport(string predicate = "{Items.Code} >= {?LanguageCode}", bool join = false,
+        CrystalSavedFieldType key = CrystalSavedFieldType.Int32) {
+        byte[] flags = new byte[19];
+        flags[2] = flags[10] = 1;
+        var references = new List<byte[]>();
+        if (predicate.Contains("{Items.Code}")) references.Add(Reference("Items.Code", 0, 0));
+        if (predicate.Contains("{Items.Label}")) references.Add(Reference("Items.Label", 0, 1));
+        if (predicate.Contains("{?LanguageCode}")) references.Add(Reference("?LanguageCode", 5, 0));
+        byte[] selection = Record(0x0077, Record(0x0076,
+            Record(0x0071, Name("Record Selection"), [8, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2]),
+            Word(references.Count), references.SelectMany(reference => reference).ToArray(), FormulaSource(predicate), [1], flags), new byte[4]);
+        byte[] extra = join ? Calculated("Lookup key", "{Lookup.RefId}", CrystalSavedFieldType.Number,
+            hasFormula: false, hasField: true, [Reference("Lookup.RefId", 0, 2)]) : [];
+        return BlankSectionReport([.. Record(0x0064, Word(14), new byte[3]),
+            .. DeclarativeDefinition(codeType: key, recordSelection: selection,
+                extraFields: join ? Field("RefId", key) : null, extraFormulas: extra),
+            .. RecordScopedPageLayout(includePageHeader: false, includeReportFooter: false, pageHeight: 6000)]);
+    }
+}

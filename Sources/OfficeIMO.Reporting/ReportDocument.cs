@@ -4,10 +4,11 @@ using OfficeIMO.Reporting.Model;
 
 namespace OfficeIMO.Reporting;
 
-/// <summary>A loaded report. It holds the layout and parameters, and never opens a data connection.</summary>
+/// <summary>A loaded report. Loading, evaluating and saving a report never open a data connection.</summary>
 /// <remarks>
 /// Load one with the format package, for example <c>RdlReport.Load</c> or <c>CrystalReport.Load</c>, then save it with the
 /// extension methods of the output packages. Each save takes the rows and parameter values as <see cref="ReportData"/>.
+/// Only an explicit <see cref="WithDatabaseAsync"/> asks the host to approve a connection and query.
 /// Instances are safe to share between threads.
 /// </remarks>
 public sealed partial class ReportDocument {
