@@ -80,6 +80,7 @@ namespace OfficeIMO.Excel.Utilities {
             ["Franklin Gothic Book"] = (1877, 445),
             ["Garamond"] = (1765, 539),
             ["Georgia"] = (1878, 449),
+            ["Segoe UI"] = (2210, 514),
             ["Tahoma"] = (2049, 423),
             ["Times New Roman"] = (1825, 443),
             ["Trebuchet MS"] = (1923, 455),
@@ -161,6 +162,21 @@ namespace OfficeIMO.Excel.Utilities {
             ["Trebuchet MS"] = 2581,
             ["Verdana"] = 2483,
         };
+
+        /// <summary>The space Excel adds to a printed line, in points: eight dots at 600 DPI for every font and size.</summary>
+        private const double PrintedLineGap = 0.96D;
+
+        /// <summary>
+        /// The room in points of a printed line above and below its baseline, or zero for a font that was not read. What a line
+        /// has beyond the outlines of its font lies half above and half below the text.
+        /// </summary>
+        internal static (double Above, double Below) GetPrintedLine(string? family, double size) {
+            string name = family?.Trim() ?? string.Empty;
+            if (!LineOutlines.TryGetValue(name, out (int Ascent, int Descent) parts)) return default;
+            int outline = parts.Ascent + parts.Descent;
+            double extra = (PrintedLines.TryGetValue(name, out int height) ? height - outline : 0) / 2048D * size + PrintedLineGap;
+            return (parts.Ascent / 2048D * size + extra / 2D, parts.Descent / 2048D * size + extra / 2D);
+        }
 
         /// <summary>
         /// How much wider and higher Excel prints a sheet than it shows it. Excel lays a sheet out again with the metrics the

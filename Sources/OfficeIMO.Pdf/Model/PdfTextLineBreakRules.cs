@@ -11,6 +11,9 @@ internal sealed class PdfTextLineBreakRules {
     /// </summary>
     internal static readonly PdfTextLineBreakRules Unicode = new("-\u2010\u2013\u2014", string.Empty) { UsesContext = true };
 
+    /// <summary>Hyphens alone end a line, whatever stands around them, as in a cell of Microsoft Excel.</summary>
+    internal static readonly PdfTextLineBreakRules Hyphens = new("-", string.Empty) { OnlyDashes = true };
+
     internal PdfTextLineBreakRules(string dashes, string notAtLineStart) {
         Dashes = dashes;
         NotAtLineStart = notAtLineStart;
@@ -21,6 +24,9 @@ internal sealed class PdfTextLineBreakRules {
 
     /// <summary>Whether the Unicode line-break rules decide which of the dashes end a line.</summary>
     internal bool UsesContext { get; private set; }
+
+    /// <summary>Whether nothing but the dashes ends a line, also in text that does not follow Microsoft Word's line layout.</summary>
+    internal bool OnlyDashes { get; private set; }
 
     /// <summary>The dashes a line can end with.</summary>
     internal string Dashes { get; }
@@ -56,7 +62,7 @@ internal sealed class PdfTextLineBreakRules {
     /// the run of that character decides whether it may start a line.
     /// </summary>
     internal bool BreaksBetween(char before, string text, int index, PdfTextLineBreakRules next) =>
-        (before is '\u200B' or OptionalHyphen || IsWideSpace(before) && !IsWideSpace(text[index]) || Dashes.Contains(before)) && !next.NotAtLineStart.Contains(text[index]) &&
+        (!OnlyDashes && (before is '\u200B' or OptionalHyphen || IsWideSpace(before) && !IsWideSpace(text[index])) || Dashes.Contains(before)) && !next.NotAtLineStart.Contains(text[index]) &&
         System.Globalization.CharUnicodeInfo.GetUnicodeCategory(text, index) is not (System.Globalization.UnicodeCategory.NonSpacingMark or
             System.Globalization.UnicodeCategory.EnclosingMark or System.Globalization.UnicodeCategory.SpacingCombiningMark);
 

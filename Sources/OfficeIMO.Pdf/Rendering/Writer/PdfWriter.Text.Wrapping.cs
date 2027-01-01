@@ -1626,14 +1626,14 @@ internal static partial class PdfWriter {
                 }
                 // An imported word wider than the line, such as a web address, starts on the current line when a part of it
                 // that ends in a hyphen fits there.
-                bool startsHyphenated = (currentRunHyphenation != null || preserveWhitespace) && !completeWordFits && tokenW > wordCapacity + RichTextWidthTolerance &&
+                bool startsHyphenated = (currentRunHyphenation != null || preserveWhitespace || currentRunBreakRules?.OnlyDashes == true) && !completeWordFits && tokenW > wordCapacity + RichTextWidthTolerance &&
                     lastLine.Count > 0 && !continuesOversizedWord && !pendingLeadingIsTab && (preserveWhitespace || continuation.Width <= 0D) &&
                     TrySplitTokenAtLineEnd(token, currentMaxWidth + RichTextWidthTolerance + HyphenationCompression(tokenProbe) - lineWidth -
                             (pendingLeadingSeparator ? pendingLeadingAdvance : runKerning.MeasureBoundary(lastLine, tokenProbe)), options,
                         whitespaceMode == PdfTextWhitespaceMode.Preserve,
                         part => MeasureRichText(part, fontForRun, currentRunNamedFont, runFontSize, baseline, options, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing),
                         out _, out _, out _, out _, LineEndHyphenation(), wordStart, string.Empty, currentRunBreakRules, cancellationToken);
-                bool breaksAtDashesOnly = followsWordLines && token.Length > 0 && !HasUnspacedScript(token);
+                bool breaksAtDashesOnly = (followsWordLines || currentRunBreakRules?.OnlyDashes == true) && token.Length > 0 && !HasUnspacedScript(token);
                 if (!startsHyphenated && !completeWordFits && (tokenW > (continuesOversizedWord ? currentMaxWidth : wordCapacity) + RichTextWidthTolerance ||
                     continuesOversizedWord && lineWidth + tokenW + continuationBoundary > currentMaxWidth + RichTextWidthTolerance)) {
                     if (lastLine.Count > 0 && !continuesOversizedWord) { StartNewLine(); lastLine = lines[lines.Count - 1]; }
@@ -1740,7 +1740,7 @@ internal static partial class PdfWriter {
                         }
 
                         // Wide spaces hang past the end of the line, also when a font of their own makes them a run of their own.
-                        if (breaksAtDashesOnly && (take > 0 || lastLine.Count > 0))
+                        if (breaksAtDashesOnly && followsWordLines && (take > 0 || lastLine.Count > 0))
                             while (pos + take < token.Length && PdfTextLineBreakRules.IsWideSpace(token[pos + take]) &&
                                 (emergencyBoundaries == null || emergencyBoundaries[emergencyIndex + 1] == pos + take + 1)) { take++; emergencyIndex++; }
 

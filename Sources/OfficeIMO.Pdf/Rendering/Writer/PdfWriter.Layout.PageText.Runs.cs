@@ -165,7 +165,7 @@ internal static partial class PdfWriter {
         OfficeAlignment alignment = OfficeAlignment.Left) {
         var continued = new System.Collections.Generic.HashSet<int>();
         var lines = BuildPageTextLineRuns(runs, continued);
-        double[] baselines = BuildPageTextLineBaselines(lines, y, fontSize, opts);
+        double[] baselines = BuildPageTextLineBaselines(runs, lines, y, fontSize, opts);
         BidiParagraphLine?[] bidiLines = ResolvePageTextBidiLines(lines, continued);
         AppendPageTextRunDecorations(sb, lines, baselines, baseFont, fontSize, color, x, opts, lineBoxWidth, alignment, bidiLines);
 

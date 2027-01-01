@@ -142,6 +142,7 @@ namespace OfficeIMO.Excel.Utilities {
             ExcelCellTextPart[] parts = NormalizeLineBreaks(source);
             int[] starts = GetPartStarts(parts);
             string text = parts.Length == 1 ? parts[0].Text : string.Concat(parts.Select(part => part.Text));
+            bool breaksAfterHyphens = text.IndexOf('-') >= 0 && ExcelCellLineBreaks.HasOwnBreaks(text);
             double height = 0D;
             int paragraph = 0;
             while (true) {
@@ -153,15 +154,21 @@ namespace OfficeIMO.Excel.Utilities {
                 while (true) {
                     int wordEnd = text.IndexOf(' ', word, paragraphEnd - word);
                     if (wordEnd < 0) wordEnd = paragraphEnd;
+                    if (breaksAfterHyphens) {
+                        int hyphen = text.IndexOf('-', word, wordEnd - word);
+                        if (hyphen >= 0 && hyphen + 1 < wordEnd) wordEnd = hyphen + 1;
+                    }
+                    // The rest of a word follows its hyphen without a space.
+                    int spaces = word > paragraph && text[word - 1] == ' ' ? 1 : 0;
                     double wordWidth = Measure(parts, starts, word, wordEnd);
                     if (word == lineStart) {
                         lineWidth = wordWidth;
                     } else {
-                        double space = Measure(parts, starts, word - 1, word);
+                        double space = spaces > 0 ? Measure(parts, starts, word - 1, word) : 0D;
                         if (lineWidth + space + wordWidth <= width) {
                             lineWidth += space + wordWidth;
                         } else {
-                            height += GetLineHeight(parts, starts, lineStart, word - 1);
+                            height += GetLineHeight(parts, starts, lineStart, word - spaces);
                             lineStart = word;
                             lineWidth = wordWidth;
                         }
@@ -177,7 +184,7 @@ namespace OfficeIMO.Excel.Utilities {
                     }
 
                     if (wordEnd == paragraphEnd) break;
-                    word = wordEnd + 1;
+                    word = text[wordEnd] == ' ' ? wordEnd + 1 : wordEnd;
                 }
 
                 height += GetLineHeight(parts, starts, lineStart, paragraphEnd);

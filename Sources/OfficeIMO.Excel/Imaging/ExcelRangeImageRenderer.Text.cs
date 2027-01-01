@@ -630,7 +630,9 @@ namespace OfficeIMO.Excel {
                 layoutWidth,
                 layoutHeight,
                 CellTextLineHeightFactor,
-                new OfficeRichTextMeasurement(measure),
+                cell.Style.WrapText && !rotated && cell.Text?.IndexOf('-') >= 0 && ExcelCellLineBreaks.HasOwnBreaks(string.Concat(runs.Select(run => run.Text)))
+                    ? new OfficeRichTextMeasurement(measure).ForStyledWords(ExcelCellLineBreaks.Find)
+                    : new OfficeRichTextMeasurement(measure),
                 wrap: cell.Style.WrapText && !rotated,
                 shrinkToFit: cell.Style.ShrinkToFit || rotated,
                 minimumFontSize: Math.Max(1D, scale),
@@ -663,7 +665,8 @@ namespace OfficeIMO.Excel {
         private static bool HasAdvancedCellTypography(ExcelVisualCell cell) =>
             cell.Style.Strikethrough
             || MapExcelUnderlineStyle(cell.Style.UnderlineStyle) == OfficeTextDecorationStyle.Double
-            || MapExcelBaseline(cell.Style.Baseline) != OfficeTextBaseline.Normal;
+            || MapExcelBaseline(cell.Style.Baseline) != OfficeTextBaseline.Normal
+            || cell.Style.WrapText && cell.Text?.IndexOf('-') >= 0 && ExcelCellLineBreaks.HasOwnBreaks(cell.Text);
 
         private static OfficeTextDecorationStyle MapExcelUnderlineStyle(OfficeTextDecorationStyle? style) => style switch {
             OfficeTextDecorationStyle.Double or OfficeTextDecorationStyle.DoubleAccounting => OfficeTextDecorationStyle.Double,

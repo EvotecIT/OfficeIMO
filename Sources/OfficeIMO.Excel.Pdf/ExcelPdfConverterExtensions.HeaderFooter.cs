@@ -9,7 +9,11 @@ namespace OfficeIMO.Excel.Pdf {
                 return;
             }
 
-            page.Options.WrapsRunningTextAtMargins = true;
+            string? bodyFamily = options.WorkbookFontFamily;
+            page.Options.WorksheetRunningLine = (family, size) => {
+                (double ascent, double descent) = ExcelDefaultCellSizes.GetLineOutline(family ?? bodyFamily);
+                return (ascent * size + LineGap, descent * size);
+            };
             // The text shrinks and grows with the sheet, unless the sheet says otherwise.
             double textScale = pageSetup?.ScaleHeaderFooterWithDocument == false ? 1D : printScale;
             PreparedHeaderFooterImages preparedImages = PrepareHeaderFooterImages(headerFooter, sheetName, options);
@@ -605,7 +609,6 @@ namespace OfficeIMO.Excel.Pdf {
         private static double PlaceSections(ref HeaderFooterZones? zones, ref HeaderFooterZones? firstZones, ref HeaderFooterZones? evenZones,
             bool header, double scale, ExcelPdfExportOptions options) {
             double defaultSize = GetDefaultLineSize(header, options);
-            double lineSize = MixedLineStyle(header, scale, options).FontSize ?? defaultSize;
             double Size(HeaderFooterTextStyle style) => (WithBodyFont(style, options).FontSize ?? defaultSize) * scale;
 
             List<HeaderFooterLine> Lines(IReadOnlyList<HeaderFooterRun> runs) {
@@ -615,9 +618,7 @@ namespace OfficeIMO.Excel.Pdf {
                     double size = Size(run.Style);
                     string[] parts = run.Text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
                     for (int index = 0; index < parts.Length; index++) {
-                        HeaderFooterLine line = lines[lines.Count - 1];
-                        line.Add(new HeaderFooterRun(run.Kind, index < parts.Length - 1 ? parts[index] + "\n" : parts[index], run.Style), parts[index],
-                            PdfCore.PdfWriter.EffectiveRichFontSize(size, run.Style.Baseline), ascent * size, descent * size);
+                        lines[lines.Count - 1].Add(parts[index], ascent * size, descent * size);
                         if (index < parts.Length - 1) lines.Add(new());
                     }
                 }
@@ -632,24 +633,13 @@ namespace OfficeIMO.Excel.Pdf {
             IReadOnlyList<HeaderFooterRun> Place(IReadOnlyList<HeaderFooterRun> runs) {
                 if (runs.Count == 0) return runs;
                 List<HeaderFooterLine> lines = Lines(runs);
-                // Heights above the shared baseline. The PDF sets the first header line and the last footer line there, 1.2 font sizes apart from the next.
-                double wanted = header ? tallest - lines[0].Ascent
-                    : lines[lines.Count - 1].Descent - tallest + lines.Zip(lines.Skip(1), (line, next) => line.Descent + LineGap + next.Ascent).Sum();
-                double Written(HeaderFooterLine line) => Math.Max(lineSize, line.LargestSize) * 1.2D;
-                double written = header ? 0D : lines.Take(lines.Count - 1).Sum(Written);
-                var placed = new List<HeaderFooterRun>();
-                for (int index = 0; index < lines.Count; index++) {
-                    if (index > 0) {
-                        wanted -= lines[index - 1].Descent + LineGap + lines[index].Ascent;
-                        written -= Written(lines[index - 1]);
-                    }
-                    double rise = Math.Abs(wanted - written) < 0.05D ? 0D : wanted - written;
-                    placed.AddRange(lines[index].Runs.Select(run => new HeaderFooterRun(run.Kind, run.Text, run.Style with {
-                        FontSize = scale == 1D ? run.Style.FontSize : Size(run.Style),
-                        Rise = rise
-                    })));
-                }
-                return lines.Count == 1 && scale == 1D && placed.All(run => run.Style.Rise == 0D) ? runs : placed;
+                // The PDF sets the first header line and the last footer line of every section on one baseline, and the other lines from there.
+                double rise = header ? tallest - lines[0].Ascent : lines[lines.Count - 1].Descent - tallest;
+                if (Math.Abs(rise) < 0.05D) rise = 0D;
+                return rise == 0D && scale == 1D ? runs : runs.Select(run => new HeaderFooterRun(run.Kind, run.Text, run.Style with {
+                    FontSize = scale == 1D ? run.Style.FontSize : Size(run.Style),
+                    Rise = rise
+                })).ToArray();
             }
 
             HeaderFooterZones? PlaceAll(HeaderFooterZones? item) => HasAnyText(item) ? new HeaderFooterZones(Place(item!.Left), Place(item.Center), Place(item.Right)) : item;
@@ -661,15 +651,10 @@ namespace OfficeIMO.Excel.Pdf {
         /// <summary>One line of a header or footer section. A line without visible text is as high as its formatting.</summary>
         private sealed class HeaderFooterLine {
             private bool _visible;
-            internal List<HeaderFooterRun> Runs { get; } = new();
             internal double Ascent { get; private set; }
             internal double Descent { get; private set; }
-            /// <summary>The largest font size of the text the PDF writes, white space included.</summary>
-            internal double LargestSize { get; private set; }
 
-            internal void Add(HeaderFooterRun run, string text, double writtenSize, double ascent, double descent) {
-                if (run.Text.Length > 0) Runs.Add(run);
-                if (text.Length > 0) LargestSize = Math.Max(LargestSize, writtenSize);
+            internal void Add(string text, double ascent, double descent) {
                 bool visible = !string.IsNullOrWhiteSpace(text);
                 if (_visible && !visible) return;
                 if (visible && !_visible) Ascent = Descent = 0D;
