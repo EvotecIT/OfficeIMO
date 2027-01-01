@@ -85,6 +85,8 @@ public sealed class PdfReadingDirectionTests {
     [InlineData("יום 15, 2026 בבוקר", "רקובב", " ", "2026", " ", ",", "15", " ", "םוי")]
     [InlineData("نمو 12.5% هنا", "انه", " ", "%", "12.5", " ", "ومن")]
     [InlineData("نمو CPU 12% هنا", "انه", " ", "CPU", " ", "12%", " ", "ومن")]
+    // Arabic separators are written with Arabic digits, and the whole number reads from the left.
+    [InlineData("في عام ٢٠٢٦ دفعوا ١٬٢٠٠٫٥", "١٬٢٠٠٫٥", " ", "اوعفد", " ", "٢٠٢٦", " ", "ماع", " ", "يف")]
     public void NumbersOfARightToLeftLineReadInOrder(string logical, params string[] painted) {
         var content = new StringBuilder();
         int x = 100;

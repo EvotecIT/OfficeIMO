@@ -151,7 +151,8 @@ internal static partial class OfficeBidiTextResolver {
         if (direction == OfficeTextDirection.RightToLeft) return VisualFragmentKind.RightToLeft;
         if (direction == OfficeTextDirection.LeftToRight) return VisualFragmentKind.LeftToRight;
         for (int index = 0; index < text.Length; index++) {
-            if (char.IsDigit(text[index])) return VisualFragmentKind.Number;
+            // The Arabic decimal and thousands separators have the class of Arabic digits.
+            if (char.IsDigit(text[index]) || text[index] >= '\u0600' && OfficeUnicodeTextData.GetBidiClass(text[index]) == OfficeBidiClass.AN) return VisualFragmentKind.Number;
         }
         return VisualFragmentKind.Neutral;
     }
