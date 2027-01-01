@@ -42,19 +42,26 @@ public static partial class WordPdfConverterExtensions {
         }
     }
 
-    /// <summary>The single line that an inline object stands in, and the leading its spacing multiple adds below that line.</summary>
-    private readonly record struct NativeInlineObjectLine(double Height, double Leading);
+    /// <summary>
+    /// The single line that an inline object stands in, the leading its spacing multiple adds to that line, and since Word 2013
+    /// the leading when the line ends with the object because what follows does not fit. Spacing below single has a negative
+    /// leading, which is cut from the line's top.
+    /// </summary>
+    private readonly record struct NativeInlineObjectLine(double Height, double Leading, double? WrappedLeading = null) {
+        internal double LeadingBelow => Math.Max(0D, Leading);
+        internal double RoomAbove(double objectHeight) => Math.Max(0D, Height - objectHeight) + Math.Min(0D, Leading);
+    }
 
     /// <summary>
-    /// Measures the line that the font of an inline object's own run takes. Word applies a line-spacing multiple to that
-    /// line, not to the object, and leaves the added part below it. Empty under other line spacing.
+    /// Measures the line that the font of a run on an inline object's line takes. Word applies a line-spacing multiple to that
+    /// line, not to the object, and leaves the added part below it. Empty under other line spacing, where the font takes no room.
     /// </summary>
     private static NativeInlineObjectLine MeasureNativeInlineObjectLine(WordParagraph run, WordParagraph paragraph, NativeDocumentDefaults defaults,
         NativeFontMap? fontMap, NativeTableStyleDefaults? table = null) {
         table ??= NativeTableStyleDefaults.Empty;
         NativeParagraphStyleDefaults styleDefaults = GetNativeParagraphStyleDefaults(paragraph);
         NativeLineSpacing spacing = ResolveNativeParagraphLineSpacing(paragraph, styleDefaults, defaults, table);
-        if (spacing.GridPitch.HasValue || spacing.Rule is not (null or "auto") || spacing.Value < 240D) return default;
+        if (spacing.GridPitch.HasValue || spacing.Rule is not (null or "auto")) return default;
         double size = ResolveNativeTextRunStyle(run, paragraph, table.RunStyle, defaults).FontSize ?? defaults.FontSize;
         double height = size * (UsesNativeWordPerfectLineHeight(paragraph._document)
             ? ResolveNativeParagraphSingleLineHeight(paragraph, defaults, styleDefaults, table.RunStyle, fontMap)
@@ -64,14 +71,14 @@ public static partial class WordPdfConverterExtensions {
 
     /// <summary>
     /// The lines that the pictures, shape groups and inline text boxes of a paragraph stand on, by source node. The text of a line carries
-    /// the line's leading, and so does the break that ends it. Only a line of pictures, plain spaces and tabs has nothing
-    /// to carry it, and since Word 2013 a line whose picture has a larger font than its text. Before Word 2013 the paragraph mark stands on that line as well, so its text line already makes room
-    /// for a picture that is lower.
+    /// the line's leading. A line of pictures, plain spaces and tabs takes it from the largest font of its pictures since Word 2013, and
+    /// from the break or paragraph mark that ends it before. Since Word 2013 a picture with a larger font than the text of its line
+    /// counts as well.
     /// </summary>
     private static Dictionary<OfficeXmlNode, NativeInlineObjectLine> MeasureNativePictureLines(WordParagraph paragraph, IReadOnlyList<WordParagraph> runs,
-        NativeDocumentDefaults defaults, NativeFontMap? fontMap, NativeTableStyleDefaults? table = null) {
+        NativeDocumentDefaults defaults, NativeFontMap? fontMap, NativeTableStyleDefaults? table = null, bool labelled = false) {
         var lines = new Dictionary<OfficeXmlNode, NativeInlineObjectLine>();
-        var pictures = new List<OfficeXmlNode>();
+        var pictures = new List<(OfficeXmlNode Node, double Leading)>();
         NativeInlineObjectLine line = default;
         var texts = new List<WordParagraph>();
         bool modern = UsesModernNativeWordLayout(paragraph._document);
@@ -83,38 +90,47 @@ public static partial class WordPdfConverterExtensions {
             for (int index = 0; index < children.Count; index++) {
                 if (!children[index].IsW("ptab") || children[index].WAttr("alignment") != "left" || children[index].WAttr("relativeTo") != "margin") continue;
                 if (index > start) AddContent(CreateNativeRunContentView(run, children.GetRange(start, index - start)));
-                EndLine();
+                EndLine(run);
                 start = index + 1;
             }
             if (start == 0) AddContent(run);
             else if (start < children.Count) AddContent(CreateNativeRunContentView(run, children.GetRange(start, children.Count - start)));
         }
-        EndLine();
+        EndLine(paragraph.ParagraphMarkRunView());
         return lines;
 
         void AddContent(WordParagraph run) {
-            int count = pictures.Count;
-            pictures.AddRange(run.EnumerateImages().Select(image => image.OccurrenceNode()));
-            pictures.AddRange(EnumerateNativeInlineGroups(run));
+            List<OfficeXmlNode> own = run.EnumerateImages().Select(image => image.OccurrenceNode()).Concat(EnumerateNativeInlineGroups(run))
+                .Concat(EnumerateNativeCharts(run).Select(chart => chart.DrawingNode())).Concat(run.NativeShapes().Select(GetNativeInlineShapeKey).Where(node => node.Exists)).ToList();
             List<WordTextBox> boxes = run.NativeTextBoxes().ToList();
-            pictures.AddRange(boxes.Select(box => box.DrawingNode())
+            own.AddRange(boxes.Select(box => box.DrawingNode())
                 .Where(drawing => drawing.Child(WordXml.Wp, "inline").Exists));
-            if (pictures.Count > count) {
-                NativeInlineObjectLine own = MeasureNativeInlineObjectLine(run, paragraph, defaults, fontMap, table);
-                if (own.Height > line.Height) line = own;
+            if (own.Count > 0) {
+                NativeInlineObjectLine ownLine = MeasureNativeInlineObjectLine(run, paragraph, defaults, fontMap, table);
+                if (ownLine.Height > line.Height) line = ownLine;
+                pictures.AddRange(own.Select(node => (node, ownLine.Leading)));
             }
             // The text of a run includes that of its boxes, which is not on this line.
             string text = boxes.Count == 0 ? run.Text : string.Concat(run.EffectiveRunContentNodes().Where(child => !child.IsW("rPr"))
                 .Select(child => CreateNativeRunContentView(run, new[] { child })).Where(view => !view.NativeTextBoxes().Any()).Select(view => view.Text));
+            // A literal line separator reads like a page or column break, but stays on the line.
+            bool breaks = text.IndexOf('\u2028') >= 0 && run.EffectiveRunContentNodes().Any(child => child.IsW("br"));
             foreach (char character in text) {
-                if (character is not (' ' or '\t') && (texts.Count == 0 || !ReferenceEquals(texts[texts.Count - 1], run))) texts.Add(run);
-                if (character is '\n' or '\u2028') EndLine();
+                // The break that ends a line is no text on it.
+                bool endsLine = character == '\n' || character == '\u2028' && breaks;
+                if (character is not (' ' or '\t') && !endsLine && (texts.Count == 0 || !ReferenceEquals(texts[texts.Count - 1], run))) texts.Add(run);
+                if (endsLine) EndLine(run);
             }
         }
 
-        void EndLine() {
-            if (texts.Count == 0 || modern && pictures.Count > 0 && texts.All(text => MeasureNativeInlineObjectLine(text, paragraph, defaults, fontMap, table).Height < line.Height - 0.01D))
-                foreach (OfficeXmlNode picture in pictures) lines[picture] = modern ? line : line with { Height = 0D };
+        void EndLine(WordParagraph end) {
+            bool alone = pictures.Count > 0 && !labelled && (texts.Count == 0 ||
+                modern && texts.All(text => MeasureNativeInlineObjectLine(text, paragraph, defaults, fontMap, table).Height < line.Height - 0.01D));
+            if (alone && !modern) line = MeasureNativeInlineObjectLine(end, paragraph, defaults, fontMap, table);
+            foreach ((OfficeXmlNode node, double leading) in pictures)
+                lines[node] = (alone ? line : default) with { WrappedLeading = modern ? Math.Max(0D, leading) : null };
+            // A list label or other content outside the runs stands on the first line.
+            labelled = false;
             pictures.Clear();
             line = default;
             texts.Clear();

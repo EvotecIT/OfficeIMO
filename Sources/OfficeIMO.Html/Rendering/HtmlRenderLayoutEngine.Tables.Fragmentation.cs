@@ -46,6 +46,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             CheckCancellation();
             TableRowLayout row = rows[rowIndex];
             active.RemoveAll(span => span.LastRow <= rowIndex);
+            bool startsAfterSpans = active.Count == 0;
+            double firstContentEnd = double.PositiveInfinity;
             if (needsCellCutSafety) row.ReadyVisuals();
             foreach (TableCellLayout cell in row.Cells) if (IsTallSpan(cell, rowIndex)) lastRowOfTallSpans = Math.Max(lastRowOfTallSpans, rowIndex + cell.RowSpan - 1);
             // Beside a cell that no page can hold, the content of a kept row stays together. Its empty box can be cut there,
@@ -62,6 +64,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                             // Rows that are kept whole do not keep a cell whole that no page can hold.
                             || IsTallSpan(cell, rowIndex) || keepsContentOnly && cell.RowSpan == 1));
                 if (keepsContentOnly && cell.RowSpan == 1) forbidden.Add(new HtmlRenderBreakRange(safety.ContentY, safety.ContentY + safety.ContentHeight));
+                if (safety.UnsafeRanges.Count > 0) firstContentEnd = Math.Min(firstContentEnd, safety.ContentY + safety.UnsafeRanges[0].End);
                 if (cell.RowSpan > 1) {
                     active.Add(safety);
                     spanOwnersDelta[rowIndex]++;
@@ -95,6 +98,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 }
             }
             if (needsCellCutSafety) row.ReleaseVisuals();
+            // A page never takes only the padding above the first lines of a row. The row starts on the next page instead.
+            if (startsAfterSpans && firstContentEnd <= rowY + freshRowCapacity) forbidden.Add(new HtmlRenderBreakRange(rowY, firstContentEnd));
             contentOwners += contentOwnersDelta[rowIndex];
             spanOwners += spanOwnersDelta[rowIndex];
             // Empty rows retain their existing discrete boundary. Splitting a

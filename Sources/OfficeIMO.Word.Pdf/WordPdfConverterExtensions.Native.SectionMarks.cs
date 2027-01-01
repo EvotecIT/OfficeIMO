@@ -29,6 +29,20 @@ public static partial class WordPdfConverterExtensions {
         return true;
     }
 
+    /// <summary>
+    /// Keeps the line of a section mark that follows a table. Since Word 2013 it is an ordinary empty paragraph there, with its
+    /// spacing; after text, and in older layouts, the mark takes no room. A page without room for the line ends there. A section that starts a new page hides that line.
+    /// </summary>
+    private static void RenderNativeSectionMarkAfterTable(INativePdfFlow flow, WordSection section, IReadOnlyList<WordElement> elements,
+        NativeDocumentDefaults defaults, NativeFontMap fonts, WordPdfExportOptions? options) {
+        if (!UsesModernNativeWordLayout(section._document)) return;
+        OfficeXmlNode mark = section.Node().Parent.Parent;
+        if (!mark.IsW("p") || !IsSectionMarkOnly(mark) || NextNativeSectionStartsOnNewPage(section._document, mark, options) ||
+            elements.LastOrDefault(element => element is not WordParagraph paragraph || paragraph.Node() != mark) is not WordTable) return;
+        WordParagraph paragraph = section._document.ParagraphView(mark);
+        RenderNativeEmptyParagraph(flow, paragraph, CreateNativeParagraphStyle(paragraph, defaults, fonts), defaults, fonts, hangsBelowPage: true);
+    }
+
     /// <summary>Shares the exact otherwise-empty section admission between paint and navigation projection.</summary>
     private static OfficeXmlNode GetNativeEmptySectionMarkSource(WordSection section, IReadOnlyList<WordElement> elements) {
         if (elements.Any(element => element is not WordParagraph paragraph ||

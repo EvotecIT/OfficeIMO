@@ -72,11 +72,15 @@ namespace OfficeIMO.Word.Pdf {
         };
 
         // The Windows fonts for the character set a font-table entry declares, when the font itself is missing.
-        // Yu Mincho is an optional Windows feature; its companion Yu Gothic is always installed.
-        private static IReadOnlyList<string> GetNativeEastAsianSubstitutes(string name, string? charset, string? family) => charset?.Trim().ToUpperInvariant() switch {
-            "80" => name.Trim() is "Yu Mincho" or "\u6E38\u660E\u671D" ? new[] { "Yu Gothic", "MS Mincho" } :
-                name.Trim() == "Arial Unicode MS" ? new[] { "Arial", "MS Gothic", "Yu Gothic" } :
-                family == "roman" ? new[] { "MS Mincho", "Yu Mincho", "Yu Gothic" } : new[] { "MS Gothic", "Yu Gothic" },
+        // Word draws a missing Japanese font with Yu Gothic. Its family counts only when the entry names a Latin alternate.
+        // Word for Mac draws a missing roman one with Hiragino Mincho, which MS Mincho stands in for elsewhere.
+        private static IReadOnlyList<string> GetNativeEastAsianSubstitutes(string name, string? charset, string? family, bool latinAlternate, bool windowsEdition) => charset?.Trim().ToUpperInvariant() switch {
+            "80" => name.Trim() == "Arial Unicode MS" ? new[] { "Arial", "MS Gothic", "Yu Gothic" } :
+                !windowsEdition && family == "roman" ? new[] { "Hiragino Mincho ProN", "MS Mincho", "Yu Mincho", "Yu Gothic" } :
+                latinAlternate && family == "roman" ? new[] { "HGPMinchoE", "MS Mincho", "Yu Gothic" } :
+                latinAlternate && family == "modern" ? new[] { "MS Mincho", "Yu Gothic" } :
+                latinAlternate && family is null or "auto" ? new[] { "Klee One", "MS Mincho", "Yu Gothic" } :
+                family == "roman" ? new[] { "Yu Gothic", "MS Mincho" } : new[] { "Yu Gothic", "MS Gothic" },
             "81" => family == "roman" ? new[] { "Batang", "Malgun Gothic" } : new[] { "Malgun Gothic" },
             "86" => family == "roman" ? new[] { "SimSun", "Microsoft YaHei" } : new[] { "Microsoft YaHei", "SimSun" },
             "88" => family == "roman" ? new[] { "PMingLiU", "Microsoft JhengHei" } : new[] { "Microsoft JhengHei", "PMingLiU" },

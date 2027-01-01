@@ -115,6 +115,41 @@ public partial class Word {
         Assert.Contains(pdf.GetPage(page).GetWords(), word => word.Text.StartsWith("SECOND", StringComparison.Ordinal));
     }
 
+    // The mark after the last page break of the document stays on the page of the break, so no empty page follows. A second
+    // break, a space or another paragraph takes the next page.
+    [Theory]
+    [InlineData("<w:p><w:r><w:t>TEXT</w:t></w:r><w:r><w:br w:type=\"page\"/></w:r></w:p>", 1)]
+    [InlineData("<w:p><w:r><w:br w:type=\"page\"/></w:r></w:p>", 1)]
+    [InlineData("<w:p><w:r><w:br w:type=\"page\"/></w:r><w:r><w:br w:type=\"page\"/></w:r></w:p>", 2)]
+    [InlineData("<w:p><w:r><w:br w:type=\"page\"/></w:r><w:r><w:t xml:space=\"preserve\"> </w:t></w:r></w:p>", 2)]
+    [InlineData("<w:p><w:r><w:br w:type=\"page\"/></w:r></w:p><w:p/>", 2)]
+    public void SaveAsPdf_PageBreakThatEndsTheDocumentAddsNoEmptyPage(string content, int pages) {
+        foreach (WordCompatibilityMode mode in new[] { WordCompatibilityMode.Word2010, WordCompatibilityMode.Word2013 }) {
+            using WordDocument document = LoadReviewMarkupDocument("<w:p><w:r><w:t>FIRST</w:t></w:r></w:p>" + content);
+            document.CompatibilitySettings.CompatibilityMode = mode;
+            using PdfPigDocument pdf = OpenJoinedParagraphPdf(document);
+            Assert.Equal(pages, pdf.NumberOfPages);
+        }
+    }
+
+    // A paragraph that only ends its section takes no room after text. After a table Word 2013 gives it its line and spacing.
+    [Theory]
+    [InlineData(14, 0D)]
+    [InlineData(15, 40D)]
+    public void SaveAsPdf_SectionMarkAfterATableTakesItsLineSinceWord2013(int mode, double room) {
+        const string margins = "<w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/>";
+        double Next(string mark) {
+            using WordDocument document = LoadReviewMarkupDocument(
+                "<w:tbl><w:tblPr><w:tblW w:w=\"3000\" w:type=\"dxa\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"3000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w=\"3000\" w:type=\"dxa\"/></w:tcPr>" +
+                "<w:p><w:r><w:t>CELL</w:t></w:r></w:p></w:tc></w:tr></w:tbl>" + mark + "<w:p><w:r><w:t>NEXT</w:t></w:r></w:p>",
+                sectionXml: "<w:type w:val=\"continuous\"/>" + margins);
+            document.CompatibilitySettings.CompatibilityMode = (WordCompatibilityMode)mode;
+            using PdfPigDocument pdf = OpenJoinedParagraphPdf(document);
+            return Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "NEXT").Letters[0].StartBaseLine.Y;
+        }
+        Assert.Equal(room, Next(string.Empty) - Next("<w:p><w:pPr><w:spacing w:before=\"200\" w:after=\"0\" w:line=\"600\" w:lineRule=\"exact\"/><w:sectPr>" + margins + "</w:sectPr></w:pPr></w:p>"), 0.1D);
+    }
+
     // The paragraph that ends the first section follows a page break. The next section is continuous but on other paper, so it
     // starts a page anyway. An empty mark then needs no page of its own; one with text does. When the export sets one paper
     // for both sections, the page break is the only thing that starts the page.

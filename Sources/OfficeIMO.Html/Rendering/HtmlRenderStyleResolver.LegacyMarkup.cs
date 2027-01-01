@@ -138,14 +138,16 @@ internal sealed partial class HtmlRenderStyleResolver {
     /// an authored width, line style or color changes only that part of the default line.
     /// </summary>
     private static HtmlRenderBorderSide ResolveDefaultBorderSide(HtmlComputedStyle computed, string side,
-        HtmlRenderBorderSide authored, double defaultWidth, OfficeColor defaultColor) {
+        HtmlRenderBorderSide authored, double defaultWidth, OfficeColor defaultColor, string defaultLine = "solid") {
         if (HasAuthoredValue(computed, "border") || HasAuthoredValue(computed, side)) return authored;
-        string line = IsAuthored("-style") ? authored.Style : "solid";
+        string line = IsAuthored("-style") ? authored.Style : defaultLine;
         bool resetsWidth = computed.IsResetValue(side + "-width")
             || computed.IsResetValue("border-width") && !computed.IsSpecifiedValue(side + "-width");
         double width = resetsWidth ? 3D : IsAuthored("-width") ? authored.Width : defaultWidth;
         OfficeColor color = IsAuthored("-color") ? authored.Color : defaultColor;
-        return width > 0D && line is not ("none" or "hidden") ? new HtmlRenderBorderSide(width, line, color) : new HtmlRenderBorderSide(0D, "none", color);
+        // A hidden side still removes the lines next to it in a collapsed table.
+        return width > 0D && line is not ("none" or "hidden") ? new HtmlRenderBorderSide(width, line, color)
+            : new HtmlRenderBorderSide(0D, line == "hidden" ? "hidden" : "none", color);
 
         bool IsAuthored(string component) =>
             HasAuthoredValue(computed, side + component) || HasAuthoredValue(computed, "border" + component);

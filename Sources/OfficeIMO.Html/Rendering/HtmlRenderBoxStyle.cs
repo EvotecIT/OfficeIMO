@@ -8,6 +8,7 @@ internal sealed class HtmlRenderBoxStyle {
     internal bool DisplayWasSpecified;
     internal bool PaintVisible = true;
     internal string BorderCollapse = "separate";
+    internal bool HidesEmptyCells;
     internal double BorderSpacingX;
     internal double BorderSpacingY;
     internal double? ContainerUnitWidth;
@@ -132,7 +133,7 @@ internal sealed class HtmlRenderBoxStyle {
         if (ReferenceEquals(this, other)) return true;
         return other != null
             && Display == other.Display && DisplayWasSpecified == other.DisplayWasSpecified
-            && PaintVisible == other.PaintVisible && BorderCollapse == other.BorderCollapse
+            && PaintVisible == other.PaintVisible && BorderCollapse == other.BorderCollapse && HidesEmptyCells == other.HidesEmptyCells
             && SameValue(BorderSpacingX, other.BorderSpacingX) && SameValue(BorderSpacingY, other.BorderSpacingY)
             && SameValue(ContainerUnitWidth, other.ContainerUnitWidth)
             && SameValue(ContainerUnitHeight, other.ContainerUnitHeight) && SameValue(MarginTop, other.MarginTop)

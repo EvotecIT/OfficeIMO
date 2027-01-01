@@ -253,6 +253,22 @@ namespace OfficeIMO.Word.Pdf {
             if (flow is NativeSpacingCollapseFlow collapse) collapse.RestorePendingSpacingAfter(style.SpacingAfter.ToPoints());
         }
 
+        /// <summary>
+        /// Draws the line of a paragraph with only a top border, which takes its own room above the paragraph's text or empty line.
+        /// The returned style leaves out the spacing before that the line has taken.
+        /// </summary>
+        private static PdfCore.PdfParagraphStyle RenderNativeParagraphTopBorder(INativePdfFlow flow, WordParagraph paragraph, PdfCore.PdfParagraphStyle style) {
+            if (CreateNativeTopBorderRuleStyle(paragraph, style) is not { } rule) return style;
+            PdfCore.PdfParagraphStyle below = style.Clone();
+            below.SpacingBefore = OfficeLength.Zero;
+            if (flow is NativeSpacingCollapseFlow collapse)
+                rule.SpacingBefore = OfficeLength.Points(collapse.ResolveSpacingBefore(rule.SpacingBefore.ToPoints()));
+            NativeParagraphBorderSide top = GetNativeEffectiveParagraphBorders(paragraph).Top;
+            RenderNativeBorderRule(flow, rule, top);
+            KeepNativeAnchorsAboveLeadingSpace(below, rule.SpacingBefore.ToPoints() + GetNativeBorderThickness(top) + rule.SpacingAfter.ToPoints());
+            return below;
+        }
+
         private static PdfCore.PdfHorizontalRuleStyle? CreateNativeTopBorderRuleStyle(WordParagraph paragraph, PdfCore.PdfParagraphStyle paragraphStyle) {
             NativeParagraphBorders borders = GetNativeEffectiveParagraphBorders(paragraph);
             if (HasNativePanelOwnedRule(paragraph, paragraphStyle)) {

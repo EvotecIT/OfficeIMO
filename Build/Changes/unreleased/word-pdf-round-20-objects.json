@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 5297,
+  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf"],
+  "description": "Word to PDF export keeps a group of shapes that stands in a line of text there, with the text of its boxes, also when it is wider than the page's text, and draws several groups of a paragraph side by side. Lines of pictures before wrapped text have the spacing of the document's Word version, and floating drawings after the last page break of a paragraph stay on the page of the break."
+}

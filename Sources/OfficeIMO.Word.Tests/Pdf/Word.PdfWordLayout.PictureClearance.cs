@@ -10,10 +10,10 @@ namespace OfficeIMO.Tests;
 public sealed partial class WordPdfWordLayoutTests {
     private const string WrapSquare = "<wp:wrapSquare wrapText=\"bothSides\"/>";
 
-    private static PdfPigDocument RenderIn(WordCompatibilityMode mode, string body, string? header = null) {
+    private static PdfPigDocument RenderIn(WordCompatibilityMode mode, string body, string? header = null, WordPdfMarkupView view = WordPdfMarkupView.AllMarkup) {
         using WordDocument document = Load(body, header);
         document.CompatibilitySettings.CompatibilityMode = mode;
-        return Export(document);
+        return Export(document, markup: view);
     }
 
     // The picture lies over the third row of the table before it, from 86 to 96 points. It stays there. Word 2013 layout
