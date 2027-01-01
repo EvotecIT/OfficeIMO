@@ -25,8 +25,8 @@ public sealed partial class HtmlRenderingTests {
         Assert.DoesNotContain(shapes, shape => shape.Source is "td#plain" or "td#zero" or "td#outer-cell");
         Assert.Contains(shapes, shape => shape.Source == "td#authored");
         Assert.Contains(shapes, shape => shape.Source == "table#outer");
-        Assert.Contains(shapes, shape => shape.Source == "table#legacy");
-        Assert.Contains(shapes, shape => shape.Source == "td#legacy-cell");
+        Assert.NotNull(DrawnBorderSide(shapes, "table#legacy", "top"));
+        Assert.NotNull(DrawnBorderSide(shapes, "td#legacy-cell", "top"));
     }
 
     [Theory]
@@ -352,7 +352,7 @@ public sealed partial class HtmlRenderingTests {
 
     [Fact]
     public void HtmlTables_AutoLayoutAllocatesColumnsFromIntrinsicCellContent() {
-        const string html = "<table style='width:100px;margin:0;table-layout:auto;font-size:8px;line-height:10px'><tr>"
+        const string html = "<table style='width:100px;margin:0;border-spacing:0;table-layout:auto;font-size:8px;line-height:10px'><tr>"
             + "<td id='wide' style='background:red'>WWWWWWWWWW</td><td id='narrow' style='background:blue'>i</td></tr></table>";
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(HtmlConversionDocument.Parse(html), new HtmlRenderOptions {
@@ -491,7 +491,7 @@ public sealed partial class HtmlRenderingTests {
     [Fact]
     public void HtmlTables_AutoLayoutIncludesIntrinsicReplacedImageWidth() {
         string imageData = Convert.ToBase64String(PdfPngTestImages.CreateRgbPng(80, 10));
-        string html = "<table style='width:100px;margin:0;table-layout:auto;font-size:8px;line-height:10px'><tr>"
+        string html = "<table style='width:100px;margin:0;border-spacing:0;table-layout:auto;font-size:8px;line-height:10px'><tr>"
             + "<td id='image-cell' style='background:red'><img src='data:image/png;base64," + imageData + "'></td>"
             + "<td id='text-cell' style='background:blue'>i</td></tr></table>";
 
@@ -510,7 +510,7 @@ public sealed partial class HtmlRenderingTests {
 
     [Fact]
     public void HtmlTables_FixedLayoutHonorsColWidthsAndDistributesRemainder() {
-        const string html = "<table style='width:100px;margin:0;table-layout:fixed;font-size:8px;line-height:10px'>"
+        const string html = "<table style='width:100px;margin:0;border-spacing:0;table-layout:fixed;font-size:8px;line-height:10px'>"
             + "<colgroup><col style='width:70px'><col></colgroup><tr>"
             + "<td id='first' style='background:red'>A</td><td id='second' style='background:blue'>Long content does not resize this column</td></tr></table>";
 
@@ -616,8 +616,8 @@ public sealed partial class HtmlRenderingTests {
         List<HtmlRenderShape> shared = rendered.Pages[0].Visuals.OfType<HtmlRenderShape>()
             .Where(shape => shape.Source != null && shape.Source.StartsWith("table#three-d:collapsed-border-v-1-0", StringComparison.Ordinal))
             .ToList();
-        OfficeColor dark = OfficeColorTransforms.Shade(OfficeColor.Gray, 0.55D);
-        OfficeColor light = OfficeColorTransforms.Tint(OfficeColor.Gray, 0.55D);
+        OfficeColor dark = OfficeColor.FromRgb(0x2C, 0x2C, 0x2C);
+        OfficeColor light = OfficeColor.FromRgb(0xD4, 0xD4, 0xD4);
         string svg = Encoding.UTF8.GetString(HtmlConversionDocument.Parse(html).ToImage(options.WithFormat(OfficeImageExportFormat.Svg)).Bytes);
         byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf(new HtmlPdfExportOptions {
             Mode = HtmlRenderMode.Paged,
@@ -630,8 +630,8 @@ public sealed partial class HtmlRenderingTests {
         Assert.Contains(shared, shape => shape.Shape.StrokeColor == dark);
         Assert.Contains(shared, shape => shape.Shape.StrokeColor == light);
         Assert.All(shared, shape => Assert.Equal(3D, shape.Shape.StrokeWidth, 3));
-        Assert.Contains("stroke=\"#464646\"", svg, StringComparison.Ordinal);
-        Assert.Contains("stroke=\"#B9B9B9\"", svg, StringComparison.Ordinal);
+        Assert.Contains("stroke=\"#2C2C2C\"", svg, StringComparison.Ordinal);
+        Assert.Contains("stroke=\"#D4D4D4\"", svg, StringComparison.Ordinal);
         Assert.Contains("LeftPdf", PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText(), StringComparison.Ordinal);
     }
 

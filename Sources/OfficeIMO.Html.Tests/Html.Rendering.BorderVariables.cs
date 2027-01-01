@@ -16,10 +16,7 @@ public sealed partial class HtmlRenderingTests {
         string html = inline
             ? "<p><span class='chip' style='" + declarations + "'>Status</span></p>"
             : "<style>.chip{" + declarations + "}</style><p><span class='chip'>Status</span></p>";
-        HtmlRenderShape border = Assert.Single(HtmlRenderTestDriver.Render(html).Pages[0].Visuals.OfType<HtmlRenderShape>(),
-            shape => shape.Source == (side.Length == 0 ? "span.chip" : "span.chip:border-" + side) && shape.Shape.StrokeWidth > 0D);
-        Assert.Equal(12D, border.Shape.StrokeWidth);
-        Assert.Equal(OfficeColor.Green, border.Shape.StrokeColor);
+        Assert.Equal((12D, OfficeColor.Green), DrawnBorderSide(HtmlRenderTestDriver.Render(html).Pages[0], "span.chip", side.Length == 0 ? "top" : side));
     }
 
     [Theory]
@@ -67,10 +64,8 @@ public sealed partial class HtmlRenderingTests {
             : $"border:2px solid green;border-{side}:2px solid red;border-{side}-color:var(--tone);border-{side}:4px solid green";
         string html = "<style>.chip{display:inline-block;--tone:blue;" + declarations
             + "}</style><p><span class='chip'>Status</span></p>";
-        HtmlRenderShape edge = Assert.Single(HtmlRenderTestDriver.Render(html).Pages[0].Visuals.OfType<HtmlRenderShape>(),
-            shape => shape.Source == "span.chip:border-" + side);
-        Assert.Equal(important ? 6D : 4D, edge.Shape.StrokeWidth);
-        Assert.Equal(important ? OfficeColor.Blue : OfficeColor.Green, edge.Shape.StrokeColor);
+        Assert.Equal(important ? (6D, OfficeColor.Blue) : (4D, OfficeColor.Green),
+            DrawnBorderSide(HtmlRenderTestDriver.Render(html).Pages[0], "span.chip", side));
     }
 
     [Theory]

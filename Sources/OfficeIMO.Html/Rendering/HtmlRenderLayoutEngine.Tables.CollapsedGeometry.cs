@@ -9,8 +9,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlRenderBoxStyle tableStyle,
         IReadOnlyList<TableFormattingRow> rows,
         int columnCount,
-        double contentWidth,
-        int legacyBorderWidth) {
+        double contentWidth) {
         if (tableStyle.BorderCollapse != "collapse" || rows.Count == 0 || columnCount <= 0) return null;
         int cellCount = 0;
         for (int index = 0; index < rows.Count; index++) cellCount += rows[index].Cells.Count;
@@ -42,8 +41,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 int span = Math.Max(1, Math.Min(requestedSpan, columnCount - column));
                 int rowSpan = ReadRowSpan(cell.RowSpan, rows, rowIndex);
                 cells.Add(cell, new CollapsedTableCellPlacement(rowIndex, column, span, rowSpan));
-                HtmlRenderBorderEdges cellBorders = ResolveTableCellFallbackBorders(
-                    ReadFormattingCellStyle(cell, contentWidth), legacyBorderWidth);
+                HtmlRenderBorderEdges cellBorders = ReadFormattingCellStyle(cell, contentWidth).Borders;
                 for (int segment = column; segment < column + span; segment++) {
                     AddCollapsedBorderCandidate(winners, new CollapsedBorderKey(true, rowIndex, segment),
                         cellBorders.Top, CollapsedBorderOrigin.Cell, sourceOrder++, column, rowIndex);

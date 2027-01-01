@@ -260,7 +260,7 @@ internal static class HtmlRenderCssValues {
             return true;
         }
 
-        if (OfficeColor.TryParse(normalized, OfficeColorSyntax.Css, out color)) {
+        if (OfficeColor.TryParse(normalized, OfficeColorSyntax.Css, out color) || HtmlSystemColors.TryGet(normalized, out color)) {
             return true;
         }
 

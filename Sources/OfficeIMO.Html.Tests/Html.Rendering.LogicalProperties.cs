@@ -96,15 +96,7 @@ public sealed partial class HtmlRenderingTests {
         };
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(HtmlConversionDocument.Parse(html), options);
-        IReadOnlyList<HtmlRenderShape> strokes = rendered.Pages[0].Visuals.OfType<HtmlRenderShape>()
-            .Where(item => item.Shape.StrokeWidth > 0D)
-            .ToList();
-        HtmlRenderShape? border = strokes.FirstOrDefault(item =>
-            item.Source.EndsWith(":border-left", StringComparison.Ordinal));
-        border ??= Assert.Single(strokes);
-
-        Assert.Equal(expectedWidth, border.Shape.StrokeWidth, 3);
-        Assert.Equal(OfficeColor.FromRgb(red, green, blue), border.Shape.StrokeColor);
+        Assert.Equal((expectedWidth, OfficeColor.FromRgb(red, green, blue)), DrawnBorderSide(rendered.Pages[0], "div#logical", "left"));
     }
 
     [Fact]

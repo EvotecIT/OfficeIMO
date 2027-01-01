@@ -202,6 +202,9 @@ public static partial class HtmlComputedStyleEngine {
         if (string.Equals(propertyName, "border-collapse", StringComparison.OrdinalIgnoreCase)) {
             return IsKnownKeyword(normalized, "separate", "collapse");
         }
+        if (string.Equals(propertyName, "empty-cells", StringComparison.OrdinalIgnoreCase)) {
+            return IsKnownKeyword(normalized, "show", "hide");
+        }
         if (string.Equals(propertyName, "border-spacing", StringComparison.OrdinalIgnoreCase)) {
             return HtmlCssTableParser.TryParseBorderSpacing(normalized, 16D, 16D, 100D, 100D, out _, out _);
         }
@@ -598,6 +601,8 @@ public static partial class HtmlComputedStyleEngine {
                 return IsKnownKeyword(normalized, "none", "always");
             case "hyphenate-limit-zone":
                 return IsNonNegativeCssLengthOrPercentage(normalized);
+            case "empty-cells":
+                return IsKnownKeyword(normalized, "show", "hide");
             case "text-overflow":
                 return IsKnownKeyword(normalized, "clip", "ellipsis");
             case "line-clamp":
@@ -917,7 +922,16 @@ public static partial class HtmlComputedStyleEngine {
                 continue;
             }
             if (!OfficeIMO.Html.Css.HtmlCssPropertyCatalog.TryGet(pair.Key,
-                    out OfficeIMO.Html.Css.HtmlCssPropertyDefinition? definition)) continue;
+                    out OfficeIMO.Html.Css.HtmlCssPropertyDefinition? definition)) {
+                if (InheritedProperties.Contains(pair.Key) && parentProperties != null
+                    && parentProperties.TryGetValue(pair.Key, out string? above)) {
+                    resolved[pair.Key] = above;
+                    invalidAtComputedValueProperties.Add(pair.Key);
+                    specifiedProperties.Remove(pair.Key);
+                    inheritedProperties.Add(pair.Key);
+                }
+                continue;
+            }
 
             invalidAtComputedValueProperties.Add(pair.Key);
             specifiedProperties.Remove(pair.Key);
