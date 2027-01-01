@@ -1,0 +1,10 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Reader.Pdf",
+    "OfficeIMO.Tool",
+    "PSWriteOffice"
+  ],
+  "description": "Markdown from a PDF embeds a logo, side banner or background that repeats in the same place once, on the page where it first appears, instead of on every page. Pictures among the text and pictures with a description or caption are still embedded every time, and writing pictures to files still covers every page."
+}
