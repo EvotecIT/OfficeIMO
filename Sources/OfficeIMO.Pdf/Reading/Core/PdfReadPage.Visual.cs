@@ -3030,11 +3030,13 @@ public sealed partial class PdfReadPage {
         /// <summary>Straight sides the content constructs (a rectangle has four), capped once a grid is possible.</summary>
         private int StraightSegments { get; set; }
 
-        /// <summary>Paths that are begun apart from rectangles. A box takes one, however many sides it has.</summary>
+        /// <summary>Paths begun, capped at two. A box takes one, however many sides it has.</summary>
         private int StartedPaths { get; set; }
 
-        /// <summary>Whether the page draws enough for a grid, or the two single lines that bound a table without dividers.</summary>
-        internal bool CanDrawTable => StraightSegments >= MinimumGridSegments || StartedPaths > 1 && StraightSegments > 1;
+        internal bool CanDrawGrid => StraightSegments >= MinimumGridSegments;
+
+        /// <summary>Whether the page draws two lines, or a box and a line, which can bound a table without dividers.</summary>
+        internal bool CanDrawFrame => StartedPaths > 1 && StraightSegments > 1;
 
         /// <summary>
         /// The same answer without object paint, for a pass that reads only the page's own paths: image and
@@ -3050,7 +3052,7 @@ public sealed partial class PdfReadPage {
             if (op == "re") StraightSegments = Math.Min(MinimumGridSegments, StraightSegments + 4);
             // A closing operator may draw the last side (m l l l h is a frame of four).
             else if (op is "l" or "h" or "s" or "b" or "b*" && StraightSegments < MinimumGridSegments) StraightSegments++;
-            else if (op == "m" && StartedPaths < 2) StartedPaths++;
+            if (op is "m" or "re" && StartedPaths < 2) StartedPaths++;
             if (op is "Do" or "BI") HasObjectPaint = true;
             if (op is "S" or "s" or "f" or "F" or "f*" or "B" or "B*" or "b" or "b*" or "sh") HasVectorPaint = true;
         }

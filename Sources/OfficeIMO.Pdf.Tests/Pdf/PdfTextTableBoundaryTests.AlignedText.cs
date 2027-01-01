@@ -34,10 +34,11 @@ public sealed partial class PdfTextTableBoundaryTests {
         }, table.Rows.Select(static row => row.ToArray()));
     }
 
-    [Fact]
-    public void ThreeLinesAreEnoughForATableOnAPageThatDrawsNothingElse() {
-        var content = new StringBuilder();
-        foreach (double y in new[] { 700D, 680D, 600D }) content.Append(FormattableString.Invariant($"72 {y} m 540 {y} l S\n"));
+    [Theory]
+    [InlineData("72 700 m 540 700 l S 72 680 m 540 680 l S 72 600 m 540 600 l S\n")]
+    [InlineData("72 600 468 100 re S 72 680 m 540 680 l S\n")]
+    public void FewLinesAreEnoughForATableOnAPageThatDrawsNothingElse(string lines) {
+        var content = new StringBuilder(lines);
         Row(content, 686, "Finding", "What to do first", "Later");
         Row(content, 666, "Loose cover", "Close the cover and check that", "None");
         Row(content, 654, "", "the seal lies flat all around", "");

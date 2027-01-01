@@ -80,7 +80,7 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
             var merged = new List<PdfStructuredTable>(tables);
             try {
                 using (context.UseBorderBudget()) {
-                    List<PdfStructuredTable> lattices = TableDetector.RecoverRulingLatticeTables(candidates);
+                    List<PdfStructuredTable> lattices = context.DrawsNoGrid ? new List<PdfStructuredTable>() : TableDetector.RecoverRulingLatticeTables(candidates);
                     int grids = lattices.Count;
                     lattices.AddRange(TableDetector.RecoverRuleFramedTables(candidates));
                     HashSet<PdfTextSpan>? gridRuns = CollectGridRuns(lattices, context);
