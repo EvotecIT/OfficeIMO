@@ -70,7 +70,7 @@ internal sealed partial class OfficeOpenXmlChartTextReader {
             OfficeXmlNode plotArea = chart.Child(NsC, "plotArea");
             var titles = new List<OfficeXmlNode>();
             foreach (OfficeXmlNode axis in plotArea.Children()) {
-                if (!IsAxis(axis)) continue;
+                if (!IsAxis(axis) || axis.LocalName == "serAx" && OfficeOpenXmlChartSecondaryAxis.IsDeleted(axis)) continue;
                 OfficeXmlNode title = axis.Child(NsC, "title");
                 if (title.IsNone) continue;
                 if (HasText(title) ||

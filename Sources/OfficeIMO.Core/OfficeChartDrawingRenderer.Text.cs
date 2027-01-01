@@ -672,7 +672,7 @@ public static partial class OfficeChartDrawingRenderer {
             // A title that leaves the page beside its middle moves back onto it.
             double left = 8D, width = Math.Max(1D, drawing.Width - 16D);
             if (horizontalCenter is double center) {
-                OfficeChartLayout text = WithAxisTitleText(layout);
+                OfficeChartLayout text = WithAxisTitleText(layout, style);
                 width = Math.Min(width, lines.Max(line => MeasureAxisLabelWidth(line, text)) + 4D);
                 left = Math.Max(0D, Math.Min(drawing.Width - width, center - width / 2D));
             }

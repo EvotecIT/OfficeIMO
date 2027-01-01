@@ -42,7 +42,10 @@ Further exports of Word, Excel and PowerPoint for macOS and Windows, which are n
   floor and the side wall. Grid lines cross the edges of the walls.
 - The title of the series axis stands beside the names of the series in lines of at most about a fifth of the width of the chart,
   or below the names when they run across the page.
-- The levels of nested names follow the front edge of the floor, with separators between the groups.
+- The levels of nested names follow the front edge of the floor, with separators between the groups, or the line where the axis
+  crosses. High names stand above the back wall, or beside it for bars.
+- The separators replace the tick marks of the axis. Names that stand away from the axis leave its tick marks in place. An edge
+  that runs steeply away from the reader has neither nested names nor tick marks.
 - Drop lines stand at the front of each line or area and end at the category axis, also below it.
 - Error bars and trendlines are not drawn, but the equation and the legend entry of a trendline are.
 

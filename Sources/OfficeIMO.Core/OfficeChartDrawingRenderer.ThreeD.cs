@@ -16,6 +16,9 @@ public static partial class OfficeChartDrawingRenderer {
     /// <summary>How much farther the titles of the axes stand from a 3-D chart than from a flat one.</summary>
     private const double ThreeDTitleGap = 6.5D;
 
+    /// <summary>The room left of 3-D bars whose names stand elsewhere, which the first value and the tick marks need.</summary>
+    private const double ThreeDBarInset = 12D;
+
     /// <summary>How far a title below the names of the series reaches into the room below the chart.</summary>
     private const double SeriesTitleDrop = 12D;
     private static readonly OfficeChartSpacePoint SurfaceLight = new(0.33D, 0.38D, -0.48D);
@@ -159,10 +162,10 @@ public static partial class OfficeChartDrawingRenderer {
     }
 
     /// <summary>The number of steps that fit the value axis as it is seen.</summary>
-    private static OfficeChartLayout WithThreeDAxisSteps(OfficeChartSnapshot snapshot, OfficeChartLayout layout, OfficeChartThreeD view, bool barChart,
+    private static OfficeChartLayout WithThreeDAxisSteps(OfficeChartSnapshot snapshot, OfficeChartStyle style, OfficeChartLayout layout, OfficeChartThreeD view, bool barChart,
         AxisCrossings crossings, double left, double top, double width, double height) {
         if (barChart || snapshot.Data.Categories.Count == 0 || snapshot.Data.Series.Count == 0) return layout;
-        ThreeDSpace space = CreateThreeDSpace(new OfficeDrawing(1D, 1D), snapshot, layout, view, left, top, width, height);
+        ThreeDSpace space = CreateThreeDSpace(new OfficeDrawing(1D, 1D), snapshot, style, layout, view, left, top, width, height);
         (double side, double at) = GetUprightAxis(space, crossings);
         double length = Distance(space.Project(new OfficeChartSpacePoint(side, 0D, at)), space.Project(new OfficeChartSpacePoint(side, space.Height, at)));
         double fontSize = WithValueAxisText(layout, horizontal: false).AxisLabelFontSize.ToPoints();
@@ -185,11 +188,11 @@ public static partial class OfficeChartDrawingRenderer {
     private sealed record ThreeDTitle(IReadOnlyList<string> Lines, double CenterX, double CenterY, double Width, bool Upright);
 
     /// <summary>Places a chart in the area of its plot, with the title of its series axis outside it.</summary>
-    private static ThreeDSpace CreateThreeDSpace(OfficeDrawing drawing, OfficeChartSnapshot snapshot, OfficeChartLayout layout, OfficeChartThreeD view,
+    private static ThreeDSpace CreateThreeDSpace(OfficeDrawing drawing, OfficeChartSnapshot snapshot, OfficeChartStyle style, OfficeChartLayout layout, OfficeChartThreeD view,
         double left, double top, double width, double height) {
         ThreeDSpace space = CreateUntitledThreeDSpace(drawing, snapshot, layout, view, left, top, width, height);
         if (!view.SeriesAlongDepth || view.SeriesAxis?.Title is not { } title) return space;
-        OfficeChartLayout text = WithAxisTitleText(layout);
+        OfficeChartLayout text = WithAxisTitleText(layout, style);
         double lineHeight = GetAxisTitleFontSize(layout) * AxisTitleLineHeight;
         string[] plain = GetAxisTitleLines(title);
         // Beside the chart the title breaks into narrow lines, below it there is room for all of it.
@@ -209,9 +212,9 @@ public static partial class OfficeChartDrawingRenderer {
         return space;
     }
 
-    private static OfficeChartLayout WithAxisTitleText(OfficeChartLayout layout) => layout with {
+    private static OfficeChartLayout WithAxisTitleText(OfficeChartLayout layout, OfficeChartStyle style) => layout with {
         AxisLabelFontSize = OfficeLength.Points(GetAxisTitleFontSize(layout)),
-        AxisTextFontFamily = layout.AxisTitleFontFamily ?? layout.AxisTextFontFamily,
+        AxisTextFontFamily = new[] { layout.AxisTitleFontFamily, layout.AxisTextFontFamily }.FirstOrDefault(family => !string.IsNullOrWhiteSpace(family)) ?? style.FontFamily,
         AxisTextFontStyle = layout.AxisTitleFontStyle ?? layout.AxisTextFontStyle
     };
 
@@ -257,7 +260,7 @@ public static partial class OfficeChartDrawingRenderer {
         OfficeChartThreeD view, ValueRange range, IReadOnlyList<double> majorTicks, IReadOnlyList<double> minorTicks, AxisCrossings crossings, bool percentLabels, bool valueLabelsHigh,
         double left, double top, double width, double height, Action<OfficeChartPointPlacement>? pointRendered) {
         if (snapshot.Data.Categories.Count == 0 || snapshot.Data.Series.Count == 0) return null;
-        ThreeDSpace space = CreateThreeDSpace(drawing, snapshot, layout, view, left, top, width, height);
+        ThreeDSpace space = CreateThreeDSpace(drawing, snapshot, style, layout, view, left, top, width, height);
         AddThreeDWalls(space, style, layout, snapshot, range, majorTicks, minorTicks);
         var labels = new List<Action>();
         if (view.Surface is { } surface) AddThreeDSurface(space, snapshot, layout, surface, range, GetSurfaceLevels(range, majorTicks));
@@ -544,9 +547,10 @@ public static partial class OfficeChartDrawingRenderer {
                 OfficeChartSpacePoint[] GetStrip(double first, double firstValue, double second, double secondValue) => new[] {
                     space.At(first, firstValue, near), space.At(second, secondValue, near), space.At(second, secondValue, far), space.At(first, firstValue, far) };
             }
-            if (space.Rows == 1 || layout.PlotDetails?.AreaDropLines is not { } own) continue;
+            if (space.Rows == 1) continue;
+            // A nearer row covers the front of a farther one.
             DrawFronts();
-            AddThreeDDropLines(space, own, style, layout, range, front, GetTops(new[] { s }));
+            if (layout.PlotDetails?.AreaDropLines is { } own) AddThreeDDropLines(space, own, style, layout, range, front, GetTops(new[] { s }));
         }
         DrawFronts();
         if (space.Rows == 1 && layout.PlotDetails?.AreaDropLines is { } shared)

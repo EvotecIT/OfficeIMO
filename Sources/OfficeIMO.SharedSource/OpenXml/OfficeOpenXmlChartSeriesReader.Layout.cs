@@ -23,7 +23,7 @@ namespace OfficeIMO.OpenXml.Internal {
             var legendText = ReadTextOrApproximate(() => ReadNativeText(chart, chart.Child(NsC, "legend"), scheme), "legend");
             var axisText = ReadTextOrApproximate(() => ReadUniformNativeText(chart, LabelAxes(chart), scheme), "axis label");
             var axisTitleText = ReadTextOrApproximate(() => ReadUniformNativeText(chart,
-                AxisTitles(chart), scheme), "axis title");
+                AxisTitles(chart), scheme, AllowsTitleLines(chart)), "axis title");
             var legend = chart.Child(NsC, "legend");
             string? position = legend.ChildVal(NsC, "legendPos");
             var sharedPosition = position == "l" ? OfficeChartLegendPosition.Left :
@@ -176,8 +176,10 @@ namespace OfficeIMO.OpenXml.Internal {
             OfficeXmlNode value = OfficeOpenXmlChartSecondaryAxis.ResolveOwnText(chart.Child(NsC, "plotArea"));
             return TextAxes(chart).Where(axis => axis != secondary && axis != value && !OfficeOpenXmlChartSecondaryAxis.IsDeleted(axis));
         }
+        // The titles around a 3-D chart with a series axis may have several lines.
+        private static bool AllowsTitleLines(OfficeXmlNode chart) => !chart.Child(NsC, "plotArea").Child(NsC, "serAx").IsNone;
         private static IEnumerable<OfficeXmlNode> AxisTitles(OfficeXmlNode chart) =>
-            TextAxes(chart).Concat(chart.Child(NsC, "plotArea").Children(NsC, "serAx").ToList()).Select(axis => axis.Child(NsC, "title")).Where(title => !title.IsNone);
+            TextAxes(chart).Concat(chart.Child(NsC, "plotArea").Children(NsC, "serAx").ToList().Where(axis => !IsDeletedAxis(axis))).Select(axis => axis.Child(NsC, "title")).Where(title => !title.IsNone);
         private static IEnumerable<OfficeXmlNode> TextAxes(OfficeXmlNode chart) =>
             chart.Child(NsC, "plotArea").Children().ToList().Where(axis => axis.IsChart("catAx") || axis.IsChart("valAx") || axis.IsChart("dateAx"));
     }

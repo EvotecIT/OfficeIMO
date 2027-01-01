@@ -261,9 +261,9 @@ public static partial class OfficeChartDrawingRenderer {
         }
         bool replacesCategoryLabels = ReplacesCategoryLabels(snapshot, layout);
         if (!barChart && (replacesCategoryLabels || GetCategoryLevels(snapshot, layout) is { Joined: false })) {
-            // A data table stays below the plot wherever the axis crosses, and so do nested names unless their labels are placed high.
+            // A data table stays below the plot wherever the axis crosses, and so do nested names of a flat chart unless their labels are placed high.
             horizontalAxisLabelsHigh = !replacesCategoryLabels && layout.HorizontalAxisTickLabelPosition == OfficeChartAxisTickLabelPosition.High;
-            horizontalAxisLabelsAtAxis = false;
+            horizontalAxisLabelsAtAxis &= layout.PlotDetails?.ThreeD != null && !replacesCategoryLabels && crossings.Horizontal < 1D;
         }
         ValueRange secondaryAxisRange = secondaryAxis.Range;
         double? valueAxisMajorUnit = GetValueAxisMajorUnit(layout, horizontal: barChart);
@@ -439,12 +439,20 @@ public static partial class OfficeChartDrawingRenderer {
                 bool betweenColumns = crossings.Vertical > 0D && crossings.Vertical < 1D && layout.VerticalAxisTickLabelPosition == OfficeChartAxisTickLabelPosition.NextTo;
                 if (!barChart && !betweenColumns && !threeD.RightAngles && Math.Cos(threeD.Rotation * Math.PI / 180D) < 0D)
                     spaceLeft = verticalAxisLabelsHigh ? spaceLeft + verticalAxisRightLabelWidth : Math.Max(0D, spaceLeft - 2.5D - units.VerticalWidth);
+                // Names away from the left side and below the chart need no room there.
+                if (barChart && (verticalAxisLabelsHigh || verticalAxisLabelsAtAxis)) {
+                    double end = spaceLeft + spaceWidth;
+                    spaceLeft = Math.Max(0D, spaceLeft - verticalAxisLabelBandReserve + ThreeDBarInset);
+                    spaceWidth = Math.Max(minimumPlotWidth, end - spaceLeft);
+                }
                 // Titles keep a little more distance from the labels than those of a flat chart.
                 if (HasVerticalAxisTitle(snapshot.ChartType, layout)) {
                     spaceLeft += ThreeDTitleGap;
                     spaceWidth = Math.Max(minimumPlotWidth, spaceWidth - ThreeDTitleGap);
                 }
                 spaceHeight = Math.Min(height - spaceTop, plotHeight + (barChart ? 15D : 12D) - (HasHorizontalAxisTitle(snapshot.ChartType, layout) ? ThreeDTitleGap : 0D));
+                if (!barChart && showHorizontalAxisLabels && horizontalAxisLabelsHigh && !HasHorizontalAxisTitle(snapshot.ChartType, layout))
+                    spaceHeight = Math.Max(spaceHeight, Math.Min(height - bottomLegendHeight - 8D - spaceTop, spaceHeight + PlainLabelBand - 4D));
                 // The names along an edge that runs away from the reader stand beside it and need no room below.
                 if (!barChart && !threeD.RightAngles && GetSeriesAxisLabels(snapshot, threeD).Count == 0 && !HasHorizontalAxisTitle(snapshot.ChartType, layout)) {
                     ThreeDSpace plain = CreateUntitledThreeDSpace(new OfficeDrawing(1D, 1D), snapshot, layout, threeD, spaceLeft, spaceTop, spaceWidth, spaceHeight);
@@ -458,7 +466,7 @@ public static partial class OfficeChartDrawingRenderer {
                     else spaceHeight = Math.Max(minimumPlotHeight, spaceHeight - ThreeDTableGap);
                 }
             }
-            layout = WithThreeDAxisSteps(snapshot, layout, threeD, barChart, crossings, spaceLeft, spaceTop, spaceWidth, spaceHeight);
+            layout = WithThreeDAxisSteps(snapshot, style, layout, threeD, barChart, crossings, spaceLeft, spaceTop, spaceWidth, spaceHeight);
             axisRange = GetPrimaryValueAxisRange(snapshot, layout, barChart, hasSecondaryAxis);
             valueAxisMajorTicks = GetValueAxisMajorTicks(axisRange, valueAxisMajorUnit);
             valueAxisMinorTicks = GetLogarithmicMinorTicks(layout, barChart, axisRange) ?? GetValueAxisMinorTicks(axisRange, valueAxisMinorUnit, valueAxisMajorTicks,

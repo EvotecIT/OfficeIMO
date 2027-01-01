@@ -111,7 +111,8 @@ internal static class OfficeOpenXmlChartThreeD {
     internal static string? ReadAxisTitle(OfficeXmlNode axis) {
         var text = axis.Child(NsC, "title").Child(NsC, "tx");
         OfficeXmlNode rich = text.Child(NsC, "rich");
-        if (!rich.IsNone) return rich.InnerText;
+        if (!rich.IsNone) return string.Join("\n", rich.Children(NsA, "p").ToList().Select(paragraph =>
+            string.Concat(paragraph.Children().ToList().Select(run => run.IsDrawing("br") ? "\n" : run.InnerText))));
         OfficeXmlNode cache = text.Child(NsC, "strRef").Child(NsC, "strCache");
         return cache.IsNone ? null : cache.InnerText;
     }

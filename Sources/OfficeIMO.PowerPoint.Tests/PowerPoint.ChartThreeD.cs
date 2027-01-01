@@ -273,6 +273,59 @@ public sealed class PowerPointChartThreeDTests {
         }
     }
 
+    // Names that are placed high stand outside the wall behind the series, and the names of their groups farther out.
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(33, false)]
+    public void HighNamesAndTheirGroupsStandOutsideTheWall(int slide, bool columns) {
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(Read(slide, space => {
+            AddDetail(space, "levels");
+            space.Descendants<C.CategoryAxis>().Single().Elements<C.TickLabelPosition>().Single().Val = C.TickLabelPositionValues.High;
+        }));
+        OfficeDrawingShape[] solids = drawing.Shapes.Where(item => IsColoured(GetFill(item))).ToArray();
+        (OfficeDrawingText name, OfficeDrawingText group) = (Find("Two"), Find("North"));
+
+        if (columns) {
+            Assert.True(name.Y + name.Height <= solids.Min(item => item.Y) + 2D);
+            Assert.True(group.Y < name.Y - 10D);
+        } else {
+            Assert.True(name.X >= solids.Max(item => item.X + item.Shape.Width));
+            Assert.True(group.X + group.Width / 2D > name.X + name.Width);
+        }
+
+        OfficeDrawingText Find(string text) => drawing.Elements.OfType<OfficeDrawingText>().Single(item => item.Text == text);
+    }
+
+    // Each row of areas is finished before the next nearer one covers it.
+    [Fact]
+    public void ANearerAreaCoversAFartherOne() {
+        int[] series = OfficeChartDrawingRenderer.Render(Read(49)).Shapes.Select(GetFill).OfType<OfficeColor>().Where(color => IsColoured(color))
+            .Select(color => color.R > color.G && color.R > color.B ? 0 : color.G > color.B ? 1 : 2).ToArray();
+
+        Assert.Equal(series.Distinct().Count() - 1, series.Zip(series.Skip(1), (one, next) => one != next).Count(changed => changed));
+    }
+
+    // The title of the series axis keeps its lines, and that of a deleted axis has no part in the format of the others.
+    [Fact]
+    public void TheSeriesAxisTitleKeepsItsLinesAndLeavesWithItsAxis() {
+        C.Title CreateTitle(int size, params string[] lines) => new(new C.ChartText(new C.RichText(new OpenXmlElement[] { new A.BodyProperties() }
+            .Concat(lines.Select(line => new A.Paragraph(new A.Run(new A.RunProperties { FontSize = size }, new A.Text(line))))))), new C.Overlay { Val = false });
+        string[] shown = Draw(space => space.Descendants<C.SeriesAxis>().Single().AddChild(CreateTitle(1000, "North", "America"), true));
+        string[] deleted = Draw(space => {
+            C.SeriesAxis axis = space.Descendants<C.SeriesAxis>().Single();
+            axis.AddChild(CreateTitle(3000, "North", "America"), true);
+            axis.Elements<C.Delete>().Single().Val = true;
+            space.Descendants<C.CategoryAxis>().Single().AddChild(CreateTitle(1000, "Regions"), true);
+        });
+
+        Assert.Contains("North", shown);
+        Assert.Contains("America", shown);
+        Assert.Contains("Regions", deleted);
+        Assert.DoesNotContain("North", deleted);
+
+        static string[] Draw(Action<C.ChartSpace> change) => OfficeChartDrawingRenderer.Render(Read(26, change)).Elements.OfType<OfficeDrawingText>().Select(text => text.Text).ToArray();
+    }
+
     // Three lines with four points each have twelve drop lines in their stored colour.
     [Fact]
     public void EveryPointHasADropLine() {

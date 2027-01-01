@@ -263,7 +263,8 @@ namespace OfficeIMO.Excel {
                 yield break;
             }
 
-            foreach (OfficeXmlNode axis in GetImageExportAxes(plotArea).Concat(plotArea.Children(C, "serAx").ToList())) {
+            foreach (OfficeXmlNode axis in GetImageExportAxes(plotArea).Concat(plotArea.Children(C, "serAx").ToList()
+                .Where(axis => !OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartSecondaryAxis.IsDeleted(axis)))) {
                 OfficeXmlNode title = axis.Child(C, "title");
                 if (title.Exists) {
                     yield return title;

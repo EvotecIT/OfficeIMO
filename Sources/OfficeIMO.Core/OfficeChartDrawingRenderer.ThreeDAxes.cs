@@ -160,15 +160,20 @@ public static partial class OfficeChartDrawingRenderer {
             return MinimumTickMarkDistance * (dates?.Count ?? intervals) > length ? Array.Empty<double>()
                 : dates ?? Enumerable.Range(0, intervals).Select(index => (index + 0.5D) / intervals).ToArray();
         }
+        // The names of the categories may stand away from their axis, whose tick marks then stay. Otherwise the separators of nested names stand in for them.
+        OfficeChartAxisTickLabelPosition position = space.Horizontal ? layout.VerticalAxisTickLabelPosition : layout.HorizontalAxisTickLabelPosition;
+        double namesAt = inside && position == OfficeChartAxisTickLabelPosition.NextTo ? crossing : position == OfficeChartAxisTickLabelPosition.High ? 1D : 0D;
+        bool steep = !space.Horizontal && IsSteep(space.Project(floorStart), space.Project(floorEnd));
+        bool separated = GetCategoryLevels(snapshot, layout) is { Joined: false } && (steep || namesAt == (inside ? crossing : 0D));
         // Labels stand on the outer side of a wall, and to the left of an axis between the columns.
         double GetOutward(double side, double depth) => side > 0D && side < 1D ||
             space.Project(new OfficeChartSpacePoint(side, 0D, depth)).X <= space.Project(new OfficeChartSpacePoint(0.5D, 0D, space.Depth / 2D)).X ? -1D : 1D;
         double outward = GetOutward(axisSide, upright);
         if (uprightShown && uprightLength > fontSize) {
             IEnumerable<double> major = space.Horizontal ? boundaries.Select(item => 1D - item) : majorTicks.Select(tick => GetPlotRatio(tick, range.Min, range.Max));
-            foreach (double at in major) Tick(new OfficeChartSpacePoint(axisSide, at * height, upright), outward, 0D, layout.VerticalAxisMajorTickMark, ThreeDTickLength, space.Horizontal);
+            foreach (double at in major) Tick(UprightAt(at), space.Horizontal && inside ? -1D : outward, 0D, layout.VerticalAxisMajorTickMark, ThreeDTickLength, space.Horizontal);
             IEnumerable<double> minor = space.Horizontal ? GetMinorBoundaries(uprightLength).Select(item => 1D - item) : minorTicks.Select(tick => GetPlotRatio(tick, range.Min, range.Max));
-            foreach (double at in minor) Tick(new OfficeChartSpacePoint(axisSide, at * height, upright), outward, 0D, layout.VerticalAxisMinorTickMark, ThreeDTickLength / 2D, space.Horizontal);
+            foreach (double at in minor) Tick(UprightAt(at), space.Horizontal && inside ? -1D : outward, 0D, layout.VerticalAxisMinorTickMark, ThreeDTickLength / 2D, space.Horizontal);
         }
         bool levelShown = space.Horizontal ? layout.ShowValueAxisLine : layout.ShowCategoryAxisLine;
         if (levelShown && (space.Horizontal ? valueEdgeShown : !below)) {
@@ -211,33 +216,32 @@ public static partial class OfficeChartDrawingRenderer {
         }
 
         if (layout.ShowCategoryAxis && layout.ShowCategoryAxisLabels && !(space.View.RightAngles && ReplacesCategoryLabels(snapshot, layout)) && (space.Horizontal ? uprightLength > fontSize : !below)) {
-            OfficeChartAxisTickLabelPosition position = space.Horizontal ? layout.VerticalAxisTickLabelPosition : layout.HorizontalAxisTickLabelPosition;
-            double at = inside && position == OfficeChartAxisTickLabelPosition.NextTo ? crossing : position == OfficeChartAxisTickLabelPosition.High ? 1D : 0D;
             var names = new List<(string, OfficePoint)>();
             if (layout.PlotDetails?.DateSlots is { } dates) {
                 double length = space.Horizontal ? uprightLength : Distance(space.Project(floorStart), space.Project(floorEnd));
                 double offset = UsesTickMarkCategoryPoints(snapshot, layout) ? 0D : 0.5D;
                 foreach (int slot in ThinLabels(dates, length / intervals, space.Horizontal, layout)) {
                     double share = (slot + offset) / intervals;
-                    names.Add((dates.GetLabel(slot), CategoryPoint(layout.ReverseCategoryAxis ? 1D - share : share, at)));
+                    names.Add((dates.GetLabel(slot), CategoryPoint(layout.ReverseCategoryAxis ? 1D - share : share, namesAt)));
                 }
             } else {
                 for (int category = 0; category < count; category++)
-                    names.Add((FormatCategoryAxisLabel(snapshot.Data.Categories[category], layout, category), CategoryPoint(GetThreeDCategory(space, snapshot, layout, category), at)));
+                    names.Add((FormatCategoryAxisLabel(snapshot.Data.Categories[category], layout, category), CategoryPoint(GetThreeDCategory(space, snapshot, layout, category), namesAt)));
             }
             int stride = GetCategoryLabelStride(count, space.Horizontal, layout);
             if (stride > 1 && layout.PlotDetails?.DateSlots == null) names = names.Where((_, index) => index % stride == 0).ToList();
-            if (space.Horizontal) AddSideLabels(names, at >= 1D ? 1D : inside && at > 0D ? -1D : outward, layout, style);
-            else AddEdgeLabels(names, 7D, floorStart, floorEnd, layout, style);
+            double namesOutward = namesAt >= 1D ? GetOutward(1D - axisSide, GetCornerDepth(space, 1D - axisSide)) : inside && namesAt > 0D ? -1D : outward;
+            if (space.Horizontal) AddSideLabels(names, namesOutward, layout, style);
+            else AddEdgeLabels(names, namesAt >= 1D ? -7D - GetAxisLabelBoxHeight(layout) : 7D, floorStart, floorEnd, layout, style);
             if (GetCategoryLevels(snapshot, layout) is { } levels) {
-                if (levels.Joined || !space.Horizontal && IsSteep(space.Project(floorStart), space.Project(floorEnd)))
+                if (levels.Joined || steep)
                     ReportRenderApproximation(snapshot.Name, "The outer levels of nested category names are left out of this view of a 3-D chart.");
-                else if (space.Horizontal) AddLevelsBeside(levels, names.Select(name => MeasureAxisLabelWidth(name.Item1, layout)).DefaultIfEmpty(0D).Max());
-                else AddLevelsBelow(levels);
+                else if (space.Horizontal) AddLevelsBeside(levels, names.Select(name => MeasureAxisLabelWidth(name.Item1, layout)).DefaultIfEmpty(0D).Max(), namesAt, namesOutward);
+                else AddLevelsBelow(levels, namesAt);
             }
         }
         if (space.SeriesTitle is { } title && !below) {
-            OfficeChartLayout text = WithAxisTitleText(layout);
+            OfficeChartLayout text = WithAxisTitleText(layout, style);
             OfficeColor color = style.AxisTitleColor ?? style.MutedTextColor;
             double titleSize = text.AxisLabelFontSize.ToPoints(), box = Math.Max(10D, titleSize + 2D), lineHeight = titleSize * AxisTitleLineHeight;
             for (int line = 0; line < title.Lines.Count; line++) {
@@ -259,16 +263,18 @@ public static partial class OfficeChartDrawingRenderer {
             }).ToList(), 7D, openStart, openEnd, layout, style);
         }
 
+        // The tick marks of bars go with the line where their axis crosses.
+        OfficeChartSpacePoint UprightAt(double at) => space.Horizontal && inside ? new OfficeChartSpacePoint(crossing, at * height, front) : new OfficeChartSpacePoint(axisSide, at * height, upright);
+
         OfficePoint CategoryPoint(double category, double value) => space.Project(space.Horizontal
-            ? value > 0D && value < 1D ? new OfficeChartSpacePoint(value, category * height, front) : Outside(value >= 1D ? 1D - axisSide : axisSide, category * height, upright)
+            ? value > 0D && value < 1D ? new OfficeChartSpacePoint(value, category * height, front) : value >= 1D ? Outside(1D - axisSide, category * height, GetCornerDepth(space, 1D - axisSide)) : Outside(axisSide, category * height, upright)
             : new OfficeChartSpacePoint(category, value > 0D ? value * height : space.Bottom, value >= 1D ? back : front));
 
         OfficeChartSpacePoint Outside(double side, double y, double depth) =>
             new(side == space.SideWall ? space.OuterSide : side, y, side == space.OpenSide && depth == back ? space.OuterBack : depth);
 
         void Tick(OfficeChartSpacePoint at, double x, double y, OfficeChartAxisTickMark mark, double length, bool category) {
-            // The separators of nested names stand in for tick marks.
-            if (mark == OfficeChartAxisTickMark.None || category && GetCategoryLevels(snapshot, layout) is { Joined: false }) return;
+            if (mark == OfficeChartAxisTickMark.None || category && separated) return;
             OfficePoint point = space.Project(at);
             double outside = mark == OfficeChartAxisTickMark.Inside ? 0D : length, within = mark == OfficeChartAxisTickMark.Outside ? 0D : length;
             AddPointLine(space.Drawing, new[] { new OfficePoint(point.X - x * within, point.Y - y * within), new OfficePoint(point.X + x * outside, point.Y + y * outside) },
@@ -278,46 +284,54 @@ public static partial class OfficeChartDrawingRenderer {
         // Where a category begins along its axis, from the left or from the bottom.
         double GetBoundary(int category) => layout.ReverseCategoryAxis ? 1D - category / (double)count : category / (double)count;
 
-        // The names of the groups follow the axis below the other names, separated by upright lines.
-        void AddLevelsBelow(OfficeChartCategoryLevels levels) {
+        // The names of the groups follow the other names away from the axis, separated by upright lines.
+        void AddLevelsBelow(OfficeChartCategoryLevels levels, double at) {
             IReadOnlyList<LevelRow> rows = GetLevelRows(snapshot, layout, levels, Distance(space.Project(floorStart), space.Project(floorEnd)));
+            bool above = at >= 1D;
             double top = 0D;
             for (int index = 0; index < rows.Count; index++) {
                 double rowHeight = index == 0 ? GetLabelLineHeight(layout) + LevelPadding : rows[index].Height;
                 if (index > 0) {
                     foreach ((int start, int end, IReadOnlyList<string> lines) in rows[index].Cells) {
-                        OfficePoint center = space.Project(new OfficeChartSpacePoint((GetBoundary(start) + GetBoundary(end)) / 2D, space.Bottom, front));
+                        OfficePoint center = CategoryPoint((GetBoundary(start) + GetBoundary(end)) / 2D, at);
                         double wide = lines.Max(line => MeasureAxisLabelWidth(line, layout)) + 4D;
-                        AddLabelLines(space.Drawing, lines, center.X - wide / 2D, center.Y + 7D + top, wide, style.MutedTextColor, style, layout);
+                        AddLabelLines(space.Drawing, lines, center.X - wide / 2D, above ? center.Y - top - 7D - lines.Count * GetLabelLineHeight(layout) : center.Y + 7D + top, wide, style.MutedTextColor, style, layout);
                     }
                 }
-                LevelRow separated = index == 0 && layout.HorizontalAxisMajorTickMark == OfficeChartAxisTickMark.None ? rows[1] : rows[index];
+                LevelRow parts = index == 0 && layout.HorizontalAxisMajorTickMark == OfficeChartAxisTickMark.None ? rows[1] : rows[index];
                 if (layout.ShowCategoryAxisLine)
-                    foreach (int boundary in separated.Cells.Select(cell => cell.Start).Concat(new[] { count })) {
-                        OfficePoint edge = space.Project(new OfficeChartSpacePoint(GetBoundary(boundary), space.Bottom, front));
-                        AddSeparator(new OfficePoint(edge.X, edge.Y + top), new OfficePoint(edge.X, edge.Y + top + rowHeight));
+                    foreach (int boundary in parts.Cells.Select(cell => cell.Start).Concat(new[] { count })) {
+                        OfficePoint edge = CategoryPoint(GetBoundary(boundary), at);
+                        AddSeparator(new OfficePoint(edge.X, above ? edge.Y - top : edge.Y + top), new OfficePoint(edge.X, above ? edge.Y - top - rowHeight : edge.Y + top + rowHeight));
                     }
                 top += rowHeight;
             }
         }
 
         // Beside horizontal bars the names of the groups are turned upright, and the lines between them are level.
-        void AddLevelsBeside(OfficeChartCategoryLevels levels, double inner) {
+        void AddLevelsBeside(OfficeChartCategoryLevels levels, double inner, double at, double direction) {
             double near = ThreeDLabelGap + inner + LevelNameGap, band = GetVerticalLevelWidth(layout);
             for (int index = 0; index < levels.Outer.Count; index++) {
                 foreach ((int start, int end, string name) in GetGroupSpans(levels.Outer[index], count)) {
                     OfficePoint first = Edge(start), last = Edge(end);
-                    AddTurnedLabel(space.Drawing, name, (first.X + last.X) / 2D + outward * (near + index * band + band / 2D), (first.Y + last.Y) / 2D, Math.Abs(last.Y - first.Y), -90D, style.MutedTextColor, style, layout);
+                    AddTurnedLabel(space.Drawing, name, (first.X + last.X) / 2D + direction * (near + index * band + band / 2D), (first.Y + last.Y) / 2D, Math.Abs(last.Y - first.Y), -90D, style.MutedTextColor, style, layout);
                     if (!layout.ShowCategoryAxisLine) continue;
                     AddBoundary(start, index);
                     if (end == count) AddBoundary(end, index);
                 }
             }
 
-            OfficePoint Edge(int category) => space.Project(Outside(axisSide, GetBoundary(category) * height, upright));
+            // Tick marks separate the names nearest to the axis as well.
+            if (layout.ShowCategoryAxisLine && layout.VerticalAxisMajorTickMark != OfficeChartAxisTickMark.None)
+                foreach (int category in Enumerable.Range(1, count - 1).Except(GetGroupSpans(levels.Outer[0], count).Select(span => span.Start))) {
+                    OfficePoint edge = Edge(category);
+                    AddSeparator(edge, new OfficePoint(edge.X + direction * near, edge.Y));
+                }
+
+            OfficePoint Edge(int category) => CategoryPoint(GetBoundary(category), at);
             void AddBoundary(int category, int index) {
                 OfficePoint edge = Edge(category);
-                AddSeparator(new OfficePoint(edge.X + outward * (index == 0 ? 0D : near + index * band), edge.Y), new OfficePoint(edge.X + outward * (near + (index + 1) * band), edge.Y));
+                AddSeparator(new OfficePoint(edge.X + direction * (index == 0 ? 0D : near + index * band), edge.Y), new OfficePoint(edge.X + direction * (near + (index + 1) * band), edge.Y));
             }
         }
 
