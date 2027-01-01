@@ -132,6 +132,17 @@ namespace OfficeIMO.Word {
             return new ListInfoSnapshotScope(active);
         }
 
+        /// <summary>The label a list paragraph had before the tracked changes.</summary>
+        internal sealed class FormerListMarker {
+            internal FormerListMarker(ListInfo info, string marker) {
+                Info = info;
+                Marker = marker;
+            }
+
+            internal ListInfo Info { get; }
+            internal string Marker { get; }
+        }
+
         /// <summary>A tracked change of a paragraph's numbering.</summary>
         internal enum ListRevision { None, Added, Removed }
 
@@ -205,6 +216,10 @@ namespace OfficeIMO.Word {
                 };
             }
 
+            internal ListInfo WithFormer(FormerListMarker former) => this with { Former = former };
+
+            /// <summary>The different label the paragraph had before the tracked changes, which a markup view shows struck before this one.</summary>
+            internal FormerListMarker? Former { get; init; }
             /// <summary>The tracked change of the paragraph's numbering a markup view shows on this label.</summary>
             internal ListRevision Revision { get; }
             internal bool LegalNumbering { get; }

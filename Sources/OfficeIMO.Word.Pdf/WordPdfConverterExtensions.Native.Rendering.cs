@@ -908,7 +908,7 @@ namespace OfficeIMO.Word.Pdf {
                     }
                     markerRun = measuredMarker;
                     PdfCore.PdfTextRun? markerStrut = CreateNativeListMarkerFontStrut(marker.Value.Marker, paragraph, measuredMarker, nativeFontMap);
-                    builder.AddRuns(SplitNativeListMarkerCase(measuredMarker, paragraph, textStyle));
+                    builder.AddRuns(CreateNativeListMarkerRuns(measuredMarker, paragraph, textStyle, nativeFontMap));
                     if (markerStrut != null) builder.AddRuns(new[] { markerStrut });
                 } else builder.AddText(marker.Value.Marker);
                 if (useAlignedMarkerColumn) {

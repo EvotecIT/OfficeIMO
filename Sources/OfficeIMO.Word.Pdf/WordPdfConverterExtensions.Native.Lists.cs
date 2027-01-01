@@ -391,9 +391,18 @@ namespace OfficeIMO.Word.Pdf {
             WordParagraph paragraph,
             NativeResolvedTextStyle textStyle,
             NativeFontMap? nativeFontMap,
-            bool includeSuffix = true) {
+            bool includeSuffix = true,
+            bool former = false) {
             WordDocumentTraversal.ListInfo? info = WordDocumentTraversal.GetListInfo(paragraph);
             NativeListMarkerRevision? revision = GetNativeListMarkerRevision(paragraph);
+            double? size = textStyle.EffectiveFontSize;
+            if (former) {
+                OfficeXmlNode properties = paragraph.Node().WChild("pPr");
+                info = info?.Former?.Info;
+                revision = new NativeListMarkerRevision(deleted: true, properties.WChild("pPrChange"), coversSuffix: false);
+                // The old label has the size its paragraph mark had.
+                size = properties.WChild("rPr").WChild("rPrChange").WChild("rPr").WChild("sz").WInt32("val") / 2D ?? size;
+            }
             bool struck = (info?.MarkerStrike ?? textStyle.Strike) || revision?.Deleted == true;
             if (info == null) {
                 return textStyle.ApplyTo(new PdfCore.PdfTextRun(marker + (includeSuffix ? " " : string.Empty), bold: textStyle.Bold,
@@ -416,7 +425,7 @@ namespace OfficeIMO.Word.Pdf {
                 color: revision?.Color ?? ParseNativeColor(info.Value.MarkerColorHex) ?? textStyle.MarkerColor,
                 italic: info.Value.MarkerItalic ?? textStyle.Italic,
                 strikethrough: struck,
-                fontSize: ((double?)(info.Value.MarkerFontSize ?? textStyle.EffectiveFontSize) is double physicalLength2 ? global::OfficeIMO.OfficeLength.Points(physicalLength2) : (global::OfficeIMO.OfficeLength?)null),
+                fontSize: ((double?)(info.Value.MarkerFontSize ?? size) is double physicalLength2 ? global::OfficeIMO.OfficeLength.Points(physicalLength2) : (global::OfficeIMO.OfficeLength?)null),
                 standardFont: ResolveNativeListMarkerFont(info.Value, marker, textStyle, nativeFontMap),
                 fontFamily: symbol?.Family ?? (nativeFontMap != null
                     ? ResolveNativeListMarkerFontFamily(info.Value, marker, textStyle, nativeFontMap)
