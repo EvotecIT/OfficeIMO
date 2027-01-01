@@ -33,7 +33,7 @@ public static partial class PowerPointOdpConverterExtensions {
         if (text && flipY) exact = false;
         if (!custom && preset == "rect") return null;
         if (!custom && !text && preset == "ellipse") return target.AddEllipse(bounds, source.Name);
-        if (!(width > 0D && height > 0D) || !PowerPointSlideImageRenderer.TryCreateShapeGeometry(source, width, height, out OfficePresetGeometry? geometry)) { exact = false; return null; }
+        if (!(width > 0D && height > 0D) || !PowerPointSlideImageRenderer.TryCreateShapeGeometry(source, width, height, out OfficePresetGeometry? geometry, Stretch(width, source.Width), Stretch(height, source.Height))) { exact = false; return null; }
         // ODP has no lighter and darker parts of one fill.
         if (geometry!.Parts.Any(static part => part.Fill is not (OfficePresetPartFill.Normal or OfficePresetPartFill.None))) exact = false;
         bool single = !text && (geometry.IsPlain || line);
@@ -64,6 +64,9 @@ public static partial class PowerPointOdpConverterExtensions {
             new XAttribute(OdfNamespaces.Draw + "text-areas", string.Join(" ", new[] { left, top, left + area.Width, top + area.Height }.Select(Unit))),
             new XAttribute(OdfNamespaces.Draw + "enhanced-path", path.ToString())));
         return result;
+
+        // A group stretches the corners of a shape with it.
+        static double Stretch(double shown, OfficeLength own) => own.ToPoints() is > 0D and var length ? shown / length : 1D;
 
         OfficePoint Turn(double x, double y) {
             double angle = (source.Rotation ?? 0D) * Math.PI / 180D, fromX = x - width / 2D, fromY = y - height / 2D;
@@ -200,7 +203,8 @@ public static partial class PowerPointOdpConverterExtensions {
         target.StrokeLineJoin = outlines.SelectMany(static outline => outline.Children().ToList()).Select(static part => part.LocalName).FirstOrDefault(static name => name is "round" or "bevel" or "miter") switch {
             "round" => OfficeStrokeLineJoin.Round, "bevel" => OfficeStrokeLineJoin.Bevel, "miter" => OfficeStrokeLineJoin.Miter, _ => null
         };
-        if (!PowerPointSlideImageRenderer.IsLineShape(source) && source.GeometryPropertiesForExport().Child(Drawing, "custGeom").IsNone) return;
+        // Other shapes are closed and show no arrowheads.
+        if (target.Element.Name.LocalName is not ("line" or "connector" or "path" or "custom-shape")) return;
         target.StrokeStartMarker = Marker("headEnd");
         target.StrokeEndMarker = Marker("tailEnd");
 

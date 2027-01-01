@@ -184,7 +184,8 @@ public static partial class PowerPointOdpConverterExtensions {
         private void WriteEffect(XElement source, OfficeXmlNode parent, bool first) {
             OfficeXmlNode time = Time(Append(parent, "par"));
             WritePreset(source, time);
-            WriteTiming(source, time);
+            // An action without an effect around it states its length and repetition itself.
+            if (!IsAction(source)) WriteTiming(source, time);
             if (time.Attribute("fill") == null) time.SetAttribute("fill", "hold");
             time.SetAttribute("nodeType", (string?)source.Attribute(NodeType) switch {
                 "with-previous" => "withEffect", "after-previous" => "afterEffect", "on-click" => "clickEffect", _ => first ? "clickEffect" : "withEffect"
@@ -232,7 +233,7 @@ public static partial class PowerPointOdpConverterExtensions {
             if (Smil(source, "autoReverse") is "true" or "1") time.SetBooleanAttribute("autoRev", true);
             foreach ((string name, string odp) in new[] { ("accel", "accelerate"), ("decel", "decelerate") })
                 if (TryReadAnimationNumber(Smil(source, odp), out double share) && share is > 0D and <= 1D) time.SetInt32Attribute(name, (int)Math.Round(share * 100000D));
-            if (Smil(source, "end") != null) _approximated++;
+            if (Smil(source, "end") != null || Smil(source, "begin") is { } begin && begin is not ("indefinite" or "next") && !begin.Contains(".click") && !TryReadAnimationTime(begin, out _)) _approximated++;
         }
 
         private static string? Smil(XElement element, string name) => (string?)element.Attribute(OdfNamespaces.Smil + name);
@@ -303,7 +304,7 @@ public static partial class PowerPointOdpConverterExtensions {
                     action.SetAttribute("clrSpc", hue ? "hsl" : "rgb");
                     action.SetAttribute("dir", (string?)source.Attribute(OdfNamespaces.Anim + "color-interpolation-direction") == "counter-clockwise" ? "ccw" : "cw");
                     string[] values = Smil(source, "values")?.Split(';') ?? Array.Empty<string>();
-                    if (values.Length > 2) _approximated++;
+                    if (values.Length > 2 || Smil(source, "calcMode") == "discrete") _approximated++;
                     bool any = false;
                     foreach ((string part, string? value) in new[] { ("by", Smil(source, "by")), ("from", Smil(source, "from") ?? (values.Length > 1 ? values[0] : null)), ("to", Smil(source, "to") ?? values.LastOrDefault()) }) {
                         if (value == null) continue;

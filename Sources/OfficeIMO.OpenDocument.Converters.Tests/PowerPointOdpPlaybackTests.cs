@@ -71,6 +71,12 @@ public sealed class PowerPointOdpPlaybackTests {
             Assert.Equal(MediaParts(back), MediaParts(relative));
         }
 
+        // Pictures of sounds are pictures too.
+        using (PowerPointDocument plain = conversion.Value.ConvertToPowerPointWithEvidence(new OdpPowerPointExportOptions { IncludeImages = false }) is var kept ? kept.Value : throw new InvalidOperationException()) {
+            Assert.Single(plain.Slides[0].Shapes.OfType<PowerPointMedia>());
+            Assert.Contains(kept.Report.Mappings, static mapping => mapping.Feature == "images" && mapping.Status == OdfConversionMappingStatus.Unsupported);
+        }
+
         // ODP files hold no EMF pictures here, so this one is lost and reported.
         byte[] emf = new byte[108];
         foreach ((int place, int value) in new[] { (0, 1), (4, 88), (16, 99), (20, 99), (32, 2646), (36, 2646), (40, 0x464D4520), (44, 0x10000), (48, 108), (52, 2), (72, 1000), (76, 1000), (80, 265), (84, 265), (88, 14), (92, 20), (104, 20) })

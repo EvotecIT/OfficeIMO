@@ -18,7 +18,7 @@ public static partial class PowerPointOdpConverterExtensions {
     };
 
     /// <summary>Writes a slide number or date that ODP keeps up to date, with the text that the slide shows now.</summary>
-    private static bool TryAddOdpField(PowerPointParagraphInline field, XElement words, PowerPointToOdpTextConversionState state) {
+    private static bool TryAddOdpField(PowerPointParagraphInline field, XElement words, PowerPointToOdpTextConversionState state, string? language) {
         XElement? result = null;
         if (field.FieldType == "slidenum") {
             // ODP always counts from one.
@@ -26,7 +26,7 @@ public static partial class PowerPointOdpConverterExtensions {
         } else if (field.FieldType is { } type && DateFieldPatterns.TryGetValue(type, out string? pattern)) {
             bool time = pattern.IndexOf('Y') < 0 && pattern.IndexOf('y') < 0;
             result = new XElement(time ? OdpTimeField : OdpDateField,
-                new XAttribute(OdfNamespaces.Style + "data-style-name", GetOdpDateStyle(pattern, time, field.Run?.Language, words, state)));
+                new XAttribute(OdfNamespaces.Style + "data-style-name", GetOdpDateStyle(pattern, time, language, words, state)));
         }
         if (result == null) return false;
         OdfTextCodec.Append(result, field.Text);
@@ -43,6 +43,7 @@ public static partial class PowerPointOdpConverterExtensions {
         string[] culture = (language ?? string.Empty).Split('-');
         if (culture[0].Length is 2 or 3) {
             style.Add(new XAttribute(OdfNamespaces.Number + "language", culture[0]));
+            if (culture.Length > 1 && culture[1].Length == 4) style.Add(new XAttribute(OdfNamespaces.Number + "script", culture[1]));
             if (culture[culture.Length - 1].Length == 2 && culture.Length > 1) style.Add(new XAttribute(OdfNamespaces.Number + "country", culture[culture.Length - 1]));
         }
         // The order of day, month and year follows the language.
@@ -100,8 +101,8 @@ public static partial class PowerPointOdpConverterExtensions {
         XElement? style = null;
         try { style = styleName == null ? null : source.Styles.FindDataStyle(styleName, source.GetPartPath(field))?.Element; }
         catch (InvalidDataException) { }
-        string? language = (string?)style?.Attribute(OdfNamespaces.Number + "language"), country = (string?)style?.Attribute(OdfNamespaces.Number + "country");
-        return string.IsNullOrEmpty(language) ? null : string.IsNullOrEmpty(country) ? language : language + "-" + country;
+        string? language = (string?)style?.Attribute(OdfNamespaces.Number + "language"), script = (string?)style?.Attribute(OdfNamespaces.Number + "script"), country = (string?)style?.Attribute(OdfNamespaces.Number + "country");
+        return string.IsNullOrEmpty(language) ? null : string.Join("-", new[] { language, script, country }.Where(static part => !string.IsNullOrEmpty(part)));
     }
 
     /// <summary>Whether the PowerPoint field shows the date in the same form as the ODP one, apart from what follows the language.</summary>

@@ -104,6 +104,28 @@ public sealed class PowerPointOdpShapeLookTests {
     }
 
     [Fact]
+    public void ArcsKeepTheirArrowheadsAndStretchedGroupsTheirCorners() {
+        using PowerPointDocument source = PowerPointDocument.Create();
+        PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);
+        PowerPointAutoShape arc = slide.AddShape(OfficePresetShapeType.Arc, OfficeLength.Points(20D), OfficeLength.Points(20D), OfficeLength.Points(90D), OfficeLength.Points(90D));
+        arc.StrokeColor = OfficeColor.Blue;
+        arc.EndArrow = OfficeLineMarkerKind.Triangle;
+        PowerPointGroupShape group = slide.GroupShapes(new PowerPointShape[] {
+            slide.AddShape(OfficePresetShapeType.RoundRectangle, OfficeLength.Points(200D), OfficeLength.Points(20D), OfficeLength.Points(100D), OfficeLength.Points(100D)),
+            slide.AddRectangle(OfficeLength.Points(200D), OfficeLength.Points(20D), OfficeLength.Points(50D), OfficeLength.Points(50D))
+        });
+        group.Width = OfficeLength.Points(200D);
+
+        OdpShape[] shapes = source.ConvertToOdpWithEvidence().Value.Slides[0].Shapes.SelectMany(static shape => shape is OdpGroup inner ? inner.Shapes : new[] { shape }).ToArray();
+        Assert.Contains(shapes, static shape => shape.StrokeEndMarker != null);
+        // The corner is twice as wide as high: a sixth of 100 points, stretched sideways.
+        string path = (string)Assert.Single(shapes, static shape => shape.Element.Name == OdfNamespaces.Draw + "path").Element.Attribute(OdfNamespaces.Svg + "d")!;
+        double[] places = path.Split(new[] { ' ', ',', 'M', 'L', 'C', 'Z' }, StringSplitOptions.RemoveEmptyEntries).Select(static number => double.Parse(number, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+        Assert.Contains(places, static place => Math.Abs(place - 3333.4D) < 2D);
+        Assert.Contains(places, static place => Math.Abs(place - 1666.7D) < 2D);
+    }
+
+    [Fact]
     public void GradientsThatStayUprightAndThinArrowsLookTheSame() {
         using PowerPointDocument source = PowerPointDocument.Create();
         PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);

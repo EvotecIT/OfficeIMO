@@ -305,28 +305,80 @@ public sealed class OdpPowerPointTextTests {
         Assert.Equal(approximated, report.Mappings.Where(static mapping => mapping.Feature == "animation-timing").Sum(static mapping => mapping.Count));
     }
 
+    [Theory]
+    [InlineData("smil:begin=\"1s\"", 0)]
+    [InlineData("smil:begin=\"other.end\"", 1)]
+    [InlineData("smil:calcMode=\"discrete\"", 1)]
+    public void AnActionWithoutAnEffectAroundItKeepsItsTimingOrIsReported(string timing, int approximated) {
+        using PowerPointDocument target = Convert(string.Empty, string.Empty, string.Empty, out OdfConversionReport report, pages:
+            "<draw:page draw:id=\"page1\" draw:master-page-name=\"Standard\"><draw:rect xml:id=\"r1\" draw:id=\"r1\" " + Box + "/><anim:par presentation:node-type=\"timing-root\"><anim:seq presentation:node-type=\"main-sequence\">" +
+            "<anim:animateColor smil:dur=\"2s\" " + timing + " smil:targetElement=\"r1\" smil:attributeName=\"fillColor\" smil:from=\"#000000\" smil:to=\"#ff0000\"/></anim:seq></anim:par></draw:page>");
+        using var package = new ZipArchive(new MemoryStream(target.ToBytes()));
+        using Stream part = package.GetEntry("ppt/slides/slide1.xml")!.Open();
+        // Only the action itself has a length, so nothing ends before it does.
+        XElement time = Assert.Single(XDocument.Load(part).Descendants(), static element => (string?)element.Attribute("dur") == "2000");
+        Assert.Equal("cBhvr", time.Parent!.Name.LocalName);
+        Assert.Equal(approximated, report.Mappings.Where(static mapping => mapping.Feature == "animation-timing").Sum(static mapping => mapping.Count));
+    }
+
+    [Fact]
+    public void ThePaintedBackgroundStaysBehindTheShapesOfTheMaster() {
+        const string styles = "<style:style style:name=\"back\" style:family=\"drawing-page\"><style:drawing-page-properties draw:fill=\"gradient\" draw:fill-gradient-name=\"Glow\"/></style:style>";
+        const string glow = "<draw:gradient draw:name=\"Glow\" draw:style=\"radial\" draw:start-color=\"#ffffff\" draw:end-color=\"#0000ff\"/>";
+        string logo = "<draw:ellipse draw:name=\"Logo\" " + Box + "/>";
+        using PowerPointDocument target = Convert(styles, logo, string.Empty, out _, styleDefinitions: glow, masterStyle: "back",
+            pages: "<draw:page draw:master-page-name=\"Standard\"/><draw:page draw:master-page-name=\"Standard\"/>");
+        Assert.All(target.Slides, static slide => Assert.Empty(slide.Shapes));
+        Assert.Equal(target.Slides[0].Layout!.Index, target.Slides[1].Layout!.Index);
+        Assert.Equal(new[] { "Background", "Logo" }, target.Slides[0].Layout!.Shapes.Select(static shape => shape.Name).Where(static name => name is "Background" or "Logo"));
+
+        // Shapes of a master that no slide shows are reported.
+        OdpDocument source = OdpDocument.Create();
+        OdpSlide slide = source.AddSlide("Own");
+        source.MasterPages[0].Element.Add(new XElement(OdfNamespaces.Draw + "rect", new[] { "x", "y", "width", "height" }.Select(static name => new XAttribute(OdfNamespaces.Svg + name, "1cm"))));
+        bool IsReported() => source.ConvertToPowerPointWithEvidence().Report.Mappings.Any(static mapping => mapping.Feature == "masters-layouts" && mapping.Status == OdfConversionMappingStatus.Approximated);
+        Assert.False(IsReported());
+        slide.Element.Attribute(OdfNamespaces.Draw + "master-page-name")!.Remove();
+        Assert.True(IsReported());
+    }
+
     [Fact]
     public void AVideoStaysWhenItsPictureCannotBeKept() {
         // A WebP picture, which slides cannot hold.
         const string picture = "UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==";
         using PowerPointDocument target = Convert(string.Empty, string.Empty,
-            "<draw:frame " + Box + "><draw:plugin xlink:href=\"https://example.com/clip.mp4\" draw:mime-type=\"video/mp4\"><draw:param draw:name=\"Mute\" draw:value=\"true\"/></draw:plugin>" +
+            "<draw:frame " + Box + "><draw:plugin xlink:href=\"https://example.com/clip.mp4\" draw:mime-type=\"video/mp4\"><draw:param draw:name=\"Mute\" draw:value=\"true\"/><draw:param draw:name=\"VolumeDB\" draw:value=\"-6\"/></draw:plugin>" +
             "<draw:image><office:binary-data>" + picture + "</office:binary-data></draw:image></draw:frame>", out OdfConversionReport report);
         Assert.True(Assert.Single(target.Slides[0].Shapes.OfType<PowerPointMedia>()).GetPlaybackOptions().Mute);
         Assert.Contains(report.Mappings, static mapping => mapping.Feature == "images" && mapping.Status == OdfConversionMappingStatus.Unsupported);
+        Assert.Contains(report.Mappings, static mapping => mapping.Feature == "media-playback" && mapping.Status == OdfConversionMappingStatus.Unsupported);
     }
 
-    [Fact]
-    public void ADateKeepsTheLanguageOfItsStyle() {
+    [Theory]
+    [InlineData("", "en-GB")]
+    [InlineData(" number:script=\"Latn\"", "en-Latn-GB")]
+    public void ADateKeepsTheLanguageOfItsStyle(string script, string language) {
         using PowerPointDocument target = Convert(
-            "<number:date-style xmlns:number=\"urn:oasis:names:tc:opendocument:xmlns:datastyle:1.0\" style:name=\"British\" number:language=\"en\" number:country=\"GB\" number:automatic-order=\"true\">" +
+            "<number:date-style xmlns:number=\"urn:oasis:names:tc:opendocument:xmlns:datastyle:1.0\" style:name=\"British\" number:language=\"en\" number:country=\"GB\"" + script + " number:automatic-order=\"true\">" +
             "<number:day/><number:text>/</number:text><number:month/><number:text>/</number:text><number:year number:style=\"long\"/></number:date-style>", string.Empty,
             "<draw:frame " + Box + "><draw:text-box><text:p><text:date style:data-style-name=\"British\">31/12/2026</text:date></text:p></draw:text-box></draw:frame>", out _);
         using var package = new ZipArchive(new MemoryStream(target.ToBytes()));
         using Stream part = package.GetEntry("ppt/slides/slide1.xml")!.Open();
         XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
         XElement field = Assert.Single(XDocument.Load(part).Descendants(a + "fld"));
-        Assert.Equal(("31/12/2026", "en-GB"), (field.Value, (string?)field.Element(a + "rPr")?.Attribute("lang")));
+        Assert.Equal(("31/12/2026", language), (field.Value, (string?)field.Element(a + "rPr")?.Attribute("lang")));
+
+        // The language comes back, also when the whole paragraph states it.
+        using PowerPointDocument inherited = OfficeIMO.OpenDocument.Converters.Tests.PowerPointOdpPlaybackTests.Edit(target, root => {
+            XElement own = root.Descendants(a + "fld").Single();
+            own.Element(a + "rPr")!.Attribute("lang")!.Remove();
+            own.Parent!.Elements(a + "pPr").Remove();
+            own.Parent.AddFirst(new XElement(a + "pPr", new XElement(a + "defRPr", new XAttribute("lang", language))));
+        });
+        foreach (PowerPointDocument source in new[] { target, inherited }) {
+            XElement style = Assert.Single(source.ConvertToOdpWithEvidence().Value.Package.GetXml("content.xml").Descendants(OdfNamespaces.Number + "date-style"));
+            Assert.Equal(language, string.Join("-", new[] { "language", "script", "country" }.Select(name => (string?)style.Attribute(OdfNamespaces.Number + name)).Where(static value => value != null)));
+        }
     }
 
     [Fact]

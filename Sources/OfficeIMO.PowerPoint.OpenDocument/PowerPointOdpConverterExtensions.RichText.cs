@@ -120,12 +120,12 @@ public static partial class PowerPointOdpConverterExtensions {
                         ApplyPowerPointRun(run, link, options, PowerPointEffectiveRunStyleResolver.ResolveLinkColor(run, state.Slide) ?? color, inheritsBold, inherited);
                         if (scale < 1D && link.FontSize is { } linkSize) link.FontSize = Shrink(linkSize, scale);
                         if (!string.IsNullOrWhiteSpace(run.HyperlinkTooltip)) state.UnsupportedHyperlinkTooltips++;
-                        if (inlineNode.Kind == PowerPointParagraphInlineKind.Field) CountField(inlineNode, link.Element);
+                        if (inlineNode.Kind == PowerPointParagraphInlineKind.Field) CountField(inlineNode, link.Element, inherited);
                     } else {
                         OdpRun words = targetParagraph.AddRun(run.Text);
                         ApplyPowerPointRun(run, words, options, color, inheritsBold, inherited);
                         if (scale < 1D && words.FontSize is { } size) words.FontSize = Shrink(size, scale);
-                        if (inlineNode.Kind == PowerPointParagraphInlineKind.Field) CountField(inlineNode, words.Element);
+                        if (inlineNode.Kind == PowerPointParagraphInlineKind.Field) CountField(inlineNode, words.Element, inherited);
                     }
                     if (inlineNode.Kind != PowerPointParagraphInlineKind.Field) state.TextRuns++;
                 }
@@ -159,8 +159,8 @@ public static partial class PowerPointOdpConverterExtensions {
             state.Paragraphs++;
         }
 
-        void CountField(PowerPointParagraphInline field, XElement words) {
-            if (TryAddOdpField(field, words, state)) state.KeptFields++;
+        void CountField(PowerPointParagraphInline field, XElement words, PowerPointEffectiveRunStyle? inherited) {
+            if (TryAddOdpField(field, words, state, inherited?.Language ?? field.Run?.Language)) state.KeptFields++;
             else state.Fields++;
         }
     }

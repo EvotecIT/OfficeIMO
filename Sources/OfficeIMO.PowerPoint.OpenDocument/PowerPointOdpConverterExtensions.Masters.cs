@@ -314,7 +314,7 @@ public static partial class PowerPointOdpConverterExtensions {
         return (baseline.MasterPages[0].Name, baseline.Layouts[0].Name);
     });
 
-    private static int CountUnmappedOdpMasterLayouts(OdpDocument source) {
+    private static int CountUnmappedOdpMasterLayouts(OdpDocument source, ISet<XElement> shownMasterShapes) {
         IReadOnlyList<OdpMasterPage> masters = source.MasterPages;
         IReadOnlyList<OdpPresentationLayout> layouts = source.Layouts;
         if (masters.Count == 0 && layouts.Count == 0) return 0;
@@ -323,7 +323,8 @@ public static partial class PowerPointOdpConverterExtensions {
         XNamespace draw = "urn:oasis:names:tc:opendocument:xmlns:drawing:1.0";
         XDocument styles = source.Package.GetXml("styles.xml");
         bool hasContent = styles.Descendants(style + "master-page").Any(master => master.Elements().Any(element =>
-                element.Name.Namespace != OdfNamespaces.Draw || element.Attribute(OdfNamespaces.Presentation + "class") != null)) ||
+                element.Name.Namespace != OdfNamespaces.Draw || element.Attribute(OdfNamespaces.Presentation + "class") != null ||
+                !element.DescendantsAndSelf().Any(shownMasterShapes.Contains))) ||
             styles.Descendants(style + "presentation-page-layout").Any(layout =>
                 layout.Elements(presentation + "placeholder").Any() || layout.Elements().Any(element =>
                     element.Name != presentation + "placeholder"));

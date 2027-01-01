@@ -56,8 +56,8 @@ public static partial class PowerPointOdpConverterExtensions {
     }
 
     /// <summary>Adds the sound or video of a frame, or returns null when the slide cannot hold it.</summary>
-    private static PowerPointMedia? AddPowerPointMedia(OdpDocument source, XElement frame, PowerPointSlide target, OfficeRect bounds, out bool lostPicture) {
-        lostPicture = false;
+    private static PowerPointMedia? AddPowerPointMedia(OdpDocument source, XElement frame, PowerPointSlide target, OfficeRect bounds, bool includePicture, out bool lostPicture, out bool lostVolume) {
+        lostPicture = lostVolume = false;
         if (frame.Element(OdfNamespaces.Draw + "plugin") is not { } plugin || (string?)plugin.Attribute(OdfNamespaces.XLink + "href") is not { Length: > 0 } href) return null;
         string? type = (string?)plugin.Attribute(OdfNamespaces.Draw + "mime-type");
         // Some programs name every sound and video alike.
@@ -81,12 +81,15 @@ public static partial class PowerPointOdpConverterExtensions {
         // The sound or video stays when PowerPoint cannot show its picture.
         if ((string?)frame.Element(OdfNamespaces.Draw + "image")?.Attribute(OdfNamespaces.XLink + "href") is { Length: > 0 } reference) {
             string picture = OdfPackagePath.NormalizeHref(reference);
-            try {
+            if (!includePicture) lostPicture = true;
+            else try {
                 byte[] image = source.GetPackageEntryBytes(picture);
                 if (OfficeImageReader.TryIdentifyByContent(image, picture, out _)) result.ReplacePosterImage(image);
                 else lostPicture = true;
             } catch (Exception exception) when (exception is InvalidOperationException or NotSupportedException or ArgumentException or InvalidDataException or OfficeLimitExceededException) { lostPicture = true; }
         }
+        lostVolume = plugin.Elements(OdfNamespaces.Draw + "param").Any(static item =>
+            string.Equals((string?)item.Attribute(OdfNamespaces.Draw + "name"), "VolumeDB", StringComparison.OrdinalIgnoreCase) && (string?)item.Attribute(OdfNamespaces.Draw + "value") is not (null or "" or "0"));
         bool loop = IsOn("loop"), mute = IsOn("mute");
         return loop || mute ? result.SetPlaybackOptions(new PowerPointMediaPlaybackOptions { Loop = loop, Mute = mute }) : result;
 

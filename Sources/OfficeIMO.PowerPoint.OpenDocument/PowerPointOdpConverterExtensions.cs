@@ -428,7 +428,7 @@ public static partial class PowerPointOdpConverterExtensions {
         }
 
         int textBoxes = 0, paragraphs = 0, textRuns = 0, hyperlinks = 0, externalHyperlinks = 0, pictures = 0, tables = 0, basicShapes = 0;
-        int mediaFrames = 0, approximatedTransitions = 0, animations = 0, approximatedAnimations = 0, unsupportedAnimations = 0;
+        int mediaFrames = 0, mediaPlayback = 0, approximatedTransitions = 0, animations = 0, approximatedAnimations = 0, unsupportedAnimations = 0;
         int notes = 0, transitions = 0, unsupportedTransitions = 0, unsupportedShapes = 0, unsupportedPictures = 0, transformedShapes = 0;
         int listParagraphs = 0, approximatedRuns = 0, unsupportedHyperlinks = 0, unsupportedHyperlinkBehaviors = 0;
         int skippedBasicFormatting = 0, skippedNotes = 0, noteContainers = 0, unsupportedNoteContent = 0;
@@ -519,8 +519,9 @@ public static partial class PowerPointOdpConverterExtensions {
                 shape.Element.Attribute(OdfNamespaces.Presentation + "class") != null)
                 unsupportedPlaceholderRoles++;
             if (shape.Element.Element(OdfNamespaces.Draw + "plugin") != null && TryToPowerPointBox(shape, out OfficeRect mediaBounds) &&
-                AddPowerPointMedia(source, shape.Element, targetSlide, mediaBounds, out bool lostPicture) is { } media) {
+                AddPowerPointMedia(source, shape.Element, targetSlide, mediaBounds, effective.IncludeImages, out bool lostPicture, out bool lostVolume) is { } media) {
                 if (lostPicture) unsupportedPictures++;
+                if (lostVolume) mediaPlayback++;
                 PlaceOdpShape(shape, OdgPage.ReadDrawnShape(source, shape.Element), media, ref unsupportedMeasurements, paint: false);
                 media.Name = shape.Name;
                 media.Hidden = shape.Hidden;
@@ -673,22 +674,27 @@ public static partial class PowerPointOdpConverterExtensions {
             if (slideShapes[slideIndex].Any(shape => shape.Element.Attribute(OdfNamespaces.Draw + "z-index") != null))
                 unsupportedShapes++;
 
+            // A shape that paints the background stays behind the shapes of the master, so it moves to the layout with them.
+            int painted = targetSlide.Shapes.Count;
             var ofMaster = masterText.Read(sourceSlide, slideIndex + 1).ToList();
             var shared = ofMaster.Where(static item => item.Shared).ToList();
             if (shared.Count > 0) {
                 string key = string.Join("|", shared.Select(item => string.Join(".", item.Shape.Element.AncestorsAndSelf().TakeWhile(static element => element.Name != OdfNamespaces.Style + "master-page")
-                    .Select(static element => element.ElementsBeforeSelf().Count().ToString(CultureInfo.InvariantCulture))))) + "|" + sourceSlide.MasterPageName;
+                    .Select(static element => element.ElementsBeforeSelf().Count().ToString(CultureInfo.InvariantCulture))))) + "|" + sourceSlide.MasterPageName +
+                    (painted > 0 && slideBackground.Loss ? "|" + (string?)sourceSlide.Element.Attribute(OdfNamespaces.Draw + "style-name") : string.Empty);
                 if (!masterLayouts.TryGetValue(key, out PowerPointSlideLayout? layout)) {
-                    int shapesBefore = targetSlide.Shapes.Count;
                     shared.ForEach(ConvertMasterShape);
-                    if (targetSlide.Shapes.Count > shapesBefore) {
-                        masterShapes += targetSlide.Shapes.Count - shapesBefore;
-                        layout = targetSlide.MoveShapesToNewLayout(shapesBefore, sourceSlide.MasterPageName ?? "Master");
+                    if (targetSlide.Shapes.Count > painted) {
+                        masterShapes += targetSlide.Shapes.Count - painted;
+                        layout = targetSlide.MoveShapesToNewLayout(0, sourceSlide.MasterPageName ?? "Master");
                         // The pictures moved with the shapes.
                         bulletPictures.Clear();
                     }
                     masterLayouts.Add(key, layout);
-                } else if (layout != null) targetSlide.SetLayout(layout);
+                } else if (layout != null) {
+                    targetSlide.Shapes.Take(painted).ToList().ForEach(static shape => shape.Remove());
+                    targetSlide.SetLayout(layout);
+                }
             }
             ofMaster.Where(static item => !item.Shared).ToList().ForEach(ConvertMasterShape);
 
@@ -746,9 +752,10 @@ public static partial class PowerPointOdpConverterExtensions {
         AddConverted(report, "images", pictures);
         AddConverted(report, "tables", tables);
         AddConverted(report, "paragraph-fields", fields.Values.Count(static kept => kept));
+        AddUnsupported(report, "media-playback", mediaPlayback, "The volume of sounds and videos was not transferred to PowerPoint.");
         AddConverted(report, "media", mediaFrames);
         AddConverted(report, "animations", animations);
-        AddApproximated(report, "animation-timing", approximatedAnimations, "Animations that end early, pass through more than two colors or use an effect that PowerPoint cannot play in reverse were simplified.");
+        AddApproximated(report, "animation-timing", approximatedAnimations, "Animations that end early or start after another one, change color in steps, pass through more than two colors or use an effect that PowerPoint cannot play in reverse were simplified.");
         AddUnsupported(report, "animations", unsupportedAnimations, "Sounds of animations, and animations that PowerPoint has no name for, were not transferred.");
         AddConverted(report, "basic-shapes", basicShapes);
         AddConverted(report, "speaker-notes", notes);
@@ -841,7 +848,7 @@ public static partial class PowerPointOdpConverterExtensions {
         AddUnsupported(report, "shape-transforms", transformedShapes, "Raw ODF transform expressions are not translated.");
         AddUnsupported(report, "relative-measurements", unsupportedMeasurements,
             "Relative or unsupported ODF text measurements could not be projected to fixed PowerPoint point sizes and were omitted.");
-        int approximatedOdpMasterLayouts = CountUnmappedOdpMasterLayouts(source);
+        int approximatedOdpMasterLayouts = CountUnmappedOdpMasterLayouts(source, shownMasterShapes);
         if (approximatedOdpMasterLayouts > 0) report.Add("masters-layouts", OdfConversionMappingStatus.Approximated,
             approximatedOdpMasterLayouts,
             "Effective solid backgrounds and common placeholder roles are retained, but distinct ODP masters, layouts, drawing content, and placeholder geometry are not reconstructed.");
