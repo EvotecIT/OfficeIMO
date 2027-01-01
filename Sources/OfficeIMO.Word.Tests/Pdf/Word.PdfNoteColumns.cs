@@ -109,6 +109,24 @@ public sealed class WordPdfNoteColumnsTests {
     }
 
     [Fact]
+    public void TextColumnsWithoutNotesDoNotLimitANoteTableWithNoteColumnsOfItsOwn() {
+        using WordDocument source = WordDocument.Create();
+        source.Sections[0].ColumnCount = 2;
+        source.AddParagraph("TEXT");
+        WordSection section = source.AddSection(WordSectionBreakType.Continuous);
+        section.ColumnCount = 1;
+        section.AddParagraph("TEXT").AddFootnote("NOTE");
+
+        using WordDocument columns = Reload(source, "word/document.xml", document => document.Descendants(Ns + "sectPr").Last()
+            .Add(new XElement(Ns15 + "footnoteColumns", new XAttribute(Ns + "val", 1))));
+        using PdfPigDocument pdf = Convert(Reload(columns, "word/footnotes.xml", notes => notes.Descendants(Ns + "p").Last().AddBeforeSelf(NoteTable(4000, 8000))), out string[] warnings);
+        Assert.DoesNotContain(PlacementWarning, warnings);
+        PdfPigPage page = Assert.Single(pdf.GetPages());
+        Assert.True(Find(page, "ROW1B").Left - Find(page, "ROW1A").Left > 190D);
+        Assert.True(Find(page, "ROW8A").Bottom < Find(page, "ROW1A").Bottom);
+    }
+
+    [Fact]
     public void AnEarlierSectionOfAnotherPageSizeDoesNotLimitANoteTable() {
         using WordDocument source = WordDocument.Create();
         source.Sections[0].ColumnCount = 4;

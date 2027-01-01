@@ -77,15 +77,25 @@ public static partial class WordPdfConverterExtensions {
     private static double?[] FindNativeNarrowFootnoteFrames(IReadOnlyList<WordSection> sections, WordPdfExportOptions? options) {
         var result = new double?[sections.Count];
         for (int start = 0, end; start < sections.Count; start = end) {
+            for (end = start + 1; end < sections.Count && SharesPage(sections[end - 1], sections[end]); end++) { }
+            // The first notes replace the unused columns of the text before them where they ask for columns of their own.
+            int first = start;
+            if (end - start > 1 && sections.Skip(start).Take(end - start).Any(section => GetNativeNoteColumnCount(section) > 0)) {
+                while (first < end && !HasFootnotes(sections[first])) first++;
+                if (first == end || GetNativeNoteColumnCount(sections[first]) == 0) first = start;
+            }
             double narrowest = double.PositiveInfinity;
-            for (end = start; end < sections.Count && (end == start || SharesPage(sections[end - 1], sections[end])); end++)
-                narrowest = Math.Min(narrowest, GetNativeNarrowestNoteFrame(sections[end], GetNativeFootnoteSectionWidth(sections[end], options)));
-            for (int index = start; index < end; index++) {
+            for (int index = first; index < end; index++)
+                narrowest = Math.Min(narrowest, GetNativeNarrowestNoteFrame(sections[index], GetNativeFootnoteSectionWidth(sections[index], options)));
+            for (int index = first; index < end; index++) {
                 double width = GetNativeFootnoteSectionWidth(sections[index], options);
                 result[index] = narrowest < width && !NativeDoubleEquals(narrowest, width) ? narrowest : null;
             }
         }
         return result;
+
+        static bool HasFootnotes(WordSection section) => EnumerateNativeNoteParagraphs(CollapseNativeParagraphElements(section.Elements))
+            .SelectMany(paragraph => EnumerateNativeVisibleNoteReferences(paragraph)).Any(reference => reference.IsW("footnoteReference"));
 
         // Another page size starts a new page, whatever the break asks for.
         bool SharesPage(WordSection before, WordSection section) {
