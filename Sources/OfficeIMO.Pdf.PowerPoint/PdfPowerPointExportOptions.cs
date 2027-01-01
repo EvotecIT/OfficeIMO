@@ -50,6 +50,9 @@ public sealed class PdfPowerPointExportOptions : OfficeOutputOptions {
     /// <summary>Cancellation observed during page rendering and at page, slide, and table boundaries. Set on the call's copy.</summary>
     internal CancellationToken CancellationToken { get; set; }
 
+    /// <summary>Whether the slides become ODP, where PowerPoint draws its underline below every link, whatever the file says.</summary>
+    internal bool ForOpenDocument { get; set; }
+
     /// <summary>Import strategy. Defaults to the richest safe projection available from the supplied source model.</summary>
     public PowerPointPdfImportMode Mode { get; set; } = PowerPointPdfImportMode.Auto;
 
@@ -216,7 +219,8 @@ public sealed class PdfPowerPointExportOptions : OfficeOutputOptions {
             TableWidth = TableWidth,
             TableHeight = TableHeight,
             EmptyPresentationTitle = EmptyPresentationTitle,
-            EmptyPresentationMessage = EmptyPresentationMessage
+            EmptyPresentationMessage = EmptyPresentationMessage,
+            ForOpenDocument = ForOpenDocument
         };
         CopyOutputOptionsTo(copy);
         return copy;

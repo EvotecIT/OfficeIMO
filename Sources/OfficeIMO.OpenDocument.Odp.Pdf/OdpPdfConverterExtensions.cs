@@ -23,6 +23,8 @@ public static partial class OdpPdfConverterExtensions {
     private static PdfOdpConversionResult ConvertOdpCore(this PdfCore.PdfDocument source, PdfPowerPoint.PdfPowerPointExportOptions? pdfOptions = null, PowerPointOdpExportOptions? openDocumentOptions = null, System.Threading.CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(source);
+        pdfOptions = pdfOptions?.Clone() ?? new PdfPowerPoint.PdfPowerPointExportOptions();
+        pdfOptions.ForOpenDocument = true;
         PdfPowerPoint.PdfPowerPointConversionResult pdf =
             PdfPowerPoint.PdfPowerPointConverterExtensions.ConvertToPowerPointWithEvidence(source, pdfOptions, cancellationToken);
         using (pdf.Value) {
@@ -39,6 +41,8 @@ public static partial class OdpPdfConverterExtensions {
     private static PdfOdpConversionResult ConvertOdpCore(this PdfCore.PdfDocumentReadResult source, PdfPowerPoint.PdfPowerPointExportOptions? pdfOptions = null, PowerPointOdpExportOptions? openDocumentOptions = null, System.Threading.CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(source);
+        pdfOptions = pdfOptions?.Clone() ?? new PdfPowerPoint.PdfPowerPointExportOptions();
+        pdfOptions.ForOpenDocument = true;
         PdfPowerPoint.PdfPowerPointConversionResult pdf =
             PdfPowerPoint.PdfPowerPointConverterExtensions.ConvertToPowerPointWithEvidence(source, pdfOptions, cancellationToken);
         using (pdf.Value) {

@@ -13,6 +13,8 @@ public sealed class OfficeRichTextSegment {
     // Native document adapters keep annotations attached through wrapping and shrinking.
     internal string? LinkUri { get; set; }
     internal string? LinkDestinationName { get; set; }
+    /// <summary>The color of the underline and strikethrough. Null takes the color of the text.</summary>
+    internal OfficeColor? DecorationColor { get; set; }
     internal OfficeTextTabLineLeaderPaint? TabLinePaint { get; set; }
     internal OfficeFontStyle FontStyle => (Bold ? OfficeFontStyle.Bold : OfficeFontStyle.Regular)
         | (Italic ? OfficeFontStyle.Italic : OfficeFontStyle.Regular);
@@ -21,7 +23,7 @@ public sealed class OfficeRichTextSegment {
         new OfficeRichTextSegment(text, width, FontSize, Color, Bold, Italic, Underline, FontFamily,
             Strikethrough, BackgroundColor, UnderlineStyle, StrikethroughStyle, Baseline) {
             AutomaticPairKerningThreshold = AutomaticPairKerningThreshold, LanguageId = LanguageId,
-            LinkUri = LinkUri, LinkDestinationName = LinkDestinationName, PreparedShaping = prepared,
+            LinkUri = LinkUri, LinkDestinationName = LinkDestinationName, DecorationColor = DecorationColor, PreparedShaping = prepared,
             TabLinePaint = text == Text ? TabLinePaint : null
         };
 
