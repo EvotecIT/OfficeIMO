@@ -11,16 +11,22 @@ Shows what Crystal Reports, RDL and RDLC files contain and which outputs they su
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Get-OfficeReportInfo [-Path] <string[]> [-FormatKey <byte[]>] [-ThrottleLimit <int>] [<CommonParameters>]
+Get-OfficeReportInfo [-Path] <string[]> [-FormatKey <byte[]>] [-CompareWith <string>] [-ThrottleLimit <int>] [<CommonParameters>]
+```
+
+### Directory
+```powershell
+Get-OfficeReportInfo -Directory <string> [-FormatKey <byte[]>] [-Find <string>] [-Recurse] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Get-OfficeReportInfo -LiteralPath <string[]> [-FormatKey <byte[]>] [-ThrottleLimit <int>] [<CommonParameters>]
+Get-OfficeReportInfo -LiteralPath <string[]> [-FormatKey <byte[]>] [-CompareWith <string>] [-ThrottleLimit <int>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-No queries are run and no rows are read.
+No queries are run and no rows are read. Directory searches include untrusted names and relative paths.
+A comparison lists changed properties without values. Unresolved means either definition is incomplete.
 
 ## EXAMPLES
 
@@ -37,14 +43,74 @@ Get-ChildItem ./Reports -Filter *.rpt | Get-OfficeReportInfo | Select-Object Pat
 
 Encrypted reports show a blocked finding unless you supply FormatKey.
 
+### EXAMPLE 3
+```powershell
+Get-OfficeReportInfo -Directory ./Reports -Find Orders -Recurse | Select-Object RelativePath, References, Blockers
+```
+
+
+### EXAMPLE 4
+```powershell
+(Get-OfficeReportInfo ./Before.rpt -CompareWith ./After.rpt).Changes
+```
+
+
 ## PARAMETERS
+
+### -CompareWith
+The literal path of a second RPT file. Each result includes Path, CompareWith and Changes.
+
+```yaml
+Type: String
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Directory
+A literal directory of Crystal reports. Returns a result for each RPT file, including unreadable files.
+
+```yaml
+Type: String
+Parameter Sets: Directory
+Aliases: None
+Possible values:
+
+Required: True
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Find
+A case-insensitive substring of a table alias, field, formula or parameter name. Omit to list all names.
+
+```yaml
+Type: String
+Parameter Sets: Directory
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -FormatKey
 The 16-byte key that decrypts encrypted Crystal reports. The module does not include it.
 
 ```yaml
 Type: Byte[]
-Parameter Sets: Path, LiteralPath
+Parameter Sets: Path, Directory, LiteralPath
 Aliases: None
 Possible values:
 
@@ -87,6 +153,22 @@ Accept pipeline input: True (ByValue)
 Accept wildcard characters: True
 ```
 
+### -Recurse
+Include RPT files in subdirectories.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Directory
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -ThrottleLimit
 Gets or sets the maximum number of concurrent background operations.
 
@@ -113,6 +195,8 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ## OUTPUTS
 
 - `OfficeIMO.Workflows.OfficeReportInspection`
+- `OfficeIMO.Reporting.ReportSearchResult`
+- `System.Management.Automation.PSObject`
 
 ## RELATED LINKS
 
