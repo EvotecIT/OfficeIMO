@@ -47,7 +47,7 @@ internal static partial class OfficeDrawingRasterRenderer {
         pixelTransform = OfficeTransform.Translate(left, top).Then(pixelTransform);
     }
 
-    private const int MaximumConvertedColors = 8192;
+    private const int MaximumConvertedColors = 65536;
 
     private static void ApplyPostCompositionColorTransform(OfficeRasterImage image,
         IOfficePostCompositionColorTransform? transform, CancellationToken cancellationToken) {

@@ -1,0 +1,9 @@
+{
+  "kind": "performance",
+  "pr": 5312,
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Pdf"
+  ],
+  "description": "PNG export of PDF pages takes less time, most of all for photographs under an output profile and pages with large translucent fills. PNG files of rendered pages are about 6 percent smaller with the same pixels."
+}

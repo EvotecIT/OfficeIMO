@@ -194,11 +194,19 @@ public static class OfficeColorSpaceConverter {
         blue = (0.0556434D * x) - (0.2040259D * y) + (1.0572252D * z);
     }
 
-    internal static void ConvertRgbToXyz(double red, double green, double blue, double targetWhiteX, double targetWhiteY, double targetWhiteZ, out double x, out double y, out double z) {
+    private static readonly double[] LinearBytes = CreateLinearBytes();
+
+    private static double[] CreateLinearBytes() {
+        var linear = new double[256];
+        for (int value = 0; value < linear.Length; value++) linear[value] = FromSrgb(value / 255D);
+        return linear;
+    }
+
+    internal static void ConvertRgbToXyz(OfficeColor color, double targetWhiteX, double targetWhiteY, double targetWhiteZ, out double x, out double y, out double z) {
         ValidateWhitePoint(targetWhiteX, targetWhiteY, targetWhiteZ);
-        double linearRed = FromSrgb(Clamp01(red));
-        double linearGreen = FromSrgb(Clamp01(green));
-        double linearBlue = FromSrgb(Clamp01(blue));
+        double linearRed = LinearBytes[color.R];
+        double linearGreen = LinearBytes[color.G];
+        double linearBlue = LinearBytes[color.B];
         x = (0.4124564D * linearRed) + (0.3575761D * linearGreen) + (0.1804375D * linearBlue);
         y = (0.2126729D * linearRed) + (0.7151522D * linearGreen) + (0.072175D * linearBlue);
         z = (0.0193339D * linearRed) + (0.119192D * linearGreen) + (0.9503041D * linearBlue);

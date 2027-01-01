@@ -507,9 +507,7 @@ public class OfficeColorSpaceConverterTests {
         Assert.Equal(3, components.Length);
 
         OfficeColorSpaceConverter.ConvertRgbToXyz(
-            source.R / 255D,
-            source.G / 255D,
-            source.B / 255D,
+            source,
             0.9642D,
             1D,
             0.8249D,
@@ -581,9 +579,7 @@ public class OfficeColorSpaceConverterTests {
             Math.Abs(relative[2] - absolute[2]) > 0.0001D);
 
         OfficeColorSpaceConverter.ConvertRgbToXyz(
-            source.R / 255D,
-            source.G / 255D,
-            source.B / 255D,
+            source,
             0.9642D,
             1D,
             0.8249D,

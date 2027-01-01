@@ -25,6 +25,21 @@ public partial class DrawingRasterTests {
         Assert.Equal(0, image.GetPixel(5, 1).A);
     }
 
+    [Fact]
+    public void TranslucentFillBlendsEveryPixelWithItsOwnBackdrop() {
+        var backdrop = new OfficeRasterImage(40, 12, OfficeColor.White);
+        for (int x = 0; x < 40; x++)
+            for (int y = 0; y < 12; y++)
+                if (x is > 5 and < 9 or > 20) backdrop.SetPixel(x, y, OfficeColor.FromRgba((byte)(x / 4 * 9), (byte)(y * 20), 30, (byte)(x < 30 ? 255 : 90)));
+        OfficeRasterImage painted = OfficeRasterImage.FromRgba32(40, 12, backdrop.GetPixels()), expected = OfficeRasterImage.FromRgba32(40, 12, backdrop.GetPixels());
+        OfficeColor fill = OfficeColor.FromRgba(200, 40, 90, 100);
+
+        new OfficeRasterCanvas(painted).FillRectangle(2, 1, 36, 10, fill);
+
+        for (int x = 2; x < 38; x++) for (int y = 1; y < 11; y++) expected.BlendPixel(x, y, fill);
+        Assert.Equal(expected.GetPixels(), painted.GetPixels());
+    }
+
     [Theory]
     [InlineData(false, 48)]
     [InlineData(true, 48)]
