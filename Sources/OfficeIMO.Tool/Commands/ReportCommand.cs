@@ -1,4 +1,5 @@
 using OfficeIMO.Reporting;
+using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Excel;
 using OfficeIMO.Reporting.Html;
 using OfficeIMO.Tool.Agent;
@@ -10,11 +11,16 @@ internal static class ReportCommand {
     internal const string Usage = """
         Usage:
           officeimo report inspect <input.rpt|rdl|rdlc> [--format-key-file <file>]
+          officeimo report inspect <directory> [--find <name>] [--recurse] [--format-key-file <file>]
+          officeimo report inspect <input.rpt> --compare <other.rpt> [--format-key-file <file>]
           officeimo report export <input.rpt|rdl|rdlc> <output.pdf|xlsx|docx|html|rtf|csv|json|xml>
               [--data <file.json>] [--parameter <name>=<value>] [--saved-data] [--format-key-file <file>] [--dataset <name>]
               [--excel-layout <data|pages>] [--html-layout <pages|responsive>] [--require-no-loss] [--force]
 
         Options:
+          --find <name>                     Match Crystal table aliases, fields, formulas and parameters by substring.
+          --recurse                         Include nested folders in a Crystal report search.
+          --compare <other.rpt>             List changes to the first definition in the second, omitting values.
           --data <file.json>                Rows by dataset name, and optionally parameter values.
           --parameter <name>=<value>        A report parameter. Repeat it for more parameters or more values.
           --saved-data                      Use the rows saved in a Crystal report.
@@ -38,19 +44,37 @@ internal static class ReportCommand {
             string input = args[1];
             bool export = args[0] == "export";
             if (export && args.Length < 3) return await UsageAsync().ConfigureAwait(false);
-            if (!OfficeReportInspection.Supports(input)) throw new NotSupportedException("Expected an RPT, RDL or RDLC file.");
-            if (!TryReadOptions(args.AsSpan(export ? 3 : 2), export, out var conversion, out string? keyFile))
+            if (!TryReadOptions(args.AsSpan(export ? 3 : 2), export, out var conversion, out var inspection))
                 return await UsageAsync().ConfigureAwait(false);
             var options = (OfficeReportExportOptions)conversion.RouteOptions!;
-            if (!File.Exists(input)) throw new FileNotFoundException("The report file was not found.");
+            bool directory = !export && Directory.Exists(input);
+            if ((!directory && (inspection.Find != null || inspection.Recurse))
+                || (inspection.Compare != null && (directory || !OfficeReportInspection.IsCrystal(input) || !OfficeReportInspection.IsCrystal(inspection.Compare))))
+                return await UsageAsync().ConfigureAwait(false);
+            if (!directory) {
+                if (!OfficeReportInspection.Supports(input)) throw new NotSupportedException("Expected an RPT, RDL or RDLC file.");
+                if (!File.Exists(input) || inspection.Compare != null && !File.Exists(inspection.Compare))
+                    throw new FileNotFoundException("The report file was not found.");
+            }
             if (options.DataPath != null && !File.Exists(options.DataPath)) throw new FileNotFoundException("The data file was not found.");
-            if (keyFile != null) {
+            if (inspection.KeyFile is { } keyFile) {
                 if (!File.Exists(keyFile)) throw new FileNotFoundException("The format key file was not found.");
                 options.Crystal.FormatKey = OfficeReportExportResult.ReadFormatKey(keyFile);
             }
             if (!export) {
-                var inspection = OfficeReportInspection.Inspect(input, options.Crystal.FormatKey, cancellationToken: token);
-                await output.WriteLineAsync(AgentJson.Serialize(inspection)).ConfigureAwait(false);
+                var settings = CrystalReportLoadOptions.UntrustedDefaults;
+                settings.FormatKey = options.Crystal.FormatKey;
+                if (directory) {
+                    var found = CrystalReport.Search(input, inspection.Find, inspection.Recurse, settings, token);
+                    await WriteItemsAsync(found).ConfigureAwait(false);
+                } else if (inspection.Compare is { } other) {
+                    var before = await CrystalReport.ReadDefinitionAsync(input, settings, token).ConfigureAwait(false);
+                    var after = await CrystalReport.ReadDefinitionAsync(other, settings, token).ConfigureAwait(false);
+                    await WriteItemsAsync(before.Compare(after, token)).ConfigureAwait(false);
+                } else {
+                    var summary = OfficeReportInspection.Inspect(input, settings.FormatKey, cancellationToken: token);
+                    await output.WriteLineAsync(AgentJson.Serialize(summary)).ConfigureAwait(false);
+                }
                 return (int)OfficeImoToolExitCode.Success;
             }
             destination = args[2];
@@ -76,20 +100,44 @@ internal static class ReportCommand {
             return (int)code;
         }
 
+        async Task WriteItemsAsync<T>(IReadOnlyList<T> items) {
+            token.ThrowIfCancellationRequested();
+            await output.WriteAsync('[').ConfigureAwait(false);
+            for (int i = 0; i < items.Count; i++) {
+                token.ThrowIfCancellationRequested();
+                if (i != 0) await output.WriteAsync(',').ConfigureAwait(false);
+                await output.WriteAsync(AgentJson.Serialize(items[i])).ConfigureAwait(false);
+            }
+            await output.WriteLineAsync("]").ConfigureAwait(false);
+        }
+
         async Task<int> UsageAsync() {
             await error.WriteLineAsync(Usage).ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.Usage;
         }
     }
 
-    private static bool TryReadOptions(ReadOnlySpan<string> args, bool export, out OfficeConversionOptions conversion, out string? keyFile) {
+    private sealed class InspectionOptions {
+        internal string? KeyFile { get; set; }
+        internal string? Compare { get; set; }
+        internal string? Find { get; set; }
+        internal bool Recurse { get; set; }
+    }
+
+    private static bool TryReadOptions(ReadOnlySpan<string> args, bool export, out OfficeConversionOptions conversion,
+        out InspectionOptions inspection) {
         var options = new OfficeReportExportOptions();
         conversion = new OfficeConversionOptions { FileConflict = OfficeFileConflictPolicy.Fail, RouteOptions = options };
-        keyFile = null;
+        inspection = new InspectionOptions();
         var parameters = new Dictionary<string, object?>(StringComparer.Ordinal);
         for (int index = 0; index < args.Length; index++) {
             string name = args[index];
-            if (!export && name != "--format-key-file") return false;
+            if (!export && name is not ("--format-key-file" or "--find" or "--compare" or "--recurse")) return false;
+            if (!export && name == "--recurse") {
+                if (inspection.Recurse) return false;
+                inspection.Recurse = true;
+                continue;
+            }
             if (name == "--saved-data") { options.Crystal.UseSavedData = true; continue; }
             if (name == "--require-no-loss") { conversion.LossPolicy = OfficeLossPolicy.Fail; continue; }
             if (name == "--force") { conversion.FileConflict = OfficeFileConflictPolicy.Replace; continue; }
@@ -97,7 +145,9 @@ internal static class ReportCommand {
             string value = args[index];
             switch (name) {
                 case "--data": options.DataPath = value; break;
-                case "--format-key-file": keyFile = value; break;
+                case "--format-key-file" when inspection.KeyFile == null: inspection.KeyFile = value; break;
+                case "--find" when !export && inspection.Find == null && ValidValue(value): inspection.Find = value; break;
+                case "--compare" when !export && inspection.Compare == null && ValidValue(value): inspection.Compare = value; break;
                 case "--dataset": options.DatasetName = value; break;
                 case "--excel-layout" when value is "data" or "pages":
                     options.ExcelLayout = value == "pages" ? ReportExcelLayout.Pages : ReportExcelLayout.Data;
@@ -117,5 +167,7 @@ internal static class ReportCommand {
         }
         if (parameters.Count > 0) options.Parameters = parameters;
         return true;
+
+        static bool ValidValue(string value) => !string.IsNullOrWhiteSpace(value) && !value.StartsWith("--", StringComparison.Ordinal);
     }
 }

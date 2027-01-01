@@ -66,6 +66,8 @@ internal static class AgentJson {
 [JsonSerializable(typeof(IReadOnlyList<WorkflowFinding>))]
 [JsonSerializable(typeof(AgentAccessibilityResult))]
 [JsonSerializable(typeof(OfficeReportInspection))]
+[JsonSerializable(typeof(OfficeIMO.Reporting.ReportSearchResult))]
+[JsonSerializable(typeof(OfficeIMO.Reporting.Crystal.CrystalChange))]
 [JsonSerializable(typeof(OfficeReportExportResult))]
 [JsonSerializable(typeof(OfficeIMO.Workflows.OfficeHiddenDataReportDocument))]
 [JsonSerializable(typeof(OfficeIMO.Tool.Commands.OneNote.OneNoteFileExtractionResultDto))]

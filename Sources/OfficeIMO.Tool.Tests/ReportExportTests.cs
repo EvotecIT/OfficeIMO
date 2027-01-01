@@ -63,6 +63,25 @@ public sealed class ReportExportTests : IDisposable {
     }
 
     [Fact]
+    public async Task FolderInspectionReportsUnreadableCrystalFilesAndRejectsConflictingModes() {
+        string folder = _root.CreateSubdirectory("Nested").FullName;
+        File.WriteAllBytes(Path.Combine(folder, "Invalid.rpt"), [1, 2, 3]);
+        File.WriteAllText(Path.Combine(folder, "Other.rdl"), "<Report/>");
+        using var output = new MemoryStream();
+        using var error = new StringWriter();
+        int code = await OfficeImoToolApp.RunAsync(["report", "inspect", _root.FullName, "--find", "Items", "--recurse"],
+            Stream.Null, output, error);
+        Assert.True(code == 0, error.ToString());
+        using var document = JsonDocument.Parse(output.ToArray());
+        var entry = Assert.Single(document.RootElement.EnumerateArray());
+        Assert.Equal("Invalid.rpt", Path.GetFileName(entry.GetProperty("relativePath").GetString()));
+        Assert.Empty(entry.GetProperty("references").EnumerateArray());
+        Assert.NotEmpty(entry.GetProperty("blockers").GetProperty("Load").EnumerateArray());
+        Assert.NotEqual(0, await OfficeImoToolApp.RunAsync(["report", "inspect", _root.FullName, "--compare", "Other.rpt"],
+            Stream.Null, output, error));
+    }
+
+    [Fact]
     public async Task KeyFilesNeverShowTheirContent() {
         string report = Path.Combine(_root.FullName, "sales.rpt"), key = Path.Combine(_root.FullName, "key.txt");
         File.WriteAllText(report, "not a report");
