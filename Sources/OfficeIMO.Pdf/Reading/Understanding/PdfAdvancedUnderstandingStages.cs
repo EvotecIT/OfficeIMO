@@ -900,7 +900,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
             PdfUnderstandingLine first = current[0];
             PdfUnderstandingLine previous = current[current.Count - 1];
             if (HasProviderHierarchyBoundary(previous, candidate)) return true;
-            if (EndsBeforeColumnWraps(previous, candidate, columnWidth)) return true;
+            if (EndsBeforeColumnWraps(previous, candidate, columnWidth) || EndsWithLeaders(previous.Text)) return true;
             double verticalGap = previous.BaselineY - candidate.BaselineY;
             if (verticalGap <= 0D) return false;
             double em = Math.Max(1D, Math.Max(previous.FontSize, candidate.FontSize));
@@ -980,6 +980,13 @@ internal static partial class PdfAdvancedUnderstandingStages {
             PdfUnderstandingWord nextWord = candidate.Words[0];
             double wordSpace = candidate.FontSize * 0.25D;
             return previousWidth + wordSpace + (nextWord.XEnd - nextWord.XStart) <= columnWidth;
+        }
+
+        /// <summary>Whether dots lead from the text to the edge of its column, as in a form. The next line is another entry.</summary>
+        private static bool EndsWithLeaders(string text) {
+            int dots = 0, index = text.Length - 1;
+            for (; index >= 0 && (text[index] == '.' || char.IsWhiteSpace(text[index])); index--) if (text[index] == '.') dots++;
+            return dots > 4 && index >= 0;
         }
 
         /// <summary>Whether the line is full: the first word of the next line had no room left in it.</summary>
