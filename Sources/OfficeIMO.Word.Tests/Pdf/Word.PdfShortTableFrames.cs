@@ -23,6 +23,21 @@ public sealed class WordPdfShortTableFrameTests {
         Assert.Equal(expected, Pages(document, room));
     }
 
+    [Fact]
+    public void ATableWithANestedTableLeavesTheRepeatedHeaderOutToo() {
+        using WordDocument document = WordDocument.Create();
+        WordTable table = document.AddTable(3, 1, WordTableStyle.TableGrid);
+        table.RepeatHeaderRow = true;
+        Format(table.Rows[0].Cells[0].Paragraphs[0], "H");
+        Format(table.Rows[1].Cells[0].Paragraphs[0], "B1\nB2\nB3\nB4\nB5");
+        WordTable nested = table.Rows[2].Cells[0].AddTable(1, 1, WordTableStyle.TableGrid);
+        Format(nested.Rows[0].Cells[0].Paragraphs[0], "N");
+
+        string pages = Pages(document, 2);
+        Assert.StartsWith("H|B1 B2|B3 B4|H B5", pages, StringComparison.Ordinal);
+        Assert.Contains("N", pages);
+    }
+
     [Theory]
     [InlineData(2, "A|B1 B2|B3")]
     [InlineData(3, "A|B1 B2 B3")]
@@ -53,6 +68,6 @@ public sealed class WordPdfShortTableFrameTests {
         }).ToBytes();
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         return string.Join("|", pdf.GetPages().Select(page => string.Join(" ", page.GetWords()
-            .OrderByDescending(word => word.BoundingBox.Bottom).Select(word => word.Text))).Where(page => page.Length > 0));
+            .OrderByDescending(word => word.BoundingBox.Bottom).Select(word => word.Text))));
     }
 }
