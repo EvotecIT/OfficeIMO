@@ -63,6 +63,7 @@ internal sealed partial class CrystalLayoutReader {
     private bool _compactGroupBands;
     private bool _keepGroupTogether;
     private bool _repeatGroupHeaders;
+    private bool _hasContinuationFormula;
     private ReportPageBreak _betweenGroups;
 
     private CrystalLayoutReader(IReadOnlyList<CrystalDatabaseField> fields, CrystalCompiledDefinition compiled,
@@ -434,7 +435,8 @@ internal sealed partial class CrystalLayoutReader {
             ? new ReportPositionedGroupItem(DatasetName, groupHeaders, details, Bands(0x0099), _betweenGroups) {
                 HeaderUsesFirstRecord = _requiresGroupHeaderRecord,
                 HierarchyIndent = hierarchyIndent, HierarchySeparatorContentBottom = separatorContentBottom,
-                KeepTogether = _keepGroupTogether, RepeatHeadersOnNewPage = _repeatGroupHeaders, HasNestedBands = HasNestedBands
+                KeepTogether = _keepGroupTogether, RepeatHeadersOnNewPage = _repeatGroupHeaders,
+                HasContinuationFormula = _hasContinuationFormula, HasNestedBands = HasNestedBands
             }
             : details.Count == 1 && detailColumns is null ? details[0]
             : new ReportPositionedDetails(DatasetName, details) { Columns = detailColumns };

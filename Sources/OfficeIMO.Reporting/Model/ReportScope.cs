@@ -14,7 +14,7 @@ internal sealed class ReportScope {
         ReportGroupResult? recordGroup = null, int? pageNumber = null, int? pageCount = null, int? horizontalPageNumber = null,
         bool isPageFooter = false) {
         _state = state;
-        Landscape = parent?.Landscape;
+        Position = parent?.Position ?? default;
         Rows = rows;
         _name = name;
         _parent = parent;
@@ -44,7 +44,14 @@ internal sealed class ReportScope {
     internal int HorizontalPageNumber { get; }
     internal bool IsPageFooter { get; }
     internal TimeZoneInfo? PrintTimeZone => _state.PrintTimeZone;
-    internal bool? Landscape { get; private init; }
+    private readonly record struct PrintPosition(bool? Landscape, int GroupNumber, bool RepeatedHeader);
+    private PrintPosition Position { get; init; }
+    internal bool? Landscape => Position.Landscape;
+    internal bool RepeatedHeader => Position.RepeatedHeader;
+    internal int GroupNumber => Position.GroupNumber > 0 ? Position.GroupNumber
+        : throw new ReportException("REPORT_SCOPE_MISSING", "Group", "The current group number requires a group.");
+    internal int? HierarchyDepth => _recordGroup?.HierarchyDepth;
+    internal int HierarchicalChildren => _recordGroup?.HierarchicalChildren ?? -1;
     internal string? GroupKey => _recordGroup?.Key;
     internal double? NumericGroupKey => _recordGroup?.NumericKey;
 
@@ -98,12 +105,12 @@ internal sealed class ReportScope {
 
     internal ReportScope WithFormulaLocals(IReadOnlyList<object?> values) =>
         new(_state, Rows, _name, _parent, _recordGroup, PageNumber, PageCount, HorizontalPageNumber, IsPageFooter) {
-            Landscape = Landscape, FormulaLocals = values, CurrentFieldValue = CurrentFieldValue
+            Position = Position, FormulaLocals = values, CurrentFieldValue = CurrentFieldValue
         };
 
     internal ReportScope WithCurrentFieldValue(object? value) =>
         new(_state, Rows, _name, _parent, _recordGroup, PageNumber, PageCount, HorizontalPageNumber, IsPageFooter) {
-            Landscape = Landscape, CurrentFieldValue = value
+            Position = Position, CurrentFieldValue = value
         };
 
     internal ReportScope ForPageFooter(DataRow? row) =>
@@ -141,15 +148,21 @@ internal sealed class ReportScope {
         throw new ReportException("REPORT_READ_PASS_SCOPE", expression.Source, "The detail record has no prepared value for the read-pass accumulator.");
     }
 
-    internal ReportScope ForGroup(ReportGroupResult group) => new(_state, group.Rows, null, this, group);
+    internal ReportScope ForGroup(ReportGroupResult group, int number) =>
+        new(_state, group.Rows, null, this, group) { Position = Position with { GroupNumber = number, RepeatedHeader = false } };
+
+    internal ReportScope ForRepeatedHeader() =>
+        new(_state, Rows, _name, _parent, _recordGroup, PageNumber, PageCount, HorizontalPageNumber, IsPageFooter) {
+            Position = Position with { RepeatedHeader = true }
+        };
 
     internal ReportScope ForSection(ReportSection section) =>
         new(_state, Rows, _name, _parent, _recordGroup, PageNumber, PageCount, HorizontalPageNumber, IsPageFooter) {
-            Landscape = section.Width > section.Height
+            Position = Position with { Landscape = section.Width > section.Height }
         };
 
     internal ReportScope ForPage(int number, int? count = null, int horizontal = 1) =>
-        new(_state, Rows, _name, _parent, _recordGroup, number, count, horizontal) { Landscape = Landscape };
+        new(_state, Rows, _name, _parent, _recordGroup, number, count, horizontal) { Position = Position };
 
     // State belongs to the execution. A prepared report is reusable and may run
     // concurrently with different parameters and different random sequences.

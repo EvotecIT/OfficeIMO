@@ -130,7 +130,8 @@ internal sealed class CrystalFormulaTokens(string source, string name, bool basi
 
     internal static bool IsPrintFunction(string word) => word.ToUpperInvariant() is
         "DRILLDOWNGROUPLEVEL" or "RECORDSELECTION" or "GROUPSELECTION" or "CONTENTLOCALE" or "PRINTTIMEZONE"
-        or "DATATIMEZONE" or "CURRENTPAGEORIENTATION" or "CRPORTRAIT" or "CRLANDSCAPE";
+        or "DATATIMEZONE" or "CURRENTPAGEORIENTATION" or "CRPORTRAIT" or "CRLANDSCAPE"
+        or "INREPEATEDGROUPHEADER" or "GROUPNUMBER" or "GROUPINGLEVEL" or "COUNTHIERARCHICALCHILDREN" or "HIERARCHYLEVEL";
 
     internal static string? DocumentProperty(string word) => word.ToUpperInvariant() switch {
         "REPORTTITLE" => "Report Title",

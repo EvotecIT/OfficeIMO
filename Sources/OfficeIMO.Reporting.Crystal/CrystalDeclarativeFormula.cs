@@ -17,9 +17,10 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             : value;
 
     [Flags]
-    internal enum PrintFields { None = 0, PageNumber = 1, PageCount = 2, AdjacentRecord = 4, NumberCapture = 8, GroupSummary = 16, ReportSummary = 32, PrintDate = 64, DataRefresh = 128, ExplicitPrint = 256 }
+    internal enum PrintFields { None = 0, PageNumber = 1, PageCount = 2, AdjacentRecord = 4, NumberCapture = 8, GroupSummary = 16, ReportSummary = 32, PrintDate = 64, DataRefresh = 128, ExplicitPrint = 256,
+        RepeatedHeader = 512, GroupContext = 1024 }
     private const PrintFields PaginationFields = PrintFields.PageNumber | PrintFields.PageCount;
-    internal enum ReferenceKind { Field, Counter, ReportSummary, GroupName, Statistic, Document, Selection }
+    internal enum ReferenceKind { Field, Counter, ReportSummary, GroupName, Statistic, Document, Selection, GroupLevel }
 
     internal sealed record Operand(CrystalSavedFieldType Type, bool RequiresDetailRows,
         Func<ReportScope, CancellationToken, object?> Value, int Depth = 1, PrintFields PrintUsage = PrintFields.None,
@@ -225,6 +226,15 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             if (_printProperty is null) {
                 if (Take(TokenKind.Word, "RecordNumber")) return ResolveReference("Record Number", ReferenceKind.Counter);
                 if (Take(TokenKind.Word, "PageNofM")) return ResolveReference("Page N of M", ReferenceKind.Counter);
+                if (Take(TokenKind.Word, "InRepeatedGroupHeader"))
+                    return new Operand(CrystalSavedFieldType.Boolean, false, (scope, _) => scope.RepeatedHeader,
+                        PrintUsage: PrintFields.RepeatedHeader);
+                if (Take(TokenKind.Word, "GroupNumber"))
+                    return new Operand(CrystalSavedFieldType.Number, false, (scope, _) => (double)scope.GroupNumber,
+                        PrintUsage: PrintFields.GroupContext, IsInteger: true);
+                if (Take(TokenKind.Word, "GroupingLevel")) return ReadGroupingLevel();
+                if (Take(TokenKind.Word, "CountHierarchicalChildren")) return ReadHierarchy(depth, countChildren: true);
+                if (Take(TokenKind.Word, "HierarchyLevel")) return ReadHierarchy(depth, countChildren: false);
                 if (Take(TokenKind.Word, "RecordSelection")) return ResolveReference("RecordSelection", ReferenceKind.Selection);
                 if (Take(TokenKind.Word, "GroupSelection")) return ResolveReference("GroupSelection", ReferenceKind.Selection);
                 if (Take(TokenKind.Word, "DrillDownGroupLevel"))

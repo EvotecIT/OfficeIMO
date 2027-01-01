@@ -36,8 +36,9 @@ internal sealed partial class ReportRecordExecution {
             scope.SpendWork(1);
             var (id, depth) = pending.Pop();
             visited++;
-            yield return new OrderedGroup(id.ToString(CultureInfo.InvariantCulture), [instances[id]], id, depth);
-            if (children.TryGetValue(id, out var branch)) Push(branch, depth + 1);
+            children.TryGetValue(id, out var branch);
+            yield return new OrderedGroup(id.ToString(CultureInfo.InvariantCulture), [instances[id]], id, depth, branch?.Count ?? 0);
+            if (branch is not null) Push(branch, depth + 1);
         }
         if (visited != instances.Count) {
             throw new ReportException("REPORT_GROUP_HIERARCHY", parentField, "A parent ID is missing or the hierarchy contains a cycle.");

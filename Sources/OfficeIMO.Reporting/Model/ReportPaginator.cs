@@ -123,7 +123,7 @@ internal static partial class ReportPaginator {
         }
 
         void StartPage(int horizontal = 1, bool restartNumbering = false, DataRow? record = null,
-            IReadOnlyList<ReportBand>? repeatedGroupHeaders = null) {
+            IEnumerable<ReportBand>? repeatedGroupHeaders = null) {
             EndPage();
             RequirePageAvailable();
             horizontalPage = horizontal;

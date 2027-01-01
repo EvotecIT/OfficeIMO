@@ -481,6 +481,24 @@ internal sealed partial class CrystalReportProgram {
                     operands.Add(symbol, input);
                     return input;
                 }
+                if (kind == CrystalDeclarativeFormula.ReferenceKind.GroupLevel) {
+                    Require(references.TryGetValue(symbol, out var key), "Undeclared grouping field");
+                    string field = Resolve(key).Name;
+                    int level = 0, match = 0;
+                    for (var group = _group; group is not null; group = group.Child) {
+                        token.ThrowIfCancellationRequested();
+                        ++level;
+                        if (group.Field != field) continue;
+                        Require(match == 0, "Ambiguous grouping field");
+                        match = level;
+                    }
+                    Require(match > 0, "Field does not identify a group");
+                    // Register the original field separately. A value reference to
+                    // the same column still needs a row, unlike its group level.
+                    if (!operands.ContainsKey(symbol)) operands.Add(symbol, DeclarativeOperand(key, Bind));
+                    return new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Number, false, (_, _) => (double)match,
+                        PrintUsage: CrystalDeclarativeFormula.PrintFields.ExplicitPrint, IsInteger: true);
+                }
                 if (kind == CrystalDeclarativeFormula.ReferenceKind.Selection) {
                     string? selected = symbol == "RecordSelection" ? _recordSelectionText : _groupSelectionText;
                     Require(selected is not null, "Missing selection formula");

@@ -580,6 +580,11 @@ internal sealed partial class CrystalLayoutReader {
                     throw Unsupported("Unqualified calculated field or scope.");
                 }
                 if (expression is CrystalDeclarativeFormula bound) {
+                    Require((bound.PrintUsage & CrystalDeclarativeFormula.PrintFields.GroupContext) == 0
+                        || bandType is 0x0097 or 0x0099 or 0x0095 && _dataset.Execution?.Group is { Child: null },
+                        "Group position outside a single group");
+                    _hasContinuationFormula |= bandType == 0x0097
+                        && (bound.PrintUsage & CrystalDeclarativeFormula.PrintFields.RepeatedHeader) != 0;
                     _requiresPrintDate |= (bound.PrintUsage & CrystalDeclarativeFormula.PrintFields.PrintDate) != 0;
                     _requiresDataRefresh |= (bound.PrintUsage & CrystalDeclarativeFormula.PrintFields.DataRefresh) != 0;
                 }

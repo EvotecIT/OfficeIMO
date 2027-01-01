@@ -6,6 +6,26 @@ namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalDeclarativeFormula {
     private sealed partial class Parser {
+        private Operand ReadGroupingLevel() {
+            Expect(TokenKind.Symbol, "(");
+            string field = Read(TokenKind.Field);
+            Expect(TokenKind.Symbol, ")");
+            return ResolveReference(field, ReferenceKind.GroupLevel);
+        }
+
+        private Operand ReadHierarchy(int depth, bool countChildren) {
+            var level = ReadNumberArgument(depth);
+            string name = _name;
+            var result = Call(CrystalSavedFieldType.Number, [level], (arguments, scope, _) => {
+                int requested = Integer(arguments[0], int.MinValue, int.MaxValue, name);
+                // The native hierarchy reader accepts a single parent-child group.
+                if (countChildren) return requested == 1 ? (double)scope.HierarchicalChildren : -1d;
+                if (requested == 1 && scope.HierarchyDepth is int current) return current + 1d;
+                throw new ReportException("CRYSTAL_PRINT_UNSUPPORTED", name, "The requested hierarchy is unavailable.");
+            }, integer: true);
+            return result with { PrintUsage = result.PrintUsage | PrintFields.GroupContext };
+        }
+
         // Orientation has two named values. It cannot participate in numeric
         // arithmetic and does not depend on a particular printer's enum values.
         private Condition ReadOrientation() {
