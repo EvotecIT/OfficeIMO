@@ -334,12 +334,16 @@ public sealed class PowerPointLegacyPptRenderingTests {
         OfficeXmlNode color = properties.AppendNew(a, "solidFill").AppendNew(a, "srgbClr");
         color.SetAttribute("val", "000000");
         color.AppendNew(a, "alpha").SetAttribute("val", "50000");
-        box.OwnerPartRef.MarkEdited();
+        EmbedFont(deck, properties);
         deck.Slides[0].BackgroundColor = OfficeColor.White;
         using PowerPointDocument saved = SaveAsPpt(deck);
-        // Without a font there is no picture, and the text keeps its color.
-        if (saved.Slides[0].Shapes.Count > 1) Assert.Equal(new[] { typeof(PowerPointTextBox), typeof(PowerPointImage) }, saved.Slides[0].Shapes.Select(shape => shape.GetType()));
+        Assert.Equal(new[] { typeof(PowerPointTextBox), typeof(PowerPointImage) }, saved.Slides[0].Shapes.Select(shape => shape.GetType()));
         Assert.Equal("#7F7F7F", Find(saved.Slides[0].CreateVisualSnapshot(), "Letters").Color?.ToString());
+
+        // A background that shows something else itself is not the color behind the letters.
+        deck.Slides[0].BackgroundColor = OfficeColor.FromRgba(255, 0, 0, 0);
+        using PowerPointDocument clear = SaveAsPpt(deck);
+        Assert.Equal("#000000", Find(clear.Slides[0].CreateVisualSnapshot(), "Letters").Color?.ToString());
     }
 
     [Fact]
@@ -352,20 +356,31 @@ public sealed class PowerPointLegacyPptRenderingTests {
         box.StrokeWidth = OfficeLength.Points(4D);
         OfficeXmlNode run = box.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "txBody").Child(a, "p").Child(a, "r");
         run.RemoveChildren(a, "rPr");
-        OfficeXmlNode glow = run.InsertBefore(run.CreateElement(a, "rPr"), run.FirstChild).AppendNew(a, "effectLst").AppendNew(a, "glow");
+        OfficeXmlNode properties = run.InsertBefore(run.CreateElement(a, "rPr"), run.FirstChild);
+        OfficeXmlNode glow = properties.AppendNew(a, "effectLst").AppendNew(a, "glow");
         glow.SetAttribute("rad", "63500");
         glow.AppendNew(a, "srgbClr").SetAttribute("val", "FF0000");
-        box.OwnerPartRef.MarkEdited();
+        EmbedFont(deck, properties);
 
         using PowerPointDocument saved = SaveAsPpt(deck);
 
-        // Without a font there is no picture.
-        foreach (PowerPointImage picture in saved.Slides[0].Shapes.OfType<PowerPointImage>()) {
-            OfficeRasterImage image = OfficeRasterImage.Load(picture.ToBytes())!;
-            for (int y = 0; y < image.Height; y++) {
-                for (int x = 0; x < image.Width; x++) Assert.False(image.GetPixel(x, y) is { A: > 0 } pixel && pixel.B > pixel.R, $"The line is in the picture at {x}, {y}.");
+        OfficeRasterImage image = OfficeRasterImage.Load(Assert.Single(saved.Slides[0].Shapes.OfType<PowerPointImage>()).ToBytes())!;
+        bool glows = false;
+        for (int y = 0; y < image.Height; y++) {
+            for (int x = 0; x < image.Width; x++) {
+                OfficeColor pixel = image.GetPixel(x, y);
+                Assert.False(pixel.A > 0 && pixel.B > pixel.R, $"The line is in the picture at {x}, {y}.");
+                glows |= pixel is { A: > 0, R: > 200 };
             }
         }
+        Assert.True(glows);
+    }
+
+    // The letters of the run get a font that is in the presentation, so their pictures do not depend on installed ones.
+    private static void EmbedFont(PowerPointDocument deck, OfficeXmlNode properties) {
+        string typeface = deck.EmbedFont(File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-Regular.ttf"))).Typeface;
+        properties.AppendNew(OfficeXmlNamespaces.DrawingML, "latin").SetAttribute("typeface", typeface);
+        deck.Slides[0].PartRef.MarkEdited();
     }
 
     [Theory]
