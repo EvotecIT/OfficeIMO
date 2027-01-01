@@ -100,7 +100,7 @@
 .imo-store-soon__text small { font-size: .72rem; color: var(--imo-text-secondary); }
 .imo-store-soon__status { margin-left: .35rem; padding: .2rem .5rem; border-radius: 999px; font-size: .64rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--imo-accent); background: color-mix(in srgb, var(--imo-accent) 13%, transparent); white-space: nowrap; }
 .imo-store-command { display: inline-flex; align-items: center; gap: .6rem; height: 48px; padding: 0 .5rem; border: 1px solid var(--imo-border); border-radius: 9px; background: #101c2c; color: #e4edf9; }
-.imo-store-command code { font-size: .8rem; background: transparent; color: inherit; border: 0; padding: 0; }
+.imo-store-command code, [data-theme] .imo-store-command code { font-size: .8rem; background: transparent; color: inherit; border: 0; padding: 0; }
 .imo-store-command button { border: 1px solid #637a99; padding: .35rem .7rem; border-radius: 6px; background: #1c304c; color: #fff; cursor: pointer; font-size: .78rem; }
 .imo-application-stores .imo-stores { margin: 1.2rem 0 0; }
 .imo-download-choice--featured h3 + p { margin-bottom: 0; }
