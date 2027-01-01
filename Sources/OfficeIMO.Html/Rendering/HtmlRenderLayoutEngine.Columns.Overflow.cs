@@ -29,7 +29,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// consuming the space in which following normal-flow siblings are placed.
     /// </summary>
     private MultiColumnPlan ProjectMultiColumnPaintOverflow(MultiColumnPlan plan, double targetHeight,
-        ColumnPageBands? pageBands) {
+        ColumnPageBands? pageBands, int? columnsForBoxes = null) {
         var painted = new List<MultiColumnFragment>();
         var projected = new HashSet<HtmlRenderFlowBlock>();
         bool changed = false;
@@ -43,8 +43,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     _options.MaxColumns, throwOnLimit: true, notes: plan.Notes,
                     floats: plan.Floats, pageBands: pageBands,
                     initialColumn: fragment.Column, initialY: fragment.Y);
-                bool ownsMetrics = true;
-                foreach (ColumnOverflowPaintPiece piece in SplitColumnOverflowPaint(overflow.Visuals)) {
+                bool ownsMetrics = true, repeatsGroups = false;
+                // Columns beside the box would widen the page, so a positioned box that needs them stays in its own column.
+                bool keepsBoxes = paint.ColumnCount > columnsForBoxes;
+                foreach (ColumnOverflowPaintPiece piece in SplitColumnOverflowPaint(overflow.Visuals, keepsBoxes)) {
                     CheckCancellation();
                     ChargeLayoutOperation("column overflow paint selection");
                     long selectedNodeCount = CountColumnOverflowPaintNodes(piece.Visual);
@@ -59,12 +61,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
                             fragment.Column, fragment.Y, carriesSourceFlow: false));
                     } else {
                         HtmlRenderFlowBlock selected = overflow.WithVisuals(new[] { piece.Visual });
+                        // The rows bring their repeated header and footer, not the boxes beside them.
+                        bool ownsGroups = !repeatsGroups && !piece.Visual.IsOutOfFlowPaint;
+                        repeatsGroups |= ownsGroups;
                         foreach (MultiColumnFragment item in paint.Fragments) {
                             CheckCancellation();
                             ChargeLayoutOperations(selectedNodeCount, "column overflow selected materialization");
                             painted.Add(new MultiColumnFragment(selected, item.Start, item.End,
                                 item.Column, item.Y, carriesSourceFlow: ownsMetrics,
-                                backgroundWindowEnd: item.BackgroundWindowEnd, repeatsEdges: item.RepeatsEdges));
+                                backgroundWindowEnd: item.BackgroundWindowEnd, repeatsEdges: item.RepeatsEdges) { Repeats = ownsGroups ? item.Repeats : null });
                         }
                         ownsMetrics = false;
                     }
@@ -79,6 +84,35 @@ internal sealed partial class HtmlRenderLayoutEngine {
             plan.UsedHeight, plan.RuleBands, plan.BalanceExtent, painted, plan.Notes, plan.Floats);
     }
 
+    /// <summary>The blocks with a positioned box that continues below them, with its end in the flow of the columns.</summary>
+    private IReadOnlyList<(HtmlRenderFlowBlock Block, double Extent)> ResolveContinuedColumnBoxes(IReadOnlyList<HtmlRenderFlowBlock> blocks) {
+        List<(HtmlRenderFlowBlock, double)>? found = null;
+        double top = 0D;
+        foreach (HtmlRenderFlowBlock block in blocks) {
+            if (block.ColumnOverflowContent != null
+                && ResolveColumnStaticPositionPaintExtent(block.Visuals) is var extent && extent > block.Height + 0.0001D)
+                (found ??= new()).Add((block, top + extent));
+            top += block.Height;
+        }
+        return found ?? (IReadOnlyList<(HtmlRenderFlowBlock, double)>)Array.Empty<(HtmlRenderFlowBlock, double)>();
+    }
+
+    /// <summary>Whether columns of a height also hold the positioned boxes that continue below their blocks.</summary>
+    private bool FitsContinuedColumnBoxes(MultiColumnPlan plan, IReadOnlyList<(HtmlRenderFlowBlock Block, double Extent)> boxes, double height,
+        int columns, ColumnPageBands? pageBands) {
+        if (boxes.Count == 0) return true;
+        var starts = new Dictionary<HtmlRenderFlowBlock, MultiColumnFragment>();
+        foreach (MultiColumnFragment fragment in plan.Fragments)
+            if (!starts.ContainsKey(fragment.Block)) starts.Add(fragment.Block, fragment);
+        foreach ((HtmlRenderFlowBlock block, _) in boxes) {
+            // The box takes no more than the rows and lines beside it, which need their whole height.
+            if (starts.TryGetValue(block, out MultiColumnFragment? first)
+                && BuildMultiColumnPlan(new[] { block.ColumnOverflowContent! }, height - 0.0001D, columns, throwOnLimit: false,
+                    pageBands: pageBands, initialColumn: first.Column, initialY: first.Y).ColumnCount > columns) return false;
+        }
+        return true;
+    }
+
     /// <summary>Overlapping source paint permits a cut only when each crossing fragment permits it.</summary>
     private bool IsLegalColumnPaintCut(MultiColumnPlan plan, double offset) {
         if (!plan.HasPaintOverflow) return true;
@@ -86,7 +120,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             CheckCancellation();
             ChargeLayoutOperation("column overflow parallel cut");
             if (!fragment.CarriesSourceFlow) continue;
-            if (offset <= fragment.Y + 0.0001D || offset >= fragment.Y + fragment.Height - 0.0001D) continue;
+            if (offset <= fragment.Top + 0.0001D || offset >= fragment.Bottom - 0.0001D) continue;
+            if (!fragment.CanBreakAt(fragment.Start + offset - fragment.Y)) return false;
             double sourceOffset = fragment.Start + offset - fragment.Y;
             ChargeLayoutOperations((long)fragment.Block.BreakOffsets.Count + fragment.Block.SafeBreakRanges.Count,
                 "column overflow source cut constraints");
@@ -99,7 +134,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     /// <summary>Retains paint order while separating positioned descendants from the contents that advance through columns.</summary>
-    private IReadOnlyList<ColumnOverflowPaintPiece> SplitColumnOverflowPaint(IReadOnlyList<HtmlRenderVisual> visuals) {
+    private IReadOnlyList<ColumnOverflowPaintPiece> SplitColumnOverflowPaint(IReadOnlyList<HtmlRenderVisual> visuals, bool keepsBoxes) {
         var result = new List<ColumnOverflowPaintPiece>();
         foreach (HtmlRenderVisual visual in visuals) result.AddRange(Split(visual));
         return result;
@@ -109,7 +144,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ChargeLayoutOperation("column overflow paint envelope");
             if (visual.IsOutOfFlowPaint || visual.PaintChildren is not { Count: > 0 } children)
                 return new[] { new ColumnOverflowPaintPiece(visual,
-                    visual.IsOutOfFlowPaint && !visual.FollowsColumnStaticPosition) };
+                    visual.IsOutOfFlowPaint && (keepsBoxes || !visual.FollowsColumnStaticPosition)) };
             var pieces = new List<(bool Positioned, List<HtmlRenderVisual> Visuals)>();
             foreach (HtmlRenderVisual child in children) {
                 foreach (ColumnOverflowPaintPiece piece in Split(child)) {

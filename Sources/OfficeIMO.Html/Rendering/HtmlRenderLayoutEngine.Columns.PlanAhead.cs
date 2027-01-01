@@ -63,9 +63,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             foreach (IElement later in _plannedColumnRegions.Skip(index)) {
                 _pagedColumnContexts.Remove(later);
                 MarkColumnHolders(later, _changedColumnHolders);
-                IElement holder = ColumnRegionHolder(later);
-                if (!_pendingColumnRegions.TryGetValue(holder, out List<IElement>? pending)) _pendingColumnRegions.Add(holder, pending = new());
-                if (!pending.Contains(later)) pending.Add(later);
+                AddPendingColumnRegion(later);
             }
             _plannedColumnRegions.Clear();
             _columnPlanAhead = 1;
@@ -119,7 +117,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 if (planned > limit || ++position >= pending.Count) return;
                 IElement candidate = pending[position];
                 HtmlRenderFlowBlock source = _pagedColumnRegions[candidate];
-                if (!StandsInBlockFlow(candidate, owner) || !TryLocateColumnRegion(block, owner, candidate, out double candidateStart, out double candidateContent)
+                if (TakesPagesFromRow(candidate) || !StandsInBlockFlow(candidate, owner) || !TryLocateColumnRegion(block, owner, candidate, out double candidateStart, out double candidateContent)
                     || candidateStart < end - 0.0001D) return;
                 int authored = Array.BinarySearch(breaks, end - 0.0001D);
                 if (authored < 0) authored = ~authored;

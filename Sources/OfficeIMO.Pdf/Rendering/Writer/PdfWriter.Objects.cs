@@ -276,6 +276,8 @@ internal static partial class PdfWriter {
         public int? StructElementIndex { get; set; }
         public PageStructElement? StructureParentElement { get; set; }
         public PageImage? LinkedImage { get; set; }
+        /// <summary>The equation whose parts this link lies on.</summary>
+        public PdfInlineEquation? EquationSource { get; set; }
         public int ObjectId { get; set; }
     }
 

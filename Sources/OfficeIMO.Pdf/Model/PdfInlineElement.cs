@@ -84,6 +84,8 @@ public sealed class PdfInlineImage : PdfInlineElement {
     internal string? SearchableText { get; init; }
     /// <summary>The whole equation this drawing is a part of; parts set in turn are tagged as one formula.</summary>
     internal PdfInlineEquation? EquationSource { get; init; }
+    /// <summary>Where a click on the drawing leads: an address or a named destination of the document, and what the link is called.</summary>
+    internal (string? Uri, string? DestinationName, string? Contents) Link { get; init; }
     /// <summary>Blocks laid out over the drawing, measured from its upper left corner, such as the text of an imported text box.</summary>
     internal PdfCanvasFlowItem? FrameContent { get; init; }
     /// <summary>White space at the end of the frame, in points, that may hang past the end of the line.</summary>
@@ -118,6 +120,7 @@ public sealed class PdfInlineImage : PdfInlineElement {
         EquationText = source.EquationText;
         SearchableText = source.SearchableText;
         EquationSource = source.EquationSource;
+        Link = source.Link;
         HangingSpace = source.HangingSpace;
         FrameContent = source.FrameContent;
         SpaceAbove = source.SpaceAbove;
@@ -141,6 +144,7 @@ public sealed class PdfInlineImage : PdfInlineElement {
         EquationText = source.EquationText;
         SearchableText = source.SearchableText;
         EquationSource = source.EquationSource;
+        Link = source.Link;
         HangingSpace = source.HangingSpace;
         SpaceAbove = source.SpaceAbove;
         LeadingBelow = source.LeadingBelow;
@@ -237,6 +241,7 @@ public sealed class PdfInlineImage : PdfInlineElement {
             EquationText = EquationText,
             SearchableText = SearchableText,
             EquationSource = EquationSource,
+            Link = Link,
             HangingSpace = HangingSpace * scale,
             SpaceAbove = SpaceAbove * scale,
             LeadingBelow = LeadingBelow * scale

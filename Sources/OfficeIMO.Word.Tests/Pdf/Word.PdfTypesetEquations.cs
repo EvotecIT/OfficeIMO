@@ -177,6 +177,72 @@ public partial class Word {
         Assert.All(inline, line => Assert.InRange(line.Left, 71D, 74D));
     }
 
+    // Word breaks a bracket with one content at the operators in it, and an operator outside the brackets comes first.
+    [Fact]
+    public void SaveAsPdf_BreaksAnEquationInsideABracketThatIsWiderThanTheLine() {
+        string Sum(int count) => "<m:r><m:t>" + string.Join("+", Enumerable.Repeat("abcdefgh", count)) + "</m:t></m:r>";
+        string Bracket(string content) => "<m:d><m:e>" + content + "</m:e></m:d>";
+        string Display(string content) => "<w:p><m:oMathPara><m:oMathParaPr><m:jc m:val=\"left\"/></m:oMathParaPr><m:oMath>" + content + "</m:oMath></m:oMathPara></w:p>";
+        List<(double Left, double Baseline, string Text)>? wide = EquationLines(Display("<m:r><m:t>y=</m:t></m:r>" + Bracket(Sum(16))));
+        if (wide == null) return;
+        Assert.True(wide.Count > 1);
+        Assert.StartsWith("y=(abcdefgh+", wide[0].Text, StringComparison.Ordinal);
+        Assert.All(wide.Skip(1), line => Assert.StartsWith("+", line.Text, StringComparison.Ordinal));
+        Assert.EndsWith(")", wide[wide.Count - 1].Text, StringComparison.Ordinal);
+
+        List<(double Left, double Baseline, string Text)> outside = EquationLines(Display(Bracket(Sum(5)) + "<m:r><m:t>+</m:t></m:r>" + Bracket(Sum(5))))!;
+        Assert.Equal(2, outside.Count);
+        Assert.StartsWith("+(", outside[1].Text, StringComparison.Ordinal);
+
+        // A line break of the document before the brackets stays, also when the bracket at the line start is split twice.
+        string broken = "<m:r><m:t>y=</m:t></m:r><m:r><w:br/></m:r>" + Bracket(Bracket(Sum(16)));
+        foreach (string paragraph in new[] { "<w:p><w:r><w:t xml:space=\"preserve\">Text </w:t></w:r><m:oMath>" + broken + "</m:oMath></w:p>", Display(broken) }) {
+            List<(double Left, double Baseline, string Text)> lines = EquationLines(paragraph)!;
+            Assert.EndsWith("y=", lines[0].Text, StringComparison.Ordinal);
+            Assert.StartsWith("((abcdefgh", lines[1].Text, StringComparison.Ordinal);
+        }
+    }
+
+    // Word lets these run off the page. The PDF keeps every argument on it, at full size.
+    [Fact]
+    public void SaveAsPdf_KeepsTheArgumentsOfAWideFunctionOnThePage() {
+        string arguments = string.Concat(Enumerable.Range(1, 60).Select(index => "<m:e><m:r><m:t>w" + index + "</m:t></m:r></m:e>"));
+        string body = "<w:p><m:oMathPara><m:oMath><m:d><m:dPr><m:sepChr m:val=\",\"/></m:dPr>" + arguments + "</m:d></m:oMath></m:oMathPara></w:p>";
+        List<(double Left, double Baseline, string Text)>? lines = EquationLines(body);
+        if (lines == null) return;
+        Assert.Equal("(" + string.Join(",", Enumerable.Range(1, 60).Select(index => "w" + index)) + ")", string.Concat(lines.Select(line => line.Text)));
+        Assert.True(lines[0].Baseline - lines[1].Baseline > 11D);
+        using PdfPigDocument pdf = OpenEquations(body)!;
+        Assert.All(pdf.GetPage(1).Letters, letter => Assert.InRange(letter.EndBaseLine.X, 72D, 540.5D));
+    }
+
+    // A piece may be split again. The text for copying neither loses nor repeats a character, also where linear text adds
+    // parentheses that no part of the equation shows, as around the square bracket of this function.
+    [Fact]
+    public void EquationTextSurvivesSplittingBracketsTwice() {
+        string Bracket(string content) => "<m:d><m:e>" + content + "</m:e></m:d>";
+        const string sum = "<m:r><m:t>a+b</m:t></m:r>", list = "<m:d><m:dPr><m:sepChr m:val=\",\"/></m:dPr><m:e>" + sum + "</m:e><m:e>" + sum + "</m:e></m:d>";
+        string power = "<m:sSup><m:e>" + Bracket(sum + "<m:r><m:t>+</m:t></m:r>" + list) + "</m:e><m:sup><m:r><m:t>n+1</m:t></m:r></m:sup></m:sSup>";
+        using WordDocument document = LoadReviewMarkupDocument("<w:p><m:oMath><m:func><m:fName><m:r><m:t>f</m:t></m:r></m:fName><m:e>" + Bracket(power + "<m:r><m:t>+</m:t></m:r>" + list).Replace("<m:d><m:e><m:sSup>", "<m:d><m:dPr><m:begChr m:val=\"[\"/><m:endChr m:val=\"]\"/></m:dPr><m:e><m:sSup>") + "</m:e></m:func></m:oMath></w:p>");
+        WordEquation equation = Assert.Single(document.Equations);
+        Assert.StartsWith("f([", equation.Text, StringComparison.Ordinal);
+        IReadOnlyList<WordEquationLayoutPiece> pieces = equation.ToLayoutPieces();
+        for (int round = 0; round < 4; round++) {
+            Assert.Equal(equation.Text, string.Concat(pieces.Select(piece => piece.Text)));
+            pieces = pieces.SelectMany(piece => piece.GetParts() is { Count: > 0 } parts ? parts : new[] { piece }).ToArray();
+        }
+        Assert.True(pieces.Count > 6);
+    }
+
+    // The stops of a paragraph are no tabs in its text.
+    [Fact]
+    public void SaveAsPdf_KeepsTheTextBeforeATabInPlaceBesideAnEquation() {
+        List<(double Left, double Baseline, string Text)>? lines = EquationLines("<w:p><w:pPr><w:tabs><w:tab w:val=\"center\" w:pos=\"4500\"/></w:tabs></w:pPr>" +
+            "<w:r><w:t>Left</w:t></w:r><w:r><w:tab/></w:r>" + TypesetFraction + "</w:p>");
+        if (lines == null) return;
+        Assert.InRange(lines.Min(line => line.Left), 71D, 74D);
+    }
+
     [Fact]
     public void SaveAsPdf_BreaksALongEquationInATableCellAtTheCellWidth() {
         string paragraph = "<w:p><m:oMathPara><m:oMathParaPr><m:jc m:val=\"left\"/></m:oMathParaPr><m:oMath><m:r><m:t>y=" +
@@ -352,14 +418,25 @@ public partial class Word {
     }
 
     private static List<(double Left, double Baseline, string Text)>? EquationLines(string body) {
+        using PdfPigDocument? pdf = OpenEquations(body);
+        if (pdf == null) return null;
+        // Word raises a bracket a little above the baseline of its line, by an amount that depends on the font.
+        const double SameLine = 1.5D;
+        var lines = new List<List<UglyToad.PdfPig.Content.Letter>>();
+        foreach (UglyToad.PdfPig.Content.Letter letter in pdf.GetPage(1).Letters.OrderByDescending(letter => letter.StartBaseLine.Y)) {
+            if (lines.Count == 0 || lines[lines.Count - 1].Last().StartBaseLine.Y - letter.StartBaseLine.Y > SameLine) lines.Add(new List<UglyToad.PdfPig.Content.Letter>());
+            lines[lines.Count - 1].Add(letter);
+        }
+        return lines.Select(line => (line.Min(letter => letter.Location.X), line[line.Count / 2].StartBaseLine.Y, string.Concat(line.OrderBy(letter => letter.Location.X)
+            .Select(letter => letter.Value.Normalize(NormalizationForm.FormKC))).Trim())).ToList();
+    }
+
+    private static PdfPigDocument? OpenEquations(string body) {
         using WordDocument document = LoadReviewMarkupDocument(body);
         using PdfDocument export = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }, out OfficeConversionReport report);
         // Hosts without a mathematical font keep the reported linear text.
         if (report.Diagnostics.Any(item => item.Code == "native-equation-linear-text" && item.Message.Contains("no math font"))) return null;
         Assert.DoesNotContain(report.Diagnostics, item => item.Code == "native-equation-linear-text");
-        using PdfPigDocument pdf = PdfPigDocument.Open(export.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
-        return pdf.GetPage(1).Letters.GroupBy(letter => Math.Round(letter.StartBaseLine.Y)).OrderByDescending(line => line.Key)
-            .Select(line => (line.Min(letter => letter.Location.X), line.First().StartBaseLine.Y, string.Concat(line.OrderBy(letter => letter.Location.X)
-                .Select(letter => letter.Value.Normalize(NormalizationForm.FormKC))).Trim())).ToList();
+        return PdfPigDocument.Open(export.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
     }
 }

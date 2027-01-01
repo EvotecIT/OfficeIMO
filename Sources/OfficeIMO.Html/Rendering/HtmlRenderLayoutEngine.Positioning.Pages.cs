@@ -14,6 +14,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
     // Page floats, footnotes, running elements and fixed boxes are painted whole.
     private int _undividedLayoutDepth;
     private bool _slicesOnlyAnchors;
+    // Pages also divide the boxes that take their place from a whole set of columns rather than from the content of one.
+    private IElement? _paintedColumns;
 
     private void ResetPositionedAnchors() {
         _positionedAnchors.Clear();
@@ -23,9 +25,23 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// <summary>Whether the pages place this box, rather than the block or the column around it.</summary>
     private bool IsPlacedByPages(PositionedElementRequest request) => _options.Mode == HtmlRenderMode.Paged
         && request.Style.Position == "absolute" && !request.IsViewportFixed
-        && _columnContentDepth == 0 && _columnSourceFlowContext == null && _undividedLayoutDepth == 0
+        && _columnContentDepth == 0 && (_columnSourceFlowContext == null || ReferenceEquals(request.ContainingBlock, _paintedColumns)) && _undividedLayoutDepth == 0
         && !ReferenceEquals(request.Element, _document.Body) && !ReferenceEquals(request.Element, _document.DocumentElement)
         && !IsAbsoluteDocumentRoot(request.ContainingBlock);
+
+    /// <summary>Places the boxes that belong to a whole set of columns, not to the content of one.</summary>
+    private void AppendColumnsPositionedVisuals(IElement columns, HtmlRenderBoxStyle style, double boxWidth, double boxHeight, PositionedPaintBand band,
+        ICollection<HtmlRenderVisual> visuals, ICollection<HtmlCssRunningStringAssignment> runningStringAssignments) {
+        IElement? previous = _paintedColumns;
+        _paintedColumns = columns;
+        try {
+            AppendLocalPositionedVisuals(columns, Math.Max(1D, boxWidth - style.BorderLeftWidth - style.BorderRightWidth),
+                Math.Max(0.01D, boxHeight - style.BorderTopWidth - style.BorderBottomWidth),
+                style.MarginLeft + style.BorderLeftWidth, style.MarginTop + style.BorderTopWidth, band, visuals, runningStringAssignments);
+        } finally {
+            _paintedColumns = previous;
+        }
+    }
 
     private static bool KeepsStaticTop(PositionedElementRequest request) => IsAutoInset(request.Style.Top) && IsAutoInset(request.Style.Bottom);
 
@@ -93,11 +109,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         private readonly IReadOnlyList<HtmlRenderFlowBlock> _blocks;
         private readonly List<PageWindow> _windows = new();
         private readonly List<List<HtmlRenderVisual>> _scenes = new();
-        private readonly Dictionary<string, List<double>> _ends = new(StringComparer.Ordinal);
+        private readonly Dictionary<PositionedElementRequest, List<double>> _ends = new();
         private readonly Dictionary<HtmlRenderVisual, bool> _holdsAnchors = new();
         private readonly HashSet<HtmlRenderVisual> _ownedText = new();
         private List<(int Page, HtmlRenderClipGroup Clip)>? _clips;
         private readonly HashSet<string> _assignedAnchors = new(StringComparer.Ordinal);
+        private readonly Dictionary<PositionedElementRequest, string> _placedAnchors = new();
         private bool _assignsRunningStrings;
         private int _materialized;
 
@@ -193,9 +210,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         private void CollectEnds(HtmlRenderVisual visual, int page) {
             if (!HoldsAnchors(visual)) return;
-            if (TryGetAnchor(visual, out _)) {
+            if (TryGetAnchor(visual, out PositionedAnchor anchor)) {
                 if (!visual.Source!.EndsWith(EndAnchorSuffix, StringComparison.Ordinal)) return;
-                if (!_ends.TryGetValue(visual.Source, out List<double>? ends)) _ends.Add(visual.Source, ends = new());
+                if (!_ends.TryGetValue(anchor.Request, out List<double>? ends)) _ends.Add(anchor.Request, ends = new());
                 ends.Add(Flow(page, visual.Y + 0.001D));
                 return;
             }
@@ -271,8 +288,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         private Dictionary<int, List<HtmlRenderVisual>> PlaceBox(PositionedAnchor anchor, HtmlRenderVisual marker, int markerPage) {
             var result = new Dictionary<int, List<HtmlRenderVisual>>();
             PositionedElementRequest request = anchor.Request;
+            // The rest of a containing block that a page of another width lays out again keeps the box where it started.
+            if (!_placedAnchors.TryGetValue(request, out string? placedKey)) _placedAnchors.Add(request, anchor.Key);
+            else if (placedKey != anchor.Key && !_engine.IsInRepeatedTableGroup(request.ContainingBlock)) return result;
             double origin = Flow(markerPage, marker.Y), height = anchor.Height;
-            if (_ends.TryGetValue(anchor.Key + EndAnchorSuffix, out List<double>? ends)) {
+            if (_ends.TryGetValue(anchor.Request, out List<double>? ends)) {
                 foreach (double end in ends) {
                     if (end < origin) continue;
                     // Between its pages the containing block can be taller than its unbroken layout.

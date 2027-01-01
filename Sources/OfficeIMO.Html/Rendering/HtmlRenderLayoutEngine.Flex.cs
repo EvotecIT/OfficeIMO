@@ -164,7 +164,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 orderedLines[row].CrossOffset = divided.RowStarts[row];
                 orderedLines[row].CrossSize = divided.RowEnds[row] - divided.RowStarts[row];
             }
-            naturalCrossSize = crossSize = HasBoundedHeight(style) ? crossSize : Math.Max(crossSize, divided.RowEnds[divided.RowEnds.Length - 1] + Math.Max(0D, below));
+            naturalCrossSize = crossSize = HasBoundedHeight(style) ? crossSize : Math.Max(divided.Shrinks ? 0D : crossSize, divided.RowEnds[divided.RowEnds.Length - 1] + Math.Max(0D, below));
         }
 
         double boxHeight = divided != null && !HasBoundedHeight(style) ? crossSize + style.VerticalInsets : ResolveBoxHeight(crossSize, boxWidth, style);

@@ -1,0 +1,14 @@
+{
+  "kind": "changed",
+  "pr": 5302,
+  "packages": [
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Excel",
+    "OfficeIMO.Word",
+    "OfficeIMO.PowerPoint.Pdf",
+    "OfficeIMO.Excel.Pdf",
+    "OfficeIMO.Word.Pdf",
+    "OfficeIMO.Word.Html"
+  ],
+  "description": "SmartArt hierarchies, organization charts and pyramids from Office are also laid out by the layout definition in the file when a label or their size was changed or the file has no stored drawing."
+}

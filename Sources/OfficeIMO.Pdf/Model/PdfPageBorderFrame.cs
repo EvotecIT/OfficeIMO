@@ -23,8 +23,8 @@ internal sealed class PdfPageBorderFrame {
     public double? FooterDistance { get; init; }
     public PdfPageBorderPages Pages { get; init; }
 
-    /// <summary>The inner lines of a border of thick and thin lines, whose distances run to their own outside.</summary>
-    public PdfPageBorderFrame? Inner { get; init; }
+    /// <summary>Whether a shadow as wide as the border lies to the right of it and below it.</summary>
+    public bool HasShadow { get; init; }
 
     public bool AppliesTo(int pageOfGroup) => Pages switch {
         PdfPageBorderPages.First => pageOfGroup == 1,
