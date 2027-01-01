@@ -138,6 +138,17 @@ public class PowerPointLegacyPptEditOfficeFilesTests {
         Assert.Equal(OfficeColor.FromRgb(255, 242, 204), result.FillColor);
         Assert.Equal(18D, result.PaddingLeft!.Value.ToPoints(), 0.1);
         Assert.Equal(untouched, changed.GetCell(1, 1).Text);
+
+        // Apart from the slide itself, only one shape has other bytes.
+        byte[][] before = CellShapes(source), after = CellShapes(saved);
+        Assert.Equal(before.Length, after.Length);
+        Assert.Single(Enumerable.Range(0, before.Length), index => !before[index].AsSpan().SequenceEqual(after[index]));
+
+        static byte[][] CellShapes(byte[] file) {
+            LegacyPptPackage package = LegacyPptDocument.Load(file).Package;
+            return package.PersistObjects.Values.Select(item => Parse(item.RecordBytes)).Where(record => record.Type == Slide)
+                .SelectMany(record => record.DescendantsAndSelf()).Where(record => record.Type == 0xF004).Select(record => record.CopyRecordBytes()).ToArray();
+        }
     }
 
     [Fact]

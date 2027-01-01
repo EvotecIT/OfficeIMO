@@ -383,7 +383,19 @@ namespace OfficeIMO.Tests {
             LegacyPptTextBody rewritten = Assert.Single(Assert.Single(LegacyPptDocument.Load(
                 rewrite.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt })).Slides).Shapes).TextBody;
             Assert.Equal("pl-PL", rewritten.LanguageRuns[0].Language);
+            Assert.Equal(originalText.LanguageRuns[0].Length, rewritten.LanguageRuns[0].Length);
+            Assert.True(rewritten.LanguageRuns[0].SpellingError);
             Assert.True(rewritten.HasUnprojectedTextSpecialInfo);
+
+            // The same words again drop the spelling error that the model knows, but not the grammar error that it does not.
+            using PowerPointDocument again = PowerPointDocument.Load(new MemoryStream(sourceBytes, writable: false));
+            PowerPointParagraph paragraph = again.Slides[0].TextBoxes.Single().Paragraphs[0];
+            paragraph.Text = "Preserve grammar";
+            paragraph.Runs[0].Bold = true;
+            LegacyPptTextBody reassigned = LegacyPptDocument.Load(again.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }))
+                .Slides.Single().Shapes.Single().TextBody;
+            Assert.Equal(originalText.LanguageRuns[0].Length, reassigned.LanguageRuns[0].Length);
+            Assert.True(reassigned.LanguageRuns[0].HasUnprojectedInformation);
         }
 
         [Fact]

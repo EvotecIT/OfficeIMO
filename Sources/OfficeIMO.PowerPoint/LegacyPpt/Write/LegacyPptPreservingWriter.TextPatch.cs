@@ -196,11 +196,16 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 for (int index = 0; index <= _after.Text.Length; index++) {
                     int source = _map.Source(index);
                     LegacyPptTextPropertySet properties = original[source];
+                    int unread = 0;
                     if (touched.Contains(original.Run(source))) {
                         properties = properties.Take(LegacyPptTextPropertySet.Empty(schema), SpecialInfoSmartTags);
                         if (properties.Has(SpecialInfoSpellingMask)) properties = properties.With(SpecialInfoSpellingMask, 0);
+                    } else {
+                        // The model has a spelling error and a pending check, but not a grammar error.
+                        unread = (properties.Value(SpecialInfoSpellingMask) ?? 0) & ~0x0003;
                     }
                     properties = properties.WithChanges(before[source], after[index]);
+                    if (unread != 0) properties = properties.With(SpecialInfoSpellingMask, (properties.Value(SpecialInfoSpellingMask) ?? 0) | unread);
                     isEmpty &= properties.IsEmpty;
                     runs.Add(1, original.Run(source), properties.Bytes);
                 }
