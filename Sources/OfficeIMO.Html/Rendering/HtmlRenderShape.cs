@@ -37,25 +37,28 @@ public sealed class HtmlRenderShape : HtmlRenderVisual {
     /// <summary>Creates and retains a private line for one resolved collapsed-border stroke.</summary>
     internal static HtmlRenderShape CreateCollapsedBorderStroke(
         bool horizontal, double x, double y, double length, OfficeColor color, double width,
-        OfficeStrokeDashStyle dashStyle, OfficeStrokeLineCap lineCap, int paintOrder,
-        string source, double? horizontalBoundaryY = null, CollapsedBorderStrokeShapes? shapes = null) {
-        OfficeShape shape = shapes?.Get(horizontal, length, color, width, dashStyle, lineCap)
-            ?? CreateCollapsedBorderLine(horizontal, length, color, width, dashStyle, lineCap);
-        return CreateCollapsedBorderStroke(horizontal, x, y, shape, paintOrder, source, horizontalBoundaryY);
+        OfficeStrokeDashStyle dashStyle, int paintOrder,
+        string source, double? horizontalBoundaryY = null, CollapsedBorderStrokeShapes? shapes = null, double before = 0D, double after = 0D) {
+        OfficeShape shape = shapes?.Get(horizontal, length + before + after, color, width, dashStyle)
+            ?? CreateCollapsedBorderLine(horizontal, length + before + after, color, width, dashStyle);
+        return CreateCollapsedBorderStroke(horizontal, x, y, shape, paintOrder, source, horizontalBoundaryY, before, after);
     }
 
-    /// <summary>Creates one resolved collapsed-border stroke from a line that no caller changes.</summary>
+    /// <summary>
+    /// Creates one resolved collapsed-border stroke from a line that no caller changes. A vertical line can be painted
+    /// beyond its rows, or stop before their ends, to meet the lines that cross it; its layout still covers the rows.
+    /// </summary>
     internal static HtmlRenderShape CreateCollapsedBorderStroke(bool horizontal, double x, double y, OfficeShape shape,
-        int paintOrder, string source, double? horizontalBoundaryY) {
+        int paintOrder, string source, double? horizontalBoundaryY, double before = 0D, double after = 0D) {
         // Retain the horizontal stroke's extent when pagination slices between rows.
-        double layoutHeight = horizontal ? Math.Max(0.01D, shape.StrokeWidth) : shape.Height;
+        double layoutHeight = horizontal ? Math.Max(0.01D, shape.StrokeWidth) : shape.Height - before - after;
         double layoutY = horizontal ? y - layoutHeight / 2D : y;
-        return new HtmlRenderShape(shape, x, y, paintOrder, source, layoutY, layoutHeight,
+        return new HtmlRenderShape(shape, horizontal ? x - before : x, horizontal ? y : y - before, paintOrder, source, layoutY, layoutHeight,
             horizontal ? horizontalBoundaryY ?? y : null);
     }
 
     private static OfficeShape CreateCollapsedBorderLine(bool horizontal, double length, OfficeColor color, double width,
-        OfficeStrokeDashStyle dashStyle, OfficeStrokeLineCap lineCap) {
+        OfficeStrokeDashStyle dashStyle) {
         OfficeShape shape = horizontal
             ? OfficeShape.Line(0D, 0D, length, 0D)
             : OfficeShape.Line(0D, 0D, 0D, length);
@@ -64,8 +67,7 @@ public sealed class HtmlRenderShape : HtmlRenderVisual {
         else shape.Width = 0.0001D;
         shape.StrokeColor = color;
         shape.StrokeWidth = width;
-        shape.StrokeDashStyle = dashStyle;
-        shape.StrokeLineCap = lineCap;
+        HtmlRenderBorderStrokes.ApplyDashes(shape, dashStyle, length);
         shape.FillColor = null;
         return shape;
     }
@@ -75,13 +77,13 @@ public sealed class HtmlRenderShape : HtmlRenderVisual {
     /// so equal strokes share one immutable line, as position-only copies already do.
     /// </summary>
     internal sealed class CollapsedBorderStrokeShapes(int maximumCount = int.MaxValue) {
-        private readonly Dictionary<(bool Horizontal, double Length, OfficeColor Color, double Width, OfficeStrokeDashStyle Dash, OfficeStrokeLineCap Cap), OfficeShape> _shapes = new();
+        private readonly Dictionary<(bool Horizontal, double Length, OfficeColor Color, double Width, OfficeStrokeDashStyle Dash), OfficeShape> _shapes = new();
 
         internal OfficeShape Get(bool horizontal, double length, OfficeColor color, double width,
-            OfficeStrokeDashStyle dashStyle, OfficeStrokeLineCap lineCap) {
-            var key = (horizontal, length, color, width, dashStyle, lineCap);
+            OfficeStrokeDashStyle dashStyle) {
+            var key = (horizontal, length, color, width, dashStyle);
             if (!_shapes.TryGetValue(key, out OfficeShape? shape)) {
-                shape = CreateCollapsedBorderLine(horizontal, length, color, width, dashStyle, lineCap);
+                shape = CreateCollapsedBorderLine(horizontal, length, color, width, dashStyle);
                 if (_shapes.Count >= maximumCount) _shapes.Clear();
                 _shapes.Add(key, shape);
             }

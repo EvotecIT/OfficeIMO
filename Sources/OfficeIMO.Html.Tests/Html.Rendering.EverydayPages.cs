@@ -64,22 +64,20 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Theory]
-    [InlineData("border-bottom:1px solid #ff0000", "border-bottom,border-top")]
-    [InlineData("border-width:0 0 1px", "border-bottom")]
+    [InlineData("border-bottom:1px solid #ff0000", "bottom,top")]
+    [InlineData("border-width:0 0 1px", "bottom")]
     [InlineData("border:none", "")]
-    [InlineData("background:none", "border-top")]
-    [InlineData("background:transparent", "border-top")]
+    [InlineData("background:none", "bottom,left,right,top")]
+    [InlineData("background:transparent", "bottom,left,right,top")]
     [InlineData("height:2px;background:#ff0000", "")]
-    [InlineData("background:#ff0000", "border-top")]
+    [InlineData("background:#ff0000", "bottom,left,right,top")]
     [InlineData("min-height:2px;background:#ff0000", "")]
-    [InlineData("min-height:2px;background:#ff0000;border-top-color:#0000ff", "border-top")]
-    [InlineData("border-style:none none solid", "border-bottom")]
-    public void HorizontalRule_KeepsItsDefaultLineOnlyWhereTheTopBorderIsNotStyled(string style, string expected) {
+    [InlineData("min-height:2px;background:#ff0000;border-top-color:#0000ff", "top")]
+    [InlineData("border-style:none none solid", "bottom")]
+    public void HorizontalRule_KeepsItsDefaultLineOnlyWhereItsBorderIsNotStyled(string style, string expected) {
         HtmlRenderDocument rendered = RenderFlex("<!DOCTYPE html><hr id='rule' style='" + style + "'>", 400D);
 
-        string[] sides = EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderShape>()
-            .Where(shape => shape.Source?.StartsWith("hr#rule:border-", StringComparison.Ordinal) == true)
-            .Select(shape => shape.Source!.Substring("hr#rule:".Length)).Distinct().OrderBy(side => side, StringComparer.Ordinal).ToArray();
+        IEnumerable<string> sides = new[] { "bottom", "left", "right", "top" }.Where(side => DrawnBorderSide(rendered.Pages[0], "hr#rule", side) != null);
         Assert.Equal(expected, string.Join(",", sides));
     }
 
@@ -162,7 +160,8 @@ public sealed partial class HtmlRenderingTests {
         HtmlRenderShape arrow = Assert.Single(EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderShape>(),
             shape => shape.Shape.FillColor == OfficeColor.FromRgb(255, 0, 0));
         Assert.Equal((0D, 0D, 20D, 10D), (arrow.X, arrow.Y, arrow.Width, arrow.Height));
-        Assert.Equal(new[] { 0D, 20D, 10D, 10D }, arrow.Shape.Points.Select(point => point.X));
+        Assert.Equal(new[] { 0D, 20D, 10D, 10D }, arrow.Shape.PathCommands.Skip(2).Where(command => command.Kind != OfficePathCommandKind.Close)
+            .Select(command => command.Point.X));
     }
 
     [Fact]

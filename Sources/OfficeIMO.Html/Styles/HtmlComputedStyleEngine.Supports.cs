@@ -202,6 +202,9 @@ public static partial class HtmlComputedStyleEngine {
         if (string.Equals(propertyName, "border-collapse", StringComparison.OrdinalIgnoreCase)) {
             return IsKnownKeyword(normalized, "separate", "collapse");
         }
+        if (string.Equals(propertyName, "empty-cells", StringComparison.OrdinalIgnoreCase)) {
+            return IsKnownKeyword(normalized, "show", "hide");
+        }
         if (string.Equals(propertyName, "border-spacing", StringComparison.OrdinalIgnoreCase)) {
             return HtmlCssTableParser.TryParseBorderSpacing(normalized, 16D, 16D, 100D, 100D, out _, out _);
         }

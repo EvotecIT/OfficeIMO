@@ -86,7 +86,7 @@ public sealed class HtmlAllSeverityBatch20SecurityTests {
     [Fact]
     public void PaginatedTableRetainsBottomCaptionAfterTrailingFooter() {
         const string html = """
-            <table style="width:100px;margin:0;caption-side:bottom;font-size:8px;line-height:12px">
+            <table style="width:100px;margin:0;border-spacing:0;caption-side:bottom;font-size:8px;line-height:12px">
               <caption>BottomCaption</caption>
               <tbody>
                 <tr><td>BodyOne</td></tr>
