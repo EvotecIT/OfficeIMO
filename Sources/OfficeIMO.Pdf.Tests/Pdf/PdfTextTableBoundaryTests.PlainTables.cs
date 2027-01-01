@@ -255,7 +255,7 @@ public sealed partial class PdfTextTableBoundaryTests {
 
     [Theory]
     [InlineData("0 10 20 30 40 50", "5 10 15 20 25 30", 0)]
-    [InlineData("% 0 10 20 30 40 2015 2018", "% 5 10 15 20 25 2015 2018", 0)]
+    [InlineData("0 10 20 30 40 I.19 III.19 Wages", "5 10 15 20 25 05.22 07.22 Guests", 0)]
     [InlineData("12 July, two days", "31 May, one day", 1)]
     [InlineData("A: 10 20 30 40 50 mg", "B: 5 10 15 20 25 mg", 1)]
     public void TaggedTableOfChartsBesideEachOtherIsLayout(string first, string second, int tables) {

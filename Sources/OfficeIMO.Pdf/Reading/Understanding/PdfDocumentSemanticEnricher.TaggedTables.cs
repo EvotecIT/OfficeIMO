@@ -164,7 +164,7 @@ internal static partial class PdfDocumentSemanticEnricher {
 
     /// <summary>
     /// Whether every filled cell of a row is a chart: its text holds the marks of a scale at even steps and nothing else, or
-    /// the marks of another scale as well. Documents place charts side by side in the cells of a table without borders.
+    /// numbers or dates of another scale as well. Documents place charts side by side in the cells of a table without borders.
     /// </summary>
     private static bool HoldsOnlyCharts(TaggedGridRow row, PdfUnderstandingWorkBudget workBudget) {
         const int MinimumMarks = 5;
@@ -174,7 +174,7 @@ internal static partial class PdfDocumentSemanticEnricher {
             workBudget.Consume(1L + text.Length / 16);
             string[] parts = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
             int marks = TableDetector.CountEvenSteps(parts);
-            if (marks < MinimumMarks || marks < parts.Length && parts.Count(static part => TableDetector.IsScaleMark(part)) < marks + 2) return false;
+            if (marks < MinimumMarks || marks < parts.Length && parts.Count(static part => part.Any(char.IsDigit)) < marks + 2) return false;
             charts++;
         }
         return charts > 1;

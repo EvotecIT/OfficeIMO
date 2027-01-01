@@ -115,8 +115,6 @@ internal static partial class TableDetector {
         return best;
     }
 
-    internal static bool IsScaleMark(string text) => TryReadMark(text, out _);
-
     private static bool TryReadMark(string text, out double value) {
         text = text.Trim().Replace('\u2212', '-').Replace('\u2013', '-');
         int comma = text.IndexOf(',');
