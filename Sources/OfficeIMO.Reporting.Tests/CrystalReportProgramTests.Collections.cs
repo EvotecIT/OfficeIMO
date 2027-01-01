@@ -34,11 +34,16 @@ public sealed partial class CrystalReportProgramTests {
             string folder = Directory.CreateDirectory(Path.Combine(directory, "Nested")).FullName;
             using var main = BlankSectionReport(DeclarativeDefinition());
             using var child = SharedNumberReport();
+            using var total = BlankSectionReport([.. DeclarativeDefinition(codeType: CrystalSavedFieldType.Number),
+                .. NativeRecordSummary(0, "Items.Code", 0, 6, 8, 0), .. RecordScopedPageLayout(
+                    includePageHeader: false, includeReportFooter: false,
+                    detailObject: StandaloneGroupName("Sum of Items.Code", 2, 0))]);
             using var text = BasicCalculatedFieldReport("'{Ghost.Hidden}' & ToText({Items.Code},0) // {Hidden.Comment}", false);
             File.WriteAllBytes(Path.Combine(directory, "Decl.rpt"), main.ToArray());
             File.WriteAllBytes(Path.Combine(directory, "Bad.rpt"), [1, 2, 3]);
             File.WriteAllBytes(Path.Combine(folder, "Linked.RPT"), child.ToArray());
             File.WriteAllBytes(Path.Combine(folder, "Formula.rpt"), text.ToArray());
+            File.WriteAllBytes(Path.Combine(folder, "Total.rpt"), total.ToArray());
             File.WriteAllBytes(Path.Combine(folder, "Skip.bin"), main.ToArray());
 
             var all = CrystalReport.Search(directory);
@@ -52,11 +57,14 @@ public sealed partial class CrystalReportProgramTests {
             Assert.NotEmpty(all.Single(item => item.RelativePath == "Bad.rpt").Blockers["Load"]);
 
             var filtered = CrystalReport.Search(directory, "liNES.", recurse: true);
-            Assert.Equal(4, filtered.Count);
+            Assert.Equal(5, filtered.Count);
             var matching = Assert.Single(filtered, item => item.References.Count > 0);
             Assert.Equal("Linked.RPT", Path.GetFileName(matching.RelativePath));
             Assert.Contains(matching.References, item => item.Scope == "Report/Subreports[0]" && item.Name == "Lines.Amount");
             Assert.All(CrystalReport.Search(directory, "Hidden", recurse: true), item => Assert.Empty(item.References));
+            var totals = CrystalReport.Search(directory, recurse: true).Single(item => Path.GetFileName(item.RelativePath) == "Total.rpt");
+            Assert.Equal("Items", Assert.Single(totals.References, item => item.Kind == "Table").Name);
+            Assert.DoesNotContain(totals.References, item => item.Name == "Sum of Items.Code");
             Assert.ThrowsAny<OperationCanceledException>(() =>
                 CrystalReport.Search(directory, cancellationToken: new CancellationToken(true)));
         } finally {

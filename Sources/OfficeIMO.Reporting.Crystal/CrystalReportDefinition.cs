@@ -110,6 +110,8 @@ public sealed class CrystalField {
 
 /// <summary>A group or sort key, independent of whether the engine can compare its values.</summary>
 public sealed class CrystalOrder {
+    internal (int Pool, int Index) Binding { get; init; }
+
     internal CrystalOrder(string field, bool? descending, string? interval) =>
         (Field, Descending, Interval) = (field, descending, interval);
 
@@ -133,6 +135,8 @@ public sealed class CrystalOrder {
 
 /// <summary>An aggregate declaration, before record or group selection.</summary>
 public sealed class CrystalTotal {
+    internal (int Pool, int Index) Binding { get; init; }
+
     internal CrystalTotal(string? name, string field, string operation) => (Name, Field, Operation) = (name, field, operation);
 
     /// <summary>The name of a running total.</summary>

@@ -67,15 +67,14 @@ public static partial class CrystalReport {
                 token.ThrowIfCancellationRequested();
                 if (!reports.Add(report)) return;
                 var seen = new HashSet<(string Kind, string Name)>();
-                foreach (var field in report.Fields) {
-                    Add("Field", field.Name);
-                    if (field.Name.IndexOf('.') > 0) Operand(field.Name);
-                }
+                foreach (var field in report.Fields) Add("Field", field.Name);
                 foreach (var parameter in report.Parameters) Add("Parameter", parameter.Name);
                 foreach (var formula in report.Formulas) {
                     Add("Formula", formula.Name);
+                    var declared = new HashSet<string>(StringComparer.Ordinal);
                     foreach (var reference in formula.Operands) {
-                        if (reference.Pool is 0 or 1 or 5) Operand(reference.Name);
+                        declared.Add(reference.Name);
+                        Bound(reference.Name, (reference.Pool, reference.Index));
                     }
                     // Some source references are missing from the dependency directory.
                     // Tokenize without binding so comments and string literals stay inert.
@@ -89,7 +88,7 @@ public static partial class CrystalReport {
                             token.ThrowIfCancellationRequested();
                             var part = tokens.Read();
                             if (part.Kind == CrystalFormulaTokens.TokenKind.End) break;
-                            if (part.Kind == CrystalFormulaTokens.TokenKind.Field) Operand(part.Text);
+                            if (part.Kind == CrystalFormulaTokens.TokenKind.Field && !declared.Contains(part.Text)) Operand(part.Text);
                         }
                     } catch (ReportException) {
                         incomplete = true;
@@ -112,23 +111,40 @@ public static partial class CrystalReport {
 
                 void Item(CrystalReportObject item) {
                     token.ThrowIfCancellationRequested();
-                    Operand(item.Field);
-                    Operand(item.HeadingFor);
-                    foreach (var run in item.Runs) Operand(run.Field);
+                    Bound(item.Field, item.Binding);
+                    foreach (var run in item.Runs) Bound(run.Field, run.Binding);
                     foreach (var condition in item.Conditions) Operand(condition.Formula);
                     foreach (var order in item.Groups) Key(order);
                     foreach (var total in item.Measures) Measure(total);
                 }
 
                 void Key(CrystalOrder order) {
-                    Operand(order.Field);
+                    Bound(order.Field, order.Binding);
                     Operand(order.ParentField);
                     Operand(order.OrderFormula);
                 }
 
                 void Measure(CrystalTotal total) {
-                    Operand(total.Field);
+                    Bound(total.Field, total.Binding);
                     Operand(total.EvaluateOnChange);
+                }
+
+                // A displayed summary or group caption can contain a qualified
+                // name. Only a database binding supplies a table in that case.
+                void Bound(string? name, (int Pool, int Index)? binding) {
+                    token.ThrowIfCancellationRequested();
+                    if (binding is not { } target || string.IsNullOrEmpty(name)) return;
+                    if (target.Pool is 1 or 5) {
+                        Operand(name);
+                        return;
+                    }
+                    if (target.Pool != 0) return;
+                    Add("Field", name!);
+                    if ((uint)target.Index >= (uint)report.Fields.Count) return;
+                    string field = report.Fields[target.Index].Name;
+                    int separator = name!.Length - field.Length - 1;
+                    if (separator > 0 && name[separator] == '.' && name.EndsWith(field, StringComparison.Ordinal))
+                        Add("Table", name.Substring(0, separator));
                 }
 
                 void Operand(string? field) {

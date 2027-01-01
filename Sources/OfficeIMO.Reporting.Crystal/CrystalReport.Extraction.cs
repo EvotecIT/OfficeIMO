@@ -144,6 +144,7 @@ internal sealed partial class CrystalReportProgram {
                 : MatchesSummaryType(summary.Metadata.Fork(), CrystalSavedFieldType.Number, 8)
                     || !summary.Percentage && MatchesSummaryType(summary.Metadata, CrystalSavedFieldType.Currency, 8));
             return new CrystalTotal(null, summary.Field.Name, operation.ToString()) {
+                Binding = (summary.Field.Pool, summary.Field.Index),
                 GroupLevel = chart || crossTab.HasValue ? null : summary.Level, AsPercentage = summary.Percentage
             };
         }
@@ -159,6 +160,7 @@ internal sealed partial class CrystalReportProgram {
         }
         Require(wrapper.ReadUInt16() == 0 && wrapper.Remaining == 0, "Running total reset");
         return new CrystalTotal(header.Name, header.Field.Name, SummaryOperation(header.Operation, major == 11, major == 14).ToString()) {
+            Binding = (header.Field.Pool, header.Field.Index),
             EvaluateOnChange = change
         };
     }

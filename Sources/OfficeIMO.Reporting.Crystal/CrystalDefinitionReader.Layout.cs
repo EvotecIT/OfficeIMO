@@ -161,6 +161,7 @@ internal sealed partial class CrystalDefinitionReader {
                 StartTextRun(tag, offset);
                 if (!record.TryReadEmbeddedFieldReference(budget.Limits.MaxTextCharacters, ref budget.Characters, out var field)) return false;
                 Run(null, field.Name);
+                _run!.Binding = (field.Pool, field.Index);
                 if (field.Pool == 4) _groupRuns.Add((offset, field.Index, field.Name));
                 return true;
             case 0x0101:
@@ -219,12 +220,15 @@ internal sealed partial class CrystalDefinitionReader {
             bool consistent = record.TryReadFieldObjectReference(budget.Limits.MaxTextCharacters,
                 ref budget.Characters, out var reference, out int highlights);
             _item.Field = reference.Name;
+            _item.Binding = (reference.Pool, reference.Index);
             _expectedHighlights = highlights;
             if (!consistent) Unknown(offset);
         } else if (tag == 0x00af) {
             if (parent.ReadInt32() != 0 || record.ReadInt32() != 0) Unknown(offset);
         } else if (tag == 0x00b1) {
-            _item.Field = record.ReadPictureBinding(budget.Limits.MaxTextCharacters, ref budget.Characters, allowThumbnail: true).Name;
+            var picture = record.ReadPictureBinding(budget.Limits.MaxTextCharacters, ref budget.Characters, allowThumbnail: true);
+            _item.Field = picture.Name;
+            _item.Binding = (0, picture.Index);
         }
         if (geometry.Remaining != 0 || parent.Remaining != 0 || record.Remaining != 0) Unknown(offset);
     }

@@ -41,6 +41,8 @@ public sealed class CrystalSection {
 
 /// <summary>One authored object. Missing measurements are unresolved, not zero.</summary>
 public sealed class CrystalReportObject {
+    internal (int Pool, int Index)? Binding { get; set; }
+
     internal CrystalReportObject(string kind) => Kind = kind;
 
     /// <summary>Field, Text, Line, Box, Picture, Subreport, Chart, Map or CrossTab.</summary>
@@ -95,6 +97,8 @@ public sealed class CrystalReportObject {
 
 /// <summary>One literal, field reference or default font on a report object.</summary>
 public sealed class CrystalTextRun {
+    internal (int Pool, int Index)? Binding { get; set; }
+
     internal CrystalTextRun(string? text, string? field) => (Text, Field) = (text, field);
 
     /// <summary>Static text, including any stored whitespace.</summary>

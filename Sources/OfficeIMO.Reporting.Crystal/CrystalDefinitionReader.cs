@@ -240,7 +240,9 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
         int direction = record.ReadNarrow();
         bool unbound = matrix.HasValue && reference == (string.Empty, 0, 0xffff);
         var key = new CrystalOrder(reference.Name, direction is 0 or 1 ? direction == 1 : null,
-            interval switch { 1 => "Week", 4 => "Month", 5 => "Quarter", 7 => "Year", _ => null });
+            interval switch { 1 => "Week", 4 => "Month", 5 => "Quarter", 7 => "Year", _ => null }) {
+            Binding = (reference.Pool, reference.Index)
+        };
         if (!unbound) {
             budget.Claim();
             keys.Add(key);

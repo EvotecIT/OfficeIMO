@@ -123,6 +123,7 @@ public sealed partial class CrystalReportDefinition {
 
         private void Order(string path, CrystalOrder a, CrystalOrder b) {
             Check(path, "Field", a.Field, b.Field);
+            Check(path, "Binding", a.Binding, b.Binding);
             Check(path, "Descending", a.Descending, b.Descending);
             Check(path, "Interval", a.Interval, b.Interval);
             Check(path, "Axis", a.Axis, b.Axis);
@@ -135,6 +136,7 @@ public sealed partial class CrystalReportDefinition {
         private void Total(string path, CrystalTotal a, CrystalTotal b) {
             Check(path, "Name", a.Name, b.Name);
             Check(path, "Field", a.Field, b.Field);
+            Check(path, "Binding", a.Binding, b.Binding);
             Check(path, "Operation", a.Operation, b.Operation);
             Check(path, "GroupLevel", a.GroupLevel, b.GroupLevel);
             Check(path, "AsPercentage", a.AsPercentage, b.AsPercentage);
@@ -159,6 +161,7 @@ public sealed partial class CrystalReportDefinition {
             Check(path, "Name", a.Name, b.Name);
             Check(path, "Kind", a.Kind, b.Kind);
             Check(path, "Field", a.Field, b.Field);
+            Check(path, "Binding", a.Binding, b.Binding);
             Check(path, "HeadingFor", a.HeadingFor, b.HeadingFor);
             Check(path, "EmbeddedPicture", a.EmbeddedPicture, b.EmbeddedPicture);
             Check(path, "Bounds", (a.LeftTwips, a.TopTwips, a.WidthTwips, a.HeightTwips),
@@ -177,6 +180,7 @@ public sealed partial class CrystalReportDefinition {
             Items(path, "Runs", a.Runs, b.Runs, (at, x, y) => {
                 Check(at, "Text", x.Text, y.Text);
                 Check(at, "Field", x.Field, y.Field);
+                Check(at, "Binding", x.Binding, y.Binding);
                 Check(at, "Font", (x.FontName, x.FontSize, x.FontWeight, x.Italic, x.Underline, x.StrikeThrough, x.ColorRgb),
                     (y.FontName, y.FontSize, y.FontWeight, y.Italic, y.Underline, y.StrikeThrough, y.ColorRgb));
             });
