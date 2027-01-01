@@ -54,7 +54,7 @@ namespace OfficeIMO.OpenXml.Internal {
             var labels = ReadLabels(chart, scheme, visibility);
             var legendText = ReadNativeText(chart, chart.Child(NsC, "legend"), scheme, allowMultilineTitles);
             var axisText = ReadUniformNativeText(chart, LabelAxes(chart), scheme, allowMultiline);
-            var axisTitleText = ReadUniformNativeText(chart, TextAxes(chart).Select(axis => axis.Child(NsC, "title")).Where(title => !title.IsNone), scheme, allowMultilineTitles);
+            var axisTitleText = ReadUniformNativeText(chart, AxisTitles(chart), scheme, allowMultilineTitles);
             var area = ReadSurface(chart.Parent.Child(NsC, "spPr"), scheme, colorMap, area: true);
             var plot = chart.Child(NsC, "plotArea");
             var plotStyle = ReadSurface(plot.Child(NsC, "spPr"), scheme, colorMap, area: true);

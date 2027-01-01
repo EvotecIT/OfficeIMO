@@ -241,8 +241,8 @@ internal sealed partial class OfficeOpenXmlChartTextReader {
     private static bool IsVerticalAxisTitle(OfficeXmlNode text) {
         OfficeXmlNode axis = text.Ancestor(NsC, "title").Parent;
         string? position = axis.ChildVal(NsC, "axPos");
-        return axis.NamespaceId == NsC && axis.LocalName is "valAx" or "catAx" or "dateAx" &&
-            (position == "l" || position == "r");
+        return axis.NamespaceId == NsC && (axis.LocalName == "serAx" || axis.LocalName is "valAx" or "catAx" or "dateAx" &&
+            (position == "l" || position == "r"));
     }
 
     private static NativeText ApplyNativeText(NativeText inherited, OfficeXmlNode properties, OfficeXmlNode scheme, OfficeXmlNode colorMap) {

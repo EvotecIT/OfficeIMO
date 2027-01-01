@@ -61,9 +61,14 @@ internal sealed class OfficeChartCamera {
             _scale = Math.Max(1E-9D, _scale);
             _distance = focal / _scale;
         }
-        _direction = _rightAngles ? new OfficeChartSpacePoint(-_sinY, -_sinX, 1D) : TurnBack(new OfficeChartSpacePoint(0D, 0D, 1D));
+        _direction = GetDirection(view);
         OfficeChartSpacePoint back = _distance is double distance ? TurnBack(new OfficeChartSpacePoint(-_shiftX, -_shiftY, -distance)) : default;
         _viewer = new OfficeChartSpacePoint(back.X + middle.X, back.Y + middle.Y, back.Z + middle.Z);
+    }
+
+    internal static OfficeChartSpacePoint GetDirection(OfficeChartThreeD view) {
+        double sinY = Math.Sin(view.Rotation * Degree), cosY = Math.Cos(view.Rotation * Degree), sinX = Math.Sin(view.Elevation * Degree), cosX = Math.Cos(view.Elevation * Degree);
+        return view.RightAngles ? new OfficeChartSpacePoint(-sinY, -sinX, 1D) : new OfficeChartSpacePoint(-cosX * sinY, -sinX, cosX * cosY);
     }
 
     /// <summary>The direction in which the viewer looks at the middle of the chart.</summary>

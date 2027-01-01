@@ -26,7 +26,10 @@ public static partial class OfficeChartDrawingRenderer {
 
     /// <summary>The legend of a surface chart, which lists its bands.</summary>
     private static IReadOnlyList<OfficeSeries> GetSurfaceLegendEntries(OfficeChartLayout layout, OfficeChartSurface surface, IReadOnlyList<double> ticks) {
-        return Enumerable.Range(0, Math.Max(0, ticks.Count - 1)).Select(band => {
+        // Beside the chart the highest band stands on top, as on the axis.
+        bool beside = layout.LegendPosition is not OfficeChartLegendPosition.Top and not OfficeChartLegendPosition.Bottom;
+        return Enumerable.Range(0, Math.Max(0, ticks.Count - 1)).Select(index => {
+            int band = beside ? ticks.Count - 2 - index : index;
             OfficeColor color = GetBandColor(surface, band, ticks.Count - 1);
             return new OfficeSeries(Format(ticks[band]) + "-" + Format(ticks[band + 1]), Array.Empty<double>()) {
                 Color = color,

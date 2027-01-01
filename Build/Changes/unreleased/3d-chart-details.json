@@ -1,0 +1,9 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Word"
+  ],
+  "description": "Images and PDF draw more of 3-D charts as Office does: thick walls and floors, the title of the series axis, category names with several levels, drop lines, and the equations of trendlines. Office draws no trendlines and no error bars in 3-D charts, so these are no longer reported as missing. Axis titles, the steps of the value axis, charts seen from behind and the order of surface legends follow Office more closely. 3-D charts with several levels of names in Excel workbooks are now drawn."
+}

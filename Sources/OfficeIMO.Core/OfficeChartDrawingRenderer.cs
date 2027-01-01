@@ -435,11 +435,22 @@ public static partial class OfficeChartDrawingRenderer {
                 spaceLeft = Math.Max(0D, barChart ? plotLeft - 4D : plotLeft - verticalAxisLabelBandReserve + labelRoom + 7D + (verticalAxisLabelsHigh ? 0D : units.VerticalWidth));
                 spaceTop = Math.Max(0D, plotTop - 0.5D);
                 spaceWidth = Math.Max(minimumPlotWidth, plotLeft + plotWidth - (barChart ? 7D : 5D) - spaceLeft);
-                // Seen from behind, the labels and the unit stand on the other side, and so does their room. Those of an axis between the columns stay on its left.
+                // Seen from behind, the labels and the unit stand on the other side, and so does a part of their room. Those of an axis between the columns stay on its left.
                 bool betweenColumns = crossings.Vertical > 0D && crossings.Vertical < 1D && layout.VerticalAxisTickLabelPosition == OfficeChartAxisTickLabelPosition.NextTo;
                 if (!barChart && !betweenColumns && !threeD.RightAngles && Math.Cos(threeD.Rotation * Math.PI / 180D) < 0D)
-                    spaceLeft = verticalAxisLabelsHigh ? spaceLeft + verticalAxisRightLabelWidth : Math.Max(0D, spaceLeft - labelRoom - 7D - units.VerticalWidth);
-                spaceHeight = Math.Min(height - spaceTop, plotHeight + (barChart ? 15D : 12D));
+                    spaceLeft = verticalAxisLabelsHigh ? spaceLeft + verticalAxisRightLabelWidth : Math.Max(0D, spaceLeft - 2.5D - units.VerticalWidth);
+                // Titles keep a little more distance from the labels than those of a flat chart.
+                if (HasVerticalAxisTitle(snapshot.ChartType, layout)) {
+                    spaceLeft += ThreeDTitleGap;
+                    spaceWidth = Math.Max(minimumPlotWidth, spaceWidth - ThreeDTitleGap);
+                }
+                spaceHeight = Math.Min(height - spaceTop, plotHeight + (barChart ? 15D : 12D) - (HasHorizontalAxisTitle(snapshot.ChartType, layout) ? ThreeDTitleGap : 0D));
+                // The names along an edge that runs away from the reader stand beside it and need no room below.
+                if (!barChart && !threeD.RightAngles && GetSeriesAxisLabels(snapshot, threeD).Count == 0 && !HasHorizontalAxisTitle(snapshot.ChartType, layout)) {
+                    ThreeDSpace plain = CreateUntitledThreeDSpace(new OfficeDrawing(1D, 1D), snapshot, layout, threeD, spaceLeft, spaceTop, spaceWidth, spaceHeight);
+                    if (IsSteep(plain.Project(new OfficeChartSpacePoint(0D, 0D, plain.Front)), plain.Project(new OfficeChartSpacePoint(1D, 0D, plain.Front))))
+                        spaceHeight = Math.Max(spaceHeight, Math.Min(height - bottomLegendHeight - 16D - spaceTop, spaceHeight + 12D));
+                }
                 if (replacesCategoryLabels) {
                     // The table hangs on the front edge of the floor, or stands below the names along a floor that is seen askew.
                     tableOffset = spaceTop + spaceHeight - plotBottomY;
@@ -465,13 +476,22 @@ public static partial class OfficeChartDrawingRenderer {
                 if (topLegendHeight > 0D && layout.LegendLayout == null)
                     AddSeriesLegendBand(drawing, legendSeries, 8D, contentTop + 2D, Math.Max(1D, width - 16D), style, layout, snapshot.ChartType);
             }
-            (double Left, double Right) front = AddThreeDPlot(drawing, snapshot, style, layout, threeD, axisRange, valueAxisMajorTicks, valueAxisMinorTicks,
+            ThreeDSpace? space = AddThreeDPlot(drawing, snapshot, style, layout, threeD, axisRange, valueAxisMajorTicks, valueAxisMinorTicks,
                 GetAxisCrossings(snapshot, layout, barChart, axisRange), valueAxisUsesPercentDefaults, barChart ? horizontalAxisLabelsHigh : verticalAxisLabelsHigh,
                 spaceLeft, spaceTop, spaceWidth, spaceHeight, pointRendered);
-            if (replacesCategoryLabels && threeD.RightAngles && front.Right > front.Left) (tableLeft, tableWidth) = (front.Left, front.Right - front.Left);
+            double? titleCenter = null;
+            double titleTop = plotTop;
+            if (space != null) {
+                OfficePoint from = space.Project(new OfficeChartSpacePoint(0D, space.Bottom, space.Front)), to = space.Project(new OfficeChartSpacePoint(1D, space.Bottom, space.Front));
+                if (replacesCategoryLabels && threeD.RightAngles && from.X != to.X) (tableLeft, tableWidth) = (Math.Min(from.X, to.X), Math.Abs(to.X - from.X));
+                // The titles stand at the middle of their axes.
+                if (!IsSteep(from, to)) titleCenter = (from.X + to.X) / 2D;
+                (double side, double depth) = GetUprightAxis(space, GetAxisCrossings(snapshot, layout, barChart, axisRange));
+                titleTop = space.Project(new OfficeChartSpacePoint(side, space.Height / 2D, depth)).Y - plotHeight / 2D;
+            }
             AddAxisTitles(drawing, layout.ShowValueAxis && !barChart ? layout.ValueAxisTitle : barChart && layout.ShowCategoryAxis ? layout.CategoryAxisTitle : null,
                 layout.ShowCategoryAxis && !barChart ? layout.CategoryAxisTitle : barChart && layout.ShowValueAxis ? layout.ValueAxisTitle : null,
-                plotLeft, plotTop, plotBottomY + labelBandBelow, plotWidth, plotHeight, style, layout, verticalAxisTitleLeft);
+                plotLeft, titleTop, plotBottomY + labelBandBelow, plotWidth, plotHeight, style, layout, verticalAxisTitleLeft, titleCenter);
             return Finish();
         }
 

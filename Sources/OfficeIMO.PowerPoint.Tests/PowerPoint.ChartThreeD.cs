@@ -3,6 +3,7 @@ using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.Pdf;
 using Xunit;
+using A = DocumentFormat.OpenXml.Drawing;
 using C = DocumentFormat.OpenXml.Drawing.Charts;
 
 namespace OfficeIMO.Tests;
@@ -249,20 +250,67 @@ public sealed class PowerPointChartThreeDTests {
         else Assert.True(value.X + value.Width < columns.Min(item => item.X));
     }
 
-    // What a 3-D chart leaves out, or a caller's layout takes away, is reported.
-    [Fact]
-    public void OmittedDropLinesAndAReplacedViewAreReported() {
-        using PowerPointDocument document = PowerPointDocument.Load(Fixture);
-        PowerPointChart chart = document.Slides[45].Charts.Single();
-        PowerPointPackageFixture.EditChartSpace(chart, space => space.Descendants<C.Line3DChart>().Single().AddChild(new C.DropLines(), true));
+    // Where PowerPoint writes the names and titles of four charts with details: walls and a floor that are 20 percent thick, the title of a
+    // series axis, names with two levels, and drop lines. Each place is the middle of a text.
+    [Theory]
+    [InlineData(2, "walls", "7", 148.7, 119.3, "0", 157.4, 279.8, "One", 237.4, 332.4, "Four", 491.6, 365.9)]
+    [InlineData(26, "title", "0", 95.8, 306.4, "Four", 398.2, 357.8, "Series 3", 511.8, 280.9, "Series title", 579.1, 310.4)]
+    [InlineData(2, "levels", "0", 146.8, 288.7, "Four", 498.2, 346.4, "North", 246.8, 333.3, "South", 444D, 358.9)]
+    [InlineData(46, "drop lines", "7", 96.6, 147.8, "0", 106.5, 303.7, "Four", 474.3, 363.8, "Series 3", 598.8, 273.5)]
+    public void DetailsStandWherePowerPointDrawsThem(int slide, string detail, string first, double firstX, double firstY, string second, double secondX, double secondY,
+        string third, double thirdX, double thirdY, string fourth, double fourthX, double fourthY) {
+        OfficeDrawingText[] texts = OfficeChartDrawingRenderer.Render(Read(slide, space => AddDetail(space, detail))).Elements.OfType<OfficeDrawingText>().ToArray();
 
-        Assert.Contains(chart.ToImage().Diagnostics, item => item.Code == OfficeDiagnosticCodes.ChartApproximation && item.Message.StartsWith("Drop lines", StringComparison.Ordinal));
+        Check(first, firstX, firstY);
+        Check(second, secondX, secondY);
+        Check(third, thirdX, thirdY);
+        Check(fourth, fourthX, fourthY);
+
+        void Check(string name, double x, double y) {
+            OfficeDrawingText text = texts.Single(item => item.Text == name);
+            Assert.InRange(FrameLeft + text.X + text.Width / 2D, x - 8D, x + 8D);
+            Assert.InRange(FrameTop + text.Y + text.Height / 2D, y - 8D, y + 8D);
+        }
+    }
+
+    // Three lines with four points each have twelve drop lines in their stored colour.
+    [Fact]
+    public void EveryPointHasADropLine() {
+        OfficeColor red = OfficeColor.FromRgb(200, 0, 0);
+        OfficeDrawingShape[] lines = OfficeChartDrawingRenderer.Render(Read(46, space => AddDetail(space, "drop lines"))).Shapes.Where(item => item.Shape.StrokeColor == red).ToArray();
+
+        Assert.Equal(12, lines.Length);
+    }
+
+    // PowerPoint draws neither trendlines nor error bars in a 3-D chart, but it writes the equation.
+    [Fact]
+    public void OnlyTheEquationOfATrendlineIsDrawn() {
+        string[] texts = Draw(true, out int lines);
+        Draw(false, out int plain);
+
+        Assert.Contains("y = 0.2x + 4.5", texts);
+        Assert.Equal(plain, lines);
+
+        static string[] Draw(bool trendline, out int shapes) {
+            OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(Read(2, space => {
+                if (trendline) space.Descendants<C.BarChartSeries>().First().AddChild(new C.Trendline(new C.TrendlineType { Val = C.TrendlineValues.Linear },
+                    new C.DisplayRSquaredValue { Val = false }, new C.DisplayEquation { Val = true }), true);
+            }));
+            shapes = drawing.Shapes.Count();
+            return drawing.Elements.OfType<OfficeDrawingText>().Select(text => text.Text).ToArray();
+        }
+    }
+
+    // A caller's layout that takes the view away is reported.
+    [Fact]
+    public void AReplacedViewIsReported() {
+        using PowerPointDocument document = PowerPointDocument.Load(Fixture);
         var replaced = new OfficeChartRenderOptions { Layout = new OfficeChartLayout { ShowLegend = false } };
-        Assert.Contains(chart.ToImage(new OfficeChartImageExportOptions { ChartRendering = replaced }).Diagnostics, item => item.Code == OfficeDiagnosticCodes.ChartFlattened);
+        Assert.Contains(document.Slides[45].Charts.Single().ToImage(new OfficeChartImageExportOptions { ChartRendering = replaced }).Diagnostics, item => item.Code == OfficeDiagnosticCodes.ChartFlattened);
         Assert.Contains(document.ConvertToPdfWithEvidence(new PowerPointPdfExportOptions { ChartRendering = replaced }).Warnings, item => item.Code == OfficeDiagnosticCodes.ChartFlattened);
     }
 
-    // No view is flattened, and what stays approximate says so. A chart that is too small for its parts is still drawn.
+    // No view is flattened or simplified. A chart that is too small for its parts is still drawn.
     [Fact]
     public void EveryViewIsDrawnWithDepthAtAnySize() {
         using PowerPointDocument document = PowerPointDocument.Load(Fixture);
@@ -277,7 +325,7 @@ public sealed class PowerPointChartThreeDTests {
             foreach ((double width, double height) in new[] { (1D, 1D), (12D, 90D), (90D, 12D), (60D, 45D) })
                 OfficeChartDrawingRenderer.Render(snapshot! with { Width = OfficeLength.Points(width), Height = OfficeLength.Points(height) });
         }
-        Assert.Equal(new[] { OfficeDiagnosticCodes.ChartApproximation + ": Thick chart walls and floors are drawn thin." }, reported);
+        Assert.Empty(reported);
     }
 
     private static string Fixture => Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "Charts", "ThreeD", "three-d.pptx");
@@ -288,6 +336,34 @@ public sealed class PowerPointChartThreeDTests {
         if (edit != null) PowerPointPackageFixture.EditChartSpace(chart, edit);
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot? snapshot));
         return snapshot!;
+    }
+
+    private static void AddDetail(C.ChartSpace space, string detail) {
+        switch (detail) {
+            case "walls":
+                C.Chart chart = space.GetFirstChild<C.Chart>()!;
+                chart.AddChild(new C.Floor(new C.Thickness { Val = 20 }), true);
+                chart.AddChild(new C.SideWall(new C.Thickness { Val = 20 }), true);
+                chart.AddChild(new C.BackWall(new C.Thickness { Val = 20 }), true);
+                break;
+            case "title":
+                space.Descendants<C.SeriesAxis>().Single().AddChild(new C.Title(new C.ChartText(new C.RichText(new A.BodyProperties(),
+                    new A.Paragraph(new A.Run(new A.RunProperties(), new A.Text("Series title"))))), new C.Overlay { Val = false }), true);
+                break;
+            case "levels":
+                foreach (C.CategoryAxisData names in space.Descendants<C.CategoryAxisData>().ToArray()) {
+                    names.RemoveAllChildren();
+                    names.Append(new C.MultiLevelStringReference(new C.Formula("Sheet1!$A$2:$B$5"), new C.MultiLevelStringCache(new C.PointCount { Val = 4U },
+                        new C.Level(Name(0, "One"), Name(1, "Two"), Name(2, "Three"), Name(3, "Four")), new C.Level(Name(0, "North"), Name(2, "South")))));
+                }
+                break;
+            default:
+                space.Descendants<C.Line3DChart>().Single().AddChild(new C.DropLines(new C.ChartShapeProperties(
+                    new A.Outline(new A.SolidFill(new A.RgbColorModelHex { Val = "C80000" })))), true);
+                break;
+        }
+
+        static C.StringPoint Name(uint index, string text) => new(new C.NumericValue(text)) { Index = index };
     }
 
     private static OfficeColor? GetFill(OfficeDrawingShape item) => item.Shape.FillGradient?.Stops[0].Color ?? item.Shape.FillColor;
