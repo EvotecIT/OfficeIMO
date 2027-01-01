@@ -151,9 +151,9 @@ PDF export shows fields in the body as Word prints them: `PAGE`, `NUMPAGES`, `SE
 document.SaveAsPdf("report.pdf", new WordPdfExportOptions { KeepCachedFieldResults = true });
 ```
 
-A field keeps its stored result when the new one is not certain or is empty. That covers locked fields, bookmarks that are missing, empty or hold more than plain text, unknown switches, paragraph numbers (`REF \r`), an `IF` with a page number in it, `SECTIONPAGES` in a section that shares a page with another one, and words such as "above" or "second" in text that is not English. The report lists such fields as information. Other kinds, such as formulas, `AUTHOR` and `MERGEFIELD`, and fields in notes always show their stored result.
+A field keeps its stored result when the new one is not certain or is empty. That covers locked fields, bookmarks that are missing, empty or hold more than plain text, unknown switches, paragraph numbers (`REF \r`), an `IF` with a page number in it, `SECTIONPAGES` in a section that shares a page with another one, and words such as "above" or "second" in text that is not English. The report lists such fields as information, except locked ones. Other kinds, such as formulas, `AUTHOR` and `MERGEFIELD`, and fields in notes show their stored result.
 
-`DATE` and `TIME` fields show their stored result too. To refresh them for the PDF, set `DateTimeFields`:
+`DATE` and `TIME` fields show their stored result too. To refresh them for the PDF, in notes as well, set `DateTimeFields`:
 
 ```csharp
 using OfficeIMO;
@@ -168,7 +168,7 @@ document.SaveAsPdf("report.pdf", new WordPdfExportOptions {
 
 `DATE` and `TIME` use the current local clock during the refresh. Set `CurrentDateTime` on the export options when the export needs a fixed value. The refresh applies to the rendered copy; it does not change the Word document or the `.docx` file. `CREATEDATE` and `SAVEDATE` continue to use their cached results unless explicitly refreshed through the general Word field API.
 
-Fields that display text need a cached result unless PDF export calculates them. When a recognized display field has no stored result, export reports `NativeFieldResultUnavailable` with warning severity and `LossKind = Omission`, so the conversion report's `HasLoss` is `true`. Explicitly stored empty results remain empty. Hidden fields and instructions that produce no display text do not add this warning.
+Fields that display text need a cached result unless PDF export calculates them. When a recognized display field has no stored result, export reports `NativeFieldResultUnavailable` with warning severity and `LossKind = Omission`, so the conversion report's `HasLoss` is `true`. Explicitly stored empty results remain empty unless PDF export calculates the field. Hidden fields and instructions that produce no display text do not add this warning.
 
 ### Word-to-PDF layout
 
