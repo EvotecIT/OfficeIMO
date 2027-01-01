@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.PowerPoint",
+    "PSWriteOffice"
+  ],
+  "description": "Duplicating a PowerPoint group gives its charts, embedded files and ink their own parts and ids, so changing one copy no longer changes the other, and waterfall, treemap and the other newer charts can be duplicated. Saving also separates objects that share a part in files written before."
+}
