@@ -24,10 +24,10 @@ internal static partial class TextContentParser {
         /// </summary>
         internal void ObserveLogicalBaselinePaint(List<PdfTextSpan> owner, int? stream, string font, double size,
             double x, double y, double endX, double endY, Matrix2D transform, PdfPageClipPath? clip,
-            double pageHeight, string paintedText, bool incompatiblePaint, bool invisibleAnchor, int lineBreaks) {
+            double pageHeight, string paintedText, bool undecodable, bool incompatiblePaint, bool invisibleAnchor) {
             if (PreserveAnchorGeometry || L._logicalBaselineRejected) return;
             if (invisibleAnchor || incompatiblePaint || !ReferenceEquals(owner, L._logicalBaselineOwner) ||
-                paintedText.Length == 0 || size <= 0D || !IsFinite(size) ||
+                (paintedText.Length == 0 && !undecodable) || size <= 0D || !IsFinite(size) ||
                 !IsFinite(x) || !IsFinite(y) || !IsFinite(endX) || !IsFinite(endY) ||
                 !IsFinite(transform.E) || !IsFinite(transform.F) ||
                 !ContainsBaselineSegment(clip, x, y, endX, endY, pageHeight)) {
@@ -39,7 +39,7 @@ internal static partial class TextContentParser {
                 double length = Math.Sqrt(transform.A * transform.A + transform.B * transform.B);
                 if (!first.IsVisible || first.ContentStreamObjectNumber != stream ||
                     Math.Abs(first.Advance) > 0.0001D ||
-                    !OfficeTextElements.ContainsCombiningMark(paintedText) ||
+                    !OfficeTextElements.ContainsCombiningMark(undecodable ? first.SourceActualText : paintedText) ||
                     !(length > 0D) || !IsFinite(length) || !IsFinite(transform.C) || !IsFinite(transform.D) ||
                     transform.A * transform.D - transform.B * transform.C == 0D) {
                     L._logicalBaselineRejected = true;
@@ -51,28 +51,29 @@ internal static partial class TextContentParser {
                 L._logicalBaselineAlongX = transform.A / length; L._logicalBaselineAlongY = transform.B / length;
                 L._logicalBaselineX = transform.E; L._logicalBaselineY = transform.F;
             } else if (stream != L._logicalBaselineStream || font != L._logicalBaselineFont ||
-                Math.Abs(size - L._logicalBaselineSize) > 0.000001D || lineBreaks > 0 ||
+                Math.Abs(size - L._logicalBaselineSize) > 0.000001D ||
                 !SameLinearTransform(transform, L._logicalBaselineTransform) || !SameLogicalBaselineClip(clip)) {
                 L._logicalBaselineRejected = true;
                 return;
             }
-            // Ts may move marks across the baseline. The underlying text matrices must still
-            // describe one line, and every advancing run must agree on its actual raised baseline.
-            double matrixNormal = Normal(transform.E, transform.F);
+            // Ts or Td may move marks across the baseline, while every advancing run must agree on it.
             double along = Along(x, y), endAlong = Along(endX, endY);
             double normal = Normal(x, y), endNormal = Normal(endX, endY);
-            if (Math.Abs(matrixNormal) > 0.0001D || !IsFinite(along) || !IsFinite(endAlong) ||
+            bool advances = endAlong - along > 0.0001D;
+            if (Math.Abs(normal) > size * Math.Sqrt(transform.C * transform.C + transform.D * transform.D) * 1.2D || !advances && !undecodable && !OfficeTextElements.ContainsCombiningMark(paintedText) || !IsFinite(along) || !IsFinite(endAlong) ||
                 !IsFinite(normal) || !IsFinite(endNormal) || Math.Abs(endNormal - normal) > 0.0001D ||
                 endAlong < along - 0.0001D) {
                 L._logicalBaselineRejected = true;
                 return;
             }
-            if (endAlong - along <= 0.0001D) return;
+            if (!advances) return;
             if (L._logicalBaselineHasBase && (Math.Abs(normal - L._logicalBaselineBaseNormal) > 0.0001D ||
                 along < L._logicalBaselineLastBaseOrigin - 0.0001D)) {
                 L._logicalBaselineRejected = true;
                 return;
             }
+            if (!L._logicalBaselineHasBase) L._logicalBaselineStart = along;
+            L._logicalBaselineEnd = endAlong;
             L._logicalBaselineHasBase = true;
             L._logicalBaselineBaseNormal = normal;
             L._logicalBaselineLastBaseOrigin = along;
@@ -85,7 +86,10 @@ internal static partial class TextContentParser {
                 !ReferenceEquals(owner, L._logicalBaselineOwner)) return;
             PdfTextSpan span = owner[L._logicalBaselineIndex];
             double offset = L._logicalBaselineBaseNormal - Normal(span.X, span.Y);
-            if (IsFinite(offset)) span.SetLogicalLayoutBaselineOffset(offset);
+            if (!IsFinite(offset)) return;
+            // The mark can also stand beside the start of its letter, and it takes no room itself.
+            span.SetLogicalLayoutBaselineOffset(offset, L._logicalBaselineStart - Along(span.X, span.Y));
+            span.SetLogicalLayoutAdvance(L._logicalBaselineEnd - L._logicalBaselineStart);
         }
 
         private double Along(double x, double y) =>

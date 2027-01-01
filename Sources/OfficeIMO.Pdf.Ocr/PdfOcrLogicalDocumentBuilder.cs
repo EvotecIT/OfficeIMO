@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 
+using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 
 namespace OfficeIMO.Pdf.Ocr;
@@ -23,9 +24,9 @@ internal static partial class PdfOcrLogicalDocumentBuilder {
         var result = new List<IReadOnlyList<PdfRecognizedWord>>();
         foreach (OcrLine line in BuildLines(words, direction, token)) {
             token.ThrowIfCancellationRequested();
-            if (line.LineId != null) result.Add(line.OrderedWords.ToArray());
+            if (line.LineId != null || line.IsColumn) result.Add(line.OrderedWords.ToArray());
             else foreach (OcrVisualRun run in SplitVisualRuns(line.Words))
-                result.Add(OrderWords(run.Words, direction, preserveProviderOrder: false));
+                result.Add(OrderWords(run.Words, direction, line.SurroundingDirection, preserveOrder: false));
         }
         return result;
     }
@@ -219,8 +220,8 @@ internal static partial class PdfOcrLogicalDocumentBuilder {
                 continue;
             }
 
-            IReadOnlyList<OcrVisualRun> visualRuns = SplitVisualRuns(source.Words);
-            if (visualRuns.Count == 1) {
+            IReadOnlyList<OcrVisualRun> visualRuns = source.IsColumn ? Array.Empty<OcrVisualRun>() : SplitVisualRuns(source.Words);
+            if (visualRuns.Count <= 1) {
                 understandingLines.Add(CreateUnderstandingLine(source, source.Words, projectedBySource, readingDirection));
                 continue;
             }
@@ -238,7 +239,7 @@ internal static partial class PdfOcrLogicalDocumentBuilder {
         IReadOnlyList<PdfRecognizedWord> words,
         Dictionary<PdfRecognizedWord, PdfUnderstandingWord> projectedBySource,
         PdfReadingDirection readingDirection) {
-        PdfRecognizedWord[] orderedWords = OrderWords(words, readingDirection, source.LineId != null);
+        PdfRecognizedWord[] orderedWords = OrderWords(words, readingDirection, source.SurroundingDirection, source.LineId != null || source.IsColumn);
         PdfUnderstandingWord[] projectedWords = orderedWords.Select(word => projectedBySource[word]).ToArray();
         double left = orderedWords.Min(static word => word.X);
         double top = orderedWords.Min(static word => word.Y);
@@ -320,8 +321,14 @@ internal static partial class PdfOcrLogicalDocumentBuilder {
             ? 0
             : lines.Max(static item => item.Sequence) + 1;
         var buckets = new Dictionary<long, List<OcrLine>>();
+        PdfReadingDirection surrounding = PdfTextDirectionAnalysis.ResolveDominant(readingDirection, words.Select(static word => word.Text));
+        foreach (IReadOnlyList<PdfRecognizedWord> members in PdfOcrTextTurns.BuildColumns(words.Where(static word => word.LineId is null && word.Turn != 0))) {
+            var column = new OcrLine(nextLineSequence++, readingDirection, members[0].BlockId, members[0].ParagraphId) { IsColumn = true };
+            foreach (PdfRecognizedWord word in members) column.Add(word);
+            lines.Add(column);
+        }
         PdfRecognizedWord[] orderedWords = words
-            .Where(static word => word.LineId is null)
+            .Where(static word => word.LineId is null && word.Turn == 0)
             .OrderBy(static word => word.ReadingBounds.Top)
             .ThenBy(static word => word.ReadingBounds.Left)
             .ToArray();
@@ -352,7 +359,7 @@ internal static partial class PdfOcrLogicalDocumentBuilder {
                 }
             }
             if (line is null) {
-                line = new OcrLine(nextLineSequence++, readingDirection, word.BlockId, word.ParagraphId);
+                line = new OcrLine(nextLineSequence++, readingDirection, word.BlockId, word.ParagraphId) { SurroundingDirection = surrounding };
                 line.Add(word, slope);
                 lines.Add(line);
                 AddToBucket(line, buckets, centerBucketSize);
@@ -442,6 +449,10 @@ internal static partial class PdfOcrLogicalDocumentBuilder {
         internal string? BlockId { get; }
         internal string? ParagraphId { get; }
         internal string? LineId { get; }
+        /// <summary>Whether the words stand below each other in vertical writing, in that order.</summary>
+        internal bool IsColumn { get; init; }
+        /// <summary>The direction of the text around the line, which decides for a line with words of both directions.</summary>
+        internal PdfReadingDirection SurroundingDirection { get; init; }
         internal List<PdfRecognizedWord> Words { get; } = new();
         internal double Left { get; private set; }
         internal double Top { get; private set; }
@@ -452,7 +463,7 @@ internal static partial class PdfOcrLogicalDocumentBuilder {
         internal double Confidence => Words.Count == 0 ? 0D : _confidenceTotal / Words.Count;
         internal IEnumerable<PdfRecognizedWord> OrderedWords {
             get {
-                return OrderWords(Words, _readingDirection, LineId != null);
+                return OrderWords(Words, _readingDirection, SurroundingDirection, LineId != null || IsColumn);
             }
         }
         internal string Text => JoinWords(OrderedWords);
@@ -501,13 +512,19 @@ internal static partial class PdfOcrLogicalDocumentBuilder {
     }
 
     private static PdfRecognizedWord[] OrderWords(IReadOnlyList<PdfRecognizedWord> words,
-        PdfReadingDirection direction, bool preserveProviderOrder) {
+        PdfReadingDirection direction, PdfReadingDirection surroundingDirection, bool preserveOrder) {
+        if (preserveOrder && words.Count > 0 && words[0].LineId is null) return words.ToArray();
         PdfRecognizedWord[] providerOrder = words.OrderBy(static word => word.ProviderSequence).ToArray();
-        if (preserveProviderOrder) return providerOrder;
-        direction = PdfTextDirectionAnalysis.Resolve(direction, providerOrder.Select(static word => word.Text));
-        return direction == PdfReadingDirection.RightToLeft
-            ? words.OrderByDescending(static word => word.ReadingBounds.Left).ThenBy(static word => word.ProviderSequence).ToArray()
-            : words.OrderBy(static word => word.ReadingBounds.Left).ThenBy(static word => word.ProviderSequence).ToArray();
+        if (preserveOrder) return providerOrder;
+        PdfRecognizedWord[] visualOrder = words.OrderBy(static word => word.ReadingBounds.Left).ThenBy(static word => word.ProviderSequence).ToArray();
+        if (!words.Any(static word => OfficeTextElements.ContainsRightToLeft(word.Text))) {
+            // Without such letters only the caller can say that the words read from the right.
+            if (direction == PdfReadingDirection.RightToLeft) Array.Reverse(visualOrder);
+            return visualOrder;
+        }
+        direction = PdfTextDirectionAnalysis.ResolveDominant(direction, providerOrder.Select(static word => word.Text));
+        if (surroundingDirection == PdfReadingDirection.RightToLeft) direction = surroundingDirection;
+        return PdfTextDirectionAnalysis.RestoreLogicalFragmentOrder(visualOrder, static word => word.Text, direction).ToArray();
     }
 
     private static string JoinWords(IEnumerable<PdfRecognizedWord> source) {

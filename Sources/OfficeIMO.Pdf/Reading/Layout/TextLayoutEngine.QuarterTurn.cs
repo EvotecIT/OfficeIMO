@@ -85,6 +85,44 @@ internal static partial class TextLayoutEngine {
         return ordered;
     }
 
+    /// <summary>
+    /// Keeps the lines of text that stands at a quarter turn beside upright text together, in the order of their own frame.
+    /// By their height on the page such lines would be read backwards or in no order. Returns the same list when there are none.
+    /// </summary>
+    internal static List<TextLine> OrderTurnedBlocks(List<TextLine> lines) {
+        Dictionary<TextLine, List<TextLine>>? blocks = null;
+        for (int quarter = 1; quarter < 4; quarter++) {
+            double angle = quarter * 90D;
+            List<TextLine> turned = lines.Where(line => line.Spans.Count > 0 &&
+                Math.Abs(PdfAdvancedUnderstandingStages.NormalizeAngle(line.Spans[0].RotationDegrees - angle)) <= 2D).ToList();
+            if (turned.Count < 2) continue;
+            List<TextLine> projected = ProjectInFrameOrder(turned, new PdfTextBaselineCoordinates(angle, useLogicalLayoutBaseline: true), alongOrigin: 0D, out int[] order);
+            var found = new List<(List<TextLine> Lines, double Normal, double Start, double End)>();
+            for (int index = 0; index < order.Length; index++) {
+                TextLine line = projected[index];
+                double reach = line.Spans.Max(static span => span.PageFontSize) * 3D;
+                int block = found.FindIndex(other => other.Normal - line.Y <= reach && other.Start < line.XEnd && line.XStart < other.End);
+                if (block < 0) found.Add((new List<TextLine> { turned[order[index]] }, line.Y, line.XStart, line.XEnd));
+                else {
+                    found[block].Lines.Add(turned[order[index]]);
+                    found[block] = (found[block].Lines, line.Y, Math.Min(found[block].Start, line.XStart), Math.Max(found[block].End, line.XEnd));
+                }
+            }
+            foreach (var block in found) {
+                if (block.Lines.Count < 2) continue;
+                foreach (TextLine line in block.Lines) (blocks ??= new Dictionary<TextLine, List<TextLine>>())[line] = block.Lines;
+            }
+        }
+        if (blocks is null) return lines;
+        var ordered = new List<TextLine>(lines.Count);
+        var written = new HashSet<List<TextLine>>();
+        foreach (TextLine line in lines) {
+            if (!blocks.TryGetValue(line, out List<TextLine>? block)) ordered.Add(line);
+            else if (written.Add(block)) ordered.AddRange(block);
+        }
+        return ordered;
+    }
+
     /// <summary>Emits lines in the given order, one per line, keeping logical blank lines.</summary>
     internal static string EmitOrderedText(List<TextLine> lines) {
         var builder = new System.Text.StringBuilder();

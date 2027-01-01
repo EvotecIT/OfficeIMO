@@ -14,7 +14,7 @@ internal static partial class OfficeBidiTextResolver {
     /// </summary>
     internal static T[] RestoreLogicalFragmentOrder<T>(IReadOnlyList<T> visualFragments,
         Func<T, string> getText, OfficeTextDirection baseDirection, CancellationToken token) {
-        byte[] levels = ResolveVisualFragmentLevels(visualFragments, getText, baseDirection, token);
+        byte[] levels = ResolveVisualFragmentLevels(visualFragments, getText, baseDirection, afterArabicLetter: false, token);
         var result = new T[levels.Length];
         for (int index = 0; index < result.Length; index++) result[index] = visualFragments[index];
         ReverseVisualFragmentLevels(result, levels, token);
@@ -26,9 +26,9 @@ internal static partial class OfficeBidiTextResolver {
     /// mirrored when the source names their painted shape, which shows as a pair that closes before it opens.
     /// </summary>
     internal static string RestoreLogicalGlyphText(IReadOnlyList<string> visualGlyphs, OfficeTextDirection baseDirection,
-        bool marksPrecedeLetters, CancellationToken token = default) {
+        bool marksPrecedeLetters, bool afterArabicLetter = false, CancellationToken token = default) {
         visualGlyphs = JoinMarks(visualGlyphs, marksPrecedeLetters);
-        byte[] levels = ResolveVisualFragmentLevels(visualGlyphs, static glyph => glyph, baseDirection, token);
+        byte[] levels = ResolveVisualFragmentLevels(visualGlyphs, static glyph => glyph, baseDirection, afterArabicLetter, token);
         var glyphs = new (string Text, bool RightToLeft)[levels.Length];
         for (int index = 0; index < glyphs.Length; index++) glyphs[index] = (visualGlyphs[index], (levels[index] & 1) == 1);
         ReverseVisualFragmentLevels(glyphs, levels, token);
@@ -99,7 +99,7 @@ internal static partial class OfficeBidiTextResolver {
     }
 
     private static byte[] ResolveVisualFragmentLevels<T>(IReadOnlyList<T> fragments, Func<T, string> getText,
-        OfficeTextDirection baseDirection, CancellationToken token) {
+        OfficeTextDirection baseDirection, bool afterArabicLetter, CancellationToken token) {
         int count = fragments.Count;
         var kinds = new VisualFragmentKind[count];
         var separators = new OfficeBidiClass[count];
@@ -108,8 +108,9 @@ internal static partial class OfficeBidiTextResolver {
             string text = getText(fragments[index]);
             kinds[index] = GetVisualFragmentKind(text);
             separators[index] = text.Length == 1 ? OfficeUnicodeTextData.GetBidiClass(text[0]) : OfficeBidiClass.ON;
+            if (!afterArabicLetter && kinds[index] == VisualFragmentKind.RightToLeft) afterArabicLetter = ContainsArabicLetter(text);
         }
-        JoinNumberPunctuation(kinds, separators);
+        JoinNumberPunctuation(kinds, separators, afterArabicLetter);
         JoinNumbersToLeftToRightText(kinds);
 
         bool rightToLeftBase = baseDirection == OfficeTextDirection.RightToLeft;
@@ -155,8 +156,16 @@ internal static partial class OfficeBidiTextResolver {
         return VisualFragmentKind.Neutral;
     }
 
-    // A separator between two digits, and currency or percent signs beside one, belong to the number.
-    private static void JoinNumberPunctuation(VisualFragmentKind[] kinds, OfficeBidiClass[] classes) {
+    internal static bool ContainsArabicLetter(string text) {
+        foreach (char character in text) {
+            if (character >= '\u0600' && OfficeUnicodeTextData.GetBidiClass(character) == OfficeBidiClass.AL) return true;
+        }
+        return false;
+    }
+
+    // A separator between two digits, and currency or percent signs beside one, belong to the number. After Arabic letters
+    // the signs follow the direction of the line instead: "12%" is painted with its sign on the left.
+    private static void JoinNumberPunctuation(VisualFragmentKind[] kinds, OfficeBidiClass[] classes, bool afterArabicLetter) {
         for (int index = 1; index < kinds.Length - 1; index++) {
             if (kinds[index] == VisualFragmentKind.Neutral && classes[index] is OfficeBidiClass.CS or OfficeBidiClass.ES &&
                 kinds[index - 1] == VisualFragmentKind.Number && kinds[index + 1] == VisualFragmentKind.Number)
@@ -164,11 +173,17 @@ internal static partial class OfficeBidiTextResolver {
         }
         for (int index = 1; index < kinds.Length; index++) {
             if (kinds[index] == VisualFragmentKind.Neutral && classes[index] == OfficeBidiClass.ET &&
-                kinds[index - 1] == VisualFragmentKind.Number) kinds[index] = VisualFragmentKind.Number;
+                kinds[index - 1] == VisualFragmentKind.Number && JoinsSign(index - 1)) kinds[index] = VisualFragmentKind.Number;
         }
         for (int index = kinds.Length - 2; index >= 0; index--) {
             if (kinds[index] == VisualFragmentKind.Neutral && classes[index] == OfficeBidiClass.ET &&
-                kinds[index + 1] == VisualFragmentKind.Number) kinds[index] = VisualFragmentKind.Number;
+                kinds[index + 1] == VisualFragmentKind.Number && JoinsSign(index + 1)) kinds[index] = VisualFragmentKind.Number;
+        }
+
+        bool JoinsSign(int number) {
+            if (!afterArabicLetter) return true;
+            while (number >= 0 && kinds[number] is VisualFragmentKind.Number or VisualFragmentKind.Neutral) number--;
+            return number >= 0 && kinds[number] == VisualFragmentKind.LeftToRight;
         }
     }
 

@@ -4,13 +4,25 @@ namespace OfficeIMO.Pdf;
 
 internal static class PdfTextDirectionAnalysis {
     internal static T[] RestoreLogicalFragmentOrder<T>(IReadOnlyList<T> visualFragments,
-        Func<T, string> getText, PdfReadingDirection direction, System.Threading.CancellationToken token = default) {
+        Func<T, string> getText, PdfReadingDirection direction,
+        Func<T, T, bool>? areParted = null, System.Threading.CancellationToken token = default) where T : class {
         if (direction != PdfReadingDirection.RightToLeft && !HasRightToLeftFragment(visualFragments, getText, token)) {
             // A left-to-right base with no right-to-left fragment resolves every fragment left to right,
             // which keeps the visual order; skip the bidi resolution and its buffers.
             var ordered = new T[visualFragments.Count];
             for (int index = 0; index < ordered.Length; index++) ordered[index] = visualFragments[index];
             return ordered;
+        }
+        if (areParted is not null) {
+            // "15, 2026" holds two numbers and "15,2026" one. Only the space between them tells.
+            List<T?>? parted = null;
+            for (int index = 1; index < visualFragments.Count; index++) {
+                if (areParted(visualFragments[index - 1], visualFragments[index])) (parted ??= visualFragments.Take(index).ToList<T?>()).Add(null);
+                parted?.Add(visualFragments[index]);
+            }
+            if (parted is not null) return OfficeBidiTextResolver.RestoreLogicalFragmentOrder(parted, fragment => fragment is null ? " " : getText(fragment),
+                direction == PdfReadingDirection.RightToLeft ? OfficeTextDirection.RightToLeft : OfficeTextDirection.LeftToRight, token)
+                .Where(static fragment => fragment is not null).ToArray()!;
         }
         return OfficeBidiTextResolver.RestoreLogicalFragmentOrder(visualFragments, getText,
             direction == PdfReadingDirection.RightToLeft ? OfficeTextDirection.RightToLeft : OfficeTextDirection.LeftToRight, token);
@@ -147,7 +159,7 @@ internal static class PdfTextDirectionAnalysis {
     /// sentence is on the left of the number before it. Text with letters is returned as it is, and so is a number with
     /// its sign on the left, which only a number that keeps its own direction has.
     /// </summary>
-    internal static string RestoreNumberPunctuation(string text) {
+    internal static string RestoreNumberPunctuation(string text, bool afterArabicLetter = false) {
         bool digit = false, punctuation = false;
         foreach (char character in text) {
             if (char.IsLetter(character) || char.IsSurrogate(character)) return NormalizeArabicForms(text);
@@ -156,7 +168,7 @@ internal static class PdfTextDirectionAnalysis {
         }
         if (!digit || !punctuation || IsSignedNumber(text)) return text;
         return OfficeBidiTextResolver.RestoreLogicalGlyphText(text.Select(static character => character.ToString()).ToArray(),
-            OfficeTextDirection.RightToLeft, marksPrecedeLetters: false);
+            OfficeTextDirection.RightToLeft, marksPrecedeLetters: false, afterArabicLetter);
     }
 
     /// <summary>
@@ -196,7 +208,8 @@ internal static class PdfTextDirectionAnalysis {
     /// the logical text of its line.
     /// </summary>
     internal static string RestoreBrackets(string line, List<(int Start, int End)>? replaced = null) {
-        if (line.IndexOfAny(s_brackets) < 0 || !OfficeTextElements.ContainsRightToLeft(line)) return line;
+        if (line.IndexOfAny(s_brackets) < 0) return line;
+        if (!OfficeTextElements.ContainsRightToLeft(line)) return RestoreReplacedBrackets(line, replaced);
         char[]? restored = null;
         (int first, int last) = FindRightToLeft(line);
         (int[] Letters, int[] RightToLeft)? counts = null;
@@ -218,7 +231,7 @@ internal static class PdfTextDirectionAnalysis {
                 // A pair in a left-to-right phrase of the line is not mirrored: right-to-left letters are in the pair or on both sides.
                 // A number has no direction of its own, so letters on one side are enough.
                 if (painted.Count > 0 && painted.Peek() is var start && line[start] == OfficeBidiMirroring.Mirror(character) &&
-                    (first < start && last > index || ReadsWithRightToLeft(start, index))) {
+                    (first < start && last > index || IsPaintedPair(start, index) || ReadsWithRightToLeft(start, index))) {
                     restored ??= line.ToCharArray();
                     restored[start] = character;
                     restored[index] = line[start];
@@ -231,6 +244,10 @@ internal static class PdfTextDirectionAnalysis {
         }
         RestoreSingleBrackets(ref restored, line, replaced);
         return restored == null ? line : new string(restored);
+
+        // In "A )word( B" the text stands on the inner side of both brackets, as no written text has it.
+        bool IsPaintedPair(int start, int end) => end - start > 1 && char.IsLetterOrDigit(line[start + 1]) && char.IsLetterOrDigit(line[end - 1]) &&
+            (start == 0 || char.IsWhiteSpace(line[start - 1])) && (end == line.Length - 1 || !char.IsLetterOrDigit(line[end + 1]));
 
         // In "A )B(C)D(", with right-to-left capitals, "(C)" stands between two painted pairs: ")B(" is one already.
         bool EndsPaintedPair(int index, int end) {
@@ -245,6 +262,24 @@ internal static class PdfTextDirectionAnalysis {
             (int[] letters, int[] rightToLeft) = counts.Value;
             return rightToLeft[end] > rightToLeft[start] || (first < start || last > end) && letters[end] == letters[start];
         }
+    }
+
+    // A replacement text names the written bracket. In a right-to-left paragraph "(37)" then is painted as ")37(", also on a
+    // line that has no letter to tell.
+    private static string RestoreReplacedBrackets(string line, List<(int Start, int End)>? replaced) {
+        if (replaced is null) return line;
+        char[]? restored = null;
+        for (int range = 0, closing = -1; range < replaced.Count; range++) {
+            (int start, int end) = replaced[range];
+            if (end - start != 1) closing = -1;
+            else if (Array.IndexOf(s_closingBrackets, line[start]) >= 0) closing = start;
+            else if (closing >= 0 && OfficeBidiMirroring.Mirror(line[start]) == line[closing]) {
+                restored ??= line.ToCharArray();
+                (restored[closing], restored[start]) = (line[start], line[closing]);
+                closing = -1;
+            }
+        }
+        return restored is null ? line : new string(restored);
     }
 
     // The other bracket of a pair can be on the next line, and a list label such as "1)" has none. No text opens a bracket
@@ -366,7 +401,7 @@ internal static class PdfTextDirectionAnalysis {
         // The text painted first decides between as many words of each direction, as in PaintedDirection.
         OfficeTextDirection direction = !sameEnds ? GetDominantDirection(string.Join(" ", items.Select(static item => item.Text)))
             : letters[0].RightToLeft ? OfficeTextDirection.RightToLeft : OfficeTextDirection.LeftToRight;
-        (string Text, bool RightToLeft)[] read = RestoreLogicalFragmentOrder(fragments, static fragment => fragment.Text, ToReadingDirection(direction));
+        (string Text, bool RightToLeft)[] read = OfficeBidiTextResolver.RestoreLogicalFragmentOrder(fragments, static fragment => fragment.Text, direction, default);
         return exact ? HasSameText(read, text) : KeepLettersAndDigits(string.Concat(read.Select(static fragment => fragment.Text))) == KeepLettersAndDigits(text);
     }
 
@@ -494,10 +529,12 @@ internal static class PdfTextDirectionAnalysis {
             _previousRightToLeft = span;
         }
 
-        internal readonly PdfReadingDirection Resolve(PdfReadingDirection sourceDirection) =>
+        /// <param name="sourceDirection">The direction of the first word in the order the page paints them.</param>
+        /// <param name="equalDirection">The direction of a line with as many words of each direction, when the page tells.</param>
+        internal readonly PdfReadingDirection Resolve(PdfReadingDirection sourceDirection, PdfReadingDirection? equalDirection = null) =>
             !_isPaintedLeftToRight ? sourceDirection
                 : !_isSeveralLines && _leftmost != OfficeTextDirection.Auto && _leftmost == _rightmost ? ToReadingDirection(_leftmost)
-                : _rightToLeft == _leftToRight ? sourceDirection
+                : _rightToLeft == _leftToRight ? equalDirection ?? sourceDirection
                 : _rightToLeft > _leftToRight ? PdfReadingDirection.RightToLeft : PdfReadingDirection.LeftToRight;
 
         private void FindEnds(PdfTextSpan span) {

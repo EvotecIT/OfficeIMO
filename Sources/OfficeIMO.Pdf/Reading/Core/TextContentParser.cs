@@ -241,7 +241,7 @@ internal static partial class TextContentParser {
             internal string? _logicalBaselineFont;
             internal double _logicalBaselineSize, _logicalBaselineX, _logicalBaselineY;
             internal double _logicalBaselineAlongX, _logicalBaselineAlongY;
-            internal double _logicalBaselineBaseNormal, _logicalBaselineLastBaseOrigin;
+            internal double _logicalBaselineBaseNormal, _logicalBaselineLastBaseOrigin, _logicalBaselineStart, _logicalBaselineEnd;
             internal Matrix2D _logicalBaselineTransform;
             internal PdfPageClipPath? _logicalBaselineClip;
 
@@ -1255,7 +1255,10 @@ internal static partial class TextContentParser {
         bool ShowTextRun(byte[] bytes, double paintOrder, bool forceCannotRestamp, double[]? kerningAfterByte = null,
             bool retryAsOperands = false) {
             if (!inText || bytes == null || bytes.Length == 0) return true;
-            if (GetVerticalFont() is { } verticalFont) return ShowVerticalTextRun(verticalFont, bytes, paintOrder);
+            if (GetVerticalFont() is { } verticalFont) {
+                return useLogicalTextFilters ? ShowVerticalTextColumn(verticalFont, bytes, paintOrder, forceCannotRestamp, kerningAfterByte, retryAsOperands)
+                    : ShowVerticalTextRun(verticalFont, bytes, paintOrder);
+            }
             const double SeparatingCharacterSpacingEm = 1.5D;
             if (bytes.Length > 1 && size > 0D && charSpacing > size * SeparatingCharacterSpacingEm && useLogicalTextFilters && mergeKernedTextArrays &&
                 !requireMappedText && !preserveGlyphText && kerningAfterByte is null && GetActiveActualTextState() is null && unknownTextPosition is null && ShowsOnlyFigures(bytes)) {
@@ -1330,8 +1333,34 @@ internal static partial class TextContentParser {
             return true;
         }
 
-        // Drawing places the glyphs of a column one by one. Reading text keeps a column as one run.
-        PdfFontResource? GetVerticalFont() => !useLogicalTextFilters && twoByteFontForResource?.Invoke(font) is { VerticalMetrics: not null } vertical ? vertical : null;
+        PdfFontResource? GetVerticalFont() => twoByteFontForResource?.Invoke(font) is { VerticalMetrics: not null } vertical ? vertical : null;
+
+        // Drawing places the glyphs of a column one by one. Reading text keeps a column as one run that knows where it lies.
+        bool ShowVerticalTextColumn(PdfFontResource vertical, byte[] bytes, double paintOrder, bool forceCannotRestamp, double[]? kerningAfterByte,
+            bool retryAsOperands) {
+            Matrix2D columnMatrix = textMatrix;
+            int firstSpan = spans.Count;
+            if (!ShowCodes(bytes, paintOrder, forceCannotRestamp, kerningAfterByte, retryAsOperands)) return false;
+            if (unknownTextPosition is not null) return true;
+            double move = 0D;
+            for (int index = 0; index < bytes.Length;) {
+                int length = Math.Min(vertical.GetCompositeCodeLength(bytes, index), bytes.Length - index);
+                var code = new byte[length];
+                Buffer.BlockCopy(bytes, index, code, 0, length);
+                index += length;
+                move += vertical.VerticalMetrics!.Get(vertical.GetPaintedCid(code), 0D).Advance / 1000D * size + charSpacing +
+                    (length == 1 && code[0] == 0x20 ? wordSpacing : 0D) + (kerningAfterByte?[index - 1] ?? 0D);
+            }
+            textMatrix = Matrix2D.Multiply(columnMatrix, Matrix2D.Translation(0D, move));
+            if (spans.Count == firstSpan + 1) {
+                (double startX, double startY) = columnMatrix.Transform(0D, 0D);
+                (double endX, double endY) = textMatrix.Transform(0D, 0D);
+                (startX, startY) = ctm.Transform(startX, startY);
+                (endX, endY) = ctm.Transform(endX, endY);
+                spans[firstSpan].VerticalColumn = PdfVerticalColumn.Create(startX, startY, endX, endY, spans[firstSpan].PageFontSize);
+            }
+            return true;
+        }
 
         // Each glyph hangs from its vertical origin, and the text position moves down the column (ISO 32000-1, 9.4.4 and 9.7.4.3).
         bool ShowVerticalTextRun(PdfFontResource vertical, byte[] bytes, double paintOrder) {
@@ -1341,10 +1370,7 @@ internal static partial class TextContentParser {
                 var code = new byte[length];
                 Buffer.BlockCopy(bytes, index, code, 0, length);
                 index += length;
-                int? cid = vertical.PredefinedCMap is { } mapping
-                    ? mapping.Value.TryGetPaintedCid(code, 0, length, out int mapped) ? mapped : null
-                    : length == 2 ? (code[0] << 8) | code[1] : null;
-                (double advance, double originX, double originY) = vertical.VerticalMetrics!.Get(cid, GetGlyphWidth1000(code));
+                (double advance, double originX, double originY) = vertical.VerticalMetrics!.Get(vertical.GetPaintedCid(code), GetGlyphWidth1000(code));
                 Matrix2D columnMatrix = textMatrix;
                 textMatrix = Matrix2D.Multiply(columnMatrix, Matrix2D.Translation(-originX / 1000D * size * hScale, -originY / 1000D * size));
                 ProcessTextRun(code, paintOrder, forceCannotRestamp: true, kerningAfterByte: null, retryAsOperands: false);
@@ -1758,9 +1784,9 @@ internal static partial class TextContentParser {
                 logicalAnchor, pendingLineBreaks);
             actualTextState?.ObserveLogicalBaselinePaint(spans, CurrentContentStreamObjectNumber(), font, size,
                 dx, dy, endX, endY, Matrix2D.Multiply(ctm, textMatrix), spanClipPath, pageHeight, paintedRun,
-                isHidden || isArtifact || hasUndecodableGlyph || characterAdvanceDirection < 0D ||
+                hasUndecodableGlyph, isHidden || isArtifact || characterAdvanceDirection < 0D ||
                 !isVisibleText || textRenderingMode != 0 || visibleColor.A <= 3,
-                logicalAnchor, pendingLineBreaks);
+                logicalAnchor);
 
             if (!isHidden && !PaintsOnlyBlankGlyphs()) {
                 ApplyTextClippingPath(advTotal);

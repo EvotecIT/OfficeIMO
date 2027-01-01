@@ -19,6 +19,11 @@ internal sealed partial class PdfFontResource {
     public bool IsVerticalWriting { get; }
     /// <summary>The glyph advances and origins of a composite font written in columns.</summary>
     internal PdfVerticalMetrics? VerticalMetrics { get; set; }
+
+    /// <summary>The glyph one code of a composite font selects, or null when it selects none.</summary>
+    internal int? GetPaintedCid(byte[] code) => PredefinedCMap is { } mapping
+        ? mapping.Value.TryGetPaintedCid(code, 0, code.Length, out int cid) ? cid : null
+        : code.Length == 2 ? (code[0] << 8) | code[1] : null;
     public ToUnicodeCMap? CMap { get; }
     internal Lazy<PdfPredefinedCMap>? PredefinedCMap { get; }
     /// <summary>CID text from the descendant's Adobe collection or the embedded program, for codes ToUnicode does not map.</summary>
