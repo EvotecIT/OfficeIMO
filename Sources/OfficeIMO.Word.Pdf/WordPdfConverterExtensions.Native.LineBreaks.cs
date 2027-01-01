@@ -27,7 +27,6 @@ namespace OfficeIMO.Word.Pdf {
             private readonly PdfCore.PdfTextLineBreakRules? _simplifiedChinese, _traditionalChinese, _japaneseAndKorean;
 
             private readonly PdfCore.PdfPunctuationFit _punctuation, _spaces;
-            private readonly bool _balancesSpaces;
             private readonly Dictionary<(PdfCore.PdfTextLineBreakRules Rules, PdfCore.PdfPunctuationFit Punctuation, bool BreaksAroundMarks, PdfCore.PdfMarkPairs Pairs), PdfCore.PdfTextLineBreakRules> _withPunctuation = new();
 
             private NativeLineBreaks(WordDocument document) {
@@ -39,7 +38,7 @@ namespace OfficeIMO.Word.Pdf {
                         (modern || compresses ? PdfCore.PdfPunctuationFit.Gaps : 0) | (modern ? 0 : PdfCore.PdfPunctuationFit.AnyAlignment);
                 bool squeezesSpaces = SqueezesNativeOlderSpaces(document);
                 if (squeezesSpaces) _spaces = PdfCore.PdfPunctuationFit.Spaces;
-                _balancesSpaces = BalancesNativeCharacterWidths(document);
+                BalancesSpaces = BalancesNativeCharacterWidths(document) && HasNativeEastAsianDefaultFont(document);
                 bool older = !modern && (document.SourceFormat == WordFileFormat.Doc || UsesNativeWord2007Layout(document));
                 if (older) _plain = new PdfCore.PdfTextLineBreakRules(OlderDashes, string.Empty);
                 if (modern) {
@@ -51,6 +50,12 @@ namespace OfficeIMO.Word.Pdf {
                     _compressedPunctuation = new PdfCore.PdfTextLineBreakRules(older ? string.Empty : "\u2010\u2012\u2013", string.Empty);
                 }
             }
+
+            /// <summary>
+            /// Whether the document balances single and double byte characters, which only one with an East Asian default font does,
+            /// whatever fonts its runs name.
+            /// </summary>
+            internal bool BalancesSpaces { get; }
 
             internal static NativeLineBreaks? Create(WordDocument? document) => document == null ? null : new NativeLineBreaks(document);
 
@@ -80,9 +85,12 @@ namespace OfficeIMO.Word.Pdf {
                     keepsMarks = script != null && (spacing.Kinsoku != false || _simplifiedChinese == null);
                     if (!keepsMarks || script == "Hang" || spacing.OverflowPunctuation == false) punctuation &= ~PdfCore.PdfPunctuationFit.Hangs;
                 }
-                // Balanced spaces next to an East Asian font keep the width of half a narrow character.
+                // Balanced spaces next to an East Asian font keep the width of half a narrow character. Text with Times New Roman for its
+                // East Asian characters makes its wide spaces as wide as the average character of its own font.
                 punctuation |= _spaces;
-                if (_balancesSpaces && IsEastAsianFont(eastAsianFont, fonts)) {
+                if (BalancesSpaces && string.Equals(eastAsianFont, "Times New Roman", StringComparison.OrdinalIgnoreCase)) {
+                    punctuation |= PdfCore.PdfPunctuationFit.AverageSpaces;
+                } else if (BalancesSpaces && IsEastAsianFont(eastAsianFont, fonts)) {
                     punctuation |= PdfCore.PdfPunctuationFit.BalancedSpaces;
                     if (hint && ContainsHintedCharacter(text)) punctuation |= PdfCore.PdfPunctuationFit.EastAsianSymbols;
                 }
@@ -90,8 +98,8 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             /// <summary>The rules of a space that is as wide as half of an East Asian character.</summary>
-            internal PdfCore.PdfTextLineBreakRules WithWideSpaces(PdfCore.PdfTextLineBreakRules rules) =>
-                WithPunctuation(rules, rules.Punctuation | PdfCore.PdfPunctuationFit.WideSpaces, rules.MarkPairs, rules.BreaksAroundMarks);
+            internal PdfCore.PdfTextLineBreakRules WithWideSpaces(PdfCore.PdfTextLineBreakRules? rules) => WithPunctuation(rules,
+                (rules?.Punctuation ?? 0) | PdfCore.PdfPunctuationFit.WideSpaces, rules?.MarkPairs ?? PdfCore.PdfMarkPairs.None, rules?.BreaksAroundMarks ?? false);
 
             private static bool ContainsHintedCharacter(string text) {
                 for (int index = 0; index < text.Length; index += NativeCharacterLength(text, index)) {

@@ -118,7 +118,8 @@ internal static partial class PdfWriter {
         bool fitsEastAsianLines = purpose == RichWrapPurpose.Layout && effectiveRuns.Any(candidate =>
             candidate.LineBreakRules is { } rules && (rules.BreaksAroundMarks || (rules.Punctuation & EastAsianLineFits) != PdfPunctuationFit.None));
         double CurrentRunLineBoxSize(double size) => ResolveScriptLineBoxSize(size, currentRunScriptLineBox, lineSpacing);
-        double RunLineHeight(double size) => !currentRunContributesDescent ? 0D
+        bool currentRunTakesNoHeight = false;
+        double RunLineHeight(double size) => !currentRunContributesDescent || currentRunTakesNoHeight ? 0D
             : lineSpacing?.FixedFontLeading.HasValue == true
                 ? lineSpacing.GetFixedFontAdvance(size, IsFixedPitchFont(currentRunFont, currentRunNamedFont, options))
                 : lineSpacing?.GetAdvance(size) ?? size * lineHeightRatio;
@@ -795,7 +796,9 @@ internal static partial class PdfWriter {
         bool StartsPastRelativeTab() => lineWidth > RichTextWidthTolerance && ResolveRelativeTabStop(currentTextRun) is { } stop &&
             stop.Position.ToPoints() - CurrentLineOriginOffset() <= lineWidth + RichTextWidthTolerance;
 
-        double? DefaultTabCursor() => defaultTabOrigin.HasValue ? CurrentLineOriginOffset() + lineWidth - defaultTabOrigin.Value : null;
+        // Default stops count from the text margin, also for what goes on beside a floating object.
+        double? DefaultTabCursor() => defaultTabOrigin.HasValue || followsWordLines && rowComposition?.IsPastFirstInterval == true
+            ? CurrentLineOriginOffset() + lineWidth - defaultTabOrigin.GetValueOrDefault() : null;
 
         PdfTabStop? ResolveNextExplicitTabStop() {
             PdfTabStop? stop = TakeNextParagraphTabStop(explicitTabStops, CurrentLineOriginOffset() + lineWidth, ref nextExplicitTabStopIndex);
@@ -1034,7 +1037,9 @@ internal static partial class PdfWriter {
             pendingRelativeTabRun = currentTextRun?.RelativeTabStop.HasValue == true ? currentTextRun : null;
             PdfTabStop? explicitTabStop = ResolveRelativeTabStop(pendingRelativeTabRun) ?? ResolveNextExplicitTabStop();
             bool leavesLine = pendingRelativeTabRun == null && LeavesLine(explicitTabStop, followed);
-            if (leavesLine && lines[lines.Count - 1].Count > 0) {
+            // Beside a floating object the rest of the row comes before the next line, and a part that the tab leaves stays empty.
+            while (leavesLine && (lines[lines.Count - 1].Count > 0 || rowComposition != null &&
+                (rowComposition.HasNextInterval || lines.Skip(rowComposition.RowStart).Any(part => part.Count > 0)))) {
                 StartNewLine();
                 explicitTabStop = ResolveNextExplicitTabStop();
                 leavesLine = LeavesLine(explicitTabStop, followed);
@@ -1206,6 +1211,8 @@ internal static partial class PdfWriter {
             GetRichRunLineMetrics(fontForRun, currentRunNamedFont, runLineBoxSize, baseline, options, lineSpacing,
                 out currentRunAscent, out currentRunDescent, run.ScriptLineBox);
             if (!currentRunContributesDescent) currentRunDescent = 0D;
+            currentRunTakesNoHeight = run.InlineElement == null && TakesNoLineHeight(text, lineSpacing);
+            if (currentRunTakesNoHeight) currentRunAscent = currentRunDescent = 0D;
             if (run.IsLineBoxStrut) {
                 // A tab after a picture that no stop on the line can take moves to the next line with the paragraph mark.
                 if (pendingLeadingIsTab && lines[lines.Count - 1].Any(segment => segment.InlineElement is PdfInlineImage) &&
@@ -1235,7 +1242,9 @@ internal static partial class PdfWriter {
             }
             double spaceW = text.IndexOfAny(SoftLineSplitChars) >= 0
                 ? run.LineBreakRules?.Punctuation.HasFlag(PdfPunctuationFit.WideSpaces) == true
-                    ? EffectiveRichFontSize(runFontSize, baseline) * currentRunHorizontalTextScaling / 200D + currentRunCharacterSpacing
+                    ? currentRunCharacterSpacing + (run.LineBreakRules.Punctuation.HasFlag(PdfPunctuationFit.AverageSpaces) && options != null &&
+                        AverageCharacterWidth(fontForRun, currentRunNamedFont, runFontSize, baseline, currentRunHorizontalTextScaling, options) is double average
+                        ? average : EffectiveRichFontSize(runFontSize, baseline) * currentRunHorizontalTextScaling / 200D)
                     : MeasureRichText(" ", fontForRun, currentRunNamedFont, runFontSize, baseline, options, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing)
                 : 0D;
             currentRunSpaceFormat = new SpaceSeparatorFormat(fontForRun, currentRunNamedFont, runFontSize, baseline,

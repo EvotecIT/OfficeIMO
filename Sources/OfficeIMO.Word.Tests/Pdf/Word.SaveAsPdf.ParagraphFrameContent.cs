@@ -297,7 +297,6 @@ public partial class Word {
     [InlineData("bidi")]
     [InlineData("keep-next")]
     [InlineData("hidden-run")]
-    [InlineData("content-control")]
     [InlineData("automatic-spacing")]
     public void SaveAsPdf_FrameWhoseContextTheCopyLosesKeepsOrdinaryRendering(string context) {
         using WordDocument document = CreateFrameDocument();
@@ -318,7 +317,6 @@ public partial class Word {
             framed = document.AddParagraph("FRAMED");
             framed.Edit(xml => {
                 DocumentFormat.OpenXml.Wordprocessing.ParagraphProperties properties = xml.ParagraphProperties ??= new DocumentFormat.OpenXml.Wordprocessing.ParagraphProperties();
-                DocumentFormat.OpenXml.Wordprocessing.Run run = xml.Elements<DocumentFormat.OpenXml.Wordprocessing.Run>().First();
                 switch (context) {
                     case "bidi": properties.AddChild(new DocumentFormat.OpenXml.Wordprocessing.BiDi(), true); break;
                     case "keep-next": properties.AddChild(new DocumentFormat.OpenXml.Wordprocessing.KeepNext(), true); break;
@@ -329,11 +327,6 @@ public partial class Word {
                         xml.Append(new DocumentFormat.OpenXml.Wordprocessing.Run(
                             new DocumentFormat.OpenXml.Wordprocessing.RunProperties(new DocumentFormat.OpenXml.Wordprocessing.Vanish()),
                             new DocumentFormat.OpenXml.Wordprocessing.Text("HIDDEN")));
-                        break;
-                    case "content-control":
-                        run.Remove();
-                        xml.Append(new DocumentFormat.OpenXml.Wordprocessing.SdtRun(new DocumentFormat.OpenXml.Wordprocessing.SdtProperties(),
-                            new DocumentFormat.OpenXml.Wordprocessing.SdtContentRun(run)));
                         break;
                 }
             });

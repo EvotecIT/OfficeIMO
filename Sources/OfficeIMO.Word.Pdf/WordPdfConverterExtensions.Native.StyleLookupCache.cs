@@ -18,6 +18,7 @@ namespace OfficeIMO.Word.Pdf {
             internal string? DefaultParagraphStyleId { get; }
             internal string? DefaultTableStyleId { get; }
             internal string? HyperlinkStyleId { get; }
+            internal OfficeXmlNode RunDefaults { get; }
             internal Dictionary<OfficeXmlNode, bool> NumberingOverrides { get; } = new();
             internal HashSet<OfficeXmlNode>? TableOfContentsLinks { get; set; }
             internal double TabRoomInMargin { get; set; }
@@ -25,6 +26,7 @@ namespace OfficeIMO.Word.Pdf {
             private int _cachedStyleReferenceCount;
 
             internal NativeStyleLookupCache(WordStyleCatalog styles) {
+                RunDefaults = styles.DocumentDefaultsNode().WChild("rPrDefault").WChild("rPr");
                 string? defaultParagraphStyleId = null;
                 string? defaultTableStyleId = null;
                 string? normalStyleId = null;
@@ -94,6 +96,9 @@ namespace OfficeIMO.Word.Pdf {
                 document,
                 current => new NativeStyleLookupCache(WordStyleCatalog.For(current)));
         }
+
+        /// <summary>The run properties that the whole document starts from.</summary>
+        private static OfficeXmlNode GetNativeRunDefaults(WordDocument? document) => GetNativeStyleLookupCache(document)?.RunDefaults ?? default;
 
         private static void ResetNativeStyleLookupCache(WordDocument document, WordPdfExportOptions? options) {
             NativeStyleLookupCaches.Remove(document);

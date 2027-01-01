@@ -213,17 +213,21 @@ internal static partial class PdfWriter {
     /// <summary>Reads the resolved source face's optional average at the segment's effective page size.</summary>
     private static double? GetWordPreferredCharacterCapacity(RichSeg segment, PdfCreateOptions options) => AverageCharacterWidth(segment, options) / 32D;
 
-    private static double? AverageCharacterWidth(RichSeg segment, PdfCreateOptions options) {
+    private static double? AverageCharacterWidth(RichSeg segment, PdfCreateOptions options) =>
+        AverageCharacterWidth(segment.Font, segment.NamedFont, segment.FontSize, segment.Baseline, segment.HorizontalTextScaling, options);
+
+    private static double? AverageCharacterWidth(PdfStandardFont font, PdfNamedFontFace? namedFont, double fontSize, OfficeTextBaseline baseline,
+        double horizontalTextScaling, PdfCreateOptions options) {
         OfficeOpenTypeAverageAdvanceMetrics? average = null;
-        if (segment.NamedFont is PdfNamedFontFace named) {
+        if (namedFont is PdfNamedFontFace named) {
             if (options.TryGetNamedFontProgram(named, out PdfTrueTypeFontProgram? trueType) && trueType != null)
                 average = trueType.AverageAdvanceMetrics;
             else if (options.TryGetNamedOpenTypeCffFontProgram(named, out PdfOpenTypeCffFontProgram? cff) && cff != null)
                 average = cff.AverageAdvanceMetrics;
         } else {
-            if (options.TryGetEmbeddedStandardFontProgram(segment.Font, out PdfTrueTypeFontProgram? trueType) && trueType != null)
+            if (options.TryGetEmbeddedStandardFontProgram(font, out PdfTrueTypeFontProgram? trueType) && trueType != null)
                 average = trueType.AverageAdvanceMetrics;
-            else if (options.TryGetEmbeddedStandardOpenTypeCffFontProgram(segment.Font, out PdfOpenTypeCffFontProgram? cff) && cff != null)
+            else if (options.TryGetEmbeddedStandardOpenTypeCffFontProgram(font, out PdfOpenTypeCffFontProgram? cff) && cff != null)
                 average = cff.AverageAdvanceMetrics;
         }
         if (average is not OfficeOpenTypeAverageAdvanceMetrics metric) return null;
@@ -231,7 +235,7 @@ internal static partial class PdfWriter {
         // character spacing belong to natural advances; PDF Tf/width rounding
         // does not redefine this optional resource.
         return metric.AverageAdvance / (double)metric.UnitsPerEm
-            * EffectiveRichFontSize(segment.FontSize, segment.Baseline)
-            * (segment.HorizontalTextScaling / 100D);
+            * EffectiveRichFontSize(fontSize, baseline)
+            * (horizontalTextScaling / 100D);
     }
 }

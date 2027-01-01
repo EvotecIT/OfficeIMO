@@ -65,12 +65,17 @@ internal static partial class PdfWriter {
         /// The drawings of a paragraph whose anchors stand on these lines, where the paragraph continues on another page. Like
         /// Word, a floating drawing goes on the page of the line that holds its anchor. Null when there are none.
         /// </summary>
-        private static PdfCanvasBlock? SelectParagraphCanvas(PdfCanvasBlock canvas, IReadOnlyList<List<RichSeg>> lines, bool first, bool last, ref int paintedCharacters) {
+        private static PdfCanvasBlock? SelectParagraphCanvas(PdfCanvasBlock canvas, IReadOnlyList<List<RichSeg>> lines, bool first, bool last, ref int paintedCharacters,
+            ParagraphPictures? pictures = null) {
             int before = paintedCharacters;
             if (!canvas.Items.Any(item => item.AnchorCharacter > 0)) return first ? canvas : null;
             int after = paintedCharacters += lines.Sum(CountLineCharacters);
             if (first && last) return canvas;
-            PdfCanvasItem[] items = canvas.Items.Where(item => (first || item.AnchorCharacter > before) && (last || item.AnchorCharacter <= after)).ToArray();
+            // The lines already went around the wrapped drawings of their page, so those are painted with the first of them.
+            PdfCanvasItem[] items = canvas.Items.Where(item => pictures != null && item is PdfCanvasAnchoredImageItem
+                ? pictures.Here.Contains(item) || last && pictures.Later.Contains(item)
+                : (first || item.AnchorCharacter > before) && (last || item.AnchorCharacter <= after)).ToArray();
+            pictures?.Here.Clear();
             return items.Length == 0 ? null : items.Length == canvas.Items.Count ? canvas : new PdfCanvasBlock(items) { SpaceAbove = canvas.SpaceAbove };
         }
 

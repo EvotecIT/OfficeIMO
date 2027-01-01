@@ -72,16 +72,45 @@ public partial class Word {
         string styles = string.Format(TextFlowDefaults, string.Empty);
 
         using (PdfPigDocument pdf = RenderTextFlow(body, styles, markup: WordPdfMarkupView.Inline)) {
-            Assert.Equal(new[] { "1.", "One", "2.", "Two", "3.", "Three" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
+            Assert.Equal(new[] { "1.", "One", "2.", "Two", "3.2.", "Three" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
             // The paragraph has lost its hanging indent, so the number stands at the margin and the text at the next default stop.
             double margin = TextFlowWord(pdf, "2.").X;
             Assert.Equal(18D, TextFlowWord(pdf, "1.").X - margin, 1);
             Assert.Equal(36D, TextFlowWord(pdf, "Two").X - margin, 1);
-            PdfRectangle rule = Assert.Single(TrackedRules(pdf));
+            PdfRectangle rule = Assert.Single(TrackedRules(pdf), bounds => bounds.Bottom > TextFlowWord(pdf, "Three").Y + 9D);
             Assert.InRange(rule.Right, margin + 5D, margin + 15D);
         }
         using (PdfPigDocument pdf = RenderTextFlow(body, styles, markup: WordPdfMarkupView.Final))
             Assert.Equal(new[] { "1.", "One", "Two", "2.", "Three" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
+    }
+
+    // Word numbers the list as it is and as it was, without inserted or without deleted paragraphs. Where the two labels of a
+    // paragraph differ it strikes the old one and underlines the new one with the gap behind it.
+    [Theory]
+    [InlineData("ins", "2.", "2.3.")]
+    [InlineData("del", "2.", "3.2.")]
+    [InlineData("moveFrom", "2.", "3.2.")]
+    [InlineData("level", "2.a)", "3.2.")]
+    public void SaveAsPdf_MarkupShowsTheOldAndTheNewNumber(string change, string second, string third) {
+        string Item(string text, string properties, int level = 0) =>
+            $"<w:p><w:pPr><w:numPr><w:ilvl w:val=\"{level}\"/><w:numId w:val=\"1\"/></w:numPr>{properties}</w:pPr><w:r><w:t>{text}</w:t></w:r></w:p>";
+        string changed = change == "level" ? Item("Two", $"<w:rPr><w:rPrChange {TrackedAuthor}><w:rPr><w:sz w:val=\"12\"/></w:rPr></w:rPrChange></w:rPr>" +
+                $"<w:pPrChange {TrackedAuthor}><w:pPr>{TrackedNumbering}</w:pPr></w:pPrChange>", level: 1)
+            : Item("Two", $"<w:rPr><w:{change} {TrackedAuthor}/></w:rPr>");
+        const string indent = "<w:pPr><w:ind w:left=\"720\" w:hanging=\"720\"/></w:pPr>";
+        using PdfPigDocument pdf = RenderTextFlow(Item("One", "") + changed + Item("Three", ""), string.Format(TextFlowDefaults, string.Empty),
+            numberingLevel: indent + "</w:lvl><w:lvl w:ilvl=\"1\"><w:start w:val=\"1\"/><w:numFmt w:val=\"lowerLetter\"/><w:lvlText w:val=\"%2)\"/>" + indent,
+            markup: WordPdfMarkupView.Inline);
+        Assert.Equal($"1.One{second}Two{third}Three", string.Concat(pdf.GetPage(1).GetWords().Select(word => word.Text)));
+        // The old label also has the size its paragraph mark had.
+        if (change == "level") Assert.Equal(6D, pdf.GetPage(1).Letters.Single(letter => letter.Value == "2" && letter.StartBaseLine.Y > TextFlowWord(pdf, third).Y + 1D).PointSize, 1);
+        var (left, baseline) = TextFlowWord(pdf, third);
+        PdfRectangle[] rules = TrackedRules(pdf).Where(rule => Math.Abs(rule.Centroid.Y - baseline) < 8D).OrderBy(rule => rule.Left).ToArray();
+        Assert.Equal(left, rules.First().Left, 0);
+        Assert.True(rules.First().Bottom > baseline);
+        Assert.All(rules.Skip(1), rule => Assert.True(rule.Top < baseline));
+        Assert.Equal(rules.First().Right, rules[1].Left, 1);
+        Assert.Equal(TextFlowWord(pdf, "Three").X, rules.Last().Right, 0);
     }
 
     [Theory]

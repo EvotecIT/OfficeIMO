@@ -15,7 +15,7 @@ public static partial class WordPdfConverterExtensions {
         Func<WordParagraph, (int Level, string Marker)?>? getMarker, NativeNoteNumbering? notes, WordPdfExportOptions? options,
         NativeDocumentDefaults defaults, NativeFontMap fontMap) {
         var result = new Dictionary<OfficeXmlNode, NativeCellDrawings>();
-        if (GetNativeCellTextRotation(cell.TextDirection) != 0 || !HasDrawing(cell.Node())) return result;
+        if (GetNativeCellTextRotation(cell) != 0 || !HasDrawing(cell.Node())) return result;
         foreach (WordParagraph paragraph in EnumerateNativeTableCellElements(cell).OfType<WordParagraph>()) {
             options?.CancellationToken.ThrowIfCancellationRequested();
             OfficeXmlNode node = paragraph.Node();
@@ -41,6 +41,20 @@ public static partial class WordPdfConverterExtensions {
 
         static bool HasDrawing(OfficeXmlNode node) => node.HasDescendant(WordXml.Wp, "anchor") || node.HasDescendant(WordXml.V, "imagedata") ||
             node.HasDescendant(WordXml.W, "txbxContent");
+    }
+
+    /// <summary>Reports the shape groups of a cell paragraph that neither stand in its lines nor float in the cell.</summary>
+    private static void ReportNativeUndrawnCellGroups(WordParagraph paragraph, IReadOnlyDictionary<OfficeXmlNode, NativeCellDrawings>? drawings,
+        IReadOnlyDictionary<OfficeXmlNode, PdfCore.PdfTextRun> inlineObjects, WordPdfExportOptions? options) {
+        OfficeXmlNode node = paragraph.Node();
+        if (options == null || !node.HasDescendant(WordXml.W, "drawing") && !node.HasDescendant(WordXml.V, "group")) return;
+        bool places = drawings != null && paragraph._document.EquationOccurrences(node).Count == 0;
+        foreach (NativeShapeGroupSource source in EnumerateNativeVisibleShapeGroups(paragraph, GetNativeRuns(paragraph, includeInlineContentControls: true)))
+            // Placing a group in the cell reports what it cannot draw.
+            if (source.Legacy.Exists || IsNativeShapeGroupDrawing(source.Drawing) && !inlineObjects.ContainsKey(source.Drawing) &&
+                !(places && FloatsInNativeCell(paragraph._document, source.Drawing)))
+                AddNativeExportWarning(options, "native-shape-group-unsupported", "table cell shape group",
+                    "A shape group in a table cell was left out. Groups in the older VML markup, floating groups in cells with turned text and groups with unsupported geometry are not drawn there.");
     }
 
     /// <summary>
@@ -135,7 +149,7 @@ public static partial class WordPdfConverterExtensions {
         OfficeXmlNode cell = GetNativeDrawingOwner(drawing, "tc");
         OfficeXmlNode table = cell.IsNone ? cell : cell.Ancestor(WordXml.W, "tbl");
         return table.Exists && table.Ancestors().Any(story => story.IsW("body") || story.IsW("hdr") || story.IsW("ftr")) &&
-            cell.WChild("tcPr").WChild("textDirection").IsNone && IsNativeCellFloatingDrawing(document, drawing, out _);
+            GetNativeCellTextRotation(cell) == 0 && IsNativeCellFloatingDrawing(document, drawing, out _);
     }
 
     /// <summary>Adds a drawing to the ones its paragraph floats, to be placed when the size of the cell is known.</summary>
@@ -164,8 +178,6 @@ public static partial class WordPdfConverterExtensions {
         NativeNoteNumbering? notes, WordPdfExportOptions? options, NativeDocumentDefaults defaults, NativeFontMap fontMap, ref int imageCount) {
         PdfCore.PdfCanvasBlock? before = style.AnchoredCanvas;
         bool runningStory = defaults.RunningContentContext != null;
-        // Headers and footers place their groups themselves.
-        if (runningStory && IsNativeShapeGroupDrawing(drawing)) return false;
         if (IsNativeShapeGroupDrawing(drawing)) {
             ProjectNativeParagraphShapeGroups(pdf.PageSize, paragraph, new[] { view }, options, style, null, ref imageCount, anchorSection: section,
                 layOutText: CreateNativeGroupTextLayout(pdf, section, getMarker, notes, options, defaults, fontMap));

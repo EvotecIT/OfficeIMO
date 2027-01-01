@@ -33,7 +33,7 @@ namespace OfficeIMO.Word.Pdf {
             };
 
             PdfCore.PdfTextRun? markerStrut = CreateNativeListMarkerFontStrut(marker, paragraph, markerRun, nativeFontMap);
-            var result = new List<PdfCore.PdfTextRun>(SplitNativeListMarkerCase(markerRun, paragraph, textStyle));
+            var result = new List<PdfCore.PdfTextRun>(CreateNativeListMarkerRuns(markerRun, paragraph, textStyle, nativeFontMap));
             if (markerStrut != null) result.Add(markerStrut);
             if (info.Value.LevelSuffix == WordListLevelSuffix.Space)
                 result.Add(CreateNativeListSpaceSuffixTextRun(paragraph, nativeDefaults, nativeFontMap,

@@ -61,6 +61,7 @@ namespace OfficeIMO.Word.Pdf {
             builder.RunDefaults.Embedding = style.TextSpacing.RightToLeft == true ? new PdfCore.PdfTextEmbedding(true, false) : null;
             builder.RunDefaults.EffectReach = style.TextSpacing.Shadow?.ResolveReach(style.EffectiveFontSize) ?? default;
             builder.RunDefaults.OmitsEastAsianLeading = style.TextSpacing.OmitsEastAsianLeading;
+            builder.RunDefaults.LineBoxFontSize = style.TextSpacing.LineBoxFontSize;
             builder.RunDefaults.Effects = style.TextSpacing.Shadow?.CreateEffects(style.EffectiveFontSize);
             builder.RunDefaults.CharacterSpacing = global::OfficeIMO.OfficeLength.Points(style.TextSpacing.CharacterSpacing ?? 0D);
             builder.RunDefaults.FeatureSettings = style.TextSpacing.ResolveFeatureSettings(style.EffectiveFontSize);
@@ -215,6 +216,7 @@ namespace OfficeIMO.Word.Pdf {
             builder.RunDefaults.Embedding = null;
             builder.RunDefaults.EffectReach = default;
             builder.RunDefaults.OmitsEastAsianLeading = false;
+            builder.RunDefaults.LineBoxFontSize = 0D;
             builder.RunDefaults.Effects = null;
             builder.RunDefaults.FeatureSettings = global::OfficeIMO.Drawing.OfficeTextFeatureSettings.Default;
             builder.RunDefaults.Bold = false;

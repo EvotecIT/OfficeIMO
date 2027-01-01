@@ -252,6 +252,8 @@ public static partial class WordPdfConverterExtensions {
         foreach (OfficeXmlNode element in source.DescendantElements()) {
             if (element.NamespaceId != WordXml.W) continue;
             switch (element.LocalName) {
+                case "sdt" when IsNativeTextContentControl(element):
+                    break;
                 case "sdt": case "customXml":
                 case "rtl":
                     return false;
@@ -264,6 +266,11 @@ public static partial class WordPdfConverterExtensions {
         if (GetNativeRuns(paragraph).Any(run => IsNativeHiddenTextRun(run, paragraph))) return false;
         return !IsNativeParagraphInCrossParagraphField(source);
     }
+
+    /// <summary>A content control in a line that holds ordinary text, as opposed to a box to tick, a list, a picture or repeated content.</summary>
+    private static bool IsNativeTextContentControl(OfficeXmlNode control) =>
+        control.WChild("sdtContent").Exists && !control.WChild("sdtPr").Elements().Any(property =>
+            property.LocalName is "checkbox" or "dropDownList" or "comboBox" or "picture" or "repeatingSection" or "repeatingSectionItem" or "equation" or "citation" or "bibliography");
 
     /// <summary>True when a complex field is open at the paragraph start or stays open at its end.</summary>
     private static bool IsNativeParagraphInCrossParagraphField(OfficeXmlNode paragraph) {

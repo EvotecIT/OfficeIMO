@@ -27,6 +27,13 @@ internal static partial class PdfWriter {
         internal RichRowComposition(RichRowLayout resolve) => this.resolve = resolve;
         internal int RowIndex => row;
 
+        /// <summary>Whether the row goes on beside the floating object that ends the current interval.</summary>
+        internal bool HasNextInterval => frame != null && interval + 1 < frame.Intervals.Count;
+        internal bool IsPastFirstInterval => interval > 0;
+
+        /// <summary>The fragment the current row starts with.</summary>
+        internal int RowStart { get; private set; }
+
         /// <summary>The next row starts below the floating objects on the given side.</summary>
         internal void StartRowBelowFloats(PdfFloatClearance side) => nextClearance = side;
         private PdfFloatClearance nextClearance;
@@ -71,12 +78,13 @@ internal static partial class PdfWriter {
         }
 
         internal bool TryContinue(int nextFragment, bool forceRow) {
-            if (!forceRow && frame != null && interval + 1 < frame.Intervals.Count) {
+            if (!forceRow && HasNextInterval) {
                 interval++;
                 Current(nextFragment);
                 return true;
             }
             row++;
+            RowStart = nextFragment;
             interval = 0;
             frame = null;
             rowMinimumWidth = 0D;

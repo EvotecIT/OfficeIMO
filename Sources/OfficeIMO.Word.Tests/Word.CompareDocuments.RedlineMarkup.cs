@@ -2441,7 +2441,7 @@ namespace OfficeIMO.Tests {
                     Type = StyleValues.Paragraph, StyleId = "ScopeHeading", CustomStyle = true
                 });
                 styles.Save();
-                // Its outline list finds a heading's level through the heading style.
+                // Level 2 of its outline list names the heading style.
                 NumberingDefinitionsPart numberingPart = package.MainDocumentPart.NumberingDefinitionsPart ?? package.MainDocumentPart.AddNewPart<NumberingDefinitionsPart>();
                 numberingPart.Numbering = new Numbering(
                     new AbstractNum(Enumerable.Range(0, 3).Select(level => new Level(
@@ -2489,7 +2489,7 @@ namespace OfficeIMO.Tests {
             // level to a style, so the edited document's own headings don't join it.
             using (var package = WordprocessingDocument.Open(outputPath, false)) {
                 Paragraph introduction = package.MainDocumentPart!.Document!.Body!.Elements<Paragraph>().Single(paragraph => paragraph.InnerText == "Introduction");
-                Assert.Equal(2, introduction.ParagraphProperties!.NumberingProperties!.NumberingLevelReference!.Val!.Value);
+                Assert.Equal(0, introduction.ParagraphProperties!.NumberingProperties!.NumberingLevelReference?.Val?.Value ?? 0);
                 Assert.DoesNotContain(package.MainDocumentPart.NumberingDefinitionsPart!.Numbering!.Descendants<ParagraphStyleIdInLevel>(),
                     link => link.Val?.Value == targetHeadingId);
             }
@@ -2498,7 +2498,7 @@ namespace OfficeIMO.Tests {
         [Theory]
         // The localized "heading 1" numbers its paragraphs at level 2 itself,
         [InlineData("direct")]
-        // names level 0 while the list links level 2 to it,
+        // names level 0, which counts although level 2 of the list names the style,
         [InlineData("linkedLevel")]
         // inherits the number from a style it is based on,
         [InlineData("inherited")]
@@ -2507,9 +2507,9 @@ namespace OfficeIMO.Tests {
         // The removed paragraph, or its carried style, names list 7 itself and takes level 2 from the localized heading.
         [InlineData("ownList")]
         [InlineData("carriedBaseOwnList")]
-        // The carried style's base names level 0 while the list links level 2 to the base.
+        // The carried style's base names level 0 while level 2 of the list names the base.
         [InlineData("carriedBaseLinkedLevel")]
-        // The carried style names list 7 at level 0 itself, but the list links level 2 to its base, so it gives level 2.
+        // The carried style names list 7 at level 0 itself, as its base does.
         [InlineData("carriedBaseOwnLevelLinkedLevel")]
         public void CompareStructureRedlineKeepsTheListNumberARemovedParagraphHadFromALocalizedStyle(string form) {
             // The edited document's "heading 1" isn't numbered.
@@ -2573,7 +2573,7 @@ namespace OfficeIMO.Tests {
             WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
             AssertValidRedline(outputPath);
 
-            // The removed paragraph keeps list 7 at level 2: on itself when its own style is redirected, on its carried
+            // The removed paragraph keeps list 7 at its level: on itself when its own style is redirected, on its carried
             // style when that style's base is. The edited document's heading style stays unnumbered.
             using var redline = WordprocessingDocument.Open(outputPath, false);
             Paragraph introduction = redline.MainDocumentPart!.Document!.Body!.Elements<Paragraph>().Single(paragraph => paragraph.InnerText == "Introduction");
@@ -2589,7 +2589,7 @@ namespace OfficeIMO.Tests {
                 numbering = introduction.ParagraphProperties.NumberingProperties;
             }
             Assert.NotNull(numbering);
-            Assert.Equal(2, numbering!.NumberingLevelReference!.Val!.Value);
+            Assert.Equal(form.EndsWith("inkedLevel", StringComparison.Ordinal) ? 0 : 2, numbering!.NumberingLevelReference!.Val!.Value);
             int numId = numbering.NumberingId!.Val!.Value;
             Assert.Contains(redline.MainDocumentPart.NumberingDefinitionsPart!.Numbering!.Elements<NumberingInstance>(), instance => instance.NumberID!.Value == numId);
             Assert.Null(redlineStyles.Single(style => style.StyleId?.Value == targetHeadingId).StyleParagraphProperties?.NumberingProperties);

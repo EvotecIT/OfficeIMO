@@ -116,7 +116,8 @@ namespace OfficeIMO.Word.Pdf {
         private readonly struct NativeListMarkerRevision {
             internal NativeListMarkerRevision(bool deleted, OfficeXmlNode revision, bool coversSuffix) {
                 Deleted = deleted;
-                Color = global::OfficeIMO.OfficeColor.Parse(GetNativeRevisionColor(revision));
+                // A number that changed with those before it has no revision of its own.
+                Color = global::OfficeIMO.OfficeColor.Parse(revision.Exists ? GetNativeRevisionColor(revision) : GetNativeRenumberingColor());
                 Style = IsNativeMove(revision) ? global::OfficeIMO.OfficeTextDecorationStyle.Double : global::OfficeIMO.OfficeTextDecorationStyle.Single;
                 CoversSuffix = coversSuffix;
             }
@@ -130,7 +131,8 @@ namespace OfficeIMO.Word.Pdf {
 
         /// <summary>
         /// The tracked change a list label shows: its paragraph mark's, or one that put the paragraph into the list or took
-        /// it out. A label belongs to its paragraph mark, so changes to the text beside it leave it alone.
+        /// it out. A label belongs to its paragraph mark, so changes to the text beside it leave it alone. A label that differs
+        /// from the one before the changes is a new one, whatever changed it.
         /// </summary>
         private static NativeListMarkerRevision? GetNativeListMarkerRevision(WordParagraph paragraph) {
             if (!ShowsNativeRevisionMarkup) return null;
@@ -138,12 +140,13 @@ namespace OfficeIMO.Word.Pdf {
             OfficeXmlNode mark = properties.WChild("rPr");
             if (FirstExisting(mark.WChild("del"), mark.WChild("moveFrom")) is { Exists: true } deletion)
                 return new NativeListMarkerRevision(deleted: true, deletion, coversSuffix: true);
-            WordDocumentTraversal.ListRevision numbering = WordDocumentTraversal.GetListInfo(paragraph)?.Revision ?? default;
+            WordDocumentTraversal.ListInfo? info = WordDocumentTraversal.GetListInfo(paragraph);
+            WordDocumentTraversal.ListRevision numbering = info?.Revision ?? default;
             if (numbering == WordDocumentTraversal.ListRevision.Removed)
                 return new NativeListMarkerRevision(deleted: true, properties.WChild("pPrChange"), coversSuffix: false);
             if (FirstExisting(mark.WChild("ins"), mark.WChild("moveTo")) is { Exists: true } insertion)
                 return new NativeListMarkerRevision(deleted: false, insertion, coversSuffix: true);
-            return numbering == WordDocumentTraversal.ListRevision.Added
+            return numbering == WordDocumentTraversal.ListRevision.Added || info?.Former != null
                 ? new NativeListMarkerRevision(deleted: false, properties.WChild("pPrChange"), coversSuffix: true) : null;
 
             static OfficeXmlNode FirstExisting(OfficeXmlNode first, OfficeXmlNode second) => first.Exists ? first : second;

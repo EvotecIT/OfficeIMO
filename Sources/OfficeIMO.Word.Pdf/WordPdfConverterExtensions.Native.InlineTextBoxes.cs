@@ -8,7 +8,7 @@ public static partial class WordPdfConverterExtensions {
     private static bool StandsInNativeCellLine(WordTextBox box) {
         if (!StandsInNativeLine(box)) return false;
         OfficeXmlNode cell = GetNativeDrawingOwner(box.DrawingNode(), "tc");
-        return cell.Exists && cell.WChild("tcPr").WChild("textDirection").IsNone &&
+        return cell.Exists && GetNativeCellTextRotation(cell) == 0 &&
             cell.Ancestors().Any(story => story.IsW("body") || story.IsW("hdr") || story.IsW("ftr"));
     }
 

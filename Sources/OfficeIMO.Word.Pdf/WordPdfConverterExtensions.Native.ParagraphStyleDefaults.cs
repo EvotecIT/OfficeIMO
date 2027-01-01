@@ -219,6 +219,11 @@ namespace OfficeIMO.Word.Pdf {
                     if (paragraphProperties.WChild("numPr") is { Exists: true } numbering) {
                         listLeftIndent = listFirstLineIndent = null;
                         if (WordXml.ParseInt32(numbering.ChildVal("numId")) is { } numberingId) numbered = numberingId > 0;
+                        // Without the number, which goes to another style, the indents of its level stay.
+                        if (WordDocumentTraversal.GetLevelOfStyleWithoutNumber(paragraph._document, style.WAttr("styleId")) is { } level) {
+                            leftIndent = level.LeftIndentTwips / 20D ?? leftIndent;
+                            firstLineIndent = -level.HangingIndentTwips / 20D ?? level.FirstLineIndentTwips / 20D ?? firstLineIndent;
+                        }
                     }
                     OfficeXmlNode indentation = paragraphProperties.WChild("ind");
                     if (indentation.Exists) {

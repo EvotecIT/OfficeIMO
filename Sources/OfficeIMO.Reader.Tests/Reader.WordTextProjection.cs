@@ -350,7 +350,7 @@ public sealed class ReaderWordTextProjectionTests {
     [InlineData("<w:p>" + FormBoxStart + "<w:default w:val=\"0\"/><w:checked/>" + FormBoxEnd + "<w:r><w:t xml:space=\"preserve\"> Agree</w:t></w:r></w:p>", "\u2612 Agree")]
     [InlineData("<w:p>" + FormBoxStart + "<w:default w:val=\"1\"/><w:checked w:val=\"0\"/>" + FormBoxEnd + "<w:r><w:t xml:space=\"preserve\"> Agree</w:t></w:r></w:p>", "\u2610 Agree")]
     [InlineData("<w:p><w:r><w:t xml:space=\"preserve\">Dose 5 </w:t><w:sym w:font=\"Symbol\" w:char=\"F06D\"/><w:t>g</w:t></w:r></w:p>", "Dose 5 \u03BCg")]
-    [InlineData("<w:p><w:r><w:t xml:space=\"preserve\">Call </w:t><w:sym w:font=\"Wingdings 2\" w:char=\"F027\"/></w:r></w:p>", "Call [Wingdings 2 F027]")]
+    [InlineData("<w:p><w:r><w:t xml:space=\"preserve\">Call </w:t><w:sym w:font=\"Wingdings 3\" w:char=\"F027\"/></w:r></w:p>", "Call [Wingdings 3 F027]")]
     [InlineData("<w:p><w:r><w:t>Body text</w:t></w:r><w:r><w:pict><v:shape><v:textbox><w:txbxContent>"
         + "<w:p>" + TickedBox + "<w:r><w:t>Invoice number</w:t></w:r></w:p><w:p><w:r><w:t>12345</w:t></w:r></w:p>"
         + "<w:tbl><w:tr><w:tc><w:p><w:r><w:t>Total</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>99</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p/>"

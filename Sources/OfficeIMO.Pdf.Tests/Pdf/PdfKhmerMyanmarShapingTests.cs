@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 using Xunit;
 
@@ -21,6 +22,20 @@ public sealed class PdfKhmerMyanmarShapingTests {
         byte[] bytes = document.ToBytes();
         Assert.Equal(text, PdfDocument.Load(bytes).ExtractText().Trim());
         Assert.False(report.HasLoss);
+    }
+
+    // MV Boli places the vowel signs of Thaana over and under each letter by its own anchors.
+    [Fact]
+    public void ThaanaVowelSignsStandWhereTheFontPutsThem() {
+        if (!PdfEmbeddedFontFamily.TryFromSystem("MV Boli", out PdfEmbeddedFontFamily? family)) return;
+        // Meemu and thaalu, each with abafili above.
+        OfficeTextShapingResult? shaped = OfficeManagedTextShapingProvider.Instance.ShapeText(new OfficeTextShapingRequest(
+            "\u0789\u07A6\u078C\u07A6", "MV Boli", family!.Regular, isOpenTypeCff: false, unitsPerEm: 2048, direction: OfficeTextDirection.RightToLeft));
+
+        Assert.NotNull(shaped);
+        OfficeShapedGlyph[] signs = shaped!.Glyphs.Where(glyph => glyph.OffsetX != 0 || glyph.OffsetY != 0).ToArray();
+        Assert.Equal(2, signs.Length);
+        Assert.NotEqual((signs[0].OffsetX, signs[0].OffsetY), (signs[1].OffsetX, signs[1].OffsetY));
     }
 
     [Theory]

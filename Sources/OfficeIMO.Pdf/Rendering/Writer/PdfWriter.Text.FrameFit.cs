@@ -11,6 +11,7 @@ internal static partial class PdfWriter {
         bool hasDescent = false;
         var raised = new RaisedTextExtent();
         foreach (RichSeg segment in line) {
+            if (TakesNoLineHeight(segment, spacing)) continue;
             if (segment.Text.Length == 0 && (segment.LeadingSpace || segment.LeadingIsTab) && segment.InlineElement == null &&
                 !HasPaintedRichTabLeader(segment, options)) continue;
             if (segment.InlineElement is PdfInlineFormWidget { SourceRun: not null } widget) {

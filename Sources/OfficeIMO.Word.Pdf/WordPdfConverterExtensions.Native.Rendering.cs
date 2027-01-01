@@ -225,7 +225,8 @@ namespace OfficeIMO.Word.Pdf {
             Dictionary<OfficeXmlNode, PdfCore.PdfTextRun> inlineObjects = CreateNativeInlineObjects(paragraph, runs, options, ref groupedImageCount,
                 GetNativeSectionTextWidth(paragraph.GetBodySection() ?? nativeDefaults.RunningContentSection, pdf.PageSize, options),
                 supported: !hasEquationContent &&
-                (inlineBoxes.Count > 0 || runs.Any(run => IsNativeRenderableTextRun(run, paragraph) && !string.IsNullOrEmpty(run.Text) || EnumerateNativeInlineGroups(run).Any()) ||
+                (inlineBoxes.Count > 0 || runs.Any(run => IsNativeRenderableTextRun(run, paragraph) && !string.IsNullOrEmpty(run.Text) || EnumerateNativeInlineGroups(run).Any() ||
+                        HasNativeDecoratedInlineObject(run, paragraph, nativeDefaults, nativeFontMap)) ||
                     !runs.Any(run => run.NativeShapes().Any(shape => CreateNativeHorizontalLineStyle(shape) != null)) && HasNativeExactLines(paragraph, nativeDefaults)),
                 () => MeasureNativePictureLines(paragraph, runs, nativeDefaults, nativeFontMap, labelled: marker is { Marker.Length: > 0 }), nativeFontMap,
                 layOutText: groupTextLayout);
@@ -287,6 +288,7 @@ namespace OfficeIMO.Word.Pdf {
             foreach (KeyValuePair<OfficeXmlNode, PdfCore.PdfTextRun> inlineObject in inlineObjects.Concat(inlineBoxes)) inlineImages[inlineObject.Key] = inlineObject.Value;
             renderedFlowObject |= RenderNativeParagraphImages(pdf, paragraph, runs, objectAlign, options, style, groupedImageCount, objectSpacing, inlineImages,
                 nativeDefaults.RunningContentSection, runningStory);
+            if (nativeDefaults.RunningContentContext == null) SetNativeWrappedAnchorCharacters(paragraph._document, style.AnchoredCanvas);
             needsAnchorLine = style.AnchoredCanvas != null && inlineImages.Count == 0 &&
                 !runs.Any(run => IsNativeRenderableTextRun(run, paragraph) && (!string.IsNullOrWhiteSpace(run.Text) || run.Text.IndexOfAny(new[] { '\n', '\t' }) >= 0)) &&
                 string.IsNullOrWhiteSpace(renderContent) && marker == null && paragraphFootnoteNumbers.Count == 0;
@@ -622,7 +624,8 @@ namespace OfficeIMO.Word.Pdf {
 
         private static NativeTableCellEmbeddedContent CreateNativeTableCellEmbeddedContent(WordTableCell cell, WordPdfExportOptions? options,
             Func<WordParagraph, IReadOnlyDictionary<OfficeXmlNode, NativeInlineObjectLine>?>? measurePictureLines = null, bool interactiveControls = true,
-            Dictionary<OfficeXmlNode, NativeCellDrawings>? drawings = null, bool includeNestedTables = true, NativeFontMap? nativeFontMap = null) {
+            Dictionary<OfficeXmlNode, NativeCellDrawings>? drawings = null, bool includeNestedTables = true, NativeFontMap? nativeFontMap = null,
+            Func<WordParagraph, NativeGroupTextLayout?>? layOutGroupText = null) {
             List<PdfCore.PdfTableCellCheckBox>? checkBoxes = null;
             List<PdfCore.PdfTableCellFormField>? formFields = null;
             List<PdfCore.PdfTableCellImage>? images = null;
@@ -666,8 +669,10 @@ namespace OfficeIMO.Word.Pdf {
                 // Inline charts and shapes in a cell flow with its text, as pictures do.
                 if (supportsInlineImages)
                     foreach (KeyValuePair<OfficeXmlNode, PdfCore.PdfTextRun> inlineObject in CreateNativeInlineObjects(paragraph,
-                        GetNativeRuns(paragraph, includeInlineContentControls: true), options, ref imageCount, textWidth: null, supported: true, () => lines, nativeFontMap, inCell: true))
+                        GetNativeRuns(paragraph, includeInlineContentControls: true), options, ref imageCount, textWidth: null, supported: true, () => lines, nativeFontMap, inCell: true,
+                        layOutText: paragraphElement.HasDescendant(WordXml.W, "txbxContent") ? layOutGroupText?.Invoke(paragraph) : null))
                         inlineImages[inlineObject.Key] = inlineObject.Value;
+                ReportNativeUndrawnCellGroups(paragraph, drawings, inlineImages, options);
 
                 if (paragraphElement.IsNone) {
                     continue;
@@ -810,7 +815,7 @@ namespace OfficeIMO.Word.Pdf {
             // A picture inside a text box is anchored to a paragraph of that box, not of the cell.
             OfficeXmlNode paragraph = GetNativeDrawingOwner(drawing, "p");
             OfficeXmlNode anchor = drawing.Child(WordXml.Wp, "anchor");
-            if (anchor.IsNone || anchor.Attr("layoutInCell") is "0" or "false" || GetNativeCellTextRotation(cell.TextDirection) != 0 ||
+            if (anchor.IsNone || anchor.Attr("layoutInCell") is "0" or "false" || GetNativeCellTextRotation(cell) != 0 ||
                 paragraph.IsNone || paragraph != cell.Node().Elements().FirstOrDefault(element => element.IsW("p") || element.IsW("tbl") || element.IsW("sdt")) ||
                 !WordConverterNodes.TryReadDrawingLayout(drawing, out WordDrawingLayoutInfo layout) ||
                 layout.WrapKind != WordDrawingWrapKind.None || layout.HorizontalRelativeFrom != "column" || layout.VerticalRelativeFrom != "paragraph" ||
@@ -903,7 +908,7 @@ namespace OfficeIMO.Word.Pdf {
                     }
                     markerRun = measuredMarker;
                     PdfCore.PdfTextRun? markerStrut = CreateNativeListMarkerFontStrut(marker.Value.Marker, paragraph, measuredMarker, nativeFontMap);
-                    builder.AddRuns(SplitNativeListMarkerCase(measuredMarker, paragraph, textStyle));
+                    builder.AddRuns(CreateNativeListMarkerRuns(measuredMarker, paragraph, textStyle, nativeFontMap));
                     if (markerStrut != null) builder.AddRuns(new[] { markerStrut });
                 } else builder.AddText(marker.Value.Marker);
                 if (useAlignedMarkerColumn) {

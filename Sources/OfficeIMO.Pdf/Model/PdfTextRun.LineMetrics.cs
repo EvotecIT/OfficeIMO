@@ -54,7 +54,7 @@ public sealed partial class PdfTextRun {
         set { if (_rare != null || value != null) EditRare().Effects = value; }
     }
 
-    /// <summary>The line box of imported superscript or subscript text that is set at its reduced size.</summary>
+    /// <summary>The line box of imported superscript, subscript or small-capital text that is set at its reduced size.</summary>
     internal PdfScriptLineBox ScriptLineBox {
         get => _rare?.ScriptLineBox ?? default;
         set { if (_rare != null || value != default) EditRare().ScriptLineBox = value; }
@@ -67,7 +67,7 @@ public sealed partial class PdfTextRun {
             LinkDestinationName, TabLeader, TabAlignment, BackgroundColor, FontFamily, UnderlineStyle, StrikethroughStyle, DecorationColor));
         // A raised or lowered run keeps its own offset on top of the script offset.
         copy.BaselineShift = BaselineShift + baselineShift;
-        copy.ScriptLineBox = ScriptLineBox with { FontSize = FontSize?.ToPoints() ?? 0D, Rise = baselineShift };
+        copy.ScriptLineBox = ScriptLineBox with { FontSize = ScriptLineBox.FontSize > 0D ? ScriptLineBox.FontSize : FontSize?.ToPoints() ?? 0D, Rise = baselineShift };
         return copy;
     }
 }
@@ -78,7 +78,7 @@ public sealed partial class PdfTextRun {
 /// </summary>
 internal readonly record struct PdfTextEmbedding(bool RightToLeft, bool ParagraphRightToLeft);
 
-/// <summary>How imported superscript, subscript or shadowed text takes part in its line.</summary>
+/// <summary>How imported superscript, subscript, small-capital or shadowed text takes part in its line.</summary>
 /// <param name="FontSize">The stated size of the text, or 0 for ordinary text. Word-processor line boxes measure script text at
 /// this size, so a line set only in it keeps its baseline. <see cref="double.Epsilon"/> marks a glyph that adds no height, such as
 /// a fallback glyph of a numbering label.</param>
@@ -90,10 +90,11 @@ internal readonly record struct PdfScriptLineBox(double FontSize, double Rise) {
     /// <summary>How far an effect of the text makes the font's line box reach down.</summary>
     internal double EffectBelow { get; init; }
 
-    /// <summary>The least room of the line above its baseline, for text without a stated line spacing.</summary>
+    /// <summary>The least room of the line above its baseline, for text without a stated line spacing. Word-processor line boxes
+    /// have exactly this room, whatever font stands in for the text's own.</summary>
     internal double LineAbove { get; init; }
 
-    /// <summary>The least room of the line below its baseline, for text without a stated line spacing.</summary>
+    /// <summary>The same for the room below the baseline.</summary>
     internal double LineBelow { get; init; }
 
     /// <summary>Whether the line box leaves out the leading an East Asian font adds.</summary>

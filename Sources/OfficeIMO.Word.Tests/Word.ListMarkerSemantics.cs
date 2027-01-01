@@ -505,43 +505,61 @@ public sealed partial class WordListMarkerSemanticsTests {
         WordPartXml.EditNumbering(document, numbering => {
             Level level = numbering
                 .Elements<AbstractNum>().Single(abstractNum => abstractNum.AbstractNumberId?.Value == list.Numbering.AbstractNumberId)
-                .Elements<Level>().Last();
-            level.Append(new ParagraphStyleIdInLevel { Val = "Issue2510RawLink" });
+                .Elements<Level>().First();
+            level.LevelText!.Val = "%1)";
         });
-        Assert.Equal("■", WordDocumentTraversal.BuildListMarkers(document)[item].Marker);
+        Assert.Equal("1)", WordDocumentTraversal.BuildListMarkers(document)[item].Marker);
     }
 
+    // A level numbers one style and those based on it: the one that it names, or else the first that asks for it.
+    // Its name does not choose the level of a style, and numbers no style that has no numbering itself.
     [Fact]
-    public void StyleLinkedNumberingLevelOverridesStyleNumPrLevel() {
+    public void ListLevelNumbersTheStyleItNamesOrTheFirstThatAsksForIt() {
         using WordDocument document = WordDocument.Create();
         WordList list = document.AddCustomList();
-        list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
-        list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
-        list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.BulletSquareSymbol));
-        WordPartXml.EditStyles(document, styles => styles.Append(new Style(new StyleParagraphProperties(new NumberingProperties(
-            new NumberingLevelReference { Val = 0 }, new NumberingId { Val = list.NumberId }))) {
-            Type = StyleValues.Paragraph, StyleId = "Issue2510LinkedLevel"
-        }));
-        WordNodeXml.Edit<Level>(document, list.Numbering.Levels[2].Node, level => level.Append(new ParagraphStyleIdInLevel { Val = "Issue2510LinkedLevel" }));
-        WordParagraph item = document.AddParagraph("Linked square");
-        item.Edit(p => p.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "Issue2510LinkedLevel" }));
-
-        WordDocumentTraversal.ListInfo info = WordDocumentTraversal.GetListInfo(item)!.Value;
-        Assert.Equal(2, info.Level);
-        Assert.False(info.Ordered);
-        Assert.Equal("■", WordDocumentTraversal.BuildListMarkers(document)[item].Marker);
-        Assert.Contains("- Linked square", document.ToMarkdown().ToMarkdown(), StringComparison.Ordinal);
-        Assert.Contains("<ul", document.ToHtml(), StringComparison.OrdinalIgnoreCase);
-
-        WordPartXml.EditNumbering(document, numbering => {
-            NumberingInstance instance = numbering.Elements<NumberingInstance>()
-                .Single(candidate => candidate.NumberID?.Value == list.NumberId);
-            instance.Elements<LevelOverride>().FirstOrDefault(level => level.LevelIndex?.Value == 2)?.Remove();
-            instance.Append(new LevelOverride(new Level(
-                new NumberingFormat { Val = NumberFormatValues.Decimal },
-                new LevelText { Val = "%3." }) { LevelIndex = 2 }) { LevelIndex = 2 });
+        for (int level = 0; level < 5; level++) list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
+        WordPartXml.EditStyles(document, styles => {
+            void Add(string id, string? basedOn, int? level, bool numbered = true) {
+                var style = new Style { Type = StyleValues.Paragraph, StyleId = id };
+                if (basedOn != null) style.Append(new BasedOn { Val = basedOn });
+                if (level is { } own) {
+                    var numbering = new NumberingProperties(new NumberingLevelReference { Val = own });
+                    if (numbered) numbering.Append(new NumberingId { Val = list.NumberId });
+                    style.Append(new StyleParagraphProperties(numbering));
+                }
+                styles.Append(style);
+            }
+            Add("LevelFirst", null, 0);
+            Add("LevelSecond", null, 0);
+            Add("LevelChild", "LevelFirst", null);
+            Add("LevelEarly", null, 1);
+            Add("LevelNamed", null, 1);
+            Add("LevelElsewhere", null, 2);
+            // The first is based on a style without a number, so it leaves the level to the second.
+            Add("LevelOfSecond", "LevelSecond", 4, numbered: false);
+            Add("LevelOfFirst", "LevelFirst", 4, numbered: false);
+            // Asking again for the level does not change whether the style is based on the numbered one.
+            Add("RepeatsFirst", "LevelFirst", 0);
+            Add("RepeatsSecond", "LevelSecond", 0);
+            Add("RepeatsBelowOtherLevel", "LevelOfFirst", 0);
+            Add("RepeatsNamed", "LevelNamed", 1);
         });
-        Assert.Equal(0, WordDocumentTraversal.GetListInfo(item)!.Value.Level);
+        WordNodeXml.Edit<Level>(document, list.Numbering.Levels[1].Node, level => level.Append(new ParagraphStyleIdInLevel { Val = "LevelNamed" }));
+        WordNodeXml.Edit<Level>(document, list.Numbering.Levels[3].Node, level => level.Append(new ParagraphStyleIdInLevel { Val = "LevelElsewhere" }));
+
+        int? LevelOf(string style, int? number = null) {
+            WordParagraph item = document.AddParagraph(style);
+            item.Edit(p => {
+                p.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = style });
+                if (number is { } own) p.ParagraphProperties.Append(new NumberingProperties(new NumberingId { Val = own }));
+            });
+            return WordDocumentTraversal.GetListInfo(item)?.Level;
+        }
+        Assert.Equal(new int?[] { 0, null, 0, null, 1, 2, null, 4, 0, null, 0, 1 },
+            new[] { "LevelFirst", "LevelSecond", "LevelChild", "LevelEarly", "LevelNamed", "LevelElsewhere", "LevelOfSecond", "LevelOfFirst",
+                "RepeatsFirst", "RepeatsSecond", "RepeatsBelowOtherLevel", "RepeatsNamed" }.Select(style => LevelOf(style)));
+        // The paragraph's own numbering does not depend on that.
+        Assert.Equal(0, LevelOf("LevelEarly", list.NumberId));
     }
 
     // A level without a number can still have a literal label. Markdown has no such list, so the label is written as text.

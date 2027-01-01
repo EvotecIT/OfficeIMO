@@ -63,6 +63,17 @@ namespace OfficeIMO.Word.Pdf {
             NativeInlineObjectLine LineOf(OfficeXmlNode node) => lines.Value?.TryGetValue(node, out NativeInlineObjectLine line) == true ? line : default;
         }
 
+        /// <summary>
+        /// An inline chart or shape whose run is underlined, struck or a tracked change. Word draws that as for a word, so the
+        /// object stands in a line of text also when the paragraph holds nothing else. A horizontal line across the text is no such object.
+        /// </summary>
+        private static bool HasNativeDecoratedInlineObject(WordParagraph run, WordParagraph paragraph, NativeDocumentDefaults defaults, NativeFontMap? fontMap) =>
+            (EnumerateNativeCharts(run).Any(chart => chart.DrawingNode().Child(Wp, "inline").Exists) ||
+                run.NativeShapes().Any(shape => shape.Hidden != true && GetNativeInlineShapeKey(shape).Exists && CreateNativeHorizontalLineStyle(shape) == null)) &&
+            !IsNativeHiddenTextRun(run, paragraph) &&
+            CreateNativeCellTextRun(string.Empty, run, nativeDefaults: defaults, nativeFontMap: fontMap) is var style &&
+            (style.Underline || style.Strikethrough || style.LayoutAnchor != null);
+
         private static double? GetNativeSectionTextWidth(WordSection? section, global::OfficeIMO.OfficePageSize pageSize, WordPdfExportOptions? options) {
             if (section == null) return null;
             global::OfficeIMO.OfficeInsets margins = GetNativeMargins(section, options, (0D, 0D));

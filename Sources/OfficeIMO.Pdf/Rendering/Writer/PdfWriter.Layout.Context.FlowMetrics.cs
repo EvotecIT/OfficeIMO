@@ -199,6 +199,7 @@ internal static partial class PdfWriter {
         private const int MaxKeepWithNextChainBlocks = 256;
         private sealed class KeepLookahead {
             internal readonly Dictionary<(int Start, double X, double Width, double Size, PdfCreateOptions Options), (int End, double Height)> Paragraphs = new();
+            internal readonly Dictionary<(RichParagraphBlock Paragraph, double X, double Width, PdfCreateOptions Options), KeepChainParagraph> Divisible = new();
             internal long Inspected;
             internal bool Reported;
         }
@@ -244,6 +245,8 @@ internal static partial class PdfWriter {
                 double deepest = y;
                 int inspectedBlocks = 0;
                 var lookahead = _keepLookahead.GetValue(blocks, static _ => new KeepLookahead());
+                if (continuationLead == null && MeasureDividedKeepChain(blocks, startIndex, frameX, frameWidth, fontSize, lookahead) is { } divided)
+                    return (divided, null);
                 IPdfBlock? precedingBlock = continuationLead == null ? GetPrecedingFlowBlock(blocks, startIndex) : null;
                 // A plain paragraph with no leading space has the same height wherever it starts.
                 // Cache every suffix so the next paragraph can skip the rest of the same chain.

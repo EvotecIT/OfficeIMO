@@ -22,11 +22,20 @@ namespace OfficeIMO.Word.Pdf {
         private static bool HasNativeSmallCapsListMarker(string marker, WordDocumentTraversal.ListInfo info, NativeResolvedTextStyle textStyle) =>
             ResolveNativeListMarkerCase(marker, info, textStyle).SmallCaps && marker.Any(char.IsLower);
 
-        /// <summary>The runs a label is painted in: more than one when small capitals make its letters smaller than the rest.</summary>
-        private static IReadOnlyList<PdfCore.PdfTextRun> SplitNativeListMarkerCase(PdfCore.PdfTextRun markerRun, WordParagraph paragraph,
+        /// <summary>The runs a label is painted in: the struck one it had before the tracked changes, when that differs, and its own.</summary>
+        private static IReadOnlyList<PdfCore.PdfTextRun> CreateNativeListMarkerRuns(PdfCore.PdfTextRun markerRun, WordParagraph paragraph,
+            NativeResolvedTextStyle textStyle, NativeFontMap? nativeFontMap) {
+            WordDocumentTraversal.ListInfo? info = WordDocumentTraversal.GetListInfo(paragraph);
+            IReadOnlyList<PdfCore.PdfTextRun> runs = SplitNativeListMarkerCase(markerRun, info, textStyle);
+            return info?.Former is not { } former ? runs : SplitNativeListMarkerCase(CreateNativeListMarkerTextRun(former.Marker, paragraph, textStyle,
+                nativeFontMap, includeSuffix: false, former: true), former.Info, textStyle).Concat(runs).ToArray();
+        }
+
+        /// <summary>The runs of one label: more than one when small capitals make its letters smaller than the rest.</summary>
+        private static IReadOnlyList<PdfCore.PdfTextRun> SplitNativeListMarkerCase(PdfCore.PdfTextRun markerRun, WordDocumentTraversal.ListInfo? listInfo,
             NativeResolvedTextStyle textStyle) {
             if (markerRun.InlineElement != null || markerRun.Text is not { Length: > 0 } text || markerRun.FontSize is not { } size ||
-                WordDocumentTraversal.GetListInfo(paragraph) is not { } info || !HasNativeSmallCapsListMarker(text, info, textStyle)) return new[] { markerRun };
+                listInfo is not { } info || !HasNativeSmallCapsListMarker(text, info, textStyle)) return new[] { markerRun };
             double fullSize = size.ToPoints();
             var runs = new List<PdfCore.PdfTextRun>();
             foreach (NativeCasedTextSegment segment in GetNativeCaseSegments(text, textStyle with { AllCaps = false, SmallCaps = true, FontSize = fullSize, EffectiveFontSize = fullSize })) {
@@ -45,7 +54,7 @@ namespace OfficeIMO.Word.Pdf {
         private static double? MeasureNativeListMarker(PdfCore.PdfTextRun markerRun, WordParagraph paragraph, NativeResolvedTextStyle textStyle,
             NativeFontMap? nativeFontMap) {
             double width = 0D;
-            foreach (PdfCore.PdfTextRun run in SplitNativeListMarkerCase(markerRun, paragraph, textStyle)) {
+            foreach (PdfCore.PdfTextRun run in CreateNativeListMarkerRuns(markerRun, paragraph, textStyle, nativeFontMap)) {
                 if (run.IsLineBoxStrut) continue;
                 if (nativeFontMap?.MeasureText(run) is not { } runWidth) return null;
                 width += runWidth;

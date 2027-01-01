@@ -740,7 +740,8 @@ public sealed class WordSmartArtSharedPageTests {
     // A bullet of a symbol font shows that font's character. When the characters of the font are not known, the diagram keeps its approximate layout.
     [Theory]
     [InlineData("Wingdings", "\u25AA")]
-    [InlineData("Wingdings 2", null)]
+    [InlineData("Wingdings 2", "\U0001F794")]
+    [InlineData("Wingdings 3", null)]
     public void StoredDiagramBulletShowsTheCharacterOfItsSymbolFont(string font, string? expected) {
         using WordDocument document = WordDocument.Create();
         AddStoredDiagram(document, document.AddParagraph("Before"),

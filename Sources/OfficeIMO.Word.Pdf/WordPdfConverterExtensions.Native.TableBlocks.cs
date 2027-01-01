@@ -18,11 +18,9 @@ namespace OfficeIMO.Word.Pdf {
                 CanProjectNativeContainedTable(table, options, nativeDefaults, nativeFontMap, tableNestingDepth);
             if (hasNestedTables && !preservesNestedTables && options != null)
                 AddNativeNestedTableLayoutWarning(options, "table");
-            bool usesAutoFitLayout = ShouldUseNativeAutoFitTableLayout(
-                table.Node().WChild("tblPr"), tableStyleDefaults);
+            bool usesAutoFitLayout = ShouldUseNativeAutoFitTableLayout(table, tableStyleDefaults);
             var rows = new List<PdfCore.PdfTableCell[]>();
             var directCellBorders = new Dictionary<(int Row, int Column), NativeDirectCellBorders>();
-            var cellPaddings = new Dictionary<(int Row, int Column), PdfCore.PdfCellPadding>();
             var cellAlignments = new Dictionary<(int Row, int Column), global::OfficeIMO.OfficeAlignment>();
             var cellVerticalAlignments = new Dictionary<(int Row, int Column), global::OfficeIMO.OfficeTextVerticalAlignment>();
             NativeTableColumnAlignments tableAlignments = CreateNativeTableColumnAlignments(layout);
@@ -57,7 +55,6 @@ namespace OfficeIMO.Word.Pdf {
             bool usesConfiguredStyle = hasExplicitDefaultTableStyle && ResolveNativeWordTableStyle(table, hasExplicitDefaultTableStyle) == null;
             for (int rowIndex = 0; rowIndex < layout.Rows.Count; rowIndex++) {
                 IReadOnlyList<WordTableCell> row = layout.Rows[rowIndex];
-                PdfCore.PdfCellPadding? rowMargins = ReadNativeTableRowMarginExceptions(sourceRows[rowIndex]);
                 var nativeCells = new List<PdfCore.PdfTableCell>();
                 int logicalColumnIndex = GetNativeTableRowStartColumn(layout, rowIndex);
                 AddNativeTableGridBeforePlaceholders(nativeCells, logicalColumnIndex);
@@ -68,13 +65,6 @@ namespace OfficeIMO.Word.Pdf {
                     }
 
                     int columnSpan = GetNativeCellColumnSpan(cell);
-                    // Vertical continuations still contribute margins to the physical row box,
-                    // even though their text/content is rendered by the spanning anchor.
-                    PdfCore.PdfCellPadding? padding = CreateNativeTableCellPadding(cell);
-                    if (rowMargins != null) padding = MergeNativeCellPadding(rowMargins, padding);
-                    if (padding != null) {
-                        cellPaddings[(rowIndex, logicalColumnIndex)] = padding;
-                    }
                     if (IsNativeVerticalMergeContinuation(cell)) {
                         logicalColumnIndex += columnSpan;
                         continue;
@@ -99,7 +89,9 @@ namespace OfficeIMO.Word.Pdf {
                         // As in the body, a line of pictures alone stands on the leading that its text would carry.
                         paragraph => MeasureNativePictureLines(paragraph, GetNativeRuns(paragraph, includeInlineContentControls: true), nativeDefaults, nativeFontMap, cellStyleDefaults,
                             labelled: getMarker?.Invoke(paragraph) != null),
-                        interactiveControls: nativeDefaults.RunningContentContext == null, drawings: drawings, includeNestedTables: !ordersBlocks, nativeFontMap: nativeFontMap);
+                        interactiveControls: nativeDefaults.RunningContentContext == null, drawings: drawings, includeNestedTables: !ordersBlocks, nativeFontMap: nativeFontMap,
+                        layOutGroupText: drawings == null ? null : paragraph => CreateNativeGroupTextLayout(flow!, paragraph.GetBodySection() ?? nativeDefaults.RunningContentSection,
+                            getMarker, footnoteNumbersById, options, nativeDefaults, nativeFontMap));
                     NativeCellText cellText = CreateNativeCellText(
                         cell,
                         footnoteNumbersById,
@@ -108,7 +100,8 @@ namespace OfficeIMO.Word.Pdf {
                                 EquationWidth = ResolveNativeCellEquationWidth(table, layout, cell, logicalColumnIndex, columnSpan,
                                     MergeNativeCellPadding(equationMargins.Value.CellPaddings != null &&
                                         equationMargins.Value.CellPaddings.TryGetValue((rowIndex, logicalColumnIndex), out PdfCore.PdfCellPadding? conditional)
-                                            ? conditional : null, padding),
+                                            ? conditional : null,
+                                        MergeNativeCellPadding(ReadNativeTableRowMarginExceptions(sourceRows[rowIndex]), CreateNativeTableCellPadding(cell))),
                                     cellStyleDefaults, fixedTableWidth, contentWidth)
                             } : nativeDefaults,
                         cellStyleDefaults,
@@ -132,7 +125,7 @@ namespace OfficeIMO.Word.Pdf {
                         // Word no-wrap changes automatic sizing. Fixed-layout tables and
                         // cells with absolute preferred widths still wrap their content.
                         noWrap: usesAutoFitLayout && WordTableWidthNative.CanDisableCellWrapping(cell) && !cell.WrapText,
-                        textRotation: GetNativeCellTextRotation(cell.TextDirection),
+                        textRotation: GetNativeCellTextRotation(cell),
                         blocks: cellText.Blocks) {
                         // The end of a cell takes no line below a nested table, also when that table is hidden.
                         SuppressEmptyLine = cellText.Blocks != null ? cellText.Blocks.Count == 0 && IsNativeContainedFlowCell(cell)
@@ -190,20 +183,7 @@ namespace OfficeIMO.Word.Pdf {
                 ReconcileNativeSharedBorders(table, layout, tableStyleDefaults, style, directCellBorders, options);
             }
 
-            if (cellPaddings.Count > 0) {
-                if (style.CellPaddings == null) {
-                    style.CellPaddings = cellPaddings;
-                } else {
-                    var mergedPaddings = style.CellPaddings.ToDictionary(static pair => pair.Key, static pair => pair.Value);
-                    foreach (var cellPadding in cellPaddings) {
-                        mergedPaddings[cellPadding.Key] = MergeNativeCellPadding(
-                            mergedPaddings.TryGetValue(cellPadding.Key, out PdfCore.PdfCellPadding? existing) ? existing : null,
-                            cellPadding.Value)!;
-                    }
-
-                    style.CellPaddings = mergedPaddings;
-                }
-            }
+            ApplyNativeDirectCellPaddings(layout, sourceRows, style);
 
             if (cellAlignments.Count > 0) {
                 style.CellAlignments = cellAlignments;
@@ -242,8 +222,13 @@ namespace OfficeIMO.Word.Pdf {
             ApplyNativeFixedPercentageColumnPreferences(layout, style);
             ApplyNativeAutomaticTableFrameWidth(layout, style, contentWidth,
                 tableNestingDepth > 0 ? 0D : GetNativeLegacyFrameMargins(table, layout, style, tableStyleDefaults));
+            CapNativeFixedTableWidth(style);
             ApplyNativeColumnWidths(table, layout, style, contentWidth);
             ApplyNativeCellMarginMinimumWidths(layout, style);
+            ApplyNativeJoinedTableColumns(table, layout, style, nativeDefaults, tableStyleDefaults, contentWidth, options);
+            ShrinkNativeFixedColumns(style);
+            if (tableNestingDepth == 0) LimitNativeFixedTableExtent(table, layout, style, tableStyleDefaults);
+            SettleNativeFixedCellWidths(layout, style);
             ApplyNativeAutomaticColumnFit(table, layout, style, contentWidth, tableStyleDefaults,
                 // A table with a style of its own in the document takes nothing from the caller's.
                 usesConfiguredStyle

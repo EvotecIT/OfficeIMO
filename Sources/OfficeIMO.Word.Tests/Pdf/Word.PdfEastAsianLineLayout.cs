@@ -341,6 +341,20 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         Assert.Equal(advance, starts[1] - starts[0], 1);
     }
 
+    // Two spaces between letters are balanced in any text of a document whose default East Asian font is one, whatever font the text
+    // names itself. Times New Roman there makes them as wide as the average character of the letters' font.
+    [Theory]
+    [InlineData(true, Family, 40D)]
+    [InlineData(true, "Arial", 40D)]
+    [InlineData(true, "Times New Roman", 36D)]
+    [InlineData(false, Family, 60D)]
+    public void BalancedSpacesFollowTheDefaultEastAsianFont(bool eastAsian, string runFont, double advance) {
+        byte[] font = ManagedTextShapingTestAssets.CreateFontWithLayoutMetrics(1000, 800, -200, 800, 200,
+            new Dictionary<int, ushort> { [' '] = 1000, ['A'] = 1000 }, averageAdvance: 400);
+        double[] starts = Letters("A  A", eastAsian, null, balanced: true, font: font, runEastAsia: runFont).Select(letter => letter.StartBaseLine.X).ToArray();
+        Assert.Equal(advance, starts[1] - starts[0], 1);
+    }
+
     // The space between the last ideograph and the Latin word that moves to the next line takes no room.
     [Fact]
     public void LineEndsWithoutTheSpaceBesideLatinText() {
@@ -524,7 +538,7 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         bool condensed = false, bool balanced = false, string? afterEmptyRun = null,
         (int Width, bool Compress, bool Overflow)? justified = null, bool wordPerfect = false, string? larger = null,
         bool modern = false, bool distributed = false, bool left = false, string? mode = null, string language = "zh-CN", bool? kinsoku = null, (string Name, string Charset)? defaultFont = null, bool tracked = false, byte[]? font = null, bool kerned = false,
-        bool bold = false, int grid = 0, bool raised = false, int? pageReference = null) {
+        bool bold = false, int grid = 0, bool raised = false, int? pageReference = null, string runEastAsia = Family) {
         using WordDocument document = WordDocument.Create();
         WordPartXml.EditSettings(document, settings => {
             settings.RemoveAllChildren<W.ThemeFontLanguages>();
@@ -548,7 +562,7 @@ public sealed class WordPdfEastAsianLineLayoutTests {
             fonts.AppendChild(new W.Font(new W.FontCharSet { Val = unknown.Charset }) { Name = unknown.Name }));
         WordParagraph paragraph = document.AddParagraph(text);
         paragraph.EditRun(run => run.RunProperties = new W.RunProperties(
-            new W.RunFonts { Ascii = Family, HighAnsi = Family, EastAsia = Family }, new W.FontSize { Val = "40" }));
+            new W.RunFonts { Ascii = Family, HighAnsi = Family, EastAsia = runEastAsia }, new W.FontSize { Val = "40" }));
         if (bold) paragraph.EditRun(run => run.RunProperties!.InsertBefore(new W.Bold(), run.RunProperties.GetFirstChild<W.FontSize>()));
         if (grid != 0) WordPartXml.EditSectionProperties(document.Sections[0], section => {
             section.RemoveAllChildren<W.DocGrid>();

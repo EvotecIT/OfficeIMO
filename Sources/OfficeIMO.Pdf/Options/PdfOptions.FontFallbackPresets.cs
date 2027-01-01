@@ -297,11 +297,11 @@ public sealed partial class PdfCreateOptions {
             requiredText = PdfCharacterFallback.AddCharactersBehindSelectors(requiredText!);
             int coveredLength = 0;
             int selectableLength = CountRequiredFallbackTextLength(requiredText!);
-            // Several East Asian fonts have check boxes and dingbats too. Those come from a symbol font, as they do in Word.
-            bool pictographs = UseFontUnitTextLayout && symbols && multilingual && requiredText!.Any(character => character is >= '\u2600' and <= '\u27BF');
+            // Several East Asian fonts have arrows, shapes, check boxes and dingbats too. Word takes those from Arial or Cambria, and then from a symbol font.
+            bool pictographs = UseFontUnitTextLayout && symbols && multilingual && requiredText!.Any(character => PictographRanges.Contains(character));
             foreach ((string familyNames, OfficeFontUnicodeRangeSet? ranges) in new[] {
                          (document ? DefaultDocumentFontFamilyFallback : string.Empty, null),
-                         (pictographs ? DefaultDocumentSymbolAndEmojiFontFamilyFallback : string.Empty, PictographRanges),
+                         (pictographs ? "Arial, Cambria, " + DefaultDocumentSymbolAndEmojiFontFamilyFallback : string.Empty, PictographRanges),
                          (multilingual ? InstalledMultilingualFontFamilyFallback : string.Empty, null),
                          (symbols ? DefaultDocumentSymbolAndEmojiFontFamilyFallback : string.Empty, (OfficeFontUnicodeRangeSet?)null)
                      }) {
@@ -371,8 +371,10 @@ public sealed partial class PdfCreateOptions {
         }
     }
 
-    // Miscellaneous Symbols and Dingbats.
-    private static readonly OfficeFontUnicodeRangeSet PictographRanges = new(new[] { new OfficeFontUnicodeRange(0x2600, 0x27BF) });
+    // Arrows, Miscellaneous Technical, Geometric Shapes, and Miscellaneous Symbols and Dingbats.
+    private static readonly OfficeFontUnicodeRangeSet PictographRanges = new(new[] {
+        new OfficeFontUnicodeRange(0x2190, 0x21FF), new OfficeFontUnicodeRange(0x2300, 0x23FF), new OfficeFontUnicodeRange(0x25A0, 0x27BF)
+    });
 
     private static IEnumerable<PdfEmbeddedFontFallbackCandidate> EnumerateInstalledCandidates(
         string familyNames,

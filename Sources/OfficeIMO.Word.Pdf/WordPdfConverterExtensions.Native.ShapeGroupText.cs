@@ -60,21 +60,26 @@ public static partial class WordPdfConverterExtensions {
         internal bool TryAddText(WordDocument document, OfficeXmlNode shape, OfficeXmlNode content, double x, double y, double width, double height, double outline, double rotation = 0D) {
             if (_layOutText == null) return IsDiagram && AddDiagramText(document, shape.Child(WordXml.Wps, "bodyPr"), content, x, y, width, height, rotation);
             OfficeXmlNode body = shape.Child(WordXml.Wps, "bodyPr");
-            if (body.Int32Attr("rot") is > 0 or < 0 || rotation != 0D && WordXml.ParseBoolean(body.Attr("upright")) == true || body.Attr("vert") is { } vertical && vertical != "horz" || body.Int32Attr("numCol") is > 1 ||
+            if (body.Int32Attr("rot") is > 0 or < 0 || rotation != 0D && WordXml.ParseBoolean(body.Attr("upright")) == true || body.Attr("vert") is not (null or "horz" or "vert" or "vert270") || body.Int32Attr("numCol") is > 1 ||
                 body.Child(WordXml.A, "normAutofit").Exists || body.Child(WordXml.A, "prstTxWarp") is { Exists: true } warp && warp.Attr("prst") != "textNoShape" ||
                 content.HasDescendant(WordXml.W, "txbxContent") || content.ModelDescendants("tbl").Any() ||
                 !TryGetNativeTextBoxInsets(shape.Child(WordXml.Wps, "spPr"), body, width, height, out double left, out double top, out double right, out double bottom)) return false;
-            double contentWidth = width - left - right - 2D * outline, contentHeight = height - top - bottom - 2D * outline;
+            // Text that runs down or up the box is laid out upright and turned with its frame. The insets belong to the sides of the box.
+            int turn = body.Attr("vert") switch { "vert" => 90, "vert270" => 270, _ => 0 };
+            (double frameWidth, double frameHeight) = turn == 0 ? (width, height) : (height, width);
+            (left, top, right, bottom) = turn switch { 90 => (top, right, bottom, left), 270 => (bottom, left, top, right), _ => (left, top, right, bottom) };
+            double contentWidth = frameWidth - left - right - 2D * outline, contentHeight = frameHeight - top - bottom - 2D * outline;
             List<WordParagraph> paragraphs = GetNativeTextBoxParagraphs(document, content);
             if (!(contentWidth > 0D) || !(contentHeight > 0D) || !CanLayOutNativePlacedTextBoxContent(content, paragraphs, contentWidth)) return false;
             IReadOnlyList<PdfCore.IPdfBlock> blocks = _layOutText(paragraphs, contentWidth);
             double alignment = body.Attr("anchor") switch { "ctr" => .5D, "b" => 1D, _ => 0D };
             if (blocks.Count > 0) {
                 void Place(PdfCore.PdfPageCanvas canvas, double frameX, double frameY) => canvas.PlacedFlow(blocks, frameX + left + outline, frameY + top + outline,
-                    contentWidth, contentHeight, frameX, frameY, width, height, contentAlignment: alignment, contentRunsOver: IsDiagram);
-                if (rotation == 0D) _parts.Add(canvas => Place(canvas, x, y));
+                    contentWidth, contentHeight, frameX, frameY, frameWidth, frameHeight, contentAlignment: alignment, contentRunsOver: IsDiagram);
+                if (rotation == 0D && turn == 0) _parts.Add(canvas => Place(canvas, x, y));
                 // The text of a turned shape is laid out upright and turned with it.
-                else _parts.Add(canvas => canvas.Effect(OfficeTransform.RotateDegrees(rotation, width / 2D, height / 2D).Then(OfficeTransform.Translate(x, y)), 1D,
+                else _parts.Add(canvas => canvas.Effect(OfficeTransform.RotateDegrees(rotation + turn, frameWidth / 2D, frameHeight / 2D)
+                    .Then(OfficeTransform.Translate(x + (width - frameWidth) / 2D, y + (height - frameHeight) / 2D)), 1D,
                     target => Place(target, 0D, 0D)));
             }
             _open = null;

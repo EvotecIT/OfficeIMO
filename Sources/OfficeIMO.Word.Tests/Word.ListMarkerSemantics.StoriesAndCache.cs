@@ -62,38 +62,4 @@ public sealed partial class WordListMarkerSemanticsTests {
         Assert.Contains("1. Body item", pdfText, StringComparison.Ordinal);
         Assert.DoesNotContain("2. Header item", pdfText, StringComparison.Ordinal);
     }
-
-    [Fact]
-    public void RemovingLevelInvalidatesStyleLinkedLevel() {
-        using WordDocument document = WordDocument.Create();
-        WordList list = document.AddCustomList();
-        list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
-        list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.BulletSquareSymbol));
-        WordPartXml.EditStyles(document, styles => styles.Append(new Style(new StyleParagraphProperties(new NumberingProperties(new NumberingId { Val = list.NumberId }))) { Type = StyleValues.Paragraph, StyleId = "Issue2510RemovableLevel" }));
-        WordNodeXml.Edit<Level>(document, list.Numbering.Levels[1].Node,
-            level => level.Append(new ParagraphStyleIdInLevel { Val = "Issue2510RemovableLevel" }));
-        WordParagraph item = document.AddParagraph("Linked item");
-        item.Edit(p => p.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "Issue2510RemovableLevel" }));
-
-        Assert.Equal(1, WordDocumentTraversal.GetListInfo(item)!.Value.Level);
-        list.Numbering.Levels[1].Remove();
-        Assert.Equal(0, WordDocumentTraversal.GetListInfo(item)!.Value.Level);
-    }
-
-    [Fact]
-    public void ReplacingAbstractDefinitionInvalidatesStyleLinkedLevel() {
-        using WordDocument document = WordDocument.Create();
-        WordList list = document.AddCustomList();
-        list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
-        list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.BulletSquareSymbol));
-        WordPartXml.EditStyles(document, styles => styles.Append(new Style(new StyleParagraphProperties(new NumberingProperties(new NumberingId { Val = list.NumberId }))) { Type = StyleValues.Paragraph, StyleId = "Issue2510ReplaceDefinition" }));
-        WordNodeXml.Edit<Level>(document, list.Numbering.Levels[1].Node,
-            level => level.Append(new ParagraphStyleIdInLevel { Val = "Issue2510ReplaceDefinition" }));
-        WordParagraph item = document.AddParagraph("Linked item");
-        item.Edit(p => p.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "Issue2510ReplaceDefinition" }));
-
-        Assert.Equal(1, WordDocumentTraversal.GetListInfo(item)!.Value.Level);
-        list.ConvertToBulleted();
-        Assert.Equal(0, WordDocumentTraversal.GetListInfo(item)!.Value.Level);
-    }
 }

@@ -44,27 +44,6 @@ public sealed partial class WordListMarkerSemanticsTests {
     }
 
     [Fact]
-    public void DirectListLevelOutranksLinkedLevelWhenNumberIdIsInherited() {
-        using WordDocument document = WordDocument.Create();
-        WordList list = document.AddCustomList();
-        for (int level = 0; level <= 3; level++) {
-            list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
-        }
-        WordNodeXml.Edit<Level>(document, list.Numbering.Levels[1].Node, level => level.Append(new ParagraphStyleIdInLevel { Val = "DirectLevelWins" }));
-        WordPartXml.EditStyles(document, styles => styles.Append(new Style(new StyleParagraphProperties(new NumberingProperties(
-            new NumberingId { Val = list.NumberId }))) {
-            Type = StyleValues.Paragraph,
-            StyleId = "DirectLevelWins"
-        }));
-        WordParagraph item = document.AddParagraph("Direct level three");
-        item.Edit(p => p.ParagraphProperties = new ParagraphProperties(
-            new ParagraphStyleId { Val = "DirectLevelWins" },
-            new NumberingProperties(new NumberingLevelReference { Val = 3 })));
-
-        Assert.Equal(3, WordDocumentTraversal.GetListInfo(item)!.Value.Level);
-    }
-
-    [Fact]
     public void OmittedNumberingSuffixUsesTabSemantics() {
         using WordDocument document = WordDocument.Create();
         WordList list = document.AddCustomBulletList('*', "Arial", OfficeColor.Parse("000000"));
