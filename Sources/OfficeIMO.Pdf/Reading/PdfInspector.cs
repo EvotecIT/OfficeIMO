@@ -446,10 +446,13 @@ internal static class PdfInspector {
         var catalogState = document.GetCatalogRewriteState(cancellationToken);
         var collector = new PdfPageExtractor.ObjectCollector(objects, cancellationToken: cancellationToken);
 
-        for (int i = 0; i < document.Pages.Count; i++) {
+        var pageObjectNumbers = new int[document.Pages.Count];
+        for (int i = 0; i < pageObjectNumbers.Length; i++) {
             cancellationToken.ThrowIfCancellationRequested();
-            collector.CollectPage(document.Pages[i].ObjectNumber);
+            pageObjectNumbers[i] = document.Pages[i].ObjectNumber;
+            collector.CollectPage(pageObjectNumbers[i]);
         }
+        document.ValidatedPageWalk = collector.CapturePages(pageObjectNumbers);
 
         collector.CollectObjectGraph(catalogState.Outlines);
         collector.CollectObjectGraph(catalogState.PageLabels);

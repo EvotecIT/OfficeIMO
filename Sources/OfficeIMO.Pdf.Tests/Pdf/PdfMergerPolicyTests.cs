@@ -333,6 +333,7 @@ public class PdfMergerPolicyTests {
         Assert.Contains("MergePolicy.ViewerPreferences", incoming.BlockerCodes);
         PdfDocumentInfo source = incoming.Preflight.DocumentInfo!;
         Assert.Equal(source.PageCount, source.Pages.Count());
+        Assert.Equal(2, source.AnnotationCount);
     }
 
     [Fact]

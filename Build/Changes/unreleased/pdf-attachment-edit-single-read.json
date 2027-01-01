@@ -3,6 +3,6 @@
   "packages": [
     "OfficeIMO.Pdf"
   ],
-  "description": "Adding, changing or removing PDF attachments takes about 40% less time in long files, and merging long files that carry attachments about 30% less. The same checks run before and after the edit.",
+  "description": "Adding, changing or removing PDF attachments takes about 40% less time in long files, and merging long files takes about 15% less, or 25 to 40% less when they carry attachments. The same checks run before and after.",
   "pr": 5322
 }
