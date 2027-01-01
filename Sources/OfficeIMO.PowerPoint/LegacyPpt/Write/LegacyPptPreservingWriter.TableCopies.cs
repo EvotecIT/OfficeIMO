@@ -13,6 +13,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         private const ushort OfficeCopy = 0x03A9;
         private const string OfficeCopyFrame = "drs/e2oDoc.xml";
         private const string OfficeCopyFrameRelationships = "drs/_rels/e2oDoc.xml.rels";
+        private const string OfficeCopyChecksums = "drs/downrev.xml";
         private const int MaximumOfficeCopyBytes = 8 * 1024 * 1024;
         private static readonly XNamespace DrawingNamespace = OfficeXmlNamespaces.KnownUri(A)!;
         private static readonly XNamespace PresentationNamespace = OfficeXmlNamespaces.KnownUri(P)!;
@@ -258,9 +259,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         /// </summary>
         private static byte[] RewriteTableCopy(byte[] shapeContainer, TableCopyEdit edit) {
             LegacyPptRecord container = ReadRecord(shapeContainer);
+            // The copy has a checksum of the group's properties. The heights of its rows are the only one that an edit changes.
+            bool outdatesChecksum = edit.Layout is { } layout && container.Children.Any(child => child.Type is OfficeArtFopt or OfficeArtTertiaryFopt
+                && !LegacyPptWriter.RewriteComplexProperty(child, TableRowHeights, _ => LegacyPptWriter.BuildTableRowHeights(layout.RowHeights)).AsSpan().SequenceEqual(child.CopyRecordBytes()));
             return BuildRecord(container.Version, container.Instance, container.Type, Concat(container.Children.Select(child =>
                 child.Type is OfficeArtFopt or OfficeArtTertiaryFopt
-                    ? LegacyPptWriter.RewriteComplexProperty(child, OfficeCopy, package => TryRewriteTableCopy(package, edit, out byte[]? changed) ? changed : null)
+                    ? LegacyPptWriter.RewriteComplexProperty(child, OfficeCopy, package => TryRewriteTableCopy(package, edit, outdatesChecksum, out byte[]? changed) ? changed : null)
                     : child.CopyRecordBytes())));
         }
 
@@ -315,7 +319,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }
         }
 
-        private static bool TryRewriteTableCopy(byte[] package, TableCopyEdit edit, out byte[]? changed) {
+        private static bool TryRewriteTableCopy(byte[] package, TableCopyEdit edit, bool outdatesChecksum, out byte[]? changed) {
             changed = null;
             if (package.Length > MaximumOfficeCopyBytes) return false;
             OfficeArchiveSafety.ZipCentralDirectoryScanResult directory = OfficeArchiveSafety.ScanZipCentralDirectory(package, entryLimit: 64);
@@ -337,6 +341,13 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         copy.LastWriteTime = entry.LastWriteTime;
                         if (entry.FullName is OfficeCopyFrame or OfficeCopyFrameRelationships) {
                             Write(copy, entry.FullName == OfficeCopyFrame ? document : relationships);
+                            continue;
+                        }
+                        if (outdatesChecksum && entry.FullName == OfficeCopyChecksums && entry.Length <= MaximumOfficeCopyBytes) {
+                            // Office uses the copy, whatever the shapes say, when the checksum is empty ([MS-OI29500] 3.1.4.2.1.2).
+                            XDocument checksums = Load(entry);
+                            checksums.Root?.SetAttributeValue("shapeCheckSum", string.Empty);
+                            Write(copy, checksums);
                             continue;
                         }
                         using Stream input = entry.Open();

@@ -261,6 +261,8 @@ public class PowerPointLegacyPptEditOfficeFilesTests {
         Assert.Equal(Describe(binary), string.Join("\n", rows.Select(row => string.Join("|", row.Elements(a + "tc").Select(cell =>
             (string?)cell.Attribute("hMerge") == "1" ? "^" : string.Concat(cell.Descendants(a + "t").Select(text => text.Value)) + " " + ((string?)cell.Attribute("gridSpan") ?? "1"))))));
         Assert.Equal("lgDashDot", (string?)rows[last].Elements(a + "tc").First().Element(a + "tcPr")!.Element(a + "lnB")!.Element(a + "prstDash")!.Attribute("val"));
+        // PowerPoint drops the copy, and with it the table style, when its checksum is of other row heights. An empty one is fine.
+        Assert.Equal(string.Empty, (string?)TableCopy(saved, "drs/downrev.xml").Attribute("shapeCheckSum"));
         // Rows and columns have identifiers that no two of them share.
         string[] identifiers = copy.Descendants().Where(element => element.Name.LocalName is "rowId" or "colId").Select(element => element.Name.LocalName + (string)element.Attribute("val")!).ToArray();
         Assert.Equal(identifiers.Length, identifiers.Distinct().Count());
