@@ -215,6 +215,8 @@ public sealed partial class CrystalReportDefinition {
             Check(path, "Alignment", (a.Alignment, a.ParagraphAlignment), (b.Alignment, b.ParagraphAlignment));
             Check(path, "BackgroundRgb", a.BackgroundRgb, b.BackgroundRgb);
             Check(path, "Border", a.Border, b.Border);
+            Check(path, "Drawing", a.Drawing, b.Drawing);
+            Check(path, "DrawingPlacement", a.DrawingPlacement, b.DrawingPlacement);
             Check(path, "TextInterpretation", a.TextInterpretation, b.TextInterpretation);
             Check(path, "NumberFormat", (a.NumberFormat, a.NumberCulture, a.SuppressZero),
                 (b.NumberFormat, b.NumberCulture, b.SuppressZero));

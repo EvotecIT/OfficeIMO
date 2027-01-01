@@ -172,6 +172,7 @@ internal sealed partial class CrystalDefinitionReader {
             return true;
         }
         if (_item is null) return false;
+        if (_item.Kind is "Line" or "Box") return ReadDrawingPart(_item, record, tag, offset);
         if (_fieldFormatEnded && _expectedHighlights > 0 && tag != 0x00bf) Unknown(offset);
         // A data-only placement can retain empty display properties, including child font slots.
         if (record.Remaining == 0 && tag is 0x00be or 0x00fd or 0x0101 or 0x0008) return false;
@@ -259,6 +260,10 @@ internal sealed partial class CrystalDefinitionReader {
         };
         var geometry = parent.ReadRecord(0x009e, Schema);
         ReadGeometry(_item, geometry);
+        if (tag is 0x00aa or 0x00ac) {
+            StartDrawing(_item, geometry, parent, record);
+            return;
+        }
         if (tag == 0x00a3) {
             ReadEmbeddedObject(_item, geometry, record, records, offset);
             EndItem();
@@ -321,8 +326,14 @@ internal sealed partial class CrystalDefinitionReader {
         item.CanGrow = Flag(format);
         if (item.Alignment is null || secondary != 6 || sizing != 1 || reserved != 0) Unknown(offset);
         if (format.Remaining > 0 && (budget.Text(format).Length != 0 || budget.Text(format).Length != 0 ||
-            format.ReadUInt16() != 0 || budget.Text(format).Length != 0 || format.Remaining != 0 &&
-            !(item.CanGrow == true && format.Matches([0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0])))) Unknown(offset);
+            format.ReadUInt16() != 0 || budget.Text(format).Length != 0)) {
+            Unknown(offset);
+        } else if (_drawing.HasValue) {
+            if (format.Remaining != 0) _fitToBox = CrystalLayoutReader.ReadDrawingSizeOptions(format, item.Kind == "Box");
+            else if (item.Kind == "Box" || item.WidthTwips == 0) Unknown(offset);
+            if (record.Remaining == 0) Unknown(offset);
+        } else if (format.Remaining != 0 && !(item.CanGrow == true &&
+            format.Matches([0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0]))) Unknown(offset);
         ReadConditions(record, record.Remaining == 88 ? 11 : 14, _objectConditions, static slot => slot switch {
             0 => "Visibility", 6 => "ToolTip", 10 => "DisplayString", _ => null
         });
@@ -421,6 +432,9 @@ internal sealed partial class CrystalDefinitionReader {
         _headingExpected = _paragraphEnded = false;
         _paragraphRuns = _runEnd = 0;
         if (_objectEnd == 0x00b0 && !_pictureBound) Unknown(_objectOffset);
+        if (_item.Kind is "Line" or "Box" && !_item.Drawing.HasValue) Unknown(_objectOffset);
+        _drawing = null;
+        _fitToBox = false;
         _pictureScale = null;
         _pictureBound = false;
         if (_expectedHighlights != _highlights.Count) Unknown(_objectOffset);

@@ -540,9 +540,7 @@ internal sealed partial class CrystalLayoutReader {
         var size = ReadObjectSize(geometry, signedHeight: true);
         legacyShortGeometry = allowLegacyShortGeometry && size.Width > 0 && geometry.Remaining == 13;
         bool shortGeometry = (size is (0, > 0) && geometry.Remaining == 13) || legacyShortGeometry;
-        Require(geometry.Consume([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0]) &&
-            (shortGeometry ? geometry.Remaining == 0
-                : geometry.Matches([255, 255, 255, 255, 255, 255, 255, 255])), "Drawing object metadata");
+        ReadDrawingTail(geometry, shortGeometry);
         return size;
     }
 

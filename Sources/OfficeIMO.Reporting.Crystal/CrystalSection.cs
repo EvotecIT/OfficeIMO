@@ -65,6 +65,12 @@ public sealed class CrystalReportObject {
     public string? Field { get; internal set; }
     /// <summary>Embedded image dimensions, scale factors (1 means original size) and SHA-256 of the stored image.</summary>
     public (string Format, int WidthPixels, int HeightPixels, double ScaleX, double ScaleY, string Sha256)? EmbeddedPicture { get; internal set; }
+    /// <summary>Line or box endpoint, width of the stroke, style (Solid, Dot or None), color and rounding.
+    /// The right offset is measured from the left margin and the bottom offset from the top of the end section.
+    /// The section number and measurements are the authored values, before pagination.</summary>
+    public (int EndSection, int RightTwips, int BottomTwips, int StrokeTwips, string StrokeStyle, int? StrokeRgb, int CornerRadiusTwips)?
+        Drawing { get; internal set; }
+    internal (bool HeaderRule, bool AlternateBox, bool FitToBox) DrawingPlacement { get; set; }
     /// <summary>Design width.</summary>
     public int? WidthTwips { get; internal set; }
     /// <summary>Design height. A line can have a signed vertical extent.</summary>

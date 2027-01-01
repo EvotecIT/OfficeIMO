@@ -165,7 +165,7 @@ Console.WriteLine(rows.Rows.Count);
 
 ## Compare two reports or search a folder
 
-Use the same load settings for both files. This comparison checks the properties the reader understands, including subreports and their links. It omits saved rows and leaves field values and formula text out of the results.
+Use the same load settings for both files. This comparison checks the properties the reader understands, including subreports and their links. For a line or box, inspect `CrystalReportObject.Drawing` for the endpoint, stroke and corner radius. The comparison omits saved rows and leaves field values and formula text out of the results.
 
 ```csharp
 using OfficeIMO.Reporting.Crystal;

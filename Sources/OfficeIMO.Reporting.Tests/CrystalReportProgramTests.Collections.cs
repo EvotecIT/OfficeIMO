@@ -29,6 +29,34 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Fact]
+    public void DrawingComparisonResolvesAuthoredEndpointsColorsAndStrokeStyles() {
+        static CrystalReportDefinition Read(byte[] shape) {
+            byte[] content = [.. Record(0x64, Word(14), new byte[5]), .. DeclarativeDefinition(),
+                .. RecordScopedPageLayout(includeReportFooter: false, includePageHeader: false, pageHeight: 4200,
+                    reportHeaderBands: [(500, shape, false)])];
+            using var input = BlankSectionReport(content);
+            return CrystalReport.ReadDefinition(input);
+        }
+
+        var rule = Read(NativeHorizontalRuleRecord(0, 120, 1600, 0x123456));
+        Assert.True(rule.IsComplete);
+        var line = Assert.Single(rule.Sections.SelectMany(s => s.Objects), item => item.Kind == "Line");
+        Assert.Equal((0, 2000, 120, 20, "Solid", (int?)0x563412, 0), line.Drawing);
+        Assert.Empty(rule.Compare(Read(NativeHorizontalRuleRecord(0, 120, 1600, unchecked((int)0xff123456)))));
+        var dotted = Read(NativeHorizontalRuleRecord(0, 120, 1600, 0x123456, style: 4));
+        Assert.Equal("Drawing", Assert.Single(rule.Compare(dotted)).Property);
+        Assert.False(Read(NativeHorizontalRuleRecord(0, 120, 1600, style: 2)).IsComplete);
+
+        var filled = Read(PageHeaderBox(section: 0));
+        Assert.True(filled.IsComplete);
+        var box = Assert.Single(filled.Sections.SelectMany(s => s.Objects), item => item.Kind == "Box");
+        Assert.Equal(0x785634, box.BackgroundRgb);
+        Assert.Equal(100, box.Drawing?.CornerRadiusTwips);
+        Assert.Null(box.Drawing?.StrokeRgb);
+        Assert.Equal("Drawing", Assert.Single(filled.Compare(Read(PageHeaderBox(section: 0, radius: 0)))).Property);
+    }
+
+    [Fact]
     public void ComparisonResolvesTheConditionSlotAndDetectsChangesToPrintedSelectionText() {
         using var original = DiscountVisibilityReport();
         using var changed = DiscountVisibilityReport(headerVisibility: 9);

@@ -7,12 +7,10 @@ internal sealed partial class CrystalLayoutReader {
         var drawing = source.ReadRecord(0x00a9, Schema);
         var (width, designHeight) = ReadDrawingSize(drawing.ReadRecord(0x009e, Schema),
             allowLegacyShortGeometry: UsesLegacyPositionedLayout && bandType == 0x0091, out bool legacyPageHeader);
-        int endSection = drawing.ReadUInt16();
-        double right = Points(drawing.ReadWideNarrow());
-        double endOffset = Points(drawing.ReadWideNarrow());
+        var (endSection, rightTwips, bottomTwips, placement, boxOptions) = ReadDrawingAnchor(drawing, source);
+        double right = Points(rightTwips);
+        double endOffset = Points(bottomTwips);
         var (left, startOffset) = ReadObjectPosition(records);
-        Require(source.Remaining == 2, "Box coordinates or options");
-        int boxOptions = source.ReadUInt16();
         bool groupHeaderBox = bandType == 0x0097 && bandIndex == 0 && boxOptions == 0xffff;
         bool opaquePageHeaderBox = _isVersionFourteen && !_subreport && bandType == 0x0091 && boxOptions == 0xffff;
         bool opaqueReportHeader = _isVersionFourteen && !_subreport && bandType == 0x008d && boxOptions == 0xffff
@@ -23,7 +21,7 @@ internal sealed partial class CrystalLayoutReader {
         bool footerOutline = _isVersionFourteen && bandType == 0x008f && boxOptions == 1;
         bool spanningHeaderBox = bandType == 0x008d && boxOptions == 0xffff;
         Require(designHeight > 0 && right > left && Math.Abs(right - left - width) < .001
-            && drawing.Matches([0, 0]) && (opaqueHeaderBox || outlinedFooterBox || spanningHeaderBox || boxOptions == 1),
+            && placement == 0 && (opaqueHeaderBox || outlinedFooterBox || spanningHeaderBox || boxOptions == 1),
             "Box coordinates or options");
 
         bool inBand = opaqueReportHeader || groupHeaderBox || outlinedFooterBox || headerBox || footerOutline || bandType == 0x0091;
@@ -50,11 +48,11 @@ internal sealed partial class CrystalLayoutReader {
             _spanningBoxes.Add(new ReportHeaderSpanningBox(ReportHeaderAnchor(bandIndex), ReportHeaderAnchor(endSection),
                 left, right, startOffset, endOffset, outline.Thickness, box.FillRgb!.Value, outline.Rgb));
         } else {
-            Require(border.Consume([1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 255]),
-                "Spanning box fill or edge styles");
-            int stroke = border.ReadInt32();
-            Require(stroke > 0 && border.Matches([1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0]), "Spanning box border options");
-            _spanningBoxes.Add(new ReportSpanningBox(0x008d, 0x008f, left, right, startOffset, endOffset, Points(stroke)));
+            Require(border.Remaining == 34, "Spanning box border options");
+            var paint = ReadBoxPaint(border);
+            Require(paint is { Outlined: true, Color: 0, Fill: -1 }, "Spanning box fill or edge styles");
+            Require(paint is { Stroke: > 0, Radius: 0 }, "Spanning box border options");
+            _spanningBoxes.Add(new ReportSpanningBox(0x008d, 0x008f, left, right, startOffset, endOffset, Points(paint.Stroke)));
         }
         ReadUnsetReferences(wrapper, 11);
         Require(wrapper.Remaining == 0 && records.ReadRecord(0x00ad, Schema).Remaining == 0, "Conditional box");
@@ -63,23 +61,21 @@ internal sealed partial class CrystalLayoutReader {
 
     private ReportFilledBox ReadBoxAppearance(CrystalRecordReader border, ReportRectangle bounds, bool opaqueHeaderBox, bool outlined,
         bool roundedHeaderOutline = false, bool transparentOutline = false) {
-        Require(border.Consume(outlined ? [1, 1, 1, 1, 0, 0, 0, 0, 0, 0] : new byte[10]), "Filled box stroke or shadow");
-        int color = border.ReadInt32();
-        Require(outlined ? color <= 0xffffff : color == 0, "Filled box stroke color");
-        int fill = border.ReadSignedInt32();
-        int prefix = (int)((uint)fill >> 24);
-        double strokeWidth = Points(border.ReadInt32());
-        Require((roundedHeaderOutline || transparentOutline ? fill == -1 : prefix == (opaqueHeaderBox ? 0xff : 0)) && border.ReadNarrow() == 1
-            && border.ReadUInt16() == 0 && border.ReadNarrow() == 1, "Filled box fill or shape");
+        var paint = ReadBoxPaint(border);
+        Require(paint.Outlined == outlined, "Filled box stroke or shadow");
+        int prefix = (int)((uint)paint.Fill >> 24);
+        double strokeWidth = Points(paint.Stroke);
+        Require(roundedHeaderOutline || transparentOutline ? paint.Fill == -1 : prefix == (opaqueHeaderBox ? 0xff : 0),
+            "Filled box fill or shape");
         double shortSide = Math.Min(bounds.Width, bounds.Height);
         Require(!outlined || (strokeWidth > 0 && strokeWidth < shortSide), "Filled box stroke width");
-        double radius = Points(border.ReadWideNarrow());
-        Require(radius == Points(border.ReadWideNarrow()) && (roundedHeaderOutline ? radius > 0 && radius <= shortSide
-                : radius <= (_isVersionFourteen && !opaqueHeaderBox && !outlined ? shortSide : shortSide / 2)
-                    && (!outlined || radius == 0))
-            && border.ReadInt32() == 0 && border.Remaining == 0, "Filled box rounding");
-        return new ReportFilledBox(bounds, roundedHeaderOutline || transparentOutline ? null : ToRgb(fill & 0xffffff), Math.Min(radius, shortSide / 2)) {
-            Stroke = outlined ? new ReportBoxStroke(ToRgb(color), strokeWidth) : null
+        double radius = Points(paint.Radius);
+        Require(roundedHeaderOutline ? radius > 0 && radius <= shortSide
+            : radius <= (_isVersionFourteen && !opaqueHeaderBox && !outlined ? shortSide : shortSide / 2)
+                && (!outlined || radius == 0), "Filled box rounding");
+        return new ReportFilledBox(bounds, roundedHeaderOutline || transparentOutline ? null : ToRgb(paint.Fill & 0xffffff),
+            Math.Min(radius, shortSide / 2)) {
+            Stroke = outlined ? new ReportBoxStroke(paint.Color, strokeWidth) : null
         };
     }
 
