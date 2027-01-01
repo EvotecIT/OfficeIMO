@@ -44,9 +44,13 @@ internal sealed class PdfAutomaticColumnFit {
     /// <summary>Whether content is measured with the paragraph indents that layouts before Word 2013 use for it.</summary>
     internal bool UsesEarlierLayoutIndents { get; set; }
 
+    /// <summary>Whether the first column of the table is on the right.</summary>
+    internal bool IsRightToLeft { get; private set; }
+
     /// <summary>The same widths for a table of <paramref name="columns"/> columns whose first column is on the right.</summary>
     internal PdfAutomaticColumnFit ToRightToLeft(int columns) {
         var fit = (PdfAutomaticColumnFit)MemberwiseClone();
+        fit.IsRightToLeft = !IsRightToLeft;
         fit.Cells = Cells.Select(cell => cell with { Column = columns - cell.Column - cell.ColumnSpan }).ToList();
         fit.ColumnWidths = Mirror(ColumnWidths);
         fit.ColumnWidthWeights = Mirror(ColumnWidthWeights, 1D);

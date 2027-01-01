@@ -113,9 +113,11 @@ public static partial class WordPdfConverterExtensions {
             // The text of a run includes that of its boxes, which is not on this line.
             string text = boxes.Count == 0 ? run.Text : string.Concat(run.EffectiveRunContentNodes().Where(child => !child.IsW("rPr"))
                 .Select(child => CreateNativeRunContentView(run, new[] { child })).Where(view => !view.NativeTextBoxes().Any()).Select(view => view.Text));
+            // A literal line separator reads like a page or column break, but stays on the line.
+            bool breaks = text.IndexOf('\u2028') >= 0 && run.EffectiveRunContentNodes().Any(child => child.IsW("br"));
             foreach (char character in text) {
                 // The break that ends a line is no text on it.
-                bool endsLine = character is '\n' or '\u2028';
+                bool endsLine = character == '\n' || character == '\u2028' && breaks;
                 if (character is not (' ' or '\t') && !endsLine && (texts.Count == 0 || !ReferenceEquals(texts[texts.Count - 1], run))) texts.Add(run);
                 if (endsLine) EndLine(run);
             }

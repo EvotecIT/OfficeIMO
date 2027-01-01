@@ -37,6 +37,17 @@ public sealed partial class WordPdfWordLayoutTests {
         }
     }
 
+    // A literal line separator prints as a blank and gives the line of a picture before it no end.
+    [Fact]
+    public void SaveAsPdf_LiteralLineSeparatorKeepsThePictureOnItsLine() {
+        double Height(string separator) {
+            string line = Paragraph(null, 240).Replace("</w:p>", $"<w:r>{SizedPicture(20D, 30D)}</w:r><w:r><w:rPr><w:sz w:val=\"144\"/></w:rPr><w:t xml:space=\"preserve\">{separator}</w:t></w:r><w:r><w:t>SIDE</w:t></w:r></w:p>");
+            using PdfPigDocument pdf = RenderIn(WordCompatibilityMode.Word2010, Paragraph("TOP", 240) + line + Paragraph("END", 240));
+            return Baseline(pdf, "TOP") - Baseline(pdf, "END");
+        }
+        Assert.Equal(Height(" "), Height("\u2028"), 0.2D);
+    }
+
     // The tab stops of a heading keep their place where the heading goes on beside a picture on the next page.
     [Fact]
     public void SaveAsPdf_ContinuedHeadingKeepsItsTabStops() {
