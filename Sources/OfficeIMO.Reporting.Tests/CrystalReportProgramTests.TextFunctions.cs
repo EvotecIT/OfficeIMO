@@ -77,6 +77,22 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Fact]
+    public void CurrencyTextAndClockChangesUseTheSuppliedValuesAndRejectUnresolvedLocalTimes() {
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Label", typeof(string));
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 3000);
+        var amount = ReadLabelFunction("ToWords(CCur({Items.Label}))");
+        Assert.Equal("negative one thousand two and 13/100", amount.Evaluate(scope.WithRecord(rows.Rows.Add("-1002.125")), default));
+        Assert.Null(amount.Evaluate(scope.WithRecord(rows.Rows.Add(DBNull.Value)), default));
+        var converted = ReadLabelFunction("ToText(ShiftDateTime(CDateTime({Items.Label}), 'EST,300,EDT', 'UTC,0'), 'yyyy-MM-dd HH:mm')");
+        Assert.Equal("2024-03-10 07:15", converted.Evaluate(scope.WithRecord(rows.Rows.Add("2024-03-10 03:15")), default));
+        foreach (string local in new[] { "2024-03-10 02:15", "2024-11-03 01:15" }) {
+            Assert.Equal("CRYSTAL_FORMULA_RANGE", Assert.Throws<ReportException>(() =>
+                converted.Evaluate(scope.WithRecord(rows.Rows.Add(local)), default)).Code);
+        }
+    }
+
+    [Fact]
     public void DayNumberNameAndRepeatUseTheSameDateAndRunCulture() {
         byte[] Day(string name, string formula, CrystalSavedFieldType type = CrystalSavedFieldType.String) =>
             Calculated(name, formula, type, false, true, [Reference("Items.Date", 0, 2)]);

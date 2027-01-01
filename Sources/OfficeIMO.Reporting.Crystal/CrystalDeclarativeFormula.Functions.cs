@@ -20,6 +20,8 @@ internal sealed partial class CrystalDeclarativeFormula {
                 var arguments = ReadArguments(depth);
                 result = function switch {
                     "CHOOSE" => Choose(arguments),
+                    "TOWORDS" => ReadAmountInWords(arguments),
+                    "SHIFTDATETIME" => ReadTimeShift(arguments),
                     "DATETO2000" or "DATETIMETO2000" or "DTSTO2000" or "DTSTODATE" or "DTSTOTIMESTRING"
                         or "DTSTODATETIME" or "DTSTOTIMEFIELD" or "DTSTOSECONDS" or "DATETIMETODATE"
                         or "DATETIMETOTIME" or "DATETIMETOSECONDS" => LegacyCalendar(function, arguments),

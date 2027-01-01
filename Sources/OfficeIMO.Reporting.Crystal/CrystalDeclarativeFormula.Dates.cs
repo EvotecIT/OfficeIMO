@@ -43,22 +43,69 @@ internal sealed partial class CrystalDeclarativeFormula {
 
         private Operand ReadFormattedDate(Operand input) {
             Expect(TokenKind.Symbol, ",");
-            if (_allowVersionFourteenFunctions && input.Type == CrystalSavedFieldType.Date && _current.Kind == TokenKind.String
-                && _current.Text == "yyyy-MM-dd") {
-                Advance();
-                Expect(TokenKind.Symbol, ")");
-                return new Operand(CrystalSavedFieldType.String, input.RequiresDetailRows,
-                    (scope, token) => input.Value(scope, token) is DateTime value
-                        ? value.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) : null,
-                    input.Depth + 1, input.PrintUsage);
+            string format = Read(TokenKind.String);
+            string morning = "am", afternoon = "pm";
+            if (Take(TokenKind.Symbol, ",")) {
+                Require(input.Type != CrystalSavedFieldType.Date, "A day without a time has no meridiem.");
+                morning = Read(TokenKind.String);
+                if (Take(TokenKind.Symbol, ",")) afternoon = Read(TokenKind.String);
             }
-            Require(_current.Kind == TokenKind.String && _current.Text == ReportExpressionDefinition.MonthText.Format,
-                "The ToText date format requires the qualified month and year mask.");
-            Advance();
             Expect(TokenKind.Symbol, ")");
-            return new Operand(CrystalSavedFieldType.String, input.RequiresDetailRows,
-                (scope, token) => FormatMonth(input.Value(scope, token), scope), 1 + input.Depth, input.PrintUsage,
-                Definition: input.Definition is { } operand ? new ReportExpressionDefinition.MonthText(operand) : null);
+            var parts = ParseCalendarFormat(format, input.Type);
+            string name = _name;
+            var text = Call(CrystalSavedFieldType.String, [input], (values, scope, token) => {
+                var value = (DateTime)values[0];
+                var output = new System.Text.StringBuilder();
+                foreach (var part in parts) {
+                    token.ThrowIfCancellationRequested();
+                    string text = part.Literal ? part.Value : part.Value switch {
+                        "t" or "tt" => Meridiem(value.Hour < 12 ? morning : afternoon, part.Value == "t"),
+                        _ => value.ToString(part.Value.Length == 1 ? "%" + part.Value : part.Value, scope.GregorianCulture)
+                    };
+                    if (text.Length > MaxCharacters - output.Length) throw StringTooLong(name);
+                    scope.SpendWork(1L + text.Length);
+                    output.Append(text);
+                }
+                return output.ToString();
+            });
+            return format == ReportExpressionDefinition.MonthText.Format && input.Definition is { } definition
+                ? text with { Definition = new ReportExpressionDefinition.MonthText(definition) } : text;
+
+            string Meridiem(string label, bool initial) => !initial || label.Length == 0 ? label
+                : Slice(label, 0, char.IsSurrogatePair(label, 0) ? 2 : 1, name);
+        }
+
+        // Compile the supplied tokens, never pass arbitrary report text through to
+        // a host format string. In particular M and m have different meanings.
+        private (string Value, bool Literal)[] ParseCalendarFormat(string format, CrystalSavedFieldType type) {
+            const string diagnostic = "The ToText date format has an invalid or unsupported component.";
+            Require(format.Length is > 0 and <= 256, diagnostic);
+            var parts = new List<(string, bool)>();
+            int position = 0;
+            while (position < format.Length) {
+                int start = position;
+                char code = format[position++];
+                if (code == '\'') {
+                    int end = format.IndexOf('\'', position);
+                    Require(end >= 0, diagnostic);
+                    parts.Add((format.Substring(position, end - position), true));
+                    position = end + 1;
+                    continue;
+                }
+                while (position < format.Length && format[position] == code) position++;
+                string part = format.Substring(start, position - start);
+                if (code is 'y' or 'M' or 'd') {
+                    Require(type != CrystalSavedFieldType.Time &&
+                        (code == 'y' ? part.Length is 2 or 4 : part.Length <= 4), diagnostic);
+                } else if (code is 'h' or 'H' or 'm' or 's' or 't') {
+                    Require(type != CrystalSavedFieldType.Date && part.Length <= 2, diagnostic);
+                } else {
+                    parts.Add((part, true));
+                    continue;
+                }
+                parts.Add((part, false));
+            }
+            return parts.ToArray();
         }
 
         private Operand SubtractCalendarDates(Operand left, Operand right) {
