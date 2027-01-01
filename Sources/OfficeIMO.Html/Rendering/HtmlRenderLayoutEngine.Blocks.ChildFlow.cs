@@ -69,13 +69,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             flow.RunningStringAssignments.Add(assignment.Translate(childStart));
         }
         foreach (HtmlInlineBreakProgress progress in child.InlineBreakProgress) {
-            flow.InlineBreakProgress.Add(new HtmlInlineBreakProgress(
-                childStart + progress.Offset,
-                progress.LogicalCharacters,
-                progress.OwnerElement,
-                progress.IsBlockEntry,
-                progress.PageStartDiscardableMargin,
-                progress.IsBlockExit, progress.IsFlexGap));
+            flow.InlineBreakProgress.Add(progress.Translate(childStart));
         }
 
         flow.BreakOffsets.Add(flow.Height);

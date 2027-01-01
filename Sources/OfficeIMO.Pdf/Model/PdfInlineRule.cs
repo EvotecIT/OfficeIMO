@@ -16,14 +16,17 @@ public sealed class PdfInlineRule : PdfInlineElement {
         internal double Height { get; }
         internal global::OfficeIMO.OfficeColor Color { get; }
         internal double BaselineOffset { get; }
+        /// <summary>Single fills the band. Other patterns are drawn along its middle like the underline of text.</summary>
+        internal OfficeTextDecorationStyle Style { get; }
 
-        internal InkBand(double height, global::OfficeIMO.OfficeColor color, double baselineOffset) {
+        internal InkBand(double height, global::OfficeIMO.OfficeColor color, double baselineOffset, OfficeTextDecorationStyle style = OfficeTextDecorationStyle.Single) {
             Guard.Positive(height, nameof(height));
             if (double.IsNaN(baselineOffset) || double.IsInfinity(baselineOffset))
                 throw new ArgumentException("Inline rule band baseline offset must be finite.", nameof(baselineOffset));
             Height = height;
             Color = color;
             BaselineOffset = baselineOffset;
+            Style = style;
         }
     }
 
@@ -54,6 +57,6 @@ public sealed class PdfInlineRule : PdfInlineElement {
     }
 
     /// <summary>Returns a new immutable rule with another ink band sharing the resolved width.</summary>
-    internal PdfInlineRule WithAdditionalBand(double height, global::OfficeIMO.OfficeColor color, double baselineOffset) =>
-        new(this, new InkBand(height, color, baselineOffset));
+    internal PdfInlineRule WithAdditionalBand(double height, global::OfficeIMO.OfficeColor color, double baselineOffset, OfficeTextDecorationStyle style = OfficeTextDecorationStyle.Single) =>
+        new(this, new InkBand(height, color, baselineOffset, style));
 }

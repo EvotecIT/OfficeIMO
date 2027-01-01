@@ -494,7 +494,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double FlushInline(out bool hasLineBoxes, double? top = null, bool last = false) {
             double y = top ?? flowHeight;
             return FlushInlineNodes(blocks, inlineNodes, width, parentStyle, container, depth, out hasLineBoxes, pageBoundary?.Shift(y),
-                activeFloats, emittedFloats, flowHeight, floatContext.At(width, 0D, y), joinsBefore && blocks.Count == 0, joinsAfter && last);
+                activeFloats, emittedFloats, flowHeight, floatContext.At(width, 0D, y), joinsBefore && blocks.Count == 0, joinsAfter && last,
+                ReferenceEquals(container, continuationTarget) && blocks.Count == 0 ? continuationLogicalCharacters : 0);
         }
 
         int ReturnTo(ChildFlowRestart restart) {

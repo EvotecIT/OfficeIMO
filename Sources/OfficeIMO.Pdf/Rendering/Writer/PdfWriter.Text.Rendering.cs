@@ -146,6 +146,10 @@ internal static partial class PdfWriter {
         if (inlineBox.SourceRule is { } rule) {
             if (inlineBox.Width.ToPoints() > 0D) {
                 foreach (PdfInlineRule.InkBand band in rule.Bands) {
+                    if (band.Style != OfficeTextDecorationStyle.Single) {
+                        AppendInlineRulePattern(boxContent, band, x, baseline, inlineBox.Width.ToPoints());
+                        continue;
+                    }
                     boxContent
                         .FillColor(band.Color)
                         .Rectangle(x, baseline + band.BaselineOffset, inlineBox.Width.ToPoints(), band.Height)

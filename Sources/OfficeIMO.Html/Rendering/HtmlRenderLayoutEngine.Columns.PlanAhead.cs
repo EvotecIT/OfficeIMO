@@ -79,7 +79,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// </summary>
     private void PlanFollowingColumnRegions(HtmlRenderFlowBlock block, IElement owner, ColumnPaginationAttempt first,
         double targetStart, double targetContentStart, IReadOnlyList<IElement> pending) {
-        if (pending.Count < 2 || !StandsInBlockFlow(first.Element, owner)) return;
+        if (pending.Count < 2 || _pageContinuation is { } resumed && ContainsElementOrSelf(first.Element, resumed.Progress.OwnerElement) || !StandsInBlockFlow(first.Element, owner)) return;
         double[] breaks = block.ForcedBreaks.Where(item => IsForcedPageBreak(item.Target)).Select(item => item.Offset).OrderBy(offset => offset).ToArray();
         ChargeLayoutOperations(breaks.Length, "authored breaks between columns");
         ColumnPaginationAttempt current = first;
@@ -102,11 +102,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
             // The columns have to fill their pages up to the end, so that the last page starts at a known place.
             double expected = current.Boundary.RemainingHeight;
             int page = current.PageNumber;
+            double pageHeight = current.PageHeight;
+            HtmlCssPageGeometry geometry = current.Geometry;
             foreach (HtmlRenderForcedBreak item in result.ForcedBreaks) {
                 if (item.Target != HtmlPageBreakTarget.Page || Math.Abs(item.Offset - ContentTop(region) - expected) > 0.01D) return;
                 pageStart = contentStart + shift + expected;
-                expected += current.PageHeight;
-                page++;
+                geometry = _pageRules.ResolveGeometry(++page, current.PageName, _options);
+                // The rest of the block is laid out again for a page of another size.
+                if (!SameParallelPages(current.Geometry, geometry)) return;
+                expected += pageHeight = ResolvePageBodyContentHeight(page, geometry);
             }
             shift += result.Height - sourceHeight;
             double end = start + sourceHeight;
@@ -122,7 +126,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 int authored = Array.BinarySearch(breaks, end - 0.0001D);
                 if (authored < 0) authored = ~authored;
                 if (authored < breaks.Length && breaks[authored] <= candidateStart + source.Height + 0.0001D) return;
-                double remaining = pageStart + current.PageHeight - (candidateContent + shift);
+                double remaining = pageStart + pageHeight - (candidateContent + shift);
                 if (remaining <= 0.0001D) return;
                 HtmlRenderBoxStyle style = _layoutStyles[candidate];
                 bool fills = style.ColumnFill == "auto" && !ResolveDeclaredColumnContentHeight(style).HasValue;
@@ -132,11 +136,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     continue;
                 }
                 // A region that has to start on another page is left to pagination.
-                if (FindFragmentEnd(source, 0D, remaining + ContentTop(candidate), fullPageHeight: current.PageHeight) <= ContentTop(candidate) + 0.0001D) return;
+                if (FindFragmentEnd(source, 0D, remaining + ContentTop(candidate), fullPageHeight: pageHeight) <= ContentTop(candidate) + 0.0001D) return;
                 start = candidateStart;
                 contentStart = candidateContent;
-                next = new ColumnPaginationAttempt(candidate, page, current.Geometry, current.PageHeight, current.PageName,
-                    new PagedFloatBoundary(remaining, current.PageHeight, remaining - current.PageHeight), source.UnfragmentedHeight ?? source.Height);
+                next = new ColumnPaginationAttempt(candidate, page, geometry, pageHeight, current.PageName,
+                    new PagedFloatBoundary(remaining, pageHeight, remaining - pageHeight), source.UnfragmentedHeight ?? source.Height);
             }
             current = next;
         }
