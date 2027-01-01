@@ -51,7 +51,9 @@ internal sealed partial class HtmlRenderStyleResolver {
                 ReportUnsupportedGeneratedColor(source, "color", colorValue);
             return new HtmlRenderBoxStyle {
                 Font = font, FontDescriptor = descriptor, FontSizeContext = context, Color = color,
-                LineHeight = leading, InlineAlignmentLineHeight = alignment, UsesNaturalLineHeight = natural
+                LineHeight = leading, InlineAlignmentLineHeight = alignment, UsesNaturalLineHeight = natural,
+                WritingMode = ResolveWritingMode(computed.GetValue("writing-mode"), parent.WritingMode),
+                TextOrientation = ResolveTextOrientation(computed.GetValue("text-orientation"), parent.TextOrientation)
             };
         } finally {
             _viewportWidth = previousViewportWidth;

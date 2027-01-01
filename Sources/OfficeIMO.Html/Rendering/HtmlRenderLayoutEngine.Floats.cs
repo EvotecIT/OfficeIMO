@@ -373,7 +373,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     && AllowsEmergencyTokenBreak(run.Style)
                     && (InlineLine.PreviewEmptyLineAdvance(run, measured) > line.AvailableWidth
                         || breakAllIntoRemainingSpace || continuationNeedsEmergencyBreak)) {
-                    if (followsCollapsibleSpace && line.HasFlowContent && run.Style.WordBreak != "break-all") {
+                    if ((followsCollapsibleSpace || canBreakBefore) && line.HasFlowContent && run.Style.WordBreak != "break-all") {
                         CommitFloatLine(lines, ref line, ref y, context, defaultLineHeight);
                     }
                     AddBrokenFloatToken(lines, ref line, ref y, context, defaultLineHeight, run, paintToken);

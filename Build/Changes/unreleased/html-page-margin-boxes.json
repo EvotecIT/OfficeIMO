@@ -1,0 +1,8 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Html",
+    "OfficeIMO.Html.Pdf"
+  ],
+  "description": "Headers and footers in `@page` margin boxes support vertical text with `writing-mode`, all border styles, rounded corners, `z-index` and `fit-content()` sizes, and boxes that share a side keep their `min-width` and `max-width`. `border-radius:50%` now gives an oval on every box that is not square, and a long word after preserved spaces starts on its own line before it breaks."
+}

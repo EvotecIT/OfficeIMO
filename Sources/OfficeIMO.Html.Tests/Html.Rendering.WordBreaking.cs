@@ -123,11 +123,14 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal("A WWW", string.Concat(lines));
     }
 
-    [Fact]
-    public void HtmlRendering_FloatLineUsesWhitespaceBeforeEmergencyWordBreak() {
+    [Theory]
+    [InlineData(true, "normal")]
+    [InlineData(true, "pre-wrap")]
+    [InlineData(false, "pre-wrap")]
+    public void HtmlRendering_LineUsesWhitespaceBeforeEmergencyWordBreak(bool withFloat, string whiteSpace) {
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(
-            "<p style='width:120px;margin:0;font:16px/20px Arial;overflow-wrap:break-word'>"
-            + "<span style='float:left;width:20px;height:80px'></span>A Supercalifragilisticexpialidocious</p>",
+            "<p style='width:120px;margin:0;font:16px/20px Arial;overflow-wrap:break-word;white-space:" + whiteSpace + "'>"
+            + (withFloat ? "<span style='float:left;width:20px;height:80px'></span>" : string.Empty) + "A Supercalifragilisticexpialidocious</p>",
             new HtmlRenderOptions { ViewportWidth = 120D, Margins = HtmlRenderMargins.All(0D) });
         string[] lines = rendered.Pages[0].Visuals.OfType<HtmlRenderText>()
             .Where(fragment => fragment.Text.Length > 0)
@@ -137,7 +140,7 @@ public sealed partial class HtmlRenderingTests {
             .ToArray();
 
         Assert.True(lines.Length > 1);
-        Assert.Equal("A", lines[0]);
+        Assert.Equal("A", lines[0].TrimEnd());
         Assert.StartsWith("Super", lines[1], StringComparison.Ordinal);
     }
 
