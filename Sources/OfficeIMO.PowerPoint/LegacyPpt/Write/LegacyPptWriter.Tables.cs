@@ -371,7 +371,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             bool secondVisible = second?.IsVisible == true;
             if (!firstVisible && !secondVisible) return true;
             // A wider line covers a narrower one of the same color, so a style's heading can have a thicker lower line.
-            return firstVisible && secondVisible && first!.Value.Color == second!.Value.Color;
+            return firstVisible && secondVisible && first!.Value.Color == second!.Value.Color && first.Value.DashStyle == second.Value.DashStyle;
         }
 
         private static byte[] BuildTableLineFsp(uint shapeId) {

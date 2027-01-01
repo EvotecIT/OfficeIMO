@@ -94,15 +94,31 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static OfficeBorderSide? ResolveTableStyleBorderSide(PowerPointTable table, int row, int column, int rowSpan, int columnSpan, OfficeXmlNode tableStyle, TableCellBorderEdge edge, OfficeXmlNode colorScheme, OfficeXmlNode colorMap) {
+            OfficeXmlNode outline = FindTableStyleBorderOutline(table, row, column, rowSpan, columnSpan, tableStyle, edge);
+            return outline.IsNone ? null : ResolveTableCellBorderSide(outline, colorScheme, colorMap);
+        }
+
+        /// <summary>Gets the dash preset that the style of a table gives one side of a cell, or null when it has none.</summary>
+        internal static string? ResolveTableStyleDash(PowerPointTable table, int row, int column, string side) {
+            PowerPointTableCell cell = table.GetCell(row, column);
+            return FindTableStyleBorderOutline(table, row, column, cell.RowSpan, cell.ColumnSpan, ResolveTableStyleElement(table), side switch {
+                "lnL" => TableCellBorderEdge.Left,
+                "lnT" => TableCellBorderEdge.Top,
+                "lnR" => TableCellBorderEdge.Right,
+                _ => TableCellBorderEdge.Bottom
+            }).Child(D, "prstDash").Attribute("val");
+        }
+
+        private static OfficeXmlNode FindTableStyleBorderOutline(PowerPointTable table, int row, int column, int rowSpan, int columnSpan, OfficeXmlNode tableStyle, TableCellBorderEdge edge) {
             foreach (OfficeXmlNode region in EnumerateApplicableTableStyleRegions(table, row, column, tableStyle)) {
                 OfficeXmlNode borders = region.Child(D, "tcStyle").Child(D, "tcBdr");
                 OfficeXmlNode outline = ResolveTableStyleBorderOutline(table, row, column, rowSpan, columnSpan, borders, edge);
                 if (!outline.IsNone) {
-                    return ResolveTableCellBorderSide(outline, colorScheme, colorMap);
+                    return outline;
                 }
             }
 
-            return null;
+            return default;
         }
 
         private static OfficeXmlNode ResolveTableStyleBorderOutline(PowerPointTable table, int row, int column, int rowSpan, int columnSpan, OfficeXmlNode borders, TableCellBorderEdge edge) {

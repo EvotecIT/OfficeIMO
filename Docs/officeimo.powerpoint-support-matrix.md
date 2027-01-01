@@ -120,7 +120,7 @@ A `.ppt` file loads into the same model as a `.pptx` file and is drawn by the sa
 | Feature | In a `.ppt` file saved with accepted loss |
 | --- | --- |
 | Charts and SmartArt | A picture, or an embedded object with a preview picture. |
-| Different borders on the two sides of one cell edge, dashed and double cell borders | The table stays editable with the closest border, and the wider of two different ones is kept. A table with diagonal borders is a picture. |
+| Different borders on the two sides of one cell edge, double cell borders | The table stays editable with the closest border, and the wider of two different ones is kept. A table with diagonal borders is a picture. |
 | Shrink text on overflow | The text gets the reduced size it shows, in whole points, and does not shrink further when it is edited. Text is not made smaller than a quarter of its size, and text that no smaller size makes fit keeps its full size. |
 | Glows, soft edges, inner shadows and scaled or slanted shadows | Pictures below the shape or in its fill. An outline covers the inner shadow that falls on it. A group with soft edges becomes one picture, unless it holds tables, charts, diagrams, objects, media or links, or shapes that reach beyond its frame. Glows and scaled or slanted shadows of animated shapes, soft edges of animated groups, inner shadows of groups, bevels and reflections are not stored. |
 | Gradient outlines | The average color of the gradient. An outline of 3 to 144 points on a shape that is not animated, but not a line or connector, is a picture below the shape, which keeps its text. |

@@ -614,6 +614,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             }
         }
 
+        /// <summary>The ways to fit text into its shape. An edited table compares them cell by cell.</summary>
+        internal static readonly string[] TextFits = { "noAutofit", "normAutofit", "spAutoFit" };
+
         /// <summary>
         /// Takes out what an edit can change in a table: the cells with their text, borders and fills, and the rows and columns
         /// they are in. Anything else stays and has no place in the file.
@@ -625,6 +628,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
                 body.RemoveChildren(LegacyPptXml.A, "p");
                 // Margins and alignment are properties of the cell, and its text always wraps.
                 body.Child(LegacyPptXml.A, "bodyPr").RemoveAttribute("wrap");
+                foreach (string name in TextFits) body.Child(LegacyPptXml.A, "bodyPr").RemoveChildren(LegacyPptXml.A, name);
                 foreach (string name in new[] { "bodyPr", "lstStyle" }) RemoveEmpty(body.Child(LegacyPptXml.A, name));
                 RemoveEmpty(body);
                 if (properties.Exists) {

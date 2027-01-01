@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Xml.Linq;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using OfficeIMO.Drawing.Binary;
 using OfficeIMO.PowerPoint;
@@ -286,8 +287,16 @@ public class PowerPointLegacyPptEditOfficeFilesTests {
             }
         }
         table.MergeCells(3, 0, 4, 1);
-        using PowerPointDocument deck = Load(Save(created));
+        byte[] file = Save(created);
+        // The cell in the second row, which goes, is the only one that says how its text fits.
+        int text = file.AsSpan().IndexOf(System.Text.Encoding.Unicode.GetBytes("1 2"));
+        int shape = file.AsSpan(0, text).LastIndexOf(new byte[] { 0xBF, 0x00, 0x04, 0x00, 0x04, 0x00 });
+        Assert.True(shape >= 0);
+        new byte[] { 0x00, 0x40, 0x00, 0x00 }.CopyTo(file, shape + 2);
+        using PowerPointDocument deck = Load(file);
         PowerPointTable edited = deck.Slides[0].Tables.Single();
+        Assert.True(edited.GetCell(1, 2).Element.Child(OfficeXmlNamespaces.DrawingML, "txBody").Child(OfficeXmlNamespaces.DrawingML, "bodyPr")
+            .Child(OfficeXmlNamespaces.DrawingML, "noAutofit").Exists);
         edited.RemoveRow(1);
         edited.RemoveColumn(2);
 

@@ -62,6 +62,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             copy.Borders.AddRange(borders);
             foreach (LegacyPptTableCell cell in shape.Table.Cells) {
                 LegacyPptWriter.ShapePropertyPatch? properties = cells.FirstOrDefault(item => item.Row == cell.Row && item.Column == cell.Column)?.Properties;
+                if (ChangesTextFit(before, cell, after, cell.Row, cell.Column, isNew: false)) {
+                    reason = TextFitReason;
+                    return false;
+                }
                 if (!TryCompareCellText(context, cell, before, after, table, cell.Row, cell.Column, out TextPatch? text, out problem)) {
                     reason = $"the text in row {cell.Row + 1}, column {cell.Column + 1} cannot be changed, because {problem}";
                     return false;
@@ -75,6 +79,19 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             if (borders.Count > 0 && !TryAddBorderEdits(context, shape, slideRecord, borders, edits, out reason)) return false;
             reason = null;
             return true;
+        }
+
+        private const string TextFitReason = "the way a cell fits its text changed, which a binary table does not have";
+
+        private static bool ChangesTextFit(OfficeXmlNode before, LegacyPptTableCell source, OfficeXmlNode after, int row, int column, bool isNew) {
+            string current = TextFit(after, row, column);
+            return !(isNew && current.Length == 0) && current != TextFit(before, source.Row, source.Column);
+
+            static string TextFit(OfficeXmlNode table, int row, int column) {
+                OfficeXmlNode body = LegacyPptWriter.TableCellForWrite(table, row, column).Child(LegacyPptXml.A, "txBody").Child(LegacyPptXml.A, "bodyPr");
+                return string.Concat(LegacyPptProjectionFingerprint.TextFits.Where(name => body.Child(LegacyPptXml.A, name).Exists)
+                    .Select(name => LegacyPptXml.Digest(body.Child(LegacyPptXml.A, name))));
+            }
         }
 
         private static bool HidesText(OfficeXmlNode table) => table.Children(LegacyPptXml.A, "tr").ToList().SelectMany(static row => row.Children(LegacyPptXml.A, "tc").ToList())

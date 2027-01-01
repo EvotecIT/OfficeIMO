@@ -115,7 +115,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 side.Width.ToPoints() * (side.LineKind == OfficeBorderLineKind.Double ? 3D : 1D);
         }
 
-        /// <summary>The borders of a cell with the exact dashes it states, of which pictures need only the closest kind.</summary>
+        /// <summary>The borders of a cell with their exact dashes, of which pictures need only the closest kind.</summary>
         private static OfficeBorderBox ReadTableCellBorders(PowerPointTable table, int row, int column) {
             OfficeBorderBox borders = PowerPointSlideImageRenderer.ResolveTableCellBordersForBinary(table, row, column);
             OfficeXmlNode properties = table.GetCell(row, column).Element.Child(A, "tcPr");
@@ -123,7 +123,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 borders.DiagonalDown, borders.DiagonalUp);
 
             OfficeBorderSide? Exact(OfficeBorderSide? side, string name) =>
-                side is { IsVisible: true } border && PowerPointStrokeDash.Parse(properties.Child(A, name).Child(A, "prstDash").Attribute("val")) is { } dash
+                side is { IsVisible: true } border && PowerPointStrokeDash.Parse(properties.Child(A, name).Exists
+                    ? properties.Child(A, name).Child(A, "prstDash").Attribute("val")
+                    : PowerPointSlideImageRenderer.ResolveTableStyleDash(table, row, column, name)) is { } dash
                     ? new OfficeBorderSide(border.Color, border.Width, dash, border.LineKind, border.DoubleLineSeparation) : side;
         }
 

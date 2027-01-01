@@ -39,6 +39,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 LegacyPptWriter.TableBorderChange? Border, int Left, int Top, int Right, int Bottom)>();
             foreach (LegacyPptWriter.TableLayoutCell cell in layout.Cells) {
                 LegacyPptTableCell from = sources[(cell.SourceRow, cell.SourceColumn)];
+                if (ChangesTextFit(before, from, after, cell.Row, cell.Column, cell.IsNew)) {
+                    reason = TextFitReason;
+                    return false;
+                }
                 if (!TryCompareCellText(context, from, before, after, table, cell.Row, cell.Column, out TextPatch? text, out problem)) {
                     reason = $"the text in row {cell.Row + 1}, column {cell.Column + 1} cannot be changed, because {problem}";
                     return false;
