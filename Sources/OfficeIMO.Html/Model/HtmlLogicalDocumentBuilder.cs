@@ -427,6 +427,16 @@ internal static class HtmlLogicalDocumentBuilder {
             return string.Empty;
         }
 
-        return string.Join(" ", text.Split(WhitespaceSeparators, StringSplitOptions.RemoveEmptyEntries));
+        return IsNormalized(text) ? text : string.Join(" ", text.Split(WhitespaceSeparators, StringSplitOptions.RemoveEmptyEntries));
+    }
+
+    /// <summary>Whether single spaces between words are the only white space.</summary>
+    private static bool IsNormalized(string text) {
+        bool afterSpace = true;
+        foreach (char character in text) {
+            if (character is '\t' or '\r' or '\n' or '\f' || character == ' ' && afterSpace) return false;
+            afterSpace = character == ' ';
+        }
+        return !afterSpace;
     }
 }

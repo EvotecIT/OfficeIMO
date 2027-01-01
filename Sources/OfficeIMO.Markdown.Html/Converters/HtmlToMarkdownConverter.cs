@@ -119,15 +119,17 @@ internal sealed partial class HtmlToMarkdownConverter {
 
     /// <summary>
     /// Creates the filtered, caller-independent DOM used by the converter and internal
-    /// projection consumers without introducing a second HTML parsing path.
+    /// projection consumers without introducing a second HTML parsing path. A document that the
+    /// caller <paramref name="owns"/> is filtered in place instead of in a copy.
     /// </summary>
-    internal static IHtmlDocument PrepareDocument(IHtmlDocument document, HtmlMarkdownExportOptions effectiveOptions, System.Threading.CancellationToken cancellationToken = default) {
+    internal static IHtmlDocument PrepareDocument(IHtmlDocument document, HtmlMarkdownExportOptions effectiveOptions, System.Threading.CancellationToken cancellationToken = default, bool owns = false) {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(effectiveOptions);
         cancellationToken.ThrowIfCancellationRequested();
-        IHtmlDocument filteredDocument = HtmlDocumentParser.CloneDocument(document, cancellationToken);
-        int sourceLength = (filteredDocument.DocumentElement?.OuterHtml ?? string.Empty).Length;
-        ValidateInputLength(sourceLength, effectiveOptions.MaxInputCharacters);
+        IHtmlDocument filteredDocument = owns ? document : HtmlDocumentParser.CloneDocument(document, cancellationToken);
+        // Writing the whole document costs more than converting it, so only a limit asks for its length.
+        if (effectiveOptions.MaxInputCharacters.HasValue)
+            ValidateInputLength((filteredDocument.DocumentElement?.OuterHtml ?? string.Empty).Length, effectiveOptions.MaxInputCharacters);
         ApplyHtmlFilters(filteredDocument.DocumentElement, effectiveOptions, cancellationToken);
         return filteredDocument;
     }

@@ -137,7 +137,7 @@ internal static partial class HtmlAccessibilitySemantics {
     internal static string GetAccessibleName(IElement element, bool includeTextFallback,
         HtmlAccessibleNameContext context) =>
         context.Limit(GetAccessibleName(element, includeTextFallback, treatAsImage: false,
-            new HashSet<IElement>(), context, depth: 0));
+            path: null, context, depth: 0));
 
     /// <summary>
     /// Resolves an accessible image name, including image <c>alt</c> semantics for custom
@@ -146,7 +146,7 @@ internal static partial class HtmlAccessibilitySemantics {
     internal static string GetImageAccessibleName(IElement element) {
         var context = new HtmlAccessibleNameContext();
         return context.Limit(GetAccessibleName(element,
-            includeTextFallback: false, treatAsImage: true, new HashSet<IElement>(),
+            includeTextFallback: false, treatAsImage: true, path: null,
             context, depth: 0));
     }
 
@@ -154,52 +154,58 @@ internal static partial class HtmlAccessibilitySemantics {
         IElement element,
         bool includeTextFallback,
         bool treatAsImage,
-        ISet<IElement> resolutionPath,
+        ResolutionPath? path,
         HtmlAccessibleNameContext context,
         int depth) {
         if (element == null) return string.Empty;
         if (depth > MaximumAriaResolutionDepth) return string.Empty;
         if (!context.TryConsumeTraversalWork()) return string.Empty;
-        if (!resolutionPath.Add(element)) return string.Empty;
-
-        try {
-            string labelledBy = ResolveLabelledBy(element, resolutionPath, context, depth);
-            if (labelledBy.Length > 0) return labelledBy;
-
-            string ariaLabel = context.NormalizeText(element.GetAttribute("aria-label"));
-            if (ariaLabel.Length > 0) return ariaLabel;
-
-            string tagName = element.TagName;
-            if ((treatAsImage
-                 || tagName.Equals("IMG", StringComparison.OrdinalIgnoreCase)
-                 || tagName.Equals("AREA", StringComparison.OrdinalIgnoreCase))
-                && element.HasAttribute("alt")) {
-                return context.NormalizeText(element.GetAttribute("alt"));
-            }
-            if (tagName.Equals("INPUT", StringComparison.OrdinalIgnoreCase)
-                && string.Equals(element.GetAttribute("type"), "image", StringComparison.OrdinalIgnoreCase)
-                && element.HasAttribute("alt")) {
-                return context.NormalizeText(element.GetAttribute("alt"));
-            }
-            if (tagName.Equals("SVG", StringComparison.OrdinalIgnoreCase)) {
-                IElement? titleElement = element.Children.FirstOrDefault(static child =>
-                    child.TagName.Equals("TITLE", StringComparison.OrdinalIgnoreCase));
-                string svgTitle = context.GetBoundedText(titleElement);
-                if (svgTitle.Length > 0) return svgTitle;
-            }
-
-            string formLabel = ResolveFormLabel(element, resolutionPath, context, depth);
-            if (formLabel.Length > 0) return formLabel;
-
-            if (includeTextFallback) {
-                string text = context.GetBoundedText(element);
-                if (text.Length > 0) return text;
-            }
-
-            return context.NormalizeText(element.GetAttribute("title"));
-        } finally {
-            resolutionPath.Remove(element);
+        for (ResolutionPath? step = path; step != null; step = step.Parent) {
+            if (ReferenceEquals(step.Element, element)) return string.Empty;
         }
+        var resolutionPath = new ResolutionPath(element, path);
+
+        string labelledBy = ResolveLabelledBy(element, resolutionPath, context, depth);
+        if (labelledBy.Length > 0) return labelledBy;
+
+        string ariaLabel = context.NormalizeText(element.GetAttribute("aria-label"));
+        if (ariaLabel.Length > 0) return ariaLabel;
+
+        string tagName = element.TagName;
+        if ((treatAsImage
+             || tagName.Equals("IMG", StringComparison.OrdinalIgnoreCase)
+             || tagName.Equals("AREA", StringComparison.OrdinalIgnoreCase))
+            && element.HasAttribute("alt")) {
+            return context.NormalizeText(element.GetAttribute("alt"));
+        }
+        if (tagName.Equals("INPUT", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(element.GetAttribute("type"), "image", StringComparison.OrdinalIgnoreCase)
+            && element.HasAttribute("alt")) {
+            return context.NormalizeText(element.GetAttribute("alt"));
+        }
+        if (tagName.Equals("SVG", StringComparison.OrdinalIgnoreCase)) {
+            IElement? titleElement = element.Children.FirstOrDefault(static child =>
+                child.TagName.Equals("TITLE", StringComparison.OrdinalIgnoreCase));
+            string svgTitle = context.GetBoundedText(titleElement);
+            if (svgTitle.Length > 0) return svgTitle;
+        }
+
+        string formLabel = ResolveFormLabel(element, resolutionPath, context, depth);
+        if (formLabel.Length > 0) return formLabel;
+
+        if (includeTextFallback) {
+            string text = context.GetBoundedText(element);
+            if (text.Length > 0) return text;
+        }
+
+        return context.NormalizeText(element.GetAttribute("title"));
+    }
+
+    /// <summary>The elements whose names are being resolved, from the innermost one. Its length is limited by the resolution depth.</summary>
+    private sealed class ResolutionPath {
+        internal readonly IElement Element;
+        internal readonly ResolutionPath? Parent;
+        internal ResolutionPath(IElement element, ResolutionPath? parent) { Element = element; Parent = parent; }
     }
 
     /// <summary>Returns whether an element is explicitly hidden from the accessibility tree.</summary>
@@ -215,7 +221,7 @@ internal static partial class HtmlAccessibilitySemantics {
         return false;
     }
 
-    private static string ResolveLabelledBy(IElement element, ISet<IElement> resolutionPath,
+    private static string ResolveLabelledBy(IElement element, ResolutionPath resolutionPath,
         HtmlAccessibleNameContext context, int depth) {
         string? value = element.GetAttribute("aria-labelledby");
         if (string.IsNullOrWhiteSpace(value) || element.Owner == null) return string.Empty;
@@ -312,7 +318,11 @@ internal static partial class HtmlAccessibilitySemantics {
 
         internal string GetBoundedText(IElement? element) {
             if (element == null || _remainingCharacters <= 0 || !TryConsumeTraversalWork()) return string.Empty;
-            var builder = new System.Text.StringBuilder(MaximumAccessibleNameCharacters);
+            // Most elements hold one text and nothing else.
+            if (element.ChildNodes.Length == 1 && element.ChildNodes[0] is IText only) {
+                return TryConsumeTraversalWork() ? NormalizeText(only.Data).TrimEnd() : string.Empty;
+            }
+            var builder = new System.Text.StringBuilder();
             var stack = new Stack<INode>();
             for (int index = element.ChildNodes.Length - 1; index >= 0; index--) {
                 stack.Push(element.ChildNodes[index]);

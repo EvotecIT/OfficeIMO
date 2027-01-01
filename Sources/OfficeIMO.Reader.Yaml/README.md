@@ -72,7 +72,7 @@ var chunks = reader.Enumerate(stream, "values.yaml", new ReaderOptions {
 - Types follow the document's schema: YAML 1.2 core by default, YAML 1.1 for `%YAML 1.1` documents, and explicit tags such as `!!str`.
 - Chunks of `ChunkRows` rows with source `StartLine`/`EndLine`; each document of a multi-document stream starts a new chunk.
 - Path and stream dispatch.
-- A warning chunk with the engine's error code, message, line and column for malformed YAML or an exceeded limit, followed by the offending source line with a caret under the column. Findings of a successful load, such as each repeated key (the last one wins unless `YamlLoadOptions` is strict or sets `DuplicateKeys`) or YAML that only the default mode accepts, become warnings on the first chunk.
+- A warning chunk with the engine's error code, message, line and column for malformed YAML or an exceeded limit, followed by the offending source line with a caret under the column. The source text follows in `yaml-text-*` chunks, so templates that are not YAML yet stay readable. Findings of a successful load, such as each repeated key (the last one wins unless `YamlLoadOptions` is strict or sets `DuplicateKeys`) or YAML that only the default mode accepts, become warnings on the first chunk.
 
 ## Limits
 

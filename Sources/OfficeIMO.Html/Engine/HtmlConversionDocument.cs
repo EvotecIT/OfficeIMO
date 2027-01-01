@@ -155,14 +155,20 @@ public sealed partial class HtmlConversionDocument : IOfficeDocument {
     internal IHtmlDocument CreateNativeDocumentForConversion(HtmlCssMediaContext? mediaContext = null) =>
         CreateNativeDocumentForConversion(mediaContext, CancellationToken.None);
 
-    internal IHtmlDocument CreateNativeDocumentForConversion(HtmlCssMediaContext? mediaContext, CancellationToken cancellationToken) {
+    /// <param name="mediaContext">The media whose rules apply, or null for that of the document.</param>
+    /// <param name="cancellationToken">Cancels the conversion.</param>
+    /// <param name="keep">Keeps the normalized document for further conversions. Without it a single conversion needs no copy.</param>
+    internal IHtmlDocument CreateNativeDocumentForConversion(HtmlCssMediaContext? mediaContext, CancellationToken cancellationToken, bool keep = true) {
         cancellationToken.ThrowIfCancellationRequested();
         HtmlCssMediaContext effectiveMedia = mediaContext ?? _mediaContext;
         // A cancelled per-operation factory must not poison the shared Lazy with a cached exception.
-        IHtmlDocument canonical = !cancellationToken.CanBeCanceled || Views.AdapterDocument.IsValueCreated
-            ? Views.AdapterDocument.Value : BuildAdapterDocument(cancellationToken);
         IHtmlDocument document;
-        lock (_analysisSync) document = HtmlDocumentParser.CloneDocument(canonical, cancellationToken);
+        if (Views.AdapterDocument.IsValueCreated || keep && !cancellationToken.CanBeCanceled) {
+            IHtmlDocument canonical = Views.AdapterDocument.Value;
+            lock (_analysisSync) document = HtmlDocumentParser.CloneDocument(canonical, cancellationToken);
+        } else {
+            document = BuildAdapterDocument(cancellationToken);
+        }
         var diagnostics = new HtmlDiagnosticReport();
         HtmlActiveMediaFilter.Filter(document, effectiveMedia, diagnostics, cancellationToken);
         if (diagnostics.Count > 0) {
