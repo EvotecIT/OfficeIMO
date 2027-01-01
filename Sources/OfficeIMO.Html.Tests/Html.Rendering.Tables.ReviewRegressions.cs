@@ -32,26 +32,15 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Theory]
-    [InlineData("flex", "before")]
-    [InlineData("flex", "after")]
-    [InlineData("grid", "before")]
-    [InlineData("grid", "after")]
-    public void HtmlTableGeometry_ContentsPseudoItemsRetainIntrinsicLossWhenBlockified(string parentDisplay, string pseudo) {
-        foreach (bool nested in new[] { false, true }) {
-            string html = TableGeometrySource("<style>#contents{display:contents}#contents::" + pseudo
-                + "{content:'Generated';min-width:max-content}</style><div style='display:" + parentDisplay + "'>"
-                + (nested ? "<span style='display:contents'>" : string.Empty) + "<span id='contents'></span>"
-                + (nested ? "</span>" : string.Empty) + "</div>");
-            HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, TableGeometryOptions());
+    [InlineData("flex")]
+    [InlineData("grid")]
+    public void HtmlRender_ContentsPseudoItemsAreAtLeastAsWideAsTheirContent(string parentDisplay) {
+        HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(TableGeometrySource("<style>#contents{display:contents}#contents::before"
+            + "{content:'Generated text';background:#c8e6c9;width:10px;min-width:max-content}</style><div style='display:" + parentDisplay
+            + "'><span id='contents'></span></div>"), TableGeometryOptions());
 
-            HtmlDiagnostic diagnostic = Assert.Single(rendered.NativeDiagnostics, item => item.Code == HtmlRenderDiagnosticCodes.IntrinsicSizeUnsupported);
-            Assert.Contains("min-width=max-content", diagnostic.Detail);
-            Assert.Single(rendered.Pages[0].Visuals.OfType<HtmlRenderText>(), text => text.Text == "Generated");
-            Assert.Throws<HtmlConversionException>(() => rendered.ThrowIfLoss());
-            var strict = TableGeometryOptions();
-            strict.LossPolicy = OfficeLossPolicy.Fail;
-            Assert.Throws<HtmlConversionException>(() => HtmlRenderTestDriver.Render(html, strict));
-        }
+        Assert.DoesNotContain(rendered.Diagnostics, item => item.Code == HtmlRenderDiagnosticCodes.IntrinsicSizeUnsupported);
+        Assert.Single(rendered.Pages[0].Visuals.OfType<HtmlRenderText>(), text => text.Text == "Generated text");
     }
 
     [Theory]

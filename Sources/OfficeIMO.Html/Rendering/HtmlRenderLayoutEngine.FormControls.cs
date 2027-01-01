@@ -154,6 +154,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (style.PaddingBottom == 0D && !Declared("padding-bottom"))
                 style.PaddingBottom = 4D;
         }
+        // A stretched content box also leaves room for the padding and borders that the control adds.
+        double addedWidth = style.BorderBox ? 0D : style.HorizontalInsets - authoredStyle.HorizontalInsets;
+        double addedHeight = style.BorderBox ? 0D : style.VerticalInsets - authoredStyle.VerticalInsets;
+        double? Fit(string property, double? size, double added) => size.HasValue && added > 0D
+            && HtmlRenderStyleResolver.IsStretchSize(computed?.GetValue(property) ?? string.Empty) ? Math.Max(0D, size.Value - added) : size;
+        style.ExplicitWidth = Fit("width", style.ExplicitWidth, addedWidth);
+        style.MinWidth = Fit("min-width", style.MinWidth, addedWidth);
+        style.MaxWidth = Fit("max-width", style.MaxWidth, addedWidth);
+        style.ExplicitHeight = Fit("height", style.ExplicitHeight, addedHeight);
+        style.MinHeight = Fit("min-height", style.MinHeight, addedHeight);
+        style.MaxHeight = Fit("max-height", style.MaxHeight, addedHeight);
         if (!compact && style.BorderRadius == "0") style.BorderRadius = "3px";
         style.AvoidBreakInside = true;
         style.SemanticRole = "form-control";

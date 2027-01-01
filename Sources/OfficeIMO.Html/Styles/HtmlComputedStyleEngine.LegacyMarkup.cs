@@ -43,10 +43,7 @@ public static partial class HtmlComputedStyleEngine {
                 return;
             case "td":
             case "th":
-                // In quirks mode a width in pixels lets the text of a nowrap cell wrap.
-                if (element.HasAttribute("nowrap") && !(UsesQuirksRendering(element.Owner)
-                    && element.GetAttribute("width")?.IndexOf('%') < 0
-                    && HtmlLegacyAttributes.TryPixels(element.GetAttribute("width"), out double width) && width > 0D)) Add("white-space", "nowrap");
+                if (element.HasAttribute("nowrap")) Add("white-space", "nowrap");
                 return;
         }
 

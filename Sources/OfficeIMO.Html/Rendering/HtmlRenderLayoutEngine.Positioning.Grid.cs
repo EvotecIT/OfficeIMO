@@ -36,6 +36,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 explicitRowCount,
                 leadingRowCount);
             ResolvePositionedGridAxis(columns, contentWidth, column.Start, column.Span, source, "grid-column", out double x, out double width);
+            if (IsRightToLeft(containerStyle)) x = contentWidth - x - width;
             ResolvePositionedGridAxis(rows, contentHeight, row.Start, row.Span, source, "grid-row", out double y, out double height);
             _positionedContainingRects[request.Element] = new PositionedContainingRect(
                 containerStyle.PaddingLeft + x,

@@ -144,14 +144,12 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Theory]
-    [InlineData("", "40", false)]
-    [InlineData("", "40%", true)]
-    [InlineData("<!DOCTYPE html>", "40", true)]
-    public void NowrapCell_WrapsOnlyWhenAQuirksPageGivesItAPixelWidth(string doctype, string width, bool oneLine) {
-        HtmlRenderDocument rendered = RenderFlex(doctype + "<table width='100'><tr><td nowrap width='" + width
-            + "'>several words that need more room</td></tr></table>", 400D);
+    [InlineData("")]
+    [InlineData("<!DOCTYPE html>")]
+    public void NowrapCell_KeepsItsTextOnOneLineBesideAWidth(string doctype) {
+        HtmlRenderDocument rendered = RenderFlex(doctype + "<table width='100'><tr><td nowrap width='40'>several words that need more room</td></tr></table>", 400D);
 
-        Assert.Equal(oneLine, EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderText>().Select(text => text.Y).Distinct().Count() == 1);
+        Assert.Single(EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderText>().Select(text => text.Y).Distinct());
     }
 
     [Fact]

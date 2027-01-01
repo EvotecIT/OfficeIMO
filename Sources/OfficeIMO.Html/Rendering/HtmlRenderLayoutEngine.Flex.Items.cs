@@ -97,6 +97,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         } else {
             ReportUnsupportedGeneratedLayout(style, generated, source);
         }
+        if (style.HasIntrinsicWidths) {
+            var runs = new List<HtmlInlineRun>();
+            AddGeneratedInlineFragments(generated, element, style, null, source, containingWidth, 0D, 0D, runs, insideGeneratedBox: true);
+            style = ResolveGeneratedIntrinsicWidths(ApplyScopedFontFallbacks(runs), style, containingWidth);
+        }
         items.Add(new FlexItem(
             generated.Text,
             element,

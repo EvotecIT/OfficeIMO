@@ -7,6 +7,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double parentColumnGap,
         IReadOnlyDictionary<string, int> columnLineNames,
         IReadOnlyDictionary<string, int> rowLineNames,
+        bool rightToLeft,
         int depth) {
         var contributions = new List<GridIntrinsicContribution>();
         foreach (GridItem item in items) {
@@ -27,8 +28,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             double? declaredHeight = ResolveGridDeclaredContentHeight(style);
             int explicitRows = rowSubgrid ? item.RowSpan : ParseGridTracks(style.GridTemplateRows, declaredHeight ?? 0D, declaredHeight.HasValue, style, source, "grid-template-rows").Count;
             IReadOnlyDictionary<string, GridAreaDefinition> areas = ParseGridTemplateAreas(style.GridTemplateAreas, source, out int areaRows, out _);
-            var inheritedColumns = columnLineNames.Where(pair => pair.Value >= item.Column && pair.Value <= item.Column + item.ColumnSpan)
-                .ToDictionary(pair => pair.Key, pair => pair.Value - item.Column, StringComparer.Ordinal);
+            bool opposite = IsRightToLeft(style) != rightToLeft;
+            Dictionary<string, int> inheritedColumns = InheritSubgridColumnNames(columnLineNames, item, opposite);
             var inheritedRows = rowSubgrid ? rowLineNames.Where(pair => pair.Value >= item.Row && pair.Value <= item.Row + item.RowSpan)
                 .ToDictionary(pair => pair.Key, pair => pair.Value - item.Row, StringComparer.Ordinal) : null;
             IReadOnlyDictionary<string, int> childColumns = AddGridAreaLineNames(
@@ -43,14 +44,18 @@ internal sealed partial class HtmlRenderLayoutEngine {
             double childColumnGap = style.ColumnGapWasSpecified ? style.ColumnGap : parentColumnGap;
             double innerEdgeInset = (childColumnGap - parentColumnGap) / 2D;
             List<GridIntrinsicContribution> descendants = CollectGridIntrinsicContributions(placed, availableSize, childColumnGap,
-                childColumns, childRows, depth + 1);
+                childColumns, childRows, IsRightToLeft(style), depth + 1);
+            double startInset = style.MarginLeft + style.BorderLeftWidth + style.PaddingLeft;
+            double endInset = style.MarginRight + style.BorderRightWidth + style.PaddingRight;
+            if (IsRightToLeft(style)) (startInset, endInset) = (endInset, startInset);
             foreach (GridIntrinsicContribution descendant in descendants) {
                 GridItem child = descendant.Item;
                 double edgeInsets = descendant.EdgeInsets;
-                if (child.Column == 0) edgeInsets += style.MarginLeft + style.BorderLeftWidth + style.PaddingLeft;
+                if (child.Column == 0) edgeInsets += startInset;
                 else edgeInsets += innerEdgeInset;
-                if (child.Column + child.ColumnSpan == item.ColumnSpan) edgeInsets += style.MarginRight + style.BorderRightWidth + style.PaddingRight;
+                if (child.Column + child.ColumnSpan == item.ColumnSpan) edgeInsets += endInset;
                 else edgeInsets += innerEdgeInset;
+                if (opposite) child.Column = item.ColumnSpan - child.Column - child.ColumnSpan;
                 child.Column += item.Column;
                 child.Row += item.Row;
                 contributions.Add(new GridIntrinsicContribution(child, edgeInsets));

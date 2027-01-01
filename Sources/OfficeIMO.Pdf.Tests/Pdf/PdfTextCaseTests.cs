@@ -122,11 +122,14 @@ public class PdfTextCaseTests {
         Assert.Equal(2, strokes.Count);
     }
 
-    [Fact]
-    public void HeaderNewlinesStopAtTheLayoutLineLimit() {
-        PdfDocument document = PdfDocument.Create(new PdfCreateOptions {
-                PageSetup = { Header = { Show = true, Format = new string('\n', 100_001) } }
-            })
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void HeaderAndWatermarkNewlinesStopAtTheLayoutLineLimit(bool watermark) {
+        string text = new string('\n', 100_001);
+        PdfDocument document = (watermark
+                ? PdfDocument.Create().Watermark(PdfTestWatermarks.Text("x" + text))
+                : PdfDocument.Create(new PdfCreateOptions { PageSetup = { Header = { Show = true, Format = text } } }))
             .Paragraph(paragraph => paragraph.AddText("Body"));
 
         var error = Assert.Throws<System.IO.InvalidDataException>(() => document.ToBytes());
