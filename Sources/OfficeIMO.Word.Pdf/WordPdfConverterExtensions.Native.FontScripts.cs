@@ -53,8 +53,7 @@ namespace OfficeIMO.Word.Pdf {
         /// <summary>Resolves a run toggle through direct formatting, character styles, paragraph styles and defaults; null when none sets it.</summary>
         private static bool? ResolveNativeRunOnOffValue(WordParagraph run, OfficeXmlNode properties, string name) {
             if (ReadNativeOnOff(properties.WChild(name)) is bool direct) return direct;
-            bool? value = ReadNativeOnOff(WordStyleCatalog.For(run._document).DocumentDefaultsNode()
-                .WChild("rPrDefault").WChild("rPr").WChild(name));
+            bool? value = ReadNativeOnOff(GetNativeRunDefaults(run._document).WChild(name));
             foreach (OfficeXmlNode style in GetNativeParagraphStyleChain(run._document, WordRunFormatting.GetParagraphStyleId(run)))
                 value = ReadNativeOnOff(style.WChild("rPr").WChild(name)) ?? value;
             foreach (OfficeXmlNode style in GetNativeCharacterStyleChain(run._document, properties.WChild("rStyle").WVal()))

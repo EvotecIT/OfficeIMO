@@ -4,8 +4,7 @@ namespace OfficeIMO.Word.Pdf;
 public static partial class WordPdfConverterExtensions {
     private static bool GetNativeParagraphHiddenDefault(WordParagraph paragraph) =>
         GetNativeParagraphStyleDefaults(paragraph).Hidden ??
-        WordStyleCatalog.For(paragraph._document).DocumentDefaultsNode().WChild("rPrDefault").WChild("rPr")
-            .WChild("vanish").OnOff() ?? false;
+        GetNativeRunDefaults(paragraph._document).WChild("vanish").OnOff() ?? false;
 
     private static bool ShouldRenderNativeEmptyParagraphLineBox(WordParagraph paragraph) {
         // A paragraph mark inherits run defaults independently of the visible text.
