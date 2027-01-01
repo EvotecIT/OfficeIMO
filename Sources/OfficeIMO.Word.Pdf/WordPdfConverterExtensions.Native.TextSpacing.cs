@@ -19,6 +19,8 @@ namespace OfficeIMO.Word.Pdf {
             public NativeTextShadow? Shadow { get; init; }
             /// <summary>Whether the font adds no East Asian leading here, although it is an East Asian one.</summary>
             public bool OmitsEastAsianLeading { get; init; }
+            /// <summary>The stated size of text set smaller than it, such as small capitals, whose line box Word measures at that size, or 0.</summary>
+            public double LineBoxFontSize { get; init; }
 
             public NativeTextSpacing Merge(OfficeXmlNode properties) => Merge(new NativeTextSpacing(
                 ReadNativeCharacterScale(properties.WChild("w")),
@@ -79,6 +81,7 @@ namespace OfficeIMO.Word.Pdf {
                         run.Effects = shadow.CreateEffects(shadowFontSize);
                     }
                     if (OmitsEastAsianLeading) run.ScriptLineBox = run.ScriptLineBox with { OmitsEastAsianLeading = true };
+                    if (LineBoxFontSize > 0D) run.ScriptLineBox = run.ScriptLineBox with { FontSize = LineBoxFontSize };
                     if (Hyphenation != null) run.Hyphenation = Hyphenation;
                     if (LineBreakRules != null) run.LineBreakRules = LineBreakRules;
                     if (RightToLeft == true) run.Embedding = new PdfCore.PdfTextEmbedding(true, false);

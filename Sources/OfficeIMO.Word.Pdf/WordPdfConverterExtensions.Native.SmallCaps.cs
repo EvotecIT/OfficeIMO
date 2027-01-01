@@ -21,7 +21,9 @@ public static partial class WordPdfConverterExtensions {
         // to a half point. Native Arial/Times controls at 9--30 points distinguish
         // this rule from both an exact scale and an all-capitals transformation.
         double smallSize = Math.Max(0.5D, Math.Round(style.EffectiveFontSize * 1.6D, MidpointRounding.AwayFromZero) / 2D);
-        NativeResolvedTextStyle smallStyle = style with { FontSize = smallSize, EffectiveFontSize = smallSize };
+        NativeResolvedTextStyle smallStyle = style with {
+            FontSize = smallSize, EffectiveFontSize = smallSize, TextSpacing = style.TextSpacing with { LineBoxFontSize = style.EffectiveFontSize }
+        };
         var buffer = new StringBuilder();
         bool? currentSmall = null;
         TextElementEnumerator elements = StringInfo.GetTextElementEnumerator(text);

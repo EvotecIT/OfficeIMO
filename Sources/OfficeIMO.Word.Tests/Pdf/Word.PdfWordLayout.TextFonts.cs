@@ -63,6 +63,15 @@ public sealed partial class WordPdfWordLayoutTests {
         else Assert.Equal(Distance(plain), Distance(spaced), 0.3D);
     }
 
+    // Small capitals stand where the letters they are made from stand, also on a line without a full capital.
+    [Fact]
+    public void SaveAsPdf_SmallCapitalsKeepTheBaselineOfTheirFullSize() {
+        static string Body(string caps) => "<w:p><w:r><w:t>ABOVE</w:t></w:r></w:p><w:p><w:r><w:rPr>" + caps + "<w:sz w:val=\"40\"/></w:rPr><w:t>small</w:t></w:r></w:p>";
+        using PdfPigDocument full = Render(Body("<w:caps/>"));
+        using PdfPigDocument small = Render(Body("<w:smallCaps/>"));
+        Assert.Equal(Baseline(full, "ABOVE") - Baseline(full, "SMALL"), Baseline(small, "ABOVE") - Baseline(small, "SMALL"), 0.1D);
+    }
+
     // Columns end level before a section that goes on along the page, whatever margins it has.
     [Theory]
     [InlineData(720)]
