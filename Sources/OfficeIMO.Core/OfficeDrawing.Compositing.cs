@@ -47,12 +47,18 @@ public sealed partial class OfficeDrawing {
     /// One element on the same canvas without the text it holds, for a picture of what an adapter cannot keep editable
     /// beside text that it writes itself. Text for which <paramref name="keepsText"/> is true stays.
     /// </summary>
-    internal OfficeDrawing CreateElementWithoutText(OfficeDrawingElement element, Func<OfficeDrawingElement, bool>? keepsText = null) {
+    internal OfficeDrawing CreateElementWithoutText(OfficeDrawingElement element, Func<OfficeDrawingElement, bool>? keepsText = null) =>
+        CreateElementsWithoutText(new[] { element }, keepsText);
+
+    /// <summary>Copies some elements of this drawing into one drawing of the same size, without the text in them unless <paramref name="keepsText"/> says so.</summary>
+    internal OfficeDrawing CreateElementsWithoutText(IEnumerable<OfficeDrawingElement> elements, Func<OfficeDrawingElement, bool>? keepsText = null) {
         var single = new OfficeDrawing(Width, Height);
-        OfficeDrawingElement clone = element.CloneElement();
-        clone.SourcePaintOrder = element.SourcePaintOrder;
-        clone.SourceTextKey = element.SourceTextKey;
-        single._elements.Add(clone);
+        foreach (OfficeDrawingElement element in elements) {
+            OfficeDrawingElement clone = element.CloneElement();
+            clone.SourcePaintOrder = element.SourcePaintOrder;
+            clone.SourceTextKey = element.SourceTextKey;
+            single._elements.Add(clone);
+        }
         if (keepsText != null) single._fonts = CloneFonts();
         single.RemoveText(keepsText);
         return single;

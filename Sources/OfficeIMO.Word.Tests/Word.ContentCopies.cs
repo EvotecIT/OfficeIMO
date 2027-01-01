@@ -138,25 +138,27 @@ public class WordContentCopies {
         Assert.All(objects, ole => Assert.Equal(ole.ShapeId!.Value, ole.Parent!.Descendants<DocumentFormat.OpenXml.Vml.Shape>().Single().Id!.Value));
     }
 
-    /// <summary>Word writes the content of a text box twice, and both copies refer to the same parts.</summary>
+    /// <summary>Word writes the content of a text box twice, and both copies refer to the same parts. Two charts in the box need a part each.</summary>
     [Fact]
-    public void SavingKeepsTheChartOfATextBoxAndItsFallbackOnOnePart() {
+    public void SavingKeepsTheChartsOfATextBoxAndItsFallbackOnTheSameParts() {
         using WordDocument document = WordDocument.Create();
         AddChart(document.AddParagraph());
         byte[] saved = WordPackageXml.EditSaved(document.ToBytes(), package => {
             var run = package.MainDocumentPart!.Document!.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Single().Parent!;
             OpenXmlElement drawing = run.FirstChild!;
             while (drawing is not DocumentFormat.OpenXml.Wordprocessing.Drawing) drawing = drawing.NextSibling()!;
-            OpenXmlElement fallback = drawing.CloneNode(true);
             var alternate = new AlternateContent();
             run.ReplaceChild(alternate, drawing);
-            alternate.Append(new AlternateContentChoice(drawing) { Requires = "wps" }, new AlternateContentFallback(fallback));
+            alternate.Append(new AlternateContentChoice(drawing, drawing.CloneNode(true)) { Requires = "wps" },
+                new AlternateContentFallback(drawing.CloneNode(true), drawing.CloneNode(true)));
         });
         using WordDocument loaded = WordDocument.Load(new MemoryStream(saved));
         loaded.AddParagraph("Changed");
         using WordprocessingDocument package = WordprocessingDocument.Open(new MemoryStream(loaded.ToBytes()), false);
-        Assert.Equal(2, package.MainDocumentPart!.Document!.Descendants<C.ChartReference>().Count());
-        Assert.Single(package.MainDocumentPart.ChartParts);
+        string[] charts = package.MainDocumentPart!.Document!.Descendants<C.ChartReference>().Select(chart => chart.Id!.Value!).ToArray();
+        Assert.Equal(4, charts.Length);
+        Assert.Equal(charts.Take(2), charts.Skip(2));
+        Assert.Equal(2, package.MainDocumentPart.ChartParts.Count());
     }
 
     private static byte[] CreateObjectCopies(string copy, TemporaryFolder folder) {

@@ -50,14 +50,16 @@ internal static class WordContentParts {
         string relationships = OfficeXmlNamespaces.KnownUri(WordXml.R)!;
         Dictionary<string, WordPackagePartCopier.Link>? links = null;
         // Word writes the content of a text box twice, for itself and for older versions, and both refer to the same parts.
-        Dictionary<(OfficeXmlNode Content, string Id), string>? alternates = null;
+        Dictionary<(OfficeXmlNode Content, string Id), Queue<string>>? alternates = null;
         var shapes = new HashSet<string>(StringComparer.Ordinal);
         bool changed = false;
         foreach (OfficeXmlNode element in root.DescendantElements().Where(RefersToOwnPart).ToList()) {
             (OfficeXmlNode alternate, bool fallback) = AlternateContentOf(element);
             bool copied = false;
             foreach (OfficeXmlAttribute attribute in element.Attributes().Where(attribute => attribute.NamespaceUri == relationships).ToList()) {
-                if (fallback && alternates != null && alternates.TryGetValue((alternate, attribute.Value), out string? shown)) {
+                if (fallback && alternates != null && alternates.TryGetValue((alternate, attribute.Value), out Queue<string>? copies)) {
+                    // The charts of both copies come in the same order.
+                    string shown = copies.Count > 1 ? copies.Dequeue() : copies.Peek();
                     if (shown != attribute.Value) element.SetAttribute(WordXml.R, attribute.LocalName, shown);
                     continue;
                 }
@@ -77,7 +79,10 @@ internal static class WordContentParts {
                 copied = true;
 
                 void Remember(string current) {
-                    if (alternate.Exists && !fallback) (alternates ??= new())[(alternate, attribute.Value)] = current;
+                    if (!alternate.Exists || fallback) return;
+                    alternates ??= new();
+                    if (!alternates.TryGetValue((alternate, attribute.Value), out Queue<string>? kept)) alternates.Add((alternate, attribute.Value), kept = new());
+                    kept.Enqueue(current);
                 }
             }
             // Word keeps one object for each shape id, also when the objects have parts of their own.

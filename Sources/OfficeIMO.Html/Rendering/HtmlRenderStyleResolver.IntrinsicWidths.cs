@@ -109,8 +109,8 @@ internal sealed partial class HtmlRenderStyleResolver {
         if (style.MinWidthWithIndefiniteReference.HasValue) resolved.MinWidth = style.MinWidthWithIndefiniteReference;
         if (Cyclic(leftPadding)) resolved.PaddingLeft = Math.Max(0D, ReadLength(leftPadding, null, 0D, style.Font.Size) ?? 0D);
         if (Cyclic(rightPadding)) resolved.PaddingRight = Math.Max(0D, ReadLength(rightPadding, null, 0D, style.Font.Size) ?? 0D);
-        if (Cyclic(leftMargin)) ApplyMarginLength(leftMargin, 0D, style.Font.Size, ref resolved.MarginLeft);
-        if (Cyclic(rightMargin)) ApplyMarginLength(rightMargin, 0D, style.Font.Size, ref resolved.MarginRight);
+        if (Cyclic(leftMargin)) resolved.MarginLeft = ApplyMarginLength(leftMargin, 0D, style.Font.Size, resolved.MarginLeft);
+        if (Cyclic(rightMargin)) resolved.MarginRight = ApplyMarginLength(rightMargin, 0D, style.Font.Size, resolved.MarginRight);
         return resolved;
     }
 }
