@@ -25,6 +25,8 @@ internal sealed partial class CrystalDefinitionReader {
     private ushort _objectEnd;
 
     private bool _printerSeen;
+    private bool _columnsSeen;
+    private int _paperExtension;
     private (int Offset, CrystalPageOptions Header, CrystalPageExtension Extension)? _paper;
 
     private void ReadPrinter(CrystalRecordReader record, CrystalRecordReader records, bool named, int offset) {
@@ -45,6 +47,11 @@ internal sealed partial class CrystalDefinitionReader {
     }
 
     private void ReadColumns(CrystalRecordReader record, int offset) {
+        if (_columnsSeen) {
+            Unknown(offset);
+            return;
+        }
+        _columnsSeen = true;
         if (budget.Text(record).Length != 0 || budget.Text(record).Length != 0) Unknown(offset);
         int width = record.ReadInt32();
         int height = record.ReadInt32();
@@ -79,6 +86,10 @@ internal sealed partial class CrystalDefinitionReader {
     }
 
     private void FinishPageSetup() {
+        // With a driver these are padding. On a standalone sheet the extended
+        // rectangle controls the allowed paper profile and edge rounding.
+        if (prefix.Length == 0 && !_printerSeen && _paperExtension != 0)
+            _page.RequiresCompactA4 = _paperExtension == 4;
         if (_paper is not { } paper) return;
         var (offset, setup, extension) = paper;
         if (!setup.IsSupported(_major == 11, _major == 14, prefix.Length != 0) || !Understood()) Unknown(offset);
@@ -413,7 +424,7 @@ internal sealed partial class CrystalDefinitionReader {
         _expectedHighlights = _numericFormats = 0;
         _fieldFormatEnded = false;
         _item.Runs = new ReportReadOnlyList<CrystalTextRun>(_runs);
-        _item.Conditions = new ReportReadOnlyList<(string, string)>(_objectConditions);
+        if (_objectConditions.Count != 0) _item.FormatConditions = new CrystalConditions(_objectConditions);
         _objectConditions.Clear();
         (_section is null ? _unplaced : _objects).Add(_item);
         _runs.Clear();

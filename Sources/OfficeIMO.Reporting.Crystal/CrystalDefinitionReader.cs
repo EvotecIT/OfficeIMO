@@ -244,8 +244,9 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
                     for (int i = 0; i < 4; i++) {
                         if (Reference(record) != (string.Empty, 0, 0xffff)) throw new NotSupportedException();
                     }
-                    if (record.ReadUInt16() != 1 || record.Remaining is not (0 or 2 or 4) || !record.Matches(new byte[record.Remaining]))
-                        Unknown(offset);
+                    if (record.ReadUInt16() != 1 || record.Remaining is not (0 or 2 or 4)) throw new NotSupportedException();
+                    _paperExtension = record.Remaining;
+                    if (!record.Matches(new byte[_paperExtension])) Unknown(offset);
                 }
                 break;
             default:
@@ -349,7 +350,9 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
         Properties = _properties,
         Findings = new ReportReadOnlyList<OfficeDiagnostic>(_findings),
         Fields = new ReportReadOnlyList<CrystalField>(_fields.Select(field =>
-            new CrystalField(field.Name, Enum.GetName(typeof(CrystalSavedFieldType), field.Type) ?? "Unknown"))),
+            new CrystalField(field.Name, Enum.GetName(typeof(CrystalSavedFieldType), field.Type) ?? "Unknown") {
+                IsSingleCharacter = field.IsSingleCharacter
+            })),
         Formulas = new ReportReadOnlyList<CrystalFormula>(_formulas),
         Variables = new ReportReadOnlyList<(string, string, bool)>(_variables),
         SqlExpressions = new ReportReadOnlyList<(string, string)>(_expressions),

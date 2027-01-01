@@ -1,5 +1,16 @@
 namespace OfficeIMO.Reporting.Crystal;
 
+// Formatting formulas can share their display names. Keep the actual
+// target and distinguish an enclosing area from an individual section.
+internal readonly record struct CrystalCondition(string Property, string Formula, int Ordinal, bool Area);
+
+internal sealed class CrystalConditions(List<CrystalCondition> conditions) {
+    internal static readonly CrystalConditions Empty = new([]);
+    internal IReadOnlyList<CrystalCondition> Bindings { get; } = new ReportReadOnlyList<CrystalCondition>(conditions);
+    internal IReadOnlyList<(string, string)> Names { get; } =
+        new ReportReadOnlyList<(string, string)>(conditions.Select(c => (c.Property, c.Formula)));
+}
+
 /// <summary>A report, page, group or detail section in the source definition.</summary>
 public sealed class CrystalSection {
     internal CrystalSection(string kind, string name, int heightTwips) =>
@@ -36,7 +47,8 @@ public sealed class CrystalSection {
     /// <summary>Whether this group header starts a group that should fit on one page when possible.</summary>
     public bool? KeepGroupTogether { get; internal set; }
     /// <summary>Formula references that control the section or its enclosing area.</summary>
-    public IReadOnlyList<(string Property, string Formula)> Conditions { get; internal set; } = [];
+    public IReadOnlyList<(string Property, string Formula)> Conditions => FormatConditions.Names;
+    internal CrystalConditions FormatConditions { get; set; } = CrystalConditions.Empty;
 }
 
 /// <summary>One authored object. Missing measurements are unresolved, not zero.</summary>
@@ -72,7 +84,8 @@ public sealed class CrystalReportObject {
     /// <summary>Field named by a text object that supplies a column heading.</summary>
     public string? HeadingFor { get; internal set; }
     /// <summary>Formula references that control the object.</summary>
-    public IReadOnlyList<(string Property, string Formula)> Conditions { get; internal set; } = [];
+    public IReadOnlyList<(string Property, string Formula)> Conditions => FormatConditions.Names;
+    internal CrystalConditions FormatConditions { get; set; } = CrystalConditions.Empty;
     /// <summary>Numeric color rules in priority order. A null background retains the object's original fill.</summary>
     public IReadOnlyList<(string Comparison, decimal Threshold, int TextRgb, int? BackgroundRgb)> Highlights { get; internal set; } = [];
     /// <summary>The object's background, when set.</summary>

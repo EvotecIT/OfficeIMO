@@ -35,6 +35,8 @@ public sealed class CrystalFormula {
     /// <summary>The stored slot kind. Calculated fields use zero.</summary>
     internal int Kind { get; }
     internal CrystalSavedFieldType? ResultType { get; init; }
+    internal (byte Selector, bool Field, bool Summary, bool Printing, bool CurrentDate, bool Formula,
+        bool Variable, bool RunningTotal, bool FieldEvaluation)? Evaluation { get; init; }
     internal IReadOnlyList<(string Name, int Pool, int Index)> Operands { get; init; } = [];
 }
 
@@ -212,7 +214,12 @@ internal sealed partial class CrystalReportProgram {
             : "Unknown";
         return new CrystalFormula(header.Name, header.Kind, header.Source,
             new ReportReadOnlyList<string>(header.Dependencies.Select(reference => reference.Name)), syntax) {
-                ResultType = resultType, Operands = Array.AsReadOnly(header.Dependencies)
+                ResultType = resultType, Operands = Array.AsReadOnly(header.Dependencies),
+                Evaluation = header.Formula.Remaining == 19
+                    ? (header.Formula.PeekByte(0), Flag(2), Flag(4), Flag(6), Flag(8), Flag(10), Flag(12), Flag(14), Flag(16))
+                    : null
             };
+
+        bool Flag(int index) => header.Formula.PeekByte(index) == 1;
     }
 }

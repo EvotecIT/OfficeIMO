@@ -29,6 +29,29 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Fact]
+    public void ComparisonResolvesTheConditionSlotAndDetectsChangesToPrintedSelectionText() {
+        using var original = DiscountVisibilityReport();
+        using var changed = DiscountVisibilityReport(headerVisibility: 9);
+        var binding = Assert.Single(CrystalReport.ReadDefinition(original).Compare(CrystalReport.ReadDefinition(changed)));
+        Assert.Equal("Conditions", binding.Property);
+
+        static CrystalReportDefinition Read(string selection, bool printing = true) {
+            var flags = new byte[19];
+            flags[2] = flags[10] = 1;
+            var filter = Formula("Record Selection", 1, selection, dependency: Reference("Items.Filter", 0, 2), flags: flags);
+            var display = Calculated("Print", "RecordSelection", CrystalSavedFieldType.String, false, false, [], printPhase: printing);
+            using var report = BlankSectionReport(DeclarativeDefinition(extraFields: Field("Filter", CrystalSavedFieldType.String),
+                recordSelection: filter, extraFormulas: display));
+            return CrystalReport.ReadDefinition(report);
+        }
+
+        const string expression = "{Items.Filter} = 'A'";
+        var before = Read(expression);
+        Assert.Equal("Evaluation", Assert.Single(before.Compare(Read(expression, printing: false))).Property);
+        Assert.Equal("Expression", Assert.Single(before.Compare(Read(expression + " // visible"))).Property);
+    }
+
+    [Fact]
     public void PageComparisonRetainsTheStoredSetupEvenWhenEveryMarginUsesThePrinterDefault() {
         static CrystalReportDefinition Read(byte[] setup) {
             var data = DefinitionStream([.. Record(0x64, Word(11), new byte[3]), .. setup]);

@@ -1,8 +1,8 @@
 namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalDefinitionReader {
-    private readonly List<(string, string)> _areaConditions = [];
-    private readonly List<(string, string)> _objectConditions = [];
+    private readonly List<CrystalCondition> _areaConditions = [];
+    private readonly List<CrystalCondition> _objectConditions = [];
     private CrystalSectionProperties? _area;
     private ushort _pairEnd;
     private int _pairOffset;
@@ -82,14 +82,14 @@ internal sealed partial class CrystalDefinitionReader {
         if (_section is null) {
             if (_area.HasValue) Unknown(offset);
             _area = style;
-            ReadConditions(record, legacy ? 12 : 14, _areaConditions, SectionProperty);
+            ReadConditions(record, legacy ? 12 : 14, _areaConditions, SectionProperty, area: true);
             return;
         }
 
-        var conditions = new List<(string, string)>(_areaConditions);
+        var conditions = new List<CrystalCondition>(_areaConditions);
         foreach (var _ in _areaConditions) budget.Claim();
         ReadConditions(record, legacy ? 12 : 14, conditions, SectionProperty);
-        _section.Conditions = new ReportReadOnlyList<(string, string)>(conditions);
+        if (conditions.Count != 0) _section.FormatConditions = new CrystalConditions(conditions);
         _section.Suppressed = style.Visible == 0 || style.Show == 0 || _area is { Visible: 0 } or { Show: 0 };
         _section.NewPageBefore = style.Before == 1 || _area?.Before == 1;
         _section.NewPageAfter = style.After == 1 || _area?.After == 1;
@@ -105,8 +105,8 @@ internal sealed partial class CrystalDefinitionReader {
         0 => "Visibility", 2 => "NewPageBefore", 9 => "BackgroundColor", _ => null
     };
 
-    private void ReadConditions(CrystalRecordReader record, int count, List<(string, string)> conditions,
-        Func<int, string?> property) {
+    private void ReadConditions(CrystalRecordReader record, int count, List<CrystalCondition> conditions,
+        Func<int, string?> property, bool area = false) {
         if (record.Remaining == 0) return;
         for (int i = 0; i < count; i++) {
             if (record.Remaining < 8) throw new NotSupportedException();
@@ -114,7 +114,7 @@ internal sealed partial class CrystalDefinitionReader {
             if (reference == (string.Empty, 0, 0xffff)) continue;
             if (reference.Pool != 1 || property(i) is not string name) throw new NotSupportedException();
             budget.Claim();
-            conditions.Add((name, reference.Name));
+            conditions.Add(new CrystalCondition(name, reference.Name, reference.Index, area));
         }
         if (record.Remaining != 0) throw new NotSupportedException();
     }

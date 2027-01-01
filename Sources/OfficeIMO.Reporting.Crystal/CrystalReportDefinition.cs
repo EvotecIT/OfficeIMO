@@ -76,6 +76,7 @@ public sealed class CrystalPageSetup {
     internal CrystalPageSetup() { }
     internal (int Kind, int Mode, int Paper, CrystalPaperStyle Style, int Option)? Options { get; set; }
     internal CrystalPrinterSettings? Printer { get; set; }
+    internal bool? RequiresCompactA4 { get; set; }
 
     /// <summary>The stored printer orientation, when specified.</summary>
     public string? Orientation { get; internal set; }
@@ -104,6 +105,8 @@ public sealed class CrystalPageSetup {
 
 /// <summary>A database field declaration. Names do not imply that a binding exists.</summary>
 public sealed class CrystalField {
+    internal bool IsSingleCharacter { get; init; }
+
     internal CrystalField(string name, string dataType) => (Name, DataType) = (name, dataType);
 
     /// <summary>Name in the report's field list.</summary>

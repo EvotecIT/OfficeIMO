@@ -18,7 +18,8 @@ public sealed partial class CrystalReportDefinition {
     /// <summary>Compares the two authored definitions, including embedded reports, without running either one.</summary>
     /// <remarks>
     /// Preserves source order and compares known properties, links and expressions. For recognized formula syntax,
-    /// spaces and comments between identical tokens do not count as changes. Saved rows and storage details are ignored.
+    /// spaces and comments between identical tokens are ignored unless the formula can display that selection source.
+    /// Saved rows and storage details are ignored.
     /// An incomplete read always returns an Unresolved entry, even when the known properties agree.
     /// </remarks>
     public IReadOnlyList<CrystalChange> Compare(CrystalReportDefinition other, CancellationToken cancellationToken = default) {
@@ -53,8 +54,8 @@ public sealed partial class CrystalReportDefinition {
             var p = a.PageSetup;
             var q = b.PageSetup;
             Check(path, "PageSetup", p.Options, q.Options);
-            Check(path, "Paper", (p.Orientation, p.PaperForm, p.WidthTwips, p.HeightTwips, p.Printer?.ActiveOptions),
-                (q.Orientation, q.PaperForm, q.WidthTwips, q.HeightTwips, q.Printer?.ActiveOptions));
+            Check(path, "Paper", (p.Orientation, p.PaperForm, p.WidthTwips, p.HeightTwips, p.RequiresCompactA4, p.Printer?.ActiveOptions),
+                (q.Orientation, q.PaperForm, q.WidthTwips, q.HeightTwips, q.RequiresCompactA4, q.Printer?.ActiveOptions));
             Check(path, "Margins", (p.LeftTwips, p.RightTwips, p.TopTwips, p.BottomTwips),
                 (q.LeftTwips, q.RightTwips, q.TopTwips, q.BottomTwips));
             Check(path, "Columns", (p.ColumnWidthTwips, p.ColumnGapTwips, p.RowGapTwips),
@@ -62,13 +63,18 @@ public sealed partial class CrystalReportDefinition {
             Items(path, "Fields", a.Fields, b.Fields, (at, x, y) => {
                 Check(at, "Name", x.Name, y.Name);
                 Check(at, "DataType", x.DataType, y.DataType);
+                Check(at, "CharacterSort", x.IsSingleCharacter, y.IsSingleCharacter);
             });
             Items(path, "Parameters", a.Parameters, b.Parameters, Parameter);
+            bool? recordSource = null;
+            bool? groupSource = null;
             Items(path, "Formulas", a.Formulas, b.Formulas, (at, x, y) => {
                 Check(at, "Name", x.Name, y.Name);
                 Check(at, "Purpose", x.Kind, y.Kind);
                 Check(at, "Syntax", x.Syntax, y.Syntax);
-                if (!SameExpression(x, y)) Change(at, "Expression");
+                if (!SameExpression(x, y) || x.Expression != y.Expression && DisplaysSource(x.Kind))
+                    Change(at, "Expression");
+                Check(at, "Evaluation", x.Evaluation, y.Evaluation);
                 Check(at, "ResultType", x.ResultType, y.ResultType);
                 Values(at, "Dependencies", x.Operands, y.Operands);
             });
@@ -92,6 +98,35 @@ public sealed partial class CrystalReportDefinition {
                 if (x.Definition is { } before && y.Definition is { } after) Report(at, before, after);
                 else Change(at, "Definition", "Unresolved");
             });
+
+            bool DisplaysSource(int kind) => kind switch {
+                1 => recordSource ??= UsesSelection(a, b, "RecordSelection"),
+                2 => groupSource ??= UsesSelection(a, b, "GroupSelection"),
+                _ => false
+            };
+        }
+
+        // RecordSelection and GroupSelection return the original authored
+        // text, including whitespace. A quoted name or a comment is inert.
+        private bool UsesSelection(CrystalReportDefinition a, CrystalReportDefinition b, string name) {
+            foreach (var formula in a.Formulas.Concat(b.Formulas)) {
+                token.ThrowIfCancellationRequested();
+                if (formula.Expression.IndexOf(name, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                if (formula.Syntax is not ("Crystal" or "Basic")) return true;
+                var tokens = new CrystalFormulaTokens(formula.Expression, "Formula", formula.Syntax == "Basic");
+                try {
+                    while (true) {
+                        token.ThrowIfCancellationRequested();
+                        var part = tokens.Read();
+                        if (part.Kind == CrystalFormulaTokens.TokenKind.End) break;
+                        if (part.Kind == CrystalFormulaTokens.TokenKind.Word && part.Text.Equals(name, StringComparison.OrdinalIgnoreCase))
+                            return true;
+                    }
+                } catch (ReportException) {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private bool SameExpression(CrystalFormula a, CrystalFormula b) {
@@ -161,7 +196,7 @@ public sealed partial class CrystalReportDefinition {
                 (b.NewPageBefore, b.NewPageAfter, b.ResetPageNumber, b.PrintAtBottom));
             Check(path, "Grouping", (a.RepeatGroupHeader, a.KeepTogether, a.KeepGroupTogether),
                 (b.RepeatGroupHeader, b.KeepTogether, b.KeepGroupTogether));
-            Values(path, "Conditions", a.Conditions, b.Conditions);
+            Values(path, "Conditions", a.FormatConditions.Bindings, b.FormatConditions.Bindings);
             Items(path, "Objects", a.Objects, b.Objects, Item);
         }
 
@@ -181,7 +216,7 @@ public sealed partial class CrystalReportDefinition {
             Check(path, "TextInterpretation", a.TextInterpretation, b.TextInterpretation);
             Check(path, "NumberFormat", (a.NumberFormat, a.NumberCulture, a.SuppressZero),
                 (b.NumberFormat, b.NumberCulture, b.SuppressZero));
-            Values(path, "Conditions", a.Conditions, b.Conditions);
+            Values(path, "Conditions", a.FormatConditions.Bindings, b.FormatConditions.Bindings);
             Values(path, "Highlights", a.Highlights, b.Highlights);
             Items(path, "Groups", a.Groups, b.Groups, Order);
             Items(path, "Measures", a.Measures, b.Measures, Total);

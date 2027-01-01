@@ -188,7 +188,9 @@ foreach (var report in reports) {
 
 `Unresolved` means at least one definition is incomplete. Matching properties alone cannot establish equality in this case. Change locations use zero-based positions in ordered lists. Moving an item can affect several positions. A page setup change can reflect different printer defaults even if the margins on the rendered page look the same.
 
-Choose a local directory you trust. Search returns each RPT file, including those with no matches and those the reader could not open. Omit the name to list all references. Check the scope to distinguish the main report from an embedded report. An alias can differ from the physical table name. Treat paths and names as untrusted report content and check blockers before concluding that a name is absent.
+Two visibility rules can have the same display name. Comparison checks which rule each section or object uses. It also checks the evaluation phase of a formula. If a formula displays the record or group selection text, even a change in spacing in that selection can appear in the output.
+
+Choose a local directory you trust. Search returns each RPT file, including those with no matches and those the reader could not open. Omit the name to list all references. Check the scope to distinguish the main report from an embedded report. An alias can differ from the physical table name. If an unbound name has several dots, search keeps the field name and reports a gap because it cannot identify the alias. Treat paths and names as untrusted report content and check blockers before concluding that a name is absent.
 
 On a parameter, `Prompt` gives the stored question. `LookupField` names the field that supplies choices when the report declares one. Search includes the lookup field and leaves the question private. A true `IsCommandParameter` identifies a command or procedure argument from its declaration without opening a connection.
 
