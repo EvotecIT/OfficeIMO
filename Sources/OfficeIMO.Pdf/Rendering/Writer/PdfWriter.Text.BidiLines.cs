@@ -324,8 +324,9 @@ internal static partial class PdfWriter {
                 word.LeadingStrikethroughStyle != OfficeTextDecorationStyle.None || word.LeadingSpace && (i == 0 || word.LeadingSpaceCount != 1) ||
                 i > 0 && layout.VisualX[i] > layout.VisualX[i - 1]) return null;
             foreach (char letter in word.Text) {
-                if (OfficeUnicodeTextData.GetBidiClass(letter) is not (OfficeBidiClass.R or OfficeBidiClass.AL or OfficeBidiClass.NSM) ||
-                    !char.IsLetter(letter) && !OfficeTextElements.ContainsCombiningMark(letter.ToString())) return null;
+                // Readers turn a whole line of right-to-left words and punctuation around. Numbers and left-to-right words keep their places.
+                if (!char.IsLetter(letter) && !char.IsPunctuation(letter) && !OfficeTextElements.ContainsCombiningMark(letter.ToString()) ||
+                    OfficeUnicodeTextData.GetBidiClass(letter) is OfficeBidiClass.L or OfficeBidiClass.BN) return null;
             }
         }
         var commands = new PdfTextShowCommand[segments.Count];
