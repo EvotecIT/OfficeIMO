@@ -114,7 +114,7 @@ internal sealed partial class CrystalLayoutReader {
             Require(source.TryReadFieldObjectReference(_limits.MaxTextCharacters, ref _remainingCharacters, out var field,
                 out int highlightCount),
                 "Conflicting field references or unsupported field overrides");
-            var (expression, fieldType, explicitFormat) = field.Pool == 1 && field.Index == _printCounterOrdinal
+            var (expression, fieldType, explicitFormat) = field.Pool == 1 && _orderedFields.Contains(field.Index)
                 ? (BindDetailPrintCounter(field, bandType, visibility), CrystalSavedFieldType.Number, null)
                 : ResolvePrintField(field, bandType);
             var dataRefresh = GetDataRefreshField(field);
@@ -144,7 +144,7 @@ internal sealed partial class CrystalLayoutReader {
                 bool summary = bandType == 0x008f && field.Pool == 2 && display.DisplaysCurrentNumber
                     && _sums.TryGetValue(field.Index, out var aggregate) && aggregate.Operation == ReportSummaryOperation.Sum;
                 Require(display.DisplayFieldType == fieldType && ((bandType == 0x0095 && field.Pool is 0 or 1) || summary)
-                    && !(field.Pool == 1 && field.Index == _printCounterOrdinal) && !expression.DependsOnPage
+                    && !(field.Pool == 1 && _orderedFields.Contains(field.Index)) && !expression.DependsOnPage
                     && !formatting.SuppressZero && (conditions?.SuppressIfZero != true || display.DisplaysCurrentNumber),
                     "Conditional display string field");
                 // The aggregate is the current value. Other database references in its display
@@ -714,14 +714,10 @@ internal sealed partial class CrystalLayoutReader {
             "Supply the print date in the report run options.");
 
     private ReportExpression BindDetailPrintCounter((string Name, int Pool, int Index) field, ushort bandType, ObjectVisibility visibility) {
-        Require(!_placedPrintCounter && bandType == 0x0095 && !visibility.Suppressed && visibility.Condition is null
+        Require(_placedPrintCounter is null && bandType == 0x0095 && !visibility.Suppressed && visibility.Condition is null
             && field.Name == "@" + _computedFields[field.Index].Name, "Print-time counter field placement");
-        _placedPrintCounter = true;
-        // A single visible increment in the report's one unsuppressed detail band runs once per prepared row.
-        // The ordinal is stable when pagination measures a row again.
-        return new CrystalStaticExpression(field.Name, scope => scope.CurrentRecordNumber()
-            ?? throw new ReportException("CRYSTAL_PRINT_COUNTER_SCOPE", field.Name, "The print-time counter requires a selected detail record."),
-            definition: new ReportExpressionDefinition.DetailRecordNumber());
+        _placedPrintCounter = field.Index;
+        return _computedFields[field.Index].OrderedNumber!;
     }
 
     private static DataRefreshField GetDataRefreshField((string Name, int Pool, int Index) field) => field switch {

@@ -175,10 +175,10 @@ internal sealed partial class CrystalLayoutReader {
         // Hidden text can contain direct or embedded assignments. Its print-time
         // side effects are outside the single shared-number placement profile.
         Require(!_sharedNumber || startTag is not (0x009f or 0x00a5), "Hidden shared number fields");
-        if (_printCounterOrdinal is int counter && startTag == 0x009f) {
+        if (_orderedFields.Count > 0 && startTag == 0x009f) {
             source.ReadRecord(0x009e, Schema);
             _printCounterInSuppressedObjects |= !source.TryReadFieldObjectReference(_limits.MaxTextCharacters,
-                ref _remainingCharacters, out var reference, out _) || (reference.Pool == 1 && reference.Index == counter);
+                ref _remainingCharacters, out var reference, out _) || (reference.Pool == 1 && _orderedFields.Contains(reference.Index));
         }
         int endTag = startTag + 1;
         while (records.Remaining != 0) {
@@ -189,9 +189,9 @@ internal sealed partial class CrystalLayoutReader {
                 Require(record.Remaining == 0, "Suppressed object end record");
                 return;
             }
-            if (_printCounterOrdinal is int embeddedCounter && tag == 0x00c4) {
+            if (_orderedFields.Count > 0 && tag == 0x00c4) {
                 _printCounterInSuppressedObjects |= !record.TryReadEmbeddedFieldMetadata(out int pool, out int index)
-                    || (pool == 1 && index == embeddedCounter);
+                    || (pool == 1 && _orderedFields.Contains(index));
             }
             Require(tag is 0x0008 or 0x0009 or 0x00bd or 0x00be or 0x00bf or >= 0x00c0 and <= 0x00c5
                 or 0x00ea or 0x00eb or 0x00ed or 0x00ef or 0x00f1 or 0x00f3 or 0x00f5 or 0x00f7 or 0x00f9
@@ -309,9 +309,9 @@ internal sealed partial class CrystalLayoutReader {
         if (background is { UsesPrintCounter: true }) {
             // The color reads the same formula as the one visible detail counter.
             // Its value is the selected row ordinal, including after remeasurement.
-            Require(!_usesPrintCounterColor && !areaLevel && band == 0x0095 && !suppressed && visibility is null
-                && background.References[0].Index == _printCounterOrdinal, "Print-time background counter placement");
-            _usesPrintCounterColor = true;
+            Require(_printColorOrdinal is null && !areaLevel && band == 0x0095 && !suppressed && visibility is null
+                && _orderedFields.Contains(background.References[0].Index), "Print-time background counter placement");
+            _printColorOrdinal = background.References[0].Index;
         }
         return new SectionFormat(suppressed, suppressBlank == 1, keepTogether != 0, visibility?.Formula,
             groupSectionBreak || reportFooterBreak ? ReportPageBreak.BeforeBand : ReportPageBreak.None,

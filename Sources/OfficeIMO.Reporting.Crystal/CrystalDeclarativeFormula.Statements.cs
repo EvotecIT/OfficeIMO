@@ -9,8 +9,8 @@ internal sealed partial class CrystalDeclarativeFormula {
 
     private sealed partial class Parser {
         private enum Control { Continue, Null, ExitFor, ExitWhile, ExitDo }
-        private sealed record Assignment(Variable Target, Operand Source);
-        private sealed record Statement(Func<Invocation, Control> Run, FieldType? Type = null, Assignment? Projection = null);
+        private sealed record Assignment(Variable Target, Operand Source, bool Ordinal);
+        private sealed record Statement(Func<Invocation, Control> Run, FieldType? Type = null, Assignment? Projection = null, bool Declaration = false);
 
         // A compiled program may be shared by rows and by runs. Only this invocation
         // owns the mutable slots. Nested formulas get their own slots and the same work allowance.
@@ -68,8 +68,13 @@ internal sealed partial class CrystalDeclarativeFormula {
                 ReadBasicSeparators();
                 _formula = Declare("Formula", type, Shape.Scalar);
             }
+            if (OrderedGlobals is not null) {
+                Expect(TokenKind.Word, "WhilePrintingRecords");
+                EndStatement();
+            }
             bool early = Take(TokenKind.Word, "BeforeReadingRecords");
             bool reading = early || Take(TokenKind.Word, "WhileReadingRecords");
+            Require(!reading || OrderedGlobals is null, "A formula can have only one evaluation time.");
             if (reading) EndStatement();
             if (Take(TokenKind.Word, "Option")) {
                 Expect(TokenKind.Word, "Loop");
@@ -87,15 +92,31 @@ internal sealed partial class CrystalDeclarativeFormula {
             string name = _name;
             int slots = _variables.Count, limit = _loopLimit;
             var output = _formula;
-            var definition = output is null && type == FieldType.Number && _textBinding is not null
-                ? CrystalCharacterCountExport.Match(_lookahead, _textBinding)
-                : body.Projection is { } result && result.Target == output ? result.Source.Definition : null;
-            return new Operand(type, _requiresRows, (scope, token) => {
+            var globals = _variables.Values.Where(variable => variable.Global).Select(variable => variable.Slot).ToArray();
+            bool ordinal = body.Projection is { Ordinal: true } increment && (output is null || increment.Target == output);
+            if (OrderedGlobals is not null) {
+                Require(globals.Length > 0 && _programPrint == PrintFields.None && !_requiresRows,
+                    "A print program requires its declared global variables and independent operands.");
+                Ordered = new OrderedProgram(globals.Length, Run);
+            }
+            var definition = ordinal ? new ReportExpressionDefinition.DetailRecordNumber()
+                : output is null && type == FieldType.Number && _textBinding is not null
+                    ? CrystalCharacterCountExport.Match(_lookahead, _textBinding)
+                    : body.Projection is { } result && result.Target == output ? result.Source.Definition : null;
+
+            return new Operand(type, _requiresRows, (scope, token) => Run(scope, Array.Empty<double>(), token),
+                _programDepth + 1, _programPrint, Definition: definition);
+
+            object? Run(ReportScope scope, double[] state, CancellationToken token) {
                 var frame = new Invocation(name, scope, token, slots, limit);
                 if (output is not null) frame.Values[output.Slot] = InitialValue(output);
+                for (int i = 0; i < globals.Length; i++) frame.Values[globals[i]] = state[i];
                 if (frame.Execute(body) == Control.Null) return null;
-                return output is null ? frame.Result : frame.Values[output.Slot];
-            }, _programDepth + 1, _programPrint, Definition: definition);
+                for (int i = 0; i < globals.Length; i++) state[i] = (double)frame.Values[globals[i]]!;
+                object? value = output is null ? frame.Result : frame.Values[output.Slot];
+                if (ordinal && value is double position) return checked((int)position);
+                return value;
+            }
         }
 
         private void EndStatement() {
@@ -115,12 +136,19 @@ internal sealed partial class CrystalDeclarativeFormula {
             if (statements.Count == 1) return statements[0];
             if (statements.Count == 0) return new Statement(_ => Control.Continue);
 
-            // Retain editable output when a scalar local merely names a branch result.
+            // Export through direct aliases only. Never collapse an executable block into an
+            // assignment when it may be invoked as a nested branch with side effects.
             Assignment? projection = null;
-            if (depth == 0 && statements.Count == 3 && statements[0].Projection is { } init && statements[1].Projection is { } assign
-                && statements[2].Projection is { } result && result.Target == _formula && init.Target == assign.Target
-                && init.Source.Definition is not null && ReferenceEquals(result.Source, assign.Target.Load))
-                projection = new Assignment(result.Target, assign.Source);
+            if (depth == 0) {
+                foreach (var statement in statements) {
+                    if (statement.Declaration) continue;
+                    if (statement.Projection is not { } next || projection is not null && !ReferenceEquals(next.Source, projection.Target.Load)) {
+                        projection = null;
+                        break;
+                    }
+                    projection = projection is null ? next : projection with { Target = next.Target };
+                }
+            }
 
             return new Statement(frame => {
                 foreach (var statement in statements) {
@@ -139,6 +167,7 @@ internal sealed partial class CrystalDeclarativeFormula {
         private Statement ReadStatement(int depth) {
             Require(depth < MaximumSyntaxDepth, "The statement nesting limit was exceeded.");
             if (_basicSyntax ? Take(TokenKind.Word, "Dim") : Take(TokenKind.Word, "Local")) return ReadDeclaration(depth);
+            if (Take(TokenKind.Word, "Global")) return ReadDeclaration(depth, global: true);
             if (Take(TokenKind.Word, "ReDim")) return ReadResize(depth);
             if (Take(TokenKind.Word, "For")) return ReadFor(depth + 1);
             if (Take(TokenKind.Word, "While")) return ReadWhile(depth + 1);

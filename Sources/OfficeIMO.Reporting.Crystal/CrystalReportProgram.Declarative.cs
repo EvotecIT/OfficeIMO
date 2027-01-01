@@ -14,12 +14,11 @@ internal sealed partial class CrystalReportProgram {
     private readonly HashSet<string> _readPassVariables = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<ReportReadPassNumber> _readPassNumbers = new();
     private readonly HashSet<string> _printNumberTemporaries = new(StringComparer.OrdinalIgnoreCase);
-    private readonly HashSet<string> _basicPrintVariables = new(StringComparer.OrdinalIgnoreCase);
-    private string? _printCounterVariable;
+    private readonly HashSet<string> _printVariables = new(StringComparer.OrdinalIgnoreCase);
     private HashSet<string>? _declaredVariables;
     private bool _hasPrintNumberCapture;
-    private bool HasReportVariables => _sharedNumber is not null || _printCounterVariable is not null || _readPassVariables.Count != 0
-        || _hasPrintNumberCapture || _basicPrintVariables.Count != 0 || _textTemporaries.Count != 0;
+    private bool HasReportVariables => _sharedNumber is not null || _readPassVariables.Count != 0
+        || _hasPrintNumberCapture || _printVariables.Count != 0 || _textTemporaries.Count != 0;
 
     private bool ReadDeclarativeFormula(int ordinal, string name, string originalSource,
         (string Name, int Pool, int Index)[] references, CrystalRecordReader metadata, CrystalRecordReader formula,
@@ -142,35 +141,36 @@ internal sealed partial class CrystalReportProgram {
         }
 
         if (IsWord(first, "WhilePrintingRecords")) {
-            // This known stateful formula belongs to the print pass. The data program never evaluates it.
-            Require(_declaredVariables is null && _printCounterVariable is null &&
-                references.Length == 0 && ReadDeclarativeType(metadata) == CrystalSavedFieldType.Number
-                && formula.Matches([0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0]),
-                "Print-time counter attributes");
-            Require(tokens.Read() is { Kind: TokenKind.Symbol, Text: ";" } &&
-                IsWord(tokens.Read(), "Global") && IsWord(tokens.Read(), "NumberVar"),
-                "Print-time counter declaration");
-            var variable = tokens.Read();
-            Require(variable.Kind == TokenKind.Word && !CrystalFormulaTokens.IsReservedVariableWord(variable.Text) &&
-                tokens.Read() is { Kind: TokenKind.Symbol, Text: ";" } &&
-                IsWord(tokens.Read(), variable.Text) && tokens.Read() is { Kind: TokenKind.Symbol, Text: ":=" } &&
-                IsWord(tokens.Read(), variable.Text) && tokens.Read() is { Kind: TokenKind.Symbol, Text: "+" } &&
-                tokens.Read() is { Kind: TokenKind.Integer, Text: "1" } && tokens.Read().Kind == TokenKind.End,
-                "Print-time counter assignment");
-            _computedFields.Add(ordinal, new CrystalComputedField(name, CrystalSavedFieldType.Number, null,
-                "The formula requires a global counter evaluated while printing records.") { IsPrintCounter = true });
-            _printCounterVariable = variable.Text;
+            ReadOrderedNumber(ordinal, name, originalSource, ReadDeclarativeType(metadata), references.Length, formula, basicSyntax: false);
             return true;
         }
 
         return false;
     }
 
+    private void ReadOrderedNumber(int ordinal, string name, string source, CrystalSavedFieldType type, int dependencyCount,
+        CrystalRecordReader attributes, bool basicSyntax) {
+        Require(_declaredVariables is null && type == CrystalSavedFieldType.Number && dependencyCount == 0
+            && attributes.Matches([0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, basicSyntax ? (byte)1 : (byte)0, 0, 0, 0]),
+            "Print-time counter attributes");
+        CrystalDeclarativeFormula program;
+        try {
+            program = CrystalDeclarativeFormula.CompileOrderedNumber(name, source, basicSyntax, _printVariables);
+        } catch (ReportException error) when (error.Code == "CRYSTAL_DATA_UNSUPPORTED") {
+            string feature = basicSyntax ? "Basic print counter result" : "Print-time counter declaration";
+            throw new ReportException(error.Code, error.Location, feature + ": " + error.Message, error);
+        }
+        _computedFields.Add(ordinal, new CrystalComputedField(name, type, null,
+            program.Definition is ReportExpressionDefinition.DetailRecordNumber
+                ? "The formula requires a global counter evaluated while printing records."
+                : "The formula requires a global variable evaluated while printing records.") { OrderedNumber = program });
+    }
+
     private void ReadBasicCalculatedField(int ordinal, string name, string source,
         (string Name, int Pool, int Index)[] references, CrystalRecordReader metadata, CrystalRecordReader formula) {
         var type = ReadDeclarativeType(metadata);
         if (formula.PeekByte(6) == 1) {
-            ReadBasicPrintCounter(ordinal, name, source, type, references.Length, formula);
+            ReadOrderedNumber(ordinal, name, source, type, references.Length, formula, basicSyntax: true);
             return;
         }
         bool usesRunningSum = references.Any(reference => reference.Pool == 9);
@@ -243,15 +243,14 @@ internal sealed partial class CrystalReportProgram {
     }
 
     private string VariableBindingDiagnostic =>
-        _readPassVariables.Count == 0 && !_hasPrintNumberCapture && _basicPrintVariables.Count == 0 && _textTemporaries.Count == 0
+        _readPassVariables.Count == 0 && !_hasPrintNumberCapture && _printVariables.Count <= 1 && _textTemporaries.Count == 0
             ? "Print-time counter binding" : "Report variable binding";
 
     private void ValidateVariableDirectory() {
         if (_declaredVariables is null) return;
         var expected = new HashSet<string>(_readPassVariables, StringComparer.OrdinalIgnoreCase);
-        Require(_printCounterVariable is null || expected.Add(_printCounterVariable), VariableBindingDiagnostic);
         foreach (string temporary in _printNumberTemporaries) Require(expected.Add(temporary), VariableBindingDiagnostic);
-        foreach (string variable in _basicPrintVariables) Require(expected.Add(variable), VariableBindingDiagnostic);
+        foreach (string variable in _printVariables) Require(expected.Add(variable), VariableBindingDiagnostic);
         foreach (string variable in _textTemporaries) Require(expected.Add(variable), VariableBindingDiagnostic);
         if (_sharedNumber is not null) Require(expected.Count == 0 && expected.Add(_sharedNumber), VariableBindingDiagnostic);
         Require(expected.SetEquals(_declaredVariables), VariableBindingDiagnostic);

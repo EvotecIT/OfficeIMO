@@ -13,7 +13,8 @@ internal sealed partial class CrystalDeclarativeFormula {
             "End", "ElseIf", "Is", "Let", "Rem", "Const", "Function", "Sub", "Return", "With", "Set", "Wend", "Loop"
         };
 
-        private sealed class Variable(string name, int slot, FieldType type, Shape shape) {
+        private sealed class Variable(string name, int slot, FieldType type, Shape shape, bool global) {
+            internal bool Global => global;
             internal int Slot => slot;
             internal FieldType Type => type;
             internal Shape Shape => shape;
@@ -25,10 +26,10 @@ internal sealed partial class CrystalDeclarativeFormula {
             });
         }
 
-        private Variable Declare(string name, FieldType type, Shape shape) {
+        private Variable Declare(string name, FieldType type, Shape shape, bool global = false) {
             Require(_variables.Count < MaximumVariables && !_variables.ContainsKey(name),
                 "A variable was declared twice or the formula has too many variables.");
-            var variable = new Variable(_name, _variables.Count, type, shape);
+            var variable = new Variable(_name, _variables.Count, type, shape, global);
             _variables.Add(name, variable);
             return variable;
         }
@@ -37,7 +38,7 @@ internal sealed partial class CrystalDeclarativeFormula {
             variable.Shape == Shape.Array ? Array.Empty<object>() : variable.Shape == Shape.Range || IsDateType(variable.Type)
                 ? null : DefaultValue(variable.Type, string.Empty);
 
-        private Statement ReadDeclaration(int depth) {
+        private Statement ReadDeclaration(int depth, bool global = false) {
             string name;
             FieldType type;
             Shape shape;
@@ -65,10 +66,17 @@ internal sealed partial class CrystalDeclarativeFormula {
                 && (!_basicSyntax || !BasicReservedNames.Contains(name)), "The local requires a distinct variable name.");
             // Parse the initializer before binding its slot. A self-reference is not an implicit default.
             var initializer = !_basicSyntax && Take(TokenKind.Symbol, ":=") ? ReadAssignedValue(type, shape, depth) : null;
-            var variable = Declare(name, type, shape);
+            if (global) {
+                Require(OrderedGlobals is not null && depth == 0 && type == FieldType.Number && shape == Shape.Scalar,
+                    "Global print variables require a top-level Number declaration.");
+                OrderedGlobals!.Add(name);
+            }
+            var variable = Declare(name, type, shape, global);
             if (length is not null) return Resize(variable, length, false);
             if (initializer is not null) return Store(variable, initializer);
-            if (shape == Shape.Scalar && !IsDateType(type)) return Store(variable, Constant(type, DefaultValue(type, _name)));
+            if (global) return new Statement(_ => Control.Continue, Declaration: true);
+            if (shape == Shape.Scalar && !IsDateType(type))
+                return Store(variable, Constant(type, DefaultValue(type, _name))) with { Declaration = true };
             return new Statement(frame => {
                 frame.Values[variable.Slot] = InitialValue(variable);
                 return Control.Continue;
@@ -152,7 +160,7 @@ internal sealed partial class CrystalDeclarativeFormula {
                 }
                 frame.Result = frame.Values[variable.Slot] = value;
                 return Control.Continue;
-            }, scalar ? variable.Type : null, scalar ? new Assignment(variable, expression) : null);
+            }, scalar ? variable.Type : null, scalar ? new Assignment(variable, expression, variable.Global && expression.IncrementedSlot == variable.Slot) : null);
         }
 
         private Statement ReadResize(int depth) {

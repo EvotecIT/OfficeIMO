@@ -27,7 +27,7 @@ internal sealed partial class CrystalDeclarativeFormula {
         private Statement ReadFor(int depth) {
             string counter = Read(TokenKind.Word);
             var variable = Target(counter);
-            Require(variable.Type == FieldType.Number && variable.Shape == Shape.Scalar, "A For counter must be a Number variable.");
+            Require(!variable.Global && variable.Type == FieldType.Number && variable.Shape == Shape.Scalar, "A For counter must be a local Number variable.");
             Expect(TokenKind.Symbol, _basicSyntax ? "=" : ":=");
             var from = Track(ReadValue(depth));
             Expect(TokenKind.Word, "To");

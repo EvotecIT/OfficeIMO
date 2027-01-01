@@ -1,11 +1,12 @@
 using System.Data;
 using OfficeIMO.Reporting.Crystal;
+using OfficeIMO.Reporting.Model;
 
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
     [Fact]
-    public void NativeBasicPrintCounterAllowsTypedDataAndReportsUnsupportedPrintEvaluation() {
+    public void NativeBasicPrintCounterFollowsSortedRowsAndRestartsForEachRun() {
         using var native = BasicPrintCounterReport();
         var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 200);
         using var rows = new DataTable();
@@ -22,9 +23,12 @@ public sealed partial class CrystalReportProgramTests {
             row => { Assert.Equal((short)2, Assert.IsType<short>(row[0])); Assert.Equal("First", row[1]); },
             row => { Assert.Equal((short)8, Assert.IsType<short>(row[0])); Assert.Equal("Second", row[1]); });
 
-        var error = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
-        Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", error.Code);
-        Assert.Contains("Basic global counter", error.Message);
+        var prepared = definition.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData).Prepare(options);
+        for (int run = 0; run < 2; run++) {
+            var counters = prepared.Run().Pages.SelectMany(page => page.Items)
+                .OfType<PlacedReportText>().Select(item => item.ScalarValue).OfType<int>();
+            Assert.Equal(new[] { 1, 2 }, counters);
+        }
     }
 
     [Theory]

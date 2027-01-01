@@ -6,7 +6,7 @@ using TokenKind = OfficeIMO.Reporting.Crystal.CrystalFormulaTokens.TokenKind;
 
 namespace OfficeIMO.Reporting.Crystal;
 
-/// <summary>Evaluates bound scalar Crystal formulas without mutable report state.</summary>
+/// <summary>Evaluates bound Crystal and Basic formulas using state owned by the current run.</summary>
 internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDeclarativeFormula.Operand result, bool usesCurrentField = false)
     : ReportExpression(source) {
     internal const int MaximumEvaluationDepth = 64;
@@ -24,7 +24,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
     internal sealed record Operand(CrystalSavedFieldType Type, bool RequiresDetailRows,
         Func<ReportScope, CancellationToken, object?> Value, int Depth = 1, PrintFields PrintUsage = PrintFields.None,
         bool IsInteger = false, ReportExpressionDefinition? Definition = null, bool IsDatabaseField = false,
-        bool IsUnboundDatabaseField = false);
+        bool IsUnboundDatabaseField = false, int? IncrementedSlot = null);
 
     internal bool RequiresDetailRows => result.RequiresDetailRows;
     internal int Depth => result.Depth;
@@ -50,7 +50,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
     internal override object? Evaluate(ReportScope scope, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         scope.SpendWork(1);
-        return result.Value(scope, cancellationToken);
+        return _ordered is null ? result.Value(scope, cancellationToken) : OrderedValue(scope, cancellationToken);
     }
 
     internal bool TryComparePageNumber(int pageNumber, out bool outcome) {
@@ -112,7 +112,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
         internal Operand Compile(CrystalSavedFieldType type, bool declaresCurrentDate) {
             _expectsNumber = type == CrystalSavedFieldType.Number && !_basicSyntax && _printProperty is null;
             Operand value;
-            if (_basicSyntax || AtWord("Local") || AtWord("Option") || AtWord("WhileReadingRecords") || AtWord("BeforeReadingRecords")) {
+            if (OrderedGlobals is not null || _basicSyntax || AtWord("Local") || AtWord("Option") || AtWord("WhileReadingRecords") || AtWord("BeforeReadingRecords")) {
                 value = ReadProgram(type);
             } else {
                 value = type == CrystalSavedFieldType.Boolean ? ReadBoolean() : ReadValue(0);
@@ -159,7 +159,9 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             }
             return new Operand(first.Type, terms.Any(term => term.Value.RequiresDetailRows), text ? Concatenate : AddNumbers,
                 1 + terms.Max(term => term.Value.Depth), terms.Aggregate(PrintFields.None, (usage, term) => usage | term.Value.PrintUsage),
-                Definition: definition);
+                Definition: definition, IncrementedSlot: terms.Count == 2 && !terms[1].Subtract
+                    && terms[1].Value.Definition is ReportExpressionDefinition.IntegerLiteral { Value: 1 }
+                    ? _variables.Values.FirstOrDefault(variable => variable.Global && ReferenceEquals(variable.Load, first))?.Slot : null);
 
             string? Concatenate(ReportScope scope, CancellationToken token) {
                 var result = new StringBuilder();

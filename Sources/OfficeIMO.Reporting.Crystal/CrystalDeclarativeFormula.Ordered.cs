@@ -1,0 +1,42 @@
+using System.Data;
+using OfficeIMO.Reporting.Model;
+
+namespace OfficeIMO.Reporting.Crystal;
+
+internal sealed partial class CrystalDeclarativeFormula {
+    private sealed record OrderedProgram(int Slots, Func<ReportScope, double[], CancellationToken, object?> Advance);
+    private OrderedProgram? _ordered { get; init; }
+
+    internal static CrystalDeclarativeFormula CompileOrderedNumber(string name, string source, bool basicSyntax, ISet<string> globals) {
+        var parser = new Parser(name, source, (_, _) =>
+            throw new ReportException("CRYSTAL_DATA_UNSUPPORTED", name, "The print program refers to an undeclared field."),
+            basicSyntax: basicSyntax) { OrderedGlobals = globals };
+        var operand = parser.Compile(CrystalSavedFieldType.Number, declaresCurrentDate: false);
+        return new CrystalDeclarativeFormula(source, operand) { _ordered = parser.Ordered };
+    }
+
+    private sealed partial class Parser {
+        internal ISet<string>? OrderedGlobals { get; init; }
+        internal OrderedProgram? Ordered { get; private set; }
+    }
+
+    private object? OrderedValue(ReportScope scope, CancellationToken token) {
+        // The layout binder requires one visible execution in each unsuppressed detail.
+        // Selection and sorting are complete. Reflow and repeated measurement reuse the same results.
+        if (scope.Rows.Count == 1 && scope.RunningValues(this, EvaluateRows).TryGetValue(scope.Rows[0], out var value))
+            return value;
+        throw new ReportException("CRYSTAL_PRINT_COUNTER_SCOPE", "Detail", "The print program requires a selected detail record.");
+
+        IReadOnlyDictionary<DataRow, object?> EvaluateRows() {
+            var program = _ordered!;
+            var state = new double[program.Slots];
+            var values = new Dictionary<DataRow, object?>();
+            foreach (var row in scope.Dataset(CrystalLayoutReader.DatasetName)) {
+                token.ThrowIfCancellationRequested();
+                scope.SpendWork(1L + program.Slots);
+                values.Add(row, program.Advance(scope.WithRecord(row), state, token));
+            }
+            return values;
+        }
+    }
+}
