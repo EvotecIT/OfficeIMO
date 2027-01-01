@@ -50,14 +50,14 @@ internal sealed partial class CrystalLayoutReader {
         ReportRectangle rowLabelBounds = default, columnLabelBounds = default;
         string? text = null;
         int cellHeight = 0;
-        int rowRole = 0, columnRole = 0;
-        ushort axisEnd = 0;
+        var prototypes = new CrossTabPrototypes(binding.Rows.Count, binding.Columns.Count);
         var totalBounds = new List<ReportRectangle>();
         bool usesAliases = false;
         var displays = new Dictionary<(bool AllRows, bool AllColumns), ReportExpression>();
         var cellPositions = new Dictionary<(int Row, int Column), (int X, int Y, int Width)>();
         CrystalCrossTabRecords.ReadBody(records, _token, (tag, schema, record) => {
             Require(schema == Schema, "Cross-tab print record schema");
+            if (prototypes.Read(tag, record, ReadString)) return;
             switch (tag) {
                 case 0x00a1:
                     var (field, style, position) = ReadCrossTabField(records, record, CrystalSavedFieldType.String, objectFormat);
@@ -103,20 +103,6 @@ internal sealed partial class CrystalLayoutReader {
                     value = number;
                     cellHeight = height;
                     break;
-                case 0x00ce:
-                    Require(axisEnd == 0, "Overlapping cross-tab axes");
-                    ReadCrossTabAxisPrototype(record, binding.Columns, columnRole++, row: false);
-                    axisEnd = 0x00cf;
-                    break;
-                case 0x00d2:
-                    Require(axisEnd == 0, "Overlapping cross-tab axes");
-                    ReadCrossTabAxisPrototype(record, binding.Rows, rowRole++, row: true);
-                    axisEnd = 0x00d3;
-                    break;
-                case 0x00cf: case 0x00d3:
-                    Require(tag == axisEnd && record.Remaining == 0, "Cross-tab axis end");
-                    axisEnd = 0;
-                    break;
                 case 0x00e5:
                     // The native program has already verified the bound group fields and grouping options.
                     break;
@@ -130,8 +116,7 @@ internal sealed partial class CrystalLayoutReader {
                     throw Unsupported($"Cross-tab print record {tag:x4} is outside the positioned layout profile.");
             }
         });
-        Require(axisEnd == 0 && (!usesAliases && rowRole == 0 && columnRole == 0 ||
-            rowRole == binding.Rows.Count + 1 && columnRole == binding.Columns.Count + 1), "Incomplete cross-tab axis prototypes");
+        prototypes.Validate(usesAliases, (rows, index) => (rows ? binding.Rows : binding.Columns)[index].Field.Name);
         if (rowLabel is null || columnLabel is null || value is null || text is null || cellPositions.Count != 4 || totalBounds.Count != 4) {
             throw Unsupported("The cross-tab is missing its authored grid styles or totals.");
         }
@@ -171,18 +156,51 @@ internal sealed partial class CrystalLayoutReader {
             binding.Definition, layout);
     }
 
-    private void ReadCrossTabAxisPrototype(CrystalRecordReader wrapper, IReadOnlyList<CrystalCrossTabAxisBinding> axes, int role, bool row) {
-        Require(role <= axes.Count, "Duplicate cross-tab axis prototype");
-        var definition = wrapper.ReadRecord(row ? (ushort)0x00cd : (ushort)0x00cc, Schema);
-        var layout = definition.ReadRecord(0x00cb, Schema);
-        Require(wrapper.ReadUInt16() == (row ? 2 : 0) && wrapper.Remaining == 0 && definition.Remaining == 0
-            && layout.ReadSignedInt32() == -1, "Cross-tab axis prototype framing");
-        layout.Skip(16); // Cached prototype geometry. Placed objects supply the dimensions of the grid.
-        Require(layout.Consume([0, 1, role == axes.Count ? (byte)1 : (byte)0, 0, role == 0 ? (byte)0 : (byte)1, 0, 1]),
-            "Cross-tab axis prototype options");
-        string? expectedName = role == 0 ? string.Empty : axes[role - 1].Field.Name;
-        if (!row && role == 2) expectedName += "1"; // The same declared date field supplies both intervals.
-        Require(ReadString(layout) == expectedName && layout.Remaining == 0, "Cross-tab axis prototype field");
+    // Each axis contains a total prototype followed by one entry per grouping level.
+    // The end marker belongs to the opening axis, even when both sets have equal depth.
+    internal sealed class CrossTabPrototypes(int rowDepth, int columnDepth) {
+        private readonly List<string> _rows = [];
+        private readonly List<string> _columns = [];
+        private ushort _end;
+
+        internal bool Read(ushort tag, CrystalRecordReader wrapper, Func<CrystalRecordReader, string> readString) {
+            if (tag is 0x00cf or 0x00d3) {
+                Require(tag == _end && wrapper.Remaining == 0, "Cross-tab axis end");
+                _end = 0;
+                return true;
+            }
+            if (tag is not (0x00ce or 0x00d2)) return false;
+            Require(_end == 0, "Overlapping cross-tab axes");
+            bool row = tag == 0x00d2;
+            var names = row ? _rows : _columns;
+            int depth = row ? rowDepth : columnDepth;
+            int role = names.Count;
+            Require(role <= depth, "Duplicate cross-tab axis prototype");
+            var definition = wrapper.ReadRecord(row ? (ushort)0x00cd : (ushort)0x00cc, Schema);
+            var layout = definition.ReadRecord(0x00cb, Schema);
+            Require(wrapper.ReadUInt16() == (row ? 2 : 0) && wrapper.Remaining == 0 && definition.Remaining == 0
+                && layout.ReadSignedInt32() == -1, "Cross-tab axis prototype framing");
+            layout.Skip(16); // Cached prototype geometry. Placed objects supply the dimensions of the grid.
+            Require(layout.Consume([0, 1, role == depth ? (byte)1 : (byte)0, 0, role == 0 ? (byte)0 : (byte)1, 0, 1]),
+                "Cross-tab axis prototype options");
+            string name = readString(layout);
+            Require(layout.Remaining == 0 && (role != 0 || name.Length == 0), "Cross-tab axis prototype field");
+            names.Add(name);
+            _end = (ushort)(tag + 1);
+            return true;
+        }
+
+        internal void Validate(bool required, Func<bool, int, string> field) {
+            Require(_end == 0, "Unterminated cross-tab axis");
+            if (!required && _rows.Count == 0 && _columns.Count == 0) return;
+            Require(_rows.Count == rowDepth + 1 && _columns.Count == columnDepth + 1, "Incomplete cross-tab axis prototypes");
+            for (int i = 0; i < rowDepth; i++) Require(_rows[i + 1] == field(true, i), "Cross-tab row prototype field");
+            for (int i = 0; i < columnDepth; i++) {
+                // In the two-level calendar profile the second name distinguishes the same field's second interval.
+                string expected = field(false, i) + (i == 1 ? "1" : string.Empty);
+                Require(_columns[i + 1] == expected, "Cross-tab column prototype field");
+            }
+        }
     }
 
     private static readonly byte[] CrossTabObjectFormatTail =
