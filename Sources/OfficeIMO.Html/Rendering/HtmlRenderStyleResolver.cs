@@ -517,6 +517,7 @@ internal sealed partial class HtmlRenderStyleResolver {
         }
         if (!pseudoElement && tag == "table" && !HasAuthoredValue(physicalComputed, "margin-bottom") && IsInsideTableCell(element)) style.MarginBottom = 0D;
         if (!pseudoElement && tag == "fieldset") ApplyFieldsetDefaults(physicalComputed, fontSize, style);
+        if (!pseudoElement && tag == "legend") ApplyLegendDefaults(physicalComputed, style);
         if (!pseudoElement && tag == "table"
             && string.Equals(element.GetAttribute("align")?.Trim(), "center", StringComparison.OrdinalIgnoreCase)) {
             // Legacy table alignment is a presentational hint. Authored CSS margins win.

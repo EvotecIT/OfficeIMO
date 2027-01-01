@@ -10,6 +10,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private readonly ConditionalWeakTable<HtmlRenderFlowBlock, DividedBoxes> _dividedBoxes = new();
     private bool _hasRepeatedTableGroups;
     private bool _paintsBoxPart;
+    private bool _paintsContinuedPart;
     private BoxDivision? _boxDivision;
 
     /// <summary>
@@ -18,8 +19,19 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// </summary>
     private void AddDividedBoxPaint(List<HtmlRenderVisual> visuals, HtmlRenderBoxStyle style,
         double x, double y, double width, double height, IElement element) {
+        AddDividedBoxPaintCore(visuals, style, x, y, width, height, element);
+        if (style.Legend != null && !_paintsBoxPart) AddFieldsetLegend(visuals, style.Legend, x, y);
+    }
+
+    private void AddDividedBoxPaintCore(List<HtmlRenderVisual> visuals, HtmlRenderBoxStyle style,
+        double x, double y, double width, double height, IElement element) {
         int start = visuals.Count;
         bool clone = style.BoxDecorationBreak == "clone";
+        HtmlRenderBoxStyle? continued = null;
+        if (clone && style.Legend != null) {
+            continued = style.Clone();
+            continued.Legend = null;
+        }
         bool divides = (clone || _options.Mode == HtmlRenderMode.Paged) && !_paintsBoxPart && width > 0.0001D && height > 0.0001D
             && (clone || _hasRepeatedTableGroups || !style.ExplicitHeight.HasValue && style.Position == "static"
                 && (style.BorderRadius != "0" || style.BoxShadowLayerCount > 0 || style.HasDeclaredBackgroundImage
@@ -34,9 +46,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         var decoration = new HtmlRenderBoxDecoration((partX, partY, partWidth, partHeight) => {
             var part = new List<HtmlRenderVisual>();
-            AddBoxPaint(part, style, partX, partY, partWidth, partHeight, element);
+            AddBoxPaint(part, _paintsContinuedPart && continued != null ? continued : style, partX, partY, partWidth, partHeight, element);
             return part;
-        }, clone, clone ? style.BorderTopWidth + style.PaddingTop : 0D, clone ? style.BorderBottomWidth + style.PaddingBottom : 0D);
+        }, clone, clone ? style.BorderTopWidth + style.PaddingTop - (style.Legend?.Excess ?? 0D) : 0D, clone ? style.BorderBottomWidth + style.PaddingBottom : 0D);
         _diagnostics.RemoveRepeats(reported, decoration.Reported);
         KeepDecoration(visuals, start, HtmlRenderPaintPhase.BlockBackground, decoration);
     }
@@ -68,14 +80,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
     }
 
-    private IReadOnlyList<HtmlRenderVisual> PaintBoxPart(HtmlRenderBoxDecoration decoration, double x, double y, double width, double height) {
+    private IReadOnlyList<HtmlRenderVisual> PaintBoxPart(HtmlRenderBoxDecoration decoration, double x, double y, double width, double height, bool continues) {
         int reported = _diagnostics.Count;
         bool outer = _paintsBoxPart;
         _paintsBoxPart = true;
+        _paintsContinuedPart = continues;
         try {
             return decoration.Paint!(x, y, width, height);
         } finally {
             _paintsBoxPart = outer;
+            _paintsContinuedPart = false;
             _diagnostics.RemoveRepeats(reported, decoration.Reported);
         }
     }
@@ -161,14 +175,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool cutsBottom = !endsHere && (!decoration.Clone || hasEdges && !division.EdgesBelow);
         double y = cutsTop ? top + sourceTop : top;
         double height = (cutsBottom ? bottom + sourceBottom - (division.End - division.Start) : bottom) - y;
-        HtmlRenderBoxDecoration part = division.RetainsParts ? decoration.ForPart() : decoration;
+        bool continues = decoration.Continues || !startsHere;
+        HtmlRenderBoxDecoration part = division.RetainsParts ? decoration.ForPart(continues) : decoration;
         double painted = box.Y - box.LayoutY;
         int first = fragment.Count;
         if (division.RetainsParts) {
             _boxDecorations.Add(part);
             fragment.Add(new HtmlRenderLayoutBox(box.X, top + painted, box.Width, bottom - top, first, box.Source, top));
         }
-        foreach (HtmlRenderVisual visual in PaintBoxPart(decoration, box.X, y, box.Width, height)) {
+        foreach (HtmlRenderVisual visual in PaintBoxPart(decoration, box.X, y, box.Width, height, continues)) {
             // The box that measures print overflow is divided on its own.
             if (visual is HtmlRenderLayoutBox) continue;
             HtmlRenderVisual placed = visual;

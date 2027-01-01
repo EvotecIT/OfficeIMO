@@ -78,7 +78,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 IReadOnlyList<HtmlRenderVisual> marginVisuals = shaped != null
                     ? shaped.Visuals.Select(visual => visual.Translate(x, y, _paintOrder++)).ToArray()
                     : new HtmlRenderVisual[] {
-                    CaptureTextMetricProvenance(new HtmlRenderText(text, x, y + baseline - box.Font.Size, Math.Max(0.01D, width),
+                    CaptureTextMetricProvenance(new HtmlRenderText(text, x, y + baseline - box.Font.Size,
+                        Math.Max(0.01D, box.Typography.PreventTextWrapping ? Math.Max(width, lines!.Max(line => line.Width)) : width),
                         Math.Max(0.01D, (lines!.Count - 1) * lineHeight + linePaintHeight),
                         box.Font, box.Color, box.Alignment, lineHeight, _paintOrder++,
                         linkUri: null, source: marginBoxSource, semanticRole: "page-margin", layoutY: y,

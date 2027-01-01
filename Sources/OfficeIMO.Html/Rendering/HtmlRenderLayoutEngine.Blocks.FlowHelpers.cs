@@ -8,6 +8,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlRenderBoxStyle continuation = style.Clone();
         continuation.MarginTop = 0D;
         continuation.PaddingTop = 0D;
+        continuation.Legend = null;
         continuation.Borders = new HtmlRenderBorderEdges(
             continuation.Borders.Top.WithWidth(0D),
             continuation.Borders.Right,
@@ -84,7 +85,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         foreach (INode node in element.ChildNodes) {
             if (node is IText text) {
                 if (HasZeroSizeText(text.Data, style)) return true;
-            } else if (node is IElement child && !ShouldSkipElement(child)) {
+            } else if (node is IElement child && !IsOutsideContentFlow(child)) {
                 HtmlRenderBoxStyle childStyle = _styleResolver.Resolve(child, width, style);
                 if (IsInFlowInline(childStyle) && ContainsZeroSizeText(child, childStyle, width)) return true;
             }
@@ -269,7 +270,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             || includeGeneratedAfter && IncludeColumnGeneratedContent(element, HtmlPseudoElementKind.After)
                 && HasBlockGeneratedContent(element, HtmlPseudoElementKind.After, width, parentStyle)) return true;
         foreach (IElement child in (sourceNodes ?? SelectedColumnChildNodes(element)).OfType<IElement>()) {
-            if (ShouldSkipElement(child)) continue;
+            if (IsOutsideContentFlow(child)) continue;
             HtmlRenderBoxStyle style = _styleResolver.ResolveRepeatable(child, width, parentStyle,
                 out HtmlRenderStyleResolver.WidthIndependentResolution? repeatable);
             if (repeatable != null && _checkedChildStyles.Count < MaximumCheckedChildStyles)

@@ -417,6 +417,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             // traversal work before they contribute intrinsic content.
             ChargeLayoutOperation(HtmlRenderStyleResolver.DescribeSource(child));
             HtmlRenderBoxStyle childStyle = _styleResolver.Resolve(child, availableSize, parentStyle);
+            if (IsRenderedLegend(child)) childStyle = BlockifyFlexItemStyle(childStyle);
             childStyle = PrepareButtonChildStyle(child, childStyle);
             childStyle = ForwardContainingHeightBasis(child, childStyle, parentStyle);
             if (childStyle.Display == "none" || childStyle.Position == "absolute" || childStyle.Position == "fixed") continue;

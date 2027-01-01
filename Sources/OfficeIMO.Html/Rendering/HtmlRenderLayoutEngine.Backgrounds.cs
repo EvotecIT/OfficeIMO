@@ -34,6 +34,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
             MarkClippedBoxPaint(visuals, boxStart, style, source);
             return;
         }
+        if (style.Legend != null) {
+            y += style.Legend.FrameOffset;
+            height = Math.Max(0D, height - style.Legend.FrameOffset);
+        }
         int backgroundStart = visuals.Count;
         string sourceDescription = HtmlRenderStyleResolver.DescribeSource(source);
         HtmlResolvedBorderRadii radii = ResolveBoxRadii(style, width, height, source, sourceDescription);
@@ -42,8 +46,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         AddInsetBoxShadows(visuals, style, x, y, width, height, style.BorderInsets, radii, source, sourceDescription);
 
         if (paintBorders || style.UnsupportedBorderPaint.Length > 0) {
-            if (style.BorderImageLayer != null) AddBorderImagePaint(visuals, style, x, y, width, height, radii, sourceDescription);
-            else AddBorderPaint(visuals, style, x, y, width, height, radii, source, sourceDescription);
+            List<HtmlRenderVisual>? openBorder = style.Legend != null ? new List<HtmlRenderVisual>() : null;
+            ICollection<HtmlRenderVisual> border = openBorder ?? visuals;
+            if (style.BorderImageLayer != null) AddBorderImagePaint(border, style, x, y, width, height, radii, sourceDescription);
+            else AddBorderPaint(border, style, x, y, width, height, radii, source, sourceDescription);
+            if (openBorder != null) OpenBorderForLegend(visuals, openBorder, style, x, y, width, height, sourceDescription);
         }
         foreach (HtmlRenderVisual visual in visuals.Skip(backgroundStart)) visual.PaintPhase = HtmlRenderPaintPhase.BlockBackground;
         MarkClippedBoxPaint(visuals, boxStart, style, source);
