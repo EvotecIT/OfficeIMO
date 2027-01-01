@@ -35,11 +35,16 @@ public class PdfMarkdownRepeatedPictureTests {
     public void PictureInAnotherPlaceWithOtherBytesOrWithAlternativeTextIsKept() {
         Assert.Equal(3, CountPictures(Read(page => Draw("40 0 0 40 " + (50 + page * 20) + " 730"))));
         Assert.Equal(2, CountPictures(Read(page => Draw(Logo, page == 3 ? "Im2" : "Im1"))));
+        Assert.Equal(2, CountPictures(Read(page => Draw(Logo, page == 2 ? "Im2" : "Im1"))));
         Assert.Equal(3, CountPictures(Read(page => "/Figure <</MCID 0>> BDC " + Draw(Logo) + " EMC", figureText: "Company logo")));
     }
 
-    private static string Read(Func<int, string> picture, string? figureText = null) {
-        using PdfDocument document = PdfDocument.Load(BuildPages(picture, figureText));
+    [Fact]
+    public void IconBesideTheFirstLineNearThePageTopIsKept() =>
+        Assert.Equal(3, CountPictures(Read(page => Draw("10 0 0 10 180 650"), firstLine: 650)));
+
+    private static string Read(Func<int, string> picture, string? figureText = null, int firstLine = 470) {
+        using PdfDocument document = PdfDocument.Load(BuildPages(picture, figureText, firstLine));
         return document.ExtractMarkdown();
     }
 
@@ -47,8 +52,8 @@ public class PdfMarkdownRepeatedPictureTests {
 
     private static int CountPictures(string markdown) => markdown.Split(new[] { "](data:image/" }, StringSplitOptions.None).Length - 1;
 
-    /// <summary>Three Letter pages with a few lines of text between 400 and 500 points.</summary>
-    private static byte[] BuildPages(Func<int, string> picture, string? figureText = null) {
+    /// <summary>Three Letter pages with a few lines of text, between 400 and 500 points unless told otherwise.</summary>
+    private static byte[] BuildPages(Func<int, string> picture, string? figureText = null, int firstLine = 470) {
         var objects = new List<string> {
             "<< /Type /Catalog /Pages 2 0 R " + (figureText is null ? string.Empty : "/MarkInfo << /Marked true >> /StructTreeRoot 12 0 R ") + ">>",
             "<< /Type /Pages /Count 3 /Kids [6 0 R 8 0 R 10 0 R] /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> /XObject << /Im1 4 0 R /Im2 5 0 R >> >> >>",
@@ -57,7 +62,7 @@ public class PdfMarkdownRepeatedPictureTests {
             Image("0000FF>")
         };
         for (int page = 1; page <= 3; page++) {
-            string content = picture(page) + " BT /F1 12 Tf 16 TL 200 470 Td (Body of page " + page + " starts with this line of text) Tj " +
+            string content = picture(page) + " BT /F1 12 Tf 16 TL 200 " + firstLine + " Td (Body of page " + page + " starts with this line of text) Tj " +
                 "T* (and goes on with another line of the same length) Tj T* (before it ends here.) Tj ET";
             objects.Add("<< /Type /Page /Parent 2 0 R /Contents " + (objects.Count + 2) + " 0 R >>");
             objects.Add("<< /Length " + content.Length + " >>\nstream\n" + content + "\nendstream");

@@ -10,7 +10,7 @@ public static partial class PdfLogicalMarkdownExtensions {
         private const double SideBannerShare = 0.5D;
         private const double BackgroundShare = 0.9D;
 
-        private readonly Dictionary<(long X, long Y, long Width, long Height, int Length), byte[]> _written = new();
+        private readonly Dictionary<(long X, long Y, long Width, long Height, int Length), List<byte[]>> _written = new();
         private PdfLogicalPage? _page;
         private (double Left, double Bottom, double Right, double Top)? _body;
 
@@ -22,8 +22,10 @@ public static partial class PdfLogicalMarkdownExtensions {
             y -= box?.Bottom ?? 0D;
             if (!IsOutsideBody(page, x, y, width, height)) return false;
             var key = (Round(x), Round(y), Round(width), Round(height), bytes.Length);
-            if (_written.TryGetValue(key, out byte[]? written) && (ReferenceEquals(written, bytes) || written.AsSpan().SequenceEqual(bytes))) return true;
-            _written[key] = bytes;
+            // Left and right pages can alternate between two pictures in the same place.
+            if (!_written.TryGetValue(key, out List<byte[]>? written)) _written.Add(key, written = new List<byte[]>(1));
+            if (written.Exists(earlier => ReferenceEquals(earlier, bytes) || earlier.AsSpan().SequenceEqual(bytes))) return true;
+            written.Add(bytes);
             return false;
         }
 
@@ -49,8 +51,9 @@ public static partial class PdfLogicalMarkdownExtensions {
                 if (block.Kind is PdfLogicalElementKind.Header or PdfLogicalElementKind.Footer) continue;
                 left = Math.Min(left, block.XStart);
                 right = Math.Max(right, block.XEnd);
-                bottom = Math.Min(bottom, block.BaselineY);
-                top = Math.Max(top, block.BaselineY);
+                // An icon beside the first or last line stands within the height of its letters.
+                bottom = Math.Min(bottom, block.BaselineY - Math.Max(1D, block.FontSize * 0.25D));
+                top = Math.Max(top, block.BaselineY + Math.Max(1D, block.FontSize));
             }
             if (left > right) return null;
             PdfPageBox? box = page.Geometry.EffectiveBox;
