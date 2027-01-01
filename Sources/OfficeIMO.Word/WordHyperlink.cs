@@ -372,6 +372,7 @@ namespace OfficeIMO.Word {
             ArgumentNullException.ThrowIfNull(reference);
 
             OfficeXmlNode duplicate = reference.ElementNode.InsertAfterSelf(reference.ElementNode.Clone());
+            WordContentParts.CopyDrawings(reference._document, duplicate);
             reference.MarkChanged();
             return new WordHyperlink(reference._document, reference._paragraphNode, duplicate);
         }

@@ -94,13 +94,14 @@ namespace OfficeIMO.Word {
             (string contentType, string programId) = GetObjectInfo(fileName);
             string packageId = owner.AddEmbeddedPackagePart(contentType, File.ReadAllBytes(fileName));
 
+            string shapeId = WordDrawingIdAllocator.ReserveObjectShape(_document);
             OfficeXmlNode last = paragraphNode.LastChild;
             OfficeXmlNode before = last.LocalName == "extLst" ? last : OfficeXmlNode.None;
             OfficeXmlNode run;
             if (paragraphNode.Tree is { } tree) {
-                run = paragraphNode.InsertBefore(CreateObjectRun(paragraphNode, tree, imageId, packageId, programId, width, height), before);
+                run = paragraphNode.InsertBefore(CreateObjectRun(paragraphNode, tree, shapeId, imageId, packageId, programId, width, height), before);
             } else {
-                byte[] markup = Encoding.UTF8.GetBytes(CreateObjectRunMarkup(imageId, packageId, programId, width, height));
+                byte[] markup = Encoding.UTF8.GetBytes(CreateObjectRunMarkup(shapeId, imageId, packageId, programId, width, height));
                 OfficeXmlTree fragment = OfficeXmlTree.Parse(markup, markup.Length, new OfficeXmlNamespaces.Table());
                 run = paragraphNode.InsertFragment(fragment, before, before.Exists ? before.PreviousSibling : last);
             }
@@ -108,7 +109,7 @@ namespace OfficeIMO.Word {
             return run;
         }
 
-        private static OfficeXmlNode CreateObjectRun(OfficeXmlNode paragraph, OfficeXmlTree tree, string imageId, string packageId,
+        private static OfficeXmlNode CreateObjectRun(OfficeXmlNode paragraph, OfficeXmlTree tree, string shapeId, string imageId, string packageId,
             string programId, double width, double height) {
             const int W = OfficeXmlNamespaces.WordprocessingML;
             const int V = OfficeXmlNamespaces.Vml;
@@ -118,10 +119,10 @@ namespace OfficeIMO.Word {
             tree.SetAttribute(objectNode.Node, "http://schemas.microsoft.com/office/word/2010/wordml", "anchorId", "3C42CF0C", "w14");
 
             AppendPictureShapeType(objectNode);
-            OfficeXmlNode shape = Add(objectNode, V, "shape", (0, "id", "_x0000_i1029"), (0, "style", ObjectStyle(width, height)),
+            OfficeXmlNode shape = Add(objectNode, V, "shape", (0, "id", shapeId), (0, "style", ObjectStyle(width, height)),
                 (O, "ole", "false"), (0, "type", "#_x0000_t75"));
             Add(shape, V, "imagedata", (O, "title", ""), (OfficeXmlNamespaces.Relationships, "id", imageId));
-            Add(objectNode, O, "OLEObject", (0, "Type", "Embed"), (0, "ProgID", programId), (0, "ShapeID", "_x0000_i1029"),
+            Add(objectNode, O, "OLEObject", (0, "Type", "Embed"), (0, "ProgID", programId), (0, "ShapeID", shapeId),
                 (0, "DrawAspect", "Content"), (0, "ObjectID", NewObjectId()),
                 (OfficeXmlNamespaces.Relationships, "id", packageId));
             return run;
@@ -162,6 +163,27 @@ namespace OfficeIMO.Word {
             return child;
         }
 
+        /// <summary>The id of the shape that an <c>o:OLEObject</c> or <c>w:control</c> names, or null for other elements.</summary>
+        internal static string? ShapeIdOf(OfficeXmlNode element) =>
+            element.Is(OfficeXmlNamespaces.VmlOffice, "OLEObject") ? element.Attribute("ShapeID")
+            : element.Is(WordXml.W, "control") ? element.Attribute(WordXml.W, "shapeid") : null;
+
+        /// <summary>Gives a copied <c>o:OLEObject</c> or <c>w:control</c> and its shape ids of their own, and returns the shape's.</summary>
+        internal static string AssignNewIds(WordDocument document, OfficeXmlNode element) {
+            string? previous = ShapeIdOf(element);
+            string id = WordDrawingIdAllocator.ReserveObjectShape(document);
+            foreach (OfficeXmlNode shape in element.Parent.Children().ToList()) {
+                if (shape.Attribute("id") == previous) shape.SetAttribute("id", id);
+            }
+            if (element.LocalName == "OLEObject") {
+                element.SetAttribute("ShapeID", id);
+                element.SetAttribute("ObjectID", NewObjectId());
+            } else {
+                element.SetAttribute(WordXml.W, "shapeid", id);
+            }
+            return id;
+        }
+
         // An OLE object id is an underscore and a number up to Int32.MaxValue.
         private static string NewObjectId() =>
             "_" + (Guid.NewGuid().GetHashCode() & int.MaxValue).ToString(CultureInfo.InvariantCulture);
@@ -170,7 +192,7 @@ namespace OfficeIMO.Word {
             "width:" + OfficeRoundTripText.Format(width, CultureInfo.InvariantCulture) + "pt;height:" +
             OfficeRoundTripText.Format(height, CultureInfo.InvariantCulture) + "pt";
 
-        private static string CreateObjectRunMarkup(string imageId, string packageId, string programId, double width, double height) {
+        private static string CreateObjectRunMarkup(string shapeId, string imageId, string packageId, string programId, double width, double height) {
             string style = ObjectStyle(width, height);
             var xml = new StringBuilder(2048);
             xml.Append("<w:r xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\" xmlns:v=\"urn:schemas-microsoft-com:vml\"")
@@ -182,10 +204,10 @@ namespace OfficeIMO.Word {
             foreach (string equation in ShapeTypeFormulas) xml.Append("<v:f eqn=\"").Append(equation).Append("\" />");
             xml.Append("</v:formulas><v:path gradientshapeok=\"true\" o:connecttype=\"rect\" o:extrusionok=\"false\" />")
                 .Append("<o:lock v:ext=\"edit\" aspectratio=\"true\" /></v:shapetype>")
-                .Append("<v:shape id=\"_x0000_i1029\" style=\"").Append(style).Append("\" o:ole=\"false\" type=\"#_x0000_t75\">")
+                .Append("<v:shape id=\"").Append(shapeId).Append("\" style=\"").Append(style).Append("\" o:ole=\"false\" type=\"#_x0000_t75\">")
                 .Append("<v:imagedata o:title=\"\" r:id=\"").Append(SecurityElement.Escape(imageId)).Append("\" /></v:shape>")
                 .Append("<o:OLEObject Type=\"Embed\" ProgID=\"").Append(SecurityElement.Escape(programId))
-                .Append("\" ShapeID=\"_x0000_i1029\" DrawAspect=\"Content\" ObjectID=\"").Append(NewObjectId())
+                .Append("\" ShapeID=\"").Append(shapeId).Append("\" DrawAspect=\"Content\" ObjectID=\"").Append(NewObjectId())
                 .Append("\" r:id=\"").Append(SecurityElement.Escape(packageId)).Append("\" /></w:object></w:r>");
             return xml.ToString();
         }

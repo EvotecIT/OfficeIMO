@@ -166,8 +166,10 @@ namespace OfficeIMO.Word {
                             : model.Package.GetPartName(relationship.TargetPartName);
                         if (target != null && WordPackagePartCopier.IsCopiedWithContent(relationship.Type)) {
                             copier ??= new WordPackagePartCopier(model.Package, model.Package);
+                            string copied = copier.Copy(target);
+                            copier.CopyDiagramDrawing(relationship.Type, copied, sourcePart, destinationPart);
                             id = model.Package.AddRelationship(destinationPart, relationship.Type,
-                                OfficeOpcPartNames.GetRelativeTarget(destinationPart, copier.Copy(target)));
+                                OfficeOpcPartNames.GetRelativeTarget(destinationPart, copied));
                         } else if (samePart) {
                             id = relationship.Id;
                         } else {
