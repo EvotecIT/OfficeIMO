@@ -128,8 +128,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             plan = ProjectMultiColumnPaintOverflow(plan, targetHeight, pageBands);
         pageBands?.ValidateExtent(declaredHeight ?? 0D);
         if (pageBands == null && (hadPhysicalColumnBands || declaredHeight.HasValue || style.ColumnFill != "auto"))
-            plan = ProjectMultiColumnPaintOverflow(plan, targetHeight, pageBands,
-                declaredHeight < _activePageGeometry.ContentHeight - 0.0001D && _options.Mode == HtmlRenderMode.Paged ? requestedCount : null);
+            plan = ProjectMultiColumnPaintOverflow(plan, targetHeight, pageBands);
         if (pageBands != null && _columnPaginationAttempt is { } attempt
             && ReferenceEquals(attempt.Element, element)) attempt.Context = pageBands.Context;
         EnsureMultiColumnLimit(plan.ColumnCount, pageBands);
@@ -166,11 +165,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         AddColumnRuleVisuals(visuals, style, contentX, contentY, columnWidth, gap,
             plan.PaintColumnCount, contentHeight, source, plan.RuleBands);
         foreach (MultiColumnFragment fragment in plan.PaintFragments) {
-            double x = contentX + fragment.Column * (columnWidth + gap);
+            double x = contentX + fragment.Column * (columnWidth + gap) + fragment.X;
             double y = contentY + fragment.Y;
             IReadOnlyList<HtmlRenderVisual> fragmentVisuals = SliceColumnFragmentVisuals(fragment);
             foreach (HtmlRenderVisual visual in fragmentVisuals) {
-                visuals.Add(visual.Translate(x, y, visuals.Count));
+                visuals.Add(PlaceColumnVisual(fragment, requestedCount, visual.Translate(x, y, visuals.Count)));
             }
         }
         AppendColumnsPositionedVisuals(element, style, boxWidth, boxHeight, PositionedPaintBand.NonNegative, visuals, positionedRunningStringAssignments);
@@ -232,8 +231,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
             int band = pageBands.BandForColumn(fragment.Column);
             if (band <= last || fragment.End <= fragment.Start + 0.0001D || !content.Contains(fragment.Block)) continue;
             last = band;
-            if (FindColumnProgress(fragment.Block, fragment.Start) is { } progress)
+            if (FindColumnProgress(fragment.Block, fragment.Start) is { } progress) {
+                RecordContainingHeights(fragment.Block, fragment.Start, progress);
                 yield return new HtmlInlineBreakProgress(pageBands.Start(band), progress.LogicalCharacters, progress.OwnerElement, progress.IsBlockEntry);
+            }
         }
     }
 
@@ -722,10 +723,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private static IEnumerable<HtmlCssRunningStringAssignment> EnumerateMultiColumnRunningStringAssignments(
         MultiColumnPlan plan,
         double offsetY) {
-        double totalFlowHeight = plan.PaintFragments.Where(fragment => fragment.CarriesSourceFlow).Sum(fragment => fragment.Height);
+        double totalFlowHeight = plan.PaintFragments.Where(fragment => fragment.CarriesSourceFlow && fragment.Box == null).Sum(fragment => fragment.Height);
         double flowOffset = 0D;
         foreach (MultiColumnFragment fragment in plan.PaintFragments) {
-            if (!fragment.CarriesSourceFlow) continue;
+            // The block around a positioned box has its running strings.
+            if (!fragment.CarriesSourceFlow || fragment.Box != null) continue;
             bool finalFragment = fragment.End >= fragment.Block.Height - 0.0001D;
             foreach (HtmlCssRunningStringAssignment assignment in fragment.Block.RunningStringAssignments) {
                 if (assignment.Offset < fragment.Start - 0.0001D
@@ -845,6 +847,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
         internal double? BackgroundWindowEnd { get; }
         /// <summary>Whether cloned boxes repeat their edges around this fragment.</summary>
         internal bool RepeatsEdges { get; }
+        /// <summary>The distance of a positioned box from the left edge of the column.</summary>
+        internal double X { get; private init; }
+        /// <summary>The same object for all parts of a positioned box, or null for the content of the columns.</summary>
+        internal object? Box { get; private init; }
+        internal MultiColumnFragment InBox(object box, double x) => Copy(Column, Y, X + x, box);
+        internal MultiColumnFragment MoveTo(int column, double y) => Copy(column, y, X, Box);
+        private MultiColumnFragment Copy(int column, double y, double x, object? box) =>
+            new(Block, Start, End, column, y, CarriesSourceFlow, BackgroundWindowEnd, RepeatsEdges) { Repeats = Repeats, X = x, Box = box };
         internal double Height => Math.Max(0.01D, End - Start);
         /// <summary>The header and footer that a table repeats in this column, above and below the fragment.</summary>
         internal ColumnTableRepeats? Repeats { get; init; }

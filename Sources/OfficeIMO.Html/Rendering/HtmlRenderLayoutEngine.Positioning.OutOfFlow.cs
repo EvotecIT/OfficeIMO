@@ -213,7 +213,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double requestHeight = hasRect ? rect!.Height : containingHeight;
         double requestOriginX = hasRect ? rect!.X : 0D;
         double requestOriginY = hasRect ? rect!.Y : 0D;
+        double heightBefore = hasRect || _columnContentDepth == 0 || request.IsViewportFixed ? 0D : ResumedContainingHeight(request.ContainingBlock);
+        requestHeight += heightBefore;
         PositionedLayer layer = request.Resolve(this, requestWidth, requestHeight);
+        if (heightBefore > 0D && !KeepsStaticTop(request)) {
+            // The box keeps its distance from the start of its containing block. Boxes above this page are there already.
+            if (layer.Y < heightBefore - 0.0001D) return;
+            originY -= heightBefore;
+        } else if (heightBefore > 0D && _resumedContent is { } resumed && !ContainsElementOrSelf(request.Element, resumed.Content)
+            && GetDocumentOrder(request.Element) < GetDocumentOrder(resumed.Content)) return;
         if (IsPlacedByPages(request)) {
             foreach (HtmlRenderVisual anchor in CreatePositionedAnchors(request, layer, requestWidth, requestHeight,
                 originX + requestOriginX, originY + requestOriginY)) visuals.Add(anchor.Translate(0D, 0D, visuals.Count));
@@ -245,8 +253,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 || _emptyColumnBreakThreshold.HasValue && !request.Element.HasChildNodes
                     && request.Style.ExplicitHeight.HasValue && !request.Style.AvoidBreakInside
                     && !IsAtomicPaginationOwner(request.Style) && !HasBlockSizeContainment(request.Element));
+        bool dividedByColumns = _columnContentDepth > 0 && request.Style.Position == "absolute" && !request.IsViewportFixed && clipEnvelopes.Count == 0;
+        _hasColumnBoxes |= dividedByColumns;
         foreach (HtmlRenderVisual visual in layer.Block.Visuals) {
             HtmlRenderVisual painted = visual.Translate(originX + requestOriginX + layer.X, originY + requestOriginY + layer.Y, visuals.Count);
+            if (dividedByColumns) painted.IdentifyPaintProjection(new ColumnBoxPaint(layer.Block, visual.X, visual.Y, visual.Height));
             visuals.Add(ApplyFixedLegacyClipEnvelopes(painted, clipEnvelopes)
                 .IdentifyOutOfFlowPaint(followsColumnStaticPosition));
         }

@@ -298,11 +298,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
             plan.PaintColumnCount, partitionHeight, source, plan.RuleBands,
             extendToPageFragmentEnd: extendRuleToPageFragmentEnd);
         foreach (MultiColumnFragment fragment in plan.PaintFragments) {
-            double x = fragment.Column * (columnWidth + gap);
+            double x = fragment.Column * (columnWidth + gap) + fragment.X;
             double y = fragment.Y;
             IReadOnlyList<HtmlRenderVisual> fragmentVisuals = SliceColumnFragmentVisuals(fragment);
             foreach (HtmlRenderVisual visual in fragmentVisuals) {
-                visuals.Add(visual.Translate(x, y, visuals.Count));
+                visuals.Add(PlaceColumnVisual(fragment, requestedCount, visual.Translate(x, y, visuals.Count)));
             }
         }
 

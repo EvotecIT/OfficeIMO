@@ -18,7 +18,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         _floatPlacements.Clear();
         _pagedColumnHolders.Clear();
         _columnEndedBoxes.Clear();
+        _hasColumnBoxes = _hasColumnBoxParts = _columnBoxesContinue = false;
         _columnHeightsBeforePages.Clear();
+        _containingHeightsBeforePages.Clear();
+        _resumedContent = null;
         _pagedColumnRegions.Clear();
         _movingRowColumns.Clear();
         _pagedColumnsInside.Clear();
@@ -37,8 +40,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private readonly HashSet<IElement> _columnPageBreakRegions = new();
 
     private bool RegisterColumnPageBreaks(IElement element, ColumnFlowBreaks breaks, bool pagedColumnRegion) {
+        bool boxBreaks = HasPageBreaksInColumnBoxes(breaks.Children);
+        _columnBoxesContinue |= pagedColumnRegion && (boxBreaks || ResolveContinuedColumnBoxes(breaks.Children).Count > 0);
         // Without pages these breaks have nothing to break.
-        if (_options.Mode != HtmlRenderMode.Paged || !breaks.HasPageBreaks && !HasNestedPageBreaks(element)) return false;
+        if (_options.Mode != HtmlRenderMode.Paged || !breaks.HasPageBreaks && !HasNestedPageBreaks(element) && !boxBreaks) return false;
         if (pagedColumnRegion) _columnPageBreakRegions.Add(element);
         else ReportColumnPageBreaks(element);
         return pagedColumnRegion;

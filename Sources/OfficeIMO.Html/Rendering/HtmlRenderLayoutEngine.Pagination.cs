@@ -321,7 +321,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                             pageHeight = pageGeometry.Height;
                             contentHeight = ResolvePageBodyContentHeight(pages.Count + 1, pageGeometry);
                         }
-                        if (continuationProgress.HasValue && CutsFloat(block, blockOffset)) continuationProgress = null;
+                        if (continuationProgress.HasValue && (CutsFloat(block, blockOffset) || CutsColumnBox(block, blockOffset))) continuationProgress = null;
                         if (RequiresPageRelayout(block, pageGeometry) && !KeepsColumnsOnPage(block, pageGeometry, continuationProgress?.OwnerElement)) {
                             if (continuationProgress.HasValue) ReopenColumnRegionsFrom(block.OwnerElement, continuationProgress.Value.OwnerElement);
                             if (continuationProgress.HasValue
@@ -383,6 +383,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IReadOnlyList<HtmlRenderPage> finished = ProjectRelativePagedPaint(pages);
         finished = _options.FlowPlacement is { } placement
             ? CompleteFlowPlacement(placement, finished, flowPageCount, y) : ApplyPageMarginContent(finished);
+        ReportColumnsOutsidePages(finished);
         // Print fitting may lay the pages out again, so it draws their effects once it knows that they are final.
         if (!CapturePrintLayoutBoxes) finished = ProjectPaintEffects(finished);
         finished = CompleteBoxDecorations(finished);
