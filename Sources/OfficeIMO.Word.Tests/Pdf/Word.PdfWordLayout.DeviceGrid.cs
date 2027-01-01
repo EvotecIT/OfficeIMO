@@ -305,6 +305,22 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(column * 0.24D, Assert.Single(pdf.GetPage(1).Letters).StartBaseLine.X, 2);
     }
 
+    // An upright border is centred on the 1/300 inch step of its edge, 300 for one inch. The larger half of an odd number of steps lies before it.
+    [Theory]
+    [InlineData(1, 299D, 1D)]
+    [InlineData(4, 299D, 2D)]
+    [InlineData(6, 298D, 3D)]
+    public void WordForMacCentresUprightBordersOnTheirEdge(int size, double first, double steps) {
+        string border = $"w:val=\"single\" w:sz=\"{size}\" w:color=\"FF0000\"/>";
+        using PdfPigDocument pdf = RenderOnDeviceGrid("<w:tbl><w:tblPr><w:tblW w:w=\"2000\" w:type=\"dxa\"/><w:tblLayout w:type=\"fixed\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"1000\"/><w:gridCol w:w=\"1000\"/></w:tblGrid>" +
+            $"<w:tr><w:tc><w:tcPr><w:tcW w:w=\"1000\" w:type=\"dxa\"/></w:tcPr><w:p/></w:tc><w:tc><w:tcPr><w:tcW w:w=\"1000\" w:type=\"dxa\"/><w:tcBorders><w:left {border}</w:tcBorders></w:tcPr><w:p/></w:tc></w:tr></w:tbl>" +
+            GridParagraph(GridText("E", 20)), 440, WordPdfWordEdition.WordForMac);
+
+        var line = Assert.Single(pdf.GetPage(1).Paths.Where(path => path.IsFilled).SelectMany(path => path)).GetBoundingRectangle()!.Value;
+        Assert.Equal(first * 0.24D, line.Left, 2);
+        Assert.Equal(steps * 0.24D, line.Width, 2);
+    }
+
     // A 12 point Arial line is 57 whole steps high in Word for Mac. Half of that, the leading of one and a half lines, counts as 28 steps,
     // so the 86 step line leaves 58 for the text, 11 of them below the baseline.
     [Fact]
