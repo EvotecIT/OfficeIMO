@@ -321,7 +321,8 @@ namespace OfficeIMO.Tests {
                 .Single(shape => shape.Kind == LegacyPptShapeKind.Group);
             Assert.Equal(originalChild.Bounds.Left + 10,
                 savedGroup.Children[0].Bounds.Left);
-            Assert.Equal(18D,
+            // The stored turn of a shape with one flip runs the other way.
+            Assert.Equal(342D,
                 savedGroup.Children[0].Transform.RotationDegrees);
             Assert.True(savedGroup.Children[0].Transform.FlipVertical);
             Assert.Equal(original.Package.UserEdits.Count + 1,
@@ -396,11 +397,11 @@ namespace OfficeIMO.Tests {
             Assert.True(group.Is(p, "grpSp"));
             OfficeXmlNode projected = group.Child(p, "grpSpPr").Child(a, "xfrm");
 
-            Assert.Equal(15 * 60000, projected.Int32Attribute("rot"));
+            Assert.Equal(345 * 60000, projected.Int32Attribute("rot"));
             Assert.True(projected.BooleanAttribute("flipH"));
             Assert.Null(projected.BooleanAttribute("flipV"));
             var wrapper = new PowerPointGroupShape(slide, group.Tree!, group.Node);
-            Assert.Equal(15D, wrapper.Rotation);
+            Assert.Equal(345D, wrapper.Rotation);
             wrapper.Rotation = 20D;
             wrapper.VerticalFlip = true;
             Assert.Equal(20D, wrapper.Rotation);
@@ -577,15 +578,17 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void NormalLoad_ProjectsOnlyProvenExactPresetAdjustments() {
+        public void NormalLoad_ProjectsPresetAdjustments() {
             using PowerPointDocument presentation = PowerPointDocument.Load(
                 AdjustedShapesFixturePath);
             PowerPointSlide slide = Assert.Single(presentation.Slides);
 
             Assert.Equal("val 30000", GetAdjustmentFormula(slide, "Round", "adj"));
             Assert.Equal("val 40000", GetAdjustmentFormula(slide, "Donut", "adj"));
-            Assert.Null(GetAdjustmentFormula(slide, "Chevron", "adj"));
-            Assert.Null(GetAdjustmentFormula(slide, "Arrow", "adj1"));
+            // The point starts at a quarter of the width, which DrawingML measures from the other side in shares of the height.
+            Assert.Equal("val 125036", GetAdjustmentFormula(slide, "Chevron", "adj"));
+            // A shaft whose first edge lies below the middle is only a line in PowerPoint.
+            Assert.Equal("val 0", GetAdjustmentFormula(slide, "Arrow", "adj1"));
             Assert.Null(GetAdjustmentFormula(slide, "Trapezoid", "adj"));
             Assert.Null(GetAdjustmentFormula(slide, "Arc", "adj1"));
             Assert.Empty(presentation.ValidateWithSchema());

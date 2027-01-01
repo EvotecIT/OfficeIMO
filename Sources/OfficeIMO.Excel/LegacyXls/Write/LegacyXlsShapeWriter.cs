@@ -185,15 +185,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             if (isKnown) {
                 IReadOnlyDictionary<string, long> adjustments = OfficeDrawingGeometryReader.ReadAdjustmentValues(preset.Child(A, "avLst"));
                 IReadOnlyDictionary<string, long> defaults = OfficeShapePresets.GetDefaultAdjustments(type.ToOpenXmlToken());
-                string[] changed = adjustments.Where(pair => !defaults.TryGetValue(pair.Key, out long value) || value != pair.Value).Select(static pair => pair.Key).ToArray();
-                isAdjusted = changed.Length != 0;
-                IReadOnlyList<OfficeArtPresetAdjustment> known = OfficeArtPresetShapes.GetAdjustments(shapeType);
-                if (!OfficeArtPresetShapes.IsDrawnDifferently(shapeType) && changed.All(name => known.Any(item => IsNamed(item, name)))) {
-                    foreach (OfficeArtPresetAdjustment item in known.OrderBy(static item => item.Slot)) {
-                        long? own = adjustments.Where(pair => IsNamed(item, pair.Key)).Select(static pair => (long?)pair.Value).FirstOrDefault();
-                        // The defaults of the two formats differ, so a shape without adjustments can need one here.
-                        if (item.FromDrawing(own, placement.Width, placement.Height) is int value) table.Add((ushort)(0x0147 + item.Slot), unchecked((uint)value));
-                    }
+                isAdjusted = adjustments.Any(pair => !defaults.TryGetValue(pair.Key, out long value) || value != pair.Value);
+                if (OfficeArtPresetShapes.TryWriteAdjustments(shapeType, type.ToOpenXmlToken(), adjustments, placement.Width, placement.Height, out IReadOnlyList<(int Slot, int Value)> values)) {
+                    foreach ((int slot, int value) in values) table.Add((ushort)(0x0147 + slot), unchecked((uint)value));
                     return true;
                 }
             }
@@ -209,9 +203,6 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             if (isAdjusted) Approximate("the adjustments of some preset shapes");
             return isKnown;
         }
-
-        // The first adjustment is called adj or adj1.
-        private static bool IsNamed(OfficeArtPresetAdjustment adjustment, string name) => adjustment.Name == name || adjustment.Name is "adj" or "adj1" && name is "adj" or "adj1";
 
         private static uint Flips(OfficeXmlNode transform) =>
             (transform.BooleanAttribute("flipH") == true ? 0x40U : 0U) | (transform.BooleanAttribute("flipV") == true ? 0x80U : 0U);

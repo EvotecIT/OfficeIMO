@@ -20,6 +20,8 @@ public class PowerPointGeometryPasswordPosterTests {
         Assert.Equal(new[] { ("adj", 19098L), ("hf", 105146L), ("vf", 50000L) }, star.AdjustmentValues.Select(item => (item.Key, item.Value)));
         star.SetAdjustmentValue("vf", null);
         Assert.Empty(star.AdjustmentValues);
+        // PowerPoint doesn't open a file whose shape has an adjustment of another shape.
+        Assert.Throws<ArgumentException>(() => star.SetAdjustmentValue("adj1", 1));
     }
 
     [Fact]

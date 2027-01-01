@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Excel"
+  ],
+  "description": "Saved `.ppt` files open in PowerPoint without black outlines around shapes that have none, with the bullets and indents of content placeholders, and with turned and mirrored shapes in their right size and angle, which are also read that way. Gradients that fade to transparent no longer run the wrong way in `.ppt` and `.xls` files, double and triple outlines are kept, and `SetAdjustmentValue` refuses an adjustment the shape doesn't have, because PowerPoint can't open such a file.",
+  "pr": 5333
+}
