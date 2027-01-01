@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using PdfCore = OfficeIMO.Pdf;
 
 namespace OfficeIMO.Word.Pdf {
@@ -34,15 +35,22 @@ namespace OfficeIMO.Word.Pdf {
         private static bool IsInNativeFilledBoxOfCell(OfficeXmlNode text, OfficeXmlNode cell) {
             foreach (OfficeXmlNode ancestor in text.Ancestors()) {
                 if (ancestor.Equals(cell)) return false;
-                if (ancestor.Is(WordXml.Wps, "wsp")) {
-                    OfficeXmlNode properties = ancestor.Child(WordXml.Wps, "spPr");
-                    if (properties.Elements().Any(child => child.LocalName is "gradFill" or "pattFill" or "blipFill" ||
-                        child.LocalName == "solidFill" && (!TryGetNativeDrawingSolidFillColor(properties, out global::OfficeIMO.OfficeColor own, GetNativeDrawingThemeColors(ancestor)) || own.A > 0)) ||
-                        !properties.Child(WordXml.A, "noFill").Exists &&
-                        ancestor.Child(WordXml.Wps, "style").Child(WordXml.A, "fillRef").Attribute("idx") is { } index && index != "0") return true;
-                }
+                if (ancestor.Is(WordXml.Wps, "wsp") && HasNativeVisibleBoxFill(ancestor)) return true;
             }
             return false;
+        }
+
+        // The shape's own fill comes before the one of its style, also when it is transparent.
+        private static bool HasNativeVisibleBoxFill(OfficeXmlNode shape) {
+            OfficeXmlNode properties = shape.Child(WordXml.Wps, "spPr");
+            var colors = GetNativeDrawingThemeColors(shape);
+            if (properties.Child(WordXml.A, "noFill").Exists) return false;
+            if (properties.Child(WordXml.A, "gradFill").Exists)
+                return !TryGetNativeDrawingGradientFill(properties, out OfficeLinearGradient? gradient, colors) || gradient!.Stops.Any(stop => stop.Color.A > 0);
+            if (properties.Child(WordXml.A, "solidFill").Exists)
+                return !TryGetNativeDrawingSolidFillColor(properties, out global::OfficeIMO.OfficeColor own, colors) || own.A > 0;
+            return properties.Elements().Any(child => child.LocalName is "pattFill" or "blipFill") ||
+                shape.Child(WordXml.Wps, "style").Child(WordXml.A, "fillRef").Attribute("idx") is { } index && index != "0";
         }
 
         private readonly struct NativeConfiguredCellFillScope : IDisposable {

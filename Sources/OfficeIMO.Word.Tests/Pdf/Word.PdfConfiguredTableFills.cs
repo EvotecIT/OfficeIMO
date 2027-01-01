@@ -51,7 +51,10 @@ public partial class Word {
     [InlineData("<a:noFill/>", 1D)]
     [InlineData("<a:solidFill><a:srgbClr val=\"FFFFFF\"><a:alpha val=\"0\"/></a:srgbClr></a:solidFill>", 1D)]
     [InlineData("<a:solidFill><a:srgbClr val=\"FFFFFF\"><a:alpha val=\"0\"/><a:alphaOff val=\"100000\"/></a:srgbClr></a:solidFill>", 0D)]
-    public void SaveAsPdf_ATableInATextBoxTakesItsTextColorFromWhatIsBehindIt(string fill, double expected) {
+    [InlineData("<a:gradFill><a:gsLst><a:gs pos=\"0\"><a:srgbClr val=\"FFFFFF\"><a:alpha val=\"0\"/></a:srgbClr></a:gs><a:gs pos=\"100000\"><a:srgbClr val=\"FFFFFF\"><a:alpha val=\"0\"/></a:srgbClr></a:gs></a:gsLst></a:gradFill>", 1D)]
+    [InlineData("<a:solidFill><a:srgbClr val=\"FFFFFF\"><a:alpha val=\"0\"/></a:srgbClr></a:solidFill>", 1D, true)]
+    [InlineData("", 0D, true)]
+    public void SaveAsPdf_ATableInATextBoxTakesItsTextColorFromWhatIsBehindIt(string fill, double expected, bool styled = false) {
         static string Table(params string[] cells) => "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid>" +
             string.Concat(cells.Select(_ => "<w:gridCol w:w=\"4000\"/>")) + "</w:tblGrid><w:tr>" +
             string.Concat(cells.Select(content => $"<w:tc><w:tcPr><w:tcW w:w=\"4000\" w:type=\"dxa\"/></w:tcPr>{content}</w:tc>")) + "</w:tr></w:tbl>";
@@ -59,7 +62,7 @@ public partial class Word {
             "<wp:extent cx=\"1905000\" cy=\"635000\"/><wp:docPr id=\"9\" name=\"Box\"/><a:graphic xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\">" +
             "<a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><wps:wsp xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\">" +
             "<wps:cNvSpPr txBox=\"1\"/><wps:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"1905000\" cy=\"635000\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom>" +
-            fill + "</wps:spPr><wps:txbx><w:txbxContent>" + Table("<w:p><w:r><w:t>N</w:t></w:r></w:p>") + "<w:p/></w:txbxContent></wps:txbx><wps:bodyPr/></wps:wsp></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>";
+            fill + "</wps:spPr>" + (styled ? "<wps:style><a:lnRef idx=\"0\"/><a:fillRef idx=\"1\"><a:srgbClr val=\"FFFFFF\"/></a:fillRef><a:effectRef idx=\"0\"/><a:fontRef idx=\"minor\"/></wps:style>" : "") + "<wps:txbx><w:txbxContent>" + Table("<w:p><w:r><w:t>N</w:t></w:r></w:p>") + "<w:p/></w:txbxContent></wps:txbx><wps:bodyPr/></wps:wsp></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>";
         var style = new PdfTableStyle { HeaderFill = null, CellFills = new Dictionary<(int Row, int Column), OfficeColor> { [(0, 1)] = OfficeColor.Parse("102040") } };
         using PdfPigDocument pdf = RenderTextFlow(Table("<w:p/>", box) + "<w:p/>", string.Format(TextFlowDefaults, string.Empty), tableStyle: style);
         var color = pdf.GetPage(1).Letters.Single(letter => letter.Value == "N").Color.ToRGBValues();
