@@ -24,9 +24,8 @@ OfficeIMO renders HTML, MHTML and site bundles to PDF, images and Office formats
 
 ## Tables, columns and page breaks
 
+- **Page header text from positioned boxes in columns**: Change a running header (`string-set`) on the page that shows the text when a page break moves it inside an absolutely positioned box in columns.
 - **Memory of very long tables**: Release the parsed document and its styles in blocks of rows too, which are about half of what a PDF of 100,000 rows still needs during layout. Layout that starts again, such as for a print size or page references, still needs the rows.
-- **Columns on changing pages**: Keep content in order and in place in columns beside floats and tables, with tall notes and figures, or across pages of different sizes.
-- **Long positioned boxes in columns**: Repeat table headers and follow page breaks in positioned boxes that continue through the columns around them, and continue such boxes in columns with a fixed height.
 
 ## Images, colors and math
 

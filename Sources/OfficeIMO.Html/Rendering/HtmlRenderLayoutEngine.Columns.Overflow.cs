@@ -29,7 +29,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// consuming the space in which following normal-flow siblings are placed.
     /// </summary>
     private MultiColumnPlan ProjectMultiColumnPaintOverflow(MultiColumnPlan plan, double targetHeight,
-        ColumnPageBands? pageBands, int? columnsForBoxes = null) {
+        ColumnPageBands? pageBands, bool insideBox = false) {
         var painted = new List<MultiColumnFragment>();
         var projected = new HashSet<HtmlRenderFlowBlock>();
         bool changed = false;
@@ -37,47 +37,73 @@ internal sealed partial class HtmlRenderLayoutEngine {
             CheckCancellation();
             ChargeLayoutOperation("column visible overflow projection");
             if (projected.Contains(fragment.Block)) continue;
-            if (fragment.Start <= 0.0001D && fragment.Block.ColumnOverflowContent is { } overflow
-                && overflow.Height > fragment.Block.Height + 0.0001D) {
-                MultiColumnPlan paint = BuildMultiColumnPlan(new[] { overflow }, targetHeight,
+            HtmlRenderFlowBlock? overflow = fragment.Start <= 0.0001D && fragment.Block.ColumnOverflowContent is { } content
+                && content.Height > fragment.Block.Height + 0.0001D ? content : null;
+            if (overflow == null && !_hasColumnBoxes) {
+                painted.Add(fragment);
+                continue;
+            }
+            HtmlRenderFlowBlock source = overflow ?? fragment.Block;
+            IReadOnlyList<ColumnPaintRun> runs = ResolveColumnPaintRuns(source, insideBox);
+            MultiColumnFragment[] parts = Array.Empty<MultiColumnFragment>();
+            var boxes = new Dictionary<ColumnPaintRun, MultiColumnPlan>();
+            if (runs.Any(run => run.Box != null)) {
+                parts = plan.Fragments.Where(item => ReferenceEquals(item.Block, fragment.Block)).ToArray();
+                bool stays = overflow == null;
+                foreach (ColumnPaintRun run in runs) {
+                    if (run.Box == null) continue;
+                    MultiColumnPlan box = PlanColumnBox(run, parts, targetHeight, _options.MaxColumns, throwOnLimit: true, pageBands, plan.Notes, plan.Floats);
+                    boxes.Add(run, box);
+                    stays &= StaysInFragment(run, box, parts);
+                }
+                if (stays) boxes.Clear();
+            }
+            if (overflow == null && boxes.Count == 0) {
+                painted.Add(fragment);
+                continue;
+            }
+            IReadOnlyList<MultiColumnFragment> paint = overflow == null ? parts
+                : BuildMultiColumnPlan(new[] { overflow }, targetHeight,
                     _options.MaxColumns, throwOnLimit: true, notes: plan.Notes,
                     floats: plan.Floats, pageBands: pageBands,
-                    initialColumn: fragment.Column, initialY: fragment.Y);
-                bool ownsMetrics = true, repeatsGroups = false;
-                // Columns beside the box would widen the page, so a positioned box that needs them stays in its own column.
-                bool keepsBoxes = paint.ColumnCount > columnsForBoxes;
-                foreach (ColumnOverflowPaintPiece piece in SplitColumnOverflowPaint(overflow.Visuals, keepsBoxes)) {
-                    CheckCancellation();
-                    ChargeLayoutOperation("column overflow paint selection");
-                    long selectedNodeCount = CountColumnOverflowPaintNodes(piece.Visual);
-                    if (piece.Positioned) {
-                        // The containing box's positioned paint does not join
-                        // the normal contents' independent column continuation.
+                    initialColumn: fragment.Column, initialY: fragment.Y).Fragments;
+            bool ownsMetrics = true;
+            foreach (ColumnPaintRun run in runs) {
+                CheckCancellation();
+                ChargeLayoutOperation("column overflow paint selection");
+                long selectedNodeCount = run.Visuals.Sum(CountColumnOverflowPaintNodes);
+                if (run.Box != null) {
+                    var key = new object();
+                    foreach (MultiColumnFragment item in ProjectMultiColumnPaintOverflow(boxes[run], targetHeight, pageBands, insideBox: true).PaintFragments) {
                         ChargeLayoutOperations(selectedNodeCount, "column positioned paint materialization");
-                        HtmlRenderFlowBlock retained = new(fragment.Block.Width, fragment.Block.Height,
-                            new[] { piece.Visual }, HtmlPageBreakTarget.None, HtmlPageBreakTarget.None,
-                            avoidBreakInside: false, source: fragment.Block.Source);
-                        painted.Add(new MultiColumnFragment(retained, 0D, retained.Height,
-                            fragment.Column, fragment.Y, carriesSourceFlow: false));
-                    } else {
-                        HtmlRenderFlowBlock selected = overflow.WithVisuals(new[] { piece.Visual });
-                        // The rows bring their repeated header and footer, not the boxes beside them.
-                        bool ownsGroups = !repeatsGroups && !piece.Visual.IsOutOfFlowPaint;
-                        repeatsGroups |= ownsGroups;
-                        foreach (MultiColumnFragment item in paint.Fragments) {
-                            CheckCancellation();
-                            ChargeLayoutOperations(selectedNodeCount, "column overflow selected materialization");
-                            painted.Add(new MultiColumnFragment(selected, item.Start, item.End,
-                                item.Column, item.Y, carriesSourceFlow: ownsMetrics,
-                                backgroundWindowEnd: item.BackgroundWindowEnd, repeatsEdges: item.RepeatsEdges) { Repeats = ownsGroups ? item.Repeats : null });
-                        }
-                        ownsMetrics = false;
+                        painted.Add(item.InBox(key, run.X));
                     }
+                } else if (run.Positioned) {
+                    // The containing box's positioned paint does not join
+                    // the normal contents' independent column continuation.
+                    ChargeLayoutOperations(selectedNodeCount, "column positioned paint materialization");
+                    HtmlRenderFlowBlock retained = new(fragment.Block.Width, fragment.Block.Height,
+                        run.Visuals, HtmlPageBreakTarget.None, HtmlPageBreakTarget.None,
+                        avoidBreakInside: false, source: fragment.Block.Source);
+                    painted.Add(new MultiColumnFragment(retained, 0D, retained.Height,
+                        fragment.Column, fragment.Y, carriesSourceFlow: false));
+                } else AddContent(run.Visuals, selectedNodeCount);
+            }
+            // The boxes alone do not say where the block can be divided.
+            if (ownsMetrics) AddContent(Array.Empty<HtmlRenderVisual>(), 1);
+            projected.Add(fragment.Block);
+            changed = true;
+
+            void AddContent(IReadOnlyList<HtmlRenderVisual> visuals, long nodes) {
+                HtmlRenderFlowBlock selected = source.WithVisuals(visuals);
+                foreach (MultiColumnFragment item in paint) {
+                    CheckCancellation();
+                    ChargeLayoutOperations(nodes, "column overflow selected materialization");
+                    painted.Add(new MultiColumnFragment(selected, item.Start, item.End,
+                        item.Column, item.Y, carriesSourceFlow: ownsMetrics,
+                        backgroundWindowEnd: item.BackgroundWindowEnd, repeatsEdges: item.RepeatsEdges) { Repeats = ownsMetrics ? item.Repeats : null });
                 }
-                projected.Add(fragment.Block);
-                changed = true;
-            } else {
-                painted.Add(fragment);
+                ownsMetrics = false;
             }
         }
         return !changed ? plan : new MultiColumnPlan(plan.Fragments, plan.ColumnCount,
@@ -101,14 +127,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private bool FitsContinuedColumnBoxes(MultiColumnPlan plan, IReadOnlyList<(HtmlRenderFlowBlock Block, double Extent)> boxes, double height,
         int columns, ColumnPageBands? pageBands) {
         if (boxes.Count == 0) return true;
-        var starts = new Dictionary<HtmlRenderFlowBlock, MultiColumnFragment>();
-        foreach (MultiColumnFragment fragment in plan.Fragments)
-            if (!starts.ContainsKey(fragment.Block)) starts.Add(fragment.Block, fragment);
+        ILookup<HtmlRenderFlowBlock, MultiColumnFragment> parts = plan.Fragments.ToLookup(fragment => fragment.Block);
         foreach ((HtmlRenderFlowBlock block, _) in boxes) {
             // The box takes no more than the rows and lines beside it, which need their whole height.
-            if (starts.TryGetValue(block, out MultiColumnFragment? first)
-                && BuildMultiColumnPlan(new[] { block.ColumnOverflowContent! }, height - 0.0001D, columns, throwOnLimit: false,
-                    pageBands: pageBands, initialColumn: first.Column, initialY: first.Y).ColumnCount > columns) return false;
+            MultiColumnFragment[] fragments = parts[block].ToArray();
+            if (fragments.Length == 0) continue;
+            ColumnPaintRun[] runs = ResolveColumnPaintRuns(block.ColumnOverflowContent!, insideBox: false).Where(run => run.Box != null && run.Follows).ToArray();
+            foreach (ColumnPaintRun run in runs)
+                if (PlanColumnBox(run, fragments, height - 0.0001D, columns, throwOnLimit: false, pageBands).ColumnCount > columns) return false;
+            if (runs.Length == 0 && BuildMultiColumnPlan(new[] { block.ColumnOverflowContent! }, height - 0.0001D, columns, throwOnLimit: false,
+                    pageBands: pageBands, initialColumn: fragments[0].Column, initialY: fragments[0].Y).ColumnCount > columns) return false;
         }
         return true;
     }
@@ -134,7 +162,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     /// <summary>Retains paint order while separating positioned descendants from the contents that advance through columns.</summary>
-    private IReadOnlyList<ColumnOverflowPaintPiece> SplitColumnOverflowPaint(IReadOnlyList<HtmlRenderVisual> visuals, bool keepsBoxes) {
+    private IReadOnlyList<ColumnOverflowPaintPiece> SplitColumnOverflowPaint(IReadOnlyList<HtmlRenderVisual> visuals, bool insideBox) {
         var result = new List<ColumnOverflowPaintPiece>();
         foreach (HtmlRenderVisual visual in visuals) result.AddRange(Split(visual));
         return result;
@@ -142,30 +170,34 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IReadOnlyList<ColumnOverflowPaintPiece> Split(HtmlRenderVisual visual) {
             CheckCancellation();
             ChargeLayoutOperation("column overflow paint envelope");
-            if (visual.IsOutOfFlowPaint || visual.PaintChildren is not { Count: > 0 } children)
-                return new[] { new ColumnOverflowPaintPiece(visual,
-                    visual.IsOutOfFlowPaint && (keepsBoxes || !visual.FollowsColumnStaticPosition)) };
-            var pieces = new List<(bool Positioned, List<HtmlRenderVisual> Visuals)>();
+            // A float or a page can already have taken a part of the box.
+            if (visual.PaintProjectionIdentity is ColumnBoxPaint box && Math.Abs(visual.Height - box.Height) <= 0.0001D)
+                return new[] { new ColumnOverflowPaintPiece(visual, false, box.Block, visual.X - box.X, visual.Y - box.Y) };
+            // Everything in a positioned box is out of the flow around the box.
+            bool positioned = visual.IsOutOfFlowPaint && !insideBox;
+            if (positioned || visual.PaintChildren is not { Count: > 0 } children)
+                return new[] { new ColumnOverflowPaintPiece(visual, positioned && !visual.FollowsColumnStaticPosition) };
+            var pieces = new List<(ColumnOverflowPaintPiece First, List<HtmlRenderVisual> Visuals)>();
             foreach (HtmlRenderVisual child in children) {
                 foreach (ColumnOverflowPaintPiece piece in Split(child)) {
-                    if (pieces.Count == 0 || pieces[pieces.Count - 1].Positioned != piece.Positioned)
-                        pieces.Add((piece.Positioned, new List<HtmlRenderVisual>()));
+                    if (pieces.Count == 0 || pieces[pieces.Count - 1].First.Positioned != piece.Positioned
+                        || !ReferenceEquals(pieces[pieces.Count - 1].First.Box, piece.Box)) pieces.Add((piece, new List<HtmlRenderVisual>()));
                     pieces[pieces.Count - 1].Visuals.Add(piece.Visual);
                 }
             }
             if (pieces.Count == 1)
-                return new[] { new ColumnOverflowPaintPiece(visual, pieces[0].Positioned) };
+                return new[] { pieces[0].First.Around(visual) };
             object identity = visual.PaintProjectionIdentity ?? new object();
-            int textOwner = pieces.FindIndex(piece => !piece.Positioned);
+            int textOwner = pieces.FindIndex(piece => !piece.First.Positioned && piece.First.Box == null);
             if (textOwner < 0) textOwner = 0;
             var projected = new List<ColumnOverflowPaintPiece>(pieces.Count);
             for (int index = 0; index < pieces.Count; index++) {
                 CheckCancellation();
                 ChargeLayoutOperation("column overflow split envelope materialization");
-                (bool positioned, List<HtmlRenderVisual> content) = pieces[index];
-                projected.Add(new ColumnOverflowPaintPiece(
+                (ColumnOverflowPaintPiece first, List<HtmlRenderVisual> content) = pieces[index];
+                projected.Add(first.Around(
                     visual.ProjectPaintChildren(content, 0D, 0D, visual.PaintOrder, ownsLogicalText: index == textOwner)
-                        .IdentifyPaintProjection(identity), positioned));
+                        .IdentifyPaintProjection(identity)));
             }
             return projected;
         }
@@ -205,12 +237,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return extent;
     }
 
-    private sealed class ColumnOverflowPaintPiece {
-        internal ColumnOverflowPaintPiece(HtmlRenderVisual visual, bool positioned) {
-            Visual = visual;
-            Positioned = positioned;
-        }
-        internal HtmlRenderVisual Visual { get; }
-        internal bool Positioned { get; }
+    /// <summary>A visual, and the positioned box that it belongs to with the place of its top left corner.</summary>
+    private sealed record ColumnOverflowPaintPiece(HtmlRenderVisual Visual, bool Positioned, HtmlRenderFlowBlock? Box = null, double X = 0D, double Y = 0D) {
+        internal ColumnOverflowPaintPiece Around(HtmlRenderVisual visual) => this with { Visual = visual };
     }
 }

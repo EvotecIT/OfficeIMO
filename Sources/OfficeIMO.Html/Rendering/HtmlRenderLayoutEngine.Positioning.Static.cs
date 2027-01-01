@@ -50,7 +50,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
             if (TryResolveContentOrigin(inlinePosition.FormattingContainer, request.ContainingBlock, out PositionedPoint inlineContainerOrigin, request.IsViewportFixed)) {
                 double inlineX = inlineContainerOrigin.X + inlinePosition.X - inlineEdgeOffset;
-                double inlineY = inlineContainerOrigin.Y + inlinePosition.Y;
+                double inlineY = inlineContainerOrigin.Y + inlinePosition.FlowOffset + inlinePosition.Y;
                 if (request.IsViewportFixed && _options.Mode != HtmlRenderMode.Paged) {
                     inlineX += ActiveMargins.Left;
                     inlineY += ActiveMargins.Top;
