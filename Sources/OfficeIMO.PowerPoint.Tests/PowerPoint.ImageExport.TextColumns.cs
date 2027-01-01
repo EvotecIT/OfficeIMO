@@ -43,11 +43,11 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LinesEndAtTheRightMarginOfTheirParagraph() {
             string words = string.Join(" ", Enumerable.Repeat("word", 20));
-            double narrow = Right(box => box.Paragraphs[0].Element.GetOrPrependChild(OfficeXmlNamespaces.DrawingML, "pPr").SetAttribute("marR", "1016000"));
-            Assert.InRange(narrow, TextFrameLeft + 80D, TextFrameLeft + 120.01D);
-            Assert.InRange(Right(_ => { }), TextFrameLeft + 160D, TextFrameLeft + TextFrameWidth + 0.01D);
-
-            double Right(Action<PowerPointTextBox> configure) => ReadTextFrame(words, configure).Max(span => span.X + span.Width);
+            IReadOnlyList<string> narrowed = ReadLines(ReadTextFrame(words, box =>
+                box.Paragraphs[0].Element.GetOrPrependChild(OfficeXmlNamespaces.DrawingML, "pPr").SetAttribute("marR", "1016000")));
+            // A margin of 80 points breaks the lines where a frame that is 80 points narrower does.
+            Assert.Equal(ReadLines(ReadTextFrame(words, box => box.Width = OfficeLength.Points(TextFrameWidth - 80D))), narrowed);
+            Assert.NotEqual(ReadLines(ReadTextFrame(words, _ => { })), narrowed);
         }
 
         private static IReadOnlyList<string> ReadLines(IReadOnlyList<PowerPointTextSpanInfo> spans) => spans.GroupBy(span => Math.Round(span.Y, 2))

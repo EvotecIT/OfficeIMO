@@ -158,10 +158,10 @@ public static partial class PowerPointOdpConverterExtensions {
             }
             angle = (angle % 360D + 360D) % 360D;
             // The resolved stops include those between the three that the shape has.
-            OfficeGradientStop? middle = opaque.FirstOrDefault(static stop => Math.Abs(stop.Offset - 0.5D) < 0.001D);
-            bool mirrored = fill.Child(Drawing, "gsLst").Children(Drawing, "gs").Count == 3 && middle != null && opaque[0].Color == opaque[opaque.Length - 1].Color;
+            int middle = Array.FindIndex(opaque, static stop => Math.Abs(stop.Offset - 0.5D) < 0.001D);
+            bool mirrored = fill.Child(Drawing, "gsLst").Children(Drawing, "gs").Count == 3 && middle > 0 && opaque[0].Color == opaque[opaque.Length - 1].Color;
             target.Fill = OfficeShapeFill.LinearGradient(angle, mirrored
-                ? new[] { opaque[0], new OfficeGradientStop(0.5D, middle!.Color), opaque[opaque.Length - 1] } : Ends(opaque));
+                ? new[] { opaque[0], new OfficeGradientStop(0.5D, opaque[middle].Color), opaque[opaque.Length - 1] } : Ends(opaque));
         }
         if (even && stops[0].Color.A < 255) target.FillOpacity = stops[0].Color.A / 255D;
         return true;
