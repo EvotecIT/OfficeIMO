@@ -28,12 +28,7 @@ internal sealed partial class CrystalReportProgram {
         CrystalFormulaTokens tokens, Token first, bool isVersionFourteen) {
         if (isVersionFourteen && TryReadReportTotal(ordinal, name, originalSource, references, metadata, formula, first)) return true;
         if (isVersionFourteen && references.Any(reference => reference.Pool == 2)) {
-            bool mixed = references.Any(reference => reference.Pool == 0);
-            Require(references.All(reference => reference.Pool is 0 or 2)
-                && formula.Matches([0, 0, 1, 0, 1, .. new byte[5], mixed ? (byte)1 : (byte)0, .. new byte[8]]),
-                "Scoped summary formula attributes");
-            _declarativeFormulas.Add(ordinal, new DeclarativeSource(name, originalSource, ReadDeclarativeType(metadata),
-                references, null, true, false, UsesScopedSummaries: true));
+            ReadScopedFormula(ordinal, name, originalSource, references, metadata, formula, basic: false);
             return true;
         }
         if (IsWord(first, "Sum") && formula.Remaining == 19 && formula.PeekByte(4) == 1) {

@@ -274,9 +274,15 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                         ? new ReportExpressionDefinition.CurrentNumber() : new ReportExpressionDefinition.CurrentText());
             }
             if (_printProperty == CrystalPrintProperty.ObjectVisibility && Take(TokenKind.Word, "Sum")) return ReadPrintSummary();
-            if (_resolveSummary is not null) {
-                if (Take(TokenKind.Word, "Sum")) return ReadScopedSummary(ReportSummaryOperation.Sum, _resolveSummary);
-                if (Take(TokenKind.Word, "Count")) return ReadScopedSummary(ReportSummaryOperation.Count, _resolveSummary);
+            if (_resolveSummary is not null && _current.Kind == TokenKind.Word) {
+                bool percentage = _current.Text.StartsWith("PercentOf", StringComparison.OrdinalIgnoreCase);
+                string operation = percentage ? _current.Text.Substring(9) : _current.Text;
+                if (Statistic(operation) is { } summary && (percentage
+                    || TokenAt(_tokenIndex + 1) is { Kind: TokenKind.Symbol, Text: "(" }
+                        && TokenAt(_tokenIndex + 2).Kind == TokenKind.Field)) {
+                    Advance();
+                    return ReadScopedSummary(summary, _resolveSummary, percentage);
+                }
             }
             if (_printProperty == CrystalPrintProperty.SectionVisibility && Take(TokenKind.Word, "GroupName")) {
                 Expect(TokenKind.Symbol, "(");

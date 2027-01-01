@@ -9,12 +9,22 @@ internal sealed partial class CrystalDeclarativeFormula {
 
     private sealed partial class Parser {
         private Operand ReadScopedSummary(ReportSummaryOperation operation,
-            Func<ReportSummaryOperation, string, string?, Operand> resolve) {
+            Func<ReportSummaryOperation, string, string?, Operand> resolve, bool percentage) {
             Expect(TokenKind.Symbol, "(");
             string field = Read(TokenKind.Field);
             string? group = Take(TokenKind.Symbol, ",") ? Read(TokenKind.Field) : null;
             Expect(TokenKind.Symbol, ")");
-            return resolve(operation, field, group);
+            var numerator = resolve(operation, field, group);
+            if (!percentage) return numerator;
+            Require(group is not null && operation is ReportSummaryOperation.Sum or ReportSummaryOperation.Average
+                or ReportSummaryOperation.Minimum or ReportSummaryOperation.Maximum or ReportSummaryOperation.Count
+                or ReportSummaryOperation.DistinctCount, "Expected a grouped percentage summary.");
+            var denominator = resolve(operation, field, null);
+            if (numerator.Type == CrystalSavedFieldType.Currency) numerator = CurrencyNumber(numerator);
+            if (denominator.Type == CrystalSavedFieldType.Currency) denominator = CurrencyNumber(denominator);
+            // Keep the documented order of operations, including overflow and
+            // division by zero, identical to the equivalent arithmetic formula.
+            return NumberProduct([(IntegerConstant(100), false), (numerator, false), (denominator, true)]);
         }
 
         private Operand ReadMultiplicative(int depth) {
@@ -44,6 +54,17 @@ internal sealed partial class CrystalDeclarativeFormula {
                     "Currency products require one Currency amount and whole-number multipliers.");
                 return CurrencyArithmetic(factors, product: true);
             }
+            return NumberProduct(factors);
+
+            bool ReadOperator(out bool divide, out bool percent) {
+                percent = !_basicSyntax && Take(TokenKind.Symbol, "%");
+                divide = percent || Take(TokenKind.Symbol, "/");
+                return divide || Take(TokenKind.Symbol, "*");
+            }
+        }
+
+        private Operand NumberProduct(List<(Operand Value, bool Divide)> factors) {
+            var first = factors[0].Value;
             Require(factors.All(item => item.Value.Type == CrystalSavedFieldType.Number),
                 "Multiplication and division require Number operands.");
             string name = _name;
@@ -66,12 +87,6 @@ internal sealed partial class CrystalDeclarativeFormula {
                 ReportExpressionDefinition.NumberLiteral number => number.Value,
                 _ => null
             };
-
-            bool ReadOperator(out bool divide, out bool percent) {
-                percent = !_basicSyntax && Take(TokenKind.Symbol, "%");
-                divide = percent || Take(TokenKind.Symbol, "/");
-                return divide || Take(TokenKind.Symbol, "*");
-            }
 
             object? Evaluate(ReportScope scope, CancellationToken token) {
                 if (first.Value(scope, token) is not double result) return null;

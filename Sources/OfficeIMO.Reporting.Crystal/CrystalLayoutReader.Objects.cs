@@ -676,17 +676,7 @@ internal sealed partial class CrystalLayoutReader {
         (string Name, int Pool, int Index) field, ushort bandType) {
         Require(_sums.TryGetValue(field.Index, out var summary) && bandType != 0x0095, "Unresolved summary scope");
         Require(!summary!.InGroup || (bandType is 0x0097 or 0x0099 && summary.GroupLevel == _groupAreaCount + 1), "Unresolved group summary scope");
-        string prefix = summary.Operation switch {
-            ReportSummaryOperation.Sum => summary.AsPercentageOfReport ? "Percentage of Sum of " : "Sum of ",
-            ReportSummaryOperation.Average => "Avg of ",
-            ReportSummaryOperation.SampleStandardDeviation => "StdDev of ",
-            ReportSummaryOperation.Maximum => "Max of ",
-            ReportSummaryOperation.Minimum => "Min of ",
-            ReportSummaryOperation.Count => "Count of ",
-            ReportSummaryOperation.DistinctCount => "DistinctCount of ",
-            _ => throw Unsupported("Summary field operation")
-        };
-        Require(field.Name == prefix + summary.Field, "Conflicting summary field name");
+        Require(field.Name == CrystalReportProgram.SummaryName(summary), "Conflicting summary field name");
         if (summary.AsPercentageOfReport) {
             return (new CrystalStaticExpression(field.Name, scope => scope.GroupPercentageOfReport(summary.Field, field.Index),
                 definition: new ReportExpressionDefinition.GroupPercentageOfReport(summary.Field)),

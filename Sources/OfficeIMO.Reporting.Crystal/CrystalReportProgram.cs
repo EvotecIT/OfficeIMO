@@ -727,6 +727,10 @@ internal sealed partial class CrystalReportProgram {
             return;
         }
         if (formula.Remaining == 19 && formula.PeekByte(15) == 1) {
+            if (isVersionFourteen && references.Any(reference => reference.Pool == 2)) {
+                ReadScopedFormula(ordinal, name, originalSource, references, metadata, formula, basic: true);
+                return;
+            }
             if (isVersionFourteen && formula.PeekByte(4) == 1 && references.Length == 0) {
                 ReadStatisticSource(ordinal, name, originalSource, references, metadata, formula, basic: true);
                 return;
