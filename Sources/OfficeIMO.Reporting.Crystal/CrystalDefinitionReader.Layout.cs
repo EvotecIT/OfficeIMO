@@ -11,6 +11,10 @@ internal sealed partial class CrystalDefinitionReader {
     private int _sectionOffset;
     private int _objectOffset;
     private int _expectedObjects;
+    private int _paragraphRuns;
+    private int _runEnd;
+    private bool _paragraphEnded;
+    private bool _headingExpected;
     private ushort _sectionEnd;
     private ushort _objectEnd;
 
@@ -119,12 +123,28 @@ internal sealed partial class CrystalDefinitionReader {
             case 0x00fd:
                 ReadFormat(_item, record, offset);
                 return true;
+            case 0x00c0 when _item.Kind == "Text" && _item.ParagraphAlignment is null:
+                var paragraph = CrystalLayoutReader.ReadParagraph(record);
+                _item.ParagraphAlignment = paragraph.Alignment switch { 1 => "Left", 2 => "Center", 3 => "Right", _ => "Justify" };
+                _paragraphRuns = paragraph.Runs;
+                return true;
+            case 0x00c1 when _item.Kind == "Text":
+                if (_paragraphEnded || _paragraphRuns != 0 || _runEnd != 0) return false;
+                _paragraphEnded = true;
+                return record.Remaining == 0;
+            case 0x0166 when _headingExpected && _paragraphEnded:
+                _item.HeadingFor = budget.Text(record);
+                _headingExpected = false;
+                return _item.HeadingFor.Length != 0 && record.Remaining == 0;
             case 0x00c2:
+                StartTextRun(tag, offset);
                 Run(budget.Text(record, literal: true), null);
                 return record.ReadInt32() == 0 && record.Remaining == 0;
             case 0x00c4:
+                StartTextRun(tag, offset);
                 if (!record.TryReadEmbeddedFieldReference(budget.Limits.MaxTextCharacters, ref budget.Characters, out var field)) return false;
                 Run(null, field.Name);
+                if (field.Pool == 4) _groupRuns.Add((offset, field.Index, field.Name));
                 return true;
             case 0x0101:
                 if (_run is null) Run(null, _item.Field);
@@ -139,7 +159,11 @@ internal sealed partial class CrystalDefinitionReader {
                 ReadFont(record, _run!, offset);
                 _run = null;
                 return true;
-            case 0x00c1 or 0x00c3 or 0x00c5 or 0x0102:
+            case 0x00c3 or 0x00c5:
+                if (_runEnd != tag) return false;
+                _runEnd = 0;
+                return _run is null && record.Remaining == 0;
+            case 0x0102:
                 return record.Remaining == 0;
             default:
                 return ReadFieldStyle(_item, record, tag);
@@ -172,7 +196,9 @@ internal sealed partial class CrystalDefinitionReader {
             EndItem();
             return;
         }
-        if (tag == 0x009f) {
+        if (tag == 0x00a5) {
+            _headingExpected = CrystalLayoutReader.ReadTextHeader(record) == 1;
+        } else if (tag == 0x009f) {
             bool consistent = record.TryReadFieldObjectReference(budget.Limits.MaxTextCharacters,
                 ref budget.Characters, out var reference, out int highlights);
             _item.Field = reference.Name;
@@ -241,7 +267,8 @@ internal sealed partial class CrystalDefinitionReader {
                 var common = record.ReadRecord(0x00f0, Schema);
                 if (common.ReadUInt16() != 0) return false;
                 ReadConditions(record, 1, _objectConditions, static _ => null);
-                return common.Remaining == 0;
+                return common.Remaining == 0 || item.Kind == "Text" && _runEnd == 0x00c5
+                    && common.Remaining == 2 && common.ReadUInt16() <= 1;
             case 0x00f9 when record.Remaining > 0:
                 var number = CrystalLayoutReader.ReadNumberProperties(record, CrystalSavedFieldType.Number,
                     false, false, false, false, false, value => budget.Text(value),
@@ -266,6 +293,12 @@ internal sealed partial class CrystalDefinitionReader {
         0 => false, 1 => true, _ => throw new NotSupportedException()
     };
 
+    private void StartTextRun(ushort tag, int offset) {
+        if (_item?.Kind != "Text" || _paragraphEnded || _paragraphRuns <= 0 || _runEnd != 0) Unknown(offset);
+        else --_paragraphRuns;
+        _runEnd = tag + 1;
+    }
+
     private void Run(string? text, string? field) {
         budget.Claim();
         _run = new CrystalTextRun(text, field);
@@ -286,6 +319,10 @@ internal sealed partial class CrystalDefinitionReader {
 
     private void EndItem() {
         if (_item is null) return;
+        if (_item.Kind == "Text" && (!_paragraphEnded || _headingExpected || _item.ParagraphAlignment is null
+            || _paragraphRuns != 0 || _runEnd != 0)) Unknown(_objectOffset);
+        _headingExpected = _paragraphEnded = false;
+        _paragraphRuns = _runEnd = 0;
         _item.Runs = new ReportReadOnlyList<CrystalTextRun>(_runs);
         _item.Conditions = new ReportReadOnlyList<(string, string)>(_objectConditions);
         _objectConditions.Clear();

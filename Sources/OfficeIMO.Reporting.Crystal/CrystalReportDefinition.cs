@@ -121,6 +121,12 @@ public sealed class CrystalOrder {
     public string? Interval { get; }
     /// <summary>For a cross-tab axis, the row or column this key groups.</summary>
     public string? Axis { get; internal set; }
+    /// <summary>Referenced caption field for a group or grid axis.</summary>
+    public string? Name { get; internal set; }
+    /// <summary>Referenced sorting formula for a group or grid axis, including its leading @.</summary>
+    public string? OrderFormula { get; internal set; }
+    /// <summary>Parent identifier field when the group follows a hierarchy.</summary>
+    public string? ParentField { get; internal set; }
     /// <summary>The requested number of leading groups, when a group limit is present.</summary>
     public int? TopCount { get; internal set; }
 }

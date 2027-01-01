@@ -31,14 +31,44 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Fact]
+    public void GroupReferencesResolveAfterTheirDeclarationAndKeepMissingNamesVisible() {
+        var group = Group(1, parent: ("Accounts.Parent", 1));
+        CrystalReportDefinition Read(bool missing) {
+            byte[] data = [
+                .. Definition(Record(0x0064, Word(14), new byte[3]), groupLayout: [.. group, .. Record(0x00e6)],
+                    groupName: missing ? [] : null, regionType: CrystalSavedFieldType.Int32),
+                .. Field("Parent", CrystalSavedFieldType.Int32)
+            ];
+            using var report = new MemoryStream(OfficeCompoundFileWriter.Write([
+                new OfficeCompoundStream("Contents", DefinitionStream(data))
+            ]));
+            return CrystalReport.ReadDefinition(report);
+        }
+
+        var valid = Read(false);
+        Assert.True(valid.IsComplete);
+        Assert.Equal("Accounts.Parent", Assert.Single(valid.Groups).ParentField);
+        var partial = Read(true);
+        Assert.False(partial.IsComplete);
+        Assert.Equal("Accounts.Parent", Assert.Single(partial.Groups).ParentField);
+        Assert.StartsWith("Contents@", Assert.Single(partial.Findings).Location, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void DefinitionKeepsChartScopesAndLinkedSelectionsSeparateFromTheParent() {
         using var monthly = MonthlyReport();
         var report = CrystalReport.ReadDefinition(monthly);
         var chart = Assert.Single(report.UnplacedObjects);
         Assert.Equal("Chart", chart.Kind);
-        Assert.Equal("Month", Assert.Single(chart.Groups).Interval);
+        var category = Assert.Single(chart.Groups);
+        Assert.Equal("Month", category.Interval);
+        Assert.Equal("Group #3 Name", category.Name);
+        Assert.Equal("@Detail Value Grid #3 Order", category.OrderFormula);
         Assert.Equal("Accounts.Units", Assert.Single(chart.Measures).Field);
-        Assert.Equal("Month", Assert.Single(report.Groups).Interval);
+        var month = Assert.Single(report.Groups);
+        Assert.Equal("Month", month.Interval);
+        Assert.Equal("Group #1 Name", month.Name);
+        Assert.Equal("@Group #1 Order", month.OrderFormula);
         Assert.Equal("Sum", Assert.Single(report.Summaries).Operation);
         Assert.True(Assert.Single(report.Parameters).IsOptional);
 

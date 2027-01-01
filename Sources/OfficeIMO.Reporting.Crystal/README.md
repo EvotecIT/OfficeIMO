@@ -76,7 +76,7 @@ An on-demand child stays inactive. For the supported version 14 integer detail l
 
 ## Inspect the definition
 
-`ReadDefinition` and `ReadDefinitionAsync` accept a path or a stream. The reader starts at the current stream position and leaves the stream open. Use `definition.Properties` for the stored title, subject, author, keywords, comments and UTC timestamps. This example reads an unencrypted report.
+`ReadDefinition` and `ReadDefinitionAsync` accept a path or a stream. The reader starts at the current stream position and leaves the stream open. Use `definition.Properties` for the stored title, subject, author, keywords, comments and UTC timestamps. Each group can also identify its caption, order formula and parent field. Check the findings before relying on a missing reference. This example reads an unencrypted report.
 
 ```csharp
 using OfficeIMO.Reporting.Crystal;

@@ -52,20 +52,11 @@ internal sealed partial class CrystalLayoutReader {
         bool reportDates = false;
         if (tag == 0x00a5) {
             conditions = BindTextConditions(visibility, null, CrystalSavedFieldType.String, bandType);
-            source.Skip(8);
-            Require(source.ReadUInt16() == 1, "Multiple text paragraphs");
-            Require(source.ReadInt32() == 0, "Text object options");
-            int heading = source.ReadUInt16();
-            Require(heading is 0 or 1 && source.Remaining == 0, "Text heading options");
-            var paragraph = records.ReadRecord(0x00c0, Schema);
-            Require(paragraph.ReadInt32() == 0 && paragraph.ReadInt32() == 0 && paragraph.ReadInt32() == 0, "Text paragraph indentation");
-            int paragraphAlignment = paragraph.ReadNarrow();
-            Require((visibility.FixedFooterParagraph ? paragraphAlignment == 4 : paragraphAlignment is 1 or 2 or 3)
-                && paragraph.ReadUInt16() == 0, "Styled text paragraph");
-            int runCount = paragraph.ReadUInt16();
-            // Each run consumes at least a four-byte record header with a schema. The definition has its own record limit.
-            Require(runCount > 0 && runCount <= records.Remaining / 4 && paragraph.ReadNarrow() == 0 && paragraph.ReadInt32() == 65536
-                && ((runCount == 1 && !visibility.FixedFooterParagraph) || paragraph.Matches([0])), "Styled text paragraph runs");
+            int heading = ReadTextHeader(source);
+            var (paragraphAlignment, runCount) = ReadParagraph(records.ReadRecord(0x00c0, Schema));
+            Require(visibility.FixedFooterParagraph ? paragraphAlignment == 4 : paragraphAlignment is 1 or 2 or 3,
+                "Styled text paragraph");
+            Require(runCount <= records.Remaining / 4, "Styled text paragraph runs");
             if (alignmentCode == 0) alignment = TextAlignment(paragraphAlignment);
             if (visibility.FixedFooterParagraph) {
                 Require(conditions is null, "Conditional fixed page footer paragraph");
@@ -236,6 +227,25 @@ internal sealed partial class CrystalLayoutReader {
         Require((suppress?.Formula?.RequiresDetailRows != true && color?.Formula?.RequiresDetailRows != true) || BindRecordScope(bandType),
             "Conditional formatting record scope");
         return new ReportTextConditions(suppress?.Formula, color?.Formula, visibility.Suppressed, suppressIfZero);
+    }
+
+    internal static int ReadTextHeader(CrystalRecordReader source) {
+        Require(source.Consume(new byte[8]), "Text object prefix");
+        Require(source.ReadUInt16() == 1, "Multiple text paragraphs");
+        Require(source.ReadInt32() == 0, "Text object options");
+        int heading = source.ReadUInt16();
+        Require(heading is 0 or 1 && source.Remaining == 0, "Text heading options");
+        return heading;
+    }
+
+    internal static (int Alignment, int Runs) ReadParagraph(CrystalRecordReader paragraph) {
+        Require(paragraph.ReadInt32() == 0 && paragraph.ReadInt32() == 0 && paragraph.ReadInt32() == 0, "Text paragraph indentation");
+        int alignment = paragraph.ReadNarrow();
+        Require(alignment is >= 1 and <= 4 && paragraph.ReadUInt16() == 0, "Styled text paragraph");
+        int runs = paragraph.ReadUInt16();
+        Require(runs > 0 && paragraph.ReadNarrow() == 0 && paragraph.ReadInt32() == 65536
+            && (runs == 1 && alignment != 4 && paragraph.Remaining == 0 || paragraph.Matches([0])), "Styled text paragraph runs");
+        return (alignment, runs);
     }
 
     private static ReportTextAlignment TextAlignment(int value) => value switch {

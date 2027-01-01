@@ -35,8 +35,8 @@ internal sealed partial class CrystalReportProgram {
     private readonly Dictionary<(int Key, Axis Direction, int Level), int> _crossTabNames = new();
     private readonly List<int> _crossTabChartKeys = new();
 
-    private void ReadGroupName(CrystalRecordReader record, ref bool groupName, bool isVersionFourteen, bool isVersionEleven) {
-        int ordinal = _groupNameOrdinal++;
+    internal static (int Scope, int Level, int Length, bool Deferred) ReadGroupNameMetadata(
+        CrystalRecordReader record, bool isVersionFourteen) {
         var metadata = record.ReadRecord(0x0071, Schema);
         Require(metadata.Consume([0, 0, 0, 1, 0, 11]), "Group name type");
         int length = metadata.ReadUInt16();
@@ -50,8 +50,14 @@ internal sealed partial class CrystalReportProgram {
         Require((fixedWidth || deferredWidth) && metadata.Remaining == 0 && record.Remaining == 6, "Group name metadata");
         int level = record.ReadNarrow();
         Require(record.Matches([0, 0, 0, 1, 0]), "Group name metadata");
+        return (scope, level, length, deferredWidth);
+    }
+
+    private void ReadGroupName(CrystalRecordReader record, ref bool groupName, bool isVersionFourteen, bool isVersionEleven) {
+        int ordinal = _groupNameOrdinal++;
+        var (scope, level, length, deferredWidth) = ReadGroupNameMetadata(record, isVersionFourteen);
         if (scope == 0x0300 && (isVersionFourteen || isVersionEleven)) {
-            bool monthLabel = isVersionFourteen && fixedWidth && length == 64;
+            bool monthLabel = isVersionFourteen && !deferredWidth && length == 64;
             Require((deferredWidth || monthLabel) && level < byte.MaxValue, "Detail value grid group name metadata");
             if (monthLabel) _monthGridLabels.Add(ordinal);
             _chartGridNames.Add(ordinal, level + 1);
