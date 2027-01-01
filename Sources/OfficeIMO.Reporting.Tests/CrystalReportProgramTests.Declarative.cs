@@ -226,7 +226,7 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Fact]
-    public void IntegerToTextValidatesNumbersBeforeFormatting() {
+    public void IntegerToTextRoundsFractionalNumbersWithoutLosingTheirSign() {
         var formula = Calculated("Document number", "ToText({Items.Code},'#')", CrystalSavedFieldType.String, false, true,
             [Reference("Items.Code", 0, 0)]);
         var program = Compile(DeclarativeDefinition(extraFormulas: formula, codeType: CrystalSavedFieldType.Number), promptLength: 16);
@@ -236,15 +236,24 @@ public sealed partial class CrystalReportProgramTests {
         object? Evaluate(object value) => program.ComputedFields[7].Expression!.Evaluate(scope.WithRecord(rows.Rows.Add(value)), default);
         Assert.Equal("-1024", Evaluate(-1024d));
         Assert.Null(Evaluate(DBNull.Value));
-        Assert.Equal("CRYSTAL_FORMULA_RANGE", Assert.Throws<ReportException>(() => Evaluate(12.75d)).Code);
+        Assert.Equal("13", Evaluate(12.75d));
+        Assert.Equal("-13", Evaluate(-12.5d));
     }
 
     [Fact]
     public void IntegerToTextRejectsUnknownMasks() {
         var formula = Calculated("Document number", "ToText({Items.Code},'0.00')", CrystalSavedFieldType.String, false, true,
             [Reference("Items.Code", 0, 0)]);
+        var compiled = Compile(DeclarativeDefinition(extraFormulas: formula, codeType: CrystalSavedFieldType.Int32), promptLength: 16);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(int));
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 1000);
+        Assert.Equal("15.00", compiled.ComputedFields[7].Expression!.Evaluate(scope.WithRecord(rows.Rows.Add(15)), default));
+
+        var invalid = Calculated("Document number", "ToText({Items.Code},'0.0.0')", CrystalSavedFieldType.String, false, true,
+            [Reference("Items.Code", 0, 0)]);
         var error = Assert.Throws<ReportException>(() => Compile(
-            DeclarativeDefinition(extraFormulas: formula, codeType: CrystalSavedFieldType.Int32), promptLength: 16));
+            DeclarativeDefinition(extraFormulas: invalid, codeType: CrystalSavedFieldType.Int32), promptLength: 16));
 
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
         Assert.Contains("'#'", error.Message);

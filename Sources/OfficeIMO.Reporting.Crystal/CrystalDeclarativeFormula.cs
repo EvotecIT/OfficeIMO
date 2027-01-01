@@ -386,7 +386,6 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             Require(depth < MaximumSyntaxDepth, "The formula exceeds the conditional nesting limit.");
             Expect(TokenKind.Symbol, "(");
             var input = BooleanArgument() ? ReadBoolean(depth + 1) : ReadArithmetic(depth + 1);
-            if (input.Type == CrystalSavedFieldType.Currency) input = CurrencyNumber(input);
             if (Take(TokenKind.Symbol, ")")) {
                 if (input.Type is CrystalSavedFieldType.Time or CrystalSavedFieldType.DateTime or CrystalSavedFieldType.Boolean)
                     return AsText(input, explicitConversion: true);
@@ -396,75 +395,12 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                         (scope, token) => input.Value(scope, token) is DateTime day ? ReportScope.FormatDate(day, "d", scope.Culture, location) : null,
                         1 + input.Depth, input.PrintUsage);
                 }
-                // A missing unlisted field can be checked in a dormant formula. Its consumer still requires the real binding.
-                Require((input.Type == CrystalSavedFieldType.Number || input.IsUnboundDatabaseField) && (input.PrintUsage & PaginationFields) == 0,
-                    "Single-argument ToText requires a Number or Date operand outside the page counter profile.");
-                return NumberAsText(input, 2);
+                return ReadNumberText(input, depth, defaults: true);
             }
 
             if (IsDateType(input.Type)) return ReadFormattedDate(input);
             Expect(TokenKind.Symbol, ",");
-            if (_current.Kind == TokenKind.Integer) {
-                int places = ReadInteger();
-                Require(input.Type == CrystalSavedFieldType.Number && (input.PrintUsage & PaginationFields) == 0 && places <= 15,
-                    "ToText with decimal places requires a Number operand and between zero and fifteen decimal places.");
-                string? separator = null;
-                if (Take(TokenKind.Symbol, ",")) {
-                    separator = Read(TokenKind.String);
-                    Require(separator.Length <= 1 && (separator.Length == 0 || !char.IsControl(separator[0]) && !char.IsSurrogate(separator[0])),
-                        "The thousands separator must be empty or a single character.");
-                }
-                Expect(TokenKind.Symbol, ")");
-                return NumberAsText(input, places, separator);
-            }
-            Require(input.Type == CrystalSavedFieldType.Number, "The qualified ToText format requires a Number operand.");
-            Expect(TokenKind.String, "#");
-            Expect(TokenKind.Symbol, ")");
-            string name = _name;
-            return new Operand(CrystalSavedFieldType.String, input.RequiresDetailRows, IntegerText, 1 + input.Depth, input.PrintUsage,
-                Definition: input.IsInteger && input.Definition is { } integer ? new ReportExpressionDefinition.IntegerNumberText(integer) : null);
-
-            string? IntegerText(ReportScope scope, CancellationToken token) {
-                if (input.Value(scope, token) is not double value) return null;
-                if (Finite(value, name) != Math.Truncate(value))
-                    throw new ReportException("CRYSTAL_FORMULA_RANGE", name, "The '#' format requires a whole integer operand.");
-                return new System.Numerics.BigInteger(value).ToString("0", scope.Culture);
-            }
-        }
-
-        private Operand NumberAsText(Operand input, int decimalPlaces, string? separator = null) {
-            string name = _name;
-            return new Operand(CrystalSavedFieldType.String, input.RequiresDetailRows,
-                (scope, token) => input.Value(scope, token) is double value ? FormatNumber(value, scope.Culture, name, decimalPlaces, separator) : null,
-                1 + input.Depth, input.PrintUsage, Definition: separator is null && input.Definition is { } operand
-                    ? new ReportExpressionDefinition.DefaultNumberText(operand, decimalPlaces) : null);
-        }
-
-        // Framework formats a Double with only 15 significant digits. Preserve whole numbers
-        // exactly and use Core's portable decimal representation for the fractional case.
-        private static string FormatNumber(double value, CultureInfo culture, string name, int decimalPlaces, string? separator) {
-            Finite(value, name);
-            var format = culture.NumberFormat;
-            if (separator is not null) {
-                format = (NumberFormatInfo)format.Clone();
-                format.NumberGroupSeparator = separator;
-            }
-            string displayFormat = "N" + decimalPlaces.ToString(CultureInfo.InvariantCulture);
-            if (value == Math.Truncate(value)) return new System.Numerics.BigInteger(value).ToString(displayFormat, format);
-            string text = OfficeRoundTripNumberText.Format(value, CultureInfo.InvariantCulture);
-            decimal amount = decimal.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture);
-            decimal rounded = Math.Round(amount, decimalPlaces, MidpointRounding.AwayFromZero);
-            if (rounded != 0 || value >= 0) return rounded.ToString(displayFormat, format);
-
-            // .NET Framework omits the sign when a nonzero negative rounds to zero.
-            string zero = 0d.ToString(displayFormat, format);
-            return format.NumberNegativePattern switch {
-                0 => "(" + zero + ")",
-                2 => format.NegativeSign + " " + zero,
-                3 => zero + format.NegativeSign,
-                4 => zero + " " + format.NegativeSign,
-                _ => format.NegativeSign + zero
-            };
+            return ReadNumberText(input, depth, defaults: false);
         }
 
         private Operand ReadPageCounter() {
