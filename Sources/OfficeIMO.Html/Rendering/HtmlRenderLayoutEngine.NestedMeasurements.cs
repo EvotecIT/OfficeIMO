@@ -20,7 +20,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         ColumnCrossBasis,
         GridContributions,
         TableOuterWidths,
-        GridOuterWidths
+        GridOuterWidths,
+        ContentWidths
     }
 
     // Constrained page projection consumes its source while it lays out, so it always measures again.

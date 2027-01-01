@@ -12,7 +12,9 @@ OfficeIMO renders HTML, MHTML and site bundles to PDF, images and Office formats
 
 ## Sizing and text layout
 
-- **Intrinsic sizes**: Extend content-based widths and heights to table wrappers, flex and grid boxes, images and percentage `fit-content()` values. Keep the CSS meaning of nested limits and cyclic percentages, and let strict conversion reject what remains unsupported.
+- **Stretch sizes**: Support `stretch` and `-webkit-fill-available` widths, heights and limits. Resolve `min-content`, `max-content` and `fit-content` also for generated boxes, boxes with a `column-width` and heights in vertical text, and as `flex-basis`.
+- **Narrow boxes in right-to-left blocks**: Place a block, table, flex or grid box that is narrower than its right-to-left container at the right edge, as browsers do.
+- **Table cell widths**: Wrap the text of a cell whose `width` is narrower than it, and give the space left to the columns without a width, as browsers do.
 - **Decorated inline text**: Place padding, borders and font boxes of inline text correctly in vertical text, around generated leaders, in lines that mix fonts or hold inline blocks in another font, and beside boxes in right-to-left lines whose text is all left-to-right.
 - **Positioned content in split vertical text**: Place an absolutely positioned child without insets at its position in the text when a block splits the vertical inline element around it.
 - **First lines and floats**: Keep the exact words in `::first-line` when a float has to wait below the first line, and in blocks whose first line belongs to a nested block. Style the first line only once when a paragraph continues on a page of another width.

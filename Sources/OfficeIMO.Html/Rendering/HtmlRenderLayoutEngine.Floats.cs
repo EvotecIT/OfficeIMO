@@ -14,6 +14,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlRenderBoxStyle style,
         string? link,
         ICollection<HtmlInlineRun> runs) {
+        style = ResolveIntrinsicWidths(element, style, containingWidth, depth);
         HtmlRenderBoxStyle floatStyle = style.Clone();
         double? outerWidth = null;
         double layoutWidth = Math.Max(1D, containingWidth);

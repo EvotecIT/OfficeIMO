@@ -241,10 +241,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double trackSpace = Math.Max(0D, availableSize - gap * CountGridBaseGaps(tracks));
         GrowGridAutoTracks(tracks, contributions, sizes, availableSize, trackSpace, gap, depth, measurements);
         double fractionTotal = tracks.Where(track => !track.IsCollapsed && track.Kind == GridTrackKind.Fraction).Sum(track => track.Value);
-        if (fractionTotal > 0D) {
-            DistributeGridFractions(tracks, sizes, trackSpace);
-            ReportFractionalMinimumFallbacks(tracks, contributions, sizes, gap, availableSize);
-        }
+        if (fractionTotal > 0D) DistributeGridFractions(tracks, sizes, trackSpace);
 
         return sizes;
     }
@@ -262,7 +259,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double gap,
         int depth,
         Dictionary<FlexItem, (double Minimum, double Maximum)> measurements) {
-        if (!tracks.Any(track => !track.IsCollapsed && track.Kind is GridTrackKind.Auto or GridTrackKind.Intrinsic)) return;
         double free = trackSpace - sizes.Sum();
         if (tracks.Any(track => !track.IsCollapsed && track.Kind == GridTrackKind.Fraction)) {
             List<double> minimums = ResolveGridIntrinsicTrackBases(tracks, contributions, availableSize, gap,

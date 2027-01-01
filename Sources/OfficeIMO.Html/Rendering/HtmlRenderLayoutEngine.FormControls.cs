@@ -32,7 +32,18 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double defaultContentWidth = ResolveDefaultFormControlContentWidth(element, controlStyle, availableWidth);
         double availableBoxWidth = Math.Max(1D, availableWidth - controlStyle.MarginLeft - controlStyle.MarginRight);
         double boxWidth = ResolveFormControlBoxWidth(controlStyle, defaultContentWidth, availableBoxWidth);
-        return Math.Max(1D, Math.Min(availableWidth, controlStyle.MarginLeft + boxWidth + controlStyle.MarginRight));
+        double outerWidth = controlStyle.MarginLeft + boxWidth + controlStyle.MarginRight;
+        return Math.Max(1D, style.HasIntrinsicWidths ? outerWidth : Math.Min(availableWidth, outerWidth));
+    }
+
+    private (double Minimum, double Maximum) ResolveFormControlContributions(IElement element, HtmlRenderBoxStyle style, double availableWidth, int depth) {
+        if (!HasUnresolvedIntrinsicWidths(style) || IsInputType(element, "image")) {
+            double width = ResolveFormControlIntrinsicOuterWidth(element, style, availableWidth);
+            return (width, width);
+        }
+        HtmlRenderBoxStyle control = CreateFormControlStyle(element, style);
+        (double minimum, double maximum) = MeasureContentWidths(element, WithoutWidthConstraints(control), availableWidth, depth);
+        return ResolveIntrinsicWidthContributions(control, minimum, maximum, availableWidth);
     }
 
     private double ResolveFormControlIntrinsicOuterWidth(IElement element, HtmlRenderBoxStyle style, double availableWidth) {
@@ -231,10 +242,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
             double minimum = style.MinWidth.Value + (style.BorderBox ? 0D : style.HorizontalInsets);
             boxWidth = Math.Max(boxWidth, minimum);
         }
-        return Math.Max(style.HorizontalInsets, Math.Max(1D, Math.Min(availableWidth, boxWidth)));
+        return Math.Max(style.HorizontalInsets, Math.Max(1D, style.HasIntrinsicWidths ? boxWidth : Math.Min(availableWidth, boxWidth)));
     }
 
     private static double ResolveFormControlBoxHeight(HtmlRenderBoxStyle style, double defaultContentHeight) {
+        if (style.IntrinsicMinHeight || style.IntrinsicMaxHeight) {
+            style = style.Clone();
+            double content = defaultContentHeight + (style.BorderBox ? style.VerticalInsets : 0D);
+            if (style.IntrinsicMinHeight) style.MinHeight = content;
+            if (style.IntrinsicMaxHeight) style.MaxHeight = content;
+        }
         double contentHeight = style.ExplicitHeight ?? defaultContentHeight;
         double boxHeight = style.BorderBox && style.ExplicitHeight.HasValue
             ? contentHeight

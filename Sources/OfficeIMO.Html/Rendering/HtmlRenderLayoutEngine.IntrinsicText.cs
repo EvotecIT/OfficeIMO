@@ -327,6 +327,21 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool includeDescendantInsets,
         bool startsParagraph = true, IEnumerable<INode>? sourceNodes = null, bool flattenInternalTableBoxes = false) {
         if (parent.LocalName == "table") flattenInternalTableBoxes = parentStyle.Display == "inline";
+        // A container for size queries is measured as if it was empty.
+        if (parentStyle.ContainerType != "normal") return;
+        if (sourceNodes == null && parentStyle.ColumnCount is > 1 && !parentStyle.ColumnWidth.HasValue && HasMultiColumnLayout(parentStyle)) {
+            // Every column is as wide as the content asks for.
+            int columns = parentStyle.ColumnCount.Value;
+            HtmlRenderBoxStyle column = parentStyle.Clone();
+            column.ColumnCount = null;
+            IReadOnlyList<IntrinsicTextRun> columnRuns = ResolveInFlowIntrinsicTextRuns(
+                new FlexItem(parent, column, 0), availableSize, depth, includeDescendantInsets);
+            if (columnRuns.Count == 0) return;
+            double gaps = (columns - 1) * (parentStyle.ColumnGapWasSpecified ? parentStyle.ColumnGap : parentStyle.Font.Size);
+            result.Add(IntrinsicTextRun.Replaced(columns * MeasureMinContentRuns(columnRuns) + gaps,
+                columns * MeasureMaxContentRuns(columnRuns) + gaps, parentStyle));
+            return;
+        }
         if (parentStyle.Display is "flex" or "inline-flex"
             && TryCollectFlexItems(parent, availableSize, parentStyle, depth, captureRunningElements: false,
                 out List<FlexItem> items, out _, registerOutOfFlowElements: false)) {
@@ -435,7 +450,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 double minimum = ResolveGridMeasuredContribution(intrinsicStyle, measuredMinimum);
                 double maximum = ResolveGridMeasuredContribution(intrinsicStyle, measuredMaximum);
                 if (intrinsicStyle.HasIntrinsicWidths) {
-                    (minimum, maximum) = ResolveOrdinaryIntrinsicContributions(intrinsicStyle,
+                    (minimum, maximum) = ResolveIntrinsicWidthContributions(intrinsicStyle,
                         measuredMinimum, measuredMaximum, availableSize);
                 } else if (intrinsicStyle.ExplicitWidth.HasValue && !intrinsicStyle.ExplicitWidthUsesPercentage) {
                     TryResolveDefiniteGridContribution(new FlexItem(child, intrinsicStyle, 0), availableSize, out double authored);
@@ -449,8 +464,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
             if (establishesLineBoundary && !standsBesideFloat) result.Add(IntrinsicTextRun.ForcedBreak(childStyle));
             if (IsFormControlElement(child.LocalName.ToLowerInvariant()) && !UsesButtonChildLayout(child)) {
-                result.Add(IntrinsicTextRun.Replaced(
-                    ResolveFormControlIntrinsicOuterWidth(child, childStyle, availableSize), childStyle));
+                (double least, double most) = ResolveFormControlContributions(child, childStyle, availableSize, depth);
+                result.Add(IntrinsicTextRun.Replaced(least, most, childStyle));
             } else if (IsReplacedImageElement(child)) {
                 double width = ResolveIntrinsicReplacedImageBoxWidth(child, childStyle) + childStyle.MarginLeft + childStyle.MarginRight;
                 // A cyclic percentage width or maximum can compress replaced content
@@ -491,12 +506,22 @@ internal sealed partial class HtmlRenderLayoutEngine {
             NormalizeFlexIntrinsicConstraints(item);
             // Resolve the child's content once for both contributions. Recursive
             // flex containers must not duplicate that traversal at every level.
+            if (item.Element != null && HasUnresolvedIntrinsicWidths(item.Style) && !IsReplacedImageElement(item.Element)) {
+                (double least, double most) = ResolveGridContentContributions(item, availableSize, depth + 1, includeDescendantInsets: true);
+                if (!column && item.Style.FlexShrink == 0D) least = most;
+                width = column ? Math.Max(width, most) : width + most;
+                minimumWidth = column || parentStyle.FlexWrap != "nowrap" ? Math.Max(minimumWidth, least) : minimumWidth + least;
+                continue;
+            }
             bool definite = TryResolveDefiniteGridContribution(item, availableSize, out double minimumContribution);
             IReadOnlyList<IntrinsicTextRun>? childRuns = definite ? null : ResolveInFlowIntrinsicTextRuns(item, availableSize, depth + 1);
-            double contribution = column ? ResolveColumnFlexCrossBasis(item, availableSize, depth + 1, childRuns)
-                : ClampFlexMainSize(item, ResolveFlexBasis(item, availableSize, depth + 1, childRuns), vertical: false);
             if (!definite) minimumContribution = ResolveGridMeasuredContribution(item.Style, MeasureMinContentRuns(childRuns!));
-            if (!column && item.Style.FlexShrink == 0D) minimumContribution = Math.Max(minimumContribution, contribution);
+            if (!column && !item.Style.MinWidth.HasValue && item.Style.OverflowX is "visible" or "clip")
+                item.AutomaticMinimumMainSize = minimumContribution;
+            double contribution = column ? ResolveColumnFlexCrossBasis(item, availableSize, depth + 1, childRuns)
+                : ResolveFlexMaxContentContribution(item, availableSize, depth + 1, childRuns);
+            if (!column && item.Style.FlexShrink == 0D) minimumContribution = Math.Max(minimumContribution,
+                ClampFlexMainSize(item, ResolveFlexBasis(item, availableSize, depth + 1, childRuns), vertical: false));
             width = column ? Math.Max(width, contribution) : width + contribution;
             minimumWidth = column || parentStyle.FlexWrap != "nowrap"
                 ? Math.Max(minimumWidth, minimumContribution) : minimumWidth + minimumContribution;
@@ -542,7 +567,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             double measuredMinimum = MeasureMinContentRuns(runs);
             double measuredMaximum = MeasureMaxContentRuns(runs);
             (double minimum, double maximum) = style.HasIntrinsicWidths
-                ? ResolveOrdinaryIntrinsicContributions(style, measuredMinimum, measuredMaximum, availableSize)
+                ? ResolveIntrinsicWidthContributions(style, measuredMinimum, measuredMaximum, availableSize)
                 : TryResolveDefiniteIntrinsicBoxContribution(style, out double authored)
                     ? (authored, authored)
                     : (ResolveGridMeasuredContribution(style, measuredMinimum), ResolveGridMeasuredContribution(style, measuredMaximum));

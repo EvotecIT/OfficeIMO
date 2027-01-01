@@ -441,9 +441,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double? right = ResolveOutOfFlowInset(style.Right, containingWidth, style, source, "right");
         double? top = ResolveOutOfFlowInset(style.Top, containingHeight, style, source, "top");
         double? bottom = ResolveOutOfFlowInset(style.Bottom, containingHeight, style, source, "bottom");
+        style = ResolveIntrinsicWidths(request.Element, _styleResolver.ResolveIntrinsicWidthPercentages(request.Element, style, containingWidth),
+            containingWidth - (left ?? 0D) - (right ?? 0D), request.Depth);
         double outerWidth = ResolvePositionedOuterWidth(request.Element, style, containingWidth, left, right, request.Depth);
         if (!style.ExplicitWidth.HasValue) SetPositionedExplicitWidth(style, outerWidth);
-        if (!style.ExplicitHeight.HasValue && top.HasValue && bottom.HasValue
+        if (!HasAuthoredHeight(style) && top.HasValue && bottom.HasValue
             && !IsReplacedImageElement(request.Element)) {
             SetPositionedExplicitHeight(style, containingHeight - top.Value - bottom.Value);
         }

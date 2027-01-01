@@ -675,18 +675,19 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Fact]
-    public void HtmlGrid_FractionalAutomaticMinimumOverflowUsesDiagnosedFallback() {
+    public void HtmlGrid_FractionalColumnGrowsToItsLongestUnbreakableItem() {
         const string html = """
             <div style="display:grid;width:120px;grid-template-columns:1fr 1fr">
-              <span style="white-space:nowrap">This intrinsic label is wider than one fractional track</span><span>Cell</span>
+              <span id="first" style="background:#ff0000"><i style="display:inline-block;width:80px;height:8px"></i></span>
+              <span id="second" style="background:#0000ff"><i style="display:inline-block;width:10px;height:8px"></i></span>
             </div>
             """;
 
         HtmlRenderDocument rendered = RenderGrid(html, 140D);
 
-        Assert.Contains(rendered.NativeDiagnostics, diagnostic =>
-            diagnostic.Code == HtmlRenderDiagnosticCodes.GridValueUnsupported &&
-            diagnostic.Detail != null && diagnostic.Detail.Contains("fractional automatic minimum", StringComparison.Ordinal));
+        Assert.Equal(80D, FindGridShape(rendered, "span#first").Width, 3);
+        Assert.Equal(40D, FindGridShape(rendered, "span#second").Width, 3);
+        rendered.ThrowIfLoss();
     }
 
     [Fact]

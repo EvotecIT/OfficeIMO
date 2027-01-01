@@ -37,6 +37,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 : ResolveFormControlOuterWidth(item.Element, style, availableWidth);
             return Math.Max(0D, outerWidth - style.MarginLeft - style.MarginRight);
         }
+        if (item.Element != null && HasUnresolvedIntrinsicWidths(style)) {
+            return Math.Max(0D, ResolveGridContentContributions(item, availableWidth, intrinsicDepth + 1, includeDescendantInsets: true).Maximum
+                - style.MarginLeft - style.MarginRight);
+        }
         if (style.ExplicitWidth.HasValue) {
             return style.ExplicitWidth.Value + (style.BorderBox ? 0D : style.HorizontalInsets);
         }
@@ -85,11 +89,18 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private double ResolveFlexIntrinsicItemWidth(FlexItem item, double availableWidth, int intrinsicDepth) {
         NormalizeFlexIntrinsicConstraints(item);
-        double basis = ResolveFlexBasis(item, availableWidth, intrinsicDepth);
-        double maxContent = ResolveFlexAutoBoxBasis(item, availableWidth, intrinsicDepth)
-            + item.Style.MarginLeft + item.Style.MarginRight;
         item.AutomaticMinimumMainSize = ResolveFlexAutomaticMinimumWidth(item, availableWidth);
-        return ClampFlexMainSize(item, Math.Max(basis, maxContent), vertical: false);
+        return ResolveFlexMaxContentContribution(item, availableWidth, intrinsicDepth, null);
+    }
+
+    /// <summary>The width of an item in a container as wide as its content. The flex basis limits only an item that may not grow or shrink.</summary>
+    private double ResolveFlexMaxContentContribution(FlexItem item, double availableWidth, int intrinsicDepth, IReadOnlyList<IntrinsicTextRun>? resolvedRuns) {
+        double basis = ResolveFlexBasis(item, availableWidth, intrinsicDepth, resolvedRuns);
+        if (item.Style.FlexBasis == "auto") return ClampFlexMainSize(item, basis, vertical: false);
+        double content = ResolveFlexAutoBoxBasis(item, availableWidth, intrinsicDepth, resolvedRuns) + item.Style.MarginLeft + item.Style.MarginRight;
+        if (item.Style.FlexGrow <= 0D) content = Math.Min(content, basis);
+        if (item.Style.FlexShrink <= 0D) content = Math.Max(content, basis);
+        return ClampFlexMainSize(item, content, vertical: false);
     }
 
     private static void NormalizeFlexIntrinsicConstraints(FlexItem item) {

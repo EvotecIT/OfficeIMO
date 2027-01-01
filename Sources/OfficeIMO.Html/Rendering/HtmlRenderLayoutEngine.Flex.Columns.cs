@@ -24,11 +24,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
         List<FlexItem> orderedItems = items.OrderBy(item => item.Style.Order).ThenBy(item => item.SourceIndex).ToList();
         foreach (FlexItem item in orderedItems) {
             CheckCancellation();
+            if (item.Element != null) item.Style = ResolveIntrinsicWidths(item.Element, item.Style, contentWidth, depth + 1);
             item.HasExplicitCrossSize = item.Style.ExplicitWidth.HasValue;
             item.CrossBasis = ResolveColumnFlexCrossBasis(item, contentWidth);
             string alignment = ResolveFlexAlignment(item.Style.AlignSelf, style.AlignItems);
             double initialCrossSize = !wrapping && alignment == "stretch" && !HasColumnFlexCrossAutoMargin(item.Style) ? contentWidth : item.CrossBasis;
             ApplyColumnFlexCrossSize(item, initialCrossSize);
+            if (item.Element != null) item.Style = ResolveIntrinsicHeightLimits(item.Element, item.Style, Math.Max(1D, initialCrossSize), style, depth + 1);
             item.InitialCrossSize = initialCrossSize;
         }
         MeasureColumnFlexItems(orderedItems, style, depth, initialPageBoundaries, pageBoundary.HasValue);
@@ -311,7 +313,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
             double imageOuter = ResolveReplacedImageBoxWidth(item.Element, style) + style.MarginLeft + style.MarginRight;
             return Math.Max(1D, Math.Min(contentWidth, imageOuter));
         }
-        if (style.ExplicitWidth.HasValue) return ResolveColumnFlexOuterWidth(style, contentWidth);
+        if (style.ExplicitWidth.HasValue && !HasUnresolvedIntrinsicWidths(style)) return ResolveColumnFlexOuterWidth(style, contentWidth);
+        if (item.Element != null && HasUnresolvedIntrinsicWidths(style))
+            return Math.Max(1D, ResolveGridContentContributions(item, contentWidth, intrinsicDepth, includeDescendantInsets: true).Maximum);
         if (tag == "table") return contentWidth;
         double boxBasis;
         IReadOnlyList<IntrinsicTextRun> runs = resolvedRuns ?? ResolveInFlowIntrinsicTextRuns(item, contentWidth, intrinsicDepth);

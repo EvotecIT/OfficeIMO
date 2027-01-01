@@ -151,7 +151,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             return (outer, outer);
         }
         var measured = style.HasIntrinsicWidths
-            ? ResolveOrdinaryIntrinsicContributions(style, minimum, maximum, availableWidth)
+            ? ResolveIntrinsicWidthContributions(style, minimum, maximum, availableWidth)
             : (ResolveGridMeasuredContribution(style, minimum), ResolveGridMeasuredContribution(style, maximum));
         return (Math.Max(floor, measured.Item1), Math.Max(floor, measured.Item2));
     }
