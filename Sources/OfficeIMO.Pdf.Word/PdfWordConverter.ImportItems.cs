@@ -48,8 +48,8 @@ namespace OfficeIMO.Pdf.Word {
             /// <summary>The item is wider than the text column it was read in and stands outside the columns.</summary>
             public bool SpansColumns { get; set; }
 
-            /// <summary>Footnotes whose marks stand in this text.</summary>
-            public List<SourceFootnote> Footnotes { get; } = new List<SourceFootnote>();
+            /// <summary>The marks of footnotes in this text.</summary>
+            public List<FootnoteMark> Footnotes { get; } = new List<FootnoteMark>();
 
             /// <summary>The joined lines, split where the style changes and where link annotations begin and end.</summary>
             public IReadOnlyList<PdfCore.PdfLogicalInlineSegment> Segments { get; private set; } = Array.Empty<PdfCore.PdfLogicalInlineSegment>();
@@ -76,10 +76,10 @@ namespace OfficeIMO.Pdf.Word {
                 _joins[Lines.Count - 1] = join;
                 int length = segments.Sum(static segment => segment.Text.Length);
                 // The mark can stand after a hyphen that is gone now.
-                foreach (SourceFootnote note in Footnotes) note.AnchorOffset = Math.Min(note.AnchorOffset, length);
-                foreach (SourceFootnote note in next.Footnotes) {
-                    note.AnchorOffset += length;
-                    Footnotes.Add(note);
+                foreach (FootnoteMark mark in Footnotes) mark.Offset = Math.Min(mark.Offset, length);
+                foreach (FootnoteMark mark in next.Footnotes) {
+                    mark.Offset += length;
+                    Footnotes.Add(mark);
                 }
                 segments.AddRange(next.Segments);
                 Segments = segments;

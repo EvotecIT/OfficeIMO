@@ -1,16 +1,43 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
+using System.Globalization;
 using PdfCore = OfficeIMO.Pdf;
 
 namespace OfficeIMO.Pdf.Word {
     internal static partial class PdfWordConverter {
-        /// <summary>A footnote the PDF tags: where its mark stands in the text and the paragraphs of its body.</summary>
+        /// <summary>A footnote of the PDF: where its marks stand in the text and the paragraphs of its body.</summary>
         private sealed class SourceFootnote {
             internal string Mark = string.Empty;
             internal bool Unsupported;
             internal readonly List<(int Page, ImportItem Item)> Body = new();
             internal readonly List<(int Page, ImportItem Item)> SeparateMarks = new();
-            internal ImportItem? Anchor;
-            internal int AnchorOffset;
-            internal int AnchorLength;
+            internal readonly List<FootnoteMark> Marks = new();
+            internal FootnoteNumbering? Numbering;
+            /// <summary>The number of the note in Word, once it is written.</summary>
+            internal int Number;
+            /// <summary>The bookmark that the later marks of the note refer to.</summary>
+            internal string? Bookmark;
+        }
+
+        /// <summary>A mark of a footnote in the text of an item.</summary>
+        private sealed class FootnoteMark {
+            internal FootnoteMark(SourceFootnote note, ImportItem item, int offset, int length) {
+                Note = note;
+                Item = item;
+                Offset = offset;
+                Length = length;
+            }
+
+            internal SourceFootnote Note { get; }
+            internal ImportItem Item { get; }
+            internal int Offset { get; set; }
+            internal int Length { get; }
+        }
+
+        /// <summary>Counts the footnotes as Word does, in the order they are written.</summary>
+        private sealed class FootnoteNumbering {
+            internal int Last;
         }
 
         /// <summary>
@@ -29,21 +56,19 @@ namespace OfficeIMO.Pdf.Word {
                     if (!notes.TryGetValue(tagged.ObjectNumber, out SourceFootnote? note)) notes.Add(tagged.ObjectNumber, note = new SourceFootnote());
                     foreach (PdfCore.PdfTextSpan span in tagged.BodyRuns) owners[span] = (note, true);
                     foreach (PdfCore.PdfTextSpan span in tagged.ReferenceRuns) owners[span] = (note, false);
-                    string mark = string.Concat(tagged.ReferenceRuns.OrderBy(static span => span.X).Select(static span => span.Text)).Trim();
-                    if (mark.Length > 0) note.Mark = mark;
-                    if (tagged.ReferencePart is { } part) {
-                        note.Mark = part.Label;
-                        parts.Add((note, part));
-                    }
+                    if (tagged.FindMark() is { Length: > 0 } mark) note.Mark = mark;
+                    foreach (PdfCore.PdfNoteReferencePart part in tagged.ReferenceParts) parts.Add((note, part));
                 }
                 CollectFootnotes(page, pageIndex, pageItems[pageIndex], owners, parts);
             }
 
             var removed = new HashSet<ImportItem>();
+            var numbering = new FootnoteNumbering();
             foreach (SourceFootnote note in notes.Values) {
-                if (note.Unsupported || note.Anchor == null || note.Mark.Length == 0) continue;
+                if (note.Unsupported || note.Marks.Count == 0 || note.Mark.Length == 0) continue;
                 if (!note.Body.Any(entry => entry.Item.Lines.Any(line => line.Text.Trim() != note.Mark))) continue;
-                note.Anchor.Footnotes.Add(note);
+                note.Numbering = numbering;
+                foreach (FootnoteMark mark in note.Marks) mark.Item.Footnotes.Add(mark);
                 foreach ((_, ImportItem item) in note.Body) removed.Add(item);
                 foreach ((_, ImportItem item) in note.SeparateMarks) removed.Add(item);
             }
@@ -68,7 +93,10 @@ namespace OfficeIMO.Pdf.Word {
             foreach (ImportItem item in items) {
                 SourceFootnote? single = null;
                 bool allBody = true, allMark = true, any = false;
-                var marks = new List<(SourceFootnote Note, PdfCore.PdfLogicalTextBlock Line, PdfCore.PdfTextSpan Span, int LineStart)>();
+                var marks = new List<(SourceFootnote Note, PdfCore.PdfLogicalTextBlock Line, PdfCore.PdfTextSpan Span, int LineStart, int Group)>();
+                // A note can have several marks in one text; the runs of one mark follow each other.
+                int group = 0;
+                SourceFootnote? previous = null;
                 int lineStart = 0;
                 for (int lineIndex = 0; lineIndex < item.Lines.Count; lineIndex++) {
                     PdfCore.PdfLogicalTextBlock line = item.Lines[lineIndex];
@@ -77,14 +105,17 @@ namespace OfficeIMO.Pdf.Word {
                         any = true;
                         if (!owners.TryGetValue(span, out (SourceFootnote Note, bool IsBody) owner)) {
                             allBody = allMark = false;
+                            previous = null;
                             continue;
                         }
+                        if (previous != owner.Note) group++;
+                        previous = owner.Note;
                         if (single != null && single != owner.Note) allBody = false;
                         single = owner.Note;
                         if (owner.IsBody) allMark = false;
                         else {
                             allBody = false;
-                            marks.Add((owner.Note, line, span, lineStart));
+                            marks.Add((owner.Note, line, span, lineStart, group));
                         }
                     }
                     if (lineIndex + 1 < item.Lines.Count) lineStart += item.GetJoinedLength(lineIndex);
@@ -111,14 +142,18 @@ namespace OfficeIMO.Pdf.Word {
                     text.Add((item, line, lineStart));
                     if (lineIndex + 1 < item.Lines.Count) lineStart += item.GetJoinedLength(lineIndex);
                 }
-                foreach (var group in marks.GroupBy(static mark => mark.Note)) {
-                    var first = group.First();
+                foreach (var pieces in marks.GroupBy(static mark => mark.Group)) {
+                    var first = pieces.First();
+                    if (PdfCore.PdfTaggedNoteSource.TryLocateMark(item.Lines, first.Line, pieces.Select(static mark => mark.Span).ToArray(), out int from, out int to)) {
+                        first.Note.Marks.Add(new FootnoteMark(first.Note, item, first.LineStart + from, to - from));
+                        continue;
+                    }
                     int offset = FindSpanEnd(first.Line, span => ReferenceEquals(span, first.Span), out int start);
                     if (offset < 0) continue;
-                    foreach (var mark in group.Skip(1)) {
+                    foreach (var mark in pieces.Skip(1)) {
                         if (ReferenceEquals(mark.Line, first.Line)) offset = Math.Max(offset, FindSpanEnd(mark.Line, span => ReferenceEquals(span, mark.Span), out _));
                     }
-                    Anchor(group.Key, item, first.LineStart + start, offset - start);
+                    first.Note.Marks.Add(new FootnoteMark(first.Note, item, first.LineStart + start, offset - start));
                 }
             }
 
@@ -126,14 +161,16 @@ namespace OfficeIMO.Pdf.Word {
                 foreach ((ImportItem item, PdfCore.PdfLogicalTextBlock line, int lineStart) in text) {
                     if (!line.Spans.Contains(part.Run)) continue;
                     int spanEnd = FindSpanEnd(line, span => ReferenceEquals(span, part.Run), out int spanStart);
-                    if (spanEnd >= 0 && part.TryLocate(line.Text, spanStart, spanEnd, out int start, out int end)) Anchor(note, item, lineStart + start, end - start);
+                    if (spanEnd >= 0 && part.TryLocate(line.Text, spanStart, spanEnd, out int start, out int end)) {
+                        note.Marks.Add(new FootnoteMark(note, item, lineStart + start, end - start));
+                    }
                     break;
                 }
             }
 
             // A raised mark often reads as a line of its own; it belongs where it stands on the line beside it.
             foreach (SourceFootnote note in owners.Values.Select(static owner => owner.Note).Distinct()) {
-                foreach ((int markPage, ImportItem item) in note.SeparateMarks) {
+                foreach ((int markPage, ImportItem item) in note.SeparateMarks.ToArray()) {
                     if (markPage != pageIndex) continue;
                     PdfCore.PdfLogicalTextBlock mark = item.Lines[0];
                     (ImportItem Item, PdfCore.PdfLogicalTextBlock Line, int Start)? best = null;
@@ -145,22 +182,15 @@ namespace OfficeIMO.Pdf.Word {
                         best = candidate;
                         bestDistance = distance;
                     }
-                    if (best == null) continue;
+                    if (best == null) {
+                        // A mark without a place in the text stays where it is.
+                        note.SeparateMarks.Remove((markPage, item));
+                        continue;
+                    }
                     bool rightToLeft = PdfCore.PdfTaggedNoteSource.ReadsRightToLeft(best.Value.Line);
                     int offset = FindSpanEnd(best.Value.Line, span => PdfCore.PdfTaggedNoteSource.ReadsBefore(span, mark, rightToLeft), out _);
-                    Anchor(note, best.Value.Item, best.Value.Start + Math.Max(0, offset), 0);
+                    note.Marks.Add(new FootnoteMark(note, best.Value.Item, best.Value.Start + Math.Max(0, offset), 0));
                 }
-            }
-
-            void Anchor(SourceFootnote note, ImportItem item, int offset, int length) {
-                if (note.Anchor != null) {
-                    // Two marks for one note need a cross-reference, which is not rebuilt.
-                    note.Unsupported = true;
-                    return;
-                }
-                note.Anchor = item;
-                note.AnchorOffset = offset;
-                note.AnchorLength = length;
             }
         }
 
@@ -186,16 +216,16 @@ namespace OfficeIMO.Pdf.Word {
             var result = new List<PdfCore.PdfLogicalInlineSegment>();
             notes = new Dictionary<int, List<SourceFootnote>>();
             int position = 0, segmentIndex = 0, consumed = 0;
-            foreach (SourceFootnote note in item.Footnotes.OrderBy(static note => note.AnchorOffset)) {
-                int start = Math.Min(note.AnchorOffset, text.Length);
-                int end = Math.Min(start + note.AnchorLength, text.Length);
+            foreach (FootnoteMark mark in item.Footnotes.OrderBy(static mark => mark.Offset)) {
+                int start = Math.Min(mark.Offset, text.Length);
+                int end = Math.Min(start + mark.Length, text.Length);
                 // The space read between a word and its raised mark is the mark's own gap, not a word space.
                 if (end > start && start > position && text[start - 1] == ' ' && (end == text.Length || text[end] == ' ' || char.IsPunctuation(text[end]))) start--;
                 Copy(start, keep: true);
                 Copy(end, keep: false);
                 int after = result.Count - 1;
                 if (!notes.TryGetValue(after, out List<SourceFootnote>? list)) notes.Add(after, list = new List<SourceFootnote>());
-                list.Add(note);
+                list.Add(mark.Note);
             }
             Copy(text.Length, keep: true);
             return result;
@@ -217,7 +247,18 @@ namespace OfficeIMO.Pdf.Word {
         private static void AddFootnotes(WordParagraph paragraph, List<SourceFootnote> notes, PdfWordExportOptions options,
             ImportNavigationMap navigation, double typographyScale, HashSet<PdfCore.PdfLogicalLinkAnnotation> reported) {
             foreach (SourceFootnote note in notes) {
-                WordParagraph target = paragraph.AddFootnote(string.Empty).Paragraphs![0];
+                if (note.Number > 0) {
+                    AddNoteReference(paragraph, note);
+                    continue;
+                }
+                WordFootnote footnote = paragraph.AddFootnote(string.Empty);
+                note.Number = ++note.Numbering!.Last;
+                if (note.Marks.Count > 1) {
+                    string prefix = string.IsNullOrWhiteSpace(options.BookmarkPrefix) ? "OfficeIMO_Pdf" : options.BookmarkPrefix;
+                    note.Bookmark = NormalizeBookmarkName(prefix + "_Note_" + note.Number.ToString(CultureInfo.InvariantCulture));
+                    footnote.Paragraph.AddBookmark(note.Bookmark);
+                }
+                WordParagraph target = footnote.Paragraphs![0];
                 bool started = false;
                 int previousPage = -1;
                 string previousText = string.Empty;
@@ -241,6 +282,17 @@ namespace OfficeIMO.Pdf.Word {
                     started = true;
                 }
             }
+        }
+
+        /// <summary>Refers to a note that is already written with a field that shows its number, as Word does.</summary>
+        private static void AddNoteReference(WordParagraph paragraph, SourceFootnote note) {
+            const int W = OfficeXmlNamespaces.WordprocessingML;
+            WordField field = paragraph.AddField(WordFieldType.NoteRef, parameters: new List<string> { note.Bookmark!, "\\f", "\\h", string.Empty });
+            field.Text = note.Number.ToString(CultureInfo.InvariantCulture);
+            OfficeXmlNode run = paragraph.ParagraphNode.Elements().Last(static node => node.IsW("fldSimple")).Child(W, "r");
+            OfficeXmlNode properties = run.Child(W, "rPr");
+            if (properties.IsNone) properties = run.InsertBefore(run.CreateElement(W, "rPr"), run.FirstChild);
+            properties.Append(properties.CreateElement(W, "vertAlign")).SetAttribute(W, "val", "superscript");
         }
 
         private static bool ContinuesSentence(string before, string after) {

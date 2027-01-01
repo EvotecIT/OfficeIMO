@@ -169,6 +169,131 @@ public sealed class PdfPageNoteTests {
     }
 
     [Fact]
+    public void AMarkThatComesAgainLeadsToTheSameNote() {
+        using PdfDocument document = Load(Lines(50, 700, 11, 14, "The committee looked at the figures of the last three years^1 and found that",
+                "most of the members had reported them in the same way,^2 although some of", "them left out the offices^1 of 20 m^2 or less, which had to send them again.")
+            + Lines(50, 100, 8, 10, "^1The figures of the offices.", "^2The figures of the members."));
+
+        Assert.Contains("them left out the offices[^1] of 20 m2 or less", document.ExtractMarkdown(), StringComparison.Ordinal);
+
+        using OfficeIMO.Word.WordDocument converted = document.ToWord();
+        using WordprocessingDocument word = WordprocessingDocument.Open(new MemoryStream(converted.ToBytes()), false);
+        Body body = word.MainDocumentPart!.Document!.Body!;
+        Assert.Equal(2, body.Descendants<FootnoteReference>().Count());
+        SimpleField again = Assert.Single(body.Descendants<SimpleField>());
+        Assert.Equal("1", again.InnerText);
+        BookmarkStart bookmark = Assert.Single(body.Descendants<BookmarkStart>(), start => again.Instruction!.Value!.Contains(" " + start.Name + " ", StringComparison.Ordinal));
+        Assert.Single(bookmark.NextSibling<Run>()!.Elements<FootnoteReference>());
+        Assert.DoesNotContain("figures of the offices", body.InnerText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheItemsOfAListInANoteStayApart() {
+        using PdfDocument document = Load(Body(700, "^1") + Lines(50, 120, 8, 10, "^1The offices that took part in the review sent in:", "1\\) the figures of the first year of every one of the",
+            "offices,", "2\\) the costs.", "^2Nothing else."));
+
+        string markdown = document.ExtractMarkdown().Replace("\r\n", "\n");
+
+        Assert.Matches(@"\[\^1\]: The offices that took part in the review sent in:\n\n    1\\?\) the figures of the first year of every one of the offices,\n\n    2\\?\) the costs\.", markdown);
+        using OfficeIMO.Word.WordDocument converted = document.ToWord();
+        using WordprocessingDocument word = WordprocessingDocument.Open(new MemoryStream(converted.ToBytes()), false);
+        Assert.Contains(word.MainDocumentPart!.FootnotesPart!.Footnotes!.Elements<Footnote>(), static note => note.Elements<Paragraph>().Count() == 3);
+    }
+
+    [Fact]
+    public void MarksInRightToLeftTextBecomeReferences() {
+        // A line of Hebrew letters painted from left to right, so its runs hold reversed text.
+        static string Line(double y, double size, string left, string mark, string right) => FormattableString.Invariant(
+            $"BT /F2 {size} Tf 50 {y} Td ({left}) Tj /F2 {size * 0.6} Tf {size * 0.35} Ts ({mark}) Tj /F2 {size} Tf 0 Ts ({right}) Tj ET\n");
+        using PdfDocument document = Load(Line(700, 11, "BCDE FGHIJK LMNOP QRST", "", " BCDEF GHIJ KLMNO PQRSTU") + Line(686, 11, ".KLMN OPQR", "1", "STUV BCDEFGH 2024 IJKL MNOPQ")
+            + Line(100, 8, ".LMNO PQRS TUVB CDEF GHIJK", "", "") + "BT /F2 5 Tf 182 103 Td (1) Tj ET\n");
+
+        string markdown = document.ExtractMarkdown();
+
+        Assert.Matches(@"\p{IsHebrew}\[\^1\] ?\p{IsHebrew}", markdown);
+        Assert.Matches(@"\[\^1\]: \p{IsHebrew}", markdown);
+        using OfficeIMO.Word.WordDocument converted = document.ToWord();
+        using WordprocessingDocument word = WordprocessingDocument.Open(new MemoryStream(converted.ToBytes()), false);
+        Assert.Single(word.MainDocumentPart!.Document!.Body!.Descendants<FootnoteReference>());
+    }
+
+    [Fact]
+    public void AShortLineOfChineseTextCanReferToANote() {
+        using PdfDocument document = Load("BT /F2 11 Tf 50 700 Td (abcdefg) Tj /F2 6.6 Tf 3.85 Ts (1) Tj /F2 11 Tf 0 Ts (hijklm) Tj ET BT /F2 5 Tf 50 103 Td (1) Tj /F2 8 Tf 5 -3 Td (nopqrstu) Tj ET\n");
+
+        Assert.Equal(2, Regex.Matches(document.ExtractMarkdown(), @"\[\^1\]").Count);
+    }
+
+    [Fact]
+    public void ANoteThatListsManyNumbersIsFound() {
+        using PdfDocument document = Load(Body(700, "^1") + Lines(50, 100, 8, 10, "^1The act was changed in the gazette of 2021, items 1163, 1243, 1551, 1574,",
+            "2105, 2133, 2232, 2269, 2270, 2328, 2376, 2427, 2430, 2490, 2501, 2502, 2507, 2518,", "1079, 1265, 1301, 1358, 1459, 1512, 1561, 1692, 1846."));
+
+        Assert.Contains("[^1]: The act was changed", document.ExtractMarkdown(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AMarkAtTheEndOfARightToLeftLineIsNotItsLabel() {
+        // The line ends at its left edge, so the mark stands there and comes last among the runs in reading order.
+        using PdfDocument document = Load("BT /F2 11 Tf 54 700 Td (.BCDE FGHIJK LMNOP QRST BCDEF GHIJ KLMNO PQRSTU) Tj ET BT /F2 6.6 Tf 50 703.85 Td (1) Tj ET\n"
+            + "BT /F2 8 Tf 50 100 Td (.LMNO PQRS TUVB CDEF GHIJK) Tj /F2 5 Tf 3 Ts (1) Tj ET\n");
+
+        Assert.Single(document.Read().Pages[0].Footnotes);
+    }
+
+    [Fact]
+    public void TwoMarksReadAsALineOfTheirOwnLeadToTheirNotes() {
+        using PdfDocument document = Load("BT /F1 6 Tf 172 706 Td (1, 2) Tj ET\n" + Lines(50, 700, 11, 14, "The costs of all offices      were sent in by the members") + Lines(50, 100, 8, 10, "^1The costs of the first year.", "^2The costs of the second year."));
+
+        Assert.Equal(2, document.Read().Pages[0].Footnotes.Count);
+    }
+
+    [Fact]
+    public void AMarkOfABoxWithItsOwnNoteIsNotLinkedToTheNoteOfThePage() {
+        using PdfDocument document = Load(Body(720, "^1") + Lines(50, 660, 8, 10, "^1The note of the box stands right below the box.") + Body(600, "^1")
+            + Lines(50, 100, 8, 10, "^1The costs were first published in the spring."));
+
+        string markdown = document.ExtractMarkdown();
+
+        Assert.Equal(2, Regex.Matches(markdown, @"\[\^1\]").Count);
+        Assert.True(markdown.IndexOf("[^1]", StringComparison.Ordinal) > markdown.IndexOf("The note of the box", StringComparison.Ordinal));
+        Assert.Contains("[^1]: The costs were", markdown, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ShortEndsOfNotesAreNoCells() {
+        using PdfDocument document = Load(Body(700, "^1") + Body(640, "^2") + Body(580, "^3") + Lines(50, 100, 8, 10, "^1Office file, number 2023-", "10157.", "^2Office file, number 2023-", "11922.",
+            "^3Office file, number 2023-", "13977."));
+
+        Assert.Equal(3, Regex.Matches(document.ExtractMarkdown(), @"(?m)^\[\^\d\]: ").Count);
+    }
+
+    [Fact]
+    public void AHeadingThatEndsWithAMarkIsNoTitleOfTheNotes() {
+        using PdfDocument document = Load(Body(700) + Lines(50, 640, 14, 16, "The costs of the offices.^1") + Lines(50, 616, 8, 10, "^1The costs were first published in the spring."));
+
+        Assert.Single(document.Read().Pages[0].Footnotes);
+    }
+
+    [Fact]
+    public void NotesBesideAChartInTheNextColumnAreFound() {
+        using PdfDocument document = Load(Lines(50, 700, 10, 12, Enumerable.Repeat("The text of the left column runs down", 40).Append("and refers to its own note.^1").ToArray())
+            + Lines(50, 100, 8, 10, "^1The left column has a note that fills", "the whole width of the column above.", "It ends here.")
+            + Lines(191, 88, 5, 8, "Source: the offices of the committee.", "The offices are listed by year."));
+
+        Assert.Contains("[^1]: The left column has a note that fills the whole width of the column above. It ends here.", document.ExtractMarkdown(), StringComparison.Ordinal);
+        Assert.Equal(new[] { 100D, 90D, 80D }, document.Read().Pages[0].Footnotes.Select(static line => Math.Round(line.BaselineY)));
+    }
+
+    [Fact]
+    public void NotesUnderATableBelongToTheTextWhenOneOfTheirMarksStandsThere() {
+        using PdfDocument document = Load(Lines(50, 720, 14, 16, "Income^1") + Body(690, "^2") + Table(600)
+            + Lines(50, 480, 8, 10, "^1The annex lists the income of the offices.", "^2The costs were first published in the spring."));
+
+        Assert.Equal(2, document.Read().Pages[0].Footnotes.Count);
+    }
+
+    [Fact]
     public void ADividerInTheNextColumnIsNoSeparatorOfTheNotes() {
         using PdfDocument document = Load(Lines(50, 700, 10, 12, Enumerable.Repeat("The text of the left column runs down", 40).ToArray()) + Lines(50, 112, 10, 12, "----------")
             + Lines(320, 700, 10, 12, Enumerable.Repeat("The text of the right column runs down", 40).Append("and refers to its own note.^1").ToArray())
@@ -274,11 +399,15 @@ public sealed class PdfPageNoteTests {
         { "a list of sources", Body(700, "^1") + Lines(50, 300, 8, 10, "^1Annual report of the committee.", "^2Report of the first office.",
             "^3Report of the second office.", "^4Report of the third office.", "^5Report of the fourth office.") },
         { "the footer of the page", Body(700, "^2") + Lines(50, 40, 8, 10, "3 Annual report") },
-        { "the notes of a table", Lines(50, 700, 11, 14, "Table 1. Members of the offices by year^1")
-            + string.Concat(Enumerable.Range(0, 8).Select(static row => Lines(50, 670 - row * 14, 10, 14, "Office " + (char)('A' + row)) + Lines(200, 670 - row * 14, 10, 14, (120 + row * 7).ToString(CultureInfo.InvariantCulture))
-                + Lines(300, 670 - row * 14, 10, 14, (340 + row * 9).ToString(CultureInfo.InvariantCulture)) + Lines(400, 670 - row * 14, 10, 14, (560 + row * 3).ToString(CultureInfo.InvariantCulture))))
-            + Lines(50, 550, 8, 10, "^1Members at the end of the year.") }
+        { "the notes of a table", Lines(50, 700, 11, 14, "Table 1. Members of the offices by year^1") + Table(670)
+            + Lines(50, 550, 8, 10, "^1Members at the end of the year.") },
+        { "the dates of a list when the text has its mark in brackets", Body(700).Replace("first year", "first year) Tj /F1 6.6 Tf 3.85 Ts (\\(4\\)) Tj /F1 11 Tf 0 Ts (")
+            + Lines(50, 300, 8, 12, "4 October", "11 October", "18 October") }
     };
+
+    private static string Table(double y) => string.Concat(Enumerable.Range(0, 8).Select(row => Lines(50, y - row * 14, 10, 14, "Office " + (char)('A' + row))
+        + Lines(200, y - row * 14, 10, 14, (120 + row * 7).ToString(CultureInfo.InvariantCulture)) + Lines(300, y - row * 14, 10, 14, (340 + row * 9).ToString(CultureInfo.InvariantCulture))
+        + Lines(400, y - row * 14, 10, 14, (560 + row * 3).ToString(CultureInfo.InvariantCulture))));
 
     [Theory]
     [MemberData(nameof(LookAlikes))]
@@ -346,11 +475,20 @@ public sealed class PdfPageNoteTests {
             "<< /Type /Pages /Count " + pages.Length + " /Kids [" + string.Join(" ", pages.Select(static (_, index) => (4 + index * 2) + " 0 R")) + "] >>",
             "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
         };
+        bool mapped = pages.Any(static page => page.Contains("/F2 ", StringComparison.Ordinal));
+        int mappedFont = 4 + pages.Length * 2 + structure.Count;
         foreach (string page in pages) {
-            bodies.Add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents " + (bodies.Count + 2) + " 0 R >>");
+            bodies.Add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R" + (mapped ? " /F2 " + mappedFont + " 0 R" : string.Empty) + " >> >> /Contents " + (bodies.Count + 2) + " 0 R >>");
             bodies.Add("<< /Length " + page.Length + " >>\nstream\n" + page + "endstream");
         }
         bodies.AddRange(structure);
+        if (mapped) {
+            // Capital letters are Hebrew and small ones are Chinese.
+            const string Map = "/CIDInit /ProcSet findresource begin 12 dict begin begincmap 1 begincodespacerange <00> <FF> endcodespacerange\n"
+                + "3 beginbfrange <20> <40> <0020> <41> <5A> <05D0> <61> <7A> <5360> endbfrange endcmap end end\n";
+            bodies.Add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /ToUnicode " + (mappedFont + 1) + " 0 R >>");
+            bodies.Add("<< /Length " + Map.Length + " >>\nstream\n" + Map + "endstream");
+        }
         var pdf = new StringBuilder("%PDF-1.7\n");
         var offsets = new List<int>();
         for (int index = 0; index < bodies.Count; index++) {

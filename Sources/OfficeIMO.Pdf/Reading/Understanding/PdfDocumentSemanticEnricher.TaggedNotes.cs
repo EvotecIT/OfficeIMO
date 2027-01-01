@@ -242,18 +242,15 @@ internal static partial class PdfDocumentSemanticEnricher {
 
 /// <summary>A mark inside a run of the text, as in "costs*".</summary>
 internal sealed class PdfNoteReferencePart {
-    internal PdfNoteReferencePart(PdfTextSpan run, int start, int length, string label) {
+    internal PdfNoteReferencePart(PdfTextSpan run, int start, int length) {
         Run = run;
         Start = start;
         Length = length;
-        Label = label;
     }
 
     internal PdfTextSpan Run { get; }
     internal int Start { get; }
     internal int Length { get; }
-    /// <summary>The mark as the note prints it before its text.</summary>
-    internal string Label { get; }
 
     /// <summary>Finds the mark in the text of a line, where the run was found from one position to another and spaces can differ.</summary>
     internal bool TryLocate(string text, int from, int to, out int start, out int end) {
@@ -276,10 +273,16 @@ internal sealed class PdfTaggedNoteSource {
 
     /// <summary>Structure element of the note, the same on every page the note continues on.</summary>
     internal int ObjectNumber { get; }
+    /// <summary>The mark as the text or the note prints it, when the note was read from the page.</summary>
+    internal string? Mark { get; set; }
+    /// <summary>The runs of the marks in the text; a note can have several marks.</summary>
     internal HashSet<PdfTextSpan> ReferenceRuns { get; } = new();
-    /// <summary>The mark in the text, when it has no run of its own.</summary>
-    internal PdfNoteReferencePart? ReferencePart { get; set; }
+    /// <summary>The marks in the text that have no run of their own.</summary>
+    internal List<PdfNoteReferencePart> ReferenceParts { get; } = new();
     internal HashSet<PdfTextSpan> BodyRuns { get; } = new();
+
+    /// <summary>Returns the mark of the note, or nothing when this page only holds the rest of its text.</summary>
+    internal string FindMark() => Mark ?? string.Concat(ReferenceRuns.OrderBy(static span => span.X).Select(static span => span.Text)).Trim();
 
     /// <summary>Tells whether most letters of a line are right-to-left; a wrapped line can start with a Latin word.</summary>
     internal static bool ReadsRightToLeft(PdfLogicalTextBlock line) {
@@ -291,6 +294,44 @@ internal sealed class PdfTaggedNoteSource {
     internal static bool ReadsBefore(PdfTextSpan span, PdfLogicalTextBlock mark, bool rightToLeft) {
         double center = span.X + span.Advance * 0.5D;
         return rightToLeft ? center > mark.XEnd : center < mark.XStart;
+    }
+
+    /// <summary>
+    /// Finds a mark in a line of a text that reads from right to left. The runs of such a line can hold their letters in the
+    /// order they are painted, so the mark is found by the number of characters that are read before it.
+    /// </summary>
+    internal static bool TryLocateMark(IReadOnlyList<PdfLogicalTextBlock> lines, PdfLogicalTextBlock line, IReadOnlyCollection<PdfTextSpan> mark, out int start, out int end) {
+        start = end = -1;
+        if (!lines.Any(ReadsRightToLeft)) return false;
+        string text = line.Text, value = string.Concat(mark.OrderBy(static span => span.X).Select(static span => span.Text)).Trim();
+        double center = mark.Average(static span => span.X + span.Advance * 0.5D);
+        int before = 0, all = 0;
+        foreach (PdfTextSpan span in line.Spans) {
+            int length = CountCharacters(span.Text, span.Text.Length);
+            all += length;
+            if (!mark.Contains(span) && span.X + span.Advance * 0.5D > center) before += length;
+        }
+        // Joined letters can be read as more characters than their run holds.
+        int nearest = 2 + Math.Abs(all - CountCharacters(text, text.Length));
+        for (int index = value.Length == 0 ? -1 : text.IndexOf(value, StringComparison.Ordinal); index >= 0; index = text.IndexOf(value, index + 1, StringComparison.Ordinal)) {
+            int after = index + value.Length;
+            if (char.IsDigit(value[0]) && index > 0 && char.IsDigit(text[index - 1]) ||
+                char.IsDigit(value[value.Length - 1]) && after < text.Length && char.IsDigit(text[after])) continue;
+            int distance = Math.Abs(CountCharacters(text, index) - before);
+            if (distance >= nearest) continue;
+            nearest = distance;
+            start = index;
+            end = after;
+        }
+        return start >= 0;
+
+        static int CountCharacters(string value, int length) {
+            int count = 0;
+            for (int index = 0; index < length; index++) {
+                if (!char.IsWhiteSpace(value[index])) count++;
+            }
+            return count;
+        }
     }
 
     /// <summary>Returns where the text of a note starts after its printed mark, or 0 when the text does not start with the mark.</summary>

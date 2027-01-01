@@ -58,12 +58,8 @@ public static partial class PdfLogicalMarkdownExtensions {
                     if (!notes.TryGetValue(tagged.ObjectNumber, out Note? note)) notes.Add(tagged.ObjectNumber, note = new Note());
                     foreach (PdfTextSpan span in tagged.BodyRuns) owners[span] = (note, true);
                     foreach (PdfTextSpan span in tagged.ReferenceRuns) owners[span] = (note, false);
-                    string mark = string.Concat(tagged.ReferenceRuns.OrderBy(static span => span.X).Select(static span => span.Text)).Trim();
-                    if (mark.Length > 0) note.Mark = mark;
-                    if (tagged.ReferencePart is { } part) {
-                        note.Mark = part.Label;
-                        parts.Add((note, part));
-                    }
+                    if (tagged.FindMark() is { Length: > 0 } mark) note.Mark = mark;
+                    foreach (PdfNoteReferencePart part in tagged.ReferenceParts) parts.Add((note, part));
                 }
                 result.Collect(page, index, owners, parts);
             }
@@ -112,12 +108,21 @@ public static partial class PdfLogicalMarkdownExtensions {
                 if (item is null) continue;
                 _items[(pageIndex, source.Kind, source.SourceIndex)] = item;
 
-                var found = new List<(Note Note, bool IsBody, PdfTextSpan Span)>();
+                var found = new List<(Note Note, bool IsBody, PdfTextSpan Span, int Group)>();
                 bool hasOtherText = false;
+                // A note can have several marks in one text; the runs of one mark follow each other.
+                int mark = 0;
+                Note? previous = null;
                 foreach (PdfTextSpan span in item.Lines.SelectMany(static line => line.Spans)) {
                     if (string.IsNullOrWhiteSpace(span.Text)) continue;
-                    if (owners.TryGetValue(span, out (Note Note, bool IsBody) owner)) found.Add((owner.Note, owner.IsBody, span));
-                    else hasOtherText = true;
+                    if (!owners.TryGetValue(span, out (Note Note, bool IsBody) owner)) {
+                        hasOtherText = true;
+                        previous = null;
+                        continue;
+                    }
+                    if (previous != owner.Note) mark++;
+                    previous = owner.Note;
+                    found.Add((owner.Note, owner.IsBody, span, mark));
                 }
                 if (found.Count == 0) {
                     text.Add(item);
@@ -125,26 +130,29 @@ public static partial class PdfLogicalMarkdownExtensions {
                     found[0].Note.Body.Add(item);
                 } else if (!hasOtherText && source.Kind != PdfLogicalReadingOrderKind.ListItem &&
                     found.All(entry => !entry.IsBody && entry.Note == found[0].Note)) {
-                    found[0].Note.SeparateMarks.Add(item);
                     separateMarks.Add((found[0].Note, item));
                 } else {
                     text.Add(item);
                     List<PdfLogicalMarkdownInlineLinks.AlignedSpan>? aligned = null;
-                    foreach (var group in found.GroupBy(static entry => entry.Note)) {
+                    foreach (var group in found.GroupBy(static entry => entry.Group)) {
+                        Note owner = group.First().Note;
                         if (group.Any(static entry => entry.IsBody)) {
-                            group.Key.Unsupported = true;
+                            owner.Unsupported = true;
+                            continue;
+                        }
+                        PdfTextSpan[] runs = group.Select(static entry => entry.Span).ToArray();
+                        PdfLogicalTextBlock line = item.Lines.First(line => line.Spans.Contains(runs[0]));
+                        if (PdfTaggedNoteSource.TryLocateMark(item.Lines, line, runs, out int start, out int end) && FindLine(item, line) is int lineStart) {
+                            owner.References.Add((item, lineStart + start, lineStart + end));
                             continue;
                         }
                         aligned ??= PdfLogicalMarkdownInlineLinks.AlignRuns(item.Text, item.Lines);
                         int[] positions = aligned.Where(run => group.Any(entry => ReferenceEquals(entry.Span, run.Span)))
                             .SelectMany(static run => run.TextIndexes).Where(static position => position >= 0).ToArray();
-                        // A mark that is not found as one piece of the text cannot be replaced there.
+                        // A mark that is not found as one piece of the text cannot be replaced there and stays text.
                         if (positions.Length == 0 || RemoveSpaces(item.Text.Substring(positions.Min(), positions.Max() + 1 - positions.Min())) !=
-                            RemoveSpaces(string.Concat(group.Select(static entry => entry.Span.Text)))) {
-                            group.Key.Unsupported = true;
-                            continue;
-                        }
-                        group.Key.References.Add((item, positions.Min(), positions.Max() + 1));
+                            RemoveSpaces(string.Concat(group.Select(static entry => entry.Span.Text)))) continue;
+                        owner.References.Add((item, positions.Min(), positions.Max() + 1));
                     }
                 }
             }
@@ -185,6 +193,21 @@ public static partial class PdfLogicalMarkdownExtensions {
                 int offset = before.Length > 0 ? before.Max(static run => run.TextIndexes.Max()) + 1
                     : onLine.Min(static run => run.TextIndexes.Where(static position => position >= 0).Min());
                 note.References.Add((target.Item, offset, offset));
+                note.SeparateMarks.Add(item);
+            }
+
+            // Lines follow each other in the joined text; a hyphen at the end of one can be left out.
+            static int? FindLine(Item item, PdfLogicalTextBlock line) {
+                int cursor = 0;
+                foreach (PdfLogicalTextBlock next in item.Lines) {
+                    string value = next.Text.Trim();
+                    if (!ReferenceEquals(next, line)) value = value.TrimEnd('-', '\u00AD', '\u2010');
+                    int index = item.Text.IndexOf(value, cursor, StringComparison.Ordinal);
+                    if (index < 0 || index > cursor + 3) return null;
+                    if (ReferenceEquals(next, line)) return index - (next.Text.Length - next.Text.TrimStart().Length);
+                    cursor = index + value.Length;
+                }
+                return null;
             }
 
             Item Create(string value, IReadOnlyList<PdfLogicalTextBlock> lines) => new(pageIndex, page.PageNumber, value, lines);
