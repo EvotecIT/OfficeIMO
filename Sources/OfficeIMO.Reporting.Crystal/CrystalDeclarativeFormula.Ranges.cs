@@ -17,6 +17,7 @@ internal sealed partial class CrystalDeclarativeFormula {
 
         private CollectionValue ReadRange(int depth) {
             Require(depth < MaximumSyntaxDepth, "The range exceeds the formula nesting limit.");
+            if (IsCollection(Shape.Range)) return ReadCollectionVariable();
             bool lower = true, upper = true, includeLower = true, includeUpper = true;
             Operand first;
             Operand? last = null;

@@ -739,14 +739,6 @@ internal sealed partial class CrystalReportProgram {
 
         Require(references.Length == 1 && metadata.Matches([6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]), "Calculated number binding");
         var field = Resolve(references[0]);
-        if (field.Type == CrystalSavedFieldType.String) {
-            Require(formula.Matches([0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0]),
-                "Local number formula attributes");
-            var compiled = CrystalLocalNumberFormula.Compile(name, originalSource, field.Name);
-            _computedFields.Add(ordinal, new CrystalComputedField(name, CrystalSavedFieldType.Number, compiled));
-            return;
-        }
-
         Require(field.Type == CrystalSavedFieldType.Number
             && formula.Matches([0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
             "Calculated number formula attributes");

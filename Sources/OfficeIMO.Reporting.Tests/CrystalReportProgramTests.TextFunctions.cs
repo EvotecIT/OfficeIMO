@@ -15,6 +15,7 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData("If Length({Items.Label}) In 6 _To 7 Then 'ok' Else 'other'", "ok")]
     [InlineData("If Length({Items.Label}) In 6 To_ 7 Then 'wrong' Else 'excluded'", "excluded")]
     [InlineData("If Length({Items.Label}) In [2, 7] Then ToText(Sum([2, 3]), 0) Else 'bad'", "5")]
+    [InlineData("Local NumberVar a; a := InStr({Items.Label},'b'); a := 1; ToText(a, 0)", "1")]
     [InlineData("UpperCase(Mid({Items.Label}, 2, 3))", "B|B")]
     [InlineData("Trim(Space(3) & LowerCase({Items.Label}) & Space(1))", "ab|b|cd")]
     [InlineData("Replace({Items.Label}, 'b', 'X')", "AX|X|CD")]
@@ -30,6 +31,31 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(expected, expression.Evaluate(scope.WithRecord(row), default));
         Assert.Null(expression.Evaluate(scope.WithRecord(missing), default));
         Assert.Equal(expected, expression.Evaluate(scope.WithRecord(row), default));
+    }
+
+    [Fact]
+    public void NestedLoopsShareOneConditionLimitAndCannotCarryLocalArraysAcrossRows() {
+        const string expression = """
+            Option Loop 4;
+            Local NumberVar i;
+            Local NumberVar j;
+            Local StringVar Array result := ["first"];
+            Redim Preserve result[2];
+            For i := 1 To Length({Items.Label}) Do (
+                For j := 1 To 1 Do (result[2] := result[2] & {Items.Label}[i])
+            );
+            Join(result, "/")
+            """;
+        var formula = ReadLabelFunction(expression);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Label", typeof(string));
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 3000);
+        Assert.Equal("first/A", formula.Evaluate(scope.WithRecord(rows.Rows.Add("A")), default));
+        Assert.Equal("CRYSTAL_FORMULA_LOOP_LIMIT", Assert.Throws<ReportException>(() =>
+            formula.Evaluate(scope.WithRecord(rows.Rows.Add("XY")), default)).Code);
+        Assert.Equal("first/B", formula.Evaluate(scope.WithRecord(rows.Rows.Add("B")), default));
+        Assert.Null(formula.Evaluate(scope.WithRecord(rows.Rows.Add(DBNull.Value)), default));
+        Assert.ThrowsAny<OperationCanceledException>(() => formula.Evaluate(scope, new CancellationToken(canceled: true)));
     }
 
     [Fact]
@@ -79,7 +105,6 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData("Local StringVar Array x; x := Split({Items.Label}, '|'); x[0]")]
     [InlineData("Local StringVar Array x; x := Split({Items.Label}, '|'); y[1]")]
     [InlineData("Local NumberVar a; a := InStr({Items.Label},'b'); ToText(b, 0)")]
-    [InlineData("Local NumberVar a; a := InStr({Items.Label},'b'); a := 1; ToText(a, 0)")]
     [InlineData("Left({Items.Other}, 1)")]
     [InlineData("Join([{Items.Label}, 7], '-')")]
     public void TextFunctionsRejectInvalidTypesIndexesAndBindings(string source) {

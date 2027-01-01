@@ -137,13 +137,6 @@ internal sealed partial class CrystalDeclarativeFormula {
             return input;
         }
 
-        private int ReadTextCount(bool positive = false) {
-            int value = ReadInteger();
-            Require(value >= (positive ? 1 : 0) && value <= CrystalFormulaTokens.MaximumStringCharacters,
-                "The character count or position is outside the supported range.");
-            return value;
-        }
-
         private Operand MapText(Operand input, Func<string, ReportScope, string> transform) {
             string name = _name;
             return new Operand(CrystalSavedFieldType.String, input.RequiresDetailRows, (scope, token) => {

@@ -1,0 +1,165 @@
+using OfficeIMO.Reporting.Model;
+using FieldType = OfficeIMO.Reporting.Crystal.CrystalSavedFieldType;
+using TokenKind = OfficeIMO.Reporting.Crystal.CrystalFormulaTokens.TokenKind;
+
+namespace OfficeIMO.Reporting.Crystal;
+
+internal sealed partial class CrystalDeclarativeFormula {
+    internal const int MaximumLoopChecks = 100_000;
+
+    private sealed partial class Parser {
+        private enum Control { Continue, Null, ExitFor, ExitWhile, ExitDo }
+        private sealed record Assignment(Variable Target, Operand Source);
+        private sealed record Statement(Func<Invocation, Control> Run, FieldType? Type = null, Assignment? Projection = null);
+
+        // A compiled program may be shared by rows and by runs. Only this invocation
+        // owns the mutable slots. Nested formulas get their own slots and the same work allowance.
+        private sealed class Invocation {
+            private int _remainingChecks;
+            private readonly string _name;
+            internal readonly ReportScope Scope;
+            internal readonly CancellationToken Token;
+            internal readonly object?[] Values;
+            internal object? Result;
+
+            internal Invocation(string name, ReportScope scope, CancellationToken token, int slots, int loopChecks) {
+                _name = name;
+                _remainingChecks = loopChecks;
+                Token = token;
+                Values = new object?[slots];
+                Scope = scope.WithFormulaLocals(Values);
+            }
+
+            internal Control Execute(Statement step) {
+                Token.ThrowIfCancellationRequested();
+                Scope.SpendWork(1);
+                return step.Run(this);
+            }
+
+            internal void CheckLoop() {
+                Token.ThrowIfCancellationRequested();
+                Scope.SpendWork(1);
+                if (--_remainingChecks < 0)
+                    throw new ReportException("CRYSTAL_FORMULA_LOOP_LIMIT", _name, "The formula exceeded its loop condition limit.");
+            }
+        }
+
+        private readonly Dictionary<string, Variable> _variables = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Stack<Control> _loops = new();
+        private readonly HashSet<int> _protected = [];
+        private HashSet<int>? _readingBounds;
+        private int _loopLimit = MaximumLoopChecks;
+        private int _programDepth;
+        private string? _textBinding;
+        private bool _requiresRows;
+        private PrintFields _programPrint;
+        private Variable? _formula;
+        private bool _assignsFormula;
+
+        private Operand Track(Operand input) {
+            _requiresRows |= input.RequiresDetailRows;
+            _programPrint |= input.PrintUsage;
+            _programDepth = Math.Max(input.Depth, _programDepth);
+            return input;
+        }
+
+        private Operand ReadProgram(FieldType type) {
+            if (_basicSyntax) {
+                ReadBasicSeparators();
+                _formula = Declare("Formula", type, Shape.Scalar);
+            }
+            bool early = Take(TokenKind.Word, "BeforeReadingRecords");
+            bool reading = early || Take(TokenKind.Word, "WhileReadingRecords");
+            if (reading) EndStatement();
+            if (Take(TokenKind.Word, "Option")) {
+                Expect(TokenKind.Word, "Loop");
+                int requested = ReadInteger();
+                Require(requested > 0, "The loop condition limit must be positive.");
+                _loopLimit = Math.Min(MaximumLoopChecks, requested);
+                EndStatement();
+            }
+            var body = ReadBlock(0);
+            Require(!reading || _programPrint == PrintFields.None && (!early || !_requiresRows),
+                "The formula depends on values unavailable at its evaluation time.");
+            if (_basicSyntax) Require(_assignsFormula, "A Basic formula must assign its result.");
+            else Require(body.Type == type, "The final expression differs from the native result type.");
+
+            string name = _name;
+            int slots = _variables.Count, limit = _loopLimit;
+            var output = _formula;
+            var definition = output is null && type == FieldType.Number && _textBinding is not null
+                ? CrystalCharacterCountExport.Match(_lookahead, _textBinding)
+                : body.Projection is { } result && result.Target == output ? result.Source.Definition : null;
+            return new Operand(type, _requiresRows, (scope, token) => {
+                var frame = new Invocation(name, scope, token, slots, limit);
+                if (output is not null) frame.Values[output.Slot] = InitialValue(output);
+                if (frame.Execute(body) == Control.Null) return null;
+                return output is null ? frame.Result : frame.Values[output.Slot];
+            }, _programDepth + 1, _programPrint, Definition: definition);
+        }
+
+        private void EndStatement() {
+            if (_basicSyntax) ExpectBasicSeparator();
+            else Expect(TokenKind.Symbol, ";");
+        }
+
+        private Statement ReadBlock(int depth) {
+            Require(depth < MaximumSyntaxDepth, "The statement nesting limit was exceeded.");
+            var statements = new List<Statement>();
+            while (_current.Kind != TokenKind.End && !IsBlockEnd()) {
+                var step = ReadStatement(depth);
+                statements.Add(step);
+                if (_current.Kind == TokenKind.End || !_basicSyntax && _current is { Kind: TokenKind.Symbol, Text: ")" }) break;
+                EndStatement();
+            }
+            if (statements.Count == 1) return statements[0];
+            if (statements.Count == 0) return new Statement(_ => Control.Continue);
+
+            // Retain editable output when a scalar local merely names a branch result.
+            Assignment? projection = null;
+            if (depth == 0 && statements.Count == 3 && statements[0].Projection is { } init && statements[1].Projection is { } assign
+                && statements[2].Projection is { } result && result.Target == _formula && init.Target == assign.Target
+                && init.Source.Definition is not null && ReferenceEquals(result.Source, assign.Target.Load))
+                projection = new Assignment(result.Target, assign.Source);
+
+            return new Statement(frame => {
+                foreach (var statement in statements) {
+                    var control = frame.Execute(statement);
+                    if (control != Control.Continue) return control;
+                }
+                return Control.Continue;
+            }, statements[statements.Count - 1].Type, projection);
+        }
+
+        private bool IsBlockEnd() => _basicSyntax
+            ? AtWord("End") || AtWord("Else") || AtWord("ElseIf") || AtWord("Case") || AtWord("Loop")
+                || AtWord("Next") || AtWord("Wend")
+            : _current is { Kind: TokenKind.Symbol, Text: ")" };
+
+        private Statement ReadStatement(int depth) {
+            Require(depth < MaximumSyntaxDepth, "The statement nesting limit was exceeded.");
+            if (_basicSyntax ? Take(TokenKind.Word, "Dim") : Take(TokenKind.Word, "Local")) return ReadDeclaration(depth);
+            if (Take(TokenKind.Word, "ReDim")) return ReadResize(depth);
+            if (Take(TokenKind.Word, "For")) return ReadFor(depth + 1);
+            if (Take(TokenKind.Word, "While")) return ReadWhile(depth + 1);
+            if (Take(TokenKind.Word, "Do")) return ReadDo(depth + 1);
+            if (Take(TokenKind.Word, "Exit")) return ReadExit();
+            if (Take(TokenKind.Word, "If")) return ReadBranch(depth + 1);
+            if (Take(TokenKind.Word, "Select")) return ReadSelection(depth + 1);
+            if (_basicSyntax) {
+                Take(TokenKind.Word, "Let");
+                return ReadAssignment(depth);
+            }
+            if (_current is { Kind: TokenKind.Symbol, Text: "(" } && !StartsGroupedOperand()) {
+                Advance();
+                var block = ReadBlock(depth + 1);
+                Expect(TokenKind.Symbol, ")");
+                return block;
+            }
+            if (IsAssignment()) return ReadAssignment(depth);
+            var expression = Track(ReadValue(depth));
+            return new Statement(frame =>
+                (frame.Result = expression.Value(frame.Scope, frame.Token)) is null ? Control.Null : Control.Continue, expression.Type);
+        }
+    }
+}

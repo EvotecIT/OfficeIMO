@@ -10,10 +10,11 @@ internal sealed partial class CrystalDeclarativeFormula {
         private const int MaximumArrayLength = 1000;
 
         private bool StartsArray() =>
-            _current is { Kind: TokenKind.Symbol, Text: "[" } || AtWord("Array") || AtWord("MakeArray") || AtWord("Split");
+            _current is { Kind: TokenKind.Symbol, Text: "[" } || AtWord("Array") || AtWord("MakeArray") || AtWord("Split") || IsCollection(Shape.Array);
 
         private CollectionValue ReadArray(int depth) {
             Require(depth < MaximumSyntaxDepth, "The array exceeds the formula nesting limit.");
+            if (IsCollection(Shape.Array)) return ReadCollectionVariable();
             if (Take(TokenKind.Word, "Split")) return ReadSplit(depth);
             bool bracket = Take(TokenKind.Symbol, "[");
             if (!bracket) {

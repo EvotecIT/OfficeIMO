@@ -88,11 +88,11 @@ internal sealed class ReportScope {
 
     internal ReportScope WithRecord(DataRow? row) => row is null ? this : Child(null, [row]);
 
-    internal IReadOnlyList<double>? FormulaNumbers { get; private init; }
+    internal IReadOnlyList<object?>? FormulaLocals { get; private init; }
 
-    internal ReportScope WithFormulaNumbers(IReadOnlyList<double> values) =>
+    internal ReportScope WithFormulaLocals(IReadOnlyList<object?> values) =>
         new(_state, Rows, _name, _parent, _recordGroup, PageNumber, PageCount, HorizontalPageNumber, IsPageFooter) {
-            FormulaNumbers = values, CurrentFieldValue = CurrentFieldValue
+            FormulaLocals = values, CurrentFieldValue = CurrentFieldValue
         };
 
     internal ReportScope WithCurrentFieldValue(object? value) =>

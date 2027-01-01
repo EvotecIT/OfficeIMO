@@ -6,6 +6,15 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed class CrystalLocalFormulaTests {
+    internal static CrystalDeclarativeFormula Compile(string name, string source, string field) =>
+        CrystalDeclarativeFormula.Compile(name, source, CrystalSavedFieldType.Number, (symbol, kind) =>
+            symbol == field && kind == CrystalDeclarativeFormula.ReferenceKind.Field
+                ? new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.String, true,
+                    (scope, _) => scope.CurrentRecordField(field), Definition: new ReportExpressionDefinition.FormulaField(field),
+                    IsDatabaseField: true)
+                : throw new InvalidOperationException());
+
+
     [Fact]
     public void ALoopCannotModifyTheLocalsThatDefineItsBounds() {
         const string formula = """
@@ -15,7 +24,7 @@ public sealed class CrystalLocalFormulaTests {
             index
             """;
 
-        var failure = Assert.Throws<ReportException>(() => CrystalLocalNumberFormula.Compile("Mutable bound", formula, "Items.Label"));
+        var failure = Assert.Throws<ReportException>(() => Compile("Mutable bound", formula, "Items.Label"));
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", failure.Code);
         Assert.Contains("bound variable cannot be reassigned", failure.Message);
     }
@@ -32,7 +41,7 @@ public sealed class CrystalLocalFormulaTests {
             );
             matches
             """;
-        var expression = CrystalLocalNumberFormula.Compile("Matched characters", formula, field);
+        var expression = Compile("Matched characters", formula, field);
         using var rows = new DataTable();
         rows.Columns.Add(field, typeof(string));
         rows.Rows.Add("anagram");

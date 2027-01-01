@@ -47,14 +47,9 @@ internal sealed partial class CrystalReportProgram {
                 references, null, false, false, input.Text));
             return true;
         }
-        // A numeric Local with the dependency flag can be a string character loop.
-        // Leave that profile to the loop reader, which checks its exact binding and attributes.
         bool declarativeValue = first.Kind == TokenKind.Word &&
-            (CrystalFormulaTokens.IsScalarFunction(first.Text)
-                || (isVersionFourteen && IsWord(first, "Local") && metadata.Remaining == 12
-                    && (metadata.PeekByte(0) == (byte)CrystalSavedFieldType.String
-                        || (metadata.PeekByte(0) == (byte)CrystalSavedFieldType.Number && formula.Remaining == 19
-                            && formula.PeekByte(10) == 0 && formula.PeekByte(12) == 0))));
+            (CrystalFormulaTokens.IsScalarFunction(first.Text) || IsWord(first, "Local") || IsWord(first, "Option")
+                || IsWord(first, "BeforeReadingRecords") || IsWord(first, "WhileReadingRecords"));
         if (first.Kind == TokenKind.String && references.Length == 0) {
             var next = tokens.Read();
             if (next.Kind == TokenKind.End) {

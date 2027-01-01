@@ -112,11 +112,8 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
         internal Operand Compile(CrystalSavedFieldType type, bool declaresCurrentDate) {
             _expectsNumber = type == CrystalSavedFieldType.Number && !_basicSyntax && _printProperty is null;
             Operand value;
-            if (_basicSyntax) {
-                value = ReadBasicFormula(type);
-            } else if (_allowVersionFourteenFunctions && type is CrystalSavedFieldType.String or CrystalSavedFieldType.Number
-                && Take(TokenKind.Word, "Local")) {
-                value = type == CrystalSavedFieldType.String ? ReadLocalText() : ReadLocalNumbers();
+            if (_basicSyntax || AtWord("Local") || AtWord("Option") || AtWord("WhileReadingRecords") || AtWord("BeforeReadingRecords")) {
+                value = ReadProgram(type);
             } else {
                 value = type == CrystalSavedFieldType.Boolean ? ReadBoolean() : ReadValue(0);
             }
@@ -199,11 +196,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             return subtract || Take(TokenKind.Symbol, "+") || (text && Take(TokenKind.Symbol, "&"));
         }
 
-        private Operand ReadPrimary(int depth) {
-            if (_current.Kind == TokenKind.Word && _numberLocals is not null && _numberLocals.TryGetValue(_current.Text, out var slot)) {
-                Advance();
-                return new Operand(CrystalSavedFieldType.Number, false, (scope, _) => scope.FormulaNumbers![slot]);
-            }
+        private Operand ReadScalar(int depth) {
             if (Take(TokenKind.Word, "True")) return Constant(CrystalSavedFieldType.Boolean, true);
             if (Take(TokenKind.Word, "False")) return Constant(CrystalSavedFieldType.Boolean, false);
             if (Take(TokenKind.Word, "IsNull")) return ReadNullCheck();
@@ -553,7 +546,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             }
             var left = ReadValue(depth);
             if (Take(TokenKind.Word, "In")) return ReadMembership(left, depth);
-            if (left.Type == CrystalSavedFieldType.Boolean && (_current.Kind != TokenKind.Symbol || _current.Text is ")" or ",")) {
+            if (left.Type == CrystalSavedFieldType.Boolean && (_current.Kind != TokenKind.Symbol || _current.Text is ")" or "," or ";")) {
                 var test = left.Definition switch {
                     ReportExpressionDefinition.Comparison or ReportExpressionDefinition.LogicalCondition
                         or ReportExpressionDefinition.LogicalNegation => left.Definition,
@@ -683,6 +676,8 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
 
         private Operand ResolveReference(string symbol, ReferenceKind kind = ReferenceKind.Field) {
             var reference = _resolve(symbol, kind);
+            if (reference is { IsDatabaseField: true, Type: CrystalSavedFieldType.String,
+                Definition: ReportExpressionDefinition.FormulaField field }) _textBinding = field.Name;
             if (reference.Type is not (CrystalSavedFieldType.String or CrystalSavedFieldType.Number)) return reference;
             string name = _name;
             return reference with { Value = (scope, token) => CheckedScalar(reference.Value(scope, token), name) };

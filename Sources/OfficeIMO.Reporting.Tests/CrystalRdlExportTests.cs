@@ -223,7 +223,7 @@ public sealed class CrystalRdlExportTests {
         Assert.Equal(previous, output.ToArray());
 
         ReportDocument FromFormula(string expression) => Definition(dataset, title, header, footer,
-            Band(CrystalLocalNumberFormula.Compile("Matched characters", expression, field), "F0", dataset.Name));
+            Band(CrystalLocalFormulaTests.Compile("Matched characters", expression, field), "F0", dataset.Name));
     }
 
     [Fact]
