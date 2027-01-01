@@ -72,6 +72,25 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(Baseline(full, "ABOVE") - Baseline(full, "SMALL"), Baseline(small, "ABOVE") - Baseline(small, "SMALL"), 0.1D);
     }
 
+    // An empty line is as tall as the font of its paragraph mark, which for a right-to-left mark is the complex-script font.
+    [Theory]
+    [InlineData("<w:rtl/>", "", true)]
+    [InlineData("", "", false)]
+    [InlineData("", "<w:bidi/>", false)]
+    [InlineData("<w:rtl/>", "<w:keepNext/>", true)]
+    [InlineData("", "<w:keepNext/><w:bidi/>", false)]
+    public void SaveAsPdf_EmptyLineOfARightToLeftMarkHasTheComplexScriptFont(string mark, string paragraph, bool complexScript) {
+        if (!new[] { "Calibri", "Sakkal Majalla" }.All(name => PdfEmbeddedFontFamily.TryFromSystem(name, out _))) return;
+        static string Body(string font, string complex, string mark, string paragraph) => "<w:p><w:r><w:t>ABOVE</w:t></w:r></w:p><w:p><w:pPr>" + paragraph +
+            "<w:rPr><w:rFonts w:ascii=\"" + font + "\" w:hAnsi=\"" + font + "\" w:cs=\"" + complex + "\"/><w:sz w:val=\"60\"/><w:szCs w:val=\"60\"/>" + mark +
+            "</w:rPr></w:pPr></w:p><w:p><w:r><w:t>BELOW</w:t></w:r></w:p>";
+        static double Distance(PdfPigDocument pdf) => Baseline(pdf, "ABOVE") - Baseline(pdf, "BELOW");
+        string expected = complexScript ? "Sakkal Majalla" : "Calibri";
+        using PdfPigDocument plain = Render(Body(expected, expected, "", ""));
+        using PdfPigDocument marked = Render(Body("Calibri", "Sakkal Majalla", mark, paragraph));
+        Assert.Equal(Distance(plain), Distance(marked), 0.3D);
+    }
+
     // Columns end level before a section that goes on along the page, whatever margins it has.
     [Theory]
     [InlineData(720)]

@@ -327,17 +327,16 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             if (lineHeight.HasValue) return lineHeight.Value;
-            OfficeXmlNode markFonts = GetNativeEmptyParagraphMarkFonts(paragraph, runs);
             OfficeXmlNode markProperties = paragraph.Node().WChild("pPr").WChild("rPr");
             NativeCharacterStyleDefaults markStyle = GetNativeCharacterStyleDefaults(paragraph._document, markProperties);
             return ResolveNativeWordSingleLineHeight(
                 nativeFontMap,
                 ResolveNativeToggle(ReadNativeOnOff(markProperties.WChild("b")), markStyle.Bold, styleDefaults.Bold, tableRunStyleDefaults.Bold, nativeDefaults.RunStyle.Bold),
                 ResolveNativeToggle(ReadNativeOnOff(markProperties.WChild("i")), markStyle.Italic, styleDefaults.Italic, tableRunStyleDefaults.Italic, nativeDefaults.RunStyle.Italic),
-                EnumerateNativeRunFontFamilies(paragraph._document, markFonts).Concat(EnumerateNativeStyleFontFamilies(
+                GetNativeEmptyParagraphMarkFontFamilies(paragraph, runs).Concat(EnumerateNativeStyleFontFamilies(
                     markStyle, styleDefaults, tableRunStyleDefaults, nativeDefaults,
                     nativeFontMap?.UsePdfDefaultForDocumentDefaultFont != true)).ToArray(),
-                ReadNativeOnOff(markProperties.WChild("rtl")) == true || ReadNativeOnOff(markProperties.WChild("cs")) == true);
+                IsNativeComplexScriptRun(paragraph, markProperties));
         }
 
         /// <summary>The single line height of a run's own font, as a multiple of its size.</summary>

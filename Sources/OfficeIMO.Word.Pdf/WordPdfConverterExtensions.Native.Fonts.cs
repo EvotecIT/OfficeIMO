@@ -474,10 +474,15 @@ namespace OfficeIMO.Word.Pdf {
             }
         }
 
-        private static OfficeXmlNode GetNativeEmptyParagraphMarkFonts(WordParagraph paragraph, IReadOnlyList<WordParagraph> runs) =>
-            runs.Any(run => IsNativeParagraphMetricBearingRun(run, paragraph,
-                paragraph.Node().Ancestor(WordXml.W, "footnote").Exists || paragraph.Node().Ancestor(WordXml.W, "endnote").Exists))
-                ? default : paragraph.Node().WChild("pPr").WChild("rPr").WChild("rFonts");
+        /// <summary>The fonts the mark of a paragraph without text names. A right-to-left mark has the complex-script font, as such text has.</summary>
+        private static IEnumerable<string> GetNativeEmptyParagraphMarkFontFamilies(WordParagraph paragraph, IReadOnlyList<WordParagraph> runs) {
+            if (runs.Any(run => IsNativeParagraphMetricBearingRun(run, paragraph,
+                paragraph.Node().Ancestor(WordXml.W, "footnote").Exists || paragraph.Node().Ancestor(WordXml.W, "endnote").Exists))) return Array.Empty<string>();
+            OfficeXmlNode mark = paragraph.Node().WChild("pPr").WChild("rPr");
+            IEnumerable<string> named = EnumerateNativeRunFontFamilies(paragraph._document, mark.WChild("rFonts"));
+            return IsNativeComplexScriptRun(paragraph, mark) && ResolveNativeComplexScriptFontFamily(paragraph, mark) is { } complexScript
+                ? new[] { complexScript }.Concat(named) : named;
+        }
 
         private static void RegisterNativeThemeStyleFonts(
             WordDocument document,

@@ -490,12 +490,8 @@ namespace OfficeIMO.Word.Pdf {
             bool allowSystemFontEmbedding,
             NativeFontMap nativeFontMap) {
             List<WordParagraph> runs = GetNativeRuns(paragraph, includeInlineContentControls: true);
-            OfficeXmlNode markFonts = GetNativeEmptyParagraphMarkFonts(paragraph, runs);
-            if (markFonts.Exists) {
-                RegisterNativeFontCandidates(EnumerateNativeRunFontFamilies(paragraph._document, markFonts),
-
-                    pdfOptions, registeredFamilies, registeredFontSlots, allowSystemFontEmbedding, nativeFontMap);
-            }
+            RegisterNativeFontCandidates(GetNativeEmptyParagraphMarkFontFamilies(paragraph, runs),
+                pdfOptions, registeredFamilies, registeredFontSlots, allowSystemFontEmbedding, nativeFontMap);
             if (runs.Count == 0) {
                 NativeCharacterStyleDefaults markStyle = GetNativeCharacterStyleDefaults(paragraph._document, paragraph.Node().WChild("pPr").WChild("rPr"));
                 RegisterNativeFontCandidates(EnumerateNativeFontFamilies(markStyle.FontFamily, markStyle.FontFamilies),
