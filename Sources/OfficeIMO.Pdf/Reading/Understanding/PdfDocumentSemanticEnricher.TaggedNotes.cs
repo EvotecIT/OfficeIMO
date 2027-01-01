@@ -240,13 +240,42 @@ internal static partial class PdfDocumentSemanticEnricher {
     }
 }
 
-/// <summary>One tagged footnote and the runs of its mark and body on one page.</summary>
+/// <summary>A mark inside a run of the text, as in "costs*", or with digits in several runs that hold other marks too.</summary>
+internal sealed class PdfNoteReferencePart {
+    internal PdfNoteReferencePart(IReadOnlyList<(PdfTextSpan Run, int Start, int Length)> pieces, string label) {
+        Pieces = pieces;
+        Label = label;
+    }
+
+    /// <summary>The characters of the mark in each run it stands in, in reading order.</summary>
+    internal IReadOnlyList<(PdfTextSpan Run, int Start, int Length)> Pieces { get; }
+    /// <summary>The mark as the note prints it before its text.</summary>
+    internal string Label { get; }
+
+    /// <summary>Finds one piece of the mark in the text of a line, where its run was found from one position to another and spaces can differ.</summary>
+    internal static bool TryLocate((PdfTextSpan Run, int Start, int Length) piece, string text, int from, int to, out int start, out int end) {
+        start = end = -1;
+        int target = from;
+        for (int source = 0; source < piece.Start + piece.Length; source++) {
+            if (char.IsWhiteSpace(piece.Run.Text[source])) continue;
+            while (target < to && char.IsWhiteSpace(text[target])) target++;
+            if (target >= to) return false;
+            if (source >= piece.Start && start < 0) start = target;
+            end = ++target;
+        }
+        return start >= 0;
+    }
+}
+
+/// <summary>One footnote and the runs of its mark and body on one page.</summary>
 internal sealed class PdfTaggedNoteSource {
     internal PdfTaggedNoteSource(int objectNumber) => ObjectNumber = objectNumber;
 
     /// <summary>Structure element of the note, the same on every page the note continues on.</summary>
     internal int ObjectNumber { get; }
     internal HashSet<PdfTextSpan> ReferenceRuns { get; } = new();
+    /// <summary>The mark in the text, when it has no run of its own.</summary>
+    internal PdfNoteReferencePart? ReferencePart { get; set; }
     internal HashSet<PdfTextSpan> BodyRuns { get; } = new();
 
     /// <summary>Tells whether most letters of a line are right-to-left; a wrapped line can start with a Latin word.</summary>
@@ -264,6 +293,15 @@ internal sealed class PdfTaggedNoteSource {
     /// <summary>Returns where the text of a note starts after its printed mark, or 0 when the text does not start with the mark.</summary>
     internal static int FindLabelEnd(string text, IReadOnlyList<PdfLogicalTextBlock> lines, string mark) {
         int end = text.Length - text.TrimStart().Length;
+        // A note can print its mark in brackets, also when the text above does not.
+        if (end < text.Length && text[end] is '(' or '[' && mark[0] != text[end]) {
+            int close = text.IndexOf(text[end] == '(' ? ')' : ']', end);
+            if (close > 0 && text.Substring(end + 1, close - end - 1).Trim() == mark) {
+                end = close + 1;
+                while (end < text.Length && char.IsWhiteSpace(text[end])) end++;
+                return end;
+            }
+        }
         if (string.CompareOrdinal(text, end, mark, 0, mark.Length) != 0) return 0;
         end += mark.Length;
         bool hasSuffix = end < text.Length && (text[end] == ')' ||

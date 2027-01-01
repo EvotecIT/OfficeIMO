@@ -40,6 +40,13 @@ internal static partial class TextContentParser {
                 RejectLogicalPaintExtent();
                 return;
             }
+            // Spaced letters are placed one by one, and the space between two words then often has no glyph.
+            if (L._hasLogicalPaint && !char.IsWhiteSpace(paintedText[0])) {
+                while (L._logicalPaintCharacters < L._logicalLayoutText.Length && char.IsWhiteSpace(L._logicalLayoutText[L._logicalPaintCharacters])) {
+                    L._logicalPaintCharacters++;
+                    L._logicalPaintSkipsSpaces = true;
+                }
+            }
             if (L._logicalPaintCharacters > L._logicalLayoutText.Length - paintedText.Length ||
                 string.CompareOrdinal(L._logicalLayoutText, L._logicalPaintCharacters, paintedText, 0, paintedText.Length) != 0) {
                 RejectLogicalPaintExtent();
@@ -91,7 +98,7 @@ internal static partial class TextContentParser {
                 if (L._logicalPaintExtent > span.Advance) span.SetLogicalLayoutAdvance(L._logicalPaintExtent);
                 // A closed inline scope can repeat an already mapped ligature without replacing it.
                 // Extra shows, nested replacements and different logical text reject this proof above.
-                if (_allowExactGlyphMapping && span.Text.Length > 0 &&
+                if (_allowExactGlyphMapping && !L._logicalPaintSkipsSpaces && span.Text.Length > 0 &&
                     string.Equals(span.SourceActualText, span.Text, StringComparison.Ordinal) &&
                     string.Equals(span.RestampText, span.Text, StringComparison.Ordinal)) {
                     span.MarkExactActualTextGlyphMapping();

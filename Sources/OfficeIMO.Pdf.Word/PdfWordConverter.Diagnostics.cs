@@ -67,8 +67,7 @@ namespace OfficeIMO.Pdf.Word {
                     page.Paragraphs.Count + page.TextBlocks.Count(static block =>
                         block.Kind is PdfCore.PdfLogicalElementKind.Header or
                             PdfCore.PdfLogicalElementKind.Footer or
-                            PdfCore.PdfLogicalElementKind.Caption or
-                            PdfCore.PdfLogicalElementKind.Footnote));
+                            PdfCore.PdfLogicalElementKind.Caption));
                 ReportDisabledSemanticFamily(
                     options,
                     "pdf-paragraphs-not-imported",

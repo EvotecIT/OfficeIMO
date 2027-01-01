@@ -35,11 +35,12 @@ internal sealed class HtmlRenderFragmentIndex {
                     : (Math.Min(group.Start, offsets[0]), Math.Max(group.End, offsets[offsets.Count - 1]));
             })).Select(block.LineBreakGroups, start, end);
 
-    /// <summary>The break records at an offset, in source order.</summary>
+    /// <summary>The break records at an offset or with a margin that reaches it, in source order.</summary>
     internal static IReadOnlyList<HtmlInlineBreakProgress> InlineBreakProgress(HtmlRenderFlowBlock block, double offset) =>
         block.InlineBreakProgress.Count < IndexedCount ? block.InlineBreakProgress
             : (Of(block)._inlineBreakProgress ??= new Spans(block.InlineBreakProgress.Count,
-                index => (block.InlineBreakProgress[index].Offset, block.InlineBreakProgress[index].Offset)))
+                index => (block.InlineBreakProgress[index].Offset,
+                    block.InlineBreakProgress[index].Offset + Math.Max(0D, block.InlineBreakProgress[index].PageStartDiscardableMargin))))
                 .Select(block.InlineBreakProgress, offset, offset, inSourceOrder: true);
 
     /// <summary>The repeated table headers whose rows touch an offset, in source order.</summary>

@@ -84,12 +84,13 @@ public sealed partial class PdfReadPage {
         PdfPageInvokedResourceNames? paintOnly = Volatile.Read(ref _rootPaintOperators);
         PdfPageInvokedResourceNames invoked = paintOnly ?? GetRootInvokedResourceNames(content, resources, () => context.ConsumeWork());
         // Borders drawn inside a form object reach the lattice pass only; the strict profile reads root strokes.
-        // Otherwise a grid needs the sides of two by two cells in the page's own content: a scan, or a page that
-        // paints only a background box, has too few to read.
+        // Otherwise a table needs the sides of two by two cells, or two lines, in the page's own content: a scan, or a
+        // page that paints only a background box, has too few to read.
         bool forms = collectLattice && invoked.HasObjectPaint && HasFormXObjects(resources);
-        if (collectLattice && !forms && invoked.StraightSegments < PdfPageInvokedResourceNames.MinimumGridSegments) {
-            collectLattice = false;
-            if (!strict) return Array.Empty<PdfTableRuling>();
+        if (collectLattice && !forms && !invoked.CanDrawGrid) {
+            context.DrawsNoGrid = true;
+            collectLattice = invoked.CanDrawFrame;
+            if (!collectLattice && !strict) return Array.Empty<PdfTableRuling>();
         }
         if (!collectLattice && !CanRecoverStrictRulings(invoked)) return Array.Empty<PdfTableRuling>();
         if (!invoked.HasVectorPaint && !forms) return Array.Empty<PdfTableRuling>();

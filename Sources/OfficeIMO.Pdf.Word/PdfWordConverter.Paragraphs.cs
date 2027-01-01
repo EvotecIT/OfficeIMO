@@ -51,6 +51,8 @@ namespace OfficeIMO.Pdf.Word {
         private static bool ContinuesParagraph(ImportItem previous, ImportItem next) {
             if (next.Kind != ImportItemKind.Paragraph || next.Lines.Count == 0 || next.Bounds == null) return false;
             PdfCore.PdfLogicalTextBlock before = previous.Lines[previous.Lines.Count - 1], after = next.Lines[0];
+            // The paragraphs of notes are read as they are. Two that follow each other can belong to different notes.
+            if (before.Kind == PdfCore.PdfLogicalElementKind.Footnote || after.Kind == PdfCore.PdfLogicalElementKind.Footnote) return false;
             double size = before.FontSize;
             if (size <= 0D || Math.Abs(after.FontSize - size) > 0.5D) return false;
             double pitch = before.BaselineY - after.BaselineY;

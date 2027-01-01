@@ -8,27 +8,24 @@ public static partial class WordPdfConverterExtensions {
     private static bool CanProjectNativeInlineContentControl(OfficeXmlNode control) =>
         (IsNativeCheckBoxControl(control) || IsNativeSupportedFormFieldContentControl(control)) &&
         control.WChild("sdtContent").ModelDescendants("r").Any() &&
-        !control.HasDescendant(WordXml.W, "fldChar") &&
-        !HasNativeMath(control.Ancestor(WordXml.W, "p")) &&
+        !control.HasDescendant(WordXml.W, "fldChar") && !control.HasDescendant(WordXml.M, "oMath") &&
         (IsNativeCheckBoxControl(control)
-            ? !string.IsNullOrEmpty(GetNativeSdtText(control))
+            ? GetNativeSdtText(control) != null || HasNativeSymbol(control)
             : !string.IsNullOrEmpty(GetNativeContentControlDisplayValue(control)));
 
-    // Every control of a paragraph asks this, so a conversion looks through each paragraph once.
-    private static bool HasNativeMath(OfficeXmlNode paragraph) {
-        NativeContentControlNames? names = NativeContentControlNameState.Value;
-        if (names == null || paragraph.IsNone) return paragraph.HasDescendant(WordXml.M, "oMath");
-        if (!names.MathParagraphs.TryGetValue(paragraph, out bool hasMath)) {
-            hasMath = paragraph.HasDescendant(WordXml.M, "oMath");
-            names.MathParagraphs.Add(paragraph, hasMath);
-        }
-        return hasMath;
-    }
+    /// <summary>Whether the control holds a <c>w:sym</c>, which is how Word stores a check box of a symbol font such as Wingdings.</summary>
+    private static bool HasNativeSymbol(OfficeXmlNode control) => control.WChild("sdtContent").HasDescendant(WordXml.W, "sym");
+
+    /// <summary>Whether a check box shows only symbols without a known character. It is drawn with the usual box for its state.</summary>
+    private static bool HasOnlyUnknownNativeSymbols(OfficeXmlNode checkBox) =>
+        GetNativeSdtText(checkBox) == null && HasNativeSymbol(checkBox) &&
+        !checkBox.WChild("sdtContent").Descendants(WordXml.W, "sym").Any(symbol => TryMapNativeSymbol(symbol, out _));
 
     private static string GetNativeContentControlDisplayValue(OfficeXmlNode control) {
         OfficeXmlNode sdtRun = control;
         string? cached = GetNativeSdtText(sdtRun);
         if (!string.IsNullOrEmpty(cached)) return cached!;
+        if (IsNativeCheckBoxControl(sdtRun)) return IsNativeCheckBoxChecked(sdtRun) ? NativeCheckedBoxGlyph : NativeUncheckedBoxGlyph;
         if (IsNativeDatePickerControl(sdtRun)) return GetNativeDatePickerValue(sdtRun);
         return GetNativeChoiceFieldValue(sdtRun, GetNativeChoiceFieldOptions(sdtRun)) ?? string.Empty;
     }
@@ -64,6 +61,52 @@ public static partial class WordPdfConverterExtensions {
         OfficeXmlNode source = control.WChild("sdtContent").ModelDescendants("r").First();
         return paragraph._document.RunView(paragraph.Node(), source, hyperlink,
             CreateNativeResolvedSdtRun(paragraph.Node(), control, GetNativeContentControlDisplayValue(control)));
+    }
+
+    /// <summary>
+    /// The runs of the form controls in a paragraph with an equation, by the nearest control around them. Each control and each symbol
+    /// there is one segment of the paragraph's content.
+    /// </summary>
+    private sealed class NativeEquationControlRuns {
+        private readonly WordParagraph _paragraph;
+        private readonly NativeDocumentDefaults _defaults;
+        private Dictionary<OfficeXmlNode, List<WordParagraph>>? _runs;
+
+        internal NativeEquationControlRuns(WordParagraph paragraph, NativeDocumentDefaults defaults) {
+            _paragraph = paragraph;
+            _defaults = defaults;
+        }
+
+        /// <summary>The visible runs of a segment that is a control or a symbol, or null for other content.</summary>
+        internal IReadOnlyList<WordParagraph>? Find(WordEquationContentSegment segment, WordParagraph source) {
+            OfficeXmlNode artifact = segment.ArtifactElement;
+            if (artifact.IsW("sym")) return ProjectNativeSymbolRun(CreateNativeRunContentView(source, new[] { artifact }));
+            bool lineBreak = artifact.IsW("br") && artifact.WAttr("type") is null or "textWrapping" || artifact.IsW("cr");
+            if (!lineBreak && !artifact.IsW("sdt")) return null;
+            if (_runs == null) {
+                _runs = new Dictionary<OfficeXmlNode, List<WordParagraph>>();
+                List<WordParagraph> runs = _defaults.RunningContentContext == null
+                    ? GetNativeRuns(_paragraph, includeInlineContentControls: true)
+                    : GetNativeRunningContentRuns(_paragraph, _defaults.RunningContentContext);
+                foreach (WordParagraph run in runs) {
+                    // The markup view draws a copy of a tracked run, which stands in no control.
+                    OfficeXmlNode origin = CurrentNativeReviewMarkup?.GetRevisionSource(run.RunNode()) is { Exists: true } tracked ? tracked : run.RunNode();
+                    OfficeXmlNode control = GetNativeAncestorSdtRuns(origin).FirstOrDefault(IsFormControl);
+                    if (control.IsNone || IsNativeHiddenTextRun(run, _paragraph)) continue;
+                    if (!_runs.TryGetValue(control, out List<WordParagraph>? own)) _runs.Add(control, own = new List<WordParagraph>());
+                    own.Add(run);
+                }
+            }
+            // The runs of a control bring its line breaks along, which are segments of their own as well.
+            if (lineBreak) {
+                OfficeXmlNode control = GetNativeAncestorSdtRuns(artifact).FirstOrDefault(IsFormControl);
+                return control.Exists && _runs.ContainsKey(control) ? Array.Empty<WordParagraph>() : null;
+            }
+            return _runs.TryGetValue(artifact, out List<WordParagraph>? found) ? found : Array.Empty<WordParagraph>();
+        }
+
+        private static bool IsFormControl(OfficeXmlNode control) => IsNativeCheckBoxControl(control) || IsNativeDatePickerControl(control) ||
+            control.WChild("sdtPr").WChild("dropDownList").Exists || control.WChild("sdtPr").WChild("comboBox").Exists;
     }
 
     private sealed class NativeInlineContentControlProjection {
@@ -105,9 +148,15 @@ public static partial class WordPdfConverterExtensions {
             double size = style.EffectiveFontSize;
 
             if (IsNativeCheckBoxControl(sdtRun)) {
+                // Spaces around the box are text. They show the box only when the control holds nothing else.
+                if (string.IsNullOrWhiteSpace(run.Text) && (GetNativeSdtText(control) != null || HasNativeSymbol(control) && !HasOnlyUnknownNativeSymbols(control)))
+                    return false;
                 if (!_paintedCheckBoxes.Add(control)) return true;
-                PdfCore.PdfTextRun measured = CreateNativeCellTextRun(run.Text, run,
-                    tableStyleDefaults, nativeDefaults, fontMap, style);
+                string glyph = run.Text;
+                NativeResolvedTextStyle glyphStyle = style;
+                MapNativeSymbolFontText(ref glyph, ref glyphStyle, run, fontMap);
+                PdfCore.PdfTextRun measured = CreateNativeCellTextRun(glyph, run,
+                    tableStyleDefaults, nativeDefaults, fontMap, glyphStyle);
                 PdfCore.PdfWriter.PositionedTextBoxMeasurement? box = fontMap?.MeasureTextBox(measured);
                 bool isChecked = IsNativeCheckBoxChecked(sdtRun);
                 PdfCore.PdfTextRun? cachedAppearance = box == null ? null : measured;
@@ -169,12 +218,25 @@ public static partial class WordPdfConverterExtensions {
                 fonts.SetAttribute(WordXml.W, "cs", font);
             }
             string glyph = char.ConvertFromUtf32(scalar);
-            OfficeXmlNode text = runElement.CreateElement(WordXml.W, "t");
-            text.SetInnerText(glyph);
+            // The code of a symbol font stands for another character, as in a w:sym.
+            bool isSymbol = IsNativeSymbolFont(NormalizeNativeFontName(font));
+            OfficeXmlNode text = runElement.CreateElement(WordXml.W, isSymbol ? "sym" : "t");
+            if (isSymbol) {
+                text.SetAttribute(WordXml.W, "font", font);
+                text.SetAttribute(WordXml.W, "char", value);
+            } else text.SetInnerText(glyph);
             runElement.Append(text);
             WordParagraph run = source._document.RunView(paragraph, runElement);
+            if (isSymbol) {
+                run = ProjectNativeSymbolRun(run)[0];
+                glyph = run.Text;
+                if (string.IsNullOrEmpty(glyph)) return null;
+            }
+            NativeResolvedTextStyle style = ResolveNativeTextRunStyle(run, tableRunStyleDefaults: tableStyleDefaults.RunStyle,
+                nativeDefaults: nativeDefaults, nativeFontMap: fontMap);
+            if (isSymbol) MapNativeSymbolFontText(ref glyph, ref style, run, fontMap);
             PdfCore.PdfTextRun appearance = CreateNativeCellTextRun(glyph, run,
-                tableStyleDefaults, nativeDefaults, fontMap);
+                tableStyleDefaults, nativeDefaults, fontMap, style);
             return fontMap?.MeasureTextBox(appearance) == null ? null : appearance;
         }
 
@@ -202,10 +264,19 @@ public static partial class WordPdfConverterExtensions {
             }
             IReadOnlyList<string> options = GetNativeChoiceFieldOptions(sdtRun);
             string value = GetNativeChoiceFieldValue(sdtRun, options) ?? string.Empty;
-            string kind = control.WChild("sdtPr").WChild("comboBox").Exists ? "ComboBox" : "DropDownList";
+            bool isComboBox = control.WChild("sdtPr").WChild("dropDownList").IsNone && control.WChild("sdtPr").WChild("comboBox").Exists;
+            string kind = isComboBox ? "ComboBox" : "DropDownList";
+            // A combo box takes text of its own. Text that is no choice, such as a prompt, selects none.
+            style.IsEditableChoice = isComboBox;
+            string shown = GetNativeContentControlDisplayValue(control);
+            // The text can be the value of an item instead of the name that the item shows.
+            if (!options.Contains(shown, StringComparer.Ordinal) && GetNativeChoiceDisplayValue(control, shown) is { } named && options.Contains(named, StringComparer.Ordinal))
+                shown = value = named;
+            if (!string.Equals(shown, value, StringComparison.Ordinal) && !options.Contains(shown, StringComparer.Ordinal))
+                value = isComboBox && control.WChild("sdtPr").WChild("showingPlcHdr").OnOff() != true ? shown : string.Empty;
             return new PdfCore.PdfInlineFormField(PdfCore.PdfCanvasFormFieldItem.Choice(
                 GetNativeContentControlFieldName(sdtRun, _fields.Count, prefix + kind), options,
-                new[] { value }, 0D, 0D, 1D, fontSize, fontSize, isComboBox: true,
+                value.Length == 0 ? Array.Empty<string>() : new[] { value }, 0D, 0D, 1D, fontSize, fontSize, isComboBox: true,
                 allowsMultipleSelection: false, style: style));
         }
     }

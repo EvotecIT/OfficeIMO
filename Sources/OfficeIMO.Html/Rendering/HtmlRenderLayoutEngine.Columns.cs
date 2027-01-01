@@ -244,7 +244,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (start <= 0.0001D || block.HasCollapsibleMargins && start <= block.CollapsibleMarginTop - block.LeadingFlowAdjustment + 0.0001D)
             return block.OwnerElement == null ? null : new HtmlInlineBreakProgress(0D, 0, block.OwnerElement, isBlockEntry: true);
         HtmlInlineBreakProgress? found = null;
-        foreach (HtmlInlineBreakProgress item in block.InlineBreakProgress) {
+        foreach (HtmlInlineBreakProgress item in HtmlRenderFragmentIndex.InlineBreakProgress(block, start)) {
             ChargeLayoutOperation("column page progress");
             // The cut can lie below the margin of the box that starts the page.
             bool starts = Math.Abs(item.Offset - start) <= 0.0001D
