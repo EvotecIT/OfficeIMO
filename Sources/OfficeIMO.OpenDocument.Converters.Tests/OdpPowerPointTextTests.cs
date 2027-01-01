@@ -270,8 +270,8 @@ public sealed class OdpPowerPointTextTests {
 
     [Fact]
     public void AVideoStaysWhenItsPictureCannotBeKept() {
-        // The start of a WebP picture, which slides cannot hold.
-        string picture = System.Convert.ToBase64String(new byte[] { 0x52, 0x49, 0x46, 0x46, 0x16, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x58, 0x0A, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 7, 0, 0 });
+        // A WebP picture, which slides cannot hold.
+        const string picture = "UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==";
         using PowerPointDocument target = Convert(string.Empty, string.Empty,
             "<draw:frame " + Box + "><draw:plugin xlink:href=\"https://example.com/clip.mp4\" draw:mime-type=\"video/mp4\"><draw:param draw:name=\"Mute\" draw:value=\"true\"/></draw:plugin>" +
             "<draw:image><office:binary-data>" + picture + "</office:binary-data></draw:image></draw:frame>", out OdfConversionReport report);
@@ -285,17 +285,20 @@ public sealed class OdpPowerPointTextTests {
             "<number:date-style xmlns:number=\"urn:oasis:names:tc:opendocument:xmlns:datastyle:1.0\" style:name=\"British\" number:language=\"en\" number:country=\"GB\" number:automatic-order=\"true\">" +
             "<number:day/><number:text>/</number:text><number:month/><number:text>/</number:text><number:year number:style=\"long\"/></number:date-style>", string.Empty,
             "<draw:frame " + Box + "><draw:text-box><text:p><text:date style:data-style-name=\"British\">31/12/2026</text:date></text:p></draw:text-box></draw:frame>", out _);
-        PowerPointTextRun run = Assert.Single(Assert.Single(target.Slides[0].Shapes.OfType<PowerPointTextBox>()).Paragraphs[0].Runs);
-        Assert.Equal(("31/12/2026", "en-GB"), (run.Text, run.Language));
+        using var package = new ZipArchive(new MemoryStream(target.ToBytes()));
+        using Stream part = package.GetEntry("ppt/slides/slide1.xml")!.Open();
+        XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+        XElement field = Assert.Single(XDocument.Load(part).Descendants(a + "fld"));
+        Assert.Equal(("31/12/2026", "en-GB"), (field.Value, (string?)field.Element(a + "rPr")?.Attribute("lang")));
     }
 
     [Fact]
-    public void AGradientBetweenTwoWideBordersKeepsItsHardEdges() {
+    public void ABackgroundGradientBetweenTwoWideBordersKeepsItsHardEdges() {
         using PowerPointDocument target = Convert(
-            "<style:style style:name=\"band\" style:family=\"graphic\"><style:graphic-properties draw:stroke=\"none\" draw:fill=\"gradient\" draw:fill-gradient-name=\"Band\"/></style:style>", string.Empty,
-            "<draw:rect draw:style-name=\"band\" " + Box + "/>", out _,
-            styleDefinitions: "<draw:gradient draw:name=\"Band\" draw:style=\"axial\" draw:start-color=\"#ffffff\" draw:end-color=\"#0000ff\" draw:start-intensity=\"100%\" draw:end-intensity=\"100%\" draw:border=\"100%\"/>");
-        IReadOnlyList<OfficeGradientStop> stops = Assert.Single(target.Slides[0].Shapes).Fill!.GradientStops;
+            "<style:style style:name=\"back\" style:family=\"drawing-page\"><style:drawing-page-properties draw:fill=\"gradient\" draw:fill-gradient-name=\"Band\"/></style:style>", string.Empty, string.Empty, out _,
+            pages: "<draw:page draw:style-name=\"back\" draw:master-page-name=\"Standard\"/>",
+            styleDefinitions: "<draw:gradient draw:name=\"Band\" draw:style=\"axial\" draw:start-color=\"#ffffff\" draw:end-color=\"#0000ff\" draw:border=\"100%\"/>");
+        IReadOnlyList<OfficeGradientStop> stops = Assert.Single(target.Slides[0].Shapes, static shape => shape.Name == "Background").Fill!.GradientStops;
         Assert.Equal(new[] { 0D, 0.5D, 0.5D, 0.5D, 1D }, stops.Select(static stop => stop.Offset));
         Assert.Equal(OfficeColor.Blue, stops[3].Color);
     }
