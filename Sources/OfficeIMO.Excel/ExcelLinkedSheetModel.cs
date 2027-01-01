@@ -34,14 +34,17 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>
-        /// Whether the link stores what a reference reads. Like Excel, a link that stores any value has an empty cell wherever
-        /// it stores none. A link without values was never read. Links written here leave out the cells of ranges above
+        /// Whether the link stores what a reference reads. Like Excel, a sheet the link has read has an empty cell wherever the
+        /// link stores none. Links written here leave out the cells of ranges above
         /// <see cref="ExcelDocument.MaximumListedExternalCells"/>, so those are not read as empty.
         /// </summary>
         internal bool Covers(int top, int left, int bottom, int right) =>
             WasRead && (long)(bottom - top + 1) * (right - left + 1) <= ExcelDocument.MaximumListedExternalCells;
 
-        /// <summary>Whether the link stores a value from any sheet of its workbook.</summary>
+        /// <summary>
+        /// Whether the link has read this sheet. It hasn't when it keeps no data for the sheet, when its last refresh could not
+        /// find the sheet, or when it only lists cells without values, as a new link does.
+        /// </summary>
         internal bool WasRead { get; set; }
 
         internal ExcelSheet.FormulaArgumentValue Read(int row, int column) {
@@ -108,6 +111,8 @@ namespace OfficeIMO.Excel {
         private readonly Dictionary<string, ExcelLinkedSheetModel> _sheets = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, string> _names = new(StringComparer.OrdinalIgnoreCase);
 
+        internal bool IsEmpty => _sheets.Count == 0;
+
         internal bool TryGetSheet(string name, out ExcelLinkedSheetModel sheet) => _sheets.TryGetValue(name, out sheet!);
 
         /// <summary>What a name of a linked workbook refers to, written as a formula here refers to it.</summary>
@@ -118,6 +123,7 @@ namespace OfficeIMO.Excel {
             OfficeXmlNode book = root.Child(ns, "externalBook");
             if (book.IsNone) return;
             var sheets = new List<ExcelLinkedSheetModel>();
+            var empty = new List<ExcelLinkedSheetModel>();
             bool read = false;
             foreach (OfficeXmlNode sheetName in book.Child(ns, "sheetNames").Children(ns, "sheetName")) {
                 sheets.Add(new ExcelLinkedSheetModel(link, sheets.Count, sheetName.Attribute("val") ?? string.Empty));
@@ -126,17 +132,24 @@ namespace OfficeIMO.Excel {
             foreach (OfficeXmlNode sheetData in book.Child(ns, "sheetDataSet").Children(ns, "sheetData")) {
                 int id = sheetData.Int32Attribute("sheetId") ?? -1;
                 if (id < 0 || id >= sheets.Count) continue;
+                bool listed = false, valued = false;
                 foreach (OfficeXmlNode row in sheetData.Children(ns, "row")) {
                     foreach (OfficeXmlNode cell in row.Children(ns, "cell")) {
                         if (cell.Attribute("r") is { } reference && ExcelA1.TryParseCellReferenceFast(reference, out int r, out int c)) {
                             string? value = cell.ChildText(ns, "v");
                             sheets[id].Add(r, c, value, cell.Attribute("t"));
-                            read |= value != null;
+                            listed = true;
+                            valued |= value != null;
                         }
                     }
                 }
+                if (sheetData.BooleanAttribute("refreshError") == true) continue;
+                sheets[id].WasRead = valued;
+                read |= valued;
+                if (!listed) empty.Add(sheets[id]);
             }
-            foreach (ExcelLinkedSheetModel sheet in sheets) sheet.WasRead = read;
+            // Excel stores a sheet without any cell for an empty one.
+            foreach (ExcelLinkedSheetModel sheet in empty) sheet.WasRead = read;
 
             string workbook = "[" + link.ToString(CultureInfo.InvariantCulture) + "]";
             foreach (OfficeXmlNode definedName in book.Child(ns, "definedNames").Children(ns, "definedName")) {

@@ -130,9 +130,7 @@ namespace OfficeIMO.Excel {
         /// <summary>Resolves a range argument; a deleted reference left in its place makes the whole result that error.</summary>
         private bool TryResolveCriteriaRange(string token, out IReadOnlyList<FormulaArgumentValue> values, ref int remainingCellBudget) {
             if (!TryParseFormulaErrorLiteral(token, out string errorCode)) {
-                // Excel tests criteria against cells of an open workbook only, never against the values stored with a link.
-                if (token.IndexOf('[') >= 0 && TryResolveFormulaRangeReferenceWithError(token, out ExcelSheet sheet, out _, out _, out _, out _, out _)
-                    && sheet._linkedSheet != null) {
+                if (RefersToLinkedCells(token)) {
                     values = Array.Empty<FormulaArgumentValue>();
                     return false;
                 }
@@ -141,6 +139,16 @@ namespace OfficeIMO.Excel {
             values = Array.Empty<FormulaArgumentValue>();
             if (!_formulaReferenceError.IsError) _formulaReferenceError = FormulaArgumentValue.Error(errorCode);
             return true;
+        }
+
+        /// <summary>
+        /// Whether a range argument reads another workbook, also through a name. Excel tests criteria against cells of an open
+        /// workbook only, never against the values stored with a link, so the saved result stays.
+        /// </summary>
+        private bool RefersToLinkedCells(string token) {
+            if (_excelDocument.LinkedWorkbooks.IsEmpty) return false;
+            while (TrySelectRangeBranch(token, out string branch)) token = branch;
+            return TryResolveFormulaRangeReferenceWithError(token, out ExcelSheet sheet, out _, out _, out _, out _, out _) && sheet._linkedSheet != null;
         }
 
         private static bool MatchesAllCriteria((IReadOnlyList<FormulaArgumentValue> Values, FormulaCriteria Criteria)[] sets, int rowIndex) {

@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Text;
+using System.Xml.Linq;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
@@ -119,6 +120,76 @@ public partial class Excel {
         // B3 is stored as empty. The link lists no cells for whole columns, so their sum stays unknown instead of being too low.
         Assert.Equal(new string?[] { "20", "30", "20", "apple 20", "yes", null, "20" }, Enumerable.Range(1, 7).Select(row =>
             loaded.Sheets[0].TryGetCachedFormulaValue(row, 1, out string? text) ? text : null));
+    }
+
+    [Fact]
+    public void ASheetItsLinkNeverReadStaysUnknownBesideOneItRead() {
+        using var source = ExcelDocument.Create();
+        source.AddSheet("Kept").Cell(1, 1).Value(10d);
+        using var document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Report");
+        sheet.Cell(1, 1).Formula("[Linked.xlsx]Kept!A1");
+        sheet.Cell(2, 1).Formula("SUM([Linked.xlsx]Gone!A1:A2)");
+        document.ExternalLinks[0].UpdateCachedValues(source);
+        sheet.ClearCachedFormulaResults();
+
+        document.Calculate();
+
+        Assert.True(sheet.TryGetCachedFormulaValue(1, 1, out string? kept));
+        Assert.Equal("10", kept);
+        Assert.False(sheet.TryGetCachedFormulaValue(2, 1, out _));
+    }
+
+    // Excel shows #VALUE! for these while the other workbook is closed, also when a name of this workbook stands for the range.
+    [Theory]
+    [InlineData("SUM(Numbers)", "30")]
+    [InlineData("COUNTIF(Names,\"pear\")", null)]
+    [InlineData("COUNTIF(IF(TRUE,Names),\"pear\")", null)]
+    [InlineData("COUNTIFS(Names,\"pear\")", null)]
+    [InlineData("COUNTBLANK(Names)", null)]
+    [InlineData("SUMIF(Names,\"pear\",Numbers)", null)]
+    [InlineData("SUMIF(C1:C2,\">0\",Numbers)", null)]
+    [InlineData("AVERAGEIF(C1:C2,\">0\",Numbers)", null)]
+    [InlineData("SUMIFS(Numbers,C1:C2,\">0\")", null)]
+    [InlineData("DSUM(Table,1,D1:D2)", null)]
+    public void CriteriaFunctionsDoNotReadStoredLinkValuesThroughNames(string formula, string? expected) {
+        using var source = ExcelDocument.Create();
+        ExcelSheet data = source.AddSheet("Data");
+        data.Cell(1, 1).Value("apple");
+        data.Cell(1, 2).Value(10d);
+        data.Cell(2, 1).Value("pear");
+        data.Cell(2, 2).Value(20d);
+        using var stream = new MemoryStream();
+        using (var document = ExcelDocument.Create()) {
+            ExcelSheet sheet = document.AddSheet("Report");
+            sheet.Cell(1, 2).Formula("SUM([Linked.xlsx]Data!A1:B2)");
+            sheet.Cell(1, 3).Value(1d);
+            sheet.Cell(2, 3).Value(2d);
+            sheet.Cell(1, 4).Value("apple");
+            sheet.Cell(2, 4).Value("pear");
+            document.ExternalLinks[0].UpdateCachedValues(source);
+            sheet.Cell(1, 1).Formula(formula);
+            document.Save(stream);
+        }
+        using (var archive = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true)) {
+            ZipArchiveEntry entry = archive.GetEntry("xl/workbook.xml")!;
+            XDocument workbook = XDocument.Parse(ReadZipEntryText(entry));
+            XNamespace main = workbook.Root!.Name.Namespace;
+            workbook.Root.Element(main + "sheets")!.ElementsAfterSelf(main + "definedNames").Remove();
+            workbook.Root.Elements().Last(element => element.Name.LocalName is "sheets" or "externalReferences").AddAfterSelf(new XElement(main + "definedNames",
+                new[] { ("Names", "A$1:$A$2"), ("Numbers", "B$1:$B$2"), ("Table", "A$1:$B$2") }.Select(name =>
+                    new XElement(main + "definedName", new XAttribute("name", name.Item1), "[1]Data!$" + name.Item2))));
+            entry.Delete();
+            using Stream target = archive.CreateEntry("xl/workbook.xml").Open();
+            workbook.Save(target);
+        }
+
+        stream.Position = 0;
+        using var loaded = ExcelDocument.Load(stream);
+        loaded.Sheets[0].ClearCachedFormulaResults();
+        loaded.Calculate();
+
+        Assert.Equal(expected, loaded.Sheets[0].TryGetCachedFormulaValue(1, 1, out string? text) ? text : null);
     }
 
     [Fact]
