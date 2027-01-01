@@ -632,8 +632,8 @@ internal static partial class WordConverterNodes {
     /// </summary>
     internal static IReadOnlyList<WordEquationContentSegment> VisibleEquationContentSegments(OfficeXmlNode container,
         IReadOnlyList<WordEquationOccurrence> occurrences, Func<OfficeXmlNode, bool>? includeElement = null,
-        bool includeDeletedRevisions = false) =>
-        WordEquation.GetVisibleContentSegments(container, occurrences, includeElement, includeDeletedRevisions);
+        bool includeDeletedRevisions = false, bool includeNoteMarks = false) =>
+        WordEquation.GetVisibleContentSegments(container, occurrences, includeElement, includeDeletedRevisions, includeNoteMarks);
 
     /// <summary>The run artifact (break, note reference, ...) the equation segment stands for, or <see cref="OfficeXmlNode.None"/>.</summary>
     internal static OfficeXmlNode ArtifactNode(this WordEquationContentSegment segment) => segment.ArtifactElement;

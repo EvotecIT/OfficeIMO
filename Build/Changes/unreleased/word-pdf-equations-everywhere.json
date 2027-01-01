@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 5300,
+  "packages": ["OfficeIMO.Word.Pdf"],
+  "description": "Word to PDF export typesets equations in headers, footers, footnotes, endnotes and hyperlinks, and breaks equations over lines inside brackets that are wider than the line, as Word does. Text before a tab keeps its place when an equation follows, and the edges of math characters are no longer cut off."
+}
