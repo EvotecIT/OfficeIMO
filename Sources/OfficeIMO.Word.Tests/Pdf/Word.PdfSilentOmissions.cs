@@ -291,7 +291,7 @@ public partial class Word {
     }
 
     [Fact]
-    public void SaveAsPdf_ReportsPageBordersDrawnAsPlainLines() {
+    public void SaveAsPdf_ReportsPageBordersMadeOfPictures() {
         ConvertSilentOmissionDocument("<w:p><w:r><w:t>Bordered</w:t></w:r></w:p>", out OfficeConversionReport report,
             sectionProperties: "<w:pgBorders w:offsetFrom=\"page\"><w:top w:val=\"apples\" w:sz=\"12\" w:space=\"24\" w:color=\"FF0000\"/></w:pgBorders>");
 

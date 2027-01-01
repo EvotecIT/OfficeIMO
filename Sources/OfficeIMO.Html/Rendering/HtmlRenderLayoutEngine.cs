@@ -634,6 +634,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         ResetFixedClipPaintBoundaries();
         _rootPositionedElements.Clear();
         _localPositionedElements.Clear();
+        _positionedBoxAncestors.Clear();
         ResetPositionedAnchors();
         _normalFlowPlacements.Clear();
         _positionedContainingRects.Clear();

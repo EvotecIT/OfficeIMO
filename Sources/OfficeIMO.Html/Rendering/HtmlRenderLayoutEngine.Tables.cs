@@ -217,6 +217,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double trailingStart = 0D;
         double trailingHeight = 0D;
         var navigationDestinations = new List<HtmlRenderVisual>();
+        // Positioned boxes stand beside the table in the document structure, which allows only rows and captions inside it.
+        var boxesBelow = new List<HtmlRenderVisual>();
+        var boxesAbove = new List<HtmlRenderVisual>();
+        // The boxes of repeated headers and footers, below and above the paint of their rows.
+        List<HtmlRenderVisual> continuationBelow = new(), continuationAbove = new(), trailingBelow = new(), trailingAbove = new();
         bool collectingLeadingHeaders = true;
         if (_options.Mode == HtmlRenderMode.Paged) LeaveOutTransformsOfTallTableBoxes(rowLayouts, verticalSpacing, freshRowCapacity);
         IReadOnlyList<(int Start, int End)> tallKeeps = _options.Mode == HtmlRenderMode.Paged
@@ -259,7 +264,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         for (int rowIndex = 0; rowIndex < rowLayouts.Count; rowIndex++) {
             CheckCancellation();
             TableRowLayout row = rowLayouts[rowIndex];
-            int rowVisualStart = visuals.Count;
+            int rowVisualStart = visuals.Count, rowBelowStart = boxesBelow.Count, rowAboveStart = boxesAbove.Count;
             if (row.IsFooter && trailingVisuals.Count == 0) trailingStart = rowY;
             var rowVisuals = new List<HtmlRenderVisual>();
             double rowPaintX = contentX + horizontalSpacing;
@@ -318,11 +323,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
             PaintRowBackground(row.Style, 1, row.Height, row.Element, false);
             if (!row.Anonymous) AddElementNamedDestination(navigationDestinations, row.Element, rowPaintX, rowY, navigationDestinations.Count);
+            var rowBox = new HtmlRenderRectangle(rowPaintX, rowY, rowPaintWidth, Math.Max(0.01D, row.Height));
             row.ReadyVisuals();
             foreach (TableCellLayout cell in row.Cells) {
                 double logicalCellX = horizontalSpacing + columnOffsets[cell.Column] + horizontalSpacing * cell.Column;
                 double cellX = contentX + (style.Direction == "rtl" ? contentWidth - logicalCellX - cell.Width : logicalCellX);
                 double cellHeight = GetSpanningHeight(rowLayouts, rowIndex, cell.RowSpan, verticalSpacing);
+                if (continuationTarget == null) RecordTableCellPlacement(table, style, row, rowBox, rowGroupBox, cell, cellX);
                 var cellVisuals = new List<HtmlRenderVisual>();
                 AddBoxPaint(cellVisuals, cell.Style, cellX, rowY, cell.Width, cellHeight, cell.Element, paintSeparateBorders);
                 if (!cell.Anonymous) AddElementNamedDestination(navigationDestinations, cell.Element, cellX, rowY, navigationDestinations.Count);
@@ -348,7 +355,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 var cellBox = new HtmlRenderRectangle(cellX, rowY, Math.Max(0.01D, cell.Width), Math.Max(0.01D, cellHeight));
                 cellVisuals = ApplyTableGroupEffects(cellVisuals, cell.Style, cellBox, cellX, rowY, cell.Width, cellHeight, cellSource);
                 InsertFadedTableBackground(cellVisuals, fadedRowBackground, cellX, rowY, cell.Width, cellHeight);
-                cellVisuals = ApplyTableGroupEffects(cellVisuals, row.Style, new HtmlRenderRectangle(rowPaintX, rowY, rowPaintWidth, Math.Max(0.01D, row.Height)), cellX, rowY, cell.Width, cellHeight, cellSource);
+                cellVisuals = ApplyTableGroupEffects(cellVisuals, row.Style, rowBox, cellX, rowY, cell.Width, cellHeight, cellSource);
                 InsertFadedTableBackground(cellVisuals, fadedGroupBackground, cellX, rowY, cell.Width, cellHeight);
                 cellVisuals = ApplyTableGroupEffects(cellVisuals, row.GroupStyle, rowGroupBox, cellX, rowY, cell.Width, cellHeight, cellSource);
                 bool headerCell = formatting.SemanticTable && !cell.Anonymous && HasHeaderCellSemantics(cell.Element);
@@ -370,6 +377,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     spansCells ? cell.RowSpan : 1,
                     headerCell ? ResolveTableHeaderScope(cell.Element) : null,
                     structureElementKey: cell.StructureKey ?? GetTableStructureElementKey(cell.Element)));
+            }
+
+            // An automatic position needs the places of the cells, so the boxes of a row group follow its last row.
+            AppendRowPositionedVisuals(PositionedPaintBand.Negative, boxesBelow);
+            AppendRowPositionedVisuals(PositionedPaintBand.NonNegative, boxesAbove);
+            void AppendRowPositionedVisuals(PositionedPaintBand band, List<HtmlRenderVisual> target) {
+                if (row.GroupStyle != null && (rowIndex + 1 == rowLayouts.Count || !ReferenceEquals(rowLayouts[rowIndex + 1].GroupElement, row.GroupElement)))
+                    AppendTablePartPositionedVisuals(row.GroupElement!, rowGroupBox, row.GroupStyle, null, default, band, target, runningStringAssignments);
+                if (!row.Anonymous)
+                    AppendTablePartPositionedVisuals(row.Element, rowBox, row.Style, row.GroupStyle, rowGroupBox, band, target, runningStringAssignments);
             }
 
             bool semanticRow = formatting.SemanticTable && (row.Anonymous || HasRowSemantics(row.Element));
@@ -410,6 +427,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     continuationVisuals.Add(visuals[visualIndex].Translate(0D, -headerStart, continuationVisuals.Count));
                 }
 
+                RepeatRowBoxes(boxesBelow, rowBelowStart, headerStart, continuationBelow);
+                RepeatRowBoxes(boxesAbove, rowAboveStart, headerStart, continuationAbove);
                 continuationHeight += row.Height + verticalSpacing;
             } else {
                 collectingLeadingHeaders = false;
@@ -420,6 +439,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     trailingVisuals.Add(visuals[visualIndex].Translate(0D, -trailingStart, trailingVisuals.Count));
                 }
 
+                RepeatRowBoxes(boxesBelow, rowBelowStart, trailingStart, trailingBelow);
+                RepeatRowBoxes(boxesAbove, rowAboveStart, trailingStart, trailingAbove);
                 trailingHeight += row.Height + verticalSpacing;
             }
 
@@ -499,6 +520,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 for (int index = 0; index < continuationVisuals.Count; index++) {
                     continuationVisuals[index] = continuationVisuals[index].Translate(0D, style.BorderTopWidth, index);
                 }
+                foreach (List<HtmlRenderVisual> boxes in new[] { continuationBelow, continuationAbove }) {
+                    for (int index = 0; index < boxes.Count; index++) boxes[index] = boxes[index].Translate(0D, style.BorderTopWidth, index);
+                }
                 continuationHeight += style.BorderTopWidth;
             }
             if (trailingVisuals.Count > 0) trailingHeight += style.BorderBottomWidth;
@@ -506,9 +530,22 @@ internal sealed partial class HtmlRenderLayoutEngine {
         AddBoxOutlinePaint(visuals, style, style.MarginLeft, tableY, tableWidth, tableHeight, table);
         if (caption != null && caption.Side == "bottom") AppendTableCaption(visuals, caption, style.MarginLeft, tableY + tableHeight);
 
+        double heightWithCaptions = topCaptionHeight + tableHeight + bottomCaptionHeight;
+        if (!formatting.Anonymous) {
+            var tableBoxes = new List<HtmlRenderVisual>();
+            AppendTablePositionedVisuals(table, style, tableWidth, heightWithCaptions, PositionedPaintBand.Negative, tableBoxes, runningStringAssignments);
+            boxesBelow.InsertRange(0, tableBoxes);
+            AppendTablePositionedVisuals(table, style, tableWidth, heightWithCaptions, PositionedPaintBand.NonNegative, boxesAbove, runningStringAssignments);
+        }
         double outerHeight = style.MarginTop + topCaptionHeight + tableHeight + bottomCaptionHeight + style.MarginBottom;
         breakOffsets.Add(outerHeight);
-        var semanticVisuals = new List<HtmlRenderVisual> {
+        if (boxesBelow.Count > 0 && EstablishesTableStackingContext(style)) {
+            // The boxes below a table with its own stacking context are still above its background.
+            int backgroundCount = rowBackgroundStart - tablePaintStart;
+            boxesBelow.InsertRange(0, visuals.GetRange(tablePaintStart, backgroundCount));
+            visuals.RemoveRange(tablePaintStart, backgroundCount);
+        }
+        var semanticVisuals = new List<HtmlRenderVisual>(boxesBelow) {
             new HtmlRenderSemanticGroup(
                 tableRole,
                 style.MarginLeft,
@@ -520,11 +557,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 source,
                 structureElementKey: structureKey, logicalOrder: GetSemanticSourceOrder(table))
         };
+        semanticVisuals.AddRange(boxesAbove);
         semanticVisuals.AddRange(navigationDestinations);
         PrependRepeatedTableBackdrop(continuationVisuals, tableBackdrop, continuationHeight);
         IReadOnlyList<HtmlRenderVisual> semanticContinuationVisuals = continuationVisuals.Count == 0
             ? Array.Empty<HtmlRenderVisual>()
-            : new[] {
+            : continuationBelow.Append(
                 new HtmlRenderSemanticGroup(
                     tableRole,
                     style.MarginLeft,
@@ -534,11 +572,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     continuationVisuals,
                     0,
                     source,
-                    structureElementKey: structureKey, logicalOrder: GetSemanticSourceOrder(table))
-            };
+                    structureElementKey: structureKey, logicalOrder: GetSemanticSourceOrder(table))).Concat(continuationAbove).ToArray();
         IReadOnlyList<HtmlRenderVisual> semanticTrailingVisuals = trailingVisuals.Count == 0
             ? Array.Empty<HtmlRenderVisual>()
-            : new[] {
+            : trailingBelow.Append(
                 new HtmlRenderSemanticGroup(
                     tableRole,
                     style.MarginLeft,
@@ -548,8 +585,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     trailingVisuals,
                     0,
                     source,
-                    structureElementKey: structureKey, logicalOrder: GetSemanticSourceOrder(table))
-            };
+                    structureElementKey: structureKey, logicalOrder: GetSemanticSourceOrder(table))).Concat(trailingAbove).ToArray();
         double trailingSourceEnd = caption != null && caption.Side == "bottom"
             ? tableY + tableHeight
             : outerHeight;
@@ -560,7 +596,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (effectiveBreakBefore == HtmlPageBreakTarget.None && rowLayouts.Count > 0) {
             effectiveBreakBefore = ApplicableForcedFlowBreak(rowLayouts[0].Style.BreakBefore);
         }
-        return new HtmlRenderFlowBlock(
+        // A box below the end of the table continues in the columns around it.
+        double positionedEnd = _columnContentDepth > 0 && _localPositionedElements.Count > 0 && !style.AvoidBreakInside ? ResolveColumnStaticPositionPaintExtent(semanticVisuals) : 0D;
+        bool continues = positionedEnd > outerHeight + 0.0001D;
+        double paintExtent = Math.Max(outerHeight, contentPaintExtent);
+        if (continues) safeBreakRanges = safeBreakRanges.Append(new HtmlRenderBreakRange(outerHeight, positionedEnd)).ToArray();
+        var block = new HtmlRenderFlowBlock(
             style.Display == "inline-table" ? tableWidth + style.MarginLeft + style.MarginRight : containingWidth,
             outerHeight,
             semanticVisuals,
@@ -579,9 +620,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
             inlineBreakProgress: continuationBreakProgress,
             supportsInlineContinuationReflow: continuationBreakProgress.Count > 0,
             forcedBreaks: forcedBreaks,
-            pagedPaintExtent: Math.Max(outerHeight, contentPaintExtent),
+            pagedPaintExtent: Math.Max(paintExtent, positionedEnd),
             avoidBreakRanges: tallKeepRanges,
             safeBreakRanges: safeBreakRanges);
+        if (!continues) return block;
+        HtmlRenderFlowBlock overflow = block.ForPagination();
+        block = block.WithVisuals(block.Visuals, pagedPaintExtent: paintExtent);
+        block.ColumnOverflowContent = overflow;
+        return block;
     }
 
     /// <summary>Applies table border fallback and removes provisional auto-margin placement before measuring columns.</summary>

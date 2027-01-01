@@ -249,7 +249,8 @@ public partial class Word {
             "<w:r><w:rPr><w:vanish/><w:vertAlign w:val=\"superscript\"/></w:rPr><w:footnoteReference w:id=\"2\"/></w:r></w:p>",
             footnotesXml: footnotes);
 
-        using (document.ToPdf(null, out OfficeConversionReport report)) {
+        // Without a math font every equation that is written stays text and is counted.
+        using (document.ToPdf(new WordPdfExportOptions { PdfOptions = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() } }, out OfficeConversionReport report)) {
             var equations = Assert.Single(report.Diagnostics, diagnostic => diagnostic.Code == "native-equation-linear-text");
             Assert.StartsWith("1 ", equations.Message, StringComparison.Ordinal);
         }
@@ -481,7 +482,7 @@ public partial class Word {
         package.Position = 0;
         using WordDocument loaded = WordDocument.Load(package);
         Assert.Equal(differentFirstPage, loaded.PageSetup.DifferentFirstPage);
-        using (loaded.ToPdf(null, out OfficeConversionReport report)) {
+        using (loaded.ToPdf(new WordPdfExportOptions { PdfOptions = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() } }, out OfficeConversionReport report)) {
             int count = report.Diagnostics.Count(item => item.Code == "native-equation-linear-text");
             Assert.Equal(expected, count);
         }

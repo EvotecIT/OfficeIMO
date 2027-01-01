@@ -6,7 +6,7 @@ namespace OfficeIMO.Word.Pdf {
         /// <summary>
         /// Reports document content the PDF does not show as Word does: comments, which are never
         /// drawn; equations that keep their linear text; and
-        /// section and inline features the layout does not draw as Word does (decorative page borders,
+        /// section and inline features the layout does not draw as Word does (page borders made of pictures,
         /// vertical text, symbols without a Unicode character, scaled or skewed shadows, ink, unread graphics, ruby and
         /// East Asian run layout).
         /// </summary>
@@ -19,16 +19,19 @@ namespace OfficeIMO.Word.Pdf {
 
         private static void ReportNativeSectionDecorations(WordDocument document, WordPdfExportOptions options) {
             int borders = 0, justifiedColumns = 0, verticalText = 0;
+            var borderStyles = new List<string>();
             foreach (WordSection section in document.Sections) {
                 OfficeXmlNode properties = section.Node();
-                if (IsNativePageBorderApproximated(GetNativePageBorders(section))) borders++;
+                string[] undrawn = GetNativeUndrawnPageBorders(GetNativePageBorders(section)).ToArray();
+                if (undrawn.Length > 0) borders++;
+                borderStyles.AddRange(undrawn);
                 if (section.VerticalAlignment == OfficeSectionVerticalAlignment.Justified && HasNativeTextColumns(section)) justifiedColumns++;
                 if (properties.WChild("textDirection").WAttr("val") is string direction && direction is not ("lrTb" or "tb")) verticalText++;
             }
 
             if (borders > 0) {
                 AddNativeExportWarning(options, "content-approximated", "page borders",
-                    Count(borders) + " section(s) have art, compound, shadowed or 3-D page borders, which the PDF draws as plain lines.");
+                    Count(borders) + " section(s) have art page borders made of pictures (" + string.Join(", ", borderStyles.Distinct().Take(10)) + "), which the PDF draws as a thin line.");
             }
             if (justifiedColumns > 0) {
                 AddNativeExportWarning(options, "content-approximated", "section vertical alignment",
@@ -180,7 +183,7 @@ namespace OfficeIMO.Word.Pdf {
             string message = count.ToString(CultureInfo.InvariantCulture) +
                 " equation(s) are written as linear text (for example x^(2) and (a)/(b))" + (nativeFontMap.MathFonts == null
                     ? " because no math font, such as Cambria Math or STIX Two Math, is available to the export."
-                    : ": equations in headers, footers, notes and links, those with shown revisions, those with very large matrices and those whose characters the math font lacks are not typeset.");
+                    : ": equations beside text boxes, those with shown revisions, those with very large matrices and those whose characters the math font lacks are not typeset.");
             AddNativeExportWarning(options, "native-equation-linear-text", "equations", message);
         }
 

@@ -84,8 +84,11 @@ public static partial class OfficeMathRenderer {
     /// </summary>
     internal static void UsePaintedGlyphs(OfficeDrawing drawing) {
         foreach (OfficeDrawingElement element in drawing.Elements) {
-            if (element is OfficeDrawingText text && !string.Equals(text.Text, text.RasterText, StringComparison.Ordinal) && text.RasterText.Length > 0) {
-                text.SetPaintedText(text.RasterText, text.RasterText);
+            if (element is OfficeDrawingText text) {
+                // The box is the ink of the glyph as measured; the output rounds sizes and positions and would cut its edges.
+                text.ClipToFrame = false;
+                if (!string.Equals(text.Text, text.RasterText, StringComparison.Ordinal) && text.RasterText.Length > 0)
+                    text.SetPaintedText(text.RasterText, text.RasterText);
             } else if (element is OfficeDrawingGroup group) {
                 UsePaintedGlyphs(group.Drawing);
             }
@@ -489,6 +492,8 @@ public static partial class OfficeMathRenderer {
 
         private LayoutBox Delimited(OfficeMathExpression expression, double scale) {
             LayoutBox content = Layout(expression.Children[0], scale);
+            if (expression.LayoutHint == OfficeMathLayoutHint.FencePart && _mathConstants != null &&
+                FontDelimited(content, expression.Character ?? "(", expression.SecondaryCharacter ?? ")", scale, 0D, keepsMissingSide: false) is { } part) return part;
             return Fence(content, expression.Character ?? "(", expression.SecondaryCharacter ?? ")", expression.Children[0].Kind == OfficeMathKind.Matrix, scale);
         }
 
