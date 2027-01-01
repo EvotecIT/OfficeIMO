@@ -4,7 +4,8 @@ namespace OfficeIMO.Word.Html {
     internal partial class WordToHtmlConverter {
         /// <summary>The capitals of a list label: the numbering level's, and what it leaves out from the paragraph mark. The item's text has no part in them.</summary>
         private static WordCapsStyle ResolveListMarkerCaps(WordParagraph paragraph, WordDocumentTraversal.ListInfo info) {
-            if (!info.Ordered) return WordCapsStyle.None;
+            // Bullets are symbols; a level without a number can still have a label of plain text.
+            if (info.PictureBulletId.HasValue || !info.Ordered && info.NumberFormat != WordNumberFormat.None) return WordCapsStyle.None;
             WordCapsStyle mark = info.MarkerCaps.HasValue && info.MarkerSmallCaps.HasValue ? WordCapsStyle.None
                 : paragraph.ParagraphMarkRunView().ResolveEffectiveCapsStyle();
             if (info.MarkerCaps ?? mark == WordCapsStyle.Caps) return WordCapsStyle.Caps;

@@ -81,7 +81,7 @@ namespace OfficeIMO.Word.Pdf {
                     }
 
                     using NativeConfiguredCellFillScope cellFill = EnterNativeConfiguredCellFill(cell, style, usesConfiguredStyle,
-                        rowIndex, layout.Rows.Count, logicalColumnIndex);
+                        rowIndex, layout.Rows.Count, logicalColumnIndex, options?.PdfOptions.Theme);
                     NativeTableStyleDefaults cellStyleDefaults = GetNativeTableCellStyleDefaults(
                         table,
                         tableStyleDefaults,

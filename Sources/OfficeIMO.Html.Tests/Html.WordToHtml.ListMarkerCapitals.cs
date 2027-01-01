@@ -28,6 +28,20 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void WordToHtml_ListLabelsKeepTheirCapitalsWithoutListStyles() {
+            using WordDocument source = WordDocument.Create();
+            WordList list = source.AddList(WordListStyle.Numbered);
+            list.AddItem("first");
+            list.AddItem("second");
+            using WordDocument document = EditListLabels(source, W.NumberFormatValues.LowerRoman, null, "first");
+
+            IDocument html = new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions { IncludeListStyles = false, IncludeListDefinitions = false }));
+
+            string listType = html.QuerySelector("ol")!.GetAttribute("type")!;
+            Assert.Equal("I i", string.Join(" ", html.QuerySelectorAll("li").Select(item => item.GetAttribute("type") ?? listType)));
+        }
+
+        [Fact]
         public void WordToHtml_HeadingNumbersTakeCapitalsFromTheParagraphMark() {
             using WordDocument source = WordDocument.Create();
             WordList list = source.AddList(WordListStyle.Headings111);
@@ -38,6 +52,16 @@ namespace OfficeIMO.Tests {
             IDocument html = new HtmlParser().ParseDocument(document.ToHtml());
 
             Assert.Equal(new[] { "i plain", "II marked" }, html.QuerySelectorAll("h1").Select(heading => heading.TextContent));
+
+            // A label of plain text has capitals as well.
+            using WordDocument literal = WordPackageFixture.Edit(document, package => {
+                foreach (W.Level level in package.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!.Descendants<W.Level>()) {
+                    level.NumberingFormat = new W.NumberingFormat { Val = W.NumberFormatValues.None };
+                    level.LevelText = new W.LevelText { Val = "Part" };
+                }
+            });
+            html = new HtmlParser().ParseDocument(literal.ToHtml());
+            Assert.Equal(new[] { "Part plain", "PART marked" }, html.QuerySelectorAll("h1").Select(heading => heading.TextContent));
         }
 
         private static WordDocument EditListLabels(WordDocument source, W.NumberFormatValues format, bool? levelCaps, string? markedText) =>

@@ -99,7 +99,12 @@ internal static partial class PdfWriter {
         content.RestoreState();
     }
 
-    private static string[] SplitTextWatermarkLines(string text) => text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
+    private static string[] SplitTextWatermarkLines(string text) {
+        // The lines no longer hold the breaks that are limited, so those are counted before the split.
+        int layoutControls = 0;
+        CountLayoutControls(text, ref layoutControls);
+        return text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
+    }
 
     private static List<PdfTextRun> BuildTextWatermarkRuns(PdfTextWatermark watermark, PdfCreateOptions options) =>
         SplitTextWatermarkLines(watermark.Text).SelectMany(line => BuildTextWatermarkLineRuns(line, watermark, options)).ToList();

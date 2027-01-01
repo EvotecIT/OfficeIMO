@@ -1,5 +1,8 @@
+using OfficeIMO.Word;
+using OfficeIMO.Word.Pdf;
 using Xunit;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
+using W = DocumentFormat.OpenXml.Wordprocessing;
 
 namespace OfficeIMO.Tests;
 
@@ -27,5 +30,24 @@ public partial class Word {
             Assert.Equal(expected, drawn);
             Assert.Equal(letters[0].StartBaseLine.X + 72D, letters[2].StartBaseLine.X, 1);
         }
+    }
+
+    [Theory]
+    [InlineData(false, "iI")]
+    [InlineData(true, "II")]
+    public void SaveAsPdf_AHeaderListLabelTakesItsCapitalsFromTheParagraphMark(bool mark, string expected) {
+        using WordDocument document = WordDocument.Create();
+        WordList list = document.PageSetup.Header.AddList(WordListStyle.Numbered);
+        WordNodeXml.Edit<W.Level>(document, list.Numbering.Levels[0].Node, level => {
+            level.NumberingFormat = new W.NumberingFormat { Val = W.NumberFormatValues.LowerRoman };
+            level.LevelText = new W.LevelText { Val = "%1" };
+        });
+        list.AddItem("i").Edit(paragraph => {
+            if (mark) paragraph.ParagraphProperties!.ParagraphMarkRunProperties = new W.ParagraphMarkRunProperties(new W.Caps());
+            W.Run run = paragraph.Elements<W.Run>().Single(item => item.InnerText == "i");
+            run.RunProperties = new W.RunProperties(new W.Caps());
+        });
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes());
+        Assert.Equal(expected, string.Concat(pdf.GetPage(1).Letters.Select(letter => letter.Value)).Replace(" ", ""));
     }
 }

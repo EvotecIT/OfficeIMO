@@ -2423,8 +2423,13 @@ namespace OfficeIMO.Word.Html {
                     ApplyManualHyphens(htmlDoc, li, paragraph);
                 }
                 // An item whose paragraph mark has other capitals than its list's first item.
-                if ((options.IncludeListStyles || options.IncludeListDefinitions) && listCaps[lists.Peek()] != (caps != WordCapsStyle.None) &&
-                    GetListStyle(listInfo, marker, caps) is { } itemStyle) AddStyle(li, new List<string> { "list-style-type:" + itemStyle });
+                if (listCaps[lists.Peek()] != (caps != WordCapsStyle.None)) {
+                    if (options.IncludeListStyles || options.IncludeListDefinitions) {
+                        if (GetListStyle(listInfo, marker, caps) is { } itemStyle) AddStyle(li, new List<string> { "list-style-type:" + itemStyle });
+                    } else if (GetListType(listInfo, marker, caps) is { } itemType) {
+                        SetOutputAttribute(li, "type", itemType, "List:type");
+                    }
+                }
                 pictureBullets.ApplyToItem(li, lists.Peek(), pictureBullet, ref embeddedImageBytes);
                 lists.Peek().AppendChild(li);
                 items.Push(li);

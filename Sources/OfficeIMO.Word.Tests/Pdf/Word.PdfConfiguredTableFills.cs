@@ -29,4 +29,19 @@ public partial class Word {
         Assert.Equal(expected, string.Join(" ", expected.Split(new[] { ' ' }).Select(item =>
             item[0].ToString() + colors[item[0].ToString()].r + colors[item[0].ToString()].g + colors[item[0].ToString()].b)));
     }
+
+    // N is in a nested table without a fill of its own there, whose style colors its text; H is on the same fill and has no such color.
+    [Fact]
+    public void SaveAsPdf_ANestedCellTakesItsTextColorFromItsOwnTableOnAThemeFill() {
+        static string Row(string content, string properties = "") => $"<w:tr>{properties}<w:tc><w:tcPr><w:tcW w:w=\"4000\" w:type=\"dxa\"/></w:tcPr>{content}</w:tc></w:tr>";
+        static string Text(char value) => $"<w:p><w:r><w:t>{value}</w:t></w:r></w:p>";
+        static string Table(string rows) => "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid>" + rows + "</w:tbl>";
+        const string header = "<w:trPr><w:tblHeader/></w:trPr>";
+        string body = Table(Row(Text('H') + Table(Row(Text('M'), header) + Row(Text('N'))) + "<w:p/>", header) + Row(Text('B'))) + "<w:p/>";
+        var style = new PdfTableStyle { HeaderFill = OfficeColor.Text, TextColor = OfficeColor.Parse("FF0000") };
+        using PdfPigDocument pdf = RenderTextFlow(body, string.Format(TextFlowDefaults, string.Empty), tableStyle: style);
+        var colors = pdf.GetPage(1).Letters.Where(letter => char.IsLetter(letter.Value[0])).ToDictionary(letter => letter.Value, letter => letter.Color.ToRGBValues());
+        Assert.Equal((1D, 1D, 1D), ((double)colors["H"].r, (double)colors["H"].g, (double)colors["H"].b));
+        Assert.Equal((1D, 0D, 0D), ((double)colors["N"].r, (double)colors["N"].g, (double)colors["N"].b));
+    }
 }
