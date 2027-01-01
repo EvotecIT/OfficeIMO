@@ -51,8 +51,9 @@ public static partial class WordPdfConverterExtensions {
                 if (startsSection) current.BeginSection(section = note.Section);
                 int? page = getPage(note.Key);
                 // Before Word 2013 layout, a section that starts within a page starts its numbers again.
-                // The page where a section without page notes ends is not known, so a section that goes on below it goes on counting.
-                bool continues = modern && unplaced && startsSection && section!.SectionNode.WChild("type").WAttr("val") == "continuous";
+                // The page where a section without page notes ends is not known, so a section that goes on below it goes on counting, unless it starts a page itself.
+                bool continues = modern && unplaced && startsSection && section!.SectionNode.WChild("type").WAttr("val") == "continuous" &&
+                    !(section.Elements.FirstOrDefault() is WordParagraph first && HasNativePageBreakBefore(first));
                 if (page != null && !continues && (page != lastPage || startsSection && !modern)) current.StartFootnotePage();
                 lastPage = page ?? lastPage;
                 unplaced = page == null;

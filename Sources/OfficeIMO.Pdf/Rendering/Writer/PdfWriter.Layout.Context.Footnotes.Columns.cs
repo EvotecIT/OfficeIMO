@@ -22,8 +22,9 @@ internal static partial class PdfWriter {
 
             /// <summary>Notes whose references stay together wherever they go.</summary>
             public void Join(IReadOnlyList<PdfFootnoteDefinition> notes, bool startsPage) {
+                // A text can name its first note again.
                 for (int index = 1; index < notes.Count; index++)
-                    if (!Contains(notes[index])) (startsPage ? Starting : Joined).Add(notes[index]);
+                    if (!ReferenceEquals(notes[index], notes[0]) && !Contains(notes[index])) (startsPage ? Starting : Joined).Add(notes[index]);
             }
         }
 

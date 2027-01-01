@@ -52,8 +52,10 @@ public sealed class WordPdfNoteLayoutTests {
         foreach (string mark in new[] { "FIRST1", "SECOND2", "THIRD1", "FOURTH4" }) Assert.Contains(mark, text);
     }
 
-    [Fact]
-    public void PageNumbersGoOnBelowASectionWhoseNotesFollowIt() {
+    [Theory]
+    [InlineData(false, "SECOND2")]
+    [InlineData(true, "SECOND1")]
+    public void PageNumbersGoOnBelowASectionWhoseNotesFollowIt(bool startsPage, string expected) {
         using WordDocument source = WordDocument.Create();
         source.Sections[0].AddFootnoteProperties(restartNumbering: WordNoteNumberRestart.EachPage);
         source.AddParagraph("FIRST").AddFootnote("N");
@@ -62,12 +64,14 @@ public sealed class WordPdfNoteLayoutTests {
             new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Begin })));
         WordSection below = source.AddSection(WordSectionBreakType.Continuous);
         below.AddFootnoteProperties(restartNumbering: WordNoteNumberRestart.EachPage);
-        below.AddParagraph("SECOND").AddFootnote("N");
+        WordParagraph second = below.AddParagraph("SECOND");
+        second.PageBreakBefore = startsPage;
+        second.AddFootnote("N");
 
         ConvertNotes(source, out string[] pages);
         string text = string.Concat(pages);
         Assert.Contains("FIRST1", text);
-        Assert.Contains("SECOND2", text);
+        Assert.Contains(expected, text);
     }
 
     [Theory]

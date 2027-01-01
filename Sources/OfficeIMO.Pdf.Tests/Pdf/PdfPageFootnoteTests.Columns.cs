@@ -300,6 +300,26 @@ public partial class PdfPageFootnoteTests {
     }
 
     [Fact]
+    public void LineThatNamesItsNoteTwiceLeavesEarlierLinesOnTheirPage() {
+        PdfDocument document = PdfDocument.Create(Options());
+        PdfFootnoteDefinition[] notes = Enumerable.Range(0, 2).Select(number =>
+            document.Content.DefineFootnote(body => { for (int line = 0; line < 2; line++) body.Paragraph($"N{number}n", style: Style()); })).ToArray();
+        PdfTextRun Reference(int number) => PdfTextRun.Create($"R{number}r").WithFootnoteReference(notes[number]);
+        PdfTextRun Lines(int count) => PdfTextRun.Create(string.Concat(Enumerable.Repeat("line\n", count)));
+        document.Content.Columns(column => {
+            for (int line = 0; line < 19; line++) column.Paragraph("Before", style: Style());
+            column.Table(new[] { new[] { new PdfTableCell(new[] { Lines(12), Reference(0), PdfTextRun.Create("\n"), Lines(5), Reference(1), Reference(1), PdfTextRun.Create("\n"), Lines(2) }, paragraphs: null) } },
+                new PdfTableOptions { Style = FootnoteTableStyle() });
+        }, new PdfMultiColumnOptions { ColumnCount = 2, BalanceLastPage = true, BalanceTableRowLines = true });
+
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToBytes());
+        Assert.Contains("R0r", pdf.GetPage(2).Text);
+        Assert.Contains("N0n", pdf.GetPage(2).Text);
+        Assert.Contains("R1r", pdf.GetPage(3).Text);
+        Assert.Contains("N1n", pdf.GetPage(3).Text);
+    }
+
+    [Fact]
     public void NoteInColumnsThatStartsAPageLaterIsReported() {
         PdfDocument document = PdfDocument.Create(Options());
         PdfFootnoteDefinition[] notes = Enumerable.Range(0, 2).Select(number => document.Content.DefineFootnote(body => {
