@@ -7,11 +7,14 @@ internal sealed class PdfPlacedNote<T> where T : class {
     internal string Mark { get; private set; } = string.Empty;
     /// <summary>The items that hold the text of the note and nothing else.</summary>
     internal List<(int Page, T Item, string Text)> Body { get; } = new();
+    /// <summary>The same items again, from a page that is selected more than once. They leave the page and are not written.</summary>
+    internal List<T> RepeatedBody { get; } = new();
     /// <summary>The items that hold only a mark, which belongs in the text beside it.</summary>
     internal List<T> SeparateMarks { get; } = new();
     /// <summary>Where the marks stand in the text of other items.</summary>
     internal List<(T Item, int Start, int End)> References { get; } = new();
     private bool IsUnsupported { get; set; }
+    private readonly Dictionary<int, int> _pageIndexes = new();
 
     /// <summary>The body can leave the page and every place that refers to it is known.</summary>
     internal bool IsComplete => !IsUnsupported && Mark.Length > 0 && References.Count > 0 && Body.Exists(entry => entry.Text.Trim() != Mark);
@@ -54,7 +57,10 @@ internal sealed class PdfPlacedNote<T> where T : class {
                 else hasOtherText = true;
             }
             if (!hasOtherText && bodyOf.Count == 1 && markOf.Count == 0) {
-                bodyOf.First().Body.Add((pageIndex, item, value));
+                PdfPlacedNote<T> note = bodyOf.First();
+                if (!note._pageIndexes.TryGetValue(page.PageNumber, out int firstIndex)) note._pageIndexes.Add(page.PageNumber, firstIndex = pageIndex);
+                if (firstIndex == pageIndex) note.Body.Add((pageIndex, item, value));
+                else note.RepeatedBody.Add(item);
                 continue;
             }
             if (!hasOtherText && bodyOf.Count == 0 && markOf.Count == 1 && !isListItem) {

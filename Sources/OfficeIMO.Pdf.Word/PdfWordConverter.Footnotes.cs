@@ -61,6 +61,7 @@ namespace OfficeIMO.Pdf.Word {
                 var note = new SourceFootnote(placed, numbering);
                 foreach ((ImportItem item, int start, int end) in placed.References) item.Footnotes.Add(new FootnoteMark(note, start, end - start));
                 removed.UnionWith(placed.Body.Select(static entry => entry.Item));
+                removed.UnionWith(placed.RepeatedBody);
                 removed.UnionWith(placed.SeparateMarks);
             }
             if (removed.Count == 0) return;

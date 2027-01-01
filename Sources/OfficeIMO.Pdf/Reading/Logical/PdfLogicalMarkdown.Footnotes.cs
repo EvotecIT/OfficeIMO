@@ -54,7 +54,7 @@ public static partial class PdfLogicalMarkdownExtensions {
                 if (!placed.IsComplete) continue;
                 var note = new Note(placed);
                 result._notes.Add(note);
-                foreach ((_, Item item, _) in placed.Body) item.BodyOf = note;
+                foreach (Item item in placed.Body.Select(static entry => entry.Item).Concat(placed.RepeatedBody)) item.BodyOf = note;
                 // The printed mark is on the first page of the note, whatever order the pages are selected in.
                 note.Lead = placed.Body.Select(static entry => entry.Item).OrderBy(static item => item.PageNumber).First();
                 foreach (Item item in placed.SeparateMarks) item.IsSeparateMark = true;
@@ -126,8 +126,7 @@ public static partial class PdfLogicalMarkdownExtensions {
 
             string text = item.Text;
             bool started = note.Definition.Length > 0;
-            // A page selected twice prints its notes twice; one definition is enough.
-            if (note.Placed.Body.Any(other => other.Page < pageIndex && other.Item.PageNumber == item.PageNumber)) return false;
+            if (note.Placed.RepeatedBody.Contains(item)) return false;
             List<InlineReplacement>? cut = null;
             int markEnd = item == note.Lead ? PdfTaggedNoteSource.FindLabelEnd(text, item.Lines, note.Placed.Mark) : 0;
             if (markEnd > 0) cut = new List<InlineReplacement> { new(0, markEnd, string.Empty) };

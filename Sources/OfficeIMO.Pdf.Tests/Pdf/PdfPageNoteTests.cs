@@ -207,6 +207,27 @@ public sealed class PdfPageNoteTests {
     }
 
     [Fact]
+    public void ATaggedNoteOfAPageSelectedTwiceIsWrittenOnce() {
+        string content = Tagged(0, Lines(50, 700, 11, 14, "The costs of the first year were reported late^1 by most offices."), 1)
+            + Tagged(2, Lines(50, 100, 8, 10, "^1The figures of the offices."));
+        byte[] pdf = TaggedPdf(new[] { content }, new Tag("P", 0, 0), new Tag("Reference", 0, 1), new Tag("Note", 0, 2));
+        var twice = new PdfLoadOptions { PageSelector = OfficePageSelector.From(1, 1) };
+        using PdfDocument document = PdfDocument.Load(new MemoryStream(pdf), twice);
+
+        string markdown = document.ExtractMarkdown();
+        Assert.Single(Regex.Matches(markdown, "figures of the offices").Cast<Match>());
+        Assert.Equal(2, Regex.Matches(markdown, @"late\[\^1\]").Count);
+
+        using OfficeIMO.Word.WordDocument converted = document.ToWord(new OfficeIMO.Pdf.Word.PdfWordExportOptions { ReadOptions = twice });
+        using WordprocessingDocument word = WordprocessingDocument.Open(new MemoryStream(converted.ToBytes()), false);
+        Assert.Single(Regex.Matches(word.MainDocumentPart!.FootnotesPart!.Footnotes!.InnerText, "figures of the offices").Cast<Match>());
+        Body body = word.MainDocumentPart.Document!.Body!;
+        Assert.DoesNotContain("figures of the offices", body.InnerText, StringComparison.Ordinal);
+        Assert.Single(body.Descendants<FootnoteReference>());
+        Assert.Equal("1", Assert.Single(body.Descendants<SimpleField>()).InnerText);
+    }
+
+    [Fact]
     public void TheItemsOfAListInANoteStayApart() {
         using PdfDocument document = Load(Body(700, "^1") + Lines(50, 120, 8, 10, "^1The offices that took part in the review sent in:", "1\\) the figures of the first year of every one of the",
             "offices,", "2\\) the costs.", "^2Nothing else."));
@@ -499,12 +520,14 @@ public sealed class PdfPageNoteTests {
         return start + content + "EMC\n";
     }
 
-    private static PdfDocument LoadTagged(string[] pages, params Tag[] tags) {
+    private static PdfDocument LoadTagged(string[] pages, params Tag[] tags) => PdfDocument.Load(new MemoryStream(TaggedPdf(pages, tags)));
+
+    private static byte[] TaggedPdf(string[] pages, params Tag[] tags) {
         var elements = new List<string>();
         int first = 4 + pages.Length * 2, root = first;
         elements.Add(string.Empty);
         elements[0] = "<< /Type /StructTreeRoot /K [" + Add(new Tag("Document", 0, null, tags), root) + "] >>";
-        return PdfDocument.Load(new MemoryStream(ToPdf(pages, elements)));
+        return ToPdf(pages, elements);
 
         string Add(Tag tag, int parent) {
             int number = first + elements.Count;
