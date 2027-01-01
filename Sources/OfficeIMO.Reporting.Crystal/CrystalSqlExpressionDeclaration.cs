@@ -3,7 +3,22 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Crystal;
 
 /// <summary>Recognizes native bindings without opening a connection or submitting SQL.</summary>
-internal readonly record struct CrystalSqlExpressionDeclaration(string? ProjectedCurrency, CrystalStaticExpression? DayDifference) {
+internal readonly record struct CrystalSqlExpressionDeclaration(string? ProjectedCurrency, CrystalSqlExpressionDeclaration.DateDifference? DayDifference) {
+    internal readonly record struct DateDifference(string Name, (string Name, int Index) Left, (string Name, int Index) Right) {
+        // Only execution binds an evaluator. The inspection path keeps the verified operands.
+        internal CrystalStaticExpression Bind() {
+            string left = Left.Name;
+            string right = Right.Name;
+            return new CrystalStaticExpression("%" + Name, scope => {
+                scope.SpendWork(1);
+                return scope.CurrentRecordField(left) is DateTime last && scope.CurrentRecordField(right) is DateTime first
+                    ? (last.Date - first.Date).Days : null;
+            }, definition: new ReportExpressionDefinition.DateDayDifference(
+                new ReportExpressionDefinition.FormulaField(left, CalendarDay: true),
+                new ReportExpressionDefinition.FormulaField(right, CalendarDay: true)));
+        }
+    }
+
     internal const ushort Tag = 0x0081;
 
     internal static CrystalSqlExpressionDeclaration Read(CrystalRecordReader record, int characterLimit,
@@ -22,23 +37,15 @@ internal readonly record struct CrystalSqlExpressionDeclaration(string? Projecte
     }
 
     internal static CrystalSqlExpressionDeclaration ReadBody(CrystalRecordReader record, CrystalRecordReader metadata,
-        string name, string source, int characterLimit, ref int remainingCharacters, IReadOnlyList<CrystalDatabaseField>? dateFields) {
+        string name, string source, int characterLimit, ref int remainingCharacters, IReadOnlyList<CrystalDatabaseField>? dateFields,
+        bool declarationNames = false) {
         if (dateFields is not null && metadata.Remaining == 12 && metadata.PeekByte(0) == (byte)CrystalSavedFieldType.Int32) {
             Require(metadata.Matches([4, 0, 4, 0, 0, 0, 1, 0, 0, 0, 0, 4]) && ReadDateDependencyHeader(record),
                 "Date difference declaration");
-            string left = ReadDate(record, characterLimit, ref remainingCharacters, dateFields);
-            string right = ReadDate(record, characterLimit, ref remainingCharacters, dateFields);
-            Require(record.Remaining == 0 && source == $"({Quoted(left)} - {Quoted(right)})", "Date difference operands");
-
-            // The two local Date columns and their declared order own the calculation.
-            // Neither the database dialect nor the expression text participates at run time.
-            return new(null, new CrystalStaticExpression("%" + name, scope => {
-                scope.SpendWork(1);
-                return scope.CurrentRecordField(left) is DateTime last && scope.CurrentRecordField(right) is DateTime first
-                    ? (last.Date - first.Date).Days : null;
-            }, definition: new ReportExpressionDefinition.DateDayDifference(
-                new ReportExpressionDefinition.FormulaField(left, CalendarDay: true),
-                new ReportExpressionDefinition.FormulaField(right, CalendarDay: true))));
+            var left = ReadDate(record, characterLimit, ref remainingCharacters, dateFields, declarationNames);
+            var right = ReadDate(record, characterLimit, ref remainingCharacters, dateFields, declarationNames);
+            Require(record.Remaining == 0 && source == $"({Quoted(left.Name)} - {Quoted(right.Name)})", "Date difference operands");
+            return new(null, new DateDifference(name, left, right));
         }
 
         Require(record.Matches([0, 0, 0, 0]), "SQL expression dependencies");
@@ -61,15 +68,16 @@ internal readonly record struct CrystalSqlExpressionDeclaration(string? Projecte
 
     private static string Quoted(string field) => "\"" + field.Replace(".", "\".\"") + "\"";
 
-    private static string ReadDate(CrystalRecordReader record, int characterLimit, ref int remainingCharacters,
-        IReadOnlyList<CrystalDatabaseField> fields) {
-        string name = record.ReadName(characterLimit, ref remainingCharacters);
-        int pool = record.ReadNarrow();
-        int index = record.ReadUInt16();
+    private static (string Name, int Index) ReadDate(CrystalRecordReader record, int characterLimit,
+        ref int remainingCharacters, IReadOnlyList<CrystalDatabaseField> fields, bool declarationNames) {
+        var (name, pool, index) = record.ReadReference(characterLimit, ref remainingCharacters);
         int dot = name.IndexOf('.');
-        Require(pool == 0 && index < fields.Count && fields[index].Name == name && fields[index].Type == CrystalSavedFieldType.Date
-            && dot > 0 && dot < name.Length - 1 && dot == name.LastIndexOf('.') && name.IndexOf('"') < 0, "Date difference field");
-        return name;
+        // A definition lists unqualified field names. A compiled data set has already
+        // resolved table aliases and must match the full name in the exact slot.
+        Require(pool == 0 && index < fields.Count && fields[index].Type == CrystalSavedFieldType.Date
+            && dot > 0 && dot < name.Length - 1 && dot == name.LastIndexOf('.') && name.IndexOf('"') < 0
+            && fields[index].Name == (declarationNames ? name.Substring(dot + 1) : name), "Date difference field");
+        return (name, index);
     }
 
     private static void Require(bool accepted, string feature) {

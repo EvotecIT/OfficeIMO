@@ -52,6 +52,7 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
     private bool _missingField;
     private readonly List<(string Name, string DataType, bool Shared)> _variables = [];
     private readonly List<(string Name, string Expression)> _expressions = [];
+    private readonly List<(int Expression, string Name, int? FieldIndex)> _sqlOperands = [];
     private int? _variableCount;
     private int _variableOffset;
     private (int Offset, CrystalRecordReader Record)? _promptDirectory;
@@ -154,8 +155,18 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
                     ref budget.Characters);
                 // Keep inert SQL even when binding a dialect, qualified operand or dependency is impossible.
                 _expressions.Add((expression.Name, expression.Source));
-                CrystalSqlExpressionDeclaration.ReadBody(record, expression.Metadata, expression.Name, expression.Source,
-                    budget.Limits.MaxTextCharacters, ref budget.Characters, _missingField ? null : _fields);
+                var sql = CrystalSqlExpressionDeclaration.ReadBody(record, expression.Metadata, expression.Name, expression.Source,
+                    budget.Limits.MaxTextCharacters, ref budget.Characters, Declarations, declarationNames: true);
+                if (sql.ProjectedCurrency is { } projection) {
+                    budget.Claim();
+                    _sqlOperands.Add((_expressions.Count - 1, projection, null));
+                }
+                if (sql.DayDifference is { } dates) {
+                    budget.Claim();
+                    budget.Claim();
+                    _sqlOperands.Add((_expressions.Count - 1, dates.Left.Name, dates.Left.Index));
+                    _sqlOperands.Add((_expressions.Count - 1, dates.Right.Name, dates.Right.Index));
+                }
                 break;
             case 0x0073:
                 budget.Claim();
@@ -330,6 +341,7 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
         Formulas = new ReportReadOnlyList<CrystalFormula>(_formulas),
         Variables = new ReportReadOnlyList<(string, string, bool)>(_variables),
         SqlExpressions = new ReportReadOnlyList<(string, string)>(_expressions),
+        SqlOperands = new ReportReadOnlyList<(int, string, int?)>(_sqlOperands),
         SaveDataWithReport = _saveData,
         Parameters = new ReportReadOnlyList<ReportParameter>(_parameters),
         Groups = new ReportReadOnlyList<CrystalOrder>(_groups),

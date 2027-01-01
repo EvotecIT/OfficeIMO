@@ -73,6 +73,7 @@ public sealed partial class CrystalReportDefinition {
             });
             Values(path, "Variables", a.Variables, b.Variables);
             Values(path, "SqlExpressions", a.SqlExpressions, b.SqlExpressions);
+            Values(path, "SqlOperands", a.SqlOperands, b.SqlOperands);
             Items(path, "Groups", a.Groups, b.Groups, Order);
             Items(path, "Sorts", a.Sorts, b.Sorts, Order);
             Items(path, "Summaries", a.Summaries, b.Summaries, Total);

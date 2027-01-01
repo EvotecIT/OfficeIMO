@@ -44,6 +44,8 @@ public sealed partial class CrystalReportDefinition {
     /// <summary>SQL expression fields as written, without evaluating them or contacting a database.</summary>
     public IReadOnlyList<(string Name, string Expression)> SqlExpressions { get; internal init; } = [];
 
+    internal IReadOnlyList<(int Expression, string Name, int? FieldIndex)> SqlOperands { get; init; } = [];
+
     /// <summary>The stored option to save report data. This does not guarantee a readable snapshot.</summary>
     public bool? SaveDataWithReport { get; internal init; }
 

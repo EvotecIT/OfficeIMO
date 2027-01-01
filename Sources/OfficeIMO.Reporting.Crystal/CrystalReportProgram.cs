@@ -774,7 +774,7 @@ internal sealed partial class CrystalReportProgram {
     private void ReadSqlExpressionDeclaration(CrystalRecordReader record, int ordinal, bool isVersionFourteen) {
         var declaration = CrystalSqlExpressionDeclaration.Read(record, _limits.MaxTextCharacters, ref _remainingCharacters,
             isVersionFourteen && !_isChild ? _fields : null);
-        if (declaration.DayDifference is { } difference) _sqlDayDifferences.Add(ordinal, difference);
+        if (declaration.DayDifference is { } difference) _sqlDayDifferences.Add(ordinal, difference.Bind());
         if (declaration.ProjectedCurrency is not { } fieldName) return;
         _sqlCurrencyFields ??= new HashSet<string>(
             _fields.Where(field => field.Type == CrystalSavedFieldType.Currency).Select(field => field.Name), StringComparer.Ordinal);

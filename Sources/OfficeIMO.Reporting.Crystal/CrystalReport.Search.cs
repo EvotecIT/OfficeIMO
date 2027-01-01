@@ -98,6 +98,15 @@ public static partial class CrystalReport {
                     }
                 }
                 foreach (var field in report.SqlExpressions) Add("Field", field.Name);
+                foreach (var reference in report.SqlOperands) {
+                    if (reference.FieldIndex is int index) Bound(reference.Name, (0, index));
+                    else {
+                        // A verified, quoted projection has one separator and no field slot.
+                        // A leading special character belongs to the quoted table name.
+                        Add("Field", reference.Name);
+                        Add("Table", reference.Name.Substring(0, reference.Name.IndexOf('.')));
+                    }
+                }
                 foreach (var order in report.Groups.Concat(report.Sorts)) Key(order);
                 foreach (var total in report.Summaries.Concat(report.RunningTotals)) Measure(total);
                 foreach (var section in report.Sections) {

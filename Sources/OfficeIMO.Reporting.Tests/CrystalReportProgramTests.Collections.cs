@@ -48,6 +48,12 @@ public sealed partial class CrystalReportProgramTests {
             var changes = CrystalReport.ReadDefinition(choices).Compare(CrystalReport.ReadDefinition(revised));
             Assert.Contains(changes, c => c.Location == "Report/Parameters[0]" && c.Property == "LookupField");
             Assert.Contains(changes, c => c.Location == "Report/Parameters[0]" && c.Property == "Prompt");
+            using var operands = BlankSectionReport([
+                .. Field("Start", CrystalSavedFieldType.Date), .. Field("End", CrystalSavedFieldType.Date),
+                .. DayExpression(DaySubtraction, 1, 0), .. Field("Amount", CrystalSavedFieldType.Currency),
+                .. SqlExpressionDeclaration("Balance", "`Accounts`.`Amount`")
+            ]);
+            File.WriteAllBytes(Path.Combine(folder, "Sql.rpt"), operands.ToArray());
             File.WriteAllBytes(Path.Combine(folder, "Choices.rpt"), choices.ToArray());
             File.WriteAllBytes(Path.Combine(directory, "Decl.rpt"), main.ToArray());
             File.WriteAllBytes(Path.Combine(directory, "Bad.rpt"), [1, 2, 3]);
@@ -67,12 +73,18 @@ public sealed partial class CrystalReportProgramTests {
             Assert.NotEmpty(all.Single(item => item.RelativePath == "Bad.rpt").Blockers["Load"]);
 
             var filtered = CrystalReport.Search(directory, "liNES.", recurse: true);
-            Assert.Equal(6, filtered.Count);
+            Assert.Equal(7, filtered.Count);
             var matching = Assert.Single(filtered, item => item.References.Count > 0);
             Assert.Equal("Linked.RPT", Path.GetFileName(matching.RelativePath));
             Assert.Contains(matching.References, item => item.Scope == "Report/Subreports[0]" && item.Name == "Lines.Amount");
             Assert.All(CrystalReport.Search(directory, "Hidden", recurse: true), item => Assert.Empty(item.References));
             var nested = CrystalReport.Search(directory, recurse: true);
+            var sql = nested.Single(item => Path.GetFileName(item.RelativePath) == "Sql.rpt");
+            Assert.Equal(new[] { "Accounts", "Items" }, sql.References.Where(r => r.Kind == "Table")
+                .Select(r => r.Name).OrderBy(n => n, StringComparer.Ordinal));
+            Assert.Contains(sql.References, r => r.Kind == "Field" && r.Name == "Items.End");
+            Assert.Contains(sql.References, r => r.Kind == "Field" && r.Name == "Items.Start");
+            Assert.Contains(sql.References, r => r.Kind == "Field" && r.Name == "Accounts.Amount");
             var prompt = nested.Single(item => Path.GetFileName(item.RelativePath) == "Choices.rpt");
             Assert.Equal("Regions", Assert.Single(prompt.References, item => item.Kind == "Table").Name);
             Assert.Contains(prompt.References, item => item.Kind == "Field" && item.Name == "Regions.Area.Code");
