@@ -433,8 +433,11 @@ internal static class OfficeTextElements {
     /// </summary>
     internal static bool IsSharedArabicPunctuation(int scalar) => scalar is 0x060C or 0x061B or 0x061F or 0x0640;
 
+    /// <summary>Thaana, whose letters do not join. Its vowel signs are marks above and below the letters.</summary>
+    internal static bool IsThaana(int scalar) => IsInRange(scalar, 0x0780, 0x07BF);
+
     internal static bool IsJoiningScriptScalar(int scalar) =>
-        IsInRange(scalar, 0x0600, 0x08FF)
+        IsInRange(scalar, 0x0600, 0x08FF) && !IsThaana(scalar)
         || IsInRange(scalar, 0xFB50, 0xFDFF)
         || IsInRange(scalar, 0xFE70, 0xFEFF)
         || IsInRange(scalar, 0x1EE00, 0x1EEFF);
