@@ -49,6 +49,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(1, approvals);
         Assert.Equal(1, connection.Opens);
         Assert.Equal(1, connection.Commands);
+        Assert.False(connection.Cancelled);
     }
 
     [Fact]
@@ -82,6 +83,7 @@ public sealed partial class CrystalReportProgramTests {
         var limited = new ReportDatabase(tables, (_, _) => connection);
         var limit = await Assert.ThrowsAsync<OfficeLimitExceededException>(() => report.WithDatabaseAsync(limited, data));
         Assert.Equal("REPORT_ROW_LIMIT", limit.Code);
+        Assert.True(connection.CancelledWithOpenReader);
         Assert.True(connection.Released);
         var failing = new ReportTestConnection(rows) { OnExecute = () => throw new InvalidOperationException("private provider detail") };
         var error = await Assert.ThrowsAsync<ReportException>(() =>

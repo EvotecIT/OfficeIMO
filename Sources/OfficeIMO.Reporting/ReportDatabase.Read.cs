@@ -34,13 +34,24 @@ public sealed partial class ReportDatabase {
                 parameter.Value = binding.Value;
                 command.Parameters.Add(parameter);
             }
-            using var registration = token.Register(static state => {
-                try { ((DbCommand)state!).Cancel(); }
-                catch (Exception) { /* Cancellation is still checked between reads. */ }
-            }, command);
+            int cancelled = 0;
+            using var registration = token.Register(Cancel);
             token.ThrowIfCancellationRequested();
             using var reader = await command.ExecuteReaderAsync(CommandBehavior.SequentialAccess, token).ConfigureAwait(false);
-            await CopyRows(reader, table, limits, limits.MaxWork - query.CommandText.Length, token).ConfigureAwait(false);
+            try {
+                await CopyRows(reader, table, limits, limits.MaxWork - query.CommandText.Length, token).ConfigureAwait(false);
+            } catch {
+                // Some providers drain all pending results on Close. Ask them to abort
+                // while the reader is open, including when a limit rejects this row.
+                Cancel();
+                throw;
+            }
+
+            void Cancel() {
+                if (Interlocked.Exchange(ref cancelled, 1) != 0) return;
+                try { command.Cancel(); }
+                catch (Exception) { /* Cancellation is best effort. Preserve the original failure. */ }
+            }
         } catch (ReadFailure failure) {
             token.ThrowIfCancellationRequested();
             throw failure.Diagnostic;
@@ -83,7 +94,12 @@ public sealed partial class ReportDatabase {
                 token.ThrowIfCancellationRequested();
                 var type = target.Columns[i].DataType;
                 if (await reader.IsDBNullAsync(i, token).ConfigureAwait(false)) row[i] = DBNull.Value;
-                else if (type == typeof(string)) row[i] = await ReadText(i).ConfigureAwait(false);
+                else if (type == typeof(string)) {
+                    // Providers with per-value storage types can silently convert a
+                    // number or binary data to text when GetTextReader is called.
+                    if (reader.GetFieldType(i) != type) throw Schema();
+                    row[i] = await ReadText(i).ConfigureAwait(false);
+                }
                 else {
                     object value = reader.GetValue(i);
                     if (value is null || value.GetType() != fieldTypes[i] ||
@@ -120,7 +136,11 @@ public sealed partial class ReportDatabase {
             while (true) {
                 token.ThrowIfCancellationRequested();
                 int requested = (int)Math.Min(buffer.Length, work + 1L);
+#if NET5_0_OR_GREATER
+                int read = await input.ReadAsync(buffer.AsMemory(0, requested), token).ConfigureAwait(false);
+#else
                 int read = await input.ReadAsync(buffer, 0, requested).ConfigureAwait(false);
+#endif
                 if (read == 0) return content.ToString();
                 if (read < 0 || read > requested) throw Schema();
                 Charge(read);

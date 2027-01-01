@@ -14,7 +14,9 @@ internal sealed class ReportTestConnection(params DataTable[] results) : DbConne
     internal string? Statement { get; private set; }
     internal List<(string, DbType, object?)> Inputs { get; } = new();
     internal Action? OnExecute { get; set; }
+    private DbDataReader? _reader;
     internal bool Cancelled { get; private set; }
+    internal bool CancelledWithOpenReader { get; private set; }
 
     [AllowNull]
     public override string ConnectionString { get => string.Empty; set => throw new NotSupportedException(); }
@@ -45,7 +47,7 @@ internal sealed class ReportTestConnection(params DataTable[] results) : DbConne
         Statement = command.CommandText;
         foreach (DbParameter item in command.Parameters) Inputs.Add((item.ParameterName, item.DbType, item.Value));
         OnExecute?.Invoke();
-        return new DataTableReader(results);
+        return _reader = new DataTableReader(results);
     }
 
     private sealed class Command(ReportTestConnection owner) : DbCommand {
@@ -58,7 +60,11 @@ internal sealed class ReportTestConnection(params DataTable[] results) : DbConne
         protected override DbConnection? DbConnection { get => owner; set => throw new NotSupportedException(); }
         protected override DbTransaction? DbTransaction { get; set; }
         protected override DbParameterCollection DbParameterCollection { get; } = new ParametersList();
-        public override void Cancel() => owner.Cancelled = true;
+        public override void Cancel() {
+            owner.Cancelled = true;
+            owner.CancelledWithOpenReader = owner._reader is { IsClosed: false };
+            throw new NotSupportedException();
+        }
         public override void Prepare() => throw new NotSupportedException();
         public override int ExecuteNonQuery() => throw new NotSupportedException();
         public override object ExecuteScalar() => throw new NotSupportedException();
