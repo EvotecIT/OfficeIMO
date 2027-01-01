@@ -3,7 +3,10 @@ namespace OfficeIMO.Pdf;
 internal static partial class PdfWriter {
     private sealed partial class LayoutContext {
         /// <summary>Preserves a fitting kept trailing group and row measurement for a kept leading block.</summary>
-        private static ColumnBalanceUnit JoinColumnBalanceUnits(ColumnBalanceUnit first, ColumnBalanceUnit second) {
+        private static ColumnBalanceUnit JoinColumnBalanceUnits(ColumnBalanceUnit first, ColumnBalanceUnit second) =>
+            JoinColumnBalanceUnitHeights(first, second) with { Notes = first.Notes == null ? second.Notes : second.Notes == null ? first.Notes : first.Notes.Concat(second.Notes).ToArray() };
+
+        private static ColumnBalanceUnit JoinColumnBalanceUnitHeights(ColumnBalanceUnit first, ColumnBalanceUnit second) {
             // A fitting last row and its next block must remain atomic, just as in ordinary table flow.
             if (first.RowFragment != null) return new ColumnBalanceUnit(first.Height + second.SpacingBefore + second.Height, first.ContinuationHeight, first.SpacingBefore);
             if (first.RowFragment == null && second.RowFragment is { } leading)

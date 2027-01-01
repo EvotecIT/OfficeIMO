@@ -193,15 +193,15 @@ public sealed class WordPdfNoteNumberingTests {
     }
 
     [Fact]
-    public void PageRestartApproximationIsReportedWithTheRenderedResult() {
+    public void PageRestartOfEndnotesIsReportedWithTheRenderedResult() {
         using WordDocument source = WordDocument.Create();
-        source.Sections[0].AddFootnoteProperties(WordNumberFormat.UpperLetter,
-            WordFootnotePosition.PageBottom, WordNoteNumberRestart.EachPage, startNumber: 3);
-        source.AddParagraph("FOOTREF").AddFootnote("FOOTBODY");
+        source.Sections[0].AddEndnoteProperties(WordNumberFormat.UpperLetter,
+            WordEndnotePosition.DocumentEnd, WordNoteNumberRestart.EachPage, startNumber: 3);
+        source.AddParagraph("ENDREF").AddEndnote("ENDBODY");
         var result = source.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
         Assert.Contains(result.Report.Warnings, warning => warning.Code == "native-note-page-restart-approximated");
         using var pdf = PdfPigDocument.Open(result.Value.ToBytes());
-        Assert.Contains("FOOTREFC", Regex.Replace(pdf.GetPage(1).Text, @"\s+", ""));
+        Assert.Contains("ENDREFC", Regex.Replace(pdf.GetPage(1).Text, @"\s+", ""));
     }
 
     [Theory]

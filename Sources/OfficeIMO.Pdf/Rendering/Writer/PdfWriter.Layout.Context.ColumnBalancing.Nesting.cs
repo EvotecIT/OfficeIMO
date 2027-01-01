@@ -46,7 +46,7 @@ internal static partial class PdfWriter {
                 if (blockUnits == null) return null;
                 if (scope.HasWrappedPictures) {
                     y = top - blockUnits.Sum(unit => unit.SpacingBefore + unit.Height);
-                    if (y <= scope.ParentOptions.MarginBottom.ToPoints()) {
+                    if (y <= GetColumnPageBottom(scope)) {
                         y = scope.Top;
                         RemoveColumnPictures(scope);
                     }
@@ -100,12 +100,12 @@ internal static partial class PdfWriter {
         }
 
         private static bool PackColumnBalanceUnits(IReadOnlyList<ColumnBalanceUnit> units, double height, int columnCount,
-            double continuationPadding, ref int columns, ref double used, Action<double>? finishColumn = null) {
+            double continuationPadding, ref int columns, ref double used, Action<double>? finishColumn = null, List<PdfFootnoteDefinition>? notes = null) {
             foreach (ColumnBalanceUnit unit in units) {
                 if (unit.Container is { } container) {
-                    if (!PackColumnBalanceContainer(container, height, columnCount, continuationPadding, ref columns, ref used, finishColumn)) return false;
+                    if (!PackColumnBalanceContainer(container, height, columnCount, continuationPadding, ref columns, ref used, finishColumn, notes)) return false;
                 } else if (unit.Paragraph is { } paragraph) {
-                    if (!PackColumnBalanceParagraph(paragraph, height, columnCount, continuationPadding, ref columns, ref used, finishColumn)) return false;
+                    if (!PackColumnBalanceParagraph(paragraph, height, columnCount, continuationPadding, ref columns, ref used, finishColumn, notes)) return false;
                 } else if (unit.RowFragment is { } row) {
                     if (!PackColumnBalanceRowFragment(row, height, columnCount, ref columns, ref used, continuationPadding, unit.SpacingBefore, finishColumn)) return false;
                 } else {
@@ -114,13 +114,14 @@ internal static partial class PdfWriter {
                     if (columns > columnCount || used + unit.Height > height + .001D) return false;
                     used += before + unit.Height;
                 }
+                if (unit.Notes != null) notes?.AddRange(unit.Notes);
             }
             return true;
         }
 
         /// <summary>Matches container fragment starts, repeated top padding and bounded bottom padding during column packing.</summary>
         private static bool PackColumnBalanceContainer(ColumnBalanceContainer container, double height, int columnCount,
-            double parentPadding, ref int columns, ref double used, Action<double>? finishColumn = null) {
+            double parentPadding, ref int columns, ref double used, Action<double>? finishColumn = null, List<PdfFootnoteDefinition>? notes = null) {
             PdfPanelStyle style = container.Style;
             double before = container.IsContinuation || used <= parentPadding + .001D ? 0D : style.SpacingBefore.ToPoints();
             if (!container.IsContinuation) {
@@ -133,7 +134,7 @@ internal static partial class PdfWriter {
                 }
             }
             used += before + Math.Min(style.GetFragmentTopPadding(container.IsContinuation), Math.Max(0D, height - used));
-            if (!PackColumnBalanceUnits(container.Units, height - style.FragmentBottomInset.ToPoints(), columnCount, parentPadding + style.GetFragmentTopPadding(isContinuation: true), ref columns, ref used, finishColumn)) return false;
+            if (!PackColumnBalanceUnits(container.Units, height - style.FragmentBottomInset.ToPoints(), columnCount, parentPadding + style.GetFragmentTopPadding(isContinuation: true), ref columns, ref used, finishColumn, notes)) return false;
             if (!style.RepeatFragmentDecoration && !style.AllowTrailingPaddingOverflow && used + style.BottomPadding > height + .001D) return false;
             used += style.RepeatFragmentDecoration && !style.AllowTrailingPaddingOverflow
                 ? Math.Min(style.BottomPadding, Math.Max(0D, height - used)) : style.BottomPadding;

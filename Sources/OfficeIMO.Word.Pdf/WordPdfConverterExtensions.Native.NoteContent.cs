@@ -84,6 +84,8 @@ public static partial class WordPdfConverterExtensions {
             standardFont: style.Font, fontFamily: style.FontFamily, baseline: style.Baseline,
             backgroundColor: style.BackgroundColor, underlineStyle: style.UnderlineStyle,
             strikethroughStyle: style.StrikeStyle, linkDestinationName: destination));
+        PdfCore.PdfPageNumberText? number = definition != null ? notes!.GetPageNumber(noteToken!.Value) : noteToken == null ? defaults.NoteBodyNumber : null;
+        if (number != null) marker = marker.WithPageNumber(number);
         if (definition != null) marker = marker.WithFootnoteReference(definition);
         marker.IsLabel = true;
         return true;

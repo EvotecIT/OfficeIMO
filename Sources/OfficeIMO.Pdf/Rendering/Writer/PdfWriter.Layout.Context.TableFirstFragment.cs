@@ -6,7 +6,7 @@ internal static partial class PdfWriter {
         private IEnumerable<RichSeg> GetFirstTableFootnoteSegments(TableBlock table) {
             PdfTableStyle style = table.GetLayoutStyle(currentOpts);
             int columns = GetTableColumnCount(table);
-            if (columns == 0 || table.Rows.Count == 0 || !ValidateTableFootnotePlacement(table, style, columns))
+            if (columns == 0 || table.Rows.Count == 0 || !TableHasFootnotes(table, columns))
                 return Enumerable.Empty<RichSeg>();
             style = PreparePairedTableBorders(table, style);
             double gap = GetTableCellSpacing(style);

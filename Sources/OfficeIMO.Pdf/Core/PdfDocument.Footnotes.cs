@@ -99,28 +99,35 @@ public sealed partial class PdfDocument {
         }
     }
 
+    /// <summary>
+    /// Writes the numbers of notes that depend on the page of their reference, given after each layout pass. Returns false when a
+    /// number is different; the second argument asks only to compare.
+    /// </summary>
+    internal Func<IReadOnlyDictionary<PdfFootnoteDefinition, int>, bool, bool>? UpdateFootnoteNumbers { get; set; }
+
     private void ValidateFootnoteDocument() {
         if (!_blocks.SelectMany(PdfFootnoteTraversal.References).Any()) return;
         foreach (IPdfBlock block in _blocks) ValidateFootnoteBodyProfile(block, _options);
     }
 
     internal static void ValidateFootnoteBodyProfile(IPdfBlock block, PdfCreateOptions options) {
-        if (block is MultiColumnBlock or RowBlock)
-            throw new NotSupportedException("Page-associated footnotes require single-column body flow.");
+        if (block is RowBlock)
+            throw new NotSupportedException("Page-associated footnotes are not supported beside rows of columns.");
         if (block is TransformBlock or FlowBlock { Options.Occurrence: not PdfFlowOccurrence.Default } && PdfFootnoteTraversal.References(block).Any())
             throw new NotSupportedException("Page-associated footnote references are not supported in rotated, scaled, shown-once, skipped or repeated content.");
-        // Floating tables and anchored drawings take no part in the note area, but cannot hold references of their own.
+        // A table that takes no part in the flow cannot hold references.
         if (block is TableBlock or DeferredTableBlock) {
             PdfTableStyle? style = (block is TableBlock table ? table.Style : ((DeferredTableBlock)block).Style)
                 ?? options.DefaultTableStyleSnapshot;
-            if ((style?.Position != null || style?.ConsumesVerticalFlow == false) && PdfFootnoteTraversal.References(block).Any())
-                throw new NotSupportedException("Page-associated footnotes do not support references in floating or non-flow body tables.");
+            if (style is { Position: null, ConsumesVerticalFlow: false } && PdfFootnoteTraversal.References(block).Any())
+                throw new NotSupportedException("Page-associated footnotes do not support references in non-flow body tables.");
         }
         if (block is PageBlock pageOptions) options = pageOptions.Options;
         IEnumerable<IPdfBlock> children = block switch {
             FlowBlock { StaticBlocks: { } content } => content,
             PageBlock page => page.Blocks,
             ContainerBlock container => container.Blocks,
+            MultiColumnBlock columns => columns.Blocks,
             SemanticBlock semantic => semantic.Blocks,
             LayerBlock layer => layer.Blocks,
             SectionBlock section => section.Blocks,

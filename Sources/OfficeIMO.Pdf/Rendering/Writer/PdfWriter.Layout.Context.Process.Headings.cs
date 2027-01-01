@@ -36,7 +36,7 @@ internal static partial class PdfWriter {
             void NewHeadingFrame(bool preserveEmptyPage = false, bool forcePhysicalPage = false) {
                 if (firstLogicalLine) QueueColumnBalanceRemainder(hb, blockList, blockIndex, forcePhysicalPage);
                 else QueueColumnBalanceRemainder(new List<ColumnBalanceUnit> {
-                    new(lineHeights.Skip(lineIndex).Sum() + spacingAfter)
+                    new(lineHeights.Skip(lineIndex).Sum() + spacingAfter) { Notes = GetLineFootnotes(lines.Skip(lineIndex)) }
                 }, hb, blockList, blockIndex);
                 NewPage(forcePhysicalPage: forcePhysicalPage, preserveEmptyPage: preserveEmptyPage);
                 appliedSpacingBefore = 0D;

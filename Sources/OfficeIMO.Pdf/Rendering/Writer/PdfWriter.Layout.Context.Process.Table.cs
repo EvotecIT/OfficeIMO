@@ -90,7 +90,7 @@ internal static partial class PdfWriter {
             var rowSizes = preparedRows.Sizes;
             var rowBold = preparedRows.Bold;
             var spanFlow = new TableSpanFlow(tb, style, cols, headerRowCount, footerStartRowIndex);
-            bool tableHasFootnotes = ValidateTableFootnotePlacement(tb, style, cols);
+            bool tableHasFootnotes = TableHasFootnotes(tb, cols);
             if (pageSummary != null && tableHasFootnotes)
                 throw new NotSupportedException("Table page summaries and repeated footer rows are not supported for tables with footnote references.");
             // Admission rules such as KeepTogether measure the closing footer with the values it shows when the
@@ -348,20 +348,22 @@ internal static partial class PdfWriter {
             int initialAtomicFootnoteRows = 0;
             double initialAtomicFootnoteAfter = 0D;
             double MaximumContinuationHeight() => GetMaximumTableContinuationFrameHeight(style!, maxContentHeight);
+            // A floating table keeps its place. Its notes stand below it and the text, or on the next page.
+            double GetFloatingNoteTop(double bottom) => Math.Max(Math.Min(bottom, flowYBeforeTable), FootnoteBodyBottom);
             bool TryReserveTableFragment(int row, int start, int count, double height, bool commit, double extraBottom = 0D) =>
-                !tableHasFootnotes && (!HasPageFootnotes || style!.Position != null) ||
+                (!tableHasFootnotes || !commit) && style!.Position != null || !tableHasFootnotes && !HasPageFootnotes ||
                 TryReserveFootnotes(tableHasFootnotes ? GetTableRowFootnoteSegments(tb, style, preparedRows, cols,
                     colPixel, colGapPx, rowGapPx, spanFlow, row, start, count, y, height, xOrigin,
                     Math.Max(0D, MaximumContinuationHeight() - repeatHeaderHeight), GetClosingTextPadding(style.SpacingAfter.ToPoints())) : Array.Empty<RichSeg>(),
                     // A line that runs past the end of its page leaves its notes no room there, so they follow on the next page.
-                    style!.FitRowsToPage && (overlaysPageEnd || height > maxContentHeight + .001D) ? Math.Max(y - height, FootnoteBodyBottom) : y - height - extraBottom, commit,
+                    style!.Position != null ? GetFloatingNoteTop(y - height) : style.FitRowsToPage && (overlaysPageEnd || height > maxContentHeight + .001D) ? Math.Max(y - height, FootnoteBodyBottom) : y - height - extraBottom, commit,
                     mayLeaveNotes: count <= GetRequiredSegmentLineCount(row, start, !GetTableRowAllowBreakAcrossPages(style!, row)));
             bool TryReserveTableGroup(int firstRow, int count, double groupTop, double bodyBottom, bool commit) =>
-                !tableHasFootnotes && (!HasPageFootnotes || style!.Position != null) ||
+                (!tableHasFootnotes || !commit) && style!.Position != null || !tableHasFootnotes && !HasPageFootnotes ||
                 TryReserveFootnotes(tableHasFootnotes ? GetTableGroupFootnoteSegments(tb, style, preparedRows, cols,
                     colPixel, colGapPx, rowGapPx, spanFlow, firstRow, count, groupTop, xOrigin,
                     Math.Max(0D, MaximumContinuationHeight() - repeatHeaderHeight), GetClosingTextPadding(style.SpacingAfter.ToPoints())) : Array.Empty<RichSeg>(),
-                    bodyBottom, commit);
+                    style!.Position != null ? GetFloatingNoteTop(bodyBottom) : bodyBottom, commit);
             bool ProspectiveFragmentNeedsFootnotes(int row, int start, int count, double height) =>
                 HasPageFootnotes || tableHasFootnotes && HasUnscheduledFootnote(GetTableRowFootnoteSegments(tb, style, preparedRows, cols,
                     colPixel, colGapPx, rowGapPx, spanFlow, row, start, count, y, height, xOrigin,
@@ -962,7 +964,7 @@ internal static partial class PdfWriter {
                     ? GetClosingTextPadding(style.SpacingAfter.ToPoints()) : 0D;
                 if (!suppressCellObjects && (tableHasFootnotes || HasPageFootnotes) &&
                     !TryReserveTableFragment(rowIndex, startLine, lineCount, rowHeight, commit: true, closing)) {
-                    if (!style.FitRowsToPage)
+                    if (!style.FitRowsToPage && style.Position == null)
                         throw new ArgumentException("The admitted table row fragment and its footnotes cannot fit within the page content frame.");
                     LeaveFragmentFootnotes();
                 }

@@ -17,23 +17,11 @@ internal static partial class PdfWriter {
             return false;
         }
 
-        /// <summary>Rejects placements that do not yet have a qualified page-associated reference contract.</summary>
-        private static bool ValidateTableFootnotePlacement(TableBlock table, PdfTableStyle style, int columns) {
-            bool found = false;
-            int repeatedHeaders = GetTableRepeatHeaderRowCount(style);
-            for (int row = 0; row < table.Rows.Count; row++) {
-                foreach (TableCellLayout cell in GetTableCellLayouts(table, row, columns)) {
-                    if (!TableCellHasFootnotes(cell)) continue;
-                    found = true;
-                    if (style.Position != null || !style.ConsumesVerticalFlow)
-                        throw new ArgumentException("Footnote references require an ordinary table in vertical document flow.");
-                    if (row < repeatedHeaders)
-                        throw new ArgumentException("Footnote references in repeating table headers are not supported.");
-                    if (cell.TextRotation != 0)
-                        throw new ArgumentException("Footnote references in rotated table cells are not supported.");
-                }
-            }
-            return found;
+        private static bool TableHasFootnotes(TableBlock table, int columns) {
+            if (!PdfFootnoteDefinition.AnyCreated) return false;
+            for (int row = 0; row < table.Rows.Count; row++)
+                if (GetTableCellLayouts(table, row, columns).Any(TableCellHasFootnotes)) return true;
+            return false;
         }
 
         /// <summary>Collects references only from the same cell lines and clip that the admitted fragment paints.</summary>
@@ -41,6 +29,9 @@ internal static partial class PdfWriter {
             TableCellTextLayout lines, int row, int startLine, int requestedLines, double x, double top,
             double width, double height, double size, double leading, bool bold, double? verticalOffset = null) {
             if (!TableCellHasFootnotes(cell)) return Enumerable.Empty<RichSeg>();
+            // Turned text stays whole.
+            if (cell.TextRotation != 0) return startLine > 0 ? Enumerable.Empty<RichSeg>()
+                : lines.Lines.SelectMany(line => line).Where(segment => segment.FootnoteReference != null);
             FlowTableCellTextFrame frame = PrepareFlowTableCellTextFrame(style, cell, lines, row, startLine,
                 requestedLines, x, top, width, height, size, leading, bold, verticalOffset);
             var visible = SliceTableCellLines(lines, startLine, frame.VisibleLineCount);

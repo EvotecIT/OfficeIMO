@@ -2,7 +2,9 @@ namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
     private sealed partial class LayoutContext {
-        private PreparedFootnote PrepareFootnote(PdfFootnoteDefinition definition) {
+        private PreparedFootnote PrepareFootnote(PdfFootnoteDefinition definition, double? frameWidth = null) => PrepareFootnote(definition, definition.Blocks, frameWidth);
+
+        private PreparedFootnote PrepareFootnote(PdfFootnoteDefinition definition, IReadOnlyList<IPdfBlock> blocks, double? frameWidth) {
             PdfCreateOptions noteOptions = footnotePageOptions ?? currentOpts;
             // Page defaults can differ from those at definition capture. Reject any
             // effective constraint that this fragment planner does not implement.
@@ -10,12 +12,15 @@ internal static partial class PdfWriter {
             PdfDocument.ValidateFootnoteBlocks(definition.Separator, noteOptions, allowTables: false);
             PdfDocument.ValidateFootnoteBlocks(definition.ContinuationSeparator, noteOptions, allowTables: false);
             PdfDocument.ValidateFootnoteBlocks(definition.ContinuationNotice, noteOptions, allowTables: false);
-            var key = (definition, currentPageBaseOptions, noteOptions.PageWidth.ToPoints() - noteOptions.MarginLeft.ToPoints() - noteOptions.MarginRight.ToPoints());
-            if (preparedFootnotes.TryGetValue(key, out PreparedFootnote? prepared)) return prepared;
+            double pageWidth = noteOptions.PageWidth.ToPoints() - noteOptions.MarginLeft.ToPoints() - noteOptions.MarginRight.ToPoints();
+            var key = (definition, currentPageBaseOptions, frameWidth ?? pageWidth);
+            bool whole = ReferenceEquals(blocks, definition.Blocks);
+            if (whole && preparedFootnotes.TryGetValue(key, out PreparedFootnote? prepared)) return prepared;
             PdfCreateOptions saved = currentOpts;
             currentOpts = noteOptions;
             try {
-                var units = PrepareFootnoteUnits(definition.Blocks);
+                var starts = new List<int>();
+                var units = PrepareFootnoteUnits(blocks, key.Item3, starts);
                 if (!units.Any(unit => unit.IsVisual || unit.Height > 0D)) throw new ArgumentException("A footnote must have measurable content.");
                 var separator = PrepareFootnoteUnits(definition.Separator);
                 var continuation = PrepareFootnoteUnits(definition.ContinuationSeparator);
@@ -23,26 +28,29 @@ internal static partial class PdfWriter {
                 double maximum = currentOpts.PageHeight.ToPoints() - currentOpts.MarginTop.ToPoints() - currentOpts.MarginBottom.ToPoints() -
                     Math.Max(MeasureFootnoteUnits(separator), MeasureFootnoteUnits(continuation)) - MeasureFootnoteUnits(notice);
                 foreach (FootnoteUnit unit in units) unit.MaximumKeepHeight = maximum;
-                prepared = new PreparedFootnote(definition, units, separator, continuation, notice, key.Item3);
-                preparedFootnotes.Add(key, prepared);
+                prepared = new PreparedFootnote(definition, blocks, starts, units, separator, continuation, notice, key.Item3);
+                if (whole) preparedFootnotes.Add(key, prepared);
                 return prepared;
             } finally { currentOpts = saved; }
         }
 
-        private List<FootnoteUnit> PrepareFootnoteUnits(IReadOnlyList<IPdfBlock> blocks) {
+        private List<FootnoteUnit> PrepareFootnoteUnits(IReadOnlyList<IPdfBlock> blocks) => PrepareFootnoteUnits(blocks,
+            currentOpts.PageWidth.ToPoints() - currentOpts.MarginLeft.ToPoints() - currentOpts.MarginRight.ToPoints());
+
+        private List<FootnoteUnit> PrepareFootnoteUnits(IReadOnlyList<IPdfBlock> blocks, double frameWidth, List<int>? blockStarts = null) {
             var units = new List<FootnoteUnit>();
-            double frameWidth = currentOpts.PageWidth.ToPoints() - currentOpts.MarginLeft.ToPoints() - currentOpts.MarginRight.ToPoints();
-            AppendFootnoteUnits(blocks, 0D, frameWidth, Array.Empty<FootnotePanel>(), units);
+            AppendFootnoteUnits(blocks, 0D, frameWidth, Array.Empty<FootnotePanel>(), units, blockStarts);
             CompleteFootnoteUnitMeasurements(units);
             return units;
         }
 
         private void AppendFootnoteUnits(IReadOnlyList<IPdfBlock> blocks, double frameX, double frameWidth,
-            FootnotePanel[] panels, List<FootnoteUnit> units) {
+            FootnotePanel[] panels, List<FootnoteUnit> units, List<int>? blockStarts = null) {
             var spans = new List<FootnoteBlockSpan>();
             foreach (IPdfBlock block in blocks) {
                 cancellationToken.ThrowIfCancellationRequested();
                 int start = units.Count;
+                blockStarts?.Add(start);
                 bool keepWithNext = false;
                 switch (block) {
                     case RichParagraphBlock paragraph:

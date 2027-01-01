@@ -93,24 +93,27 @@ public static partial class WordPdfConverterExtensions {
 
     private static bool TryPrepareNativePageFootnotes(INativePdfFlow flow, WordSection section,
         IReadOnlyList<WordElement> elements, NativeNoteNumbering notes, WordPdfExportOptions? options,
-        NativeDocumentDefaults defaults, NativeFontMap fonts, string? bodyProfileGap) {
+        NativeDocumentDefaults defaults, NativeFontMap fonts, string? bodyProfileGap, double? narrowestFrame) {
         List<OfficeXmlNode> references = EnumerateNativeNoteParagraphs(elements)
             .SelectMany(paragraph => EnumerateNativeVisibleNoteReferences(paragraph))
             .Where(reference => reference.IsW("footnoteReference") && WordXml.ParseInt64(reference.WAttr("id")) is long)
             .Distinct().ToList();
         if (references.Count == 0) return true;
-        bool qualified = bodyProfileGap == null && (section.ColumnCount ?? 1) == 1;
+        bool qualified = bodyProfileGap == null;
         var sources = new List<(NativeNoteKey Key, OfficeXmlNode Source)>();
         foreach (OfficeXmlNode reference in references) {
             options?.CancellationToken.ThrowIfCancellationRequested();
             if (WordXml.ParseInt64(reference.WAttr("id")) is not long id) continue;
             OfficeXmlNode source = section._document.FindFootnoteNode(id);
             if (source.IsNone) continue;
-            if (!CanProjectNativePageNoteReference(reference) ||
+            if (!CanProjectNativePageNoteReference(section._document, reference) ||
                 reference.Ancestors().Any(control => control.IsRunContentControl() && !CanProjectNativePageNoteControl(control)) ||
                 reference.Parent.AncestorOrSelf(WordXml.W, "p").HasDescendant(WordXml.M, "oMath") ||
                 !CanProjectNativePageNote(source, section, defaults, fonts, options)) {
                 qualified = false;
+            } else if (narrowestFrame is double frameWidth && !FitsNativePageNoteFrame(source, frameWidth)) {
+                qualified = false;
+                bodyProfileGap ??= "A note holds a table or picture that does not fit a narrower column or page where the note can stand.";
             }
             NativeNoteKey key = GetNativeFootnoteKey(id);
             if (!sources.Any(item => item.Key == key)) sources.Add((key, source));
@@ -149,6 +152,7 @@ public static partial class WordPdfConverterExtensions {
             return false;
         }
         var noteOptions = new PdfCore.PdfFootnoteOptions {
+            SharesPageAfterBreak = true,
             Placement = section.FootnoteSettings.Position == WordFootnotePosition.BeneathText
                 ? PdfCore.PdfFootnotePlacement.BeneathText : PdfCore.PdfFootnotePlacement.BottomOfPage,
             ReserveContinuationNoticeSpaceOnFinalPage = notice.Exists && !UsesModernNativeWordLayout(section._document),
@@ -166,7 +170,7 @@ public static partial class WordPdfConverterExtensions {
                 .Select(paragraph => section._document.ParagraphView(paragraph)).ToList();
             PdfCore.PdfFootnoteDefinition definition = flow.DefineFootnote(content => {
                 content.Bookmark(GetNativePageNoteDestination(item.Key));
-                RenderNativeNoteStory(content, item.Source, section, notes, options, defaults, fonts, label);
+                RenderNativeNoteStory(content, item.Source, section, notes, options, defaults with { NoteBodyNumber = notes.GetPageNumber(token) }, fonts, label);
             }, noteOptions);
             if (noteOptions.SharedDecorationOwner == null) noteOptions.ReuseDecorations(definition);
             notes.SetPageFootnote(new NativePageFootnoteSource(item.Key, section, paragraphs, definition));
@@ -206,20 +210,15 @@ public static partial class WordPdfConverterExtensions {
         }
     }
 
-    private static bool CanProjectNativePageNoteReference(OfficeXmlNode reference) {
+    private static bool CanProjectNativePageNoteReference(WordDocument document, OfficeXmlNode reference) {
         if (reference.Parent.AncestorOrSelf(WordXml.W, "txbxContent").Exists) return false;
-        if (reference.Ancestors().Any(row => row.IsW("tr") &&
-            row.WChild("trPr").WChild("tblHeader") is { Exists: true } header && WordConverterNodes.ReadTableHeaderOnOff(header))) return false;
-        if (reference.Ancestors().Any(table => table.IsW("tbl") &&
-            table.WChild("tblPr").WChild("tblpPr").Exists)) return false;
-        if (reference.Ancestors().Any(cell => {
-            if (!cell.IsW("tc")) return false;
-            string? direction = cell.WChild("tcPr").WChild("textDirection").WAttr("val");
-            return direction != null && direction != "lrTb";
-        })) return false;
-        OfficeXmlNode properties = reference.Parent.AncestorOrSelf(WordXml.W, "p").WChild("pPr");
-        return properties.WChild("framePr").IsNone &&
-            properties.WChild("pBdr").IsNone && properties.WChild("shd").IsNone;
+        // A table in a cell can float within that cell only.
+        if (reference.Ancestors().Any(table => table.IsW("tbl") && table.WChild("tblPr").WChild("tblpPr").Exists &&
+            table.Parent.AncestorOrSelf(WordXml.W, "tc").Exists)) return false;
+        OfficeXmlNode paragraph = reference.Parent.AncestorOrSelf(WordXml.W, "p");
+        if (paragraph.WChild("pPr").WChild("framePr").IsNone) return true;
+        WordParagraph framed = document.ParagraphView(paragraph);
+        return CanRenderNativeParagraphFrame(framed) && ResolveNativeParagraphFrame(framed).WAttr("wrap") != "notBeside";
     }
 
 

@@ -11,7 +11,7 @@ internal static partial class PdfWriter {
         }
 
         private bool CanQueueColumnBalanceRemainder(IList<IPdfBlock> blocks, bool forcePhysicalPage = false) =>
-            activeColumnFlow is { } scope && scope.Options.BalanceLastPage &&
+            activeColumnFlow is { } scope && (scope.Options.BalanceLastPage || HasFootnotesToPlan(scope)) &&
             (forcePhysicalPage || scope.RequiresPhysicalContinuation || scope.ColumnIndex + 1 == scope.Widths.Length) &&
             !scope.IsTrial && HasColumnBalanceSequencePath(blocks, scope);
 
@@ -51,7 +51,7 @@ internal static partial class PdfWriter {
         }
 
         private double ResolveBalancedColumnHeightCore(ColumnBalanceContent content, ColumnFlowScope scope) {
-            double available = scope.Top - scope.ParentOptions.MarginBottom.ToPoints();
+            double available = scope.Top - GetColumnPageBottom(scope);
             if (!scope.Options.BalanceLastPage || content.Blocks.Any(block => block is ColumnBreakBlock or PageBreakBlock)) return available;
             if (NeedsColumnTrial(scope) && AllowsColumnTrial(scope)) {
                 // What is left of a list, table or panel is measured; the blocks after it are laid out.
@@ -128,15 +128,16 @@ internal static partial class PdfWriter {
                 var heights = wrapped.LineHeights.ToList();
                 if (heights.Count == 0) heights.Add(leading);
                 double spacingBefore = GetParagraphSpacingBefore(style);
+                PdfFootnoteDefinition[]? Notes(int start, int count) => GetLineFootnotes(wrapped.Lines.Skip(start).Take(count));
                 heights[heights.Count - 1] += GetParagraphSpacingAfter(style, leading);
                 if (style?.KeepTogether == true && !scope.Options.BalanceKeptParagraphLines || !scope.Options.BalanceParagraphLines)
-                    return new() { new(heights.Sum(), spacingBefore: spacingBefore) };
+                    return new() { new(heights.Sum(), spacingBefore: spacingBefore) { Notes = Notes(0, heights.Count) } };
                 int orphans = style == null ? 1 : Math.Max(1, ResolveMinimumOrphanLines(style));
                 int widows = style == null ? 1 : Math.Max(1, ResolveMinimumWidowLines(style));
-                if (orphans + widows > heights.Count) return new() { new(heights.Sum(), spacingBefore: spacingBefore) };
-                var units = new List<ColumnBalanceUnit> { new(heights.Take(orphans).Sum(), spacingBefore: spacingBefore) };
-                units.AddRange(heights.Skip(orphans).Take(heights.Count - orphans - widows).Select(height => new ColumnBalanceUnit(height)));
-                units.Add(new ColumnBalanceUnit(heights.Skip(heights.Count - widows).Sum()));
+                if (orphans + widows > heights.Count) return new() { new(heights.Sum(), spacingBefore: spacingBefore) { Notes = Notes(0, heights.Count) } };
+                var units = new List<ColumnBalanceUnit> { new(heights.Take(orphans).Sum(), spacingBefore: spacingBefore) { Notes = Notes(0, orphans) } };
+                units.AddRange(heights.Skip(orphans).Take(heights.Count - orphans - widows).Select((height, index) => new ColumnBalanceUnit(height) { Notes = Notes(orphans + index, 1) }));
+                units.Add(new ColumnBalanceUnit(heights.Skip(heights.Count - widows).Sum()) { Notes = Notes(heights.Count - widows, widows) });
                 if (style?.KeepTogether == true && scope.Options.BalanceKeptParagraphLines)
                     return new() { new(new ColumnBalanceParagraph(units)) };
                 return units;
@@ -148,21 +149,23 @@ internal static partial class PdfWriter {
         private readonly struct ColumnBalanceUnit {
             public ColumnBalanceUnit(double height, double continuationHeight = 0D, double spacingBefore = 0D) {
                 Height = height; ContinuationHeight = continuationHeight; SpacingBefore = spacingBefore;
-                RowFragment = null; Container = null; Paragraph = null;
+                RowFragment = null; Container = null; Paragraph = null; Notes = null;
             }
             public ColumnBalanceUnit(ColumnBalanceRowFragment fragment, double spacingBefore = 0D) {
                 Height = fragment.Height; ContinuationHeight = fragment.MovedBefore; SpacingBefore = spacingBefore;
-                RowFragment = fragment; Container = null; Paragraph = null;
+                RowFragment = fragment; Container = null; Paragraph = null; Notes = null;
             }
             public ColumnBalanceUnit(ColumnBalanceContainer container) {
                 Height = container.Units.Sum(unit => unit.Height) + container.Style.GetFragmentTopPadding(container.IsContinuation) + container.Style.BottomPadding + container.Style.SpacingAfter.ToPoints();
-                ContinuationHeight = 0D; SpacingBefore = 0D; RowFragment = null; Container = container; Paragraph = null;
+                ContinuationHeight = 0D; SpacingBefore = 0D; RowFragment = null; Container = container; Paragraph = null; Notes = null;
             }
             public ColumnBalanceUnit(ColumnBalanceParagraph paragraph) {
                 Height = paragraph.Units.Sum(unit => unit.Height); ContinuationHeight = 0D;
                 SpacingBefore = paragraph.Units.Count == 0 ? 0D : paragraph.Units[0].SpacingBefore;
-                RowFragment = null; Container = null; Paragraph = paragraph;
+                RowFragment = null; Container = null; Paragraph = paragraph; Notes = null;
             }
+            /// <summary>The notes that the unit's text refers to.</summary>
+            public PdfFootnoteDefinition[]? Notes { get; init; }
             public double Height { get; }
             /// <summary>Repeated content or spacing required when this unit starts a new column.</summary>
             public double ContinuationHeight { get; }

@@ -107,6 +107,7 @@ internal static partial class PdfWriter {
                 if (block is ColumnBreakBlock) {
                     if (activeColumnFlow == null) throw new InvalidOperationException("ColumnBreak can only be used inside a Columns block.");
                     pendingFloatingBookmarks.Clear();
+                    QueueFootnotesAfterBreak(blockList, blockIndex, forcePhysicalPage: false);
                     AdvanceColumnFrame(forcePhysicalPage: false, preserveEmptyPage: true);
                     continue;
                 }
@@ -122,6 +123,7 @@ internal static partial class PdfWriter {
                     // including spacing in a preceding column, even when it has no paint.
                     bool preservePage = pageBreak.PreserveEmptyPage || !pageDirty && (HasCurrentPageBodyContent() ||
                         activeColumnFlow != null && activeColumnFlow.LowestY < activeColumnFlow.Top - .001D);
+                    QueueFootnotesAfterBreak(blockList, blockIndex, forcePhysicalPage: true);
                     if (activeColumnFlow != null) AdvanceColumnFrame(forcePhysicalPage: true, preservePage);
                     else NewPageAfterFootnoteContinuations(preservePage);
                     continue;

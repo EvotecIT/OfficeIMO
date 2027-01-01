@@ -2,7 +2,15 @@ namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
     private sealed partial class LayoutContext {
-        private readonly HashSet<PdfFootnoteDefinition> scheduledFootnotes = new();
+        private readonly Dictionary<PdfFootnoteDefinition, int> scheduledFootnotes = new();
+
+        /// <summary>The page with the reference of each note, counted from zero.</summary>
+        internal IReadOnlyDictionary<PdfFootnoteDefinition, int> FootnotePages => scheduledFootnotes;
+
+        private void ScheduleFootnote(PdfFootnoteDefinition definition) {
+            if (!scheduledFootnotes.ContainsKey(definition)) scheduledFootnotes.Add(definition, pages.Count);
+        }
+
         private readonly Dictionary<PdfFootnoteDefinition, int> footnoteSourceOrdinals = new();
         private readonly List<FootnoteCursor> continuedFootnotes = new();
         private readonly List<FootnoteFragment> pageFootnotes = new();
@@ -19,9 +27,10 @@ internal static partial class PdfWriter {
 
         // Page coordinates: the body must end at or above this Y. Running-footer exclusion
         // is already part of currentOpts; the footnote plan never mutates those options.
-        private double FootnoteBodyBottom => paintingFootnotes ? currentOpts.MarginBottom.ToPoints()
+        // The frame of a text column already ends above the notes.
+        private double FootnoteBodyBottom => paintingFootnotes || activeColumnFlow != null ? currentOpts.MarginBottom.ToPoints()
             : Math.Max(currentOpts.MarginBottom.ToPoints() + pageFootnoteHeight, deferredFootnoteBodyBottom);
-        private bool HasPageFootnotes => pageFootnotes.Count > 0;
+        private bool HasPageFootnotes => pageFootnotes.Count > 0 || activeColumnFlow is { IsTrial: true, NoteHeight: > 0D };
 
         private sealed class FootnoteCursor {
             public FootnoteCursor(PreparedFootnote note, int start, TableFlowCursor? table = null) { Note = note; Start = start; Table = table; }
@@ -37,6 +46,8 @@ internal static partial class PdfWriter {
             public int Start => Flow.Start;
             public int Count => Flow.Count;
             public double Height => Flow.Height;
+            /// <summary>The frame of the page's note area that holds the fragment.</summary>
+            public int Frame { get; set; }
             public System.Collections.ObjectModel.ReadOnlyDictionary<int, TableFragmentPlan> Tables => Flow.Tables;
             public TableFlowCursor? StartTable => Flow.StartTable;
             public TableFlowCursor? NextTable => Flow.NextTable;
@@ -44,14 +55,18 @@ internal static partial class PdfWriter {
         }
 
         private sealed class PreparedFootnote {
-            public PreparedFootnote(PdfFootnoteDefinition definition, List<FootnoteUnit> units,
+            public PreparedFootnote(PdfFootnoteDefinition definition, IReadOnlyList<IPdfBlock> blocks, List<int> blockStarts, List<FootnoteUnit> units,
                 List<FootnoteUnit> separator, List<FootnoteUnit> continuationSeparator,
                 List<FootnoteUnit> continuationNotice, double usableWidth) {
-                Definition = definition; Units = units; Separator = separator; ContinuationSeparator = continuationSeparator;
+                Definition = definition; Blocks = blocks; BlockStarts = blockStarts; Units = units; Separator = separator; ContinuationSeparator = continuationSeparator;
                 ContinuationNotice = continuationNotice;
                 UsableWidth = usableWidth;
             }
             public PdfFootnoteDefinition Definition { get; }
+            /// <summary>The note's blocks, or what was left of them where the note went on in another width.</summary>
+            public IReadOnlyList<IPdfBlock> Blocks { get; }
+            /// <summary>The first unit of each block.</summary>
+            public List<int> BlockStarts { get; }
             public List<FootnoteUnit> Units { get; }
             public List<FootnoteUnit> Separator { get; }
             public List<FootnoteUnit> ContinuationSeparator { get; }
@@ -61,6 +76,7 @@ internal static partial class PdfWriter {
 
         /// <summary>Assigns identity order from authored body references, independently of definition creation and fragment admission.</summary>
         private void RegisterFootnoteSourceOrder(IReadOnlyList<IPdfBlock> blocks) {
+            if (!PdfFootnoteDefinition.AnyCreated || activeColumnFlow?.IsTrial == true) return;
             foreach (IPdfBlock block in blocks) {
                 cancellationToken.ThrowIfCancellationRequested();
                 foreach (PdfFootnoteDefinition definition in PdfFootnoteTraversal.References(block))
@@ -83,9 +99,9 @@ internal static partial class PdfWriter {
             reservedHeight = pageFootnoteHeight;
             var definitions = new List<PdfFootnoteDefinition>();
             foreach (RichSeg segment in segments) {
-                if (segment.FootnoteReference is not { } definition || scheduledFootnotes.Contains(definition) || definitions.Contains(definition)) continue;
-                if (isRunningContent || paintingFootnotes || activeColumnFlow != null)
-                    throw new NotSupportedException("Page-associated footnotes require ordinary single-column body flow.");
+                if (segment.FootnoteReference is not { } definition || IsFootnoteScheduled(definition) || definitions.Contains(definition)) continue;
+                if (isRunningContent || paintingFootnotes)
+                    throw new NotSupportedException("Page-associated footnotes require ordinary body flow.");
                 definitions.Add(definition);
             }
             // This helper adds footnote admission only. With no new association or
@@ -94,13 +110,14 @@ internal static partial class PdfWriter {
             if (bodyBottom < FootnoteBodyBottom - .001D) return false;
             if (definitions.Count == 0) return true;
             definitions.Sort((left, right) => FootnoteSourceOrdinal(left).CompareTo(FootnoteSourceOrdinal(right)));
-            return TryReservePreparedFootnotes(definitions.Select(PrepareFootnote).ToList(), bodyBottom, commit, out reservedHeight, mayLeaveNotes, clearance);
+            if (activeColumnFlow is { } columns) return TryReserveColumnFootnotes(columns, definitions, commit);
+            return TryReservePreparedFootnotes(definitions.Select(definition => PrepareFootnote(definition)).ToList(), bodyBottom, commit, out reservedHeight, mayLeaveNotes, clearance);
         }
 
         private bool TryReservePreparedFootnotes(IReadOnlyList<PreparedFootnote> notes, double bodyBottom, bool commit, out double reservedHeight, bool mayLeaveNotes = true, double clearance = 0D) {
             reservedHeight = pageFootnoteHeight;
             // Notes keep their order, so a note that waits for the next page leaves no room for a later one on this page.
-            if (continuedFootnotes.Any(cursor => !pageFootnotes.Any(fragment => ReferenceEquals(fragment.Note, cursor.Note)))) {
+            if (continuedFootnotes.Any(cursor => !IsOnPage(cursor))) {
                 // The line of the later note stays, as in Word; only its note waits.
                 if (currentOpts.DefersOversizedFootnotes && !currentOpts.KeepsLinesOfDeferredFootnotes) {
                     if (commit) DeferFootnotes(notes);
@@ -108,6 +125,7 @@ internal static partial class PdfWriter {
                 }
                 return TryDeferFootnotes(notes, bodyBottom, commit, mayLeaveNotes, clearance, ref reservedHeight);
             }
+            if (framedFootnotes != null) return TryReserveFramedFootnotes(notes, bodyBottom, commit, out reservedHeight, mayLeaveNotes, clearance);
             IReadOnlyList<FootnoteUnit> separator = pageFootnotes.Count == 0 ? notes[0].Separator : Array.Empty<FootnoteUnit>();
             double separatorHeight = MeasureFootnoteUnits(separator);
             IReadOnlyList<FootnoteUnit> notice = HasPageFootnotes ? pageFootnoteContinuationNotice : notes[0].ContinuationNotice;
@@ -130,7 +148,7 @@ internal static partial class PdfWriter {
                 fragments.Sum(fragment => fragment.Height) + (continues || reserveFinalNotice ? noticeHeight : 0D);
             if (commit) {
                 pageFootnotes.AddRange(fragments);
-                foreach (PreparedFootnote note in notes) scheduledFootnotes.Add(note.Definition);
+                foreach (PreparedFootnote note in notes) ScheduleFootnote(note.Definition);
                 if (pageFootnoteSeparator.Count == 0 && separator.Count > 0) pageFootnoteSeparator = separator;
                 pageFootnoteContinuationNotice = notice;
                 pageReserveContinuationNoticeSpaceOnFinalPage = reserveFinalNotice;
@@ -140,28 +158,33 @@ internal static partial class PdfWriter {
             return true;
         }
 
-        private void StartPageFootnotes() {
-            footnotePageOptions = currentOpts;
+        private bool IsOnPage(FootnoteCursor cursor) => pageFootnotes.Any(fragment => ReferenceEquals(fragment.Note.Definition, cursor.Note.Definition));
+
+        private void ResetPageFootnotes() {
+            framedFootnotes = null;
             pageFootnotes.Clear();
             pageFootnoteSeparator = Array.Empty<FootnoteUnit>();
             pageFootnoteContinuationNotice = Array.Empty<FootnoteUnit>();
             pageReserveContinuationNoticeSpaceOnFinalPage = false;
             pageFootnotesContinue = false;
             pageFootnoteHeight = deferredFootnoteBodyBottom = 0D;
-            if (continuedFootnotes.Count == 0) return;
+        }
+
+        private void StartPageFootnotes() {
+            footnotePageOptions = currentOpts;
+            ResetPageFootnotes();
+            // Text columns choose the notes of their page together with their own height.
+            if (continuedFootnotes.Count == 0 || activeColumnFlow != null) return;
             foreach (FootnoteCursor cursor in continuedFootnotes) {
                 PdfDocument.ValidateFootnoteBlocks(cursor.Note.Definition.Blocks, currentOpts);
                 PdfDocument.ValidateFootnoteBlocks(cursor.Note.Definition.Separator, currentOpts, allowTables: false);
                 PdfDocument.ValidateFootnoteBlocks(cursor.Note.Definition.ContinuationSeparator, currentOpts, allowTables: false);
                 PdfDocument.ValidateFootnoteBlocks(cursor.Note.Definition.ContinuationNotice, currentOpts, allowTables: false);
             }
-            // A note keeps the lines it started with, so it can continue on a wider page but not on a narrower one.
             double usableWidth = currentOpts.PageWidth.ToPoints() - currentOpts.MarginLeft.ToPoints() - currentOpts.MarginRight.ToPoints();
-            if (continuedFootnotes.Any(cursor => cursor.Note.UsableWidth > usableWidth + .001D))
-                throw new NotSupportedException("A continued footnote cannot continue on a page with a smaller usable width. Finish the note before narrowing the page.");
-            pageFootnoteSeparator = continuedFootnotes[0].Note.ContinuationSeparator;
-            pageFootnoteContinuationNotice = continuedFootnotes[0].Note.ContinuationNotice;
-            pageReserveContinuationNoticeSpaceOnFinalPage = continuedFootnotes[0].Note.Definition.ReserveContinuationNoticeSpaceOnFinalPage;
+            for (int index = 0; index < continuedFootnotes.Count; index++)
+                continuedFootnotes[index] = ContinueFootnoteInWidth(continuedFootnotes[index], usableWidth);
+            SetPageFootnoteDecorations(continuedFootnotes[0].Note, continued: true);
             double separatorHeight = MeasureFootnoteUnits(pageFootnoteSeparator);
             double noticeHeight = MeasureFootnoteUnits(pageFootnoteContinuationNotice);
             double available = yStart + pageTopOffset - currentOpts.MarginBottom.ToPoints() - separatorHeight;
@@ -190,13 +213,20 @@ internal static partial class PdfWriter {
             PdfCreateOptions savedOptions = currentOpts;
             currentOpts = footnotePageOptions ?? currentOpts;
             double top = beneath ? y : currentOpts.MarginBottom.ToPoints() + pageFootnoteHeight;
-            pageFootnotes.Sort((left, right) => FootnoteSourceOrdinal(left.Note.Definition).CompareTo(FootnoteSourceOrdinal(right.Note.Definition)));
+            pageFootnotes.Sort((left, right) => left.Frame != right.Frame ? left.Frame.CompareTo(right.Frame)
+                : FootnoteSourceOrdinal(left.Note.Definition).CompareTo(FootnoteSourceOrdinal(right.Note.Definition)));
             paintingFootnotes = true;
             try {
                 PaintFootnoteUnits(pageFootnoteSeparator, 0, pageFootnoteSeparator.Count, ref top);
-                double contentTop = top;
-                foreach (FootnoteFragment fragment in pageFootnotes)
-                    PaintFootnoteUnits(fragment.Note.Units, fragment.Start, fragment.Count, ref top, fragment.Height, fragment.Tables, fragment.StartTable != null);
+                double contentTop = top, lowest = top;
+                int frame = 0;
+                foreach (FootnoteFragment fragment in pageFootnotes) {
+                    if (fragment.Frame != frame) { frame = fragment.Frame; top = contentTop; }
+                    PaintFootnoteUnits(fragment.Note.Units, fragment.Start, fragment.Count, ref top, fragment.Height, fragment.Tables, fragment.StartTable != null,
+                        originX: framedFootnotes?.Frames[frame].Left);
+                    lowest = Math.Min(lowest, top);
+                }
+                top = lowest;
                 if (pageFootnotesContinue)
                     PaintFootnoteUnits(pageFootnoteContinuationNotice, 0, pageFootnoteContinuationNotice.Count, ref top);
                 // A line or row taller than the page is accepted by itself and loses what the page doesn't show, with what follows it.
@@ -212,29 +242,31 @@ internal static partial class PdfWriter {
                 pageHasBodyContent = savedBodyContent;
             }
             var remaining = new List<FootnoteCursor>();
-            foreach (FootnoteFragment fragment in pageFootnotes) {
-                int next = fragment.NextStart;
-                if (next < fragment.Note.Units.Count) remaining.Add(new FootnoteCursor(fragment.Note, next, fragment.NextTable));
+            for (int index = 0; index < pageFootnotes.Count; index++) {
+                FootnoteFragment fragment = pageFootnotes[index];
+                // The rest of a note can be in the next frame of the same page.
+                if (!FootnoteFragmentContinues(fragment) || index + 1 < pageFootnotes.Count && fragment.Frame != pageFootnotes[index + 1].Frame &&
+                    ReferenceEquals(fragment.Note.Definition, pageFootnotes[index + 1].Note.Definition)) continue;
+                remaining.Add(new FootnoteCursor(fragment.Note, fragment.NextStart, fragment.NextTable));
             }
+            // Of several notes in the columns, only those that start on this page are in its plan.
+            if (framedFootnotes != null)
+                foreach (FootnoteCursor cursor in framedFootnotes.Notes)
+                    if (!IsOnPage(cursor) && !continuedFootnotes.Any(waiting => ReferenceEquals(waiting.Note.Definition, cursor.Note.Definition))) remaining.Add(cursor);
             foreach (FootnoteCursor cursor in continuedFootnotes)
-                if (!pageFootnotes.Any(fragment => ReferenceEquals(fragment.Note, cursor.Note))) remaining.Add(cursor);
+                if (!IsOnPage(cursor)) remaining.Add(cursor);
             continuedFootnotes.Clear();
             continuedFootnotes.AddRange(remaining);
-            pageFootnotes.Clear();
-            pageFootnoteSeparator = Array.Empty<FootnoteUnit>();
-            pageFootnoteContinuationNotice = Array.Empty<FootnoteUnit>();
-            pageReserveContinuationNoticeSpaceOnFinalPage = false;
-            pageFootnotesContinue = false;
-            pageFootnoteHeight = deferredFootnoteBodyBottom = 0D;
+            ResetPageFootnotes();
         }
 
         // An authored page boundary follows all fragments associated with the
-        // preceding body. Automatic pagination still allows body to resume on
-        // the last continued-note page. Use NewPage so active containers retain
+        // preceding body, unless the notes let the body resume above their last part,
+        // as automatic pagination does. Use NewPage so active containers retain
         // their normal fragment preparation and resumption.
         private void NewPageAfterFootnoteContinuations(bool preserveEmptyPage = false) {
             NewPage(preserveEmptyPage);
-            while (HasPageFootnotes) NewPage();
+            while (pageFootnotes.Any(note => !note.Note.Definition.SharesPageAfterBreak)) NewPage();
         }
 
         private void FinishFootnoteContinuations() {

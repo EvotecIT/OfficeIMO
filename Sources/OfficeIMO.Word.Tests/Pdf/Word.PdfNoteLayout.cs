@@ -1,0 +1,102 @@
+using System.Text.RegularExpressions;
+using OfficeIMO.Word;
+using OfficeIMO.Word.Pdf;
+using UglyToad.PdfPig.Content;
+using Xunit;
+using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
+using W = DocumentFormat.OpenXml.Wordprocessing;
+
+namespace OfficeIMO.Tests;
+
+public sealed class WordPdfNoteLayoutTests {
+    [Fact]
+    public void FootnoteNumbersRestartOnThePagesOfThePdf() {
+        using WordDocument source = WordDocument.Create();
+        // Word 2013 and later ignore the start number here.
+        source.Sections[0].AddFootnoteProperties(WordNumberFormat.UpperLetter,
+            WordFootnotePosition.PageBottom, WordNoteNumberRestart.EachPage, startNumber: 5);
+        for (int index = 1; index <= 90; index++) {
+            WordParagraph paragraph = source.AddParagraph($"[R{index}");
+            if (index % 10 == 0) paragraph.AddFootnote($"[N{index}]");
+        }
+
+        ConvertNotes(source, out string[] pages, "native-note-page-restart-approximated", "native-footnote-placement-approximated", "footnote-numbers-unstable");
+        Assert.True(pages.Length > 1);
+        foreach (string page in pages) {
+            int expected = 0;
+            foreach (Match note in Regex.Matches(page, @"([A-Z])\[N(\d+)\]")) {
+                string label = ((char)('A' + expected++)).ToString();
+                Assert.Equal(label, note.Groups[1].Value);
+                Assert.Matches(@"\[R" + note.Groups[2].Value + label + @"(?!\d)", page);
+            }
+            Assert.True(expected > 0);
+        }
+    }
+
+    [Fact]
+    public void ContinuousFootnoteNumbersCountTheNotesOfRestartedSections() {
+        using WordDocument source = WordDocument.Create();
+        source.AddParagraph("FIRST").AddFootnote("N");
+        source.AddParagraph("SECOND").AddFootnote("N");
+        WordSection restarted = source.AddSection();
+        restarted.AddFootnoteProperties(restartNumbering: WordNoteNumberRestart.EachSection);
+        restarted.AddParagraph("THIRD").AddFootnote("N");
+        WordSection last = source.AddSection();
+        last.AddFootnoteProperties(restartNumbering: WordNoteNumberRestart.Continuous);
+        last.AddParagraph("FOURTH").AddFootnote("N");
+
+        ConvertNotes(source, out string[] pages);
+        string text = string.Concat(pages);
+        foreach (string mark in new[] { "FIRST1", "SECOND2", "THIRD1", "FOURTH4" }) Assert.Contains(mark, text);
+    }
+
+    [Fact]
+    public void TextAfterAPageBreakStartsAboveTheRestOfALongNote() {
+        using WordDocument source = WordDocument.Create();
+        for (int line = 0; line < 30; line++) source.AddParagraph("FILLER");
+        source.AddParagraph("REFERENCE").AddFootnote(string.Join(" ", Enumerable.Repeat("continued note text", 260)) + " NOTEEND");
+        source.AddPageBreak();
+        source.AddParagraph("AFTERBREAK");
+
+        ConvertNotes(source, out string[] pages);
+        Assert.Equal(2, pages.Length);
+        Assert.Contains("AFTERBREAK", pages[1]);
+        Assert.True(pages[1].IndexOf("AFTERBREAK", StringComparison.Ordinal) < pages[1].IndexOf("NOTEEND", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void EndnotesOfASectionFillItsColumnsAndCanWaitForTheNextSection() {
+        using WordDocument source = WordDocument.Create();
+        source.Sections[0].ColumnCount = 2;
+        for (int index = 1; index <= 4; index++) source.AddParagraph("COLUMN" + index).AddEndnote("ENDNOTE" + index);
+        WordSection held = source.AddSection();
+        held.AddParagraph("HELDREFERENCE").AddEndnote("HELDNOTE");
+        WordPartXml.EditSectionProperties(held, properties => properties.AddChild(new W.NoEndnote(), true));
+        WordSection last = source.AddSection();
+        last.AddParagraph("LASTREFERENCE").AddEndnote("LASTNOTE");
+        WordPartXml.EditSettings(source, settings => settings.AddChild(new W.EndnoteDocumentWideProperties(
+            new W.EndnotePosition { Val = W.EndnotePositionValues.SectionEnd }), true));
+
+        using PdfPigDocument pdf = ConvertNotes(source, out string[] pages);
+        Word[] words = pdf.GetPage(1).GetWords().ToArray();
+        double middle = pdf.GetPage(1).Width / 2D;
+        Word[] notes = words.Where(word => word.Text.Contains("ENDNOTE")).ToArray();
+        Assert.Equal(4, notes.Length);
+        Assert.Equal(2, notes.Count(word => word.BoundingBox.Left < middle));
+        Assert.All(words.Where(word => word.Text.Contains("COLUMN")), body =>
+            Assert.All(notes, note => Assert.True(note.BoundingBox.Top < body.BoundingBox.Bottom)));
+        Assert.Equal(3, pages.Length);
+        Assert.DoesNotContain("HELDNOTE", pages[1]);
+        Assert.True(pages[2].IndexOf("HELDNOTE", StringComparison.Ordinal) is > 0 and int first &&
+            first < pages[2].IndexOf("LASTNOTE", StringComparison.Ordinal));
+    }
+
+    private static PdfPigDocument ConvertNotes(WordDocument source, out string[] pages, params string[] absentWarnings) {
+        var result = source.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = { FontFamily = "Arial" } });
+        byte[] bytes = result.ToBytes();
+        Assert.DoesNotContain(result.Report.Warnings, warning => absentWarnings.Contains(warning.Code));
+        PdfPigDocument pdf = PdfPigDocument.Open(bytes);
+        pages = pdf.GetPages().Select(page => Regex.Replace(page.Text, @"\s+", "")).ToArray();
+        return pdf;
+    }
+}
