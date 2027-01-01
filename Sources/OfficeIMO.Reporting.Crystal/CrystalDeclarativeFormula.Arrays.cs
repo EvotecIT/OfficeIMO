@@ -136,29 +136,18 @@ internal sealed partial class CrystalDeclarativeFormula {
 
         private static double SummarizeNumbers(object[] items, string function, ReportScope scope, CancellationToken token, string name) {
             if (items.Length == 0) throw OutOfRange(name);
-            double sum = 0, mean = 0, squares = 0, min = double.MaxValue, max = double.MinValue;
+            var operation = Statistic(function) ?? throw OutOfRange(name);
+            if (items.Length == 1 && operation is ReportSummaryOperation.SampleStandardDeviation or ReportSummaryOperation.SampleVariance)
+                throw OutOfRange(name);
+            var summary = new ReportRecordAggregates.NumberSummary();
+            var sum = new ReportNumericSum();
             scope.SpendWork(items.Length);
-            for (int i = 0; i < items.Length; ++i) {
+            foreach (object item in items) {
                 token.ThrowIfCancellationRequested();
-                double value = (double)items[i];
-                min = Math.Min(min, value);
-                max = Math.Max(max, value);
-                sum += value;
-                double change = value - mean;
-                mean += change / (i + 1);
-                squares += change * (value - mean);
+                if (operation == ReportSummaryOperation.Sum) sum.Add(item, name);
+                else summary.Add((double)item, operation);
             }
-            return function switch {
-                "MAXIMUM" => max,
-                "MINIMUM" => min,
-                "SUM" => sum,
-                "AVERAGE" => mean,
-                "POPULATIONVARIANCE" => squares / items.Length,
-                "POPULATIONSTDDEV" => Math.Sqrt(squares / items.Length),
-                "VARIANCE" when items.Length > 1 => squares / (items.Length - 1),
-                "STDDEV" when items.Length > 1 => Math.Sqrt(squares / (items.Length - 1)),
-                _ => throw OutOfRange(name)
-            };
+            return operation == ReportSummaryOperation.Sum ? (double)sum.Value(floating: true, name) : summary.Value(operation);
         }
     }
 }

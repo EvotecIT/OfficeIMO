@@ -19,7 +19,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
     [Flags]
     internal enum PrintFields { None = 0, PageNumber = 1, PageCount = 2, AdjacentRecord = 4, NumberCapture = 8, GroupSummary = 16, ReportSummary = 32, PrintDate = 64, DataRefresh = 128, ExplicitPrint = 256 }
     private const PrintFields PaginationFields = PrintFields.PageNumber | PrintFields.PageCount;
-    internal enum ReferenceKind { Field, Counter, ReportSummary, GroupName }
+    internal enum ReferenceKind { Field, Counter, ReportSummary, GroupName, Statistic }
 
     internal sealed record Operand(CrystalSavedFieldType Type, bool RequiresDetailRows,
         Func<ReportScope, CancellationToken, object?> Value, int Depth = 1, PrintFields PrintUsage = PrintFields.None,
@@ -42,10 +42,11 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
     internal static CrystalDeclarativeFormula Compile(string name, string source, CrystalSavedFieldType type,
         Func<string, ReferenceKind, Operand> resolve, bool declaresCurrentDate = false,
         Action<PrintNumberCapture>? bindNumberCapture = null, bool basicSyntax = false,
-        Func<ReportSummaryOperation, string, string?, Operand>? resolveSummary = null, bool allowVersionFourteenFunctions = false) =>
+        Func<ReportSummaryOperation, string, string?, Operand>? resolveSummary = null, bool allowVersionFourteenFunctions = false,
+        bool allowReportStatistics = false) =>
         new(source, new Parser(name, source, resolve, bindNumberCapture: bindNumberCapture, basicSyntax: basicSyntax,
             resolveSummary: resolveSummary, allowVersionFourteenFunctions: allowVersionFourteenFunctions)
-            .Compile(type, declaresCurrentDate));
+            { AllowReportStatistics = allowReportStatistics }.Compile(type, declaresCurrentDate));
 
     internal override object? Evaluate(ReportScope scope, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
@@ -264,6 +265,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                 && _current.Text.Equals("PageNumber", StringComparison.OrdinalIgnoreCase)) return ReadPageCounter();
             if (Take(TokenKind.Word, "ToText") || Take(TokenKind.Word, "CStr")) return ReadToText(depth);
             if (_current.Kind == TokenKind.Word && (CrystalFormulaTokens.IsScalarFunction(_current.Text)
+                || AllowReportStatistics && Statistic(_current.Text).HasValue
                 || AtWord("DateDiff") || AtWord("Date") || AtWord("DateTime")))
                 return ReadFunction(depth);
             if (_current.Kind == TokenKind.Field) return ReadReference();

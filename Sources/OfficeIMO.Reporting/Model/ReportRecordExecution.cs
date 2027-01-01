@@ -31,7 +31,11 @@ internal abstract record ReportRecordSelection(string Field) {
     internal sealed record OptionalConjunction(IReadOnlyList<OptionalMembership> Clauses) : ReportRecordSelection(Clauses[0].Field);
     internal sealed record OptionalMembership(string Field, string Parameter, bool IsCalendarDate);
 }
-internal enum ReportSummaryOperation { Sum, Average, SampleStandardDeviation, Maximum, Minimum, Count, DistinctCount }
+internal enum ReportSummaryOperation {
+    Sum, Average, SampleStandardDeviation, Maximum, Minimum, Count, DistinctCount,
+    PopulationStandardDeviation, SampleVariance, PopulationVariance, Median, Percentile, NthLargest, NthSmallest,
+    MostFrequent, WeightedAverage, Correlation, Covariance
+}
 
 internal sealed record ReportRecordSummary(int Index, string Field, bool InGroup, ReportSummaryOperation Operation = ReportSummaryOperation.Sum) {
     internal int GroupLevel { get; init; } = InGroup ? 1 : 0;

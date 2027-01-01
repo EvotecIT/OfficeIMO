@@ -3,6 +3,14 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalReportProgram {
+    private void ReadStatisticSource(int ordinal, string name, string source, (string Name, int Pool, int Index)[] references,
+        CrystalRecordReader metadata, CrystalRecordReader attributes, bool basic) {
+        Require(ReadDeclarativeType(metadata) == CrystalSavedFieldType.Number
+            && attributes.Matches([0, 0, 1, 0, 1, .. new byte[10], basic ? (byte)1 : (byte)0, 0, 0, 0]), "Report statistic attributes");
+        _declarativeFormulas.Add(ordinal, new DeclarativeSource(name, source, CrystalSavedFieldType.Number, references,
+            null, true, false, IsBasicSyntax: basic, RequiresReportSummary: true, UsesStatistics: true));
+    }
+
     private bool TryReadReportTotal(int ordinal, string name, string source, (string Name, int Pool, int Index)[] references,
         CrystalRecordReader metadata, CrystalRecordReader attributes, CrystalFormulaTokens.Token first) {
         if (attributes.Remaining != 19 || attributes.PeekByte(4) != 1) return false;
@@ -15,13 +23,22 @@ internal sealed partial class CrystalReportProgram {
             if (tokens.Read() is not { Kind: CrystalFormulaTokens.TokenKind.Symbol, Text: "(" } || tokens.Read() is not { Kind: CrystalFormulaTokens.TokenKind.Field } input) return false;
             bool calculated = input.Text.StartsWith("@", StringComparison.Ordinal);
             if (!declared && calculated) return false;
-            Require((declared ? calculated : IsSimpleQualifiedField(input.Text))
+            if (!declared) {
+                ReadStatisticSource(ordinal, name, source, references, metadata, attributes, basic: false);
+                return true;
+            }
+            Require(calculated
                 && tokens.Read() is { Kind: CrystalFormulaTokens.TokenKind.Symbol, Text: ")" }
                 && tokens.Read().Kind == CrystalFormulaTokens.TokenKind.End
                 && ReadDeclarativeType(metadata) == CrystalSavedFieldType.Number
                 && attributes.Matches([0, 0, 1, 0, 1, .. new byte[14]]), "Unqualified report sum");
             _declarativeFormulas.Add(ordinal, new DeclarativeSource(name, source, CrystalSavedFieldType.Number, references,
-                declared ? null : input.Text, true, false, declared ? input.Text : null, RequiresReportSummary: true));
+                null, true, false, input.Text, RequiresReportSummary: true));
+            return true;
+        }
+
+        if (references.Length == 0 && first.Kind == CrystalFormulaTokens.TokenKind.Word && CrystalDeclarativeFormula.Statistic(first.Text).HasValue) {
+            ReadStatisticSource(ordinal, name, source, references, metadata, attributes, basic: false);
             return true;
         }
 

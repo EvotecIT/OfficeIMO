@@ -13,7 +13,8 @@ internal sealed partial class CrystalDeclarativeFormula {
             if (function == "PI" && _current.Text != "(") return Constant(FieldType.Number, Math.PI);
             Expect(TokenKind.Symbol, "(");
             Operand result;
-            if (CrystalFormulaTokens.IsArrayFunction(function)) result = ReadArrayFunction(function, depth);
+            if (AllowReportStatistics && Statistic(function) is { } statistic && !StartsArray()) result = ReadStatistic(function, statistic);
+            else if (CrystalFormulaTokens.IsArrayFunction(function)) result = ReadArrayFunction(function, depth);
             else if (CrystalFormulaTokens.IsRangeFunction(function)) result = ReadRangeFunction(function, depth);
             else if (CrystalFormulaTokens.IsFinancialFunction(function)) result = ReadFinancialFunction(function, depth);
             else {
