@@ -21,62 +21,92 @@ namespace OfficeIMO.PowerPoint {
             bool shifted = offsetX != OfficeLength.Zero || offsetY != OfficeLength.Zero;
             OfficeLength left = shifted ? shape.Left + offsetX : default;
             OfficeLength top = shifted ? shape.Top + offsetY : default;
-            bool chart = shape is PowerPointChart;
-            bool ole = shape is PowerPointEmbeddedObject;
-            OfficeXmlNode originalPayload = DrawingPayloadReference(original, chart, ole);
-            Func<string>? attachPayload = null;
-            if (chart || ole) {
-                if (OwnerDocument is not { CanEditPackage: true } document) {
-                    throw new InvalidOperationException("The presentation cannot be edited.");
-                }
-                string oldId = originalPayload.Attribute(OfficeXmlNamespaces.Relationships, "id")
+            if (shape is PowerPointChart or PowerPointEmbeddedObject) {
+                if (OwnerDocument is not { CanEditPackage: true }) throw new InvalidOperationException("The presentation cannot be edited.");
+                string payload = DrawingPayloadReference(original).Attribute(OfficeXmlNamespaces.Relationships, "id")
                     ?? throw new InvalidDataException("The drawing payload relationship is missing.");
-                attachPayload = document.PlanDuplicatedDrawingPayload(part, oldId, chart)
-                    ?? throw new InvalidDataException("The drawing payload and its relationships could not be copied.");
+                if (!part.TryGetRelationship(payload, out PowerPointRelationship target) || !target.IsExternal && target.TargetPart.IsNone) {
+                    throw new InvalidDataException("The drawing payload and its relationships could not be copied.");
+                }
             }
-            OfficeXmlNode preview = ole ? originalPayload.Child(OfficeXmlNamespaces.PresentationML, "pic") : default;
-            // A picture in the VML drawing belongs to the source's shape there, so the duplicate stores its own.
-            PowerPointImage? vmlPreview = ole && preview.IsNone ? ((PowerPointEmbeddedObject)shape).PreviewPicture : null;
-            byte[]? vmlImage = vmlPreview?.ToBytes();
-            uint firstId = AllocateShapeIds(ShapeNodesToRenumber(original).Count() + (preview.Exists || vmlImage is { Length: > 0 } ? 1 : 0));
 
             OfficeXmlTree tree = original.Tree!;
             OfficeXmlNode clone = new(tree, tree.ImportFragment(tree, original.Node));
-            if (ole) PowerPointOleMarkup.FindForEdit(clone);
+            List<OfficeXmlNode> oleFrames = EmbeddedObjectFrames(clone);
+            // A picture in the VML drawing belongs to the source's shape there, so the duplicate stores its own.
+            List<PowerPointImage?> vmlPreviews = EmbeddedObjectFrames(original).Select(frame =>
+                PowerPointOleMarkup.Find(frame).Child(OfficeXmlNamespaces.PresentationML, "pic").IsNone
+                && WrapSlideShape(frame, part) is PowerPointEmbeddedObject { PreviewPicture: { } picture } ? picture : null).ToList();
+            foreach (OfficeXmlNode frame in oleFrames) PowerPointOleMarkup.FindForEdit(frame);
             PowerPointShape duplicate = WrapSlideShape(clone, part)
                 ?? throw new InvalidOperationException("Duplicated shape type is not supported.");
+
             // Adding missing nonvisual properties must not change the reserved drawing ID range.
             List<OfficeXmlNode> nodes = ShapeNodesToRenumber(clone).ToList();
-            OfficeXmlNode copiedPayload = DrawingPayloadReference(clone, chart, ole);
-            if (preview.Exists) nodes.Add(copiedPayload.Child(OfficeXmlNamespaces.PresentationML, "pic"));
-            for (int position = 0; position < nodes.Count; position++) {
+            List<List<OfficeXmlNode>> inner = InnerDrawingProperties(clone, nodes);
+            uint nextId = AllocateShapeIds(nodes.Count + inner.Count + vmlPreviews.Count(preview => preview != null));
+            var renumbered = new Dictionary<string, uint>(StringComparer.Ordinal);
+            for (int position = 0; position < nodes.Count; position++, nextId++) {
                 OfficeXmlNode node = nodes[position];
                 OfficeXmlNode drawing = PowerPointShape.NonVisualDrawingElement(node, create: false);
                 string baseName = position == 0 ? GetDuplicateBaseName(shape) : GroupMemberBaseName(node, drawing);
                 if (drawing.IsNone) drawing = PowerPointShape.NonVisualDrawingElement(node, create: true);
-                if (drawing.IsNone) continue;
-                drawing.SetUInt32Attribute("id", firstId + (uint)position);
-                drawing.SetAttribute("name", GenerateUniqueName(string.IsNullOrWhiteSpace(baseName) ? "Shape" : baseName));
+                if (!drawing.IsNone) Renumber(drawing, nextId, GenerateUniqueName(string.IsNullOrWhiteSpace(baseName) ? "Shape" : baseName));
             }
+            foreach (List<OfficeXmlNode> same in inner) {
+                string name = GenerateUniqueName(same[0].Attribute("name") is { Length: > 0 } known ? known : "Shape");
+                foreach (OfficeXmlNode drawing in same) Renumber(drawing, nextId, name);
+                nextId++;
+            }
+            FollowCopiedShapes(clone, renumbered);
 
             if (shifted) duplicate.SetPosition(left, top);
 
-            if (attachPayload != null) {
-                copiedPayload.SetAttribute(OfficeXmlNamespaces.Relationships, "id", attachPayload());
-                // A copied spid would name the source's VML shape, which the duplicate does not have.
-                if (ole) copiedPayload.RemoveAttribute("spid");
-            }
-
-            // A copied diagram is edited on its own, so it cannot share its parts with the original.
-            foreach (OfficeXmlNode ids in clone.ContentDescendants(OfficeXmlNamespaces.Diagram, "relIds").ToList()) OwnerDocument?.CopyDiagramParts(part, ids);
+            OwnerDocument?.CopyObjectParts(part, clone);
+            // A copied spid would name the source's VML shape, which the duplicate does not have.
+            foreach (OfficeXmlNode frame in oleFrames) PowerPointOleMarkup.Find(frame).RemoveAttribute("spid");
 
             parent.InsertBefore(clone, original.NextNode());
             part.MarkEdited();
             ShapeList.Insert(index + 1, duplicate);
             OwnerDocument?.CopyTextFitting(new[] { shape }, new[] { duplicate });
-            if (vmlImage is { Length: > 0 } && vmlPreview!.ContentType is { } contentType && duplicate is PowerPointEmbeddedObject copy)
-                copy.SetPreview(vmlImage, contentType, Path.GetExtension(vmlPreview.GetImagePartRef().Name), vmlPreview.Crop, firstId + (uint)nodes.Count);
+            for (int item = 0; item < vmlPreviews.Count; item++) {
+                if (vmlPreviews[item] is not { } preview) continue;
+                if (preview.ToBytes() is { Length: > 0 } image && preview.ContentType is { } contentType && WrapSlideShape(oleFrames[item], part) is PowerPointEmbeddedObject copy)
+                    copy.SetPreview(image, contentType, Path.GetExtension(preview.GetImagePartRef().Name), preview.Crop, nextId);
+                nextId++;
+            }
             return duplicate;
+
+            void Renumber(OfficeXmlNode drawing, uint id, string name) {
+                if (drawing.Attribute("id") is { } old && !renumbered.ContainsKey(old)) renumbered[old] = id;
+                drawing.SetUInt32Attribute("id", id);
+                drawing.SetAttribute("name", name);
+            }
+        }
+
+        private static List<OfficeXmlNode> EmbeddedObjectFrames(OfficeXmlNode shape) =>
+            PowerPointDocument.SelfAndDescendants(shape).Where(node => node.Is(OfficeXmlNamespaces.PresentationML, "graphicFrame") && PowerPointOleMarkup.Find(node).Exists).ToList();
+
+        // The drawing properties below the numbered shapes: pictures of embedded objects and alternate content, whose branches
+        // repeat the ids of one shape.
+        private static List<List<OfficeXmlNode>> InnerDrawingProperties(OfficeXmlNode clone, List<OfficeXmlNode> nodes) {
+            var numbered = new HashSet<OfficeXmlNode>(nodes.Select(node => PowerPointShape.NonVisualDrawingElement(node, create: false)));
+            return PowerPointDocument.SelfAndDescendants(clone, extensions: false).Where(node => node.LocalName == "cNvPr" && !numbered.Contains(node))
+                .GroupBy(node => (Owner: nodes.Last(shape => node.IsInside(shape)), Id: node.Attribute("id"))).Select(same => same.ToList()).ToList();
+        }
+
+        // Connectors stay attached to the shapes copied with them, and creation ids name one shape.
+        private static void FollowCopiedShapes(OfficeXmlNode clone, Dictionary<string, uint> renumbered) {
+            var created = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (OfficeXmlNode node in PowerPointDocument.SelfAndDescendants(clone)) {
+                if (node.Is(OfficeXmlNamespaces.DrawingML, "stCxn") || node.Is(OfficeXmlNamespaces.DrawingML, "endCxn")) {
+                    if (node.Attribute("id") is { } target && renumbered.TryGetValue(target, out uint id)) node.SetUInt32Attribute("id", id);
+                } else if (node.LocalName == "creationId" && node.Attribute("id") is { } creation) {
+                    if (!created.TryGetValue(creation, out string? fresh)) created[creation] = fresh = Guid.NewGuid().ToString("B").ToUpperInvariant();
+                    node.SetAttribute("id", fresh);
+                }
+            }
         }
 
         internal uint AllocateOlePictureId() {
@@ -84,10 +114,11 @@ namespace OfficeIMO.PowerPoint {
             return AllocateShapeIds(1);
         }
 
-        private static OfficeXmlNode DrawingPayloadReference(OfficeXmlNode frame, bool chart, bool ole) {
-            if (!chart && !ole) return default;
+        private static OfficeXmlNode DrawingPayloadReference(OfficeXmlNode frame) {
             OfficeXmlNode data = frame.Child(OfficeXmlNamespaces.DrawingML, "graphic").Child(OfficeXmlNamespaces.DrawingML, "graphicData");
-            return chart ? data.Child(OfficeXmlNamespaces.Chart, "chart") : PowerPointOleMarkup.FindIn(data);
+            OfficeXmlNode chart = data.Child(OfficeXmlNamespaces.Chart, "chart");
+            if (chart.IsNone) chart = data.Child(PowerPointChart.Cx, "chart");
+            return chart.Exists ? chart : PowerPointOleMarkup.FindIn(data);
         }
 
         private static IEnumerable<OfficeXmlNode> ShapeNodesToRenumber(OfficeXmlNode clone) {
