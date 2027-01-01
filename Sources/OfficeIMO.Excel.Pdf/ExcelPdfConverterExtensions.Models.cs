@@ -103,42 +103,25 @@ namespace OfficeIMO.Excel.Pdf {
         }
 
         private sealed class ConditionalFillData {
-            public ConditionalFillData(IReadOnlyDictionary<(int Row, int Column), string> fillColors, IReadOnlyDictionary<(int Row, int Column), ConditionalDataBarCell> dataBars, IReadOnlyDictionary<(int Row, int Column), ConditionalIconCell> icons) {
+            public ConditionalFillData(IReadOnlyDictionary<(int Row, int Column), string> fillColors, IReadOnlyDictionary<(int Row, int Column), ExcelDataBar> dataBars, IReadOnlyDictionary<(int Row, int Column), ConditionalIconCell> icons) {
                 FillColors = fillColors;
                 DataBars = dataBars;
                 Icons = icons;
             }
 
             public IReadOnlyDictionary<(int Row, int Column), string> FillColors { get; }
-            public IReadOnlyDictionary<(int Row, int Column), ConditionalDataBarCell> DataBars { get; }
+            public IReadOnlyDictionary<(int Row, int Column), ExcelDataBar> DataBars { get; }
             public IReadOnlyDictionary<(int Row, int Column), ConditionalIconCell> Icons { get; }
         }
 
-        private sealed class ConditionalDataBarCell {
-            public ConditionalDataBarCell(string color, string? endColor, double startRatio, double ratio, bool fadesLeft) {
-                Color = color;
-                EndColor = endColor;
-                FadesLeft = fadesLeft;
-                StartRatio = startRatio;
-                Ratio = ratio;
-            }
-
-            public string Color { get; }
-            /// <summary>The color a bar fades to, or null for a bar of one color.</summary>
-            public string? EndColor { get; }
-            /// <summary>Whether the bar of a negative value fades from right to left.</summary>
-            public bool FadesLeft { get; }
-            public double StartRatio { get; }
-            public double Ratio { get; }
-        }
-
         private sealed class ConditionalIconCell {
-            public ConditionalIconCell(OfficeConditionalIconKind kind, bool showValue) {
-                Kind = kind;
+            public ConditionalIconCell(OfficeConditionalIcon icon, bool showValue) {
+                Icon = icon;
                 ShowValue = showValue;
             }
 
-            public OfficeConditionalIconKind Kind { get; }
+            public OfficeConditionalIcon Icon { get; }
+            public OfficeConditionalIconKind Kind => Icon.Kind;
             public bool ShowValue { get; }
         }
 

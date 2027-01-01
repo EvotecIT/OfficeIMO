@@ -15,7 +15,7 @@ namespace OfficeIMO.Excel {
             DateTime conditionalFormattingDate,
             List<OfficeDiagnostic> diagnostics) {
             if (cells.Count == 0) return ExcelConditionalVisualState.Empty;
-            Evaluation? evaluation = EvaluateRules(sheet, ExcelConditionalCells.From(cells), sheet.GetConditionalFormattingRules(range), conditionalFormattingDate, diagnostics);
+            Evaluation? evaluation = EvaluateRules(sheet, ExcelConditionalCells.From(cells), sheet.GetDrawnConditionalFormattingRules(range), conditionalFormattingDate, diagnostics);
             return evaluation == null
                 ? ExcelConditionalVisualState.Empty
                 : new ExcelConditionalVisualState(evaluation.Formats, BuildConditionalDataBars(evaluation, cells), BuildConditionalIcons(evaluation, cells, diagnostics));
@@ -48,7 +48,7 @@ namespace OfficeIMO.Excel {
             var dataBars = new List<ExcelVisualConditionalDataBar>();
             foreach (ExcelConditionalFormat rule in evaluation.OrderedRules) {
                 if (rule.Type != ExcelConditionalFormatType.DataBar ||
-                    !TryNormalizeArgb(rule.DataBarColor, out string? colorArgb) || colorArgb == null) {
+                    !TryNormalizeArgb(rule.DataBarColor, out _)) {
                     continue;
                 }
 
@@ -60,7 +60,6 @@ namespace OfficeIMO.Excel {
                 (double min, double max) = ExcelConditionalFormatThresholds.ResolveDataBarRange(evaluation.GetRuleNumbers(rule, candidates), rule.DataBarThresholds);
                 foreach ((int index, double value) in candidates) {
                     ExcelVisualCell cell = cells[index];
-                    (double startRatio, double ratio) = ExcelConditionalFormatThresholds.GetDataBarGeometry(rule, value, min, max);
                     dataBars.Add(new ExcelVisualConditionalDataBar(
                         cell.Row,
                         cell.Column,
@@ -68,9 +67,7 @@ namespace OfficeIMO.Excel {
                         cell.Y,
                         cell.Width,
                         cell.Height,
-                        colorArgb,
-                        startRatio,
-                        ratio,
+                        ExcelDataBar.Create(rule, value, min, max),
                         rule.DataBarShowValue));
                 }
             }

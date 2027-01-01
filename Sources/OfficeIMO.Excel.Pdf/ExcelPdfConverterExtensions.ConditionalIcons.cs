@@ -14,7 +14,9 @@ namespace OfficeIMO.Excel.Pdf {
                 if (entry.Value.Kind == OfficeConditionalIconKind.None) continue;
                 var key = entry.Key;
                 if (!TryGetWorksheetConditionalIconBounds(data, columnWidths, rowHeights, key.Row, key.Column, out var cell)) continue;
-                var bounds = OfficeConditionalIconRenderer.GetCellBounds(cell.Width / 0.75D, cell.Height / 0.75D, 0.75D * scale);
+                ExcelCellStyleInfo? cellStyle = data.Styles?[key.Row, key.Column];
+                var bounds = OfficeConditionalIconRenderer.GetCellBounds(cell.Width / 0.75D, cell.Height / 0.75D, 0.75D * scale,
+                    ExcelConditionalVisualEvaluator.GetIconFontSize(cellStyle), ExcelConditionalVisualEvaluator.GetIconAlignment(cellStyle));
                 PdfCore.PdfCellPadding padding = paddings.TryGetValue(key, out var existing) ? existing.Clone() : new PdfCore.PdfCellPadding();
                 padding.Left = global::OfficeIMO.OfficeLength.Points(Math.Min(cell.Width * scale, bounds.X + bounds.Size + 3D * scale + (padding.Left?.ToPoints() ?? style.EffectiveCellPaddingLeft)));
                 paddings[key] = padding;
@@ -27,15 +29,17 @@ namespace OfficeIMO.Excel.Pdf {
             IReadOnlyList<double> columnWidths, IReadOnlyList<double> rowHeights,
             double sceneX, double sceneY, double scale) {
             if (data.ConditionalFills == null) return;
-            var drawings = new Dictionary<OfficeConditionalIconKind, OfficeDrawing>();
+            var drawings = new Dictionary<OfficeConditionalIcon, OfficeDrawing>();
             foreach (var entry in data.ConditionalFills.Icons) {
                 if (entry.Value.Kind == OfficeConditionalIconKind.None) continue;
                 if (!TryGetWorksheetConditionalIconBounds(data, columnWidths, rowHeights, entry.Key.Row, entry.Key.Column, out var cell)) continue;
-                var bounds = OfficeConditionalIconRenderer.GetCellBounds(cell.Width / 0.75D, cell.Height / 0.75D, 0.75D * scale);
+                ExcelCellStyleInfo? cellStyle = data.Styles?[entry.Key.Row, entry.Key.Column];
+                var bounds = OfficeConditionalIconRenderer.GetCellBounds(cell.Width / 0.75D, cell.Height / 0.75D, 0.75D * scale,
+                    ExcelConditionalVisualEvaluator.GetIconFontSize(cellStyle), ExcelConditionalVisualEvaluator.GetIconAlignment(cellStyle));
                 if (bounds.Size <= 0D) continue;
-                if (!drawings.TryGetValue(entry.Value.Kind, out OfficeDrawing? drawing)) {
-                    drawing = OfficeConditionalIconRenderer.CreateDrawing(entry.Value.Kind);
-                    drawings[entry.Value.Kind] = drawing;
+                if (!drawings.TryGetValue(entry.Value.Icon, out OfficeDrawing? drawing)) {
+                    drawing = OfficeConditionalIconRenderer.CreateDrawing(entry.Value.Icon);
+                    drawings[entry.Value.Icon] = drawing;
                 }
                 double x = sceneX + cell.X * scale;
                 double y = sceneY + cell.Y * scale;

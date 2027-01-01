@@ -9,7 +9,7 @@ namespace OfficeIMO.Excel.Pdf {
             }
 
             // Each kind is painted from the last rule to the first, so the rule with the best priority stays on top.
-            IReadOnlyList<ExcelConditionalFormat> rules = workbookSheet.GetConditionalFormattingRules()
+            IReadOnlyList<ExcelConditionalFormat> rules = workbookSheet.GetDrawnConditionalFormattingRules()
                 .OrderBy(static rule => rule.Priority > 0 ? rule.Priority : long.MaxValue).ToArray();
             if (rules.Count == 0) {
                 return null;
@@ -18,7 +18,7 @@ namespace OfficeIMO.Excel.Pdf {
             var cells = new ConditionalCellPlaces(cellReferences);
             var fills = new Dictionary<(int Row, int Column), string>();
             var scalePriorities = new Dictionary<(int Row, int Column), long>();
-            var dataBars = new Dictionary<(int Row, int Column), ConditionalDataBarCell>();
+            var dataBars = new Dictionary<(int Row, int Column), ExcelDataBar>();
             var icons = new Dictionary<(int Row, int Column), ConditionalIconCell>();
             var hiddenValues = new HashSet<(int Row, int Column)>();
             foreach (ExcelConditionalFormat rule in rules
@@ -59,13 +59,9 @@ namespace OfficeIMO.Excel.Pdf {
 
                 IReadOnlyList<double> candidateValues = candidates.Select(candidate => candidate.Value).ToArray();
                 (double min, double max) = ExcelConditionalFormatThresholds.ResolveDataBarRange(candidateValues, rule.DataBarThresholds);
-                // Excel fades data bars to a light tint, so the value on top stays readable.
-                string dataBarColor = LiteralArgb(rule.DataBarColor)!;
-                string? endColor = rule.DataBarGradient != false ? BlendTowardWhite(dataBarColor, 0.84D) : null;
                 foreach (var candidate in candidates) {
-                    (double startRatio, double ratio) = ExcelConditionalFormatThresholds.GetDataBarGeometry(rule, candidate.Value, min, max);
                     var key = (candidate.Row, candidate.Column);
-                    dataBars[key] = new ConditionalDataBarCell(dataBarColor, endColor, startRatio, ratio, fadesLeft: candidate.Value < 0D && min < 0D);
+                    dataBars[key] = ExcelDataBar.Create(rule, candidate.Value, min, max);
                     if (rule.DataBarShowValue) hiddenValues.Remove(key);
                     else hiddenValues.Add(key);
                 }
@@ -73,7 +69,7 @@ namespace OfficeIMO.Excel.Pdf {
 
             var ruleNumbers = new ExcelConditionalRuleValues(workbookSheet);
             foreach (ExcelConditionalFormat rule in rules
-                .Where(rule => rule.Type == ExcelConditionalFormatType.IconSet && rule.IconSet.HasValue)
+                .Where(rule => rule.Type == ExcelConditionalFormatType.IconSet)
                 .Reverse()) {
                 List<(int Row, int Column, double Value)> candidates = cells.FindNumbers(rule.Range, values);
                 if (candidates.Count == 0) {
@@ -84,11 +80,11 @@ namespace OfficeIMO.Excel.Pdf {
                 if (ruleValues.Length == 0) ruleValues = candidates.Select(candidate => candidate.Value).ToArray();
                 ExcelConditionalVisualEvaluator.IconResolver resolver = ExcelConditionalVisualEvaluator.CreateIconResolver(rule, ruleValues);
                 foreach (var candidate in candidates) {
-                    if (!resolver.TryResolve(candidate.Value, out OfficeConditionalIconKind? kind)) continue;
+                    if (!resolver.TryResolve(candidate.Value, out OfficeConditionalIcon icon)) continue;
                     var key = (candidate.Row, candidate.Column);
                     // A higher-priority NoIcons substitution also replaces a lower-priority icon.
                     icons.Remove(key);
-                    icons[key] = new ConditionalIconCell(kind ?? OfficeConditionalIconKind.None, rule.IconSetShowValue);
+                    icons[key] = new ConditionalIconCell(icon, rule.IconSetShowValue);
                     if (rule.IconSetShowValue) hiddenValues.Remove(key);
                     else hiddenValues.Add(key);
                 }
@@ -237,12 +233,6 @@ namespace OfficeIMO.Excel.Pdf {
 
             numericValue = 0D;
             return false;
-        }
-
-        private static string BlendTowardWhite(string color, double amount) {
-            if (!TryGetRgb(color, out byte r, out byte g, out byte b)) return color;
-            byte Blend(byte channel) => (byte)Math.Round(channel + (255 - channel) * amount);
-            return "#" + Blend(r).ToString("X2", CultureInfo.InvariantCulture) + Blend(g).ToString("X2", CultureInfo.InvariantCulture) + Blend(b).ToString("X2", CultureInfo.InvariantCulture);
         }
 
         private static bool TryGetRgb(string value, out byte r, out byte g, out byte b) =>

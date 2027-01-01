@@ -22,7 +22,7 @@ namespace OfficeIMO.Excel {
 
                 IconResolver resolver = CreateIconResolver(rule, evaluation.GetRuleNumbers(rule, candidates));
                 foreach ((int index, double value) in candidates) {
-                    if (!resolver.TryResolve(value, out OfficeConditionalIconKind? kind)) continue;
+                    if (!resolver.TryResolve(value, out OfficeConditionalIcon icon)) continue;
                     if (!resolvedCells.Add(index)) continue;
 
                     ExcelVisualCell cell = cells[index];
@@ -33,8 +33,9 @@ namespace OfficeIMO.Excel {
                         cell.Y,
                         cell.Width,
                         cell.Height,
-                        kind ?? OfficeConditionalIconKind.None,
-                        rule.IconSetShowValue));
+                        icon,
+                        rule.IconSetShowValue,
+                        cell.Style));
                 }
             }
 
@@ -46,13 +47,15 @@ namespace OfficeIMO.Excel {
 
         internal sealed class IconResolver {
             private readonly (double Threshold, bool Above)[] _steps;
-            // By step: whether the icon is known, and the icon, null for none.
-            private readonly (bool Known, OfficeConditionalIconKind? Kind)[] _icons;
+            // By step: the icon, or null where it is not known.
+            private readonly OfficeConditionalIcon?[] _icons;
 
             internal IconResolver(ExcelConditionalFormat rule, IReadOnlyList<double> values) {
-                if (values.Count == 0 || !TryGetIconCount(rule, out int count) || !TryResolveIconSetFamily(rule, count, out ExcelConditionalIconFamily family)) {
+                OfficeConditionalIcon[] icons = values.Count > 0 && GetIconSet(rule) is { } set ? GetIcons(set) : Array.Empty<OfficeConditionalIcon>();
+                int count = icons.Length;
+                if (count == 0) {
                     _steps = Array.Empty<(double, bool)>();
-                    _icons = new (bool, OfficeConditionalIconKind?)[1];
+                    _icons = new OfficeConditionalIcon?[1];
                     return;
                 }
 
@@ -62,88 +65,42 @@ namespace OfficeIMO.Excel {
                 for (int index = 1; index < count; index++) {
                     _steps[index - 1] = (ResolveIconThreshold(values, min, max, count, thresholds, index), thresholds.Count == count && !thresholds[index].GreaterThanOrEqual);
                 }
-                _icons = new (bool, OfficeConditionalIconKind?)[count];
-                for (int index = 0; index < count; index++) _icons[index] = FindIcon(rule, family, count, rule.IconSetReverse ? count - 1 - index : index);
+                _icons = new OfficeConditionalIcon?[count];
+                for (int index = 0; index < count; index++) _icons[index] = FindIcon(rule, icons, rule.IconSetReverse ? count - 1 - index : index);
             }
 
-            /// <summary>False when the icon is not known. The icon is null where the rule shows none.</summary>
-            internal bool TryResolve(double value, out OfficeConditionalIconKind? kind) {
+            /// <summary>False when the icon is not known. The icon is none where the rule shows none.</summary>
+            internal bool TryResolve(double value, out OfficeConditionalIcon icon) {
                 int resolved = 0;
                 for (int index = 0; index < _steps.Length; index++) {
                     if (_steps[index].Above ? value > _steps[index].Threshold : value >= _steps[index].Threshold) resolved = index + 1;
                 }
-                (bool known, kind) = _icons[resolved];
-                return known;
+                icon = _icons[resolved] ?? OfficeConditionalIcon.None;
+                return _icons[resolved].HasValue;
             }
 
-            private static (bool Known, OfficeConditionalIconKind? Kind) FindIcon(ExcelConditionalFormat rule, ExcelConditionalIconFamily family, int count, int index) {
-                if (rule.CustomIcons.Count != count) return (true, MapIconKind(family, index, count));
+            private static OfficeConditionalIcon? FindIcon(ExcelConditionalFormat rule, OfficeConditionalIcon[] icons, int index) {
+                if (rule.CustomIcons.Count != icons.Length) return icons[index];
                 ExcelConditionalFormatIcon custom = rule.CustomIcons[index];
-                if (custom.IconSet == ExcelIconSet.NoIcons) return (true, null);
-                var customRule = new ExcelConditionalFormat { IconSet = custom.IconSet };
-                return !TryGetIconCount(customRule, out int customCount) || custom.IconId >= customCount || !TryResolveIconSetFamily(customRule, customCount, out family)
-                    ? (false, null)
-                    : (true, MapIconKind(family, (int)custom.IconId, customCount));
+                if (custom.IconSet == ExcelIconSet.NoIcons) return OfficeConditionalIcon.None;
+                OfficeConditionalIcon[] others = GetIcons(custom.IconSet);
+                return custom.IconId < others.Length ? others[custom.IconId] : null;
             }
         }
 
-        private static bool CanRenderIconSet(ExcelConditionalFormat rule) =>
-            TryGetIconCount(rule, out int count) && count >= 3 && count <= 5 && TryResolveIconSetFamily(rule, count, out _);
+        internal static double GetIconFontSize(ExcelCellStyleInfo? style) => style?.FontSize?.ToPoints() ?? 11D;
 
-        private static bool TryResolveIconSetFamily(ExcelConditionalFormat rule, int iconCount, out ExcelConditionalIconFamily family) {
-            string name = rule.IconSet?.ToString() ?? string.Empty;
-            if (name.IndexOf("Arrow", StringComparison.OrdinalIgnoreCase) >= 0) {
-                family = ExcelConditionalIconFamily.Arrows;
-                return true;
-            }
+        internal static OfficeTextVerticalAlignment GetIconAlignment(ExcelCellStyleInfo? style) => style?.VerticalAlignment switch {
+            ExcelVerticalAlignment.Top => OfficeTextVerticalAlignment.Top,
+            null or ExcelVerticalAlignment.Bottom => OfficeTextVerticalAlignment.Bottom,
+            _ => OfficeTextVerticalAlignment.Center
+        };
 
-            if (name.IndexOf("Rating", StringComparison.OrdinalIgnoreCase) >= 0) {
-                family = ExcelConditionalIconFamily.Ratings;
-                return true;
-            }
+        /// <summary>The icon set of a rule. A file that names none means three traffic lights.</summary>
+        private static ExcelIconSet? GetIconSet(ExcelConditionalFormat rule) =>
+            rule.IconSet ?? (rule.UnrecognizedIconSetToken == null ? ExcelIconSet.ThreeTrafficLights1 : null);
 
-            if (name.IndexOf("Quarters", StringComparison.OrdinalIgnoreCase) >= 0) {
-                family = ExcelConditionalIconFamily.Quarters;
-                return true;
-            }
-
-            if (name.IndexOf("Traffic", StringComparison.OrdinalIgnoreCase) >= 0) {
-                family = ExcelConditionalIconFamily.Circles;
-                return true;
-            }
-
-            if (name.IndexOf("Flag", StringComparison.OrdinalIgnoreCase) >= 0) {
-                family = ExcelConditionalIconFamily.Flags;
-                return true;
-            }
-
-            if (name.IndexOf("Signs", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                name.IndexOf("Symbols", StringComparison.OrdinalIgnoreCase) >= 0) {
-                family = ExcelConditionalIconFamily.Symbols;
-                return true;
-            }
-
-            family = ExcelConditionalIconFamily.Symbols;
-            return string.IsNullOrWhiteSpace(name);
-        }
-
-        private static bool TryGetIconCount(ExcelConditionalFormat rule, out int count) {
-            string name = rule.IconSet?.ToString() ?? string.Empty;
-            if (name.StartsWith("Four", StringComparison.OrdinalIgnoreCase) ||
-                name.StartsWith("4", StringComparison.OrdinalIgnoreCase)) {
-                count = 4;
-                return true;
-            }
-
-            if (name.StartsWith("Five", StringComparison.OrdinalIgnoreCase) ||
-                name.StartsWith("5", StringComparison.OrdinalIgnoreCase)) {
-                count = 5;
-                return true;
-            }
-
-            count = 3;
-            return true;
-        }
+        private static bool CanRenderIconSet(ExcelConditionalFormat rule) => GetIconSet(rule) is { } set && GetIcons(set).Length > 0;
 
         private static double ResolveIconThreshold(IReadOnlyList<double> values, double min, double max, int iconCount, IReadOnlyList<ExcelConditionalIconSetThreshold> thresholds, int index) {
             if (thresholds.Count == iconCount && index < thresholds.Count) {
@@ -171,124 +128,60 @@ namespace OfficeIMO.Excel {
             return min + ((max - min) * fallbackPercent / 100D);
         }
 
-        private static OfficeConditionalIconKind MapIconKind(ExcelConditionalIconFamily family, int index, int iconCount) {
-            int normalized = Math.Max(0, Math.Min(iconCount - 1, index));
-            if (family == ExcelConditionalIconFamily.Arrows) {
-                if (iconCount >= 5) {
-                    return normalized == 0
-                        ? OfficeConditionalIconKind.RedDownArrow
-                        : normalized == 1
-                            ? OfficeConditionalIconKind.YellowDownArrow
-                            : normalized == 2
-                                ? OfficeConditionalIconKind.YellowSideArrow
-                                : normalized == 3
-                                    ? OfficeConditionalIconKind.YellowUpArrow
-                                    : OfficeConditionalIconKind.GreenUpArrow;
-                }
+        /// <summary>The icons of a set from the lowest value to the highest, or none for a set without icons.</summary>
+        private static OfficeConditionalIcon[] GetIcons(ExcelIconSet set) => set switch {
+            ExcelIconSet.ThreeArrows => new OfficeConditionalIcon[] { OfficeConditionalIconKind.RedDownArrow, OfficeConditionalIconKind.YellowSideArrow, OfficeConditionalIconKind.GreenUpArrow },
+            ExcelIconSet.FourArrows => new OfficeConditionalIcon[] { OfficeConditionalIconKind.RedDownArrow, OfficeConditionalIconKind.YellowDownArrow, OfficeConditionalIconKind.YellowUpArrow, OfficeConditionalIconKind.GreenUpArrow },
+            ExcelIconSet.FiveArrows => new OfficeConditionalIcon[] { OfficeConditionalIconKind.RedDownArrow, OfficeConditionalIconKind.YellowDownArrow, OfficeConditionalIconKind.YellowSideArrow, OfficeConditionalIconKind.YellowUpArrow, OfficeConditionalIconKind.GreenUpArrow },
+            ExcelIconSet.ThreeArrowsGray => Recolor(GetIcons(ExcelIconSet.ThreeArrows), OfficeConditionalIconColor.Gray),
+            ExcelIconSet.FourArrowsGray => Recolor(GetIcons(ExcelIconSet.FourArrows), OfficeConditionalIconColor.Gray),
+            ExcelIconSet.FiveArrowsGray => Recolor(GetIcons(ExcelIconSet.FiveArrows), OfficeConditionalIconColor.Gray),
+            ExcelIconSet.ThreeFlags => new OfficeConditionalIcon[] { OfficeConditionalIconKind.RedFlag, OfficeConditionalIconKind.YellowFlag, OfficeConditionalIconKind.GreenFlag },
+            ExcelIconSet.ThreeTrafficLights1 => new OfficeConditionalIcon[] { OfficeConditionalIconKind.RedCircle, OfficeConditionalIconKind.YellowCircle, OfficeConditionalIconKind.GreenCircle },
+            ExcelIconSet.ThreeTrafficLights2 => new OfficeConditionalIcon[] {
+                new(OfficeConditionalIconKind.RedCircle, OfficeConditionalIconShape.RimmedCircle, OfficeConditionalIconColor.Red),
+                new(OfficeConditionalIconKind.YellowCircle, OfficeConditionalIconShape.RimmedCircle, OfficeConditionalIconColor.Gold),
+                new(OfficeConditionalIconKind.GreenCircle, OfficeConditionalIconShape.RimmedCircle, OfficeConditionalIconColor.Green)
+            },
+            ExcelIconSet.FourTrafficLights => new OfficeConditionalIcon[] { BlackLight, OfficeConditionalIconKind.RedCircle, OfficeConditionalIconKind.YellowCircle, OfficeConditionalIconKind.GreenCircle },
+            ExcelIconSet.FourRedToBlack => new OfficeConditionalIcon[] {
+                BlackLight,
+                new(OfficeConditionalIconKind.QuarterEmpty, OfficeConditionalIconShape.Circle, OfficeConditionalIconColor.LightGray),
+                new(OfficeConditionalIconKind.OrangeCircle, OfficeConditionalIconShape.Circle, OfficeConditionalIconColor.Pink),
+                new(OfficeConditionalIconKind.RedCircle, OfficeConditionalIconShape.Circle, OfficeConditionalIconColor.LightRed)
+            },
+            ExcelIconSet.ThreeSigns => new OfficeConditionalIcon[] {
+                new(OfficeConditionalIconKind.RedCross, OfficeConditionalIconShape.Diamond, OfficeConditionalIconColor.Red),
+                new(OfficeConditionalIconKind.YellowExclamation, OfficeConditionalIconShape.Triangle, OfficeConditionalIconColor.Gold),
+                OfficeConditionalIconKind.GreenCircle
+            },
+            ExcelIconSet.ThreeSymbols => new OfficeConditionalIcon[] {
+                new(OfficeConditionalIconKind.RedCross, OfficeConditionalIconShape.CircledCross, OfficeConditionalIconColor.Red),
+                new(OfficeConditionalIconKind.YellowExclamation, OfficeConditionalIconShape.CircledExclamation, OfficeConditionalIconColor.Gold),
+                new(OfficeConditionalIconKind.GreenCheck, OfficeConditionalIconShape.CircledCheck, OfficeConditionalIconColor.Green)
+            },
+            ExcelIconSet.ThreeSymbols2 => new OfficeConditionalIcon[] { OfficeConditionalIconKind.RedCross, OfficeConditionalIconKind.YellowExclamation, OfficeConditionalIconKind.GreenCheck },
+            ExcelIconSet.ThreeTriangles => new OfficeConditionalIcon[] {
+                new(OfficeConditionalIconKind.RedDownArrow, OfficeConditionalIconShape.SmallDownTriangle, OfficeConditionalIconColor.Red),
+                new(OfficeConditionalIconKind.YellowSideArrow, OfficeConditionalIconShape.Dash, OfficeConditionalIconColor.Gold),
+                new(OfficeConditionalIconKind.GreenUpArrow, OfficeConditionalIconShape.SmallUpTriangle, OfficeConditionalIconColor.Green)
+            },
+            // Four ratings start with one filled bar, five with none.
+            ExcelIconSet.FourRating => Levels(OfficeConditionalIconKind.RatingOne, OfficeConditionalIconShape.Bars, 4, firstLevel: 1),
+            ExcelIconSet.FiveRating => Levels(OfficeConditionalIconKind.RatingOne, OfficeConditionalIconShape.Bars, 5),
+            ExcelIconSet.FiveQuarters => Levels(OfficeConditionalIconKind.QuarterEmpty, OfficeConditionalIconShape.Quarters, 5),
+            ExcelIconSet.FiveBoxes => Levels(OfficeConditionalIconKind.QuarterEmpty, OfficeConditionalIconShape.Boxes, 5),
+            ExcelIconSet.ThreeStars => Levels(OfficeConditionalIconKind.RatingOne, OfficeConditionalIconShape.Star, 3, kindStep: 2),
+            _ => Array.Empty<OfficeConditionalIcon>()
+        };
 
-                if (iconCount == 4) {
-                    return normalized == 0
-                        ? OfficeConditionalIconKind.RedDownArrow
-                        : normalized == 1
-                            ? OfficeConditionalIconKind.YellowDownArrow
-                            : normalized == 2
-                                ? OfficeConditionalIconKind.YellowSideArrow
-                                : OfficeConditionalIconKind.GreenUpArrow;
-                }
+        private static OfficeConditionalIcon BlackLight =>
+            new(OfficeConditionalIconKind.QuarterFull, OfficeConditionalIconShape.Circle, OfficeConditionalIconColor.Charcoal);
 
-                return normalized == 0
-                    ? OfficeConditionalIconKind.RedDownArrow
-                    : normalized == 1
-                        ? OfficeConditionalIconKind.YellowSideArrow
-                        : OfficeConditionalIconKind.GreenUpArrow;
-            }
+        private static OfficeConditionalIcon[] Recolor(OfficeConditionalIcon[] icons, OfficeConditionalIconColor color) =>
+            icons.Select(icon => new OfficeConditionalIcon(icon.Kind, icon.Shape, color, icon.Level)).ToArray();
 
-            if (family == ExcelConditionalIconFamily.Circles) {
-                if (iconCount >= 5) {
-                    return normalized == 0
-                        ? OfficeConditionalIconKind.RedCircle
-                        : normalized == 1
-                            ? OfficeConditionalIconKind.OrangeCircle
-                            : normalized == 2
-                                ? OfficeConditionalIconKind.YellowCircle
-                                : normalized == 3
-                                    ? OfficeConditionalIconKind.LightGreenCircle
-                                    : OfficeConditionalIconKind.GreenCircle;
-                }
-
-                if (iconCount == 4) {
-                    return normalized == 0
-                        ? OfficeConditionalIconKind.RedCircle
-                        : normalized == 1
-                            ? OfficeConditionalIconKind.OrangeCircle
-                            : normalized == 2
-                                ? OfficeConditionalIconKind.YellowCircle
-                                : OfficeConditionalIconKind.GreenCircle;
-                }
-
-                return normalized == 0
-                    ? OfficeConditionalIconKind.RedCircle
-                    : normalized == 1
-                        ? OfficeConditionalIconKind.YellowCircle
-                        : OfficeConditionalIconKind.GreenCircle;
-            }
-
-            if (family == ExcelConditionalIconFamily.Ratings) {
-                if (iconCount >= 5) {
-                    return normalized == 0
-                        ? OfficeConditionalIconKind.RatingOne
-                        : normalized == 1
-                            ? OfficeConditionalIconKind.RatingTwo
-                            : normalized == 2
-                                ? OfficeConditionalIconKind.RatingThree
-                                : normalized == 3
-                                    ? OfficeConditionalIconKind.RatingFour
-                                    : OfficeConditionalIconKind.RatingFive;
-                }
-
-                return normalized == 0
-                    ? OfficeConditionalIconKind.RatingOne
-                    : normalized == 1
-                        ? OfficeConditionalIconKind.RatingTwo
-                        : normalized == 2
-                            ? OfficeConditionalIconKind.RatingThree
-                            : OfficeConditionalIconKind.RatingFour;
-            }
-
-            if (family == ExcelConditionalIconFamily.Quarters) {
-                return normalized == 0
-                    ? OfficeConditionalIconKind.QuarterEmpty
-                    : normalized == 1
-                        ? OfficeConditionalIconKind.QuarterOne
-                        : normalized == 2
-                            ? OfficeConditionalIconKind.QuarterTwo
-                            : normalized == 3
-                                ? OfficeConditionalIconKind.QuarterThree
-                                : OfficeConditionalIconKind.QuarterFull;
-            }
-
-            if (family == ExcelConditionalIconFamily.Flags) {
-                return normalized == 0
-                    ? OfficeConditionalIconKind.RedFlag
-                    : normalized == 1
-                        ? OfficeConditionalIconKind.YellowFlag
-                        : OfficeConditionalIconKind.GreenFlag;
-            }
-
-            return normalized == 0
-                ? OfficeConditionalIconKind.RedCross
-                : normalized == 1
-                    ? OfficeConditionalIconKind.YellowExclamation
-                    : OfficeConditionalIconKind.GreenCheck;
-        }
-
-        private enum ExcelConditionalIconFamily {
-            Symbols,
-            Arrows,
-            Circles,
-            Ratings,
-            Quarters,
-            Flags
-        }
+        private static OfficeConditionalIcon[] Levels(OfficeConditionalIconKind first, OfficeConditionalIconShape shape, int count, int firstLevel = 0, int kindStep = 1) =>
+            Enumerable.Range(0, count).Select(index => new OfficeConditionalIcon(first + index * kindStep, shape, level: firstLevel + index)).ToArray();
     }
 }

@@ -94,7 +94,8 @@ namespace OfficeIMO.Excel.Pdf {
 
         /// <summary>
         /// Moves pictures and charts with the cells under them, which Excel prints in another size than it shows them. Those that
-        /// size with their cells are stretched as well; the others are printed in their own size.
+        /// start and end in a cell are stretched as well, also when they don't size with their cells on the sheet. Those with one
+        /// cell for an anchor are printed in their own size.
         /// </summary>
         private static void StretchDrawings(IReadOnlyList<WorksheetPdfExportPlan> plans) {
             var stretched = new HashSet<WorksheetChartExportData>();
@@ -105,7 +106,7 @@ namespace OfficeIMO.Excel.Pdf {
                     bool turned = image.Source?.IsQuarterTurned == true;
                     double left = image.OffsetXPoints + (turned ? (image.WidthPoints - image.HeightPoints) / 2D : 0D);
                     double top = image.OffsetYPoints + (turned ? (image.HeightPoints - image.WidthPoints) / 2D : 0D);
-                    if (image.Source?.Placement == ExcelDrawingPlacement.MoveAndSize) {
+                    if (image.Source?.HasTwoCellAnchor == true) {
                         image.WidthPoints *= turned ? scale.Rows : scale.Columns;
                         image.HeightPoints *= turned ? scale.Columns : scale.Rows;
                     }
@@ -113,7 +114,7 @@ namespace OfficeIMO.Excel.Pdf {
                     image.OffsetYPoints = top * scale.Rows - (turned ? (image.HeightPoints - image.WidthPoints) / 2D : 0D);
                 }
                 // Print areas that overlap share their charts.
-                foreach (WorksheetChartExportData chart in plan.Charts.Where(stretched.Add)) chart.Snapshot = chart.Snapshot.Print(scale.Columns, scale.Rows, chart.GroupMember > 0 || chart.Source?.Placement == ExcelDrawingPlacement.MoveAndSize);
+                foreach (WorksheetChartExportData chart in plan.Charts.Where(stretched.Add)) chart.Snapshot = chart.Snapshot.Print(scale.Columns, scale.Rows, chart.GroupMember > 0 || chart.Source?.HasTwoCellAnchor == true);
             }
         }
 
@@ -142,9 +143,11 @@ namespace OfficeIMO.Excel.Pdf {
                 return (Math.Max(0.75D, plan.Geometry.PrintedHeight(outline.ToOffsetY - outline.OffsetY) + GetWorksheetRowHeightRangePoints(plan.Geometry, outline.Row, endRow)),
                     Math.Max(0.75D, plan.Geometry.PrintedWidth(outline.ToOffsetX - outline.OffsetX) + GetWorksheetColumnWidthRangePoints(plan.Geometry, outline.Column, endColumn)));
             }
-            // The members of a group keep their places in it, which are counted in cells.
-            double width = drawing.GroupMember > 0 ? plan.Geometry.PrintedWidth(drawing.WidthPixels) : PixelsToPoints(drawing.WidthPixels);
-            double height = drawing.GroupMember > 0 ? plan.Geometry.PrintedHeight(drawing.HeightPixels) : PixelsToPoints(drawing.HeightPixels);
+            // The members of a group keep their places in it, which are counted in cells unless one cell anchors the group.
+            bool stretched = drawing.HasTwoCellAnchor || drawing.GroupMember > 0 && drawing.GroupAnchor == null, turned = drawing.CellOutline.HasValue;
+            double Printed(double pixels, bool horizontal) => !stretched ? pixels * 0.75D
+                : horizontal ? plan.Geometry.PrintedWidth(pixels) : plan.Geometry.PrintedHeight(pixels);
+            double width = Printed(drawing.WidthPixels, !turned), height = Printed(drawing.HeightPixels, turned);
             if (drawing.ToColumn is int lastColumn && lastColumn >= drawing.Column) {
                 width = plan.Geometry.PrintedWidth(drawing.ToOffsetXPixels - drawing.OffsetXPixels)
                     + GetWorksheetColumnWidthRangePoints(plan.Geometry, drawing.Column, lastColumn);
@@ -175,6 +178,15 @@ namespace OfficeIMO.Excel.Pdf {
                         frameX, frameY, DrawingBounds(drawing, frameX, frameY, width, height), out x, out y)) return false;
                 x += frameX - plan.Geometry.PrintedWidth(drawing.OffsetXPixels);
                 y += frameY - plan.Geometry.PrintedHeight(drawing.OffsetYPixels);
+                return true;
+            }
+            if (drawing.GroupAnchor is { Row: > 0, Column: > 0 } group) {
+                double memberX = plan.Geometry.PrintedWidth(group.OffsetX) + group.X * 0.75D;
+                double memberY = plan.Geometry.PrintedHeight(group.OffsetY) + group.Y * 0.75D;
+                if (!TryGetWorksheetMediaOffset(plan, chunk, columnWidths, rowHeights, group.Row, group.Column, null,
+                        memberX, memberY, DrawingBounds(drawing, memberX, memberY, width, height), out x, out y)) return false;
+                x += memberX - plan.Geometry.PrintedWidth(drawing.OffsetXPixels);
+                y += memberY - plan.Geometry.PrintedHeight(drawing.OffsetYPixels);
                 return true;
             }
             var bounds = DrawingBounds(drawing, plan.Geometry.PrintedWidth(drawing.OffsetXPixels), plan.Geometry.PrintedHeight(drawing.OffsetYPixels), width, height);

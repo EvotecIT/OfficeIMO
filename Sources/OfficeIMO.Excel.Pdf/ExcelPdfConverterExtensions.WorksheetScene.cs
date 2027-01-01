@@ -309,8 +309,10 @@ namespace OfficeIMO.Excel.Pdf {
             style.CellPaddingTop = OfficeLength.Zero;
             style.CellPaddingBottom = OfficeLength.Zero;
             // Excel keeps data bars a little clear of the edges of their cell, whatever its text is indented by.
-            foreach (PdfCore.PdfCellDataBar bar in style.CellDataBars?.Values ?? Enumerable.Empty<PdfCore.PdfCellDataBar>())
+            foreach (PdfCore.PdfCellDataBar bar in style.CellDataBars?.Values ?? Enumerable.Empty<PdfCore.PdfCellDataBar>()) {
                 bar.Margins = (1.3D * scale, 1.5D * scale, 1.3D * scale, 2.3D * scale);
+                bar.LineWidth *= scale;
+            }
             ApplyWorksheetCellInsets(style, plan.SheetName, data, options, scale);
             style.FontSize = global::OfficeIMO.OfficeLength.Points(GetDefaultTableFontSize(options) * scale);
             style.HeaderFontSize = style.FontSize;

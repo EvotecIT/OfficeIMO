@@ -68,10 +68,19 @@ namespace OfficeIMO.Excel.Utilities {
                         var box = GetOutline(anchor, transform, drawingPart, geometry, cells);
                         int member = 0;
                         AddGroupMembers(objects, element, ExcelDrawingAnchorGeometry.SwapForQuarterTurn(box, transform), position, order, workbookPart, drawingPart, geometry, OfficeTransform.Identity, ref member);
+                        if (anchor.Is(Xdr, "oneCellAnchor")) {
+                            for (int index = firstOfAnchor; index < objects.Count; index++) {
+                                if (objects[index].GroupFrame is { } frame) {
+                                    objects[index].GroupAnchor = (position.Row, position.Column, position.OffsetXPixels, position.OffsetYPixels,
+                                        frame.X - box.X / EmusPerPixel, frame.Y - box.Y / EmusPerPixel);
+                                }
+                            }
+                        }
                     } else if (IsUnsupportedDrawingElement(element)) {
                         objects.Add(drawsSmartArt ? CreateSmartArtInfo(element, position, order, workbookPart, drawingPart, geometry)
                             : CreateUnsupportedInfo(element, position, order, null));
                     }
+                    for (int index = firstOfAnchor; index < objects.Count; index++) objects[index].HasTwoCellAnchor = anchor.Is(Xdr, "twoCellAnchor");
                     // A shape needs a starting cell; one whose anchor names none can't be placed either.
                     if (ExcelDrawingAnchorGeometry.IsBroken(anchor, ExcelDrawingAnchorGeometry.TransformOf(element), drawingPart)
                         || !element.Is(Xdr, "grpSp") && !position.Absolute.HasValue && (position.Row <= 0 || position.Column <= 0)) {
@@ -1267,11 +1276,20 @@ namespace OfficeIMO.Excel.Utilities {
             (Row, Column, OffsetXPixels, OffsetYPixels, WidthPixels, HeightPixels) =
                 (place.Row, place.Column, place.OffsetXPixels, place.OffsetYPixels, place.WidthPixels, place.HeightPixels);
             (ToRow, ToColumn, ToOffsetXPixels, ToOffsetYPixels) = (place.ToRow, place.ToColumn, place.ToOffsetXPixels, place.ToOffsetYPixels);
-            (CellOutline, GroupFrame) = (place.CellOutline, place.GroupFrame);
+            (CellOutline, GroupFrame, GroupAnchor) = (place.CellOutline, place.GroupFrame, place.GroupAnchor);
         }
 
         /// <summary>The frame of a grouped drawing on the sheet before it is turned, in pixels and not rounded.</summary>
         internal (double X, double Y, double Width, double Height)? GroupFrame { get; set; }
+
+        /// <summary>
+        /// The cell and offsets of a group that has one cell for an anchor, and the place of this member from there, in pixels.
+        /// Excel prints such a group in its own size, where all others are printed as large as the cells under them.
+        /// </summary>
+        internal (int Row, int Column, int OffsetX, int OffsetY, double X, double Y)? GroupAnchor { get; set; }
+
+        /// <summary>Whether the drawing ends in a cell as well, also when it only moves with its cells.</summary>
+        internal bool HasTwoCellAnchor { get; set; }
 
         /// <summary>The place among the members of the outermost group, counted from one, or zero outside a group.</summary>
         internal int GroupMember { get; set; }

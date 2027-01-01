@@ -485,7 +485,7 @@ internal static partial class PdfWriter {
         double cellX = xOrigin;
         for (int column = 0; column < columnCount; column++) {
             if (style.CellDataBars.TryGetValue((rowIndex, column), out PdfCellDataBar? dataBar) &&
-                dataBar.Ratio > 0D &&
+                (dataBar.Ratio > 0D || dataBar.AxisRatio.HasValue) &&
                 TryGetTableCellLayoutAtColumn(cells, column, out TableCellLayout cell) &&
                 (column >= skipColumns.Length || !skipColumns[column])) {
                 int span = wholeRowSegment ? cell.ColumnSpan : 1;
@@ -512,6 +512,22 @@ internal static partial class PdfWriter {
                     dataBar.Ratio,
                     verticalInset: 0D,
                     minimumHeight: 0D);
+                if (dataBar.AxisRatio is double axisRatio) {
+                    double axis = frame.Left + padLeft + System.Math.Max(0D, frame.Width - padLeft - padRight) * axisRatio, half = dataBar.LineWidth / 2D;
+                    if (bar.Width > half) {
+                        bar = bar.X + bar.Width / 2D < axis
+                            ? new OfficeDataBarGeometry(bar.X, bar.Y, bar.Width - half, bar.Height)
+                            : new OfficeDataBarGeometry(bar.X + half, bar.Y, bar.Width - half, bar.Height);
+                    }
+                    if (axis - half >= cellX && axis + half <= cellX + cellWidth) {
+                        double from = Math.Min(frame.Top, cellBottom + cellHeight), to = Math.Max(frame.Top - frame.Height, cellBottom);
+                        for (double dash = from; dash > to; dash -= dataBar.LineWidth * 4D) {
+                            double height = Math.Min(dataBar.LineWidth * 3D, dash - to);
+                            DrawRowFill(sb, dataBar.AxisColor, axis - half, dash - height, dataBar.LineWidth, height, artifact);
+                        }
+                        drawn = true;
+                    }
+                }
                 if (bar.Width > 0.001D && bar.Height > 0.001D) {
                     double left = cell.Viewport == null ? bar.X : Math.Max(cellX, bar.X);
                     double bottom = cell.Viewport == null ? bar.Y : Math.Max(cellBottom, bar.Y);
@@ -527,6 +543,13 @@ internal static partial class PdfWriter {
                             AppendArtifactEnd(sb, artifact);
                         } else {
                             DrawRowFill(sb, dataBar.Color, left, bottom, right - left, top - bottom, artifact);
+                        }
+                        if (dataBar.BorderColor is { } border) {
+                            double line = Math.Min(dataBar.LineWidth, Math.Min(right - left, top - bottom) / 2D);
+                            DrawRowFill(sb, border, left, top - line, right - left, line, artifact);
+                            DrawRowFill(sb, border, left, bottom, right - left, line, artifact);
+                            DrawRowFill(sb, border, left, bottom + line, line, top - bottom - line * 2D, artifact);
+                            DrawRowFill(sb, border, right - line, bottom + line, line, top - bottom - line * 2D, artifact);
                         }
                         drawn = true;
                     }
