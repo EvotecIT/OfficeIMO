@@ -28,10 +28,11 @@ namespace OfficeIMO.PowerPoint {
         private void StoreTextFitting(bool storeScale) {
             if (_fittedTextBoxes == null) return;
             foreach (PowerPointTextBox textBox in _fittedTextBoxes.Values.ToList()) {
-                // A box can be gone, alone or with its slide. Only text in one column of level lines is measured.
-                if (!textBox.TryGetPackageElement(out _, out _) || !textBox.XmlElement.Parent.Exists || textBox.FlowsInColumns || textBox.IsTextTurned) continue;
-                if (textBox.TextAutoFit == PowerPointTextAutoFit.Normal && storeScale) textBox.StoreShrinkScale();
-                else if (textBox.TextAutoFit == PowerPointTextAutoFit.Shape) textBox.StoreFittingHeight();
+                // A box can be gone, alone or with its slide.
+                if (!textBox.TryGetPackageElement(out _, out _) || !textBox.XmlElement.Parent.Exists) continue;
+                if (textBox.TextAutoFit == PowerPointTextAutoFit.Normal) {
+                    if (storeScale && !textBox.StacksLetters) textBox.StoreShrinkScale();
+                } else if (textBox.TextAutoFit == PowerPointTextAutoFit.Shape && !textBox.FlowsInColumns && !textBox.IsTextTurned) textBox.StoreFittingHeight();
             }
         }
     }
@@ -44,14 +45,20 @@ namespace OfficeIMO.PowerPoint {
 
         internal bool IsTextTurned => PowerPointEffectiveRunStyleResolver.ResolveBodyAttribute(this, "vert") is not (null or "horz");
 
+        internal bool StacksLetters => PowerPointEffectiveRunStyleResolver.ResolveBodyAttribute(this, "vert") is "wordArtVert" or "wordArtVertRtl";
+
         internal void StoreShrinkScale() {
-            double scale = PowerPointSlideImageRenderer.MeasureShrinkScale(this, 0D, inSteps: true);
+            (double scale, double reduction) = PowerPointSlideImageRenderer.MeasureShrink(this);
             OfficeXmlNode normal = BodyPropertiesElement.Child(OfficeXmlNamespaces.DrawingML, "normAutofit");
-            int? stored = scale < 1D ? (int)Math.Round(scale * 100000D) : null;
-            if (normal.Int32Attribute("fontScale") == stored) return;
-            if (stored is int value) normal.SetInt32Attribute("fontScale", value);
-            else normal.RemoveAttribute("fontScale");
-            MarkEdited();
+            if (Store("fontScale", scale < 1D ? scale : null) | Store("lnSpcReduction", reduction > 0D ? reduction : null)) MarkEdited();
+
+            bool Store(string name, double? share) {
+                int? value = share is double part ? (int)Math.Round(part * 100000D) : null;
+                if (normal.Int32Attribute(name) == value) return false;
+                if (value is int stored) normal.SetInt32Attribute(name, stored);
+                else normal.RemoveAttribute(name);
+                return true;
+            }
         }
 
         internal void StoreFittingHeight() {
@@ -62,17 +69,23 @@ namespace OfficeIMO.PowerPoint {
                 || !TryGetExportBoundsPoints(out double left, out double top, out double width, out double current)
                 || PowerPointSlideImageRenderer.MeasureTextBoxContentHeight(this, default) is not { } height
                 || Math.Abs(height - current) < 0.5D) return;
+            (double x, double y) = PlaceFittingHeight(height - current);
+            if (x != 0D || Width.ToPoints() <= 0D) Left = OfficeLength.Points(left + x);
+            Top = OfficeLength.Points(top + y);
+            if (Width.ToPoints() <= 0D) Width = OfficeLength.Points(width);
+            Height = OfficeLength.Points(height);
+        }
+
+        /// <summary>How far the frame moves when its height grows by some points, so that the side its text is anchored to stays in place.</summary>
+        internal (double X, double Y) PlaceFittingHeight(double growth) {
             double anchor = PowerPointEffectiveRunStyleResolver.ResolveBodyAttribute(this, "anchor") switch {
                 "ctr" => 0D,
                 "b" => -0.5D,
                 _ => 0.5D
             };
             // A shape turns around its middle, which moves along the turned height.
-            double moved = (height - current) * anchor, angle = (Rotation ?? 0D) * Math.PI / 180D;
-            if (angle != 0D || Width.ToPoints() <= 0D) Left = OfficeLength.Points(left - Math.Sin(angle) * moved);
-            Top = OfficeLength.Points(top + (current - height) / 2D + Math.Cos(angle) * moved);
-            if (Width.ToPoints() <= 0D) Width = OfficeLength.Points(width);
-            Height = OfficeLength.Points(height);
+            double moved = growth * anchor, angle = (Rotation ?? 0D) * Math.PI / 180D;
+            return (angle == 0D ? 0D : -Math.Sin(angle) * moved, Math.Cos(angle) * moved - growth / 2D);
         }
     }
 }

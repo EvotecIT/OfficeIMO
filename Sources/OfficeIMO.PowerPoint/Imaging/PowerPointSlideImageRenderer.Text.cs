@@ -27,6 +27,11 @@ internal static partial class PowerPointSlideImageRenderer {
                 return true;
             });
         }
+        if (textDrawing != null && textDrawing.Height > height) {
+            (double x, double y) = textBox.PlaceFittingHeight(textDrawing.Height - height);
+            left += x;
+            top += y;
+        }
         if (CreateShapeDrawing(textBox, width, height, context, out string? reason, text: textDrawing) is { } frame) drawing.AddDrawingForClippedRendering(frame, left, top, null);
         else AddUnsupportedShapeDiagnostic(diagnostics, textBox, "Skipped the outline of a PowerPoint text shape because " + reason + ".");
         if (textDrawing != null) drawing.AddDrawingForClippedRendering(textDrawing, left, top, null);

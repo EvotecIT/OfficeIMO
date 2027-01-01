@@ -4,5 +4,5 @@
     "OfficeIMO.PowerPoint",
     "OfficeIMO.PowerPoint.Pdf"
   ],
-  "description": "Slide images and PDF files draw PowerPoint text in its columns and turned by 90 or 270 degrees where the shape asks for it, and report stacked letters, which are still drawn level. Lines end after hyphens, dashes and slashes instead of inside a word, and Japanese lines no longer start with a comma or full stop."
+  "description": "Slide images and PDF files end, size and space PowerPoint text lines as PowerPoint does: after hyphens and dashes, in whole point sizes, and with the stored line spacing reduction; shrinking text without a stored scale is fitted in PowerPoint's steps. They also draw text in columns and turned by 90 or 270 degrees, and report stacked letters, which are still drawn level."
 }

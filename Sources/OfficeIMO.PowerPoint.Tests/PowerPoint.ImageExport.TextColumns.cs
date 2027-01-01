@@ -5,19 +5,68 @@ namespace OfficeIMO.Tests {
     public partial class PowerPointImageExportTests {
         private const double TextFrameLeft = 40D, TextFrameTop = 30D, TextFrameWidth = 200D, TextFrameHeight = 100D;
 
-        [Fact]
-        public void PowerPointSlide_EndsLinesInsideWordsWhereAReaderExpectsIt() {
-            var endings = new HashSet<string>(StringComparer.Ordinal);
-            for (double width = 40D; width <= 200D; width += 5D) {
-                endings.UnionWith(Lines("A Round-trip", width));
-                foreach (string line in Lines("\u65E5\u672C\u8A9E\u3001\u65E5\u672C\u8A9E\u3001\u65E5\u672C\u8A9E", width))
-                    Assert.False(line.StartsWith("\u3001", StringComparison.Ordinal));
-            }
-            Assert.Contains("A Round-", endings);
+        // Measured in PowerPoint. Text ends a line at any letter only where a word is wider than the frame, so the frames hold each part.
+        [Theory]
+        [InlineData("AAAAAAAA-BBBBBBBB", "AAAAAAAA-|BBBBBBBB")]
+        [InlineData("AAAAAAAA\u2014BBBBBBBB", "AAAAAAAA\u2014|BBBBBBBB")]
+        [InlineData("AAAAAAAA\u00ADBBBBBBBB", "AAAAAAAA-|BBBBBBBB")]
+        [InlineData("A\u00ADB", "AB")]
+        [InlineData("AAAAAA AAAA/BBBBB", "AAAAAA|AAAA/BBBBB")]
+        [InlineData("AAAAAA BBBB\u00A0CCCC", "AAAAAA|BBBB CCCC")]
+        public void PowerPointSlide_EndsLinesInsideWordsWherePowerPointDoes(string text, string expected) {
+            IReadOnlyList<PowerPointTextSpanInfo> spans = ReadTextFrame(text, box => box.Width = OfficeLength.Points(90D));
+            Assert.Equal(expected, string.Join("|", ReadLines(spans)));
+        }
 
-            static IReadOnlyList<string> Lines(string text, double width) => ReadTextFrame(text, box => box.Width = OfficeLength.Points(width))
-                .GroupBy(span => Math.Round(span.Y, 2)).Select(line => string.Join(" ", line.OrderBy(span => span.X).Select(span => span.Text))
-                    .Replace("- ", "-")).ToList();
+        [Fact]
+        public void PowerPointSlide_KeepsJapaneseCommasOffTheStartOfALineOnlyInTextMarkedAsJapanese() {
+            Assert.False(StartsWithComma("ja-JP"));
+            Assert.True(StartsWithComma("en-US"));
+
+            static bool StartsWithComma(string language) {
+                bool found = false;
+                for (double width = 40D; width <= 140D; width += 5D) {
+                    found |= ReadLines(ReadTextFrame("\u65E5\u672C\u8A9E\u3001\u65E5\u672C\u8A9E\u3001\u65E5\u672C\u8A9E", box => {
+                        box.Width = OfficeLength.Points(width);
+                        box.Paragraphs[0].Runs[0].Language = language;
+                    })).Any(line => line.StartsWith("\u3001", StringComparison.Ordinal));
+                }
+                return found;
+            }
+        }
+
+        private static IReadOnlyList<string> ReadLines(IReadOnlyList<PowerPointTextSpanInfo> spans) => spans.GroupBy(span => Math.Round(span.Y, 2))
+            .OrderByDescending(line => line.Key).Select(line => string.Concat(line.OrderBy(span => span.X).Select(span => span.Text)).Trim()).ToList();
+
+        // Ten lines of 20 points fit 170 points at 85 percent, which is 17 points, with a fifth less line spacing.
+        [Theory]
+        [InlineData(1, OfficeDrawingTextDirection.Horizontal)]
+        [InlineData(2, OfficeDrawingTextDirection.Horizontal)]
+        [InlineData(1, OfficeDrawingTextDirection.Vertical)]
+        public void TextThatShrinksTakesTheStepPowerPointTakes(int columns, OfficeDrawingTextDirection direction) {
+            using PowerPointDocument presentation = PowerPointDocument.Create();
+            bool turned = direction != OfficeDrawingTextDirection.Horizontal;
+            double length = 170D / columns;
+            PowerPointTextBox box = presentation.AddSlide().AddTextBox("A", OfficeLength.Points(20D), OfficeLength.Points(20D),
+                OfficeLength.Points(turned ? length : 200D), OfficeLength.Points(turned ? 200D : length));
+            box.TextMargins(OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Zero);
+            for (int line = 1; line < 10; line++) box.AddParagraph("A");
+            box.FontSize = OfficeLength.Points(20D);
+            if (columns > 1) box.TextColumnCount = columns;
+            if (turned) box.TextDirection = direction;
+            box.TextAutoFit = PowerPointTextAutoFit.Normal;
+
+            AssertDrawn();
+            presentation.ToBytes();
+            Assert.Equal((85D, 20D), (box.TextAutoFitOptions!.Value.FontScalePercent!.Value, box.TextAutoFitOptions!.Value.LineSpaceReductionPercent!.Value));
+            AssertDrawn();
+
+            void AssertDrawn() {
+                IReadOnlyList<PowerPointTextSpanInfo> spans = presentation.Slides[0].CreateVisualSnapshot().TextSpans;
+                Assert.Equal(10, spans.Count);
+                Assert.All(spans, span => Assert.Equal(17D, span.FontSize, 3));
+                Assert.Equal(17D * 0.96D, turned ? spans[0].X - spans[1].X : spans[0].Y - spans[1].Y, 2);
+            }
         }
 
         [Theory]

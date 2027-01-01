@@ -127,7 +127,7 @@ internal static partial class OfficeTextLayoutEngine {
 
     private static IEnumerable<RichTextToken> CreateRichTextTokens(
         IReadOnlyList<OfficeRichTextRun> runs,
-        CancellationToken cancellationToken, bool preserveTabs = false) {
+        CancellationToken cancellationToken, bool preserveTabs = false, bool keepNoBreakSpaces = false) {
         int sourceOffset = 0;
         bool skipLeadingLineFeed = false;
         for (int i = 0; i < runs.Count; i++) {
@@ -173,7 +173,8 @@ internal static partial class OfficeTextLayoutEngine {
                     continue;
                 }
 
-                if (char.IsWhiteSpace(value)) {
+                // A word goes on across a no-break space, which is then drawn as a space.
+                if (char.IsWhiteSpace(value) && !(keepNoBreakSpaces && value is '\u00A0' or '\u202F')) {
                     foreach (RichTextToken token in FlushRichTextWord(run, word, wordStart)) {
                         yield return token;
                     }
