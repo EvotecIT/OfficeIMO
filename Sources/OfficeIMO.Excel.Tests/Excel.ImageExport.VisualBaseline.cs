@@ -66,7 +66,7 @@ namespace OfficeIMO.Tests
             Assert.DoesNotContain(svg.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("#63B3ED", System.Text.Encoding.UTF8.GetString(svg.Bytes), StringComparison.Ordinal);
             Assert.Contains("#7C3AED", System.Text.Encoding.UTF8.GetString(svg.Bytes), StringComparison.Ordinal);
-            Assert.Contains("#16A34A", System.Text.Encoding.UTF8.GetString(svg.Bytes), StringComparison.Ordinal);
+            Assert.Contains("#68A490", System.Text.Encoding.UTF8.GetString(svg.Bytes), StringComparison.Ordinal);
             AssertDiagnosticsBaseline(ConditionalBaselineName + ".diagnostics.txt", png.Diagnostics);
             AssertRasterBaseline(ConditionalBaselineName + ".png", png.Bytes);
             AssertTextBaseline(ConditionalBaselineName + ".svg", System.Text.Encoding.UTF8.GetString(svg.Bytes));
@@ -86,9 +86,9 @@ namespace OfficeIMO.Tests
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ConditionalIconSetUnsupported);
             Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
             Assert.DoesNotContain(svg.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
-            Assert.Contains("#16A34A", svgText, StringComparison.Ordinal);
-            Assert.Contains("#F59E0B", svgText, StringComparison.Ordinal);
-            Assert.Contains("#F97316", svgText, StringComparison.Ordinal);
+            Assert.Contains("#68A490", svgText, StringComparison.Ordinal);
+            Assert.Contains("#EAC282", svgText, StringComparison.Ordinal);
+            Assert.Contains("#E28C52", svgText, StringComparison.Ordinal);
             AssertDiagnosticsBaseline(ExpandedIconSetBaselineName + ".diagnostics.txt", png.Diagnostics);
             AssertRasterBaseline(ExpandedIconSetBaselineName + ".png", png.Bytes);
             AssertTextBaseline(ExpandedIconSetBaselineName + ".svg", svgText);
@@ -555,8 +555,8 @@ namespace OfficeIMO.Tests
             OfficeRasterImage image = VisualBaselineTestSupport.DecodePng(File.ReadAllBytes(pngPath), "Approved expanded-icon-set PNG baseline is not a supported PNG file.");
             Assert.True(image.Width >= 600, "Expanded-icon-set PNG baseline width is unexpectedly small.");
             Assert.True(image.Height >= 250, "Expanded-icon-set PNG baseline height is unexpectedly small.");
-            int greenPixels = CountPixelsNear(image, OfficeColor.FromRgb(22, 163, 74));
-            int orangePixels = CountPixelsNear(image, OfficeColor.FromRgb(249, 115, 22));
+            int greenPixels = CountPixelsNear(image, OfficeColor.FromRgb(104, 164, 144));
+            int orangePixels = CountPixelsNear(image, OfficeColor.FromRgb(226, 140, 82));
             Assert.True(greenPixels > 20, "Expanded-icon-set PNG baseline does not contain enough green icon pixels.");
             Assert.True(orangePixels > 20, "Expanded-icon-set PNG baseline does not contain enough orange icon pixels.");
 
@@ -565,8 +565,8 @@ namespace OfficeIMO.Tests
             Assert.Contains("Expanded Icon Sets", svg, StringComparison.Ordinal);
             Assert.Contains("Five arrows", svg, StringComparison.Ordinal);
             Assert.Contains("Four traffic", svg, StringComparison.Ordinal);
-            Assert.Contains("#F59E0B", svg, StringComparison.Ordinal);
-            Assert.Contains("#F97316", svg, StringComparison.Ordinal);
+            Assert.Contains("#EAC282", svg, StringComparison.Ordinal);
+            Assert.Contains("#E28C52", svg, StringComparison.Ordinal);
         }
 
         [Fact]

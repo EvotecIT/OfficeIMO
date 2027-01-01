@@ -71,26 +71,22 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void FeatureReport_Preflight_BlocksPdfExportForMixedHeaderFooterStyles() {
+        public void FeatureReport_Preflight_AllowsPdfExportForMixedHeaderFooterStyles() {
             string filePath = Path.Combine(_directoryWithFiles, "FeatureReport.Preflight.MixedHeaderFormatting.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Headers");
                 sheet.Cell(1, 1).Value("Report");
                 sheet.PageSetup.Header.Left.Text = "&BTotal";
-                sheet.PageSetup.Header.Center.Text = "Page &P";
+                sheet.PageSetup.Header.Center.Text = "&\"-,Italic\"&UPage&U &X&P&X &16of &KFF0000&S&N";
                 document.Save();
             }
 
             using (ExcelDocument document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 ExcelFeatureReport report = document.InspectFeatures();
 
-                Assert.False(report.Can(ExcelPreflightCapability.ExportPdfReport));
-
-                string diagnostics = string.Join(Environment.NewLine,
-                    report.GetCapabilityDiagnostics(ExcelPreflightCapability.ExportPdfReport));
-                Assert.Contains("PDF-unsupported header/footer formatting", diagnostics);
-                Assert.Contains("mixed header/footer formatting", diagnostics);
+                Assert.True(report.Can(ExcelPreflightCapability.ExportPdfReport));
+                Assert.DoesNotContain(report.Features, feature => feature.Name == "PDF-unsupported header/footer formatting" && feature.Count > 0);
             }
         }
 

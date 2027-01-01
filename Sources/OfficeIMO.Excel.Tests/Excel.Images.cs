@@ -305,15 +305,9 @@ namespace OfficeIMO.Tests {
             double regularWidth = image.Width.ToPixels();
             using ExcelDocument enlarged = SdkPackageSnapshot.EditAndLoad(document, package => SetDefaultWorkbookFont(package, "Consolas", 44));
             ExcelImage large = enlarged.Sheets[0].AddImage("A2:B2", imagePath, new OfficeIMO.Excel.ExcelImageOptions { Name = "LargeFontSizedRange" });
-            OfficeTrueTypeFont? font = OfficeTrueTypeFont.LoadFontFamilyForTextOrNull("Consolas", OfficeFontStyle.Regular, "0123456789", out _);
-            if (font?.MatchesFamilyName("Consolas") == true) {
-                Assert.True(large.Width.ToPixels() > regularWidth);
-            } else {
-                // An unavailable authored face keeps the portable seven-pixel
-                // digit fallback at either font size.
-                Assert.Equal(128, regularWidth);
-                Assert.Equal(regularWidth, large.Width.ToPixels());
-            }
+            // Excel's column width with Consolas 11, whether or not the font is installed.
+            Assert.Equal(2 * 72, regularWidth);
+            Assert.True(large.Width.ToPixels() > regularWidth);
         }
 
         private static void SetDefaultWorkbookFont(SpreadsheetDocument document, string fontName, double fontSize) {

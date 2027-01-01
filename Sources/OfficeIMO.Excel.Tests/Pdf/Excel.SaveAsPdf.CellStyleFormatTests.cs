@@ -501,11 +501,14 @@ public partial class Excel {
         Assert.Contains("100", text);
 
         string rawPdf = PdfOperatorSearchText.From(bytes);
-        int barFillCount = rawPdf.Split(new[] { "0.678 0.804 0.918 rg" }, StringSplitOptions.None).Length - 1;
-
-        Assert.Equal(2, barFillCount);
-        Assert.Contains(" re f", rawPdf, StringComparison.Ordinal);
+        // Each bar is a rectangle that its fade is clipped to. The lowest value has a tenth of the cell and the highest nine.
+        double[] widths = Regex.Matches(rawPdf, DataBarPattern).Cast<Match>()
+            .Select(bar => double.Parse(bar.Groups["width"].Value, CultureInfo.InvariantCulture)).ToArray();
+        Assert.Equal(3, widths.Length);
+        Assert.Equal(9D, widths.Max() / widths.Min(), 1);
     }
+
+    private const string DataBarPattern = @"(?<x>-?\d+(?:\.\d+)?) (?<y>-?\d+(?:\.\d+)?) (?<width>-?\d+(?:\.\d+)?) (?<height>-?\d+(?:\.\d+)?) re\s+W\s+n\s+/\S+ sh";
 
     [Fact]
     public void SaveAsPdf_ExcelWorkbook_Preserves_Negative_Conditional_DataBars() {
@@ -530,7 +533,7 @@ public partial class Excel {
         }
 
         string rawPdf = PdfOperatorSearchText.From(bytes);
-        MatchCollection barRects = Regex.Matches(rawPdf, @"0\.678 0\.804 0\.918 rg\s+(?<x>-?\d+(?:\.\d+)?) (?<y>-?\d+(?:\.\d+)?) (?<width>-?\d+(?:\.\d+)?) (?<height>-?\d+(?:\.\d+)?) re f");
+        MatchCollection barRects = Regex.Matches(rawPdf, DataBarPattern);
 
         Assert.Equal(2, barRects.Count);
         double firstX = double.Parse(barRects[0].Groups["x"].Value, CultureInfo.InvariantCulture);
@@ -576,7 +579,7 @@ public partial class Excel {
         Assert.Contains("Score", text);
         Assert.Contains("100", text);
 
-        var expected = new[] { OfficeColor.FromRgb(220, 38, 38), OfficeColor.FromRgb(245, 158, 11), OfficeColor.FromRgb(22, 163, 74) };
+        var expected = new[] { OfficeColor.FromRgb(214, 85, 50), OfficeColor.FromRgb(234, 194, 130), OfficeColor.FromRgb(104, 164, 144) };
         var primitives = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(bytes)).Pages[0].GetIdentityVisualPrimitives();
         var lights = primitives.Where(item => item.FillColor is OfficeColor color &&
             expected.Any(target => color.R == target.R && color.G == target.G && color.B == target.B)).OrderBy(item => item.Y).ToArray();

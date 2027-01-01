@@ -29,6 +29,9 @@ if ($RunMode -eq 'Publish' -and [Environment]::OSVersion.Platform -ne [PlatformI
 # Keep the generated loader in sync with the PowerForge.ModuleLoader package.
 Import-Module PSPublishModule -MinimumVersion 3.0.214 -Force -ErrorAction Stop
 
+# A module-only build keeps the version and the copyright year of the source manifest. A release sets both.
+$sourceManifest = Import-PowerShellDataFile "$PSScriptRoot/../PSWriteOffice.psd1"
+
 Build-Module -ModuleName 'PSWriteOffice' -Path "$PSScriptRoot/../.." -RunMode $RunMode {
     # Usual defaults as per standard module
     $Manifest = [ordered] @{
@@ -39,15 +42,13 @@ Build-Module -ModuleName 'PSWriteOffice' -Path "$PSScriptRoot/../.." -RunMode $R
         # ID used to uniquely identify this module
         GUID                   = 'd75a279d-30c2-4c2d-ae0d-12f1f3bf4d39'
         # Version number of this module.
-        ModuleVersion          = if ($IncludePackages) { '4.1.X' } else {
-            (Import-PowerShellDataFile "$PSScriptRoot/../PSWriteOffice.psd1").ModuleVersion
-        }
+        ModuleVersion          = if ($IncludePackages) { '4.1.X' } else { $sourceManifest.ModuleVersion }
         # Author of this module
         Author                 = 'Przemyslaw Klys'
         # Company or vendor of this module
         CompanyName            = 'Evotec'
         # Copyright statement for this module
-        Copyright              = "(c) 2011 - $((Get-Date).Year) Przemyslaw Klys @ Evotec. All rights reserved."
+        Copyright              = if ($IncludePackages) { "(c) 2011 - $((Get-Date).Year) Przemyslaw Klys @ Evotec. All rights reserved." } else { $sourceManifest.Copyright }
         # Description of the functionality provided by this module
         Description            = 'PowerShell document automation for Office, PDF, Project, Access, EPUB, iWork, OneNote, Jupyter notebooks, OpenDocument, email, and text formats. Create, edit, inspect, and convert through OfficeIMO without Microsoft Office installed.'
         # Tags applied to this module. These help with module discovery in online galleries.

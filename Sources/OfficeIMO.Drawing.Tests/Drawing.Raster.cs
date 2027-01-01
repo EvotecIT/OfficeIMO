@@ -579,14 +579,11 @@ namespace OfficeIMO.Tests {
             OfficeConditionalIconRenderer.DrawRaster(new OfficeRasterCanvas(quarter), 3, 3, 18, OfficeConditionalIconKind.QuarterOne, scale: 1D);
             OfficeConditionalIconRenderer.DrawRaster(new OfficeRasterCanvas(flag), 3, 3, 18, OfficeConditionalIconKind.GreenFlag, scale: 1D);
 
-            Assert.True(CountPixelsNear(circle, OfficeColor.FromRgb(220, 38, 38)) > 40);
-            Assert.True(CountPixelsNear(arrow, OfficeColor.FromRgb(22, 163, 74)) > 30);
-            Assert.True(CountPixelsNear(rating, OfficeColor.FromRgb(22, 163, 74)) > 30);
-            Assert.True(CountPixelsNear(quarter, OfficeColor.FromRgb(249, 115, 22)) > 20);
-            Assert.True(CountPixelsNear(flag, OfficeColor.FromRgb(22, 163, 74)) > 25);
-            Assert.True(CountPixelsNearAlpha(circle, OfficeColor.FromRgb(15, 23, 42), 8, 10, 70) > 0);
-            Assert.True(CountPixelsNearAlpha(arrow, OfficeColor.FromRgb(15, 23, 42), 8, 10, 70) > 0);
-            Assert.True(CountPixelsNearAlpha(rating, OfficeColor.FromRgb(15, 23, 42), 8, 10, 70) > 0);
+            Assert.True(CountPixelsNear(circle, OfficeColor.FromRgb(214, 85, 50)) > 40);
+            Assert.True(CountPixelsNear(arrow, OfficeColor.FromRgb(104, 164, 144)) > 30);
+            Assert.True(CountPixelsNear(rating, OfficeColor.FromRgb(104, 164, 144)) > 30);
+            Assert.True(CountPixelsNear(quarter, OfficeColor.FromRgb(80, 80, 80)) > 20);
+            Assert.True(CountPixelsNear(flag, OfficeColor.FromRgb(104, 164, 144)) > 25);
             Assert.Equal(0, circle.GetPixel(0, 0).A);
             Assert.Equal(0, arrow.GetPixel(0, 0).A);
             Assert.Equal(0, rating.GetPixel(0, 0).A);
@@ -604,10 +601,10 @@ namespace OfficeIMO.Tests {
             string svg = builder.ToString();
 
             Assert.DoesNotContain("<rect", svg, StringComparison.Ordinal);
-            // Five polygons draw the rating star and flag; the quarter pie is a curved path.
-            Assert.True(CountOccurrences(svg, "<polygon") >= 5, svg);
-            Assert.Contains("#F59E0B", svg, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains("#16A34A", svg, StringComparison.OrdinalIgnoreCase);
+            // Two polygons draw the rating star and flag; the quarter pie is a curved path.
+            Assert.True(CountOccurrences(svg, "<polygon") >= 2, svg);
+            Assert.Contains("#EAC282", svg, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("#68A490", svg, StringComparison.OrdinalIgnoreCase);
         }
 
         [Fact]

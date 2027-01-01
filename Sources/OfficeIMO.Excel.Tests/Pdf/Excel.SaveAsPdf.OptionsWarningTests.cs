@@ -57,7 +57,7 @@ public partial class Excel {
             sheet.Cell(2, 2).Value(10);
             sheet.Cell(3, 1).Value("Beta");
             sheet.Cell(3, 2).Value(20);
-            sheet.PageSetup.Header.Center.Text = "&U&\"Arial,Bold\"&14&KFF0000Styled &D &T &A";
+            sheet.PageSetup.Header.Center.Text = "&U&\"Arial,Bold\"&14&K01+000Styled &D &T &A";
             sheet.PageSetup.Footer.Right.Text = "Page &P of &N";
             sheet.AddChart(OfficeChartType.Bubble, ExcelChartDataRange.From(new[] { new ExcelChartSeriesRange("Values", "B2:B3", "B2:B3", "B2:B3") }),
                 new ExcelChartOptions { Column = 4, Title = "Unsupported Bubble Chart", Width = OfficeLength.Pixels(320), Height = OfficeLength.Pixels(180) });

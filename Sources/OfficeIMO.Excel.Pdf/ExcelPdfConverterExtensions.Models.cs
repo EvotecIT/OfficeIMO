@@ -115,13 +115,19 @@ namespace OfficeIMO.Excel.Pdf {
         }
 
         private sealed class ConditionalDataBarCell {
-            public ConditionalDataBarCell(string color, double startRatio, double ratio) {
+            public ConditionalDataBarCell(string color, string? endColor, double startRatio, double ratio, bool fadesLeft) {
                 Color = color;
+                EndColor = endColor;
+                FadesLeft = fadesLeft;
                 StartRatio = startRatio;
                 Ratio = ratio;
             }
 
             public string Color { get; }
+            /// <summary>The color a bar fades to, or null for a bar of one color.</summary>
+            public string? EndColor { get; }
+            /// <summary>Whether the bar of a negative value fades from right to left.</summary>
+            public bool FadesLeft { get; }
             public double StartRatio { get; }
             public double Ratio { get; }
         }
@@ -231,6 +237,22 @@ namespace OfficeIMO.Excel.Pdf {
             }
             /// <summary>The digit width of the workbook font in pixels, for columns without a stated width when the PDF has no program of that font.</summary>
             public Lazy<double>? WorkbookDigitWidthPixels { get; set; }
+
+            /// <summary>
+            /// The factors by which Excel prints the columns and rows wider and higher than it shows them. The sizes Excel shows
+            /// are the base of both, so a sheet with these factors ignores the digit widths above.
+            /// </summary>
+            public (double Columns, double Rows)? PrintScale {
+                get => _printScale;
+                set { _printScale = value; _columnEnds = _rowEnds = null; }
+            }
+            private (double Columns, double Rows)? _printScale;
+
+            /// <summary>The printed length in points of a horizontal distance on the sheet in pixels.</summary>
+            public double PrintedWidth(double pixels) => pixels * 0.75D * (_printScale?.Columns ?? 1D);
+
+            /// <summary>The printed length in points of a vertical distance on the sheet in pixels.</summary>
+            public double PrintedHeight(double pixels) => pixels * 0.75D * (_printScale?.Rows ?? 1D);
 
             /// <summary>Excel's automatic height for a source row without a stored height, or zero when it has the default height.</summary>
             public Func<int, double>? AutomaticRowHeight {

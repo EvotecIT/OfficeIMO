@@ -291,7 +291,8 @@ namespace OfficeIMO.Excel.Pdf {
                 }
 
                 string familyName = token.Split(new[] { ',' }, 2)[0];
-                RegisterWorksheetFontCandidate(familyName, pdfOptions, registeredFamilies, registeredFontSlots, options, sheetName);
+                // "-" stands for the body font of the workbook.
+                if (familyName.Trim() != "-") RegisterWorksheetFontCandidate(familyName, pdfOptions, registeredFamilies, registeredFontSlots, options, sheetName);
                 i = endIndex;
             }
         }
