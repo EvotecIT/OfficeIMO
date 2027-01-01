@@ -217,12 +217,14 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(chart.ToImage(new OfficeChartImageExportOptions()).Diagnostics, diagnostic => diagnostic.Code is OfficeDiagnosticCodes.ChartApproximation or OfficeDiagnosticCodes.UnsupportedChart);
         }
 
-        [Fact]
-        public void Test_ModernCharts_VisibleHistogramSeriesKeepTheirBinsWhenAnotherIsHidden() {
+        [Theory]
+        [InlineData(OfficeChartType.Histogram)]
+        [InlineData(OfficeChartType.Pareto)]
+        public void Test_ModernCharts_VisibleSeriesKeepTheirBinsWhenAnotherIsHidden(OfficeChartType type) {
             byte[] bytes;
             using (ExcelDocument document = ExcelDocument.Create()) {
                 double[] values = { 1D, 2D, 3D, 4D, 5D, 6D, 7D, 8D };
-                document.AddSheet("Values").AddChart(OfficeChartType.Histogram, new OfficeChartData(values.Select(value => "Row " + value), new[] {
+                document.AddSheet("Values").AddChart(type, new OfficeChartData(values.Select(value => "Row " + value), new[] {
                     new OfficeSeries("First", values), new OfficeSeries("Second", values)
                 }), new ExcelChartOptions { Row = 12 });
                 bytes = document.ToBytes();
@@ -230,7 +232,10 @@ namespace OfficeIMO.Tests {
             string part = Assert.Single(PackageEntries.Names(bytes), name => name.Contains("/extendedCharts/chart") && !name.Contains("_rels")), formula = string.Empty;
             bytes = PackageEntries.RewriteXml(bytes, part, root => {
                 int count = 2;
-                foreach (var binning in root.Descendants().Where(element => element.Name.LocalName == "binning").ToList()) {
+                // The columns of the chart add up names until they have bins.
+                foreach (var layout in root.Descendants().Where(element => element.Name.LocalName == "layoutPr").ToList()) {
+                    var binning = new System.Xml.Linq.XElement(layout.Name.Namespace + "binning", new System.Xml.Linq.XAttribute("intervalClosed", "r"));
+                    layout.ReplaceNodes(binning);
                     binning.Add(new System.Xml.Linq.XElement(binning.Name.Namespace + "binCount", new System.Xml.Linq.XAttribute("val", count)));
                     count += 2;
                 }
@@ -243,7 +248,7 @@ namespace OfficeIMO.Tests {
             reopened.Sheets.Single(sheet => sheet.Name == source[0]).ColumnHidden(source[1].TrimStart('$')[0] - 'A' + 1, true);
 
             Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
-            Assert.Equal("Second", snapshot.Data.Series.Single().Name);
+            Assert.Equal("Second", snapshot.Data.Series[0].Name);
             Assert.Equal(4, OfficeChartDrawingRenderer.Render(snapshot).Elements.OfType<OfficeDrawingText>().Count(text => text.Text.Contains(", ")));
         }
 

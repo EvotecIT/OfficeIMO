@@ -246,7 +246,7 @@ internal sealed record OfficeChartCalculation(OfficeChartType Kind) {
     /// <summary>The names of the series, by position, whose values are grouped by other names than those of the first.</summary>
     internal IReadOnlyDictionary<int, OfficeChartSeriesNames> Names { get; init; } = new Dictionary<int, OfficeChartSeriesNames>();
 
-    /// <summary>Leaves out the settings of hidden series, whose values are left out as well.</summary>
+    /// <summary>Leaves out the settings of hidden series, whose values are left out as well. The lines of a Pareto chart have no settings and are not counted.</summary>
     internal OfficeChartCalculation WithoutSeries(IReadOnlyList<bool> hidden) {
         return this with {
             SeriesBinnings = Keep(SeriesBinnings), Boxes = Keep(Boxes), BoxLines = Keep(BoxLines), Hierarchies = Keep(Hierarchies),
