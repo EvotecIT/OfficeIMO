@@ -58,29 +58,36 @@ public sealed class WordPdfMissingFontSelectionTests {
     }
 
     // The signature of a font for some scripts tells Word what draws its text, Latin letters included. One of several scripts is drawn like any other.
+    // Hebrew and Arabic count by their code pages, which come before every other script, and not in a font of all the alphabets.
     [Theory]
     [InlineData("00000003", "00000100", "MV Boli")]
     [InlineData("00008007", "00000000", "Mangal")]
     [InlineData("00100003", "00000000", "Nirmala UI")]
     [InlineData("00008003", "00000100", "Calibri")]
     [InlineData("00000003", "00000000", "Calibri")]
-    [InlineData("00002003", "00000008", "Arial")]
-    [InlineData("00002003", "00000008", "Sakkal Majalla", "roman")]
-    [InlineData("00000803", "00000000", "Times New Roman", "roman")]
-    [InlineData("00000803", "00000000", "Tahoma", "modern")]
-    public void MissingFontOfAScriptTakesTheFaceOfThatScript(string latin, string other, string expected, string family = "auto") {
+    [InlineData("00002003", "00000008", "Arial", "auto", "00000041")]
+    [InlineData("00002003", "00000008", "Sakkal Majalla", "roman", "00000041")]
+    [InlineData("00000803", "00000000", "Times New Roman", "roman", "00000021")]
+    [InlineData("00000803", "00000000", "Tahoma", "modern", "00000021")]
+    [InlineData("00002003", "00000100", "Arial", "auto", "00000041")]
+    [InlineData("00002003", "00000100", "MV Boli")]
+    [InlineData("00002003", "00000000", "Calibri")]
+    [InlineData("00002003", "00000000", "Calibri", "auto", "000001FF")]
+    public void MissingFontOfAScriptTakesTheFaceOfThatScript(string latin, string other, string expected, string family = "auto", string codePages = "00000001") {
         using WordDocument document = WordDocument.Create();
         WordPartXml.EditFonts(document, fonts => fonts.Append(new W.Font(new W.Panose1Number { Val = "00000000000000000000" },
             new W.FontCharSet { Val = "00" }, new W.FontFamily { Val = new W.FontFamilyValues(family) }, new W.Pitch { Val = W.FontPitchValues.Variable },
             new W.FontSignature { UnicodeSignature0 = latin, UnicodeSignature1 = "00000000", UnicodeSignature2 = other, UnicodeSignature3 = "00000000",
-                CodePageSignature0 = "00000001", CodePageSignature1 = "00000000" }) { Name = Missing }));
+                CodePageSignature0 = codePages, CodePageSignature1 = "00000000" }) { Name = Missing }));
         document.AddParagraph("Sample").EditRun(run => run.RunProperties = new W.RunProperties(new W.RunFonts { Ascii = Missing, HighAnsi = Missing }));
         var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
         foreach (string available in new[] { "Arial", "Calibri", "Mangal", "MV Boli", "Nirmala UI", "Sakkal Majalla", "Tahoma", "Times New Roman" })
             options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(available, ManagedTextShapingTestAssets.CreateFont('S', 'a', 'm', 'p', 'l', 'e')));
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = options })
             .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
-        Assert.All(pdf.GetPage(1).Letters, letter => Assert.Contains(expected.Replace(" ", ""), letter.FontName!.Replace(" ", ""), StringComparison.Ordinal));
+        var letters = pdf.GetPage(1).Letters;
+        Assert.Equal("Sample", string.Concat(letters.Select(letter => letter.Value)));
+        Assert.All(letters, letter => Assert.Contains(expected.Replace(" ", ""), letter.FontName!.Replace(" ", ""), StringComparison.Ordinal));
     }
 
     // The same holds for the font of the document defaults, which text without a font of its own and empty lines have.
@@ -88,11 +95,13 @@ public sealed class WordPdfMissingFontSelectionTests {
     public void MissingDefaultFontIsDrawnLikeAnyMissingFont() {
         if (!PdfEmbeddedFontFamily.TryFromSystem("Cambria", out _)) return;
         using WordDocument document = WordDocument.Create();
-        WordPartXml.EditStyles(document, styles => styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!.RunFonts = new W.RunFonts { Ascii = "Inter", HighAnsi = "Inter" });
+        WordPartXml.EditStyles(document, styles => styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!.RunFonts = new W.RunFonts { Ascii = Missing, HighAnsi = Missing });
         document.AddParagraph("Sample");
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
             .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
-        Assert.All(pdf.GetPage(1).Letters, letter => Assert.Contains("Cambria", letter.FontName!, StringComparison.Ordinal));
+        var letters = pdf.GetPage(1).Letters;
+        Assert.Equal("Sample", string.Concat(letters.Select(letter => letter.Value)));
+        Assert.All(letters, letter => Assert.Contains("Cambria", letter.FontName!, StringComparison.Ordinal));
     }
 
     // Word leaves the Courier and Times that macOS installs aside.

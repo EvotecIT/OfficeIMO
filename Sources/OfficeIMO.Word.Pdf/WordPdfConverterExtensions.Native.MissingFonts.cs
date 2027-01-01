@@ -126,8 +126,8 @@ namespace OfficeIMO.Word.Pdf {
         /// entry declares the characters of one of these scripts. Returns null for a font of none of them or of several.
         /// </summary>
         private static string[]? GetNativeScriptFaces(OfficeXmlNode signature, string? family) {
-            string[]? result = GetNativeRightToLeftFaces(signature, family);
-            if (result != null) return result;
+            if (GetNativeRightToLeftFaces(signature, family) is { } rightToLeft) return rightToLeft;
+            string[]? result = null;
             foreach ((string word, uint ranges, string[] families) in NativeScriptFaces) {
                 if (!uint.TryParse(signature.WAttr(word), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out uint declared) ||
                     (declared & ranges) == 0) continue;
@@ -137,11 +137,12 @@ namespace OfficeIMO.Word.Pdf {
             return result;
         }
 
-        // Word draws a font of Hebrew or Arabic letters, and at most of Latin, Greek and Cyrillic ones besides, by its family.
+        // Word draws a font with a Hebrew or Arabic code page by its family, whatever characters it declares. A font that has the
+        // Central European, Cyrillic, Greek and Turkish code pages too is a general text font, and one of an East Asian or symbol page is neither.
         private static string[]? GetNativeRightToLeftFaces(OfficeXmlNode signature, string? family) {
-            const uint hebrew = 0x00000800, arabic = 0x00002000, others = 0x800002BF;
-            if (!uint.TryParse(signature.WAttr("usb0"), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out uint declared) ||
-                (declared & (hebrew | arabic)) == 0 || (declared & ~(hebrew | arabic | others)) != 0) return null;
+            const uint hebrew = 0x20, arabic = 0x40, general = 0x1E, eastAsianOrSymbol = 0x803E0000;
+            if (!uint.TryParse(signature.WAttr("csb0"), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out uint declared) ||
+                (declared & (hebrew | arabic)) == 0 || (declared & general) == general || (declared & eastAsianOrSymbol) != 0) return null;
             return family switch {
                 "roman" => (declared & hebrew) != 0 ? new[] { "Times New Roman" } : new[] { "Sakkal Majalla", "Times New Roman" },
                 "modern" => new[] { "Tahoma" },
