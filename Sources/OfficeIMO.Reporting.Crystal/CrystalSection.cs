@@ -69,6 +69,8 @@ public sealed class CrystalReportObject {
     public string? HeadingFor { get; internal set; }
     /// <summary>Formula references that control the object.</summary>
     public IReadOnlyList<(string Property, string Formula)> Conditions { get; internal set; } = [];
+    /// <summary>Numeric color rules in priority order. A null background retains the object's original fill.</summary>
+    public IReadOnlyList<(string Comparison, decimal Threshold, int TextRgb, int? BackgroundRgb)> Highlights { get; internal set; } = [];
     /// <summary>The object's background, when set.</summary>
     public int? BackgroundRgb { get; internal set; }
     /// <summary>Horizontal rules or a full frame, including shadow and line color, when present.</summary>

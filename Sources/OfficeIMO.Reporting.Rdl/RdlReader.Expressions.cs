@@ -4,7 +4,7 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Rdl;
 
 internal sealed partial class RdlReader {
-    private const int MaxExpressionDepth = 64;
+    internal const int MaxExpressionDepth = 64;
 
     private enum RdlOperator {
         Constant, Parameter, ParameterLabel, ParameterCount, PageNumber, PageCount, ExecutionTime,

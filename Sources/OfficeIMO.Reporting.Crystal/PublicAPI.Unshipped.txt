@@ -81,6 +81,7 @@ OfficeIMO.Reporting.Crystal.CrystalReportObject.Field.get -> string?
 OfficeIMO.Reporting.Crystal.CrystalReportObject.Groups.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reporting.Crystal.CrystalOrder!>!
 OfficeIMO.Reporting.Crystal.CrystalReportObject.HeadingFor.get -> string?
 OfficeIMO.Reporting.Crystal.CrystalReportObject.HeightTwips.get -> int?
+OfficeIMO.Reporting.Crystal.CrystalReportObject.Highlights.get -> System.Collections.Generic.IReadOnlyList<(string! Comparison, decimal Threshold, int TextRgb, int? BackgroundRgb)>!
 OfficeIMO.Reporting.Crystal.CrystalReportObject.Kind.get -> string!
 OfficeIMO.Reporting.Crystal.CrystalReportObject.LeftTwips.get -> int?
 OfficeIMO.Reporting.Crystal.CrystalReportObject.Measures.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reporting.Crystal.CrystalTotal!>!

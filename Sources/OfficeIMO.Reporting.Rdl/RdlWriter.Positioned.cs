@@ -560,7 +560,7 @@ internal sealed partial class RdlWriter {
         if (scope is not (PositionedScope.PageFirstRecord or PositionedScope.PageLastRecord) ||
             entry is not ReportPositionedBandItem { SuppressesIfBlank: true, Items.Count: 1 } band ||
             band.Items[0] is not ReportTextItem { Runs.Count: 1, HasTextConditions: false, DisplayText: null,
-                HasOpaqueConditionalAppearance: false, CurrencyHighlights: null, SuppressZeroDisplay: false,
+                HasOpaqueConditionalAppearance: false, NumericHighlights: null, SuppressZeroDisplay: false,
                 Appearance: { Frame: false, BackgroundRgb: null } } text || text.Decoration != default || text.FormatForRun(0).Pattern is not null) {
             return null;
         }

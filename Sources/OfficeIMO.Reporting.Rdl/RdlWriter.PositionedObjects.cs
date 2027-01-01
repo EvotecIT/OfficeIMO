@@ -282,7 +282,12 @@ internal sealed partial class RdlWriter {
         PositionedBinding binding, PositionedScope scope, string location) {
         string? foreground = text.Appearance.TextRgb is int ink ? Color(ink) : null;
         string? background = text.Appearance.BackgroundRgb is int fill ? Color(fill) : null;
-        if (text.CurrencyHighlights is not { Rules.Count: > 0 } highlights) return (foreground, background);
+        if (text.NumericHighlights is not { Rules.Count: > 0 } highlights) return (foreground, background);
+        // Each rule adds a nested If, inside the outer null guard and around the numeric conversion.
+        if (highlights.Rules.Count > RdlReader.MaxExpressionDepth - 3) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_APPEARANCE", location,
+                "The highlight rules exceed the supported RDL expression depth.");
+        }
         string? fieldName = text.Runs.Count == 1 ? text.Runs[0].Definition switch {
             ReportExpressionDefinition.Field field => field.Name,
             ReportExpressionDefinition.Sum sum => sum.FieldName,
@@ -290,9 +295,10 @@ internal sealed partial class RdlWriter {
         } : null;
         if (IsPositionedPageScope(scope) || fieldName is null ||
             binding.Dataset.FieldTypes?.TryGetValue(fieldName, out Type? type) != true ||
-            type != typeof(decimal) || !values[0].Value.StartsWith("=", StringComparison.Ordinal)) {
+            (type != typeof(decimal) && type != typeof(short) && type != typeof(int)) ||
+            !values[0].Value.StartsWith("=", StringComparison.Ordinal)) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_APPEARANCE", location,
-                "The Crystal highlights require a single typed decimal field or summary.");
+                "The Crystal highlights require a single typed decimal or integer field or summary.");
         }
 
         string value = values[0].Value.Substring(1);
@@ -301,7 +307,7 @@ internal sealed partial class RdlWriter {
                 ? ColorExpression(background, rule => rule.BackgroundRgb is int rgb ? Color(rgb) : null)
                 : background);
 
-        string ColorExpression(string? fallback, Func<ReportCurrencyHighlight, string?> select) {
+        string ColorExpression(string? fallback, Func<ReportNumericHighlight, string?> select) {
             string defaultColor = fallback is null ? "Nothing" : VbString(fallback);
             string result = defaultColor;
             foreach (var rule in highlights.Rules.Reverse()) {

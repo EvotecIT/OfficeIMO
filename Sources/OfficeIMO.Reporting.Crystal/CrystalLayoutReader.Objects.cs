@@ -46,7 +46,7 @@ internal sealed partial class CrystalLayoutReader {
         bool isFixedRightAlignedTitle = false;
         int flowRunCount = 0;
         string? flowLabel = null;
-        ReportCurrencyHighlights? highlights = null;
+        ReportNumericHighlights? highlights = null;
         ReportTextConditions? conditions = null;
         bool usesInlineTabs = false;
         bool reportDates = false;
@@ -176,8 +176,9 @@ internal sealed partial class CrystalLayoutReader {
                 alignment = ReportTextAlignment.NumericRight;
             }
             if (highlightCount != 0) {
-                Require(fieldType == CrystalSavedFieldType.Currency, "Highlights on a non-currency field");
-                Require(font.ColorCondition is null, "Combined conditional font and currency highlights");
+                Require(fieldType is CrystalSavedFieldType.Int16 or CrystalSavedFieldType.Int32
+                    or CrystalSavedFieldType.Currency or CrystalSavedFieldType.Number, "Highlights on a non-numeric field");
+                Require(font.ColorCondition is null, "Combined conditional font color and numeric highlights");
                 highlights = ReadHighlights(records, highlightCount);
             }
             Require(records.ReadRecord(0x00a0, Schema).Remaining == 0, "Field object boundary");
@@ -191,7 +192,7 @@ internal sealed partial class CrystalLayoutReader {
             isFieldHeading, new ReportTextAppearance(font.Italic, font.Color, border.Fill, border.Frame, border.Shadow) {
                 FontFamily = font.Name,
                 BorderRgb = border.Rgb
-            }, clipOverflow: clipOverflow, flowRunCount: flowRunCount, flowLabel: flowLabel, currencyHighlights: highlights,
+            }, clipOverflow: clipOverflow, flowRunCount: flowRunCount, flowLabel: flowLabel, numericHighlights: highlights,
             conditions: conditions, runFormats: runFormats) {
                 DeferToDetailPage = detailPageText,
                 NumberCulture = formatting.Culture,

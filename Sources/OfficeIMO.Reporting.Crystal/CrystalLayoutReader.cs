@@ -36,6 +36,7 @@ internal sealed partial class CrystalLayoutReader {
     private readonly List<ReportSpanningBox> _spanningBoxes = new();
     private readonly List<ReportPageVerticalLine> _pageVerticalLines = new();
     private int _remainingCharacters;
+    private int _remainingHighlightRules;
     private bool _requiresPageScope;
     private bool UsesLegacyPositionedLayout => _isVersionTen && (!_subreport || _embeddedBand == ReportBandKind.PageHeader);
     private bool _usesImpactTitle;
@@ -97,6 +98,7 @@ internal sealed partial class CrystalLayoutReader {
         _embeddedBand = embeddedBand;
         _positionedSubreports = positionedSubreports;
         _remainingCharacters = limits.MaxTextCharacters;
+        _remainingHighlightRules = limits.MaxItems;
     }
 
     internal static ReportDocument Read(byte[] data, IReadOnlyList<CrystalDatabaseField> fields, CrystalCompiledDefinition compiled,
