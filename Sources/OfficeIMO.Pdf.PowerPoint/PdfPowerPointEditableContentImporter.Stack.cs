@@ -8,7 +8,7 @@ public static partial class PdfPowerPointConverterExtensions {
     private const double WideGapInEms = 1.5D, FractionGapInEms = 0.45D, CellGapInEms = 0.7D;
 
     /// <summary>A text box to write: a group of lines, or one line of its own.</summary>
-    private sealed record EditableText(PdfCore.PdfLogicalTextBlock Block, TextGroup? Group, IReadOnlyList<PdfCore.PdfLogicalTextRun>? PartialRuns, EditableBounds Bounds, double Order);
+    private sealed record EditableText(PdfCore.PdfLogicalTextBlock Block, TextGroup? Group, bool Partial, EditableBounds Bounds, double Order);
 
     private sealed class EditableStack {
         internal int Shapes { get; set; }
@@ -247,22 +247,19 @@ public static partial class PdfPowerPointConverterExtensions {
         foreach (PdfCore.PdfLogicalTextBlock block in page.TextBlocks.Concat(artifacts)) {
             cancellationToken.ThrowIfCancellationRequested();
             if (tables.Holds(block)) continue;
-            IReadOnlyList<PdfCore.PdfLogicalTextRun>? partialRuns = null;
-            if (!CanReconstructEditableTextBlock(block, page)) {
+            bool partial = !CanReconstructEditableTextBlock(block, page);
+            if (partial) {
                 // Keep the runs that can be projected (for example the letters next to a colour emoji glyph)
                 // instead of dropping the whole line; the omission is still reported.
                 omitted++;
-                partialRuns = block.Runs
-                    .Where(run => run.SourceSpan != null && run.SourceSpan.CanProjectReadableText(page) && !string.IsNullOrWhiteSpace(run.Text))
-                    .ToArray();
-                if (partialRuns.Count == 0) continue;
+                if (!block.Spans.Any(span => !string.IsNullOrWhiteSpace(span.Text) && span.CanProjectReadableText(page))) continue;
             }
             groups.TryGetValue(block, out TextGroup? group);
             if (group != null && !planned.Add(group)) continue;
             // Labels that only share a line, such as two headings side by side, get a box each.
-            if (group == null && partialRuns == null && page.RotationDegrees == 0 && page.SplitAtWideGaps(block, SurroundsOtherText(page, block) ? FractionGapInEms : rows.Contains(block) || IsRowOfFigures(page, block) ? CellGapInEms : WideGapInEms) is { Count: > 1 } pieces) {
+            if (group == null && !partial && page.RotationDegrees == 0 && page.SplitAtWideGaps(block, SurroundsOtherText(page, block) ? FractionGapInEms : rows.Contains(block) || IsRowOfFigures(page, block) ? CellGapInEms : WideGapInEms) is { Count: > 1 } pieces) {
                 foreach (PdfCore.PdfLogicalTextBlock piece in pieces) {
-                    texts.Add(new EditableText(piece, null, null, MapTextLine(page, piece, placement), piece.Spans.Max(static span => span.PaintOrder)));
+                    texts.Add(new EditableText(piece, null, false, MapTextLine(page, piece, placement), piece.Spans.Max(static span => span.PaintOrder)));
                 }
                 continue;
             }
@@ -270,7 +267,7 @@ public static partial class PdfPowerPointConverterExtensions {
             EditableBounds bounds = MapTextLine(page, lines[0], placement);
             for (int index = 1; index < lines.Length; index++) bounds = bounds.Union(MapTextLine(page, lines[index], placement));
             double order = lines.SelectMany(static line => line.Spans).Select(static span => span.PaintOrder).DefaultIfEmpty(double.MaxValue).Max();
-            texts.Add(new EditableText(block, group, partialRuns, bounds, order));
+            texts.Add(new EditableText(block, group, partial, bounds, order));
         }
         return texts;
     }
@@ -316,9 +313,9 @@ public static partial class PdfPowerPointConverterExtensions {
         textBox.StrokeColor = OfficeColor.White;
         textBox.StrokeOpacity = 0D;
         double typographyScale = GetEditableTypographyScale(page, placement.Scale);
-        if (text.PartialRuns == null && PdfCore.PdfLogicalInlineText.Segment(new[] { block }, page.Links, keepsApart: links.DrawnLinesDiffer, getRuns: links.GetRuns) is { Count: > 0 } segments) {
+        if (!text.Partial && PdfCore.PdfLogicalInlineText.Segment(new[] { block }, page.Links, keepsApart: links.DrawnLinesDiffer, getRuns: links.GetRuns) is { Count: > 0 } segments) {
             WriteSegments(textBox.Paragraphs[0], segments, block.FontSize, typographyScale, links, new[] { block });
-        } else ApplyEditableTextRuns(textBox, block, typographyScale, links, cancellationToken, text.PartialRuns);
+        } else ApplyEditableTextRuns(textBox, block, typographyScale, links, cancellationToken, text.Partial ? page : null);
         if (Math.Abs(visualRotation) > 0.01D) {
             textBox.Rotation = visualRotation;
         }

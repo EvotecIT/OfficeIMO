@@ -5,5 +5,5 @@
     "OfficeIMO.OpenDocument",
     "OfficeIMO.Pdf.PowerPoint"
   ],
-  "description": "PowerPoint and PDF files converted to ODP keep their bullets, numbers, list levels, indents, and the space before and after paragraphs, also those that come from the layout. Titles and placeholders keep the font, size and bold text of their layout, and links have the link color of the theme. Lists in table cells are kept in both directions, and the text and paragraphs of an ODP table cell include its lists."
+  "description": "PowerPoint and PDF files converted to ODP keep their bullets, numbers, indents and paragraph spacing, also in table cells, and the font, size and link color that come from the layout and theme. Text that a PDF page cuts off is no longer written to the slide when the words beside it have the same style."
 }

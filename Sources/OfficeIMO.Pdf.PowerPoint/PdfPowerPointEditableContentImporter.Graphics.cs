@@ -211,9 +211,10 @@ public static partial class PdfPowerPointConverterExtensions {
                 placed.Shape.FillOpacity = (placed.Shape.FillOpacity ?? 1D) * opacity;
                 placed.Shape.StrokeOpacity = (placed.Shape.StrokeOpacity ?? 1D) * opacity;
             }
-            if (BelongsToText(placed)) return Settle();
             EditableBounds bounds = _placement.Map(placed.X, placed.Y, placed.Shape.Width, placed.Shape.Height);
-            if (_tableBounds.Any(table => table.Inflate(2D * _placement.Scale).ContainsCenterOf(bounds) || table.OverlapFractionOf(bounds) >= 0.6D)) {
+            bool inTable = _tableBounds.Any(table => table.Inflate(2D * _placement.Scale).ContainsCenterOf(bounds) || table.OverlapFractionOf(bounds) >= 0.6D);
+            if (BelongsToText(placed, inTable)) return Settle();
+            if (inTable) {
                 // Cell fills and rules are carried by the native table.
                 return Settle();
             }
@@ -232,7 +233,7 @@ public static partial class PdfPowerPointConverterExtensions {
         }
 
         /// <summary>Whether a line is drawn right under or through whole pieces of text, which carry it from then on.</summary>
-        private bool BelongsToText(OfficeDrawingShape line) {
+        private bool BelongsToText(OfficeDrawingShape line, bool inTable) {
             OfficeShape shape = line.Shape;
             double left = line.X, right = line.X + shape.Width, middle = line.Y + shape.Height / 2D;
             double thickness = shape.Kind == OfficeShapeKind.Line ? Math.Max(shape.Height, shape.StrokeWidth) : shape.Height;
@@ -247,9 +248,12 @@ public static partial class PdfPowerPointConverterExtensions {
                 PdfCore.PdfTextSpan[] covered = FindCoveredSpans(text, left, right, size * 0.25D);
                 if (covered.Length == 0) continue;
                 OfficeColor color = (shape.Kind == OfficeShapeKind.Line ? shape.StrokeColor : shape.FillColor) ?? OfficeColor.Black;
+                double opacity = color.A / 255D * ((shape.Kind == OfficeShapeKind.Line ? shape.StrokeOpacity : shape.FillOpacity) ?? 1D);
                 bool ownColor = covered.Any(span => !SameColor(span.Color ?? OfficeColor.Black, color));
-                // A slide draws its underline a twentieth of the letters thick. A bar, and one in another colour that is clearly thicker or lower, stays a line.
-                if (thickness > size * 0.15D || ownColor && (struck || color.A < byte.MaxValue || (shape.FillOpacity ?? 1D) * (shape.StrokeOpacity ?? 1D) < 1D || thickness > size * 0.09D || below > 0.2D)) {
+                // A slide draws its underline a twentieth of the letters thick. A bar, one in another colour that is clearly
+                // thicker or lower, and one that shows through more than the text stay lines. A table has no lines of its own, so a bar in it becomes the underline.
+                if (thickness > size * 0.15D && (ownColor || !inTable) || covered.Any(span => (span.Color?.A ?? byte.MaxValue) / 255D - opacity > 0.02D) ||
+                    ownColor && (struck || opacity < 1D || thickness > size * 0.09D || below > 0.2D)) {
                     _links.AddDrawnLine(covered, new DrawnLine(left, right, struck, color, Kept: true));
                     return false;
                 }
