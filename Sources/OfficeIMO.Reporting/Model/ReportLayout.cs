@@ -56,7 +56,8 @@ internal abstract record PlacedReportItem(ReportRectangle Rectangle) {
     internal virtual long PlacementWork => 1L + (ToolTip?.Length ?? 0) + (Hyperlink?.Length ?? 0);
 }
 
-internal readonly record struct PlacedReportTextRun(string Text, bool Bold, int? TextRgb);
+internal readonly record struct PlacedReportTextRun(string Text, bool Bold, int? TextRgb,
+    bool Italic = false, bool Underline = false);
 
 internal sealed record PlacedReportText(ReportRectangle Rectangle, string Value, double FontSize, ReportTextAlignment Alignment,
     bool Bold = false, ReportTextDecoration Decoration = default, bool IsFieldHeading = false) : PlacedReportItem(Rectangle) {

@@ -340,6 +340,8 @@ internal sealed class ReportFixedHtmlWriter {
             foreach (var run in runs) {
                 if (run.Text.Length == 0) continue;
                 string runStyle = (run.Bold ? "font-weight:bold;" : string.Empty)
+                    + (run.Italic ? "font-style:italic;" : string.Empty)
+                    + (run.Underline ? "text-decoration:underline;" : string.Empty)
                     + (run.TextRgb is int color ? "color:" + Color(color) + ";" : string.Empty);
                 if (runStyle.Length == 0) {
                     _writer.WriteString(run.Text);

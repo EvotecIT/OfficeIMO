@@ -66,11 +66,11 @@ internal sealed partial class ReportDocxWriter {
         }
         SetText(run, part.Text, source.Appearance.FontFamily ?? "Arial", location);
         if (part.Bold || source.IsFieldHeading) run.Bold = true;
-        if (source.Appearance.Italic) run.Italic = true;
+        if (source.Appearance.Italic || part.Italic) run.Italic = true;
         if (part.TextRgb is int rgb) run.Color = Color(rgb);
         run.FontSize = OfficeLength.Points(halfPoints / 2);
         run.FontSizeComplexScript = OfficeLength.Points(halfPoints / 2);
-        if (source.Decoration.Underline) run.UnderlineStyle = OfficeTextDecorationStyle.Single;
+        if (source.Decoration.Underline || part.Underline) run.UnderlineStyle = OfficeTextDecorationStyle.Single;
         if (source.Appearance.BackgroundRgb is int fill) run.BackgroundColor = Color(fill);
     }
 

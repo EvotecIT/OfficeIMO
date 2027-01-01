@@ -182,9 +182,13 @@ internal sealed class ReportFlowHtmlWriter {
                 _writer.WriteAttributeString("style", CssColor("color", run.TextRgb));
             }
             bool bold = run.Bold || text.IsFieldHeading;
+            if (run.Italic && !text.Appearance.Italic) _writer.WriteStartElement("em");
+            if (run.Underline && !text.Decoration.Underline) _writer.WriteStartElement("u");
             if (bold) _writer.WriteStartElement("strong");
             _writer.WriteString(run.Text);
             if (bold) _writer.WriteFullEndElement();
+            if (run.Underline && !text.Decoration.Underline) _writer.WriteFullEndElement();
+            if (run.Italic && !text.Appearance.Italic) _writer.WriteFullEndElement();
             if (changedInk) _writer.WriteFullEndElement();
         }
         if (text.Appearance.Italic) _writer.WriteFullEndElement();
