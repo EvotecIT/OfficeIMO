@@ -11,16 +11,21 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var right = new PageMarginAxisState(rightBox, rightSize, availableExtent, vertical);
         var result = Resolve();
         bool changed = false;
-        ApplyConstraint(ref left, result.Left, maximum: true);
-        ApplyConstraint(ref center, result.Center, maximum: true);
-        ApplyConstraint(ref right, result.Right, maximum: true);
-        if (changed) result = Resolve();
-        changed = false;
-        ApplyConstraint(ref left, result.Left, maximum: false);
-        ApplyConstraint(ref center, result.Center, maximum: false);
-        ApplyConstraint(ref right, result.Right, maximum: false);
-        if (changed) result = Resolve();
+        // Fixing one box gives its neighbours more or less space, which can push them over their own limit.
+        // A fixed box stays inside its limits, so three passes settle the strip.
+        for (int pass = 0; pass < 3; pass++) {
+            if (!ApplyConstraints(maximum: true) && !ApplyConstraints(maximum: false)) break;
+            result = Resolve();
+        }
         return result;
+
+        bool ApplyConstraints(bool maximum) {
+            changed = false;
+            ApplyConstraint(ref left, result.Left, maximum);
+            ApplyConstraint(ref center, result.Center, maximum);
+            ApplyConstraint(ref right, result.Right, maximum);
+            return changed;
+        }
 
         (double Left, double Center, double Right) Resolve() {
             CheckCancellation();
@@ -42,10 +47,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         void ApplyConstraint(ref PageMarginAxisState state, double outerExtent, bool maximum) {
-            double? limit = maximum ? state.MaximumConstraint : state.MinimumConstraint;
+            // A minimum above the maximum wins.
+            double? limit = maximum && state.MaximumConstraint < state.MinimumConstraint || !maximum
+                ? state.MinimumConstraint : state.MaximumConstraint;
             if (!state.Generated || !limit.HasValue) return;
             double contentExtent = Math.Max(0D, outerExtent - state.Margins - state.Insets);
-            if (maximum ? contentExtent <= limit.Value : contentExtent >= limit.Value) return;
+            if (maximum ? contentExtent <= limit.Value + 0.0001D : contentExtent >= limit.Value - 0.0001D) return;
             state = state.WithContentExtent(limit.Value);
             changed = true;
         }
@@ -70,8 +77,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         internal PageMarginAxisState(HtmlCssPageMarginTemplate? box, PageMarginIntrinsicSize size, double availableExtent, bool vertical) {
             Generated = size.Generated;
             HtmlRenderBoxStyle? style = box?.Typography;
-            if (Generated && style != null && !vertical && style.HasIntrinsicWidths)
-                style = ApplyIntrinsicWidthValues(style, size.Minimum, size.Maximum, availableExtent);
+            if (Generated && style != null)
+                style = vertical ? ApplyPageMarginIntrinsicHeights(box!, size, availableExtent)
+                    : ApplyIntrinsicWidthValues(style, size.Minimum, size.Maximum, availableExtent);
             Insets = Generated && style != null ? vertical ? style.VerticalInsets : style.HorizontalInsets : 0D;
             // Auto margins have used value zero on the variable axis.
             Margins = Generated && style != null ? vertical
@@ -83,17 +91,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
             double borderBoxInsets = style?.BorderBox == true ? Insets : 0D;
             double? ContentExtent(double? value) => value.HasValue
                 ? Math.Max(0D, value.Value - borderBoxInsets) : null;
-            double? authored = vertical && style != null
-                ? style.IntrinsicHeight ? size.Maximum + borderBoxInsets : style.ExplicitHeight
-                : style?.ExplicitWidth;
-            double? width = Generated ? ContentExtent(authored) : 0D;
+            double? width = Generated ? ContentExtent(vertical ? style?.ExplicitHeight : style?.ExplicitWidth) : 0D;
             OuterExtent = width.HasValue ? width.Value + Insets + Margins : null;
             OuterMinimum = (width ?? size.Minimum) + Insets + Margins;
             OuterMaximum = (width ?? size.Maximum) + Insets + Margins;
-            MinimumConstraint = Generated ? ContentExtent(vertical && style != null
-                ? style.IntrinsicMinHeight ? size.Minimum + borderBoxInsets : style.MinHeight : style?.MinWidth) : null;
-            MaximumConstraint = Generated ? ContentExtent(vertical && style != null
-                ? style.IntrinsicMaxHeight ? size.Maximum + borderBoxInsets : style.MaxHeight : style?.MaxWidth) : null;
+            MinimumConstraint = Generated ? ContentExtent(vertical ? style?.MinHeight : style?.MinWidth) : null;
+            MaximumConstraint = Generated ? ContentExtent(vertical ? style?.MaxHeight : style?.MaxWidth) : null;
         }
 
         internal PageMarginAxisState(bool generated, double minimum, double maximum, double? width, double outerEdges) {

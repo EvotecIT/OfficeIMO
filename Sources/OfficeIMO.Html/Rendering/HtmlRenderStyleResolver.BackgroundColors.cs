@@ -3,6 +3,8 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Html;
 
 internal sealed partial class HtmlRenderStyleResolver {
+    private readonly HashSet<string> _reportedPageMarginBackgrounds = new HashSet<string>(StringComparer.Ordinal);
+
     private readonly HashSet<string> _reportedGeneratedColors = new HashSet<string>(StringComparer.Ordinal);
 
     private void ReportUnsupportedGeneratedColor(string source, string property, string value) {
@@ -38,7 +40,7 @@ internal sealed partial class HtmlRenderStyleResolver {
         string sourceValue = computed.GetValue("background-image");
         style.BackgroundColorClip = ResolveSolidBackgroundClip(computed, shorthand,
             HtmlRenderCssValues.SplitTopLevelCommas(sourceValue.Length > 0 ? sourceValue : shorthand).Count, out bool supportedClip);
-        if (!supportedClip && _reportedPageMarginDimensions.Add(source + " background-clip")) {
+        if (!supportedClip && _reportedPageMarginBackgrounds.Add(source + " background-clip")) {
             _diagnostics.Add("OfficeIMO.Html", HtmlRenderDiagnosticCodes.BackgroundImageValueUnsupported,
                 "A page-margin background clip used the border-box fallback.", OfficeDiagnosticSeverity.Warning,
                 source, "background-clip=" + computed.GetValue("background-clip"), OfficeConversionLossKind.Approximation);

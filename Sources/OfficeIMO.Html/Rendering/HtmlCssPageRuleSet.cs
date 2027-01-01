@@ -510,7 +510,7 @@ internal readonly struct HtmlCssPageGeometryDeclaration {
 internal sealed class HtmlCssPageMarginTemplate {
     internal HtmlCssPageMarginTemplate(HtmlCssPageMarginPosition position, HtmlCssGeneratedContentTemplate content,
         HtmlRenderBoxStyle typography, OfficeAlignment alignment, OfficeTextVerticalAlignment verticalAlignment,
-        bool hasAuthoredVerticalAlignment, string unsupportedVerticalAlignment) {
+        bool hasAuthoredVerticalAlignment, string unsupportedVerticalAlignment, HtmlPageMarginIntrinsicHeights intrinsicHeights) {
         Position = position;
         Content = content;
         Typography = typography;
@@ -518,6 +518,10 @@ internal sealed class HtmlCssPageMarginTemplate {
         VerticalAlignment = verticalAlignment;
         HasAuthoredVerticalAlignment = hasAuthoredVerticalAlignment;
         UnsupportedVerticalAlignment = unsupportedVerticalAlignment;
+        IntrinsicHeights = intrinsicHeights;
+        HasVerticalText = !content.ContainsRunningElement && HtmlRenderLayoutEngine.IsVerticalWritingMode(typography.WritingMode);
+        ZIndex = int.TryParse(typography.ZIndex, System.Globalization.NumberStyles.AllowLeadingSign,
+            System.Globalization.CultureInfo.InvariantCulture, out int zIndex) ? zIndex : 0;
     }
 
     internal HtmlCssPageMarginPosition Position { get; }
@@ -532,7 +536,12 @@ internal sealed class HtmlCssPageMarginTemplate {
     internal bool HasAuthoredVerticalAlignment { get; }
     /// <summary>Gets a resolved value outside the top/middle/bottom profile for the layout loss reporter.</summary>
     internal string UnsupportedVerticalAlignment { get; }
-    internal bool HasBoxGeometry => HasAuthoredVerticalAlignment
+    internal HtmlPageMarginIntrinsicHeights IntrinsicHeights { get; }
+    /// <summary>Gets whether the generated text runs vertically. Running elements keep the writing mode of their own content.</summary>
+    internal bool HasVerticalText { get; }
+    /// <summary>Gets the stacking level, which applies to every margin box without a position.</summary>
+    internal int ZIndex { get; }
+    internal bool HasBoxGeometry => HasAuthoredVerticalAlignment || HasVerticalText
         || Position is (HtmlCssPageMarginPosition.TopLeftCorner or HtmlCssPageMarginPosition.TopRightCorner
             or HtmlCssPageMarginPosition.BottomLeftCorner or HtmlCssPageMarginPosition.BottomRightCorner
             or HtmlCssPageMarginPosition.LeftTop or HtmlCssPageMarginPosition.LeftMiddle or HtmlCssPageMarginPosition.LeftBottom

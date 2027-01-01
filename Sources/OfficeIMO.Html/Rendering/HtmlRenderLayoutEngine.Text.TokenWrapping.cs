@@ -170,7 +170,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 && line.PreviewAdvance(run, chunkWidth, completesToken) > line.ResolveAvailableWidth(width) + 0.0001D;
             if ((InlineLine.PreviewEmptyLineAdvance(run, chunkWidth, completesToken) > line.ResolveAvailableWidth(width) + 0.0001D
                     || emergencyContinuation) && AllowsEmergencyTokenBreak(run.Style)) {
-                if (start == 0 && followsCollapsibleSpace && line.HasFlowContent && run.Style.WordBreak != "break-all") {
+                if ((start == 0 && followsCollapsibleSpace || canBreakBefore) && line.HasFlowContent && run.Style.WordBreak != "break-all") {
                     TrimTrailingWhitespace(line);
                     lines.Add(line);
                     line = new InlineLine();

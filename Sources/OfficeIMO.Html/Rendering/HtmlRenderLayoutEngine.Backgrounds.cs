@@ -423,12 +423,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
             radii.Inset(left, top, right, bottom, boxWidth, boxHeight));
     }
 
-    private HtmlResolvedBorderRadii ResolveBoxRadii(
-        HtmlRenderBoxStyle style,
-        double width,
-        double height,
-        IElement source,
-        string sourceDescription) {
+    private HtmlResolvedBorderRadii ResolveBoxRadii(HtmlRenderBoxStyle style, double width, double height,
+        IElement source, string sourceDescription) => ResolveBoxRadii(style, width, height, source, null, sourceDescription);
+
+    private HtmlResolvedBorderRadii ResolveBoxRadii(HtmlRenderBoxStyle style, double width, double height,
+        IElement? source, string? diagnosticSource, string sourceDescription) {
         if (HtmlCssBorderRadiusParser.TryResolve(
             style,
             width,
@@ -448,7 +447,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 HtmlRenderDiagnosticCodes.BorderRadiusValueUnsupported,
                 "A CSS border radius used square-corner fallback.",
                 OfficeDiagnosticSeverity.Warning,
-                HtmlRenderStyleResolver.DescribeSource(source),
+                source != null ? HtmlRenderStyleResolver.DescribeSource(source) : diagnosticSource,
                 detail);
         }
         return default;

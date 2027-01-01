@@ -366,6 +366,36 @@ public sealed partial class HtmlRenderingTests {
         rendered.ThrowIfLoss();
     }
 
+    [Theory]
+    [InlineData("", "", 1)]
+    [InlineData("z-index:1", "", 0)]
+    [InlineData("z-index:2", "z-index:10", 1)]
+    [InlineData("", "z-index:-1", 0)]
+    public void HtmlPageMarginSideCorner_StackingLevelsOrderOverlappingBoxes(string first, string second, int front) {
+        HtmlRenderDocument rendered = RenderSideCornerMargins(
+            "@top-left{content:'';width:130px;height:40px;background:red;" + first + "}"
+            + "@top-right{content:'';width:130px;height:40px;background:blue;" + second + "}");
+        OfficeRasterImage pixels = OfficeDrawingRasterRenderer.Render(Assert.Single(rendered.Pages).CreateDrawing());
+
+        // The boxes need 260px of a strip of 220px, so they overlap in its middle.
+        Assert.Equal(front == 0 ? OfficeColor.Red : OfficeColor.Blue, pixels.GetPixel(212, 40));
+        rendered.ThrowIfLoss();
+    }
+
+    [Theory]
+    [InlineData("z-index:-1", false)]
+    [InlineData("z-index:0", true)]
+    public void HtmlPageMarginSideCorner_NegativeStackingLevelsPaintBehindTheContentAndAboveTheCanvas(string level, bool front) {
+        HtmlRenderDocument rendered = RenderSideCornerMargins(
+            "@top-left{content:'';width:60px;height:80px;margin-bottom:-40px;background:red;" + level + "}",
+            "<style>html{background:#ff0}div{height:60px;background:blue}</style><div>BODY</div>");
+        OfficeRasterImage pixels = OfficeDrawingRasterRenderer.Render(Assert.Single(rendered.Pages).CreateDrawing());
+
+        Assert.Equal(OfficeColor.Red, pixels.GetPixel(150, 40));
+        Assert.Equal(front ? OfficeColor.Red : OfficeColor.Blue, pixels.GetPixel(150, 90));
+        rendered.ThrowIfLoss();
+    }
+
     private static HtmlRenderDocument RenderSideCornerMargins(string boxes, string body = "<p>BODY</p>",
         HtmlRenderOptions? options = null) {
         string family = ManagedTextShapingTestAssets.FamilyName;
