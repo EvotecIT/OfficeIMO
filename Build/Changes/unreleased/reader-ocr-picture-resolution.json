@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
+  "pr": 5350,
   "packages": ["OfficeIMO.Reader.Core", "OfficeIMO.Reader.Ocr"],
   "description": "Cropped, turned and converted pictures are sent to an OCR engine with their real resolution instead of 96 DPI. Engines that report words in points have them placed in the original picture."
 }
