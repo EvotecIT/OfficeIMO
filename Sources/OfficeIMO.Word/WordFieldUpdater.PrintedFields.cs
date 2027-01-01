@@ -143,14 +143,15 @@ internal static partial class WordFieldUpdater {
             // Word shows an error for a switch it does not know, and counts on without that field.
             if (parsed.Switches.Any(part => part.Length > 1 && "chnrs".IndexOf(char.ToLowerInvariant(part[1])) < 0)) return "it has a switch that is not known";
             if (field.HasDynamicInstruction || parsed.Instructions.Count > 1 || parsed.Diagnostics.Count > 0) return Lose();
-            if (!TryEvaluateSequence(_document, field, parsed, _state, out string? value, out _, out _))
+            if (!TryCountSequence(field, parsed, _state, out int number, out SequenceSwitches switches, out _, out _))
                 return parsed.Switches.Contains("\\c") ? "the sequence has no number before it" : Lose();
-            if (TryGetSequenceSwitches(parsed, out SequenceSwitches switches, out _, out _) && switches.ResetValue.HasValue) _uncertainSequences.Remove(name);
+            if (switches.ResetValue.HasValue) _uncertainSequences.Remove(name);
             if (_uncertainSequences.Contains(name)) return "a number before it in the sequence is not certain";
             // A locked field counts too.
             if (field.IsLocked || IsInLockedField(field)) return null;
             if (FindObstacle(field) is { } obstacle) return obstacle;
-            return IsWrittenInWords(parsed.FormatSwitches) && !IsEnglishText(_document, GetFormattingRun(field)) ? "its number is in words of another language" : WriteText(field, value!);
+            if (IsWrittenInWords(parsed.FormatSwitches) && !IsEnglishText(_document, GetFormattingRun(field))) return "its number is in words of another language";
+            return TryFormatSequence(number, switches, parsed, out string? value, out _, out string message) ? WriteText(field, value!) : message;
 
             string Lose() {
                 _uncertainSequences.Add(name);

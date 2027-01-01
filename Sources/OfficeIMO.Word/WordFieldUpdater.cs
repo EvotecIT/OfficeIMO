@@ -581,7 +581,7 @@ namespace OfficeIMO.Word {
                         return false;
                     }
 
-                    if (RequiresNonNegativeNumber(format.Value) && numericValue < 0) {
+                    if (FindNumberLimit(format.Value, numericValue) != null) {
                         value = source;
                         unsupportedFormat = format.Value.ToString();
                         return false;
@@ -595,13 +595,6 @@ namespace OfficeIMO.Word {
                     usedNumericFormat = false;
                     return TryApplyReferenceTextFormat(formatSwitches, source, out value, out unsupportedFormat);
             }
-        }
-
-        private static bool RequiresNonNegativeNumber(WordFieldFormat format) {
-            return format == WordFieldFormat.Hex ||
-                format == WordFieldFormat.CardText ||
-                format == WordFieldFormat.OrdText ||
-                format == WordFieldFormat.DollarText;
         }
 
         private static IReadOnlyList<MutableFieldCandidate> SortFieldsForEvaluation(IReadOnlyList<MutableFieldCandidate> candidates) {
@@ -889,9 +882,9 @@ namespace OfficeIMO.Word {
                     }
 
                     int sequenceValue = decimal.ToInt32(numericValue);
-                    if (RequiresNonNegativeNumber(format.Value) && sequenceValue < 0) {
+                    if (FindNumberLimit(format.Value, sequenceValue) is { } limit) {
                         status = WordFieldUpdateStatus.Unsupported;
-                        message = $"Field format switch {format.Value} requires a non-negative value for deterministic numeric refresh.";
+                        message = $"Field format switch {format.Value} {limit} for deterministic numeric refresh.";
                         return false;
                     }
 

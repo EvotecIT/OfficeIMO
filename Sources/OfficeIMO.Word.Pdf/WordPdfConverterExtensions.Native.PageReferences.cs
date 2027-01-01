@@ -84,13 +84,13 @@ public static partial class WordPdfConverterExtensions {
                 if (comparesPlaces && below == null) return "it or its bookmark is in a text box";
                 string place = below == true ? "below" : "above";
                 if (parsed.FieldType == WordFieldType.Ref) {
-                    fixedText = place;
-                    return null;
+                    return WordFieldUpdater.TryApplyReferenceTextFormat(parsed.FormatSwitches, place, out fixedText, out _) ? null : "its text format is not known";
                 }
                 if (parsed.FieldType == WordFieldType.SectionPages && !positions.HasPagesOfItsOwn(field.ResultStart)) return "its section shares a page with another one";
                 Func<int, PdfCore.PdfPageNumberStyle, string?> write;
                 if (string.IsNullOrWhiteSpace(parsed.NumericPictureSwitch) && TryMapNativePageNumberFieldStyle(code, out PdfCore.PdfPageNumberStyle? style))
-                    write = (number, pageStyle) => PdfCore.PdfPageNumberFormatter.Format(number, style ?? pageStyle);
+                    write = (number, pageStyle) => number > MaximumNativeRomanPage && (style ?? pageStyle) is PdfCore.PdfPageNumberStyle.LowerRoman or PdfCore.PdfPageNumberStyle.UpperRoman
+                        ? null : PdfCore.PdfPageNumberFormatter.Format(number, style ?? pageStyle);
                 else if (WordFieldUpdater.FormatPrintedPageNumber(parsed, 1, english) != null)
                     write = (number, _) => WordFieldUpdater.FormatPrintedPageNumber(parsed, number, english);
                 else return "its number format is not known for the language of the text";
@@ -108,6 +108,9 @@ public static partial class WordPdfConverterExtensions {
         static bool HasSwitch(WordFieldInventory.ParsedFieldInstruction parsed, char letter) =>
             parsed.Switches.Any(part => part.Length == 2 && char.ToLowerInvariant(part[1]) == letter);
     }
+
+    // Larger Roman numbers are long rows of the same letter.
+    private const int MaximumNativeRomanPage = 32767;
 
     private static readonly Regex NativeReplacedResultCode = new("^\\s*(?:IF|REF|SEQ|SECTION|SECTIONPAGES|PAGE|NUMPAGES|PAGEREF)\\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 

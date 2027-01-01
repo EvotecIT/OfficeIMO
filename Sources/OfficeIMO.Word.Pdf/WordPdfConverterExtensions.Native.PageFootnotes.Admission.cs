@@ -80,8 +80,11 @@ public static partial class WordPdfConverterExtensions {
             for (end = start + 1; end < sections.Count && SharesPage(sections[end - 1], sections[end]); end++) { }
             // The first notes replace the unused columns of the text before them where they ask for columns of their own.
             int first = start;
+            // Where all notes ask for columns of their own, they never use the text columns of a section without notes.
+            bool usesTextColumns = true;
             if (end - start > 1 && sections.Skip(start).Take(end - start).Any(section => GetNativeNoteColumnCount(section) > 0)) {
                 while (first < end && !HasFootnotes(sections[first])) first++;
+                usesTextColumns = first == end || sections.Skip(first).Take(end - first).Any(section => GetNativeNoteColumnCount(section) == 0 && HasFootnotes(section));
                 if (first == end || GetNativeNoteColumnCount(sections[first]) == 0) first = start;
             }
             // Columns of their own divide the margins of the section that starts the page, which can be any section up to the one of the note.
@@ -92,8 +95,8 @@ public static partial class WordPdfConverterExtensions {
                 if (index < first) continue;
                 // Only a note of the section itself can ask for the section's note columns.
                 int noteColumns = GetNativeNoteColumnCount(sections[index]);
-                narrowest = Math.Min(narrowest, noteColumns > 0 && HasFootnotes(sections[index])
-                    ? PdfCore.PdfFootnoteOptions.GetNoteColumns(pageWidth, noteColumns).Width : GetNativeNarrowestTextColumn(sections[index], width));
+                if (noteColumns > 0 && HasFootnotes(sections[index])) narrowest = Math.Min(narrowest, PdfCore.PdfFootnoteOptions.GetNoteColumns(pageWidth, noteColumns).Width);
+                else if (usesTextColumns) narrowest = Math.Min(narrowest, GetNativeNarrowestTextColumn(sections[index], width));
             }
             for (int index = first; index < end; index++) {
                 double width = GetNativeFootnoteSectionWidth(sections[index], options);

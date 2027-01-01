@@ -58,6 +58,23 @@ public sealed class WordPdfShortTableFrameTests {
         Assert.Equal("H B1|H B2|H B3" + (withNestedTable ? "|H N" : ""), Pages(document, 2));
     }
 
+    // The merged cell has its own lines, which end before those beside it.
+    [Fact]
+    public void TheRepeatedHeaderStaysAboveARowWhoseMergedCellIsFurtherAhead() {
+        using WordDocument document = WordDocument.Create();
+        WordTable table = document.AddTable(3, 2, WordTableStyle.TableGrid);
+        table.RepeatHeaderRow = true;
+        Format(table.Rows[0].Cells[0].Paragraphs[0], "H");
+        Format(table.Rows[1].Cells[0].Paragraphs[0], "B1\nB2\nB3\nB4\nB5\nB6\nB7");
+        WordParagraph merged = table.Rows[1].Cells[1].Paragraphs[0];
+        Format(merged, "M1\nM2\nM3\nM4\nM5");
+        merged.LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(6D));
+        table.Rows[1].Cells[1].MergeVertically(1);
+        Format(table.Rows[2].Cells[0].AddTable(1, 1, WordTableStyle.TableGrid).Rows[0].Cells[0].Paragraphs[0], "N");
+
+        Assert.StartsWith("H M1 B1 M2 M3 B2|H M4 B3 M5 B4|B5 B6 B7|", Pages(document, 3), StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData(2, "A|B1 B2|B3")]
     [InlineData(3, "A|B1 B2 B3")]

@@ -60,6 +60,8 @@ public sealed partial class WordPdfWordLayoutTests {
     [InlineData("{REF missing} {REF tabbed} {REF plain \\q} {!REF plain} {QUOTE {REF plain}}", "OLD OLD OLD OLD OLD")]
     [InlineData("{IF 1 = 2 \"yes\" \"no\"} {IF \"abc\" = \"a*\" \"yes\" \"no\"} {IF {REF plain} = \"Plain text\" \"same\" \"other\"} {IF {MERGEFIELD Name} = \"OLD\" \"old\" \"other\"}", "no yes same old")]
     [InlineData("{IF {REF missing} = \"OLD\" \"old\" \"other\"} {IF 1 = 2 \"yes\" \"\"} {IF \"1,000\" = \"1000\" \"yes\" \"no\"} {IF {PAGE} > 1 \"later\" \"first\"}", "OLD OLD OLD OLD")]
+    [InlineData("{SEQ A \\r 781 \\* alphabetic} {SEQ A} {SEQ A \\r 28 \\* alphabetic}", "OLD 782 bb")]
+    [InlineData("{REF plain \\p \\* Upper} {REF plain \\p \\* roman} {IF 100000000000000000000000000000 > 90000000000000000000000000000 \"yes\" \"no\"}", "ABOVE OLD OLD")]
     [InlineData("{= 1 + 1} {AUTHOR} {MERGEFIELD Name} {NUMWORDS}", "OLD OLD OLD OLD")]
     public void SaveAsPdf_FieldsShowTheResultsWordCalculates(string fields, string expected) =>
         Assert.Equal("Plain text and left right " + expected + " Later 1", ReadFieldLines(Bookmarked + FieldLine(fields) +
@@ -75,6 +77,14 @@ public sealed partial class WordPdfWordLayoutTests {
             "<w:p><w:bookmarkStart w:id=\"4\" w:name=\"roman\"/><w:r><w:t>ROMAN</w:t></w:r><w:bookmarkEnd w:id=\"4\"/></w:p>" + FieldLine("{PAGE} {PAGE \\* Arabic} {SECTION} {SECTIONPAGES} {PAGEREF plain \\p}") + page + FieldLine("{PAGE}") +
             Section("<w:pgNumType w:fmt=\"lowerRoman\" w:start=\"5\"/>"));
         Assert.Equal("Plain text and left right 1 4 1 2 four above v 5 on page v OLD OLD NEXT 2nd 02 2 ROMAN v 5 2 2 on page 1 NEXT vi", text);
+    }
+
+    [Fact]
+    public void SaveAsPdf_ANumberFormatInTheHeaderLeavesThePageNumberInTheTextAlone() {
+        using WordDocument document = Load(FieldLine("BODY {PAGE}") + "<w:sectPr><w:pgNumType w:fmt=\"lowerRoman\" w:start=\"5\"/></w:sectPr>");
+        document.Sections[0].PageSetup.Header.AddParagraph("HEADER ").AddField(WordFieldType.Page, WordFieldFormat.Arabic);
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes());
+        Assert.Equal(new[] { "HEADER", "5", "BODY", "v" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
     }
 
     // Words that Word itself writes are only known in English text.

@@ -54,7 +54,8 @@ internal static class WordConditionalField {
     internal static bool IsSettled(string instruction) {
         if (!TryParse(instruction, "IF", out List<string> arguments, out _, out _) || arguments.Count < 3) return false;
         string left = arguments[0], right = arguments[2];
-        if (PlainNumber.IsMatch(left) && PlainNumber.IsMatch(right)) return true;
+        // Numbers that are too large to compare are neither numbers nor texts here.
+        if (PlainNumber.IsMatch(left) && PlainNumber.IsMatch(right)) return TryParseNumber(left, out _) && TryParseNumber(right, out _);
         return arguments[1] is "=" or "<>" && (left == right || !StartsNumber(left) || !StartsNumber(right));
 
         static bool StartsNumber(string text) => text.FirstOrDefault(character => !char.IsWhiteSpace(character) && !char.IsSymbol(character) && character is not ('-' or '(' or '.' or ',')) is var first && char.IsDigit(first);

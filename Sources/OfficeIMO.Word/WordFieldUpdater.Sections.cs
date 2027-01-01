@@ -84,6 +84,11 @@ namespace OfficeIMO.Word {
                 case WordFieldFormat.CardText:
                 case WordFieldFormat.OrdText:
                 case WordFieldFormat.DollarText:
+                    if (FindNumberLimit(format.Value, numericValue) is { } limit) {
+                        status = WordFieldUpdateStatus.Unsupported;
+                        message = $"SECTION and SECTIONPAGES format switch {format.Value} {limit} for deterministic refresh.";
+                        return false;
+                    }
                     value = FormatSequenceValue(numericValue, new[] { format.Value });
                     status = WordFieldUpdateStatus.Updated;
                     message = $"{successMessage} General numeric format switch was applied.";
