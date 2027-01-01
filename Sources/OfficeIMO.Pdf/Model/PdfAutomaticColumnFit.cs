@@ -41,6 +41,9 @@ internal sealed class PdfAutomaticColumnFit {
     /// <summary>The indent that narrows the room between the table and the end of the text.</summary>
     internal double AutomaticIndent { get; set; }
 
+    /// <summary>The widest that the source application lays out a table that passes the text, in points, or null without such a limit.</summary>
+    internal double? WidestWidth { get; set; }
+
     /// <summary>Whether content is measured with the paragraph indents that layouts before Word 2013 use for it.</summary>
     internal bool UsesEarlierLayoutIndents { get; set; }
 

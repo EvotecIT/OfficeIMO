@@ -71,16 +71,18 @@ public static partial class WordPdfConverterExtensions {
     /// settle one edge, and the width of the first table counts for all.
     /// </summary>
     private static void ApplyNativeJoinedTableColumns(WordTable table, TableLayout layout, PdfCore.PdfTableStyle style,
-        NativeDocumentDefaults defaults, double? contentWidth) {
+        NativeDocumentDefaults defaults, NativeTableStyleDefaults tableStyleDefaults, double? contentWidth) {
         if (style.AutoFitColumns || style.Position != null || style.ColumnWidths == null || layout.ColumnWidths.Length == 0 || !HasNativeFixedColumns(table)) return;
-        OfficeXmlNode node = table.Node(), firstRow = GetNativeVisibleTableRows(table)[0].Node();
+        OfficeXmlNode node = table.Node(), firstRow = GetNativeLayoutRows(table)[0];
         if (!JoinsNativeTable(node, PreviousNativeTable(node)) && !JoinsNativeTable(node, NextNativeTable(node))) return;
-        if (defaults.JoinedColumns?.TryGetValue(firstRow, out NativeJoinedColumns? joined) != true) {
+        if (defaults.JoinedColumns?.TryGetValue((firstRow, contentWidth), out NativeJoinedColumns? joined) != true) {
             IReadOnlyList<(OfficeXmlNode Table, IReadOnlyList<OfficeXmlNode> Rows)> tables = CollectNativeJoinedTables(table);
             joined = tables.Count > 1 ? NativeJoinedColumns.Create(tables) : null;
-            joined?.Place(ResolveNativeJoinedWidths(joined, style, GetNativeTablePreferredWidth(joined.Width, contentWidth)));
+            joined?.Place(ResolveNativeJoinedWidths(joined, style, ResolveNativeTablePreferredWidthType(joined.Width) == "pct"
+                ? GetNativePercentageReferenceWidth(table, layout, style, contentWidth, tableStyleDefaults) * GetNativeTablePreferredWidthPercent(joined.Width)
+                : GetNativeTablePreferredWidth(joined.Width, contentWidth)));
             if (defaults.JoinedColumns != null)
-                foreach (var part in tables) defaults.JoinedColumns[part.Rows[0]] = joined;
+                foreach (var part in tables) defaults.JoinedColumns[(part.Rows[0], contentWidth)] = joined;
         }
         if (joined == null) return;
 
@@ -104,7 +106,7 @@ public static partial class WordPdfConverterExtensions {
     /// <summary>The run of fixed rows that the table, or its rows in use, belong to: whole tables, and the last or first rows of the outer ones.</summary>
     private static IReadOnlyList<(OfficeXmlNode Table, IReadOnlyList<OfficeXmlNode> Rows)> CollectNativeJoinedTables(WordTable table) {
         OfficeXmlNode node = table.Node();
-        List<OfficeXmlNode> own = GetNativeVisibleTableRows(table).Select(row => row.Node()).ToList(), all = NativeTableRows(node);
+        List<OfficeXmlNode> own = GetNativeLayoutRows(table), all = NativeTableRows(node);
         var tables = new List<(OfficeXmlNode Table, IReadOnlyList<OfficeXmlNode> Rows)> { (node, own) };
         bool open = all.Count > 0 && own[0] == all[0];
         for (OfficeXmlNode current = node, previous; open && JoinsNativeTable(current, previous = PreviousNativeTable(current)); current = previous) {
@@ -151,6 +153,10 @@ public static partial class WordPdfConverterExtensions {
 
     private static bool IsNativeBookmarkMark(OfficeXmlNode node) =>
         node.Exists && (node.Is(WordXml.W, "bookmarkStart") || node.Is(WordXml.W, "bookmarkEnd"));
+
+    /// <summary>The rows in use of the table with its hidden ones, whose cells size the columns like those of any other row.</summary>
+    private static List<OfficeXmlNode> GetNativeLayoutRows(WordTable table) =>
+        (GetNativeTableRowGroup(table)?.Rows ?? table.Rows).Select(row => row.Node()).ToList();
 
     private static List<OfficeXmlNode> NativeTableRows(OfficeXmlNode table) {
         var rows = new List<OfficeXmlNode>();

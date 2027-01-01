@@ -14,7 +14,7 @@ namespace OfficeIMO.Word.Pdf {
             /// <summary>Whether the text is the separator above the notes, which Word keeps off the document grid.</summary>
             public bool IsNoteSeparator { get; init; }
             /// <summary>The columns of tables that follow each other directly, by the first row of each, once one of them is laid out.</summary>
-            public Dictionary<OfficeXmlNode, NativeJoinedColumns?>? JoinedColumns { get; init; }
+            public Dictionary<(OfficeXmlNode FirstRow, double? ContentWidth), NativeJoinedColumns?>? JoinedColumns { get; init; }
             /// <summary>The width of the column that holds the separator, or null where its line frame is the limit.</summary>
             public double? NoteSeparatorWidth { get; init; }
             /// <summary>The width a display equation may fill, or null where the layout does not know it.</summary>
@@ -103,7 +103,7 @@ namespace OfficeIMO.Word.Pdf {
                     AddsParagraphSpacing = AddsNativeParagraphSpacing(document),
                     Hyphenation = NativeHyphenation.Create(document, GetNativeDocumentLanguage(document, default)),
                     LineBreaks = NativeLineBreaks.Create(document),
-                    JoinedColumns = new Dictionary<OfficeXmlNode, NativeJoinedColumns?>()
+                    JoinedColumns = new Dictionary<(OfficeXmlNode, double?), NativeJoinedColumns?>()
                 };
             }
 
@@ -147,7 +147,7 @@ namespace OfficeIMO.Word.Pdf {
                 },
                 Hyphenation = NativeHyphenation.Create(document, language),
                 LineBreaks = NativeLineBreaks.Create(document),
-                JoinedColumns = new Dictionary<OfficeXmlNode, NativeJoinedColumns?>(),
+                JoinedColumns = new Dictionary<(OfficeXmlNode, double?), NativeJoinedColumns?>(),
                 OpenTypeFeaturesEnabled = AreNativeOpenTypeFeaturesEnabled(document),
                 AddsParagraphSpacing = AddsNativeParagraphSpacing(document),
                 LineSpacing = missingParagraphDefaults

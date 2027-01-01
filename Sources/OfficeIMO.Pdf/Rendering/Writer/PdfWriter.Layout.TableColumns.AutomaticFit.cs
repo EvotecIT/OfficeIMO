@@ -45,8 +45,12 @@ internal static partial class PdfWriter {
             width = Math.Min(room, ResolveAutomaticFitContentWidth(columns));
         }
 
-        // An authored width that already passes the text lets go of its end: the table then grows as far as its words need.
-        if (width > room + .5D) room = double.PositiveInfinity;
+        // An authored width that already passes the text lets go of its end: the table then grows as far as its words need
+        // and the source application lays anything out.
+        if (width > room + .5D) {
+            room = Math.Max(room, fit.WidestWidth * AutomaticFitUnitsPerPoint ?? double.PositiveInfinity);
+            width = Math.Min(width, room);
+        }
         if (fit.MaximumWidth.HasValue) {
             // The limit caps the table's growth to its content but does not make an authored width one.
             room = Math.Min(room, fit.MaximumWidth.Value * AutomaticFitUnitsPerPoint);

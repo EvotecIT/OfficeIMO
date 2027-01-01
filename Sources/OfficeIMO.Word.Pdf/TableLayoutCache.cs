@@ -38,7 +38,8 @@ namespace OfficeIMO.Word.Pdf {
                 GridRecordsCellWidths(table, rows, rowStartColumns, gridWidths) ? gridWidths : null;
             // A fixed table has exactly its own width, so the grid says how Word shared it.
             OfficeXmlNode tableWidth = table.PropertiesNode().WChild("tblW");
-            if (storedGridWidths != null && isFixed &&
+            IReadOnlyList<(WordTableCell Cell, int Column, int ColumnSpan)> hiddenCells = CollectHiddenCells(table, skippedColumns, columnCount);
+            if (storedGridWidths != null && isFixed && hiddenCells.Count == 0 &&
                 WordTableWidthNative.ResolveType(tableWidth) == "dxa" &&
                 WordTableWidthNative.NumericValue(tableWidth) is int twips && Math.Abs(twips / 20D - gridWidths.Sum()) <= 1D)
                 return new TableLayout(rows, gridWidths, rowStartColumns, rowTrailingColumns) { StoredGridWidths = storedGridWidths, SkippedColumns = skippedColumns };
@@ -108,8 +109,12 @@ namespace OfficeIMO.Word.Pdf {
                 if (isFixed) AddSkippedWidth(rowIndex, logicalColumn, rowTrailingColumns[rowIndex], "wAfter");
             }
 
-            if (isFixed)
-                return new TableLayout(rows, ResolveFixedColumns(fixedCells, gridWidths), rowStartColumns, rowTrailingColumns) { StoredGridWidths = storedGridWidths, SkippedColumns = skippedColumns };
+            if (isFixed) {
+                foreach (var (cell, column, span) in hiddenCells)
+                    if (WordTableWidthNative.AbsoluteCellPoints(cell) is { } points)
+                        fixedCells.Add(new FixedCellWidth(column, span, (float)points, IsAuthored: true));
+                return new TableLayout(rows, ResolveFixedColumns(fixedCells, gridWidths), rowStartColumns, rowTrailingColumns) { StoredGridWidths = storedGridWidths, SkippedColumns = skippedColumns, HiddenCells = hiddenCells };
+            }
 
             // The room that a row of a fixed table leaves out before or after its cells counts like the width of a cell.
             void AddSkippedWidth(int row, int column, int span, string name) {
@@ -157,7 +162,22 @@ namespace OfficeIMO.Word.Pdf {
                 }
             }
 
-            return new TableLayout(rows, widths, rowStartColumns, rowTrailingColumns) { StoredGridWidths = storedGridWidths, SkippedColumns = skippedColumns };
+            return new TableLayout(rows, widths, rowStartColumns, rowTrailingColumns) { StoredGridWidths = storedGridWidths, SkippedColumns = skippedColumns, HiddenCells = hiddenCells };
+        }
+
+        /// <summary>The cells of the hidden rows that lie within the columns of the shown ones.</summary>
+        private static List<(WordTableCell Cell, int Column, int ColumnSpan)> CollectHiddenCells(WordTable table, int skippedColumns, int columnCount) {
+            var cells = new List<(WordTableCell Cell, int Column, int ColumnSpan)>();
+            foreach (WordTableRow row in WordPdfConverterExtensions.GetNativeHiddenTableRows(table)) {
+                int column = ToNonNegativeInt(WordXml.ParseInt32(row.Node().WChild("trPr").ChildVal("gridBefore"))) - skippedColumns;
+                foreach (WordTableCell cell in row.Cells) {
+                    if (cell.HorizontalMerge == WordCellMerge.Continue) continue;
+                    int span = Math.Max(1, cell.ColumnSpan);
+                    if (column >= 0 && column + span <= columnCount) cells.Add((cell, column, span));
+                    column += span;
+                }
+            }
+            return cells;
         }
 
         internal readonly record struct FixedCellWidth(int Column, int Span, float Width, bool IsAuthored);

@@ -17,6 +17,9 @@ namespace OfficeIMO.Word.Pdf {
         /// <summary>The columns at the start of the source grid that no row uses, which this layout leaves out.</summary>
         internal int SkippedColumns { get; set; }
 
+        /// <summary>The cells of hidden rows. Nothing of them is shown, but their widths size the columns like those of other cells.</summary>
+        internal IReadOnlyList<(WordTableCell Cell, int Column, int ColumnSpan)> HiddenCells { get; set; } = Array.Empty<(WordTableCell, int, int)>();
+
         internal int[] RowStartColumns { get; }
 
         internal int[] RowTrailingColumns { get; }

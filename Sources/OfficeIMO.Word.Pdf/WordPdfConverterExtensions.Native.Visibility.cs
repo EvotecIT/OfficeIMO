@@ -51,6 +51,14 @@ public static partial class WordPdfConverterExtensions {
         return visible ?? rows;
     }
 
+    /// <summary>The rows of a whole table that Word doesn't show but still counts when it sizes the columns.</summary>
+    internal static IEnumerable<WordTableRow> GetNativeHiddenTableRows(WordTable table) {
+        if (GetNativeTableRowGroup(table) != null) return Array.Empty<WordTableRow>();
+        IReadOnlyList<WordTableRow> visible = GetNativeVisibleTableRows(table);
+        return visible.Count == table.Rows.Count ? Array.Empty<WordTableRow>()
+            : table.Rows.Where(row => IsNativeHiddenTableRow(table.Document, row));
+    }
+
     private static bool IsNativeMarkedHidden(WordTableRow row) => row.Node().WChild("trPr").WChild("hidden").OnOff() == true;
 
     /// <summary>Whether the table shows a first-row, last-row or row-band format of its style.</summary>

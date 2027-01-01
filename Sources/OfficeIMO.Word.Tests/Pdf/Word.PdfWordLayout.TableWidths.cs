@@ -77,6 +77,54 @@ public partial class Word {
             WidthRow("", new[] { first, second, third }, "ABC", "pct")), "ABC"));
     }
 
+    // The first column in reading order has the first claim, so a right-to-left table uses its percentages up from the right.
+    [Theory]
+    [InlineData("3000,3000,1000", 11.8D, 154.1D)]
+    [InlineData("1000,3000,3000", 80D, 240D)]
+    [InlineData("4000,0,4000", 77.6D, 11.8D)]
+    public void SaveAsPdf_RightToLeftPercentagesAreUsedUpFromTheRight(string shares, double lastWidth, double middleWidth) {
+        string row = WidthRow("", shares.Split(',').Select(int.Parse).ToArray(), "ABC", "pct").Replace("w:w=\"0\" w:type=\"pct\"", "w:w=\"0\" w:type=\"auto\"");
+        AssertWidthSteps(new[] { lastWidth, middleWidth }, WidthSteps(WidthTable("w:w=\"8000\" w:type=\"dxa\"", FixedColumns, new[] { 1000, 2000, 3000 }, row)
+            .Replace("<w:tblPr>", "<w:tblPr><w:bidiVisual/>"), "CBA"));
+    }
+
+    // A hidden row isn't shown, but the widths of its cells count, also for the tables that share columns with its own. Its text doesn't.
+    [Theory]
+    [InlineData(FixedColumns, false, "dxa", 175D)]
+    [InlineData(FixedColumns, true, "dxa", 175D)]
+    [InlineData("", false, "dxa", 175D)]
+    [InlineData(FixedColumns, false, "pct", 280D)]
+    [InlineData("", false, "pct", 280D)]
+    public void SaveAsPdf_HiddenRowsSizeTheColumns(string layout, bool ownTable, string type, double step) {
+        string hidden = WidthRow("<w:hidden/>", new[] { 3500, 1500 }, "XY", type).Replace("<w:p><w:r>", "<w:p><w:pPr><w:rPr><w:vanish/></w:rPr></w:pPr><w:r><w:rPr><w:vanish/></w:rPr>")
+            .Replace(">X<", ">X" + new string('m', 40) + "<"), shown = WidthRow("", new[] { 2000, 3000 }, "AB", type);
+        string width = type == "pct" ? "w:w=\"8000\" w:type=\"dxa\"" : "w:w=\"0\" w:type=\"auto\"";
+        string body = ownTable
+            ? WidthTable(width, layout, new[] { 700, 700 }, hidden + WidthRow("", new[] { 1500, 1500 }, "CD")).Replace("</w:tbl><w:p/>", "</w:tbl>") +
+                WidthTable(width, layout, new[] { 700, 700 }, shown)
+            : WidthTable(width, layout, new[] { 700, 700 }, shown + hidden);
+        AssertWidthSteps(new[] { step }, WidthSteps(body, "AB"));
+    }
+
+    // Word sizes the tables of a header for the section that has it. A section that takes it over shows the same columns beside text
+    // of another width, and one with a reference of its own sizes them again.
+    [Theory]
+    [InlineData(false, 259.2D, 187.2D)]
+    [InlineData(true, 324D, 234D)]
+    public void SaveAsPdf_InheritedHeaderTablesKeepTheWidthOfTheirSection(bool joined, double wide, double narrow) {
+        string Section(string reference, int width) => "<w:p><w:pPr><w:sectPr>" + reference + "<w:pgSz w:w=\"" + width + "\" w:h=\"12240\"/><w:pgMar w:top=\"2880\" " +
+            "w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/></w:sectPr></w:pPr></w:p>";
+        string Table(int first, int second, string texts) => WidthTable("w:w=\"5000\" w:type=\"pct\"", FixedColumns, new[] { 700, 700 }, WidthRow("", new[] { first, second }, texts));
+        string header = Table(2000, 3000, "AB");
+        if (joined) header = header.Replace("</w:tbl><w:p/>", "</w:tbl>") + Table(3000, 2000, "CD");
+        using WordDocument document = LoadSilentOmissionDocument(Section("<w:headerReference w:type=\"default\" r:id=\"rIdSilentHeader\"/>", 15840) + Section("", 12240) + "<w:p/>",
+            "", "<w:hdr " + SilentOmissionNamespaces + ">" + header + "</w:hdr>", null);
+        using PdfDocument export = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false });
+        using PdfPigDocument pdf = PdfPigDocument.Open(export.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        double[] steps = pdf.GetPages().Select(page => page.Letters.First(letter => letter.Value == "B").StartBaseLine.X - page.Letters.First(letter => letter.Value == "A").StartBaseLine.X).ToArray();
+        AssertWidthSteps(new[] { wide, wide, narrow }, steps);
+    }
+
     // Percentages of fixed columns settle from left to right too: a merged cell adds only what it asks for beyond the columns
     // before its last one. A column that ends up with nothing holds no text of the rows that leave it out.
     [Theory]
@@ -161,6 +209,15 @@ public partial class Word {
         Assert.Equal(grows, lines == 1);
     }
 
+    // Such a table stops growing 22 inches from the start of the text, and its columns share what is left.
+    [Fact]
+    public void SaveAsPdf_AutomaticTablePastTheTextEndsAtTheWidestPage() {
+        string row = WidthRow("", new[] { 3000, 3000, 3000 }, "ABC");
+        foreach (string name in new[] { "A", "B", "C" }) row = row.Replace(">" + name + "<", ">" + name + new string('m', 200) + "<");
+        string body = WidthTable("w:w=\"9400\" w:type=\"dxa\"", "", new[] { 3000, 3000, 3000 }, row);
+        AssertWidthSteps(new[] { 528D, 528D }, WidthSteps(body, "ABC"));
+    }
+
     // Before Word 2013 layout, a table with a percentage width hangs its first cell margin out of the text and takes that room
     // from both outer margins. Borders count only where half of one is wider than the margin.
     [Theory]
@@ -170,11 +227,15 @@ public partial class Word {
     public void SaveAsPdf_OlderPercentageTableHangsItsMarginsOutOfTheText(int border, int margin, int room) {
         string frame = "<w:tblInd w:w=\"0\" w:type=\"dxa\"/><w:tblCellMar><w:left w:w=\"" + margin + "\" w:type=\"dxa\"/><w:right w:w=\"" + margin + "\" w:type=\"dxa\"/></w:tblCellMar>";
         string borders = "<w:tblBorders>" + string.Concat(new[] { "top", "left", "bottom", "right", "insideH", "insideV" }.Select(side => "<w:" + side + " w:val=\"single\" w:sz=\"" + border + "\"/>")) + "</w:tblBorders>";
-        PdfPigDocument Render(string spacing) => RenderTextFlow(WidthTable("w:w=\"5000\" w:type=\"pct\"", spacing + borders + FixedColumns + frame, new[] { 800, 800 },
-            WidthRow("", new[] { 2500, 2500 }, "AB", "pct")), "", compatibilityMode: 14);
+        string Table(string spacing, string texts, string type = "pct") => WidthTable("w:w=\"5000\" w:type=\"pct\"", spacing + borders + FixedColumns + frame, new[] { 800, 800 },
+            WidthRow("", new[] { 2500, 2500 }, texts, type));
+        PdfPigDocument Render(string spacing) => RenderTextFlow(Table(spacing, "AB"), "", compatibilityMode: 14);
         using PdfPigDocument pdf = Render("");
         Assert.Equal(72D, TextFlowWord(pdf, "A").X, 1D);
         Assert.Equal((9026D + 2D * room) / 40D, TextFlowWord(pdf, "B").X - TextFlowWord(pdf, "A").X, 0.5D);
+        // Tables in a row share that width.
+        using PdfPigDocument joined = RenderTextFlow(Table("", "AB", "dxa").Replace("</w:tbl><w:p/>", "</w:tbl>") + Table("", "CD", "dxa"), "", compatibilityMode: 14);
+        Assert.Equal((9026D + 2D * room) / 40D, TextFlowWord(joined, "D").X - TextFlowWord(joined, "C").X, 0.5D);
         // Zero cell spacing gives every cell borders of its own but leaves the text at the margin, give or take half a border.
         using PdfPigDocument spaced = Render("<w:tblCellSpacing w:w=\"0\" w:type=\"dxa\"/>");
         Assert.InRange(TextFlowWord(spaced, "A").X, 72D - border / 16D - 1D, 73D);

@@ -28,10 +28,12 @@ public static partial class WordPdfConverterExtensions {
 
         bool modern = UsesModernNativeWordLayout(table.Document);
         fit.AvailableWidth = containedTable ? null : contentWidth;
+        var (left, right) = GetNativeTableOuterBorderInsets(layout, style);
+        double start = left;
         if (!containedTable && UsesNativeLegacyTableFrame(table, layout, style, defaults)) {
             fit.AvailableWidthAdjustment = GetNativeLegacyFrameMargins(table, layout, style, defaults);
+            start = -GetNativeLegacyFrameMargin(style, GetNativeTableRowStartColumn(layout, 0), right: false);
         } else {
-            var (left, right) = GetNativeTableOuterBorderInsets(layout, style);
             fit.AvailableWidthAdjustment = -left - right;
         }
         // Word 2013 layout leaves the indent of a centered or right-aligned table out; earlier layouts still make room for it.
@@ -39,6 +41,7 @@ public static partial class WordPdfConverterExtensions {
             MapNativeTableAlignment(ResolveNativeTableAlignment(table, defaults)) == global::OfficeIMO.OfficeAlignment.Left
                 ? style.IndentStart.ToPoints()
                 : GetNativeTableLeftIndent(table.PropertiesNode().WChild("tblInd")) ?? defaults.LeftIndent ?? 0D;
+        fit.WidestWidth = NativeWidestTableExtent - fit.AutomaticIndent - start - right;
         fit.UsesEarlierLayoutIndents = !modern;
         style.AutomaticColumnFit = fit;
         style.StoredColumnWidths = null;
@@ -62,6 +65,13 @@ public static partial class WordPdfConverterExtensions {
                 for (int end = column + span; column < end; column++)
                     if (column < authored.Length) authored[column] |= points.HasValue || fraction.HasValue;
             }
+        }
+        // A hidden row has no content to fit, but the widths of its cells count.
+        foreach (var (cell, column, span) in layout.HiddenCells) {
+            double? points = WordTableWidthNative.AbsoluteCellPoints(cell), fraction = points.HasValue ? null : GetNativeTableCellPreferredWidthPercent(cell);
+            if (!points.HasValue && !fraction.HasValue) continue;
+            cells.Add(new PdfCore.PdfAutomaticColumnFit.CellWidth(Row: -1, column, span, points, fraction, KeepsPoints: false));
+            for (int covered = column; covered < column + span; covered++) authored[covered] = true;
         }
         AddNativeSkippedColumnWidths(table, layout, cells, authored);
         return cells;
