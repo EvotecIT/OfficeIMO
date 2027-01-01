@@ -34,7 +34,8 @@ internal static partial class PowerPointSlideImageRenderer {
             NumberStyles.Integer, CultureInfo.InvariantCulture, out int value) ? Math.Max(0, value) : 0;
         int count = wrap ? Math.Min(MaximumTextColumns, Read("numCol")) : 1;
         double gap = OfficeLength.Emus(Read("spcCol")).ToPoints(), column = count > 1 ? (width - gap * (count - 1)) / count : width;
-        return count > 1 && column > 0D ? new PowerPointTextColumns(count, column, gap) : new PowerPointTextColumns(1, width, 0D);
+        return count > 1 && column > 0D ? new PowerPointTextColumns(count, column, gap,
+            PowerPointEffectiveRunStyleResolver.ResolveBodyAttribute(textBox, "rtlCol") is "1" or "true") : new PowerPointTextColumns(1, width, 0D);
     }
 
     /// <summary>
@@ -83,7 +84,7 @@ internal static partial class PowerPointSlideImageRenderer {
         return new PowerPointTextFlow(placed, flowHeight, paintedBottom);
 
         void Add(PowerPointParagraphDrawing part, double unused) {
-            placed.Add((part, column * (columns.Width + columns.Gap), y));
+            placed.Add((part, columns.Left(column), y));
             // Full leading advances the next paragraph; its unused trailing
             // area does not make the last visible glyph exceed the frame.
             if (part.HasContent) paintedBottom = Math.Max(paintedBottom, y + part.PaintedHeight);
@@ -104,7 +105,13 @@ internal static partial class PowerPointSlideImageRenderer {
             copy.SourceTextEnd = line.SourceTextEnd - end;
             return copy;
         }).ToList();
-        return (Part(SliceRuns(paragraph.RichRuns, 0, end, dropsBreak: true), first, paragraph.Indent, paragraph.Label, paragraph.SpaceBefore, 0D, continues: true, paragraph.SoftHyphens?.Slice(0, end)),
+        List<OfficeRichTextRun> head = SliceRuns(paragraph.RichRuns, 0, end, dropsBreak: true);
+        // The hyphen of a soft hyphen shows only where a line ends inside the text, so it is written out at the end of a column.
+        if (head.Count > 0 && paragraph.SoftHyphens?.Breaks(end - 1, end + 1).Any() == true) {
+            OfficeRichTextRun last = head[head.Count - 1];
+            head[head.Count - 1] = CopyRun(last, last.Text + "-", last.FontSizePoints, last.Color, keepsHighlight: true);
+        }
+        return (Part(head, first, paragraph.Indent, paragraph.Label, paragraph.SpaceBefore, 0D, continues: true, paragraph.SoftHyphens?.Slice(0, end)),
             Part(SliceRuns(paragraph.RichRuns, end, length - end, dropsBreak: false), second, indent, null, 0D, paragraph.SpaceAfter, paragraph.Continues, paragraph.SoftHyphens?.Slice(end, length - end)));
 
         PowerPointParagraphDrawing Part(List<OfficeRichTextRun> runs, List<OfficeRichTextLine> part, OfficeTextParagraphIndent partIndent,
@@ -147,13 +154,19 @@ internal static partial class PowerPointSlideImageRenderer {
     }
 
     private readonly struct PowerPointTextColumns {
-        internal PowerPointTextColumns(int count, double width, double gap) => (Count, Width, Gap) = (count, width, gap);
+        internal PowerPointTextColumns(int count, double width, double gap, bool rightToLeft = false) =>
+            (Count, Width, Gap, RightToLeft) = (count, width, gap, rightToLeft);
 
         internal int Count { get; }
 
         internal double Width { get; }
 
         internal double Gap { get; }
+
+        /// <summary>The first column is the one on the right.</summary>
+        internal bool RightToLeft { get; }
+
+        internal double Left(int column) => (RightToLeft ? Count - 1 - column : column) * (Width + Gap);
     }
 
     private sealed class PowerPointTextFlow {

@@ -81,7 +81,7 @@ namespace OfficeIMO.PowerPoint {
                     double lineFactor = lineHeight / maxFontSize;
                     bool wideLines = style.ExactLineSpacingPoints.HasValue || lineFactor > PowerPointEffectiveParagraphStyle.SingleLineFactor + 0.0001D;
                     double? baselineRatio = ResolveBaselineRatio(lineFactor, style.ExactLineSpacingPoints.HasValue);
-                    Func<string, CancellationToken, IReadOnlyList<int>> wordBreaks = ResolveWordBreaks(paragraph);
+                    Func<string, CancellationToken, IReadOnlyList<int>> wordBreaks = ResolveWordBreaks(textBox, paragraph);
                     var natural = OfficeDrawingTextLayout.CreateParagraphs(
                         new[] { CreateRenderedParagraph(richRuns, label, OfficeAlignment.Left, lineSpacing, indent, softHyphens, baselineRatio, wordBreaks) },
                         wrap ? textWidth : double.MaxValue, double.MaxValue, measure, wrap: wrap, cancellationToken: cancellationToken);

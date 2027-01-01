@@ -1,6 +1,5 @@
 using System.Globalization;
 using OfficeIMO.Drawing;
-using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.PowerPoint;
 
@@ -12,14 +11,13 @@ internal static partial class PowerPointSlideImageRenderer {
     }
 
     /// <summary>The line rules of a paragraph, which follow the languages its text is marked with.</summary>
-    private static Func<string, CancellationToken, IReadOnlyList<int>> ResolveWordBreaks(PowerPointParagraph paragraph) {
+    private static Func<string, CancellationToken, IReadOnlyList<int>> ResolveWordBreaks(PowerPointTextBox textBox, PowerPointParagraph paragraph) {
         EastAsianLineRules rules = EastAsianLineRules.None;
-        if (paragraph.Element.Child(D, "pPr").BooleanAttribute("eaLnBrk") != false) {
+        if (HasEastAsianLetters(textBox.Text) && PowerPointEffectiveRunStyleResolver.ResolveParagraphAttribute(paragraph, textBox, "eaLnBrk") is not ("0" or "false")) {
             foreach (PowerPointParagraphInline inline in paragraph.ShownInlineNodes) {
                 if (inline.Run == null) continue;
-                OfficeXmlNode properties = inline.Run.PropertiesElement;
                 foreach (string name in new[] { "lang", "altLang" }) {
-                    string language = properties.Attribute(name) ?? string.Empty;
+                    string language = PowerPointEffectiveRunStyleResolver.ResolveRunAttribute(inline.Run, paragraph, textBox, name) ?? string.Empty;
                     if (language.StartsWith("ja", StringComparison.OrdinalIgnoreCase)) rules = EastAsianLineRules.Japanese;
                     else if (rules == EastAsianLineRules.None && language.StartsWith("zh", StringComparison.OrdinalIgnoreCase)) rules = EastAsianLineRules.Chinese;
                 }

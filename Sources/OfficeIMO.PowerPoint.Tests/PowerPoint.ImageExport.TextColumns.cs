@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.PowerPoint;
 using Xunit;
 
@@ -20,15 +21,19 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void PowerPointSlide_KeepsJapaneseCommasOffTheStartOfALineOnlyInTextMarkedAsJapanese() {
-            Assert.False(StartsWithComma("ja-JP"));
-            Assert.True(StartsWithComma("en-US"));
+            Assert.False(StartsWithComma(box => box.Paragraphs[0].Runs[0].Language = "ja-JP"));
+            Assert.True(StartsWithComma(box => box.Paragraphs[0].Runs[0].Language = "en-US"));
+            Assert.False(StartsWithComma(box => {
+                box.Paragraphs[0].Runs[0].Language = null;
+                box.Paragraphs[0].Element.GetOrPrependChild(OfficeXmlNamespaces.DrawingML, "pPr").GetOrPrependChild(OfficeXmlNamespaces.DrawingML, "defRPr").SetAttribute("lang", "ja-JP");
+            }));
 
-            static bool StartsWithComma(string language) {
+            static bool StartsWithComma(Action<PowerPointTextBox> mark) {
                 bool found = false;
                 for (double width = 40D; width <= 140D; width += 5D) {
                     found |= ReadLines(ReadTextFrame("\u65E5\u672C\u8A9E\u3001\u65E5\u672C\u8A9E\u3001\u65E5\u672C\u8A9E", box => {
                         box.Width = OfficeLength.Points(width);
-                        box.Paragraphs[0].Runs[0].Language = language;
+                        mark(box);
                     })).Any(line => line.StartsWith("\u3001", StringComparison.Ordinal));
                 }
                 return found;
@@ -90,6 +95,40 @@ namespace OfficeIMO.Tests {
             Assert.All(spans, span => Assert.InRange(SlideHeight - span.Y, TextFrameTop, TextFrameTop + TextFrameHeight));
             Assert.Equal(string.Join(" ", Enumerable.Repeat(words, paragraphs).SelectMany(word => word)),
                 string.Join(" ", first.Concat(second).Select(span => span.Text)));
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void PowerPointSlide_EndsAColumnWithTheHyphenOfASoftHyphen(bool rightToLeft) {
+            IReadOnlyList<PowerPointTextSpanInfo> spans = ReadTextFrame("AAAAAAAA\u00ADBBBBBBBB", box => {
+                box.TextColumnCount = 2;
+                box.TextColumnSpacing = OfficeLength.Points(20D);
+                box.Height = OfficeLength.Points(14D);
+                if (rightToLeft) box.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "txBody").Child(OfficeXmlNamespaces.DrawingML, "bodyPr").SetAttribute("rtlCol", "1");
+            });
+            Assert.Equal(rightToLeft ? "BBBBBBBB|AAAAAAAA-" : "AAAAAAAA-|BBBBBBBB", string.Join("|", spans.GroupBy(span => span.X >= TextFrameLeft + 100D)
+                .OrderBy(column => column.Key).Select(column => string.Concat(column.OrderBy(span => span.X).Select(span => span.Text)))));
+        }
+
+        [Theory]
+        [InlineData(OfficeTextVerticalAlignment.Top)]
+        [InlineData(OfficeTextVerticalAlignment.Center)]
+        [InlineData(OfficeTextVerticalAlignment.Bottom)]
+        public void PowerPointSlide_GrowsTheFrameOfAShapeWithItsText(OfficeTextVerticalAlignment anchor) {
+            using PowerPointDocument presentation = PowerPointDocument.Create();
+            PowerPointTextBox box = presentation.AddSlide().AddTextBox("A", OfficeLength.Points(20D), OfficeLength.Points(200D), OfficeLength.Points(100D), OfficeLength.Points(20D));
+            for (int line = 1; line < 5; line++) box.AddParagraph("A");
+            box.TextMargins(OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Zero);
+            box.FontSize = OfficeLength.Points(20D);
+            box.FillColor = OfficeColor.Blue;
+            box.TextVerticalAlignment = anchor;
+            box.TextAutoFit = PowerPointTextAutoFit.Shape;
+
+            // Five lines of 24 points need 100 points more than the frame has.
+            OfficeDrawingShape frame = Assert.Single(presentation.Slides[0].CreateVisualSnapshot().Drawing.Shapes, shape => shape.Shape.FillColor == OfficeColor.Blue);
+            Assert.Equal(120D, frame.Shape.Height, 1);
+            Assert.Equal(anchor switch { OfficeTextVerticalAlignment.Top => 200D, OfficeTextVerticalAlignment.Center => 150D, _ => 100D }, frame.Y, 1);
         }
 
         [Theory]

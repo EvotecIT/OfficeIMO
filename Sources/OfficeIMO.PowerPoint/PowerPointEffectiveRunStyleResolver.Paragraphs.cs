@@ -6,6 +6,10 @@ namespace OfficeIMO.PowerPoint {
         internal static PowerPointEffectiveParagraphStyle ResolveParagraphFormatting(PowerPointParagraph paragraph, PowerPointTextBox textBox) =>
             new PowerPointEffectiveParagraphStyle(ParagraphPropertySources(paragraph, textBox));
 
+        /// <summary>A paragraph attribute, including what the list styles, placeholder and master supply.</summary>
+        internal static string? ResolveParagraphAttribute(PowerPointParagraph paragraph, PowerPointTextBox textBox, string attribute) =>
+            ResolveAttribute(ParagraphPropertySources(paragraph, textBox), attribute);
+
         /// <summary>The left margin and first-line indent, in EMU, of a paragraph that states neither.</summary>
         internal static (int LeftMargin, int Indent) ResolveInheritedIndent(PowerPointTextBox textBox, int level) {
             List<OfficeXmlNode> sources = InheritedParagraphPropertySources(textBox, level);
