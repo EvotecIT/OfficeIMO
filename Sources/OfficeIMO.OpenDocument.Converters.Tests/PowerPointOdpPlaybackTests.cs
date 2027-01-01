@@ -108,7 +108,7 @@ public sealed class PowerPointOdpPlaybackTests {
         using PowerPointDocument source = PowerPointDocument.Create();
         PowerPointSlide[] slides = { source.AddSlide(PowerPointSlideLayoutType.Blank), source.AddSlide(PowerPointSlideLayoutType.Blank), source.AddSlide(PowerPointSlideLayoutType.Blank) };
         PowerPointTextBox brand = slides[0].Layout!.AddTextBox("Brand", OfficeLength.Points(10D), OfficeLength.Points(500D), OfficeLength.Points(80D), OfficeLength.Points(40D));
-        brand.Paragraphs[0].Runs[0].Color = OfficeColor.White;
+        brand.Paragraphs[0].Runs[0].Color = OfficeColor.Background;
         slides[0].BackgroundColor = OfficeColor.Navy;
         slides[1].BackgroundColor = OfficeColor.White;
         slides[2].BackgroundColor = OfficeColor.Navy;
@@ -191,7 +191,7 @@ public sealed class PowerPointOdpPlaybackTests {
         }).OrderBy(static content => content, StringComparer.Ordinal).ToArray();
     }
 
-    private static PowerPointDocument Edit(PowerPointDocument source, Action<XElement> change) {
+    internal static PowerPointDocument Edit(PowerPointDocument source, Action<XElement> change) {
         using var bytes = new MemoryStream();
         byte[] saved = source.ToBytes();
         bytes.Write(saved, 0, saved.Length);

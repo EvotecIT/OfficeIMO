@@ -168,7 +168,7 @@ public sealed class OdpPowerPointTextTests {
         var halves = new OfficeRasterImage(2, 1);
         halves.SetPixel(0, 0, OfficeColor.Red);
         halves.SetPixel(1, 0, OfficeColor.Blue);
-        using PowerPointDocument source = Convert("<style:style style:name=\"picture\" style:family=\"graphic\"><style:graphic-properties draw:fill=\"bitmap\" draw:fill-image-name=\"Halves\"/></style:style>", string.Empty,
+        using PowerPointDocument source = Convert("<style:style style:name=\"picture\" style:family=\"graphic\"><style:graphic-properties draw:fill=\"bitmap\" draw:fill-image-name=\"Halves\" style:repeat=\"stretch\"/></style:style>", string.Empty,
             "<draw:rect draw:style-name=\"picture\" " + Box + "/>", out _,
             styleDefinitions: "<draw:fill-image draw:name=\"Halves\"><office:binary-data>" + System.Convert.ToBase64String(halves.ToBytes(OfficeImageExportFormat.Png)) + "</office:binary-data></draw:fill-image>");
         source.Slides[0].Shapes[0].HorizontalFlip = true;
@@ -183,8 +183,9 @@ public sealed class OdpPowerPointTextTests {
         // A picture that stays upright while its shape turns does not in ODP.
         source.Slides[0].Shapes[0].Rotation = 90D;
         Assert.DoesNotContain(source.ConvertToOdpWithEvidence().Report.Mappings, static mapping => mapping.Feature == "shape-appearance");
-        source.Slides[0].Shapes[0].XmlElement.Descendants(OfficeIMO.OpenXml.Internal.OfficeXmlNamespaces.DrawingML, "blipFill").Single().SetAttribute("rotWithShape", "0");
-        Assert.Contains(source.ConvertToOdpWithEvidence().Report.Mappings, static mapping => mapping.Feature == "shape-appearance");
+        using PowerPointDocument upright = OfficeIMO.OpenDocument.Converters.Tests.PowerPointOdpPlaybackTests.Edit(source, static root =>
+            root.Descendants().Single(static element => element.Name.LocalName == "blipFill").SetAttributeValue("rotWithShape", "0"));
+        Assert.Contains(upright.ConvertToOdpWithEvidence().Report.Mappings, static mapping => mapping.Feature == "shape-appearance");
     }
 
     [Theory]
@@ -298,7 +299,9 @@ public sealed class OdpPowerPointTextTests {
         using PowerPointDocument target = Convert(string.Empty, string.Empty, string.Empty, out OdfConversionReport report, pages:
             "<draw:page draw:id=\"page1\" draw:master-page-name=\"Standard\"><draw:rect xml:id=\"r1\" draw:id=\"r1\" " + Box + "/><anim:par presentation:node-type=\"timing-root\"><anim:seq presentation:node-type=\"main-sequence\">" +
             "<anim:par presentation:node-type=\"on-click\"><anim:transitionFilter smil:dur=\"1s\" smil:targetElement=\"r1\" smil:type=\"" + type + "\" smil:subtype=\"" + subtype + "\" smil:direction=\"reverse\"/></anim:par></anim:seq></anim:par></draw:page>");
-        Assert.Equal(filter, Assert.Single(target.Slides[0].PartRef.Root.Descendants(OfficeIMO.OpenXml.Internal.OfficeXmlNamespaces.PresentationML, "animEffect")).Attribute("filter"));
+        using var package = new ZipArchive(new MemoryStream(target.ToBytes()));
+        using Stream part = package.GetEntry("ppt/slides/slide1.xml")!.Open();
+        Assert.Equal(filter, (string?)Assert.Single(XDocument.Load(part).Descendants(), static element => element.Name.LocalName == "animEffect").Attribute("filter"));
         Assert.Equal(approximated, report.Mappings.Where(static mapping => mapping.Feature == "animation-timing").Sum(static mapping => mapping.Count));
     }
 
