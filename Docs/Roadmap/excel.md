@@ -36,7 +36,7 @@ Open work for workbooks and tabular data. The [Excel support matrix](../officeim
 
 ## PDF export
 
-- **Excel to PDF fidelity**: Print the gridlines and the row and column headings a sheet asks for, match Excel's own pages for workbook fonts beyond the 20 measured ones and for bold workbook fonts, keep the size of grouped drawings that only move with their cells, wrap text after hyphens with the line spacing of Excel, and improve pivot table snapshots, black traffic lights, star ratings, colors of negative data bars and stored values from external links.
+- **Excel to PDF fidelity**: Match Excel's own pages for workbook fonts beyond the 20 measured ones and for bold workbook fonts, keep the size of grouped drawings that only move with their cells, wrap text after hyphens with the line spacing of Excel, place the line after a header or footer line that wraps with mixed font sizes, and improve pivot table snapshots, black traffic lights, star ratings, colors of negative data bars and stored values from external links.
 
 ## Other formats and data sources
 

@@ -10,17 +10,19 @@ namespace OfficeIMO.Excel.Pdf {
             ExcelPdfExportOptions options,
             IReadOnlyList<WorksheetPdfExportPlan> plans) {
             if (options.WorksheetLayout != ExcelPdfWorksheetLayoutMode.WorksheetCanvas ||
-                !options.Uses(ExcelPdfWorksheetFeatures.ColumnWidths) ||
                 document.GetWorkbookDefaultFontInfo() is not OfficeFontInfo defaultFont) return;
             // Columns are as wide on a computer without the font, where another font draws the text.
             double? known = ExcelDefaultCellSizes.GetDigitOutlinePoints(defaultFont);
             (double Columns, double Rows) print = ExcelDefaultCellSizes.GetPrintScale(defaultFont);
+            bool usesColumnWidths = options.Uses(ExcelPdfWorksheetFeatures.ColumnWidths);
+            if (!usesColumnWidths) print.Columns = 1D;
             if (!options.Uses(ExcelPdfWorksheetFeatures.RowHeights)) print.Rows = 1D;
             foreach (WorksheetPdfExportPlan plan in plans) {
-                plan.Geometry.KnownDigitWidthPoints = known;
+                if (usesColumnWidths) plan.Geometry.KnownDigitWidthPoints = known;
                 // A layout that was read from another application states its own sizes.
                 if (print != (1D, 1D) && document.SourceLayout == null) plan.Geometry.PrintScale = print;
             }
+            if (!usesColumnWidths) return;
             if (!pdfOptions.TryResolveNamedFontFace(defaultFont.FamilyName, defaultFont.IsBold, defaultFont.IsItalic,
                     out PdfCore.PdfNamedFontFace face, allowSubstitution: false)) return;
 

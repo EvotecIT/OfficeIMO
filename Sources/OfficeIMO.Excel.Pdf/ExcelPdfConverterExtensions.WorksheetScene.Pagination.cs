@@ -41,7 +41,8 @@ namespace OfficeIMO.Excel.Pdf {
             return plan.LeavesOutBlankPages && string.IsNullOrEmpty(options.EmptyCellText) ? LeaveOutBlankPages(plan, ordered, options.CancellationToken) : ordered;
         }
 
-        private static double ResolveWorksheetPlanScale(WorksheetPdfExportPlan plan, RepeatedTitleAllowance repeatedTitles, int columns, double availableWidth, double availableHeight) {
+        private static double ResolveWorksheetPlanScale(WorksheetPdfExportPlan plan, RepeatedTitleAllowance repeatedTitles, int columns, double availableWidth, double availableHeight,
+            WorksheetPrintGrid? printGrid) {
             if (!ExcelPageSetupGeometry.HasFitToPageScale(plan.PageSetup)) return GetWorksheetAuthoredScale(plan.PageSetup);
             double scale = 1D;
             // Fit before choosing page breaks. A retained banner/chart can extend beyond
@@ -52,17 +53,17 @@ namespace OfficeIMO.Excel.Pdf {
             List<double> heights = CreateWorksheetSceneRowHeights(plan, wholeSheet);
             WorksheetSceneBounds objects = MeasureWorksheetObjects(plan, wholeSheet, widths, heights);
             if (IsFitToWidth(plan.PageSetup)) {
-                scale = Math.Min(scale, availableWidth * plan.PageSetup!.FitToWidth!.Value / Math.Max(1D, (Math.Max(widths.Sum(), objects.Right) - objects.Left)));
-                scale = FindWorksheetFitScale(scale, candidate => SplitWorksheetColumns(plan, 0, columns, availableWidth / candidate).Count,
+                scale = LimitScale(Math.Max(widths.Sum(), objects.Right) - objects.Left, plan.PageSetup!.FitToWidth!.Value, AvailableWidth);
+                scale = FindWorksheetFitScale(scale, candidate => SplitWorksheetColumns(plan, 0, columns, AvailableWidth(candidate) / candidate).Count,
                     plan.PageSetup!.FitToWidth!.Value);
             }
             if (IsFitToHeight(plan.PageSetup)) {
-                scale = Math.Min(scale, availableHeight * plan.PageSetup!.FitToHeight!.Value / Math.Max(1D, (Math.Max(heights.Sum(), objects.Bottom) - objects.Top)));
+                scale = LimitScale(Math.Max(heights.Sum(), objects.Bottom) - objects.Top, plan.PageSetup!.FitToHeight!.Value, AvailableHeight);
                 var rows = Enumerable.Range(0, plan.ExportedRows).ToArray();
                 long maximumProjectedCells = repeatedTitles.GetMaxProjectedCells(plan, columns);
                 scale = FindWorksheetFitScale(scale, candidate => {
                     try {
-                        return SplitWorksheetRows(plan, rows, plan.ExportData.HeaderRowCount, availableHeight / candidate, maximumProjectedCells).Count;
+                        return SplitWorksheetRows(plan, rows, plan.ExportData.HeaderRowCount, AvailableHeight(candidate) / candidate, maximumProjectedCells).Count;
                     } catch (OfficeLimitExceededException) {
                         // Titles that leave little room repeat on many pages. A smaller scale can still fit.
                         return int.MaxValue;
@@ -70,6 +71,16 @@ namespace OfficeIMO.Excel.Pdf {
                 }, plan.PageSetup!.FitToHeight!.Value);
             }
             return scale;
+
+            double AvailableWidth(double candidate) => Math.Max(1D, availableWidth - (printGrid?.Room(candidate).Width ?? 0D));
+            double AvailableHeight(double candidate) => Math.Max(1D, availableHeight - (printGrid?.Room(candidate).Height ?? 0D));
+
+            // Headings shrink with the sheet, so the room for its cells depends on the scale. The first step and every second one after it end on the small side.
+            double LimitScale(double size, uint pages, Func<double, double> available) {
+                double limit = Math.Min(scale, available(scale) * pages / Math.Max(1D, size));
+                for (int step = 0; printGrid != null && step < 4; step++) limit = Math.Min(scale, available(limit) * pages / Math.Max(1D, size));
+                return limit;
+            }
         }
 
         private static double FindWorksheetFitScale(double upper, Func<double, int> pageCount, uint targetPages) {
