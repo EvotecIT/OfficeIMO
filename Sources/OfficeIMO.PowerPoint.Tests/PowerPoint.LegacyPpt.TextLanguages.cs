@@ -304,7 +304,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void ImportedUnsupportedTextSpecialInfo_AllowsUnrelatedEditAndBlocksRewrite() {
+        public void ImportedUnsupportedTextSpecialInfo_StaysWithEdits() {
             byte[] generatedBytes;
             using (PowerPointDocument source = PowerPointDocument
                        .Create()) {
@@ -380,11 +380,10 @@ namespace OfficeIMO.Tests {
                 .Load(rewriteInput);
             Assert.Single(Assert.Single(rewrite.Slides[0].TextBoxes)
                 .Paragraphs[0].Runs).Language = "pl-PL";
-            PptWritePreflightReport rewritePreflight = rewrite
-                .AnalyzeLegacyPptWrite();
-            Assert.False(rewritePreflight.CanWrite);
-            Assert.Contains(rewritePreflight.Findings, finding =>
-                finding.Code == "ppt-write-import-loss");
+            LegacyPptTextBody rewritten = Assert.Single(Assert.Single(LegacyPptDocument.Load(
+                rewrite.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt })).Slides).Shapes).TextBody;
+            Assert.Equal("pl-PL", rewritten.LanguageRuns[0].Language);
+            Assert.True(rewritten.HasUnprojectedTextSpecialInfo);
         }
 
         [Fact]

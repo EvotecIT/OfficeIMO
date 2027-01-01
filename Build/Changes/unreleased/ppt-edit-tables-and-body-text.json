@@ -1,0 +1,7 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.PowerPoint"
+  ],
+  "description": "Editing a PPT file that PowerPoint wrote also saves changed table cells, including their fill, margins and borders, and changed formatting and links of titles and body text. Everything else in the file stays byte for byte."
+}

@@ -14,6 +14,7 @@ public class PowerPointLegacyPptEditOfficeFilesTests {
     private const ushort TextBookmark = 0x0FA7;
     private const ushort TextBytes = 0x0FA8;
     private const ushort TextSpecialInfo = 0x0FAA;
+    private const ushort ShapeProperties = 0xF00B;
     private const ushort Document = 0x03E8;
     private const ushort Slide = 0x03EE;
 
@@ -111,16 +112,111 @@ public class PowerPointLegacyPptEditOfficeFilesTests {
     }
 
     [Fact]
+    public void ChangingACellChangesOnlyTheShapeOfThatCell() {
+        byte[] source = Read(Desktop);
+        using PowerPointDocument deck = Load(source);
+        PowerPointTable table = deck.Slides[0].Tables.Single();
+        string untouched = table.GetCell(1, 1).Text;
+        PowerPointTableCell cell = table.GetCell(1, 0);
+        cell.Text = "Zażółć";
+        cell.Runs[0].Bold = true;
+        cell.Runs[0].Color = OfficeColor.FromRgb(192, 0, 0);
+        cell.FillColor = OfficeColor.FromRgb(255, 242, 204);
+        cell.PaddingLeft = OfficeLength.Points(18);
+
+        byte[] saved = Save(deck);
+
+        AssertOnlyChanged(source, saved, Slide, ShapeProperties, TextCharacters, TextBytes, TextStyle, TextSpecialInfo);
+        using PowerPointDocument reloaded = Load(saved);
+        PowerPointTable changed = reloaded.Slides[0].Tables.Single();
+        PowerPointTableCell result = changed.GetCell(1, 0);
+        Assert.Equal("Zażółć", result.Text);
+        Assert.True(result.Runs[0].Bold);
+        Assert.Equal(OfficeColor.FromRgb(192, 0, 0), result.Runs[0].Color);
+        Assert.Equal(OfficeColor.FromRgb(255, 242, 204), result.FillColor);
+        Assert.Equal(18D, result.PaddingLeft!.Value.ToPoints(), 0.1);
+        Assert.Equal(untouched, changed.GetCell(1, 1).Text);
+    }
+
+    [Fact]
+    public void ABorderOfOneCellLeavesTheRestOfItsLineAsItWas() {
+        byte[] source = Read(Desktop);
+        using PowerPointDocument deck = Load(source);
+        PowerPointTable table = deck.Slides[0].Tables.Single();
+        string neighbor = Border(table.GetCell(0, 1), "lnB"), other = Border(table.GetCell(0, 0), "lnT");
+        table.GetCell(0, 0).SetBorders(PowerPointTableCellBorders.Bottom, OfficeColor.FromRgb(192, 0, 0), OfficeLength.Points(4));
+
+        byte[] saved = Save(deck);
+
+        using PowerPointDocument reloaded = Load(saved);
+        PowerPointTable changed = reloaded.Slides[0].Tables.Single();
+        Assert.Contains("C00000", Border(changed.GetCell(0, 0), "lnB"), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("50800", Border(changed.GetCell(0, 0), "lnB"));
+        Assert.Equal(neighbor, Border(changed.GetCell(0, 1), "lnB"));
+        Assert.Equal(other, Border(changed.GetCell(0, 0), "lnT"));
+        LegacyPptPackage package = LegacyPptDocument.Load(saved).Package;
+        uint[] ids = package.PersistObjects.Values.Select(item => Parse(item.RecordBytes)).Where(record => record.Type == Slide)
+            .SelectMany(record => record.DescendantsAndSelf()).Where(record => record.Type == 0xF00A).Select(record => record.ReadUInt32(0)).ToArray();
+        Assert.Equal(ids.Length, ids.Distinct().Count());
+    }
+
+    [Fact]
+    public void FormattingBodyTextChangesOnlyItsStyles() {
+        byte[] source = Read(Outline);
+        using PowerPointDocument deck = Load(source);
+        PowerPointTextRun run = FirstRun(deck);
+        string text = run.Text;
+        bool bold = run.Bold;
+        run.Bold = !bold;
+
+        byte[] saved = Save(deck);
+
+        AssertOnlyChanged(source, saved, Document, TextStyle);
+        using PowerPointDocument reloaded = Load(saved);
+        Assert.Equal(!bold, FirstRun(reloaded).Bold);
+        Assert.Equal(text, FirstRun(reloaded).Text);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ALinkCanBeSetOnBodyTextAndInACell(bool cell) {
+        using PowerPointDocument deck = Load(Read(cell ? Desktop : Outline));
+        PowerPointTextRun Find(PowerPointDocument document) => cell
+            ? document.Slides[0].Tables.Single().GetCell(0, 0).Runs.First(run => run.Text.Length > 0) : FirstRun(document);
+        var target = new Uri("https://example.com/guide");
+        string text = Find(deck).Text;
+        Find(deck).Hyperlink = target;
+
+        using PowerPointDocument linked = Load(Save(deck));
+        Assert.Equal(target, Find(linked).Hyperlink);
+        Assert.Equal(text, Find(linked).Text);
+        Find(linked).ClearHyperlink();
+        using PowerPointDocument cleared = Load(Save(linked));
+
+        Assert.Null(Find(cleared).Hyperlink);
+        Assert.Equal(text, Find(cleared).Text);
+    }
+
+    [Fact]
     public void AnEditThatWouldLoseContentNamesTheSlideAndTheTable() {
         using PowerPointDocument deck = Load(Read(Desktop));
         PowerPointTable table = deck.Slides[0].Tables.Single();
-        table.GetCell(0, 0).Text = "Changed";
+        table.AddRow();
 
         var exception = Assert.Throws<OfficeConversionException>(() =>
             deck.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
 
         Assert.Contains("lide 1", exception.Message);
         Assert.Contains(table.Name!, exception.Message);
+    }
+
+    private static PowerPointTextRun FirstRun(PowerPointDocument deck) =>
+        ((PowerPointTextBox)deck.Slides[13].Shapes[1]).Paragraphs.SelectMany(paragraph => paragraph.Runs).First(run => run.Text.Trim().Length > 0);
+
+    private static string Border(PowerPointTableCell cell, string name) {
+        var line = cell.Element.Child(LegacyPptXml.A, "tcPr").Child(LegacyPptXml.A, name);
+        return line.IsNone ? string.Empty : line.Attribute("w") + " " + line.Child(LegacyPptXml.A, "solidFill").Child(LegacyPptXml.A, "srgbClr").Attribute("val");
     }
 
     private static byte[] Read(string[] path) =>

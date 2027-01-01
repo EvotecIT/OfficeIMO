@@ -29,7 +29,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             LegacyPptOleObjectProjection? oleObject = null,
             LegacyPptTextLayout? textLayout = null,
             OfficeRect projectedBounds = default,
-            string placeholderFingerprint = "") {
+            string placeholderFingerprint = "",
+            string? tableFingerprint = null) {
             OpenXmlShapeId = openXmlShapeId;
             OfficeArtShapeId = officeArtShapeId;
             RecordOffset = recordOffset;
@@ -45,11 +46,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             Animation = animation;
             CanEditInteractions = ShapeInteractions.All(interaction =>
                     IsEditableInteraction(interaction, projectableSoundIds))
-                && TextInteractions.All(item => IsEditableInteraction(
-                    item.Interaction, projectableSoundIds))
+                && CanEditTextInteractions(TextInteractions, projectableSoundIds)
                 && ShapeInteractions.GroupBy(item => item.Trigger)
-                    .All(group => group.Count() == 1)
-                && !HasOverlappingTextTriggers(TextInteractions);
+                    .All(group => group.Count() == 1);
             CanEditAnimation = animation == null || IsEditableAnimation(
                 animation, projectableSoundIds);
             CanEditTextFormatting = canEditTextFormatting;
@@ -67,6 +66,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             TextLayout = textLayout;
             ProjectedBounds = projectedBounds;
             PlaceholderFingerprint = placeholderFingerprint;
+            TableFingerprint = tableFingerprint;
         }
 
         internal uint OpenXmlShapeId { get; }
@@ -143,6 +143,35 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
         internal OfficeRect ProjectedBounds { get; }
 
         private string PlaceholderFingerprint { get; }
+
+        private string? TableFingerprint { get; }
+
+        internal bool TableMatches(LegacyPptProjectedShape shape) =>
+            string.Equals(TableFingerprint, CreateTableFingerprint(shape), StringComparison.Ordinal);
+
+        /// <summary>The fingerprint of a table: its markup, the images of its picture bullets and where its links go.</summary>
+        internal static string? CreateTableFingerprint(LegacyPptProjectedShape projected) {
+            OfficeXmlNode table = projected.Element.Child(LegacyPptXml.A, "graphic").Path(LegacyPptXml.A, "graphicData", "tbl");
+            if (table.IsNone) return null;
+            var result = new System.Text.StringBuilder(LegacyPptXml.Digest(table));
+            result.Append(CreatePictureBulletImageFingerprint(table, projected.Part));
+            foreach (string name in new[] { "hlinkClick", "hlinkMouseOver" }) {
+                foreach (OfficeXmlNode link in table.SchemaDescendants(LegacyPptXml.A, name)) {
+                    string? id = link.Attribute(LegacyPptXml.R, "id");
+                    foreach (LegacyPptRelationshipView relationship in projected.Part.Relationships) {
+                        if (string.Equals(relationship.Id, id, StringComparison.Ordinal)) result.Append('|').Append(relationship.Target);
+                    }
+                }
+            }
+            return result.ToString();
+        }
+
+        /// <summary>Whether the original text records could be read completely, so that a change can go over them.</summary>
+        internal static bool CanEditText(LegacyPptTextBody text) => !text.IsStyleTruncated && !text.IsStyle9Truncated
+            && !text.IsFieldDataMalformed && !text.IsTextSpecialInfoTruncated && !text.IsRulerTruncated;
+
+        internal static bool CanEditTextInteractions(IReadOnlyList<LegacyPptTextInteraction> interactions, ISet<uint> projectableSoundIds) =>
+            interactions.All(item => IsEditableInteraction(item.Interaction, projectableSoundIds)) && !HasOverlappingTextTriggers(interactions);
 
         internal bool ShapeTransformMatches(LegacyPptProjectedShape shape) =>
             string.Equals(ShapeTransformFingerprint,

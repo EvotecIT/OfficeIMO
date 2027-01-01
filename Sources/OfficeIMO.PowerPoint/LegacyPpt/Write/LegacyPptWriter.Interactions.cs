@@ -39,9 +39,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         internal static bool TryReadInteractions(LegacyPptPackageView view,
             IEnumerable<PowerPointSlide> slides,
             LegacyPptWriterSoundCatalog soundCatalog,
-            out LegacyPptWriterInteractionCatalog catalog, out string? reason) {
+            out LegacyPptWriterInteractionCatalog catalog, out string? reason, bool ignoreLinkColor = false) {
             ArgumentNullException.ThrowIfNull(view);
-            catalog = new LegacyPptWriterInteractionCatalog(soundCatalog);
+            catalog = new LegacyPptWriterInteractionCatalog(soundCatalog) { IgnoresLinkColor = ignoreLinkColor };
             reason = null;
             foreach (PowerPointSlide slide in slides) {
                 LegacyPptPartView slidePart = view.Part(slide.PartRef.Name);
@@ -241,7 +241,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             reason = null;
             if (hyperlink.IsNone) return true;
             if (hyperlink.Children(LegacyPptXml.A, "snd").Count > 1
-                || AnyChildOtherThan(hyperlink, LegacyPptXml.A, "snd")
+                || hyperlink.Children().ToList().Any(child => !child.Is(LegacyPptXml.A, "snd")
+                    && !(catalog.IgnoresLinkColor && PowerPointTextHyperlinkColor.IsOnlyColorChoice(child)))
                 || HasAttributeOtherThan(hyperlink, HyperlinkAttributes)) {
                 reason = "Hyperlink target frames, history, duplicate sound children, and extension data are not encoded.";
                 return false;
@@ -677,6 +678,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }
 
             internal LegacyPptWriterSoundCatalog Sounds { get; }
+
+            /// <summary>Gets whether links are read without the choice to keep the color of their text, which a binary file has no place for.</summary>
+            internal bool IgnoresLinkColor { get; init; }
 
             internal IReadOnlyList<LegacyPptWriterHyperlink> Hyperlinks =>
                 new ReadOnlyCollection<LegacyPptWriterHyperlink>(_hyperlinks);
