@@ -1,5 +1,3 @@
-using OfficeIMO.Drawing;
-
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfDocumentSemanticEnricher {
@@ -203,6 +201,7 @@ internal static partial class PdfDocumentSemanticEnricher {
         PdfUnderstandingWorkBudget budget) {
         if (index is null || !index.HasPage(page.PageNumber)) return Array.Empty<PdfTaggedNoteSource>();
         var notes = new Dictionary<int, PdfTaggedNoteSource>();
+        var marks = new Dictionary<PdfTaggedNoteSource, List<PdfTextSpan>>();
         foreach (PdfTextSpan run in page.DecodedRuns) {
             budget.Consume();
             if (!run.MarkedContentId.HasValue ||
@@ -211,7 +210,16 @@ internal static partial class PdfDocumentSemanticEnricher {
                 note = new PdfTaggedNoteSource(owner.Note);
                 notes.Add(owner.Note, note);
             }
-            (owner.IsBody ? note.BodyRuns : note.ReferenceRuns).Add(run);
+            if (owner.IsBody) {
+                note.BodyRuns.Add(run);
+                continue;
+            }
+            if (!marks.TryGetValue(note, out List<PdfTextSpan>? mark)) marks.Add(note, mark = new List<PdfTextSpan>());
+            mark.Add(run);
+        }
+        foreach (KeyValuePair<PdfTaggedNoteSource, List<PdfTextSpan>> mark in marks) {
+            budget.Consume(mark.Value.Count);
+            if (mark.Value.Exists(static run => !string.IsNullOrWhiteSpace(run.Text))) mark.Key.References.Add(new PdfNoteReference(mark.Value));
         }
         return notes.Values.ToArray();
     }
@@ -240,55 +248,20 @@ internal static partial class PdfDocumentSemanticEnricher {
     }
 }
 
-/// <summary>A mark inside a run of the text, as in "costs*", or with digits in several runs that hold other marks too.</summary>
-internal sealed class PdfNoteReferencePart {
-    internal PdfNoteReferencePart(IReadOnlyList<(PdfTextSpan Run, int Start, int Length)> pieces, string label) {
-        Pieces = pieces;
-        Label = label;
-    }
-
-    /// <summary>The characters of the mark in each run it stands in, in reading order.</summary>
-    internal IReadOnlyList<(PdfTextSpan Run, int Start, int Length)> Pieces { get; }
-    /// <summary>The mark as the note prints it before its text.</summary>
-    internal string Label { get; }
-
-    /// <summary>Finds one piece of the mark in the text of a line, where its run was found from one position to another and spaces can differ.</summary>
-    internal static bool TryLocate((PdfTextSpan Run, int Start, int Length) piece, string text, int from, int to, out int start, out int end) {
-        start = end = -1;
-        int target = from;
-        for (int source = 0; source < piece.Start + piece.Length; source++) {
-            if (char.IsWhiteSpace(piece.Run.Text[source])) continue;
-            while (target < to && char.IsWhiteSpace(text[target])) target++;
-            if (target >= to) return false;
-            if (source >= piece.Start && start < 0) start = target;
-            end = ++target;
-        }
-        return start >= 0;
-    }
-}
-
 /// <summary>One footnote and the runs of its mark and body on one page.</summary>
 internal sealed class PdfTaggedNoteSource {
     internal PdfTaggedNoteSource(int objectNumber) => ObjectNumber = objectNumber;
 
     /// <summary>Structure element of the note, the same on every page the note continues on.</summary>
     internal int ObjectNumber { get; }
-    internal HashSet<PdfTextSpan> ReferenceRuns { get; } = new();
-    /// <summary>The mark in the text, when it has no run of its own.</summary>
-    internal PdfNoteReferencePart? ReferencePart { get; set; }
+    /// <summary>The mark as the text or the note prints it, when the note was read from the page.</summary>
+    internal string? Mark { get; set; }
+    /// <summary>The marks in the text that lead to the note; there can be several.</summary>
+    internal List<PdfNoteReference> References { get; } = new();
     internal HashSet<PdfTextSpan> BodyRuns { get; } = new();
 
-    /// <summary>Tells whether most letters of a line are right-to-left; a wrapped line can start with a Latin word.</summary>
-    internal static bool ReadsRightToLeft(PdfLogicalTextBlock line) {
-        int letters = line.Text.Count(char.IsLetter);
-        return line.Text.Count(static character => char.IsLetter(character) && OfficeTextElements.IsRightToLeftScalar(character)) * 2 > letters;
-    }
-
-    /// <summary>Tells whether a run is read before a mark that stands on its line as text of its own.</summary>
-    internal static bool ReadsBefore(PdfTextSpan span, PdfLogicalTextBlock mark, bool rightToLeft) {
-        double center = span.X + span.Advance * 0.5D;
-        return rightToLeft ? center > mark.XEnd : center < mark.XStart;
-    }
+    /// <summary>Returns the mark of the note, or nothing when this page only holds the rest of its text.</summary>
+    internal string FindMark() => Mark ?? (References.Count > 0 ? References[0].Text : string.Empty);
 
     /// <summary>Returns where the text of a note starts after its printed mark, or 0 when the text does not start with the mark.</summary>
     internal static int FindLabelEnd(string text, IReadOnlyList<PdfLogicalTextBlock> lines, string mark) {

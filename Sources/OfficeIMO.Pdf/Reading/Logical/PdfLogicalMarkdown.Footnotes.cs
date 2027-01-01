@@ -15,13 +15,10 @@ public static partial class PdfLogicalMarkdownExtensions {
         private readonly Dictionary<int, List<Note>> _notesByLastPage = new();
 
         private sealed class Note {
-            internal string Mark = string.Empty;
+            internal Note(PdfPlacedNote<Item> placed) => Placed = placed;
+            internal PdfPlacedNote<Item> Placed { get; }
             internal string Label = string.Empty;
-            internal bool Unsupported;
             internal Item? Lead;
-            internal readonly List<Item> Body = new();
-            internal readonly List<Item> SeparateMarks = new();
-            internal readonly List<(Item Item, int Start, int End)> References = new();
             internal readonly StringBuilder Definition = new();
             internal string LastText = string.Empty;
             internal int LastPage = -1;
@@ -48,56 +45,32 @@ public static partial class PdfLogicalMarkdownExtensions {
         internal static MarkdownFootnotes? Create(IReadOnlyList<PdfLogicalPage> pages, bool pageLabels) {
             if (!pages.Any(static page => page.Analysis.TaggedNotes.Count > 0)) return null;
             var result = new MarkdownFootnotes();
-            var notes = new Dictionary<int, Note>();
+            var notes = new Dictionary<int, PdfPlacedNote<Item>>();
             for (int index = 0; index < pages.Count; index++) {
-                PdfLogicalPage page = pages[index];
-                if (page.Analysis.TaggedNotes.Count == 0) continue;
-                var owners = new Dictionary<PdfTextSpan, (Note Note, bool IsBody)>();
-                var parts = new List<(Note Note, PdfNoteReferencePart Part)>();
-                foreach (PdfTaggedNoteSource tagged in page.Analysis.TaggedNotes) {
-                    if (!notes.TryGetValue(tagged.ObjectNumber, out Note? note)) notes.Add(tagged.ObjectNumber, note = new Note());
-                    foreach (PdfTextSpan span in tagged.BodyRuns) owners[span] = (note, true);
-                    foreach (PdfTextSpan span in tagged.ReferenceRuns) owners[span] = (note, false);
-                    string mark = string.Concat(tagged.ReferenceRuns.OrderBy(static span => span.X).Select(static span => span.Text)).Trim();
-                    if (mark.Length > 0) note.Mark = mark;
-                    if (tagged.ReferencePart is { } part) {
-                        note.Mark = part.Label;
-                        parts.Add((note, part));
-                    }
-                }
-                result.Collect(page, index, owners, parts);
+                if (pages[index].Analysis.TaggedNotes.Count > 0) PdfPlacedNote<Item>.Collect(pages[index], index, result.ReadItems(pages[index], index), notes);
             }
 
-            foreach (Note note in notes.Values) {
-                if (note.Unsupported || note.Mark.Length == 0 || note.References.Count == 0 ||
-                    !note.Body.Any(item => item.Text.Trim() != note.Mark)) continue;
+            foreach (PdfPlacedNote<Item> placed in notes.Values) {
+                if (!placed.IsComplete) continue;
+                var note = new Note(placed);
                 result._notes.Add(note);
-                foreach (Item item in note.Body) item.BodyOf = note;
+                foreach (Item item in placed.Body.Select(static entry => entry.Item).Concat(placed.RepeatedBody)) item.BodyOf = note;
                 // The printed mark is on the first page of the note, whatever order the pages are selected in.
-                note.Lead = note.Body.OrderBy(static item => item.PageNumber).First();
-                foreach (Item item in note.SeparateMarks) item.IsSeparateMark = true;
+                note.Lead = placed.Body.Select(static entry => entry.Item).OrderBy(static item => item.PageNumber).First();
+                foreach (Item item in placed.SeparateMarks) item.IsSeparateMark = true;
             }
             if (result._notes.Count == 0) return null;
             result.PlaceReferences(pageLabels);
             foreach (Note note in result._notes.OrderBy(static note => note.Label.Length).ThenBy(static note => note.Label, StringComparer.Ordinal)) {
-                int lastPage = note.Body.Max(static item => item.Page);
+                int lastPage = note.Placed.Body.Max(static entry => entry.Page);
                 if (!result._notesByLastPage.TryGetValue(lastPage, out List<Note>? ending)) result._notesByLastPage.Add(lastPage, ending = new List<Note>());
                 ending.Add(note);
             }
             return result;
         }
 
-        private void Collect(PdfLogicalPage page, int pageIndex, Dictionary<PdfTextSpan, (Note Note, bool IsBody)> owners,
-            List<(Note Note, PdfNoteReferencePart Part)> parts) {
-            foreach (PdfLogicalTextBlock block in page.TextBlocks) {
-                if (!block.IsTableContent && block.Kind != PdfLogicalElementKind.ListItem) continue;
-                foreach (PdfTextSpan span in block.Spans) {
-                    if (owners.TryGetValue(span, out (Note Note, bool IsBody) owner) && owner.IsBody) owner.Note.Unsupported = true;
-                }
-            }
-
-            var text = new List<Item>();
-            var separateMarks = new List<(Note Note, Item Item)>();
+        private List<(Item Item, string Text, IReadOnlyList<PdfLogicalTextBlock> Lines, bool IsListItem)> ReadItems(PdfLogicalPage page, int pageIndex) {
+            var result = new List<(Item Item, string Text, IReadOnlyList<PdfLogicalTextBlock> Lines, bool IsListItem)>();
             IReadOnlyList<PdfLogicalReadingOrderItem> readingOrder = PdfLogicalReadingOrderAnalysis.Analyze(page, PdfLogicalReadingOrderScope.PageContent);
             _readingOrder[pageIndex] = readingOrder;
             foreach (PdfLogicalReadingOrderItem source in readingOrder) {
@@ -111,85 +84,9 @@ public static partial class PdfLogicalMarkdownExtensions {
                 };
                 if (item is null) continue;
                 _items[(pageIndex, source.Kind, source.SourceIndex)] = item;
-
-                var found = new List<(Note Note, bool IsBody, PdfTextSpan Span)>();
-                bool hasOtherText = false;
-                foreach (PdfTextSpan span in item.Lines.SelectMany(static line => line.Spans)) {
-                    if (string.IsNullOrWhiteSpace(span.Text)) continue;
-                    if (owners.TryGetValue(span, out (Note Note, bool IsBody) owner)) found.Add((owner.Note, owner.IsBody, span));
-                    else hasOtherText = true;
-                }
-                if (found.Count == 0) {
-                    text.Add(item);
-                } else if (!hasOtherText && found.All(entry => entry.IsBody && entry.Note == found[0].Note)) {
-                    found[0].Note.Body.Add(item);
-                } else if (!hasOtherText && source.Kind != PdfLogicalReadingOrderKind.ListItem &&
-                    found.All(entry => !entry.IsBody && entry.Note == found[0].Note)) {
-                    found[0].Note.SeparateMarks.Add(item);
-                    separateMarks.Add((found[0].Note, item));
-                } else {
-                    text.Add(item);
-                    List<PdfLogicalMarkdownInlineLinks.AlignedSpan>? aligned = null;
-                    foreach (var group in found.GroupBy(static entry => entry.Note)) {
-                        if (group.Any(static entry => entry.IsBody)) {
-                            group.Key.Unsupported = true;
-                            continue;
-                        }
-                        aligned ??= PdfLogicalMarkdownInlineLinks.AlignRuns(item.Text, item.Lines);
-                        int[] positions = aligned.Where(run => group.Any(entry => ReferenceEquals(entry.Span, run.Span)))
-                            .SelectMany(static run => run.TextIndexes).Where(static position => position >= 0).ToArray();
-                        // A mark that is not found as one piece of the text cannot be replaced there.
-                        if (positions.Length == 0 || RemoveSpaces(item.Text.Substring(positions.Min(), positions.Max() + 1 - positions.Min())) !=
-                            RemoveSpaces(string.Concat(group.Select(static entry => entry.Span.Text)))) {
-                            group.Key.Unsupported = true;
-                            continue;
-                        }
-                        group.Key.References.Add((item, positions.Min(), positions.Max() + 1));
-                    }
-                }
+                result.Add((item, item.Text, item.Lines, source.Kind == PdfLogicalReadingOrderKind.ListItem));
             }
-
-            foreach ((Note note, PdfNoteReferencePart part) in parts) {
-                if (text.Find(item => item.Lines.Any(line => line.Spans.Contains(part.Pieces[0].Run))) is not { } item) continue;
-                List<PdfLogicalMarkdownInlineLinks.AlignedSpan> aligned = PdfLogicalMarkdownInlineLinks.AlignRuns(item.Text, item.Lines);
-                int[] positions = part.Pieces.SelectMany(piece => aligned.Where(run => ReferenceEquals(run.Span, piece.Run))
-                    .SelectMany(run => run.TextIndexes.Skip(piece.Start).Take(piece.Length))).ToArray();
-                // The pieces of a mark follow each other without other text between them.
-                if (positions.Length != part.Pieces.Sum(static piece => piece.Length) || positions.Min() < 0 ||
-                    RemoveSpaces(item.Text.Substring(positions.Min(), positions.Max() + 1 - positions.Min())).Length != positions.Length) continue;
-                note.References.Add((item, positions.Min(), positions.Max() + 1));
-            }
-
-            // A raised mark often reads as a line of its own; it belongs where it stands on the line beside it.
-            var alignedItems = new Dictionary<Item, List<PdfLogicalMarkdownInlineLinks.AlignedSpan>>();
-            foreach ((Note note, Item item) in separateMarks) {
-                PdfLogicalTextBlock mark = item.Lines[0];
-                (Item Item, PdfLogicalTextBlock Line)? best = null;
-                double bestDistance = double.MaxValue;
-                foreach (Item candidate in text) {
-                    foreach (PdfLogicalTextBlock line in candidate.Lines) {
-                        double distance = Math.Abs(line.BaselineY - mark.BaselineY);
-                        if (distance > line.FontSize * 0.8D || distance >= bestDistance ||
-                            mark.XEnd < line.XStart - line.FontSize || mark.XStart > line.XEnd + line.FontSize) continue;
-                        best = (candidate, line);
-                        bestDistance = distance;
-                    }
-                }
-                if (best is not { } target) continue;
-                if (!alignedItems.TryGetValue(target.Item, out List<PdfLogicalMarkdownInlineLinks.AlignedSpan>? aligned)) {
-                    aligned = PdfLogicalMarkdownInlineLinks.AlignRuns(target.Item.Text, target.Item.Lines);
-                    alignedItems.Add(target.Item, aligned);
-                }
-                PdfLogicalMarkdownInlineLinks.AlignedSpan[] onLine = aligned
-                    .Where(run => target.Line.Spans.Contains(run.Span) && run.TextIndexes.Any(static position => position >= 0)).ToArray();
-                if (onLine.Length == 0) continue;
-                bool rightToLeft = PdfTaggedNoteSource.ReadsRightToLeft(target.Line);
-                PdfLogicalMarkdownInlineLinks.AlignedSpan[] before = onLine
-                    .Where(run => PdfTaggedNoteSource.ReadsBefore(run.Span, mark, rightToLeft)).ToArray();
-                int offset = before.Length > 0 ? before.Max(static run => run.TextIndexes.Max()) + 1
-                    : onLine.Min(static run => run.TextIndexes.Where(static position => position >= 0).Min());
-                note.References.Add((target.Item, offset, offset));
-            }
+            return result;
 
             Item Create(string value, IReadOnlyList<PdfLogicalTextBlock> lines) => new(pageIndex, page.PageNumber, value, lines);
         }
@@ -199,7 +96,7 @@ public static partial class PdfLogicalMarkdownExtensions {
             Dictionary<Item, int> order = new();
             foreach (Item item in _items.Values) order.Add(item, order.Count);
             int number = 0;
-            foreach (var reference in _notes.SelectMany(static note => note.References.Select(at => (Note: note, at.Item, at.Start, at.End)))
+            foreach (var reference in _notes.SelectMany(static note => note.Placed.References.Select(at => (Note: note, at.Item, at.Start, at.End)))
                 .OrderBy(entry => order[entry.Item]).ThenBy(static entry => entry.Start)) {
                 if (reference.Note.Label.Length == 0) {
                     number++;
@@ -229,10 +126,9 @@ public static partial class PdfLogicalMarkdownExtensions {
 
             string text = item.Text;
             bool started = note.Definition.Length > 0;
-            // A page selected twice prints its notes twice; one definition is enough.
-            if (note.Body.Any(other => other.Page < pageIndex && other.PageNumber == item.PageNumber)) return false;
+            if (note.Placed.RepeatedBody.Contains(item)) return false;
             List<InlineReplacement>? cut = null;
-            int markEnd = item == note.Lead ? PdfTaggedNoteSource.FindLabelEnd(text, item.Lines, note.Mark) : 0;
+            int markEnd = item == note.Lead ? PdfTaggedNoteSource.FindLabelEnd(text, item.Lines, note.Placed.Mark) : 0;
             if (markEnd > 0) cut = new List<InlineReplacement> { new(0, markEnd, string.Empty) };
             string markdown = RenderInline(text, item.Lines, inlineLinks, includeEmphasis: includeEmphasis, replacements: cut);
             if (markdown.Length == 0) return false;
@@ -254,8 +150,6 @@ public static partial class PdfLogicalMarkdownExtensions {
         /// <summary>The reading order found while the notes of the page were collected.</summary>
         internal IReadOnlyList<PdfLogicalReadingOrderItem>? GetReadingOrder(int pageIndex) =>
             _readingOrder.TryGetValue(pageIndex, out IReadOnlyList<PdfLogicalReadingOrderItem>? readingOrder) ? readingOrder : null;
-
-        private static string RemoveSpaces(string text) => string.Concat(text.Where(static ch => !char.IsWhiteSpace(ch)));
 
         private static bool ContinuesSentence(string before, string after) {
             before = before.TrimEnd();

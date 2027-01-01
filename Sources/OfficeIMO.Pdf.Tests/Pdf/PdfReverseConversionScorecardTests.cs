@@ -233,7 +233,10 @@ public sealed class PdfReverseConversionScorecardTests {
                     DocumentFormat.OpenXml.Wordprocessing.Body body = Assert.IsType<DocumentFormat.OpenXml.Wordprocessing.Body>(package.MainDocumentPart?.Document?.Body);
                     // Styled fragments are adjacent within a paragraph. Adding spaces
                     // between Word runs changes words that the document preserves.
-                    string wordText = string.Join(" ", body.Descendants<DocumentFormat.OpenXml.Wordprocessing.Paragraph>()
+                    // The text of a footnote is stored beside the body.
+                    IEnumerable<DocumentFormat.OpenXml.OpenXmlElement> texts = new DocumentFormat.OpenXml.OpenXmlElement?[] { body, package.MainDocumentPart!.FootnotesPart?.Footnotes }
+                        .OfType<DocumentFormat.OpenXml.OpenXmlElement>();
+                    string wordText = string.Join(" ", texts.SelectMany(static part => part.Descendants<DocumentFormat.OpenXml.Wordprocessing.Paragraph>())
                         .Select(static paragraph => string.Concat(paragraph.Descendants<DocumentFormat.OpenXml.Wordprocessing.Text>().Select(static text => text.Text))));
                     AssertTokenRecall(sourceTokens, wordText, routeConfiguration.GetProperty("minimumTokenRecall").GetDouble(), route);
                     if (expectedTables) Assert.NotEmpty(body.Descendants<DocumentFormat.OpenXml.Wordprocessing.Table>());
@@ -290,7 +293,8 @@ public sealed class PdfReverseConversionScorecardTests {
                 byte[] artifact = odtResult.Value.ToBytes();
                 OdtDocument reopened = OdtDocument.Load(new MemoryStream(artifact));
                 Assert.NotEmpty(reopened.Paragraphs);
-                AssertTokenRecall(sourceTokens, string.Join(" ", reopened.Paragraphs.Select(static paragraph => paragraph.Text)), routeConfiguration.GetProperty("minimumTokenRecall").GetDouble(), route);
+                IEnumerable<OdtParagraph> odtTexts = reopened.Paragraphs.Concat(reopened.Paragraphs.SelectMany(static paragraph => paragraph.Notes).SelectMany(static note => note.Paragraphs));
+                AssertTokenRecall(sourceTokens, string.Join(" ", odtTexts.Select(static paragraph => paragraph.Text)), routeConfiguration.GetProperty("minimumTokenRecall").GetDouble(), route);
                 return;
             }
             case "pdf-to-ods": {

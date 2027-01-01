@@ -601,37 +601,16 @@ internal static partial class TableDetector {
         int leaderIdx = -1;
         for (int i = 0; i < ln.Spans.Count; i++) if (IsLeaderSpan(ln.Spans[i].Text) && ln.Spans[i].Text.Length >= 3) { leaderIdx = i; break; }
         if (leaderIdx < 0) return false;
-        // Left label: join spans before leader (preserve minimal spaces)
-        var sbLeft = new System.Text.StringBuilder();
-        double leftFrom = double.MaxValue, leftTo = double.MinValue;
-        for (int i = 0; i < leaderIdx; i++) {
-            var s = ln.Spans[i];
-            if (sbLeft.Length > 0) sbLeft.Append(' ');
-            sbLeft.Append(s.Text);
-            leftFrom = Math.Min(leftFrom, s.X);
-            leftTo = Math.Max(leftTo, s.X + Math.Max(0, s.Advance));
-        }
-        string leftText = CleanLeftLabel(sbLeft.ToString());
-        // Right value: consume the value spans after leader, preserving numeric punctuation.
-        var sbRight = new System.Text.StringBuilder();
-        double rightFrom = double.MaxValue, rightTo = double.MinValue;
-        for (int i = leaderIdx + 1; i < ln.Spans.Count; i++) {
-            var s = ln.Spans[i];
-            if (IsLeaderSpan(s.Text)) {
-                continue;
-            }
-
-            if (sbRight.Length > 0 && sbRight[sbRight.Length - 1] != ' ') sbRight.Append(' ');
-            sbRight.Append(s.Text);
-            rightFrom = Math.Min(rightFrom, s.X);
-            rightTo = Math.Max(rightTo, s.X + Math.Max(0, s.Advance));
-        }
-        string rightText = NormalizeLeaderValue(sbRight.ToString());
+        // Kerning cuts words into spans, so each side is read as the line reads its text.
+        List<PdfTextSpan> label = ln.Spans.Take(leaderIdx).ToList(), value = ln.Spans.Skip(leaderIdx + 1).Where(static span => !IsLeaderSpan(span.Text)).ToList();
+        if (label.Count == 0 || value.Count == 0) return false;
+        string leftText = CleanLeftLabel(ComposeCell(label, ln.ReadingDirection));
+        string rightText = NormalizeLeaderValue(ComposeCell(value, ln.ReadingDirection));
         // Sanity checks
         if (leftText.Length == 0 || rightText.Length == 0) return false;
         row = new [] { leftText, rightText };
-        left = (leftFrom, leftTo);
-        right = (rightFrom, rightTo);
+        left = (label.Min(static span => span.X), label.Max(static span => span.X + Math.Max(0D, span.Advance)));
+        right = (value.Min(static span => span.X), value.Max(static span => span.X + Math.Max(0D, span.Advance)));
         return true;
     }
 

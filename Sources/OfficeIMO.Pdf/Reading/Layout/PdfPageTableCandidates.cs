@@ -22,6 +22,8 @@ internal sealed class PdfPageTableCandidates {
     private List<PdfTableRuling>? _latticeHorizontal;
     private List<PdfTableRuling>? _latticeVertical;
     private long _latticeRuleWork;
+    private List<TableDetector.RegionLine>? _regionLines;
+    private long _regionLineWork;
 
     internal PdfPageTableCandidates(PdfUnderstandingPageContext context, List<TextLayoutEngine.TextLine> lines,
         IReadOnlyList<PdfTableRuling> rulings, IReadOnlyList<PdfTableRuling> latticeRulings, bool canRefineExistingGeometry) {
@@ -123,6 +125,18 @@ internal sealed class PdfPageTableCandidates {
             ChargeAgain(_latticeRuleWork);
         }
         return (_latticeHorizontal, _latticeVertical!);
+    }
+
+    /// <summary>The lines cut into words, from the top of the page down, that tables found by their text and by a few rules read.</summary>
+    internal List<TableDetector.RegionLine> GetRegionLines() {
+        if (_regionLines is null) {
+            long before = Context.WorkUnitsConsumed;
+            _regionLines = TableDetector.ReadRegionLines(Lines, Context);
+            _regionLineWork = Context.WorkUnitsConsumed - before;
+        } else {
+            ChargeAgain(_regionLineWork);
+        }
+        return _regionLines;
     }
 
     /// <summary>The coloured areas the page paints, in the order it paints them and the space its text is read in.</summary>

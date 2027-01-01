@@ -777,33 +777,30 @@ namespace OfficeIMO.Pdf.Word {
             PdfWordExportOptions options,
             ImportNavigationMap navigation,
             double typographyScale) {
-            if (item.Footnotes.Count > 0) {
-                IReadOnlyList<PdfCore.PdfLogicalInlineSegment> segments = SplitAtFootnotes(item, out Dictionary<int, List<SourceFootnote>> notes);
-                return AddSegments(document, segments, fallbackFontSize, options, navigation, typographyScale, notes);
-            }
-            return TryAddLeaderParagraph(document, item, options, navigation, typographyScale, out WordParagraph leader)
-                ? leader
-                : AddSegments(document, item.Segments, fallbackFontSize, options, navigation, typographyScale);
+            if (item.Footnotes.Count == 0 && TryAddLeaderParagraph(document, item, options, navigation, typographyScale, out WordParagraph leader)) return leader;
+            WordParagraph paragraph = document.AddParagraph();
+            ApplySourceParagraphSpacing(paragraph, options);
+            AddNotedSegments(paragraph, item, fallbackFontSize, options, navigation, typographyScale, new HashSet<PdfCore.PdfLogicalLinkAnnotation>());
+            return paragraph;
         }
 
-        /// <summary>Writes styled text in which each link annotation becomes a hyperlink over only the words it covers.</summary>
-        private static WordParagraph AddSegments(
-            WordDocument document,
-            IReadOnlyList<PdfCore.PdfLogicalInlineSegment> segments,
+        /// <summary>Writes the styled text of an item, in which each link annotation becomes a hyperlink over only the words it covers and each mark of a footnote refers to it.</summary>
+        private static void AddNotedSegments(
+            WordParagraph paragraph,
+            ImportItem item,
             double fallbackFontSize,
             PdfWordExportOptions options,
             ImportNavigationMap navigation,
             double typographyScale,
-            Dictionary<int, List<SourceFootnote>>? footnotes = null) {
-            WordParagraph paragraph = document.AddParagraph();
-            ApplySourceParagraphSpacing(paragraph, options);
-            var reported = new HashSet<PdfCore.PdfLogicalLinkAnnotation>();
+            HashSet<PdfCore.PdfLogicalLinkAnnotation> reported) {
+            IReadOnlyList<PdfCore.PdfLogicalInlineSegment> segments = item.Segments;
+            Dictionary<int, List<SourceFootnote>>? footnotes = null;
+            if (item.Footnotes.Count > 0) segments = SplitAtFootnotes(item, out footnotes);
             WriteFootnotes(-1);
             for (int index = 0; index < segments.Count; index++) {
                 AddInlineSegment(paragraph, segments[index], fallbackFontSize, options, navigation, typographyScale, reported);
                 WriteFootnotes(index);
             }
-            return paragraph;
 
             void WriteFootnotes(int segmentIndex) {
                 if (footnotes != null && footnotes.TryGetValue(segmentIndex, out List<SourceFootnote>? notes)) {
@@ -1104,9 +1101,7 @@ namespace OfficeIMO.Pdf.Word {
                 ? lists.AddContinuation(item)
                 : lists.AddItem(item);
             var reported = new HashSet<PdfCore.PdfLogicalLinkAnnotation>();
-            foreach (PdfCore.PdfLogicalInlineSegment segment in source.Segments) {
-                AddInlineSegment(paragraph, segment, item.Line.FontSize, options, navigation, typographyScale, reported);
-            }
+            AddNotedSegments(paragraph, source, item.Line.FontSize, options, navigation, typographyScale, reported);
             if (item.IsContentsEntry && !string.IsNullOrEmpty(item.TargetPageLabel)) paragraph.AddText(" \u2014 " + ToWordText(item.TargetPageLabel));
             ApplyCompactSpacing(paragraph);
             SetParagraphMarkSize(paragraph, ScaleEditableFontSize(item.Line.FontSize, typographyScale));

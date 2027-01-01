@@ -29,7 +29,7 @@ internal static partial class PdfDocumentSemanticEnricher {
             var owners = new Dictionary<PdfTextSpan, PdfTaggedNoteSource>();
             foreach (PdfTaggedNoteSource source in sources) {
                 budget.Consume(1L + source.BodyRuns.Count);
-                _references.UnionWith(source.ReferenceRuns);
+                _references.UnionWith(source.References.SelectMany(static reference => reference.Pieces).Select(static piece => piece.Run));
                 foreach (PdfTextSpan run in source.BodyRuns) owners[run] = source;
             }
             var keys = new List<MarkedContentKey>();
@@ -74,7 +74,7 @@ internal static partial class PdfDocumentSemanticEnricher {
         private Dictionary<PdfUnderstandingLine, int?> ParagraphOwners { get; } = new();
 
         internal PdfTaggedNoteSource? FindNote(PdfUnderstandingLine line) => _noteByLine.TryGetValue(line, out PdfTaggedNoteSource? note) ? note : null;
-        internal bool IsReference(IReadOnlyList<PdfTextSpan>? runs) => runs is not null && runs.Any(_references.Contains);
+        internal bool IsReference(PdfNoteReference reference) => reference.Pieces.Any(piece => _references.Contains(piece.Run));
 
         /// <summary>Leaves a note with a table as it was read. A table made of the lines of several notes is none.</summary>
         internal void KeepNotesWithTables(IReadOnlyList<PdfUnderstandingTableCandidate> tables) {
