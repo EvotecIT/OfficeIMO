@@ -8,20 +8,10 @@ internal static partial class PowerPointSlideImageRenderer {
 
     /// <summary>How far the text is turned inside its shape, clockwise in degrees.</summary>
     private static double TextTurn(PowerPointTextBox textBox) => PowerPointEffectiveRunStyleResolver.ResolveBodyAttribute(textBox, "vert") switch {
-        "vert" or "eaVert" or "mongolianVert" => 90D,
+        "vert" or "eaVert" or "mongolianVert" or "wordArtVert" or "wordArtVertRtl" => 90D,
         "vert270" => -90D,
         _ => 0D
     };
-
-    private static void ReportStackedText(PowerPointTextBox textBox, List<OfficeDiagnostic> diagnostics) {
-        string? message = PowerPointEffectiveRunStyleResolver.ResolveBodyAttribute(textBox, "vert") switch {
-            "wordArtVert" or "wordArtVertRtl" => "Rendered stacked PowerPoint letters as level text.",
-            "mongolianVert" => "Rendered PowerPoint text whose lines go from left to right with lines from right to left.",
-            "eaVert" when HasEastAsianLetters(textBox.Text) => "Rendered upright East Asian letters of vertical PowerPoint text turned.",
-            _ => null
-        };
-        if (message != null) AddUnsupportedShapeDiagnostic(diagnostics, textBox, message, OfficeConversionLossKind.Approximation, "powerpoint-text-warp-approximated");
-    }
 
     private static bool HasEastAsianLetters(string text) {
         for (int i = 0; i < text.Length; i++)
@@ -118,7 +108,7 @@ internal static partial class PowerPointSlideImageRenderer {
             OfficeTextParagraphLabel? label, double before, double after, bool continues, OfficeRichTextHyphenation? softHyphens) {
             double height = part.Sum(line => line.LineHeight);
             return PowerPointParagraphDrawing.FromRichText(runs, paragraph.Alignment, partIndent, paragraph.LineHeight, height, height + leading,
-                before, after, paragraph.MeasuredWidth, paragraph.Clipped, paragraph.LineSpacing, label, part, continues, softHyphens, paragraph.BaselineRatio, paragraph.WordBreaks);
+                before, after, paragraph.MeasuredWidth, paragraph.Clipped, paragraph.LineSpacing, label, part, continues, softHyphens, paragraph.BaselineRatio, paragraph.WordBreaks, tabStops: paragraph.TabStops, hangsPunctuation: paragraph.HangsPunctuation);
         }
     }
 
