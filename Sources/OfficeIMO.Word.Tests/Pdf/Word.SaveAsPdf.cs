@@ -283,8 +283,7 @@ public partial class Word {
         }
 
         Assert.True(File.Exists(pdfPath));
-        AssertPdfUsesFont(pdfPath, "Times");
-        if (PdfCore.PdfEmbeddedFontFamily.TryFromSystem("Cambria", out _)) AssertPdfUsesFont(pdfPath, "Cambria");
+        AssertMissingAsciiFontLeavesAccentToTimes(pdfPath, "Hello HighAnsi fallback font \u00e9");
     }
 
     [Fact]
@@ -301,8 +300,7 @@ public partial class Word {
         }
 
         Assert.True(File.Exists(pdfPath));
-        AssertPdfUsesFont(pdfPath, "Times");
-        if (PdfCore.PdfEmbeddedFontFamily.TryFromSystem("Cambria", out _)) AssertPdfUsesFont(pdfPath, "Cambria");
+        AssertMissingAsciiFontLeavesAccentToTimes(pdfPath, "Hello unavailable requested font fallback \u00e9");
     }
 
     [Fact]
@@ -641,6 +639,20 @@ public partial class Word {
         } catch (InvalidDataException) {
             content = string.Empty;
             return false;
+        }
+    }
+
+    // The accented letter has the installed high-ANSI font, and the others the one that stands in for the missing ASCII font.
+    private static void AssertMissingAsciiFontLeavesAccentToTimes(string pdfPath, string text) {
+        AssertPdfUsesFont(pdfPath, "Times");
+        using PdfPigDocument pdf = PdfPigDocument.Open(pdfPath);
+        var letters = pdf.GetPage(1).Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).ToArray();
+        Assert.StartsWith(text.Replace(" ", ""), string.Concat(letters.Select(letter => letter.Value)), StringComparison.Ordinal);
+        bool cambria = PdfCore.PdfEmbeddedFontFamily.TryFromSystem("Cambria", out _);
+        foreach (var letter in letters.Take(text.Count(character => character != ' '))) {
+            bool times = letter.FontName!.Contains("Times", StringComparison.OrdinalIgnoreCase) || letter.FontName.Contains("LiberationSerif", StringComparison.OrdinalIgnoreCase);
+            if (letter.Value == "\u00e9") Assert.True(times, letter.FontName);
+            else if (cambria) Assert.Contains("Cambria", letter.FontName, StringComparison.Ordinal);
         }
     }
 
