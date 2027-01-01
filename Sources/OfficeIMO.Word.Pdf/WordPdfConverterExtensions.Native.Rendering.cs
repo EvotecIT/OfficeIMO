@@ -667,6 +667,7 @@ namespace OfficeIMO.Word.Pdf {
                         GetNativeRuns(paragraph, includeInlineContentControls: true), options, ref imageCount, textWidth: null, supported: true, () => lines, nativeFontMap, inCell: true,
                         layOutText: paragraphElement.HasDescendant(WordXml.W, "txbxContent") ? layOutGroupText?.Invoke(paragraph) : null))
                         inlineImages[inlineObject.Key] = inlineObject.Value;
+                ReportNativeUndrawnCellGroups(paragraph, drawings, inlineImages, options);
 
                 if (paragraphElement.IsNone) {
                     continue;

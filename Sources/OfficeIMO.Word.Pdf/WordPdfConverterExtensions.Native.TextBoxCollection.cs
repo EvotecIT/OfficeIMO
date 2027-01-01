@@ -23,10 +23,8 @@ public static partial class WordPdfConverterExtensions {
             IsNativeBarInMergeContinuation(paragraph)) return;
         List<WordParagraph> runs = GetNativeRuns(paragraph, includeInlineContentControls: true);
         IReadOnlyList<WordTextBox> boxes = GetNativeVisibleTextBoxes(paragraph, runs);
-        // A group of a header or footer that stands in the line or floats in the cell draws the text of its own shapes, or reports what it leaves out.
-        if (runningSection != null && paragraph._document.EquationOccurrences(node).Count == 0)
-            boxes = boxes.Where(box => !IsNativeShapeGroupMember(box.ContentNode()) || box.DrawingNode() is not { Exists: true } drawing ||
-                drawing.Child(WordXml.Wp, "inline").IsNone && !FloatsInNativeCell(paragraph._document, drawing)).ToList();
+        // The cell draws or reports the shape groups of a header or footer itself.
+        if (runningSection != null) boxes = boxes.Where(box => !IsNativeShapeGroupMember(box.ContentNode())).ToList();
         if (boxes.Count == 0 || PlacesNativeCellTextBoxes(paragraph, boxes, options, runningSection) ||
             !options.DiagnosedCellTextBoxParagraphs.Add(node)) return;
         AddNativeExportWarning(options, "native-mixed-text-box-layout-approximated", source + " text box",

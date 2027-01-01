@@ -43,6 +43,20 @@ public static partial class WordPdfConverterExtensions {
             node.HasDescendant(WordXml.W, "txbxContent");
     }
 
+    /// <summary>Reports the shape groups of a cell paragraph that neither stand in its lines nor float in the cell.</summary>
+    private static void ReportNativeUndrawnCellGroups(WordParagraph paragraph, IReadOnlyDictionary<OfficeXmlNode, NativeCellDrawings>? drawings,
+        IReadOnlyDictionary<OfficeXmlNode, PdfCore.PdfTextRun> inlineObjects, WordPdfExportOptions? options) {
+        OfficeXmlNode node = paragraph.Node();
+        if (options == null || !node.HasDescendant(WordXml.W, "drawing") && !node.HasDescendant(WordXml.V, "group")) return;
+        bool places = drawings != null && paragraph._document.EquationOccurrences(node).Count == 0;
+        foreach (NativeShapeGroupSource source in EnumerateNativeVisibleShapeGroups(paragraph, GetNativeRuns(paragraph, includeInlineContentControls: true)))
+            // Placing a group in the cell reports what it cannot draw.
+            if (source.Legacy.Exists || IsNativeShapeGroupDrawing(source.Drawing) && !inlineObjects.ContainsKey(source.Drawing) &&
+                !(places && FloatsInNativeCell(paragraph._document, source.Drawing)))
+                AddNativeExportWarning(options, "native-shape-group-unsupported", "table cell shape group",
+                    "A shape group in a table cell was left out. Groups in the older VML markup, floating groups in cells with turned text and groups with unsupported geometry are not drawn there.");
+    }
+
     /// <summary>
     /// True for a floating drawing, or the element of a floating legacy picture, that is placed from its cell, or in older
     /// layout from the page although a cell anchors it.
