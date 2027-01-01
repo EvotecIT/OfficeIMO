@@ -93,6 +93,26 @@ public partial class PdfExternalDocumentCompatibilityTests {
         Assert.Contains("and in the other places", loaded.Read().Pages[0].ExtractMarkdown(), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void SpacingAsWideAsAColumnPartsTheCellsOfARowWithSpaces() {
+        // One operator draws the row with 70 points of spacing, which the letters of the name take back.
+        const string row = "BT /F13 1 Tf 10 0 0 10 72 700 Tm 7 Tc -6.95 Tw [(E)7000(a)7000(s)7000(t)7000( B)7000(a)7000(y)1000(1)7000(06)] TJ ET\n";
+        PdfReadPage page = PdfReadDocument.Open(BuildExternalSinglePagePdf(row)).Pages[0];
+
+        Assert.Equal(new[] { "East Bay", "10", "6" }, page.GetTextSpans().Select(static span => span.Text));
+        Assert.All(page.GetTextSpans(), static span => Assert.InRange(span.Advance, 1D, 50D));
+    }
+
+    [Fact]
+    public void NamesBeforeDotLeadersKeepWordsThatAreDrawnInPieces() {
+        static string Line(int y, string page) => "BT /F13 10 Tf 72 " + y + " Td (F) Tj (ees of the Cour) Tj (t) Tj (..............................) Tj ( " + page + ") Tj ET\n";
+        using var loaded = PdfDocument.Load(BuildExternalSinglePagePdf(Line(700, "12") + Line(686, "34") + Line(672, "56")));
+
+        PdfLogicalTable table = Assert.Single(loaded.Read().Pages[0].Tables);
+
+        Assert.Equal(new[] { "Fees of the Court|12", "Fees of the Court|34", "Fees of the Court|56" }, table.Rows.Select(static row => string.Join("|", row)));
+    }
+
     private static string StatisticsRows() => string.Concat(new[] {
         ("North", "1,234", "2,345"), ("South", "4,321", "5,432"), ("East", "7,654", "8,765"), ("West", "1,357", "2,468")
     }.Select((row, index) => ShowText(StatisticsGlyphs, 72, 700 - index * 14, row.Item1) + ShowText(StatisticsGlyphs, 197, 700 - index * 14, row.Item2) +

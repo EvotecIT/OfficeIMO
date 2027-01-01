@@ -5,6 +5,9 @@ using System.Text;
 namespace OfficeIMO.Pdf;
 
 internal static partial class TextContentParser {
+    // Character spacing wider than this sets columns, not letters.
+    private const double SeparatingCharacterSpacingEm = 1.5D;
+
     // Retained glyph codes are read-only evidence, so every one-byte code shares one array.
     private static readonly byte[][] SingleByteGlyphCodes = CreateSingleByteGlyphCodes();
     // Two-byte codes are filled in per leading byte on first use. Spans share glyph code arrays
@@ -1257,7 +1260,6 @@ internal static partial class TextContentParser {
             bool retryAsOperands = false) {
             if (!inText || bytes == null || bytes.Length == 0) return true;
             if (GetVerticalFont() is { } verticalFont) return ShowVerticalTextRun(verticalFont, bytes, paintOrder);
-            const double SeparatingCharacterSpacingEm = 1.5D;
             if (bytes.Length > 1 && size > 0D && charSpacing > size * SeparatingCharacterSpacingEm && useLogicalTextFilters && mergeKernedTextArrays &&
                 !requireMappedText && !preserveGlyphText && kerningAfterByte is null && GetActiveActualTextState() is null && unknownTextPosition is null && ShowsOnlyFigures(bytes)) {
                 return ShowSeparatedCodes(bytes, paintOrder);
@@ -2203,12 +2205,14 @@ internal static partial class TextContentParser {
 
         // Some producers justify a line with character spacing as wide as a space and take it back between the letters
         // of a word: "(t)234(o)0(b)234(e)" with a spacing of 0.234 em reads "to be". What is left of the spacing is the
-        // space. Letter-spaced text takes nothing back, and text with space characters marks its own words.
+        // space. Letter-spaced text takes nothing back, and text with space characters marks its own words, unless the
+        // spacing is wide enough to set columns: then the space characters part the words and the spacing the cells.
         bool TryShowWordsBetweenSpacedLetters(PdfContentOperands list, double paintOrder) {
             const double SpaceToGlyphWidth = 0.25D;
             // Text that clips adds one path for each run, so its words stay together.
             if (AddsTextToClippingPath(textRenderingMode)) return false;
             if (!(charSpacing > 0D) || size <= 0D || unknownTextPosition is not null || GetActiveActualTextState() is not null || GetVerticalFont() is not null) return false;
+            bool setsColumns = charSpacing > size * SeparatingCharacterSpacingEm;
             int takenBack = 0, totalBytes = 0;
             for (int index = 0; index < list.Count; index++) {
                 if (list.IsString(index)) totalBytes = checked(totalBytes + list.StringLength(index));
@@ -2235,7 +2239,8 @@ internal static partial class TextContentParser {
                 while (offset < end) {
                     cancellationCheck?.Invoke();
                     int length = composite is null ? 1 : Math.Max(1, composite.GetCompositeCodeLength(bytes, offset));
-                    if (offset + length > end || length == 1 && bytes[offset] == 0x20) return false;
+                    bool isSpace = length == 1 && bytes[offset] == 0x20;
+                    if (offset + length > end || isSpace && !setsColumns) return false;
                     var code = new byte[length];
                     Buffer.BlockCopy(bytes, offset, code, 0, length);
                     try {
@@ -2246,7 +2251,7 @@ internal static partial class TextContentParser {
                     }
                     offset += length;
                     codeEnds.Add(offset);
-                    gaps.Add(charSpacing);
+                    gaps.Add(charSpacing + (isSpace ? wordSpacing : 0D));
                 }
             }
             int positions = codeEnds.Count - 1;
@@ -2257,10 +2262,10 @@ internal static partial class TextContentParser {
                 if (gaps[index] < -charSpacing) return false;
                 if (Math.Abs(gaps[index]) <= charSpacing * 0.25D) takenBack++;
             }
-            if (takenBack < 2 || takenBack * 3 < positions || !ReadsAsSpacedWords(bytes, codeEnds.Count)) return false;
+            if (takenBack < 2 || takenBack * 3 < positions || !ReadsAsSpacedWords(bytes, codeEnds.Count, setsColumns)) return false;
 
-            double spacing = charSpacing;
-            charSpacing = 0D;
+            (double spacing, double wordSpace) = (charSpacing, wordSpacing);
+            charSpacing = wordSpacing = 0D;
             try {
                 textMatrix = Matrix2D.Multiply(textMatrix, Matrix2D.Translation(leading * hScale, 0D));
                 int firstCode = 0;
@@ -2276,14 +2281,14 @@ internal static partial class TextContentParser {
                     firstCode = index + 1;
                 }
             } finally {
-                charSpacing = spacing;
+                (charSpacing, wordSpacing) = (spacing, wordSpace);
             }
             return true;
         }
 
         // Figures and dot leaders are spaced to fill a column. Chinese and Japanese have no spaces to find, and the letters
         // of right-to-left words are placed one by one.
-        bool ReadsAsSpacedWords(byte[] bytes, int codes) {
+        bool ReadsAsSpacedWords(byte[] bytes, int codes, bool withSpaces) {
             int remaining = textOutputBudget.GetRemainingDecodedTextCharacters();
             if (remaining == 0) return false;
             try {
@@ -2292,7 +2297,7 @@ internal static partial class TextContentParser {
                 if (text.Length < codes) return false;
                 int letters = 0;
                 foreach (char character in text) {
-                    if (char.IsWhiteSpace(character) || PdfWriter.IsEastAsianText(character)) return false;
+                    if (character != ' ' && char.IsWhiteSpace(character) || character == ' ' && !withSpaces || PdfWriter.IsEastAsianText(character)) return false;
                     if (char.IsLetter(character)) letters++;
                 }
                 return letters * 2 >= text.Length && !OfficeTextElements.ContainsRightToLeft(text);
