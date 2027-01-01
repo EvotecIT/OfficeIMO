@@ -1,0 +1,179 @@
+using OfficeIMO.Pdf;
+using OfficeIMO.Word;
+using OfficeIMO.Word.Pdf;
+using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
+using UglyToad.PdfPig.Content;
+using Xunit;
+
+namespace OfficeIMO.Tests;
+
+public sealed partial class WordPdfWordLayoutTests {
+    // A group in the line of a header paragraph shows its words there, beside a table and inside one, as in the body.
+    [Theory]
+    [InlineData("none", null)]
+    [InlineData("before", null)]
+    [InlineData("around", null)]
+    [InlineData("none", "LEAD")]
+    [InlineData("before", "LEAD")]
+    [InlineData("around", "LEAD")]
+    public void SaveAsPdf_HeaderGroupInALineShowsItsText(string table, string? lead) {
+        string Story() {
+            string line = Paragraph(null, 240, (lead == null ? null : $"<w:t>{lead}</w:t></w:r><w:r>") + InlineGroup(100D, "<w:r><w:t>GROUPED</w:t></w:r>"));
+            string cells = table == "around" ? line : Paragraph("CELL", 240);
+            return table == "none" ? line : Table(300D, Row(Cell(300D, cells))) + (table == "around" ? "<w:p/>" : line);
+        }
+        using PdfPigDocument header = Render(Paragraph("BODY", 240), header: Story());
+        using PdfPigDocument body = Render(Story());
+        double Offset(PdfPigDocument pdf) => Baseline(pdf, "GROUPED") - (lead == null ? 0D : Baseline(pdf, lead));
+        double Left(PdfPigDocument pdf) => pdf.GetPage(1).GetWords().Single(word => word.Text == "GROUPED").Letters[0].StartBaseLine.X;
+        Assert.Equal(Left(body), Left(header), 0.1D);
+        if (lead != null) Assert.Equal(Offset(body), Offset(header), 0.1D);
+        Assert.True(Baseline(header, "BODY") < Baseline(header, "GROUPED"));
+    }
+
+    // The words of a group in a header cell are drawn, so the export has nothing to report about them.
+    [Fact]
+    public void SaveAsPdf_HeaderGroupInACellIsNotReported() {
+        string line = Paragraph(null, 240, InlineGroup(100D, "<w:r><w:t>GROUPED</w:t></w:r>"));
+        using WordDocument document = Load(Paragraph("BODY", 240), header: Table(300D, Row(Cell(300D, line))) + "<w:p/>");
+        Assert.Empty(document.ConvertToPdfWithEvidence().Warnings);
+    }
+
+    // The groups of a header line do not join the structure of a tagged PDF, which the body's own groups do.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SaveAsPdf_HeaderGroupInALineStaysOutOfTheStructureOfATaggedPdf(bool header) {
+        string line = Paragraph(null, 240, InlineGroup(100D, "<w:r><w:t>GROUPED</w:t></w:r>"));
+        byte[] bytes = header ? RenderTagged(Paragraph("BODY", 240), Table(300D, Row(Cell(300D, Paragraph("CELL", 240)))) + line) : RenderTagged(Paragraph("BODY", 240) + line);
+        using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
+        Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "GROUPED");
+        // Only BODY is content of the page itself.
+        int content = PdfInspector.Inspect(bytes).TaggedContent!.StructureElements.Sum(element => element.MarkedContentReferenceCount);
+        Assert.Equal(header, content == 1);
+    }
+
+    // A page number in such a group counts the page that shows it.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAsPdf_HeaderGroupInALineCountsItsPages(bool table) {
+        string line = Paragraph(null, 240, InlineGroup(100D, "<w:r><w:t xml:space=\"preserve\">NO </w:t></w:r><w:fldSimple w:instr=\" PAGE \"><w:r><w:t>7</w:t></w:r></w:fldSimple>"));
+        using PdfPigDocument pdf = Render(Paragraph("BODY", 240) + "<w:p><w:r><w:br w:type=\"page\"/></w:r></w:p>" + Paragraph("NEXT", 240),
+            header: (table ? Table(300D, Row(Cell(300D, Paragraph("CELL", 240)))) : string.Empty) + line);
+        string Number(int page) => pdf.GetPage(page).GetWords().SkipWhile(word => word.Text != "NO").Skip(1).First().Text;
+        Assert.Equal(new[] { "1", "2" }, new[] { Number(1), Number(2) });
+    }
+
+    // A content control in a frame's line leaves the frame where it stands, and the text that follows goes on without it.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAsPdf_FrameWithAContentControlKeepsItsPlace(bool header) {
+        string Story(string content) => "<w:p><w:pPr><w:framePr w:wrap=\"around\" w:hAnchor=\"page\" w:x=\"6000\" w:y=\"1200\"/></w:pPr>" + content + "</w:p>" + Exact("AFTER", 20D);
+        const string run = "<w:r><w:t>STATUS</w:t></w:r>";
+        string control = "<w:sdt><w:sdtPr><w:text/></w:sdtPr><w:sdtContent>" + run + "</w:sdtContent></w:sdt>";
+        string[] Places(string content) {
+            using PdfPigDocument pdf = header ? Render(Exact("BODY", 20D), header: Story(content)) : Render(Story(content));
+            return pdf.GetPage(1).GetWords().Select(word => $"{word.Text} {word.Letters[0].StartBaseLine.X:0.0} {word.Letters[0].StartBaseLine.Y:0.0}").ToArray();
+        }
+        Assert.Equal(Places(run), Places(control));
+        Assert.Contains(Places(control), place => place.StartsWith("STATUS 300", StringComparison.Ordinal));
+    }
+
+    // Tabs beside floating pictures: a tab that another one follows leaves a part of the line where it finds no stop, also an
+    // empty one, for the next part. Only the last tab ends with the part it stands in.
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(2, 1)]
+    [InlineData(3, 2)]
+    [InlineData(4, 3)]
+    public void SaveAsPdf_TabsBesideAPictureGoOnInTheNextPartOfTheLine(int tabs, int lines) {
+        const string stops = "<w:tabs><w:tab w:val=\"center\" w:pos=\"6000\"/><w:tab w:val=\"right\" w:pos=\"11000\"/><w:tab w:val=\"right\" w:pos=\"12000\"/></w:tabs>";
+        string picture = "<w:r>" + AnchoredPicture(80D, 200D, 120D, 0D, "<wp:wrapSquare wrapText=\"bothSides\"/>", 0) + "</w:r>";
+        using PdfPigDocument pdf = Render(Exact("TOP", 20D, content: picture) +
+            "<w:p><w:pPr>" + stops + "<w:spacing w:before=\"0\" w:after=\"0\" w:line=\"400\" w:lineRule=\"exact\"/></w:pPr><w:r>" +
+            string.Concat(Enumerable.Repeat("<w:tab/>", tabs)) + "</w:r></w:p>" + Exact("AFTER", 20D));
+        Assert.Equal(20D * (lines + 1), Baseline(pdf, "TOP") - Baseline(pdf, "AFTER"), 0.1D);
+    }
+
+    // Default tab stops count from the margin on both sides of a picture.
+    [Fact]
+    public void SaveAsPdf_DefaultTabsBesideAPictureCountFromTheMargin() {
+        string picture = "<w:r>" + AnchoredPicture(80D, 200D, 50D, 0D, "<wp:wrapSquare wrapText=\"bothSides\"/>", 0) + "</w:r>";
+        using PdfPigDocument pdf = Render(Exact("TOP", 20D, content: picture) + Exact("WORD", 20D, content: "<w:r><w:tab/><w:tab/><w:tab/><w:tab/><w:tab/></w:r>"));
+        Assert.Equal(0D, (pdf.GetPage(1).GetWords().Single(word => word.Text == "WORD").Letters[0].StartBaseLine.X - 36D) % 36D, 0.1D);
+    }
+
+    // Word underlines an inserted chart or shape like a word, also when its paragraph holds nothing else, and its line keeps the
+    // font's room below it.
+    [Theory]
+    [InlineData("<w:ins w:id=\"8\" w:author=\"A\">", "</w:ins>", "")]
+    [InlineData("", "", "<w:u w:val=\"single\"/>")]
+    public void SaveAsPdf_UnderlinedShapeAloneInItsParagraphHasItsLine(string open, string close, string format) {
+        string Body(bool marked, bool picture) => Exact("TOP", 20D) + "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\"/></w:pPr>" + (marked ? open : null) +
+            "<w:r><w:rPr><w:sz w:val=\"48\"/>" + (marked ? format : null) + "</w:rPr>" + (picture ? InlinePicture(0D) : LineShape) + "</w:r>" + (marked ? close : null) + "</w:p>" + Exact("AFTER", 20D);
+        (double Advance, int Rules) Measure(string body) {
+            using PdfPigDocument pdf = Render(body);
+            return (Baseline(pdf, "TOP") - Baseline(pdf, "AFTER"), HorizontalRules(pdf.GetPage(1)));
+        }
+        var shape = Measure(Body(true, false));
+        var inserted = Measure(Body(true, true));
+        Assert.Equal(inserted.Advance, shape.Advance, 0.1D);
+        Assert.True(shape.Advance > Measure(Body(false, false)).Advance + 1D);
+        Assert.Equal(1, shape.Rules);
+    }
+
+    private static string LineShape => Inline(0D, "<a:graphic><a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><wps:wsp><wps:cNvSpPr/><wps:spPr>" +
+        $"<a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"{Emus(101D)}\" cy=\"{Emus(BoxHeight)}\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val=\"00FF00\"/></a:solidFill><a:ln><a:noFill/></a:ln></wps:spPr><wps:bodyPr/></wps:wsp></a:graphicData></a:graphic>", 101D);
+
+    // Word turns the outline of a VML box and leaves its text upright. The insets turn by the nearest quarter with the box: here
+    // 20, 2, 4 and 10 points from the left, top, right and bottom of a box of 140 by 100 points, 60 points into the text area.
+    [Theory]
+    [InlineData(0, 80D, 62D)]
+    [InlineData(90, 90D, 60D)]
+    [InlineData(180, 64D, 70D)]
+    [InlineData(270, 82D, 44D)]
+    [InlineData(30, 80D, 62D)]
+    public void SaveAsPdf_TurnedVmlBoxKeepsItsTextUpright(int rotation, double left, double top) {
+        using PdfPigDocument pdf = Render("<w:p><w:r><w:pict><v:rect xmlns:v=\"urn:schemas-microsoft-com:vml\" style=\"position:absolute;margin-left:60pt;margin-top:60pt;width:140pt;height:100pt;" +
+            $"rotation:{rotation}\" stroked=\"f\"><v:textbox inset=\"20pt,2pt,4pt,10pt\"><w:txbxContent>{Exact("UPRIGHT", 20D)}</w:txbxContent></v:textbox></v:rect></w:pict></w:r></w:p>");
+        var first = pdf.GetPage(1).GetWords().Single(word => word.Text == "UPRIGHT").Letters[0];
+        Assert.Equal(0D, first.EndBaseLine.Y - first.StartBaseLine.Y, 0.01D);
+        using PdfPigDocument level = Render(Exact("UPRIGHT", 20D));
+        Assert.Equal(36D + left, first.StartBaseLine.X, 0.1D);
+        Assert.Equal(top, Baseline(level, "UPRIGHT") - first.StartBaseLine.Y, 0.1D);
+    }
+
+    // The shape type of a VML box gives its outline and the part of it that holds the text.
+    [Fact]
+    public void SaveAsPdf_VmlBoxTakesTheOutlineOfItsShapeType() {
+        using PdfPigDocument pdf = Render("<w:p><w:r><w:pict xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:o=\"urn:schemas-microsoft-com:office:office\">" +
+            "<v:shapetype id=\"_x0000_t4\" coordsize=\"21600,21600\" o:spt=\"4\" path=\"m10800,l,10800,10800,21600,21600,10800xe\"><v:path textboxrect=\"5400,5400,16200,16200\"/></v:shapetype>" +
+            "<v:shape type=\"#_x0000_t4\" style=\"position:absolute;margin-left:60pt;margin-top:60pt;width:200pt;height:100pt\" fillcolor=\"#00ff00\" stroked=\"f\">" +
+            $"<v:textbox inset=\"0,0,0,0\"><w:txbxContent>{Exact("INSIDE", 20D)}</w:txbxContent></v:textbox></v:shape></w:pict></w:r></w:p>");
+        Assert.Equal(36D + 60D + 50D, pdf.GetPage(1).GetWords().Single(word => word.Text == "INSIDE").Letters[0].StartBaseLine.X, 0.1D);
+        var outline = Assert.Single(pdf.GetPage(1).Paths, path => path.IsFilled && path.FillColor?.ToRGBValues() == (0D, 1D, 0D));
+        // The last of the four sides closes the outline.
+        Assert.Equal(3, outline.SelectMany(part => part.Commands).OfType<UglyToad.PdfPig.Core.PdfSubpath.Line>().Count(line => line.From.X != line.To.X && line.From.Y != line.To.Y));
+    }
+
+    // A picture that text wraps around stands on the page of the line that holds its anchor, measured from the top of the
+    // paragraph there or of the page. Only the lines of that page go around it. A page has 38 lines.
+    [Theory]
+    [InlineData(20, 1)]
+    [InlineData(50, 2)]
+    [InlineData(110, 3)]
+    public void SaveAsPdf_WrappedPictureStandsOnThePageOfItsAnchor(int anchor, int page) {
+        const string wrap = "<wp:wrapSquare wrapText=\"bothSides\"/>";
+        string picture = "<w:r>" + AnchoredPicture(200D, 60D, 0D, 30D, wrap, 0) + "</w:r>";
+        string lines = string.Concat(Enumerable.Range(1, 119).Select(line => $"<w:r><w:t>N{line}</w:t></w:r>" + (line == anchor ? picture : null) + "<w:r><w:br/></w:r>"));
+        using PdfPigDocument pdf = Render(Exact("N120", 20D, "<w:widowControl w:val=\"0\"/>", lines));
+        foreach (Page part in pdf.GetPages()) {
+            double[] beside = part.GetWords().Where(word => word.BoundingBox.Left > 200D).Select(word => Math.Round(part.Height - word.Letters[0].StartBaseLine.Y)).ToArray();
+            Assert.Equal(part.Number == page ? 1 : 0, part.GetImages().Count());
+            Assert.Equal(part.Number == page ? 4 : 0, beside.Length);
+            if (part.Number == page) Assert.Equal(36D + 30D, part.Height - part.GetImages().Single().BoundingBox.Top, 0.5D);
+        }
+    }
+}

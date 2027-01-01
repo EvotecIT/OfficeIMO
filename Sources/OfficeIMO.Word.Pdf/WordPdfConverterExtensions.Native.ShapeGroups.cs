@@ -113,7 +113,7 @@ namespace OfficeIMO.Word.Pdf {
                 }
 
                 if (!runningStory && (!layout.BehindDocument || layout.WrapKind != WordDrawingWrapKind.None) &&
-                    TryAddNativeBodyShapeGroup(pageSize, paragraph, drawing, layout, native ? scene : null, options, style, ref imageCount)) continue;
+                    TryAddNativeBodyShapeGroup(pageSize, paragraph, drawing, layout, native ? scene : null, options, style, ref imageCount, anchorSection)) continue;
                 // A header or footer story stacks its in-front groups over its own text, as Word does.
                 if (!TryGetNativeGroupPosition(pageSize, paragraph, layout, options, out double x, out double y,
                         out bool paragraphRelative, out double? horizontalMarginOrigin, out PdfCore.PdfVerticalMarginAnchor? verticalMargins, drawing, allowInFrontOfText: runningStory, anchorSection) ||
@@ -435,9 +435,10 @@ namespace OfficeIMO.Word.Pdf {
 
         /// <summary>Places a body group in front of the text, or keeps the text out of it as its wrapping asks.</summary>
         private static bool TryAddNativeBodyShapeGroup(global::OfficeIMO.OfficePageSize pageSize, WordParagraph paragraph, OfficeXmlNode drawing,
-            WordDrawingLayoutInfo layout, NativeGroupScene? scene, WordPdfExportOptions? options, PdfCore.PdfParagraphStyle style, ref int imageCount) {
+            WordDrawingLayoutInfo layout, NativeGroupScene? scene, WordPdfExportOptions? options, PdfCore.PdfParagraphStyle style, ref int imageCount,
+            WordSection? anchorSection) {
             OfficeXmlNode anchor = drawing.Child(Wp, "anchor");
-            if (paragraph.GetBodySection() is not { } section || anchor.IsNone || drawing.Ancestor(W, "txbxContent").Exists) return false;
+            if ((paragraph.GetBodySection() ?? anchorSection) is not { } section || anchor.IsNone || drawing.Ancestor(W, "txbxContent").Exists) return false;
             bool wraps = layout.WrapKind != WordDrawingWrapKind.None;
             global::OfficeIMO.OfficeInsets margins = wraps ? GetNativeMargins(section, options, (0D, 0D)) : GetNativeMargins(section, options);
             double width = layout.WidthPoints, height = layout.HeightPoints;

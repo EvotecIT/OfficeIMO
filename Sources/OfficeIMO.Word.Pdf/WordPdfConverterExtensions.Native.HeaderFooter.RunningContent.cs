@@ -136,10 +136,12 @@ public static partial class WordPdfConverterExtensions {
     }
 
     /// <summary>
-    /// Every DrawingML shape group of a header or footer paragraph is anchored and keeps its fixed placement.
-    /// Groups that would flow or cannot be drawn keep the story on its established simple projection.
+    /// Every DrawingML shape group of a header or footer paragraph stands in its line or keeps its fixed placement.
+    /// Groups that would flow or cannot be drawn keep the story on its established simple projection. With
+    /// <paramref name="countsPages"/> the groups hold fields, which only text laid out on each page can show, not a stored copy.
     /// </summary>
-    private static bool CanPlaceNativeRunningShapeGroups(global::OfficeIMO.OfficePageSize pageSize, WordParagraph paragraph, WordSection section, WordPdfExportOptions? options) {
+    private static bool CanPlaceNativeRunningShapeGroups(global::OfficeIMO.OfficePageSize pageSize, WordParagraph paragraph, WordSection section, WordPdfExportOptions? options,
+        bool countsPages = false) {
         if (!paragraph.Node().Descendants(WordXml.W, "drawing").Any(IsNativeShapeGroupDrawing)) return false;
         List<WordParagraph> runs = GetNativeRuns(paragraph);
         // Hidden groups are neither painted nor counted, so they never block placement. A VML group
@@ -151,9 +153,13 @@ public static partial class WordPdfConverterExtensions {
         int imageCount = 0;
         bool flowed = false;
         // A read-only projection: keep its warnings out of the real operation.
-        ProjectNativeParagraphShapeGroups(pageSize, paragraph, runs, options?.CloneForProjection(), style,
-            _ => flowed = true, ref imageCount, runningStory: true, anchorSection: section, layOutText: SkipNativeGroupText);
-        return !flowed && (style.AnchoredCanvas?.Items.Count ?? 0) == groups;
+        WordPdfExportOptions projection = (options ?? new WordPdfExportOptions()).CloneForProjection();
+        Dictionary<OfficeXmlNode, PdfCore.PdfTextRun> inline = CreateNativeInlineObjects(paragraph, runs, projection, ref imageCount, textWidth: null,
+            supported: paragraph._document.EquationOccurrences(paragraph.Node()).Count == 0, () => null, fontMap: null, layOutText: SkipNativeGroupText);
+        ProjectNativeParagraphShapeGroups(pageSize, paragraph, runs, projection, style,
+            _ => flowed = true, ref imageCount, runningStory: true, anchorSection: section, inlineObjects: inline, layOutText: SkipNativeGroupText);
+        if (countsPages && projection.Warnings.Any(warning => warning.Code == "native-shape-group-vml-fallback")) return false;
+        return !flowed && (style.AnchoredCanvas?.Items.Count ?? 0) + sources.Count(source => inline.ContainsKey(source.Drawing)) == groups;
     }
 
     /// <summary>The simple header and footer projection has no shape group route, so it reports each story's groups as omitted.</summary>
@@ -189,16 +195,16 @@ public static partial class WordPdfConverterExtensions {
 
     /// <summary>
     /// Every text box of a header or footer paragraph sits in a shape group that keeps its fixed placement, so the
-    /// group draws the boxes with their frames, fills and pictures. Boxes holding fields (grouped page numbers) keep
-    /// the text-box route, which resolves the field on each page.
+    /// group draws the boxes with their frames, fills and pictures. Page numbers in the boxes count the page
+    /// that shows them; where a group is drawn from its stored copy, they keep the text-box route.
     /// </summary>
     private static bool DrawsNativeRunningGroupTextBoxes(global::OfficeIMO.OfficePageSize pageSize, WordParagraph paragraph, WordSection? section,
         WordPdfExportOptions? options) {
         if (section == null) return false;
         List<OfficeXmlNode> contents = paragraph.Node().Descendants(WordXml.W, "txbxContent").ToList();
         return contents.Count > 0 &&
-            contents.All(content => IsNativeShapeGroupMember(content) && !HasNativeGroupTextField(content)) &&
-            CanPlaceNativeRunningShapeGroups(pageSize, paragraph, section, options);
+            contents.All(content => IsNativeShapeGroupMember(content)) &&
+            CanPlaceNativeRunningShapeGroups(pageSize, paragraph, section, options, countsPages: contents.Any(HasNativeGroupTextField));
     }
 
     private static bool HasNativeGroupTextField(OfficeXmlNode content) =>

@@ -337,12 +337,19 @@ internal static partial class PdfWriter {
             using LayoutContext story = CreateRunningStory(source, layout, start, currentPage!,
                 layout.HasNonFlowTablePaint && !layout.IsCut ? 0D : Math.Max(0D, start - height - .001D));
             int firstImage = currentPage!.Images.Count, firstField = currentPage.FormFields.Count, firstAnnotation = currentPage.Annotations.Count;
-            story.ProcessRunningBlocks(layout);
-            // Nothing but content that is skipped here: its first occurrence is recorded and the page stays empty.
-            if (height <= 0D && !layout.HasNonFlowTablePaint) return;
-            if (layout.IsCut) ReportCutRunningStory(source, layout);
-            // Adds the pictures of table shadows, which are shared and counted like any other.
-            story.ApplyDeferredTextLayers();
+            var (paintShadow, paintCanvas) = (currentPage.PaintInlineShadow, currentPage.PaintInlineCanvas);
+            // What stands in the lines of the story belongs to the story, not to the body and its structure.
+            (currentPage.PaintInlineShadow, currentPage.PaintInlineCanvas) = (story.DrawInlineImageShadow, story.RenderInlineCanvas);
+            try {
+                story.ProcessRunningBlocks(layout);
+                // Nothing but content that is skipped here: its first occurrence is recorded and the page stays empty.
+                if (height <= 0D && !layout.HasNonFlowTablePaint) return;
+                if (layout.IsCut) ReportCutRunningStory(source, layout);
+                // Adds the pictures of table shadows, which are shared and counted like any other.
+                story.ApplyDeferredTextLayers();
+            } finally {
+                (currentPage.PaintInlineShadow, currentPage.PaintInlineCanvas) = (paintShadow, paintCanvas);
+            }
             double clipBottom = 0D;
             if (layout.IsCut && story.y < start - height - .01D) {
                 // A single line or row is taller than the room. Only the part inside the story's frame shows.

@@ -15,6 +15,23 @@ internal static partial class PdfWriter {
             var textFrame = GetParagraphTextFrame(paragraphStyle, currentOpts.MarginLeft.ToPoints(), width);
             double wrappedWidth = textFrame.Width;
             RunningFrameAdmissionAttempt? runningAdmission = null;
+            // Balanced columns lay out the rest of a paragraph as a paragraph of its own.
+            ParagraphPictures? pictures = paragraphStyle?.AnchoredCanvas is { } drawings && activeColumnFlow?.Options.BalanceLastPage != true &&
+                drawings.Items.Any(item => item is PdfCanvasAnchoredImageItem { AnchorCharacter: > 0 }) ? new ParagraphPictures(drawings) : null;
+            PdfCanvasBlock? paragraphDrawings = paragraphStyle?.AnchoredCanvas;
+            void PlaceParagraphPictures() {
+                if (pictures == null) return;
+                int? characters = CountCharactersOnPage(rpb, paragraphStyle!, pictures.All.ToArray(), currentOpts.MarginLeft.ToPoints(), width, size,
+                    y - ResolveTopLevelSpacingBefore(spacingBefore));
+                bool divided = pictures.Later.Length > 0;
+                PdfCanvasBlock? here = pictures.Place(pictures.All.ToArray(), item => item.AnchorCharacter > characters, start: true);
+                if (!divided && pictures.Later.Length == 0) return;
+                ReleasePictures(pictures.Later);
+                paragraphStyle = paragraphStyle!.Clone();
+                paragraphStyle.AnchoredCanvas = here;
+                rpb = new RichParagraphBlock(rpb.Runs, rpb, paragraphStyle);
+            }
+            PlaceParagraphPictures();
             bool pictureWrapping = HasParagraphPictures(paragraphStyle) || HasTextExclusions;
             // Beside a floating table, a line that would pass the page bottom starts the next page.
             HashSet<int>? exclusionPageStarts = null;
@@ -60,6 +77,7 @@ internal static partial class PdfWriter {
                 frameStart = GetCurrentFramePageStartY();
                 textFrame = GetParagraphTextFrame(paragraphStyle, currentOpts.MarginLeft.ToPoints(), width);
                 bool hadExclusions = pictureWrapping;
+                PlaceParagraphPictures();
                 pictureWrapping = HasParagraphPictures(paragraphStyle) || HasTextExclusions;
                 if (pictureWrapping) {
                     // A page move changes paragraph anchors even when the frame width is unchanged.
@@ -96,8 +114,17 @@ internal static partial class PdfWriter {
                     WrapPictureParagraph(rpb, currentOpts.MarginLeft.ToPoints(), width, size,
                         y - ResolveTopLevelSpacingBefore(spacingBefore), TrackExclusionPageStarts()));
             }
+            bool splitsKeepChain = SplitsKeepChain(paragraphStyle) && !pictureWrapping && ReservesWholeKeepGroup();
+            // Of the paragraphs of a group only the first one moves it, unless its own lines already reach the next frame.
+            bool HoldsKeepChain() {
+                if (!splitsKeepChain || paragraphStyle!.KeepTogether) return false;
+                double room = y - ResolveTopLevelSpacingBefore(spacingBefore) - FootnoteBodyBottom;
+                int fitting = new KeepChainParagraph(lineHeights, GetLineFitHeights(lines, lineHeights), 0D, 0D).CountLines(room);
+                return fitting < lines.Count || paragraphStyle.KeepWithNextSplit == PdfKeepWithNextSplit.LastLines && CanDivideAfter(paragraphStyle, lines.Count, fitting);
+            }
             if (paragraphStyle?.KeepWithNext == true && nextBlock != null && lines.Count > 0 &&
-                (ReservesWholeKeepGroup() || IsKeptInCurrentFrame())) {
+                (ReservesWholeKeepGroup() || IsKeptInCurrentFrame()) &&
+                !(splitsKeepChain && FollowsInKeepChain(blockList, blockIndex)) && !HoldsKeepChain()) {
                 double paragraphHeight = ResolveTopLevelSpacingBefore(spacingBefore) + lineHeights.Sum() + spacingAfter;
                 double nextHeight = MeasureCurrentFrameKeepNextHeight(blockList, blockIndex + 1, currentOpts.MarginLeft.ToPoints(), width, size, paragraphHeight);
                 double keepHeight = paragraphHeight + nextHeight;
@@ -221,11 +248,25 @@ internal static partial class PdfWriter {
                         CanOverflowImportedPictureLine(lines[lineIndex]));
                 WrapForCurrentFrame();
             }
+            PdfCanvasBlock? PlaceContinuedPictures() {
+                if (pictures is not { Later.Length: > 0 }) return null;
+                PdfParagraphStyle continuation = paragraphStyle!.Clone();
+                continuation.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
+                continuation.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(0D);
+                PdfCanvasAnchoredImageItem[] open = pictures.Later;
+                int? characters = CountCharactersOnPage(new RichParagraphBlock(BuildTextRunsFromWrappedLines(lines, lineIndex, lines.Count - lineIndex), rpb, continuation),
+                    continuation, open, currentOpts.MarginLeft.ToPoints(), width, size, y);
+                PdfCanvasBlock? here = pictures.Place(open, item => item.AnchorCharacter > paintedCanvasCharacters + characters, start: false);
+                ReleasePictures(pictures.Later);
+                return here;
+            }
             void WrapForCurrentFrame() {
                 frameStart = GetCurrentFramePageStartY();
                 textFrame = GetParagraphTextFrame(paragraphStyle, currentOpts.MarginLeft.ToPoints(), width);
                 bool hadExclusions = pictureWrapping;
-                pictureWrapping = HasTextExclusions || firstLogicalLine && HasParagraphPictures(paragraphStyle);
+                if (firstLogicalLine) PlaceParagraphPictures();
+                PdfCanvasBlock? continued = firstLogicalLine ? null : PlaceContinuedPictures();
+                pictureWrapping = HasTextExclusions || firstLogicalLine && HasParagraphPictures(paragraphStyle) || continued != null;
                 if (pictureWrapping) {
                     IReadOnlyList<PdfTextRun> remaining = firstLogicalLine ? rpb.Runs :
                         BuildTextRunsFromWrappedLines(lines, lineIndex, lines.Count - lineIndex);
@@ -234,7 +275,7 @@ internal static partial class PdfWriter {
                         continuation ??= new PdfParagraphStyle();
                         continuation.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
                         continuation.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(0D);
-                        continuation.AnchoredCanvas = null;
+                        continuation.AnchoredCanvas = continued;
                     }
                     var remainder = new RichParagraphBlock(remaining, rpb, continuation);
                     var wrapped = WrapPictureParagraph(remainder, currentOpts.MarginLeft.ToPoints(), width, size, y, TrackExclusionPageStarts());
@@ -361,6 +402,9 @@ internal static partial class PdfWriter {
                 ReserveBalancedKeepNextTail(lineHeights, lineIndex, lines.Count, spacingAfter, roomForText, blockList,
                     blockIndex, paragraphStyle?.KeepWithNext == true, paragraphStyle == null ? 1 : ResolveMinimumWidowLines(paragraphStyle),
                     ref take, ref heightSum);
+                if (!pictureWrapping)
+                    ReserveDividedKeepNextTail(paragraphStyle, lineHeights, lineIndex, segmentSpacingBefore, spacingAfter, roomForText, blockList, blockIndex,
+                        ref take, ref heightSum);
                 if (TryApplyWidowControl(paragraphStyle, lines.Count, lineIndex, ref take, ref heightSum, lineHeights, y < frameStart - 0.001)) {
                     NewParagraphPage();
                     firstSegment = false;
@@ -414,11 +458,11 @@ internal static partial class PdfWriter {
                 List<double>? paintedGaps = floatingLineGaps == null ? null : sliceLines.Select(line => ((RichLine)line).FragmentTopGap).ToList();
                 double firstLineTop = y - (paintedGaps?[0] ?? 0D);
                 RecordFlowPlacement(firstLineTop);
-                if (paragraphStyle?.AnchoredCanvas is { } paragraphCanvas) {
+                if (paragraphDrawings is { } paragraphCanvas) {
                     int before = paintedCanvasCharacters;
                     // Balanced columns lay out the rest of a paragraph as a paragraph of its own.
                     PdfCanvasBlock? sliceCanvas = activeColumnFlow?.Options.BalanceLastPage == true ? sliceStartsAtFirstLine ? paragraphCanvas : null
-                        : SelectParagraphCanvas(paragraphCanvas, sliceLines, sliceStartsAtFirstLine, last: lineIndex + take == lines.Count, ref paintedCanvasCharacters);
+                        : SelectParagraphCanvas(paragraphCanvas, sliceLines, sliceStartsAtFirstLine, last: lineIndex + take == lines.Count, ref paintedCanvasCharacters, pictures);
                     if (sliceCanvas != null)
                         RenderParagraphCanvasBesideLines(sliceLines, sliceHeights, () => RenderParagraphCanvas(sliceCanvas, firstLineTop, segmentSpacingBefore, y), before);
                 }

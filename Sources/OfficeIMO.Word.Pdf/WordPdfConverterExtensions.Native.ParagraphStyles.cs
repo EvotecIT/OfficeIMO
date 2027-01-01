@@ -122,6 +122,9 @@ namespace OfficeIMO.Word.Pdf {
             style.KeepTogetherOverflow = UsesModernNativeWordLayout(paragraph._document)
                 ? PdfCore.PdfKeepTogetherOverflowBehavior.SplitAcrossPages : PdfCore.PdfKeepTogetherOverflowBehavior.SplitAcrossFrames;
             style.KeepWithNext = ReadNativeDirectParagraphOnOff(paragraph, "keepNext") ?? styleDefaults.KeepWithNext ?? false;
+            // Word divides a group of kept paragraphs inside one of them; since Word 2013 also where that paragraph would fit.
+            style.KeepWithNextSplit = UsesModernNativeWordLayout(paragraph._document)
+                ? PdfCore.PdfKeepWithNextSplit.LastLines : PdfCore.PdfKeepWithNextSplit.WhereLinesEnd;
             style.WidowControl = ReadNativeDirectParagraphOnOff(paragraph, "widowControl") ?? styleDefaults.WidowControl ?? nativeDefaults.ParagraphWidowControl;
             style.SuppressLineNumbers = ReadNativeDirectParagraphOnOff(paragraph, "suppressLineNumbers") ?? styleDefaults.SuppressLineNumbers ?? false;
             ApplyNativeParagraphJustification(style, paragraph);

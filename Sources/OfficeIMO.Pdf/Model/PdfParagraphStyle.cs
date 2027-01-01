@@ -168,6 +168,8 @@ public sealed class PdfParagraphStyle {
     internal bool FitIndentsToFrame { get; set; }
     /// <summary>When true, the paragraph moves to the next page when it would otherwise be separated from the following paragraph.</summary>
     public bool KeepWithNext { get; set; }
+    /// <summary>Imported document policy for a group of kept paragraphs that does not fit in its frame.</summary>
+    internal PdfKeepWithNextSplit KeepWithNextSplit { get; set; }
     /// <summary>When true, paragraph page splits avoid single-line widows and orphans where the page frame allows it.</summary>
     public bool WidowControl { get; set; }
     /// <summary>
@@ -220,6 +222,7 @@ public sealed class PdfParagraphStyle {
             AllowFirstLineOverlapWithRunningFooter = AllowFirstLineOverlapWithRunningFooter,
             FitIndentsToFrame = FitIndentsToFrame,
             KeepWithNext = KeepWithNext,
+            KeepWithNextSplit = KeepWithNextSplit,
             SuppressLineNumbers = SuppressLineNumbers,
             WidowControl = WidowControl,
             MinimumOrphanLines = MinimumOrphanLines,

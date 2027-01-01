@@ -12,7 +12,10 @@ public static partial class WordPdfConverterExtensions {
         bool ParagraphRelative, double? MarginOrigin, bool BehindDocument, long ZOrder,
         PdfCore.PdfImageTextExclusion? Exclusion, double CornerRadius = 0D, double InlineHeight = 0D, double Rotation = 0D,
         bool FirstLineRelative = false, string? VerticalAlignment = null, bool FollowsLine = false,
-        PdfCore.PdfVerticalMarginAnchor? VerticalMargins = null, PdfCore.PdfTextColumnAnchor? Column = null);
+        PdfCore.PdfVerticalMarginAnchor? VerticalMargins = null, PdfCore.PdfTextColumnAnchor? Column = null) {
+        /// <summary>How far the outline of a legacy box turns while its text stays upright.</summary>
+        internal double OutlineRotation { get; init; }
+    }
 
     /// <summary>
     /// Lays out anchored header, footer and body text boxes as Word does: each box keeps its own position,
@@ -263,6 +266,10 @@ public static partial class WordPdfConverterExtensions {
             } else {
                 if (pictureFill != null)
                     content.Drawing(pictureFill(decoration!), OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Points(decoration!.Width), OfficeLength.Points(decoration.Height));
+                else if (decoration != null && frame.OutlineRotation != 0D)
+                    content.Effect(OfficeTransform.RotateDegrees(frame.OutlineRotation, decoration.Width / 2D, decoration.Height / 2D)
+                            .Then(OfficeTransform.Translate((frame.Width - decoration.Width) / 2D, (frame.Height - decoration.Height) / 2D)), 1D,
+                        nested => nested.Shape(decoration, OfficeLength.Zero, OfficeLength.Zero));
                 else if (decoration != null)
                     content.Shape(decoration, global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D));
                 if (blocks.Count > 0)
@@ -285,6 +292,8 @@ public static partial class WordPdfConverterExtensions {
                 PdfCore.PdfCanvasAnchoredImageItem item = CreateNativeTurnedAnchorItem(box.ContentNode(), items, frame.Width, frame.Height,
                     new PdfCore.PdfAnchoredImagePosition(frame.X, frame.Y, frame.MarginOrigin.HasValue, frame.MarginOrigin ?? 0D,
                         frame.ParagraphRelative, frame.FirstLineRelative, frame.FollowsLine, frame.VerticalMargins, frame.Column), frame.Exclusion, frame.Rotation, paint => new PdfCore.PdfCanvasInFrontOfTextItem(paint, frame.ZOrder));
+                if (defaults.RunningContentContext == null && box.DrawingNode() is { Exists: true } wrappedDrawing)
+                    item.AnchorCharacter = GetNativeAnchorLineCharacter(box.Document, wrappedDrawing);
                 if (growsWithText) item.FittedContent = content.Items.OfType<PdfCore.PdfCanvasFlowItem>().FirstOrDefault();
                 anchored.AddItems(new PdfCore.PdfCanvasItem[] { item });
                 continue;
