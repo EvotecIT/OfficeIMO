@@ -14,7 +14,7 @@ internal static partial class TableDetector {
     /// below the header. The rules bound the table, the gaps no line fills are the columns, and what the rules leave
     /// together is parted into rows by the lines of its text.
     /// </summary>
-    internal static List<PdfStructuredTable> RecoverRuleFramedTables(PdfPageTableCandidates candidates) {
+    internal static List<PdfStructuredTable> RecoverRuleFramedTables(PdfPageTableCandidates candidates, List<PdfStructuredTable> grids) {
         PdfUnderstandingPageContext context = candidates.Context;
         var result = new List<PdfStructuredTable>();
         (List<PdfTableRuling> horizontal, List<PdfTableRuling> vertical) = candidates.GetLatticeRules();
@@ -22,7 +22,7 @@ internal static partial class TableDetector {
         List<RegionLine>? lines = null;
         foreach (List<PdfTableRuling> rules in CollectRuleSeries(horizontal, context)) {
             if (rules.Count < 2) continue;
-            lines ??= ReadRegionLines(candidates.Lines, context);
+            lines ??= candidates.GetRegionLines();
             if (lines.Count == 0) return result;
             rules.RemoveAll(rule => Underlines(rule, lines, context));
             if (rules.Count < 2) continue;
@@ -36,7 +36,7 @@ internal static partial class TableDetector {
                 int next = first + 1;
                 for (int last = rules.Count - 1; last > first && attempts < MaximumFrameAttempts; last--) {
                     attempts++;
-                    if (ReadRuleFrame(rules.GetRange(first, last - first + 1), horizontal, vertical, lines!, candidates) is not { } table) continue;
+                    if (ReadRuleFrame(rules.GetRange(first, last - first + 1), horizontal, vertical, lines!, grids, candidates) is not { } table) continue;
                     result.Add(table);
                     next = last;
                     break;
@@ -134,26 +134,36 @@ internal static partial class TableDetector {
         line.Words[line.Words.Count - 1].To <= rules[0].Right + RowRuleEndTolerance);
 
     private static PdfStructuredTable? ReadRuleFrame(List<PdfTableRuling> rules, List<PdfTableRuling> horizontals, List<PdfTableRuling> verticals,
-        List<RegionLine> lines, PdfPageTableCandidates candidates) {
+        List<RegionLine> lines, List<PdfStructuredTable> grids, PdfPageTableCandidates candidates) {
         PdfUnderstandingPageContext context = candidates.Context;
         double left = rules.Min(static rule => rule.Left), right = rules.Max(static rule => rule.Right);
         double top = rules[0].Top, bottom = rules[rules.Count - 1].Top;
         context.ConsumeWork(verticals.Count + horizontals.Count);
-        // Dividers make a grid, which is read as one.
-        if (verticals.Exists(rule => rule.Left > left + LatticeMinimumCellSize && rule.Left < right - LatticeMinimumCellSize &&
-            rule.Top > bottom + LatticeMinimumCellSize && rule.Bottom < top - LatticeMinimumCellSize)) return null;
+        // Dividers mostly make a grid, which is read as one. Those that leave cells open only show where columns end.
+        List<PdfTableRuling> dividers = verticals.FindAll(rule => rule.Left > left + LatticeMinimumCellSize && rule.Left < right - LatticeMinimumCellSize &&
+            rule.Top > bottom + LatticeMinimumCellSize && rule.Bottom < top - LatticeMinimumCellSize);
+        if (dividers.Count > 0 && rules.Count < MinimumFrameRules) return null;
         List<RegionLine> inside = TakeRegion(lines, left - RowRuleEndTolerance, right, bottom, top, context);
+        if (dividers.Count > 0 && (IsReadAsGrid() || EndsInsideCells())) return null;
         // Two rules alone can also bound a page with its title.
         if (rules.Count == 2 && HasOwnTitle(inside, (left + right) / 2D)) {
             inside.RemoveAt(0);
             top = inside[0].Y + inside[0].FontSize;
+        }
+        if (rules.Count >= MinimumFrameRules) {
+            LeaveOutCaption(inside, rules[1].Top, left, right, ref top);
+            LeaveOutSource(inside, rules[rules.Count - 2].Top, left, right, ref bottom);
         }
         if (inside.Count < 2 || ListsPages(inside)) return null;
         double fontSize = Median(inside.Select(static line => line.FontSize).ToList());
 
         // The part between the first two rules is the header, together with a title that runs across the columns before it.
         double[] levels = rules.Select(static rule => rule.Top).ToArray();
+        levels[0] = top;
+        levels[levels.Length - 1] = bottom;
         int[] parts = inside.Select(line => FirstCell(levels, line.Middle, ascending: false)).ToArray();
+        List<PdfTableRuling> sides = dividers.Count == 0 ? dividers : verticals.FindAll(rule => Math.Abs(rule.Left - left) <= RowRuleEndTolerance || Math.Abs(rule.Left - right) <= RowRuleEndTolerance);
+        if (PartsTables(dividers, sides, inside, fontSize, context)) return null;
         // The last rule is the first of a grid, and what stands above it is that grid's title.
         if (rules.Count > MinimumFrameRules && !inside.Where((_, index) => parts[index] == rules.Count - 2).Any(static line => line.Phrases.Count > 1) &&
             verticals.Exists(rule => Math.Abs(rule.Top - bottom) <= LatticeTouchTolerance && rule.Left >= left - RowRuleEndTolerance && rule.Left <= right)) return null;
@@ -168,12 +178,17 @@ internal static partial class TableDetector {
         List<RegionLine> header = inside.Where((_, index) => parts[index] <= headerPart).ToList();
         List<RegionLine> body = inside.Where((_, index) => parts[index] > headerPart).ToList();
         if (FindTextColumns(body, header, left, right, context, above: FindNamesAbove(lines, rules)) is not { } x) return null;
+        if (dividers.Count > 0) {
+            if (MoveToDividers(x, dividers, inside, context) is not { } divided || !ShowColumns(dividers, divided, inside, bottom, fontSize, context)) return null;
+            x = divided;
+        }
         // With a row above them, the rules can stand below the rows instead of around the names of the columns.
         bool belowRows = rules.Count >= MinimumFrameRules && headerPart <= 0 &&
-            Array.TrueForAll(FindSingleRowParts(inside, parts, -1, rules.Count - 1, x), static single => single);
+            Array.TrueForAll(FindSingleRowParts(inside, parts, -1, rules.Count - 1, x, dividers), static single => single);
         double leading = belowRows ? Enumerable.Range(1, inside.Count - 1).Where(index => parts[index] == parts[index - 1])
             .Select(index => inside[index - 1].Y - inside[index].Y).DefaultIfEmpty(0D).Max() : 0D;
-        List<List<RegionLine>> rowsAbove = ReadRowsAbove(lines, rules, x, inside, fontSize, belowRows, leading, context);
+        // Cells that are closed at their sides have no rows above them.
+        List<List<RegionLine>> rowsAbove = dividers.Count > 0 ? new List<List<RegionLine>>() : ReadRowsAbove(lines, rules, x, inside, fontSize, belowRows, leading, context);
         belowRows &= rowsAbove.Count > 0;
         if (belowRows) {
             headerPart = -1;
@@ -202,7 +217,7 @@ internal static partial class TableDetector {
         if (HoldsPageColumns(inside, parts, x)) return null;
 
         double[] separators = FindRowRules(horizontals, rules, inside, x, left, right, context);
-        bool[] rowParts = FindSingleRowParts(inside, parts, headerPart, rules.Count - 1, x);
+        bool[] rowParts = FindSingleRowParts(inside, parts, headerPart, rules.Count - 1, x, dividers);
         bool StartsPart(int index) {
             if (parts[index] != parts[index - 1]) return true;
             if (crossing[index] != crossing[index - 1] && inside[index - 1].Y - inside[index].Y >= inside[index].FontSize * 0.9D) return true;
@@ -234,7 +249,57 @@ internal static partial class TableDetector {
         }
         AddRowsBelow(rows, y, lines, x, inside, fontSize, horizontals, context);
         if (rows.Count < 2) return null;
-        return BuildFromRows(rows, x, y, candidates);
+        if (dividers.Count > 0 && (rows.Count < MinimumFrameRules && !rowParts.Contains(true) || BelongsToDrawing(inside, x, candidates))) return null;
+        PdfStructuredTable? table = BuildFromRows(rows, x, y, candidates);
+        if (table is not null) table.HasOpenDividers = dividers.Count > 0;
+        return table;
+
+        // A closed grid with one label at most in each of its rows already tells all a frame would.
+        bool IsReadAsGrid() {
+            context.ConsumeWork(grids.Count + dividers.Count + inside.Count);
+            double first = dividers.Min(static divider => divider.Left);
+            return grids.Exists(grid => grid.HasClosedCells && grid.YTop >= rules[0].Top - RowRuleEndTolerance && grid.YBottom <= rules[rules.Count - 1].Top + RowRuleEndTolerance &&
+                grid.Columns[0].From <= left + RowRuleEndTolerance && grid.Columns[grid.Columns.Count - 1].To >= right - RowRuleEndTolerance) &&
+                inside.Count(line => line.Words[0].From < first) < rules.Count;
+        }
+
+        // A rule that crosses a divider and ends above or below the middle of a text parts no rows.
+        bool EndsInsideCells() {
+            double highest = rules[0].Top - LatticeMinimumCellSize, lowest = rules[rules.Count - 1].Top + LatticeMinimumCellSize;
+            context.ConsumeWork(horizontals.Count * (dividers.Count + 1L));
+            return horizontals.Exists(rule => rule.Top < highest && rule.Top > lowest &&
+                dividers.Exists(divider => rule.Left < divider.Left - RowRuleEndTolerance && rule.Right > divider.Left + RowRuleEndTolerance) && (EndsInText(rule.Left) || EndsInText(rule.Right)));
+        }
+
+        bool EndsInText(double place) {
+            if (place <= left + RowRuleEndTolerance || place >= right - RowRuleEndTolerance || dividers.Exists(divider => Math.Abs(divider.Left - place) <= RowRuleEndTolerance)) return false;
+            context.ConsumeWork(inside.Sum(static line => line.Phrases.Count + 1L));
+            return inside.Exists(line => line.Phrases.Exists(phrase => phrase.From < place && phrase.To > place));
+        }
+    }
+
+    /// <summary>
+    /// Whether lines between the rules part columns of text. The axes and grid lines of charts stand beside few texts, leave
+    /// columns empty and have space for the drawing.
+    /// </summary>
+    private static bool ShowColumns(List<PdfTableRuling> dividers, double[] x, List<RegionLine> lines, double bottom, double fontSize, PdfUnderstandingPageContext context) {
+        const double DrawingHeight = 5D;
+        context.ConsumeWork(lines.Count * (long)x.Length);
+        var filled = new int[x.Length - 1];
+        for (int index = 0; index < lines.Count; index++) {
+            if ((index + 1 < lines.Count ? lines[index + 1].Y : bottom) < lines[index].Y - fontSize * DrawingHeight) return false;
+            if (lines[index].CrossesAny(x)) continue;
+            NumberPiece?[] cells = lines[index].GetCells(x);
+            for (int column = 0; column < cells.Length; column++) if (cells[column] is not null) filled[column]++;
+        }
+        if (filled.Any(static count => count < 2)) return false;
+        for (int column = 1; column + 1 < x.Length; column++) {
+            double limit = x[column];
+            List<PdfTableRuling> own = dividers.FindAll(rule => Math.Abs(rule.Left - limit) <= LatticeAxisTolerance);
+            context.ConsumeWork(dividers.Count + lines.Count * (long)own.Count + 1L);
+            if (own.Count > 0 && !lines.Exists(line => own.Exists(rule => rule.Top > line.Middle && rule.Bottom < line.Middle))) return false;
+        }
+        return true;
     }
 
     /// <summary>
@@ -274,6 +339,84 @@ internal static partial class TableDetector {
             above = line;
         }
         if (row is not null) y.Add(above.Y - above.FontSize * 0.3D);
+    }
+
+    /// <summary>
+    /// Whether space parts the dividers of one table from those of the next: space without text, or with a text that has no
+    /// lines at its sides while the rows above and below have them.
+    /// </summary>
+    private static bool PartsTables(List<PdfTableRuling> dividers, List<PdfTableRuling> sides, List<RegionLine> lines, double fontSize, PdfUnderstandingPageContext context) {
+        if (dividers.Count < 2) return false;
+        // Dividers between the names of the next table start below the rows of this one.
+        double highest = dividers.Max(static rule => rule.Top);
+        if (lines.Count(line => line.Middle > highest && line.Phrases.Count > 1) > 1) return true;
+        context.ConsumeWork(dividers.Count * 4L);
+        double reached = double.MaxValue;
+        foreach (PdfTableRuling rule in dividers.OrderByDescending(static rule => rule.Top)) {
+            if (reached != double.MaxValue && reached - rule.Top >= fontSize) {
+                context.ConsumeWork(lines.Count + sides.Count * 3L);
+                List<RegionLine> between = lines.FindAll(line => line.Middle < reached && line.Middle > rule.Top);
+                if (between.Count == 0) return true;
+                // A row of several cells belongs to the table, whether its sides are drawn or not.
+                if (between.Exists(static line => line.Phrases.Count > 1)) {
+                    reached = Math.Min(reached, rule.Bottom);
+                    continue;
+                }
+                double middle = (reached + rule.Top) / 2D;
+                if (!sides.Exists(side => side.Top > middle && side.Bottom < middle) && sides.Exists(side => side.Bottom >= middle) && sides.Exists(side => side.Top <= middle)) return true;
+            }
+            reached = Math.Min(reached, rule.Bottom);
+        }
+        return false;
+    }
+
+    /// <summary>The columns with their limits on the dividers, or null when a text runs across one of them.</summary>
+    private static double[]? MoveToDividers(double[] x, List<PdfTableRuling> dividers, List<RegionLine> lines, PdfUnderstandingPageContext context) {
+        var limits = new List<double>(x);
+        foreach (PdfTableRuling divider in dividers) {
+            context.ConsumeWork(lines.Count + limits.Count);
+            if (lines.Exists(line => line.Middle < divider.Top && line.Middle > divider.Bottom && line.Crosses(divider.Left))) return null;
+            if (limits.Exists(limit => Math.Abs(limit - divider.Left) <= LatticeAxisTolerance)) continue;
+            context.ConsumeWork(lines.Sum(static line => (long)line.Words.Count) * 2L);
+            int after = limits.FindIndex(limit => limit > divider.Left);
+            if (after > 1 && IsSameGap(limits[after - 1], divider.Left)) limits[after - 1] = divider.Left;
+            else if (after > 0 && after < limits.Count - 1 && IsSameGap(divider.Left, limits[after])) limits[after] = divider.Left;
+            else if (after > 0) limits.Insert(after, divider.Left);
+        }
+        return limits.Count > MaximumPositionedRecoveryColumns ? null : limits.ToArray();
+
+        bool IsSameGap(double from, double to) => !lines.Exists(line => line.Phrases.Count > 1 && line.Words.Exists(word => word.From + word.To > from * 2D && word.From + word.To < to * 2D));
+    }
+
+    /// <summary>
+    /// The rule above a table can stand over its caption. The lines of the caption start at the left edge, further from
+    /// the names of the columns than lines of one text are from each other.
+    /// </summary>
+    private static void LeaveOutCaption(List<RegionLine> lines, double end, double left, double right, ref double top) {
+        int count = 0;
+        for (int index = 0; index + 1 < lines.Count && IsOneText(lines[index]) && lines[index + 1].Middle > end; index++) {
+            if (lines[index].Words[0].From <= left + lines[index].FontSize && lines[index].Y - lines[index + 1].Y >= lines[index].FontSize * 1.5D) count = index + 1;
+        }
+        // One short line can be the name of the first column, above the others.
+        if (count == 0 || count == 1 && lines[0].Phrases[0].To - lines[0].Phrases[0].From < (right - left) * 0.35D) return;
+        lines.RemoveRange(0, count);
+        top = lines[0].Y + lines[0].FontSize;
+
+        // The number of a table stands a little apart from its title.
+        static bool IsOneText(RegionLine line) => line.Phrases.Count == 1 || line.Phrases.Count == 2 && line.Phrases[1].From - line.Phrases[0].To < line.FontSize * 2D &&
+            line.Phrases[1].To - line.Phrases[1].From > line.FontSize * 8D;
+    }
+
+    /// <summary>The rule at the foot can also stand below the source and the notes, which are set off from the last row.</summary>
+    private static void LeaveOutSource(List<RegionLine> lines, double start, double left, double right, ref double bottom) {
+        int last = lines.FindLastIndex(static line => line.Phrases.Count > 1);
+        if (last < 2 || last + 1 >= lines.Count || lines[last].Middle > start) return;
+        RegionLine source = lines[last + 1];
+        double pitch = lines[last - 1].Y - lines[last].Y;
+        if (source.Words[0].From > left + source.FontSize || lines[last].Y - source.Y < pitch * 1.5D ||
+            source.Phrases[0].To - source.Phrases[0].From < (right - left) * 0.35D) return;
+        lines.RemoveRange(last + 1, lines.Count - last - 1);
+        bottom = lines[last].Y - lines[last].FontSize * 0.3D;
     }
 
     /// <summary>Whether the first line stands alone in the middle, further from the next one than the lines are from each other.</summary>
@@ -408,32 +551,97 @@ internal static partial class TableDetector {
     /// The parts between two rules that are one row, however many lines its cells take: each has one text at most in the first
     /// column and no figures below each other. When too few parts are, the rules group rows instead of parting them.
     /// </summary>
-    private static bool[] FindSingleRowParts(List<RegionLine> lines, int[] parts, int headerPart, int partCount, double[] x) {
+    private static bool[] FindSingleRowParts(List<RegionLine> lines, int[] parts, int headerPart, int partCount, double[] x, List<PdfTableRuling> dividers) {
         var single = new bool[partCount];
+        var closed = new bool[partCount];
         int bodyParts = partCount - headerPart - 1, singles = 0;
-        if (bodyParts < 2) return single;
+        if (bodyParts < 2 && dividers.Count == 0) return single;
         for (int part = headerPart + 1; part < partCount; part++) {
             List<RegionLine> own = lines.Where((_, index) => parts[index] == part).ToList();
             if (own.Count == 0) continue;
             single[part] = true;
+            bool listsEntries = false;
+            int filledLines = 0;
             NumberPiece?[]? above = null;
-            double labelY = double.NaN;
+            double labelY = double.NaN, labelSize = 0D;
             foreach (RegionLine line in own) {
                 NumberPiece?[] cells = line.GetCells(x);
                 for (int column = 0; column < cells.Length && above is not null; column++) {
-                    if (cells[column] is { } cell && above[column] is { } other && IsFigure(cell.Text) && IsFigure(other.Text)) single[part] = false;
+                    if (cells[column] is { } cell && above[column] is { } other && IsFigure(cell.Text) && IsFigure(other.Text)) {
+                        single[part] = false;
+                        // References to other texts, such as "SP 800-53", are no amounts.
+                        listsEntries |= !PdfUnicodeScalarAnalysis.ContainsLetter(cell.Text) && !PdfUnicodeScalarAnalysis.ContainsLetter(other.Text);
+                    }
+                    // No sentence says the same twice, one line below the other.
+                    listsEntries |= cells[column] is { } entry && above[column] is { } same && entry.Text == same.Text;
                 }
+                if (cells.Count(static cell => cell is not null) > 1) filledLines++;
                 if (cells[0] is not null) {
                     // A label may wrap, but one further down names the next row.
-                    if (labelY - line.Y > line.FontSize * MaximumParagraphLeading) single[part] = false;
+                    double size = Math.Max(labelSize, line.FontSize);
+                    if (labelY - line.Y > size * MaximumParagraphLeading) {
+                        single[part] = false;
+                        listsEntries |= labelY - line.Y > size * 2D;
+                    }
                     labelY = line.Y;
+                    labelSize = line.FontSize;
                 }
                 above = cells;
             }
             if (single[part]) singles++;
+            // Dividers from one rule to the next close cells around whole paragraphs.
+            closed[part] = !listsEntries && dividers.Count > 0 && Enumerable.Range(1, x.Length - 2).All(column => dividers.Exists(rule =>
+                Math.Abs(rule.Left - x[column]) <= LatticeAxisTolerance && rule.Top > own[0].Middle && rule.Bottom < own[own.Count - 1].Middle)) && (filledLines < 2 || HoldsParagraphs(own, x));
         }
-        if (singles * 2 < bodyParts) Array.Clear(single, 0, single.Length);
+        if (bodyParts < 2 || singles * 2 < bodyParts) Array.Clear(single, 0, single.Length);
+        for (int part = 0; part < partCount; part++) single[part] |= closed[part];
         return single;
+    }
+
+    /// <summary>Whether the first row of a table names most of its columns. Years are names there.</summary>
+    internal static bool NamesColumns(PdfStructuredTable table) {
+        if (table.Rows.Count == 0) return false;
+        int names = 0, figures = 0;
+        for (int column = 1; column < table.Rows[0].Length; column++) {
+            string cell = table.Rows[0][column].Trim();
+            if (cell.Length == 0) continue;
+            if (IsFigure(cell) && !IsYear(cell)) figures++;
+            else names++;
+        }
+        return names > figures && names * 2 >= table.Columns.Count - 1;
+    }
+
+    /// <summary>Whether a table holds more rows of figures than a frame, or the same ones with the names the frame leaves out.</summary>
+    internal static bool HoldsMoreFigureRows(PdfStructuredTable table, PdfStructuredTable frame) {
+        int own = table.Rows.Count(IsFigureRow), framed = frame.Rows.Count(IsFigureRow);
+        return own > framed || own == framed && own > 0 && IsFigureRow(frame.Rows[0]) && !IsFigureRow(table.Rows[0]);
+
+        static bool IsFigureRow(string[] row) => row[0].Length > 0 && row.Skip(1).Count(static cell => IsFigure(cell)) > 1;
+    }
+
+    // Lines of a paragraph break where the next word has no room left. Short entries below each other leave room.
+    private static bool HoldsParagraphs(List<RegionLine> lines, double[] x) {
+        int stacked = 0, paragraphs = 0;
+        double space = lines[0].FontSize * 0.25D;
+        var cells = lines.ConvertAll(line => line.GetCells(x));
+        for (int column = 0; column + 1 < x.Length; column++) {
+            int pairs = 0, full = 0;
+            double right = x[column + 1];
+            if (cells.Exists(row => row[column] is not null)) right -= Math.Min(lines[0].FontSize, Math.Max(0D, cells.Min(row => row[column]?.From ?? double.MaxValue) - x[column]));
+            for (int line = 1; line < lines.Count; line++) {
+                if (cells[line - 1][column] is not { } above || cells[line][column] is not { } cell || lines[line - 1].Y - lines[line].Y > lines[line].FontSize * MaximumParagraphLeading) continue;
+                pairs++;
+                int word = cell.Text.IndexOf(' ');
+                double width = (cell.To - cell.From) * (word < 0 ? 1D : (double)word / cell.Text.Length);
+                if (above.To + space + width > right) full++;
+            }
+            if (pairs == 0) continue;
+            // Short labels below each other, one beside each of the other texts, name rows.
+            if (column == 0 && full == 0 && cells.TrueForAll(static row => row[0] is not null || row.Count(static cell => cell is not null) < 2)) return false;
+            stacked++;
+            if (full * 2 >= pairs) paragraphs++;
+        }
+        return paragraphs > 0 && paragraphs * 2 >= stacked;
     }
 
     // The names of the columns can stand above the first rule, each in line with the text of its column. Where the rules are

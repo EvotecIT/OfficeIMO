@@ -95,7 +95,7 @@ internal static partial class TableDetector {
     }
 
     // The most numbers in a row that differ by the same amount, years apart.
-    private static int CountEvenSteps(IReadOnlyList<string> parts) {
+    internal static int CountEvenSteps(IReadOnlyList<string> parts) {
         int best = 0, run = 0;
         double previous = 0D, step = 0D;
         foreach (string part in parts) {
@@ -180,28 +180,36 @@ internal static partial class TableDetector {
 
     /// <summary>Whether the page draws a bar for the amounts of the rows: from one edge on, as long as the amount is large.</summary>
     private static bool HoldsBars(List<RegionLine> lines, PdfPageTableCandidates candidates) {
-        if (lines.Exists(static line => line.Phrases.Count > 2)) return false;
+        // Charts side by side have an amount at each of their bars. A table with bars in one column has others without.
+        bool sideBySide = lines.Exists(static line => line.Phrases.Count > 2);
         double left = lines.Min(static line => line.Words[0].From), right = lines.Max(static line => line.Words[line.Words.Count - 1].To);
         var bars = new List<(double Length, double Value, double Left)>();
         int amounts = 0;
         foreach (RegionLine line in lines) {
             // The amounts stand at the ends of the bars, seldom below each other.
-            if (!TryReadMark(line.Words[line.Words.Count - 1].Text.TrimEnd('%'), out double value) || value <= 0D) continue;
-            amounts++;
-            if (candidates.GetFills().Count == 0) return false;
-            foreach (PdfTableFill fill in candidates.GetVisibleFills(line.Middle)) {
-                if (fill.Top - fill.Bottom > line.FontSize * 4D || fill.Right < left || fill.Left > right) continue;
-                bars.Add((fill.Right - fill.Left, value, fill.Left));
+            for (int index = sideBySide ? 0 : line.Words.Count - 1; index < line.Words.Count; index++) {
+                NumberPiece word = line.Words[index];
+                if (!TryReadMark(word.Text.TrimEnd('%'), out double value) || value <= 0D) continue;
+                amounts++;
+                if (candidates.GetFills().Count == 0) return false;
+                foreach (PdfTableFill fill in candidates.GetVisibleFills(line.Middle)) {
+                    if (fill.Top - fill.Bottom > line.FontSize * 4D || fill.Right < left || fill.Left > right) continue;
+                    if (sideBySide && (fill.Left > word.From || fill.Right < word.From - line.FontSize * 2D)) continue;
+                    bars.Add((fill.Right - fill.Left, value, fill.Left));
+                }
             }
         }
         if (amounts < 3) return false;
         // Shading behind the rows is as wide in each of them.
-        return bars.GroupBy(static bar => Math.Round(bar.Left / 2D)).Any(group => {
+        List<int> charts = bars.GroupBy(static bar => Math.Round(bar.Left / 2D)).Where(HasOneScale).Select(static group => group.Count()).ToList();
+        return sideBySide ? charts.Count > 1 && charts.Sum() * 4 >= amounts * 3 : charts.Exists(count => count * 4 >= amounts * 3);
+
+        static bool HasOneScale(IEnumerable<(double Length, double Value, double Left)> group) {
             List<double> scales = group.Select(static bar => bar.Length / bar.Value).ToList();
-            if (scales.Count * 4 < amounts * 3 || scales.Count < 3) return false;
+            if (scales.Count < 3) return false;
             double spread = group.Max(static bar => bar.Length) / group.Min(static bar => bar.Length) - 1D, error = scales.Max() / scales.Min() - 1D;
             return spread > 0.03D && error <= Math.Min(spread * 0.5D, 0.15D);
-        });
+        }
     }
 
     /// <summary>Whether a small box in a colour of its own stands before each of the names, as in the legend of a chart.</summary>

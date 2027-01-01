@@ -82,11 +82,13 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
                 using (context.UseBorderBudget()) {
                     List<PdfStructuredTable> lattices = context.DrawsNoGrid ? new List<PdfStructuredTable>() : TableDetector.RecoverRulingLatticeTables(candidates);
                     int grids = lattices.Count;
-                    lattices.AddRange(TableDetector.RecoverRuleFramedTables(candidates));
-                    HashSet<PdfTextSpan>? gridRuns = CollectGridRuns(lattices, context);
+                    lattices.AddRange(TableDetector.RecoverRuleFramedTables(candidates, lattices));
+                    HashSet<PdfTextSpan>? gridRuns = CollectGridRuns(lattices.Where((lattice, index) => index < grids || !lattice.HasOpenDividers || !OverlapsGrid(lattice, lattices, grids, context)).ToList(), context);
                     for (int index = 0; index < lattices.Count; index++) {
                         context.ConsumeWork();
-                        ReconcileLattice(merged, lattices[index], allowAdjacentProse: lattices.Count == 1, framed: index >= grids, gridRuns, lattices, context);
+                        // A grid tells more than the rules it has in common with a frame.
+                        if (index >= grids && IsReadAsGrid(lattices[index], lattices, grids, context)) continue;
+                        ReconcileLattice(merged, lattices[index], allowAdjacentProse: lattices.Count == 1, grids, framed: index >= grids, gridRuns, lattices, context);
                     }
                 }
                 tables = merged;
@@ -97,6 +99,7 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
         JoinLeaderRows(tables, nativeLines, context);
         TableDetector.AttachGroupHeadings(tables, nativeLines, context);
         TableDetector.VerifyTextTables(tables, candidates);
+        TableDetector.GrowPlainTables(tables, candidates);
         result.Capacity = tables.Count;
         List<PdfUnderstandingWord>? ownedWords = null;
         HashSet<PdfTextSpan>? ownedRuns = null;
@@ -262,22 +265,45 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
         tables.Add(ruled);
     }
 
+    private static bool IsReadAsGrid(PdfStructuredTable frame, List<PdfStructuredTable> lattices, int grids, PdfUnderstandingPageContext context) =>
+        FindGrids(frame, lattices, grids, context).Any(grid => grid.Columns.Count >= frame.Columns.Count && grid.Rows.Count + 1 >= frame.Rows.Count);
+
+    private static bool OverlapsGrid(PdfStructuredTable frame, List<PdfStructuredTable> lattices, int grids, PdfUnderstandingPageContext context) =>
+        FindGrids(frame, lattices, grids, context).Any();
+
+    // The closed grids, which come first, with their middle between the outer rules of a frame.
+    private static IEnumerable<PdfStructuredTable> FindGrids(PdfStructuredTable frame, List<PdfStructuredTable> lattices, int grids, PdfUnderstandingPageContext context) {
+        double left = frame.Columns[0].From, right = frame.Columns[frame.Columns.Count - 1].To;
+        for (int index = 0; index < grids; index++) {
+            context.ConsumeWork();
+            PdfStructuredTable grid = lattices[index];
+            double middle = (grid.YTop + grid.YBottom) / 2D;
+            if (middle < frame.YTop && middle > frame.YBottom && grid.Columns[0].From < right && grid.Columns[grid.Columns.Count - 1].To > left) yield return grid;
+        }
+    }
+
+    // The rows of a table between the edges of another, which are never more than its lines there.
+    private static int CountRowsInside(PdfStructuredTable table, PdfStructuredTable within, PdfUnderstandingPageContext context) {
+        context.ConsumeWork(table.SourceLines.Count + 1L);
+        return Math.Min(table.Rows.Count, table.SourceLines.Count(line => line.Y <= within.YTop && line.Y >= within.YBottom));
+    }
+
     /// <summary>
     /// A drawn grid outranks tables inferred from text alignment: those sharing its runs give way to it.
     /// A grid that overlaps a closed-grid table or another grid is left out instead.
     /// </summary>
     private static void ReconcileLattice(List<PdfStructuredTable> tables, PdfStructuredTable lattice,
-        bool allowAdjacentProse, bool framed, HashSet<PdfTextSpan>? gridRuns, List<PdfStructuredTable>? frames, PdfUnderstandingPageContext context) {
+        bool allowAdjacentProse, int grids, bool framed, HashSet<PdfTextSpan>? gridRuns, List<PdfStructuredTable>? frames, PdfUnderstandingPageContext context) {
         HashSet<PdfTextSpan> latticeRuns = t_reconciledGridRuns ??= new HashSet<PdfTextSpan>();
         try {
-            ReconcileLattice(tables, lattice, allowAdjacentProse, framed, latticeRuns, gridRuns, frames, context);
+            ReconcileLattice(tables, lattice, allowAdjacentProse, grids, framed, latticeRuns, gridRuns, frames, context);
         } finally {
             latticeRuns.Clear();
         }
     }
 
     private static void ReconcileLattice(List<PdfStructuredTable> tables, PdfStructuredTable lattice,
-        bool allowAdjacentProse, bool framed, HashSet<PdfTextSpan> latticeRuns, HashSet<PdfTextSpan>? gridRuns, List<PdfStructuredTable>? frames, PdfUnderstandingPageContext context) {
+        bool allowAdjacentProse, int grids, bool framed, HashSet<PdfTextSpan> latticeRuns, HashSet<PdfTextSpan>? gridRuns, List<PdfStructuredTable>? frames, PdfUnderstandingPageContext context) {
         foreach (PdfTextSpan run in lattice.SourceRuns) {
             context.ConsumeWork();
             latticeRuns.Add(run);
@@ -294,10 +320,16 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
             if (table.Kind is "closed-ruling-cells" or "ruling-lattice") return;
             covered.Add(table);
         }
+        double left = lattice.Columns[0].From, right = lattice.Columns[lattice.Columns.Count - 1].To;
         // Rules across a table say nothing of its columns, so a table that tells more of them apart stands. Two framed tables
         // side by side are read as one by their text, whose columns in the other frame do not count.
-        if (framed && covered.Exists(table => table.Columns.Count > lattice.Columns.Count &&
+        if (framed && covered.Exists(table => IsAsWide(table) && table.Columns.Count > lattice.Columns.Count &&
             (CountColumnsInside(table, lattice) > lattice.Columns.Count || !IsFramedBeside(table, lattice, latticeRuns, frames!, context)))) return;
+        // A frame that begins without the names of its columns can go on with the table above it.
+        bool standsAlone = !framed || TableDetector.NamesColumns(lattice);
+        if (!standsAlone && covered.Exists(table => IsAsWide(table) && table.Columns.Count >= lattice.Columns.Count && TableDetector.HoldsMoreFigureRows(table, lattice))) return;
+        // Dividers and rules only confirm columns, so a text table with these columns and more rows stands as well.
+        if (lattice.HasOpenDividers && covered.Exists(table => IsAsWide(table) && table.Columns.Count >= lattice.Columns.Count && CountRowsInside(table, lattice, context) > lattice.Rows.Count)) return;
         // A few rows between two rules of a larger table are no table of their own.
         if (framed && covered.Count == 0 && lattice.Rows.Count <= 4 && tables.Exists(table => table.Rows.Count > lattice.Rows.Count && table.Columns.Count > 1 &&
             table.YTop >= lattice.YTop && table.YBottom <= lattice.YBottom &&
@@ -309,7 +341,16 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
         }
         // Text a covering table places inside the grid that the grid itself could not place is an assignment
         // conflict; the text-aligned table stands.
-        double left = lattice.Columns[0].From, right = lattice.Columns[lattice.Columns.Count - 1].To;
+        // The text beside or below this frame that other frames hold.
+        HashSet<PdfTextSpan>? framedRuns = null;
+        if (framed && standsAlone && covered.Count > 0) {
+            framedRuns = new HashSet<PdfTextSpan>();
+            foreach (PdfStructuredTable frame in frames!) {
+                if (ReferenceEquals(frame, lattice) || !TableDetector.NamesColumns(frame)) continue;
+                context.ConsumeWork(frame.SourceRuns.Count + 1L);
+                framedRuns.UnionWith(frame.SourceRuns);
+            }
+        }
         foreach (PdfStructuredTable table in covered) {
             foreach (PdfTextSpan run in table.SourceRuns) {
                 context.ConsumeWork();
@@ -318,9 +359,10 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
             }
             // A text table that carries on past the grid with rows of its own (ruled header rows, unruled body
             // rows) would lose them if the grid replaced it.
-            int outsideRows = 0;
+            int outsideRows = 0, outsideFigureRows = 0;
             bool? columnBeside = null;
             bool? gridBeside = null;
+            HashSet<PdfTextSpan>? joinedRuns = framed || frames is null ? null : CollectJoinedRuns(table, lattice, frames, grids, context);
             bool[]? columnsWithGridText = null;
             foreach (TextLayoutEngine.TextLine line in table.SourceLines) {
                 context.ConsumeWork();
@@ -331,18 +373,23 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
                     IsDisjointLineInGridColumn(table, line, latticeRuns, context, ref columnsWithGridText)) continue;
                 bool owned = false;
                 foreach (PdfTextSpan run in line.Spans) {
-                    if (latticeRuns.Contains(run) || gridRuns is not null && gridRuns.Contains(run)) { owned = true; break; }
+                    if (latticeRuns.Contains(run) || standsAlone && (gridRuns?.Contains(run) == true || framedRuns?.Contains(run) == true)) { owned = true; break; }
                 }
                 // Rules across the whole width bound their table, so only figures in its columns can be rows outside of them.
                 if (framed) {
                     if (!owned && (line.Y > lattice.YTop || line.Y < lattice.YBottom) && CountColumns(lattice, line, lattice, context) > 1 &&
                         IsFigureOutsideRows(lattice, lattice, line)) return;
+                    // Nor do rows of figures with their labels end where a few of the rules do.
+                    if (!owned && table.Columns.Count >= lattice.Columns.Count && (line.Y > lattice.YTop || line.Y < lattice.YBottom) &&
+                        line.Spans.Count(run => run.X > lattice.Columns[0].To && run.X < right && TableDetector.IsTabularValue(run.Text)) > 1 && ++outsideFigureRows > 1) return;
                     continue;
                 }
                 // A caption or a heading beside a closed grid is no row of it. A figure in a later column, such as a total, is.
                 // Neither are the captions or notes of several grids side by side, which share a line.
                 if (!owned && lattice.HasClosedCells && CountOutsideColumns(line) < 2 && !IsFigureOutsideRows(table, lattice, line) &&
                     !(columnBeside ??= HasColumnBeside(table, lattice, latticeRuns, gridRuns, context))) continue;
+                // The headings between two grids below each other, which the text joins, are no rows either.
+                if (!owned && joinedRuns is not null && (line.Spans.Any(joinedRuns.Contains) || CountColumns(table, line, table, context) < 2)) continue;
                 if (!owned && line.Spans.Count > 0 && ++outsideRows >= 2) return;
             }
 
@@ -357,6 +404,9 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
         }
         foreach (PdfStructuredTable table in covered) tables.Remove(table);
         tables.Add(lattice);
+
+        bool IsAsWide(PdfStructuredTable table) => table.Columns.Count > 0 &&
+            Math.Min(right, table.Columns[table.Columns.Count - 1].To) - Math.Max(left, table.Columns[0].From) > (right - left) * 0.7D;
     }
 
     private static int CountColumnsInside(PdfStructuredTable table, PdfStructuredTable lattice) {
@@ -364,7 +414,7 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
         return table.Columns.Count(column => column.From + column.To > left * 2D && column.From + column.To < right * 2D);
     }
 
-    /// <summary>Whether nearly all the text a table holds beside a frame, between its first and last rule, stands in other frames.</summary>
+    /// <summary>Whether nearly all the figures a table holds beside a frame, between its first and last rule, stands in other frames.</summary>
     private static bool IsFramedBeside(PdfStructuredTable table, PdfStructuredTable lattice, HashSet<PdfTextSpan> latticeRuns,
         List<PdfStructuredTable> frames, PdfUnderstandingPageContext context) {
         // Frames around groups of columns belong to one table, whose rows only the first of them names.
@@ -379,7 +429,8 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
         int beside = 0, framed = 0;
         foreach (PdfTextSpan run in table.SourceRuns) {
             context.ConsumeWork();
-            if (string.IsNullOrWhiteSpace(run.Text) || latticeRuns.Contains(run) || run.Y > lattice.YTop || run.Y < lattice.YBottom) continue;
+            // Prose between two tables belongs to neither.
+            if (latticeRuns.Contains(run) || run.Y > lattice.YTop || run.Y < lattice.YBottom || !TableDetector.IsTabularValue(run.Text)) continue;
             beside++;
             if (framedRuns.Contains(run)) framed++;
         }
@@ -445,6 +496,26 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
                 gridRuns.Contains(run) && !latticeRuns.Contains(run)) baselines.Add(Math.Round(run.Y));
         }
         return baselines.Count * 2 >= lattice.Rows.Count;
+    }
+
+    /// <summary>The text of the other grids above or below this one that a text table holds rows of, or null without any.</summary>
+    private static HashSet<PdfTextSpan>? CollectJoinedRuns(PdfStructuredTable table, PdfStructuredTable lattice, List<PdfStructuredTable> lattices, int grids,
+        PdfUnderstandingPageContext context) {
+        HashSet<PdfTextSpan>? runs = null;
+        int rows = lattice.Rows.Count;
+        for (int index = 0; index < grids; index++) {
+            context.ConsumeWork();
+            PdfStructuredTable grid = lattices[index];
+            if (ReferenceEquals(grid, lattice) || grid.YTop > lattice.YBottom && grid.YBottom < lattice.YTop || grid.YBottom > table.YTop || grid.YTop < table.YBottom) continue;
+            context.ConsumeWork(grid.SourceRuns.Count + table.SourceRuns.Count + 1L);
+            var own = new HashSet<PdfTextSpan>(grid.SourceRuns);
+            if (table.SourceRuns.Where(own.Contains).Select(static run => Math.Round(run.Y)).Distinct().Take(2).Count() < 2) continue;
+            if (runs is null) runs = own;
+            else runs.UnionWith(own);
+            rows += grid.Rows.Count;
+        }
+        // Grids around groups of rows tell less than the text table does.
+        return table.Rows.Count * 2 > rows * 3 + 1 ? null : runs;
     }
 
     // Counts the columns a line has text in, as far as the given table reaches.

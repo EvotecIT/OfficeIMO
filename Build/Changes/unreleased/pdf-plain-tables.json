@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Pdf", "OfficeIMO.Reader.Pdf"],
+  "description": "PDF tables laid out by white space or a few horizontal rules keep more of their rows, columns and wrapped cells, also when several tables or texts stand side by side. Charts and formulas are less often read as tables, including charts that the PDF's own tags call a table."
+}
