@@ -327,10 +327,21 @@ public sealed class OdpPowerPointTextTests {
         const string glow = "<draw:gradient draw:name=\"Glow\" draw:style=\"radial\" draw:start-color=\"#ffffff\" draw:end-color=\"#0000ff\"/>";
         string logo = "<draw:ellipse draw:name=\"Logo\" " + Box + "/>";
         using PowerPointDocument target = Convert(styles, logo, string.Empty, out _, styleDefinitions: glow, masterStyle: "back",
-            pages: "<draw:page draw:master-page-name=\"Standard\"/><draw:page draw:master-page-name=\"Standard\"/>");
-        Assert.All(target.Slides, static slide => Assert.Empty(slide.Shapes));
+            pages: "<draw:page draw:master-page-name=\"Standard\"/><draw:page draw:master-page-name=\"Standard\"/><draw:page draw:master-page-name=\"Standard\" draw:style-name=\"back\"><draw:frame presentation:class=\"title\" " + Box + "><draw:text-box><text:p>Heading</text:p></draw:text-box></draw:frame></draw:page>");
+        Assert.All(target.Slides.Take(2), static slide => Assert.Empty(slide.Shapes));
+        // A slide with a background of its own has a layout of its own, under another name.
+        Assert.Equal(new[] { "Standard", "Standard", "Standard 2" }, target.Slides.Select(static slide => slide.Layout!.Name));
         Assert.Equal(target.Slides[0].Layout!.Index, target.Slides[1].Layout!.Index);
-        Assert.Equal(new[] { "Background", "Logo" }, target.Slides[0].Layout!.Shapes.Select(static shape => shape.Name).Where(static name => name is "Background" or "Logo"));
+        Assert.Equal(new[] { "Background", "Logo" }, target.Slides[0].Layout!.Shapes.Select(static shape => shape.Name));
+        // A placeholder stays where a slide uses it, and no layout has a type that another presentation would replace with its own.
+        Assert.Equal(PowerPointPlaceholderType.Title, Assert.Single(target.Slides[2].Layout!.Shapes, static shape => shape.Name is not ("Background" or "Logo")).ShapePlaceholderType);
+        using (var package = new ZipArchive(new MemoryStream(target.ToBytes())))
+            Assert.Equal(1, package.Entries.Count(static entry => {
+                if (!entry.FullName.StartsWith("ppt/slideLayouts/slideLayout", StringComparison.Ordinal)) return false;
+                using Stream part = entry.Open();
+                return (string?)XDocument.Load(part).Root!.Attribute("type") == "title";
+            }));
+        Assert.Empty(target.ValidateDocument());
 
         // Shapes of a master that no slide shows are reported.
         OdpDocument source = OdpDocument.Create();

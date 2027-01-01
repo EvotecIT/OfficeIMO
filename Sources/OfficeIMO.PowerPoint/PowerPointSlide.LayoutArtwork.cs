@@ -10,8 +10,15 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         internal PowerPointSlideLayout MoveShapesToNewLayout(int firstShape, string name) {
             PowerPointDocument document = OwnerDocument ?? throw new InvalidOperationException("The slide is not part of a presentation.");
-            PowerPointSlideLayout layout = (Layout ?? throw new InvalidOperationException("The slide has no layout.")).Duplicate(name);
+            PowerPointSlideLayout current = Layout ?? throw new InvalidOperationException("The slide has no layout.");
+            // PowerPoint takes the first layout with the name when it exports a slide on its own or inserts it into another presentation.
+            var names = new HashSet<string>(document.SlideMasters.SelectMany(static master => master.Layouts).Select(static item => item.Name), StringComparer.OrdinalIgnoreCase);
+            string ownName = name;
+            for (int number = 2; names.Contains(ownName); number++) ownName = name + " " + number.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            PowerPointSlideLayout layout = current.Duplicate(ownName);
             PowerPointPartRef source = PartRef, target = layout.PartRef;
+            // PowerPoint replaces a layout of a known type with that of the other presentation, and the shapes with it.
+            target.Root.RemoveAttribute("type");
             OfficeXmlNode tree = target.Root.Child(OfficeXmlNamespaces.PresentationML, "cSld").Child(OfficeXmlNamespaces.PresentationML, "spTree");
             uint id = MaximumDrawingId(tree);
             foreach (PowerPointShape shape in ShapeList.Skip(firstShape).ToArray()) {
@@ -32,6 +39,14 @@ namespace OfficeIMO.PowerPoint {
                 if (node.LocalName == "cNvPr") node.SetUInt32Attribute("id", ++id);
                 foreach (OfficeXmlNode child in node.Children()) Number(child);
             }
+        }
+
+        /// <summary>Removes the placeholders of a layout that hold no text of its slides, such as those it got from the layout it was copied from.</summary>
+        internal static void RemoveUnusedPlaceholders(PowerPointSlideLayout layout) {
+            static bool IsTitle(PowerPointShape shape) => shape.ShapePlaceholderType is PowerPointPlaceholderType.Title or PowerPointPlaceholderType.CenteredTitle;
+            var used = new HashSet<bool>(layout.Slides.SelectMany(static slide => slide.Shapes).Where(static shape => shape.ShapePlaceholderElement.Exists).Select(IsTitle));
+            foreach (PowerPointShape shape in layout.Shapes.Where(shape => shape.ShapePlaceholderElement.Exists && !used.Contains(IsTitle(shape))).ToArray()) shape.Remove();
+            layout.PartRef.MarkEdited();
         }
 
         private static uint MaximumDrawingId(OfficeXmlNode node) {

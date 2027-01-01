@@ -745,6 +745,8 @@ public static partial class PowerPointOdpConverterExtensions {
             run.Hyperlink(target.Slides[slideIndex]);
         }
 
+        foreach (PowerPointSlideLayout? layout in masterLayouts.Values) if (layout != null) PowerPointSlide.RemoveUnusedPlaceholders(layout);
+
         AddConverted(report, "slides", source.Slides.Count);
         AddConverted(report, "text-boxes", textBoxes);
         AddConverted(report, "paragraphs", paragraphs);
