@@ -106,6 +106,22 @@ public sealed class ArchiveReaderFormatTests {
     }
 
     [Fact]
+    public void DocumentsThatTheFilterLeavesOutTakeNoPlaceFromMembersWithUnknownNames() {
+        byte[] archive = TarArchiveTests.Write(new[] {
+            ArchiveWriteEntry.File("README", Encoding.UTF8.GetBytes("unnamed")),
+            ArchiveWriteEntry.File("z.txt", Encoding.UTF8.GetBytes("named document"))
+        });
+        var asked = new List<string>();
+
+        ReaderChunk[] chunks = ReadWith(new ArchiveTraversalOptions {
+            MaxSelectedEntryCount = 1, IncludeFile = name => { asked.Add(name); return name != "z.txt"; }
+        }, archive, "documents.tar");
+
+        Assert.Equal("unnamed", Assert.Single(chunks, static chunk => chunk.Warnings == null).Text);
+        Assert.Equal(new[] { "README", "z.txt" }, asked.OrderBy(static name => name, StringComparer.Ordinal));
+    }
+
+    [Fact]
     public void AMemberWithAnUnknownNameTakesNoChunksFromTheDocuments() {
         byte[] archive = TarArchiveTests.Write(new[] {
             ArchiveWriteEntry.File("README", Encoding.UTF8.GetBytes("unnamed")),

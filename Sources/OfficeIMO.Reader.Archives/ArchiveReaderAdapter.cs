@@ -444,7 +444,7 @@ internal static partial class ArchiveReaderAdapter {
         private List<OfficeDocumentDiagnostic>? _skippedMembers;
         private bool _skippedMemberDiagnosticsTruncated;
         private readonly HashSet<string> _unknownMembers = new(StringComparer.Ordinal);
-        private readonly Dictionary<string, bool> _filteredUnknownMembers = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, bool> _filteredMembers = new(StringComparer.Ordinal);
         private long _unknownMemberBytes = MaxUnknownMemberBytes;
         private int _uncapturedSkips;
         private string? _firstUncapturedSkip;
@@ -480,6 +480,8 @@ internal static partial class ArchiveReaderAdapter {
                 if (!entry.CanRead) continue;
                 string path = name(entry);
                 if (IsNamedNestedArchive(path, Archive) || ShouldAttemptRead(path)) {
+                    // A document that the filter leaves out takes nothing from the limits.
+                    if (!AskFilter(archivePath, path)) continue;
                     named += Math.Min(Math.Max(0, entry.Length), long.MaxValue / 2 - named);
                     count--;
                 } else if (entry.Length <= Math.Min(_unknownMemberBytes, Traversal.MaxEntryBytes ?? long.MaxValue)) {
@@ -493,11 +495,7 @@ internal static partial class ArchiveReaderAdapter {
                 if (count <= 0 || member.Value.Bytes > bytes) break;
                 if (member.Value.Count > count || ArchiveReader.IsUnsafePath(member.Key)
                     || member.Key.Count(static character => character == '/') >= Math.Max(1, Traversal.MaxPathDepth)) continue;
-                if (Traversal.IncludeFile is { } include) {
-                    bool included = include(member.Key);
-                    _filteredUnknownMembers[BuildVirtualPath(archivePath, member.Key)] = included;
-                    if (!included) continue;
-                }
+                if (!AskFilter(archivePath, member.Key)) continue;
                 _unknownMembers.Add(BuildVirtualPath(archivePath, member.Key));
                 bytes -= member.Value.Bytes;
                 _unknownMemberBytes -= member.Value.Bytes;
@@ -505,9 +503,17 @@ internal static partial class ArchiveReaderAdapter {
             }
         }
 
-        /// <summary>Applies the caller's filter, which has already seen some of the members with unknown names.</summary>
+        // Asks the caller's filter ahead of the read, which then uses the same answer.
+        private bool AskFilter(string archivePath, string name) {
+            if (Traversal.IncludeFile is not { } include) return true;
+            string path = BuildVirtualPath(archivePath, name);
+            if (!_filteredMembers.TryGetValue(path, out bool included)) _filteredMembers[path] = included = include(name);
+            return included;
+        }
+
+        /// <summary>Applies the caller's filter, which has already seen some of the members.</summary>
         internal bool Includes(string archivePath, string name) => Traversal.IncludeFile is not { } include
-            || (_filteredUnknownMembers.TryGetValue(BuildVirtualPath(archivePath, name), out bool included) ? included : include(name));
+            || (_filteredMembers.TryGetValue(BuildVirtualPath(archivePath, name), out bool included) ? included : include(name));
 
         internal bool IsSelectedUnknownMember(string archivePath, string name) => _unknownMembers.Contains(BuildVirtualPath(archivePath, name));
 
