@@ -150,6 +150,23 @@ public partial class Word {
         Assert.True(letters.Single(letter => letter.Value == "R").StartBaseLine.X < edge - 20D);
     }
 
+    [Fact]
+    public void SaveAsPdf_FitTextCellFitsItsTextBesideANestedTable() {
+        // The text before the table is spread, the one after it condensed, and the nested cell has no setting of its own.
+        const string after = "CondensedFitTextCellContentStaysOnOneLine";
+        using var pdf = PdfPigDocument.Open(RenderFitTextCell(WordFileFormat.Docx, "FitAB", fitText: true, paragraph => {
+            WordTableCell cell = paragraph._document.Tables[0].Rows[0].Cells[0];
+            cell.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "#";
+            cell.Paragraphs[cell.Paragraphs.Count - 1].Text = after;
+        }));
+        var letters = pdf.GetPage(1).Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).ToArray();
+        double edge = letters.Single(letter => letter.Value == "Z").EndBaseLine.X;
+        var lines = letters.Where(letter => letter.Value is not ("Z" or "#")).GroupBy(letter => Math.Round(letter.StartBaseLine.Y, 1)).ToArray();
+
+        Assert.Equal(new[] { "FitAB", after }, lines.Select(line => string.Concat(line.Select(letter => letter.Value))));
+        Assert.All(lines, line => Assert.InRange(line.Last().EndBaseLine.X, edge - 1D, edge + 0.05D));
+    }
+
     private static byte[] RenderFitTextCell(WordFileFormat format, string text, bool fitText, Action<WordParagraph>? configure = null) {
         using WordDocument source = WordDocument.Create();
         WordTable table = source.AddTable(2, 1, WordTableStyle.TableNormal);
