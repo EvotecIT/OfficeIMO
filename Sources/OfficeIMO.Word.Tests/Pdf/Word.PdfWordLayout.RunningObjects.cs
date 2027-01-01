@@ -64,4 +64,20 @@ public sealed partial class WordPdfWordLayoutTests {
         string Number(int page) => pdf.GetPage(page).GetWords().SkipWhile(word => word.Text != "NO").Skip(1).First().Text;
         Assert.Equal(new[] { "1", "2" }, new[] { Number(1), Number(2) });
     }
+
+    // A content control in a frame's line leaves the frame where it stands, and the text that follows goes on without it.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAsPdf_FrameWithAContentControlKeepsItsPlace(bool header) {
+        string Story(string content) => "<w:p><w:pPr><w:framePr w:wrap=\"around\" w:hAnchor=\"page\" w:x=\"6000\" w:y=\"1200\"/></w:pPr>" + content + "</w:p>" + Exact("AFTER", 20D);
+        const string run = "<w:r><w:t>STATUS</w:t></w:r>";
+        string control = "<w:sdt><w:sdtPr><w:text/></w:sdtPr><w:sdtContent>" + run + "</w:sdtContent></w:sdt>";
+        string[] Places(string content) {
+            using PdfPigDocument pdf = header ? Render(Exact("BODY", 20D), header: Story(content)) : Render(Story(content));
+            return pdf.GetPage(1).GetWords().Select(word => $"{word.Text} {word.Letters[0].StartBaseLine.X:0.0} {word.Letters[0].StartBaseLine.Y:0.0}").ToArray();
+        }
+        Assert.Equal(Places(run), Places(control));
+        Assert.Contains(Places(control), place => place.StartsWith("STATUS 300", StringComparison.Ordinal));
+    }
 }
