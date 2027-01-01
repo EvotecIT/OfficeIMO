@@ -660,9 +660,13 @@ internal sealed partial class CrystalLayoutReader {
                 }
                 return (GroupKeyExpression(field.Name), CrystalSavedFieldType.String, null);
             case 9:
-                Require(field.Index < _runningSums.Count && BindRecordScope(bandType), "Unresolved running sum scope");
+                Require((uint)field.Index < (uint)_runningSums.Count, "Unresolved running sum scope");
                 var runningSum = _runningSums[field.Index];
                 Require(field.Name == runningSum.Expression.Source, "Conflicting running sum name");
+                if (bandType is 0x0097 or 0x0099 && _currentGroup is not null) {
+                    return (new ReportRunningSum.GroupValue(runningSum.Expression, bandType == 0x0097), runningSum.Type, null);
+                }
+                Require(BindRecordScope(bandType), "Unresolved running sum scope");
                 return (runningSum.Expression, runningSum.Type, null);
             case 10 when bandType == 0x0095 && _sqlDayDifferences.TryGetValue(field.Index, out var difference):
                 Require(field.Name == difference.Source && BindRecordScope(bandType), "Unresolved date difference");

@@ -84,7 +84,9 @@ internal sealed partial class CrystalReportProgram {
         Require(_group is { IsCalendarMonth: false, NamedCurrency: null } && _numericGroupSource is null
             && _topGroupCount == 0 && _compactRootGroup == isVersionEleven && _deferredReportGroupName == isVersionEleven
             && !_isChild && !hasChildren && _groupNameOrdinal == count + 1
-            && _runningSumSources.Count == 0 && _sums.All(sum => !sum.AsPercentageOfReport)
+            && (_runningSumSources.Count == 0 || (!isVersionEleven && !procedureGroups && !tabularOnly
+                && _runningSumSources.All(item => item.Type == CrystalSavedFieldType.Number && item.Value.Pool == 0)))
+            && _sums.All(sum => !sum.AsPercentageOfReport)
             && _calculatedSummaries.All(item => item.Summary.SumCalculatedCurrency && !item.Summary.AsPercentageOfReport)
             && !_declarativeFormulas.Values.Any(formula => formula.UsesScopedSummaries || formula.RequiresReportSummary || formula.ReportSumInput is not null),
             "Nested report group operations");

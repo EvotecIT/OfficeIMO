@@ -72,6 +72,17 @@ internal static class ReportRunningSum {
         return true;
     }
 
+    // A group header sees the first member and a footer the last. Keep the
+    // original expression as the cache key for every detail and group placement.
+    internal sealed class GroupValue(ReportExpression value, bool header) : ReportExpression(value.Source) {
+        internal override object? Evaluate(ReportScope scope, CancellationToken cancellationToken) {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (scope.Rows.Count == 0) return null;
+            var row = scope.Rows[header ? 0 : scope.Rows.Count - 1];
+            return value.Evaluate(scope.WithRecord(row), cancellationToken);
+        }
+    }
+
     private sealed class OrderedSum<T>(string name, string dataset, T initialValue,
         Func<ReportScope, CancellationToken, Func<DataRow, T, T>> createStep) : ReportExpression(name) {
         internal override object? Evaluate(ReportScope scope, CancellationToken cancellationToken) {
