@@ -8,10 +8,9 @@ public static partial class WordPdfConverterExtensions {
         private readonly int[] _edges;
         private readonly double[] _positions;
 
-        private NativeJoinedColumns(OfficeXmlNode width, int[] edges, float[] columns, bool[] single) {
+        private NativeJoinedColumns(OfficeXmlNode width, int[] edges, float[] columns) {
             Width = width;
             _edges = edges;
-            Single = single;
             Columns = columns.Select(column => (double)column).ToArray();
             _positions = new double[edges.Length];
         }
@@ -19,8 +18,6 @@ public static partial class WordPdfConverterExtensions {
         /// <summary>The preferred width of the first table, which holds for all of them.</summary>
         internal OfficeXmlNode Width { get; }
         internal double[] Columns { get; }
-        /// <summary>The columns that are a whole cell somewhere, and so keep its margins.</summary>
-        internal bool[] Single { get; }
         /// <summary>The first edge of the stored grids that a cell of any of the tables starts at, in points.</summary>
         internal double Start => _edges[0] / 20D;
 
@@ -28,9 +25,12 @@ public static partial class WordPdfConverterExtensions {
             for (int column = 0; column < widths.Length; column++) _positions[column + 1] = _positions[column] + widths[column];
         }
 
+        /// <summary>The place of an edge of a stored grid among the shared ones, or a negative number when no cell uses it.</summary>
+        internal int IndexOf(int edge) => Array.BinarySearch(_edges, edge);
+
         /// <summary>Where an edge of a stored grid ends up. One that no cell uses falls together with the edge before it.</summary>
         internal double PositionOf(int edge) {
-            int index = Array.BinarySearch(_edges, edge);
+            int index = IndexOf(edge);
             return _positions[index >= 0 ? index : Math.Max(0, ~index - 1)];
         }
 
@@ -76,10 +76,8 @@ public static partial class WordPdfConverterExtensions {
                 int start = Array.BinarySearch(edges, cell.Start);
                 return new TableLayoutCache.FixedCellWidth(start, Array.BinarySearch(edges, cell.End) - start, cell.Width, cell.IsAuthored);
             });
-            var single = new bool[stored.Length];
-            foreach (TableLayoutCache.FixedCellWidth cell in widths) if (cell.Span == 1) single[cell.Column] = true;
             return new NativeJoinedColumns(tables[0].Table.WChild("tblPr").WChild("tblW"), edges,
-                TableLayoutCache.ResolveFixedColumns(widths, stored), single);
+                TableLayoutCache.ResolveFixedColumns(widths, stored));
         }
     }
 
@@ -89,14 +87,15 @@ public static partial class WordPdfConverterExtensions {
     /// settle one edge, and the width of the first table counts for all.
     /// </summary>
     private static void ApplyNativeJoinedTableColumns(WordTable table, TableLayout layout, PdfCore.PdfTableStyle style,
-        NativeDocumentDefaults defaults, NativeTableStyleDefaults tableStyleDefaults, double? contentWidth) {
+        NativeDocumentDefaults defaults, NativeTableStyleDefaults tableStyleDefaults, double? contentWidth, WordPdfExportOptions? options) {
         if (style.AutoFitColumns || style.Position != null || style.ColumnWidths == null || layout.ColumnWidths.Length == 0 || !HasNativeFixedColumns(table)) return;
         OfficeXmlNode node = table.Node(), firstRow = GetNativeLayoutRows(table)[0];
         if (!JoinsNativeTable(node, PreviousNativeTable(node)) && !JoinsNativeTable(node, NextNativeTable(node))) return;
         if (defaults.JoinedColumns?.TryGetValue((firstRow, contentWidth), out NativeJoinedColumns? joined) != true) {
             IReadOnlyList<(OfficeXmlNode Table, IReadOnlyList<OfficeXmlNode> Rows)> tables = CollectNativeJoinedTables(table);
             joined = tables.Count > 1 ? NativeJoinedColumns.Create(tables) : null;
-            joined?.Place(ResolveNativeJoinedWidths(joined, style, ResolveNativeTablePreferredWidthType(joined.Width) == "pct"
+            joined?.Place(ResolveNativeJoinedWidths(joined, GetNativeJoinedCellMinimums(joined, tables, table, layout, style, tableStyleDefaults, options), style,
+                ResolveNativeTablePreferredWidthType(joined.Width) == "pct"
                 ? GetNativePercentageReferenceWidth(table, layout, style, contentWidth, tableStyleDefaults) * GetNativeTablePreferredWidthPercent(joined.Width)
                 : GetNativeTablePreferredWidth(joined.Width, contentWidth)));
             if (defaults.JoinedColumns != null)
@@ -117,14 +116,58 @@ public static partial class WordPdfConverterExtensions {
         style.MaxWidth = OfficeLength.Points(style.ColumnWidths.Sum(width => width!.Value.ToPoints()) + (columns - 1) * style.CellSpacing.ToPoints());
     }
 
-    private static double[] ResolveNativeJoinedWidths(NativeJoinedColumns joined, PdfCore.PdfTableStyle style, double? authored) {
-        double minimum = style.EffectiveCellPaddingLeft + style.EffectiveCellPaddingRight + NativeMinimumCellTextWidth;
-        double[] columns = joined.Columns.Select((width, column) => joined.Single[column] ? Math.Max(width, minimum) : width).ToArray();
+    /// <summary>The shared widths, in which the cells of all the tables keep their margins and a point of text like those of one table.</summary>
+    private static double[] ResolveNativeJoinedWidths(NativeJoinedColumns joined, IReadOnlyList<(int Row, int Start, int End, double Width)> cells,
+        PdfCore.PdfTableStyle style, double? authored) {
+        var single = cells.Where(cell => cell.End == cell.Start + 1).ToList();
+        double[] columns = WidenNativeCellsToMinimums(single, joined.Columns);
         double total = columns.Sum();
-        if (authored is not { } available || total <= 0D) return columns;
-        return total > available
-            ? ShrinkNativeColumnsToMinimums(columns, columns.Select(_ => minimum).ToArray(), available) ?? columns
-            : columns.Select(width => width * available / total).ToArray();
+        if (authored is { } available && total > available) {
+            // A column that only merged cells end at keeps the margins of the table.
+            double margins = style.EffectiveCellPaddingLeft + style.EffectiveCellPaddingRight + NativeMinimumCellTextWidth;
+            double[] minimums = WidenNativeCellsToMinimums(single, new double[columns.Length]).Select(width => width > 0D ? width : margins).ToArray();
+            columns = ShrinkNativeColumnsToMinimums(columns, minimums, available) ?? columns;
+        } else if (authored is { } wider && total > 0D) {
+            columns = columns.Select(width => width * wider / total).ToArray();
+        }
+        return WidenNativeCellsToMinimums(cells, columns);
+    }
+
+    /// <summary>What the cells of all the joined tables need, over the shared columns.</summary>
+    private static List<(int Row, int Start, int End, double Width)> GetNativeJoinedCellMinimums(NativeJoinedColumns joined,
+        IReadOnlyList<(OfficeXmlNode Table, IReadOnlyList<OfficeXmlNode> Rows)> tables, WordTable table, TableLayout layout,
+        PdfCore.PdfTableStyle style, NativeTableStyleDefaults defaults, WordPdfExportOptions? options) {
+        var cells = new List<(int Row, int Start, int End, double Width)>();
+        foreach (var (node, rows) in tables) {
+            WordTable part = table;
+            TableLayout partLayout = layout;
+            PdfCore.PdfTableStyle partStyle = style;
+            if (node != table.Node()) {
+                part = new WordTable(table.Document, node, readOnly: true);
+                partLayout = TableLayoutCache.GetLayout(part);
+                partStyle = CreateNativeCellMarginStyle(part, partLayout, defaults, options);
+            }
+            int[] grid = ReadNativeGridEdges(node);
+            IReadOnlyList<WordTableRow> sources = GetNativeVisibleTableRows(part);
+            var joinedRows = new HashSet<OfficeXmlNode>(rows);
+            foreach (var (row, start, end, width) in GetNativeCellMinimums(partLayout, partStyle, partLayout.ColumnWidths.Length)) {
+                if (partLayout.SkippedColumns + end >= grid.Length || !joinedRows.Contains(sources[row].Node())) continue;
+                int first = joined.IndexOf(grid[partLayout.SkippedColumns + start]), last = joined.IndexOf(grid[partLayout.SkippedColumns + end]);
+                if (first >= 0 && last > first) cells.Add((row, first, last, width));
+            }
+        }
+        return cells;
+    }
+
+    /// <summary>A style with only the cell margins of a table.</summary>
+    private static PdfCore.PdfTableStyle CreateNativeCellMarginStyle(WordTable table, TableLayout layout, NativeTableStyleDefaults defaults, WordPdfExportOptions? options) {
+        PdfCore.PdfTableStyle? wordStyle = ResolveNativeWordTableStyle(table, options?.PdfOptions?.HasExplicitDefaultTableStyle == true);
+        PdfCore.PdfTableStyle style = wordStyle ?? CreateNativeDefaultTableStyle(options);
+        style.HeaderRowCount = GetNativeTableVisualHeaderRowCount(table, layout.Rows.Count, GetNativeTableRepeatedHeaderRowCount(table, layout.Rows.Count));
+        ApplyNativeTableDefaultCellMargins(table, style, wordStyle == null && options?.PdfOptions?.HasExplicitDefaultTableStyle == true, defaults);
+        ApplyNativeTableConditionalPaddings(table, layout, defaults, style);
+        ApplyNativeDirectCellPaddings(layout, GetNativeVisibleTableRows(table), style);
+        return style;
     }
 
     /// <summary>The run of fixed rows that the table, or its rows in use, belong to: whole tables, and the last or first rows of the outer ones.</summary>

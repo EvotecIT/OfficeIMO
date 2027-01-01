@@ -10,6 +10,8 @@ namespace OfficeIMO.Tests;
 public partial class Word {
     private const string FixedColumns = "<w:tblLayout w:type=\"fixed\"/>";
 
+    private const string WideCellMargins = "<w:tcMar><w:left w:w=\"300\" w:type=\"dxa\"/><w:right w:w=\"300\" w:type=\"dxa\"/></w:tcMar>";
+
     private static string WidthTable(string width, string layout, int[] grid, string rows, string gridChange = "") =>
         "<w:tbl><w:tblPr><w:tblW " + width + "/>" + layout + "</w:tblPr><w:tblGrid>" +
         string.Concat(grid.Select(column => "<w:gridCol w:w=\"" + column + "\"/>")) + gridChange + "</w:tblGrid>" + rows + "</w:tbl><w:p/>";
@@ -239,6 +241,28 @@ public partial class Word {
         AssertWidthSteps(new[] { secondStep }, WidthSteps(body, "CD"));
     }
 
+    // The margins that a cell of one of them sets itself widen the shared column for all, also when it is merged or the first
+    // table's own width leaves the other columns less.
+    [Theory]
+    [InlineData(0, false, false)]
+    [InlineData(0, true, false)]
+    [InlineData(0, false, true)]
+    [InlineData(4100, false, false)]
+    public void SaveAsPdf_FixedTablesInARowShareTheRoomForCellMargins(int width, bool first, bool merged) {
+        string Table(string texts, int total, bool wide) {
+            string row = WidthRow("", new[] { 2000, 100, 2000 }, texts);
+            string cell = "w:w=\"100\" w:type=\"dxa\"/>";
+            row = row.Replace(cell, cell + (merged ? "<w:gridSpan w:val=\"2\"/>" : "") + (wide ? WideCellMargins : ""));
+            return WidthTable("w:w=\"" + total + "\" w:type=\"" + (total > 0 ? "dxa" : "auto") + "\"", FixedColumns,
+                merged ? new[] { 2000, 50, 50, 2000 } : new[] { 2000, 100, 2000 }, row);
+        }
+        string body = Table("ABC", width, first).Replace("</w:tbl><w:p/>", "</w:tbl>") + Table("DEF", 0, !first);
+        const double step = 31D;
+        double other = width > 0 ? (width / 20D - step) / 2D : 100D;
+        AssertWidthSteps(new[] { other + step }, WidthSteps(body, "AC"));
+        AssertWidthSteps(new[] { other + step }, WidthSteps(body, "DF"));
+    }
+
     // Word lays nothing out further than 22 inches from the start of the text. The column that crosses that edge gets what is left.
     [Fact]
     public void SaveAsPdf_FixedColumnsEndAtTheWidestPage() {
@@ -248,6 +272,17 @@ public partial class Word {
         string Table(string texts) => WidthTable("w:w=\"0\" w:type=\"auto\"", FixedColumns, new[] { 0, 10, 700 },
             WidthRow("", new[] { 0, 31444, 236 }, texts).Replace("w:w=\"0\" w:type=\"dxa\"", "w:w=\"0\" w:type=\"auto\""));
         AssertWidthSteps(new[] { 1572.2D }, WidthSteps(Table("ABC").Replace("</w:tbl><w:p/>", "</w:tbl>") + Table("DEF"), "AC"));
+        // Merged cells over a column of a point or less keep their own margins, and the last column still ends at that edge.
+        string Merge(string row, int width, string margins = "") =>
+            row.Replace("w:w=\"" + width + "\" w:type=\"dxa\"/>", "w:w=\"" + width + "\" w:type=\"dxa\"/><w:gridSpan w:val=\"2\"/>" + margins);
+        string merged = WidthTable("w:w=\"0\" w:type=\"auto\"", FixedColumns, new[] { 20000, 11440, 10, 10 },
+            Merge(WidthRow("", new[] { 20000, 11440, 20 }, "ABC"), 20, WideCellMargins) + Merge(WidthRow("", new[] { 20000, 11450, 10 }, "DEF"), 11450));
+        AssertWidthSteps(new[] { 1000D, 562.6D }, WidthSteps(merged, "ABC"));
+        AssertWidthSteps(new[] { 1000D, 572.2D }, WidthSteps(merged, "DEF"));
+        merged = WidthTable("w:w=\"0\" w:type=\"auto\"", FixedColumns, new[] { 20000, 11440, 20, 700 },
+            Merge(WidthRow("", new[] { 20000, 11460, 700 }, "ABC"), 11460) + Merge(WidthRow("", new[] { 20000, 11440, 720 }, "DEF"), 720));
+        AssertWidthSteps(new[] { 1000D, 572.2D }, WidthSteps(merged, "ABC"));
+        AssertWidthSteps(new[] { 1000D, 572D }, WidthSteps(merged, "DEF"));
     }
 
     // Long words widen an automatic table up to the end of the text. A table whose own width already passes it grows without that limit.

@@ -44,17 +44,16 @@ public static partial class WordPdfConverterExtensions {
         // What the cells need beyond their columns counts as well.
         double[] wanted = WidenNativeCellsToMinimums(layout, style, widths.Select(width => width!.Value.ToPoints() * scale).ToArray());
         if (limit <= 0D || wanted.Sum() <= limit + .01D) return;
-        double[] minimums = WidenNativeCellsToMinimums(layout, style, GetNativeFixedColumnMinimums(style, widths));
-        double reserved = minimums.Sum(), left = limit;
-        var limited = new List<OfficeLength?>(widths.Count);
-        for (int column = 0; column < widths.Count; column++) {
-            reserved -= minimums[column];
-            double width = Math.Max(minimums[column], Math.Min(wanted[column], left - reserved));
-            limited.Add(OfficeLength.Points(width));
-            left -= width;
+        var edges = new double[wanted.Length + 1];
+        for (int column = 0; column < wanted.Length; column++) edges[column + 1] = Math.Min(limit, edges[column] + wanted[column]);
+        // From the last edge back, every cell moves its start to where its margins and text fit, also when it is merged.
+        ILookup<int, (int Row, int Start, int End, double Width)> cells = GetNativeCellMinimums(layout, style, wanted.Length).ToLookup(cell => cell.Start);
+        for (int column = wanted.Length - 1; column > 0; column--) {
+            edges[column] = Math.Min(edges[column], edges[column + 1]);
+            foreach (var cell in cells[column]) edges[column] = Math.Max(0D, Math.Min(edges[column], edges[cell.End] - cell.Width));
         }
-        style.ColumnWidths = limited;
-        style.MaxWidth = OfficeLength.Points(limited.Sum(width => width!.Value.ToPoints()) + gaps);
+        style.ColumnWidths = wanted.Select((_, column) => (OfficeLength?)OfficeLength.Points(Math.Max(.001D, edges[column + 1] - edges[column]))).ToList();
+        style.MaxWidth = OfficeLength.Points(limit + gaps);
     }
 
     /// <summary>
@@ -88,19 +87,27 @@ public static partial class WordPdfConverterExtensions {
     }
 
     /// <summary>The widths with every cell that has less than its margins and a point of text widened at its last column.</summary>
-    private static double[] WidenNativeCellsToMinimums(TableLayout layout, PdfCore.PdfTableStyle style, double[] columns) {
+    private static double[] WidenNativeCellsToMinimums(TableLayout layout, PdfCore.PdfTableStyle style, double[] columns) =>
+        WidenNativeCellsToMinimums(GetNativeCellMinimums(layout, style, columns.Length), columns);
+
+    private static double[] WidenNativeCellsToMinimums(IEnumerable<(int Row, int Start, int End, double Width)> cells, double[] columns) {
         double[] widths = columns.ToArray();
-        double gap = style.CellSpacing.ToPoints();
-        foreach (var cell in EnumerateNativeTableCellPositions(layout).OrderBy(cell => cell.Column + cell.ColumnSpan)) {
-            int end = Math.Min(widths.Length, cell.Column + cell.ColumnSpan);
-            if (cell.Column < 0 || end <= cell.Column) continue;
-            double missing = GetNativeTableCellHorizontalMargin(style, cell.Row, cell.Column, right: false) +
-                GetNativeTableCellHorizontalMargin(style, cell.Row, cell.Column, right: true) + NativeMinimumCellTextWidth -
-                Math.Max(0, end - cell.Column - 1) * gap;
-            for (int column = cell.Column; column < end; column++) missing -= widths[column];
-            if (missing <= .001D) continue;
-            widths[end - 1] += missing;
+        foreach (var (_, start, end, width) in cells.OrderBy(cell => cell.End)) {
+            double missing = width;
+            for (int column = start; column < end; column++) missing -= widths[column];
+            if (missing > .001D) widths[end - 1] += missing;
         }
         return widths;
+    }
+
+    /// <summary>The columns of every cell, and what they need together for its margins and a point of text.</summary>
+    private static IEnumerable<(int Row, int Start, int End, double Width)> GetNativeCellMinimums(TableLayout layout, PdfCore.PdfTableStyle style, int columns) {
+        foreach (var cell in EnumerateNativeTableCellPositions(layout)) {
+            int end = Math.Min(columns, cell.Column + cell.ColumnSpan);
+            if (cell.Column < 0 || end <= cell.Column) continue;
+            yield return (cell.Row, cell.Column, end, GetNativeTableCellHorizontalMargin(style, cell.Row, cell.Column, right: false) +
+                GetNativeTableCellHorizontalMargin(style, cell.Row, cell.Column, right: true) + NativeMinimumCellTextWidth -
+                (end - cell.Column - 1) * style.CellSpacing.ToPoints());
+        }
     }
 }
