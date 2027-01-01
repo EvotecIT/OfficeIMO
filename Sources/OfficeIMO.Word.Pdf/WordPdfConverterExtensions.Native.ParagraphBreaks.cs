@@ -66,6 +66,12 @@ public static partial class WordPdfConverterExtensions {
             (string? breakAnchor, string? partAnchor) = passedBreaks < anchors.Count ? anchors[passedBreaks++] : default;
             bool splitsMark = breakType == "page" && !UsesModernNativeWordLayout(paragraph._document) &&
                 paragraph._document.CompatibilitySettings.SplitPageBreakAndParagraphMark;
+            // Floating drawings between the last page break and the paragraph mark stay with the mark on the page of the break.
+            if (after != null && breakType == "page" && !splitsMark && HoldsOnlyNativeFloatingDrawings(after)) {
+                if (before == null) before = after;
+                else foreach (OfficeXmlNode child in after.Node().Elements().Where(child => !child.IsW("pPr")).ToList()) before.Node().Append(child.Clone());
+                after = null;
+            }
             bool precedesPart = after != null && HasNativeRenderableOpenXmlContent(after.Node(), keepDeletedText: true, countBookmarks: false);
             if (before != null) {
                 OfficeXmlNode beforeNode = before.Node();
@@ -124,9 +130,12 @@ public static partial class WordPdfConverterExtensions {
                 RenderNativeEmptyParagraph(pdf, part, partStyle, nativeDefaults, nativeFontMap);
             }
             if (breakAnchor != null) pdf.LayoutAnchor(breakAnchor);
+            PdfCore.PdfPageBreakMark pageMark = after == null && !splitsMark && (before != null || continues)
+                ? MeasureNativePageBreakMark(paragraph, nextParagraph, nativeDefaults, nativeFontMap) : default;
             if (breakType == "column") pdf.ColumnBreak();
-            else pdf.PageBreak(preserveEmptyPage: true, after == null && !splitsMark && (before != null || continues)
-                ? MeasureNativePageBreakMark(paragraph, nextParagraph, nativeDefaults, nativeFontMap) : default);
+            // The mark stays on the page of the break, so nothing is left for another page at the end of the document.
+            else if (after == null && !splitsMark && EndsNativeDocument(source)) pdf.ParagraphSpacingAfter(pageMark.Height);
+            else pdf.PageBreak(preserveEmptyPage: true, pageMark);
             foreach (string bookmark in trailingBookmarks) pdf.Bookmark(bookmark);
             if (partAnchor != null) pdf.LayoutAnchor(partAnchor);
             // Word moves the paragraph mark after a column break into the next column,
@@ -179,6 +188,16 @@ public static partial class WordPdfConverterExtensions {
         }
     }
 
+    /// <summary>Whether no paragraph or table of the body follows <paramref name="node"/>, also when content controls hold it.</summary>
+    private static bool EndsNativeDocument(OfficeXmlNode node) {
+        for (; !node.IsW("body"); node = node.Parent) {
+            if (!(node.IsW("p") || node.IsW("sdtContent") || node.IsW("sdt") || node.IsW("customXml"))) return false;
+            for (OfficeXmlNode next = node.NextSibling; !next.IsNone; next = next.NextSibling)
+                if (next.IsW("p") || next.IsW("tbl") || next.IsW("sdt") || next.IsW("customXml") || next.IsW("altChunk")) return false;
+        }
+        return true;
+    }
+
     private static bool IsNativeVerticallyAligned(WordParagraph paragraph) =>
         paragraph.GetBodySection() is { VerticalAlignment: not OfficeSectionVerticalAlignment.Top };
 
@@ -190,6 +209,20 @@ public static partial class WordPdfConverterExtensions {
         PdfCore.PdfParagraphStyle style = CreateNativeParagraphStyle(paragraph, nativeDefaults, nativeFontMap);
         if (ShouldSuppressNativeContextualSpacingAfter(paragraph, nextParagraph)) style.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         return new PdfCore.PdfPageBreakMark(style.SpacingAfter?.ToPoints() ?? nativeDefaults.ParagraphSpacingAfter);
+    }
+
+    private static bool HoldsOnlyNativeFloatingDrawings(WordParagraph paragraph) {
+        bool found = false;
+        foreach (OfficeXmlNode child in paragraph.Node().Elements()) {
+            if (child.IsW("pPr") || child.IsW("proofErr") || child.IsW("bookmarkStart") || child.IsW("bookmarkEnd")) continue;
+            if (!child.IsW("r")) return false;
+            foreach (OfficeXmlNode content in paragraph._document.RunView(paragraph.Node(), child).EffectiveRunContentNodes()) {
+                if (content.IsW("rPr") || content.IsW("lastRenderedPageBreak")) continue;
+                if (!content.IsW("drawing") || content.Child(WordXml.Wp, "anchor").IsNone) return false;
+                found = true;
+            }
+        }
+        return found;
     }
 
     /// <summary>

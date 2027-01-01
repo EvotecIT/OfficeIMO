@@ -44,6 +44,24 @@ internal sealed class PdfAutomaticColumnFit {
     /// <summary>Whether content is measured with the paragraph indents that layouts before Word 2013 use for it.</summary>
     internal bool UsesEarlierLayoutIndents { get; set; }
 
+    /// <summary>Whether the first column of the table is on the right.</summary>
+    internal bool IsRightToLeft { get; private set; }
+
+    /// <summary>The same widths for a table of <paramref name="columns"/> columns whose first column is on the right.</summary>
+    internal PdfAutomaticColumnFit ToRightToLeft(int columns) {
+        var fit = (PdfAutomaticColumnFit)MemberwiseClone();
+        fit.IsRightToLeft = !IsRightToLeft;
+        fit.Cells = Cells.Select(cell => cell with { Column = columns - cell.Column - cell.ColumnSpan }).ToList();
+        fit.ColumnWidths = Mirror(ColumnWidths);
+        fit.ColumnWidthWeights = Mirror(ColumnWidthWeights, 1D);
+        fit.MinimumColumnWidths = Mirror(MinimumColumnWidths);
+        fit.MaximumColumnWidths = Mirror(MaximumColumnWidths);
+        return fit;
+
+        System.Collections.Generic.List<T>? Mirror<T>(System.Collections.Generic.IReadOnlyList<T>? values, T missing = default!) => values is not { Count: > 0 } ? null
+            : Enumerable.Range(0, columns).Select(column => columns - 1 - column < values.Count ? values[columns - 1 - column] : missing).ToList();
+    }
+
     internal PdfAutomaticColumnFit WithAvailableWidth(double width) {
         var fit = (PdfAutomaticColumnFit)MemberwiseClone();
         fit.AvailableWidth = width;

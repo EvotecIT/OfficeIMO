@@ -507,6 +507,7 @@ internal sealed partial class HtmlRenderStyleResolver {
             ApplyPaint(element, computed, style, pseudoElement);
         ReportUnimplementedProperties(element, computed);
         if (!pseudoElement && tag == "hr") ApplyRuleDefaults(element, physicalComputed, style);
+        if (!pseudoElement) ApplyLegacyTableBorders(element, tag, physicalComputed, parent, style);
         ApplyInheritedTextShadows(computed, style, parent);
         if (declarationFacts.HasPaintState) ApplyTextPaint(computed, style, parent);
         if (style.OutlineColorInvert) {
@@ -550,12 +551,14 @@ internal sealed partial class HtmlRenderStyleResolver {
             style.BorderSpacingY = parent.BorderSpacingY;
             style.UnsupportedBorderSpacing = parent.UnsupportedBorderSpacing;
         }
-        if (!pseudoElement && tag == "table" && !HasAuthoredValue(computed, "border-spacing")
-            && HtmlLegacyAttributes.TryPixels(element.GetAttribute("cellspacing"), out double cellSpacing)) {
-            // The attribute gives way to author CSS for this table, but not to spacing inherited from around it.
-            style.BorderSpacingX = style.BorderSpacingY = cellSpacing;
+        if (!pseudoElement && tag == "table" && !HasAuthoredValue(computed, "border-spacing")) {
+            // The attribute or the browser default gives way to author CSS for this table, but not to spacing inherited from around it.
+            style.BorderSpacingX = style.BorderSpacingY =
+                HtmlLegacyAttributes.TryPixels(element.GetAttribute("cellspacing"), out double cellSpacing) ? cellSpacing : 2D;
             style.UnsupportedBorderSpacing = string.Empty;
         }
+        if (!pseudoElement && tag == "table" && !HasAuthoredValue(computed, "border-collapse")
+            && FindLegacyTableBorders(element) is { Rules.Length: > 0 }) style.BorderCollapse = "collapse";
         ApplyBreaks(computed, style);
         ApplyPdfSemanticTag(computed.GetValue("-officeimo-pdf-tag-type"), style);
         ApplyBookmark(computed, style);
@@ -854,6 +857,8 @@ internal sealed partial class HtmlRenderStyleResolver {
             style.UnsupportedBorderCollapse = borderCollapse;
             style.BorderCollapse = "separate";
         }
+
+        style.HidesEmptyCells = computed.GetValue("empty-cells").Trim().Equals("hide", StringComparison.OrdinalIgnoreCase);
 
         string borderSpacing = computed.GetValue("border-spacing");
         if (!string.IsNullOrWhiteSpace(borderSpacing)

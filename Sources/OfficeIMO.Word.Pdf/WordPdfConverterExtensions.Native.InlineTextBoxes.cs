@@ -102,7 +102,7 @@ public static partial class WordPdfConverterExtensions {
             content = (PdfCore.PdfCanvasFlowItem)new PdfCore.PdfPageCanvas(allowOutOfPageCoordinates: true).PlacedFlow(blocks,
                 outside + frame.LeftInset + outline, outside + frame.TopInset + outline, contentWidth, Math.Max(1D, contentHeight),
                 outside, outside, frame.Width, frame.Height, contentAlignment: GetNativeTextBoxContentAlignment(box)).Items[0];
-        return CreateNativeInlineDrawingRun(drawing, drawingNode, line, content, outside);
+        return CreateNativeInlineDrawingRun(drawing, drawingNode, line, content: content, outline: outside);
     }
 
     /// <summary>Finds the prepared text box that is all a run holds.</summary>

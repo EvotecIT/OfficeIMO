@@ -751,22 +751,17 @@ internal static class PdfInspector {
         var (width, height) = PdfReadPage.GetPageSize(geometry);
         int rotation = page.RotationDegrees;
         var pageLinks = page.GetLinkAnnotationsUnchecked(cancellationToken);
-        var links = new List<PdfLinkAnnotation>(pageLinks.Count);
         for (int j = 0; j < pageLinks.Count; j++) {
             cancellationToken.ThrowIfCancellationRequested();
-            PdfLinkAnnotation link = pageLinks[j].WithPageNumber(pageNumber);
-            if (link.DestinationPageObjectNumber.HasValue) {
-                link = link.WithDestinationPageNumber(document.GetPageNumberForObject(link.DestinationPageObjectNumber.Value, cancellationToken));
-            }
-
-            links.Add(link);
+            PdfLinkAnnotation link = pageLinks[j];
+            link.SetPageNumbers(pageNumber, link.DestinationPageObjectNumber is int destination
+                ? document.GetPageNumberForObject(destination, cancellationToken) : link.DestinationPageNumber);
         }
 
         var pageAnnotations = page.GetAnnotationsUnchecked(cancellationToken);
-        var annotations = new List<PdfAnnotation>(pageAnnotations.Count);
         for (int j = 0; j < pageAnnotations.Count; j++) {
             cancellationToken.ThrowIfCancellationRequested();
-            annotations.Add(pageAnnotations[j].WithPageNumber(pageNumber));
+            pageAnnotations[j].SetPageNumber(pageNumber);
         }
 
         var pageActions = page.GetPageActionsUnchecked(cancellationToken);
@@ -777,7 +772,7 @@ internal static class PdfInspector {
         }
 
         widgetsByPage.TryGetValue(pageNumber, out IReadOnlyList<PdfFormWidget>? formWidgets);
-        return new PdfPageInfo(pageNumber, width, height, rotation, geometry, links, formWidgets, annotations, actions);
+        return new PdfPageInfo(pageNumber, width, height, rotation, geometry, pageLinks, formWidgets, pageAnnotations, actions);
     }
 
     private static Dictionary<int, IReadOnlyList<PdfFormWidget>> BuildFormWidgetsByPage(

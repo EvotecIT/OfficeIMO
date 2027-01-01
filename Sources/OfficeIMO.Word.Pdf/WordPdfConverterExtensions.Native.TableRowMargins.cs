@@ -17,16 +17,20 @@ namespace OfficeIMO.Word.Pdf {
                 side.Style != null && side.Style != "none" || side.Size > 0U || side.Space > 0U;
         }
 
-        private static PdfCore.PdfCellPadding? ReadNativeTableRowVerticalMarginExceptions(WordTableRow row) {
+        /// <summary>Reads the cell margins that a row sets in place of its table's. The margins of a single cell still win.</summary>
+        private static PdfCore.PdfCellPadding? ReadNativeTableRowMarginExceptions(WordTableRow row) {
             OfficeXmlNode margins = row.Node().WChild("tblPrEx").WChild("tblCellMar");
             OfficeXmlNode top = margins.WChild("top");
             OfficeXmlNode bottom = margins.WChild("bottom");
             double? topPoints = top.WAttr("type") == "dxa" ? ConvertNativeTwipsToPoints(top.WAttr("w")) : null;
             double? bottomPoints = bottom.WAttr("type") == "dxa" ? ConvertNativeTwipsToPoints(bottom.WAttr("w")) : null;
-            if (!topPoints.HasValue && !bottomPoints.HasValue) return null;
+            (_, _, double? left, double? right) = ReadNativeTableCellMarginDefault(margins);
+            if (!topPoints.HasValue && !bottomPoints.HasValue && !left.HasValue && !right.HasValue) return null;
             return new PdfCore.PdfCellPadding {
                 Top = topPoints.HasValue ? OfficeLength.Points(topPoints.Value) : null,
-                Bottom = bottomPoints.HasValue ? OfficeLength.Points(bottomPoints.Value) : null
+                Bottom = bottomPoints.HasValue ? OfficeLength.Points(bottomPoints.Value) : null,
+                Left = left.HasValue ? OfficeLength.Points(left.Value) : null,
+                Right = right.HasValue ? OfficeLength.Points(right.Value) : null
             };
         }
 

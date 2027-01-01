@@ -110,6 +110,31 @@ public partial class Word {
         Assert.InRange(FitColumn(pdf, "i", "j"), 290D, 310D);
     }
 
+    // The last column in reading order takes what a merged cell asks for beyond the columns before it, whichever side it is on.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAsPdf_AutomaticMergedCellWidensTheLastColumnInReadingOrder(bool rightToLeft) {
+        static string Width(int width) => "<w:tcW w:w=\"" + width + "\" w:type=\"dxa\"/>";
+        string table = FitTable(0, new[] { 3000, 3000 }, "<w:tr>" + FitCell("i", Width(2000)) + FitCell("j", Width(1000)) + "</w:tr><w:tr>" +
+            FitCell("m", Width(6000) + "<w:gridSpan w:val=\"2\"/>") + "</w:tr>");
+        using PdfPigDocument pdf = RenderTextFlow(rightToLeft ? table.Replace("<w:tblPr>", "<w:tblPr><w:bidiVisual/>") : table, "");
+        Assert.Equal(rightToLeft ? 200D : 100D, rightToLeft ? FitColumn(pdf, "j", "i") : FitColumn(pdf, "i", "j"), 1D);
+    }
+
+    // An empty list of weights sets none, also for a table that starts at the right.
+    [Fact]
+    public void SaveAsPdf_RightToLeftAutomaticTableIgnoresAnEmptyListOfWeights() {
+        double Distance(List<double>? weights) {
+            using PdfPigDocument pdf = RenderTextFlow(FitTable(0, new[] { 1000, 5000 }, "<w:tr>" + FitCell("i", "<w:tcW w:w=\"1000\" w:type=\"dxa\"/>") +
+                FitCell("j", "<w:tcW w:w=\"5000\" w:type=\"dxa\"/>") + "</w:tr>").Replace("<w:tblPr>", "<w:tblPr><w:bidiVisual/>"), "",
+                tableStyle: new OfficeIMO.Pdf.PdfTableStyle { AutoFitColumns = true, ColumnWidthWeights = weights });
+            return FitColumn(pdf, "j", "i");
+        }
+        Assert.Equal(250D, Distance(null), 1D);
+        Assert.Equal(250D, Distance(new List<double>()), 1D);
+    }
+
     // A merged cell over the last two columns asks for more than they have. The three still share the table evenly.
     [Fact]
     public void SaveAsPdf_AutomaticMergedCellKeepsTheWeightsOfTheCallersTableStyle() {

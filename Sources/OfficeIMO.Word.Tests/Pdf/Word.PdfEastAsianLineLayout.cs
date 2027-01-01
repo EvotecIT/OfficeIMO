@@ -418,6 +418,40 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         Assert.Equal(18D, starts[1] - starts[0], 1);
     }
 
+    // The font table's family decides only beside a Latin alternate; Word draws no Japanese font with that alternate itself.
+    [Theory]
+    [InlineData(null, "roman", "Yu Gothic")]
+    [InlineData("Contoso Mincho", "roman", "Yu Gothic")]
+    [InlineData(null, "modern", "Yu Gothic")]
+    [InlineData("Times New Roman", "roman", "HGPMinchoE")]
+    [InlineData("Times New Roman", "modern", "MS Mincho")]
+    [InlineData("Times New Roman", "swiss", "Yu Gothic")]
+    [InlineData("Contoso Installed", "roman", "Contoso Installed")]
+    [InlineData("Times New Roman", "roman", "Hiragino Mincho ProN", WordPdfWordEdition.WordForMac)]
+    public void MissingJapaneseFontTakesTheFontWordPicks(string? alternate, string family, string expected, WordPdfWordEdition edition = WordPdfWordEdition.WordForWindows) {
+        string[] fonts = { "Yu Gothic", "HGPMinchoE", "MS Mincho", "MS Gothic", "Times New Roman", "Contoso Installed", "Hiragino Mincho ProN" };
+        using WordDocument document = WordDocument.Create();
+        var entry = new W.Font { Name = "Contoso Missing" };
+        if (alternate != null) entry.Append(new W.AltName { Val = alternate });
+        entry.Append(new W.FontCharSet { Val = "80" }, new W.FontFamily { Val = new W.FontFamilyValues(family) });
+        WordPartXml.EditFonts(document, table => table.AppendChild(entry));
+        document.AddParagraph("AA\u6F22\u6F22").EditRun(run => run.RunProperties = new W.RunProperties(
+            new W.RunFonts { Ascii = "Contoso Missing", HighAnsi = "Contoso Missing", EastAsia = "Contoso Missing" }, new W.FontSize { Val = "40" }));
+        var options = new PdfCreateOptions();
+        for (int index = 0; index < fonts.Length; index++)
+            options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(fonts[index],
+                ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, (ushort)(500 + index * 100), ' ', 'A', 0x6F22)));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = options, WordEdition = edition })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        double Step(string text) {
+            double[] starts = pdf.GetPage(1).Letters.Where(letter => letter.Value == text).Select(letter => letter.StartBaseLine.X).ToArray();
+            return starts[1] - starts[0];
+        }
+        double width = 20D * (500 + Array.IndexOf(fonts, expected) * 100) / 1000D;
+        Assert.Equal(width, Step("A"), 1);
+        Assert.Equal(width, Step("\u6F22"), 1);
+    }
+
     // Languages without rules for these marks let them start a line, and so does a paragraph that turns the rules off, from Word 2013 on.
     [Theory]
     [InlineData("zh-CN", null, "15", 4)]

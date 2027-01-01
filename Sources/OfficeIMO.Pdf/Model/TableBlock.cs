@@ -83,7 +83,11 @@ internal sealed class TableBlock : IPdfBlock {
     internal TableBlock ToRightToLeft() =>
         new(Cells.Select(row => row.ToArray()), Alignment, Style == null ? null : MirrorStyle(Style)) { _mirrorsDefaultStyle = Style == null };
 
-    private PdfTableStyle MirrorStyle(PdfTableStyle style) {
+    /// <summary>The rows of a Word table with the first column drawn on the right.</summary>
+    internal TableBlock ToWordRightToLeft(OfficeAlignment alignment) =>
+        new(Cells.Select(row => row.ToArray()), alignment, Style == null ? null : MirrorStyle(Style, wordTable: true)) { _mirrorsDefaultStyle = Style == null };
+
+    private PdfTableStyle MirrorStyle(PdfTableStyle style, bool wordTable = false) {
         var spans = new System.Collections.Generic.Dictionary<(int Row, int Column), int>();
         var occupied = new int[ColumnCount];
         for (int row = 0; row < Cells.Count; row++) {
@@ -96,7 +100,7 @@ internal sealed class TableBlock : IPdfBlock {
             }
             for (int index = 0; index < occupied.Length; index++) if (occupied[index] > 0) occupied[index]--;
         }
-        return style.ToRightToLeft(ColumnCount, spans);
+        return wordTable ? style.ToWordRightToLeft(ColumnCount, spans) : style.ToRightToLeft(ColumnCount, spans);
     }
 
     internal TableBlock Clone() {

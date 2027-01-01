@@ -155,16 +155,22 @@ internal static partial class PdfWriter {
             columns[column].Fraction = null;
         }
         System.Collections.Generic.IReadOnlyList<double>? weights = fit.ColumnWidthWeights is { Count: > 0 } given ? given : null;
+        // Merged cells and percentages fill the columns in reading order.
+        AutomaticFitColumn[] ordered = columns;
+        if (fit.IsRightToLeft) {
+            ordered = Enumerable.Reverse(columns).ToArray();
+            merged = merged.Select(cell => cell with { Column = columnCount - cell.Column - cell.Span }).ToList();
+        }
         // The caller's weights replace the widths that cells ask for, also those of merged cells.
         if (weights != null) ShareAutomaticFitPreferences(columns, weights, merged: false);
-        else AssignMergedAuthoredWidths(columns, merged);
+        else AssignMergedAuthoredWidths(ordered, merged);
         foreach (AutomaticFitCell cell in merged) {
-            GrowMergedMinimum(columns, cell);
-            GrowMergedPreference(columns, cell);
+            GrowMergedMinimum(ordered, cell);
+            GrowMergedPreference(ordered, cell);
         }
         if (weights != null) ShareAutomaticFitPreferences(columns, weights, merged: true);
         double remaining = 1D;
-        foreach (AutomaticFitColumn column in columns) {
+        foreach (AutomaticFitColumn column in ordered) {
             if (!column.Fraction.HasValue) continue;
             // Percentages past the whole table have nothing left to share, but still count for the table's width.
             column.RequestedFraction = column.Fraction.Value;

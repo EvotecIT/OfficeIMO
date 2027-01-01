@@ -160,4 +160,18 @@ public sealed class PdfCellBorder {
         TopPriority = TopPriority,
         BottomPriority = BottomPriority
     };
+
+    /// <summary>The same border with its left and right sides changed over, for a cell over <paramref name="columnSpan"/> columns.</summary>
+    internal PdfCellBorder MirrorSides(int columnSpan) {
+        PdfCellBorder border = Clone();
+        (border._leftBorder, border._rightBorder) = (_rightBorder, _leftBorder);
+        (border.Left, border.Right) = (Right, Left);
+        (border.HiddenLeftRowSegments, border.HiddenRightRowSegments) = (border.HiddenRightRowSegments, border.HiddenLeftRowSegments);
+        border.HiddenTopColumnSegments = Mirror(HiddenTopColumnSegments);
+        border.HiddenBottomColumnSegments = Mirror(HiddenBottomColumnSegments);
+        return border;
+
+        System.Collections.Generic.HashSet<int>? Mirror(System.Collections.Generic.ISet<int>? segments) => segments == null ? null
+            : new System.Collections.Generic.HashSet<int>(segments.Select(segment => columnSpan - 1 - segment));
+    }
 }

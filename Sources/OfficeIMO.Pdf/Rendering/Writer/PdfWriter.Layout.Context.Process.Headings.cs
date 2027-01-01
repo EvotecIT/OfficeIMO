@@ -23,6 +23,9 @@ internal static partial class PdfWriter {
             }
             double HeadingLeft() => currentOpts.MarginLeft.ToPoints() + headingIndentLeft;
             double HeadingWidth() => width - headingIndentLeft - headingIndentRight;
+            // The first line starts a hanging indent before the lines after it.
+            double LaterLinesLeft() => HeadingLeft() + GetHeadingHangingIndent(headingStyle, HeadingWidth());
+            double LaterLinesWidth() => HeadingWidth() - GetHeadingHangingIndent(headingStyle, HeadingWidth());
             bool pictureWrapping = HasAnchoredPictures(headingStyle?.AnchoredCanvas) || HasPictureExclusions;
             var (lines, lineHeights) = WrapHeadingForFrame(hb, headingRuns, headingStyle,
                 HeadingLeft(), HeadingWidth(), size, leading, y - spacingBefore);
@@ -52,14 +55,21 @@ internal static partial class PdfWriter {
                     HeadingBlock source = hb;
                     if (!firstLogicalLine) {
                         remainingStyle = headingStyle?.Clone();
-                        if (remainingStyle != null) remainingStyle.AnchoredCanvas = null;
+                        if (remainingStyle != null) {
+                            remainingStyle.AnchoredCanvas = null;
+                            // The text now starts at the hanging indent, and so do the positions of its stops.
+                            PdfTabStop[]? stops = GetHeadingTabStops(remainingStyle, GetHeadingHangingIndent(headingStyle, HeadingWidth()));
+                            remainingStyle.ClearTabStops();
+                            foreach (PdfTabStop stop in stops ?? Array.Empty<PdfTabStop>()) remainingStyle.AddTabStop(stop);
+                            remainingStyle.HangingIndent = 0D;
+                        }
                         source = new HeadingBlock(hb.Level, hb.Text, hb.Alignment, hb.Color,
                             hb.LinkUri, remainingStyle, hb.LinkContents, hb.LinkDestinationName, remainingRuns) { IsRightToLeft = hb.IsRightToLeft };
                     }
                     double before = firstLogicalLine && headingStyle?.ApplySpacingBeforeAtTop == true
                         ? headingStyle.SpacingBefore.GetValueOrDefault().ToPoints() : 0D;
                     (lines, lineHeights) = WrapHeadingForFrame(source, remainingRuns, remainingStyle,
-                        HeadingLeft(), HeadingWidth(), size, leading, y - before);
+                        firstLogicalLine ? HeadingLeft() : LaterLinesLeft(), firstLogicalLine ? HeadingWidth() : LaterLinesWidth(), size, leading, y - before);
                     lineGaps = lines.Select(line => line is RichLine row ? row.FragmentTopGap : 0D).ToList();
                     lineIndex = 0;
                     wrappedWidth = width;
@@ -194,9 +204,10 @@ internal static partial class PdfWriter {
                 }
                 if (firstLogicalLine && CreatesOutlineEntry(hb) && currentPage!.Bookmarks.Count > 0)
                     currentPage.Bookmarks[currentPage.Bookmarks.Count - 1].StructureElement = logicalHeading ?? ResolveMarkedStructure(markedContentId);
-                AddHeadingLinkAnnotations(hb, sliceLines, headingFont, size, leading, HeadingLeft(), HeadingWidth(), firstBaseline, linkStructElementIndex, sliceHeights);
+                AddHeadingLinkAnnotations(hb, sliceLines, headingFont, size, leading, firstLogicalLine ? HeadingLeft() : LaterLinesLeft(), HeadingWidth(), firstBaseline, linkStructElementIndex, sliceHeights);
                 int annotationStart = currentPage!.Annotations.Count;
-                WriteRichParagraph(sb, new RichParagraphBlock(headingRuns, hb.Alignment, headingColor).InheritRightToLeft(hb.IsRightToLeft), sliceLines, sliceHeights, currentOpts, firstBaseline, size, leading, currentPage!.Annotations, HeadingLeft(), HeadingWidth(), structureType: markedStructureType, markedContentId: markedContentId, structurePage: currentPage, baselineFont: headingFont,
+                WriteRichParagraph(sb, new RichParagraphBlock(headingRuns, hb.Alignment, headingColor).InheritRightToLeft(hb.IsRightToLeft), sliceLines, sliceHeights, currentOpts, firstBaseline, size, leading, currentPage!.Annotations, LaterLinesLeft(), LaterLinesWidth(),
+                    firstLineXOverride: firstLogicalLine ? HeadingLeft() : null, firstLineWidthOverride: firstLogicalLine ? HeadingWidth() : null, structureType: markedStructureType, markedContentId: markedContentId, structurePage: currentPage, baselineFont: headingFont,
                     paragraphSpacingAfter: lineIndex + take == lines.Count ? spacingAfter : 0D,
                     paragraphSpacingBefore: firstLogicalLine ? appliedSpacingBefore : 0D,
                     lineTopGaps: lineGaps.GetRange(lineIndex, take), suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers);
