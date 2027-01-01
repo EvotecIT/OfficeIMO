@@ -91,20 +91,20 @@ public static partial class OfficeChartDrawingRenderer {
         // Every series has columns of its own. They stand beside each other by position, under the names of the first.
         IReadOnlyList<string> grouped = GetOutermostNames(snapshot.Data.Categories, layout.PlotDetails!.CategoryLevels);
         List<List<(string Name, double Value)>> columns = sources.Select((source, index) => {
-            List<(string Name, double Value)> own = calculation.Binning is { } binning
+            List<(string Name, double Value)> own = calculation.GetBinning(index) is { } binning
                 ? CountValues(source, binning, layout, snapshot.Name) : AddUpNames(calculation.Names.TryGetValue(index, out OfficeChartSeriesNames? given) ? GetOutermostNames(given.Names, given.Levels) : grouped, TrimEnd(source.Values, index == 0 ? grouped : null));
             return pareto ? own.Where(column => column.Value >= 0D).OrderByDescending(column => column.Value).ToList() : own;
         }).ToList();
         int count = Math.Max(1, columns.Max(own => own.Count));
         string[] names = Enumerable.Range(0, count).Select(index => index < columns[0].Count ? columns[0][index].Name
-            : calculation.Binning != null && columns[0].Count > 0 ? (index + 1).ToString(CultureInfo.InvariantCulture) : string.Empty).ToArray();
+            : calculation.GetBinning(0) != null && columns[0].Count > 0 ? (index + 1).ToString(CultureInfo.InvariantCulture) : string.Empty).ToArray();
         double[] Fill(IEnumerable<double> values) {
             double[] filled = values.ToArray();
             return filled.Concat(Enumerable.Repeat(double.NaN, count - filled.Length)).ToArray();
         }
         var series = new List<OfficeSeries>();
         for (int index = 0; index < sources.Count; index++)
-            series.Add(sources[index].WithCalculatedValues(Fill(columns[index].Select(column => column.Value)), keepFormat: calculation.Binning == null) with {
+            series.Add(sources[index].WithCalculatedValues(Fill(columns[index].Select(column => column.Value)), keepFormat: calculation.GetBinning(index) == null) with {
                 ChartType = OfficeChartType.ColumnClustered, AxisGroup = OfficeChartAxisGroup.Primary,
                 Color = sources[index].Color ?? (pareto && index > 0 ? GetSeriesColor(snapshot.Style, 2 * index) : null)
             });
@@ -123,11 +123,23 @@ public static partial class OfficeChartDrawingRenderer {
                     ChartType = OfficeChartType.Line, AxisGroup = OfficeChartAxisGroup.Secondary, ShowInLegend = false, ShowMarkers = false, PointStyles = null
                 });
             }
-            layout = layout with { SecondaryValueAxis = layout.SecondaryValueAxis ?? new OfficeChartValueAxisLayout(0D, 1D, 0.1D, numberFormat: "0%") };
+            layout = layout with { SecondaryValueAxis = layout.SecondaryValueAxis ?? new OfficeChartValueAxisLayout(0D, 1D, 0.1D, numberFormat: "0%"), PlotDetails = layout.PlotDetails! with { ParetoSeries = sources.Count } };
+        }
+        if (looks.Count > 0) {
+            // The lines may stand between the columns in the chart data.
+            int[] places = Enumerable.Range(0, snapshot.Data.Series.Count).OrderBy(index => IsLine(snapshot.Data.Series[index], index)).ToArray();
+            layout = MoveLabels(layout, place => place >= 0 && place < places.Length ? Array.IndexOf(places, place) : place);
         }
         layout = layout with { PlotDetails = layout.PlotDetails! with { CategoryFormats = null, CategoryLevels = null, DateAxis = null, NameHeight = snapshot.Height.ToPoints() } };
         return snapshot.WithLayout(layout).WithData(OfficeChartType.ColumnClustered, new OfficeChartData(names, series));
     }
+
+    private static OfficeChartLayout MoveLabels(OfficeChartLayout layout, Func<int, int> move) => layout with {
+        DataLabelSeriesIndexes = layout.DataLabelSeriesIndexes?.Select(move).ToArray(),
+        DataLabelPointIndexes = layout.DataLabelPointIndexes?.ToDictionary(entry => move(entry.Key), entry => entry.Value),
+        HiddenDataLabelPointIndexes = layout.HiddenDataLabelPointIndexes?.ToDictionary(entry => move(entry.Key), entry => entry.Value),
+        DataLabelOverrides = layout.DataLabelOverrides?.ToDictionary(entry => (move(entry.Key.Series), entry.Key.Point), entry => entry.Value)
+    };
 
     // Of nested names Office adds up the values of the outermost ones. A row without one does not belong to the name above it.
     private static IReadOnlyList<string> GetOutermostNames(IReadOnlyList<string> names, OfficeChartCategoryLevels? levels) {
@@ -256,7 +268,12 @@ public static partial class OfficeChartDrawingRenderer {
             // The lines of a series follow its outline, or the lines Office gives a series without one.
             OfficeChartPointStyle? lines = source.SeriesStyle?.OutlineColor != null || source.SeriesStyle?.ShowOutline == false ? source.SeriesStyle
                 : calculation.BoxLines is { } looks && index < looks.Count ? looks[index] : source.SeriesStyle;
-            OfficeChartBox?[] boxes = values.Select(group => CreateBox(group, settings, lines)).ToArray();
+            int labels = 0;
+            OfficeChartBox?[] boxes = values.Select(group => {
+                OfficeChartBox? box = CreateBox(group, settings, lines, labels);
+                if (box != null) labels += box.Count + 4;
+                return box;
+            }).ToArray();
             series.Add(source.WithCalculatedValues(boxes.Select(box => box?.Median ?? double.NaN).ToArray(), keepFormat: true) with {
                 ChartType = OfficeChartType.ColumnClustered, AxisGroup = OfficeChartAxisGroup.Primary, Boxes = boxes, PointStyles = null
             });
@@ -264,19 +281,23 @@ public static partial class OfficeChartDrawingRenderer {
         // The gap is measured in the room of all boxes of a name instead of in one box.
         layout = layout with {
             BarGapWidthPercent = Math.Min(500, layout.BarGapWidthPercent * series.Count), BarOverlapPercent = 0,
-            PlotDetails = layout.PlotDetails! with { CategoryFormats = null, CategoryLevels = null, DateAxis = null, NameHeight = snapshot.Height.ToPoints() }
+            PlotDetails = layout.PlotDetails! with { CategoryFormats = null, CategoryLevels = null, DateAxis = null, HeadroomFromSpan = true, NameHeight = snapshot.Height.ToPoints() }
         };
         return snapshot.WithLayout(layout).WithData(OfficeChartType.ColumnClustered, new OfficeChartData(names, series));
     }
 
-    private static OfficeChartBox? CreateBox(List<double> values, OfficeChartBoxSettings settings, OfficeChartPointStyle? lines) {
+    private static OfficeChartBox? CreateBox(List<double> values, OfficeChartBoxSettings settings, OfficeChartPointStyle? lines, int firstLabel) {
         if (values.Count == 0) return null;
         values.Sort();
         double first = Quartile(0.25D), third = Quartile(0.75D), reach = 1.5D * (third - first);
-        List<double> inside = values.Where(value => value >= first - reach && value <= third + reach).ToList();
-        double low = inside.Count > 0 ? Math.Min(first, inside[0]) : first, high = inside.Count > 0 ? Math.Max(third, inside[inside.Count - 1]) : third;
+        int lowest = values.FindIndex(value => value >= first - reach), highest = values.FindLastIndex(value => value <= third + reach);
+        bool reaches = lowest >= 0 && highest >= lowest;
+        double low = reaches ? Math.Min(first, values[lowest]) : first, high = reaches ? Math.Max(third, values[highest]) : third;
         return new OfficeChartBox(low, first, Quartile(0.5D), third, high, values.Sum(value => value / values.Count),
-            values.Where(value => value < low || value > high ? settings.Outliers : settings.Points && value > low && value < high).ToList(), settings, lines);
+            values.Select((value, place) => (Place: place, Value: value)).Where(point => point.Value < low || point.Value > high ? settings.Outliers
+                : settings.Points && point.Place > lowest && point.Place < highest).ToList(), settings, lines) {
+            Count = values.Count, LowPlace = Math.Max(0, lowest), HighPlace = Math.Max(0, highest), FirstLabel = firstLabel
+        };
 
         double Quartile(double share) {
             double place = settings.Inclusive ? share * (values.Count - 1) : share * (values.Count + 1) - 1D;
@@ -299,7 +320,7 @@ public static partial class OfficeChartDrawingRenderer {
         AddStyledPointShape(drawing, OfficeShape.Rectangle(width, Math.Max(0.01D, bottom - top)), left, top, color, style, null, 0D);
         foreach (double value in new[] { box.FirstQuartile, box.Median, box.ThirdQuartile })
             AddBoxLine(drawing, left, toY(value), left + width, toY(value), color, box.Lines);
-        foreach (double point in box.Points)
+        foreach ((_, double point) in box.Points)
             AddStyledPointShape(drawing, OfficeShape.Ellipse(BoxPointSize, BoxPointSize), center - BoxPointSize / 2D, toY(point) - BoxPointSize / 2D, color, style, null, 0D);
         double mean = toY(box.Mean), half = BoxMeanSize / 2D;
         if (box.Settings.MeanMarker) {
@@ -313,19 +334,23 @@ public static partial class OfficeChartDrawingRenderer {
     /// <summary>Labels every number of a box at its end of the line, mark or point: at the right unless another side is stored.</summary>
     private static void AddBoxLabels(OfficeDrawing drawing, OfficeChartSnapshot snapshot, OfficeChartLayout layout, OfficeChartStyle style, string category, OfficeSeries series,
         OfficeColor color, OfficeChartBox box, double center, double width, Func<double, double> toY, ChartPlotBounds plot, int seriesIndex, int categoryIndex) {
-        if (!ShouldShowDataLabel(layout, seriesIndex, categoryIndex)) return;
+        if (!layout.ShowDataLabels) return;
         category = FormatOfficeLabelCategory(layout, category, series, categoryIndex);
         // A label that made room for another one would seem to belong to another line of the box.
         layout = layout with { PreventLabelOverlap = false };
-        foreach (double end in new[] { box.Low, box.High }) Add(end, width * BoxCapShare / 2D, 0D);
-        foreach (double edge in new[] { box.FirstQuartile, box.Median, box.ThirdQuartile }) Add(edge, width / 2D, 0D);
-        if (box.Settings.MeanMarker) Add(box.Mean, BoxMeanSize / 2D, BoxMeanSize / 2D);
-        foreach (double point in box.Points) Add(point, BoxPointSize / 2D, BoxPointSize / 2D);
+        Add(box.LowPlace, box.Low, width * BoxCapShare / 2D, 0D);
+        Add(box.HighPlace, box.High, width * BoxCapShare / 2D, 0D);
+        Add(box.Count, box.FirstQuartile, width / 2D, 0D);
+        Add(box.Count + 1, box.Median, width / 2D, 0D);
+        Add(box.Count + 2, box.ThirdQuartile, width / 2D, 0D);
+        if (box.Settings.MeanMarker) Add(box.Count + 3, box.Mean, BoxMeanSize / 2D, BoxMeanSize / 2D);
+        foreach ((int place, double point) in box.Points) Add(place, point, BoxPointSize / 2D, BoxPointSize / 2D);
 
-        void Add(double value, double halfWidth, double halfHeight) {
+        void Add(int place, double value, double halfWidth, double halfHeight) {
             double y = toY(value);
             if (y < plot.Top - 0.01D || y > plot.Top + plot.Height + 0.01D ||
-                CreateOfficeLabel(drawing, snapshot, layout, style, series, seriesIndex, categoryIndex, category, color, OfficeChartType.ColumnClustered, value: value) is not { } label) return;
+                CreateOfficeLabel(drawing, snapshot, layout, style, series, seriesIndex, categoryIndex, category, color, OfficeChartType.ColumnClustered, value: value,
+                    labelIndex: box.FirstLabel + place) is not { } label) return;
             // The text itself touches what it labels.
             double beside = halfWidth - OfficeLabelSideInset, above = halfHeight - OfficeLabelTopInset;
             (double left, double top) = label.Layout.DataLabelPosition switch {

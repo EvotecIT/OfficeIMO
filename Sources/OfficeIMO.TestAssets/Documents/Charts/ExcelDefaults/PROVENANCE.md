@@ -30,6 +30,9 @@ positions of the PDF, together with the PowerPoint and Word exports beside the o
 - Names stand beside the ends of the spokes. The web takes what the longest name leaves in width and one line of text at the
   top and bottom leave in height.
 - With a stored plot area names wrap at a quarter of the width of an outer area and a fifth of an inner one.
+- Long names end with an ellipsis. They may be 0.4 times as high as the place of the web, or half as high as an inner area. The web
+  leaves room for the lines that the longest name needs in a third of the width, or for one line when they would take more than a
+  quarter of the height. 220 radar charts exported with Word 16.118 on macOS, which are not stored, have the same names.
 - `n` intervals need `1.6 n - 3.45` font sizes of the radius.
 
 **Hidden cells**
@@ -38,7 +41,7 @@ positions of the PDF, together with the PowerPoint and Word exports beside the o
   a total after a hidden row belongs to the next point.
 - Without a visible name column the points are numbered.
 
-Not drawn as in the export: 14-point names of a radar chart are shortened there and wrap here, the box chart with a hidden
-row ends at 60 instead of 50, and one scatter axis has a step of 0.5 instead of 1 in a PDF, where its plot is two points wider.
+Not drawn as in the export: one scatter axis has a step of 0.5 instead of 1 in a PDF, where its plot is two points wider. Word and
+Excel give up a stored inner area when the names of a radar chart need more room than the chart has beside it; it is kept here.
 
 The generator and workbooks use the repository's [MIT license](../../../../../LICENSE).

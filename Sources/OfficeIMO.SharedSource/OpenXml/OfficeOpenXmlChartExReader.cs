@@ -142,15 +142,15 @@ internal static class OfficeOpenXmlChartExReader {
         List<OfficeXmlNode> entries = ReadNotes(plot);
         OfficeXmlNode kind = entries.Find(entry => entry.LocalName == "calculation");
         if (kind.IsNone || !Enum.TryParse(kind.Attribute("type"), out OfficeChartType type)) return null;
-        OfficeXmlNode bins = entries.Find(entry => entry.LocalName == "bins");
-        double? Number(string name) => bins.Attribute(name) is string text ? double.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture) : null;
+        static double? Number(OfficeXmlNode bins, string name) => bins.Attribute(name) is string text ? double.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture) : null;
         return new OfficeChartCalculation(type) {
             Unnamed = kind.Attribute("unnamed") == "1",
             Names = entries.Where(entry => entry.LocalName == "names").ToDictionary(names => names.IntAttr("idx") ?? 0, names => new OfficeChartSeriesNames(
                 OfficeOpenXmlChartCacheReader.ReadCachedStrings(names.FirstChild, MaximumPoints), OfficeOpenXmlChartCategoryDetails.ReadLevels(default, names.FirstChild))),
             Hierarchies = type is OfficeChartType.Treemap or OfficeChartType.Sunburst ? ReadHierarchies(plot, entries, scheme) : null,
             BoxLines = entries.Where(entry => entry.LocalName == "look").Select(look => OfficeOpenXmlChartPointStyles.ReadStyle(look, scheme) ?? new OfficeChartPointStyle()).ToArray(),
-            Binning = bins.IsNone ? null : new OfficeChartBinning(Number("width"), (int?)Number("count"), bins.Attribute("left") == "1", Number("underflow"), Number("overflow")),
+            SeriesBinnings = entries.Where(entry => entry.LocalName == "bins").Select(bins => bins.Attribute("names") == "1" ? null : new OfficeChartBinning(Number(bins, "width"),
+                (int?)Number(bins, "count"), bins.Attribute("left") == "1", Number(bins, "underflow"), Number(bins, "overflow"))).ToArray(),
             Boxes = entries.Where(entry => entry.LocalName == "box").Select(box => new OfficeChartBoxSettings(box.Attribute("inclusive") == "1",
                 box.Attribute("meanLine") == "1", box.Attribute("meanMarker") == "1", box.Attribute("nonoutliers") == "1", box.Attribute("outliers") == "1")).ToArray()
         };
@@ -288,7 +288,6 @@ internal static class OfficeOpenXmlChartExReader {
             var note = new XElement(C + "ext", new XAttribute("uri", NoteUri));
             XElement? connector = null;
             if (!waterfall) AddCalculation(note, space, data);
-            RecordShared(data);
             for (int index = 0; index < data.Count; index++) {
                 bars.Add(RestateSeries(space, data[index], index, series.IndexOf(data[index]), out XElement totals));
                 if (!waterfall) continue;
@@ -304,7 +303,7 @@ internal static class OfficeOpenXmlChartExReader {
                 if (!XNode.DeepEquals(connector, joined))
                     OfficeOpenXmlChartFidelityScope.Record("The connector lines of all series are drawn like those of the first.");
             }
-            if (data.Count > 1 && !waterfall && _type != OfficeChartType.BoxWhisker) ShareNames(note, bars.Elements(C + "ser").ToList());
+            if (data.Count > 1 && !waterfall && _type != OfficeChartType.BoxWhisker) ShareNames(note, data, bars.Elements(C + "ser").ToList());
             string gap = Attribute(categories?.Element(Cx + "catScaling"), "gapWidth") ?? "0.5";
             bars.Add(Val("gapWidth", Text((int)Math.Round(Math.Max(0D, Math.Min(5D, Number(gap) ?? 0.5D)) * 100D))), Val("overlap", waterfall || funnel ? "100" : "0"));
             if (connector != null) bars.Add(new XElement(C + "serLines", new XElement(C + "spPr", connector)));
@@ -378,20 +377,17 @@ internal static class OfficeOpenXmlChartExReader {
             if (name == "series" && IsParetoLine(element))
                 foreach (string left in new[] { "dataPt", "dataLabels", "layoutPr" })
                     if (element.Element(Cx + left) != null) RecordSetting("paretoLine", left);
-            // Their numbers count every value of every box with its quartiles.
-            if (_type == OfficeChartType.BoxWhisker && name is "dataLabel" or "dataLabelHidden")
-                OfficeOpenXmlChartFidelityScope.Record("Single data labels of box and whisker charts are drawn like the others.");
         }
 
         // Office names the points of every series like those of the first, and the classic readers take series of one length only.
-        private void ShareNames(XElement note, List<XElement> series) {
+        private void ShareNames(XElement note, List<XElement> data, List<XElement> series) {
             XElement? names = series[0].Element(C + "cat");
             int size = names == null ? 0 : names.Descendants(C + "v").Sum(text => CountPoints(text.Value));
             foreach (XElement item in series.Skip(1)) {
                 XElement? own = item.Element(C + "cat");
                 own?.Remove();
                 // Equal names are added up and nested ones are grouped in every series on its own.
-                if (own != null && !_counts && _type != OfficeChartType.Funnel && !XNode.DeepEquals(own, names)) {
+                if (own != null && !HasBins(data[series.IndexOf(item)]) && _type != OfficeChartType.Funnel && !XNode.DeepEquals(own, names)) {
                     if (own.Descendants(C + "f").Any()) OfficeOpenXmlChartFidelityScope.Record("All series of the chart are drawn with the names of the first.");
                     else note.Add(new XElement(Note + "names", new XAttribute("idx", Text(series.IndexOf(item))), new XElement(own)));
                 }
@@ -402,15 +398,6 @@ internal static class OfficeOpenXmlChartExReader {
             List<XElement> counts = series.Elements().Where(item => item.Name == C + "cat" || item.Name == C + "val").Descendants(C + "ptCount").ToList();
             int longest = counts.Select(count => Int(Attribute(count, "val")) ?? 0).DefaultIfEmpty(0).Max();
             foreach (XElement count in counts) count.SetAttributeValue("val", Text(longest));
-        }
-
-        // The columns of all series are drawn with the bins of the first.
-        private void RecordShared(List<XElement> series) {
-            if (series.Count < 2 || _type is not (OfficeChartType.Histogram or OfficeChartType.Pareto)) return;
-            string? Bins(XElement item) => item.Element(Cx + "layoutPr")?.Element(Cx + "binning")?.ToString(SaveOptions.DisableFormatting);
-            string? bins = Bins(series[0]);
-            if (series.Any(item => Bins(item) != bins))
-                OfficeOpenXmlChartFidelityScope.Record("All series of the chart are drawn with the bin settings of the first.");
         }
 
         private static void RecordSetting(string owner, string name) =>
@@ -478,7 +465,7 @@ internal static class OfficeOpenXmlChartExReader {
             result.Add(RestateLabels(series.Element(Cx + "dataLabels")));
             if (data.Element(Cx + "strDim") is { } names) {
                 // The other charts only use the innermost names.
-                XElement? nested = IsHierarchy || _type is OfficeChartType.Pareto or OfficeChartType.Histogram && !_counts ? NestedNames(names) : null;
+                XElement? nested = IsHierarchy || _type is OfficeChartType.Pareto or OfficeChartType.Histogram && !HasBins(series) ? NestedNames(names) : null;
                 if ((nested ?? Source(names, "str")) is { } source) result.Add(new XElement(C + "cat", source));
             } else if (data.Elements(Cx + "numDim").FirstOrDefault(item => Attribute(item, "type") == "cat") is { } dates && Source(dates, "num") is { } source) {
                 result.Add(new XElement(C + "cat", source));
@@ -532,10 +519,6 @@ internal static class OfficeOpenXmlChartExReader {
         private XElement? RestateLabels(XElement? labels) {
             if (labels == null) return null;
             var result = new XElement(C + "dLbls");
-            if (_type == OfficeChartType.BoxWhisker) {
-                result.Add(LabelSettings(labels, null));
-                return result;
-            }
             foreach (XElement hidden in labels.Elements(Cx + "dataLabelHidden"))
                 if (Index(hidden) is int position)
                     result.Add(new XElement(C + "dLbl", Val("idx", Text(position)), Val("delete", "1")));
@@ -633,8 +616,17 @@ internal static class OfficeOpenXmlChartExReader {
             }
             if (IsHierarchy) AddHierarchies(note, series);
             if (_type is not (OfficeChartType.Histogram or OfficeChartType.Pareto)) return;
-            XElement? properties = series[0].Element(Cx + "layoutPr"), binning = properties?.Element(Cx + "binning");
-            if (binning == null && (properties?.Element(Cx + "aggregation") != null || _type == OfficeChartType.Pareto)) return;
+            foreach (XElement item in series) note.Add(RestateBins(item));
+            _counts = HasBins(series[0]);
+        }
+
+        // Every series counts its values in its own bins, or adds up the values of equal names.
+        private bool HasBins(XElement series) => _type is OfficeChartType.Histogram or OfficeChartType.Pareto && (series.Element(Cx + "layoutPr")?.Element(Cx + "binning") != null ||
+            _type == OfficeChartType.Histogram && series.Element(Cx + "layoutPr")?.Element(Cx + "aggregation") == null);
+
+        private XElement RestateBins(XElement series) {
+            if (!HasBins(series)) return new XElement(Note + "bins", new XAttribute("names", "1"));
+            XElement? binning = series.Element(Cx + "layoutPr")?.Element(Cx + "binning");
             var bins = new XElement(Note + "bins", new XAttribute("left", Attribute(binning, "intervalClosed") == "l" ? "1" : "0"));
             void Add(string name, string? text) {
                 if (text != null && Number(text) is not double) OfficeOpenXmlChartFidelityScope.Record("The '" + name + "' of the bins is drawn from the values.");
@@ -649,8 +641,7 @@ internal static class OfficeOpenXmlChartExReader {
             }
             Add("underflow", Attribute(binning, "underflow"));
             Add("overflow", Attribute(binning, "overflow"));
-            note.Add(bins);
-            _counts = true;
+            return bins;
         }
 
         // The looks of names, which are counted with their groups, and the colours that the outermost names take in turn.

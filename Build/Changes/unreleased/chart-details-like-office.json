@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Word"
+  ],
+  "description": "Images and PDF draw more chart details as Office does. Box and whisker charts end their value axis at the same number and use the settings of single labels. Every series of a histogram or Pareto chart uses its own bin settings, and the line of a Pareto series lies below the columns of the next one. Long names of radar charts end with an ellipsis, and very large bubbles are no longer cut off at the top of the plot."
+}
