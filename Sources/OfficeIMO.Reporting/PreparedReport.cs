@@ -13,6 +13,7 @@ internal sealed class PreparedReport {
     private readonly IReadOnlyDictionary<string, object> _parameters;
     private readonly CultureInfo _culture;
     private readonly DateTime? _printDate;
+    private readonly ReportFormulaContext _context;
     private readonly TimeZoneInfo _printTimeZone;
     private readonly DateTimeOffset? _dataRefreshedAt;
     private readonly int _maxPages;
@@ -35,6 +36,7 @@ internal sealed class PreparedReport {
         _culture = culture;
         _printDate = printDate;
         _printTimeZone = options.TimeZone;
+        _context = new ReportFormulaContext(options);
         _dataRefreshedAt = dataRefreshedAt;
         _maxPages = options.MaxPages;
         _maxWork = options.MaxWork;
@@ -87,7 +89,7 @@ internal sealed class PreparedReport {
 
     private ReportScope CreateScope(RecordEvaluation evaluation, bool captureFlow = false, bool omitPageFields = false) =>
         ReportScope.Root(evaluation.Tables, _culture, evaluation.RemainingWork, evaluation.Records, _printDate, _parameters,
-            captureFlow, omitPageFields, _dataRefreshedAt, _childBands, _printTimeZone, evaluation.Samples);
+            captureFlow, omitPageFields, _dataRefreshedAt, _childBands, _printTimeZone, evaluation.Samples, _context);
 
     private RecordEvaluation Evaluate(CancellationToken token) {
         var evaluated = new Dictionary<string, ReportEvaluatedRecords>(StringComparer.Ordinal);
@@ -97,7 +99,7 @@ internal sealed class PreparedReport {
                 if (dataset.Execution is null) continue;
                 token.ThrowIfCancellationRequested();
                 scope ??= ReportScope.Root(_tables, _culture, _maxWork, printDate: _printDate, parameters: _parameters,
-                    dataRefreshedAt: _dataRefreshedAt, printTimeZone: _printTimeZone);
+                    dataRefreshedAt: _dataRefreshedAt, printTimeZone: _printTimeZone, context: _context);
                 bool includeGroupMetadata = (_outputs & (ReportOutputs.Json | ReportOutputs.Xml)) != 0;
                 evaluated.Add(dataset.Name, dataset.Execution.Evaluate(_tables[dataset.Name], scope, token, includeGroupMetadata));
             }

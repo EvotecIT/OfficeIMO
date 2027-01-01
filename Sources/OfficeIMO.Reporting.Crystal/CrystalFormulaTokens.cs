@@ -131,6 +131,7 @@ internal sealed class CrystalFormulaTokens(string source, string name, bool basi
 
     internal static bool IsPrintFunction(string word) => word.ToUpperInvariant() is
         "DRILLDOWNGROUPLEVEL" or "RECORDSELECTION" or "GROUPSELECTION" or "CONTENTLOCALE" or "PRINTTIMEZONE"
+        or "FILENAME" or "SELECTIONLOCALE" or "CURRENTCEUSERNAME" or "CURRENTCEUSERID" or "CURRENTCEUSERTIMEZONE"
         or "DATATIMEZONE" or "CURRENTPAGEORIENTATION" or "CRPORTRAIT" or "CRLANDSCAPE"
         or "INREPEATEDGROUPHEADER" or "GROUPNUMBER" or "GROUPINGLEVEL" or "COUNTHIERARCHICALCHILDREN" or "HIERARCHYLEVEL";
 

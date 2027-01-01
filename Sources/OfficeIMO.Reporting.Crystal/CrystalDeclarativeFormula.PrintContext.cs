@@ -6,6 +6,25 @@ namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalDeclarativeFormula {
     private sealed partial class Parser {
+        // These are host values for one evaluation. They can participate in a filter
+        // before pagination or in a formula whose authored phase is the print pass.
+        internal bool PrintContext { get; init; }
+        private PrintFields ContextTiming => PrintContext ? PrintFields.ExplicitPrint : PrintFields.None;
+
+        private Operand ContextText(string property, Func<ReportFormulaContext, string?> read, bool timeZone = false) {
+            string name = _name;
+            return new Operand(CrystalSavedFieldType.String, false, (scope, _) => {
+                string text = read(scope.Context) ?? throw MissingContext(property);
+                if (text.Length > CrystalFormulaTokens.MaximumStringCharacters) throw StringTooLong(name);
+                scope.SpendWork(1L + text.Length);
+                if (timeZone) FormulaZone.Parse(text, name);
+                return text;
+            }, PrintUsage: ContextTiming);
+        }
+
+        private static ReportException MissingContext(string property) => new("REPORT_CONTEXT_MISSING", property,
+            "The host has not supplied a report value required by this formula.");
+
         private Operand ReadGroupingLevel() {
             Expect(TokenKind.Symbol, "(");
             string field = Read(TokenKind.Field);

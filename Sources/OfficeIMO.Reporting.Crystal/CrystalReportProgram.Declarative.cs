@@ -576,7 +576,8 @@ internal sealed partial class CrystalReportProgram {
                 operands.Add(symbol, operand);
                 return operand;
             }, pending.UsesCurrentDate, pending.CapturesPrintNumber ? BindNumberCapture : null, basicSyntax: pending.IsBasicSyntax,
-                allowVersionFourteenFunctions: isVersionFourteen && !pending.IsBasicSyntax, allowReportStatistics: pending.UsesStatistics);
+                allowVersionFourteenFunctions: isVersionFourteen && !pending.IsBasicSyntax, allowReportStatistics: pending.UsesStatistics,
+                printContext: pending.UsesPrintPhase);
             // A constant expression can retain the original database binding. Validate the
             // serialized name and slot even though the expression reads no field at runtime.
             if (references.Count == 1 && operands.Count == 0 && !expression.RequiresDetailRows

@@ -44,10 +44,10 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
         Func<string, ReferenceKind, Operand> resolve, bool declaresCurrentDate = false,
         Action<PrintNumberCapture>? bindNumberCapture = null, bool basicSyntax = false,
         Func<ReportSummaryOperation, string, string?, Operand>? resolveSummary = null, bool allowVersionFourteenFunctions = false,
-        bool allowReportStatistics = false) =>
+        bool allowReportStatistics = false, bool printContext = false) =>
         new(source, new Parser(name, source, resolve, bindNumberCapture: bindNumberCapture, basicSyntax: basicSyntax,
             resolveSummary: resolveSummary, allowVersionFourteenFunctions: allowVersionFourteenFunctions)
-            { AllowReportStatistics = allowReportStatistics }.Compile(type, declaresCurrentDate));
+            { AllowReportStatistics = allowReportStatistics, PrintContext = printContext }.Compile(type, declaresCurrentDate));
 
     internal override object? Evaluate(ReportScope scope, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
@@ -239,6 +239,15 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                 if (Take(TokenKind.Word, "GroupSelection")) return ResolveReference("GroupSelection", ReferenceKind.Selection);
                 if (Take(TokenKind.Word, "DrillDownGroupLevel"))
                     return new Operand(CrystalSavedFieldType.Number, false, (_, _) => 0d, PrintUsage: PrintFields.ExplicitPrint, IsInteger: true);
+                if (Take(TokenKind.Word, "Filename")) return ContextText(nameof(ReportData.FileName), c => c.FileName);
+                if (Take(TokenKind.Word, "SelectionLocale")) return ContextText(nameof(ReportData.SelectionLocale), c => c.SelectionLocale);
+                if (Take(TokenKind.Word, "CurrentCEUserName")) return ContextText(nameof(ReportData.EnterpriseUser), c => c.EnterpriseUser.Name);
+                if (Take(TokenKind.Word, "CurrentCEUserTimeZone"))
+                    return ContextText(nameof(ReportData.EnterpriseUser), c => c.EnterpriseUser.TimeZone, timeZone: true);
+                if (Take(TokenKind.Word, "CurrentCEUserID"))
+                    return new Operand(CrystalSavedFieldType.Number, false, (scope, _) =>
+                        (double)(scope.Context.EnterpriseUser.Id ?? throw MissingContext(nameof(ReportData.EnterpriseUser))),
+                        PrintUsage: ContextTiming, IsInteger: true);
                 if (Take(TokenKind.Word, "ContentLocale"))
                     return new Operand(CrystalSavedFieldType.String, false, (scope, _) => scope.Culture.Name, PrintUsage: PrintFields.ExplicitPrint);
                 if (Take(TokenKind.Word, "PrintTimeZone")) return TimeZoneText(refresh: false);

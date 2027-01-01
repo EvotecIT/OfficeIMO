@@ -29,11 +29,12 @@ internal sealed class ReportScope {
         int maximumWork, IReadOnlyDictionary<string, ReportEvaluatedRecords>? evaluated = null, DateTime? printDate = null,
         IReadOnlyDictionary<string, object>? parameters = null, bool captureFlow = false, bool omitPageFields = false,
         DateTimeOffset? dataRefreshedAt = null, ReportPreparedSubreports? childBands = null, TimeZoneInfo? printTimeZone = null,
-        SamplePosition samples = default) =>
+        SamplePosition samples = default, ReportFormulaContext context = default) =>
         new(new ExecutionState(datasets, culture, maximumWork, evaluated, printDate, parameters, captureFlow, omitPageFields,
-            dataRefreshedAt, childBands, printTimeZone) { Samples = samples },
+            dataRefreshedAt, childBands, printTimeZone) { Samples = samples, Context = context },
             Array.Empty<DataRow>(), null, null);
 
+    internal ReportFormulaContext Context => _state.Context;
     internal CultureInfo Culture => _state.Culture;
     internal CultureInfo GregorianCulture => _state.GregorianCulture ??= CreateGregorianCulture();
     internal bool CaptureFlow => _state.CaptureFlow;
@@ -357,6 +358,7 @@ internal sealed class ReportScope {
         }
 
         internal IReadOnlyDictionary<string, IReadOnlyList<DataRow>> Datasets { get; }
+        internal ReportFormulaContext Context { get; init; }
         internal CultureInfo Culture { get; }
         internal CultureInfo? GregorianCulture { get; set; }
         internal DateTime? PrintDate { get; }

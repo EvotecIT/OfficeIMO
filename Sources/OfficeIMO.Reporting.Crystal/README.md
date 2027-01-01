@@ -103,6 +103,17 @@ An encrypted root still requires the caller's format key. An unrecognized query 
 
 For example, `If HasValue({?LanguageCode}) Then GetValueDescriptions({?LanguageCode}) Else 'unset'` can display the selected label without reading a missing optional value. Set the parameter to its typed value, such as a number, even when the displayed label is text. A formula can still require a record, a group or the final page count at its placement.
 
+A formula can display the source label, the locale used to select the data or details about the viewer. Set only the values the report may use. A path passed to `Load` stays private unless you also supply it as `FileName`. No account lookup occurs.
+
+```csharp
+var data = new ReportData(rows) {
+    FileName = "Orders.rpt",
+    SelectionLocale = "fr-CA",
+    EnterpriseUser = (Id: null, Name: "Sales", TimeZone: "UTC,0")
+};
+var bound = report.WithData(data);
+```
+
 A selection such as `{Orders.Amount} >= {?Minimum} and {Orders.Status} like 'Open*'` runs before grouping. Only rows that evaluate to true are included. A group footer can use `PercentOfSum({Orders.Amount}, {Orders.Region})` when the report declares both sums. The same parameter bindings and selected records feed the table and page outputs.
 
 ## Read parameters, formulas and stored rows

@@ -34,13 +34,22 @@ static OfficeIMO.Reporting.ReportDataExportOptionsFluent.FileConflict(this Offic
 static OfficeIMO.Reporting.ReportDataExportOptionsFluent.LossPolicy(this OfficeIMO.Reporting.ReportDataExportOptions! reportDataExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Reporting.ReportDataExportOptions!
 static OfficeIMO.Reporting.ReportDataExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Reporting.ReportDataExportOptions! reportDataExportOptions, long value) -> OfficeIMO.Reporting.ReportDataExportOptions!
 static OfficeIMO.Reporting.ReportDataExportOptionsFluent.Progress(this OfficeIMO.Reporting.ReportDataExportOptions! reportDataExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Reporting.ReportDataExportOptions!
+OfficeIMO.Reporting.ReportData.EnterpriseUser.get -> (int? Id, string? Name, string? TimeZone)
+OfficeIMO.Reporting.ReportData.EnterpriseUser.set -> void
+OfficeIMO.Reporting.ReportData.FileName.get -> string?
+OfficeIMO.Reporting.ReportData.FileName.set -> void
+OfficeIMO.Reporting.ReportData.SelectionLocale.get -> string?
+OfficeIMO.Reporting.ReportData.SelectionLocale.set -> void
 static OfficeIMO.Reporting.ReportDataFluent.Configure(this OfficeIMO.Reporting.ReportData! reportData, System.Action<OfficeIMO.Reporting.ReportData!>! configure) -> OfficeIMO.Reporting.ReportData!
+static OfficeIMO.Reporting.ReportDataFluent.EnterpriseUser(this OfficeIMO.Reporting.ReportData! reportData, (int? Id, string? Name, string? TimeZone) value) -> OfficeIMO.Reporting.ReportData!
+static OfficeIMO.Reporting.ReportDataFluent.FileName(this OfficeIMO.Reporting.ReportData! reportData, string? value) -> OfficeIMO.Reporting.ReportData!
 static OfficeIMO.Reporting.ReportDataFluent.MaxCells(this OfficeIMO.Reporting.ReportData! reportData, int value) -> OfficeIMO.Reporting.ReportData!
 static OfficeIMO.Reporting.ReportDataFluent.MaxPages(this OfficeIMO.Reporting.ReportData! reportData, int value) -> OfficeIMO.Reporting.ReportData!
 static OfficeIMO.Reporting.ReportDataFluent.MaxRows(this OfficeIMO.Reporting.ReportData! reportData, int value) -> OfficeIMO.Reporting.ReportData!
 static OfficeIMO.Reporting.ReportDataFluent.MaxWork(this OfficeIMO.Reporting.ReportData! reportData, int value) -> OfficeIMO.Reporting.ReportData!
 static OfficeIMO.Reporting.ReportDataFluent.PrintDate(this OfficeIMO.Reporting.ReportData! reportData, System.DateTimeOffset? value) -> OfficeIMO.Reporting.ReportData!
 static OfficeIMO.Reporting.ReportDataFluent.RefreshedAt(this OfficeIMO.Reporting.ReportData! reportData, System.DateTimeOffset? value) -> OfficeIMO.Reporting.ReportData!
+static OfficeIMO.Reporting.ReportDataFluent.SelectionLocale(this OfficeIMO.Reporting.ReportData! reportData, string? value) -> OfficeIMO.Reporting.ReportData!
 static OfficeIMO.Reporting.ReportDataFluent.TimeZone(this OfficeIMO.Reporting.ReportData! reportData, System.TimeZoneInfo! value) -> OfficeIMO.Reporting.ReportData!
 static OfficeIMO.Reporting.ReportInventoryOptionsFluent.Formats(this OfficeIMO.Reporting.ReportInventoryOptions! reportInventoryOptions, System.Collections.Generic.IReadOnlyList<OfficeIMO.Reporting.ReportFormat!>! value) -> OfficeIMO.Reporting.ReportInventoryOptions!
 static OfficeIMO.Reporting.ReportInventoryOptionsFluent.MaxDegreeOfParallelism(this OfficeIMO.Reporting.ReportInventoryOptions! reportInventoryOptions, int value) -> OfficeIMO.Reporting.ReportInventoryOptions!
