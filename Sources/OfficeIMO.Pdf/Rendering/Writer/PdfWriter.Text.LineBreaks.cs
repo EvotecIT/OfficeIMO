@@ -133,6 +133,7 @@ internal static partial class PdfWriter {
         consumed = 0;
         addedHyphen = false;
         if (available <= 0D) return false;
+        dashBreaksOnly |= rules?.OnlyDashes == true;
         SortedDictionary<int, bool> candidates = GetLineEndBreakPositions(token, precedingText, dashBreaksOnly,
             options?.BreaksBetweenIdeographs == true, rules ?? GetDefaultLineBreakRules(options), cancellationToken);
         foreach (int position in GetValidHyphenationBreakpoints(token, options, hyphenation, wordStart)) {
@@ -153,7 +154,7 @@ internal static partial class PdfWriter {
             string text = token.Substring(0, candidate.Key);
             if (candidate.Value) text += "-";
             double width = measure(dashBreaksOnly ? PdfTextLineBreakRules.WithoutEndingWideSpaces(text) : text);
-            if (width > available) continue;
+            if (width > available && (candidate.Value || rules?.OnlyDashes != true || measure(token.Substring(0, candidate.Key - 1)) > available)) continue;
             head = text;
             headWidth = width;
             consumed = candidate.Key;

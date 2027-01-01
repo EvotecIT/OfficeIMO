@@ -485,7 +485,7 @@ internal static partial class PdfWriter {
         double cellX = xOrigin;
         for (int column = 0; column < columnCount; column++) {
             if (style.CellDataBars.TryGetValue((rowIndex, column), out PdfCellDataBar? dataBar) &&
-                dataBar.Ratio > 0D &&
+                (dataBar.Ratio > 0D || dataBar.AxisRatio.HasValue) &&
                 TryGetTableCellLayoutAtColumn(cells, column, out TableCellLayout cell) &&
                 (column >= skipColumns.Length || !skipColumns[column])) {
                 int span = wholeRowSegment ? cell.ColumnSpan : 1;
@@ -512,6 +512,18 @@ internal static partial class PdfWriter {
                     dataBar.Ratio,
                     verticalInset: 0D,
                     minimumHeight: 0D);
+                if (dataBar.AxisRatio is double axisRatio) {
+                    double axis = frame.Left + padLeft + System.Math.Max(0D, frame.Width - padLeft - padRight) * axisRatio, half = dataBar.LineWidth / 2D;
+                    if (bar.Width > half) {
+                        bar = bar.X + bar.Width / 2D < axis
+                            ? new OfficeDataBarGeometry(bar.X, bar.Y, bar.Width - half, bar.Height)
+                            : new OfficeDataBarGeometry(bar.X + half, bar.Y, bar.Width - half, bar.Height);
+                    }
+                    double from = Math.Min(frame.Top, cellBottom + cellHeight), to = Math.Max(frame.Top - frame.Height, cellBottom), step = dataBar.LineWidth * 4D;
+                    // The dashes go on from one page of a divided cell to the next.
+                    for (double dash = frame.Top - Math.Floor((frame.Top - from) / step) * step; dash > to; dash -= step)
+                        FillVisible(dataBar.AxisColor, axis - half, dash - dataBar.LineWidth * 3D, dataBar.LineWidth, dataBar.LineWidth * 3D);
+                }
                 if (bar.Width > 0.001D && bar.Height > 0.001D) {
                     double left = cell.Viewport == null ? bar.X : Math.Max(cellX, bar.X);
                     double bottom = cell.Viewport == null ? bar.Y : Math.Max(cellBottom, bar.Y);
@@ -528,8 +540,24 @@ internal static partial class PdfWriter {
                         } else {
                             DrawRowFill(sb, dataBar.Color, left, bottom, right - left, top - bottom, artifact);
                         }
+                        if (dataBar.BorderColor is { } border) {
+                            double line = Math.Min(dataBar.LineWidth, Math.Min(bar.Width, bar.Height) / 2D);
+                            FillVisible(border, bar.X, bar.Y + bar.Height - line, bar.Width, line);
+                            FillVisible(border, bar.X, bar.Y, bar.Width, line);
+                            FillVisible(border, bar.X, bar.Y + line, line, bar.Height - line * 2D);
+                            FillVisible(border, bar.X + bar.Width - line, bar.Y + line, line, bar.Height - line * 2D);
+                        }
                         drawn = true;
                     }
+                }
+
+                // A cell that continues on another page shows the part of its bar that lies on this one.
+                void FillVisible(OfficeColor color, double x, double y, double width, double height) {
+                    double left = Math.Max(cellX, x), bottom = Math.Max(cellBottom, y);
+                    double right = Math.Min(cellX + cellWidth, x + width), top = Math.Min(cellBottom + cellHeight, y + height);
+                    if (right <= left || top <= bottom) return;
+                    DrawRowFill(sb, color, left, bottom, right - left, top - bottom, artifact);
+                    drawn = true;
                 }
             }
 

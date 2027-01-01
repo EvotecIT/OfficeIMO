@@ -573,15 +573,15 @@ namespace OfficeIMO.Tests {
             OfficeRasterImage quarter = new OfficeRasterImage(24, 24, OfficeColor.Transparent);
             OfficeRasterImage flag = new OfficeRasterImage(24, 24, OfficeColor.Transparent);
 
-            OfficeConditionalIconRenderer.DrawRaster(new OfficeRasterCanvas(circle), 3, 3, 18, OfficeConditionalIconKind.RedCircle, scale: 1D);
-            OfficeConditionalIconRenderer.DrawRaster(new OfficeRasterCanvas(arrow), 3, 3, 18, OfficeConditionalIconKind.GreenUpArrow, scale: 1D);
-            OfficeConditionalIconRenderer.DrawRaster(new OfficeRasterCanvas(rating), 3, 3, 18, OfficeConditionalIconKind.RatingFive, scale: 1D);
-            OfficeConditionalIconRenderer.DrawRaster(new OfficeRasterCanvas(quarter), 3, 3, 18, OfficeConditionalIconKind.QuarterOne, scale: 1D);
-            OfficeConditionalIconRenderer.DrawRaster(new OfficeRasterCanvas(flag), 3, 3, 18, OfficeConditionalIconKind.GreenFlag, scale: 1D);
+            OfficeConditionalIconRenderer.DrawRaster(new OfficeRasterCanvas(circle), 3, 3, 18, OfficeConditionalIconKind.RedCircle);
+            OfficeConditionalIconRenderer.DrawRaster(new OfficeRasterCanvas(arrow), 3, 3, 18, OfficeConditionalIconKind.GreenUpArrow);
+            OfficeConditionalIconRenderer.DrawRaster(new OfficeRasterCanvas(rating), 0, 0, 24, OfficeConditionalIconKind.RatingFive);
+            OfficeConditionalIconRenderer.DrawRaster(new OfficeRasterCanvas(quarter), 3, 3, 18, OfficeConditionalIconKind.QuarterOne);
+            OfficeConditionalIconRenderer.DrawRaster(new OfficeRasterCanvas(flag), 0, 0, 24, OfficeConditionalIconKind.GreenFlag);
 
             Assert.True(CountPixelsNear(circle, OfficeColor.FromRgb(214, 85, 50)) > 40);
             Assert.True(CountPixelsNear(arrow, OfficeColor.FromRgb(104, 164, 144)) > 30);
-            Assert.True(CountPixelsNear(rating, OfficeColor.FromRgb(104, 164, 144)) > 30);
+            Assert.True(CountPixelsNear(rating, OfficeColor.FromRgb(74, 125, 177)) > 30);
             Assert.True(CountPixelsNear(quarter, OfficeColor.FromRgb(80, 80, 80)) > 20);
             Assert.True(CountPixelsNear(flag, OfficeColor.FromRgb(104, 164, 144)) > 25);
             Assert.Equal(0, circle.GetPixel(0, 0).A);
@@ -595,22 +595,22 @@ namespace OfficeIMO.Tests {
         public void OfficeConditionalIconRenderer_AppendsReusableRatingAndQuarterSvgIcons() {
             var builder = new System.Text.StringBuilder();
 
-            OfficeConditionalIconRenderer.AppendSvg(builder, 2, 3, 18, OfficeConditionalIconKind.RatingThree, scale: 1D);
-            OfficeConditionalIconRenderer.AppendSvg(builder, 24, 3, 18, OfficeConditionalIconKind.QuarterTwo, scale: 1D);
-            OfficeConditionalIconRenderer.AppendSvg(builder, 46, 3, 18, OfficeConditionalIconKind.GreenFlag, scale: 1D);
+            OfficeConditionalIconRenderer.AppendSvg(builder, 2, 3, 18, OfficeConditionalIconKind.RatingThree);
+            OfficeConditionalIconRenderer.AppendSvg(builder, 24, 3, 18, OfficeConditionalIconKind.QuarterTwo);
+            OfficeConditionalIconRenderer.AppendSvg(builder, 46, 3, 18, OfficeConditionalIconKind.GreenFlag);
             string svg = builder.ToString();
 
             Assert.DoesNotContain("<rect", svg, StringComparison.Ordinal);
-            // Two polygons draw the rating star and flag; the quarter pie is a curved path.
+            // Polygons draw the rating bars and the flag; the quarter pie is a curved path.
             Assert.True(CountOccurrences(svg, "<polygon") >= 2, svg);
-            Assert.Contains("#EAC282", svg, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("#4A7DB1", svg, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("#68A490", svg, StringComparison.OrdinalIgnoreCase);
         }
 
         [Fact]
         public void OfficeConditionalIconRenderer_DrawsQuarterPieArcsAsCubicCurves() {
             var builder = new System.Text.StringBuilder();
-            OfficeConditionalIconRenderer.AppendSvg(builder, 0, 0, 18, OfficeConditionalIconKind.QuarterThree, scale: 1D);
+            OfficeConditionalIconRenderer.AppendSvg(builder, 0, 0, 18, OfficeConditionalIconKind.QuarterThree);
             string svg = builder.ToString();
 
             Assert.DoesNotContain("<polygon", svg, StringComparison.Ordinal);

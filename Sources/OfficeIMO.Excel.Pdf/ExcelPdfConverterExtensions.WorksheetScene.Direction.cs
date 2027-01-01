@@ -13,7 +13,7 @@ namespace OfficeIMO.Excel.Pdf {
             SheetCellReferences? references = source.CellReferences?.ReverseColumns();
             MergeLayoutData? merged = source.MergedCells == null ? null : new MergeLayoutData(rows, columns);
             Dictionary<(int Row, int Column), string>? fills = source.ConditionalFills == null ? null : ReverseCellVisuals(source.ConditionalFills.FillColors, columns);
-            Dictionary<(int Row, int Column), ConditionalDataBarCell>? bars = source.ConditionalFills == null ? null : ReverseCellVisuals(source.ConditionalFills.DataBars, columns);
+            Dictionary<(int Row, int Column), ExcelDataBar>? bars = source.ConditionalFills == null ? null : ReverseCellVisuals(source.ConditionalFills.DataBars, columns);
             Dictionary<(int Row, int Column), ConditionalIconCell>? icons = source.ConditionalFills == null ? null : ReverseCellVisuals(source.ConditionalFills.Icons, columns);
             if (merged != null) {
                 for (int row = 0; row < rows; row++) {
