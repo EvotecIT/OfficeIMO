@@ -9,7 +9,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             internal TableEditContext(OriginalPresentation original, LegacyPptWriter.LegacyPptWriterFontCatalog fonts,
                 LegacyPptWriter.LegacyPptWriterPictureBulletCatalog pictureBullets,
                 LegacyPptWriter.LegacyPptWriterInteractionCatalog interactions, PreservingInteractionContext interactionContext,
-                LegacyPptProjectionMap projectionMap, ShapeIdAllocator shapeIds) {
+                LegacyPptProjectionMap projectionMap, ShapeIdAllocator shapeIds, IReadOnlyList<string> slideNames) {
+                SlideNames = slideNames;
                 Original = original;
                 Fonts = fonts;
                 PictureBullets = pictureBullets;
@@ -26,6 +27,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             internal PreservingInteractionContext InteractionContext { get; }
             internal LegacyPptProjectionMap ProjectionMap { get; }
             internal ShapeIdAllocator ShapeIds { get; }
+            internal IReadOnlyList<string> SlideNames { get; }
         }
 
         /// <summary>
@@ -48,7 +50,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }
             OfficeXmlNode before = LegacyPptWriter.TableElementForWrite(context.Original.View.Resolve(current.Part.Name, original.XmlElement));
             OfficeXmlNode after = LegacyPptWriter.TableElementForWrite(current.Element);
-            copy = new TableCopyEdit(after, current.Part);
+            copy = new TableCopyEdit(after, current.Part, context.SlideNames);
             copy.Cells.AddRange(cells);
             copy.Borders.AddRange(borders);
             foreach (LegacyPptTableCell cell in shape.Table.Cells) {

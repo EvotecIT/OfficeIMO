@@ -68,7 +68,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 using var original = new OriginalPresentation(package, projectionMap);
                 var shapeIds = new ShapeIdAllocator(package);
                 var tableContext = new TableEditContext(original, textFonts, pictureBullets, interactionCatalog, interactionContext,
-                    projectionMap, shapeIds);
+                    projectionMap, shapeIds,
+                    // What PowerPoint counts from when the first slide has another number is not known.
+                    view.Presentation.Root.Attribute("firstSlideNum") is null or "1"
+                        ? view.SlideParts.Select(part => part.Name).ToArray() : Array.Empty<string>());
                 var pictureStore = new PreservingPictureStoreUpdate(package);
                 if (!TryBuildModifiedMasterPersistObjects(presentation, view, package,
                         projectionMap, rewritten, original, textFonts,
@@ -372,7 +375,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                             }
                         }
                         if (shape is PowerPointTable && (tableCopy != null || changedBounds.HasValue)) {
-                            tableCopy ??= new TableCopyEdit(LegacyPptWriter.TableElementForWrite(projected.Element), projected.Part);
+                            tableCopy ??= new TableCopyEdit(LegacyPptWriter.TableElementForWrite(projected.Element), projected.Part, tableContext.SlideNames);
                             tableCopy.Bounds = changedBounds;
                             GrowRows(tableContext, slideProjection, shapeProjection, projected, tableCopy);
                             changedBounds = tableCopy.Bounds;

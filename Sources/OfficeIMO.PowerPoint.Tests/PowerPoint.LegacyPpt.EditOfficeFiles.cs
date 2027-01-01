@@ -244,7 +244,7 @@ public class PowerPointLegacyPptEditOfficeFilesTests {
     }
 
     [Fact]
-    public void ALinkToASlideLeavesOutTheCopyThatCannotStateIt() {
+    public void TheCopyOfATableStatesALinkToASlideWithItsNumber() {
         using PowerPointDocument deck = Load(Read(Desktop));
         deck.Slides[0].Tables.Single().GetCell(0, 0).Runs[0].Hyperlink = new Uri("#slide-1", UriKind.Relative);
 
@@ -252,8 +252,10 @@ public class PowerPointLegacyPptEditOfficeFilesTests {
 
         using PowerPointDocument reloaded = Load(saved);
         Assert.Equal("#slide-1", reloaded.Slides[0].Tables.Single().GetCell(0, 0).Runs[0].Hyperlink?.OriginalString);
-        // The old copy would hide the link, as PowerPoint shows it instead of the cells.
-        Assert.Throws<InvalidOperationException>(() => TableCopy(saved));
+        // PowerPoint shows the copy instead of the cells, and writes such links in it with the number of the slide.
+        XElement link = TableCopy(saved).Descendants().Single(element => element.Name.LocalName == "hlinkClick");
+        Assert.Equal(("", "ppaction://hlinksldjump?num=1"),
+            (link.Attributes().Single(attribute => attribute.Name.LocalName == "id").Value, (string?)link.Attribute("action")));
     }
 
     [Fact]

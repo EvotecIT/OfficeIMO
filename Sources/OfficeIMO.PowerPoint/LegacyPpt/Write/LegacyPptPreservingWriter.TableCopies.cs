@@ -30,10 +30,15 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         private sealed class TableCopyEdit {
             private readonly OfficeXmlNode _table;
             private readonly LegacyPptPartView _slide;
+            private readonly IReadOnlyList<string> _slideNames;
 
-            internal TableCopyEdit(OfficeXmlNode table, LegacyPptPartView slide) {
+            /// <param name="table">The edited table.</param>
+            /// <param name="slide">The slide it is on.</param>
+            /// <param name="slideNames">The part names of the slides in their order, or none when links cannot state their numbers.</param>
+            internal TableCopyEdit(OfficeXmlNode table, LegacyPptPartView slide, IReadOnlyList<string> slideNames) {
                 _table = table;
                 _slide = slide;
+                _slideNames = slideNames;
             }
 
             /// <summary>Gets or sets the new place and size of the table.</summary>
@@ -187,9 +192,17 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     XElement copy = ToElement(paragraph);
                     foreach (XAttribute reference in copy.DescendantsAndSelf().Attributes()
                         .Where(attribute => attribute.Name.Namespace == RelationshipNamespace && attribute.Value.Length > 0)) {
-                        // Slides, pictures and sounds are parts of the presentation that the copy cannot refer to.
-                        if (!_slide.TryGetRelationship(reference.Value, out LegacyPptRelationshipView link) || !link.IsExternal) return false;
-                        reference.Value = AddRelationship(relationships, link);
+                        if (!_slide.TryGetRelationship(reference.Value, out LegacyPptRelationshipView link)) return false;
+                        if (link.IsExternal) {
+                            reference.Value = AddRelationship(relationships, link);
+                            continue;
+                        }
+                        // Pictures and sounds are parts of the presentation that the copy cannot refer to. Slides have their number instead.
+                        int number = !link.IsType(LegacyPptPackageView.SlideRelationshipType) || link.TargetPart.IsNone ? -1
+                            : _slideNames.ToList().IndexOf(link.TargetPart.Name);
+                        if (number < 0) return false;
+                        reference.Value = string.Empty;
+                        reference.Parent!.SetAttributeValue("action", PowerPointHyperlinkResolver.SlideJumpAction + "?num=" + Format(number + 1));
                     }
                     body.Add(copy);
                 }
