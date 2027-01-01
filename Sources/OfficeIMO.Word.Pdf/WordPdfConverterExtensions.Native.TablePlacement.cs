@@ -11,7 +11,8 @@ public static partial class WordPdfConverterExtensions {
         if (layout.Rows.Count == 0 || layout.Rows[0].Count == 0) return;
         if (layout.SkippedColumns > 0)
             style.HorizontalOffset += OfficeLength.Points(GetNativeSkippedStart(table,
-                ReadNativeGridEdges(table.Node()) is var grid && layout.SkippedColumns < grid.Length && grid[layout.SkippedColumns] > 0 ? grid[layout.SkippedColumns] / 20D : 18D, defaults));
+                ReadNativeGridEdges(table.Node()) is var grid && layout.SkippedColumns < grid.Length &&
+                GetNativeGridEdgePoints(grid[layout.SkippedColumns]) is > 0D and double stored ? stored : 18D, defaults));
         if (IsNativeFloatingTablePosition(GetNativeTablePosition(table))) {
             ApplyNativeLegacyFloatingTableHang(table, layout, style, containedTable);
             KeepNativeCellTextInsideBorders(layout, style);

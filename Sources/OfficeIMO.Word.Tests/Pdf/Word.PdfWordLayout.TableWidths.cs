@@ -260,6 +260,46 @@ public partial class Word {
         }
     }
 
+    // They settle the shared columns by the rules of a single table, also for merged cells and where they come to more than the whole.
+    [Theory]
+    [InlineData("1250,1250,2500", "4000,1000", 100D, 220D, 320D)]
+    [InlineData("3000,3000,1000", "3000,3000,1000", 234.1D, 154.1D, 388.2D)]
+    public void SaveAsPdf_PercentagesOfFixedTablesInARowFollowTheRulesOfOneTable(string shares, string others, double firstStep, double secondStep, double last) {
+        int[] second = others.Split(',').Select(int.Parse).ToArray();
+        string row = WidthRow("", second, "DEF", "pct");
+        if (second.Length == 2) row = row.Replace("w:w=\"4000\" w:type=\"pct\"/>", "w:w=\"4000\" w:type=\"pct\"/><w:gridSpan w:val=\"2\"/>");
+        string Table(string rows) => WidthTable("w:w=\"8000\" w:type=\"dxa\"", FixedColumns, new[] { 2000, 2000, 2000 }, rows);
+        string body = Table(WidthRow("", shares.Split(',').Select(int.Parse).ToArray(), "ABC", "pct")).Replace("</w:tbl><w:p/>", "</w:tbl>") + Table(row);
+        AssertWidthSteps(new[] { firstStep, secondStep }, WidthSteps(body, "ABC"));
+        AssertWidthSteps(new[] { last }, WidthSteps(body, second.Length == 2 ? "DE" : "DF"));
+    }
+
+    // No stored grid stops an export, wherever its columns without a width are.
+    [Theory]
+    [InlineData("1000,0", "dxa")]
+    [InlineData("0,1000", "dxa")]
+    [InlineData("0,0", "dxa")]
+    [InlineData("1000,0,1000", "dxa")]
+    [InlineData("0,0,1000", "dxa")]
+    [InlineData("1000,0,0", "dxa")]
+    [InlineData("1000,0", "pct")]
+    [InlineData("0,1000", "pct")]
+    [InlineData("0,0", "pct")]
+    [InlineData("1000,0,1000", "pct")]
+    [InlineData("0,0,1000", "pct")]
+    [InlineData("1000,0,0", "pct")]
+    public void SaveAsPdf_FixedTablesInARowTakeColumnsWithoutAStoredWidth(string columns, string type) {
+        int[] grid = columns.Split(',').Select(int.Parse).ToArray();
+        int[] Widths(params int[] values) => values.Take(grid.Length).ToArray();
+        string Table(string rows) => WidthTable("w:w=\"0\" w:type=\"auto\"", FixedColumns, grid, rows).Replace("</w:tbl><w:p/>", "</w:tbl>");
+        string body = Table(WidthRow("", Widths(2000, 1000, 3000), "ABC")) + Table(WidthRow("", Widths(2500, 2500, 1000), "DEF", type)) +
+            Table(WidthRow("<w:gridBefore w:val=\"1\"/>", Widths(2000, 1000).Skip(1).ToArray(), "G")) +
+            Table(WidthRow("<w:gridAfter w:val=\"" + (grid.Length - 1) + "\"/><w:wAfter w:w=\"500\" w:type=\"dxa\"/>", new[] { 1000 }, "H")) + "<w:p/>";
+        string texts = "ABC".Substring(0, grid.Length) + "DEF".Substring(0, grid.Length) + "GH";
+        IReadOnlyList<PdfLetter> letters = WidthLetters(body);
+        foreach (char text in texts) Assert.Single(letters, letter => letter.Value == text.ToString());
+    }
+
     // The margins that a cell of one of them sets itself widen the shared column for all, also when it is merged or the first
     // table's own width leaves the other columns less.
     [Theory]

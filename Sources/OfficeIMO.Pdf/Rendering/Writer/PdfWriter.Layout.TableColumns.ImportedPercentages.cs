@@ -1,6 +1,11 @@
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
+    /// <summary>The widths that a table of this style gives its columns without regard to content.</summary>
+    internal static double[] MeasureTableColumns(PdfTableStyle style, int columns, double frameWidth) =>
+        ResolveTableColumnLayout(new TableBlock(Array.Empty<PdfTableCell[]>(), OfficeAlignment.Left, style), new PdfCreateOptions(), style, columns,
+            frameWidth, fontSize: 10D, headerRowCount: 0, footerStartRowIndex: 0).Widths;
+
     /// <summary>Fits each percentage preference before the fractions become normalized allocation weights.</summary>
     private static bool TryResolveImportedPercentageFrameWidth(PdfTableStyle style, double[]? preferredWidths,
         double[]? minimumWidths, int columns, double gap, double availableWidth, out double width) {
