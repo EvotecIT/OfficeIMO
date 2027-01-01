@@ -14,6 +14,7 @@ internal sealed class ReportScope {
         ReportGroupResult? recordGroup = null, int? pageNumber = null, int? pageCount = null, int? horizontalPageNumber = null,
         bool isPageFooter = false) {
         _state = state;
+        Landscape = parent?.Landscape;
         Rows = rows;
         _name = name;
         _parent = parent;
@@ -27,9 +28,9 @@ internal sealed class ReportScope {
     internal static ReportScope Root(IReadOnlyDictionary<string, DataTable> datasets, CultureInfo culture,
         int maximumWork, IReadOnlyDictionary<string, ReportEvaluatedRecords>? evaluated = null, DateTime? printDate = null,
         IReadOnlyDictionary<string, object>? parameters = null, bool captureFlow = false, bool omitPageFields = false,
-        DateTimeOffset? dataRefreshedAt = null, ReportPreparedSubreports? childBands = null) =>
+        DateTimeOffset? dataRefreshedAt = null, ReportPreparedSubreports? childBands = null, TimeZoneInfo? printTimeZone = null) =>
         new(new ExecutionState(datasets, culture, maximumWork, evaluated, printDate, parameters, captureFlow, omitPageFields,
-            dataRefreshedAt, childBands),
+            dataRefreshedAt, childBands, printTimeZone),
             Array.Empty<DataRow>(), null, null);
 
     internal CultureInfo Culture => _state.Culture;
@@ -42,6 +43,8 @@ internal sealed class ReportScope {
     internal int? PageCount { get; }
     internal int HorizontalPageNumber { get; }
     internal bool IsPageFooter { get; }
+    internal TimeZoneInfo? PrintTimeZone => _state.PrintTimeZone;
+    internal bool? Landscape { get; private init; }
     internal string? GroupKey => _recordGroup?.Key;
     internal double? NumericGroupKey => _recordGroup?.NumericKey;
 
@@ -95,12 +98,12 @@ internal sealed class ReportScope {
 
     internal ReportScope WithFormulaLocals(IReadOnlyList<object?> values) =>
         new(_state, Rows, _name, _parent, _recordGroup, PageNumber, PageCount, HorizontalPageNumber, IsPageFooter) {
-            FormulaLocals = values, CurrentFieldValue = CurrentFieldValue
+            Landscape = Landscape, FormulaLocals = values, CurrentFieldValue = CurrentFieldValue
         };
 
     internal ReportScope WithCurrentFieldValue(object? value) =>
         new(_state, Rows, _name, _parent, _recordGroup, PageNumber, PageCount, HorizontalPageNumber, IsPageFooter) {
-            CurrentFieldValue = value
+            Landscape = Landscape, CurrentFieldValue = value
         };
 
     internal ReportScope ForPageFooter(DataRow? row) =>
@@ -140,8 +143,13 @@ internal sealed class ReportScope {
 
     internal ReportScope ForGroup(ReportGroupResult group) => new(_state, group.Rows, null, this, group);
 
+    internal ReportScope ForSection(ReportSection section) =>
+        new(_state, Rows, _name, _parent, _recordGroup, PageNumber, PageCount, HorizontalPageNumber, IsPageFooter) {
+            Landscape = section.Width > section.Height
+        };
+
     internal ReportScope ForPage(int number, int? count = null, int horizontal = 1) =>
-        new(_state, Rows, _name, _parent, _recordGroup, number, count, horizontal);
+        new(_state, Rows, _name, _parent, _recordGroup, number, count, horizontal) { Landscape = Landscape };
 
     // State belongs to the execution. A prepared report is reusable and may run
     // concurrently with different parameters and different random sequences.
@@ -295,7 +303,7 @@ internal sealed class ReportScope {
         internal ExecutionState(IReadOnlyDictionary<string, DataTable> tables, CultureInfo culture, int maximumWork,
             IReadOnlyDictionary<string, ReportEvaluatedRecords>? evaluated, DateTime? printDate, IReadOnlyDictionary<string, object>? parameters,
             bool captureFlow, bool omitPageFields, DateTimeOffset? dataRefreshedAt,
-            ReportPreparedSubreports? childBands) {
+            ReportPreparedSubreports? childBands, TimeZoneInfo? printTimeZone) {
             Datasets = tables.ToDictionary(pair => pair.Key,
                 pair => (IReadOnlyList<DataRow>)pair.Value.Rows.Cast<DataRow>().ToArray(), StringComparer.Ordinal);
             Culture = culture;
@@ -313,6 +321,7 @@ internal sealed class ReportScope {
             }
             PrintDate = printDate;
             RefreshedAt = dataRefreshedAt;
+            PrintTimeZone = printTimeZone;
             Parameters = parameters;
             CaptureFlow = captureFlow;
             OmitPageFields = omitPageFields;
@@ -324,6 +333,7 @@ internal sealed class ReportScope {
         internal CultureInfo? GregorianCulture { get; set; }
         internal DateTime? PrintDate { get; }
         internal DateTimeOffset? RefreshedAt { get; }
+        internal TimeZoneInfo? PrintTimeZone { get; }
         internal IReadOnlyDictionary<string, object>? Parameters { get; }
         internal bool CaptureFlow { get; }
         internal bool OmitPageFields { get; }

@@ -500,14 +500,6 @@ internal sealed partial class CrystalReportProgram {
         }
         source = source.Trim();
         if (kind == 0) {
-            if (isVersionEleven && !_isChild && source == "GroupSelection" && references == 0) {
-                Require(name.Length != 0 && _computedNames.Add(name)
-                    && metadata.Matches([11, 0, 255, 0, 0, 0, 1, 0, 0, 1, 255, 254])
-                    && formula.Matches(new byte[19]) && wrapper.Matches(new byte[4]), "GroupSelection display slot");
-                _computedFields.Add(ordinal, new CrystalComputedField(name, CrystalSavedFieldType.String, null,
-                    "GroupSelection requires the print context."));
-                return;
-            }
             if (isVersionFourteen && TryReadSharedNumber(ordinal, name, source, dependencies, metadata, formula, wrapper)) return;
             try {
                 ReadCalculatedField(ordinal, name, originalSource, dependencies, metadata, formula, wrapper, isVersionFourteen);
@@ -530,6 +522,8 @@ internal sealed partial class CrystalReportProgram {
         Require(nestedOrder || crossTabOrder || chartGridOrder || (expectedName.Length != 0
             && (name == expectedName || (kind is 1 or 2 && name == expectedName.Replace(' ', '_')))
             && _formulaSlots.Add(kind)), "Formula name or slot");
+        if (kind == 1) _recordSelectionText = originalSource;
+        if (kind == 2) _groupSelectionText = originalSource;
         Require(kind == 5
             ? metadata.Matches([6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8])
             : metadata.Matches([8, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2]), "Formula value metadata");

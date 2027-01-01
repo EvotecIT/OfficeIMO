@@ -128,6 +128,10 @@ internal sealed class CrystalFormulaTokens(string source, string name, bool basi
     internal ReportException Unsupported(int offset, string message) =>
         new("CRYSTAL_DATA_UNSUPPORTED", $"{name} at character {offset + 1}", message);
 
+    internal static bool IsPrintFunction(string word) => word.ToUpperInvariant() is
+        "DRILLDOWNGROUPLEVEL" or "RECORDSELECTION" or "GROUPSELECTION" or "CONTENTLOCALE" or "PRINTTIMEZONE"
+        or "DATATIMEZONE" or "CURRENTPAGEORIENTATION" or "CRPORTRAIT" or "CRLANDSCAPE";
+
     internal static string? DocumentProperty(string word) => word.ToUpperInvariant() switch {
         "REPORTTITLE" => "Report Title",
         "REPORTCOMMENTS" => "Report Comments",
@@ -139,7 +143,7 @@ internal sealed class CrystalFormulaTokens(string source, string name, bool basi
     };
 
     internal static bool IsReservedVariableWord(string value) =>
-        ReservedVariableWords.Contains(value) || IsDateRange(value) || IsScalarFunction(value) || DocumentProperty(value) is not null
+        ReservedVariableWords.Contains(value) || IsDateRange(value) || IsScalarFunction(value) || IsPrintFunction(value) || DocumentProperty(value) is not null
         || value.Equals("Split", StringComparison.OrdinalIgnoreCase) || value.Equals("Array", StringComparison.OrdinalIgnoreCase);
 
     private Token ReadNumber(char first, int start) {

@@ -11,6 +11,8 @@ internal sealed partial class CrystalReportProgram {
         bool RequiresDatabaseField = false, bool UsesScopedSummaries = false, bool RequiresReportSummary = false, bool DetachedSwitch = false, bool RequiresMissingColumn = false,
         bool UsesStatistics = false);
 
+    private string? _recordSelectionText;
+    private string? _groupSelectionText;
     private readonly Dictionary<int, DeclarativeSource> _declarativeFormulas = new();
     private readonly Dictionary<int, HashSet<string>> _readPassVariables = new();
     private readonly List<ReportReadPassNumber> _readPassNumbers = new();
@@ -89,7 +91,8 @@ internal sealed partial class CrystalReportProgram {
             || IsWord(first, "Previous") || IsWord(first, "Next") || adjacentNullProbe
             || IsWord(first, "OnFirstRecord") || IsWord(first, "OnLastRecord") || IsWord(first, "RecordNumber")
             || IsWord(first, "PageNofM") || IsWord(first, "PageNumber") || IsWord(first, "TotalPageCount")
-            || first.Kind == TokenKind.Word && CrystalFormulaTokens.DocumentProperty(first.Text) is not null
+            || first.Kind == TokenKind.Word && (CrystalFormulaTokens.DocumentProperty(first.Text) is not null
+                || CrystalFormulaTokens.IsPrintFunction(first.Text))
             || IsWord(first, "PrintDate") || IsWord(first, "PrintTime") || IsWord(first, "DataDate") || IsWord(first, "DataTime")
             || IsWord(first, "True") || IsWord(first, "False") || IsWord(first, "IsNull") || IsWord(first, "Not");
         if (formula.Remaining == 19 && formula.PeekByte(12) == 1 && formula.PeekByte(6) == 0
@@ -477,6 +480,17 @@ internal sealed partial class CrystalReportProgram {
                     var input = DeclarativeOperand((columns[0].field.Name, 0, columns[0].ordinal), Bind);
                     operands.Add(symbol, input);
                     return input;
+                }
+                if (kind == CrystalDeclarativeFormula.ReferenceKind.Selection) {
+                    string? selected = symbol == "RecordSelection" ? _recordSelectionText : _groupSelectionText;
+                    Require(selected is not null, "Missing selection formula");
+                    // XI can store selection text as a constant. Capture the source
+                    // only after validating the corresponding selection record.
+                    var usage = pending.UsesPrintPhase ? CrystalDeclarativeFormula.PrintFields.ExplicitPrint
+                        : CrystalDeclarativeFormula.PrintFields.None;
+                    Require(pending.UsesPrintPhase || isVersionEleven, "Selection text evaluation phase");
+                    return new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.String, false,
+                        (_, _) => selected, PrintUsage: usage);
                 }
                 if (kind == CrystalDeclarativeFormula.ReferenceKind.Document) {
                     if (operands.TryGetValue(symbol, out var property)) return property;

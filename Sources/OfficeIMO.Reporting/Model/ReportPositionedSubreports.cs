@@ -153,14 +153,14 @@ internal sealed class ReportPositionedSubreports {
         var tables = new Dictionary<string, DataTable>(StringComparer.Ordinal) { [dataset.Name] = input.Rows };
         int remainingWork = parent.RemainingWork;
         var scope = ReportScope.Root(tables, parent.Culture, remainingWork, printDate: parent.PrintDate,
-            parameters: input.Request.Parameters, dataRefreshedAt: parent.RefreshedAt);
+            parameters: input.Request.Parameters, dataRefreshedAt: parent.RefreshedAt, printTimeZone: parent.PrintTimeZone);
         var records = dataset.Execution?.Evaluate(input.Rows, scope, token);
         using var evaluatedTable = records?.Table;
         if (records is not null) {
             tables[dataset.Name] = records.Table;
             var evaluated = new Dictionary<string, ReportEvaluatedRecords>(StringComparer.Ordinal) { [dataset.Name] = records };
             scope = ReportScope.Root(tables, parent.Culture, scope.RemainingWork, evaluated, parent.PrintDate,
-                input.Request.Parameters, dataRefreshedAt: parent.RefreshedAt);
+                input.Request.Parameters, dataRefreshedAt: parent.RefreshedAt, printTimeZone: parent.PrintTimeZone);
         }
         if (number is not null) {
             var values = new Dictionary<DataRow, double>();

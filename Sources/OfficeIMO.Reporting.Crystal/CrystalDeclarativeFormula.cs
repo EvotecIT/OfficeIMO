@@ -19,7 +19,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
     [Flags]
     internal enum PrintFields { None = 0, PageNumber = 1, PageCount = 2, AdjacentRecord = 4, NumberCapture = 8, GroupSummary = 16, ReportSummary = 32, PrintDate = 64, DataRefresh = 128, ExplicitPrint = 256 }
     private const PrintFields PaginationFields = PrintFields.PageNumber | PrintFields.PageCount;
-    internal enum ReferenceKind { Field, Counter, ReportSummary, GroupName, Statistic, Document }
+    internal enum ReferenceKind { Field, Counter, ReportSummary, GroupName, Statistic, Document, Selection }
 
     internal sealed record Operand(CrystalSavedFieldType Type, bool RequiresDetailRows,
         Func<ReportScope, CancellationToken, object?> Value, int Depth = 1, PrintFields PrintUsage = PrintFields.None,
@@ -225,6 +225,14 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             if (_printProperty is null) {
                 if (Take(TokenKind.Word, "RecordNumber")) return ResolveReference("Record Number", ReferenceKind.Counter);
                 if (Take(TokenKind.Word, "PageNofM")) return ResolveReference("Page N of M", ReferenceKind.Counter);
+                if (Take(TokenKind.Word, "RecordSelection")) return ResolveReference("RecordSelection", ReferenceKind.Selection);
+                if (Take(TokenKind.Word, "GroupSelection")) return ResolveReference("GroupSelection", ReferenceKind.Selection);
+                if (Take(TokenKind.Word, "DrillDownGroupLevel"))
+                    return new Operand(CrystalSavedFieldType.Number, false, (_, _) => 0d, PrintUsage: PrintFields.ExplicitPrint, IsInteger: true);
+                if (Take(TokenKind.Word, "ContentLocale"))
+                    return new Operand(CrystalSavedFieldType.String, false, (scope, _) => scope.Culture.Name, PrintUsage: PrintFields.ExplicitPrint);
+                if (Take(TokenKind.Word, "PrintTimeZone")) return TimeZoneText(refresh: false);
+                if (Take(TokenKind.Word, "DataTimeZone")) return TimeZoneText(refresh: true);
                 if (_current.Kind == TokenKind.Word && CrystalFormulaTokens.DocumentProperty(_current.Text) is { } property) {
                     Advance();
                     return ResolveReference(property, ReferenceKind.Document);
@@ -522,6 +530,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                 Expect(TokenKind.Symbol, ")");
                 return grouped;
             }
+            if (AtWord("CurrentPageOrientation") || AtWord("crLandscape") || AtWord("crPortrait")) return ReadOrientation();
             var left = ReadValue(depth);
             if (Take(TokenKind.Word, "In")) return ReadMembership(left, depth);
             if (Take(TokenKind.Word, "Like")) return StringPattern(left, ReadValue(depth + 1), like: true);
