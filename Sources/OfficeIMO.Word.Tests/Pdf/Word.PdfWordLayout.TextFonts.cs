@@ -22,6 +22,18 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.StartsWith(font, FontOf(pdf, shown), StringComparison.Ordinal);
     }
 
+    // Arial has some of the shapes Calibri lacks, and Cambria others. Check marks come from the symbol font.
+    [Theory]
+    [InlineData("\u25A0", "Arial")]
+    [InlineData("\u25FB", "Cambria")]
+    [InlineData("\u25C6", "Cambria")]
+    [InlineData("\u2713", "SegoeUISymbol")]
+    public void SaveAsPdf_CharacterMissingFromTheTextFontComesFromTheFontWordUses(string character, string expected) {
+        if (!new[] { "Arial", "Calibri", "Cambria", "Segoe UI Symbol" }.All(name => PdfEmbeddedFontFamily.TryFromSystem(name, out _))) return;
+        using PdfPigDocument pdf = Render("<w:p><w:r><w:rPr><w:rFonts w:ascii=\"Calibri\" w:hAnsi=\"Calibri\"/></w:rPr><w:t>" + character + "</w:t></w:r></w:p>");
+        Assert.StartsWith(expected, FontOf(pdf, character), StringComparison.Ordinal);
+    }
+
     // A space with a character style is a text of that style, which the field shows as nothing.
     [Fact]
     public void SaveAsPdf_HeaderFieldShowsNothingForMarkedSpaces() {
