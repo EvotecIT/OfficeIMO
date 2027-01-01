@@ -30,6 +30,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             GroupElement = groupElement;
             GroupStyle = groupStyle;
             Cells = cells;
+            HasCells = cells.Count > 0;
             Height = height;
             IsHeader = isHeader;
             IsFooter = isFooter;
@@ -43,6 +44,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         internal IElement? GroupElement { get; }
         internal HtmlRenderBoxStyle? GroupStyle { get; set; }
         internal IReadOnlyList<TableCellLayout> Cells { get; private set; }
+        /// <summary>Whether the row was laid out with cells, also after they are dropped.</summary>
+        internal bool HasCells { get; }
         internal double Height { get; set; }
         internal double Baseline { get; set; }
         internal bool IsHeader { get; }
@@ -78,7 +81,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (_packedContent != null) foreach (TableCellLayout cell in Cells) cell.ReleaseVisuals();
         }
 
-        /// <summary>Drops the cells once the row is painted, so a long table does not hold them twice. Only its height is read after that.</summary>
+        /// <summary>Drops the cells once the row is painted, so a long table does not hold them twice. The borders of the table still read its height and whether it had cells.</summary>
         internal void ReleaseContent() {
             _packedContent = null;
             Cells = Array.Empty<TableCellLayout>();
