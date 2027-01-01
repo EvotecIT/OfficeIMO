@@ -42,7 +42,7 @@ public sealed class PowerPointOdpTextTests {
         PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);
         PowerPointTextBox shrunk = slide.AddTextBox("Shrunk words");
         slide.AddTextBox("One line");
-        shrunk.Paragraphs[0].Runs[0].FontSize = OfficeLength.Points(20D);
+        shrunk.Paragraphs[0].Runs[0].FontSize = OfficeLength.Points(19.3D);
         shrunk.Paragraphs[0].LineSpacing = OfficeLineSpacing.Multiple(1D);
         shrunk.TextAutoFit = PowerPointTextAutoFit.Normal;
         shrunk.TextAutoFitOptions = new PowerPointTextAutoFitOptions(70D, 20D);
@@ -55,15 +55,24 @@ public sealed class PowerPointOdpTextTests {
         using PowerPointDocument deck = PowerPointDocument.Load(stream);
 
         OdpDocument converted = deck.ConvertToOdpWithEvidence().Value;
-        using PowerPointDocument back = converted.ToPowerPoint();
-        using (PresentationDocument package = PresentationDocument.Open(new MemoryStream(back.ToBytes()), false))
-            Assert.Equal(A.TextWrappingValues.None, package.PresentationPart!.SlideParts.Single().Slide!.Descendants<A.BodyProperties>().Last().Wrap!.Value);
+        Assert.Equal(A.TextWrappingValues.None, ReadWrapping());
         OdpTextBox[] boxes = converted.Slides[0].Shapes.OfType<OdpTextBox>().ToArray();
         Assert.Equal(14D, boxes[0].Paragraphs[0].Runs[0].FontSize!.Value.ToPoints(), 2);
         Assert.Equal(0.8D, boxes[0].Paragraphs[0].LineSpacing!.Value.MultipleValue!.Value, 3);
         Assert.Null(boxes[0].WrapText);
         Assert.False(boxes[1].WrapText);
         Assert.True(boxes[1].AutoGrowWidth);
+
+        // Text wraps where a box may not grow any further.
+        boxes[1].WrapText = null;
+        boxes[1].TextBoxMaximumWidth = OfficeLength.Points(40D);
+        Assert.NotEqual(A.TextWrappingValues.None, ReadWrapping());
+
+        A.TextWrappingValues? ReadWrapping() {
+            using PowerPointDocument back = converted.ToPowerPoint();
+            using PresentationDocument package = PresentationDocument.Open(new MemoryStream(back.ToBytes()), false);
+            return package.PresentationPart!.SlideParts.Single().Slide!.Descendants<A.BodyProperties>().Last().Wrap?.Value;
+        }
     }
 
     [Fact]

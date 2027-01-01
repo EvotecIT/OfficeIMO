@@ -561,8 +561,8 @@ public static partial class PdfPowerPointConverterExtensions {
             estimate += PptCore.PowerPointTextMeasure.Width(run.Text, run.FontSize > 0D ? run.FontSize : line.FontSize, family, run.Bold);
         }
         if (!shown) return estimate;
-        double squeeze = line.Spans.Count == 0 ? 1D : line.Spans.Max(static span => Math.Abs(span.HorizontalScale));
-        return squeeze > 0.1D && squeeze < 1D ? width / squeeze : width;
+        // Gaps between the words keep their width.
+        return width + line.Spans.Sum(static span => Math.Abs(span.HorizontalScale) is > 0.1D and < 1D and var squeeze ? Math.Abs(span.Advance) * (1D / squeeze - 1D) : 0D);
     }
 
     /// <summary>

@@ -1921,7 +1921,8 @@ internal static partial class TextContentParser {
                     paintedText,
                     Math.Abs(charSpacing) <= 0.000001D && Math.Abs(wordSpacing) <= 0.000001D,
                     // A hyphen that divides a word belongs to the content of that word.
-                    GetActiveMcid() ?? (actualTextState is { IsSoftHyphen: true } && spans.Count > 0 ? spans[spans.Count - 1].MarkedContentId : null),
+                    GetActiveMcid() ?? (actualTextState is { IsSoftHyphen: true } && spans.Count > 0 && spans[spans.Count - 1].ContentStreamObjectNumber == CurrentContentStreamObjectNumber()
+                        ? spans[spans.Count - 1].MarkedContentId : null),
                     CurrentContentStreamObjectNumber(),
                     currentTextObjectOrderKey,
                     Matrix2D.Multiply(ctm, spanTextMatrix),

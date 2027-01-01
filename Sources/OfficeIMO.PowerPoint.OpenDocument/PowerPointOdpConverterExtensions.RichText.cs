@@ -131,7 +131,7 @@ public static partial class PowerPointOdpConverterExtensions {
                 targetParagraph.FontSize = Shrink(OfficeLength.Points(markSize), scale);
             }
             (double labelledSize, double fontSize) = ReadFontSizes(sourceParagraph, textBox);
-            ApplyPowerPointParagraphSpacing(layout, fontSize * scale, targetParagraph, placeholder);
+            ApplyPowerPointParagraphSpacing(layout, Shrink(OfficeLength.Points(fontSize), scale).ToPoints(), targetParagraph, placeholder);
             // PowerPoint shows no label, and counts no number, for a paragraph without text.
             if (inlineNodes.Any(static node => node.Text.Length > 0)) {
                 if (numbering.CreateMarker(layout) == null) lists.End();

@@ -44,7 +44,9 @@ public static partial class PowerPointOdpConverterExtensions {
         return (scale > 0D ? Math.Min(1D, scale) : 1D, reduction);
     }
 
-    private static OfficeLength Shrink(OfficeLength size, double scale) => scale < 1D ? OfficeLength.Points(Math.Max(1D, Math.Round(size.ToPoints() * scale, 1))) : size;
+    // PowerPoint shows shrunk text in whole points, with halves rounded up.
+    private static OfficeLength Shrink(OfficeLength size, double scale) =>
+        scale < 1D ? OfficeLength.Points(Math.Max(1D, Math.Floor(size.ToPoints() * scale + 0.5D + 1e-6D))) : size;
 
     private static void CopyTextPlacement(OdpShape source, PowerPointTextBox target) {
         switch (source.ReadGraphicProperty(OdfNamespaces.Draw + "textarea-vertical-align")) {
