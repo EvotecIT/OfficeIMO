@@ -247,6 +247,7 @@ public partial class WordSection {
         for (OfficeXmlNode current = first; current.Exists && current != boundary; current = current.NextSibling)
             CloneBlock(current, reference);
         OfficeXmlNode copy = body.InsertBefore(boundary.Clone(), reference);
+        WordContentParts.CopyDrawings(_document, copy);
 
         var section = new WordSection(_document, copy.Child(W, "pPr").Child(W, "sectPr"));
         sections.Insert(ordinal + 1, section);
@@ -254,9 +255,10 @@ public partial class WordSection {
         return section;
     }
 
-    private static void CloneBlock(OfficeXmlNode block, OfficeXmlNode reference) {
+    private void CloneBlock(OfficeXmlNode block, OfficeXmlNode reference) {
         OfficeXmlNode copy = block.Clone();
         WordTable.CopyGridNormalizationState(block, copy);
+        WordContentParts.CopyDrawings(_document, copy);
         block.Parent.InsertBefore(copy, reference);
     }
 

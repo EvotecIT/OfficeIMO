@@ -33,6 +33,7 @@ internal sealed partial class WordDocumentMerge {
             // Only this merge knows its copies, so it alone relates parts of the destination to them.
             (string, string) use = (destinationPart, PartCopier.Copy(part));
             if (!_copyRelationships.TryGetValue(use, out string? id)) {
+                PartCopier.CopyDiagramDrawing(source.Type, use.Item2, sourcePart, destinationPart, links);
                 id = destination.AddRelationship(destinationPart, source.Type, WordPackagePartCopier.RelationshipTarget(destinationPart, use.Item2),
                     id: OfficeOpcEditablePackage.RandomRelationshipId());
                 _copyRelationships.Add(use, id);

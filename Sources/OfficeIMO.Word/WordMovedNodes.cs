@@ -106,7 +106,9 @@ namespace OfficeIMO.Word {
                         id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
                 } else if (CopiedPart(relationship) is { } part) {
                     // A chart, diagram or embedded object from another package: the copy takes its own parts along.
-                    id = to.AddPartRelationship(relationship.Type, copier!.Copy(part.PartName));
+                    string copied = copier!.Copy(part.PartName);
+                    copier.CopyDiagramDrawing(relationship.Type, copied, from.PartName, to.PartName);
+                    id = to.AddPartRelationship(relationship.Type, copied);
                 } else {
                     id = null;
                 }
