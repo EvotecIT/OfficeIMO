@@ -8,11 +8,10 @@ public sealed class ReportParameter {
     internal ReportParameter(string name, Type valueType, double? minimum = null, double? maximum = null,
         int? maxLength = null, IEnumerable<ReportParameterChoice>? choices = null, bool isOptional = false,
         bool allowsMultipleValues = false, bool allowsRange = false, bool allowsCustomValues = false,
-        string? prompt = null, (string Field, int Ordinal)? lookup = null) {
+        Source source = default) {
         Name = name;
         ValueType = valueType;
-        Prompt = prompt;
-        Lookup = lookup;
+        Declaration = source;
         Minimum = minimum;
         Maximum = maximum;
         MaxLength = maxLength;
@@ -28,12 +27,17 @@ public sealed class ReportParameter {
     public string Name { get; }
 
     /// <summary>Gets the stored prompt text, or null when no constant prompt is available. It may contain sensitive text.</summary>
-    public string? Prompt { get; }
+    public string? Prompt => Declaration.Prompt;
 
     /// <summary>Gets the qualified field that supplies the prompt choices when the declaration identifies one.</summary>
-    public string? LookupField => Lookup?.Field;
+    public string? LookupField => Declaration.Lookup?.Field;
 
-    internal (string Field, int Ordinal)? Lookup { get; }
+    /// <summary>Gets whether the declaration binds to a command or procedure. Null means the binding is unknown.</summary>
+    public bool? IsCommandParameter => Declaration.IsCommandParameter;
+
+    internal readonly record struct Source(string? Prompt, (string Field, int Ordinal)? Lookup = null, bool? IsCommandParameter = null);
+
+    internal Source Declaration { get; }
 
     /// <summary>Gets the normalized CLR type of an individual value or range endpoint.</summary>
     public Type ValueType { get; }
@@ -64,12 +68,12 @@ public sealed class ReportParameter {
     internal (object Value, bool IsFixed)? SavedValue { get; private init; }
 
     internal ReportParameter WithSavedValue(object value, bool isFixed) =>
-        new(Name, ValueType, Minimum, Maximum, MaxLength, _choices, AllowsNull, AllowsMultipleValues, AllowsRange, AllowsCustomValues, Prompt, Lookup) {
+        new(Name, ValueType, Minimum, Maximum, MaxLength, _choices, AllowsNull, AllowsMultipleValues, AllowsRange, AllowsCustomValues, Declaration) {
             SavedValue = (value, isFixed), IsDateOnly = IsDateOnly, RejectsEmptyText = RejectsEmptyText
         };
 
     internal ReportParameter WithNullAllowed() =>
-        new(Name, ValueType, Minimum, Maximum, MaxLength, _choices, isOptional: true, AllowsMultipleValues, AllowsRange, AllowsCustomValues, Prompt, Lookup) {
+        new(Name, ValueType, Minimum, Maximum, MaxLength, _choices, isOptional: true, AllowsMultipleValues, AllowsRange, AllowsCustomValues, Declaration) {
             SavedValue = SavedValue, IsDateOnly = IsDateOnly, RejectsEmptyText = RejectsEmptyText
         };
 

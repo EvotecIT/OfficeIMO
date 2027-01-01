@@ -70,7 +70,7 @@ public static partial class CrystalReport {
                 foreach (var field in report.Fields) Add("Field", field.Name);
                 foreach (var parameter in report.Parameters) {
                     Add("Parameter", parameter.Name);
-                    if (parameter.Lookup is { } lookup) Bound(lookup.Field, (0, lookup.Ordinal));
+                    if (parameter.Declaration.Lookup is { } lookup) Bound(lookup.Field, (0, lookup.Ordinal));
                 }
                 foreach (var formula in report.Formulas) {
                     Add("Formula", formula.Name);
@@ -117,7 +117,7 @@ public static partial class CrystalReport {
                 foreach (var item in report.UnplacedObjects) Item(item);
                 for (int i = 0; i < report.Subreports.Count; i++) {
                     var child = report.Subreports[i];
-                    foreach (var link in child.Links) Operand(link.Source);
+                    foreach (var link in child.Bindings) Bound(link.SourceReference, ((int)link.SourceKind, link.SourceOrdinal));
                     if (child.Definition is { } nested) Visit(FormattableString.Invariant($"{scope}/Subreports[{i}]"), nested);
                 }
 

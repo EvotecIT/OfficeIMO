@@ -53,6 +53,8 @@ public sealed partial class CrystalReportProgramTests {
                 .. DayExpression(DaySubtraction, 1, 0), .. Field("Amount", CrystalSavedFieldType.Currency),
                 .. SqlExpressionDeclaration("Balance", "`Accounts`.`Amount`")
             ]);
+            using var linked = LinkedDetailReport(linkTable: "All.Rows", linkField: "Line.Amount").Report;
+            File.WriteAllBytes(Path.Combine(folder, "Binding.rpt"), linked.ToArray());
             File.WriteAllBytes(Path.Combine(folder, "Sql.rpt"), operands.ToArray());
             File.WriteAllBytes(Path.Combine(folder, "Choices.rpt"), choices.ToArray());
             File.WriteAllBytes(Path.Combine(directory, "Decl.rpt"), main.ToArray());
@@ -73,12 +75,16 @@ public sealed partial class CrystalReportProgramTests {
             Assert.NotEmpty(all.Single(item => item.RelativePath == "Bad.rpt").Blockers["Load"]);
 
             var filtered = CrystalReport.Search(directory, "liNES.", recurse: true);
-            Assert.Equal(7, filtered.Count);
+            Assert.Equal(8, filtered.Count);
             var matching = Assert.Single(filtered, item => item.References.Count > 0);
             Assert.Equal("Linked.RPT", Path.GetFileName(matching.RelativePath));
             Assert.Contains(matching.References, item => item.Scope == "Report/Subreports[0]" && item.Name == "Lines.Amount");
             Assert.All(CrystalReport.Search(directory, "Hidden", recurse: true), item => Assert.Empty(item.References));
             var nested = CrystalReport.Search(directory, recurse: true);
+            var binding = nested.Single(item => Path.GetFileName(item.RelativePath) == "Binding.rpt");
+            Assert.Equal(new[] { "All.Rows", "Items" }, binding.References.Where(r => r.Kind == "Table")
+                .Select(r => r.Name).OrderBy(n => n, StringComparer.Ordinal));
+            Assert.Contains(binding.References, r => r.Kind == "Field" && r.Name == "All.Rows.Line.Amount");
             var sql = nested.Single(item => Path.GetFileName(item.RelativePath) == "Sql.rpt");
             Assert.Equal(new[] { "Accounts", "Items" }, sql.References.Where(r => r.Kind == "Table")
                 .Select(r => r.Name).OrderBy(n => n, StringComparer.Ordinal));

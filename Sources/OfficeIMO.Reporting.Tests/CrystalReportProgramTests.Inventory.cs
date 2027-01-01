@@ -31,6 +31,8 @@ public sealed partial class CrystalReportProgramTests {
         Assert.True(inputs[3].IsDateOnly && !inputs[3].AllowsRange);
         Assert.Equal(typeof(DateTime), inputs[3].ValueType);
         Assert.False(inputs[4].AllowsMultipleValues);
+        Assert.True(inputs[4].IsCommandParameter);
+        Assert.All(inputs.Take(4), parameter => Assert.False(parameter.IsCommandParameter));
         Assert.All(inputs, input => Assert.False(input.IsOptional));
     }
 
@@ -46,6 +48,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.False(inputs[0].IsDateOnly);
         Assert.Equal(typeof(double), inputs[1].ValueType);
         Assert.All(inputs, input => Assert.False(input.IsOptional));
+        Assert.All(inputs, input => Assert.True(input.IsCommandParameter));
         source.Position = 0;
         var error = Assert.Throws<NotSupportedException>(() => CrystalReport.Load(source));
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", Assert.IsType<ReportException>(error.InnerException).Code);

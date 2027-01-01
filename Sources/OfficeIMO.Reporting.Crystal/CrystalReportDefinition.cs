@@ -162,6 +162,7 @@ public sealed class CrystalSubreport {
         ObjectName = invocation.Site.ObjectName;
         SectionOrdinal = invocation.Site.SectionOrdinal;
         OnDemand = invocation.IsOnDemand;
+        Bindings = invocation.Links;
         Links = new ReportReadOnlyList<(string, string)>(invocation.Links.Select(link => (link.SourceReference, link.ParameterName)));
         Definition = definition;
     }
@@ -174,6 +175,7 @@ public sealed class CrystalSubreport {
     public int SectionOrdinal { get; }
     /// <summary>Whether the child is normally opened on demand.</summary>
     public bool OnDemand { get; }
+    internal IReadOnlyList<CrystalSubreportLink> Bindings { get; }
     /// <summary>Source references paired with destination parameter names in link order.</summary>
     public IReadOnlyList<(string Source, string Parameter)> Links { get; }
     /// <summary>Child metadata, or null if the child could not be read.</summary>

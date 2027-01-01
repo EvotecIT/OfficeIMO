@@ -84,7 +84,10 @@ public sealed partial class CrystalReportDefinition {
                 Check(at, "Name", x.Name, y.Name);
                 Check(at, "Placement", (x.ObjectName, x.SectionOrdinal), (y.ObjectName, y.SectionOrdinal));
                 Check(at, "OnDemand", x.OnDemand, y.OnDemand);
-                Values(at, "Links", x.Links, y.Links);
+                Items(at, "Links", x.Bindings, y.Bindings, (location, first, second) =>
+                    Check(location, "Links",
+                        (first.SourceReference, first.SourceKind, first.SourceOrdinal, first.ParameterName, first.SelectionField),
+                        (second.SourceReference, second.SourceKind, second.SourceOrdinal, second.ParameterName, second.SelectionField)));
                 if (x.Definition is { } before && y.Definition is { } after) Report(at, before, after);
                 else Change(at, "Definition", "Unresolved");
             });
@@ -113,7 +116,8 @@ public sealed partial class CrystalReportDefinition {
         private void Parameter(string path, ReportParameter a, ReportParameter b) {
             Check(path, "Name", a.Name, b.Name);
             Check(path, "Prompt", a.Prompt, b.Prompt);
-            Check(path, "LookupField", a.Lookup, b.Lookup);
+            Check(path, "LookupField", a.Declaration.Lookup, b.Declaration.Lookup);
+            Check(path, "IsCommandParameter", a.IsCommandParameter, b.IsCommandParameter);
             Check(path, "ValueType", (a.ValueType, a.IsDateOnly), (b.ValueType, b.IsDateOnly));
             Check(path, "Constraints", (a.AllowsNull, a.AllowsMultipleValues, a.AllowsRange, a.RestrictsToChoices, a.AllowsCustomValues, a.RejectsEmptyText),
                 (b.AllowsNull, b.AllowsMultipleValues, b.AllowsRange, b.RestrictsToChoices, b.AllowsCustomValues, b.RejectsEmptyText));

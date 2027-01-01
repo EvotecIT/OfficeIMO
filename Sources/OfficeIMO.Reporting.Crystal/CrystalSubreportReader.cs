@@ -457,7 +457,7 @@ internal sealed partial class CrystalSubreportReader {
         ClaimItem();
         return CrystalParameterReader.ReadDeclaration(record,
             childBand.HasValue ? Array.Empty<CrystalDatabaseField>() : _rootFieldDeclarations, _limits,
-            ref _remainingCharacters, ref _remainingItems, out _, allowLinkedProfile: true, childBand: childBand, isChild: childBand.HasValue,
+            ref _remainingCharacters, ref _remainingItems, allowLinkedProfile: true, childBand: childBand, isChild: childBand.HasValue,
             lookupByDeclaration: true, fieldSelection: fieldSelection);
     }
 

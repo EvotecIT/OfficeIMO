@@ -37,7 +37,7 @@ internal static class CrystalParameterReader {
     internal static ReportParameter ReadInventoryParameter(CrystalRecordReader record, IReadOnlyList<CrystalDatabaseField> fields,
         LegacyImportLimits limits, ref int characters, ref int items, int inventoryMajor, HashSet<string> names) {
         var declaration = ReadDeclaration(record, fields, limits, ref characters, ref items,
-            out _, allowLinkedProfile: false, childBand: null, isChild: false, allowModernOptional: inventoryMajor == 14,
+            allowLinkedProfile: false, childBand: null, isChild: false, allowModernOptional: inventoryMajor == 14,
             lookupByDeclaration: true, inventoryMajor: inventoryMajor);
         Require(names.Add(declaration.Parameter.Name)
             && (declaration.RetainedAlias is null || names.Add(declaration.RetainedAlias)), "Duplicate report parameter or caption");
@@ -48,7 +48,7 @@ internal static class CrystalParameterReader {
         IReadOnlyList<CrystalDatabaseField> fields, LegacyImportLimits limits, ref int remainingCharacters, ref int remainingItems,
         IReadOnlyDictionary<int, CrystalSubreportLink>? parameterLinks, ReportBandKind? childBand, bool isChild, bool isVersionFourteen) {
         var declaration = ReadDeclaration(record, fields, limits, ref remainingCharacters, ref remainingItems,
-            out bool usesCommandBinding, allowLinkedProfile: parameterLinks is not null, childBand: childBand, isChild: isChild,
+            allowLinkedProfile: parameterLinks is not null, childBand: childBand, isChild: isChild,
             allowModernOptional: isVersionFourteen && !isChild, allowProcedure: isVersionFourteen && !isChild,
             fieldSelection: isVersionFourteen && parameterLinks is { Count: 1 } && parameterLinks.Values.Single().SelectionField.HasValue);
         if (parameterLinks is not null) {
@@ -58,12 +58,12 @@ internal static class CrystalParameterReader {
                 "Linked child parameter identity");
             Require(declaration.RetainedAlias is null || link!.MatchesParentAlias(declaration.RetainedAlias), "Linked child parameter alias");
         }
-        return (declaration.Parameter, new CrystalParameterBinding(declaration.Identifier, usesCommandBinding));
+        return (declaration.Parameter, new CrystalParameterBinding(declaration.Identifier, declaration.Parameter.IsCommandParameter == true));
     }
 
     internal static (int Identifier, ReportParameter Parameter, string? RetainedAlias) ReadDeclaration(CrystalRecordReader record,
         IReadOnlyList<CrystalDatabaseField> fields, LegacyImportLimits limits, ref int remainingCharacters,
-        ref int remainingItems, out bool usesCommandBinding, bool allowLinkedProfile, ReportBandKind? childBand, bool isChild,
+        ref int remainingItems, bool allowLinkedProfile, ReportBandKind? childBand, bool isChild,
         bool allowModernOptional = false, bool lookupByDeclaration = false, int inventoryMajor = 0, bool allowProcedure = false, bool fieldSelection = false) {
         var metadata = record.ReadRecord(0x0071, 0x0700);
         string name = metadata.ReadName(limits.MaxTextCharacters, ref remainingCharacters);
@@ -247,19 +247,16 @@ internal static class CrystalParameterReader {
             && Guid.TryParseExact(promptGroup.Substring(prefix.Length), "B", out _)
             && (boundedCommand || compactNumeric || compactXi ? record.Matches([0, 0]) : record.Matches([0, 0, 0, isOptional ? (byte)1 : (byte)0])),
             "Parameter prompt group or optional behavior");
-        usesCommandBinding = commandBinding == 2;
-        (string Field, int Ordinal)? source = lookup.Length == 0 ? null : (lookup, lookupIndex);
+        var source = new ReportParameter.Source(promptLabel, lookup.Length == 0 ? null : (lookup, lookupIndex), commandBinding == 2);
         return (identifier, type switch {
             6 => new ReportParameter(name, typeof(double), isOptional: optionalNumber || modernList, minimum: minimum, maximum: maximum,
-                choices: labeledChoices, allowsMultipleValues: xiMultiple || modernList, allowsCustomValues: suggestions,
-                prompt: promptLabel, lookup: source),
-            7 => new ReportParameter(name, typeof(decimal), prompt: promptLabel, lookup: source),
+                choices: labeledChoices, allowsMultipleValues: xiMultiple || modernList, allowsCustomValues: suggestions, source: source),
+            7 => new ReportParameter(name, typeof(decimal), source: source),
             9 => new ReportParameter(name, typeof(DateTime), isOptional: optionalDate, allowsRange: optionalDate,
-                prompt: promptLabel, lookup: source) { IsDateOnly = optionalDate || compactXi },
-            15 => new ReportParameter(name, typeof(DateTime), prompt: promptLabel, lookup: source),
+                source: source) { IsDateOnly = optionalDate || compactXi },
+            15 => new ReportParameter(name, typeof(DateTime), source: source),
             _ => new ReportParameter(name, typeof(string), maxLength: 65534, choices: labeledChoices, isOptional: optionalText,
-                allowsMultipleValues: optionalText || xiMultiple, allowsRange: xiTextRange, allowsCustomValues: optionalText,
-                prompt: promptLabel, lookup: source)
+                allowsMultipleValues: optionalText || xiMultiple, allowsRange: xiTextRange, allowsCustomValues: optionalText, source: source)
         }, retainedFooterAlias || spacedCaption || rangeCaption ? storedName : null);
     }
 

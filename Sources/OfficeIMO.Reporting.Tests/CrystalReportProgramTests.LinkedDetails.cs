@@ -172,7 +172,8 @@ public sealed partial class CrystalReportProgramTests {
 
     private static (MemoryStream Report, int DefinitionBytes) LinkedDetailReport(string? conflict = null, int ordinal = 2,
         bool localize = false, bool delivery = false, byte fieldEvaluation = 0, bool unusedDependency = false,
-        byte[]? childSelection = null, string? filter = null, string? language = null) {
+        byte[]? childSelection = null, string? filter = null, string? language = null,
+        string linkTable = "Lines", string linkField = "LineNum") {
         string suppression = filter ?? (delivery && !unusedDependency ? "{Items.Code}=0 AND {Lines.DeliveryCount}=0" : "{Items.Code}=0");
         byte[] visibility = Record(0x0077, Record(0x0076,
             Record(0x0071, Name("Section_Visibility"), [8, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2]),
@@ -186,7 +187,7 @@ public sealed partial class CrystalReportProgramTests {
             .. (conflict == "Formula" ? Calculated("Line", "{Different.LineNum}", CrystalSavedFieldType.Number, false, true,
                 [Reference("Different.LineNum", 0, 2)]) : [])];
         byte[] root = [.. DeclarativeDefinition(codeType: countType, extraFormulas: formulas,
-            extraFields: [.. Field("LineNum", CrystalSavedFieldType.Int32),
+            extraFields: [.. Field(linkField, CrystalSavedFieldType.Int32),
                 .. (delivery ? Field("DeliveryCount", countType) : []),
                 .. (localize ? Field("Locale", CrystalSavedFieldType.Int32) : [])]),
             .. (conflict == "Embedded text" ? Record(0x00c4, Reference("Different.LineNum", 0, 2), new byte[10], Word(2), [0]) : []),
@@ -194,7 +195,7 @@ public sealed partial class CrystalReportProgramTests {
             .. LinkedDetailAreaFormat(),
             .. Record(0x0095, Record(0x008c, Dword(400), Word(0), Word(1), Name("DetailSerials"))),
             .. LinkedDetailSectionFormat(),
-            .. LinkedObject("Serials", 1, childSelection is null ? 21 : 0, Reference("Lines.LineNum", 0, ordinal), detail: true,
+            .. LinkedObject("Serials", 1, childSelection is null ? 21 : 0, Reference(linkTable + "." + linkField, 0, ordinal), detail: true,
                 extraLink: localize ? Record(0x0106, Word(22), Reference("@LineLanguage", 1, 8), Word(1)) : null),
             .. Record(0x0096), .. Record(0x0087)];
         byte[] child = [.. Record(0x0064, Word(12), new byte[5], Name("Serial detail")),

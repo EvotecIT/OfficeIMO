@@ -35,7 +35,7 @@ internal sealed partial class RdlReader {
             string? prompt = Optional(element, "Prompt") is { } text && TryReadConstant(text, typeof(string), out object? label)
                 ? label as string : null;
             var parameter = new ReportParameter(name, type, choices: ReadChoices(element, type), isOptional: HasTrueValue(element, "Nullable"),
-                allowsMultipleValues: list, prompt: prompt) {
+                allowsMultipleValues: list, source: new ReportParameter.Source(prompt)) {
                 RejectsEmptyText = type == typeof(string) && !HasTrueValue(element, "AllowBlank")
             };
             parameters.Add(ReadDefault(element, type, list) is { } value ? parameter.WithSavedValue(value, isFixed: false) : parameter);
