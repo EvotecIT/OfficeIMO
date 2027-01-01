@@ -16,6 +16,7 @@ internal static class HtmlRenderScrollableOverflow {
             // text, images and running snapshots do not widen the body flow.
             if (visual is HtmlRenderSemanticGroup { Role: HtmlRenderSemanticGroupRole.Artifact } margin
                 && margin.Source?.StartsWith("@page @", StringComparison.Ordinal) == true) continue;
+            if (visual.PaintProjectionIdentity is HtmlRenderLayoutEngine.ColumnBoxPart { IsBesideColumns: true }) continue;
             OfficeTransform current = visual is HtmlRenderEffectGroup effect ? effect.Transform.Then(transform) : transform;
             IReadOnlyList<HtmlRenderVisual>? children = Children(visual);
             bool addedClip = false;

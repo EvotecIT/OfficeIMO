@@ -179,6 +179,8 @@ public sealed class PdfRedactionApplyResult : IPdfEditOutput {
     PdfLoadOptions? IPdfEditOutput.EditReadOptions => EditReadOptions;
     internal byte[] PdfBytes => _pdf;
     internal PdfLoadOptions? EditReadOptions => _readOptions;
+    /// <summary>What the check read of the rewritten file.</summary>
+    internal PdfRedactionReadPages? ReadPages { get; init; }
 
     /// <summary>Throws when the rewritten artifact did not pass every configured evidence check.</summary>
     public PdfRedactionApplyResult ThrowIfUnverified() {

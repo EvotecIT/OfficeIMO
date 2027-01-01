@@ -22,19 +22,25 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (!context.HasFloats || !EstablishesIndependentFloatContext(style)) return style;
         double height = Math.Max(ResolveTextLineMetrics(string.Empty, style).Height, style.ExplicitHeight ?? 0D);
         InlineFloatBand band = context.ResolveUsableBand(ref y, height);
-        while (Math.Max(minimumOuterWidth ?? 0D,
-            ResolveBoxWidth(Math.Max(1D, band.Width - style.MarginLeft - style.MarginRight), style)
-                + style.MarginLeft + style.MarginRight) > band.Width + 0.0001D) {
+        (double Left, double Right) margins = MarginsBeside(band);
+        while (Math.Max((minimumOuterWidth ?? 0D) - style.MarginLeft - style.MarginRight,
+            ResolveBoxWidth(Math.Max(1D, width - margins.Left - margins.Right), style)) > width - margins.Left - margins.Right + 0.0001D) {
             double next = context.NextBottomAfter(y);
             if (next <= y + 0.0001D) break;
             y = next;
             band = context.ResolveUsableBand(ref y, height);
+            margins = MarginsBeside(band);
         }
         if (band.Left <= 0D && band.Right >= width) return style;
         HtmlRenderBoxStyle placed = style.Clone();
-        placed.MarginLeft += band.Left;
-        placed.MarginRight += width - band.Right;
+        placed.MarginLeft = margins.Left;
+        placed.MarginRight = margins.Right;
         return placed;
+
+        // Floats can stand in the margins of the box, which only its border box avoids.
+        (double Left, double Right) MarginsBeside(InlineFloatBand room) => (
+            room.Left <= 0D ? style.MarginLeft : Math.Max(style.MarginLeft, room.Left),
+            room.Right >= width ? style.MarginRight : Math.Max(style.MarginRight, width - room.Right));
     }
 
     private sealed class InlineFloatContext {
