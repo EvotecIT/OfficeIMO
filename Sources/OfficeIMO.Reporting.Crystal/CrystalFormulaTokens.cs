@@ -20,6 +20,7 @@ internal sealed class CrystalFormulaTokens(string source, string name, bool basi
         "BeforeReadingRecords", "WhileReadingRecords", "WhilePrintingRecords", "EvaluateAfter"
     };
     private static readonly HashSet<string> ScalarFunctions = new(StringComparer.OrdinalIgnoreCase) {
+        "ToXMLColumn", "ToXMLRow", "ToXMLData",
         "UpperCase", "UCase", "LowerCase", "LCase", "ProperCase", "Trim", "TrimLeft", "TrimRight", "LTrim", "RTrim",
         "Space", "Left", "Right", "Mid", "Replace", "InStr", "InStrRev", "Length", "Len", "AscW", "ChrW",
         "DayOfWeek", "WeekDay", "WeekdayName", "MonthName", "Day", "Month", "Year", "Hour", "Minute", "Second",

@@ -98,7 +98,8 @@ internal sealed partial class CrystalDeclarativeFormula {
                     if (level == 0) return false;
                     level--;
                 } else if (level == 0) {
-                    if (token is { Kind: TokenKind.Symbol, Text: "," or ";" }) return false;
+                    if (token is { Kind: TokenKind.Symbol, Text: "," or ";" }
+                        || token.Kind == TokenKind.Word && token.Text.ToUpperInvariant() is "ELSE" or "THEN" or "CASE" or "DEFAULT") return false;
                     if (token is { Kind: TokenKind.Symbol, Text: "=" or "<>" or "<" or ">" or "<=" or ">=" }
                         || token.Kind == TokenKind.Word && token.Text.ToUpperInvariant() is "LIKE" or "IN" or "AND" or "OR" or "NOT" or "XOR" or "EQV" or "IMP")
                         return true;

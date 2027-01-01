@@ -317,18 +317,20 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
         private Operand ReadIf(int depth) {
             var test = ReadCondition(depth + 1);
             Expect(TokenKind.Word, "Then");
-            var positive = ReadValue(depth + 1);
-            var negative = Take(TokenKind.Word, "Else") ? ReadValue(depth + 1) : DefaultConditionalResult(positive.Type);
+            var positive = ReadArgumentValue(depth + 1);
+            var negative = Take(TokenKind.Word, "Else") ? ReadArgumentValue(depth + 1) : DefaultConditionalResult(positive.Type);
             return Conditional(test, positive, negative);
         }
+
+        private Operand ReadArgumentValue(int depth) => BooleanArgument() ? ReadBoolean(depth) : ReadValue(depth);
 
         private Operand ReadImmediateConditional(int depth) {
             Expect(TokenKind.Symbol, "(");
             var test = ReadCondition(depth + 1);
             Expect(TokenKind.Symbol, ",");
-            var positive = ReadValue(depth + 1);
+            var positive = ReadArgumentValue(depth + 1);
             Expect(TokenKind.Symbol, ",");
-            var negative = ReadValue(depth + 1);
+            var negative = ReadArgumentValue(depth + 1);
             Expect(TokenKind.Symbol, ")");
             return Conditional(test, positive, negative, evaluateBoth: true);
         }

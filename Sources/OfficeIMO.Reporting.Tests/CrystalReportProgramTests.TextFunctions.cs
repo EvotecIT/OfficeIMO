@@ -77,6 +77,20 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Fact]
+    public void XmlFormulaFragmentsKeepNestedTextAndUseFixedInvariantNumbers() {
+        var formula = ReadLabelFunction("ToXMLData(ToXMLRow(ToXMLColumn({Items.Label})"
+            + " + ToXMLColumn(DateTime(2007,1,1,12,0,0)) + ToXMLColumn({Items.Label} = 'A&B')))");
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Label", typeof(string));
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), new CultureInfo("de-DE", false), 300000);
+        Assert.Equal("<data><row><column>A&B</column><column>39083.5000000000</column><column>True</column></row></data>",
+            formula.Evaluate(scope.WithRecord(rows.Rows.Add("A&B")), default));
+        Assert.Null(formula.Evaluate(scope.WithRecord(rows.Rows.Add(DBNull.Value)), default));
+        var tooLong = scope.WithRecord(rows.Rows.Add(new string('x', 65530)));
+        Assert.Equal("CRYSTAL_FORMULA_RANGE", Assert.Throws<ReportException>(() => formula.Evaluate(tooLong, default)).Code);
+    }
+
+    [Fact]
     public void CurrencyTextAndClockChangesUseTheSuppliedValuesAndRejectUnresolvedLocalTimes() {
         using var rows = new DataTable();
         rows.Columns.Add("Items.Label", typeof(string));

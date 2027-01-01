@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using OfficeIMO.Reporting.Model;
 using FieldType = OfficeIMO.Reporting.Crystal.CrystalSavedFieldType;
@@ -9,9 +10,36 @@ internal sealed partial class CrystalDeclarativeFormula {
     private sealed partial class Parser {
         private const int MaxCharacters = CrystalFormulaTokens.MaximumStringCharacters;
 
+        // The Xcelsius functions wrap scalar text. Nested calls compose fragments
+        // verbatim. The formula evaluator never parses or dispatches their content.
+        private static readonly NumberFormatInfo XmlNumbers = NumberFormatInfo.ReadOnly(
+            new NumberFormatInfo { NumberGroupSeparator = string.Empty });
+
+        private Operand XmlFragment(string function, Operand[] inputs) {
+            Require(inputs.Length == 1 && (inputs[0].Type is FieldType.Number or FieldType.Currency
+                or FieldType.String or FieldType.Boolean || IsDateType(inputs[0].Type)), "Expected a scalar XML value.");
+            string name = _name;
+            string tag = function switch { "TOXMLCOLUMN" => "column", "TOXMLROW" => "row", _ => "data" };
+            return Call(FieldType.String, inputs, (args, _, _) => {
+                string text = args[0] switch {
+                    string value => value,
+                    bool flag => flag ? "True" : "False",
+                    DateTime date when date.Year >= 100 => FormatNumber(date.ToOADate(), XmlNumbers, name, 10, null),
+                    double or decimal => FormatNumber(args[0], XmlNumbers, name, 10, null),
+                    _ => throw OutOfRange(name)
+                };
+                if (text.Length > MaxCharacters - 5 - 2 * tag.Length) throw StringTooLong(name);
+                return "<" + tag + ">" + text + "</" + tag + ">";
+            });
+        }
+
         private Operand TextFunction(string function, Operand[] inputs) {
             string name = _name;
             switch (function) {
+                case "TOXMLCOLUMN":
+                case "TOXMLROW":
+                case "TOXMLDATA":
+                    return XmlFragment(function, inputs);
                 case "LOOKSLIKE":
                     Signature(inputs, FieldType.String, FieldType.String);
                     return Call(FieldType.Boolean, inputs, (args, scope, token) =>

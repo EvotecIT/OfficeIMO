@@ -52,7 +52,7 @@ internal sealed partial class CrystalDeclarativeFormula {
             if (_current.Kind != TokenKind.Symbol || _current.Text != ")") {
                 do {
                     Require(arguments.Count < MaximumArguments, "The function has too many arguments.");
-                    arguments.Add(ReadValue(depth + 1));
+                    arguments.Add(ReadArgumentValue(depth + 1));
                 } while (Take(TokenKind.Symbol, ","));
             }
             return arguments.ToArray();
