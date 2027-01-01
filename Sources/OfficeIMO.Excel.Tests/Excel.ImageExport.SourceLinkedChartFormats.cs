@@ -354,6 +354,24 @@ public class ExcelSourceLinkedChartFormatTests {
         Assert.Contains(">Third is 30<", svg);
     }
 
+    // Excel goes by the cells, also when the chart refers to them as text.
+    [Fact]
+    public void ChartAxis_ShowsDatesInTheFormatOfTheirCells() {
+        using var document = ExcelDocument.Create(new MemoryStream());
+        var sheet = document.AddSheet("Months");
+        sheet.Cell(1, 1).Value("Month"); sheet.Cell(1, 2).Value("Sales");
+        for (int month = 1; month <= 3; month++) {
+            sheet.Cell(month + 1, 1).Value(new DateTime(2025, month, 1)).NumberFormat("mmm yyyy");
+            sheet.Cell(month + 1, 2).Value(month * 10);
+        }
+        sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new ExcelChartOptions { Row = 6, Column = 1 });
+
+        string svg = System.Text.Encoding.UTF8.GetString(sheet.Range("A6:J28").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes);
+
+        Assert.Contains(">Feb 2025<", svg);
+        Assert.DoesNotContain("45689", svg);
+    }
+
     private static ExcelDocument EditStylesheet(ExcelDocument document, Action<DocumentFormat.OpenXml.Spreadsheet.Stylesheet> edit) =>
         SdkPackageSnapshot.EditAndLoad(document, package => edit(package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!));
 }

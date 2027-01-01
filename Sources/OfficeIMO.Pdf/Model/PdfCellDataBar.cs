@@ -11,6 +11,15 @@ public sealed class PdfCellDataBar {
     /// <summary>Fill color used for the data bar.</summary>
     public global::OfficeIMO.OfficeColor Color { get; set; } = global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.9D, 0.9D, 0.9D);
 
+    /// <summary>The color the bar fades to, or null for a bar of one color.</summary>
+    internal global::OfficeIMO.OfficeColor? EndColor { get; set; }
+
+    /// <summary>Whether the bar fades from right to left.</summary>
+    internal bool FadesLeft { get; set; }
+
+    /// <summary>The space between the bar and the edges of its cell in points, or null for the padding of the cell.</summary>
+    internal (double Left, double Top, double Right, double Bottom)? Margins { get; set; }
+
     /// <summary>Filled width as a 0..1 fraction of the cell content width.</summary>
     public double Ratio {
         get => _ratio;
@@ -39,6 +48,9 @@ public sealed class PdfCellDataBar {
     public PdfCellDataBar Clone() {
         return new PdfCellDataBar {
             Color = Color,
+            EndColor = EndColor,
+            FadesLeft = FadesLeft,
+            Margins = Margins,
             Ratio = Ratio,
             StartRatio = StartRatio
         };

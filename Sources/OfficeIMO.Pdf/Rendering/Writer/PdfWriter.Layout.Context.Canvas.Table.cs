@@ -119,6 +119,7 @@ internal static partial class PdfWriter {
 
                         DrawTableCellDataBars(
                             sb,
+                            currentPage!.Shadings,
                             style,
                             cells,
                             rowIndex,

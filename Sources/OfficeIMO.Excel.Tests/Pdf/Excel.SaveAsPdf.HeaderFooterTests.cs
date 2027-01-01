@@ -253,39 +253,115 @@ public partial class Excel {
     }
 
     [Fact]
-    public void SaveAsPdf_ExcelWorkbook_Warns_For_Mixed_Worksheet_HeaderFooter_Formatting() {
-        string workbookPath = Path.Combine(_directoryWithFiles, "ExcelPdfHeaderFooterMixedFormatting.xlsx");
+    public void SaveAsPdf_ExcelWorkbook_FormatsEachPartOfAHeader() {
+        using ExcelDocument document = ExcelDocument.Create(new ExcelCreateOptions { FirstSheetName = "Parts" });
+        ExcelSheet sheet = document.Sheets[0];
+        sheet.Cell(1, 1).Value("Body");
+        sheet.PageSetup.Header.Left.Text = "Plain";
+        sheet.PageSetup.Header.Center.Text = "&\"-,Bold\"&16Annual &\"-,Regular\"&KFF0000report &P";
+        sheet.PageSetup.Header.Right.Text = "&UUnder";
 
-        var options = new ExcelPdfExportOptions {
-            IncludeSheetHeadings = false,
-            HeaderRowCount = 0,
-            PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(320)),
-            Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(54))
-        };
+        PdfCore.PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new ExcelPdfExportOptions());
 
-        byte[] bytes;
-        PdfCore.PdfDocumentConversionResult result;
-        using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "MixedFormatting" })) {
-            ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).Value("MixedFormattingBody");
-            sheet.PageSetup.Header.Left.Text = "&KFF0000Red Left";
-            sheet.PageSetup.Header.Center.Text = "Plain Center";
-            sheet.PageSetup.Footer.Center.Text = "Plain Footer";
-            document.Save();
+        Assert.DoesNotContain(result.Warnings, warning => warning.Code == "worksheet-header-footer-formatting" || warning.Code == "font-family-substitution" && warning.Message.Contains("'-'"));
+        using PdfPigDocument pdf = PdfPigDocument.Open(new MemoryStream(result.ToBytes()));
+        var words = pdf.GetPage(1).GetWords().ToDictionary(word => word.Text, word => word.Letters[0]);
+        Assert.Equal(11D, words["Plain"].PointSize, 1);
+        Assert.Equal(16D, words["Annual"].PointSize, 1);
+        Assert.Contains("Bold", words["Annual"].FontName);
+        Assert.Equal(16D, words["report"].PointSize, 1);
+        Assert.DoesNotContain("Bold", words["report"].FontName);
+        Assert.Equal((1D, 0D, 0D), ToRgb(words["1"]));
+        Assert.Equal((0D, 0D, 0D), ToRgb(words["Annual"]));
 
-            result = document.ConvertToPdfWithEvidence(options);
-            bytes = result.ToBytes();
+        static (double, double, double) ToRgb(UglyToad.PdfPig.Content.Letter letter) {
+            var color = letter.Color.ToRGBValues();
+            return ((double)color.r, (double)color.g, (double)color.b);
         }
+    }
 
-        using PdfPigDocument pdf = PdfPigDocument.Open(new MemoryStream(bytes));
-        string text = pdf.GetPage(1).Text;
-        Assert.Contains("Red Left", text);
-        Assert.Contains("Plain Center", text);
-        Assert.Contains("MixedFormattingBody", text);
+    // Text of one formatting is a plain line in the PDF, and other text is set piece by piece.
+    [Theory]
+    [InlineData("&CMiddle")]
+    [InlineData("&C&14Middle")]
+    public void SaveAsPdf_ExcelWorkbook_KeepsHeaderAndFooterTextAroundTabs(string center) {
+        using ExcelDocument document = ExcelDocument.Create(new ExcelCreateOptions { FirstSheetName = "Tabs" });
+        ExcelSheet sheet = document.Sheets[0];
+        sheet.Cell(1, 1).Value("Body");
+        sheet.PageSetup.Header.Left.Text = "First\tSecond";
+        sheet.PageSetup.Header.Center.Text = center.Substring(2);
+        sheet.PageSetup.Footer.Left.Text = "Third\tFourth";
+        sheet.PageSetup.Footer.Center.Text = center.Substring(2);
 
-        string rawPdf = PdfOperatorSearchText.From(bytes);
-        Assert.DoesNotContain("1 0 0 rg", rawPdf, StringComparison.Ordinal);
-        Assert.Contains(result.Warnings, warning => warning.Source == "MixedFormatting" && warning.Code == "worksheet-header-footer-formatting");
+        using PdfPigDocument pdf = PdfPigDocument.Open(new MemoryStream(document.ToPdf().ToBytes()));
+
+        string[] words = pdf.GetPage(1).GetWords().Select(word => word.Text).ToArray();
+        Assert.All(new[] { "First", "Second", "Third", "Fourth" }, word => Assert.Contains(word, words));
+    }
+
+    [Fact]
+    public void SaveAsPdf_ExcelWorkbook_ScalesTheLinesOfFormattedHeadersAndFooters() {
+        using ExcelDocument document = ExcelDocument.Create(new ExcelCreateOptions { FirstSheetName = "Lines" });
+        ExcelSheet sheet = document.Sheets[0];
+        sheet.Cell(1, 1).Value("Body");
+        sheet.PageSetup.Scale = 50;
+        sheet.PageSetup.Header.Left.Text = "&Uone\ntwo";
+        sheet.PageSetup.Footer.Left.Text = "&Uthree\nfour";
+
+        using PdfPigDocument pdf = PdfPigDocument.Open(new MemoryStream(document.ToPdf().ToBytes()));
+
+        var lines = pdf.GetPage(1).GetWords().ToDictionary(word => word.Text, word => word.Letters[0].StartBaseLine.Y);
+        // 1.2 times half of 11 points.
+        Assert.Equal(6.6D, lines["one"] - lines["two"], 1);
+        Assert.Equal(6.6D, lines["three"] - lines["four"], 1);
+    }
+
+    [Theory]
+    [InlineData(true, 5.5D, 7D)]
+    [InlineData(false, 11D, 14D)]
+    public void SaveAsPdf_ExcelWorkbook_ScalesHeadersWithTheSheet(bool scales, double side, double center) {
+        using ExcelDocument document = ExcelDocument.Create(new ExcelCreateOptions { FirstSheetName = "Scaled" });
+        ExcelSheet sheet = document.Sheets[0];
+        sheet.Cell(1, 1).Value("Body");
+        sheet.PageSetup.Scale = 50;
+        sheet.PageSetup.ScaleHeaderFooterWithDocument = scales;
+        sheet.PageSetup.Header.Left.Text = "Side";
+        sheet.PageSetup.Header.Center.Text = "&14Center";
+        sheet.PageSetup.Footer.Left.Text = "Low";
+
+        using PdfPigDocument pdf = PdfPigDocument.Open(new MemoryStream(document.ToPdf().ToBytes()));
+        var page = pdf.GetPage(1);
+        var words = page.GetWords().ToDictionary(word => word.Text, word => word.Letters[0]);
+        Assert.Equal(side, words["Side"].PointSize, 1);
+        Assert.Equal(center, words["Center"].PointSize, 1);
+        // The tops of all sections are 0.3 inches from the edge, so larger text has a lower baseline. The ascent of Aptos is 1.01 and its descent 0.275.
+        Assert.Equal((center - side) * 1.01D, words["Side"].StartBaseLine.Y - words["Center"].StartBaseLine.Y, 0.1D);
+        Assert.InRange(page.Height - 21.6D - 0.95D - side * 1.01D - words["Side"].StartBaseLine.Y, -0.1D, 0.1D);
+        Assert.InRange(words["Low"].StartBaseLine.Y - 21.6D - 2.45D - side * 0.275D, -0.1D, 0.1D);
+    }
+
+    // Excel prints a wide and a narrow area of a sheet, and their headers, at the scale the wide one needs to fit. That was
+    // measured for areas that are too wide; areas that are too high follow the same rule.
+    [Theory]
+    [InlineData("A1:X20,A1:L20", 0U)]
+    [InlineData("A1:L20,A1:X20", 1U)]
+    [InlineData("A1:B20,A1:B120", 1U)]
+    public void SaveAsPdf_ExcelWorkbook_PrintsAllAreasOfASheetAtOneScale(string areas, uint pagesHigh) {
+        using ExcelDocument document = ExcelDocument.Create(new ExcelCreateOptions { FirstSheetName = "Areas" });
+        ExcelSheet sheet = document.Sheets[0];
+        for (int column = 1; column <= 24; column++) sheet.Cell(1, column).Value("C" + column);
+        sheet.Cell(120, 1).Value("End");
+        sheet.PageSetup.PrintArea = areas;
+        sheet.PageSetup.FitToWidth = 1;
+        sheet.PageSetup.FitToHeight = pagesHigh;
+        sheet.PageSetup.Header.Left.Text = "Side";
+
+        using PdfPigDocument pdf = PdfPigDocument.Open(new MemoryStream(document.ToPdf().ToBytes()));
+
+        double[] sizes = pdf.GetPages().SelectMany(page => page.GetWords().Where(word => word.Text is "Side" or "C1")).Select(word => word.Letters[0].PointSize).ToArray();
+        Assert.Equal(4, sizes.Length);
+        Assert.InRange(sizes[0], 3D, 8D);
+        Assert.All(sizes, size => Assert.Equal(sizes[0], size, 1));
     }
 
     [Fact]
