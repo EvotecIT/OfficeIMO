@@ -55,7 +55,8 @@ public static partial class WordPdfConverterExtensions {
                         OfficeXmlNode cellProperties = cell.WChild("tcPr");
                         if (cellProperties.WChild("hMerge").Exists) return null;
                         int end = column + Math.Max(1, WordXml.ParseInt32(cellProperties.ChildVal("gridSpan")) ?? 1);
-                        if (end >= grid.Length) return null;
+                        // A cell over columns without a stored width has no edges of its own to share.
+                        if (end >= grid.Length || grid[end] == grid[column]) return null;
                         OfficeXmlNode width = cellProperties.WChild("tcW");
                         if (GetNativeTableCellPreferredWidthPercent(width) is { } fraction) percentages.Add((grid[column], grid[end], fraction));
                         double? points = WordTableWidthNative.AbsoluteCellPoints(width);

@@ -260,6 +260,32 @@ public partial class Word {
         }
     }
 
+    // No stored grid stops an export, wherever its columns without a width are.
+    [Theory]
+    [InlineData("1000,0", "dxa")]
+    [InlineData("0,1000", "dxa")]
+    [InlineData("0,0", "dxa")]
+    [InlineData("1000,0,1000", "dxa")]
+    [InlineData("0,0,1000", "dxa")]
+    [InlineData("1000,0,0", "dxa")]
+    [InlineData("1000,0", "pct")]
+    [InlineData("0,1000", "pct")]
+    [InlineData("0,0", "pct")]
+    [InlineData("1000,0,1000", "pct")]
+    [InlineData("0,0,1000", "pct")]
+    [InlineData("1000,0,0", "pct")]
+    public void SaveAsPdf_FixedTablesInARowTakeColumnsWithoutAStoredWidth(string columns, string type) {
+        int[] grid = columns.Split(',').Select(int.Parse).ToArray();
+        int[] Widths(params int[] values) => values.Take(grid.Length).ToArray();
+        string Table(string rows) => WidthTable("w:w=\"0\" w:type=\"auto\"", FixedColumns, grid, rows).Replace("</w:tbl><w:p/>", "</w:tbl>");
+        string body = Table(WidthRow("", Widths(2000, 1000, 3000), "ABC")) + Table(WidthRow("", Widths(2500, 2500, 1000), "DEF", type)) +
+            Table(WidthRow("<w:gridBefore w:val=\"1\"/>", Widths(2000, 1000).Skip(1).ToArray(), "G")) +
+            Table(WidthRow("<w:gridAfter w:val=\"" + (grid.Length - 1) + "\"/><w:wAfter w:w=\"500\" w:type=\"dxa\"/>", new[] { 1000 }, "H")) + "<w:p/>";
+        string texts = "ABC".Substring(0, grid.Length) + "DEF".Substring(0, grid.Length) + "GH";
+        IReadOnlyList<PdfLetter> letters = WidthLetters(body);
+        foreach (char text in texts) Assert.Single(letters, letter => letter.Value == text.ToString());
+    }
+
     // The margins that a cell of one of them sets itself widen the shared column for all, also when it is merged or the first
     // table's own width leaves the other columns less.
     [Theory]
