@@ -227,15 +227,19 @@ internal static partial class PdfWriter {
             lineHeights.AddRange(wrap.LineHeights);
             lineBoxHeights.AddRange(wrap.LineHeights);
             for (int lineIndex = firstNewLineIndex; lineIndex < lines.Count; lineIndex++) {
-                lineAlignments.Add(paragraph.Alignment);
+                // Distributed text stretches every line, and centers a line with nothing to stretch.
+                bool distributes = paragraph.Alignment == OfficeAlignment.Distribute;
+                lineAlignments.Add(!distributes ? paragraph.Alignment
+                    : lines[lineIndex].Any(segment => segment.LeadingSpace && segment.LeadingSpaceIsExpandable) ? OfficeAlignment.Justify : OfficeAlignment.Center);
                 bool firstParagraphLine = lineIndex == firstNewLineIndex;
                 lineXOffsets.Add(firstParagraphLine ? alignmentFrame.FirstLineX : alignmentFrame.X);
                 lineWidths.Add(firstParagraphLine ? alignmentFrame.FirstLineWidth : alignmentFrame.Width);
                 // Only a justified line reads the policy, so other lines keep their segments.
-                if (paragraph.Alignment != OfficeAlignment.Justify) continue;
+                if (lineAlignments[lineIndex] != OfficeAlignment.Justify) continue;
                 List<RichSeg> line = lines[lineIndex];
                 var justification = new RichLineJustificationPolicy(paragraphStyle,
                     lineIndex == firstNewLineIndex + wrap.Lines.Count - 1, line.Any(segment => segment.EndsWithHardBreak));
+                if (distributes) justification = justification with { ExplicitBreaks = true, LastLine = true };
                 for (int segment = 0; segment < line.Count; segment++)
                     line[segment] = line[segment].WithJustificationPolicy(justification);
             }

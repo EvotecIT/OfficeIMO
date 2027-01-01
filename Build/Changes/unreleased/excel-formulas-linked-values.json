@@ -1,0 +1,9 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.Excel.Pdf"
+  ],
+  "description": "Formulas that read another workbook calculate from the values stored with its link, in `Calculate()` and when a PDF is exported. Cells the link doesn't store, and functions such as `COUNTIF` that Excel only calculates while the other workbook is open, keep their saved result.",
+  "pr": 0
+}

@@ -247,6 +247,9 @@ namespace OfficeIMO.Excel {
         /// </summary>
         public IReadOnlyList<string> RowFields { get; }
 
+        /// <summary>What the style of the pivot table tells apart.</summary>
+        internal ExcelPivotTableParts? Parts { get; set; }
+
         /// <summary>
         /// Gets column field names.
         /// </summary>

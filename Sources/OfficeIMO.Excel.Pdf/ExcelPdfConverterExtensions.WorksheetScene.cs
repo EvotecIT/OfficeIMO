@@ -314,6 +314,10 @@ namespace OfficeIMO.Excel.Pdf {
                 bar.LineWidth *= scale;
             }
             ApplyWorksheetCellInsets(style, plan.SheetName, data, options, scale);
+            if (data.Styles != null) {
+                ApplyWorksheetIndents(style, plan, data, options, scale);
+                style.CellLinePlacements = CreateCellLinePlacements(plan, data, options, scale);
+            }
             style.FontSize = global::OfficeIMO.OfficeLength.Points(GetDefaultTableFontSize(options) * scale);
             style.HeaderFontSize = style.FontSize;
             style.FooterFontSize = style.FontSize;

@@ -126,7 +126,7 @@ namespace OfficeIMO.Excel {
 
         private bool TryCollectAggregateArea(ExcelSheet sheet, int top, int left, int bottom, int right, FormulaHiddenRows hidden, bool ignoreNested,
             List<FormulaArgumentValue> values, ref int budget) {
-            if (hidden == FormulaHiddenRows.Include) return TryCollectAggregateRows(sheet, top, left, bottom, right, ignoreNested, values, ref budget);
+            if (hidden == FormulaHiddenRows.Include || sheet._linkedSheet != null) return TryCollectAggregateRows(sheet, top, left, bottom, right, ignoreNested, values, ref budget);
             // Hidden rows are left out before anything in them is calculated.
             int first = top, last = GetStoredRangeBottom(sheet, top, left, bottom, right);
             for (int row = top; row <= last; row++) {

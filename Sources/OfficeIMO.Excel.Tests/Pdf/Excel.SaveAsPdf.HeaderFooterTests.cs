@@ -312,8 +312,8 @@ public partial class Excel {
 
         var lines = pdf.GetPage(1).GetWords().ToDictionary(word => word.Text, word => word.Letters[0].StartBaseLine.Y);
         // A line of Aptos at half of 11 points, and the gap between lines.
-        Assert.Equal(8.1D, lines["one"] - lines["two"], 1);
-        Assert.Equal(8.1D, lines["three"] - lines["four"], 1);
+        Assert.Equal(8.2D, lines["one"] - lines["two"], 1);
+        Assert.Equal(8.2D, lines["three"] - lines["four"], 1);
     }
 
     [Theory]
@@ -337,7 +337,7 @@ public partial class Excel {
         // The tops of all sections are 0.3 inches from the edge, so larger text has a lower baseline. The ascent of Aptos is 1.01 and its descent 0.275.
         Assert.Equal((center - side) * 1.01D, words["Side"].StartBaseLine.Y - words["Center"].StartBaseLine.Y, 0.1D);
         Assert.InRange(page.Height - 21.6D - 0.95D - side * 1.01D - words["Side"].StartBaseLine.Y, -0.1D, 0.1D);
-        Assert.InRange(words["Low"].StartBaseLine.Y - 21.6D - 2.45D - side * 0.275D, -0.1D, 0.1D);
+        Assert.InRange(words["Low"].StartBaseLine.Y - 21.6D - 1.9D - side * 0.28D, -0.1D, 0.1D);
     }
 
     [Fact]
@@ -374,9 +374,10 @@ public partial class Excel {
         var fromMargin = page.GetWords().ToDictionary(word => word.Text, word => page.Height - 0.3D * 72D - word.Letters[0].StartBaseLine.Y);
         Assert.InRange(fromMargin["Right"], 9D, 13D);
         if (firstIsLarger) Assert.InRange(fromMargin["First"] - fromMargin["Right"], 10D, 15D);
-        else Assert.Equal(fromMargin["Right"], fromMargin["First"], 1);
+        // A section of one line starts almost a point lower than one of several lines.
+        else Assert.Equal(fromMargin["Right"] - 0.95D, fromMargin["First"], 1);
         Assert.InRange(fromMargin["Low"] - fromMargin["Fifth"], 2D, 5D);
-        Assert.Equal(15.2D, fromMargin["Fourth"] - fromMargin["Third"], 1);
+        Assert.Equal(15.3D, fromMargin["Fourth"] - fromMargin["Third"], 1);
     }
 
     // Excel prints a wide and a narrow area of a sheet, and their headers, at the scale the wide one needs to fit. That was

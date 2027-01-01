@@ -81,7 +81,7 @@ namespace OfficeIMO.Excel.Pdf {
                     }
                     if (region != null) continue;
                     var insets = GetWorksheetCellInsets(options, plan.SheetName, data.CellReferences, row, column);
-                    if (style?.WrapText == true || style?.ShrinkToFit == true || style?.TextRotation is int rotation && rotation != 0) continue;
+                    if (style?.WrapsLines == true || style?.ShrinkToFit == true || style?.TextRotation is int rotation && rotation != 0) continue;
                     if (data.ConditionalFills?.Icons.ContainsKey((row, column)) == true) continue;
                     double available = columnWidths[column] - 2D * WorksheetCellPaddingX;
                     if (value is string text) {
@@ -99,7 +99,7 @@ namespace OfficeIMO.Excel.Pdf {
                             result.Overflows.Add(new WorksheetTextOverflow(row, column, start, columnLeft[Math.Max(column, last) + 1] - start, OfficeAlignment.Center));
                             continue;
                         }
-                        double textWidth = measurer.Measure(GetAllCellTextParts(data, row, column, displayed, style)) + GetIndentWidth(style, measurer);
+                        double textWidth = measurer.Measure(GetAllCellTextParts(data, row, column, displayed, style)) + GetIndentWidth(plan, style);
                         if (textWidth <= available) continue;
                         TryAddTextOverflow(result, data, row, column, columns, columnLeft, textWidth - available,
                             virtualRightRoom, style);
@@ -111,8 +111,7 @@ namespace OfficeIMO.Excel.Pdf {
                     // explicit inset instead defines the drawable area in the rendered table.
                     if (!insets.HasValue && !plan.Geometry.MaximumDigitWidthPoints.HasValue) continue;
                     double numberRoom = columnWidths[column] - (insets is { } padding
-                        ? padding.Left + padding.Right + GetIndentWidth(style, measurer)
-                        : 5D * 0.75D);
+                        ? padding.Left + padding.Right : 5D * 0.75D) - GetIndentWidth(plan, style);
                     if (insets.HasValue && numberRoom <= 0D) continue;
                     string formatted = formattedTexts[row, column] = FormatCellValue(value, style, options.EmptyCellText, dateSystem, options.Culture);
                     if (measurer.Measure(formatted, style) <= numberRoom + 0.01D) continue;
@@ -143,9 +142,6 @@ namespace OfficeIMO.Excel.Pdf {
 
         private static bool IsCentredAcross(SheetExportData data, int row, int column) =>
             string.Equals(data.Styles?[row, column]?.HorizontalAlignmentToken, "centerContinuous", StringComparison.OrdinalIgnoreCase);
-
-        private static double GetIndentWidth(ExcelCellStyleInfo? style, ExcelCellTextMeasurer measurer) =>
-            style?.Indent is uint indent && indent > 0U ? indent * 3D * measurer.Measure(" ", style) : 0D;
 
         private static void TryAddTextOverflow(
             WorksheetSceneTextPlan result,
@@ -340,6 +336,9 @@ namespace OfficeIMO.Excel.Pdf {
                 if (sceneStyle.CellPaddings != null && sceneStyle.CellPaddings.TryGetValue((overflow.Row, overflow.Column), out PdfCore.PdfCellPadding? padding)) {
                     style.CellPaddings = new Dictionary<(int Row, int Column), PdfCore.PdfCellPadding> { [(0, 0)] = padding };
                 }
+
+                if (sceneStyle.CellLinePlacements != null && sceneStyle.CellLinePlacements.TryGetValue((overflow.Row, overflow.Column), out PdfCore.PdfCellLinePlacement placement))
+                    style.CellLinePlacements = new Dictionary<(int Row, int Column), PdfCore.PdfCellLinePlacement> { [(0, 0)] = placement };
 
                 canvas.Table(new[] { new[] { cell } }, OfficeLength.Points(tableX + overflow.X * scale), OfficeLength.Points(tableY + rowTop[overflow.Row] * scale), OfficeLength.Points(width), OfficeLength.Points(height), style);
             }

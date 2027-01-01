@@ -87,9 +87,13 @@ namespace OfficeIMO.Excel.Pdf {
                 if (stacked) parts = ExcelCellTextPart.Stack(parts);
                 double degrees = stacked ? 0D : ExcelCellTextMeasurer.GetRotationDegrees(rotation);
                 OfficeAlignment horizontal = GetRotatedAlignment(cellStyle, value, stacked);
-                OfficeTextVerticalAlignment vertical = cellStyle.VerticalAlignmentToken?.Trim().ToLowerInvariant() switch {
+                string verticalToken = cellStyle.VerticalAlignmentToken?.Trim().ToLowerInvariant() ?? string.Empty;
+                bool spreadsLines = stacked && ExcelCellStyleInfo.SpreadsText(verticalToken);
+                OfficeTextVerticalAlignment vertical = verticalToken switch {
                     "top" => OfficeTextVerticalAlignment.Top,
-                    "center" or "justify" or "distributed" => OfficeTextVerticalAlignment.Center,
+                    "justify" when stacked => OfficeTextVerticalAlignment.Top,
+                    "center" => OfficeTextVerticalAlignment.Center,
+                    "distributed" when stacked || Math.Abs(degrees) == 90D => OfficeTextVerticalAlignment.Center,
                     _ => OfficeTextVerticalAlignment.Bottom
                 };
 
@@ -112,6 +116,8 @@ namespace OfficeIMO.Excel.Pdf {
                         _ => OfficeTextVerticalAlignment.Center
                     };
                     horizontal = along;
+                    // The lines of text on its side lie next to each other, so they are spread over the width of the cell.
+                    spreadsLines = ExcelCellStyleInfo.SpreadsText(cellStyle.HorizontalAlignmentToken);
                     if (padding != null) {
                         padding = rises
                             ? new PdfCore.PdfCellPadding { Left = padding.Bottom, Top = padding.Left, Right = padding.Top, Bottom = padding.Right }
@@ -144,6 +150,7 @@ namespace OfficeIMO.Excel.Pdf {
                     scale, preserveWorksheetNoWrap: true, GetNumericFormatColor(value, cellStyle), parts);
                 PdfCore.PdfTableStyle style = CreateCellTextStyle(plan, data, sceneStyle, row, column, boxWidth * scale, boxHeight * scale, horizontal, vertical, scale);
                 if (padding != null) style.CellPaddings = new Dictionary<(int Row, int Column), PdfCore.PdfCellPadding> { [(0, 0)] = padding };
+                if (spreadsLines) style.CellLinePlacements = new Dictionary<(int Row, int Column), PdfCore.PdfCellLinePlacement> { [(0, 0)] = new(true, null) };
                 double x = tableX + (centerX - boxWidth / 2D) * scale, y = tableY + (centerY - boxHeight / 2D) * scale;
                 canvas.Clip(OfficeLength.Points(tableX + clipLeft * scale), OfficeLength.Points(tableY + clipTop * scale),
                     OfficeLength.Points((clipRight - clipLeft) * scale), OfficeLength.Points((clipBottom - clipTop) * scale),

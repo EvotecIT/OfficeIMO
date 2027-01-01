@@ -1,7 +1,7 @@
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         /// <summary>The sheet as formulas read and write it.</summary>
-        internal ExcelFormulaSheetModel FormulaModel => _excelDocument.GetFormulaSheetModel(this);
+        internal ExcelFormulaSheetModel FormulaModel => _linkedSheet ?? _excelDocument.GetFormulaSheetModel(this);
 
         /// <summary>The sheet's identity for formula caches: the same for every wrapper of one worksheet.</summary>
         internal Uri FormulaSheetKey => FormulaModel.PartUri;

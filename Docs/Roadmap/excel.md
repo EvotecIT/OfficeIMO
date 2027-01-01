@@ -36,7 +36,7 @@ Open work for workbooks and tabular data. The [Excel support matrix](../officeim
 
 ## PDF export
 
-- **Excel to PDF fidelity**: Match Excel's own pages for workbook fonts beyond the 20 measured ones and for bold workbook fonts, spread the lines of justified and distributed cells over the height of the cell, and improve pivot table snapshots and stored values from external links.
+- **Excel to PDF fidelity**: Match Excel's own pages for workbook fonts beyond the 20 measured ones and for bold workbook fonts, for the heights of unsized rows that mix font sizes, and for turned or stacked text with several lines. In pivot tables saved without cells, add the fill of page fields, the header row that names several value fields, and the stripes of styles that weren't measured.
 
 ## Other formats and data sources
 

@@ -16,6 +16,11 @@ namespace OfficeIMO.Excel {
         private readonly bool _showColumnStripes;
         private readonly ExcelBuiltInTableStylePalette? _palette;
         private readonly bool _rightToLeft;
+        private readonly ExcelPivotTableVisual? _pivot;
+
+        /// <summary>A pivot table, which its own style tells apart by group and level.</summary>
+        internal ExcelTableVisual(int firstRow, int firstColumn, int lastRow, int lastColumn, ExcelPivotTableVisual pivot)
+            : this(firstRow, firstColumn, lastRow, lastColumn, true, false, false, false, false, false, null) => _pivot = pivot;
 
         internal ExcelTableVisual(
             int firstRow,
@@ -58,8 +63,12 @@ namespace OfficeIMO.Excel {
 
         internal bool TryResolve(int row, int column, out ExcelTableCellVisual? visual) {
             visual = null;
-            if (_palette == null || row < _firstRow || row > _lastRow || column < _firstColumn || column > _lastColumn) {
+            if (_palette == null && _pivot == null || row < _firstRow || row > _lastRow || column < _firstColumn || column > _lastColumn) {
                 return false;
+            }
+            if (_pivot != null || _palette == null) {
+                visual = _pivot?.Resolve(row, column);
+                return visual != null;
             }
 
             bool header = _hasHeader && row == _firstRow;
@@ -113,5 +122,16 @@ namespace OfficeIMO.Excel {
 
     /// <summary>What a table style draws in one cell. A null color leaves the cell's own.</summary>
     internal sealed record ExcelTableCellVisual(string? Fill, string? Text, bool Bold, string? Border,
-        bool BorderTop, bool BorderRight, bool BorderBottom, bool BorderLeft);
+        bool BorderTop, bool BorderRight, bool BorderBottom, bool BorderLeft) {
+        /// <summary>Lines of a color and width of their own, which pivot styles draw.</summary>
+        internal ExcelTableEdge? TopEdge { get; init; }
+        internal ExcelTableEdge? RightEdge { get; init; }
+        internal ExcelTableEdge? BottomEdge { get; init; }
+        internal ExcelTableEdge? LeftEdge { get; init; }
+        /// <summary>The space before a pivot label in screen points, in place of the indent of its cell.</summary>
+        internal double LabelIndent { get; init; }
+    }
+
+    /// <summary>A line of a table style, with its width in points.</summary>
+    internal sealed record ExcelTableEdge(string Color, double Width);
 }

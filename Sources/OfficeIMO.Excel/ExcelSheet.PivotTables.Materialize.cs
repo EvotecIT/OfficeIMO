@@ -72,7 +72,7 @@ namespace OfficeIMO.Excel {
                         view.Part.ReadPivotXml<PivotXml.PivotTableDefinition>()?.Name
                             ?? throw new InvalidOperationException("A shared pivot view has no name."),
                         effective, remainingInputVisits, remainingOutputCells, dateFilterFields,
-                        pivotReferenceDate, cancellationToken, buildRecords: writeRecords)!;
+                        pivotReferenceDate, cancellationToken, buildRecords: writeRecords, keepsLayout: cellsOnly)!;
                     prepared.Add((view.Sheet, current));
                     remainingInputVisits -= (int)current.MeasureInputVisits;
                     remainingOutputCells -= (current.AffectedBottom - current.Top + 1)
@@ -137,6 +137,12 @@ namespace OfficeIMO.Excel {
             internal Dictionary<(int Row, int Column), uint> NumberFormatCells = new();
             internal int Top, Left, Bottom, Right, OldBottom, OldRight, AffectedBottom, AffectedRight, SourceRecords;
             internal long SourceCellVisits, MeasureInputVisits;
+            /// <summary>The view is rendered in the form of its definition, with groups above their items or all labels in one column.</summary>
+            internal bool KeepsLayout, GroupsFirst, Compact;
+            /// <summary>The labels below the first level of a compact view, and their levels.</summary>
+            internal List<(int Row, int Level)> IndentedLabels = new();
+            /// <summary>The selected item of each page field that has one.</summary>
+            internal Dictionary<int, ExcelCellData> PageItems = new();
         }
 
         /// <summary>Ceiling that applies whatever <see cref="ExcelMutationPlanOptions.MaxAffectedCells"/> allows.</summary>
@@ -208,6 +214,10 @@ namespace OfficeIMO.Excel {
                     }
                 }
             }
+            if (plan.KeepsLayout) {
+                WriteRenderedPivotPages(plan);
+                FitRenderedPivotColumns(plan, token);
+            }
             SaveWorksheetMetadata();
             MarkRequiresSavePreparation();
         }
@@ -218,7 +228,7 @@ namespace OfficeIMO.Excel {
 
         private PivotMaterializationPlan? PreparePivotMaterialization(string name, ExcelMutationPlanOptions options,
             int remainingInputVisits, int remainingOutputCells, IReadOnlyList<int> dateFilterFields,
-            DateTime referenceDate, CancellationToken token, ExcelPivotFilterRows? filterRows = null, bool buildRecords = true) {
+            DateTime referenceDate, CancellationToken token, ExcelPivotFilterRows? filterRows = null, bool buildRecords = true, bool keepsLayout = false) {
             ExcelPartRef part = FindPivotForMaterialization(name);
             if (part.IsNone) throw new ArgumentException("The pivot table was not found on this worksheet.", nameof(name));
             var definition = part.ReadPivotXml<PivotXml.PivotTableDefinition>() ?? throw new InvalidOperationException("The pivot definition is missing.");
@@ -380,14 +390,18 @@ namespace OfficeIMO.Excel {
                 if (indexedItems > limit)
                     throw PivotMaterializationLimit(limit, "The pivot criteria index exceeds the materialization budget.");
             }
+            // A refreshed pivot table changes to the tabular form. One that is only rendered keeps the form it was given.
+            var rowFormFields = rowAxis.RealFields.Length > 1 ? rowAxis.RealFields.Take(rowAxis.RealFields.Length - 1) : rowAxis.RealFields;
+            bool groupsFirst = keepsLayout && !rowAxis.HasValues && rowField >= 0 && rowFormFields.All(field => pivotFields[field].Outline != false);
+            bool compact = groupsFirst && rowFormFields.All(field => pivotFields[field].Compact != false);
             var rows = BuildMaterializedHierarchyAxis(sourceSheet, r1, r2, c1, displayMaps, rowAxis, pivotFields,
                 groupings, dateGroupings, manualGroupings, dateFieldOrders,
-                visibility.IncludedRows, visibility.MeasureIncludedRows, measures.Length, rowTotal, token);
+                visibility.IncludedRows, visibility.MeasureIncludedRows, measures.Length, rowTotal, groupsFirst, token);
             var columns = BuildMaterializedHierarchyAxis(sourceSheet, r1, r2, c1, displayMaps, columnAxis, pivotFields,
                 groupings, dateGroupings, manualGroupings, dateFieldOrders,
-                visibility.IncludedRows, null, measures.Length, columnTotal, token);
+                visibility.IncludedRows, null, measures.Length, columnTotal, groupsFirst: false, token);
             int dataRow = columnField >= 0 ? columnAxis.Fields.Length + 1 : 1;
-            int dataColumn = rowAxis.Fields.Length > 0 ? rowAxis.Fields.Length : measures.Length == 1 && columnField >= 0 ? 1 : 0;
+            int dataColumn = compact ? 1 : rowAxis.Fields.Length > 0 ? rowAxis.Fields.Length : measures.Length == 1 && columnField >= 0 ? 1 : 0;
             int height = dataRow + rows.Entries.Count;
             int width = dataColumn + columns.Entries.Count;
             bool hasOldView = definition.RowItems?.ChildElements.Count > 0 && definition.ColumnItems?.ChildElements.Count > 0;
@@ -404,11 +418,16 @@ namespace OfficeIMO.Excel {
                 Cache = (PivotXml.PivotCacheDefinition)cache.CloneNode(true), Top = top, Left = left, Bottom = (int)bottom, Right = (int)right,
                 OldBottom = oldBottom, OldRight = oldRight, AffectedBottom = (int)affectedBottom, AffectedRight = (int)affectedRight, SourceRecords = r2 - r1,
                 SourceDateSystem = _excelDocument.DateSystem, SourceCellVisits = (long)(r2 - r1) * fieldCount,
-                MeasureInputVisits = visits };
+                MeasureInputVisits = visits, KeepsLayout = keepsLayout, GroupsFirst = groupsFirst, Compact = compact };
             UpdateMaterializedPivotRelativeDateBounds(plan.Definition, referenceDate, _excelDocument.DateSystem);
             int[] measureColumns = measures.Select(measure => c1 + (int)measure.Field!.Value).ToArray();
             var aggregates = AggregateMaterializedHierarchy(sourceSheet, r1, r2, rows, columns,
                 visibility.IncludedRows, visibility.MeasureIncludedRows, measureColumns, limit, token);
+            foreach (KeyValuePair<int, PivotFieldValue> page in visibility.SelectedPages) {
+                plan.PageItems[page.Key] = captions.TryGetValue(page.Key, out var pageCaptions) && pageCaptions.TryGetValue(page.Value, out string? renamed)
+                    ? PivotMaterializedText(renamed) : page.Value.Kind == PivotFieldValueKind.Date
+                        ? PivotMaterializedText(PivotMaterializedDateCaption(page.Value, _excelDocument.DateSystem)) : PivotMaterializedKey(page.Value, _excelDocument.DateSystem);
+            }
             bool dateRowHierarchy = rowAxis.RealFields.Length > 1 && rowAxis.RealFields.All(dateGroupings.ContainsKey);
             bool dateColumnHierarchy = columnAxis.RealFields.Length > 1 && columnAxis.RealFields.All(dateGroupings.ContainsKey);
             bool manualRowHierarchy = rowAxis.RealFields.Length == 2 && manualGroupings.TryGetValue(rowAxis.RealFields[0], out var rowManual)

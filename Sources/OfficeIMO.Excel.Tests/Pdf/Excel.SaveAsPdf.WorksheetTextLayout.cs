@@ -42,6 +42,30 @@ public partial class Excel {
     }
 
     [Fact]
+    public void SaveAsPdf_CellLinesShareTheBaselineOfTheirRowAndDistributedLinesFillTheCell() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Lines");
+        sheet.Cell(1, 1).Value("Small");
+        sheet.Cell(1, 2).Value("Large");
+        sheet.Cell(1, 2).FontSize = OfficeLength.Points(24D);
+        sheet.Cell(1, 3).Value("Indented");
+        sheet.Cell(1, 3).HorizontalAlignment(ExcelHorizontalAlignment.Left);
+        sheet.Cell(1, 3).Indent = 2;
+        sheet.Cell(2, 1).Value("Top\nMiddle\nLast");
+        sheet.Cell(2, 1).VerticalAlignment(ExcelVerticalAlignment.Distributed);
+        sheet.Cell(2, 3).Value("Plain");
+        sheet.SetExactRowHeight(2, OfficeLength.Points(120D));
+
+        using PdfPigDocument pdf = OpenWorksheetPdf(document);
+        var words = pdf.GetPage(1).GetWords().ToDictionary(word => word.Text, word => word.Letters[0].StartBaseLine);
+        Assert.Equal(words["Small"].Y, words["Large"].Y, 1);
+        Assert.InRange(words["Indented"].X - words["Plain"].X, 15D, 25D);
+        Assert.InRange(words["Last"].Y - words["Plain"].Y, -0.5D, 0.5D);
+        Assert.Equal(words["Top"].Y - words["Middle"].Y, words["Middle"].Y - words["Last"].Y, 1);
+        Assert.InRange(words["Top"].Y - words["Last"].Y, 95D, 115D);
+    }
+
+    [Fact]
     public void SaveAsPdf_RightAndCentreAlignedTextOverflowTowardsEmptyNeighbours() {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Overflow");

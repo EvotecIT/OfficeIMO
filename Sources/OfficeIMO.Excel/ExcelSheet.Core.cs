@@ -20,6 +20,7 @@ namespace OfficeIMO.Excel {
         /// </summary>
         public string Name {
             get {
+                if (_linkedSheet != null) return _linkedSheet.Name;
                 if (_sheetValue.IsNone && _deferredEntry != null) return _deferredEntry.Name;
                 return SheetEntryMarkup.Attribute("name") ?? string.Empty;
             }

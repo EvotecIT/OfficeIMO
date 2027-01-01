@@ -91,6 +91,37 @@ public partial class Excel {
     }
 
     [Fact]
+    public void FormulasWithoutResultsReadTheValuesStoredWithTheirLinks() {
+        using var source = ExcelDocument.Create();
+        ExcelSheet data = source.AddSheet("My Data");
+        data.Cell(1, 1).Value("apple");
+        data.Cell(1, 2).Value(10d);
+        data.Cell(2, 1).Value("pear");
+        data.Cell(2, 2).Value(20d);
+        data.Cell(3, 1).Value(true);
+
+        using var stream = new MemoryStream();
+        using (var document = ExcelDocument.Create()) {
+            ExcelSheet sheet = document.AddSheet("My Data");
+            string[] formulas = {
+                "'[Linked.xlsx]My Data'!$B$2", "SUM('[Linked.xlsx]My Data'!A1:B2)", "VLOOKUP(\"pear\",'[Linked.xlsx]My Data'!A1:B2,2,FALSE)",
+                "'[Linked.xlsx]My Data'!A1&\" \"&A1", "IF('[Linked.xlsx]My Data'!A3,\"yes\",\"no\")", "SUM('[Linked.xlsx]My Data'!A:B)", "SUM('[Linked.xlsx]My Data'!B2:B3)"
+            };
+            for (int row = 1; row <= formulas.Length; row++) sheet.Cell(row, 1).Formula(formulas[row - 1]);
+            document.ExternalLinks[0].UpdateCachedValues(source);
+            sheet.ClearCachedFormulaResults();
+            document.Save(stream);
+        }
+
+        stream.Position = 0;
+        using var loaded = ExcelDocument.Load(stream);
+        loaded.Calculate();
+        // B3 is stored as empty. The link lists no cells for whole columns, so their sum stays unknown instead of being too low.
+        Assert.Equal(new string?[] { "20", "30", "20", "apple 20", "yes", null, "20" }, Enumerable.Range(1, 7).Select(row =>
+            loaded.Sheets[0].TryGetCachedFormulaValue(row, 1, out string? text) ? text : null));
+    }
+
+    [Fact]
     public void ExternalLinkBreakRenumbersAndGuardsChartSheetCharts() {
         using MemoryStream stream = ExcelExternalLinksFixture();
         using (var document = ExcelDocument.Load(stream)) {

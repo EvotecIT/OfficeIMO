@@ -106,7 +106,7 @@ namespace OfficeIMO.Excel {
 
             row = syntax.CellRow;
             column = syntax.CellColumn;
-            return true;
+            return sheet.CanReadCells(row, column, row, column);
         }
 
         private bool TryParseQualifiedFormulaRange(string token, out ExcelSheet sheet, out int r1, out int c1, out int r2, out int c2) {
@@ -137,7 +137,7 @@ namespace OfficeIMO.Excel {
             c1 = syntax.C1;
             r2 = syntax.R2;
             c2 = syntax.C2;
-            return true;
+            return sheet.CanReadCells(r1, c1, r2, c2);
         }
 
         /// <summary>
@@ -255,14 +255,14 @@ namespace OfficeIMO.Excel {
                 r1 = 1;
                 r2 = ExcelA1.MaxRows;
                 address = ExcelA1.ColumnIndexToLetters(c1) + ":" + ExcelA1.ColumnIndexToLetters(c2);
-                return true;
+                return sheet.CanReadCells(r1, c1, r2, c2);
             }
 
             if (ExcelA1.TryParseWholeRowRange(reference, out r1, out r2)) {
                 c1 = 1;
                 c2 = ExcelA1.MaxColumns;
                 address = r1.ToString(CultureInfo.InvariantCulture) + ":" + r2.ToString(CultureInfo.InvariantCulture);
-                return true;
+                return sheet.CanReadCells(r1, c1, r2, c2);
             }
 
             return false;
@@ -773,6 +773,7 @@ namespace OfficeIMO.Excel {
         // Kept apart so the lookup's closure is allocated only when a sheet is not cached yet.
         private bool TryCreateFormulaReferenceSheet(string sheetName, out ExcelSheet sheet) {
             sheet = this;
+            if (sheetName.Length > 0 && sheetName[0] == '[') return TryCreateLinkedSheet(sheetName, out sheet);
             ExcelFormulaSheetEntry? sheetElement = FindFormulaSheetEntry(sheetName);
             if (sheetElement == null) {
                 return false;
@@ -800,13 +801,27 @@ namespace OfficeIMO.Excel {
             if (shared && name != null && context!.ReferenceSheets.TryGetValue(name, out ExcelSheet? cached)) return cached;
 
             ExcelSheet sheet = CreateFormulaSheetWrapper(sheetElement);
+            ShareFormulaEvaluation(sheet);
+            if (shared && name != null) context!.ReferenceSheets[name] = sheet;
+            return sheet;
+        }
+
+        private void ShareFormulaEvaluation(ExcelSheet sheet) {
             sheet._formulaEvaluationCache = _formulaEvaluationCache;
             sheet._formulaCalculationContext = _formulaCalculationContext;
             sheet._formulaEvaluationStack = _formulaEvaluationStack;
             sheet._formulaEvaluationDepthFrames = _formulaEvaluationDepthFrames;
             sheet._formulaEvaluationGuardState = _formulaEvaluationGuardState;
-            if (shared && name != null) context!.ReferenceSheets[name] = sheet;
-            return sheet;
+        }
+
+        /// <summary>The sheet that reads the values stored for a sheet of a linked workbook, such as <c>[1]Sheet1</c>.</summary>
+        private bool TryCreateLinkedSheet(string sheetName, out ExcelSheet sheet) {
+            sheet = this;
+            if (!_excelDocument.LinkedWorkbooks.TryGetSheet(sheetName, out ExcelLinkedSheetModel model)) return false;
+            sheet = new ExcelSheet(_excelDocument, model);
+            ShareFormulaEvaluation(sheet);
+            if (UsesSharedFormulaReferenceSheets()) _formulaCalculationContext!.ReferenceSheets[sheetName] = sheet;
+            return true;
         }
 
         private static bool TrySplitQualifiedReference(string token, out string? sheetName, out string reference) {
@@ -848,6 +863,7 @@ namespace OfficeIMO.Excel {
         }
 
         private FormulaArgumentValue ResolveCellArgument(int row, int column, ExcelSheet? dependencyCaller = null) {
+            if (_linkedSheet != null) return _linkedSheet.Read(row, column);
             var cell = new ExcelFormulaCell(FormulaModel.FindFormula(row, column));
             bool hasFormula = cell.HasFormula;
             bool unresolvedFormula = false;

@@ -129,8 +129,15 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Resolves a range argument; a deleted reference left in its place makes the whole result that error.</summary>
         private bool TryResolveCriteriaRange(string token, out IReadOnlyList<FormulaArgumentValue> values, ref int remainingCellBudget) {
-            if (!TryParseFormulaErrorLiteral(token, out string errorCode))
+            if (!TryParseFormulaErrorLiteral(token, out string errorCode)) {
+                // Excel tests criteria against cells of an open workbook only, never against the values stored with a link.
+                if (token.IndexOf('[') >= 0 && TryResolveFormulaRangeReferenceWithError(token, out ExcelSheet sheet, out _, out _, out _, out _, out _)
+                    && sheet._linkedSheet != null) {
+                    values = Array.Empty<FormulaArgumentValue>();
+                    return false;
+                }
                 return TryResolveFormulaRange(token, out values, ref remainingCellBudget);
+            }
             values = Array.Empty<FormulaArgumentValue>();
             if (!_formulaReferenceError.IsError) _formulaReferenceError = FormulaArgumentValue.Error(errorCode);
             return true;
