@@ -165,6 +165,7 @@ internal sealed partial class CrystalReportProgram {
             or ReportRecordSelection.LinkedIntegerEquals, "Record selection producer");
         _include = (row, scope, token) => predicate.Evaluate(scope.WithRecord(row), token) is true;
         _selection = projection;
+        _selectionRequiresRefresh = predicate.RequiresFreshRows;
         _recordSelectionUsesParameters = references.Any(reference => reference.Pool == 5);
     }
 

@@ -43,6 +43,7 @@ internal sealed partial class CrystalReportProgram {
     private Func<DataRow, ReportScope, CancellationToken, bool>? _include;
     private ReportRecordSelection? _selection;
     private bool _recordSelectionUsesParameters;
+    private bool _selectionRequiresRefresh;
     private bool _modernIntegerSelection;
     private Func<CrystalReportProperties>? ReadProperties { get; init; }
     private int _remainingCharacters;
@@ -318,6 +319,7 @@ internal sealed partial class CrystalReportProgram {
         return new CrystalCompiledDefinition(new ReportDataset(CrystalLayoutReader.DatasetName, fields, types, execution),
             _parameters, _parameterBindings, _computedFields, _recordSelectionUsesParameters, _printConditions, _sums, runningSums,
             crossTabs, _chartGrids) {
+                SelectionRequiresRefresh = _selectionRequiresRefresh,
                 SharedNumber = _sharedProgram,
                 SqlDayDifferences = _sqlDayDifferences, HasProcedureGroups = procedureGroups,
                 HasTabularOnlyOptions = tabularOnlyOptions && !textRegister && !integerMatrix,

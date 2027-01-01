@@ -9,7 +9,12 @@ internal sealed partial class CrystalDeclarativeFormula {
         // These are host values for one evaluation. They can participate in a filter
         // before pagination or in a formula whose authored phase is the print pass.
         internal bool PrintContext { get; init; }
-        private PrintFields ContextTiming => PrintContext ? PrintFields.ExplicitPrint : PrintFields.None;
+        internal bool RequiresFreshRows { get; private set; }
+
+        private PrintFields UseHostContext() {
+            RequiresFreshRows = true;
+            return PrintContext ? PrintFields.ExplicitPrint : PrintFields.None;
+        }
 
         private Operand ContextText(string property, Func<ReportFormulaContext, string?> read, bool timeZone = false) {
             string name = _name;
@@ -19,7 +24,7 @@ internal sealed partial class CrystalDeclarativeFormula {
                 scope.SpendWork(1L + text.Length);
                 if (timeZone) FormulaZone.Parse(text, name);
                 return text;
-            }, PrintUsage: ContextTiming);
+            }, PrintUsage: UseHostContext());
         }
 
         private static ReportException MissingContext(string property) => new("REPORT_CONTEXT_MISSING", property,

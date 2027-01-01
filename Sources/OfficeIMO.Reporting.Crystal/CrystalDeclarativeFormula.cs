@@ -27,6 +27,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
         bool IsInteger = false, ReportExpressionDefinition? Definition = null, bool IsDatabaseField = false,
         bool IsUnboundDatabaseField = false, int? IncrementedSlot = null, ReportParameter? Parameter = null);
 
+    internal bool RequiresFreshRows { get; private init; }
     internal bool RequiresDetailRows => result.RequiresDetailRows;
     internal int Depth => result.Depth;
     internal bool IsInteger => result.IsInteger;
@@ -44,10 +45,13 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
         Func<string, ReferenceKind, Operand> resolve, bool declaresCurrentDate = false,
         Action<PrintNumberCapture>? bindNumberCapture = null, bool basicSyntax = false,
         Func<ReportSummaryOperation, string, string?, Operand>? resolveSummary = null, bool allowVersionFourteenFunctions = false,
-        bool allowReportStatistics = false, bool printContext = false) =>
-        new(source, new Parser(name, source, resolve, bindNumberCapture: bindNumberCapture, basicSyntax: basicSyntax,
+        bool allowReportStatistics = false, bool printContext = false) {
+        var parser = new Parser(name, source, resolve, bindNumberCapture: bindNumberCapture, basicSyntax: basicSyntax,
             resolveSummary: resolveSummary, allowVersionFourteenFunctions: allowVersionFourteenFunctions)
-            { AllowReportStatistics = allowReportStatistics, PrintContext = printContext }.Compile(type, declaresCurrentDate));
+            { AllowReportStatistics = allowReportStatistics, PrintContext = printContext };
+        var operand = parser.Compile(type, declaresCurrentDate);
+        return new CrystalDeclarativeFormula(source, operand) { RequiresFreshRows = parser.RequiresFreshRows };
+    }
 
     internal override object? Evaluate(ReportScope scope, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
@@ -247,7 +251,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                 if (Take(TokenKind.Word, "CurrentCEUserID"))
                     return new Operand(CrystalSavedFieldType.Number, false, (scope, _) =>
                         (double)(scope.Context.EnterpriseUser.Id ?? throw MissingContext(nameof(ReportData.EnterpriseUser))),
-                        PrintUsage: ContextTiming, IsInteger: true);
+                        PrintUsage: UseHostContext(), IsInteger: true);
                 if (Take(TokenKind.Word, "ContentLocale"))
                     return new Operand(CrystalSavedFieldType.String, false, (scope, _) => scope.Culture.Name, PrintUsage: PrintFields.ExplicitPrint);
                 if (Take(TokenKind.Word, "PrintTimeZone")) return TimeZoneText(refresh: false);

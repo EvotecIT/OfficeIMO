@@ -12,6 +12,7 @@ internal sealed record CrystalCompiledDefinition(ReportDataset Dataset, IReadOnl
         = new Dictionary<int, CrystalStaticExpression>();
     internal CrystalSharedNumberExpression? SharedNumber { get; init; }
     internal bool HasProcedureGroups { get; init; }
+    internal bool SelectionRequiresRefresh { get; init; }
     internal bool CommandUsesParameters => ParameterBindings.Any(binding => binding.IsCommand);
     internal int VariableCount { get; init; }
     internal bool HasTabularOnlyOptions { get; init; }
