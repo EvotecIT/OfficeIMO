@@ -136,21 +136,36 @@ internal sealed partial class HtmlRenderStyleResolver {
         internal bool UprightVerticalText { get; }
     }
 
-    internal double? ResolvePositionedPercentageHeight(IElement element, double containingHeight, HtmlRenderBoxStyle style, double insets, HtmlPseudoElementKind? kind = null) {
+    /// <summary>
+    /// Percentages and stretched sizes and limits of a positioned box refer to its containing block,
+    /// and a stretched box fills what its insets leave of it.
+    /// </summary>
+    internal void ApplyPositionedPercentages(IElement element, HtmlRenderBoxStyle style, double containingWidth, double containingHeight,
+        double horizontalInsets, double verticalInsets, HtmlPseudoElementKind? kind = null) {
         if (!(kind.HasValue ? _computedStyles.TryGetPseudoStyle(element, kind.Value, out HtmlComputedStyle? computed)
-            : _computedStyles.Elements.TryGetValue(element, out computed)) || computed == null) return null;
-        string height = ResolveStretchSize(computed.GetValue("height"), style, vertical: true, insets);
-        return height.IndexOf('%') >= 0
-            ? ReadVerticalLength(height, null, containingHeight, style.Font.Size)
-            : null;
+            : _computedStyles.Elements.TryGetValue(element, out computed)) || computed == null) return;
+        computed = PhysicalizeLogicalProperties(computed, style.WritingMode, style.Direction);
+        style.ExplicitWidth = Read("width", vertical: false) ?? style.ExplicitWidth;
+        style.MinWidth = Read("min-width", vertical: false) ?? style.MinWidth;
+        style.MaxWidth = Read("max-width", vertical: false) ?? style.MaxWidth;
+        style.ExplicitHeight = Read("height", vertical: true) ?? style.ExplicitHeight;
+        style.MinHeight = Read("min-height", vertical: true) ?? style.MinHeight;
+        style.MaxHeight = Read("max-height", vertical: true) ?? style.MaxHeight;
+
+        double? Read(string property, bool vertical) {
+            string value = ResolveStretchSize(computed.GetValue(property), style, vertical, vertical ? verticalInsets : horizontalInsets);
+            return value.IndexOf('%') < 0 ? null : vertical
+                ? ReadVerticalLength(value, null, containingHeight, style.Font.Size)
+                : ReadLength(value, null, containingWidth, style.Font.Size);
+        }
     }
 
-    internal double? ResolvePositionedPercentageWidth(IElement element, double containingWidth, HtmlRenderBoxStyle style, double insets) {
-        if (!_computedStyles.Elements.TryGetValue(element, out HtmlComputedStyle? computed)) return null;
-        string width = ResolveStretchSize(computed.GetValue("width"), style, vertical: false, insets);
-        return width.IndexOf('%') >= 0
-            ? ReadLength(width, null, containingWidth, style.Font.Size)
-            : null;
+    internal bool UsesPositionedPercentageHeight(IElement element, HtmlRenderBoxStyle style) {
+        if (!_computedStyles.Elements.TryGetValue(element, out HtmlComputedStyle? computed)) return false;
+        computed = PhysicalizeLogicalProperties(computed, style.WritingMode, style.Direction);
+        return Uses("height") || Uses("min-height") || Uses("max-height");
+
+        bool Uses(string property) => ResolveStretchSize(computed.GetValue(property), style, vertical: true).IndexOf('%') >= 0;
     }
 
     internal bool TryResolvePseudo(
@@ -1422,7 +1437,7 @@ internal sealed partial class HtmlRenderStyleResolver {
         string? attributeWidth = includeAttributes ? dimensionSource.GetAttribute("width") : null;
         // A table or a cell with the attribute width="0" has an automatic width.
         if (attributeWidth != null && (dimensionSource.LocalName is "table" or "td" or "th")
-            && HtmlLegacyAttributes.TryPixels(attributeWidth, out double pixels) && pixels <= 0D) attributeWidth = null;
+            && HtmlLegacyAttributes.IsZero(attributeWidth)) attributeWidth = null;
         style.ExplicitWidth = ReadLength(cssWidth, attributeWidth, reference, fontSize);
         style.ExplicitWidthUsesPercentage = (cssWidth?.IndexOf('%') ?? -1) >= 0
             || (attributeWidth?.IndexOf('%') ?? -1) >= 0;

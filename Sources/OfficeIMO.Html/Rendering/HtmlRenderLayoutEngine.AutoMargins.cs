@@ -20,9 +20,9 @@ namespace OfficeIMO.Html {
             double availableWidth = Math.Max(1D, containingWidth - style.MarginLeft - style.MarginRight);
             double boxWidth = IsReplacedImageElement(element)
                 ? ResolveReplacedImageBoxWidth(element, style)
-                : IsFormControlElement(element.LocalName) && !style.ExplicitWidth.HasValue
-                    // A control without a width does not fill its line as a block does.
-                    ? ResolveShrinkToFitOuterWidth(element, style, containingWidth, null, null, 0) - style.MarginLeft - style.MarginRight
+                : IsFormControlElement(element.LocalName)
+                    // A control has its own padding and borders, and without a width it does not fill its line as a block does.
+                    ? ResolveShrinkToFitOuterWidth(element, CreateFormControlStyle(element, style), containingWidth, null, null, 0) - style.MarginLeft - style.MarginRight
                     : ResolveBoxWidth(availableWidth, style);
             double freeSpace = containingWidth - style.MarginLeft - style.MarginRight - boxWidth;
             if (freeSpace <= 0D && (!style.StartsAtRight || freeSpace >= -0.0001D)) return style;

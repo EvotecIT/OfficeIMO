@@ -437,10 +437,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double? right = ResolveOutOfFlowInset(style.Right, containingWidth, style, source, "right");
         double? top = ResolveOutOfFlowInset(style.Top, containingHeight, style, source, "top");
         double? bottom = ResolveOutOfFlowInset(style.Bottom, containingHeight, style, source, "bottom");
-        double? percentageWidth = _styleResolver.ResolvePositionedPercentageWidth(request.Element, containingWidth, style, (left ?? 0D) + (right ?? 0D));
-        if (percentageWidth.HasValue) style.ExplicitWidth = percentageWidth.Value;
-        double? percentageHeight = _styleResolver.ResolvePositionedPercentageHeight(request.Element, containingHeight, style, (top ?? 0D) + (bottom ?? 0D));
-        if (percentageHeight.HasValue) style.ExplicitHeight = percentageHeight.Value;
+        _styleResolver.ApplyPositionedPercentages(request.Element, style, containingWidth, containingHeight,
+            (left ?? 0D) + (right ?? 0D), (top ?? 0D) + (bottom ?? 0D));
         style = ResolveIntrinsicWidths(request.Element, _styleResolver.ResolveIntrinsicWidthPercentages(request.Element, style, containingWidth),
             containingWidth - (left ?? 0D) - (right ?? 0D), request.Depth);
         double outerWidth = ResolvePositionedOuterWidth(request.Element, style, containingWidth, left, right, request.Depth);

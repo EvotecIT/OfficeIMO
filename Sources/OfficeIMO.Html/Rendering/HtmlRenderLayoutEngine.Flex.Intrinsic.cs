@@ -42,6 +42,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             "fit-content" => new(HtmlRenderIntrinsicWidthKind.FitContent),
             _ => null
         };
+        // The widths of the item itself may be known already.
+        if (basis.IntrinsicWidth != null) basis.IntrinsicWidthsResolved = false;
         if (style.FlexBasis is "stretch" or "-webkit-fill-available")
             SetPositionedExplicitWidth(basis, availableWidth);
         return basis;
@@ -67,6 +69,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (item.Element != null && HasUnresolvedIntrinsicWidths(style)) {
             return Math.Max(0D, ResolveGridContentContributions(item, availableWidth, intrinsicDepth + 1, includeDescendantInsets: true).Maximum
                 - style.MarginLeft - style.MarginRight);
+        }
+        if (HasUnresolvedIntrinsicWidths(style)) {
+            IReadOnlyList<IntrinsicTextRun> text = ResolveInFlowIntrinsicTextRuns(item, availableWidth, includeDescendantInsets: true);
+            style = ApplyIntrinsicWidthValues(style, MeasureMinContentRuns(text), MeasureMaxContentRuns(text), availableWidth);
         }
         if (style.ExplicitWidth.HasValue) {
             return style.ExplicitWidth.Value + (style.BorderBox ? 0D : style.HorizontalInsets);

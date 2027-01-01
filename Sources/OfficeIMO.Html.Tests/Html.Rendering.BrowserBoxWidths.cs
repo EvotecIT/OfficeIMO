@@ -12,6 +12,8 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("width:300px", "<td width=70>" + Words + "<td>" + Words, 70D, 230D)]
     [InlineData("width:300px", "<td width=10>" + Words + "<td>" + Words, 60D, 240D)]
     [InlineData("width:300px", "<td width=0>" + Words + "<td>" + Words, 150D, 150D)]
+    [InlineData("width:300px", "<td width='0.0%'>" + Words + "<td>" + Words, 150D, 150D)]
+    [InlineData("width:300px", "<td width='0.5%'><td>" + Words, 1.5D, 298.5D)]
     [InlineData("width:300px", "<td width=120><i></i><td width=80><i></i>", 180D, 120D)]
     [InlineData("width:300px", "<td width='25%'>" + Words + "<td>" + Words, 75D, 225D)]
     [InlineData("", "<td width='50%'><i></i><td>" + Words, 150D, 150D)]
@@ -34,6 +36,11 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("<div id=b style='display:flex;max-width:90px'></div>", 210D)]
     [InlineData("<div style='display:grid;grid-template-columns:80px 120px'><p></p><div id=b></div></div>", 100D)]
     [InlineData("<div style='display:grid;grid-template-columns:80px 120px'><div id=b style='justify-self:end;width:30px'></div></div>", 220D)]
+    [InlineData("<input id=b style='display:block;width:100px'>", 186D)]
+    [InlineData("<div style='display:grid;grid-template-columns:60px 140px;gap:10px'><div dir=ltr style='display:grid;grid-column:span 2;grid-template-columns:subgrid'><p></p><div id=b></div></div></div>", 240D)]
+    [InlineData("<div style='display:grid;grid-template-columns:[x] 60px [y] 140px;gap:10px'><div dir=ltr style='display:grid;grid-column:span 2;grid-template-columns:subgrid'><div id=b style='grid-column:y/x'></div></div></div>", 240D)]
+    [InlineData("<div style='display:grid;grid-template-columns:60px 140px;gap:10px'><div style='display:grid;grid-column:span 2;grid-template-columns:subgrid;padding-right:20px'><div id=b></div></div></div>", 240D)]
+    [InlineData("<div style='display:grid;justify-content:start;grid-template-columns:auto auto'><p style='width:130px'></p><div dir=ltr style='display:grid;grid-row:2;grid-column:span 2;grid-template-columns:subgrid;padding-left:20px'><i></i><div id=b></div><i></i><p style='width:110px'></p></div></div>", 170D)]
     [InlineData("<div style='position:relative'><div id=b style='position:absolute;width:30px'></div></div>", 270D)]
     public void HtmlRightToLeftBlock_PlacesNarrowBoxesAtItsRightEdge(string content, double x) {
         HtmlRenderDocument rendered = RenderBoxWidths("<div dir=rtl>" + content + "</div>");
@@ -48,8 +55,12 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("<div style='height:90px;border:1px solid;width:298px'><div id=b style='height:stretch;margin:5px 0'></div></div>", 298D, 80D)]
     [InlineData("<div id=b style='height:stretch'></div>", 300D, 20D)]
     [InlineData("<div style='position:relative;height:90px'><div id=b style='position:absolute;left:20px;top:30px;width:stretch;height:stretch'></div></div>", 280D, 60D)]
+    [InlineData("<div style='position:relative;height:90px'><div id=b style='position:absolute;left:20px;top:30px;width:400px;max-width:stretch;min-height:stretch'></div></div>", 280D, 60D)]
+    [InlineData("<div style='position:relative;height:90px'><div id=b style='position:absolute;left:20px;top:50px;width:50%;height:200px;max-height:stretch'></div></div>", 150D, 40D)]
+    [InlineData("<div style='display:flex;flex-direction:column;height:90px'><div id=b style='flex:none;flex-basis:stretch'></div></div>", 300D, 90D)]
     [InlineData("<div style='float:left'><div id=b style='width:stretch'></div><p style='width:70px'></p></div>", 70D, 20D)]
     [InlineData("<div style='display:flex'><div id=b style='flex:none;flex-basis:min-content;width:200px'>" + Words + "</div></div>", 60D, 60D)]
+    [InlineData("<div style='display:flex'><div id=b style='flex:none;flex-basis:min-content;width:min-content'>" + Words + "</div></div>", 60D, 60D)]
     [InlineData("<div style='display:flex'><div id=b style='flex:none;flex-basis:content;width:20px'>" + Words + "</div></div>", 180D, 20D)]
     public void HtmlBoxSize_StretchesOrFollowsItsContent(string content, double width, double height) {
         HtmlRenderDocument rendered = RenderBoxWidths(content);
@@ -63,6 +74,8 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("display:block;width:min-content")]
     [InlineData("display:inline-block;width:min-content")]
     [InlineData("display:inline-block;position:absolute;width:min-content")]
+    [InlineData("display:block;position:absolute;left:262px;width:stretch")]
+    [InlineData("flex:none;flex-basis:min-content}#g{display:flex")]
     public void HtmlGeneratedBox_TakesTheWidthOfItsContent(string declarations) {
         HtmlRenderDocument rendered = RenderBoxWidths("<style>#g{position:relative}#g::before{content:'one two three';background:lime;" + declarations + "}</style><div id=g></div>");
 
