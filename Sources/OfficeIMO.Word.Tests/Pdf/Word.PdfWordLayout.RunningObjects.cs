@@ -126,4 +126,35 @@ public sealed partial class WordPdfWordLayoutTests {
 
     private static string LineShape => Inline(0D, "<a:graphic><a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><wps:wsp><wps:cNvSpPr/><wps:spPr>" +
         $"<a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"{Emus(101D)}\" cy=\"{Emus(BoxHeight)}\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val=\"00FF00\"/></a:solidFill><a:ln><a:noFill/></a:ln></wps:spPr><wps:bodyPr/></wps:wsp></a:graphicData></a:graphic>", 101D);
+
+    // Word turns the outline of a VML box and leaves its text upright. The insets turn by the nearest quarter with the box: here
+    // 20, 2, 4 and 10 points from the left, top, right and bottom of a box of 140 by 100 points, 60 points into the text area.
+    [Theory]
+    [InlineData(0, 80D, 62D)]
+    [InlineData(90, 90D, 60D)]
+    [InlineData(180, 64D, 70D)]
+    [InlineData(270, 82D, 44D)]
+    [InlineData(30, 80D, 62D)]
+    public void SaveAsPdf_TurnedVmlBoxKeepsItsTextUpright(int rotation, double left, double top) {
+        using PdfPigDocument pdf = Render("<w:p><w:r><w:pict><v:rect xmlns:v=\"urn:schemas-microsoft-com:vml\" style=\"position:absolute;margin-left:60pt;margin-top:60pt;width:140pt;height:100pt;" +
+            $"rotation:{rotation}\" stroked=\"f\"><v:textbox inset=\"20pt,2pt,4pt,10pt\"><w:txbxContent>{Exact("UPRIGHT", 20D)}</w:txbxContent></v:textbox></v:rect></w:pict></w:r></w:p>");
+        var first = pdf.GetPage(1).GetWords().Single(word => word.Text == "UPRIGHT").Letters[0];
+        Assert.Equal(0D, first.EndBaseLine.Y - first.StartBaseLine.Y, 0.01D);
+        using PdfPigDocument level = Render(Exact("UPRIGHT", 20D));
+        Assert.Equal(36D + left, first.StartBaseLine.X, 0.1D);
+        Assert.Equal(top, Baseline(level, "UPRIGHT") - first.StartBaseLine.Y, 0.1D);
+    }
+
+    // The shape type of a VML box gives its outline and the part of it that holds the text.
+    [Fact]
+    public void SaveAsPdf_VmlBoxTakesTheOutlineOfItsShapeType() {
+        using PdfPigDocument pdf = Render("<w:p><w:r><w:pict xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:o=\"urn:schemas-microsoft-com:office:office\">" +
+            "<v:shapetype id=\"_x0000_t4\" coordsize=\"21600,21600\" o:spt=\"4\" path=\"m10800,l,10800,10800,21600,21600,10800xe\"><v:path textboxrect=\"5400,5400,16200,16200\"/></v:shapetype>" +
+            "<v:shape type=\"#_x0000_t4\" style=\"position:absolute;margin-left:60pt;margin-top:60pt;width:200pt;height:100pt\" fillcolor=\"#00ff00\" stroked=\"f\">" +
+            $"<v:textbox inset=\"0,0,0,0\"><w:txbxContent>{Exact("INSIDE", 20D)}</w:txbxContent></v:textbox></v:shape></w:pict></w:r></w:p>");
+        Assert.Equal(36D + 60D + 50D, pdf.GetPage(1).GetWords().Single(word => word.Text == "INSIDE").Letters[0].StartBaseLine.X, 0.1D);
+        var outline = Assert.Single(pdf.GetPage(1).Paths, path => path.IsFilled && path.FillColor?.ToRGBValues() == (0D, 1D, 0D));
+        // The last of the four sides closes the outline.
+        Assert.Equal(3, outline.SelectMany(part => part.Commands).OfType<UglyToad.PdfPig.Core.PdfSubpath.Line>().Count(line => line.From.X != line.To.X && line.From.Y != line.To.Y));
+    }
 }
