@@ -245,8 +245,8 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
                         if (Reference(record) != (string.Empty, 0, 0xffff)) throw new NotSupportedException();
                     }
                     if (record.ReadUInt16() != 1 || record.Remaining is not (0 or 2 or 4)) throw new NotSupportedException();
-                    _paperExtension = record.Remaining;
-                    if (!record.Matches(new byte[_paperExtension])) Unknown(offset);
+                    if (record.Remaining != 0) _paperExtension = (offset, record.Remaining);
+                    if (!record.Matches(new byte[record.Remaining])) Unknown(offset);
                 }
                 break;
             default:

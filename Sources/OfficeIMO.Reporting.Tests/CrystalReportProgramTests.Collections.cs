@@ -77,6 +77,13 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal("Paper", Assert.Single(low.Compare(high)).Property);
         Assert.Empty(low.Compare(Read([.. Device(300), .. Record(0x66, new byte[3], defaults, CompactPortraitPageSetup(0))])));
         Assert.False(Read([.. sheet, .. Device(300), .. Device(600)]).IsComplete);
+
+        byte[] directory = [.. Record(5, Word(0)), .. Record(6)];
+        byte[] rectangle = Record(0x18e, Dword(11904), Dword(16834), UnsetTextReferences(4), Word(1));
+        byte[] extendedRectangle = Record(0x18e, Dword(11904), Dword(16834), UnsetTextReferences(4), Word(1), Word(0));
+        Assert.True(Read([.. directory, .. rectangle]).IsComplete);
+        Assert.False(Read([.. directory, .. extendedRectangle]).IsComplete);
+        Assert.False(Read([.. rectangle, .. directory]).IsComplete);
     }
 
     [Fact]

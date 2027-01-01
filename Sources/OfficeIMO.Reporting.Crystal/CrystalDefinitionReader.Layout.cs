@@ -26,18 +26,21 @@ internal sealed partial class CrystalDefinitionReader {
 
     private bool _printerSeen;
     private bool _columnsSeen;
-    private int _paperExtension;
+    private (int Offset, int Length)? _paperExtension;
     private (int Offset, CrystalPageOptions Header, CrystalPageExtension Extension)? _paper;
 
     private void ReadPrinter(CrystalRecordReader record, CrystalRecordReader records, bool named, int offset) {
-        if (_printerSeen) Unknown(offset);
+        if (_printerSeen || _page.WidthTwips.HasValue) Unknown(offset);
         _printerSeen = true;
         var next = records.Fork();
         var printer = CrystalPrinterSettings.Read(record, next, static (supported, _) => {
             if (!supported) throw new NotSupportedException();
         }, value => budget.Text(value), named);
         records.Skip(next.Position - records.Position);
-        if (printer is not { } settings) return;
+        if (printer is not { } settings) {
+            _page.EmptyPrinterDirectory = true;
+            return;
+        }
         _page.Printer = settings;
         _page.Orientation = settings.Orientation switch { 1 => "Portrait", 2 => "Landscape", _ => null };
         _page.PaperForm = settings.FormName.Length > 0 ? settings.FormName
@@ -88,8 +91,10 @@ internal sealed partial class CrystalDefinitionReader {
     private void FinishPageSetup() {
         // With a driver these are padding. On a standalone sheet the extended
         // rectangle controls the allowed paper profile and edge rounding.
-        if (prefix.Length == 0 && !_printerSeen && _paperExtension != 0)
-            _page.RequiresCompactA4 = _paperExtension == 4;
+        if (prefix.Length == 0 && _page.Printer is null && _paperExtension is { } rectangle) {
+            if (_printerSeen) Unknown(rectangle.Offset);
+            else _page.RequiresCompactA4 = rectangle.Length == 4;
+        }
         if (_paper is not { } paper) return;
         var (offset, setup, extension) = paper;
         if (!setup.IsSupported(_major == 11, _major == 14, prefix.Length != 0) || !Understood()) Unknown(offset);
