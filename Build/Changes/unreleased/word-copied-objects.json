@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
+  "pr": 5326,
   "packages": ["OfficeIMO.Word"],
   "description": "Copied charts, SmartArt and embedded files in Word documents get their own data, and saving repairs older files; Word could not open files with copied charts or SmartArt. Two embedded files added to one document, without any copying, both stay in the document; Word used to turn the second one into a picture and lose its file."
 }
