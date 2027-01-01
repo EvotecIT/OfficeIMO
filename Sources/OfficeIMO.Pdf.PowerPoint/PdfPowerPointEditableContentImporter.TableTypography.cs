@@ -102,6 +102,12 @@ public static partial class PdfPowerPointConverterExtensions {
             }
             cellTop += rowHeight;
         }
+        // Some fonts have higher lines than that, and every row would then push the ones below it down.
+        if (PptCore.PowerPointSlideImageRenderer.MeasureShownTableHeight(table) > bounds.Height + 0.5D) {
+            for (int row = 0; row < table.RowCount; row++) {
+                for (int column = 0; column < table.ColumnCount; column++) table.GetCell(row, column).PaddingTop = table.GetCell(row, column).PaddingBottom = OfficeLength.Zero;
+            }
+        }
     }
 
     // Without drawn edges a row starts right above its text, so that wider gaps, as below a header, stay where they are.

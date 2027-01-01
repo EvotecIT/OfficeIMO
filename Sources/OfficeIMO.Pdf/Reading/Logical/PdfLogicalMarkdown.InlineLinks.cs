@@ -183,13 +183,18 @@ public static partial class PdfLogicalMarkdownExtensions {
             int cursor = 0;
             foreach (PdfLogicalTextBlock line in lines) {
                 foreach (PdfTextSpan span in line.Spans) {
-                    if (string.IsNullOrEmpty(span.Text) ||
-                        !PdfLogicalTextBlock.TryFindNormalizedSpan(text, span.Text, cursor, out int index, out int end) ||
-                        CountNonWhitespace(text, cursor, index) > MaximumAlignmentSkip) continue;
+                    if (string.IsNullOrEmpty(span.Text)) continue;
+                    int first = 0;
+                    if (!TryFindRun(span.Text, out int index, out int end)) {
+                        // The text of a list item leaves out the marker, which can be drawn with the first words.
+                        first = cursor == 0 ? span.Text.Length - span.Text.TrimStart().Length : -1;
+                        while (first >= 0 && first < span.Text.Length && !char.IsWhiteSpace(span.Text[first])) first++;
+                        if (first < 0 || first == span.Text.Length || !TryFindRun(span.Text.Substring(first), out index, out end) || index > 0) continue;
+                    }
                     var indexes = new int[span.Text.Length];
                     int target = index;
                     for (int source = 0; source < span.Text.Length; source++) {
-                        if (char.IsWhiteSpace(span.Text[source])) {
+                        if (source < first || char.IsWhiteSpace(span.Text[source])) {
                             indexes[source] = -1;
                             continue;
                         }
@@ -201,6 +206,17 @@ public static partial class PdfLogicalMarkdownExtensions {
                 }
             }
             return result;
+
+            bool TryFindRun(string value, out int index, out int end) {
+                if (TryFind(value, out index, out end)) return true;
+                // The hyphen of a word broken over two lines is left out of the joined text.
+                string word = value.TrimEnd();
+                return word.Length > 1 && word[word.Length - 1] is '-' or '\u00AD' or '\u2010' && TryFind(word.Substring(0, word.Length - 1), out index, out end);
+            }
+
+            bool TryFind(string value, out int index, out int end) =>
+                PdfLogicalTextBlock.TryFindNormalizedSpan(text, value, cursor, out index, out end) &&
+                CountNonWhitespace(text, cursor, index) <= MaximumAlignmentSkip;
         }
 
         private static int CountNonWhitespace(string text, int start, int end) {

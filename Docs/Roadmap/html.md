@@ -24,9 +24,7 @@ OfficeIMO renders HTML, MHTML and site bundles to PDF, images and Office formats
 
 ## Tables, columns and page breaks
 
-- **Memory of very long tables**: Release the parsed document and its styles in blocks of rows too, which are now most of what a PDF of 100,000 rows holds during layout.
-- **Fieldset legends**: Draw the legend of a fieldset in its top border, with the two-tone border that browsers use.
-- **Text details in page headers**: Support `letter-spacing`, `white-space`, `text-transform` and `direction` in page-margin boxes, which use the defaults today.
+- **Memory of very long tables**: Release the parsed document and its styles in blocks of rows too, which are about half of what a PDF of 100,000 rows still needs during layout. Layout that starts again, such as for a print size or page references, still needs the rows.
 - **Columns on changing pages**: Keep content in order and in place in columns beside floats and tables, with tall notes and figures, or across pages of different sizes.
 - **Long positioned boxes in columns**: Repeat table headers and follow page breaks in positioned boxes that continue through the columns around them, and continue such boxes in columns with a fixed height.
 
@@ -90,6 +88,6 @@ OfficeIMO renders HTML, MHTML and site bundles to PDF, images and Office formats
 
 - **Static rendering budgets**: Set time, allocation and peak-memory limits for static conversion on Windows, Linux and macOS from repeated comparable runs with recorded fonts and hardware. Keep failed measurements and don't raise limits to hide them.
 - **Page budgets**: Set time, allocation and peak-memory limits for each saved page on Windows and Linux as well as macOS.
-- **Layout memory**: Reduce HTML layout allocations in the existing six workloads with unchanged pages, text and diagnostics, and measure them on Linux and macOS too. Boxes with equal styles should share one resolved style, which is now the largest part of what layout holds for thousands of repeated cards.
+- **Layout memory**: Reduce HTML layout allocations in the existing six workloads with unchanged pages, text and diagnostics, and measure them on Linux and macOS too.
 - **Large MHTML files**: Reduce allocations and peak memory when writing large MHTML files, with unchanged, reproducible output that other readers open. Set limits for Windows, Linux and macOS.
 - **Confluence section updates**: Copy less when replacing a managed section of a Confluence page on .NET Framework and `netstandard2.0`, keep other content byte for byte, and measure it on Linux and macOS.

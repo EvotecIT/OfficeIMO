@@ -517,6 +517,11 @@ public sealed partial class PdfLogicalPage {
                 IncludeOrientedBounds(startX, word.BaselineY, advance, word.FontSize, word.RotationDegrees);
             }
         }
+        // A line can hold some words of a run only, where the run sets the others apart with spaces.
+        if (spans.Count > 0 && line.XEnd > line.XStart && spans.TrueForAll(static span => span.RotationDegrees == 0D)) {
+            left = Math.Max(left, line.XStart);
+            right = Math.Min(right, line.XEnd);
+        }
         if (left == double.MaxValue || right <= left || top <= bottom) return null;
         PdfVisualBounds visual = page.TransformBoundsToVisual(left, bottom, right, top);
         return visual.Right > visual.Left && visual.Bottom > visual.Top
@@ -683,9 +688,20 @@ public sealed partial class PdfLogicalPage {
         var result = new List<PdfLogicalParagraph>();
         var current = new List<PdfLogicalTextBlock>();
         PdfUnderstandingSemanticElement? currentSemantic = null;
+        // The mark and the lines of a note are read together, also where other text stands between them.
+        ILookup<PdfUnderstandingSemanticElement, PdfLogicalTextBlock>? notes =
+            textBlocks.Exists(static block => block.Kind == PdfLogicalElementKind.Footnote)
+                ? textBlocks.Where(block => block.Kind == PdfLogicalElementKind.Footnote && semanticByTextBlock.ContainsKey(block))
+                    .ToLookup(block => semanticByTextBlock[block])
+                : null;
 
         for (int blockIndex = 0; blockIndex < textBlocks.Count; blockIndex++) {
             PdfLogicalTextBlock block = textBlocks[blockIndex];
+            if (block.Kind == PdfLogicalElementKind.Footnote && semanticByTextBlock.TryGetValue(block, out PdfUnderstandingSemanticElement? note)) {
+                FlushCurrent();
+                if (ReferenceEquals(notes![note].First(), block)) result.Add(PdfLogicalParagraph.From(pageNumber, notes[note].ToArray()));
+                continue;
+            }
             if (block.Kind != PdfLogicalElementKind.TextBlock || block.IsTableContent) {
                 FlushCurrent();
                 continue;

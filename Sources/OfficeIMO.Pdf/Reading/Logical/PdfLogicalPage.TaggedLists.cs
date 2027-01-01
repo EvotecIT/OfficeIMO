@@ -19,7 +19,8 @@ public sealed partial class PdfLogicalPage {
         }
         foreach (PdfLogicalTextBlock block in textBlocks) {
             Consume();
-            if (represented.Contains(block)) continue;
+            // A note can be tagged inside the item its mark stands in, but it is no part of the item.
+            if (represented.Contains(block) || block.Kind == PdfLogicalElementKind.Footnote) continue;
             if (TryTakeReorderedLine(block, out PdfTaggedListItemSource? lineItem, out TaggedListLine? line)) {
                 AddLine(lineItem!, line!, !block.IsTableContent && block.Kind is not (PdfLogicalElementKind.Heading or PdfLogicalElementKind.Table));
                 continue;

@@ -471,12 +471,14 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 OfficeGradientStop last = background.Stops[background.Stops.Count - 1];
                 properties.Add(new LegacyPptWriterFoptProperty(0x0181,
                     OfficeArtPaintWriter.PackColor(first.Color)));
+                // With a list of colors, the two opacities change places.
+                bool hasList = background.FillType is >= 4U and <= 8U;
                 properties.Add(new LegacyPptWriterFoptProperty(0x0182,
-                    OfficeArtPaintWriter.PackOpacity(background.ForegroundAlpha)));
+                    OfficeArtPaintWriter.PackOpacity(hasList ? background.BackgroundAlpha : background.ForegroundAlpha)));
                 properties.Add(new LegacyPptWriterFoptProperty(0x0183,
                     OfficeArtPaintWriter.PackColor(last.Color)));
                 properties.Add(new LegacyPptWriterFoptProperty(0x0184,
-                    OfficeArtPaintWriter.PackOpacity(background.BackgroundAlpha)));
+                    OfficeArtPaintWriter.PackOpacity(hasList ? background.ForegroundAlpha : background.BackgroundAlpha)));
                 if (background.FillType is >= 4U and <= 8U) {
                     if (background.FillType is 4U or 7U) {
                         properties.Add(new LegacyPptWriterFoptProperty(0x018B,

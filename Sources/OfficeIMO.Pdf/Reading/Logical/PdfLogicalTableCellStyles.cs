@@ -34,8 +34,8 @@ internal sealed class PdfLogicalTableCellStyle {
 /// <summary>Reads cell fills and text styling for logical tables from the page that produced them.</summary>
 internal static class PdfLogicalTableCellStyleAnalysis {
     internal readonly struct FillRectangle {
-        internal FillRectangle(double left, double top, double right, double bottom, OfficeColor color, double paintOrder) {
-            Left = left; Top = top; Right = right; Bottom = bottom; Color = color; PaintOrder = paintOrder;
+        internal FillRectangle(double left, double top, double right, double bottom, OfficeColor color, double paintOrder, bool hidesBelow) {
+            Left = left; Top = top; Right = right; Bottom = bottom; Color = color; PaintOrder = paintOrder; HidesBelow = hidesBelow;
         }
         internal double Left { get; }
         internal double Top { get; }
@@ -43,6 +43,8 @@ internal static class PdfLogicalTableCellStyleAnalysis {
         internal double Bottom { get; }
         internal OfficeColor Color { get; }
         internal double PaintOrder { get; }
+        /// <summary>Whether nothing painted before shows anywhere in the area.</summary>
+        internal bool HidesBelow { get; }
         internal bool Contains(double x, double y) => x >= Left && x <= Right && y >= Top && y <= Bottom;
     }
 
@@ -277,7 +279,9 @@ internal static class PdfLogicalTableCellStyleAnalysis {
             bottom = Math.Min(bottom, clip.Y + clip.Height);
         }
         if (right - left < 1D || bottom - top < 1D || (right - left) * (bottom - top) >= pageArea * 0.8D) return false;
-        fill = new FillRectangle(left, top, right, bottom, color, primitive.PaintOrder);
+        bool hidesBelow = primitive.Kind == PdfPageVisualPrimitiveKind.Rectangle && color.A == byte.MaxValue && primitive.FillOpacity is null or >= 1D &&
+            primitive.ClipPath is null or { IsRectangle: true, IsExact: true, ContainsTextClipping: false };
+        fill = new FillRectangle(left, top, right, bottom, color, primitive.PaintOrder, hidesBelow);
         return true;
     }
 

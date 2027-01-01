@@ -136,7 +136,9 @@ Reconstruction does not repair recognition errors or infer a figure from its cap
 
 ## Prepare uneven or rotated scans
 
-Scan cleanup is opt-in and uses the shared `OfficeIMO.Core` image processor. It changes the raster sent to OCR; the source PDF and its visible scans are preserved.
+Pages that lean by about 1 to 15 degrees, lie on their side or are upside down are straightened for the provider when their lines of text show it clearly. The PDF stays as it is and words keep their places on the original page. `PdfOcrPageMergeResult.ScanProcessing` holds the applied correction, and an `ocr-image-straightened` diagnostic states it. A page is turned only by a provider that detects orientation, which takes one or two extra calls for that page. Set `StraightenScans = false` to send pages as they are. `ScanProcessing` and `Perspective` replace this step with your own settings.
+
+Further scan cleanup is opt-in and uses the shared `OfficeIMO.Core` image processor. It changes the raster sent to OCR; the source PDF and its visible scans are preserved.
 
 ```csharp
 using OfficeIMO.Drawing;
@@ -161,7 +163,7 @@ foreach (PdfOcrPageMergeResult page in review.Ocr.Pages) {
 PdfSearchableOcrResult searchable = review.ApplyAll();
 ```
 
-Orientation detection uses the provider's optional orientation capability and the same timeout, cancellation, and concurrency gate as recognition. Missing or low-confidence evidence retains the source orientation and produces a diagnostic. Tesseract needs its `osd` trained data. Deskew corrects up to 15 degrees; a page that seems to lean but was not corrected gets an `ocr-skew-uncorrected` diagnostic. An explicit `ClockwiseQuarterTurns` value can supply a caller-reviewed correction; it combines with any accepted provider correction.
+`DetectOrientation` asks for the orientation of every page before recognition. It uses the provider's optional orientation capability and the same timeout, cancellation, and concurrency gate as recognition. Missing or low-confidence evidence retains the source orientation and produces a diagnostic. Tesseract needs its `osd` trained data. Deskew corrects up to 15 degrees; a page that seems to lean but was not corrected gets an `ocr-skew-uncorrected` diagnostic. An explicit `ClockwiseQuarterTurns` value can supply a caller-reviewed correction; it combines with any accepted provider correction.
 
 To correct the PDF's saved page orientation, prepare a separate whole-page review. Detection leaves the PDF unchanged. Each proposal carries the original effective rotation, a clockwise correction, provider-specific confidence, and bounded diagnostics. Open its before/after preview and choose which proposals to accept:
 

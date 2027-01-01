@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "packages": [
+    "OfficeIMO.Html",
+    "OfficeIMO.Html.Pdf"
+  ],
+  "description": "Saving a long HTML document as PDF needs about a quarter less memory for a table of 100,000 rows. The pages, text and tags stay the same."
+}

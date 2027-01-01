@@ -39,11 +39,11 @@ internal static partial class PowerPointSlideImageRenderer {
     }
 
     /// <summary>
-    /// Draws the shadow and glow of a group, which lie below its content, for an export that draws the content itself.
+    /// Draws the shadow and glow of a group, which lie below its content, for an export that draws the content itself, or the whole group.
     /// Null when the group has none.
     /// </summary>
     internal static OfficeDrawing? CreateGroupEffectsDrawing(PowerPointGroupShape group, double width, double height, PowerPointShapePaintContext context,
-        PowerPointImageExportOptions options, PowerPointEmbeddedImageReadBudget imageBudget, int groupDepth) {
+        PowerPointImageExportOptions options, PowerPointEmbeddedImageReadBudget imageBudget, int groupDepth, PowerPointDrawnPart drawn = PowerPointDrawnPart.EffectsBelow) {
         OfficeXmlNode effects = group.XmlElement.Child(Pml, "grpSpPr").Child(D, "effectLst");
         if (effects.IsNone || effects.FirstChild.IsNone || group.OwnerSlide == null) return null;
         OfficeXmlNode transform = PowerPointGroupGeometry.FindTransform(group.XmlElement);
@@ -52,13 +52,15 @@ internal static partial class PowerPointSlideImageRenderer {
             ? new PowerPointShapeBoundsMapping(child.OffsetX * width / child.Width, child.OffsetY * height / child.Height,
                 child.ScaleX * width / child.Width, child.ScaleY * height / child.Height, turn.HasTransform || context.HasTransformedAncestor, context.X, context.Y)
             : PowerPointShapeBoundsMapping.Identity;
-        // The content reports its own gaps when it is drawn.
+        // The content reports its own gaps when it is drawn, but a picture that takes the place of the group must not have any.
+        var gaps = new List<OfficeDiagnostic>();
         var content = new OfficeDrawing(width, height);
-        AddSlideContent(group.OwnerSlide.GetGroupChildren(group, shown: true), content, new List<OfficeDiagnostic>(), mapping,
+        AddSlideContent(group.OwnerSlide.GetGroupChildren(group, shown: true), content, gaps, mapping,
             GetSlideColorScheme(group.OwnerSlide), options, imageBudget, groupDepth + 1, context.CancellationToken);
+        if (drawn == PowerPointDrawnPart.All && gaps.Any(static gap => gap.LossKind == OfficeConversionLossKind.Omission)) return null;
         var turned = new OfficeDrawing(width, height).AddDrawingForClippedRendering(content, 0D, 0D, turn);
         var result = new OfficeDrawing(width, height);
-        AddDrawingEffects(result, turned, null, effects, default, group, width, height, turn.RotationDegrees, context, PowerPointDrawnPart.EffectsBelow);
+        AddDrawingEffects(result, turned, null, effects, default, group, width, height, turn.RotationDegrees, context, drawn);
         return result.Elements.Count == 0 ? null : result;
     }
 

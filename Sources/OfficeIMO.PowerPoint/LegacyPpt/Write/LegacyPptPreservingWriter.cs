@@ -405,12 +405,14 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             return new LegacyPptBounds(left, top, width, height);
         }
 
-        /// <summary>Gets the bounds of a shape that was moved or resized since it was loaded.</summary>
+        /// <summary>Gets the anchor of a shape that was moved, resized or turned on its side since it was loaded.</summary>
         private static LegacyPptBounds? GetChangedBounds(PowerPointShape shape, LegacyPptShapeProjection projection) {
             // An anchor outside the range the document model can hold is only read approximately, so an unedited one stays.
-            if (projection.ProjectedBounds.Equals(shape.GetInheritedBounds())) return null;
-            LegacyPptBounds bounds = GetBounds(shape);
-            return BoundsEqual(bounds, projection.Bounds) ? null : bounds;
+            bool isTurned = LegacyPptWriter.HasTurnedAnchor(shape);
+            bool moved = !projection.ProjectedBounds.Equals(shape.GetInheritedBounds());
+            if (!moved && isTurned == projection.HasTurnedAnchor) return null;
+            LegacyPptBounds bounds = (moved ? GetBounds(shape) : projection.Bounds).ExchangeSides(isTurned);
+            return BoundsEqual(bounds, projection.Bounds.ExchangeSides(projection.HasTurnedAnchor)) ? null : bounds;
         }
 
         private static bool IsGroupDescriptor(LegacyPptRecord record) => record.Type == OfficeArtSpContainer

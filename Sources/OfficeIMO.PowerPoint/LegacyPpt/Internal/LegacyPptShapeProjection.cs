@@ -30,7 +30,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             LegacyPptTextLayout? textLayout = null,
             OfficeRect projectedBounds = default,
             string placeholderFingerprint = "",
-            string? tableFingerprint = null) {
+            string? tableFingerprint = null,
+            bool hasTurnedAnchor = false) {
+            HasTurnedAnchor = hasTurnedAnchor;
             OpenXmlShapeId = openXmlShapeId;
             OfficeArtShapeId = officeArtShapeId;
             RecordOffset = recordOffset;
@@ -141,6 +143,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
 
         /// <summary>Gets the position and size the document model had for the shape when it was loaded.</summary>
         internal OfficeRect ProjectedBounds { get; }
+
+        /// <summary>Gets whether the stored anchor has the width and height of the frame exchanged.</summary>
+        internal bool HasTurnedAnchor { get; }
 
         private string PlaceholderFingerprint { get; }
 

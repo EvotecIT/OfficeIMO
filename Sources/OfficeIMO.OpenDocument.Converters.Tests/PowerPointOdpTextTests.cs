@@ -76,6 +76,23 @@ public sealed class PowerPointOdpTextTests {
     }
 
     [Fact]
+    public void TextThatIsToldToFitIsWrittenSmallerAndTextWithoutAStoredScaleAtItsFullSize() {
+        using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream());
+        PowerPointTextBox box = source.AddSlide(PowerPointSlideLayoutType.Blank).AddTextBox(string.Join(" ", Enumerable.Repeat("words", 60)));
+        (box.Width, box.Height) = (OfficeLength.Points(200D), OfficeLength.Points(100D));
+        box.Paragraphs[0].Runs[0].FontSize = OfficeLength.Points(20D);
+        box.TextAutoFit = PowerPointTextAutoFit.Normal;
+        double fitted = ReadSize();
+        Assert.True(fitted < 20D && fitted == Math.Round(fitted));
+
+        // PowerPoint opens a box that states no scale at its full size.
+        box.TextAutoFitOptions = new PowerPointTextAutoFitOptions(null);
+        Assert.Equal(20D, ReadSize());
+
+        double ReadSize() => source.ConvertToOdpWithEvidence().Value.Slides[0].Shapes.OfType<OdpTextBox>().Single().Paragraphs[0].Runs[0].FontSize!.Value.ToPoints();
+    }
+
+    [Fact]
     public void AnUnderlineKeepsItsColorOnStruckTextAndShowsAgainWhenItIsAskedFor() {
         using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream());
         PowerPointTextRun run = source.AddSlide(PowerPointSlideLayoutType.Blank).AddTextBox("Struck words").Paragraphs.Single().Runs.Single();

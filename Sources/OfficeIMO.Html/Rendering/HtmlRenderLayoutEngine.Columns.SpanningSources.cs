@@ -30,7 +30,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         foreach (INode node in container.ChildNodes) {
             CheckCancellation();
             ChargeLayoutOperation("column source partition discovery");
-            if (node is not IElement child || ShouldSkipElement(child) || IsClosedDisclosureChild(node)) {
+            if (node is not IElement child || IsOutsideContentFlow(child) || IsClosedDisclosureChild(node)) {
                 nodes.Add(node);
                 continue;
             }

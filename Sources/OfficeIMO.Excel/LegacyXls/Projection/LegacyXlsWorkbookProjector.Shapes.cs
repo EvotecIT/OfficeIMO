@@ -340,15 +340,8 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             OfficePresetShapeType preset = OfficePresetShapeType.Rectangle;
             if (shapeType != OfficeArtPresetShapes.TextBox && !OfficeArtPresetShapes.TryGetPreset(shapeType, out preset)) return false;
             OfficeXmlNode geometry = shapeProperties.New(A, "prstGeom").Attr("prst", preset.ToOpenXmlToken()), list = geometry.New(A, "avLst");
-            var own = new Dictionary<string, long>();
-            foreach (OfficeArtPresetAdjustment adjustment in OfficeArtPresetShapes.GetAdjustments(shapeType)) {
-                if (adjustment.ToDrawing(values[adjustment.Slot], width, height) is long value) own[adjustment.Name] = value;
-            }
-            if (own.Count != 0) {
-                foreach (KeyValuePair<string, long> guide in OfficeShapePresets.GetDefaultAdjustments(preset.ToOpenXmlToken())) {
-                    long value = own.TryGetValue(guide.Key, out long changed) ? changed : guide.Value;
-                    list.With(list.New(A, "gd").Attr("name", guide.Key).Attr("fmla", "val " + value.ToString(System.Globalization.CultureInfo.InvariantCulture)));
-                }
+            foreach (KeyValuePair<string, long> guide in OfficeArtPresetShapes.ReadAdjustments(shapeType, preset.ToOpenXmlToken(), values, width, height)) {
+                list.With(list.New(A, "gd").Attr("name", guide.Key).Attr("fmla", "val " + guide.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)));
             }
             shapeProperties.With(geometry.With(list));
             return true;
@@ -383,7 +376,8 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                     isPicture = true;
                     return OfficeShapeFill.Picture(image.EmbeddedBlipPayloadBytes, image.EmbeddedBlipContentType, style.FillType == 2U, style.FillOpacity is < 1D and >= 0D and double opacity ? opacity : null);
                 case >= 4U and <= 8U:
-                    double first = style.FillOpacity ?? 1D, last = style.FillBackOpacity ?? first;
+                    // With a list of colors, the two opacities change places.
+                    double last = style.FillOpacity ?? 1D, first = style.FillBackOpacity ?? last;
                     List<OfficeGradientStop> stops = style.FillGradientStops.Count >= 2
                         ? style.FillGradientStops.Select(stop => new OfficeGradientStop(Math.Max(0D, Math.Min(1D, stop.Position)),
                             ResolveShapeColor(workbook, stop.Color, OfficeColor.White, first + (last - first) * stop.Position)!.Value)).ToList()
