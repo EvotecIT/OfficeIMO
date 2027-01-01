@@ -86,15 +86,13 @@ internal static partial class TextLayoutEngine {
     }
 
     /// <summary>
-    /// Keeps the lines of text that stands at a quarter turn beside upright text together, in the order of their own frame.
+    /// Keeps the lines of text that is slanted or turned beside upright text together, in the order of their own frame.
     /// By their height on the page such lines would be read backwards or in no order. Returns the same list when there are none.
     /// </summary>
     internal static List<TextLine> OrderTurnedBlocks(List<TextLine> lines) {
         Dictionary<TextLine, List<TextLine>>? blocks = null;
-        for (int quarter = 1; quarter < 4; quarter++) {
-            double angle = quarter * 90D;
-            List<TextLine> turned = lines.Where(line => line.Spans.Count > 0 &&
-                Math.Abs(PdfAdvancedUnderstandingStages.NormalizeAngle(line.Spans[0].RotationDegrees - angle)) <= 2D).ToList();
+        foreach ((double angle, List<TextLine> turned) in PdfAdvancedUnderstandingStages.GroupTurned(
+                     lines.Where(static line => line.Spans.Count > 0), static line => line.Spans[0].RotationDegrees)) {
             if (turned.Count < 2) continue;
             List<TextLine> projected = ProjectInFrameOrder(turned, new PdfTextBaselineCoordinates(angle, useLogicalLayoutBaseline: true), alongOrigin: 0D, out int[] order);
             var found = new List<(List<TextLine> Lines, double Normal, double Start, double End)>();

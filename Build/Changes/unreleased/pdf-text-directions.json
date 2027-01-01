@@ -5,6 +5,6 @@
     "OfficeIMO.Pdf.Ocr",
     "OfficeIMO.Reader.Pdf"
   ],
-  "description": "Reading a PDF keeps the order of vertical Chinese, Japanese and Korean text, of slanted and turned blocks, and of Hebrew and Arabic lines with numbers, brackets or Latin words. Hebrew and Arabic marks that a file places on their own stay with their letter. Recognized vertical and turned lines are read in order too, and their searchable text follows them.",
+  "description": "Reading a PDF keeps the order of vertical Chinese, Japanese and Korean text, of slanted and turned blocks, and of Hebrew and Arabic lines with numbers, brackets or Latin words. Hebrew and Arabic marks that a file places on their own stay with their letter, and recognized vertical and turned lines are read and searched in order too.",
   "pr": 5336
 }

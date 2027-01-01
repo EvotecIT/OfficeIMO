@@ -1,9 +1,22 @@
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfAdvancedUnderstandingStages {
-    private sealed partial class AdvancedPageSegmentationStage {
-        private const double UprightAngle = 2D;
+    /// <summary>How far text can lean without being turned. Lines of one block also differ by this much, in a slightly uneven scan for example.</summary>
+    private const double UprightAngle = 2D;
 
+    /// <summary>Groups text that is turned against the page by its angle, and gives the mean angle of each group.</summary>
+    internal static IEnumerable<(double Angle, List<T> Items)> GroupTurned<T>(IEnumerable<T> items, Func<T, double> getRotation) {
+        // Upside-down text lies in the middle of this range, so that nothing turned falls on both of its ends.
+        var turned = items.Select(item => (Angle: (getRotation(item) % 360D + 360D) % 360D, Item: item))
+            .Where(static entry => entry.Angle > UprightAngle && entry.Angle < 360D - UprightAngle).OrderBy(static entry => entry.Angle).ToList();
+        for (int start = 0, end; start < turned.Count; start = end) {
+            double sum = turned[start].Angle;
+            for (end = start + 1; end < turned.Count && turned[end].Angle - turned[start].Angle <= UprightAngle; end++) sum += turned[end].Angle;
+            yield return (sum / (end - start), turned.GetRange(start, end - start).ConvertAll(static entry => entry.Item));
+        }
+    }
+
+    private sealed partial class AdvancedPageSegmentationStage {
         /// <summary>
         /// Lays out text that is turned against the page, such as a slanted note or a column of vertical writing on an
         /// upright page, in its own direction. By their place on the page its lines would be read backwards or sideways.
@@ -11,20 +24,15 @@ internal static partial class PdfAdvancedUnderstandingStages {
         private static void AddTurnedBlocks(PdfUnderstandingPageContext context, IReadOnlyList<PdfUnderstandingLine> lines,
             HashSet<int> remaining, List<PdfUnderstandingRegion> regions) {
             // The order a recognition provider gave its lines stands.
-            TurnedLine[] turned = remaining.Where(index => Math.Abs(lines[index].RotationDegrees) > UprightAngle &&
-                    !(lines[index].SourceKind == PdfLogicalContentSourceKind.Ocr && lines[index].SourceSequence.HasValue))
-                .Select(index => new TurnedLine(index, lines[index])).ToArray();
-            if (turned.Length < 2) return;
-            context.ConsumeWork(turned.Length);
-            turned = CopyAndSort(context, turned, static (first, second) => {
-                int angle = first.Angle.CompareTo(second.Angle);
-                if (angle != 0) return angle;
-                int normal = second.Normal.CompareTo(first.Normal);
-                return normal != 0 ? normal : first.Index.CompareTo(second.Index);
-            });
-            for (int start = 0, end; start < turned.Length; start = end) {
-                for (end = start + 1; end < turned.Length && turned[end].Angle == turned[start].Angle;) end++;
-                if (end - start > 1) AddTurnedBlocks(context, lines, new ArraySegment<TurnedLine>(turned, start, end - start).ToArray(), remaining, regions);
+            foreach ((double angle, List<int> members) in GroupTurned(remaining.Where(index =>
+                    !(lines[index].SourceKind == PdfLogicalContentSourceKind.Ocr && lines[index].SourceSequence.HasValue)), index => lines[index].RotationDegrees)) {
+                if (members.Count < 2) continue;
+                context.ConsumeWork(members.Count);
+                TurnedLine[] turned = CopyAndSort(context, members.Select(index => new TurnedLine(index, lines[index], angle)).ToArray(), static (first, second) => {
+                    int normal = second.Normal.CompareTo(first.Normal);
+                    return normal != 0 ? normal : first.Index.CompareTo(second.Index);
+                });
+                AddTurnedBlocks(context, lines, turned, remaining, regions);
             }
         }
 
@@ -53,7 +61,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
         }
 
         private static void AddTurnedBlock(PdfUnderstandingPageContext context, TurnedLine[] members, List<PdfUnderstandingRegion> regions) {
-            double angle = members.Average(static member => member.Source.RotationDegrees), radians = angle * Math.PI / 180D;
+            double angle = members.Average(static member => (member.Source.RotationDegrees % 360D + 360D) % 360D), radians = angle * Math.PI / 180D;
             double cosine = Math.Cos(radians), sine = Math.Sin(radians);
             double left = members.Min(static member => member.Start), bottom = members.Min(static member => member.Normal);
             var sources = new Dictionary<PdfUnderstandingWord, PdfUnderstandingWord>();
@@ -87,12 +95,10 @@ internal static partial class PdfAdvancedUnderstandingStages {
         }
 
         private readonly struct TurnedLine {
-            internal TurnedLine(int index, PdfUnderstandingLine source) {
+            internal TurnedLine(int index, PdfUnderstandingLine source, double angle) {
                 Index = index;
                 Source = source;
-                // Lines of one block can differ by a rounding error or a slightly uneven scan.
-                Angle = (int)Math.Round(source.RotationDegrees / UprightAngle);
-                double radians = Angle * UprightAngle * Math.PI / 180D;
+                double radians = angle * Math.PI / 180D;
                 double start = double.PositiveInfinity, end = double.NegativeInfinity, normal = 0D;
                 foreach (PdfUnderstandingWord word in source.Words) {
                     (double wordStart, double wordEnd) = GetProjectedAlongBounds(word, radians);
@@ -107,7 +113,6 @@ internal static partial class PdfAdvancedUnderstandingStages {
 
             internal int Index { get; }
             internal PdfUnderstandingLine Source { get; }
-            internal int Angle { get; }
             internal double Start { get; }
             internal double End { get; }
             internal double Normal { get; }

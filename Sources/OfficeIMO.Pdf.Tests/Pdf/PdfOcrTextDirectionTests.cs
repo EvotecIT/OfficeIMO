@@ -63,15 +63,16 @@ public sealed class PdfOcrTextDirectionTests {
 
     [Fact]
     public async Task KeepsLeftToRightWordsOfARightToLeftLineInOrder() {
-        // "התקן ISO 9001 חל" and "ISO 9001 תקן" as the page shows them, without lines or an order of the provider.
+        // "התקן ISO 9001 חל" and "ISO 9001 תקן" as the page shows them, and a date, without lines or an order of the provider.
         OcrTextSpan[] spans = {
             Word("חל", 0.2D, 0.1D, 0.04D, 0.02D), Word("ISO", 0.25D, 0.1D, 0.06D, 0.02D), Word("9001", 0.32D, 0.1D, 0.08D, 0.02D), Word("התקן", 0.41D, 0.1D, 0.09D, 0.02D),
-            Word("ISO", 0.27D, 0.14D, 0.06D, 0.02D), Word("9001", 0.34D, 0.14D, 0.08D, 0.02D), Word("תקן", 0.43D, 0.14D, 0.07D, 0.02D)
+            Word("ISO", 0.27D, 0.14D, 0.06D, 0.02D), Word("9001", 0.34D, 0.14D, 0.08D, 0.02D), Word("תקן", 0.43D, 0.14D, 0.07D, 0.02D),
+            Word("2026", 0.3D, 0.18D, 0.08D, 0.02D), Word("15,", 0.39D, 0.18D, 0.04D, 0.02D), Word("יום", 0.44D, 0.18D, 0.06D, 0.02D)
         };
 
         PdfSearchableOcrResult result = await Recognize(spans);
 
-        Assert.Equal("התקן ISO 9001 חל תקן ISO 9001", Normalize(result.Ocr.Text));
+        Assert.Equal("התקן ISO 9001 חל תקן ISO 9001 יום 15, 2026", Normalize(result.Ocr.Text));
     }
 
     private static Task<PdfSearchableOcrResult> Recognize(IReadOnlyList<OcrTextSpan> spans) {

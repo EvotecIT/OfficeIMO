@@ -12,12 +12,24 @@ internal static class PdfSeparateMarks {
         List<(int Start, int End, bool Previous, bool Next)>? groups = null;
         for (int index = 0; index < runs.Count; index++) {
             if (!IsMark(runs[index])) continue;
-            int end = index + 1;
-            while (end < runs.Count && IsMark(runs[end]) && runs[end].FontResource == runs[index].FontResource) end++;
-            bool previous = index > 0 && CanHold(runs[index - 1], runs[index], atStart: false);
-            bool next = end < runs.Count && CanHold(runs[end], runs[index], atStart: true);
-            if (previous || next) (groups ??= new()).Add((index, end, previous, next));
-            index = end - 1;
+            // Only the letters around all these marks can hold them, whatever font each mark has.
+            int before = index - 1, after = index + 1;
+            while (after < runs.Count && IsMark(runs[after])) after++;
+            for (int start = index, end; start < after; start = end) {
+                (bool previous, bool next) = FindHolders(start);
+                for (end = start + 1; end < after && runs[end].FontResource == runs[start].FontResource; end++) {
+                    (bool holdsPrevious, bool holdsNext) = FindHolders(end);
+                    // Marks that stand apart, or at places that no single letter covers, belong to different ones.
+                    if (!StandTogether(runs[end - 1], runs[end]) || !(previous && holdsPrevious) && !(next && holdsNext)) break;
+                    previous &= holdsPrevious;
+                    next &= holdsNext;
+                }
+                if (previous || next) (groups ??= new()).Add((start, end, previous, next));
+            }
+            index = after - 1;
+
+            (bool Previous, bool Next) FindHolders(int mark) => (before >= 0 && CanHold(runs[before], runs[mark], atStart: false),
+                after < runs.Count && CanHold(runs[after], runs[mark], atStart: true));
         }
         if (groups is null) return runs;
         consumeWork?.Invoke(runs.Count);
@@ -34,9 +46,12 @@ internal static class PdfSeparateMarks {
         var result = new PdfTextSpan?[runs.Count];
         for (int index = 0; index < result.Length; index++) result[index] = runs[index];
         foreach ((int start, int end, bool previous, bool next) in groups) {
-            bool joinsNext = next && (!previous || !ReadsFromPrevious(runs, start, end) &&
+            int before = start - 1, after = end;
+            while (before >= 0 && IsMark(runs[before])) before--;
+            while (after < runs.Count && IsMark(runs[after])) after++;
+            bool joinsNext = next && (!previous || !ReadsFromPrevious(runs, before, after) &&
                 !(order.TryGetValue(runs[start].FontResource, out int votes) && votes < 0));
-            int letter = joinsNext ? end : start - 1;
+            int letter = joinsNext ? after : before;
             string marks = string.Concat(runs.Skip(start).Take(end - start).Select(static run => PdfTextDirectionAnalysis.NormalizeArabicForms(run.Text).Trim()));
             result[letter] = result[letter]!.WithMarks(marks, atStart: joinsNext,
                 leadingSpace: joinsNext && runs[start].LogicalLeadingSpace, trailingSpace: !joinsNext && runs[end - 1].LogicalTrailingSpace);
@@ -46,9 +61,14 @@ internal static class PdfSeparateMarks {
     }
 
     // Letters that follow one another from right to left are painted in reading order, where the marks come after their letter.
-    private static bool ReadsFromPrevious(IReadOnlyList<PdfTextSpan> runs, int start, int end) {
-        var coordinates = new PdfTextBaselineCoordinates(runs[start].RotationDegrees);
-        return coordinates.Along(runs[end]) < coordinates.Along(runs[start - 1]);
+    private static bool ReadsFromPrevious(IReadOnlyList<PdfTextSpan> runs, int previous, int next) {
+        var coordinates = new PdfTextBaselineCoordinates(runs[previous].RotationDegrees);
+        return coordinates.Along(runs[next]) < coordinates.Along(runs[previous]);
+    }
+
+    private static bool StandTogether(PdfTextSpan first, PdfTextSpan second) {
+        var coordinates = new PdfTextBaselineCoordinates(first.RotationDegrees);
+        return Math.Abs(coordinates.Along(first) - coordinates.Along(second)) <= first.PageFontSize * 0.3D;
     }
 
     private static bool CanHold(PdfTextSpan letter, PdfTextSpan mark, bool atStart) {

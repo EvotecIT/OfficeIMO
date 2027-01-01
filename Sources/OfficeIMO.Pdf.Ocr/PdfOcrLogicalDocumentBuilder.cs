@@ -322,7 +322,7 @@ internal static partial class PdfOcrLogicalDocumentBuilder {
             : lines.Max(static item => item.Sequence) + 1;
         var buckets = new Dictionary<long, List<OcrLine>>();
         PdfReadingDirection surrounding = PdfTextDirectionAnalysis.ResolveDominant(readingDirection, words.Select(static word => word.Text));
-        foreach (IReadOnlyList<PdfRecognizedWord> members in PdfOcrTextTurns.BuildColumns(words.Where(static word => word.LineId is null && word.Turn != 0))) {
+        foreach (IReadOnlyList<PdfRecognizedWord> members in PdfOcrTextTurns.BuildColumns(words.Where(static word => word.LineId is null && word.Turn != 0), cancellationToken)) {
             var column = new OcrLine(nextLineSequence++, readingDirection, members[0].BlockId, members[0].ParagraphId) { IsColumn = true };
             foreach (PdfRecognizedWord word in members) column.Add(word);
             lines.Add(column);
@@ -377,17 +377,22 @@ internal static partial class PdfOcrLogicalDocumentBuilder {
             .OrderBy(static line => line.Top)
             .ThenBy(static line => line.Left)
             .ToList();
-        var knownSlots = new List<int>();
-        var knownLines = new List<OcrLine>();
-        for (int index = 0; index < ordered.Count; index++) {
-            OcrLine line = ordered[index];
-            if (line.LineId is null) continue;
-            knownSlots.Add(index);
-            knownLines.Add(line);
-        }
-        knownLines.Sort(static (left, right) => left.Sequence.CompareTo(right.Sequence));
-        for (int index = 0; index < knownSlots.Count; index++) ordered[knownSlots[index]] = knownLines[index];
+        KeepSequence(ordered, static line => line.LineId is not null);
+        KeepSequence(ordered, static line => line.LineId is null && line.IsColumn);
         return ordered;
+    }
+
+    // The places of these lines are right, but their order among themselves is known already.
+    private static void KeepSequence(List<OcrLine> ordered, Predicate<OcrLine> isKnown) {
+        var slots = new List<int>();
+        var lines = new List<OcrLine>();
+        for (int index = 0; index < ordered.Count; index++) {
+            if (!isKnown(ordered[index])) continue;
+            slots.Add(index);
+            lines.Add(ordered[index]);
+        }
+        lines.Sort(static (left, right) => left.Sequence.CompareTo(right.Sequence));
+        for (int index = 0; index < slots.Count; index++) ordered[slots[index]] = lines[index];
     }
 
     private static long GetCenterBucket(double center, double bucketSize) =>
@@ -524,7 +529,8 @@ internal static partial class PdfOcrLogicalDocumentBuilder {
         }
         direction = PdfTextDirectionAnalysis.ResolveDominant(direction, providerOrder.Select(static word => word.Text));
         if (surroundingDirection == PdfReadingDirection.RightToLeft) direction = surroundingDirection;
-        return PdfTextDirectionAnalysis.RestoreLogicalFragmentOrder(visualOrder, static word => word.Text, direction).ToArray();
+        return PdfTextDirectionAnalysis.RestoreLogicalFragmentOrder(visualOrder, static word => word.Text, direction,
+            areParted: static (left, right) => !AreVisuallyAdjacent(left, right)).ToArray();
     }
 
     private static string JoinWords(IEnumerable<PdfRecognizedWord> source) {

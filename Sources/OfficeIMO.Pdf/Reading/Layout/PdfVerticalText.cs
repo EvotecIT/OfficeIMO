@@ -22,12 +22,12 @@ internal static class PdfVerticalText {
     internal static IReadOnlyList<PdfTextSpan> Turn(IReadOnlyList<PdfTextSpan> runs, Action<long>? consumeWork = null) {
         if (!MayHoldVerticalText(runs)) return runs;
         consumeWork?.Invoke(runs.Count);
-        List<Column> columns = FindColumns(runs);
+        List<Column> columns = FindColumns(runs, consumeWork);
         PdfTextSpan[]? turned = null;
         if (columns.Count > 0) {
             var inColumn = new HashSet<int>(columns.SelectMany(static column => column.Cells).SelectMany(static cell => Enumerable.Range(cell.First, cell.Count)));
             var beside = new Beside(runs, inColumn);
-            columns.RemoveAll(column => !column.IsVertical || beside.HasText(column, consumeWork));
+            columns.RemoveAll(column => beside.HasText(column, consumeWork));
             foreach (Column column in columns) TurnColumn(runs, column, turned ??= runs.ToArray());
         }
         for (int index = 0; index < runs.Count; index++) {
@@ -46,9 +46,9 @@ internal static class PdfVerticalText {
         return false;
     }
 
-    private static List<Column> FindColumns(IReadOnlyList<PdfTextSpan> runs) {
+    private static List<Column> FindColumns(IReadOnlyList<PdfTextSpan> runs, Action<long>? consumeWork) {
         var columns = new List<Column>();
-        var loose = new List<(int Run, Cell Cell)>();
+        var loose = new List<Cell>();
         Column? current = null;
         for (int index = 0; index < runs.Count; index++) {
             PdfTextSpan run = runs[index];
@@ -71,16 +71,32 @@ internal static class PdfVerticalText {
         }
         Close();
         // The last column of a paragraph can hold one character, level with the first one of the column beside it.
-        foreach ((int _, Cell cell) in loose) {
-            if (!columns.Any(column => column.IsVertical && column.StartsLevelWith(cell))) continue;
-            var single = new Column(cell.RotationDegrees) { IsRemainder = true };
-            single.Add(cell, isCharacter: true);
-            columns.Add(single);
+        // A group that is no column stays ordinary text, also for the columns beside it.
+        columns.RemoveAll(static column => !column.IsVertical);
+        if (columns.Count == 0 || loose.Count == 0) return columns;
+        var byTop = columns.ToList();
+        byTop.Sort(static (first, second) => first.Cells[0].Top.CompareTo(second.Cells[0].Top));
+        foreach (Cell cell in loose) {
+            double reach = cell.Size * Column.LevelEm;
+            int low = 0, high = byTop.Count;
+            while (low < high) {
+                int middle = (low + high) / 2;
+                if (byTop[middle].Cells[0].Top < cell.Top - reach) low = middle + 1;
+                else high = middle;
+            }
+            for (; low < byTop.Count && byTop[low].Cells[0].Top <= cell.Top + reach; low++) {
+                consumeWork?.Invoke(1);
+                if (!byTop[low].StartsLevelWith(cell)) continue;
+                var single = new Column(cell.RotationDegrees) { IsRemainder = true };
+                single.Add(cell, isCharacter: true);
+                columns.Add(single);
+                break;
+            }
         }
         return columns;
 
         void Close() {
-            if (current is { Cells.Count: 1 }) loose.Add((current.Cells[0].First, current.Cells[0]));
+            if (current is { Cells.Count: 1 }) loose.Add(current.Cells[0]);
             else if (current is not null) columns.Add(current);
             current = null;
         }
@@ -172,6 +188,7 @@ internal static class PdfVerticalText {
     }
 
     private sealed class Column {
+        internal const double LevelEm = 0.3D;
         private double _end;
         private int _characters;
         private bool _endsWithLetter;
@@ -213,7 +230,7 @@ internal static class PdfVerticalText {
         }
 
         internal bool StartsLevelWith(Cell cell) => Math.Abs(cell.RotationDegrees - RotationDegrees) <= 0.5D &&
-            Math.Abs(Cells[0].Top - cell.Top) <= cell.Size * 0.3D && Cells[0].Center - cell.Center is var distance &&
+            Math.Abs(Cells[0].Top - cell.Top) <= cell.Size * LevelEm && Cells[0].Center - cell.Center is var distance &&
             distance >= cell.Size && distance <= cell.Size * 3D;
     }
 

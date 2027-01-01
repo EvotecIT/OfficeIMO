@@ -614,6 +614,12 @@ public sealed partial class PdfTextSpan {
             return style;
         }
 
+        internal TextStyle WithPageFontSize(double fontSize) {
+            var style = (TextStyle)MemberwiseClone();
+            style.RestampFontSize = fontSize;
+            return style;
+        }
+
         internal TextStyle WithRenderingMode(int mode) {
             var style = (TextStyle)MemberwiseClone();
             style.TextRenderingMode = mode;
@@ -717,6 +723,8 @@ public sealed partial class PdfTextSpan {
     internal PdfTextSpan WithVerticalLayout(double x, double y, double rotationDegrees, double advance, string text) {
         PdfTextSpan copy = CloneSharingGlyphEvidence();
         copy.Text = text;
+        // Without the matrix, a size that the matrix scales would be lost.
+        copy._style = _style.WithPageFontSize(PageFontSize);
         copy.FontSize = PageFontSize;
         copy.X = x;
         copy.Y = y;

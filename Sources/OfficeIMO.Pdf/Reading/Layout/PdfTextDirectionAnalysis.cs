@@ -172,6 +172,17 @@ internal static class PdfTextDirectionAnalysis {
     }
 
     /// <summary>
+    /// Whether the last letter up to the end of <paramref name="text"/> is a left-to-right one. A number after it, such as
+    /// "12%" in "CPU 12%", reads with that letter, also within Arabic text.
+    /// </summary>
+    internal static bool EndsLeftToRight(string text, bool before) {
+        for (int index = text.Length - 1; index >= 0; index--) {
+            if (char.IsLetter(text[index])) return !IsRightToLeft(text, index);
+        }
+        return before;
+    }
+
+    /// <summary>
     /// The logical text of a run of punctuation alone, such as the end of a bracket and of its sentence. It is painted from
     /// left to right, and reads from the right unless it stands between left-to-right words.
     /// </summary>
@@ -269,15 +280,20 @@ internal static class PdfTextDirectionAnalysis {
     private static string RestoreReplacedBrackets(string line, List<(int Start, int End)>? replaced) {
         if (replaced is null) return line;
         char[]? restored = null;
+        var open = new Stack<char>();
         for (int range = 0, closing = -1; range < replaced.Count; range++) {
             (int start, int end) = replaced[range];
             if (end - start != 1) closing = -1;
-            else if (Array.IndexOf(s_closingBrackets, line[start]) >= 0) closing = start;
+            else if (Array.IndexOf(s_closingBrackets, line[start]) >= 0) {
+                // "f(x) + g(y)" has its brackets in order already.
+                if (open.Count > 0 && open.Peek() == OfficeBidiMirroring.Mirror(line[start])) open.Pop();
+                else closing = start;
+            }
             else if (closing >= 0 && OfficeBidiMirroring.Mirror(line[start]) == line[closing]) {
                 restored ??= line.ToCharArray();
                 (restored[closing], restored[start]) = (line[start], line[closing]);
                 closing = -1;
-            }
+            } else if (Array.IndexOf(s_brackets, line[start]) >= 0) open.Push(line[start]);
         }
         return restored is null ? line : new string(restored);
     }

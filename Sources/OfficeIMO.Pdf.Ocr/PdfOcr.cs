@@ -262,7 +262,7 @@ internal static partial class PdfOcr {
         var nativeText = new PdfOcrNativeTextIndex(nativeTextBounds);
         int[]? turns = PdfOcrTextTurns.Find(result.Words, static word => word.Text,
             static word => word.RecognitionBounds ?? new PdfLogicalVisualBounds(word.X, word.Y, word.X + word.Width, word.Y + word.Height),
-            static word => word.Sequence, static word => (word.BlockId, word.ParagraphId, word.LineId));
+            static word => word.Sequence, static word => (word.BlockId, word.ParagraphId, word.LineId), cancellationToken);
         for (int index = 0; index < result.Words.Count; index++) {
             cancellationToken.ThrowIfCancellationRequested();
             ProjectedOcrWord word = result.Words[index];

@@ -82,7 +82,7 @@ internal sealed class PdfRecursiveXyCutReadingOrderStage : IPdfReadingOrderStage
             rightToLeft,
             depth: 0);
 
-        if (!inOwnFrame) PutHeadingBeforeVerticalWriting(ordered, boxes);
+        if (!inOwnFrame && context.ReadingFrame is { Angle: 270 }) PutHeadingBeforeVerticalWriting(ordered, boxes);
         PreserveOcrProviderRegionOrder(context, ordered);
         if (blocks is not null) {
             ordered = ordered.SelectMany(region => region.TurnedBlock is { } block

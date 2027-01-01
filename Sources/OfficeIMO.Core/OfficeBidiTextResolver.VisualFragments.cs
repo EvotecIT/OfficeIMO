@@ -171,6 +171,7 @@ internal static partial class OfficeBidiTextResolver {
                 kinds[index - 1] == VisualFragmentKind.Number && kinds[index + 1] == VisualFragmentKind.Number)
                 kinds[index] = VisualFragmentKind.Number;
         }
+        bool[]? readsWithLeftToRight = afterArabicLetter ? FindLeftToRightTextBefore(kinds) : null;
         for (int index = 1; index < kinds.Length; index++) {
             if (kinds[index] == VisualFragmentKind.Neutral && classes[index] == OfficeBidiClass.ET &&
                 kinds[index - 1] == VisualFragmentKind.Number && JoinsSign(index - 1)) kinds[index] = VisualFragmentKind.Number;
@@ -180,11 +181,18 @@ internal static partial class OfficeBidiTextResolver {
                 kinds[index + 1] == VisualFragmentKind.Number && JoinsSign(index + 1)) kinds[index] = VisualFragmentKind.Number;
         }
 
-        bool JoinsSign(int number) {
-            if (!afterArabicLetter) return true;
-            while (number >= 0 && kinds[number] is VisualFragmentKind.Number or VisualFragmentKind.Neutral) number--;
-            return number >= 0 && kinds[number] == VisualFragmentKind.LeftToRight;
+        bool JoinsSign(int number) => readsWithLeftToRight is null || readsWithLeftToRight[number];
+    }
+
+    // For each fragment, whether the nearest letters before it are left-to-right.
+    private static bool[] FindLeftToRightTextBefore(VisualFragmentKind[] kinds) {
+        var follows = new bool[kinds.Length];
+        bool leftToRight = false;
+        for (int index = 0; index < kinds.Length; index++) {
+            follows[index] = leftToRight;
+            if (kinds[index] is VisualFragmentKind.LeftToRight or VisualFragmentKind.RightToLeft) leftToRight = kinds[index] == VisualFragmentKind.LeftToRight;
         }
+        return follows;
     }
 
     // A number next to left-to-right text, such as "Chapter 12", reads with that text.

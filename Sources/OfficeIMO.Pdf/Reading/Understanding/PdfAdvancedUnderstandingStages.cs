@@ -196,7 +196,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
         if (words.Length == 1 && !restores) return words[0].Text;
         var text = new System.Text.StringBuilder(length);
         bool readsNumbersFromRight = direction == PdfReadingDirection.RightToLeft && hasRightToLeft;
-        bool afterArabicLetter = readsNumbersFromRight && words.Any(static word => OfficeBidiTextResolver.ContainsArabicLetter(word.Text));
+        bool afterLeftToRight = false, arabic = readsNumbersFromRight && words.Any(static word => OfficeBidiTextResolver.ContainsArabicLetter(word.Text));
         List<(int Start, int End)>? replaced = null;
         AppendWord(0);
         double minimumSpace = GetMinimumSpaceEm(words, angle);
@@ -222,7 +222,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
         string GetLineWordText(int index) {
             PdfUnderstandingWord word = words[index];
             if (!readsNumbersFromRight || !word.SourceRuns.All(static run => !run.HasActualText && run.VisualGlyphLengths is null && !run.Text.Any(char.IsLetter))) return word.Text;
-            return PdfTextDirectionAnalysis.RestorePunctuation(PdfTextDirectionAnalysis.RestoreNumberPunctuation(word.Text, afterArabicLetter),
+            return PdfTextDirectionAnalysis.RestorePunctuation(PdfTextDirectionAnalysis.RestoreNumberPunctuation(word.Text, arabic && !afterLeftToRight),
                 index > 0 ? words[index - 1].Text : null, index + 1 < words.Length ? words[index + 1].Text : null);
         }
 
@@ -230,6 +230,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
             PdfUnderstandingWord word = words[index];
             if (restores) PdfTextDirectionAnalysis.AppendLineText(text, GetLineWordText(index), word.SourceRuns.Any(static run => run.HasActualText), ref replaced);
             else text.Append(word.Text);
+            if (arabic) afterLeftToRight = PdfTextDirectionAnalysis.EndsLeftToRight(word.Text, afterLeftToRight);
         }
     }
 

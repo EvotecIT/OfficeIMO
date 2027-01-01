@@ -436,7 +436,7 @@ internal static partial class TextLayoutEngine {
             : PdfTextDirectionAnalysis.RestoreLogicalFragmentOrder(visualOrder, static span => span.Text, direction,
                 areParted: (left, right) => coordinates.Along(right) - coordinates.Along(left) - Math.Max(0D, left.LogicalLayoutAdvance) > right.PageFontSize * 0.1D);
         bool readsNumbersFromRight = direction == PdfReadingDirection.RightToLeft && textSpans.Any(static span => OfficeTextElements.ContainsRightToLeft(span.Text));
-        bool afterArabicLetter = readsNumbersFromRight && textSpans.Any(static span => OfficeBidiTextResolver.ContainsArabicLetter(span.Text));
+        bool afterLeftToRight = false, arabic = readsNumbersFromRight && textSpans.Any(static span => OfficeBidiTextResolver.ContainsArabicLetter(span.Text));
         double minimumSpaceEm = GetMinimumSpaceEm(textSpans, coordinates);
         StringBuilder text = t_lineText ?? new StringBuilder();
         t_lineText = null;
@@ -446,7 +446,8 @@ internal static partial class TextLayoutEngine {
             var s = textSpans[i];
             string logicalText = PdfTextDirectionAnalysis.GetLogicalText(s, direction);
             if (readsNumbersFromRight && !s.HasActualText && s.VisualGlyphLengths is null) logicalText = PdfTextDirectionAnalysis.RestorePunctuation(
-                PdfTextDirectionAnalysis.RestoreNumberPunctuation(logicalText, afterArabicLetter), i > 0 ? textSpans[i - 1].Text : null, i + 1 < textSpans.Count ? textSpans[i + 1].Text : null);
+                PdfTextDirectionAnalysis.RestoreNumberPunctuation(logicalText, arabic && !afterLeftToRight), i > 0 ? textSpans[i - 1].Text : null, i + 1 < textSpans.Count ? textSpans[i + 1].Text : null);
+            if (arabic) afterLeftToRight = PdfTextDirectionAnalysis.EndsLeftToRight(logicalText, afterLeftToRight);
             if (i > 0) {
                 var previous = textSpans[i - 1];
                 if (painted is { } order) {

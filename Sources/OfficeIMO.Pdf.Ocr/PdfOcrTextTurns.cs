@@ -12,7 +12,7 @@ internal static class PdfOcrTextTurns {
 
     /// <summary>Returns the clockwise quarter turns of each word, 1 for text that runs down the page and 3 for text that runs up, or null when all stand upright.</summary>
     internal static int[]? Find<T>(IReadOnlyList<T> words, Func<T, string> getText, Func<T, PdfLogicalVisualBounds> getBounds,
-        Func<T, int> getSequence, Func<T, (string? Block, string? Paragraph, string? Line)> getLine) {
+        Func<T, int> getSequence, Func<T, (string? Block, string? Paragraph, string? Line)> getLine, CancellationToken cancellationToken) {
         int[]? turns = null;
         var blocks = new Dictionary<(string?, string?), int>();
         var single = new List<int>();
@@ -39,10 +39,13 @@ internal static class PdfOcrTextTurns {
         int[] columns = Enumerable.Range(0, words.Count).Where(index => getLine(words[index]).Line is null && IsIdeographic(getText(words[index])) && IsTall(words[index])).ToArray();
         if (columns.Length == 0) return turns;
         foreach (int index in columns) Set(index, 1);
-        for (int index = 0; index < words.Count; index++) {
-            if (turns![index] != 0 || getLine(words[index]).Line is not null || getText(words[index]).Length > 2) continue;
+        int[] continuing = Enumerable.Range(0, words.Count).Where(index => turns![index] == 0 && getLine(words[index]).Line is null && getText(words[index]).Length <= 2).ToArray();
+        var places = new ColumnPlaces<PdfLogicalVisualBounds>(columns.Concat(continuing).Max(index => getBounds(words[index]).Width));
+        foreach (int index in columns) places.Add(getBounds(words[index]), getBounds(words[index]));
+        foreach (int index in continuing) {
+            cancellationToken.ThrowIfCancellationRequested();
             PdfLogicalVisualBounds bounds = getBounds(words[index]);
-            if (columns.Any(column => ContinuesColumn(getBounds(words[column]), bounds))) Set(index, 1);
+            if (places.Near(bounds).Any(column => ContinuesColumn(column, bounds))) Set(index, 1);
         }
         return turns;
 
@@ -70,14 +73,29 @@ internal static class PdfOcrTextTurns {
     };
 
     /// <summary>Places the words that are not in a line of the provider in columns, from right to left.</summary>
-    internal static IEnumerable<IReadOnlyList<PdfRecognizedWord>> BuildColumns(IEnumerable<PdfRecognizedWord> words) {
+    internal static IReadOnlyList<IReadOnlyList<PdfRecognizedWord>> BuildColumns(IEnumerable<PdfRecognizedWord> source, CancellationToken cancellationToken) {
+        PdfRecognizedWord[] words = source.OrderBy(static word => word.ReadingBounds.Top).ToArray();
+        if (words.Length == 0) return Array.Empty<IReadOnlyList<PdfRecognizedWord>>();
         var columns = new List<List<PdfRecognizedWord>>();
-        foreach (PdfRecognizedWord word in words.OrderBy(static word => word.ReadingBounds.Top)) {
-            List<PdfRecognizedWord>? column = columns.Find(candidate => ContinuesColumn(candidate[candidate.Count - 1].ReadingBounds, word.ReadingBounds));
+        var places = new ColumnPlaces<List<PdfRecognizedWord>>(words.Max(static word => word.ReadingBounds.Width));
+        foreach (PdfRecognizedWord word in words) {
+            cancellationToken.ThrowIfCancellationRequested();
+            List<PdfRecognizedWord>? column = places.Near(word.ReadingBounds).FirstOrDefault(candidate => candidate[candidate.Count - 1] is var last &&
+                last.BlockId == word.BlockId && last.ParagraphId == word.ParagraphId && ContinuesColumn(last.ReadingBounds, word.ReadingBounds));
             if (column is null) columns.Add(column = new List<PdfRecognizedWord>());
+            else places.Remove(column[column.Count - 1].ReadingBounds, column);
             column.Add(word);
+            places.Add(word.ReadingBounds, column);
         }
-        return columns.OrderByDescending(static column => column.Max(static word => word.ReadingBounds.Right));
+
+        // Columns that start above the middle of the first one stand beside it. The others are in a row of columns further down.
+        var ordered = new List<IReadOnlyList<PdfRecognizedWord>>(columns.Count);
+        for (int start = 0, end; start < columns.Count; start = end) {
+            double middle = (columns[start][0].ReadingBounds.Top + columns[start][columns[start].Count - 1].ReadingBounds.Bottom) / 2D;
+            for (end = start + 1; end < columns.Count && columns[end][0].ReadingBounds.Top < middle;) end++;
+            ordered.AddRange(columns.GetRange(start, end - start).OrderByDescending(static column => column.Max(static word => word.ReadingBounds.Right)));
+        }
+        return ordered;
     }
 
     private static int GetLineTurn(PdfLogicalVisualBounds[] line) {
@@ -97,6 +115,48 @@ internal static class PdfOcrTextTurns {
         double width = Math.Max(previous.Width, next.Width);
         double gap = Math.Max(next.Top - previous.Bottom, previous.Top - next.Bottom);
         return Math.Abs((previous.Left + previous.Right) - (next.Left + next.Right)) <= width && gap <= width * 1.25D && gap >= -width * 0.5D;
+    }
+
+    /// <summary>Finds what stands near a place on the page without looking at the rest of it.</summary>
+    private sealed class ColumnPlaces<T> {
+        private readonly Dictionary<(long X, long Y), List<T>> _cells = new();
+        private readonly double _size;
+
+        /// <param name="maximumWidth">The widest box, which limits how far apart two boxes of one column are.</param>
+        internal ColumnPlaces(double maximumWidth) => _size = Math.Max(0.01D, maximumWidth * 1.25D);
+
+        // A box goes on at its upper or at its lower end.
+        internal void Add(PdfLogicalVisualBounds bounds, T item) {
+            (long X, long Y) top = GetCell(bounds, bounds.Top), bottom = GetCell(bounds, bounds.Bottom);
+            AddTo(top, item);
+            if (bottom != top) AddTo(bottom, item);
+        }
+
+        internal void Remove(PdfLogicalVisualBounds bounds, T item) {
+            if (_cells.TryGetValue(GetCell(bounds, bounds.Top), out List<T>? items)) items.Remove(item);
+            if (_cells.TryGetValue(GetCell(bounds, bounds.Bottom), out items)) items.Remove(item);
+        }
+
+        internal IEnumerable<T> Near(PdfLogicalVisualBounds bounds) {
+            (long x, long top) = GetCell(bounds, bounds.Top);
+            long bottom = GetCell(bounds, bounds.Bottom).Y;
+            for (long column = x - 1; column <= x + 1; column++) {
+                for (long row = top - 1; row <= bottom + 1; row++) {
+                    // Only the cells at both ends of a tall box matter.
+                    if (row == top + 2 && row < bottom - 1) row = bottom - 1;
+                    if (!_cells.TryGetValue((column, row), out List<T>? items)) continue;
+                    foreach (T item in items) yield return item;
+                }
+            }
+        }
+
+        private (long X, long Y) GetCell(PdfLogicalVisualBounds bounds, double y) =>
+            ((long)Math.Floor((bounds.Left + bounds.Right) / 2D / _size), (long)Math.Floor(y / _size));
+
+        private void AddTo((long, long) cell, T item) {
+            if (!_cells.TryGetValue(cell, out List<T>? items)) _cells.Add(cell, items = new List<T>());
+            items.Add(item);
+        }
     }
 
     private static bool IsIdeographic(string text) => text.Any(PdfVerticalText.IsUprightCharacter);
