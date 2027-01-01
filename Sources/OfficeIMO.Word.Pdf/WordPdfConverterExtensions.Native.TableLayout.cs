@@ -181,8 +181,12 @@ namespace OfficeIMO.Word.Pdf {
             style.ColumnMinWidths = (mergedMinimums) is { } lengths10908 ? System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(lengths10908, static length => length.HasValue ? (global::OfficeIMO.OfficeLength?)global::OfficeIMO.OfficeLength.Points(length.Value) : null)) : null;
         }
 
-        private static List<double?>? CreateNativeColumnWidthFractions(TableLayout layout, bool hasFixedColumns) {
-            int columnCount = GetNativeTableColumnCount(layout);
+        private static List<double?>? CreateNativeColumnWidthFractions(TableLayout layout, bool hasFixedColumns) =>
+            CreateNativeColumnWidthFractions(EnumerateNativeSizingCells(layout).Select(cell =>
+                (GetNativeTableCellPreferredWidthPercent(cell.Cell), cell.Column, cell.ColumnSpan)).ToList(), GetNativeTableColumnCount(layout), hasFixedColumns);
+
+        private static List<double?>? CreateNativeColumnWidthFractions(IReadOnlyList<(double? Percent, int Column, int ColumnSpan)> sources,
+            int columnCount, bool hasFixedColumns) {
             if (columnCount == 0) {
                 return null;
             }
@@ -192,9 +196,8 @@ namespace OfficeIMO.Word.Pdf {
                 // the columns before it keeps a share too small to see.
                 const float scale = 1000F, smallestShare = .00001F;
                 var cells = new List<TableLayoutCache.FixedCellWidth>();
-                var sources = EnumerateNativeSizingCells(layout).ToList();
                 foreach (var cell in sources)
-                    if (GetNativeTableCellPreferredWidthPercent(cell.Cell) is { } share)
+                    if (cell.Percent is { } share)
                         cells.Add(new TableLayoutCache.FixedCellWidth(cell.Column, cell.ColumnSpan, (float)share * scale, IsAuthored: true));
                     else break;
                 if (cells.Count > 0 && cells.Count == sources.Count)
@@ -205,8 +208,8 @@ namespace OfficeIMO.Word.Pdf {
             var weights = new double[columnCount];
             var hasPercentWidth = new bool[columnCount];
             bool hasAnyPercentWidth = false;
-            foreach ((WordTableCell Cell, int Column, int ColumnSpan) cell in EnumerateNativeSizingCells(layout).OrderBy(cell => cell.ColumnSpan)) {
-                double? percent = GetNativeTableCellPreferredWidthPercent(cell.Cell);
+            foreach (var cell in sources.OrderBy(cell => cell.ColumnSpan)) {
+                double? percent = cell.Percent;
                 if (!percent.HasValue) {
                     continue;
                 }

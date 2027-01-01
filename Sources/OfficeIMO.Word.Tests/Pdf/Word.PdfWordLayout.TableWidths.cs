@@ -260,6 +260,20 @@ public partial class Word {
         }
     }
 
+    // They settle the shared columns by the rules of a single table, also for merged cells and where they come to more than the whole.
+    [Theory]
+    [InlineData("1250,1250,2500", "4000,1000", 100D, 220D, 320D)]
+    [InlineData("3000,3000,1000", "3000,3000,1000", 234.1D, 154.1D, 388.2D)]
+    public void SaveAsPdf_PercentagesOfFixedTablesInARowFollowTheRulesOfOneTable(string shares, string others, double firstStep, double secondStep, double last) {
+        int[] second = others.Split(',').Select(int.Parse).ToArray();
+        string row = WidthRow("", second, "DEF", "pct");
+        if (second.Length == 2) row = row.Replace("w:w=\"4000\" w:type=\"pct\"/>", "w:w=\"4000\" w:type=\"pct\"/><w:gridSpan w:val=\"2\"/>");
+        string Table(string rows) => WidthTable("w:w=\"8000\" w:type=\"dxa\"", FixedColumns, new[] { 2000, 2000, 2000 }, rows);
+        string body = Table(WidthRow("", shares.Split(',').Select(int.Parse).ToArray(), "ABC", "pct")).Replace("</w:tbl><w:p/>", "</w:tbl>") + Table(row);
+        AssertWidthSteps(new[] { firstStep, secondStep }, WidthSteps(body, "ABC"));
+        AssertWidthSteps(new[] { last }, WidthSteps(body, second.Length == 2 ? "DE" : "DF"));
+    }
+
     // No stored grid stops an export, wherever its columns without a width are.
     [Theory]
     [InlineData("1000,0", "dxa")]
