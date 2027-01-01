@@ -16,6 +16,8 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(-1000, principal, 8);
         Assert.Equal(12 * payment, principal + interest, 8);
         Assert.Equal(.01, Evaluate("Rate(12, Pmt(" + terms + "), 1000)"), 9);
+        Assert.Equal(-1, Evaluate("FV(-0.5, 60, 0, 1152921504606846976)"), 12);
+        Assert.Equal(1, Evaluate("PV(-0.5, 60, 0, -1) / 1152921504606846976"), 12);
         Assert.Equal(0d, Evaluate("XNPV(.1,[-100,110],[Date(2025,1,1),Date(2026,1,1)])"));
         Assert.Equal(.1, Evaluate("XIRR([-100,110],[Date(2025,1,1),Date(2026,1,1)],.2)"), 9);
         Assert.Equal("CRYSTAL_FORMULA_RANGE", Assert.Throws<ReportException>(() => Evaluate("IRR([1,2,3])")).Code);

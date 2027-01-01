@@ -41,8 +41,8 @@ internal sealed partial class CrystalDeclarativeFormula {
                 if (function is "EFFECT" or "NOMINAL") {
                     int periods = Integer(second, 1, int.MaxValue, name);
                     if (first <= 0) throw OutOfRange(name);
-                    return function == "EFFECT" ? Growth(first / periods, periods, name)
-                        : periods * Growth(first, 1d / periods, name);
+                    return function == "EFFECT" ? Compound(first / periods, periods, name).Change
+                        : periods * Compound(first, 1d / periods, name).Change;
                 }
                 if (function is "DOLLARDE" or "DOLLARFR") {
                     int denominator = Integer(second, 1, int.MaxValue, name);
@@ -82,11 +82,14 @@ internal sealed partial class CrystalDeclarativeFormula {
             return value.Type == FieldType.Currency ? CurrencyNumber(value) : value;
         }
 
-        // Return (1 + rate)^periods - 1 without losing a small periodic rate to subtraction.
-        private static double Growth(double rate, double periods, string name) {
+        // The factor can be smaller than the spacing between numbers near one.
+        // Keep it independent of the change, which can itself be tiny near zero.
+        private static (double Factor, double Change) Compound(double rate, double periods, string name) {
             if (rate <= -1) throw OutOfRange(name);
             double power = LogOnePlus(rate) * periods;
-            return Finite(Math.Abs(power) < 1E-5 ? power * (1 + power * (0.5 + power / 6)) : Math.Exp(power) - 1, name);
+            double factor = Finite(Math.Exp(power), name);
+            double change = Math.Abs(power) < 1E-5 ? power * (1 + power * (0.5 + power / 6)) : factor - 1;
+            return (factor, change);
         }
 
         private static double LogOnePlus(double x) =>

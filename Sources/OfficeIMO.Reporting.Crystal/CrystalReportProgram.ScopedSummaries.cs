@@ -127,7 +127,7 @@ internal sealed partial class CrystalReportProgram {
                 : new ReportExpressionDefinition.RecordAggregate(operation, new ReportExpressionDefinition.Field(summary.Field),
                     inGroup, IsCalculated: false, SumIntegerAsNumber: summary.SumIntegerAsNumber);
             bool count = operation is ReportSummaryOperation.Count or ReportSummaryOperation.DistinctCount;
-            var type = !count && _fields.Any(item => item.Name == field && item.Type == CrystalSavedFieldType.Currency)
+            var type = !count && _fields.Any(item => item.Name == summary.Field && item.Type == CrystalSavedFieldType.Currency)
                 ? CrystalSavedFieldType.Currency : CrystalSavedFieldType.Number;
             return new CrystalDeclarativeFormula.Operand(type, false, Evaluate,
                 PrintUsage: inGroup ? CrystalDeclarativeFormula.PrintFields.GroupSummary : CrystalDeclarativeFormula.PrintFields.ReportSummary,

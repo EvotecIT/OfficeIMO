@@ -25,13 +25,13 @@ internal sealed partial class CrystalDeclarativeFormula {
                     if (periods <= 0) throw OutOfRange(name);
                     return SolveRate(Get(5, 0.1), r => {
                         scope.SpendWork(1);
-                        double growth = Growth(r, periods, name);
-                        double change = periods * (growth + 1) / (1 + r);
+                        var (factor, growth) = Compound(r, periods, name);
+                        double change = periods * factor / (1 + r);
                         double sum = r == 0 ? periods : growth / r;
                         double slope = r == 0 ? periods * (periods - 1) / 2 : (change - sum) / r;
-                        double value = present * (growth + 1) + payment * (1 + r * due) * sum + future;
+                        double value = present * factor + payment * (1 + r * due) * sum + future;
                         double derivative = present * change + payment * (due * sum + (1 + r * due) * slope);
-                        return (value, derivative, Math.Abs(present * (growth + 1)) + Math.Abs(payment * (1 + r * due) * sum) + Math.Abs(future));
+                        return (value, derivative, Math.Abs(present * factor) + Math.Abs(payment * (1 + r * due) * sum) + Math.Abs(future));
                     }, token, name);
                 case "CUMIPMT":
                 case "CUMPRINC":
@@ -57,12 +57,12 @@ internal sealed partial class CrystalDeclarativeFormula {
 
         private static double PaymentValue(string function, double rate, double count, double value, double other, int due, string name) {
             if (count <= 0) throw OutOfRange(name);
-            double gain = Growth(rate, count, name);
+            var (factor, gain) = Compound(rate, count, name);
             double payments = rate == 0 ? count : gain / rate * (1 + due * rate);
             return Finite(function switch {
-                "FV" => -(other * (gain + 1) + value * payments),
-                "PV" => -(other + value * payments) / (gain + 1),
-                _ => -(value * (gain + 1) + other) / payments
+                "FV" => -(other * factor + value * payments),
+                "PV" => -(other + value * payments) / factor,
+                _ => -(value * factor + other) / payments
             }, name);
         }
 
@@ -70,8 +70,8 @@ internal sealed partial class CrystalDeclarativeFormula {
             double payment = PaymentValue("PMT", rate, count, present, future, due, name);
             double accrued = 0;
             if (rate != 0 && (period > 1 || due == 0)) {
-                double gain = Growth(rate, period - 1, name);
-                accrued = -rate * present * (gain + 1) / (1 + due * rate) - payment * gain;
+                var (factor, gain) = Compound(rate, period - 1, name);
+                accrued = -rate * present * factor / (1 + due * rate) - payment * gain;
             }
             return interest ? accrued : payment - accrued;
         }
