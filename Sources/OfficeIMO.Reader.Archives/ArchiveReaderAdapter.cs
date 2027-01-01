@@ -200,7 +200,7 @@ internal static partial class ArchiveReaderAdapter {
     private static IEnumerable<ReaderChunk> ReadZip(Stream source, string archivePath, int nestedDepth, ArchiveOperationBudget budget,
         ReadContext context) {
         using var archive = OpenInspection(source, InspectionOptions(context.Archive, budget), nestedDepth, context.Token);
-        context.SelectUnknownMembers(archivePath, archive.Entries.Where(entry => entry.Kind == ArchiveEntryKind.File), static entry => entry.Path);
+        context.SelectUnknownMembers(archivePath, archive.Entries.Where(entry => entry.Kind == ArchiveEntryKind.File), static entry => entry.Path, budget);
         ArchiveTraversalOptions policy = context.Traversal;
         var traversal = archive.Traverse(new ArchiveTraversalOptions {
             MaxSelectedEntryCount = policy.MaxSelectedEntryCount, MaxDiagnostics = policy.MaxDiagnostics, MaxPathDepth = policy.MaxPathDepth,
@@ -466,12 +466,34 @@ internal static partial class ArchiveReaderAdapter {
         internal string? TopLevelName { get; set; }
 
         /// <summary>Selects members without a known extension, such as README, for recognition by content. The smallest come first
-        /// within a fixed total, so programs, pictures and videos do not use up the budget of the documents.</summary>
-        internal void SelectUnknownMembers(string archivePath, IEnumerable<ArchiveEntry> entries, Func<ArchiveEntry, string> name) {
-            foreach (ArchiveEntry entry in entries.Where(entry => entry.CanRead && entry.Length <= _unknownMemberBytes
-                         && !IsNamedNestedArchive(name(entry), Archive) && !ShouldAttemptRead(name(entry))).OrderBy(static entry => entry.Length)) {
-                if (entry.Length > _unknownMemberBytes) break;
-                if (_unknownMembers.Add(BuildVirtualPath(archivePath, name(entry)))) _unknownMemberBytes -= entry.Length;
+        /// within a fixed total, and only what the named documents leave of every limit is used, so looking into a member never
+        /// costs a document.</summary>
+        internal void SelectUnknownMembers(string archivePath, IEnumerable<ArchiveEntry> entries, Func<ArchiveEntry, string> name,
+            ArchiveOperationBudget budget) {
+            long bytes = Math.Min(Traversal.MaxExpandedBytes ?? long.MaxValue, budget.RemainingReadBytes);
+            long count = Math.Max(1, Traversal.MaxSelectedEntryCount);
+            if (ReaderReadScope.Current?.Budget?.SpareNestedInput is { } spare) {
+                bytes = Math.Min(bytes, spare.Bytes);
+                count = Math.Min(count, spare.Documents);
+            }
+            var unknown = new List<ArchiveEntry>();
+            foreach (ArchiveEntry entry in entries) {
+                if (!entry.CanRead) continue;
+                string path = name(entry);
+                if (!IsNamedNestedArchive(path, Archive) && !ShouldAttemptRead(path)) {
+                    unknown.Add(entry);
+                    continue;
+                }
+                bytes -= Math.Min(entry.Length, Math.Max(0, bytes));
+                count--;
+            }
+            bytes = Math.Min(bytes, _unknownMemberBytes);
+            foreach (ArchiveEntry entry in unknown.OrderBy(static entry => entry.Length)) {
+                if (count <= 0 || entry.Length > bytes) break;
+                if (!_unknownMembers.Add(BuildVirtualPath(archivePath, name(entry)))) continue;
+                bytes -= entry.Length;
+                _unknownMemberBytes -= entry.Length;
+                count--;
             }
         }
 

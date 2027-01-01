@@ -88,18 +88,22 @@ public sealed class ReaderDamagedPartsTests {
             document.Save();
         }
         byte[] program = Enumerable.Range(0, 4096).Select(index => (byte)(index * 73 >> 3)).ToArray();
-        byte[] zip = Zip(("README", Encoding.UTF8.GetBytes("Readme words")), ("upload.part", word.ToArray()), ("tool.bin", program));
+        byte[] zip = Zip(("README", Encoding.UTF8.GetBytes("Readme words")), ("upload.part", word.ToArray()), ("tool.bin", program),
+            ("installer", Encoding.UTF8.GetBytes(string.Join("\n", Enumerable.Range(10_000, 15_000)) + "\0\u0001payload")));
 
         OfficeDocumentReadResult rich = All.ReadDocument(zip, "pack.zip");
         Assert.Contains("Readme words", rich.GetText());
         Assert.Contains("Word words", rich.GetText());
         Assert.Contains(rich.Diagnostics, diagnostic => diagnostic.Location?.Path == "pack.zip::tool.bin");
+        Assert.Contains(rich.Diagnostics, diagnostic => diagnostic.Location?.Path == "pack.zip::installer");
+        Assert.DoesNotContain("payload", rich.GetText());
 
         ReaderChunk[] chunks = All.Enumerate(zip, "pack.zip").ToArray();
         Assert.Contains(chunks, chunk => chunk.Text.Contains("Readme words"));
         // A read that returns only chunks has no other place to say what it left out.
         string warning = Assert.Single(chunks.SelectMany(chunk => chunk.Warnings ?? Array.Empty<string>()));
-        Assert.Contains("pack.zip::tool.bin", warning);
+        Assert.Contains("2 archive entries", warning);
+        Assert.Contains("pack.zip::installer", warning);
     }
 
     [Theory]

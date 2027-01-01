@@ -234,7 +234,29 @@ internal static partial class DocumentReaderEngine {
         ReaderDetectionResult detection = DetectForRead(stream, sourceName, NormalizeOptions(options), cancellationToken);
         kind = detection.Kind;
         return (detection.Kind != ReaderInputKind.Unknown || detection.ContentExtension != null) &&
-               TryResolveDetectedHandler(detection, pathInput: false, out _);
+               TryResolveDetectedHandler(detection, pathInput: false, out _) &&
+               !(detection.Kind is ReaderInputKind.Text or ReaderInputKind.Markdown or ReaderInputKind.Csv && HasBinaryBytes(stream, cancellationToken));
+    }
+
+    /// <summary>Whether content that begins like text holds a zero byte anywhere, as binary files with a text header do.
+    /// Text with a UTF-16 or UTF-32 mark may hold them. The stream position is restored.</summary>
+    private static bool HasBinaryBytes(Stream stream, CancellationToken cancellationToken) {
+        long position = stream.Position;
+        try {
+            byte[] buffer = new byte[64 * 1024];
+            bool first = true;
+            int read;
+            while ((read = stream.Read(buffer, 0, buffer.Length)) > 0) {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (first && read >= 2 && (buffer[0] == 0xFF && buffer[1] == 0xFE || buffer[0] == 0xFE && buffer[1] == 0xFF ||
+                    read >= 4 && buffer[0] == 0 && buffer[1] == 0 && buffer[2] == 0xFE && buffer[3] == 0xFF)) return false;
+                first = false;
+                if (Array.IndexOf(buffer, (byte)0, 0, read) >= 0) return true;
+            }
+            return false;
+        } finally {
+            stream.Position = position;
+        }
     }
 
     /// <summary>Whether the beginning of the content decodes as text. The stream position is restored.</summary>

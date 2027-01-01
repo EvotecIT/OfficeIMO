@@ -20,6 +20,10 @@ namespace OfficeIMO.Archives {
         internal long RemainingWorkBytes {
             get { lock (_state) return _state.WorkLimit - _state.Work; }
         }
+        /// <summary>How many more bytes can be read before a limit on selected or decoded bytes is reached.</summary>
+        internal long RemainingReadBytes {
+            get { lock (_state) return Math.Min(_state.SelectedLimit - _state.Selected, _state.ExpandedLimit - _state.Expanded); }
+        }
         internal long WorkLimitBytes => _state.WorkLimit;
         internal void AdmitInput(long bytes) { lock (_state) {
             Check(_depth, _state.DepthLimit, "MaxDepth");

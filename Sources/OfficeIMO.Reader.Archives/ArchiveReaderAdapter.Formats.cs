@@ -36,7 +36,7 @@ internal static partial class ArchiveReaderAdapter {
         using (inspection) {
             try {
                 context.SelectUnknownMembers(archivePath, inspection.Entries.Where(entry => entry.Kind == ArchiveEntryKind.File && !entry.IsAssociatedFile),
-                    entry => MemberName(entry, inspection.Kind));
+                    entry => MemberName(entry, inspection.Kind), budget);
                 members = SelectMembers(inspection.Entries.Where(entry => !entry.IsDirectory && !entry.IsAssociatedFile),
                     entry => MemberName(entry, inspection.Kind), archivePath, warnings, context,
                     singleStream: StreamCodecs.Of(format) is var codec && codec != StreamCodec.None && StreamCodecs.FileFormat(codec) == format);

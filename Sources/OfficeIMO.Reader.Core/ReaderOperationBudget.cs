@@ -45,6 +45,11 @@ internal sealed class ReaderOperationBudget {
     internal long? RemainingNestedBytes { get { lock (_gate) return _limits.MaxNestedInputBytes.HasValue
         ? Math.Max(0, _limits.MaxNestedInputBytes.Value - _nestedBytes) : null; } }
 
+    /// <summary>How many bytes and documents optional nested content may use, so the content that was asked for keeps room.</summary>
+    internal (long Bytes, long Documents) SpareNestedInput { get { lock (_gate) return (
+        Math.Min((_limits.MaxNestedInputBytes ?? long.MaxValue) - _nestedBytes, ((_limits.MaxChunkCharacters ?? long.MaxValue) - _characters) / 4),
+        (_limits.MaxNestedDocuments ?? long.MaxValue) - _nestedDocuments); } }
+
     internal int? NestedDepthMaximum => _limits.MaxNestedDepth;
     internal long? NestedDocumentsMaximum => _limits.MaxNestedDocuments;
 
