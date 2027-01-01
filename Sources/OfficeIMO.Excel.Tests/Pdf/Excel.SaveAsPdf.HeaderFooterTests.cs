@@ -263,7 +263,7 @@ public partial class Excel {
 
         PdfCore.PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new ExcelPdfExportOptions());
 
-        Assert.DoesNotContain(result.Warnings, warning => warning.Code is "worksheet-header-footer-formatting" or "font-family-substitution" && warning.Message.Contains("'-'"));
+        Assert.DoesNotContain(result.Warnings, warning => warning.Code == "worksheet-header-footer-formatting" || warning.Code == "font-family-substitution" && warning.Message.Contains("'-'"));
         using PdfPigDocument pdf = PdfPigDocument.Open(new MemoryStream(result.ToBytes()));
         var words = pdf.GetPage(1).GetWords().ToDictionary(word => word.Text, word => word.Letters[0]);
         Assert.Equal(11D, words["Plain"].PointSize, 1);
@@ -278,6 +278,42 @@ public partial class Excel {
             var color = letter.Color.ToRGBValues();
             return ((double)color.r, (double)color.g, (double)color.b);
         }
+    }
+
+    // Text of one formatting is a plain line in the PDF, and other text is set piece by piece.
+    [Theory]
+    [InlineData("&CMiddle")]
+    [InlineData("&C&14Middle")]
+    public void SaveAsPdf_ExcelWorkbook_KeepsHeaderAndFooterTextAroundTabs(string center) {
+        using ExcelDocument document = ExcelDocument.Create(new ExcelCreateOptions { FirstSheetName = "Tabs" });
+        ExcelSheet sheet = document.Sheets[0];
+        sheet.Cell(1, 1).Value("Body");
+        sheet.PageSetup.Header.Left.Text = "First\tSecond";
+        sheet.PageSetup.Header.Center.Text = center.Substring(2);
+        sheet.PageSetup.Footer.Left.Text = "Third\tFourth";
+        sheet.PageSetup.Footer.Center.Text = center.Substring(2);
+
+        using PdfPigDocument pdf = PdfPigDocument.Open(new MemoryStream(document.ToPdf().ToBytes()));
+
+        string[] words = pdf.GetPage(1).GetWords().Select(word => word.Text).ToArray();
+        Assert.All(new[] { "First", "Second", "Third", "Fourth" }, word => Assert.Contains(word, words));
+    }
+
+    [Fact]
+    public void SaveAsPdf_ExcelWorkbook_ScalesTheLinesOfFormattedHeadersAndFooters() {
+        using ExcelDocument document = ExcelDocument.Create(new ExcelCreateOptions { FirstSheetName = "Lines" });
+        ExcelSheet sheet = document.Sheets[0];
+        sheet.Cell(1, 1).Value("Body");
+        sheet.PageSetup.Scale = 50;
+        sheet.PageSetup.Header.Left.Text = "&Uone\ntwo";
+        sheet.PageSetup.Footer.Left.Text = "&Uthree\nfour";
+
+        using PdfPigDocument pdf = PdfPigDocument.Open(new MemoryStream(document.ToPdf().ToBytes()));
+
+        var lines = pdf.GetPage(1).GetWords().ToDictionary(word => word.Text, word => word.Letters[0].StartBaseLine.Y);
+        // 1.2 times half of 11 points.
+        Assert.Equal(6.6D, lines["one"] - lines["two"], 1);
+        Assert.Equal(6.6D, lines["three"] - lines["four"], 1);
     }
 
     [Theory]

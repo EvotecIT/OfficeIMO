@@ -140,7 +140,7 @@ namespace OfficeIMO.Excel {
             }
 
             double positiveRatio = Math.Max(0D, Math.Min(1D, (value - min) / (max - min)));
-            double least = Math.Min(100U, rule.DataBarMinimumLength ?? 10U) / 100D;
+            double least = Math.Min(100U, rule.DataBarMinimumLength ?? Math.Min(10U, rule.DataBarMaximumLength ?? 10U)) / 100D;
             double greatest = Math.Max(least, Math.Min(100U, rule.DataBarMaximumLength ?? 90U) / 100D);
             return (0D, least + (greatest - least) * positiveRatio);
         }

@@ -113,6 +113,65 @@ public sealed class ExcelDefaultCellSizeTests {
     }
 
     [Fact]
+    public void PdfColumnsHaveTheirPrintedWidthWithoutTheStoredRowHeights() {
+        using ExcelDocument document = Workbook("Calibri", 11, 15);
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf(new ExcelPdfExportOptions {
+            WorksheetFeatures = ExcelPdfWorksheetFeatures.All & ~ExcelPdfWorksheetFeatures.RowHeights
+        }).ToBytes());
+
+        var letters = pdf.GetPage(1).Letters.ToDictionary(letter => letter.Value, letter => letter.StartBaseLine);
+        Assert.Equal(51.57D, letters["R"].X - letters["L"].X, 1);
+    }
+
+    [Fact]
+    public void AChartInTwoPrintAreasHasTheSizeItHasInOne() {
+        using ExcelDocument document = Workbook("Calibri", 11, 15, chartOverFittedRow: true);
+
+        // The text of the last page, which has the cells A1:F10 and the chart.
+        (string, double, double)[] Text(string areas) {
+            document.Sheets[0].PageSetup.PrintArea = areas;
+            using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf(new ExcelPdfExportOptions()).ToBytes());
+            return pdf.GetPage(pdf.NumberOfPages).Letters.Select(letter => (letter.Value, Math.Round(letter.StartBaseLine.X, 1), Math.Round(letter.StartBaseLine.Y, 1))).ToArray();
+        }
+
+        Assert.Equal(Text("A1:F10"), Text("A1:F9,A1:F10"));
+    }
+
+    // Excel anchors a shape on its side to the cells that it covers.
+    [Fact]
+    public void AShapeOnItsSideCoversThePrintedCells() {
+        static (double Width, double Height) Size(double rotation) {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            sheet.CellValue(1, 1, "L");
+            sheet.AddShape("B2:C31", new ExcelShapeOptions { Rotation = rotation, Fill = OfficeShapeFill.Solid(OfficeColor.Red) });
+            using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf(new ExcelPdfExportOptions()).ToBytes());
+            var box = pdf.GetPage(1).Paths.Where(path => path.IsFilled).Select(path => path.GetBoundingRectangle()!.Value).Single();
+            return (box.Width, box.Height);
+        }
+
+        (double Width, double Height) upright = Size(0D), turned = Size(90D);
+
+        // The 30 rows are 450 points high on the screen.
+        Assert.InRange(upright.Height, 455D, 460D);
+        Assert.Equal(upright.Width, turned.Width, 1);
+        Assert.Equal(upright.Height, turned.Height, 1);
+    }
+
+    [Theory]
+    [InlineData(null, 5U, 0.05, 0.05)]
+    [InlineData(null, 50U, 0.1, 0.5)]
+    [InlineData(95U, null, 0.95, 0.95)]
+    [InlineData(null, null, 0.1, 0.9)]
+    public void ADataBarKeepsTheLengthsOfItsRule(uint? minimum, uint? maximum, double least, double greatest) {
+        var rule = new ExcelConditionalFormat { DataBarMinimumLength = minimum, DataBarMaximumLength = maximum };
+
+        Assert.Equal((0D, least), ExcelConditionalFormatThresholds.GetDataBarGeometry(rule, 1D, 1D, 5D));
+        Assert.Equal((0D, greatest), ExcelConditionalFormatThresholds.GetDataBarGeometry(rule, 5D, 1D, 5D));
+    }
+
+    [Fact]
     public void ImagesAndPdfFilesFitTheSameRowsToTheirText() {
         using ExcelDocument document = Workbook("Calibri", 11, 15);
         ExcelSheet sheet = document.Sheets[0];

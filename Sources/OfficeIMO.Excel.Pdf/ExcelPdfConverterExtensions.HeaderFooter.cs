@@ -36,7 +36,7 @@ namespace OfficeIMO.Excel.Pdf {
                 // Text of one formatting is set as a plain line, and other text piece by piece.
                 HeaderFooterTextStyle? headerStyle = ResolveLineStyle(headerRuns);
                 bool headerStyled = headerStyle == null && headerRuns.Length > 0;
-                headerStyle = WithBodyFont(headerStyle ?? new HeaderFooterTextStyle(), options);
+                headerStyle = headerStyled ? MixedLineStyle(header: true, textScale, options) : WithBodyFont(headerStyle ?? new HeaderFooterTextStyle(), options);
                 page.Header(header => {
                     ApplyHeaderFooterStyle(header, headerStyle);
                     if (HasAnyText(headerZones)) {
@@ -84,7 +84,7 @@ namespace OfficeIMO.Excel.Pdf {
                 // Text of one formatting is set as a plain line, and other text piece by piece.
                 HeaderFooterTextStyle? footerStyle = ResolveLineStyle(footerRuns);
                 bool footerStyled = footerStyle == null && footerRuns.Length > 0;
-                footerStyle = WithBodyFont(footerStyle ?? new HeaderFooterTextStyle(), options);
+                footerStyle = footerStyled ? MixedLineStyle(header: false, textScale, options) : WithBodyFont(footerStyle ?? new HeaderFooterTextStyle(), options);
                 page.Footer(footer => {
                     ApplyHeaderFooterStyle(footer, footerStyle);
                     if (HasAnyText(footerZones)) {
@@ -259,7 +259,8 @@ namespace OfficeIMO.Excel.Pdf {
             DateTime? headerFooterDateTime = null;
 
             void Flush() {
-                if (builder.Length > 0) runs.Add(new HeaderFooterRun(HeaderFooterRunKind.Text, builder.ToString(), style));
+                // Header and footer text of a PDF has no tab stops.
+                if (builder.Length > 0) runs.Add(new HeaderFooterRun(HeaderFooterRunKind.Text, builder.ToString().Replace('\t', ' '), style));
                 builder.Clear();
             }
 
@@ -579,6 +580,17 @@ namespace OfficeIMO.Excel.Pdf {
                 ? style
                 : style with { FontSize = style.FontSize ?? options.RunningLineFontSize, FontFamilyName = style.FontFamilyName ?? options.RunningLineFontFamily };
 
+        /// <summary>The style of a line whose text is formatted piece by piece. Its size sets the least distance between lines, so it scales as well.</summary>
+        private static HeaderFooterTextStyle MixedLineStyle(bool header, double scale, ExcelPdfExportOptions options) {
+            HeaderFooterTextStyle style = WithBodyFont(new HeaderFooterTextStyle(), options);
+            return scale == 1D ? style : style with { FontSize = (style.FontSize ?? GetDefaultLineSize(header, options)) * scale };
+        }
+
+        private static double GetDefaultLineSize(bool header, ExcelPdfExportOptions options) {
+            PdfCore.PdfPageSetup? defaults = options.PdfOptions?.PageSetup;
+            return (header ? defaults?.Header.FontSize : defaults?.Footer.FontSize)?.ToPoints() ?? DefaultHeaderFooterFontSize;
+        }
+
         private static double GetHeaderFooterMarginPoints(ExcelSheetPageSetup? pageSetup, bool header) {
             double inches = header ? pageSetup?.Margins?.HeaderDistance.ToInches() ?? ExcelNormalHeaderFooterMarginInches : pageSetup?.Margins?.FooterDistance.ToInches() ?? ExcelNormalHeaderFooterMarginInches;
             if (double.IsNaN(inches) || double.IsInfinity(inches) || inches < 0D) inches = ExcelNormalHeaderFooterMarginInches;
@@ -591,8 +603,7 @@ namespace OfficeIMO.Excel.Pdf {
         /// </summary>
         private static double PlaceSections(ref HeaderFooterZones? zones, ref HeaderFooterZones? firstZones, ref HeaderFooterZones? evenZones,
             bool header, double scale, ExcelPdfExportOptions options) {
-            PdfCore.PdfPageSetup? defaults = options.PdfOptions?.PageSetup;
-            double defaultSize = (header ? defaults?.Header.FontSize : defaults?.Footer.FontSize)?.ToPoints() ?? DefaultHeaderFooterFontSize;
+            double defaultSize = GetDefaultLineSize(header, options);
 
             double Extent(IEnumerable<HeaderFooterRun> runs) => runs.Where(run => !string.IsNullOrWhiteSpace(run.Text)).Select(run => {
                 HeaderFooterTextStyle style = WithBodyFont(run.Style, options);

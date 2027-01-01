@@ -86,6 +86,9 @@ public partial class Excel {
         string content = PdfOperatorSearchText.From(bytes);
         string color = bar ? " sh\n" : "0.502 0.502 0 rg";
         Assert.Equal(4, content.Split(new[] { color }, StringSplitOptions.None).Length - 1);
+        // Every bar fades from the blue of the rule.
+        if (bar) Assert.All(content.Split('\n').Where(line => line.Contains("/C0 ")), line => Assert.Contains("/C0 [0.357 0.608 0.835]", line));
+        Assert.Equal(bar, content.Contains("/C0 "));
     }
 
     [Theory]

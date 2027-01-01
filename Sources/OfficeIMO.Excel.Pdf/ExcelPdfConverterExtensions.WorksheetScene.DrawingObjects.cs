@@ -97,6 +97,7 @@ namespace OfficeIMO.Excel.Pdf {
         /// size with their cells are stretched as well; the others are printed in their own size.
         /// </summary>
         private static void StretchDrawings(IReadOnlyList<WorksheetPdfExportPlan> plans) {
+            var stretched = new HashSet<WorksheetChartExportData>();
             foreach (WorksheetPdfExportPlan plan in plans) {
                 if (plan.Geometry.PrintScale is not { } scale) continue;
                 foreach (WorksheetImageExportData image in plan.Images) {
@@ -111,7 +112,8 @@ namespace OfficeIMO.Excel.Pdf {
                     image.OffsetXPoints = left * scale.Columns - (turned ? (image.WidthPoints - image.HeightPoints) / 2D : 0D);
                     image.OffsetYPoints = top * scale.Rows - (turned ? (image.HeightPoints - image.WidthPoints) / 2D : 0D);
                 }
-                foreach (WorksheetChartExportData chart in plan.Charts) chart.Snapshot = chart.Snapshot.Print(scale.Columns, scale.Rows, chart.GroupMember > 0 || chart.Source?.Placement == ExcelDrawingPlacement.MoveAndSize);
+                // Print areas that overlap share their charts.
+                foreach (WorksheetChartExportData chart in plan.Charts.Where(stretched.Add)) chart.Snapshot = chart.Snapshot.Print(scale.Columns, scale.Rows, chart.GroupMember > 0 || chart.Source?.Placement == ExcelDrawingPlacement.MoveAndSize);
             }
         }
 
@@ -135,6 +137,11 @@ namespace OfficeIMO.Excel.Pdf {
 
         private static (double Width, double Height) GetWorksheetDrawingSize(
             WorksheetPdfExportPlan plan, ExcelWorksheetDrawingObjectInfo drawing) {
+            if (drawing.CellOutline is { Row: > 0, Column: > 0, ToRow: int endRow, ToColumn: int endColumn } outline && endRow >= outline.Row && endColumn >= outline.Column) {
+                // A drawing on its side covers cells as wide as it is high.
+                return (Math.Max(0.75D, plan.Geometry.PrintedHeight(outline.ToOffsetY - outline.OffsetY) + GetWorksheetRowHeightRangePoints(plan.Geometry, outline.Row, endRow)),
+                    Math.Max(0.75D, plan.Geometry.PrintedWidth(outline.ToOffsetX - outline.OffsetX) + GetWorksheetColumnWidthRangePoints(plan.Geometry, outline.Column, endColumn)));
+            }
             // The members of a group keep their places in it, which are counted in cells.
             double width = drawing.GroupMember > 0 ? plan.Geometry.PrintedWidth(drawing.WidthPixels) : PixelsToPoints(drawing.WidthPixels);
             double height = drawing.GroupMember > 0 ? plan.Geometry.PrintedHeight(drawing.HeightPixels) : PixelsToPoints(drawing.HeightPixels);

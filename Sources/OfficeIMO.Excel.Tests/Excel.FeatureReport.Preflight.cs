@@ -747,7 +747,7 @@ namespace OfficeIMO.Tests
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Headers");
                 sheet.Cell(1, 1).Value("Report");
-                sheet.PageSetup.Header.Center.Text = "&UConfidential";
+                sheet.PageSetup.Header.Center.Text = "&K01+000Confidential";
                 document.Save();
             }
 
@@ -759,7 +759,7 @@ namespace OfficeIMO.Tests
                 string diagnostics = string.Join(Environment.NewLine,
                     report.GetCapabilityDiagnostics(ExcelPreflightCapability.ExportPdfReport));
                 Assert.Contains("PDF-unsupported header/footer formatting", diagnostics);
-                Assert.Contains("underline formatting", diagnostics);
+                Assert.Contains("color formatting", diagnostics);
             }
         }
 

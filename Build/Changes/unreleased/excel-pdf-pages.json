@@ -5,5 +5,5 @@
     "OfficeIMO.Excel",
     "OfficeIMO.Excel.Pdf"
   ],
-  "description": "PDF files of Excel sheets break pages much closer to where Excel does. Rows and columns have the printed sizes of Excel for workbooks in 20 common fonts, such as Calibri, Aptos, Arial and Times New Roman, rows fit large and mixed fonts like Excel, and pictures and charts follow the cells. Headers and footers keep the font, size and color of each part, scale with the sheet and sit where Excel puts them. Date axes of charts show the dates of the cells. Images, HTML and PDF draw conditional icons in Excel's flat colors and data bars from 10 to 90 percent of the cell, as Excel does; in PDF the bars also fade."
+  "description": "PDF files of Excel sheets break pages much closer to where Excel does, because rows, columns, pictures, charts, headers and footers have the sizes Excel prints for workbooks in 20 common fonts such as Calibri, Aptos and Arial. Images, HTML and PDF draw conditional icons in Excel's flat colors and data bars of positive values from 10 to 90 percent of the cell unless the rule states other lengths, and date axes show the dates of the cells."
 }

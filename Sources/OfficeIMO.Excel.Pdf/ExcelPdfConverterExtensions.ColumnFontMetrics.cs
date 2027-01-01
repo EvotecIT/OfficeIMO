@@ -15,10 +15,11 @@ namespace OfficeIMO.Excel.Pdf {
             // Columns are as wide on a computer without the font, where another font draws the text.
             double? known = ExcelDefaultCellSizes.GetDigitOutlinePoints(defaultFont);
             (double Columns, double Rows) print = ExcelDefaultCellSizes.GetPrintScale(defaultFont);
+            if (!options.Uses(ExcelPdfWorksheetFeatures.RowHeights)) print.Rows = 1D;
             foreach (WorksheetPdfExportPlan plan in plans) {
                 plan.Geometry.KnownDigitWidthPoints = known;
                 // A layout that was read from another application states its own sizes.
-                if (print != (1D, 1D) && document.SourceLayout == null && options.Uses(ExcelPdfWorksheetFeatures.RowHeights)) plan.Geometry.PrintScale = print;
+                if (print != (1D, 1D) && document.SourceLayout == null) plan.Geometry.PrintScale = print;
             }
             if (!pdfOptions.TryResolveNamedFontFace(defaultFont.FamilyName, defaultFont.IsBold, defaultFont.IsItalic,
                     out PdfCore.PdfNamedFontFace face, allowSubstitution: false)) return;
