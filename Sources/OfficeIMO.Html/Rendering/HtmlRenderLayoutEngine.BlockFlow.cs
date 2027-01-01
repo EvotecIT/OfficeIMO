@@ -153,7 +153,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 seekingContinuation = false;
             }
             if (node is IElement element) {
-                if (ShouldSkipElement(element)) {
+                if (IsOutsideContentFlow(element)) {
                     continue;
                 }
 
@@ -518,7 +518,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 if (text.Data.All(IsCollapsibleCssWhitespace)) continue;
                 return true;
             }
-            if (node is not IElement element || ShouldSkipElement(element)) continue;
+            if (node is not IElement element || IsOutsideContentFlow(element)) continue;
             HtmlRenderBoxStyle child = _styleResolver.Resolve(element, width, parentStyle);
             if (child.Display == "none") continue;
             return child.Display.StartsWith("inline", StringComparison.Ordinal) && child.FloatSide == "none"

@@ -16,6 +16,8 @@ public sealed class OfficeRichTextParagraph {
     internal bool KeepsStyledWords { get; set; }
     /// <summary>Where a line can end inside a word, for paragraphs that keep styled words. Null follows the Unicode rules.</summary>
     internal Func<string, CancellationToken, IReadOnlyList<int>>? WordBreaks { get; set; }
+    // A comma or full stop behind an East Asian letter may reach over the end of a line.
+    internal bool HangsPunctuation { get; set; }
     // The baseline's share of the line height below the top of each line; null centers the glyph box in the line.
     internal double? BaselineRatio { get; set; }
     // Size of the paragraph mark, which raises the last line when it is the largest on it.
@@ -128,6 +130,7 @@ public sealed class OfficeRichTextParagraph {
         copy.UsesPublisherKerningContext = UsesPublisherKerningContext;
         copy.KeepsStyledWords = KeepsStyledWords;
         copy.WordBreaks = WordBreaks;
+        copy.HangsPunctuation = HangsPunctuation;
         copy.BaselineRatio = BaselineRatio;
         copy.EndMarkFontSize = EndMarkFontSize;
         copy.NativeFlowPlan = ReferenceEquals(tabStops, TabStops) ? NativeFlowPlan : null;

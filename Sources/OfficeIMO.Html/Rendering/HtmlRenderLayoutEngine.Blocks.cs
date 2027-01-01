@@ -64,7 +64,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             SetPositionedExplicitWidth(style,
                 ResolvePositionedOuterWidth(element, style, containingWidth, null, null, depth));
         }
-        if (continuesThisBox) style = SuppressContinuationStartDecorations(style);
+        style = continuesThisBox ? SuppressContinuationStartDecorations(style) : PlaceFieldsetLegend(element, style, containingWidth, depth);
         _inlineFloatOverhangs.Remove(element);
         ReportUnsupportedFloatValues(element, style);
         ReportUnsupportedOverflowValues(element, style);

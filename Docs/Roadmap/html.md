@@ -25,8 +25,6 @@ OfficeIMO renders HTML, MHTML and site bundles to PDF, images and Office formats
 ## Tables, columns and page breaks
 
 - **Memory of very long tables**: Release the parsed document and its styles in blocks of rows too, which are now most of what a PDF of 100,000 rows holds during layout.
-- **Fieldset legends**: Draw the legend of a fieldset in its top border, with the two-tone border that browsers use.
-- **Text details in page headers**: Support `letter-spacing`, `white-space`, `text-transform` and `direction` in page-margin boxes, which use the defaults today.
 
 ## Images, colors and math
 

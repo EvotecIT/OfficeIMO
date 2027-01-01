@@ -312,7 +312,7 @@ namespace OfficeIMO.Excel.Pdf {
 
             int columnEnd = exportedColumns > 0 ? columnOffset + exportedColumns : int.MaxValue;
             Dictionary<(int Row, int Column), PdfCore.PdfCellDataBar>? dataBars = null;
-            foreach (KeyValuePair<(int Row, int Column), ConditionalDataBarCell> conditionalDataBar in conditionalFills.DataBars) {
+            foreach (KeyValuePair<(int Row, int Column), ExcelDataBar> conditionalDataBar in conditionalFills.DataBars) {
                 int localRow = FindLocalRowIndex(rowIndexes, conditionalDataBar.Key.Row);
                 if (localRow < 0 ||
                     conditionalDataBar.Key.Column < columnOffset ||
@@ -320,17 +320,18 @@ namespace OfficeIMO.Excel.Pdf {
                     continue;
                 }
 
-                global::OfficeIMO.OfficeColor? fill = ToPdfColor(conditionalDataBar.Value.Color);
-                if (fill.HasValue) {
-                    dataBars ??= new Dictionary<(int Row, int Column), PdfCore.PdfCellDataBar>();
-                    dataBars[(localRow, conditionalDataBar.Key.Column - columnOffset)] = new PdfCore.PdfCellDataBar {
-                        Color = fill.Value,
-                        EndColor = ToPdfColor(conditionalDataBar.Value.EndColor),
-                        FadesLeft = conditionalDataBar.Value.FadesLeft,
-                        StartRatio = conditionalDataBar.Value.StartRatio,
-                        Ratio = conditionalDataBar.Value.Ratio
-                    };
-                }
+                ExcelDataBar bar = conditionalDataBar.Value;
+                dataBars ??= new Dictionary<(int Row, int Column), PdfCore.PdfCellDataBar>();
+                dataBars[(localRow, conditionalDataBar.Key.Column - columnOffset)] = new PdfCore.PdfCellDataBar {
+                    Color = bar.Color,
+                    EndColor = bar.EndColor,
+                    FadesLeft = bar.GrowsLeft,
+                    StartRatio = bar.StartRatio,
+                    Ratio = bar.Ratio,
+                    BorderColor = bar.BorderColor,
+                    AxisColor = bar.AxisColor,
+                    AxisRatio = bar.AxisRatio
+                };
             }
 
             return dataBars;
@@ -355,7 +356,7 @@ namespace OfficeIMO.Excel.Pdf {
                 icons ??= new Dictionary<(int Row, int Column), PdfCore.PdfCellIcon>();
                 icons[(localRow, conditionalIcon.Key.Column - columnOffset)] = new PdfCore.PdfCellIcon {
                     Kind = GetLegacyConditionalIconShape(conditionalIcon.Value.Kind),
-                    Color = GetLegacyConditionalIconColor(conditionalIcon.Value.Kind),
+                    Color = GetLegacyConditionalIconColor(conditionalIcon.Value.Icon),
                     Size = global::OfficeIMO.OfficeLength.Points(8D),
                     HorizontalAlignment = global::OfficeIMO.OfficeHorizontalAlignment.Left
                 };

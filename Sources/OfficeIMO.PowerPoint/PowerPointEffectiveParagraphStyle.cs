@@ -10,12 +10,14 @@ namespace OfficeIMO.PowerPoint {
         // A single-spaced line advances 1.2 times its font size; a percentage spacing scales that line.
         internal const double SingleLineFactor = 1.2D;
 
-        private readonly OfficeXmlNode _lineSpacing, _spacingBefore, _spacingAfter, _bullet, _bulletFont, _bulletSize;
+        private readonly OfficeXmlNode _lineSpacing, _spacingBefore, _spacingAfter, _bullet, _bulletFont, _bulletSize, _tabStops;
 
         internal PowerPointEffectiveParagraphStyle(IReadOnlyList<OfficeXmlNode> sources) {
             Alignment = PowerPointTextValueMaps.ReadAlignment(First(sources, "algn"));
             LeftMarginPoints = Points(sources, "marL");
             FirstLineIndentPoints = Points(sources, "indent");
+            DefaultTabPoints = Points(sources, "defTabSz") is > 0D and double tab ? tab : 72D;
+            RightToLeft = First(sources, "rtl") is "1" or "true";
             Level = sources.Count == 0 ? 0 : sources[0].Int32Attribute("lvl") ?? 0;
             foreach (OfficeXmlNode source in sources) {
                 foreach (OfficeXmlNode child in source.Children()) {
@@ -25,6 +27,7 @@ namespace OfficeIMO.PowerPoint {
                         case "spcBef": Keep(ref _spacingBefore, child); break;
                         case "spcAft": Keep(ref _spacingAfter, child); break;
                         case "buNone" or "buChar" or "buAutoNum" or "buBlip": Keep(ref _bullet, child); break;
+                        case "tabLst": Keep(ref _tabStops, child); break;
                         case "buFontTx" or "buFont": Keep(ref _bulletFont, child); break;
                         case "buSzTx" or "buSzPct" or "buSzPts": Keep(ref _bulletSize, child); break;
                     }
@@ -36,6 +39,18 @@ namespace OfficeIMO.PowerPoint {
         internal double LeftMarginPoints { get; }
         internal double FirstLineIndentPoints { get; }
         internal int Level { get; }
+        internal bool RightToLeft { get; }
+
+        /// <summary>The distance between the stops that follow the last one of <see cref="TabStops"/>.</summary>
+        internal double DefaultTabPoints { get; }
+
+        /// <summary>The stops the paragraph sets, in points from the edge of the text.</summary>
+        internal IEnumerable<(double Position, string? Alignment)> TabStops {
+            get {
+                foreach (OfficeXmlNode tab in _tabStops.Children(Ns.DrawingML, "tab"))
+                    yield return (OfficeLength.Emus(tab.Int32Attribute("pos") ?? 0).ToPoints(), tab.Attribute("algn"));
+            }
+        }
 
         internal double? ExactLineSpacingPoints => _lineSpacing.Child(Ns.DrawingML, "spcPts").Int32Attribute("val") / 100D;
 
