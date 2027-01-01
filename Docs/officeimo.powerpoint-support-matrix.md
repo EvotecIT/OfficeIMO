@@ -144,9 +144,10 @@ Moving or resizing a shape, picture or table, or changing text, its formatting a
 | Formatting of text | Only the changed character and paragraph settings. The others, including those OfficeIMO does not read, stay with their letters. |
 | Links in text | Added, changed and removed links. A link shows in the link color of the slide, because a PPT file cannot tell it to keep the color of its text. |
 | Table cells | The text, formatting, links, fill, margins, anchor and direction of a cell, in the shape that draws it. PowerPoint 2007 and later also keep an Open XML copy of the table and show that one, so the copy gets the same edits, a new position and a new size included. Rows get higher when their new text needs it. A new or changed text with a picture bullet or a sound, or with a link to a slide when the first slide has another number than 1, cannot be stated in the copy, which is then left out: PowerPoint shows the cells as they are, without the table style. |
-| Cell borders | Solid borders. A line that serves several cells is split when only some of them change. |
-| Added or removed rows and columns, row heights, column widths, merged cells, table style options | Refused. |
-| Dashed or double cell borders, diagonal borders, and picture or pattern fills of cells | Refused when they are new, because a binary table stores them only in another form or not at all. |
+| Cell borders | Solid and dashed borders. A line that serves several cells is split when only some of them change. |
+| Rows, columns and merged cells | Added and removed rows and columns, row heights, column widths, and merged and split cells, in the shapes and in the Open XML copy. Cells that stay keep their shapes. New ones start as a copy of the cell they resemble. |
+| Table style options, and text in cells that a merged cell hides | Refused. |
+| Double cell borders, diagonal borders, and picture or pattern fills of cells | Refused when they are new, because a binary table stores them only in another form or not at all. |
 
 A refused save names the slide and shape and the reason. Embedded objects stay in the file and can be moved. Changing the data or display settings of one, or saving a file that has linked objects, ActiveX controls, macros, linked media or external links, needs `LossPolicy = OfficeLossPolicy.Report`.
 

@@ -111,8 +111,20 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 }
             }
 
-            private static double TotalWidth(OfficeBorderSide side) =>
+            internal static double TotalWidth(OfficeBorderSide side) =>
                 side.Width.ToPoints() * (side.LineKind == OfficeBorderLineKind.Double ? 3D : 1D);
+        }
+
+        /// <summary>The borders of a cell with the exact dashes it states, of which pictures need only the closest kind.</summary>
+        private static OfficeBorderBox ReadTableCellBorders(PowerPointTable table, int row, int column) {
+            OfficeBorderBox borders = PowerPointSlideImageRenderer.ResolveTableCellBordersForBinary(table, row, column);
+            OfficeXmlNode properties = table.GetCell(row, column).Element.Child(A, "tcPr");
+            return new OfficeBorderBox(Exact(borders.Left, "lnL"), Exact(borders.Top, "lnT"), Exact(borders.Right, "lnR"), Exact(borders.Bottom, "lnB"),
+                borders.DiagonalDown, borders.DiagonalUp);
+
+            OfficeBorderSide? Exact(OfficeBorderSide? side, string name) =>
+                side is { IsVisible: true } border && PowerPointStrokeDash.Parse(properties.Child(A, name).Child(A, "prstDash").Attribute("val")) is { } dash
+                    ? new OfficeBorderSide(border.Color, border.Width, dash, border.LineKind, border.DoubleLineSeparation) : side;
         }
 
         private static bool TryReadTableGrid(PowerPointTable table, out TableGrid? grid, out string? reason) {
@@ -149,7 +161,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 (int rowSpan, int columnSpan) = cell.Merge;
                 var placed = new TableGridCell(cell, row, column, row + Math.Min(rows - row, Math.Max(1, rowSpan)),
                     column + Math.Min(columns - column, Math.Max(1, columnSpan)),
-                    PowerPointSlideImageRenderer.ResolveTableCellBordersForBinary(table, row, column));
+                    ReadTableCellBorders(table, row, column));
                 for (int y = row; y < placed.EndRow; y++) {
                     for (int x = column; x < placed.EndColumn; x++) {
                         if (places[y, x] != null) return false;

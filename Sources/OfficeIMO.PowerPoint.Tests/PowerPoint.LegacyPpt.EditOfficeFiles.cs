@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Xml.Linq;
+using OfficeIMO.Drawing;
 using OfficeIMO.Drawing.Binary;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
@@ -221,6 +222,99 @@ public class PowerPointLegacyPptEditOfficeFilesTests {
         XElement[][] Cells(XElement copy) => copy.Descendants(a + "tr").Select(row => row.Elements(a + "tc").ToArray()).ToArray();
     }
 
+    [Theory]
+    [MemberData(nameof(DecksWithTables))]
+    public void RowsColumnsAndMergedCellsChangeInTheShapesAndTheCopy(string[] path) {
+        byte[] source = Read(path);
+        using PowerPointDocument deck = Load(source);
+        string[] others = Others(deck);
+        PowerPointTable table = deck.Slides[0].Tables.Single();
+        table.AddRowFromTemplate(table.RowCount - 1);
+        table.AddRow();
+        table.AddColumnFromTemplate(0, 1);
+        int last = table.RowCount - 1;
+        for (int row = 0; row <= last; row++) table.GetCell(row, 1).Text = "New " + row;
+        table.Rows[0].Height = OfficeLength.Points(80);
+        table.Columns[0].Width = OfficeLength.Points(90);
+        table.MergeCells(last, 0, last, 1);
+        table.GetCell(last, 0).Text = "Total";
+        table.GetCell(last, 0).SetBorders(PowerPointTableCellBorders.Bottom, OfficeColor.FromRgb(192, 0, 0), OfficeLength.Points(3), OfficeStrokeDashStyle.LongDashDot);
+
+        byte[] saved = Save(deck);
+
+        using PowerPointDocument reloaded = Load(saved);
+        PowerPointTable binary = reloaded.Slides[0].Tables.Single();
+        Assert.Equal(Describe(table), Describe(binary));
+        Assert.Equal(table.Columns.Select(column => Math.Round(column.Width!.Value.ToPoints())), binary.Columns.Select(column => Math.Round(column.Width!.Value.ToPoints())));
+        Assert.All(Enumerable.Range(0, last + 1), row => Assert.InRange(binary.Rows[row].Height!.Value.ToPoints(), table.Rows[row].Height!.Value.ToPoints() - 0.2D, double.MaxValue));
+        Assert.Equal(80D, binary.Rows[0].Height!.Value.ToPoints(), 0.2);
+        Assert.Equal(binary.Rows.Sum(row => row.Height!.Value.ToPoints()), binary.Height.ToPoints(), 0.3);
+        Assert.Equal("lgDashDot", binary.GetCell(last, 0).Element.Child(LegacyPptXml.A, "tcPr").Child(LegacyPptXml.A, "lnB").Child(LegacyPptXml.A, "prstDash").Attribute("val"));
+        Assert.Equal(others, Others(reloaded));
+        AssertShapesHaveTheirOwnIds(saved);
+
+        XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+        XElement copy = TableCopy(saved);
+        XElement[] rows = copy.Descendants(a + "tr").ToArray();
+        Assert.Equal(binary.Columns.Select(column => Math.Round(column.Width!.Value.ToPoints())), copy.Descendants(a + "gridCol").Select(column => Math.Round((long)column.Attribute("w")! / 12700D)));
+        Assert.Equal(binary.Rows.Select(row => Math.Round(row.Height!.Value.ToPoints())), rows.Select(row => Math.Round((long)row.Attribute("h")! / 12700D)));
+        Assert.Equal(Describe(binary), string.Join("\n", rows.Select(row => string.Join("|", row.Elements(a + "tc").Select(cell =>
+            (string?)cell.Attribute("hMerge") == "1" ? "^" : string.Concat(cell.Descendants(a + "t").Select(text => text.Value)) + " " + ((string?)cell.Attribute("gridSpan") ?? "1"))))));
+        Assert.Equal("lgDashDot", (string?)rows[last].Elements(a + "tc").First().Element(a + "tcPr")!.Element(a + "lnB")!.Element(a + "prstDash")!.Attribute("val"));
+        // Rows and columns have identifiers that no two of them share.
+        string[] identifiers = copy.Descendants().Where(element => element.Name.LocalName is "rowId" or "colId").Select(element => element.Name.LocalName + (string)element.Attribute("val")!).ToArray();
+        Assert.Equal(identifiers.Length, identifiers.Distinct().Count());
+
+        static string Describe(PowerPointTable table) => string.Join("\n", Enumerable.Range(0, table.RowCount).Select(row => string.Join("|",
+            Enumerable.Range(0, table.ColumnCount).Select(column => table.GetCell(row, column)).Select(cell => cell.IsMergedCell ? "^" : cell.Text + " " + cell.ColumnSpan))));
+        static string[] Others(PowerPointDocument document) => document.Slides[0].Shapes.Where(shape => shape is not PowerPointTable)
+            .Select(shape => $"{shape.Name} {shape.Left} {shape.Top} {shape.Width} {shape.Height} {(shape as PowerPointTextBox)?.Text}").ToArray();
+    }
+
+    [Fact]
+    public void TheCellsThatStayKeepWhatTheyHaveWhenOthersGo() {
+        using PowerPointDocument created = PowerPointDocument.Create();
+        PowerPointTable table = created.AddSlide().AddTable(5, 4);
+        for (int row = 0; row < 5; row++) {
+            for (int column = 0; column < 4; column++) {
+                PowerPointTableCell cell = table.GetCell(row, column);
+                cell.Text = $"{row} {column}";
+                cell.FillColor = OfficeColor.FromRgb((byte)(40 * row), (byte)(40 * column), 200);
+                cell.SetBorders(PowerPointTableCellBorders.All, OfficeColor.FromRgb(90, 90, 90), OfficeLength.Points(1));
+            }
+        }
+        table.MergeCells(3, 0, 4, 1);
+        using PowerPointDocument deck = Load(Save(created));
+        PowerPointTable edited = deck.Slides[0].Tables.Single();
+        edited.RemoveRow(1);
+        edited.RemoveColumn(2);
+
+        byte[] saved = Save(deck);
+
+        using PowerPointDocument reloaded = Load(saved);
+        PowerPointTable smaller = reloaded.Slides[0].Tables.Single();
+        Assert.Equal((4, 3), (smaller.RowCount, smaller.ColumnCount));
+        foreach ((int row, int oldRow) in new[] { (0, 0), (1, 2), (2, 3), (3, 4) }) {
+            foreach ((int column, int oldColumn) in new[] { (0, 0), (1, 1), (2, 3) }) {
+                PowerPointTableCell cell = smaller.GetCell(row, column);
+                if (row >= 2 && column < 2) {
+                    Assert.Equal((row, column) != (2, 0), cell.IsMergedCell);
+                    if (cell.IsMergedCell) continue;
+                }
+                Assert.Equal(($"{oldRow} {oldColumn}", OfficeColor.FromRgb((byte)(40 * oldRow), (byte)(40 * oldColumn), 200)), (cell.Text, cell.FillColor!.Value));
+                Assert.All(new[] { "lnL", "lnT", "lnR", "lnB" }, side => Assert.Equal("12700 5A5A5A", Border(cell, side)));
+            }
+        }
+        Assert.Equal((2, 2), (smaller.GetCell(2, 0).RowSpan, smaller.GetCell(2, 0).ColumnSpan));
+        AssertShapesHaveTheirOwnIds(saved);
+    }
+
+    private static void AssertShapesHaveTheirOwnIds(byte[] file) {
+        uint[] ids = LegacyPptDocument.Load(file).Package.PersistObjects.Values.Select(item => Parse(item.RecordBytes)).Where(record => record.Type == Slide)
+            .SelectMany(record => record.DescendantsAndSelf()).Where(record => record.Type == 0xF00A).Select(record => record.ReadUInt32(0)).ToArray();
+        Assert.Equal(ids.Length, ids.Distinct().Count());
+    }
+
     [Fact]
     public void RowsGrowWithTheirTextInTheShapesAndTheCopy() {
         byte[] source = Read(Desktop);
@@ -326,10 +420,7 @@ public class PowerPointLegacyPptEditOfficeFilesTests {
         Assert.Contains("50800", Border(changed.GetCell(0, 0), "lnB"));
         Assert.Equal(neighbor, Border(changed.GetCell(0, 1), "lnB"));
         Assert.Equal(other, Border(changed.GetCell(0, 0), "lnT"));
-        LegacyPptPackage package = LegacyPptDocument.Load(saved).Package;
-        uint[] ids = package.PersistObjects.Values.Select(item => Parse(item.RecordBytes)).Where(record => record.Type == Slide)
-            .SelectMany(record => record.DescendantsAndSelf()).Where(record => record.Type == 0xF00A).Select(record => record.ReadUInt32(0)).ToArray();
-        Assert.Equal(ids.Length, ids.Distinct().Count());
+        AssertShapesHaveTheirOwnIds(saved);
     }
 
     [Fact]
@@ -374,7 +465,8 @@ public class PowerPointLegacyPptEditOfficeFilesTests {
     public void AnEditThatWouldLoseContentNamesTheSlideAndTheTable() {
         using PowerPointDocument deck = Load(Read(Desktop));
         PowerPointTable table = deck.Slides[0].Tables.Single();
-        table.AddRow();
+        // The cells of a binary table have no place for text that a merged cell hides.
+        table.MergeCells(0, 0, 0, 1, clearMergedContent: false);
 
         var exception = Assert.Throws<OfficeConversionException>(() =>
             deck.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));

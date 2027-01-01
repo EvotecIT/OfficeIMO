@@ -35,7 +35,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         /// with a shape for every cell and lines for the borders, which can run along several cells.
         /// </summary>
         private static bool TryAddTableEdits(TableEditContext context, LegacyPptSlideProjection slide, LegacyPptRecord slideRecord,
-            LegacyPptShapeProjection projection, LegacyPptProjectedShape current, IDictionary<uint, ProjectedShapeEdit> edits, out TableCopyEdit? copy, out string? reason) {
+            LegacyPptShapeProjection projection, LegacyPptProjectedShape current, LegacyPptBounds? changedBounds, IDictionary<uint, ProjectedShapeEdit> edits, out TableCopyEdit? copy, out string? reason) {
             copy = null;
             LegacyPptShape? shape = context.Original.FindTable(slide.PersistId, projection.OfficeArtShapeId);
             if (shape?.Table == null || context.Original.FindShape(current.Part.Name, projection.OpenXmlShapeId) is not PowerPointTable original) {
@@ -43,19 +43,26 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 return false;
             }
             var table = (PowerPointTable)current.Shape;
+            OfficeXmlNode before = LegacyPptWriter.TableElementForWrite(context.Original.View.Resolve(current.Part.Name, original.XmlElement));
+            OfficeXmlNode after = LegacyPptWriter.TableElementForWrite(current.Element);
+            if (HidesText(after)) {
+                reason = "a cell that a merged cell covers still has text, which a binary table cannot keep";
+                return false;
+            }
+            copy = new TableCopyEdit(after, current.Part, context.SlideNames);
+            if (LegacyPptWriter.ChangesTableLayout(before, after)) {
+                return TryAddTableLayoutEdit(context, shape, slideRecord, original, current, changedBounds ?? projection.Bounds, copy, out reason);
+            }
             if (!LegacyPptWriter.TryCompareTables(original, table, out List<LegacyPptWriter.TableCellChange> cells,
                     out List<LegacyPptWriter.TableBorderChange> borders, out string? problem)) {
                 reason = "its changed cells cannot be written (" + problem?.TrimEnd('.') + ")";
                 return false;
             }
-            OfficeXmlNode before = LegacyPptWriter.TableElementForWrite(context.Original.View.Resolve(current.Part.Name, original.XmlElement));
-            OfficeXmlNode after = LegacyPptWriter.TableElementForWrite(current.Element);
-            copy = new TableCopyEdit(after, current.Part, context.SlideNames);
             copy.Cells.AddRange(cells);
             copy.Borders.AddRange(borders);
             foreach (LegacyPptTableCell cell in shape.Table.Cells) {
                 LegacyPptWriter.ShapePropertyPatch? properties = cells.FirstOrDefault(item => item.Row == cell.Row && item.Column == cell.Column)?.Properties;
-                if (!TryCompareCellText(context, cell, before, after, table, out TextPatch? text, out problem)) {
+                if (!TryCompareCellText(context, cell, before, after, table, cell.Row, cell.Column, out TextPatch? text, out problem)) {
                     reason = $"the text in row {cell.Row + 1}, column {cell.Column + 1} cannot be changed, because {problem}";
                     return false;
                 }
@@ -70,6 +77,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             return true;
         }
 
+        private static bool HidesText(OfficeXmlNode table) => table.Children(LegacyPptXml.A, "tr").ToList().SelectMany(static row => row.Children(LegacyPptXml.A, "tc").ToList())
+            .Any(static cell => (LegacyPptXml.Bool(cell, "hMerge") == true || LegacyPptXml.Bool(cell, "vMerge") == true)
+                && cell.Child(LegacyPptXml.A, "txBody").SchemaDescendants(LegacyPptXml.A, "t").Any(static text => text.InnerText.Length > 0));
+
         /// <summary>
         /// Makes rows as high as their new text needs. PowerPoint does so itself when it shows the table, and then shrinks the
         /// whole table, letters included, to the height the file states.
@@ -79,7 +90,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             if (context.Original.FindTable(slide.PersistId, projection.OfficeArtShapeId)?.Table is not { } source
                 || context.Original.FindShape(current.Part.Name, projection.OpenXmlShapeId) is not PowerPointTable original) return;
             var table = (PowerPointTable)current.Shape;
-            double[] before = PowerPointSlideImageRenderer.MeasureTableRowGrowth(original), after = PowerPointSlideImageRenderer.MeasureTableRowGrowth(table);
+            double[] before = PowerPointSlideImageRenderer.MeasureTableRowGrowth(original, original.Width.ToPoints(), original.Height.ToPoints()),
+                after = PowerPointSlideImageRenderer.MeasureTableRowGrowth(table, table.Width.ToPoints(), table.Height.ToPoints());
             if (before.Length != after.Length || after.Length != source.RowHeights.Count) return;
             // PowerPoint can measure the text a little higher, and a row with some room to spare looks the same.
             int[] growth = after.Select((height, row) => height - before[row] is > 0.01D and var more ? (int)Math.Ceiling(more + 1D) * 8 : 0).ToArray();
@@ -99,13 +111,13 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         }
 
         private static bool TryCompareCellText(TableEditContext context, LegacyPptTableCell cell, OfficeXmlNode before, OfficeXmlNode after,
-            PowerPointTable table, out TextPatch? patch, out string? reason) {
+            PowerPointTable table, int row, int column, out TextPatch? patch, out string? reason) {
             patch = null;
             reason = null;
             OfficeXmlNode oldBody = LegacyPptWriter.TableCellForWrite(before, cell.Row, cell.Column).Child(LegacyPptXml.A, "txBody");
-            OfficeXmlNode newBody = LegacyPptWriter.TableCellForWrite(after, cell.Row, cell.Column).Child(LegacyPptXml.A, "txBody");
+            OfficeXmlNode newBody = LegacyPptWriter.TableCellForWrite(after, row, column).Child(LegacyPptXml.A, "txBody");
             LegacyPptTextBody source = cell.SourceShape.TextBody;
-            LegacyPptWriter.LegacyPptWriterShapeInteractions current = context.Interactions.Get(table, cell.Row, cell.Column);
+            LegacyPptWriter.LegacyPptWriterShapeInteractions current = context.Interactions.Get(table, row, column);
             bool canEditLinks = LegacyPptShapeProjection.CanEditTextInteractions(source.Interactions, context.ProjectionMap.ProjectableSoundIds);
             IReadOnlyList<LinkTarget>? links = canEditLinks
                 ? PairLinks(source.Interactions, current, context.InteractionContext, context.Interactions, context.ProjectionMap)
@@ -271,7 +283,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         private sealed class ShapeIdAllocator {
             private const uint ClusterSize = 1024;
             private readonly List<KeyValuePair<uint, uint>> _clusters;
-            private readonly Dictionary<uint, (uint Count, uint Last)> _added = new();
+            private readonly Dictionary<uint, (int Count, uint Last)> _added = new();
             private uint _highest;
 
             internal ShapeIdAllocator(LegacyPptPackage package) {
@@ -282,6 +294,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }
 
             internal bool HasChanges => _added.Count > 0;
+
+            /// <summary>Takes shapes that are gone off the counts.</summary>
+            internal void Release(uint drawingId, int count) {
+                _added.TryGetValue(drawingId, out (int Count, uint Last) added);
+                _added[drawingId] = (added.Count - count, added.Last);
+            }
 
             internal bool TryAllocate(uint? drawingId, LegacyPptRecord slide, out uint shapeId) {
                 shapeId = 0;
@@ -297,8 +315,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 shapeId = start + next;
                 _highest = Math.Max(_highest, shapeId);
                 _clusters[index] = new KeyValuePair<uint, uint>(drawingId.Value, next + 1U);
-                _added.TryGetValue(drawingId.Value, out (uint Count, uint Last) added);
-                _added[drawingId.Value] = (added.Count + 1U, shapeId);
+                _added.TryGetValue(drawingId.Value, out (int Count, uint Last) added);
+                _added[drawingId.Value] = (added.Count + 1, shapeId);
                 return true;
             }
 
@@ -306,10 +324,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             internal byte[] UpdateSlide(byte[] slideBytes) {
                 LegacyPptRecord slide = LegacyPptRecordReader.ReadSingle(slideBytes, 0, new LegacyPptImportOptions());
                 LegacyPptRecord? drawing = slide.DescendantsAndSelf().FirstOrDefault(record => record.Type == OfficeArtDgForLayout);
-                if (drawing == null || !_added.TryGetValue(drawing.Instance, out (uint Count, uint Last) added)) return slideBytes;
+                if (drawing == null || !_added.TryGetValue(drawing.Instance, out (int Count, uint Last) added)) return slideBytes;
                 byte[] bytes = drawing.CopyRecordBytes();
-                WriteUInt32(bytes, 8, checked(drawing.ReadUInt32(0) + added.Count));
-                WriteUInt32(bytes, 12, added.Last);
+                WriteUInt32(bytes, 8, (uint)Math.Max(0L, drawing.ReadUInt32(0) + (long)added.Count));
+                if (added.Last != 0U) WriteUInt32(bytes, 12, added.Last);
                 return TryReplaceDescendant(slide, drawing.Offset, bytes, out byte[] updated) ? updated : slideBytes;
             }
 
@@ -320,7 +338,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 if (group == null) return false;
                 byte[] updated = group.CopyRecordBytes();
                 WriteUInt32(updated, 8, Math.Max(group.ReadUInt32(0), _highest + 1U));
-                WriteUInt32(updated, 16, checked(group.ReadUInt32(8) + (uint)_added.Values.Sum(added => (long)added.Count)));
+                WriteUInt32(updated, 16, (uint)Math.Max(0L, group.ReadUInt32(8) + _added.Values.Sum(added => (long)added.Count)));
                 for (int index = 0; index < _clusters.Count; index++) WriteUInt32(updated, 28 + index * 8, _clusters[index].Value);
                 return TryReplaceDescendant(document, group.Offset, updated, out bytes);
             }

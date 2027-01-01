@@ -27,7 +27,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         /// What changed in a table, for the Open XML copy that PowerPoint 2007 and later keep with its group (metroBlob in
         /// [MS-ODRAW]). PowerPoint shows that copy and not the shapes, so it has to state the same as they do.
         /// </summary>
-        private sealed class TableCopyEdit {
+        private sealed partial class TableCopyEdit {
             private readonly OfficeXmlNode _table;
             private readonly LegacyPptPartView _slide;
             private readonly IReadOnlyList<string> _slideNames;
@@ -62,12 +62,15 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             /// Gets whether the cells must lose their own copies. Each has a checksum of its text and place, and PowerPoint does
             /// not use the copy of the table when one of them no longer matches.
             /// </summary>
-            internal bool OutdatesCells => Texts.Count > 0 || RowGrowth != null;
+            internal bool OutdatesCells => Texts.Count > 0 || RowGrowth != null || Layout != null;
 
             /// <summary>Applies the changes to the copy of the frame, or returns false when it is not a copy of this table or cannot state them.</summary>
             internal bool TryApply(XElement frame, XElement relationships) {
                 XElement? table = frame.Element(DrawingNamespace + "graphic")?.Element(DrawingNamespace + "graphicData")?.Element(DrawingNamespace + "tbl");
                 if (table == null) return false;
+                if (Layout != null) {
+                    if (!TryApplyLayout(table, Layout)) return false;
+                }
                 XElement[] columns = table.Element(DrawingNamespace + "tblGrid")?.Elements(DrawingNamespace + "gridCol").ToArray() ?? Array.Empty<XElement>();
                 XElement[] rows = table.Elements(DrawingNamespace + "tr").ToArray();
                 XElement[][] cells = rows.Select(row => row.Elements(DrawingNamespace + "tc").ToArray()).ToArray();
@@ -179,13 +182,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     new XAttribute("cap", (string?)old?.Attribute("cap") ?? "flat"), new XAttribute("cmpd", isDouble ? "dbl" : "sng"), new XAttribute("algn", (string?)old?.Attribute("algn") ?? "ctr"),
                     new XElement(DrawingNamespace + "solidFill", color));
                 XElement? dash = change.Properties.Changes(0x01CE) ? null : old?.Elements().FirstOrDefault(static item => item.Name.LocalName is "prstDash" or "custDash");
-                line.Add(dash ?? new XElement(DrawingNamespace + "prstDash", new XAttribute("val", side.DashStyle switch {
-                        OfficeStrokeDashStyle.Solid => "solid",
-                        OfficeStrokeDashStyle.Dot => "sysDot",
-                        OfficeStrokeDashStyle.DashDot => "dashDot",
-                        OfficeStrokeDashStyle.DashDotDot => "lgDashDotDot",
-                        _ => "dash"
-                    })),
+                line.Add(dash ?? new XElement(DrawingNamespace + "prstDash", new XAttribute("val", PowerPointStrokeDash.ToToken(side.DashStyle))),
                     old?.Elements().Where(static item => item.Name.LocalName is "round" or "bevel" or "miter" or "headEnd" or "tailEnd" or "extLst"));
                 InsertOrdered(properties, line);
             }
@@ -285,6 +282,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         }
 
         private static byte[] FinishTable(LegacyPptRecord table, LegacyPptRecord group, TableCopyEdit edit) {
+            if (edit.Layout != null) return BuildTableLayout(table, group, edit);
             LegacyPptRecord area = group.Children.First(child => child.Type == OfficeArtFspgr);
             int top = area.ReadInt32(4), bottom = area.ReadInt32(12);
             bool hasCopy = group.Children.Any(child => child.Type is OfficeArtFopt or OfficeArtTertiaryFopt && LegacyPptWriter.HasComplexProperty(child, OfficeCopy));

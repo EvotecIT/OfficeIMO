@@ -1,0 +1,8 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.PowerPoint"
+  ],
+  "description": "Editing a PPT file that PowerPoint wrote also saves added and removed table rows and columns, changed row heights, column widths and merged cells. Table borders keep their exact dashes in PPT files.",
+  "pr": 5353
+}

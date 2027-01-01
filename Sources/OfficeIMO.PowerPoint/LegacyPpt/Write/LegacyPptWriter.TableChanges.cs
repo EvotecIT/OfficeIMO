@@ -135,8 +135,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 }
                 OfficeBorderSide? oldBorder = firstChanged ? oldEdge.First : oldEdge.Second;
                 OfficeBorderSide? newBorder = firstChanged ? newEdge.First : newEdge.Second;
-                if (!CanWriteTableBorder(newBorder) && (oldBorder?.DashStyle != newBorder?.DashStyle || oldBorder?.LineKind != newBorder?.LineKind)) {
-                    reason = "A binary table keeps dashed and double borders only in their closest form, and has no diagonal borders.";
+                if (!CanWriteTableBorder(newBorder) && oldBorder?.LineKind != newBorder?.LineKind) {
+                    reason = "A binary table keeps double borders only in their closest form, and has no diagonal borders.";
                     return false;
                 }
                 borders.Add(new TableBorderChange(newEdge.IsHorizontal, newEdge.Boundary, newEdge.Place, newBorder,
