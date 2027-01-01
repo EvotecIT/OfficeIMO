@@ -22,6 +22,8 @@ namespace OfficeIMO.Word.Pdf {
             public Func<string?, bool> OmitsEastAsianLeading { get; init; } = _ => false;
             /// <summary>The font of the characters beyond the ANSI set when the high-ANSI font does not draw them.</summary>
             public (string? Family, PdfCore.PdfStandardFont? Slot) BeyondAnsi { get; init; }
+            /// <summary>The font of the numbers of a right-to-left run when it isn't the run's own font.</summary>
+            public (string? Family, PdfCore.PdfStandardFont? Slot) Numbers { get; init; }
         }
 
         private sealed record NativeRightToLeftSubstitute(OfficeOpenTypeReader Own, string? Family, PdfCore.PdfStandardFont? Slot);
@@ -98,6 +100,7 @@ namespace OfficeIMO.Word.Pdf {
             PdfCore.PdfCreateOptions options, HashSet<string> registeredFamilies, HashSet<PdfCore.PdfStandardFont> registeredSlots,
             bool allowSystemFontEmbedding, NativeFontMap map) {
             string text = run.Text;
+            if (TakesNativeNumberFont(run)) RegisterNativeFontCandidate(families.Ascii, options, registeredFamilies, registeredSlots, allowSystemFontEmbedding, map);
             if (!HasNativeNonAsciiText(text)) return;
             bool hint = HasNativeEastAsiaHint(run, families.EastAsia);
             bool highAnsi = false;
@@ -118,22 +121,43 @@ namespace OfficeIMO.Word.Pdf {
 
         private static NativeScriptFonts? ResolveNativeScriptFonts(WordParagraph run, NativeRunFontFamilies families, string? ownFamily, PdfCore.PdfStandardFont? ownSlot,
             bool bold, bool italic, NativeFontMap? map) {
-            if (map == null || !HasNativeNonAsciiText(run.Text)) return null;
+            bool numbers = TakesNativeNumberFont(run);
+            if (map == null || !numbers && !HasNativeNonAsciiText(run.Text)) return null;
             // A right-to-left or complex-script run draws all its other characters with its complex-script font.
             bool complexScript = IsNativeComplexScriptRun(run, GetNativeRunProperties(run));
             (string? highAnsi, PdfCore.PdfStandardFont? highAnsiSlot) = Find(GetNativeHighAnsiFont(families));
             (string? Family, PdfCore.PdfStandardFont? Slot) beyondAnsi = Find(GetNativeBeyondAnsiFont(families, map));
             IReadOnlyList<NativeEastAsianFont> eastAsia = map.GetEastAsianFonts(families.EastAsia);
+            (string? Family, PdfCore.PdfStandardFont? Slot) numberFont = numbers ? FindAny(families.Ascii) : default;
+            if (numberFont == (ownFamily, ownSlot)) numberFont = default;
             NativeRightToLeftSubstitute? rightToLeft = map.GetRightToLeftSubstitute(ownFamily, ownSlot, bold, italic);
-            return highAnsi == null && highAnsiSlot == null && beyondAnsi == default && eastAsia.Count == 0 && rightToLeft == null ? null
+            return highAnsi == null && highAnsiSlot == null && beyondAnsi == default && numberFont == default && eastAsia.Count == 0 && rightToLeft == null ? null
                 : new NativeScriptFonts(highAnsi, highAnsiSlot, eastAsia, HasNativeEastAsiaHint(run, families.EastAsia)) {
-                    RightToLeft = rightToLeft, BeyondAnsi = beyondAnsi, OmitsEastAsianLeading = family => map.OmitsEastAsianLeading(family, complexScript)
+                    RightToLeft = rightToLeft, BeyondAnsi = beyondAnsi, Numbers = numberFont,
+                    OmitsEastAsianLeading = family => map.OmitsEastAsianLeading(family, complexScript)
                 };
 
-            (string? Family, PdfCore.PdfStandardFont? Slot) Find(string? font) =>
-                font == null || complexScript ? default : map.TryGetNamedFontFamily(font, out string? family) ? (family, null)
+            (string? Family, PdfCore.PdfStandardFont? Slot) Find(string? font) => complexScript ? default : FindAny(font);
+
+            (string? Family, PdfCore.PdfStandardFont? Slot) FindAny(string? font) =>
+                font == null ? default : map.TryGetNamedFontFamily(font, out string? family) ? (family, null)
                 : map.TryGetFontSlot(font, out PdfCore.PdfStandardFont slot) ? (null, slot) : default;
         }
+
+        /// <summary>Whether a run has digits that Word draws with the ascii font although the run is right-to-left, as in every language but Hebrew.</summary>
+        private static bool TakesNativeNumberFont(WordParagraph run) {
+            if (run.Text?.Any(character => character is >= '0' and <= '9') != true) return false;
+            OfficeXmlNode properties = GetNativeRunProperties(run);
+            if (!ResolveNativeRunOnOff(run, properties, "rtl")) return false;
+            string? language = properties.WChild("lang").WAttr("bidi") ??
+                WordStyleCatalog.For(run._document).DocumentDefaultsNode().WChild("rPrDefault").WChild("rPr").WChild("lang").WAttr("bidi");
+            return GetNativeThemeComplexScript(language) != "Hebr";
+        }
+
+        // One comma, full stop or colon between two digits belongs to the number.
+        private static bool IsNativeNumberCharacter(string text, int index) => text[index] is >= '0' and <= '9' ||
+            text[index] is ',' or '.' or ':' && index > 0 && index + 1 < text.Length &&
+            text[index - 1] is >= '0' and <= '9' && text[index + 1] is >= '0' and <= '9';
 
         /// <summary>The font of the run's characters beyond ASCII when it isn't the run's own font.</summary>
         private static string? GetNativeHighAnsiFont(NativeRunFontFamilies families) => families.Ascii != null && families.HighAnsi != null &&
@@ -159,13 +183,14 @@ namespace OfficeIMO.Word.Pdf {
         private static IEnumerable<NativeCasedTextSegment> SplitNativeScriptSegments(NativeCasedTextSegment source) {
             NativeScriptFonts? fonts = source.Style.ScriptFonts;
             string text = source.Text;
-            if (fonts == null || !HasNativeNonAsciiText(text)) {
+            if (fonts == null || fonts.Numbers == default && !HasNativeNonAsciiText(text)) {
                 yield return source;
                 yield break;
             }
             int start = 0;
             NativeResolvedTextStyle? current = null;
             string? currentKey = null;
+            bool latin = false;
             for (int index = 0; index < text.Length;) {
                 int length = NativeCharacterLength(text, index);
                 // A combining mark or variation selector stays with its base character.
@@ -176,6 +201,12 @@ namespace OfficeIMO.Word.Pdf {
                     continue;
                 }
                 int codePoint = NativeCodePoint(text, index);
+                // A number after Latin letters belongs to them, and keeps their font.
+                if (char.IsLetter(text, index)) latin = !IsNativeRightToLeftLetter(codePoint);
+                if (fonts.Numbers != default && !latin && IsNativeNumberCharacter(text, index)) {
+                    style = style with { FontFamily = fonts.Numbers.Family, Font = fonts.Numbers.Slot };
+                    key = "n";
+                }
                 switch (ClassifyNativeCharacter(codePoint, fonts.EastAsiaHint)) {
                     case NativeFontSlot.HighAnsi when fonts.BeyondAnsi != default && !IsNativeAnsiCharacter(codePoint):
                         style = style with { FontFamily = fonts.BeyondAnsi.Family, Font = fonts.BeyondAnsi.Slot };

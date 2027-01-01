@@ -325,7 +325,7 @@ namespace OfficeIMO.Tests {
         [InlineData(true, 2)]
         [InlineData(false, int.MaxValue)]
         public void CompareRedlineKeepsTheLevelAStyleHasInAListThatSharesItsNumber(bool fromBaseStyle, int unrelatedList) {
-            const string reference = "<w:numPr><w:numId w:val=\"1\"/></w:numPr>";
+            const string reference = "<w:numPr><w:ilvl w:val=\"1\"/><w:numId w:val=\"1\"/></w:numPr>";
             string styles = "<w:style w:type=\"paragraph\" w:default=\"1\" w:styleId=\"Normal\"><w:name w:val=\"Normal\"/></w:style>" +
                 $"<w:style w:type=\"paragraph\" w:styleId=\"Base\"><w:name w:val=\"Base\"/>{(fromBaseStyle ? $"<w:pPr>{reference}</w:pPr>" : "")}</w:style>" +
                 "<w:style w:type=\"paragraph\" w:styleId=\"Entry\"><w:name w:val=\"Entry\"/><w:basedOn w:val=\"Base\"/></w:style>";

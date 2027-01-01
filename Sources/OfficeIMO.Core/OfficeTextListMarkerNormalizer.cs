@@ -56,7 +56,6 @@ internal static class OfficeTextListMarkerNormalizer {
     }
 
     private static bool IsUnmappedSymbolFont(string? fontFamily) =>
-        string.Equals(fontFamily, "Wingdings 2", StringComparison.OrdinalIgnoreCase) ||
         string.Equals(fontFamily, "Wingdings 3", StringComparison.OrdinalIgnoreCase) ||
         string.Equals(fontFamily, "Marlett", StringComparison.OrdinalIgnoreCase);
 }

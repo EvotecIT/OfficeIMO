@@ -220,9 +220,9 @@ public static partial class WordPdfConverterExtensions {
         child.IsW("noBreakHyphen") || child.IsW("softHyphen") ? WordOwnedText.ReadVisibleRunControl(child) : null;
 
     /// <summary>
-    /// Maps a <c>w:sym</c> to Unicode: Symbol, Wingdings and Webdings codes through the font's
+    /// Maps a <c>w:sym</c> to Unicode: Symbol, Wingdings, Wingdings 2 and Webdings codes through the font's
     /// encoding, and plain Unicode characters of other text fonts as written. Private-use codes and
-    /// other symbol fonts, such as Wingdings 2, have no standard character.
+    /// other symbol fonts, such as Wingdings 3, have no standard character.
     /// </summary>
     private static bool TryMapNativeSymbol(OfficeXmlNode symbol, out string text) {
         text = string.Empty;

@@ -270,20 +270,21 @@ public partial class Word {
     }
 
     [Fact]
-    public void Test_WordDocument_SaveAsPdf_DocumentDefaultFont_FallsBack_To_HighAnsi_When_Primary_Font_Is_Unmapped() {
+    public void Test_WordDocument_SaveAsPdf_MissingDefaultFont_Leaves_HighAnsi_Font_To_Characters_Beyond_Ascii() {
         string docPath = Path.Combine(_directoryWithFiles, "PdfDocumentDefaultFontHighAnsiFallback.docx");
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfDocumentDefaultFontHighAnsiFallback.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             document.Settings.FontFamily = "OfficeIMO Missing Theme Font";
             document.Settings.FontFamilyHighAnsi = "Times New Roman";
-            document.AddParagraph("Hello HighAnsi fallback font");
+            document.AddParagraph("Hello HighAnsi fallback font \u00e9");
             document.Save();
             document.SaveAsPdf(pdfPath);
         }
 
         Assert.True(File.Exists(pdfPath));
         AssertPdfUsesFont(pdfPath, "Times");
+        if (PdfCore.PdfEmbeddedFontFamily.TryFromSystem("Cambria", out _)) AssertPdfUsesFont(pdfPath, "Cambria");
     }
 
     [Fact]
@@ -294,13 +295,14 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             document.Settings.FontFamily = "OfficeIMO Missing Theme Font";
             document.Settings.FontFamilyHighAnsi = "Times New Roman";
-            document.AddParagraph("Hello unavailable requested font fallback");
+            document.AddParagraph("Hello unavailable requested font fallback \u00e9");
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions { PdfOptions = { FontFamily = "OfficeIMO Missing Requested Font" } });
         }
 
         Assert.True(File.Exists(pdfPath));
         AssertPdfUsesFont(pdfPath, "Times");
+        if (PdfCore.PdfEmbeddedFontFamily.TryFromSystem("Cambria", out _)) AssertPdfUsesFont(pdfPath, "Cambria");
     }
 
     [Fact]

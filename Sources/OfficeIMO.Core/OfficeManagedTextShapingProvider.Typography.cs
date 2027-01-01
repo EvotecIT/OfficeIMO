@@ -125,6 +125,7 @@ public sealed partial class OfficeManagedTextShapingProvider {
                 : OfficeTextElements.IsSharedArabicPunctuation(scalar) ? string.Empty
                 : OfficeTextElements.IsJoiningScriptScalar(scalar) ? "arab"
                 : scalar is >= 0x0590 and <= 0x05FF ? "hebr"
+                : OfficeTextElements.IsThaana(scalar) ? "thaa"
                 : scalar is >= 0x0041 and <= 0x024F or >= 0x1E00 and <= 0x1EFF ? "latn" : string.Empty);
             if (script.Length > 0) inherited = script;
             scripts[index] = inherited;

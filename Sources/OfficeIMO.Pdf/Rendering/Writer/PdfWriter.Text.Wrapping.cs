@@ -118,7 +118,8 @@ internal static partial class PdfWriter {
         bool fitsEastAsianLines = purpose == RichWrapPurpose.Layout && effectiveRuns.Any(candidate =>
             candidate.LineBreakRules is { } rules && (rules.BreaksAroundMarks || (rules.Punctuation & EastAsianLineFits) != PdfPunctuationFit.None));
         double CurrentRunLineBoxSize(double size) => ResolveScriptLineBoxSize(size, currentRunScriptLineBox, lineSpacing);
-        double RunLineHeight(double size) => !currentRunContributesDescent ? 0D
+        bool currentRunTakesNoHeight = false;
+        double RunLineHeight(double size) => !currentRunContributesDescent || currentRunTakesNoHeight ? 0D
             : lineSpacing?.FixedFontLeading.HasValue == true
                 ? lineSpacing.GetFixedFontAdvance(size, IsFixedPitchFont(currentRunFont, currentRunNamedFont, options))
                 : lineSpacing?.GetAdvance(size) ?? size * lineHeightRatio;
@@ -1206,6 +1207,8 @@ internal static partial class PdfWriter {
             GetRichRunLineMetrics(fontForRun, currentRunNamedFont, runLineBoxSize, baseline, options, lineSpacing,
                 out currentRunAscent, out currentRunDescent, run.ScriptLineBox);
             if (!currentRunContributesDescent) currentRunDescent = 0D;
+            currentRunTakesNoHeight = run.InlineElement == null && TakesNoLineHeight(text, lineSpacing);
+            if (currentRunTakesNoHeight) currentRunAscent = currentRunDescent = 0D;
             if (run.IsLineBoxStrut) {
                 // A tab after a picture that no stop on the line can take moves to the next line with the paragraph mark.
                 if (pendingLeadingIsTab && lines[lines.Count - 1].Any(segment => segment.InlineElement is PdfInlineImage) &&

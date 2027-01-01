@@ -60,39 +60,55 @@ internal static class WordListNumberingResolver {
 
         /// <summary>The paragraph styles and lists of a package's main part and the numbering root it uses.</summary>
         internal StyleCatalog(WordPartView? main, OfficeXmlNode numbering, bool memoizeResolutions = false) {
-            if (memoizeResolutions) {
-                NumberingByStyle = new Dictionary<string, StyleNumbering>(StringComparer.Ordinal);
-                LinkedLevelByStyle = new Dictionary<(int NumberId, string StyleId), int?>();
-            }
             AddParagraphStyles(main?.FirstPart(WordPackageView.StylesRelationshipType));
             AddParagraphStyles(main?.FirstPart(WordPackageView.StylesWithEffectsRelationshipType));
 
             Dictionary<int, OfficeXmlNode> abstracts = GetCanonicalAbstractDefinitions(numbering);
             ListDefinitions = WordDocumentTraversal.BuildListNumberingDefinitions(numbering, abstracts);
+            var definitions = new Dictionary<int, OfficeXmlNode>();
             foreach (OfficeXmlNode instance in numbering.Children(W, "num")) {
                 if (instance.WInt32("numId") is not int numberId ||
                     instance.Child(W, "abstractNumId").WInt32("val") is not int abstractId ||
                     !abstracts.TryGetValue(abstractId, out OfficeXmlNode abstractNum)) continue;
 
                 if (abstractNum.ChildVal("multiLevelType") == "singleLevel") SingleLevelNumbers.Add(numberId);
-                var overrides = new Dictionary<int, OfficeXmlNode>();
-                foreach (OfficeXmlNode levelOverride in instance.Children(W, "lvlOverride")) {
-                    OfficeXmlNode level = levelOverride.Child(W, "lvl");
-                    if (!level.IsNone && levelOverride.WInt32("ilvl") is int index && !overrides.ContainsKey(index))
-                        overrides.Add(index, level);
-                }
-                foreach (OfficeXmlNode abstractLevel in abstractNum.Children(W, "lvl")) {
-                    if (abstractLevel.WInt32("ilvl") is not int index) continue;
-                    AddLinkedStyle(numberId, index, overrides.TryGetValue(index, out OfficeXmlNode level) ? level : abstractLevel);
-                }
-                foreach (KeyValuePair<int, OfficeXmlNode> levelOverride in overrides)
-                    AddLinkedStyle(numberId, levelOverride.Key, levelOverride.Value);
+                definitions[numberId] = abstractNum;
             }
+            FindStylesWithoutLevel(definitions);
+            if (memoizeResolutions) NumberingByStyle = new Dictionary<string, StyleNumbering>(StringComparer.Ordinal);
         }
 
-        private void AddLinkedStyle(int numberId, int index, OfficeXmlNode level) {
-            if (level.Child(W, "pStyle").WVal() is not string linkedStyle) return;
-            LinkedLevels[(numberId, linkedStyle)] = index;
+        /// <summary>
+        /// A level of a list numbers the paragraphs of one style and of those based on it. The level goes to the style that its
+        /// <c>w:pStyle</c> names, when that style has numbering of its own, and otherwise to the first one that asks for it.
+        /// The name does not move a style to that level.
+        /// </summary>
+        private void FindStylesWithoutLevel(Dictionary<int, OfficeXmlNode> definitions) {
+            var requests = new List<(string Style, OfficeXmlNode Definition, int Level)>();
+            var requesting = new HashSet<string>(StringComparer.Ordinal);
+            foreach (KeyValuePair<string, ParagraphStyleEntry> style in ById) {
+                if (style.Value.Numbering is { NumberId: null, Level: null }) continue;
+                StyleNumbering own = ResolveStyleNumbering(this, style.Key, default, strict: false);
+                if (own.NumberId is not int number || !definitions.TryGetValue(number, out OfficeXmlNode definition)) continue;
+                if (!string.IsNullOrWhiteSpace(style.Value.BasedOn) &&
+                    ResolveStyleNumbering(this, style.Value.BasedOn, default, strict: false) is var inherited &&
+                    inherited.NumberId == number && (inherited.Level ?? 0) == (own.Level ?? 0)) continue;
+                requests.Add((style.Key, definition, own.Level ?? 0));
+                requesting.Add(style.Key);
+            }
+
+            var owners = new Dictionary<(OfficeXmlNode Definition, int Level), string>();
+            foreach (OfficeXmlNode definition in requests.Select(request => request.Definition).Distinct()) {
+                foreach (OfficeXmlNode level in definition.Children(W, "lvl")) {
+                    if (level.WInt32("ilvl") is int index && level.Child(W, "pStyle").WVal() is string linked && requesting.Contains(linked))
+                        owners[(definition, index)] = linked;
+                }
+            }
+            foreach ((string style, OfficeXmlNode definition, int level) in requests) {
+                if (!owners.TryGetValue((definition, level), out string? owner)) owners.Add((definition, level), style);
+                // A linked style is numbered at the level it asks for.
+                else if (owner != style) StylesWithoutLevel.Add(style);
+            }
         }
 
         private void AddParagraphStyles(WordPartView? part) {
@@ -110,12 +126,12 @@ internal static class WordListNumberingResolver {
         /// <summary>Paragraph styles by ID. The first definition across styles and styles with effects wins.</summary>
         internal Dictionary<string, ParagraphStyleEntry> ById { get; } = new(StringComparer.Ordinal);
         internal string? DefaultStyleId { get; private set; }
-        internal Dictionary<(int NumberId, string StyleId), int> LinkedLevels { get; } = new();
+        /// <summary>The styles that ask for a level of a list that numbers another style.</summary>
+        internal HashSet<string> StylesWithoutLevel { get; } = new(StringComparer.Ordinal);
         /// <summary>The numbers whose list has only its first level.</summary>
         internal HashSet<int> SingleLevelNumbers { get; } = new();
         internal IReadOnlyDictionary<int, WordDocumentTraversal.ListNumberingDefinition> ListDefinitions { get; }
         internal Dictionary<string, StyleNumbering>? NumberingByStyle { get; }
-        internal Dictionary<(int NumberId, string StyleId), int?>? LinkedLevelByStyle { get; }
     }
 
     internal readonly struct StyleNumbering {
@@ -251,8 +267,6 @@ internal static class WordListNumberingResolver {
         OfficeXmlNode direct = properties.Child(W, "numPr");
         int? numberId = direct.Child(W, "numId").WInt32("val");
         int? level = direct.Child(W, "ilvl").WInt32("val");
-        bool hasDirectNumberId = numberId.HasValue;
-        bool hasDirectLevel = level.HasValue;
         if (numberId == 0) {
             return false;
         }
@@ -268,14 +282,7 @@ internal static class WordListNumberingResolver {
             string? styleId = properties.Child(W, "pStyle").WVal();
             StyleNumbering inherited = ResolveStyleNumbering(styleCatalog, styleId, cancellationToken);
             numberId ??= inherited.NumberId;
-            if (numberId > 0) {
-                int? linkedLevel = ResolveLinkedLevel(styleCatalog, numberId.Value, styleId, cancellationToken);
-                if (!hasDirectNumberId && !hasDirectLevel && linkedLevel.HasValue) {
-                    level = linkedLevel.Value;
-                } else if (!level.HasValue) {
-                    level = linkedLevel ?? inherited.Level;
-                }
-            }
+            level ??= inherited.Level;
         }
 
         if (!numberId.HasValue || numberId.Value <= 0) {
@@ -290,7 +297,7 @@ internal static class WordListNumberingResolver {
             !(styleCatalog ??= GetCachedStyleCatalog(document!)).SingleLevelNumbers.Contains(number) ? requested : 0);
     }
 
-    private static StyleNumbering ResolveStyleNumbering(StyleCatalog catalog, string? styleId, CancellationToken cancellationToken) {
+    private static StyleNumbering ResolveStyleNumbering(StyleCatalog catalog, string? styleId, CancellationToken cancellationToken, bool strict = true) {
         if (string.IsNullOrWhiteSpace(styleId)) styleId = catalog.DefaultStyleId;
         if (string.IsNullOrWhiteSpace(styleId)) return default;
         if (catalog.NumberingByStyle?.TryGetValue(styleId!, out StyleNumbering cached) == true) return cached;
@@ -301,8 +308,11 @@ internal static class WordListNumberingResolver {
         var visited = new HashSet<string>(StringComparer.Ordinal);
         while (!string.IsNullOrWhiteSpace(currentStyleId) && visited.Add(currentStyleId!)) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (visited.Count > MaximumStyleInheritanceDepth) throw new InvalidDataException("Word style inheritance exceeds the supported depth.");
-            if (!catalog.ById.TryGetValue(currentStyleId!, out ParagraphStyleEntry? style)) {
+            if (visited.Count > MaximumStyleInheritanceDepth) {
+                if (!strict) return default;
+                throw new InvalidDataException("Word style inheritance exceeds the supported depth.");
+            }
+            if (catalog.StylesWithoutLevel.Contains(currentStyleId!) || !catalog.ById.TryGetValue(currentStyleId!, out ParagraphStyleEntry? style)) {
                 break;
             }
 
@@ -319,26 +329,4 @@ internal static class WordListNumberingResolver {
         if (catalog.NumberingByStyle != null) catalog.NumberingByStyle[styleId!] = resolved;
         return resolved;
     }
-
-    private static int? ResolveLinkedLevel(StyleCatalog catalog, int numberId, string? styleId, CancellationToken cancellationToken) {
-        string? currentStyleId = string.IsNullOrWhiteSpace(styleId) ? catalog.DefaultStyleId : styleId;
-        if (string.IsNullOrWhiteSpace(currentStyleId)) return null;
-        (int NumberId, string StyleId) key = (numberId, currentStyleId!);
-        if (catalog.LinkedLevelByStyle?.TryGetValue(key, out int? cached) == true) return cached;
-        var visited = new HashSet<string>(StringComparer.Ordinal);
-        while (!string.IsNullOrWhiteSpace(currentStyleId) && visited.Add(currentStyleId!)) {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (visited.Count > MaximumStyleInheritanceDepth) throw new InvalidDataException("Word style inheritance exceeds the supported depth.");
-            if (catalog.LinkedLevels.TryGetValue((numberId, currentStyleId!), out int level)) {
-                if (catalog.LinkedLevelByStyle != null) catalog.LinkedLevelByStyle[key] = level;
-                return level;
-            }
-            currentStyleId = catalog.ById.TryGetValue(currentStyleId!, out ParagraphStyleEntry? style)
-                ? style.BasedOn
-                : null;
-        }
-        if (catalog.LinkedLevelByStyle != null) catalog.LinkedLevelByStyle[key] = null;
-        return null;
-    }
-
 }
