@@ -87,6 +87,18 @@ A separate fictional Crystal order summary rendered three orders totaling 444.50
 
 `IsComplete` covers the inspected definition and any requested root snapshot. It makes no claim about execution or print fidelity. Findings identify a stream or the byte offset in the decoded definition. Unknown stream names are represented by their directory ordinal. Query sessions, some saved prompts, nonstandard numeric and text styles, and some subreport and chart settings remain partial. No credentials come from a query session. Invalid framing, an unreadable root, resource limits or cancellation stop the read.
 
+### Folder searches and comparison
+
+`CrystalReport.Search` uses the inventory traversal rules and untrusted read limits by default. It scans one file at a time in relative path order. Names are matched with an ordinal, case-insensitive substring. It returns declarations and references even when a formula or layout cannot run. Formula text is tokenized to find additional operands without treating quoted text or comments as references. Unknown syntax can leave the search incomplete.
+
+A qualified database binding supplies a table alias. Hierarchy parents and running total triggers retain their field positions even when two fields share a name. This includes an alias used only by a parameter lookup, a quoted currency projection or a supported date subtraction. The reader checks both date fields against their declarations and their order in the SQL expression without running SQL. A prompt label never counts as a reference. Comparison distinguishes a command or procedure argument from an ordinary parameter when the stored declaration provides the binding. Physical table names and stored commands are unavailable when the query session is unreadable.
+
+Inspection and print layout use the same page setup reader. Inspection keeps printer defaults distinct from explicit margins and compares the active paper source, resolution, quality, font and collation settings. A padding word in an otherwise equivalent compact setup has no effect on comparison. Duplicate setups and unknown device options leave findings. Printing also checks whether the selected paper, page rectangle and driver settings agree.
+
+A result lists distinct definition findings, a search or load failure when present, the first blocking or approximation code for each affected output, and a known saved catalog failure. Data still has to be bound and checked at run time. The scan limits retained names across the directory to 100,000 matches and 16 million characters. If a file would exceed either limit, its names are omitted and its `Search` blockers include `REPORT_INVENTORY_INSPECTION_LIMIT`. The other checks remain visible and later files can use the remaining allowance.
+
+`CrystalReportDefinition.Compare` compares the known definition in order. It reports added, removed and changed properties without their values. For recognized formulas, it ignores spacing and comments between the same tokens, preserving string contents and Basic statement boundaries. It ignores storage bytes and saved rows. Partial definitions always produce an unresolved comparison. This operation does not establish that the reports print identically. Output is **not compared with Crystal**.
+
 ## Crystal operation coverage
 
 The following table records an earlier private Windows qualification of 280 unique inputs, including a historical subset of 79. That run predates definition inspection. These counts have not been reproduced for the new reader. The operations overlap and must not be added together. Strict output means OfficeIMO reported no accepted differences. Unless a native comparison is identified, the results were not compared with Crystal.

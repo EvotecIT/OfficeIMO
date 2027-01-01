@@ -35,5 +35,6 @@ This area covers running RDL, RDLC and Crystal reports without a report server o
 ## Production use
 
 - **Test reports and rights**: Confirm redistribution rights and the terms for Crystal keys supplied by the caller. Keep original templates, matching data and native exports with their documented origin before fixing the first schema version.
+- **Crystal collection coverage**: Resolve physical table names behind aliases and compare currently unreadable query sessions and prompt defaults without disclosing credentials.
 - **A real report collection**: Run a real set of reports side by side with the original system on the same templates and data, without unexplained value differences or silent omissions, and with critical layouts approved.
 - **Dependable operation**: Test concurrent batches, retries, cancellation and checking a report again after it was saved in Crystal. Publish support per report version, operation, output and platform.

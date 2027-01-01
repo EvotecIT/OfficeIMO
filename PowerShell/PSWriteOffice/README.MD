@@ -19,6 +19,8 @@ PSWriteOffice runs on PowerShell 7.6 and later (including 7.6), and on Windows P
 
 Use `Get-OfficeReportInfo -LiteralPath ./RegionalSales.rdlc` to inspect a definition. Run `Export-OfficeReport ./RegionalSales.rdlc ./sales.json ./sales.xlsx` to create a workbook from [local JSON data](../../Sources/OfficeIMO.Workflows/README.md#export-a-local-report). A `.pdf` destination creates a PDF. Use `-WhatIf` to check the destination.
 
+To find table aliases, fields, formulas or parameters across Crystal reports, use `Get-OfficeReportInfo -Directory ./Reports -Find Orders -Recurse`. Each result includes `RelativePath`, `References` and `Blockers`, even if a report is unreadable. To compare two definitions, use `(Get-OfficeReportInfo ./Before.rpt -CompareWith ./After.rpt).Changes`. An `Unresolved` entry means one of the files is only partly understood.
+
 The printing commands (`Get-OfficePrinter`, `Get-OfficePrinterCapability`, `Test-OfficePrintJob`, `Send-OfficePrintJob`, `Get-OfficePrintJob` and `Stop-OfficePrintJob`) require PowerShell 7.6 or later. Run `Get-Help about_PSWriteOffice` for the document workflow, or `Get-Help <command> -Full` for parameters and examples.
 
 ## One line each

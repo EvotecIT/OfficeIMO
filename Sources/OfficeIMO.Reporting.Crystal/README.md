@@ -163,4 +163,33 @@ using var rows = CrystalReport.ReadSavedRecords("Orders.rpt", options);
 Console.WriteLine(rows.Rows.Count);
 ```
 
+## Compare two reports or search a folder
+
+Use the same load settings for both files. This comparison checks the properties the reader understands, including subreports and their links. It omits saved rows and leaves field values and formula text out of the results.
+
+```csharp
+using OfficeIMO.Reporting.Crystal;
+
+var limits = CrystalReportLoadOptions.UntrustedDefaults;
+var before = CrystalReport.ReadDefinition("Before.rpt", limits);
+var after = CrystalReport.ReadDefinition("After.rpt", limits);
+foreach (var change in before.Compare(after)) {
+    Console.WriteLine($"{change.Kind} {change.Location} {change.Property}");
+}
+
+var reports = CrystalReport.Search("Reports", "Orders", recurse: true, options: limits);
+foreach (var report in reports) {
+    Console.WriteLine($"{report.RelativePath} has {report.References.Count} matches");
+    foreach (var blocker in report.Blockers) {
+        Console.WriteLine($"{blocker.Key} {string.Join(", ", blocker.Value)}");
+    }
+}
+```
+
+`Unresolved` means at least one definition is incomplete. Matching properties alone cannot establish equality in this case. Change locations use zero-based positions in ordered lists. Moving an item can affect several positions. A page setup change can reflect different printer defaults even if the margins on the rendered page look the same.
+
+Choose a local directory you trust. Search returns each RPT file, including those with no matches and those the reader could not open. Omit the name to list all references. Check the scope to distinguish the main report from an embedded report. An alias can differ from the physical table name. Treat paths and names as untrusted report content and check blockers before concluding that a name is absent.
+
+On a parameter, `Prompt` gives the stored question. `LookupField` names the field that supplies choices when the report declares one. Search includes the lookup field and leaves the question private. A true `IsCommandParameter` identifies a command or procedure argument from its declaration without opening a connection.
+
 See the [OfficeIMO.Reporting README](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Reporting/README.md) for parameters, options and the other formats.

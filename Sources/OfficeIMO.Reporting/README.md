@@ -157,6 +157,8 @@ inventory.SaveAsHtml("inventory.html");
 
 Add `CrystalReport.Format`, or `CrystalReport.CreateFormat(options)` with your format key, to include `.rpt` files.
 
+For Crystal name searches and comparisons, see [Compare two reports or search a folder](../OfficeIMO.Reporting.Crystal/README.md#compare-two-reports-or-search-a-folder). Each search result includes a relative path, matching declarations and references, and blockers by operation. Search and comparison do not load saved rows or contact a database.
+
 ## PowerShell and the command line
 
 The PSWriteOffice module and the `officeimo` tool use the same engine:
@@ -164,8 +166,12 @@ The PSWriteOffice module and the `officeimo` tool use the same engine:
 ```powershell
 $sales = [pscustomobject]@{ Region = 'North'; Amount = 10 }, [pscustomobject]@{ Region = 'South'; Amount = 7.5 }
 Export-OfficeReport -Path ./RegionalSales.rdlc -OutputPath ./Sales.pdf -Data $sales
+Get-OfficeReportInfo -Directory ./Reports -Find Orders -Recurse
+(Get-OfficeReportInfo ./Before.rpt -CompareWith ./After.rpt).Changes
 ```
 
 ```sh
 officeimo report export RegionalSales.rdlc sales.pdf --data sales.json
+officeimo report inspect Reports --find Orders --recurse
+officeimo report inspect Before.rpt --compare After.rpt
 ```
