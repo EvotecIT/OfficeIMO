@@ -109,7 +109,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     throw new OfficeLimitExceededException(OfficeLimitOwners.Html, "MaxPages", _options.MaxPages, message: "HTML rendering exceeded the configured maximum page count.");
                 page++;
                 HtmlCssPageGeometry geometry = _pageRules.ResolveGeometry(page, owner.PageName, _options);
-                if (!SamePageGeometry(owner.Geometry, geometry)
+                if (!ContinuesColumnsOnPage(owner, geometry)
                     || Math.Abs(owner.PageHeight - ResolvePageBodyContentHeight(page, geometry)) > 0.0001D) return false;
             } while (target == HtmlPageBreakTarget.Left && (page + _options.PageNumberOffset) % 2 != 0
                 || target == HtmlPageBreakTarget.Right && (page + _options.PageNumberOffset) % 2 == 0);
