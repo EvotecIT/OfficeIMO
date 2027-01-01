@@ -89,18 +89,22 @@ internal static partial class TableDetector {
         List<double> sizes = gaps.Where(static texts => texts.Count > 0).Select(static texts => texts.Max(static line => line.FontSize)).ToList();
         RegionLine? names = FindNamesAbove(lines, rules) ?? gaps[0].Find(static line => line.Phrases.Count > 1);
         context.ConsumeWork(lines.Count);
+        // Whether a gap opens a table depends on the gaps after it, so the last one comes first.
+        var opens = new bool[gaps.Length + 1];
+        for (int gap = gaps.Length - 1; gap > 0; gap--) opens[gap] = OpensTable(gap);
         var parts = new List<List<PdfTableRuling>>();
         int first = 0;
         for (int gap = 0; gap <= gaps.Length; gap++) {
             if (gap < gaps.Length && !StandsApart(gap)) continue;
             if (gap > first) parts.Add(rules.GetRange(first, gap - first + 1));
-            first = OpensTable(gap) ? gap : gap + 1;
+            first = opens[gap] ? gap : gap + 1;
         }
         return parts;
 
         // Names that come again between two rules belong to the table they start, with the rule above them.
-        bool OpensTable(int gap) => names is not null && gap > 0 && gap < gaps.Length && gaps[gap].Count > 0 && gaps[gap].TrueForAll(IsNames) &&
-            above[gap] <= Math.Max(Median(heads), 1D) * 2D + gaps[gap][0].FontSize;
+        // Rows without rules can follow them, up to the rule that ends the table.
+        bool OpensTable(int gap) => names is not null && gaps[gap].Count > 0 && IsNames(gaps[gap][0]) &&
+            (gaps[gap].TrueForAll(IsNames) || gap + 1 == gaps.Length || StandsApart(gap + 1)) && above[gap] <= Math.Max(Median(heads), 1D) * 2D + gaps[gap][0].FontSize;
 
         bool IsNames(RegionLine line) => line.Phrases.Count == names!.Phrases.Count &&
             line.Phrases.Zip(names.Phrases, static (one, other) => string.Equals(one.Text, other.Text, StringComparison.Ordinal)).All(static same => same);
@@ -110,7 +114,7 @@ internal static partial class TableDetector {
             if (texts.Count == 0) return true;
             // The names of the columns come again for the next table, with its heading above them at most.
             if (names is not null && gap > 0 && texts.Find(static line => line.Phrases.Count > 1) is { } firstNames && IsNames(firstNames)) return true;
-            if (gap + 1 < gaps.Length && OpensTable(gap + 1) && texts.TrueForAll(static line => line.Phrases.Count == 1)) return true;
+            if (opens[gap + 1] && texts.TrueForAll(static line => line.Phrases.Count == 1)) return true;
             double size = texts.Max(static line => line.FontSize);
             if (texts.Count(line => line.Phrases.Count == 1 && line.Phrases[0].To - line.Phrases[0].From >= (right - left) * 0.75D) is int full &&
                 full >= 3 && full * 2 > texts.Count) return true;
@@ -169,7 +173,7 @@ internal static partial class TableDetector {
             Array.TrueForAll(FindSingleRowParts(inside, parts, -1, rules.Count - 1, x), static single => single);
         double leading = belowRows ? Enumerable.Range(1, inside.Count - 1).Where(index => parts[index] == parts[index - 1])
             .Select(index => inside[index - 1].Y - inside[index].Y).DefaultIfEmpty(0D).Max() : 0D;
-        List<List<RegionLine>> rowsAbove = ReadRowsAbove(lines, rules, x, inside, fontSize, leading, context);
+        List<List<RegionLine>> rowsAbove = ReadRowsAbove(lines, rules, x, inside, fontSize, belowRows, leading, context);
         belowRows &= rowsAbove.Count > 0;
         if (belowRows) {
             headerPart = -1;
@@ -228,8 +232,41 @@ internal static partial class TableDetector {
             rows.Insert(0, row);
             y.Insert(0, index == 0 ? row[0].Y + row[0].FontSize : (row[0].Middle + rowsAbove[index - 1][rowsAbove[index - 1].Count - 1].Middle) / 2D);
         }
+        AddRowsBelow(rows, y, lines, x, inside, fontSize, context);
         if (rows.Count < 2) return null;
         return BuildFromRows(rows, x, y, candidates);
+    }
+
+    /// <summary>
+    /// The last rule can stand above the last rows, such as the sums. They go on below it as far apart as the rows above are,
+    /// each with a label and figures in the columns. A wrapped label takes the lines that follow more closely.
+    /// </summary>
+    private static void AddRowsBelow(List<List<RegionLine>> rows, List<double> y, List<RegionLine> lines, double[] x, List<RegionLine> inside, double fontSize,
+        PdfUnderstandingPageContext context) {
+        double leading = double.MaxValue, pitch = 0D;
+        for (int index = 1; index < inside.Count; index++) {
+            double distance = inside[index - 1].Y - inside[index].Y;
+            leading = Math.Min(leading, distance);
+            pitch = Math.Max(pitch, distance);
+        }
+        RegionLine above = inside[inside.Count - 1];
+        List<RegionLine>? row = null;
+        foreach (RegionLine line in TakeRegion(lines, x[0] - RowRuleEndTolerance, x[x.Length - 1], double.MinValue, y[y.Count - 1], context)) {
+            double distance = above.Y - line.Y;
+            context.ConsumeWork(line.Words.Count + x.Length);
+            if (distance > pitch * 1.1D || Math.Abs(line.FontSize - fontSize) > fontSize * 0.1D || line.CrossesAny(x)) break;
+            NumberPiece?[] cells = line.GetCells(x);
+            if (cells[0] is not { } label || !label.Text.Any(char.IsLetter)) break;
+            if (HoldsFigures(line, x) && NamesColumns(new List<RegionLine> { line }, x, inside, fontSize)) {
+                if (row is not null) y.Add((above.Middle + line.Middle) / 2D);
+                rows.Add(row = new List<RegionLine>());
+            } else if (row is null || distance > leading * 1.1D || pitch < leading * 1.15D || cells.Count(static cell => cell is not null) > 1) {
+                break;
+            }
+            row.Add(line);
+            above = line;
+        }
+        if (row is not null) y.Add(above.Y - above.FontSize * 0.3D);
     }
 
     /// <summary>Whether the first line stands alone in the middle, further from the next one than the lines are from each other.</summary>
@@ -395,26 +432,32 @@ internal static partial class TableDetector {
     // The names of the columns can stand above the first rule, each in line with the text of its column. Where the rules are
     // drawn below the rows, the first row stands there and its names above it.
     private static List<List<RegionLine>> ReadRowsAbove(List<RegionLine> lines, List<PdfTableRuling> rules, double[] x, List<RegionLine> inside, double fontSize,
-        double leading, PdfUnderstandingPageContext context) {
+        bool belowRows, double leading, PdfUnderstandingPageContext context) {
         double top = rules[0].Top, pitch = top - rules[1].Top;
         List<RegionLine> above = TakeRegion(lines, x[0] - RowRuleEndTolerance, x[x.Length - 1], top, top + Math.Max(fontSize * 5D, pitch * 3D), context);
         var rows = new List<List<RegionLine>>();
         int index = above.Count - 1;
-        if ((ReadRow(top, HeadingRowReach) ?? ReadLabelledRow()) is not { } first) return rows;
+        List<RegionLine>? first = ReadRow(top, HeadingRowReach, belowRows ? rules.Zip(rules.Skip(1), static (one, next) => one.Top - next.Top).Min() * 0.9D : double.MaxValue);
+        // Lines that fill their columns can still be the end of a row whose label stands further up.
+        if (first is null || !first.Exists(line => line.GetCells(x)[0] is not null)) first = ReadLabelledRow(first is not null) ?? first;
+        if (first is null) return rows;
         rows.Add(first);
         index = above.IndexOf(first[0]) - 1;
-        if (ReadRow(first[0].Y, pitch * 1.25D / fontSize) is { } names && names.TrueForAll(line => line.FontSize <= fontSize * 1.1D) &&
+        if (ReadRow(first[0].Y, pitch * 1.25D / fontSize, double.MaxValue) is { } names && names.TrueForAll(line => line.FontSize <= fontSize * 1.1D) &&
             !names.SelectMany(line => line.Phrases).Any(static phrase => IsFigure(phrase.Text))) rows.Insert(0, names);
         return rows;
 
         // The paragraphs of a cell are as far apart as those of the rows below. The row starts with its label.
-        List<RegionLine>? ReadLabelledRow() {
+        List<RegionLine>? ReadLabelledRow(bool besideText) {
             double next = top;
             for (int start = above.Count - 1; start >= 0; start--) {
                 RegionLine line = above[start];
                 if (line.Y - next > (start == above.Count - 1 ? line.FontSize * HeadingRowReach : leading * 1.1D) || line.CrossesAny(x)) return null;
                 next = line.Y;
-                if (line.GetCells(x)[0] is null) continue;
+                NumberPiece?[] cells = line.GetCells(x);
+                if (cells[0] is null) continue;
+                // A title stands alone above lines that are a row without it.
+                if (besideText && cells.Count(static cell => cell is not null) < 2) return null;
                 // The text beside the label can stand slightly higher.
                 while (start > 0 && above[start - 1].Y - line.Y < line.FontSize * 0.5D && !above[start - 1].CrossesAny(x)) start--;
                 List<RegionLine> row = above.GetRange(start, above.Count - start);
@@ -423,13 +466,15 @@ internal static partial class TableDetector {
             return null;
         }
 
-        List<RegionLine>? ReadRow(double next, double reach) {
+        // Where the rules part the rows, full lines as far apart as those are rows of their own.
+        List<RegionLine>? ReadRow(double next, double reach, double rowPitch) {
             var row = new List<RegionLine>();
             for (; index >= 0; index--) {
                 RegionLine line = above[index];
                 if (next - line.Y > 0D || line.Y - next > line.FontSize * (row.Count == 0 ? reach : 1.4D) || line.CrossesAny(x)) break;
                 // A title in larger letters can stand as close above the names as their own lines.
                 if (row.Count > 0 && line.FontSize > row[0].FontSize * 1.1D) break;
+                if (row.Count > 0 && line.Y - next >= rowPitch && FillsColumnsOf(row[0], line)) break;
                 row.Insert(0, line);
                 next = line.Y;
             }
@@ -438,6 +483,11 @@ internal static partial class TableDetector {
                 if (NamesColumns(row, x, inside, fontSize)) return row;
             }
             return null;
+        }
+
+        bool FillsColumnsOf(RegionLine line, RegionLine other) {
+            NumberPiece?[] cells = line.GetCells(x), others = other.GetCells(x);
+            return cells[0] is not null && !cells.Where((cell, column) => cell is null && others[column] is not null).Any();
         }
     }
 

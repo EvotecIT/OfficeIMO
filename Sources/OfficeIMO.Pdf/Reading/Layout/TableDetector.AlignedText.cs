@@ -161,19 +161,24 @@ internal static partial class TableDetector {
         words.Sort(static (first, second) => first.From.CompareTo(second.From));
         var strips = new List<(double From, double To)>();
         double reach = words[0].To;
+        // The ends of the words that reach about as far as any before them.
+        var ends = new List<double> { reach };
         for (int index = 1; index < words.Count; index++) {
             double from = words[index].From;
-            if (from - reach >= minimum || lineCount >= 5 && from - reach >= fontSize * 0.3D && StartsColumn(index, reach)) strips.Add((reach, from));
+            if (from - reach >= minimum || lineCount >= 5 && from - reach >= fontSize * 0.3D && StartsColumn(index)) strips.Add((reach, from));
             reach = Math.Max(reach, words[index].To);
+            ends.Add(words[index].To);
         }
         return strips;
 
         // Text that fills its column ends close to the next one, whose lines all start at one place.
-        bool StartsColumn(int index, double before) {
-            int starting = 0, ending = 0;
+        bool StartsColumn(int index) {
+            int starting = 0;
             for (int next = index; next < words.Count && words[next].From - words[index].From <= fontSize * 0.2D; next++) starting++;
-            for (int previous = 0; previous < index; previous++) if (before - words[previous].To <= fontSize * 0.5D) ending++;
-            return starting * 2 >= lineCount && starting >= 4 && ending * 2 <= starting;
+            if (starting * 2 < lineCount || starting < 4) return false;
+            // The reach only grows, so what falls short of it once does so for good.
+            ends.RemoveAll(end => reach - end > fontSize * 0.5D);
+            return ends.Count * 2 <= starting;
         }
     }
 

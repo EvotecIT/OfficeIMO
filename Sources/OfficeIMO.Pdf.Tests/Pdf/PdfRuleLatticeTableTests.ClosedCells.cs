@@ -29,6 +29,26 @@ public sealed partial class PdfRuleLatticeTableTests {
         }, GridRows(content));
     }
 
+    [Theory]
+    [InlineData("10,20;;30,40;;50,60", 1)]
+    // The values of a chart stand beside its lines here and there.
+    [InlineData("30.5,,,,;;,28.7,,,;;,,,27.2,", 0)]
+    [InlineData(";;4.9,6.4,3.1;;", 0)]
+    public void ClosedCellsOfFiguresWithBlankRowsAreATableWhenTheOthersAreFilled(string text, int tables) {
+        string[] rows = text.Split(';');
+        int columns = rows.Max(static row => row.Split(',').Length);
+        // A small picture beside the cells, and borders drawn as thin boxes.
+        var content = new StringBuilder("q 20 0 0 20 500 740 cm BI /W 1 /H 1 /CS /G /BPC 8 /F /AHx ID 80> EI Q\n");
+        for (int line = 0; line <= rows.Length; line++) content.Append(FormattableString.Invariant($"72 {700 - line * 20} {columns * 60}.5 0.5 re f\n"));
+        for (int line = 0; line <= columns; line++) content.Append(FormattableString.Invariant($"{72 + line * 60} 600 0.5 100.5 re f\n"));
+        for (int row = 0; row < rows.Length; row++) {
+            string[] cells = rows[row].Split(',');
+            for (int cell = 0; cell < cells.Length; cell++) if (cells[cell].Length > 0) Write(content, 76 + cell * 60, 686 - row * 20, cells[cell]);
+        }
+
+        Assert.Equal(tables, Read(content, "Courier").Tables.Count);
+    }
+
     [Fact]
     public void ClosedCellsLeftToFillInReadAsATable() {
         double[] x = { 72, 172, 272, 372, 472 }, y = { 700, 680, 660, 640, 620 };

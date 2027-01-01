@@ -129,7 +129,7 @@ internal static partial class TableDetector {
         return value;
     }
 
-    // "50040030020010": the marks of an axis without the spaces between them.
+    // "5004003002001000": the marks of an axis without the spaces between them.
     private static bool HoldsJoinedMarks(string text) {
         if (text.Length < 8 || !text.All(static character => character is >= '0' and <= '9')) return false;
         for (int first = 1; first <= 5; first++) {
@@ -143,10 +143,9 @@ internal static partial class TableDetector {
                     next += step;
                     if (next < 0) break;
                     string mark = next.ToString(CultureInfo.InvariantCulture);
-                    int length = Math.Min(mark.Length, text.Length - position);
-                    if (string.CompareOrdinal(text, position, mark, 0, length) != 0) break;
-                    position += length;
-                    if (length == mark.Length) marks++;
+                    if (string.CompareOrdinal(text, position, mark, 0, mark.Length) != 0) break;
+                    position += mark.Length;
+                    marks++;
                 }
                 if (position == text.Length && marks >= 4) return true;
             }
@@ -185,16 +184,13 @@ internal static partial class TableDetector {
         double left = lines.Min(static line => line.Words[0].From), right = lines.Max(static line => line.Words[line.Words.Count - 1].To);
         var bars = new List<(double Length, double Value, double Left)>();
         int amounts = 0;
-        List<PdfTableFill>? fills = null;
         foreach (RegionLine line in lines) {
             // The amounts stand at the ends of the bars, seldom below each other.
             if (!TryReadMark(line.Words[line.Words.Count - 1].Text.TrimEnd('%'), out double value) || value <= 0D) continue;
             amounts++;
-            fills ??= candidates.GetFills();
-            if (fills.Count == 0) return false;
-            candidates.Context.ConsumeWork(fills.Count);
-            foreach (PdfTableFill fill in fills) {
-                if (fill.Bottom >= line.Middle || fill.Top <= line.Middle || fill.Top - fill.Bottom > line.FontSize * 4D || fill.Right < left || fill.Left > right) continue;
+            if (candidates.GetFills().Count == 0) return false;
+            foreach (PdfTableFill fill in candidates.GetVisibleFills(line.Middle)) {
+                if (fill.Top - fill.Bottom > line.FontSize * 4D || fill.Right < left || fill.Left > right) continue;
                 bars.Add((fill.Right - fill.Left, value, fill.Left));
             }
         }
@@ -211,18 +207,17 @@ internal static partial class TableDetector {
     /// <summary>Whether a small box in a colour of its own stands before each of the names, as in the legend of a chart.</summary>
     private static bool HoldsLegend(List<RegionLine> lines, double[] x, PdfPageTableCandidates candidates) {
         if (x.Length != 3 || lines.Count > 12) return false;
-        List<PdfTableFill> fills = candidates.GetFills();
-        if (fills.Count < 3) return false;
-        candidates.Context.ConsumeWork((long)fills.Count * lines.Count);
+        if (candidates.GetFills().Count < 3) return false;
         var colors = new HashSet<OfficeColor>();
         var named = new int[2];
         var keyed = new int[2];
         foreach (RegionLine line in lines) {
             NumberPiece?[] cells = line.GetCells(x);
+            List<PdfTableFill> fills = candidates.GetVisibleFills(line.Middle);
             for (int column = 0; column < 2; column++) {
                 if (cells[column] is not { } cell || !cell.Text.Any(char.IsLetter)) continue;
                 named[column]++;
-                PdfTableFill box = fills.Find(fill => fill.Bottom < line.Middle && fill.Top > line.Middle && fill.Right <= cell.From + 1D && fill.Right > cell.From - line.FontSize * 2D &&
+                PdfTableFill box = fills.Find(fill => fill.Right <= cell.From + 1D && fill.Right > cell.From - line.FontSize * 2D &&
                     fill.Top - fill.Bottom <= line.FontSize * 1.3D && fill.Right - fill.Left <= line.FontSize * 2.5D);
                 if (box.Right > box.Left && colors.Add(box.Color)) keyed[column]++;
             }
@@ -235,12 +230,16 @@ internal static partial class TableDetector {
     /// </summary>
     private static bool IsChartGrid(PdfStructuredTable table) {
         if (table.Rows.Count < 4) return false;
-        int empty = 0;
+        int empty = 0, full = 0;
         foreach (string[] row in table.Rows) {
             int filled = row.Count(static cell => !string.IsNullOrWhiteSpace(cell));
             if (filled == 0) empty++;
-            else if (filled * 2 >= row.Length && row.Count(static cell => PdfUnicodeScalarAnalysis.ContainsLetter(cell)) * 2 >= row.Length) return false;
+            if (filled * 2 < row.Length) continue;
+            full++;
+            if (row.Count(static cell => PdfUnicodeScalarAnalysis.ContainsLetter(cell)) * 2 >= row.Length) return false;
         }
+        // Blank rows between filled ones are left open in a table. A chart has its marks in a few of its cells.
+        if (table.HasClosedCells && full * 2 > table.Rows.Count) return false;
         return empty * 5 >= table.Rows.Count * 2 && table.Rows.Any(static row => row.Any(static cell => IsFigure(cell)));
     }
 
