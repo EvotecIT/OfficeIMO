@@ -208,6 +208,26 @@ public sealed class ReaderOcrStraighteningTests {
     }
 
     [Fact]
+    public async Task APictureThatOnlyTheEngineCanDecodeIsSentAsItIs() {
+        // No decoder for HEIC is registered here.
+        byte[] photo = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Images", "Heic", "basic-8bit-srgb.heic"));
+        var document = new OfficeDocumentReadResult {
+            Assets = new[] { new OfficeDocumentAsset { Id = "a", Kind = "image", MediaType = "image/heic", PayloadBytes = photo } },
+            OcrCandidates = new[] { new OfficeDocumentOcrCandidate { Id = "a-ocr", Kind = "image", AssetId = "a" } }
+        };
+        var sent = new List<byte[]>();
+        var engine = new DelegateOcrEngine("fixture", (request, _) => {
+            sent.Add(request.Payload);
+            return Task.FromResult(new OcrResult { Text = "Readable" });
+        });
+
+        OfficeDocumentOcrExecutionResult result = await document.ApplyOcrAsync(engine);
+
+        Assert.Equal(photo, Assert.Single(sent));
+        Assert.Equal("Readable", Assert.Single(result.Recognitions).Result.Text);
+    }
+
+    [Fact]
     public async Task InputLimitsCoverTheStraightenedScan() {
         byte[] scan = OcrScanFixture.Rotate(OcrScanFixture.CreatePage(), 5D).ToBytes(OfficeImageExportFormat.Jpeg, new OfficeRasterEncodingOptions { Jpeg = { Quality = 5 } });
         var reader = new OcrScanFixture { ReadsEverything = true };

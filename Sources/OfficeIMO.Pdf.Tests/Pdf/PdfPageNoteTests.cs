@@ -154,6 +154,25 @@ public sealed class PdfPageNoteTests {
         Assert.DoesNotContain("explains the figure", text, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("(12,13) Tj")]
+    [InlineData("(1) Tj (2,13) Tj")]
+    public void AMarkWhoseDigitsStandInTwoRunsIsReplacedAsAWhole(string marks) {
+        using PdfDocument document = Load(Lines(50, 700, 11, 14, "The committee looked at the figures of the last three years and found that",
+                "most of the members had reported them in the same way, although some of")
+            + "BT /F1 11 Tf 50 672 Td (them left out the costs) Tj /F1 6.6 Tf 3.85 Ts " + marks + " /F1 11 Tf 0 Ts ( of the first year.) Tj ET\n"
+            + Note(100, "12", "The costs of the offices.") + Note(90, "13", "The costs of the members."));
+
+        Assert.Contains("costs[^1],[^2] of the first year.", document.ExtractMarkdown(), StringComparison.Ordinal);
+        using OfficeIMO.Word.WordDocument converted = document.ToWord();
+        using WordprocessingDocument word = WordprocessingDocument.Open(new MemoryStream(converted.ToBytes()), false);
+        Assert.Contains("the costs, of the first year.", word.MainDocumentPart!.Document!.Body!.InnerText, StringComparison.Ordinal);
+        Assert.Equal(new[] { "The costs of the offices.", "The costs of the members." }, word.MainDocumentPart.FootnotesPart!.Footnotes!.Elements<Footnote>()
+            .Where(static note => note.Type == null || note.Type.Value == FootnoteEndnoteValues.Normal).Select(static note => note.InnerText.Trim()));
+
+        static string Note(int y, string mark, string text) => $"BT 50 {y} Td /F1 4.8 Tf 2.8 Ts ({mark}) Tj /F1 8 Tf 0 Ts ({text}) Tj ET\n";
+    }
+
     [Fact]
     public void TwoMarksInOneRunLeadToTheirOwnNotes() {
         using PdfDocument document = Load(Lines(50, 700, 11, 14, "The committee looked at the figures of the last three years and found that",
@@ -239,6 +258,36 @@ public sealed class PdfPageNoteTests {
             + "BT /F2 8 Tf 50 100 Td (.LMNO PQRS TUVB CDEF GHIJK) Tj /F2 5 Tf 3 Ts (1) Tj ET\n");
 
         Assert.Single(document.Read().Pages[0].Footnotes);
+    }
+
+    [Fact]
+    public void AMarkInAListItemBecomesAWordFootnote() {
+        using PdfDocument document = Load(Lines(50, 720, 11, 14, "The committee looked at these costs of the offices in the last three years:")
+            + Lines(50, 700, 11, 14, "- the costs of the first year^1") + Lines(50, 686, 11, 14, "- the costs of the second year")
+            + Lines(50, 100, 8, 10, "^1The costs were first published in the spring."));
+
+        using OfficeIMO.Word.WordDocument converted = document.ToWord();
+        using WordprocessingDocument word = WordprocessingDocument.Open(new MemoryStream(converted.ToBytes()), false);
+        Paragraph item = word.MainDocumentPart!.Document!.Body!.Descendants<Paragraph>().Single(static paragraph => paragraph.Descendants<FootnoteReference>().Any());
+        Assert.Equal("the costs of the first year", item.InnerText.Trim());
+        Assert.NotNull(item.ParagraphProperties?.NumberingProperties);
+        Assert.DoesNotContain("first published", word.MainDocumentPart.Document.Body.InnerText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AMarkInsideARunOfRightToLeftTextBecomesAReference() {
+        using PdfDocument document = Load("BT /F2 11 Tf 50 700 Td (.BCDE FGHIJK LMNOP* QRST BCDEF GHIJ KLMNO PQRSTU) Tj ET\n"
+            + "BT /F2 8 Tf 50 100 Td (.LMNO PQRS TUVB CDEF GHIJK *) Tj ET\n");
+
+        Assert.Matches(@"\p{IsHebrew} ?\[\^1\] ?\p{IsHebrew}", document.ExtractMarkdown());
+    }
+
+    [Fact]
+    public void AMarkReadOnTheOtherSideOfAYearInRightToLeftTextBecomesAReference() {
+        using PdfDocument document = Load("BT /F2 11 Tf 50 700 Td (KLMNO PQRSTU ) Tj /F2 6.6 Tf 3.85 Ts (1) Tj /F2 11 Tf 0 Ts (.) Tj (2020 BCDE FGHIJK LMNOP QRST) Tj ET\n"
+            + "BT /F2 8 Tf 50 100 Td (.LMNO PQRS TUVB CDEF GHIJK) Tj /F2 5 Tf 3 Ts (1) Tj ET\n");
+
+        Assert.Equal(2, Regex.Matches(document.ExtractMarkdown(), @"\[\^1\]").Count);
     }
 
     [Fact]

@@ -61,7 +61,7 @@ internal static partial class PdfDocumentSemanticEnricher {
                     group.AddRange(SplitAtItems(lines, budget, note.Continues is null
                         ? new PdfInferenceEvidence("semantic-page-note", "Smaller text at the foot of the page starts with a mark that is raised in the text above.", 0.4D)
                         : new PdfInferenceEvidence("semantic-page-note-continued", "Smaller text at the foot of the page continues the last note of the page before.", 0.35D)));
-                    if (note.Reference is { } mark && tagged.IsReference(mark.Runs ?? new List<PdfTextSpan> { mark.Part!.Value.Run })) note.Reference = null;
+                    if (note.Reference is { } mark && tagged.IsReference(mark.Mark)) note.Reference = null;
                     if (note.Continues is { } earlier) {
                         // Numbers below zero never name a structure element.
                         note.Number = earlier.Number;
@@ -74,11 +74,9 @@ internal static partial class PdfDocumentSemanticEnricher {
                     PdfTaggedNoteSource? source = found.Find(known => known.ObjectNumber == note.Number);
                     if (source is null) found.Add(source = new PdfTaggedNoteSource(note.Number));
                     if (note.Reference is { } first) {
-                        source.Mark = first.Runs is null ? note.Label : string.Concat(first.Runs.OrderBy(static run => run.X).Select(static run => run.Text)).Trim();
-                        foreach (NoteReference reference in note.MoreReferences.Prepend(first)) {
-                            if (reference.Runs is { } runs) source.ReferenceRuns.UnionWith(runs);
-                            else if (reference.Part is { } part) source.ReferenceParts.Add(new PdfNoteReferencePart(part.Run, part.Start, part.Length));
-                        }
+                        source.Mark = first.Mark.IsWhole ? first.Mark.Text : note.Label;
+                        source.References.Add(first.Mark);
+                        source.References.AddRange(note.MoreReferences.Select(static reference => reference.Mark));
                     }
                     foreach (NoteLine line in lines) source.BodyRuns.UnionWith(line.Runs());
                 }
@@ -200,21 +198,13 @@ internal static partial class PdfDocumentSemanticEnricher {
 
     /// <summary>A mark in the text of the page.</summary>
     private sealed class NoteReference {
-        internal NoteReference(NoteLine line, List<PdfTextSpan> runs) {
+        internal NoteReference(NoteLine line, PdfNoteReference mark) {
             Line = line;
-            Runs = runs;
-        }
-
-        internal NoteReference(NoteLine line, PdfTextSpan run, int start, int length) {
-            Line = line;
-            Part = (run, start, length);
+            Mark = mark;
         }
 
         internal NoteLine Line { get; }
-        /// <summary>The runs that hold this mark and nothing else, when there are such runs.</summary>
-        internal List<PdfTextSpan>? Runs { get; }
-        /// <summary>The characters of the mark in a run that holds other text too.</summary>
-        internal (PdfTextSpan Run, int Start, int Length)? Part { get; }
+        internal PdfNoteReference Mark { get; }
         /// <summary>The mark stands in brackets, as in "(1)".</summary>
         internal bool IsBracketed;
     }
@@ -357,8 +347,8 @@ internal static partial class PdfDocumentSemanticEnricher {
         // The raised digit of "m2" or "103" is an exponent.
         private static bool FollowsWord(NoteReference reference) {
             if (reference.IsBracketed) return true;
-            PdfTextSpan mark = reference.Runs?[0] ?? reference.Part!.Value.Run;
-            string before = reference.Part is { } part ? mark.Text.Substring(0, part.Start).TrimEnd() : string.Empty;
+            (PdfTextSpan mark, int start, _) = reference.Mark.Pieces[0];
+            string before = mark.Text.Substring(0, start).TrimEnd();
             if (before.Length == 0) {
                 bool rightToLeft = ReadsRightToLeft(reference.Line.Text);
                 PdfTextSpan? nearest = null;
@@ -405,7 +395,7 @@ internal static partial class PdfDocumentSemanticEnricher {
                 if (inside is not null && !mark.IsRunning) {
                     mark.IsMark = true;
                     List<PdfTextSpan> runs = mark.Runs().Where(static run => !string.IsNullOrWhiteSpace(run.Text)).OrderBy(static run => run.X).ToList();
-                    if (single is { } value) AddReference(value.Value, new NoteReference(inside, runs));
+                    if (single is { } value) AddReference(value.Value, new NoteReference(inside, new PdfNoteReference(runs)));
                     else AddMarks(inside, string.Concat(runs.Select(static run => run.Text)), runs);
                 } else if (after is not null && after.MarkLine is null && single is { } parsed) {
                     mark.IsMark = true;
@@ -465,7 +455,7 @@ internal static partial class PdfDocumentSemanticEnricher {
 
         private void AddMarks(NoteLine line, string text, List<PdfTextSpan> runs) {
             if (ParseMark(text, allowLetter: true) is { } single) {
-                AddReference(single.Value, new NoteReference(line, runs) { IsBracketed = single.Suffix.Length > 0 });
+                AddReference(single.Value, new NoteReference(line, new PdfNoteReference(runs)) { IsBracketed = single.Suffix.Length > 0 });
                 return;
             }
             int run = 0, runStart = 0;
@@ -474,7 +464,12 @@ internal static partial class PdfDocumentSemanticEnricher {
                 if (end < 0) end = text.Length;
                 if (end > start && ParseMark(text.Substring(start, end - start), allowLetter: true) is { } mark) {
                     while (start >= runStart + runs[run].Text.Length) runStart += runs[run++].Text.Length;
-                    AddReference(mark.Value, new NoteReference(line, runs[run], start - runStart, Math.Min(end - runStart, runs[run].Text.Length) - (start - runStart)));
+                    var parts = new List<(PdfTextSpan Run, int Start, int Length)>();
+                    for (int part = run, partStart = runStart; part < runs.Count && partStart < end; partStart += runs[part++].Text.Length) {
+                        int from = Math.Max(start, partStart) - partStart, to = Math.Min(end - partStart, runs[part].Text.Length);
+                        if (to > from) parts.Add((runs[part], from, to - from));
+                    }
+                    AddReference(mark.Value, new NoteReference(line, new PdfNoteReference(parts)));
                 }
                 start = end + 1;
             }
@@ -490,7 +485,7 @@ internal static partial class PdfDocumentSemanticEnricher {
                 bool label = starts && string.IsNullOrWhiteSpace(text.Substring(0, index));
                 if (!label && ParseMark(text.Substring(index, end - index + 1), allowLetter: false) is { } mark) {
                     int length = end - index + 1;
-                    AddReference(mark.Value, text.Trim().Length == length ? new NoteReference(line, new List<PdfTextSpan> { run }) : new NoteReference(line, run, index, length));
+                    AddReference(mark.Value, new NoteReference(line, new PdfNoteReference(new[] { (run, index, length) })));
                 }
                 index = end;
             }
@@ -570,7 +565,7 @@ internal static partial class PdfDocumentSemanticEnricher {
                 if (!CanRefer(reference, start)) continue;
                 // The same mark can refer to another note in every column.
                 int rank = (_claimed.Contains(reference) || block?.References.Contains(reference) == true ? 0 : 8) + (line.Left < start.Right && line.Right > start.Left ? 4 : 0) +
-                    (mark.IsSymbol || FollowsWord(reference) ? 2 : 0) + (reference.Runs is null ? 0 : 1);
+                    (mark.IsSymbol || FollowsWord(reference) ? 2 : 0) + (reference.Mark.IsWhole ? 1 : 0);
                 // Of two that fit as well, the lower one is nearer to the note.
                 if (rank < bestRank) continue;
                 best = reference;

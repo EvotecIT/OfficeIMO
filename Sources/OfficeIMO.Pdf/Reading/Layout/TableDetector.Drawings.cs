@@ -173,7 +173,7 @@ internal static partial class TableDetector {
         while (digits < text.Length && char.IsDigit(text[digits])) digits++;
         int after = digits == 0 ? 1 : digits + 1;
         if (text.Length <= after || !text.Skip(after).Any(char.IsLetter)) return false;
-        if (digits == 0) return IsBullet(text.Substring(0, 1)) || text[0] is '-' or '\u2013' or '*' && text[1] == ' ';
+        if (digits == 0) return IsBullet(text.Substring(0, 1)) || text[0] is '-' or '\u2212' or '\u2013' or '*' && text[1] == ' ';
         string rest = text.Substring(after).TrimStart();
         return digits <= 2 && text[digits] is '.' or ')' or '-' or '\u2013' && rest.Length > 0 && char.IsLetter(rest[0]);
     }
