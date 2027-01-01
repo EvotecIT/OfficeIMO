@@ -141,6 +141,18 @@ public class PowerPointLegacyPptEditOfficeFilesTests {
     }
 
     [Fact]
+    public void AParagraphCanBeAddedToTheTextOfACell() {
+        using PowerPointDocument deck = Load(Read(Desktop));
+        PowerPointTableCell cell = deck.Slides[0].Tables.Single().GetCell(1, 0);
+        string before = cell.Text;
+        cell.AddParagraph("Added");
+
+        using PowerPointDocument reloaded = Load(Save(deck));
+
+        Assert.Equal(new[] { before, "Added" }, reloaded.Slides[0].Tables.Single().GetCell(1, 0).Paragraphs.Select(paragraph => paragraph.Text));
+    }
+
+    [Fact]
     public void ABorderOfOneCellLeavesTheRestOfItsLineAsItWas() {
         byte[] source = Read(Desktop);
         using PowerPointDocument deck = Load(source);

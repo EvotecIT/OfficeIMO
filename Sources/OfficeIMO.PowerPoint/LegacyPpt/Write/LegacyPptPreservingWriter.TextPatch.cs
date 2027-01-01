@@ -121,7 +121,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             private string BuildText(string raw) {
                 var text = new System.Text.StringBuilder(_after.Text);
                 for (int index = 0; index < text.Length; index++) {
-                    if (_map.IsKept(index)) text[index] = raw[_map.Source(index)];
+                    // The mark of the last paragraph is not stored, and it is an ordinary one once another paragraph follows.
+                    if (_map.IsKept(index) && _map.Source(index) < raw.Length) text[index] = raw[_map.Source(index)];
                 }
                 return text.ToString();
             }
