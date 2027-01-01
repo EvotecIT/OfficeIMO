@@ -50,6 +50,7 @@ public partial class Word {
     [InlineData("<a:solidFill><a:srgbClr val=\"FFFFFF\"/></a:solidFill>", 0D)]
     [InlineData("<a:noFill/>", 1D)]
     [InlineData("<a:solidFill><a:srgbClr val=\"FFFFFF\"><a:alpha val=\"0\"/></a:srgbClr></a:solidFill>", 1D)]
+    [InlineData("<a:solidFill><a:srgbClr val=\"FFFFFF\"><a:alpha val=\"0\"/><a:alphaOff val=\"100000\"/></a:srgbClr></a:solidFill>", 0D)]
     public void SaveAsPdf_ATableInATextBoxTakesItsTextColorFromWhatIsBehindIt(string fill, double expected) {
         static string Table(params string[] cells) => "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid>" +
             string.Concat(cells.Select(_ => "<w:gridCol w:w=\"4000\"/>")) + "</w:tblGrid><w:tr>" +

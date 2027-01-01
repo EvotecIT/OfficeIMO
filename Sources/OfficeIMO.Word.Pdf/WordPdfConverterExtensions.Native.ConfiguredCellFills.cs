@@ -37,7 +37,7 @@ namespace OfficeIMO.Word.Pdf {
                 if (ancestor.Is(WordXml.Wps, "wsp")) {
                     OfficeXmlNode properties = ancestor.Child(WordXml.Wps, "spPr");
                     if (properties.Elements().Any(child => child.LocalName is "gradFill" or "pattFill" or "blipFill" ||
-                        child.LocalName == "solidFill" && child.DescendantElements(WordXml.A, "alpha").All(alpha => alpha.Attribute("val") is not ("0" or "0%"))) ||
+                        child.LocalName == "solidFill" && (!TryGetNativeDrawingSolidFillColor(properties, out global::OfficeIMO.OfficeColor own, GetNativeDrawingThemeColors(ancestor)) || own.A > 0)) ||
                         !properties.Child(WordXml.A, "noFill").Exists &&
                         ancestor.Child(WordXml.Wps, "style").Child(WordXml.A, "fillRef").Attribute("idx") is { } index && index != "0") return true;
                 }

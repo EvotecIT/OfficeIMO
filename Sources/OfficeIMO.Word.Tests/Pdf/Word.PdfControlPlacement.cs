@@ -116,6 +116,23 @@ public partial class Word {
         Assert.Contains(words, word => word.Text.StartsWith("TRACKED", StringComparison.Ordinal));
     }
 
+    /// <summary>A date whose text comes from a field is a form field below the paragraph, which holds the text once, with or without an equation.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAsPdf_ADateWithAFieldKeepsItsTextOnce(bool besideEquation) {
+        using WordDocument document = LoadReviewMarkupDocument("<w:p><w:r><w:t>LEAD</w:t></w:r>" + PlacementControl("<w:date><w:dateFormat w:val=\"d MMMM yyyy\"/></w:date>",
+            "<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText>DATE</w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r>" +
+            "<w:r><w:t>CACHED</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r>") +
+            (besideEquation ? "<m:oMath><m:r><m:t>42</m:t></m:r></m:oMath>" : "") + "</w:p>");
+        byte[] bytes = SavePlacementPdf(document);
+        using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
+        PdfFormField field = Assert.Single(PdfInspector.Inspect(bytes).FormFields);
+        Assert.Equal("CACHED", field.Value);
+        Assert.Single(field.Widgets);
+        Assert.DoesNotContain("CACHED", pdf.GetPage(1).Text);
+    }
+
     private static string PlacementControl(string properties, string content) =>
         "<w:sdt><w:sdtPr>" + properties + "</w:sdtPr><w:sdtContent>" + content + "</w:sdtContent></w:sdt>";
 
