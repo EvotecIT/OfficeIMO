@@ -93,9 +93,10 @@ public sealed partial class CrystalReportProgramTests {
         ]));
     }
 
-    private static byte[] UnlinkedPlacement(string objectName, int subdocument, bool onDemand, bool detachedLink = false) => [
+    private static byte[] UnlinkedPlacement(string objectName, int subdocument, bool onDemand, bool detachedLink = false,
+        byte option = 0) => [
             .. Record(0x00a3, Record(0x009e, Dword(1200), Dword(240), new byte[8], Name(objectName)), Dword(subdocument),
-                [0, 1, 0, (byte)(onDemand ? 1 : 0), 0, 0, 0, 1, 0, 0, 255, 255, 0, 0, 0, 1, 0, 0, 255, 255, 0, 0]),
+                [0, 1, 0, (byte)(onDemand ? 1 : 0), 0, 0, 0, 1, 0, 0, 255, 255, 0, 0, 0, 1, 0, 0, 255, 255, 0, option]),
             .. Record(0x00be), .. Record(0x00fd), .. Record(0x00ed), .. Record(0x0101), .. Record(0x0008), .. Record(0x0102),
             .. Record(0x0104, Record(0x0103, Word(0))),
             .. (detachedLink ? Record(0x0106, Word(0), Reference("?LanguageCode", 5, 0), Word(1)) : []),

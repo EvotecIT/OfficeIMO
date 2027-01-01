@@ -64,18 +64,25 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void DefinitionRetainsReadableSiblingsAndLocatesTheMissingChild() {
         using var report = UnlinkedParentReport(false, parent: [
-            .. Record(0x008d, Record(0x008c, Dword(240), Word(0), Word(1), Name("Header"))),
-            .. UnlinkedPlacement("Missing", 2, true), .. Record(0x008e)
+            .. Record(0x008d, Record(0x008c, Dword(240), Word(0), Word(2), Name("Header"))),
+            .. UnlinkedPlacement("Missing", 2, true), .. UnlinkedPlacement("Other", 1, true, option: 7),
+            .. Record(0x008e)
         ]);
         var definition = CrystalReport.ReadDefinition(report);
         Assert.Collection(definition.Subreports, missing => {
             Assert.True(missing.OnDemand);
             Assert.Equal("Missing", missing.ObjectName);
             Assert.Null(missing.Definition);
+        }, other => {
+            Assert.True(other.OnDemand);
+            Assert.Equal("Other", other.ObjectName);
+            Assert.NotNull(other.Definition);
         }, available => {
             Assert.Equal("Child definition", available.Name);
             Assert.NotNull(available.Definition);
         });
+        Assert.Same(definition.Subreports[1].Definition, definition.Subreports[2].Definition);
+        Assert.Contains(definition.Findings, issue => issue.Code == "CRYSTAL_SUBREPORT_SETTINGS_UNSUPPORTED");
         Assert.Contains(definition.Findings, issue => issue.Code == "CRYSTAL_SUBREPORT_MISSING"
             && issue.Location == "Subdocument 2/Contents");
     }
@@ -83,6 +90,11 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void DefinitionPreservesInertSqlAndReportsUnrecognizedAggregateMetadata() {
         byte[] field = Field("Amount", CrystalSavedFieldType.Currency);
+        using var valid = new MemoryStream(OfficeCompoundFileWriter.Write([
+            new OfficeCompoundStream("Contents", DefinitionStream([.. field, .. CurrencySummary("Items.Amount", 0, false)]))
+        ]));
+        Assert.True(CrystalReport.ReadDefinition(valid).IsComplete);
+
         byte[] total = Record(0x007f, Record(0x007e, Record(0x0071, [1]), new byte[4],
             Reference("Items.Amount", 0, 0), Reference(string.Empty, 0, 0xffff), new byte[4]), Word(1), Word(0));
         using var report = new MemoryStream(OfficeCompoundFileWriter.Write([

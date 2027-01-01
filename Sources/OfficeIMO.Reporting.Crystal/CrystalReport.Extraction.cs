@@ -139,7 +139,7 @@ internal sealed partial class CrystalReportProgram {
             bool count = operation is ReportSummaryOperation.Count or ReportSummaryOperation.DistinctCount;
             complete = Known(summary.Field) && (count
                 ? !summary.Percentage && MatchesSummaryType(summary.Metadata, CrystalSavedFieldType.Int32, 4)
-                : MatchesSummaryType(summary.Metadata, CrystalSavedFieldType.Number, 8)
+                : MatchesSummaryType(summary.Metadata.Fork(), CrystalSavedFieldType.Number, 8)
                     || !summary.Percentage && MatchesSummaryType(summary.Metadata, CrystalSavedFieldType.Currency, 8));
             return new CrystalTotal(null, summary.Field.Name, operation.ToString()) {
                 GroupLevel = chart || crossTab.HasValue ? null : summary.Level, AsPercentage = summary.Percentage

@@ -211,7 +211,7 @@ internal sealed partial class CrystalSubreportReader {
                         Require(sectionName.Length != 0, "Subreport section name");
                     }
                     Require(objectNames.Count < sectionHeader.ObjectCount, "Subreport placements exceed the section object count");
-                    var frame = ReadInvocationFrame(record, records);
+                    var frame = ReadInvocationFrame(record, records, inspected is not null);
                     var band = ReadBandKind(bandTag);
                     var site = new ReportSubreportSite(band, sectionName, sectionOrdinal, frame.ObjectName);
                     Require(objectNames.Add(site.ObjectName), "Duplicate subreport placement");
@@ -261,7 +261,7 @@ internal sealed partial class CrystalSubreportReader {
         try {
             var invocation = ReadInvocation(frame, site, cursor, readChild, token);
             records.Skip(cursor.Position - records.Position);
-            return invocation;
+            return frame.KnownSettings ? invocation : invocation with { ProblemCode = "CRYSTAL_SUBREPORT_SETTINGS_UNSUPPORTED" };
         } catch (Exception error) when (error is ReportException or NotSupportedException) {
             SkipLinks(frame.LinkCount, records, token);
             return new CrystalSubreportInvocation(site, frame.Subdocument, string.Empty, Array.Empty<CrystalSubreportLink>()) {
@@ -280,16 +280,16 @@ internal sealed partial class CrystalSubreportReader {
         ReadInvocationBoundary(records);
     }
 
-    private SubreportFrame ReadInvocationFrame(CrystalRecordReader record, CrystalRecordReader records) {
+    private SubreportFrame ReadInvocationFrame(CrystalRecordReader record, CrystalRecordReader records, bool inspecting) {
         var geometry = record.ReadRecord(0x009e, Schema);
         geometry.Skip(16);
         string objectName = ReadName(geometry);
         int subdocument = record.ReadInt32();
-        Require(objectName.Length != 0 && subdocument > 0 && record.Remaining == 22 && record.Consume([0, 1, 0]),
-            "Subreport invocation settings");
-        int onDemand = record.ReadNarrow();
-        Require(onDemand is 0 or 1 && record.Matches([
-            0, 0, 0, 1, 0, 0, 255, 255, 0, 0, 0, 1, 0, 0, 255, 255, 0, 0]), "Subreport invocation settings");
+        Require(objectName.Length != 0 && subdocument > 0, "Subreport invocation identity");
+        int onDemand = record.Remaining == 22 ? record.PeekByte(3) : -1;
+        bool known = onDemand is 0 or 1 && record.Consume([0, 1, 0, (byte)onDemand]) && record.Matches([
+            0, 0, 0, 1, 0, 0, 255, 255, 0, 0, 0, 1, 0, 0, 255, 255, 0, 0]);
+        Require(known || inspecting, "Subreport invocation settings");
         records.ReadRecord(0x00be, Schema);
         var objectFormat = records.ReadRecord(0x00fd, Schema);
         var objectBorder = records.ReadRecord(0x00ed, Schema);
@@ -301,7 +301,7 @@ internal sealed partial class CrystalSubreportReader {
         var countRecord = collection.ReadRecord(0x0103, Schema);
         int count = countRecord.ReadUInt16();
         Require(collection.Remaining == 0 && countRecord.Remaining == 0, "Subreport link count");
-        return new SubreportFrame(objectName, subdocument, count, onDemand == 1, objectFormat, objectBorder);
+        return new SubreportFrame(objectName, subdocument, count, onDemand == 1, objectFormat, objectBorder, known);
     }
 
     private CrystalSubreportInvocation ReadInvocation(SubreportFrame frame, ReportSubreportSite site, CrystalRecordReader records,
@@ -508,7 +508,7 @@ internal sealed partial class CrystalSubreportReader {
 
     private sealed record NamedValue(string Name, CrystalSavedFieldType Type);
     private sealed record SubreportFrame(string ObjectName, int Subdocument, int LinkCount, bool IsOnDemand,
-        CrystalRecordReader Format, CrystalRecordReader Border);
+        CrystalRecordReader Format, CrystalRecordReader Border, bool KnownSettings);
     private sealed record Child(string Name, IReadOnlyDictionary<int, NamedValue> Parameters,
         IReadOnlyList<CrystalDatabaseField> Fields, IReadOnlyList<ReportParameter> BoundParameters,
         IReadOnlyDictionary<int, string> RetainedAliases);
