@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
+  "pr": 5049,
   "packages": [
     "OfficeIMO.Markdown.Html"
   ],

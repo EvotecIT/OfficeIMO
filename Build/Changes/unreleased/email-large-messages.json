@@ -1,5 +1,6 @@
 {
   "kind": "performance",
+  "pr": 5026,
   "packages": ["OfficeIMO.Email"],
   "description": "Large MSG files open faster and take less memory, because attachment bytes are copied only when they are read and are skipped with `IncludeAttachmentContent = false`. Calendars with many changed occurrences also load and save faster."
 }

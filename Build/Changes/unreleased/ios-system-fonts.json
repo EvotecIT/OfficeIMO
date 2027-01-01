@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
+  "pr": 5036,
   "packages": ["OfficeIMO.Core"],
   "description": "Text in PDF pages and images is drawn with the system's fonts on iPhone and iPad when a document doesn't embed its own. It was drawn with a capitals-only stroke font."
 }

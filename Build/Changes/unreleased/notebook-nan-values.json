@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
+  "pr": 5012,
   "packages": [
     "OfficeIMO.Jupyter",
     "OfficeIMO.Reader.Jupyter"

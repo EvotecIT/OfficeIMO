@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
+  "pr": 4991,
   "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf"],
   "description": "In Word to PDF export, floating tables that do not fit move to the next page or divide where Word divides them, and earlier text on the page keeps clear of a table placed over it."
 }

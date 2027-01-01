@@ -19,6 +19,7 @@ Open work for Word documents, including legacy DOC files and PDF export. The [Wo
 - **Endnotes and section changes**: Support endnote page boundaries and section transitions with floating objects and active fields, and draw the continuation line of endnotes in columns, beyond the [supported flow](../../Sources/OfficeIMO.Word.Pdf/README.md#word-to-pdf-layout). Keep reporting unsupported layout.
 - **Footnote columns and separator borders**: Split notes between note columns at the same line as Word, which keeps a single last line out of the next column, and draw a border around the separator's text.
 - **SmartArt and page rules**: Compare SmartArt without a stored drawing and combined pagination settings with Word-produced pages, and fix the differences.
+- **Page letters after Z**: Write page numbers over 26 in headers, and in sections that number pages with letters, as Word does: page 28 is BB, not AB. Fields in the body already do this.
 - **Font substitution report**: State clearly which fonts the export substituted or embedded and what embedding adds to the file size.
 - **More Word reference documents**: Compare justified text, merged cells and row boundaries with Word over complete rendered pages and text positions.
 
