@@ -143,41 +143,20 @@ internal sealed partial class CrystalReportProgram {
         if (!modern && references.Count >= 2) {
             Require(references.Count == 2 && references.Count(item => item.Pool == 5) == 1, "Unresolved selection parameter");
         }
-        var inputs = new Dictionary<string, CrystalDeclarativeFormula.Operand>(StringComparer.OrdinalIgnoreCase);
         int first = -1;
-        bool parameterized = false;
         foreach (var reference in references) {
-            if (reference.Pool == 5) {
-                Require((uint)reference.Index < (uint)_parameters.Count, "Unresolved selection parameter");
-                var parameter = _parameters[reference.Index];
-                Require(reference.Name == "?" + parameter.Name && !parameter.AllowsNull
-                    && !parameter.AllowsRange && !parameter.AllowsMultipleValues
-                    && (parameter.ValueType == typeof(double) || parameter.ValueType == typeof(string)
-                        || parameter.ValueType == typeof(DateTime)), "Conflicting selection parameter");
-                parameterized = true;
-            } else {
-                var field = Resolve(reference);
-                Require(field.Type is CrystalSavedFieldType.Int16 or CrystalSavedFieldType.Int32 or CrystalSavedFieldType.String
-                    or CrystalSavedFieldType.Number || modern && field.Type is CrystalSavedFieldType.Currency
-                        or CrystalSavedFieldType.Date or CrystalSavedFieldType.DateTime, "Record selection field type");
-                if (first < 0) first = reference.Index;
-            }
-            Require(!inputs.ContainsKey(reference.Name), "Duplicate record selection field");
-            var operand = DeclarativeOperand(reference, _ => throw Unsupported("Record selection calculated field"));
-            inputs.Add(reference.Name, reference.Pool == 0 && operand.Type == CrystalSavedFieldType.Number && !operand.IsInteger
-                ? operand with { Value = (scope, token) => operand.Value(scope, token) is double value
-                    ? CrystalDeclarativeFormula.Finite(value, reference.Name) : null }
-                : operand);
+            if (reference.Pool == 5) continue;
+            var field = Resolve(reference);
+            Require(field.Type is CrystalSavedFieldType.Int16 or CrystalSavedFieldType.Int32 or CrystalSavedFieldType.String
+                or CrystalSavedFieldType.Number || modern && field.Type is CrystalSavedFieldType.Currency
+                    or CrystalSavedFieldType.Date or CrystalSavedFieldType.DateTime, "Record selection field type");
+            if (first < 0) first = reference.Index;
         }
         Require(first >= 0, "Record selection without a field");
-        var used = new HashSet<string>(inputs.Comparer);
-        var predicate = CrystalDeclarativeFormula.Compile("Record Selection", source, CrystalSavedFieldType.Boolean, (name, kind) => {
-            if (kind != CrystalDeclarativeFormula.ReferenceKind.Field || !inputs.TryGetValue(name, out var input))
-                throw Unsupported("Unlisted record selection field");
-            used.Add(name);
-            return input;
-        }, allowVersionFourteenFunctions: modern);
-        Require(used.Count == inputs.Count, "Unused record selection field");
+        var inputs = BindRowInputs(references, "record selection field", allowParameters: true, checkNumbers: true);
+        var predicate = CrystalDeclarativeFormula.Compile("Record Selection", source, CrystalSavedFieldType.Boolean,
+            inputs.Read, allowVersionFourteenFunctions: modern);
+        inputs.CheckUsage();
         Require(!predicate.RequiresPrintPass && predicate.RequiresDetailRows, "Record selection evaluation scope");
         var projection = ProjectSelection(first, predicate.Definition);
         Require(!requiresDateGuard || projection is ReportRecordSelection.NotNull, "Date selection attributes");
@@ -186,7 +165,7 @@ internal sealed partial class CrystalReportProgram {
             or ReportRecordSelection.LinkedIntegerEquals, "Record selection producer");
         _include = (row, scope, token) => predicate.Evaluate(scope.WithRecord(row), token) is true;
         _selection = projection;
-        _recordSelectionUsesParameters = parameterized;
+        _recordSelectionUsesParameters = references.Any(reference => reference.Pool == 5);
     }
 
     // Keep the compact operations consumed by the saved-data, link and RDL writers.

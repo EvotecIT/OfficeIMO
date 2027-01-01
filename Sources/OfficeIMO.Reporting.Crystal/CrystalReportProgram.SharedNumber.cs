@@ -21,18 +21,9 @@ internal sealed partial class CrystalReportProgram {
         var type = reset ? CrystalSavedFieldType.String : CrystalSavedFieldType.Number;
         Require(SharedAttributes(metadata, formula, wrapper, role, basic), feature);
         Require(_isChild ? references.Length > 0 : references.Length == 0, feature);
-        var inputs = new Dictionary<string, CrystalDeclarativeFormula.Operand>(StringComparer.Ordinal);
-        foreach (var reference in references) {
-            Require(reference.Pool == 0 && !inputs.ContainsKey(reference.Name), feature);
-            inputs.Add(reference.Name, DeclarativeOperand(reference, _ => throw Unsupported(feature)));
-        }
-        var used = new HashSet<string>(StringComparer.Ordinal);
-        var program = CrystalDeclarativeFormula.CompileSharedNumber(name, source, basic, role, (field, kind) => {
-            if (kind != CrystalDeclarativeFormula.ReferenceKind.Field || !inputs.TryGetValue(field, out var value)) throw Unsupported(feature);
-            used.Add(field);
-            return value;
-        });
-        Require(used.Count == inputs.Count, feature);
+        var inputs = BindRowInputs(references, feature, caseSensitive: true);
+        var program = CrystalDeclarativeFormula.CompileSharedNumber(name, source, basic, role, inputs.Read);
+        inputs.CheckUsage();
         if (role == SharedNumberRole.Total) {
             Require(!_readsSharedTotal && string.Equals(SharedNumberName, program.Symbol, StringComparison.OrdinalIgnoreCase), feature);
             _readsSharedTotal = true;

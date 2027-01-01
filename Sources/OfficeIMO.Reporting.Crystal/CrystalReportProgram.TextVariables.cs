@@ -13,20 +13,11 @@ internal sealed partial class CrystalReportProgram {
             && formula.Matches([0, 0, 1, .. new byte[7], references.Length == 1 ? (byte)0 : (byte)1, 0, 1, .. new byte[6]]), feature);
         capacity.Skip(8);
         int maximum = capacity.ReadInt32() / 2 - 1;
-        var inputs = new Dictionary<string, CrystalDeclarativeFormula.Operand>(StringComparer.OrdinalIgnoreCase);
-        foreach (var reference in references) {
-            Require(reference.Pool == 0 && !inputs.ContainsKey(reference.Name), feature);
-            inputs.Add(reference.Name, DeclarativeOperand(reference, _ => throw Unsupported(feature)));
-        }
-        var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var inputs = BindRowInputs(references, feature);
         var symbols = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var program = CrystalDeclarativeFormula.CompileTextVariables(name, source, maximum, symbols, (field, kind) => {
-            if (kind != CrystalDeclarativeFormula.ReferenceKind.Field || !inputs.TryGetValue(field, out var input))
-                throw Unsupported(feature);
-            used.Add(field);
-            return input;
-        });
-        Require(used.Count == inputs.Count && symbols.Count > 0 && !program.RequiresPrintPass, feature);
+        var program = CrystalDeclarativeFormula.CompileTextVariables(name, source, maximum, symbols, inputs.Read);
+        inputs.CheckUsage();
+        Require(symbols.Count > 0 && !program.RequiresPrintPass, feature);
         _textTemporaries.UnionWith(symbols);
         _computedFields.Add(ordinal, new CrystalComputedField(name, CrystalSavedFieldType.String, program));
     }

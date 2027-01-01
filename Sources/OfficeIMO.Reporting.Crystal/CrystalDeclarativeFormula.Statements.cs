@@ -108,8 +108,10 @@ internal sealed partial class CrystalDeclarativeFormula {
             var globals = _variables.Values.Where(variable => variable.Global).Select(variable => variable.Slot).ToArray();
             bool ordinal = SharedRole is null && !IsReadPass && body.Projection is { Ordinal: true } increment && (output is null || increment.Target == output);
             if (OrderedGlobals is not null) {
-                bool readsRows = IsReadPass || SharedRole == SharedNumberRole.Update;
-                Require(globals.Length > 0 && _programPrint == PrintFields.None && _requiresRows == readsRows,
+                // Print programs can run with or without a column. The producer's
+                // field flag and full dependency list are checked by the binder.
+                bool validRows = IsReadPass ? _requiresRows : SharedRole is null || _requiresRows == (SharedRole == SharedNumberRole.Update);
+                Require(globals.Length > 0 && _programPrint == PrintFields.None && validRows,
                     "The program reads values unavailable at its evaluation time.");
                 if (SharedRole is { } role) {
                     Require(globals.Length == 1 && _writesGlobal == (role != SharedNumberRole.Total),

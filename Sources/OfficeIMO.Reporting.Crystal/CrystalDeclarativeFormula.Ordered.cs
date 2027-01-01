@@ -7,10 +7,9 @@ internal sealed partial class CrystalDeclarativeFormula {
     private sealed record OrderedProgram(int Slots, Func<ReportScope, double[], CancellationToken, object?> Advance);
     private OrderedProgram? _ordered { get; init; }
 
-    internal static CrystalDeclarativeFormula CompileOrderedNumber(string name, string source, bool basicSyntax, ISet<string> globals) {
-        var parser = new Parser(name, source, (_, _) =>
-            throw new ReportException("CRYSTAL_DATA_UNSUPPORTED", name, "The print program refers to an undeclared field."),
-            basicSyntax: basicSyntax) { OrderedGlobals = globals };
+    internal static CrystalDeclarativeFormula CompileOrderedNumber(string name, string source, bool basicSyntax, ISet<string> globals,
+        Func<string, ReferenceKind, Operand> resolve) {
+        var parser = new Parser(name, source, resolve, basicSyntax: basicSyntax) { OrderedGlobals = globals };
         var operand = parser.Compile(CrystalSavedFieldType.Number, declaresCurrentDate: false);
         return new CrystalDeclarativeFormula(source, operand) { _ordered = parser.Ordered };
     }
