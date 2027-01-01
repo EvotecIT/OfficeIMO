@@ -142,7 +142,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         int count = Math.Max(body.ColumnCount, notes.Reservations.Keys.DefaultIfEmpty(-1).Max() + 1);
         return new MultiColumnPlan(fragments, count, Math.Max(body.UsedHeight,
-            pageBands == null ? extent : fragments.Select(fragment => fragment.Y + fragment.Height).DefaultIfEmpty(0D).Max()));
+            pageBands == null ? extent : fragments.Select(fragment => fragment.Bottom).DefaultIfEmpty(0D).Max()));
     }
 
     private sealed record ColumnNoteChunk(HtmlFootnoteEntry Entry, int Column, double Start, double End, double Height, bool First);

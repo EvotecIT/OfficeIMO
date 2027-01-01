@@ -48,6 +48,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         IElement containingBlock = fixedContainingBlock ?? ResolveAbsoluteContainingBlock(element, container, parentStyle);
+        RecordPositionedBoxAncestors(container, containingBlock);
         var request = new PositionedElementRequest(
             element,
             container,
@@ -239,6 +240,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IReadOnlyList<HtmlRenderVisual> clipEnvelopes = ResolveLocalFixedAncestorClips(request, containingWidth, containingHeight, originX, originY);
         bool followsColumnStaticPosition = _columnContentDepth > 0 && request.Style.Position == "absolute"
             && (IsAutoInset(request.Style.Top) && IsAutoInset(request.Style.Bottom)
+                // The part of a box below its containing block continues in the next columns.
+                || layer.Y >= 0D && layer.Y + layer.Block.Height > requestHeight + 0.0001D
                 || _emptyColumnBreakThreshold.HasValue && !request.Element.HasChildNodes
                     && request.Style.ExplicitHeight.HasValue && !request.Style.AvoidBreakInside
                     && !IsAtomicPaginationOwner(request.Style) && !HasBlockSizeContainment(request.Element));
@@ -448,6 +451,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (style.Display == "block") style.Display = "flow-root";
         style.Position = "static";
         style.IsPositionedLayer = true;
+        style.IsStackingLayer = request.IsViewportFixed || !style.ZIndex.Equals("auto", StringComparison.OrdinalIgnoreCase);
         style.ZIndex = "auto";
         // The box has a fixed start, so a page end inside it cannot be avoided.
         if (isPlacedByPages) style.AvoidBreakInside = false;

@@ -46,6 +46,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         for (int index = 0; index < blocks.Count; index++) {
             CheckCancellation();
+            _pageContinuation = null;
             HtmlRenderFlowBlock block = blocks[index];
             bool hasPageContent = y > ResolvePageBodyTop(pages.Count + 1, pageGeometry) + 0.0001D;
             if (!string.Equals(currentPageName, block.PageName, StringComparison.Ordinal)) {
@@ -101,7 +102,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 && y + block.Height > ResolvePageBodyBottom(pages.Count + 1, pageGeometry)
                 && (block.AvoidBreakInside
                     || !StartsWithPagedColumns(block, remainingHeight)
-                        && FindFragmentEnd(block, 0D, remainingHeight, fullPageHeight: contentHeight) <= 0.0001D)) {
+                        && FindFragmentEnd(block, 0D, remainingHeight, fullPageHeight: contentHeight) <= 0.0001D
+                        && !StartsWithParallelRegion(block, remainingHeight, contentHeight, pages.Count + 1))) {
                 CommitPage(pages, visuals, pageGeometry, currentPageName);
                 BeginPage(block.PageName);
                 currentPageName = block.PageName;
@@ -176,6 +178,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         continue;
                     }
                     double rawAvailable = ResolvePageBodyBottom(pages.Count + 1, pageGeometry) - y;
+                    rawAvailable = RoomAboveMovedRegion(block, blockOffset, rawAvailable, pages.Count + 1);
                     PagedBlockFragment? plan = PlanPagedFragment(block, blockOffset, rawAvailable, contentHeight,
                         canForceFragment: y <= ResolvePageBodyTop(pages.Count + 1, pageGeometry) + 0.0001D
                             && _pageFloatPlan.ReservedHeight(pages.Count + 1, "top") <= 0D
@@ -293,6 +296,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         if (RequiresPageRelayout(block, pageGeometry)) {
                             if (continuationProgress.HasValue
                                 && TryRelayoutInlineContinuation(block, pageGeometry, continuationProgress.Value, consumedHeight + blockOffset, out HtmlRenderFlowBlock reflowed)) {
+                                _pageContinuation = (block.OwnerElement, pageGeometry, continuationProgress.Value, consumedHeight + blockOffset);
                                 block = QualifySharedTableRepetition(reflowed.ForPagination());
                                 consumedHeight += blockOffset;
                                 blockOffset = 0D;

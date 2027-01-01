@@ -13,7 +13,7 @@ internal static partial class OfficeDrawingSvgExporter {
             shared.Images.Add((image.EncodedBytes, image.Interpolate), id);
             sb.Append("<defs><g").AppendAttribute("id", id).Append('>');
             AppendImage(sb, new OfficeDrawingImage(image.EncodedBytes, image.ContentType, new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 1D, 1D)), null, 1D,
-                image.Interpolate, useDataSnapshot: true), null, imageCodec, cancellationToken);
+                image.Interpolate, useDataSnapshot: true), null, imageCodec, shared.Payloads, cancellationToken);
             sb.Append("</g></defs>");
         }
         OfficeImageProjection place = image.Projection;
