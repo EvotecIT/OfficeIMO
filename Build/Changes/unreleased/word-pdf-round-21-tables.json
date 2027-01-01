@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
   "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf"],
-  "description": "Word to PDF export gives table columns the widths that Word gives them in more cases: fixed tables with merged cells, skipped columns or cells that ask for too much, percentages that exceed the table, tables wider than the text, and tables whose layout changed while changes were tracked."
+  "description": "Word to PDF export gives table columns the widths that Word gives them in more cases: fixed tables with merged cells, skipped columns or cells that ask for too much, percentages that exceed the table, tables wider than the text, and tables whose layout changed while changes were tracked.",
+  "pr": 5316
 }
