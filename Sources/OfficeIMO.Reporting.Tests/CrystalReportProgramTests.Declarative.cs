@@ -493,6 +493,10 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal("00:00", Evaluate((short)0));
         Assert.Equal("12:34", Evaluate((short)12345));
         Assert.Null(Evaluate(DBNull.Value));
+        const string alternate = "StringVar valueText := ToText({Items.Code},0); " +
+            "While Length(valueText) < 4 Do (valueText := 'x' + valueText; valueText := valueText + 'y'); StrReverse(valueText)";
+        var text = Compile(Input(alternate, "ValueText"), promptLength: 16).ComputedFields[7].Expression!;
+        Assert.Equal("yy1xx", text.Evaluate(parent.Child(null, [rows.Rows.Add((short)1)]), default));
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", Assert.Throws<ReportException>(() =>
             Compile(Input(expression, "Other"), promptLength: 16)).Code);
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", Assert.Throws<ReportException>(() =>

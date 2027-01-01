@@ -103,7 +103,7 @@ internal sealed partial class CrystalDeclarativeFormula {
             else Require(body.Type == type, "The final expression differs from the native result type.");
 
             string name = _name;
-            int slots = _variables.Count, limit = _loopLimit;
+            int slots = _nextSlot, limit = _loopLimit;
             var output = _formula;
             var globals = _variables.Values.Where(variable => variable.Global).Select(variable => variable.Slot).ToArray();
             bool ordinal = SharedRole is null && !IsReadPass && body.Projection is { Ordinal: true } increment && (output is null || increment.Target == output);
@@ -150,12 +150,15 @@ internal sealed partial class CrystalDeclarativeFormula {
         private Statement ReadBlock(int depth) {
             Require(depth < MaximumSyntaxDepth, "The statement nesting limit was exceeded.");
             var statements = new List<Statement>();
+            List<string>? temporary = null;
             while (_current.Kind != TokenKind.End && !IsBlockEnd()) {
-                var step = ReadStatement(depth);
+                var step = TextVariables is not null && AtWord("StringVar")
+                    ? ReadDeclaration(depth, initialized: temporary ??= []) : ReadStatement(depth);
                 statements.Add(step);
                 if (_current.Kind == TokenKind.End || !_basicSyntax && _current is { Kind: TokenKind.Symbol, Text: ")" }) break;
                 EndStatement();
             }
+            if (temporary is not null) foreach (string name in temporary) _variables.Remove(name);
             if (statements.Count == 1) return statements[0];
             if (statements.Count == 0) return new Statement(_ => Control.Continue);
 

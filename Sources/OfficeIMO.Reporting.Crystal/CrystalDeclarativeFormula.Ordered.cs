@@ -32,7 +32,22 @@ internal sealed partial class CrystalDeclarativeFormula {
         return new CrystalSharedNumberExpression(source, name, symbols.Single(), role, parser.Ordered!.Advance);
     }
 
+    internal static CrystalDeclarativeFormula CompileTextVariables(string name, string source, int maximum,
+        ISet<string> symbols, Func<string, ReferenceKind, Operand> resolve) {
+        var parser = new Parser(name, source, resolve) { TextVariables = symbols };
+        var body = parser.Compile(CrystalSavedFieldType.String, declaresCurrentDate: false);
+        return new CrystalDeclarativeFormula(source, body with {
+            Value = (scope, token) => {
+                var value = body.Value(scope, token);
+                if (value is string text && text.Length > maximum)
+                    throw new ReportException("CRYSTAL_FORMULA_RANGE", name, "The result exceeds the declared text capacity.");
+                return value;
+            }
+        });
+    }
+
     private sealed partial class Parser {
+        internal ISet<string>? TextVariables { get; init; }
         internal SharedNumberRole? SharedRole { get; init; }
         private bool _writesGlobal;
         internal bool IsReadPass { get; init; }

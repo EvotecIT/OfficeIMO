@@ -76,6 +76,8 @@ internal sealed partial class CrystalDeclarativeFormula {
             if (!_basicSyntax) Expect(TokenKind.Word, "Do");
             var body = ReadLoopBody(depth, Control.ExitWhile);
             if (_basicSyntax) Expect(TokenKind.Word, "Wend");
+            Require(body.Projection is not { } assignment || !ReferenceEquals(assignment.Source, assignment.Target.Load),
+                "A While loop cannot progress by assigning only a variable to itself.");
             return Repeat(body, condition, Control.ExitWhile, post: false, until: false);
         }
 

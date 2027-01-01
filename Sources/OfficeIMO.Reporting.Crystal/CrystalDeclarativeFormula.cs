@@ -113,7 +113,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
         internal Operand Compile(CrystalSavedFieldType type, bool declaresCurrentDate) {
             _expectsNumber = type == CrystalSavedFieldType.Number && !_basicSyntax && _printProperty is null;
             Operand value;
-            if (OrderedGlobals is not null || _basicSyntax || AtWord("Local") || AtWord("Option") || AtWord("EvaluateAfter")
+            if (OrderedGlobals is not null || TextVariables is not null || _basicSyntax || AtWord("Local") || AtWord("Option") || AtWord("EvaluateAfter")
                 || AtWord("WhileReadingRecords") || AtWord("BeforeReadingRecords") || AtWord("WhilePrintingRecords")) {
                 value = ReadProgram(type);
             } else {

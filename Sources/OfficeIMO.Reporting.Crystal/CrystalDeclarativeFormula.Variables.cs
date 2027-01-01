@@ -26,10 +26,12 @@ internal sealed partial class CrystalDeclarativeFormula {
             });
         }
 
+        private int _nextSlot;
+
         private Variable Declare(string name, FieldType type, Shape shape, bool global = false) {
-            Require(_variables.Count < MaximumVariables && !_variables.ContainsKey(name),
+            Require(_nextSlot < MaximumVariables && !_variables.ContainsKey(name),
                 "A variable was declared twice or the formula has too many variables.");
-            var variable = new Variable(_name, _variables.Count, type, shape, global);
+            var variable = new Variable(_name, _nextSlot++, type, shape, global);
             _variables.Add(name, variable);
             return variable;
         }
@@ -38,7 +40,7 @@ internal sealed partial class CrystalDeclarativeFormula {
             variable.Shape == Shape.Array ? Array.Empty<object>() : variable.Shape == Shape.Range || IsDateType(variable.Type)
                 ? null : DefaultValue(variable.Type, string.Empty);
 
-        private Statement ReadDeclaration(int depth, bool global = false) {
+        private Statement ReadDeclaration(int depth, bool global = false, List<string>? initialized = null) {
             string name;
             FieldType type;
             Shape shape;
@@ -78,6 +80,12 @@ internal sealed partial class CrystalDeclarativeFormula {
             // cannot refer to a slot before it has been assigned.
             var variable = global ? Declare(name, type, shape, global: true) : null;
             var initializer = !_basicSyntax && Take(TokenKind.Symbol, ":=") ? ReadAssignedValue(type, shape, depth) : null;
+            if (initialized is not null) {
+                Require(type == FieldType.String && shape == Shape.Scalar && initializer is not null,
+                    "The text variable must be initialized before it can be read.");
+                initialized.Add(name);
+                TextVariables!.Add(name);
+            }
             variable ??= Declare(name, type, shape);
             if (length is not null) return Resize(variable, length, false);
             if (initializer is not null) return Store(variable, initializer);

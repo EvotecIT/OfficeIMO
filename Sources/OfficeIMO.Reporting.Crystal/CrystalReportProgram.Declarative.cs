@@ -91,13 +91,12 @@ internal sealed partial class CrystalReportProgram {
             || IsWord(first, "PageNofM") || IsWord(first, "PageNumber") || IsWord(first, "TotalPageCount")
             || IsWord(first, "PrintDate") || IsWord(first, "DataDate") || IsWord(first, "DataTime")
             || IsWord(first, "True") || IsWord(first, "False") || IsWord(first, "IsNull") || IsWord(first, "Not");
-        bool conditionalPadding = IsWord(first, "If") && references.Length == 2 && references.All(reference => reference.Pool == 0)
-            && formula.Remaining == 19 && formula.PeekByte(12) == 1 && metadata.Remaining == 12
-            && metadata.PeekByte(0) == (byte)CrystalSavedFieldType.String && metadata.PeekByte(2) == 10;
-        if (IsWord(first, "StringVar") || conditionalPadding) {
-            ReadPaddedIntegerText(ordinal, name, originalSource, references, metadata, formula, tokens, conditionalPadding);
+        if (formula.Remaining == 19 && formula.PeekByte(12) == 1 && formula.PeekByte(6) == 0
+            && metadata.Remaining == 12 && metadata.PeekByte(0) == (byte)CrystalSavedFieldType.String) {
+            ReadInitializedText(ordinal, name, originalSource, references, metadata, formula);
             return true;
         }
+
         bool detachedText = isVersionFourteen && references.Length == 0 && metadata.Remaining == 12
             && metadata.PeekByte(0) == (byte)CrystalSavedFieldType.String && metadata.PeekByte(1) == 0 && metadata.PeekByte(2) == 255
             && formula.Remaining == 19 && formula.PeekByte(2) == 0;
