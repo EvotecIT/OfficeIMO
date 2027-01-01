@@ -13,6 +13,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         private const ushort OfficeCopy = 0x03A9;
         private const string OfficeCopyFrame = "drs/e2oDoc.xml";
         private const string OfficeCopyFrameRelationships = "drs/_rels/e2oDoc.xml.rels";
+        private const string OfficeCopyChecksums = "drs/downrev.xml";
         private const int MaximumOfficeCopyBytes = 8 * 1024 * 1024;
         private static readonly XNamespace DrawingNamespace = OfficeXmlNamespaces.KnownUri(A)!;
         private static readonly XNamespace PresentationNamespace = OfficeXmlNamespaces.KnownUri(P)!;
@@ -27,7 +28,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         /// What changed in a table, for the Open XML copy that PowerPoint 2007 and later keep with its group (metroBlob in
         /// [MS-ODRAW]). PowerPoint shows that copy and not the shapes, so it has to state the same as they do.
         /// </summary>
-        private sealed class TableCopyEdit {
+        private sealed partial class TableCopyEdit {
             private readonly OfficeXmlNode _table;
             private readonly LegacyPptPartView _slide;
             private readonly IReadOnlyList<string> _slideNames;
@@ -62,12 +63,15 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             /// Gets whether the cells must lose their own copies. Each has a checksum of its text and place, and PowerPoint does
             /// not use the copy of the table when one of them no longer matches.
             /// </summary>
-            internal bool OutdatesCells => Texts.Count > 0 || RowGrowth != null;
+            internal bool OutdatesCells => Texts.Count > 0 || RowGrowth != null || Layout != null;
 
             /// <summary>Applies the changes to the copy of the frame, or returns false when it is not a copy of this table or cannot state them.</summary>
             internal bool TryApply(XElement frame, XElement relationships) {
                 XElement? table = frame.Element(DrawingNamespace + "graphic")?.Element(DrawingNamespace + "graphicData")?.Element(DrawingNamespace + "tbl");
                 if (table == null) return false;
+                if (Layout != null) {
+                    if (!TryApplyLayout(table, Layout)) return false;
+                }
                 XElement[] columns = table.Element(DrawingNamespace + "tblGrid")?.Elements(DrawingNamespace + "gridCol").ToArray() ?? Array.Empty<XElement>();
                 XElement[] rows = table.Elements(DrawingNamespace + "tr").ToArray();
                 XElement[][] cells = rows.Select(row => row.Elements(DrawingNamespace + "tc").ToArray()).ToArray();
@@ -76,6 +80,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 foreach (LegacyPptWriter.TableCellChange change in Cells) {
                     ApplyCell(change, Properties(cells[change.Row][change.Column]),
                         LegacyPptWriter.TableCellForWrite(_table, change.Row, change.Column).Child(A, "tcPr"));
+                    if (change.Alignment != null && cells[change.Row][change.Column].Element(DrawingNamespace + "txBody")?.Element(DrawingNamespace + "p") is { } paragraph) {
+                        if (paragraph.Element(DrawingNamespace + "pPr") == null) paragraph.AddFirst(new XElement(DrawingNamespace + "pPr"));
+                        paragraph.Element(DrawingNamespace + "pPr")!.SetAttributeValue("algn", change.Alignment);
+                    }
                 }
                 foreach (LegacyPptWriter.TableBorderChange change in Borders) {
                     // The line is the lower or right one of the cell before it and the upper or left one of the cell after it.
@@ -179,13 +187,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     new XAttribute("cap", (string?)old?.Attribute("cap") ?? "flat"), new XAttribute("cmpd", isDouble ? "dbl" : "sng"), new XAttribute("algn", (string?)old?.Attribute("algn") ?? "ctr"),
                     new XElement(DrawingNamespace + "solidFill", color));
                 XElement? dash = change.Properties.Changes(0x01CE) ? null : old?.Elements().FirstOrDefault(static item => item.Name.LocalName is "prstDash" or "custDash");
-                line.Add(dash ?? new XElement(DrawingNamespace + "prstDash", new XAttribute("val", side.DashStyle switch {
-                        OfficeStrokeDashStyle.Solid => "solid",
-                        OfficeStrokeDashStyle.Dot => "sysDot",
-                        OfficeStrokeDashStyle.DashDot => "dashDot",
-                        OfficeStrokeDashStyle.DashDotDot => "lgDashDotDot",
-                        _ => "dash"
-                    })),
+                line.Add(dash ?? new XElement(DrawingNamespace + "prstDash", new XAttribute("val", PowerPointStrokeDash.ToToken(side.DashStyle))),
                     old?.Elements().Where(static item => item.Name.LocalName is "round" or "bevel" or "miter" or "headEnd" or "tailEnd" or "extLst"));
                 InsertOrdered(properties, line);
             }
@@ -261,9 +263,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         /// </summary>
         private static byte[] RewriteTableCopy(byte[] shapeContainer, TableCopyEdit edit) {
             LegacyPptRecord container = ReadRecord(shapeContainer);
+            // The copy has a checksum of the group's properties. The heights of its rows are the only one that an edit changes.
+            bool outdatesChecksum = edit.Layout is { } layout && container.Children.Any(child => child.Type is OfficeArtFopt or OfficeArtTertiaryFopt
+                && !LegacyPptWriter.RewriteComplexProperty(child, TableRowHeights, _ => LegacyPptWriter.BuildTableRowHeights(layout.RowHeights)).AsSpan().SequenceEqual(child.CopyRecordBytes()));
             return BuildRecord(container.Version, container.Instance, container.Type, Concat(container.Children.Select(child =>
                 child.Type is OfficeArtFopt or OfficeArtTertiaryFopt
-                    ? LegacyPptWriter.RewriteComplexProperty(child, OfficeCopy, package => TryRewriteTableCopy(package, edit, out byte[]? changed) ? changed : null)
+                    ? LegacyPptWriter.RewriteComplexProperty(child, OfficeCopy, package => TryRewriteTableCopy(package, edit, outdatesChecksum, out byte[]? changed) ? changed : null)
                     : child.CopyRecordBytes())));
         }
 
@@ -285,6 +290,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         }
 
         private static byte[] FinishTable(LegacyPptRecord table, LegacyPptRecord group, TableCopyEdit edit) {
+            if (edit.Layout != null) return BuildTableLayout(table, group, edit);
             LegacyPptRecord area = group.Children.First(child => child.Type == OfficeArtFspgr);
             int top = area.ReadInt32(4), bottom = area.ReadInt32(12);
             bool hasCopy = group.Children.Any(child => child.Type is OfficeArtFopt or OfficeArtTertiaryFopt && LegacyPptWriter.HasComplexProperty(child, OfficeCopy));
@@ -312,11 +318,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     if (height > 0D) result += edit.RowGrowth[row] * scale * Math.Min(1D, (position - start) / height);
                     start += height;
                 }
-                return checked((int)Math.Round(top + (result - top) * finer));
+                // Finer units start at zero, so that they don't grow into the range that stands for another unit.
+                return checked((int)Math.Round((finer > 1D ? 0D : top) + (result - top) * finer));
             }
         }
 
-        private static bool TryRewriteTableCopy(byte[] package, TableCopyEdit edit, out byte[]? changed) {
+        private static bool TryRewriteTableCopy(byte[] package, TableCopyEdit edit, bool outdatesChecksum, out byte[]? changed) {
             changed = null;
             if (package.Length > MaximumOfficeCopyBytes) return false;
             OfficeArchiveSafety.ZipCentralDirectoryScanResult directory = OfficeArchiveSafety.ScanZipCentralDirectory(package, entryLimit: 64);
@@ -338,6 +345,13 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         copy.LastWriteTime = entry.LastWriteTime;
                         if (entry.FullName is OfficeCopyFrame or OfficeCopyFrameRelationships) {
                             Write(copy, entry.FullName == OfficeCopyFrame ? document : relationships);
+                            continue;
+                        }
+                        if (outdatesChecksum && entry.FullName == OfficeCopyChecksums && entry.Length <= MaximumOfficeCopyBytes) {
+                            // Office uses the copy, whatever the shapes say, when the checksum is empty ([MS-OI29500] 3.1.4.2.1.2).
+                            XDocument checksums = Load(entry);
+                            checksums.Root?.SetAttributeValue("shapeCheckSum", string.Empty);
+                            Write(copy, checksums);
                             continue;
                         }
                         using Stream input = entry.Open();

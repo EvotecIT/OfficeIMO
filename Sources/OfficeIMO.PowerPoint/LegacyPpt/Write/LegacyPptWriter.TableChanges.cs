@@ -26,6 +26,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
 
             internal bool ChangesAnchor { get; set; }
             internal bool ChangesDirection { get; set; }
+
+            /// <summary>Gets or sets the changed text alignment of a cell under a merged one, which has no text to state it.</summary>
+            internal string? Alignment { get; set; }
         }
 
         /// <summary>A changed border on one side of a place in the grid.</summary>
@@ -117,9 +120,15 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     reason = $"The cell in row {newCell.Row + 1}, column {newCell.Column + 1} has {cellReason}.";
                     return false;
                 }
-                if (!CoveredBordersMatch(before, after, newCell)) {
-                    reason = $"A cell covered by the merged cell in row {newCell.Row + 1}, column {newCell.Column + 1} has a border of its own.";
-                    return false;
+                for (int row = newCell.Row; row < newCell.EndRow; row++) {
+                    for (int column = newCell.Column; column < newCell.EndColumn; column++) {
+                        if (row == newCell.Row && column == newCell.Column) continue;
+                        if (!CoveredOutlineMatches(before, after, newCell, row, column)) {
+                            reason = $"A cell covered by the merged cell in row {newCell.Row + 1}, column {newCell.Column + 1} has a border of its own.";
+                            return false;
+                        }
+                        AddCoveredCellChange(before, row, column, after, row, column, cells);
+                    }
                 }
                 if (!change.Properties.IsEmpty) cells.Add(change);
             }
@@ -135,8 +144,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 }
                 OfficeBorderSide? oldBorder = firstChanged ? oldEdge.First : oldEdge.Second;
                 OfficeBorderSide? newBorder = firstChanged ? newEdge.First : newEdge.Second;
-                if (!CanWriteTableBorder(newBorder) && (oldBorder?.DashStyle != newBorder?.DashStyle || oldBorder?.LineKind != newBorder?.LineKind)) {
-                    reason = "A binary table keeps dashed and double borders only in their closest form, and has no diagonal borders.";
+                if (!CanWriteTableBorder(newBorder) && oldBorder?.LineKind != newBorder?.LineKind) {
+                    reason = "A binary table keeps double borders only in their closest form, and has no diagonal borders.";
                     return false;
                 }
                 borders.Add(new TableBorderChange(newEdge.IsHorizontal, newEdge.Boundary, newEdge.Place, newBorder,
@@ -146,19 +155,37 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             return true;
         }
 
-        private static bool CoveredBordersMatch(PowerPointTable before, PowerPointTable after, TableGridCell merged) {
+        // A border between covered cells never shows, but one at the edge of the merged cell does.
+        private static bool CoveredOutlineMatches(PowerPointTable before, PowerPointTable after, TableGridCell merged, int row, int column) {
+            OfficeXmlNode oldCell = before.GetCell(row, column).Element.Child(A, "tcPr"), newCell = after.GetCell(row, column).Element.Child(A, "tcPr");
             OfficeXmlNode owner = merged.Cell.Element.Child(A, "tcPr");
-            for (int row = merged.Row; row < merged.EndRow; row++) {
-                for (int column = merged.Column; column < merged.EndColumn; column++) {
-                    if (row == merged.Row && column == merged.Column) continue;
-                    OfficeXmlNode oldCell = before.GetCell(row, column).Element.Child(A, "tcPr"), newCell = after.GetCell(row, column).Element.Child(A, "tcPr");
-                    foreach (string name in new[] { "lnL", "lnT", "lnR", "lnB" }) {
-                        string border = BorderDigest(newCell, name);
-                        if (border != BorderDigest(oldCell, name) && border != BorderDigest(owner, name)) return false;
-                    }
-                }
-            }
-            return true;
+            return (column > merged.Column || Matches("lnL")) && (row > merged.Row || Matches("lnT"))
+                && (column < merged.EndColumn - 1 || Matches("lnR")) && (row < merged.EndRow - 1 || Matches("lnB"));
+
+            bool Matches(string name) => BorderDigest(newCell, name) is var border && (border == BorderDigest(oldCell, name) || border == BorderDigest(owner, name));
+        }
+
+        /// <summary>
+        /// Adds the changed formatting of a cell under a merged one. Nothing shows it and no shape has it, but the Open XML copy
+        /// keeps it for when the merged cell is split.
+        /// </summary>
+        private static void AddCoveredCellChange(PowerPointTable before, int oldRow, int oldColumn, PowerPointTable after, int row, int column, List<TableCellChange> changes) {
+            PowerPointTableCell oldCell = before.GetCell(oldRow, oldColumn), newCell = after.GetCell(row, column);
+            if (!TryCompareTableCells(before, new TableGridCell(oldCell, oldRow, oldColumn, oldRow + 1, oldColumn + 1, default!),
+                    after, new TableGridCell(newCell, row, column, row + 1, column + 1, default!), out TableCellChange change, out _)) return;
+            string? alignment = Alignment(newCell);
+            if (alignment != Alignment(oldCell)) change.Alignment = alignment;
+            if (!change.Properties.IsEmpty || change.Alignment != null) changes.Add(change);
+
+            static string? Alignment(PowerPointTableCell cell) => cell.Element.Child(A, "txBody").Child(A, "p").Child(A, "pPr").Attribute("algn");
+        }
+
+        // The fill, margins, alignment and text fit of a cell, without its borders.
+        private static string CellFormat(OfficeXmlNode cell) {
+            OfficeXmlNode properties = cell.Child(A, "tcPr"), body = cell.Child(A, "txBody").Child(A, "bodyPr");
+            return string.Join("|", new[] { "marL", "marR", "marT", "marB", "anchor", "anchorCtr", "vert" }.Select(name => properties.Attribute(name))
+                .Concat(new[] { TableCellFill(properties) }.Concat(LegacyPptProjectionFingerprint.TextFits.Select(name => body.Child(A, name)))
+                    .Select(static part => part.Exists ? LegacyPptXml.Digest(part) : null)));
         }
 
         private static string BorderDigest(OfficeXmlNode properties, string name) {

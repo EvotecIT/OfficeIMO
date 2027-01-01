@@ -43,7 +43,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     || !CanWriteTableBorder(cell.Borders.Right)
                     || !CanWriteTableBorder(cell.Borders.Bottom)
                     || HasVisibleDiagonal(cell)) {
-                    reason = "A binary table keeps dashed and double borders only in their closest form, and has no diagonal borders.";
+                    reason = "A binary table keeps double borders only in their closest form, and has no diagonal borders.";
                     return false;
                 }
             }
@@ -160,6 +160,14 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             var properties = new List<LegacyPptWriterFoptProperty>();
             properties.Add(new LegacyPptWriterFoptProperty(
                 TablePropertiesIdForWrite, 1U));
+            byte[] rows = BuildTableRowHeights(rowHeights);
+            properties.Add(new LegacyPptWriterFoptProperty(
+                unchecked((ushort)(0x8000 | TableRowPropertiesIdForWrite)),
+                checked((uint)rows.Length), rows));
+            return BuildFoptRecord(properties, OfficeArtTertiaryFopt);
+        }
+
+        internal static byte[] BuildTableRowHeights(IReadOnlyList<int> rowHeights) {
             var rows = new byte[checked(6 + rowHeights.Count * 4)];
             WriteUInt16(rows, 0, checked((ushort)rowHeights.Count));
             WriteUInt16(rows, 2, checked((ushort)rowHeights.Count));
@@ -167,10 +175,15 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             for (int index = 0; index < rowHeights.Count; index++) {
                 WriteInt32(rows, 6 + index * 4, rowHeights[index]);
             }
-            properties.Add(new LegacyPptWriterFoptProperty(
-                unchecked((ushort)(0x8000 | TableRowPropertiesIdForWrite)),
-                checked((uint)rows.Length), rows));
-            return BuildFoptRecord(properties, OfficeArtTertiaryFopt);
+            return rows;
+        }
+
+        /// <summary>Gives a copied shape a text identifier of its own.</summary>
+        internal static byte[] ReplaceTextId(LegacyPptRecord record, uint textId) {
+            List<LegacyPptWriterFoptProperty> properties = ReadFoptProperties(record).ToList();
+            int index = properties.FindIndex(static property => property.PropertyId == 0x0080);
+            if (index >= 0) properties[index] = new LegacyPptWriterFoptProperty(0x0080, textId);
+            return BuildFoptRecord(properties, record.Type);
         }
 
         private static byte[] BuildTableStyleProgrammableTagsRecord(
@@ -338,12 +351,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 MidpointRounding.AwayFromZero))));
             if (isDouble) properties.Add(new(0x01CD, 1U));
             if (side.IsVisible && side.DashStyle != OfficeStrokeDashStyle.Solid) {
-                properties.Add(new(0x01CE, side.DashStyle switch {
-                    OfficeStrokeDashStyle.Dot => 2U,
-                    OfficeStrokeDashStyle.DashDot => 8U,
-                    OfficeStrokeDashStyle.DashDotDot => 10U,
-                    _ => 6U
-                }));
+                properties.Add(new(0x01CE, OfficeArtPaintWriter.DashNumber(PowerPointStrokeDash.ToToken(side.DashStyle)) ?? 0U));
             }
             properties.Add(new(0x01FF, side.IsVisible
                 ? 0x000A0008U
@@ -355,8 +363,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
 
         private static bool CanWriteTableBorder(OfficeBorderSide? border) =>
             !border.HasValue || !border.Value.IsVisible
-            || border.Value.DashStyle == OfficeStrokeDashStyle.Solid
-            && border.Value.LineKind == OfficeBorderLineKind.Single;
+            || border.Value.LineKind == OfficeBorderLineKind.Single;
 
         private static bool CanShareTableGridEdge(
             OfficeBorderSide? first, OfficeBorderSide? second) {
@@ -364,7 +371,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             bool secondVisible = second?.IsVisible == true;
             if (!firstVisible && !secondVisible) return true;
             // A wider line covers a narrower one of the same color, so a style's heading can have a thicker lower line.
-            return firstVisible && secondVisible && first!.Value.Color == second!.Value.Color;
+            return firstVisible && secondVisible && first!.Value.Color == second!.Value.Color && first.Value.DashStyle == second.Value.DashStyle;
         }
 
         private static byte[] BuildTableLineFsp(uint shapeId) {

@@ -83,7 +83,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Model {
                 })
                 .Distinct().OrderBy(value => value).ToArray();
             if (horizontal.Length < 2 || vertical.Length < 2) return null;
-            LegacyPptShape[] lines = children.Where(IsGridLineCandidate).ToArray();
+            LegacyPptShape[] lines = children.Where(IsGridLine).ToArray();
             horizontal = AddLineEnds(horizontal, lines.Where(line => line.Bounds.Height == 0).Select(line => (line.Bounds.Left, line.Bounds.Width)));
             vertical = AddLineEnds(vertical, lines.Where(line => line.Bounds.Width == 0).Select(line => (line.Bounds.Top, line.Bounds.Height)));
             long columns = horizontal.Length - 1L;
@@ -134,7 +134,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Model {
                 or LegacyPptShapeKind.Rectangle
                 or LegacyPptShapeKind.AutoShape;
 
-        private static bool IsGridLineCandidate(LegacyPptShape shape) =>
+        internal static bool IsGridLine(LegacyPptShape shape) =>
             shape.Kind == LegacyPptShapeKind.Line
             && (shape.Bounds.Width == 0 || shape.Bounds.Height == 0);
 
@@ -176,7 +176,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Model {
 
         /// <summary>Finds the shape that draws the border at a place among the shapes of the table.</summary>
         internal static LegacyPptShape? FindLine(IEnumerable<LegacyPptShape> shapes, bool isHorizontal, int position, int start) =>
-            FindLine(shapes.Where(shape => IsGridLineCandidate(shape)
+            FindLine(shapes.Where(shape => IsGridLine(shape)
                 && (isHorizontal ? shape.Bounds.Height == 0 && shape.Bounds.Top == position
                     : shape.Bounds.Width == 0 && shape.Bounds.Left == position)), start, vertical: !isHorizontal);
 

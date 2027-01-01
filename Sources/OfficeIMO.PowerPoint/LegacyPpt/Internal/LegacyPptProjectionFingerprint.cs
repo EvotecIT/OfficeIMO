@@ -614,23 +614,47 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             }
         }
 
-        /// <summary>Takes out what an edit can change in a cell. Of the cells that a merged cell covers, only the borders are in the file.</summary>
+        /// <summary>The ways to fit text into its shape. An edited table compares them cell by cell.</summary>
+        internal static readonly string[] TextFits = { "noAutofit", "normAutofit", "spAutoFit" };
+
+        /// <summary>
+        /// Takes out what an edit can change in a table: the cells with their text, borders and fills, and the rows and columns
+        /// they are in. Anything else stays and has no place in the file.
+        /// </summary>
         private static void NormalizeTableCells(OfficeXmlNode frame) {
             OfficeXmlNode table = frame.Child(LegacyPptXml.A, "graphic").Path(LegacyPptXml.A, "graphicData", "tbl");
-            foreach (OfficeXmlNode cell in table.SchemaDescendants(LegacyPptXml.A, "tc")) {
-                bool covered = cell.Bool("hMerge") == true || cell.Bool("vMerge") == true;
-                if (!covered) cell.Child(LegacyPptXml.A, "txBody").RemoveChildren(LegacyPptXml.A, "p");
-                OfficeXmlNode properties = cell.Child(LegacyPptXml.A, "tcPr");
-                if (properties.IsNone) continue;
-                // The outline of a merged cell is also stated by the cells it covers.
-                foreach (string name in new[] { "lnL", "lnR", "lnT", "lnB" }) properties.RemoveChildren(LegacyPptXml.A, name);
-                foreach (string name in covered ? Array.Empty<string>() : new[] { "marL", "marR", "marT", "marB", "anchor", "anchorCtr", "vert" }) {
-                    properties.RemoveAttribute(name);
+            foreach (OfficeXmlNode cell in table.SchemaDescendants(LegacyPptXml.A, "tc").ToList()) {
+                OfficeXmlNode body = cell.Child(LegacyPptXml.A, "txBody"), properties = cell.Child(LegacyPptXml.A, "tcPr");
+                body.RemoveChildren(LegacyPptXml.A, "p");
+                // Margins and alignment are properties of the cell, and its text always wraps.
+                body.Child(LegacyPptXml.A, "bodyPr").RemoveAttribute("wrap");
+                foreach (string name in TextFits) body.Child(LegacyPptXml.A, "bodyPr").RemoveChildren(LegacyPptXml.A, name);
+                foreach (string name in new[] { "bodyPr", "lstStyle" }) RemoveEmpty(body.Child(LegacyPptXml.A, name));
+                RemoveEmpty(body);
+                if (properties.Exists) {
+                    foreach (string name in new[] { "lnL", "lnR", "lnT", "lnB", "noFill", "solidFill", "gradFill", "blipFill", "pattFill" }) {
+                        properties.RemoveChildren(LegacyPptXml.A, name);
+                    }
+                    foreach (string name in new[] { "marL", "marR", "marT", "marB", "anchor", "anchorCtr", "vert" }) properties.RemoveAttribute(name);
+                    RemoveEmpty(properties);
                 }
-                foreach (string name in covered ? Array.Empty<string>() : new[] { "noFill", "solidFill", "gradFill", "blipFill", "pattFill" }) {
-                    properties.RemoveChildren(LegacyPptXml.A, name);
+                foreach (string name in new[] { "rowSpan", "gridSpan", "hMerge", "vMerge" }) cell.RemoveAttribute(name);
+            }
+            // A new cell has what its model has, so only something that no cell had before counts.
+            var others = new SortedSet<string>(StringComparer.Ordinal);
+            OfficeXmlNode grid = table.Child(LegacyPptXml.A, "tblGrid");
+            foreach (OfficeXmlNode part in grid.Children(LegacyPptXml.A, "gridCol").ToList().Concat(table.Children(LegacyPptXml.A, "tr").ToList())) {
+                part.RemoveAttribute(part.LocalName == "tr" ? "h" : "w");
+                foreach (OfficeXmlNode cell in part.Children(LegacyPptXml.A, "tc").ToList()) {
+                    if (LegacyPptShapeProjection.HasAttributes(cell) || cell.FirstChild.Exists) others.Add(LegacyPptXml.Digest(cell));
+                    cell.Remove();
                 }
-                if (!LegacyPptShapeProjection.HasAttributes(properties) && properties.FirstChild.IsNone) properties.Remove();
+                RemoveEmpty(part);
+            }
+            if (others.Count > 0) table.Set("cells", string.Join(" ", others));
+
+            static void RemoveEmpty(OfficeXmlNode node) {
+                if (node.Exists && !LegacyPptShapeProjection.HasAttributes(node) && node.FirstChild.IsNone) node.Remove();
             }
         }
 

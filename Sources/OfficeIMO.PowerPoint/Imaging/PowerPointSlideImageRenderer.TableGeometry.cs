@@ -74,20 +74,20 @@ internal static partial class PowerPointSlideImageRenderer {
     /// <summary>The height in points that PowerPoint shows a table with, once its rows have grown to their text.</summary>
     internal static double MeasureShownTableHeight(PowerPointTable table) {
         double[] rowHeights = CreateTableRowHeights(table, table.Height.ToPoints());
-        GrowForFitting(table, rowHeights);
+        GrowForFitting(table, rowHeights, table.Width.ToPoints());
         return rowHeights.Sum();
     }
 
     /// <summary>How much higher, in points, PowerPoint shows each row of a table than its stored height.</summary>
-    internal static double[] MeasureTableRowGrowth(PowerPointTable table) {
-        double[] stored = CreateTableRowHeights(table, table.Height.ToPoints()), shown = (double[])stored.Clone();
-        GrowForFitting(table, shown);
-        return shown.Select((height, row) => height - stored[row]).ToArray();
+    internal static double[] MeasureTableRowGrowth(PowerPointTable table, double width, double height) {
+        double[] stored = CreateTableRowHeights(table, height), shown = (double[])stored.Clone();
+        GrowForFitting(table, shown, width);
+        return shown.Select((grown, row) => grown - stored[row]).ToArray();
     }
 
-    private static void GrowForFitting(PowerPointTable table, double[] rowHeights) {
+    private static void GrowForFitting(PowerPointTable table, double[] rowHeights, double width) {
         OfficeXmlNode colors = table.OwnerSlide == null ? default : GetSlideColorScheme(table.OwnerSlide);
-        GrowRowsToText(table, CreateTableColumnWidths(table, table.Width.ToPoints()), rowHeights, ResolveTableStyleElement(table),
+        GrowRowsToText(table, CreateTableColumnWidths(table, width), rowHeights, ResolveTableStyleElement(table),
             PowerPointShapeBoundsMapping.Identity, colors, MeasureForFitting);
     }
 

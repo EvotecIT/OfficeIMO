@@ -120,7 +120,7 @@ A `.ppt` file loads into the same model as a `.pptx` file and is drawn by the sa
 | Feature | In a `.ppt` file saved with accepted loss |
 | --- | --- |
 | Charts and SmartArt | A picture, or an embedded object with a preview picture. |
-| Different borders on the two sides of one cell edge, dashed and double cell borders | The table stays editable with the closest border, and the wider of two different ones is kept. A table with diagonal borders is a picture. |
+| Different borders on the two sides of one cell edge, double cell borders | The table stays editable with the closest border, and the wider of two different ones is kept. A table with diagonal borders is a picture. |
 | Shrink text on overflow | The text gets the reduced size it shows, in whole points, and does not shrink further when it is edited. Text is not made smaller than a quarter of its size, and text that no smaller size makes fit keeps its full size. |
 | Glows, soft edges, inner shadows and scaled or slanted shadows | Pictures below the shape or in its fill. An outline covers the inner shadow that falls on it. A group with soft edges becomes one picture, unless it holds tables, charts, diagrams, objects, media or links, or shapes that reach beyond its frame. Glows and scaled or slanted shadows of animated shapes, soft edges of animated groups, inner shadows of groups, bevels and reflections are not stored. |
 | Gradient outlines | The average color of the gradient. An outline of 3 to 144 points on a shape that is not animated, but not a line or connector, is a picture below the shape, which keeps its text. |
@@ -144,9 +144,11 @@ Moving or resizing a shape, picture or table, or changing text, its formatting a
 | Formatting of text | Only the changed character and paragraph settings. The others, including those OfficeIMO does not read, stay with their letters. |
 | Links in text | Added, changed and removed links. A link shows in the link color of the slide, because a PPT file cannot tell it to keep the color of its text. |
 | Table cells | The text, formatting, links, fill, margins, anchor and direction of a cell, in the shape that draws it. PowerPoint 2007 and later also keep an Open XML copy of the table and show that one, so the copy gets the same edits, a new position and a new size included. Rows get higher when their new text needs it. A new or changed text with a picture bullet or a sound, or with a link to a slide when the first slide has another number than 1, cannot be stated in the copy, which is then left out: PowerPoint shows the cells as they are, without the table style. |
-| Cell borders | Solid borders. A line that serves several cells is split when only some of them change. |
-| Added or removed rows and columns, row heights, column widths, merged cells, table style options | Refused. |
-| Dashed or double cell borders, diagonal borders, and picture or pattern fills of cells | Refused when they are new, because a binary table stores them only in another form or not at all. |
+| Cell borders | Solid and dashed borders. A line that serves several cells is split when only some of them change. |
+| Rows, columns and merged cells | Added and removed rows and columns, row heights, column widths, and merged and split cells, in the shapes and in the Open XML copy. Cells that stay keep their shapes. New ones start as a copy of the cell they resemble. |
+| Formatting of cells that a merged cell hides | Kept in the Open XML copy, without inner borders, text fit and pattern fills. Tables without such a copy lose it. |
+| Table style options, and text in cells that a merged cell hides | Refused. |
+| Double cell borders, diagonal borders, and picture or pattern fills of cells | Refused when they are new, because a binary table stores them only in another form or not at all. |
 
 A refused save names the slide and shape and the reason. Embedded objects stay in the file and can be moved. Changing the data or display settings of one, or saving a file that has linked objects, ActiveX controls, macros, linked media or external links, needs `LossPolicy = OfficeLossPolicy.Report`.
 

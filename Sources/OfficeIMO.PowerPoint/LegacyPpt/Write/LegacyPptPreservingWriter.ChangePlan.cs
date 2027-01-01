@@ -368,7 +368,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         TableCopyEdit? tableCopy = null;
                         if (shape is PowerPointTable && !shapeProjection.TableMatches(projected)) {
                             editedSlide ??= LegacyPptRecordReader.ReadSingle(persistObject.RecordBytes, 0, new LegacyPptImportOptions());
-                            if (!TryAddTableEdits(tableContext, slideProjection, editedSlide, shapeProjection, projected,
+                            if (!TryAddTableEdits(tableContext, slideProjection, editedSlide, shapeProjection, projected, changedBounds,
                                     editsByOfficeArtId, out tableCopy, out string? tableReason)) {
                                 refusal = DescribeRefusal(slideNumber, shape, tableReason!);
                                 return false;
@@ -376,8 +376,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         }
                         if (shape is PowerPointTable && (tableCopy != null || changedBounds.HasValue)) {
                             tableCopy ??= new TableCopyEdit(LegacyPptWriter.TableElementForWrite(projected.Element), projected.Part, tableContext.SlideNames);
-                            tableCopy.Bounds = changedBounds;
-                            GrowRows(tableContext, slideProjection, shapeProjection, projected, tableCopy);
+                            if (tableCopy.Layout == null) {
+                                tableCopy.Bounds = changedBounds;
+                                GrowRows(tableContext, slideProjection, shapeProjection, projected, tableCopy);
+                            }
                             changedBounds = tableCopy.Bounds;
                         }
                         PowerPointTextBox? changedTextFrame = null;

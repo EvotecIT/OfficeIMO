@@ -225,6 +225,32 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void NativeWriter_KeepsTheDashesOfAStyleAndReportsTwoOnOneEdge() {
+            using PowerPointDocument source = PowerPointDocument.Create();
+            const string styleId = "{9A53DA13-207B-4877-931D-000000000241}";
+            var styles = source.EnsureTableStylesPart();
+            byte[] style = System.Text.Encoding.UTF8.GetBytes($@"<a:tblStyle xmlns:a=""http://schemas.openxmlformats.org/drawingml/2006/main"" styleId=""{styleId}"" styleName=""Dashes"">
+  <a:wholeTbl><a:tcStyle><a:tcBdr><a:insideV><a:ln w=""12700""><a:solidFill><a:srgbClr val=""000000"" /></a:solidFill><a:prstDash val=""lgDash"" /></a:ln></a:insideV></a:tcBdr></a:tcStyle></a:wholeTbl>
+</a:tblStyle>");
+            OfficeXmlTree markup = OfficeXmlTree.Parse(style, style.Length, styles.Root.Tree!.Namespaces);
+            styles.Root.Append(new OfficeXmlNode(markup, markup.Root));
+            styles.MarkEdited();
+            PowerPointTable table = source.AddSlide().AddTable(1, 2);
+            table.StyleId = styleId;
+
+            using (PowerPointDocument saved = Reopen(source, OfficeLossPolicy.Fail)) {
+                Assert.Equal("lgDash", Assert.Single(saved.Slides[0].Tables).GetCell(0, 0).Element.Child(OfficeXmlNamespaces.DrawingML, "tcPr")
+                    .Child(OfficeXmlNamespaces.DrawingML, "lnR").Child(OfficeXmlNamespaces.DrawingML, "prstDash").Attribute("val"));
+            }
+
+            // Another program can give the two lines of an edge different dashes.
+            table.GetCell(0, 0).SetBorders(PowerPointTableCellBorders.Right, OfficeColor.Black, OfficeLength.Points(1), OfficeStrokeDashStyle.Dash);
+            table.GetCell(0, 1).Element.Child(OfficeXmlNamespaces.DrawingML, "tcPr").Child(OfficeXmlNamespaces.DrawingML, "lnL")
+                .Child(OfficeXmlNamespaces.DrawingML, "prstDash").SetAttribute("val", "solid");
+            Assert.Contains(source.AnalyzeLegacyPptWrite().Findings, finding => finding.Code == "ppt-write-table" && finding.Description.Contains("shared vertical edge"));
+        }
+
+        [Fact]
         public void NativeReader_GivesEveryCellTheLineThatRunsAlongItsRowOrColumn() {
             // PowerPoint draws one line for a whole row or column of borders that look the same.
             using PowerPointDocument document = PowerPointDocument.Load(Path.Combine(AppContext.BaseDirectory,
