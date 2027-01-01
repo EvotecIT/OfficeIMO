@@ -147,7 +147,7 @@ internal static partial class PdfOcr {
                 request = straightened.Request;
             }
             if (straightened.ExceedsLimits) {
-                prepared.Diagnostics.Add("ocr-scan-limit: The page may still lean or be turned, because straightening it further would exceed a pixel, memory or size limit.");
+                prepared.Diagnostics.Add("ocr-scan-limit: The page may still lean or be turned, because a pixel, memory or size limit kept it from being straightened further or read again.");
             }
         }
         if (prepared.HasGeometryTransform) {

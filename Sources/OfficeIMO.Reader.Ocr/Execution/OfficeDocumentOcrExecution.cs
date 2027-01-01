@@ -77,7 +77,7 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
             if (outcome.Straightened?.ExceedsLimits == true) {
                 diagnostics.Add(BuildDiagnostic(outcome.Job.Candidate, outcome.Job.Asset, engineId, OfficeDiagnosticSeverity.Information,
                     OfficeDocumentDiagnosticCategory.Limit, "ocr-straightening-limit",
-                    "The image may still lean or be turned, because straightening it further would exceed a pixel, memory or input limit.", true));
+                    "The image may still lean or be turned, because a pixel, memory or input limit kept it from being straightened further or read again.", true));
             }
             if (string.IsNullOrWhiteSpace(engineResult.Text)) {
                 emptyCount++;
