@@ -79,7 +79,7 @@ public static partial class CrystalReport {
                         if (!definitions.TryGetValue(id, out child)) {
                             var childReader = new CrystalDefinitionReader(budget, token, prefix);
                             childReader.Read(Child(id), invocation);
-                            childReader.CheckStreams(compound);
+                            childReader.CheckStreams(compound, ref decoded);
                             scopes.Add(prefix);
                             child = childReader.Finish();
                             definitions.Add(id, child);
@@ -97,7 +97,7 @@ public static partial class CrystalReport {
                 }
             }
 
-            reader.CheckStreams(compound, scopes, options.UseSavedData);
+            reader.CheckStreams(compound, ref decoded, scopes, options.UseSavedData);
             DataTable? rows = null;
             if (options.UseSavedData) {
                 try {

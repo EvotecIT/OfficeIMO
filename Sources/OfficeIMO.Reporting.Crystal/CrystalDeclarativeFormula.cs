@@ -19,7 +19,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
     [Flags]
     internal enum PrintFields { None = 0, PageNumber = 1, PageCount = 2, AdjacentRecord = 4, NumberCapture = 8, GroupSummary = 16, ReportSummary = 32, PrintDate = 64, DataRefresh = 128, ExplicitPrint = 256 }
     private const PrintFields PaginationFields = PrintFields.PageNumber | PrintFields.PageCount;
-    internal enum ReferenceKind { Field, Counter, ReportSummary, GroupName, Statistic }
+    internal enum ReferenceKind { Field, Counter, ReportSummary, GroupName, Statistic, Document }
 
     internal sealed record Operand(CrystalSavedFieldType Type, bool RequiresDetailRows,
         Func<ReportScope, CancellationToken, object?> Value, int Depth = 1, PrintFields PrintUsage = PrintFields.None,
@@ -225,7 +225,12 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             if (_printProperty is null) {
                 if (Take(TokenKind.Word, "RecordNumber")) return ResolveReference("Record Number", ReferenceKind.Counter);
                 if (Take(TokenKind.Word, "PageNofM")) return ResolveReference("Page N of M", ReferenceKind.Counter);
+                if (_current.Kind == TokenKind.Word && CrystalFormulaTokens.DocumentProperty(_current.Text) is { } property) {
+                    Advance();
+                    return ResolveReference(property, ReferenceKind.Document);
+                }
                 if (Take(TokenKind.Word, "PrintDate")) return ResolveReference("Print Date", ReferenceKind.Counter);
+                if (Take(TokenKind.Word, "PrintTime")) return ResolveReference("Print Time", ReferenceKind.Counter);
                 if (Take(TokenKind.Word, "DataDate")) return ResolveReference("Data Date", ReferenceKind.Counter);
                 if (Take(TokenKind.Word, "DataTime")) return ResolveReference("Data Time", ReferenceKind.Counter);
                 if (AtWord("PageNumber") || AtWord("TotalPageCount")) return ReadPageCounter();

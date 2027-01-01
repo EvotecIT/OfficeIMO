@@ -5,7 +5,9 @@ using OfficeIMO.Internal;
 namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalDefinitionReader {
-    internal void CheckStreams(OfficeCompoundFileReader.ReadSession compound, HashSet<string>? childScopes = null,
+    private CrystalReportProperties? _properties;
+
+    internal void CheckStreams(OfficeCompoundFileReader.ReadSession compound, ref int decodedBytes, HashSet<string>? childScopes = null,
         bool snapshotRead = false) {
         long? promptLength = null;
         bool blankPrompt = false;
@@ -25,7 +27,20 @@ internal sealed partial class CrystalDefinitionReader {
             // Rows are opt-in. Extra streams with a similar prefix are still unknown content.
             if (Indexed(name, "SavedRecordsStream ") || Indexed(name, "MemoValuesStream ") ||
                 Indexed(name, "FormulaRecordsStream ") || snapshotRead && Indexed(name, "DataSourceManager ")) continue;
-            if (name.Equals("QESession", StringComparison.OrdinalIgnoreCase)) {
+            if (name.Equals(OfficeOlePropertySetWriter.SummaryInformationStreamName, StringComparison.OrdinalIgnoreCase)) {
+                var resources = new CrystalPrintResources(compound, budget.Remaining(), decodedBytes, token, prefix);
+                try {
+                    _properties = resources.ReadProperties();
+                    budget.Characters -= (int)_properties.Characters;
+                    budget.Items -= _properties.Count;
+                    if (_properties.HasUnknownValues) UnknownStream(ordinal);
+                } catch (Exception error) when (error is InvalidDataException or NotSupportedException or ReportException) {
+                    Note("CRYSTAL_PROPERTIES_UNSUPPORTED", "Stream[" + ordinal.ToString(CultureInfo.InvariantCulture) + "]",
+                        "The report summary information could not be interpreted.");
+                } finally {
+                    decodedBytes += resources.BytesRead;
+                }
+            } else if (name.Equals("QESession", StringComparison.OrdinalIgnoreCase)) {
                 Note("CRYSTAL_QESESSION_UNSUPPORTED", "QESession", "The query session could not be interpreted. Its connection details have been withheld.");
             } else if (name.Equals("PromptManager", StringComparison.OrdinalIgnoreCase)) {
                 if (promptLength.HasValue) throw new InvalidDataException("A report scope contains multiple prompt streams.");

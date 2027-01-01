@@ -11,6 +11,9 @@ public sealed class CrystalReportDefinition {
     /// <summary>The name stored in the report header, when present.</summary>
     public string? Name { get; internal init; }
 
+    /// <summary>Authored document properties, when the summary information is available.</summary>
+    public CrystalReportProperties? Properties { get; internal init; }
+
     /// <summary>Whether the reader accounted for the definition, including every referenced child and requested snapshot.</summary>
     public bool IsComplete => Findings.Count == 0;
 

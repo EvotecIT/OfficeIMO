@@ -89,7 +89,8 @@ internal sealed partial class CrystalReportProgram {
             || IsWord(first, "Previous") || IsWord(first, "Next") || adjacentNullProbe
             || IsWord(first, "OnFirstRecord") || IsWord(first, "OnLastRecord") || IsWord(first, "RecordNumber")
             || IsWord(first, "PageNofM") || IsWord(first, "PageNumber") || IsWord(first, "TotalPageCount")
-            || IsWord(first, "PrintDate") || IsWord(first, "DataDate") || IsWord(first, "DataTime")
+            || first.Kind == TokenKind.Word && CrystalFormulaTokens.DocumentProperty(first.Text) is not null
+            || IsWord(first, "PrintDate") || IsWord(first, "PrintTime") || IsWord(first, "DataDate") || IsWord(first, "DataTime")
             || IsWord(first, "True") || IsWord(first, "False") || IsWord(first, "IsNull") || IsWord(first, "Not");
         if (formula.Remaining == 19 && formula.PeekByte(12) == 1 && formula.PeekByte(6) == 0
             && metadata.Remaining == 12 && metadata.PeekByte(0) == (byte)CrystalSavedFieldType.String) {
@@ -477,6 +478,16 @@ internal sealed partial class CrystalReportProgram {
                     operands.Add(symbol, input);
                     return input;
                 }
+                if (kind == CrystalDeclarativeFormula.ReferenceKind.Document) {
+                    if (operands.TryGetValue(symbol, out var property)) return property;
+                    Require(references.Count == 0 || references.TryGetValue(symbol, out var storage)
+                        && storage is ("Report Title", 3, 6) or ("Report Comments", 3, 7)
+                            or ("Modification Date", 3, 2) or ("Modification Time", 3, 3),
+                        "Unresolved report property");
+                    property = BindDocumentProperty(symbol);
+                    operands.Add(symbol, property);
+                    return property;
+                }
                 bool declaredCounter = references.TryGetValue(symbol, out var declared) && declared.Pool == 3;
                 Require(declaredCounter == (kind == CrystalDeclarativeFormula.ReferenceKind.Counter),
                     "Declarative formula page counter reference syntax");
@@ -580,6 +591,34 @@ internal sealed partial class CrystalReportProgram {
         }
     }
 
+    private CrystalDeclarativeFormula.Operand BindDocumentProperty(string symbol) {
+        var properties = ReadProperties?.Invoke() ?? throw Unsupported("Missing report properties");
+        object? value = symbol switch {
+            "Report Title" => properties.Title,
+            "Report Comments" => properties.Comments,
+            "File Author" => properties.Author,
+            "File Creation Date" => properties.Created?.Date,
+            "Modification Date" => properties.Modified?.Date,
+            "Modification Time" when properties.Modified is { } time => CrystalDeclarativeFormula.TimeValue(time),
+            _ => null
+        };
+        if (value is null) {
+            string label = symbol.StartsWith("Report ", StringComparison.Ordinal) ? symbol.Substring(7) : symbol;
+            throw CrystalPrintResources.MissingProperty(label.ToLowerInvariant());
+        }
+        if (value is string text) {
+            if (text.Length > CrystalFormulaTokens.MaximumStringCharacters)
+                throw Unsupported("A report property exceeds the maximum formula string length");
+            if (text.Length > _remainingCharacters)
+                throw OfficeInspectionLimit.Exceeded("crystal-report-properties", nameof(_limits.MaxTextCharacters), _limits.MaxTextCharacters);
+            _remainingCharacters -= text.Length;
+        }
+        var type = value is string ? CrystalSavedFieldType.String
+            : symbol == "Modification Time" ? CrystalSavedFieldType.Time : CrystalSavedFieldType.Date;
+        return new CrystalDeclarativeFormula.Operand(type, false, (_, _) => value,
+            PrintUsage: CrystalDeclarativeFormula.PrintFields.ExplicitPrint);
+    }
+
     private static string? ReadFormattedColumn(CrystalFormulaTokens tokens) =>
         tokens.Read() is { Kind: TokenKind.Symbol, Text: "(" }
         && tokens.Read() is { Kind: TokenKind.Field } field && tokens.Read() is { Kind: TokenKind.Symbol, Text: "," }
@@ -649,6 +688,10 @@ internal sealed partial class CrystalReportProgram {
                     (scope, _) => CrystalLayoutReader.PrintDate(scope).Date,
                     PrintUsage: CrystalDeclarativeFormula.PrintFields.PrintDate,
                     Definition: new ReportExpressionDefinition.PrintDate(AsText: false));
+            case 3 when reference is ("Print Time", 3, 1):
+                return new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Time, false,
+                    (scope, _) => CrystalDeclarativeFormula.TimeValue(CrystalLayoutReader.PrintDate(scope)),
+                    PrintUsage: CrystalDeclarativeFormula.PrintFields.PrintDate);
             case 3 when reference is ("Data Date", 3, 4):
                 return new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Date, false,
                     (scope, _) => CrystalLayoutReader.DataRefresh(scope).Date,

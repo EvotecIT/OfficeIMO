@@ -21,6 +21,10 @@ public sealed partial class CrystalReportProgramTests {
             new OfficeCompoundStream("PromptManager", new byte[16]),
             new OfficeCompoundStream(OfficeOlePropertySetWriter.SummaryInformationStreamName, summary)
         ]));
+        var inspected = CrystalReport.ReadDefinition(source);
+        Assert.Equal(title, inspected.Properties?.Title);
+        Assert.Null(inspected.Properties!.Modified);
+        source.Position = 0;
         var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));

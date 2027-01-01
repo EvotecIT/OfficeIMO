@@ -45,6 +45,7 @@ internal sealed partial class CrystalReportProgram {
     private ReportRecordSelection? _selection;
     private bool _recordSelectionUsesParameters;
     private bool _modernIntegerSelection;
+    private Func<CrystalReportProperties>? ReadProperties { get; init; }
     private int _remainingCharacters;
     private int _remainingParameterItems;
 
@@ -65,9 +66,11 @@ internal sealed partial class CrystalReportProgram {
     internal static CrystalCompiledDefinition Read(byte[] definition,
         IReadOnlyList<CrystalDatabaseField> fields, long? promptStreamLength, LegacyImportLimits limits,
         CancellationToken cancellationToken, CrystalSubreportInvocation? invocation = null,
-        Func<IReadOnlyList<CrystalSubreportInvocation>>? loadRootInvocations = null) {
+        Func<IReadOnlyList<CrystalSubreportInvocation>>? loadRootInvocations = null, Func<CrystalReportProperties>? readProperties = null) {
         try {
-            return new CrystalReportProgram(fields, promptStreamLength, limits, invocation).Compile(definition, cancellationToken, loadRootInvocations);
+            return new CrystalReportProgram(fields, promptStreamLength, limits, invocation) {
+                ReadProperties = readProperties
+            }.Compile(definition, cancellationToken, loadRootInvocations);
         } catch (NotSupportedException exception) {
             throw new ReportException("CRYSTAL_DATA_UNSUPPORTED", "Contents", exception.Message, exception);
         }

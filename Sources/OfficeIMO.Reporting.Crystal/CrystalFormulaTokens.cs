@@ -15,7 +15,7 @@ internal sealed class CrystalFormulaTokens(string source, string name, bool basi
         "If", "Then", "Else", "Select", "In", "Range", "Redim", "Preserve", "Option", "MakeArray", "Filter", "Split", "Case", "Default", "For", "To", "Step", "Do", "While", "Until", "Repeat", "Exit",
         "And", "Or", "Not", "Xor", "Eqv", "Imp", "Like", "Mod", "True", "False",
         "Length", "Sin", "IIf", "Switch", "Chr", "ToText", "CDbl", "ToNumber", "Abs", "Truncate", "DateDiff", "Date", "DateTime", "CurrentDate", "IsNull", "Previous", "Next",
-        "PreviousValue", "NextValue", "OnFirstRecord", "OnLastRecord", "PageNofM", "PrintDate", "DataDate", "DataTime",
+        "PreviousValue", "NextValue", "OnFirstRecord", "OnLastRecord", "PageNofM", "PrintDate", "PrintTime", "DataDate", "DataTime",
         "PreviousIsNull", "NextIsNull", "PageNumber", "TotalPageCount", "RecordNumber", "Sum", "Count", "Color",
         "BeforeReadingRecords", "WhileReadingRecords", "WhilePrintingRecords", "EvaluateAfter"
     };
@@ -128,8 +128,18 @@ internal sealed class CrystalFormulaTokens(string source, string name, bool basi
     internal ReportException Unsupported(int offset, string message) =>
         new("CRYSTAL_DATA_UNSUPPORTED", $"{name} at character {offset + 1}", message);
 
+    internal static string? DocumentProperty(string word) => word.ToUpperInvariant() switch {
+        "REPORTTITLE" => "Report Title",
+        "REPORTCOMMENTS" => "Report Comments",
+        "FILEAUTHOR" => "File Author",
+        "FILECREATIONDATE" => "File Creation Date",
+        "MODIFICATIONDATE" => "Modification Date",
+        "MODIFICATIONTIME" => "Modification Time",
+        _ => null
+    };
+
     internal static bool IsReservedVariableWord(string value) =>
-        ReservedVariableWords.Contains(value) || IsDateRange(value) || IsScalarFunction(value)
+        ReservedVariableWords.Contains(value) || IsDateRange(value) || IsScalarFunction(value) || DocumentProperty(value) is not null
         || value.Equals("Split", StringComparison.OrdinalIgnoreCase) || value.Equals("Array", StringComparison.OrdinalIgnoreCase);
 
     private Token ReadNumber(char first, int start) {

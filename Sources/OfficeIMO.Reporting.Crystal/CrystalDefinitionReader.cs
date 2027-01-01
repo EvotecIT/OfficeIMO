@@ -300,6 +300,7 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
 
     private CrystalReportDefinition Snapshot(DataTable? snapshot) => new() {
         Name = _name,
+        Properties = _properties,
         Findings = new ReportReadOnlyList<OfficeDiagnostic>(_findings),
         Fields = new ReportReadOnlyList<CrystalField>(_fields.Select(field =>
             new CrystalField(field.Name, Enum.GetName(typeof(CrystalSavedFieldType), field.Type) ?? "Unknown"))),

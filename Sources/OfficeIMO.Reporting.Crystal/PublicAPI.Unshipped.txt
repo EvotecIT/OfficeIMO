@@ -56,6 +56,7 @@ OfficeIMO.Reporting.Crystal.CrystalReportDefinition.IsComplete.get -> bool
 OfficeIMO.Reporting.Crystal.CrystalReportDefinition.Name.get -> string?
 OfficeIMO.Reporting.Crystal.CrystalReportDefinition.PageSetup.get -> OfficeIMO.Reporting.Crystal.CrystalPageSetup!
 OfficeIMO.Reporting.Crystal.CrystalReportDefinition.Parameters.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reporting.ReportParameter!>!
+OfficeIMO.Reporting.Crystal.CrystalReportDefinition.Properties.get -> OfficeIMO.Reporting.Crystal.CrystalReportProperties?
 OfficeIMO.Reporting.Crystal.CrystalReportDefinition.RunningTotals.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reporting.Crystal.CrystalTotal!>!
 OfficeIMO.Reporting.Crystal.CrystalReportDefinition.SaveDataWithReport.get -> bool?
 OfficeIMO.Reporting.Crystal.CrystalReportDefinition.Sections.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reporting.Crystal.CrystalSection!>!
@@ -86,6 +87,14 @@ OfficeIMO.Reporting.Crystal.CrystalReportObject.Suppressed.get -> bool?
 OfficeIMO.Reporting.Crystal.CrystalReportObject.TextInterpretation.get -> string?
 OfficeIMO.Reporting.Crystal.CrystalReportObject.TopTwips.get -> int?
 OfficeIMO.Reporting.Crystal.CrystalReportObject.WidthTwips.get -> int?
+OfficeIMO.Reporting.Crystal.CrystalReportProperties
+OfficeIMO.Reporting.Crystal.CrystalReportProperties.Author.get -> string?
+OfficeIMO.Reporting.Crystal.CrystalReportProperties.Comments.get -> string?
+OfficeIMO.Reporting.Crystal.CrystalReportProperties.Created.get -> System.DateTime?
+OfficeIMO.Reporting.Crystal.CrystalReportProperties.Keywords.get -> string?
+OfficeIMO.Reporting.Crystal.CrystalReportProperties.Modified.get -> System.DateTime?
+OfficeIMO.Reporting.Crystal.CrystalReportProperties.Subject.get -> string?
+OfficeIMO.Reporting.Crystal.CrystalReportProperties.Title.get -> string?
 OfficeIMO.Reporting.Crystal.CrystalSection
 OfficeIMO.Reporting.Crystal.CrystalSection.BackgroundRgb.get -> int?
 OfficeIMO.Reporting.Crystal.CrystalSection.Conditions.get -> System.Collections.Generic.IReadOnlyList<(string! Property, string! Formula)>!

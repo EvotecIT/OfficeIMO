@@ -141,8 +141,10 @@ public static partial class CrystalReport {
             : catalog.Fields;
         string? promptPath = FindDefinitionStreamPath(compound, "PromptManager", prefix: prefix);
         using Stream? prompts = promptPath is null ? null : compound.OpenStream(promptPath);
+        CrystalReportProperties? properties = null;
+        int propertyBytes = 0;
         var compiled = CrystalReportProgram.Read(data, fields, prompts?.Length, settings, cancellationToken, invocation,
-            loadRootInvocations);
+            loadRootInvocations, ReadProperties);
         if (childInput is not null) {
             var bindings = BindChildInput(data, fields, childInput, settings, cancellationToken);
             compiled = compiled with { Dataset = compiled.Dataset with { Fields = bindings } };
@@ -184,7 +186,7 @@ public static partial class CrystalReport {
         int savedReservation = hasChildren && useSavedData
             ? CrystalSavedIndex.ReserveDecodedBytes(catalog!, decodedBytes, settings.ResourceByteBudget(), cancellationToken) : 0;
         int bytesBeforePrint = decodedBytes + savedReservation;
-        var resources = new CrystalPrintResources(compound, settings, bytesBeforePrint, cancellationToken, prefix, pixels);
+        var resources = new CrystalPrintResources(compound, settings, bytesBeforePrint, cancellationToken, prefix, pixels, properties);
         var savedChildren = new Dictionary<int, DataTable>();
         int childPrintBytes = 0;
         try {
@@ -233,10 +235,19 @@ public static partial class CrystalReport {
                 ? ReadIndex(compound, catalog!, decodedBytes + resources.BytesRead + childPrintBytes, formatKey, settings, cancellationToken, prefix)
                 : null;
             return new CrystalReportCompilation(definition, saved, compiled.RecordSelectionUsesParameters, compiled.CommandUsesParameters,
-                resources.BytesRead + childPrintBytes, compiled.SharedNumber);
+                propertyBytes + resources.BytesRead + childPrintBytes, compiled.SharedNumber);
         } catch {
             DisposeSavedChildren();
             throw;
+        }
+
+        CrystalReportProperties ReadProperties() {
+            if (properties is not null) return properties;
+            var metadata = new CrystalPrintResources(compound, settings, decodedBytes, cancellationToken, prefix);
+            properties = metadata.ReadProperties();
+            propertyBytes = metadata.BytesRead;
+            decodedBytes += propertyBytes;
+            return properties;
         }
 
         void DisposeSavedChildren() {
