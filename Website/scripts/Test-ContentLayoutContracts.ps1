@@ -186,6 +186,18 @@ foreach ($contentFile in Get-ChildItem -LiteralPath $contentRoot -Recurse -File 
     }
 }
 
+# Result types such as Task<OfficeDocument> must show as text on the conversion routes page, not as HTML tags.
+if ($publishedRootPath) {
+    $routesPage = Get-Content -LiteralPath (Join-Path $publishedRootPath 'docs/capabilities/conversions/index.html') -Raw
+    $routes = (Get-Content -LiteralPath (Join-Path $siteRootPath 'data/office_conversion_routes.json') -Raw | ConvertFrom-Json).routes
+    foreach ($resultType in @($routes.resultContract | Where-Object { $_ -match '[<>]' } | Sort-Object -Unique)) {
+        $encodedType = [Net.WebUtility]::HtmlEncode($resultType)
+        if (-not $routesPage.Contains("<code>$encodedType</code>", [StringComparison]::Ordinal)) {
+            $failures.Add("The conversion routes page does not show the result type '$resultType'.")
+        }
+    }
+}
+
 # The API docs generator inserts api-head.html verbatim, so it cannot include theme-init.html.
 $partialRoot = Join-Path $siteRootPath 'themes\officeimo\partials'
 $themeInitScript = [regex]::Match((Get-Content -LiteralPath (Join-Path $partialRoot 'theme-init.html') -Raw), '<script>.*?</script>', 'Singleline').Value
