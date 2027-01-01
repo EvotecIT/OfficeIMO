@@ -412,6 +412,7 @@ namespace OfficeIMO.Excel.Pdf {
                 }
                 AddRepeatedTitleRanges(metadataSheet, admittedRanges, options);
                 cellBudget.Admit(metadataSheet, admittedRanges);
+                if (StartsAtFirstCell(metadataSheet, options)) exportRanges = materializedRanges = new List<string> { cellBudget.StartAtFirstCell(materializedRanges[0]) };
                 IReadOnlyDictionary<(int Row, int Column), object?>? formulaValues = CalculateFormulaValues(metadataSheet, admittedRanges);
                 var drawingGeometry = metadataSheet == null ? null : new Lazy<ExcelWorksheetGeometryIndex>(() => CreateDrawingGeometry(metadataSheet, options, formulaValues));
                 IReadOnlyList<WorksheetChartExportData> worksheetCharts = boundedRead

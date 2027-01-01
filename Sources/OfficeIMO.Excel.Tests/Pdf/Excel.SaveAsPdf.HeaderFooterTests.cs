@@ -311,9 +311,9 @@ public partial class Excel {
         using PdfPigDocument pdf = PdfPigDocument.Open(new MemoryStream(document.ToPdf().ToBytes()));
 
         var lines = pdf.GetPage(1).GetWords().ToDictionary(word => word.Text, word => word.Letters[0].StartBaseLine.Y);
-        // 1.2 times half of 11 points.
-        Assert.Equal(6.6D, lines["one"] - lines["two"], 1);
-        Assert.Equal(6.6D, lines["three"] - lines["four"], 1);
+        // A line of Aptos at half of 11 points, and the gap between lines.
+        Assert.Equal(8.1D, lines["one"] - lines["two"], 1);
+        Assert.Equal(8.1D, lines["three"] - lines["four"], 1);
     }
 
     [Theory]
@@ -338,6 +338,45 @@ public partial class Excel {
         Assert.Equal((center - side) * 1.01D, words["Side"].StartBaseLine.Y - words["Center"].StartBaseLine.Y, 0.1D);
         Assert.InRange(page.Height - 21.6D - 0.95D - side * 1.01D - words["Side"].StartBaseLine.Y, -0.1D, 0.1D);
         Assert.InRange(words["Low"].StartBaseLine.Y - 21.6D - 2.45D - side * 0.275D, -0.1D, 0.1D);
+    }
+
+    [Fact]
+    public void SaveAsPdf_ExcelWorkbook_PlacesTheLineAfterASubscriptByItsOwnSize() {
+        double Distance(string header) {
+            using ExcelDocument document = ExcelDocument.Create(new ExcelCreateOptions { FirstSheetName = "Lines" });
+            document.Sheets[0].Cell(1, 1).Value("Body");
+            document.Sheets[0].PageSetup.Header.Left.Text = header;
+            using PdfPigDocument pdf = PdfPigDocument.Open(new MemoryStream(document.ToPdf().ToBytes()));
+            var baselines = pdf.GetPage(1).GetWords().ToDictionary(word => word.Text, word => word.Letters[0].StartBaseLine.Y);
+            return baselines["Body"] - baselines["Second"];
+        }
+
+        Assert.Equal(Distance("&24First\n&11Second"), Distance("&24&YFirst\n&Y&11Second"), 1);
+    }
+
+    // Header text starts at the same height in all sections, so only the size of a section's first line counts. Footer text ends
+    // at the same height, so there the last line counts.
+    [Theory]
+    [InlineData("&11First\n&24Second", false)]
+    [InlineData("&24First\n&11Second", true)]
+    public void SaveAsPdf_ExcelWorkbook_PlacesHeadersByTheirFirstLineAndFootersByTheirLast(string left, bool firstIsLarger) {
+        using ExcelDocument document = ExcelDocument.Create(new ExcelCreateOptions { FirstSheetName = "Sizes" });
+        ExcelSheet sheet = document.Sheets[0];
+        sheet.Cell(1, 1).Value("Body");
+        sheet.PageSetup.Header.Left.Text = left;
+        sheet.PageSetup.Header.Right.Text = "&11Right";
+        sheet.PageSetup.Footer.Left.Text = "&11Third\n&11Fourth\n&24Fifth";
+        sheet.PageSetup.Footer.Right.Text = "&11Low";
+
+        using PdfPigDocument pdf = PdfPigDocument.Open(new MemoryStream(document.ToPdf().ToBytes()));
+
+        var page = pdf.GetPage(1);
+        var fromMargin = page.GetWords().ToDictionary(word => word.Text, word => page.Height - 0.3D * 72D - word.Letters[0].StartBaseLine.Y);
+        Assert.InRange(fromMargin["Right"], 9D, 13D);
+        if (firstIsLarger) Assert.InRange(fromMargin["First"] - fromMargin["Right"], 10D, 15D);
+        else Assert.Equal(fromMargin["Right"], fromMargin["First"], 1);
+        Assert.InRange(fromMargin["Low"] - fromMargin["Fifth"], 2D, 5D);
+        Assert.Equal(15.2D, fromMargin["Fourth"] - fromMargin["Third"], 1);
     }
 
     // Excel prints a wide and a narrow area of a sheet, and their headers, at the scale the wide one needs to fit. That was

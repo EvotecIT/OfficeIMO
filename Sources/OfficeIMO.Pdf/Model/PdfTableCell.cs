@@ -146,6 +146,10 @@ public sealed partial class PdfTableCell {
             ColumnSpan, LinkUri, LinkContents, RowSpan, CheckBoxes, FormFields, Images, LinkDestinationName, NamedDestinationName,
             NoWrap, Viewport, TextRotation, ShrinkTextToFit, Blocks) { OrientedRowTextHeight = OrientedRowTextHeight, SuppressEmptyLine = SuppressEmptyLine, IsGridFiller = IsGridFiller };
 
+    /// <summary>The cell with the text that is left for another page or column. Its destination stays with the earlier part.</summary>
+    internal PdfTableCell WithRemainingText(System.Collections.Generic.IEnumerable<PdfTextRun> runs, System.Collections.Generic.IEnumerable<PdfTableCellParagraph>? paragraphs) =>
+        new PdfTableCell(runs, paragraphs, ColumnSpan, LinkUri, LinkContents, RowSpan, linkDestinationName: LinkDestinationName, noWrap: NoWrap, shrinkTextToFit: ShrinkTextToFit) { IsGridFiller = IsGridFiller };
+
     internal PdfTableCell Clone() => new PdfTableCell(Runs, Paragraphs, ColumnSpan, LinkUri, LinkContents, RowSpan, CheckBoxes, FormFields, Images, LinkDestinationName, NamedDestinationName, NoWrap, Viewport, TextRotation, ShrinkTextToFit, Blocks) { OrientedRowTextHeight = OrientedRowTextHeight, SuppressEmptyLine = SuppressEmptyLine, IsGridFiller = IsGridFiller };
 
     private static void Validate(int columnSpan, int rowSpan, string? linkUri, string? linkDestinationName, string? linkContents, string? namedDestinationName) {
@@ -440,6 +444,11 @@ internal sealed class PdfTableCellParagraph {
         return new RichParagraphBlock(Runs, Alignment ?? OfficeAlignment.Left, null, style);
     }
 
+    /// <summary>The rest of the paragraph after its first lines, without what belongs to its start.</summary>
+    internal PdfTableCellParagraph Continue(System.Collections.Generic.IEnumerable<PdfTextRun> runs) => new PdfTableCellParagraph(runs, SpacingAfter, Alignment, default, LeftIndent, RightIndent, default, LineHeight, DefaultTabStopWidth, TabStops, FontSize, LineSpacing, WidowControl, KeepTogether, KeepWithNext, JustificationMode, JustifyExplicitLineBreaks, JustifyLastLine, UseWordJustificationSpacing, FitText) { AlignJustifiedRemainderRight = AlignJustifiedRemainderRight, IndentsFromRight = IndentsFromRight, CompressJustifiedWordSpaces = CompressJustifiedWordSpaces,
+        // Its shading and borders still start where the first line did; the top border is painted above that line.
+        Frame = Frame == null ? null : Frame with { Top = null, JoinsPrevious = false, Hanging = Frame.Hanging - System.Math.Min(0D, FirstLineIndent.ToPoints()) }
+    };
     internal PdfTableCellParagraph WithRuns(System.Collections.Generic.IEnumerable<PdfTextRun> runs) => new PdfTableCellParagraph(runs, SpacingAfter, Alignment, SpacingBefore, LeftIndent, RightIndent, FirstLineIndent, LineHeight, DefaultTabStopWidth, TabStops, FontSize, LineSpacing, WidowControl, KeepTogether, KeepWithNext, JustificationMode, JustifyExplicitLineBreaks, JustifyLastLine, UseWordJustificationSpacing, FitText) { AlignJustifiedRemainderRight = AlignJustifiedRemainderRight, IndentsFromRight = IndentsFromRight, CompressJustifiedWordSpaces = CompressJustifiedWordSpaces, AnchoredCanvas = AnchoredCanvas, Frame = Frame };
     internal PdfTableCellParagraph Clone() => new PdfTableCellParagraph(Runs, SpacingAfter, Alignment, SpacingBefore, LeftIndent, RightIndent, FirstLineIndent, LineHeight, DefaultTabStopWidth, TabStops, FontSize, LineSpacing, WidowControl, KeepTogether, KeepWithNext, JustificationMode, JustifyExplicitLineBreaks, JustifyLastLine, UseWordJustificationSpacing, FitText) { AlignJustifiedRemainderRight = AlignJustifiedRemainderRight, IndentsFromRight = IndentsFromRight, CompressJustifiedWordSpaces = CompressJustifiedWordSpaces, AnchoredCanvas = AnchoredCanvas, Frame = Frame };
 }

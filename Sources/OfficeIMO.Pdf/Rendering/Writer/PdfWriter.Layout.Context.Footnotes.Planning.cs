@@ -87,6 +87,12 @@ internal static partial class PdfWriter {
             .Select(segment => segment.FootnoteReference).OfType<PdfFootnoteDefinition>().Distinct()
             .Where(definition => !IsFootnoteScheduled(definition)).OrderBy(FootnoteSourceOrdinal).Select(definition => PrepareFootnote(definition)).ToList());
 
+        /// <summary>The notes are all there, so this is no conversion loss.</summary>
+        private void ReportFootnotesOnLaterPage(double x, double top, double itemWidth, double itemHeight) =>
+            ReportAuthoredLayoutDiagnostic("footnote-on-later-page", "Footnote",
+                "The footnotes of text that stays together do not fit on its page and start on the next one.",
+                PdfLayoutDiagnosticKind.AdjustedGeometry, x, top, itemWidth, itemHeight, lossKind: OfficeConversionLossKind.None);
+
         private void DeferFootnotes(IEnumerable<PreparedFootnote> notes) {
             foreach (PreparedFootnote note in notes) {
                 ScheduleFootnote(note.Definition);

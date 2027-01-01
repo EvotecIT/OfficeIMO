@@ -570,9 +570,7 @@ internal static partial class PdfWriter {
                 } else if (style.FitRowsToPage || style.Position != null) {
                     LeaveFootnotesToNextPage(GetTableGroupFootnoteSegments(tb, style, preparedRows, cols, colPixel, colGapPx, rowGapPx, spanFlow,
                         0, initialAtomicFootnoteRows, groupTop, xOrigin, Math.Max(0D, MaximumContinuationHeight() - repeatHeaderHeight), GetClosingTextPadding(style.SpacingAfter.ToPoints())));
-                    ReportAuthoredLayoutDiagnostic("footnote-on-later-page", "Footnote",
-                        "The footnotes of table rows that stay together do not fit below them and start on the next page.",
-                        PdfLayoutDiagnosticKind.AdjustedGeometry, xOrigin, groupTop, width, groupTop - bottom);
+                    ReportFootnotesOnLaterPage(xOrigin, groupTop, width, groupTop - bottom);
                 } else throw new ArgumentException("The admitted table row group and its footnotes cannot fit within one page content frame.");
             }
 

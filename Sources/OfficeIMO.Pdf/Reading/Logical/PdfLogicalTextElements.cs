@@ -96,9 +96,13 @@ public sealed class PdfLogicalTextBlock : IPdfLogicalElement {
     /// <summary>Number of text spans merged into this block.</summary>
     public int SpanCount => Spans.Count;
 
+    /// <summary>The runs of the line, where text that <paramref name="includes"/> accepts never shares one with other text.</summary>
+    internal IReadOnlyList<PdfLogicalTextRun> SplitRuns(Func<PdfTextSpan, bool> includes) => BuildRuns(Text, Spans, includes);
+
     private static IReadOnlyList<PdfLogicalTextRun> BuildRuns(
         string text,
-        IReadOnlyList<PdfTextSpan> spans) {
+        IReadOnlyList<PdfTextSpan> spans,
+        Func<PdfTextSpan, bool>? includes = null) {
         if (string.IsNullOrEmpty(text)) {
             return Array.Empty<PdfLogicalTextRun>();
         }
@@ -116,7 +120,8 @@ public sealed class PdfLogicalTextBlock : IPdfLogicalElement {
             }
 
             string runText = text.Substring(cursor, end - cursor);
-            if (runs.Count > 0 && StylesMatch(runs[runs.Count - 1].SourceSpan, span)) {
+            if (runs.Count > 0 && StylesMatch(runs[runs.Count - 1].SourceSpan, span) &&
+                (includes == null || includes(runs[runs.Count - 1].SourceSpan!) == includes(span))) {
                 PdfLogicalTextRun previous = runs[runs.Count - 1];
                 runs[runs.Count - 1] = new PdfLogicalTextRun(previous.Text + runText, previous.SourceSpan);
             } else {

@@ -112,16 +112,18 @@ public sealed class ExcelDefaultCellSizeTests {
         Assert.Equal(rowPoints * 10D, letters["L"].Y - letters["D"].Y, 0);
     }
 
-    [Fact]
-    public void PdfColumnsHaveTheirPrintedWidthWithoutTheStoredRowHeights() {
+    [Theory]
+    [InlineData(ExcelPdfWorksheetFeatures.RowHeights)]
+    [InlineData(ExcelPdfWorksheetFeatures.ColumnWidths)]
+    public void PdfColumnsAndRowsHaveTheirPrintedSizesWithoutEachOther(ExcelPdfWorksheetFeatures leftOut) {
         using ExcelDocument document = Workbook("Calibri", 11, 15);
+        document.Sheets[0].Cell(11, 1).Value("D");
 
-        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf(new ExcelPdfExportOptions {
-            WorksheetFeatures = ExcelPdfWorksheetFeatures.All & ~ExcelPdfWorksheetFeatures.RowHeights
-        }).ToBytes());
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf(new ExcelPdfExportOptions { WorksheetFeatures = ExcelPdfWorksheetFeatures.All & ~leftOut }).ToBytes());
 
         var letters = pdf.GetPage(1).Letters.ToDictionary(letter => letter.Value, letter => letter.StartBaseLine);
-        Assert.Equal(51.57D, letters["R"].X - letters["L"].X, 1);
+        if (leftOut == ExcelPdfWorksheetFeatures.RowHeights) Assert.Equal(51.57D, letters["R"].X - letters["L"].X, 1);
+        else Assert.Equal(145.2D, letters["L"].Y - letters["D"].Y, 0);
     }
 
     [Fact]

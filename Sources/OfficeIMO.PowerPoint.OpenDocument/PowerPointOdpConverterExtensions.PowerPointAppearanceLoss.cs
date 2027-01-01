@@ -67,7 +67,8 @@ public static partial class PowerPointOdpConverterExtensions {
     private static int CountUnmappedPowerPointTextTypography(IReadOnlyList<PowerPointPartRef> slides) =>
         CountInSlidesAndNotes(slides, root =>
             root.ContentDescendants(Drawing, "rPr").Count(HasUnmappedPowerPointTextTypography) +
-            root.ContentDescendants(Drawing, "defRPr").Count(HasUnmappedPowerPointInheritedRunFormatting) +
+            root.ContentDescendants(Drawing, "defRPr").Count(properties => IsListStyleOfTextBox(properties.Parent.Parent, root)
+                ? HasUnmappedPowerPointTextBoxDefaults(properties) : HasUnmappedPowerPointInheritedRunFormatting(properties)) +
             root.ContentDescendants(Drawing, "endParaRPr").Count(HasUnmappedPowerPointInheritedRunFormatting));
 
     private static int CountInSlidesAndNotes(IReadOnlyList<PowerPointPartRef> slides, Func<OfficeXmlNode, int> countIn) {
@@ -100,6 +101,15 @@ public static partial class PowerPointOdpConverterExtensions {
     private static bool HasUnmappedPowerPointInheritedRunFormatting(OfficeXmlNode properties) =>
         properties.FirstChild.Exists || properties.Attributes().Any(attribute => attribute.LocalName is
             "b" or "i" or "sz" or "u" or "strike" or "baseline" or "cap" or "spc" or "kern" or "lang" or "altLang" or "noProof");
+
+    /// <summary>Whether a list style belongs to a text box of a slide. Its text is written with what the style says; cells and notes are not.</summary>
+    private static bool IsListStyleOfTextBox(OfficeXmlNode style, OfficeXmlNode root) =>
+        root.LocalName == "sld" && style.Is(Drawing, "lstStyle") && style.Parent.Is(Presentation, "txBody");
+
+    private static bool HasUnmappedPowerPointTextBoxDefaults(OfficeXmlNode properties) =>
+        properties.Attributes().Any(attribute => attribute.LocalName is
+            "u" or "strike" or "baseline" or "spc" or "kern" or "lang" or "altLang" or "noProof") ||
+        properties.Children().ToList().Any(child => !IsMappedPowerPointRunChild(child));
 
     private static bool HasUnmappedPowerPointTextColor(OfficeXmlNode properties) {
         OfficeXmlNode[] fills = properties.Children().ToList().Where(IsFillElement).ToArray();
@@ -184,12 +194,15 @@ public static partial class PowerPointOdpConverterExtensions {
     private static int CountUnmappedPowerPointParagraphLayout(IReadOnlyList<PowerPointPartRef> slides) =>
         CountInSlidesAndNotes(slides, root =>
             root.ContentDescendants(Drawing, "pPr").Count(properties =>
-                properties.Attributes().Any(attribute => attribute.LocalName is not ("algn" or "rtl")
-                    && (attribute.LocalName != "lvl" || attribute.Value != "0")) ||
-                properties.Children().ToList().Any(child => child.LocalName is "spcBef" or "spcAft" or "tabLst" or "buBlip")) +
+                HasUnmappedAttributes(properties) || properties.Children().ToList().Any(static child => child.LocalName is "tabLst" or "buBlip")) +
             root.ContentDescendants(Drawing, "lstStyle").Sum(style => style.Children().ToList().Count(level =>
                 level.LocalName.StartsWith("lvl", StringComparison.Ordinal) &&
-                level.LocalName.EndsWith("pPr", StringComparison.Ordinal) && HasProperties(level))));
+                level.LocalName.EndsWith("pPr", StringComparison.Ordinal) && (!IsListStyleOfTextBox(style, root) ? HasProperties(level) :
+                    HasUnmappedAttributes(level) || level.BooleanAttribute("rtl") == true || level.Children().ToList().Any(static child =>
+                        child.LocalName is "tabLst" or "buBlip" or "extLst" || child.LocalName == "defRPr" && HasUnmappedPowerPointTextBoxDefaults(child))))));
+
+    private static bool HasUnmappedAttributes(OfficeXmlNode paragraph) =>
+        paragraph.Attributes().Any(static attribute => attribute.LocalName is not ("algn" or "rtl" or "lvl" or "marL" or "indent"));
 
     private static int CountUnmappedPowerPointTransitionTiming(IReadOnlyList<PowerPointSlide> slides) =>
         slides.Count(slide => {

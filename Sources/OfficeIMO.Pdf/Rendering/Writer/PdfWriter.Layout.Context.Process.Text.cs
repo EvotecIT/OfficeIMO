@@ -405,9 +405,16 @@ internal static partial class PdfWriter {
                 if (!noteSliceFits && !HasCurrentPageBodyContent())
                     throw new ArgumentException("The paragraph reference and first footnote fragment exceed the available page body height.");
                 if (!noteSliceFits) { NewParagraphPage(); firstSegment = false; continue; }
+                int roomTaken = take;
                 ReserveBalancedKeepNextTail(lineHeights, lineIndex, lines.Count, spacingAfter, roomForText, blockList,
                     blockIndex, paragraphStyle?.KeepWithNext == true, paragraphStyle == null ? 1 : ResolveMinimumWidowLines(paragraphStyle),
                     ref take, ref heightSum);
+                if (take == 0 && roomTaken > 0) {
+                    // The next block does not fit below the paragraph, which moves on with it.
+                    NewParagraphPage();
+                    firstSegment = false;
+                    continue;
+                }
                 if (!pictureWrapping)
                     ReserveDividedKeepNextTail(paragraphStyle, lineHeights, lineIndex, segmentSpacingBefore, spacingAfter, roomForText, blockList, blockIndex,
                         ref take, ref heightSum);

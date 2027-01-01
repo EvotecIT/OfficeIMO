@@ -177,11 +177,164 @@ public sealed class PowerPointOdpTextTests {
     }
 
     [Fact]
+    public void ListsIndentsAndSpacingAreKeptInBothDirections() {
+        using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream());
+        PowerPointTextBox box = source.AddSlide(PowerPointSlideLayoutType.Blank).AddTextBox("Plain text", Box(20, 20));
+        box.Paragraphs[0].SpacingAfter = OfficeLength.Points(9);
+        Place(box.AddBullet("Bullet"), 0).BulletSizePercent = 75;
+        Place(box.AddBullet("Inner"), 1);
+        Place(box.AddNumberedItem("Third", PowerPointNumberingScheme.RomanLowerCharacterParenBoth, 3), 0);
+        Place(box.AddNumberedItem("Letter", PowerPointNumberingScheme.AlphaLowerCharacterParenR), 1);
+        Place(box.AddNumberedItem("Fourth", PowerPointNumberingScheme.RomanLowerCharacterParenBoth, 3), 0);
+        box.AddParagraph("Between").LineSpacing = OfficeLineSpacing.Multiple(1.5);
+        Place(box.AddNumberedItem("Deep", 5), 2);
+
+        OdfConversionResult<OdpDocument> conversion = source.ConvertToOdpWithEvidence();
+        Assert.Contains(conversion.Report.ForFeature("text-lists"), static mapping => mapping.Status == OdfConversionMappingStatus.Converted && mapping.Count == 6);
+        Assert.Empty(conversion.Report.ForFeature("paragraph-layout"));
+        XElement content = conversion.Value.Package.GetXml("content.xml").Root!;
+        // Items that count on share a list, and a deeper item belongs to the one above it.
+        XElement fourth = content.Descendants(OdfNamespaces.Text + "p").Single(static paragraph => paragraph.Value == "Fourth").Parent!;
+        Assert.StartsWith("Third", ((XElement)fourth.PreviousNode!).Value, StringComparison.Ordinal);
+        Assert.Equal(3, content.Descendants(OdfNamespaces.Text + "p").Single(static paragraph => paragraph.Value == "Deep").Ancestors(OdfNamespaces.Text + "list").Count());
+
+        using PowerPointDocument target = conversion.Value.ToPowerPoint();
+        IReadOnlyList<PowerPointParagraph> copies = target.Slides[0].TextBoxes.Single().Paragraphs;
+        Assert.Equal(box.Paragraphs.Select(Describe), copies.Select(Describe));
+        Assert.Equal(75, copies[1].BulletSizePercent);
+    }
+
+    [Fact]
+    public void ListsInTableCellsAreKeptInBothDirections() {
+        using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream());
+        PowerPointTable table = source.AddSlide(PowerPointSlideLayoutType.Blank).AddTable(1, 2);
+        table.GetCell(0, 0).SetBullets(new[] { "One", "Two" });
+        table.GetCell(0, 1).SetNumberedList(new[] { "Four", "Five" }, start: 4);
+
+        OdpDocument odp = source.ToOdp();
+        Assert.Equal(new[] { "One", "Two" }, odp.Slides[0].Shapes.OfType<OdpTable>().Single().Rows[0].Cells[0].Paragraphs.Select(static paragraph => paragraph.Text));
+        using PowerPointDocument target = odp.ToPowerPoint();
+        PowerPointTable copy = target.Slides[0].Tables.Single();
+        Assert.Equal(table.GetCell(0, 0).Paragraphs.Select(Describe), copy.GetCell(0, 0).Paragraphs.Select(Describe));
+        Assert.Equal(table.GetCell(0, 1).Paragraphs.Select(Describe), copy.GetCell(0, 1).Paragraphs.Select(Describe));
+    }
+
+    [Fact]
+    public void TextTakesItsSizeWeightAndLinkColorFromTheLayoutAndTheme() {
+        using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream());
+        PowerPointSlide slide = source.AddSlide(0, source.GetLayoutIndex("Title and Content"));
+        PowerPointTextBox title = slide.AddTextBox("Title", Box(20, 20));
+        title.PlaceholderType = PowerPointPlaceholderType.Title;
+        PowerPointTextBox body = slide.AddTextBox("First", Box(20, 120));
+        body.PlaceholderType = PowerPointPlaceholderType.Body;
+        body.PlaceholderIndex = 1;
+        body.AddParagraph("Second").Level = 1;
+        PowerPointTextBox links = slide.AddTextBox("Link", Box(20, 220));
+        links.Paragraphs[0].Runs[0].Hyperlink = new Uri("https://example.org/");
+        PowerPointTextRun red = links.AddParagraph("Red link").Runs[0];
+        red.Hyperlink = new Uri("https://example.org/");
+        red.Color = OfficeColor.Red;
+        red.HyperlinkUsesTextColor = true;
+
+        OdpTextBox[] boxes = source.ToOdp().Slides[0].Shapes.OfType<OdpTextBox>().ToArray();
+        OdpRun heading = boxes[0].Paragraphs[0].Runs.Single();
+        Assert.Equal((32D, true), (heading.FontSize!.Value.ToPoints(), heading.Bold));
+        double[] sizes = boxes[1].Paragraphs.Select(static paragraph => paragraph.Runs.Single().FontSize!.Value.ToPoints()).ToArray();
+        Assert.True(sizes[0] > sizes[1], string.Join(", ", sizes));
+        Assert.Equal(new OfficeColor?[] { OfficeColor.FromRgb(0x3F, 0x64, 0xD7), OfficeColor.Red },
+            boxes[2].Paragraphs.Select(static paragraph => paragraph.InlineNodes.Single().Hyperlink!.Color));
+    }
+
+    [Fact]
+    public void ListLabelsKeepTheirOwnColorSizeAndThemeFont() {
+        using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream());
+        PowerPointTextBox box = source.AddSlide(PowerPointSlideLayoutType.Blank).AddTextBox("Links", Box(20, 20));
+        PowerPointParagraph item = box.AddBullet("Link");
+        item.Runs[0].Hyperlink = new Uri("https://example.org/");
+        item.Runs[0].FontSize = OfficeLength.Points(12);
+        item.AddText(" and larger text").FontSize = OfficeLength.Points(24);
+        item.BulletSize = OfficeLength.Points(18);
+        item.BulletFontFamily = "+mj-lt";
+
+        OdpDocument odp = source.ToOdp();
+        XElement level = odp.Package.GetXml("content.xml").Descendants(OdfNamespaces.Text + "list-level-style-bullet").Single();
+        XElement label = level.Element(OdfNamespaces.Style + "text-properties")!;
+        Assert.Equal("#1b2433", ((string?)label.Attribute(OdfNamespaces.Fo + "color"))?.ToLowerInvariant());
+        Assert.Equal("150%", (string?)label.Attribute(OdfNamespaces.Fo + "font-size"));
+        Assert.False(string.IsNullOrEmpty((string?)label.Attribute(OdfNamespaces.Fo + "font-family")));
+
+        level.SetAttributeValue(OdfNamespaces.Text + "bullet-relative-size", "40%");
+        using PowerPointDocument target = odp.ToPowerPoint();
+        Assert.Equal(40, target.Slides[0].TextBoxes.Single().Paragraphs[1].BulletSizePercent);
+    }
+
+    [Fact]
+    public void TheWideLineUnderAHeaderRowIsWrittenForBothRows() {
+        using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream());
+        source.AddSlide(PowerPointSlideLayoutType.Blank).AddTable(3, 2);
+
+        using PowerPointDocument target = source.ToOdp().ToPowerPoint();
+        using var result = new PowerPointPptxFixture(target);
+        A.TableCellProperties[] cells = result.Package.PresentationPart!.SlideParts.First().Slide!.Descendants<A.TableCell>().Select(static cell => cell.TableCellProperties!).ToArray();
+        Assert.Equal((38100, 38100, 12700), (cells[0].BottomBorderLineProperties!.Width!.Value, cells[2].TopBorderLineProperties!.Width!.Value, cells[4].TopBorderLineProperties!.Width!.Value));
+    }
+
+    [Fact]
+    public void ACellThatSpansFarMoreThanItsTableIsConverted() {
+        using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream());
+        source.AddSlide(PowerPointSlideLayoutType.Blank).AddTable(2, 2).GetCell(0, 0).Text = "Wide";
+        using var fixture = new PowerPointPptxFixture(source);
+        A.TableCell cell = fixture.Package.PresentationPart!.SlideParts.First().Slide!.Descendants<A.TableCell>().First();
+        cell.GridSpan = int.MaxValue;
+        cell.RowSpan = int.MaxValue;
+
+        using PowerPointDocument loaded = fixture.Load();
+        OdpTable table = loaded.ToOdp().Slides[0].Shapes.OfType<OdpTable>().Single();
+        Assert.Equal((2, "Wide"), (table.Rows.Count, table.Cell(0, 0).Text));
+    }
+
+    [Fact]
+    public void FormattingOfATextBoxListStyleIsReportedOnlyWhereItIsLost() {
+        static OdfConversionReport Report(string level, bool cell) {
+            using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream());
+            PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);
+            if (cell) slide.AddTable(1, 1).GetCell(0, 0).Text = "Text";
+            else slide.AddTextBox("Text", Box(20, 20));
+            using var fixture = new PowerPointPptxFixture(source);
+            fixture.Package.PresentationPart!.SlideParts.First().Slide!.Descendants<A.ListStyle>().Single().InnerXml =
+                "<a:lvl1pPr xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" " + level + "</a:lvl1pPr>";
+            using PowerPointDocument loaded = fixture.Load();
+            return loaded.ConvertToOdpWithEvidence().Report;
+        }
+
+        OdfConversionReport box = Report("marL=\"914400\"><a:defRPr b=\"1\" sz=\"2400\"/>", cell: false);
+        Assert.Empty(box.ForFeature("text-typography").Concat(box.ForFeature("paragraph-layout")));
+        Assert.NotEmpty(Report("marL=\"0\"><a:defRPr spc=\"300\"/>", cell: false).ForFeature("text-typography"));
+        Assert.NotEmpty(Report("rtl=\"1\">", cell: false).ForFeature("paragraph-layout"));
+        Assert.NotEmpty(Report("marL=\"914400\">", cell: true).ForFeature("paragraph-layout"));
+    }
+
+    private static PowerPointParagraph Place(PowerPointParagraph paragraph, int level) {
+        paragraph.IndentStart = OfficeLength.Points(18 * (level + 1));
+        paragraph.FirstLineIndent = OfficeLength.Points(-18);
+        paragraph.SpacingBefore = OfficeLength.Points(6);
+        if (level > 0) paragraph.Level = level;
+        return paragraph;
+    }
+
+    private static string Describe(PowerPointParagraph paragraph) => string.Join("|", paragraph.Text, paragraph.Level ?? 0, paragraph.BulletCharacter, paragraph.NumberingScheme,
+        paragraph.IsNumbered ? paragraph.NumberingStartAt ?? 1 : 0, Points(paragraph.IndentStart), Points(paragraph.FirstLineIndent), Points(paragraph.SpacingBefore),
+        Points(paragraph.SpacingAfter), paragraph.LineSpacing?.MultipleValue ?? 1D);
+
+    private static double Points(OfficeLength? length) => Math.Round(length?.ToPoints() ?? 0D, 2);
+
+    [Fact]
     public void LinksAndDoubleBordersOfAStyledTableAreKeptInBothDirections() {
         using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream());
         PowerPointTable table = source.AddSlide(PowerPointSlideLayoutType.Blank).AddTable(2, 2);
         table.GetCell(0, 0).Text = "Header";
         table.GetCell(0, 0).Paragraphs[0].Runs[0].Hyperlink = new Uri("https://example.org/");
+        table.GetCell(0, 0).Paragraphs[0].Runs[0].HyperlinkUsesTextColor = true;
         using var fixture = new PowerPointPptxFixture(source);
         fixture.Package.PresentationPart!.SlideParts.First().Slide!.Descendants<A.TableCell>().Last().TableCellProperties = new A.TableCellProperties(
             new A.LeftBorderLineProperties(new A.SolidFill(new A.RgbColorModelHex { Val = "FF0000" })) { Width = 38100, CompoundLineType = A.CompoundLineValues.Double });

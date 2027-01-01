@@ -18,7 +18,7 @@ namespace OfficeIMO.Tests.Pdf;
 public sealed class PdfPowerPointPageLayoutTests {
     private const string Drawing = "http://schemas.openxmlformats.org/drawingml/2006/main";
     private const string Fonts = "/Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >> " +
-        "/F2 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding << /Type /Encoding /Differences [97 /afii10087 /afii10077 /afii10071] >> >> >>";
+        "/F2 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding << /Type /Encoding /Differences [97 /afii10087 /afii10077 /afii10071 /u1D400] >> >> >>";
 
     [Fact]
     public void ObjectsStackInThePaintingOrderAndAPageWideFillBecomesTheBackground() {
@@ -193,8 +193,8 @@ public sealed class PdfPowerPointPageLayoutTests {
 
     [Fact]
     public void WordsWithUnderlinesOfTheirOwnKeepTheSpaceBesideTextThatIsCutOffAndABarStays() {
-        // The clip cuts through the last word, which has its own colour and is left out. The bar has the colour of the words above it.
-        using PowerPointDocument deck = Convert(Build("0 g BT /F1 10 Tf 20 170 Td (Red Blue) Tj ET q 66 165 6 20 re W n 0 1 0 rg BT /F1 10 Tf 64 170 Td (hidden) Tj ET Q " +
+        // The clip cuts through the last word, which is left out. The bar has the colour of the words above it.
+        using PowerPointDocument deck = Convert(Build("0 g BT /F1 10 Tf 20 170 Td (Red Blue) Tj ET q 66 165 6 20 re W n BT /F1 10 Tf 64 170 Td (hidden) Tj ET Q " +
             "1 0 0 rg 20 168.3 18.3 0.6 re f 0 0 1 rg 41.1 168.3 20 0.6 re f 0 g 0 G BT /F1 10 Tf 20 100 Td (Barred words) Tj ET 1.9 w 20 98.3 m 79 98.3 l S", string.Empty));
 
         PowerPointSlide slide = Assert.Single(deck.Slides);
@@ -204,6 +204,42 @@ public sealed class PdfPowerPointPageLayoutTests {
         PowerPointTextBox barred = Assert.Single(slide.TextBoxes, static box => box.Text == "Barred words");
         Assert.All(barred.Paragraphs.SelectMany(static paragraph => paragraph.Runs), static run => Assert.False(run.Underline));
         Assert.Single(slide.Shapes.OfType<PowerPointAutoShape>());
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(">> /UserUnit 2 /PieceInfo <<")]
+    public void WordsAfterTextThatIsCutOffStayWhereTheyAre(string pageEntries) {
+        using PowerPointDocument deck = Convert(Build("0 g q 20 165 6 20 re W n BT /F1 10 Tf 20 170 Td (hidden) Tj ET Q BT /F1 10 Tf 54 170 Td (Shown) Tj ET", pageEntries));
+
+        PowerPointTextBox box = Assert.Single(Assert.Single(deck.Slides).TextBoxes);
+        Assert.Equal("Shown", box.Text);
+        Assert.InRange(box.Left.ToPoints() / deck.SlideSize.Width.ToPoints() * 300D, 53D, 55D);
+    }
+
+    [Fact]
+    public void ALineInTheColourOfTheTextStaysWhereItShowsThroughAndMarksTheWordsOfATable() {
+        using PowerPointDocument faint = Convert(Build("0 g BT /F1 10 Tf 20 170 Td (Faint words) Tj ET /Half gs 20 168.3 24 0.6 re f", "/ExtGState << /Half << /ca 0.5 >> >>"));
+        PowerPointSlide slide = Assert.Single(faint.Slides);
+        Assert.Single(slide.Shapes.OfType<PowerPointAutoShape>());
+        Assert.All(Assert.Single(slide.TextBoxes).Paragraphs.SelectMany(static paragraph => paragraph.Runs), static run => Assert.False(run.Underline));
+
+        var content = new StringBuilder("0 g 0 G 0.5 w ");
+        foreach (int y in new[] { 60, 90, 120, 150 }) content.Append($"20 {y} m 260 {y} l S ");
+        foreach (int x in new[] { 20, 140, 260 }) content.Append($"{x} 60 m {x} 150 l S ");
+        for (int cell = 0; cell < 6; cell++) content.Append($"BT /F1 10 Tf {30 + cell % 2 * 120} {132 - cell / 2 * 30} Td (Cell {cell}) Tj ET ");
+        using PowerPointDocument deck = Convert(Build(content + "1.9 w 30 130.3 m 55.5 130.3 l S", string.Empty));
+        PowerPointTable table = Assert.Single(Assert.Single(deck.Slides).Tables);
+        Assert.All(table.GetCell(0, 0).Runs, static run => Assert.True(run.Underline));
+        Assert.All(table.GetCell(0, 1).Runs, static run => Assert.False(run.Underline));
+    }
+
+    [Fact]
+    public void ALineThatEndsInsideACharacterOfTwoHalvesKeepsTheCharacter() {
+        using PowerPointDocument deck = Convert(Build("0 g BT /F2 20 Tf 20 100 Td (ddd) Tj ET 20 97 5.5 0.8 re f", string.Empty));
+
+        PowerPointTextBox box = Assert.Single(Assert.Single(deck.Slides).TextBoxes);
+        Assert.Equal("\U0001D400\U0001D400\U0001D400", string.Concat(box.Paragraphs.SelectMany(static paragraph => paragraph.Runs).Select(static run => run.Text)));
     }
 
     [Fact]

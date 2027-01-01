@@ -588,7 +588,7 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
             .Descendants<Shape>().Single();
         A.ListStyle listStyle = shape.TextBody!.GetFirstChild<A.ListStyle>()
             ?? shape.TextBody.AppendChild(new A.ListStyle());
-        listStyle.Append(new A.Level1ParagraphProperties { LeftMargin = 457200 });
+        listStyle.Append(new A.Level1ParagraphProperties { RightMargin = 457200 });
 
         using PowerPointDocument loaded = fixture.Load();
         AssertPowerPointLoss(loaded, "paragraph-layout");

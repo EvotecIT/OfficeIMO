@@ -13,4 +13,4 @@ Open work for exporting and converting presentations. The [PowerPoint support ma
 
 ## OpenDocument conversion
 
-- **PowerPoint and ODP**: Write bullets, numbering, paragraph spacing and indents, and text that shrinks to fit its box. Carry over more fields, notes formatting, master layout, advanced shapes, media and animation timing. Check with files from several producers, and report every loss under strict conversion.
+- **PowerPoint and ODP**: Write text that shrinks to fit its box, picture bullets, right margins and tab stops. Carry over more fields, notes formatting, master layout, advanced shapes, media and animation timing. Check with files from several producers, and report every loss under strict conversion.
