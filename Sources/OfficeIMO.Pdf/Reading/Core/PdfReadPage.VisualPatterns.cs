@@ -584,8 +584,9 @@ public sealed partial class PdfReadPage {
 
         var spans = new List<PdfTextSpan>();
         var drawingScopes = new List<TextContentParser.DrawingScope>();
-        Dictionary<string, Func<byte[], int, string>> decoders = ResourceResolver.GetBudgetedFontDecodersForForm(stream.Dictionary, _objects);
-        Dictionary<string, Func<byte[], double>> widthProviders = ResourceResolver.GetFontWidthProviders(stream.Dictionary, _objects);
+        PdfFontResourceSet ownFonts = GetOwnFontResources(stream.Dictionary, pageContentBudget.CancellationToken);
+        Dictionary<string, Func<byte[], int, string>> decoders = ownFonts.Decoders;
+        Dictionary<string, Func<byte[], double>> widthProviders = ownFonts.WidthProviders;
         Dictionary<string, PdfFontResource> fonts = _fontResourceCache.GetFonts(resources, _objects, forDrawing: true, pageContentBudget.CancellationToken);
         string transformedContent = WrapContentWithTransform(content, transform, out int transformedOffset);
         CollectTextAndForms(

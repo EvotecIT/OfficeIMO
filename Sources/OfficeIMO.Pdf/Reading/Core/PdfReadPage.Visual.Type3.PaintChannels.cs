@@ -158,7 +158,7 @@ public sealed partial class PdfReadPage {
                 contentTransform: formTransform);
 
             Dictionary<string, PdfFontResource> fonts = _fontResourceCache.GetFonts(resources, _objects, forDrawing: true, pageContentBudget.CancellationToken);
-            Dictionary<string, Func<byte[], double>> widthProviders = ResourceResolver.GetFontWidthProvidersForResources(resources, _objects);
+            Dictionary<string, Func<byte[], double>> widthProviders = _fontResourceCache.GetOrCreate(resources, _objects).WidthProviders;
             foreach (PdfPageXObjectInvocation invocation in PdfPageXObjectInvocationParser.Parse(
                          content,
                          formTransform,

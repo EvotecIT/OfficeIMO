@@ -475,8 +475,11 @@ public sealed partial class PdfReadPage {
                     pageContentBudget,
                     textClippingBudget,
                     textClippingBudget);
-            Dictionary<string, PdfFontResource> fonts = ResourceResolver.GetFontsForResources(resources, _objects);
-            Dictionary<string, Func<byte[], double>> widthProviders = ResourceResolver.GetFontWidthProvidersForResources(resources, _objects);
+            PdfFontResourceSet fontResources = GlyphProgramCanUseFonts(content) || content.Contains("Tf")
+                ? _fontResourceCache.GetOrCreate(resources, _objects)
+                : PdfFontResourceCache.Empty;
+            Dictionary<string, PdfFontResource> fonts = fontResources.Fonts;
+            Dictionary<string, Func<byte[], double>> widthProviders = fontResources.WidthProviders;
             PdfPageInvokedResourceNames invokedResources = GetInvokedResourceNames(
                 content, resources, pageContentBudget.CancellationToken.ThrowIfCancellationRequested);
             Dictionary<string, PdfPageColorSpace> colorSpaces = GetColorSpaceResources(resources, invokedResources.ColorSpaces, pageContentBudget);
