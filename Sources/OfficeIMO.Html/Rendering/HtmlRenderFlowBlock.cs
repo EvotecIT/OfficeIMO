@@ -230,6 +230,9 @@ internal sealed partial class HtmlRenderFlowBlock {
     /// <summary>Outer block advance before physical column-page projection, when available.</summary>
     internal double? UnfragmentedHeight { get; set; }
 
+    /// <summary>The vertical margins inside the height of a measured block, with those of its content that collapse through it.</summary>
+    internal double MeasuredMargins { get; set; }
+
     /// <summary>Where the first content of columns ends. Columns continue on the next page after it, whatever stands beside it.</summary>
     internal double? FirstColumnContentExtent { get; set; }
 

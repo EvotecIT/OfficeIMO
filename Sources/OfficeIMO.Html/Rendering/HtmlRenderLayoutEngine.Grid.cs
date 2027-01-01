@@ -103,7 +103,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         foreach (GridItem item in items) {
             CheckCancellation();
             double cellWidth = columns.SpanSize(item.Column, item.ColumnSpan);
-            ApplyInitialGridItemWidth(item, style, cellWidth);
+            ApplyInitialGridItemWidth(item, style, cellWidth, depth + 1);
             item.Block = LayoutGridItem(item, Math.Max(1D, cellWidth), style, depth + 1, columns, columnLineNames, rowLineNames: rowLineNames);
         }
 
@@ -528,8 +528,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return sizes;
     }
 
-    private void ApplyInitialGridItemWidth(GridItem item, HtmlRenderBoxStyle containerStyle, double cellWidth) {
+    private void ApplyInitialGridItemWidth(GridItem item, HtmlRenderBoxStyle containerStyle, double cellWidth, int depth) {
         ResolveGridItemPercentages(item.Item, cellWidth);
+        if (item.Item.Element != null) item.Item.Style = ResolveIntrinsicWidths(item.Item.Element,
+            _styleResolver.ResolveIntrinsicWidthPercentages(item.Item.Element, item.Item.Style, cellWidth), cellWidth, depth);
         string alignment = ResolveGridItemAlignment(item, item.Item.Style.JustifySelf, containerStyle.JustifyItems);
         double targetWidth = alignment == "stretch" && !item.HasExplicitWidth && !HasHorizontalAutoMargin(item.Item.Style)
             ? cellWidth

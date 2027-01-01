@@ -85,6 +85,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double intrinsicHeight,
         bool hasIntrinsicSize,
         bool useLayoutUnits = true) {
+        style = ResolveReplacedIntrinsicLimits(style, intrinsicWidth, intrinsicHeight, hasIntrinsicSize, useLayoutUnits);
         double intrinsicRatio = intrinsicWidth / intrinsicHeight;
         bool useAuthoredRatio = style.AspectRatio.HasValue && (!style.AspectRatioPrefersIntrinsic || !hasIntrinsicSize);
         double preferredRatio = useAuthoredRatio ? style.AspectRatio!.Value : intrinsicRatio;
@@ -127,6 +128,32 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return useLayoutUnits
             ? new ReplacedContentSize(ResolveUsedReplacedDimension(width), ResolveUsedReplacedDimension(height))
             : new ReplacedContentSize(Math.Max(0.01D, width), Math.Max(0.01D, height));
+    }
+
+    /// <summary>A content-based limit of an image is the size that the image has without a size in that direction.</summary>
+    private HtmlRenderBoxStyle ResolveReplacedIntrinsicLimits(HtmlRenderBoxStyle style, double intrinsicWidth, double intrinsicHeight,
+        bool hasIntrinsicSize, bool useLayoutUnits) {
+        bool width = style.IntrinsicMinWidth.HasValue || style.IntrinsicMaxWidth.HasValue;
+        bool height = style.IntrinsicMinHeight || style.IntrinsicMaxHeight;
+        if (!width && !height) return style;
+        HtmlRenderBoxStyle resolved = style.Clone();
+        resolved.IntrinsicMinWidth = resolved.IntrinsicMaxWidth = null;
+        resolved.IntrinsicMinHeight = resolved.IntrinsicMaxHeight = false;
+        HtmlRenderBoxStyle unlimited = resolved.Clone();
+        if (width) {
+            double content = ResolveReplacedContentSize(WithoutWidthConstraints(unlimited), intrinsicWidth, intrinsicHeight, hasIntrinsicSize, useLayoutUnits).Width
+                + (style.BorderBox ? style.HorizontalInsets : 0D);
+            if (style.IntrinsicMinWidth.HasValue) resolved.MinWidth = content;
+            if (style.IntrinsicMaxWidth.HasValue) resolved.MaxWidth = content;
+        }
+        if (height) {
+            unlimited.ExplicitHeight = unlimited.MinHeight = unlimited.MaxHeight = null;
+            double content = ResolveReplacedContentSize(unlimited, intrinsicWidth, intrinsicHeight, hasIntrinsicSize, useLayoutUnits).Height
+                + (style.BorderBox ? style.VerticalInsets : 0D);
+            if (style.IntrinsicMinHeight) resolved.MinHeight = content;
+            if (style.IntrinsicMaxHeight) resolved.MaxHeight = content;
+        }
+        return resolved;
     }
 
     private ReplacedObjectPlacement ResolveReplacedObjectPlacement(

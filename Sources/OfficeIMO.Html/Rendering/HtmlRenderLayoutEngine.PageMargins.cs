@@ -44,7 +44,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     }
                     continue;
                 }
-                if (box.Font.Size <= 0D && !box.Typography.HasPageMarginIntrinsicHeights) {
+                if (box.Font.Size <= 0D && !box.Typography.HasIntrinsicHeights) {
                     AppendEmptyPageMarginBox(visuals, page, box, axisBounds);
                     continue;
                 }

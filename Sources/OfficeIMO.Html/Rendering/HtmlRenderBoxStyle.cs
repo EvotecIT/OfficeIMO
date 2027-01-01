@@ -79,8 +79,8 @@ internal sealed class HtmlRenderBoxStyle {
             : null;
     // Flex/grid stretching supplies a used height without changing the authored auto-height contract.
     internal bool AutoHeightLayoutStretch;
-    internal bool HasPageMarginIntrinsicHeights => PageMarginIntrinsicHeight
-        || PageMarginIntrinsicMinHeight || PageMarginIntrinsicMaxHeight;
+    internal bool HasIntrinsicHeights => IntrinsicHeight
+        || IntrinsicMinHeight || IntrinsicMaxHeight;
     internal bool BorderBox;
     internal bool PreserveWhitespace;
     // white-space: pre-line keeps segment breaks while other white space collapses.
@@ -235,9 +235,9 @@ internal sealed class HtmlRenderBoxStyle {
     internal bool MaxWidthUsesPercentage { get => _sizing.MaxWidthUsesPercentage; set { if (!(_sizing.MaxWidthUsesPercentage == value)) MutableSizing().MaxWidthUsesPercentage = value; } }
     internal double? MinHeight { get => _sizing.MinHeight; set { if (!(SameValue(_sizing.MinHeight, value))) MutableSizing().MinHeight = value; } }
     internal double? MaxHeight { get => _sizing.MaxHeight; set { if (!(SameValue(_sizing.MaxHeight, value))) MutableSizing().MaxHeight = value; } }
-    internal bool PageMarginIntrinsicHeight { get => _sizing.PageMarginIntrinsicHeight; set { if (!(_sizing.PageMarginIntrinsicHeight == value)) MutableSizing().PageMarginIntrinsicHeight = value; } }
-    internal bool PageMarginIntrinsicMinHeight { get => _sizing.PageMarginIntrinsicMinHeight; set { if (!(_sizing.PageMarginIntrinsicMinHeight == value)) MutableSizing().PageMarginIntrinsicMinHeight = value; } }
-    internal bool PageMarginIntrinsicMaxHeight { get => _sizing.PageMarginIntrinsicMaxHeight; set { if (!(_sizing.PageMarginIntrinsicMaxHeight == value)) MutableSizing().PageMarginIntrinsicMaxHeight = value; } }
+    internal bool IntrinsicHeight { get => _sizing.IntrinsicHeight; set { if (!(_sizing.IntrinsicHeight == value)) MutableSizing().IntrinsicHeight = value; } }
+    internal bool IntrinsicMinHeight { get => _sizing.IntrinsicMinHeight; set { if (!(_sizing.IntrinsicMinHeight == value)) MutableSizing().IntrinsicMinHeight = value; } }
+    internal bool IntrinsicMaxHeight { get => _sizing.IntrinsicMaxHeight; set { if (!(_sizing.IntrinsicMaxHeight == value)) MutableSizing().IntrinsicMaxHeight = value; } }
     internal bool IntrinsicColumnHeightAllocation { get => _sizing.IntrinsicColumnHeightAllocation; set { if (!(_sizing.IntrinsicColumnHeightAllocation == value)) MutableSizing().IntrinsicColumnHeightAllocation = value; } }
     private TextValues _text = TextValues.Default;
     private TextValues MutableText() {
@@ -538,11 +538,10 @@ internal sealed class HtmlRenderBoxStyle {
         internal bool MaxWidthUsesPercentage;
         internal double? MinHeight;
         internal double? MaxHeight;
-        // Horizontal page-margin block-axis keywords use the laid-out content height.
-        // Ordinary element sizing retains its separate intrinsic-height contract.
-        internal bool PageMarginIntrinsicHeight;
-        internal bool PageMarginIntrinsicMinHeight;
-        internal bool PageMarginIntrinsicMaxHeight;
+        // min-content, max-content and fit-content are all the laid-out content height in the block axis.
+        internal bool IntrinsicHeight;
+        internal bool IntrinsicMinHeight;
+        internal bool IntrinsicMaxHeight;
         // A flex/grid allocation equal to the intrinsic column height still needs
         // its definite percentage basis, but may fragment at physical page bands.
         internal bool IntrinsicColumnHeightAllocation;

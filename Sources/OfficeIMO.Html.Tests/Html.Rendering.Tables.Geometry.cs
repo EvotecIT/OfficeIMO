@@ -249,7 +249,7 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("max-height", "min-content")]
     public void HtmlTableGeometry_IntrinsicBoxSizingFallbackCannotSatisfyNoLoss(string property, string value) {
         string html = TableGeometrySource("<style>.sized{--sizing:" + value + ";" + property + ":var(--sizing)}</style>"
-            + "<div class='sized'>Intrinsic text</div>");
+            + "<div class='sized' style='height:80px;writing-mode:vertical-rl'>Intrinsic text</div>");
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, TableGeometryOptions());
         HtmlDiagnostic diagnostic = Assert.Single(rendered.NativeDiagnostics, item => item.Code == HtmlRenderDiagnosticCodes.IntrinsicSizeUnsupported);
 
@@ -263,14 +263,14 @@ public sealed partial class HtmlRenderingTests {
 
     [Fact]
     public void HtmlTableGeometry_DirectIntrinsicDeclarationsReportOneLossPerElement() {
-        string html = TableGeometrySource("<div id='intrinsic' style='width:MAX-content;min-height:min-content;max-width:fit-content(100px)'>Text</div>");
+        string html = TableGeometrySource("<div id='intrinsic' style='width:MAX-content;min-height:min-content;max-height:fit-content(100px);writing-mode:vertical-rl'>Text</div>");
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, TableGeometryOptions());
         HtmlDiagnostic diagnostic = Assert.Single(rendered.NativeDiagnostics, item => item.Code == HtmlRenderDiagnosticCodes.IntrinsicSizeUnsupported);
 
         Assert.Equal("div#intrinsic", diagnostic.Source);
         Assert.DoesNotContain("width=max-content", diagnostic.Detail);
         Assert.Contains("min-height=min-content", diagnostic.Detail);
-        Assert.DoesNotContain("max-width=fit-content(100px)", diagnostic.Detail);
+        Assert.Contains("max-height=fit-content(100px)", diagnostic.Detail);
         Assert.True(rendered.HasLoss);
     }
 

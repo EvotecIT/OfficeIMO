@@ -16,18 +16,21 @@ internal sealed partial class HtmlRenderStyleResolver {
             string value = computed.GetValue(property).Trim();
             if (property == "width" && style.IntrinsicWidth.HasValue
                 || property == "min-width" && style.IntrinsicMinWidth.HasValue
-                || property == "max-width" && style.IntrinsicMaxWidth.HasValue) continue;
-            if (value.Equals("min-content", StringComparison.OrdinalIgnoreCase)
-                || value.Equals("max-content", StringComparison.OrdinalIgnoreCase)
-                || value.Equals("fit-content", StringComparison.OrdinalIgnoreCase)
-                || value.StartsWith("fit-content(", StringComparison.OrdinalIgnoreCase)) {
+                || property == "max-width" && style.IntrinsicMaxWidth.HasValue
+                || property == "height" && style.IntrinsicHeight
+                || property == "min-height" && style.IntrinsicMinHeight
+                || property == "max-height" && style.IntrinsicMaxHeight) continue;
+            if (IsIntrinsicSize(value)) {
                 (details ??= new List<string>()).Add(property + "=" + value.ToLowerInvariant());
             }
         }
-        if (details == null || !_reportedIntrinsicDimensions.Add(element)) return;
-        _diagnostics.Add("OfficeIMO.Html", HtmlRenderDiagnosticCodes.IntrinsicSizeUnsupported,
-            "An intrinsic box-size value used auto sizing or omitted its minimum or maximum constraint.",
-            OfficeDiagnosticSeverity.Warning, DescribeSource(element), string.Join(";", details), OfficeConversionLossKind.Approximation);
+        if (details != null) ReportUnsupportedIntrinsicDimensions(element, string.Join(";", details));
     }
 
+    internal void ReportUnsupportedIntrinsicDimensions(IElement element, string detail) {
+        if (!_reportedIntrinsicDimensions.Add(element)) return;
+        _diagnostics.Add("OfficeIMO.Html", HtmlRenderDiagnosticCodes.IntrinsicSizeUnsupported,
+            "An intrinsic box-size value used auto sizing or omitted its minimum or maximum constraint.",
+            OfficeDiagnosticSeverity.Warning, DescribeSource(element), detail, OfficeConversionLossKind.Approximation);
+    }
 }

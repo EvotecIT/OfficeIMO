@@ -51,9 +51,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // Page and continuation reflow can enter here with a fresh style,
         // bypassing normal child placement and its auto-margin preparation.
         if (style.HasIntrinsicWidths && !style.IntrinsicWidthsResolved) {
-            style = ResolveOrdinaryIntrinsicWidths(element, style, containingWidth, depth);
+            style = ResolveIntrinsicWidths(element, style, containingWidth, depth);
             style = ResolveNormalFlowHorizontalAutoMargins(element, style, containingWidth);
         }
+        // Keeps what nested height limits measured until this box is laid out with the result.
+        using HeightLimitScope? heightMeasurements = HasContentHeightLimits(element, style) ? new HeightLimitScope(this) : null;
+        style = ResolveIntrinsicHeightLimits(element, style, containingWidth, parentStyle, depth);
         style = ResolveColumnFragmentStyle(element, PrepareButtonChildStyle(element, style));
         if (UsesButtonChildLayout(element) && !style.ExplicitWidth.HasValue) {
             // A native button remains intrinsically sized with display:block.

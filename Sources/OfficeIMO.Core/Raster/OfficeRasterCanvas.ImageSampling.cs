@@ -43,12 +43,21 @@ internal sealed partial class OfficeRasterCanvas {
                 double fy = (py + 0.5D - top) / (bottom - top);
                 double v = flipY ? 1D - fy : fy;
                 (int First, int Second, double Weight) row = LocateTexels((sourceTop + v * sourceHeight) * image.Height, image.Height, bilinear);
+                // Opaque pixels that no clip touches replace the target, as BlendPixel does for each of them.
+                int openLeft = x0, openRight = x1 - 1;
+                if (_image == null || _clipRegion != null && !_clipRegion.TryGetUnclippedColumns(py, ref openLeft, ref openRight)) openRight = openLeft - 1;
                 for (int index = 0; index < columns.Length; index++) {
                     (int First, int Second, double Weight) column = columns[index];
-                    BlendPixel(x0 + index, py, bilinear
+                    OfficeColor color = bilinear
                         ? InterpolateTexels(image.PixelBuffer, row.First * image.Width, row.Second * image.Width,
                             column.First, column.Second, column.Weight, row.Weight)
-                        : image.GetPixel(column.First, row.First));
+                        : image.GetPixel(column.First, row.First);
+                    int x = x0 + index;
+                    if (color.A == 255 && x >= openLeft && x <= openRight) {
+                        WritePixel(_image!.PixelBuffer, (py * _image.Width + x) * 4, (uint)(color.R | color.G << 8 | color.B << 16) | 0xFF000000U);
+                    } else {
+                        BlendPixel(x, py, color);
+                    }
                 }
             }
             return;

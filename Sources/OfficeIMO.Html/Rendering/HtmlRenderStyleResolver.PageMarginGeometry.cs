@@ -33,9 +33,9 @@ internal sealed partial class HtmlRenderStyleResolver {
             style.ExplicitHeight = ReadPageMarginHeight("height", out bool intrinsicHeight);
             style.MinHeight = ReadPageMarginHeight("min-height", out bool intrinsicMinHeight);
             style.MaxHeight = ReadPageMarginHeight("max-height", out bool intrinsicMaxHeight);
-            style.PageMarginIntrinsicHeight = intrinsicHeight;
-            style.PageMarginIntrinsicMinHeight = intrinsicMinHeight;
-            style.PageMarginIntrinsicMaxHeight = intrinsicMaxHeight;
+            style.IntrinsicHeight = intrinsicHeight;
+            style.IntrinsicMinHeight = intrinsicMinHeight;
+            style.IntrinsicMaxHeight = intrinsicMaxHeight;
             ApplyAutoMargins(computed, style);
             ApplyMarginLength(computed.GetValue("margin-left"), stripWidth, style.Font.Size, ref style.MarginLeft);
             ApplyMarginLength(computed.GetValue("margin-right"), stripWidth, style.Font.Size, ref style.MarginRight);
