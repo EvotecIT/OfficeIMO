@@ -60,7 +60,9 @@ internal static partial class TextContentParser {
             double along = Along(x, y), endAlong = Along(endX, endY);
             double normal = Normal(x, y), endNormal = Normal(endX, endY);
             bool advances = endAlong - along > 0.0001D;
-            if (Math.Abs(normal) > size * Math.Sqrt(transform.C * transform.C + transform.D * transform.D) * 1.2D || !advances && !undecodable && !OfficeTextElements.ContainsCombiningMark(paintedText) || !IsFinite(along) || !IsFinite(endAlong) ||
+            double reach = size * Math.Sqrt(transform.C * transform.C + transform.D * transform.D) * 1.2D;
+            if (Math.Abs(normal) > reach || !advances && !undecodable && !OfficeTextElements.ContainsCombiningMark(paintedText) ||
+                !IsFinite(along) || !IsFinite(endAlong) ||
                 !IsFinite(normal) || !IsFinite(endNormal) || Math.Abs(endNormal - normal) > 0.0001D ||
                 endAlong < along - 0.0001D) {
                 L._logicalBaselineRejected = true;
