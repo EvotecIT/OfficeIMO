@@ -36,13 +36,18 @@ internal static partial class PowerPointSlideImageRenderer {
         var budget = new PowerPointEmbeddedImageReadBudget(maximumImageBytes, maximumImageBytes);
         PowerPointShapePaintContext context = CreatePaintContext(shape, 0D, 0D, new List<OfficeDiagnostic>(), budget.Read, default, budget.Recolor);
         try {
-            if (shape is PowerPointGroupShape group) return CreateGroupEffectsDrawing(group, width, height, context, new PowerPointImageExportOptions(), budget, 0);
+            if (shape is PowerPointGroupShape group) return CreateGroupEffectsDrawing(group, width, height, context, new PowerPointImageExportOptions(), budget, 0, part);
             if (shape is not PowerPointImage picture) {
                 // The letters cast effects too when the fill lets them through.
-                OfficeDrawing? text = part == PowerPointDrawnPart.EffectsBelow && shape is PowerPointTextBox box && !string.IsNullOrEmpty(ResolvePowerPointDisplayText(box))
+                OfficeDrawing? Text() => shape is PowerPointTextBox box && !string.IsNullOrEmpty(ResolvePowerPointDisplayText(box))
                     ? CreateFittedTextBoxDrawing(box, width, height, context.Diagnostics, box.OwnerSlide == null ? default : GetSlideColorScheme(box.OwnerSlide),
                         OfficeDrawingTextLayout.CreateMetrics((OfficeFontFaceCollection?)null).MeasureText, null, default, context.ScaleX, context.ScaleY, context) : null;
-                return CreateShapeDrawing(shape, width, height, context, out _, text: text, drawn: part);
+                OfficeDrawing? text = part == PowerPointDrawnPart.EffectsBelow ? Text() : null;
+                OfficeDrawing? drawing = CreateShapeDrawing(shape, width, height, context, out _, text: text, drawn: part);
+                if (part == PowerPointDrawnPart.Body || !(shape.FillForExport(out _, out _, out _) is var fill && (fill.IsNone || fill.Is(D, "noFill")))) return drawing;
+                context.DrawsOnlyBelowLetters = true;
+                if (Text() is not { Elements.Count: > 0 } below) return drawing;
+                return drawing == null ? below : new OfficeDrawing(width, height).AddDrawingForClippedRendering(drawing, 0D, 0D, null).AddDrawingForClippedRendering(below, 0D, 0D, null);
             }
             byte[] bytes = picture.GetImageBytes(budget.Read);
             if (bytes.Length == 0) return null;

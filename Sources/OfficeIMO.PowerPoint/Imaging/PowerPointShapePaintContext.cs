@@ -31,6 +31,9 @@ internal sealed class PowerPointShapePaintContext {
     /// <summary>Whether a group turns or mirrors the shape.</summary>
     internal bool HasTransformedAncestor { get; set; }
 
+    /// <summary>Whether text only shows what lies below letters of one color: their outlines, shadows and glows.</summary>
+    internal bool DrawsOnlyBelowLetters { get; set; }
+
     /// <summary>The decoder of the caller for pictures that are drawn before the export itself.</summary>
     internal IOfficeRasterImageCodec? ImageCodec { get; set; }
 

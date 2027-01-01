@@ -566,11 +566,9 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode preset = shapeProperties.AddA("prstGeom").Set("prst", geometry);
             preset.AddA("avLst");
             if (geometry == "line") shapeProperties.AddA("noFill");
-            LegacyPptShapeGeometryMapper.ApplyExactPresetAdjustments(source.OfficeArtShapeType,
-                source.Geometry, preset);
             ApplyLegacyShapeStyle(ownerPart, shapeProperties, source);
             ApplyLegacyShapeTransform(transform, source);
-            if (source.Freeform is { } freeform) OfficeDrawingGeometryWriter.SetCustomGeometry(shapeProperties, freeform.Width, freeform.Height, freeform.Paths, freeform.TextArea);
+            LegacyPptShapeGeometryMapper.Apply(source, shapeProperties);
 
             if (source.Kind == LegacyPptShapeKind.TextBox) {
                 bool hasRichText = LegacyPptTextProjection.HasRichText(source.TextBody);
@@ -633,8 +631,7 @@ namespace OfficeIMO.PowerPoint {
             AppendLegacyBoundsTransform(transform, source);
             OfficeXmlNode preset = properties.AddA("prstGeom").Set("prst", geometry);
             preset.AddA("avLst");
-            LegacyPptShapeGeometryMapper.ApplyExactPresetAdjustments(source.OfficeArtShapeType,
-                source.Geometry, preset);
+            LegacyPptShapeGeometryMapper.Apply(source, properties);
             ApplyLegacyShapeStyle(ownerPart, properties, source);
             ApplyLegacyShapeTransform(transform, source);
             return connector;

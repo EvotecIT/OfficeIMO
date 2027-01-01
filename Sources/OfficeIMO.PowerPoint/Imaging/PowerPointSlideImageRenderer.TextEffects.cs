@@ -50,7 +50,9 @@ internal static partial class PowerPointSlideImageRenderer {
                 OfficeConversionLossKind.Approximation, "powerpoint-text-effects-approximated");
             paints.Clear();
         }
-        if (paints.Count == 0) return layOut(null, frame, false);
+        // Letters without a fill get the color of their outline there, which would hide what lies below them.
+        if (context.DrawsOnlyBelowLetters) paints.RemoveAll(static paint => paint.Fill.Is(D, "noFill"));
+        if (paints.Count == 0) return context.DrawsOnlyBelowLetters ? new OfficeDrawing(width, height) : layOut(null, frame, false);
 
         var below = new OfficeDrawing(width, height);
         var above = new OfficeDrawing(width, height);
@@ -78,6 +80,7 @@ internal static partial class PowerPointSlideImageRenderer {
                 letters == null ? PowerPointDrawnPart.EffectsBelow : PowerPointDrawnPart.All);
         }
 
+        if (context.DrawsOnlyBelowLetters) return below.AddDrawingForClippedRendering(above, 0D, 0D, null);
         OfficeDrawing text = outlined.Count == 0 ? layOut(null, frame, false)
             : layOut(run => run.Paint is TextPaint paint && outlined.Contains(paint.Key) ? OfficeColor.Transparent : run.Color, frame, false);
         return below.AddDrawingForClippedRendering(text, 0D, 0D, null).AddDrawingForClippedRendering(above, 0D, 0D, null);

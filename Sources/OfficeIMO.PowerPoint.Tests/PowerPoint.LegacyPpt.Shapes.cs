@@ -577,15 +577,17 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void NormalLoad_ProjectsOnlyProvenExactPresetAdjustments() {
+        public void NormalLoad_ProjectsPresetAdjustments() {
             using PowerPointDocument presentation = PowerPointDocument.Load(
                 AdjustedShapesFixturePath);
             PowerPointSlide slide = Assert.Single(presentation.Slides);
 
             Assert.Equal("val 30000", GetAdjustmentFormula(slide, "Round", "adj"));
             Assert.Equal("val 40000", GetAdjustmentFormula(slide, "Donut", "adj"));
-            Assert.Null(GetAdjustmentFormula(slide, "Chevron", "adj"));
-            Assert.Null(GetAdjustmentFormula(slide, "Arrow", "adj1"));
+            // The point starts at a quarter of the width, which DrawingML measures from the other side in shares of the height.
+            Assert.Equal("val 125036", GetAdjustmentFormula(slide, "Chevron", "adj"));
+            // A shaft that starts below the middle has no thickness.
+            Assert.Equal("val 0", GetAdjustmentFormula(slide, "Arrow", "adj1"));
             Assert.Null(GetAdjustmentFormula(slide, "Trapezoid", "adj"));
             Assert.Null(GetAdjustmentFormula(slide, "Arc", "adj1"));
             Assert.Empty(presentation.ValidateWithSchema());

@@ -62,6 +62,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 // The ids of a slide end at 1,024, and each effect picture takes one.
                 HashSet<uint>? animated = omitUnsupported && shapes.Count <= 500 ? ReadAnimatedShapeIds(slide) : null;
                 foreach (PowerPointShape shape in shapes) {
+                    if (catalog.IsReplaced(shape)) continue;
                     if (animated != null) AddEffectPicture(catalog, shape, animated);
                     if (shape is PowerPointImage
                         && IsLayoutShape(shape)) {
@@ -118,7 +119,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         if (preview == null) continue;
                         contentType = previewContentType!;
                     } else {
-                        if (omitUnsupported) AddFillPicture(catalog, shape);
+                        if (omitUnsupported && catalog.FindEffect(shape)?.HoldsPaint != true) AddFillPicture(catalog, shape);
                         continue;
                     }
                     if (!catalog.TryAdd(shape, imageBytes, contentType,
@@ -649,11 +650,21 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             private readonly Dictionary<object, LegacyPptWriterEffectPicture> _effects = new();
 
             /// <summary>Stores the image of what lies below a shape, such as its glow.</summary>
-            internal bool TryAddEffect(PowerPointShape shape, byte[] imageBytes, OfficeRect bounds) {
+            internal bool TryAddEffect(PowerPointShape shape, byte[] imageBytes, OfficeRect bounds, bool replacesShape, bool holdsPaint) {
                 object key = (ShapeKey(shape), "effect");
                 if (!TryAdd(key, imageBytes, "image/png", out _)) return false;
-                _effects[ShapeKey(shape)] = new LegacyPptWriterEffectPicture(Get(key).OneBasedStoreIndex, bounds);
+                _effects[ShapeKey(shape)] = new LegacyPptWriterEffectPicture(Get(key).OneBasedStoreIndex, bounds, replacesShape, holdsPaint);
                 return true;
+            }
+
+            /// <summary>Whether an image takes the place of a shape or of a group around it.</summary>
+            internal bool IsReplaced(PowerPointShape shape) {
+                if (_effects.Count == 0) return false;
+                if (FindEffect(shape)?.ReplacesShape == true) return true;
+                for (OfficeXmlNode parent = shape.XmlElement.Parent; !parent.IsNone; parent = parent.Parent) {
+                    if (parent.Is(LegacyPptXml.P, "grpSp") && parent.IsAttached && FindEffect(ElementPath(shape.OwnerPartRef.Name, parent))?.ReplacesShape == true) return true;
+                }
+                return false;
             }
 
             /// <summary>The image of what lies below a shape, or null.</summary>

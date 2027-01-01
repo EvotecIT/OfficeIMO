@@ -39,11 +39,11 @@ internal static partial class PowerPointSlideImageRenderer {
     }
 
     /// <summary>
-    /// Draws the shadow and glow of a group, which lie below its content, for an export that draws the content itself.
+    /// Draws the shadow and glow of a group, which lie below its content, for an export that draws the content itself, or the whole group.
     /// Null when the group has none.
     /// </summary>
     internal static OfficeDrawing? CreateGroupEffectsDrawing(PowerPointGroupShape group, double width, double height, PowerPointShapePaintContext context,
-        PowerPointImageExportOptions options, PowerPointEmbeddedImageReadBudget imageBudget, int groupDepth) {
+        PowerPointImageExportOptions options, PowerPointEmbeddedImageReadBudget imageBudget, int groupDepth, PowerPointDrawnPart drawn = PowerPointDrawnPart.EffectsBelow) {
         OfficeXmlNode effects = group.XmlElement.Child(Pml, "grpSpPr").Child(D, "effectLst");
         if (effects.IsNone || effects.FirstChild.IsNone || group.OwnerSlide == null) return null;
         OfficeXmlNode transform = PowerPointGroupGeometry.FindTransform(group.XmlElement);
@@ -58,7 +58,7 @@ internal static partial class PowerPointSlideImageRenderer {
             GetSlideColorScheme(group.OwnerSlide), options, imageBudget, groupDepth + 1, context.CancellationToken);
         var turned = new OfficeDrawing(width, height).AddDrawingForClippedRendering(content, 0D, 0D, turn);
         var result = new OfficeDrawing(width, height);
-        AddDrawingEffects(result, turned, null, effects, default, group, width, height, turn.RotationDegrees, context, PowerPointDrawnPart.EffectsBelow);
+        AddDrawingEffects(result, turned, null, effects, default, group, width, height, turn.RotationDegrees, context, drawn);
         return result.Elements.Count == 0 ? null : result;
     }
 

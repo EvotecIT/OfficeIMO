@@ -5,7 +5,6 @@ internal static class OfficeArtPresetShapes {
     internal const ushort Freeform = 0, RoundRectangle = 2, Trapezoid = 8, Arc = 19, Line = 20, Donut = 23, StraightConnector = 32, PictureFrame = 75, TextBox = 202;
     private const ushort Last = 202;
     // Office measures adjustments in 21,600ths of the shape and DrawingML in 100,000ths.
-    private const double AdjustmentScale = 21600D / 100000D;
 
     internal static bool TryGetPreset(ushort shapeType, out OfficePresetShapeType preset) {
         OfficePresetShapeType? value = shapeType switch {
@@ -239,6 +238,40 @@ internal static class OfficeArtPresetShapes {
         _ => Array.Empty<OfficeArtPresetAdjustment>()
     };
 
+    /// <summary>
+    /// The OfficeArt adjustments of a preset in a frame of the given size. Also a shape without changed ones can need some, because the
+    /// defaults of the two formats differ. Returns false when OfficeArt has no such adjustment or draws the preset in another way.
+    /// </summary>
+    internal static bool TryWriteAdjustments(ushort shapeType, string presetName, IReadOnlyDictionary<string, long> adjustments, double width, double height,
+        out IReadOnlyList<(int Slot, int Value)> values) {
+        var result = new List<(int, int)>();
+        values = result;
+        if (IsDrawnDifferently(shapeType)) return false;
+        IReadOnlyList<OfficeArtPresetAdjustment> known = GetAdjustments(shapeType);
+        IReadOnlyDictionary<string, long> defaults = OfficeShapePresets.GetDefaultAdjustments(presetName);
+        foreach (KeyValuePair<string, long> pair in adjustments) {
+            if ((!defaults.TryGetValue(pair.Key, out long usual) || usual != pair.Value) && !known.Any(item => IsNamed(item, pair.Key))) return false;
+        }
+        foreach (OfficeArtPresetAdjustment item in known.OrderBy(static item => item.Slot)) {
+            long? own = adjustments.Where(pair => IsNamed(item, pair.Key)).Select(static pair => (long?)pair.Value).FirstOrDefault();
+            if (item.FromDrawing(own, width, height) is int value) result.Add((item.Slot, value));
+        }
+        return true;
+
+        // The first adjustment is called adj or adj1.
+        static bool IsNamed(OfficeArtPresetAdjustment adjustment, string name) => adjustment.Name == name || adjustment.Name is "adj" or "adj1" && name is "adj" or "adj1";
+    }
+
+    /// <summary>The DrawingML adjustments of a preset with OfficeArt adjustments in a frame of the given size. Empty when it shows its usual proportions.</summary>
+    internal static IReadOnlyDictionary<string, long> ReadAdjustments(ushort shapeType, string presetName, IReadOnlyList<int?> values, double width, double height) {
+        var own = new Dictionary<string, long>();
+        foreach (OfficeArtPresetAdjustment adjustment in GetAdjustments(shapeType)) {
+            if (adjustment.ToDrawing(values[adjustment.Slot], width, height) is long value) own[adjustment.Name] = value;
+        }
+        return own.Count == 0 ? own : OfficeShapePresets.GetDefaultAdjustments(presetName)
+            .ToDictionary(guide => guide.Key, guide => own.TryGetValue(guide.Key, out long changed) ? changed : guide.Value);
+    }
+
     /// <summary>Whether a shape has adjustments that DrawingML measures in a way that isn't known here, so it gets its usual proportions.</summary>
     internal static bool LosesAdjustments(ushort shapeType, IReadOnlyList<OfficeArtProperty> properties) =>
         shapeType is not (Freeform or TextBox or Trapezoid or Line or StraightConnector or PictureFrame) && OfficeArtShapeGeometry.Decode(properties).HasAdjustments && GetAdjustments(shapeType).Count == 0;
@@ -257,7 +290,6 @@ internal static class OfficeArtPresetShapes {
     private static OfficeArtPresetAdjustment[] Connector(int count) => Enumerable.Range(0, count)
         .Select(static index => new OfficeArtPresetAdjustment(index, "adj" + (char)('1' + index), 10800, 50000, OfficeArtAdjustmentMeasure.Share)).ToArray();
 
-    internal static long FromOfficeArtAdjustment(int value) => (long)Math.Round(value / AdjustmentScale, MidpointRounding.AwayFromZero);
 }
 
 /// <summary>What an OfficeArt adjustment measures.</summary>
@@ -297,7 +329,7 @@ internal readonly record struct OfficeArtPresetAdjustment(int Slot, string Name,
         long result = (long)Math.Round(Shares * (Measure switch {
             OfficeArtAdjustmentMeasure.AfterMiddle => place - 0.5D,
             OfficeArtAdjustmentMeasure.BeforeMiddle => 0.5D - place,
-            OfficeArtAdjustmentMeasure.AroundMiddle => 1D - 2D * place,
+            OfficeArtAdjustmentMeasure.AroundMiddle => Math.Max(0D, 1D - 2D * place),
             OfficeArtAdjustmentMeasure.FromLeft or OfficeArtAdjustmentMeasure.FromTop => place * sides,
             OfficeArtAdjustmentMeasure.FromRight or OfficeArtAdjustmentMeasure.FromBottom => (1D - place) * sides,
             _ => place

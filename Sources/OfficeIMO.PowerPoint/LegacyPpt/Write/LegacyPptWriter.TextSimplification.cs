@@ -232,6 +232,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 }
                 KeepWritable(level, node => TryWriteParagraphException(Stream.Null, node, fonts, out _, allowAutoNumbering: true),
                     resolveColor);
+                UseOneLetterColor(level.Child(A, "defRPr"), resolveColor);
                 KeepWritable(level.Child(A, "defRPr"), node => TryWriteCharacterException(Stream.Null, node, fonts, out _),
                     resolveColor);
             }
@@ -244,9 +245,26 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         }
 
         private static void SimplifyRunProperties(OfficeXmlNode properties, LegacyPptWriterFontCatalog fonts,
-            Func<OfficeXmlNode, OfficeColor?> resolveColor) => KeepWritable(properties, node =>
-                TryWriteCharacterException(Stream.Null, node, fonts, out _, excludeMetadata: true)
+            Func<OfficeXmlNode, OfficeColor?> resolveColor) {
+            UseOneLetterColor(properties, resolveColor);
+            KeepWritable(properties, node => TryWriteCharacterException(Stream.Null, node, fonts, out _, excludeMetadata: true)
                 && TryReadTextSpecialInfo(node, out _, out _), resolveColor);
+        }
+
+        // Letters with a gradient get its average color, those with a pattern its foreground, and those with only an outline the color of that.
+        private static void UseOneLetterColor(OfficeXmlNode properties, Func<OfficeXmlNode, OfficeColor?> resolveColor) {
+            if (properties.IsNone || properties.Child(A, "solidFill").Exists) return;
+            OfficeXmlNode fill = properties.Children().ToList().FirstOrDefault(static child => child.Is(A, "gradFill") || child.Is(A, "pattFill") || child.Is(A, "noFill"));
+            if (fill.IsNone) return;
+            OfficeXmlNode line = properties.Child(A, "ln");
+            if ((fill.Is(A, "noFill") ? ColorOf(line.Child(A, "solidFill")) ?? ColorOf(line.Child(A, "gradFill")) ?? ColorOf(line.Child(A, "pattFill")) : ColorOf(fill)) is not OfficeColor color) return;
+            properties.InsertBefore(properties.CreateElement(A, "solidFill"), fill).AppendNew(A, "srgbClr").SetAttribute("val", color.ToRgbHex());
+            fill.Remove();
+
+            OfficeColor? ColorOf(OfficeXmlNode paint) => paint.IsNone ? null
+                : paint.Is(A, "gradFill") ? ReadAverageColor(paint, resolveColor)
+                : resolveColor(paint.Is(A, "pattFill") ? paint.Child(A, "fgClr") : paint);
+        }
 
         // Gives all paragraphs of a level the margin and indent of the first one that states any, in whole master units.
         private static void ShareIndentPairs(IReadOnlyList<OfficeXmlNode> paragraphs, PowerPointTextBox? textBox) {

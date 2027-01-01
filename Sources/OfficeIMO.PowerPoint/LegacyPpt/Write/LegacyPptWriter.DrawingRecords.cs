@@ -47,6 +47,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             uint nextShapeId = checked(baseShapeId + 2U);
             foreach (PowerPointShape shape in shapes) {
                 AddEffectPictureRecord(spgrChildren, shape, ref nextShapeId, pictureCatalog);
+                if (pictureCatalog?.IsReplaced(shape) == true) continue;
                 spgrChildren.Add(shape is PowerPointGroupShape group
                     ? BuildGroupRecord(group, ref nextShapeId,
                         interactionCatalog, animationCatalog, shapeContext,

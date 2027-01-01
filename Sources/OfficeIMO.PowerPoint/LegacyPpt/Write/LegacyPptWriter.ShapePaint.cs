@@ -130,12 +130,47 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             return true;
         }
 
+        // The format has no gradients for lines and letters, so they get the average color.
+        private static OfficeColor? ReadGradientLineColor(PowerPointShape shape) {
+            OfficeXmlNode gradient = shape.OutlinePaintForExport(out OfficeXmlNode placeholder).Child(LegacyPptXml.A, "gradFill");
+            return ReadAverageColor(gradient, stop => shape.ResolveExportColor(stop, placeholder));
+        }
+
+        private static OfficeColor? ReadAverageColor(OfficeXmlNode gradient, Func<OfficeXmlNode, OfficeColor?> resolveColor) {
+            var stops = new List<(double Position, OfficeColor Color)>();
+            foreach (OfficeXmlNode stop in gradient.Child(LegacyPptXml.A, "gsLst").Children(LegacyPptXml.A, "gs")) {
+                if (resolveColor(stop) is OfficeColor color) {
+                    stops.Add((Math.Max(0D, Math.Min(1D, (OfficeDrawingColorTransforms.ParsePercentage(stop.Attribute("pos")) ?? 0) / 100000D)), color));
+                }
+            }
+            if (stops.Count == 0) return null;
+            stops = stops.OrderBy(static stop => stop.Position).ToList();
+            double red = 0D, green = 0D, blue = 0D, alpha = 0D;
+            for (int index = 0; index < stops.Count; index++) {
+                // A stop colors half of the way to its neighbours, and all of the way to an end without one.
+                double from = index == 0 ? 0D : (stops[index - 1].Position + stops[index].Position) / 2D;
+                double to = index == stops.Count - 1 ? 1D : (stops[index].Position + stops[index + 1].Position) / 2D;
+                double share = (to - from) * stops[index].Color.A;
+                red += share * stops[index].Color.R;
+                green += share * stops[index].Color.G;
+                blue += share * stops[index].Color.B;
+                alpha += share;
+            }
+            return alpha <= 0D ? stops[0].Color : OfficeColor.FromRgba(Channel(red / alpha), Channel(green / alpha), Channel(blue / alpha), Channel(alpha));
+
+            static byte Channel(double value) => (byte)Math.Max(0D, Math.Min(255D, Math.Round(value)));
+        }
+
         private static uint FillFlags(OfficeXmlNode fill) =>
             FillVisible | (fill.Bool("rotWithShape") == false ? FillKeepsDirection : FillTurnsWithShape);
 
         /// <summary>Replaces what the shape's own properties gave with the gradient, picture and shadow the shape shows.</summary>
         private static void ApplyResolvedPaint(List<LegacyPptWriterFoptProperty> properties, PowerPointShape shape, LegacyPptWriterPictureCatalog? catalog) {
             if (shape is PowerPointGroupShape) return;
+            if (catalog?.FindEffect(shape)?.HoldsPaint == true) {
+                Replace(0x0180, 0x023F, new[] { new LegacyPptWriterFoptProperty(0x01BF, 0x00100000U), new LegacyPptWriterFoptProperty(0x01FF, 0x00080000U) });
+                return;
+            }
             if (catalog?.FindFill(shape) is { } picture) {
                 Replace(0x0180, 0x01BF, new[] {
                     new LegacyPptWriterFoptProperty(0x0180, picture.FillType),
@@ -207,25 +242,26 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         }
 
         /// <summary>
-        /// Whether a save that accepted loss draws the shape as a freeform: it is one, or the format has no such preset or can't
-        /// store how it was adjusted.
+        /// Whether the shape is written as a freeform: the format draws its preset in another way or, in a save that accepted loss, it is
+        /// one, or the format has no such preset or can't store how it was adjusted.
         /// </summary>
         private static bool IsWrittenAsFreeform(PowerPointShape shape) {
-            if (!OmitsLoss || shape is not (PowerPointTextBox or PowerPointAutoShape or PowerPointConnector or PowerPointImage)) return false;
+            if (shape is not (PowerPointTextBox or PowerPointAutoShape or PowerPointConnector or PowerPointImage)) return false;
             OfficeXmlNode geometry = shape.GeometryPropertiesForExport();
+            if (!OmitsLoss) {
+                // The format's own trapezoid stands on its head, and its arc fills the whole frame.
+                OfficeXmlNode own = ShapeXml(shape).Child(LegacyPptXml.P, "spPr").Child(LegacyPptXml.A, "prstGeom");
+                return own.Attribute("prst") is "trapezoid" or "arc" && own.Child(LegacyPptXml.A, "avLst").FirstChild.IsNone && TryReadFreeform(shape, out _);
+            }
             string? token = geometry.Child(LegacyPptXml.A, "prstGeom").Attribute("prst");
             if (geometry.Child(LegacyPptXml.A, "custGeom").IsNone) {
                 if (token == null) return false;
                 if (PowerPointOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out OfficePresetShapeType preset)
                     && OfficeArtPresetShapes.TryGetShapeType(preset, out ushort type)
                     && (shape is PowerPointConnector || !OfficeArtPresetShapes.IsConnector(type))
-                    && TryReadShapeGeometry(shape, type, out _, out _)
-                    && (IsOwn(geometry) || !HasAdjustments(geometry))) return false;
+                    && TryReadShapeGeometry(shape, type, out _, out _)) return false;
             }
             return TryReadFreeform(shape, out _);
-
-            bool IsOwn(OfficeXmlNode properties) => properties == ShapeXml(shape).Child(LegacyPptXml.P, "spPr");
-            static bool HasAdjustments(OfficeXmlNode properties) => !properties.Child(LegacyPptXml.A, "prstGeom").Child(LegacyPptXml.A, "avLst").FirstChild.IsNone;
         }
 
         /// <summary>The binary paths of the outline a shape shows.</summary>

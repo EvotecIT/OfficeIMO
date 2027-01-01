@@ -101,8 +101,9 @@ public sealed class PowerPointLegacyPptRenderingTests {
     public void GradientsPicturesFreeformsAndShadowsKeepTheirLookWhenSavedAsPpt() {
         using PowerPointDocument deck = PowerPointDocument.Load(Asset("SlideAppearance", "slide-appearance.pptx"));
         using PowerPointDocument binary = SaveAsPpt(deck);
-        // Gradients, picture fills, theme shadows, recolored pictures, groups, placeholders, connectors, freeforms and preset shapes.
-        foreach (int slide in new[] { 8, 10, 14, 18, 22, 23, 25, 27, 29, 30, 31, 32, 33 }) {
+        // Gradients with one in a line, picture fills, theme shadows, recolored pictures, groups with soft edges, placeholders, connectors, freeforms
+        // and preset shapes with their lighter and darker parts.
+        foreach (int slide in new[] { 8, 10, 11, 14, 18, 22, 23, 24, 25, 27, 28, 29, 30, 31, 32, 33 }) {
             Assert.True(ShareOfChangedBlocks(deck.Slides[slide - 1].ToImage().Bytes, binary.Slides[slide - 1].ToImage().Bytes) < 0.01D, $"Slide {slide} looks different.");
         }
     }
@@ -113,10 +114,10 @@ public sealed class PowerPointLegacyPptRenderingTests {
         PowerPointSlide slide = deck.AddSlide(PowerPointSlideLayoutType.Blank);
         PowerPointTextBox box = slide.AddTextBox("Inside", OfficeLength.Points(50D), OfficeLength.Points(50D), OfficeLength.Points(400D), OfficeLength.Points(100D));
         OfficeXmlNode geometry = box.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "spPr").Child(OfficeXmlNamespaces.DrawingML, "prstGeom");
-        geometry.SetAttribute("prst", "plaque");
+        geometry.SetAttribute("prst", "snip2SameRect");
         geometry.RemoveChildren(OfficeXmlNamespaces.DrawingML, "avLst");
         OfficeXmlNode adjustment = geometry.AppendNew(OfficeXmlNamespaces.DrawingML, "avLst").AppendNew(OfficeXmlNamespaces.DrawingML, "gd");
-        adjustment.SetAttribute("name", "adj");
+        adjustment.SetAttribute("name", "adj1");
         adjustment.SetAttribute("fmla", "val 40000");
         box.OwnerPartRef.MarkEdited();
         Assert.True(Find(slide.CreateVisualSnapshot(), "Inside").X > 75D);
@@ -129,6 +130,64 @@ public sealed class PowerPointLegacyPptRenderingTests {
         double before = Find(binary.Slides[0].CreateVisualSnapshot(), "Inside").X - 50D;
         opened.Width = OfficeLength.Points(800D);
         Assert.True(Find(binary.Slides[0].CreateVisualSnapshot(), "Inside").X - 50D > before * 1.5D);
+    }
+
+    [Theory]
+    // The defaults of the two formats differ for a shape that isn't square.
+    [InlineData("hexagon", null, 0L, 9, 2700)]
+    [InlineData("can", "adj", 40000L, 22, 8640)]
+    [InlineData("rightArrow", "adj2", 30000L, 13, 18360)]
+    public void AdjustedPresetsStayPresetsInASavedPpt(string preset, string? name, long value, int shapeType, int stored) {
+        using PowerPointDocument deck = PowerPointDocument.Create();
+        PowerPointAutoShape shape = deck.AddSlide(PowerPointSlideLayoutType.Blank).AddShape(PowerPointOpenXmlValueTypeExtensions.TryParseOpenXmlValue(preset, out OfficePresetShapeType type)
+            ? type : throw new ArgumentException(preset), OfficeLength.Points(50D), OfficeLength.Points(50D), OfficeLength.Points(200D), OfficeLength.Points(100D));
+        shape.FillColor = OfficeColor.Blue;
+        if (name != null) shape.SetAdjustmentValue(name, value);
+        byte[] bytes = deck.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt, LossPolicy = OfficeLossPolicy.Report });
+        LegacyPptShape saved = Assert.Single(Assert.Single(LegacyPptDocument.Load(new MemoryStream(bytes)).Slides).Shapes);
+        Assert.Equal(((ushort)shapeType, (int?)stored), (saved.OfficeArtShapeType, saved.Geometry.AdjustmentValues[0]));
+        using PowerPointDocument opened = PowerPointDocument.Load(new MemoryStream(bytes));
+        Assert.Equal(type, Assert.IsType<PowerPointAutoShape>(Assert.Single(opened.Slides[0].Shapes)).ShapeType);
+        Assert.True(ShareOfChangedBlocks(deck.Slides[0].ToImage().Bytes, opened.Slides[0].ToImage().Bytes) < 0.001D);
+    }
+
+    [Theory]
+    [InlineData(OfficeLossPolicy.Fail)]
+    [InlineData(OfficeLossPolicy.Report)]
+    public void TrapezoidIsNotUpsideDownInASavedPpt(OfficeLossPolicy policy) {
+        using PowerPointDocument deck = PowerPointDocument.Create();
+        PowerPointShape shape = deck.AddSlide(PowerPointSlideLayoutType.Blank).AddShape(OfficePresetShapeType.Trapezoid, OfficeLength.Points(50D), OfficeLength.Points(50D),
+            OfficeLength.Points(200D), OfficeLength.Points(100D));
+        shape.FillColor = OfficeColor.Blue;
+        using PowerPointDocument opened = PowerPointDocument.Load(new MemoryStream(deck.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt, LossPolicy = policy })));
+        Assert.True(ShareOfChangedBlocks(deck.Slides[0].ToImage().Bytes, opened.Slides[0].ToImage().Bytes) < 0.001D);
+    }
+
+    [Theory]
+    [InlineData(true, "#800080")]
+    [InlineData(false, "#00AA00")]
+    public void LettersWithAGradientOrOnlyAnOutlineGetOneColorInASavedPpt(bool gradient, string expected) {
+        const int a = OfficeXmlNamespaces.DrawingML;
+        using PowerPointDocument deck = PowerPointDocument.Create();
+        PowerPointTextBox box = deck.AddSlide(PowerPointSlideLayoutType.Blank).AddTextBox("Letters", OfficeLength.Points(50D), OfficeLength.Points(50D),
+            OfficeLength.Points(300D), OfficeLength.Points(60D));
+        OfficeXmlNode run = box.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "txBody").Child(a, "p").Child(a, "r");
+        run.RemoveChildren(a, "rPr");
+        OfficeXmlNode properties = run.InsertBefore(run.CreateElement(a, "rPr"), run.FirstChild);
+        if (gradient) {
+            OfficeXmlNode stops = properties.AppendNew(a, "gradFill").AppendNew(a, "gsLst");
+            foreach ((string position, string color) in new[] { ("0", "FF0000"), ("100000", "0000FF") }) {
+                OfficeXmlNode stop = stops.AppendNew(a, "gs");
+                stop.SetAttribute("pos", position);
+                stop.AppendNew(a, "srgbClr").SetAttribute("val", color);
+            }
+        } else {
+            properties.AppendNew(a, "ln").AppendNew(a, "solidFill").AppendNew(a, "srgbClr").SetAttribute("val", "00AA00");
+            properties.AppendNew(a, "noFill");
+        }
+        box.OwnerPartRef.MarkEdited();
+        using PowerPointDocument saved = SaveAsPpt(deck);
+        Assert.Equal(expected, Find(saved.Slides[0].CreateVisualSnapshot(), "Letters").Color?.ToString());
     }
 
     [Fact]

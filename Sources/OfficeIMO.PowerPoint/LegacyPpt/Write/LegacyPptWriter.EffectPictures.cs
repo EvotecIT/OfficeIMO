@@ -29,24 +29,48 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             OfficeXmlNode shadow = effects.Child(LegacyPptXml.A, "outerShdw");
             double glow = (effects.Child(LegacyPptXml.A, "glow").Long("rad") ?? 0L) / 12700D;
             bool plain = shadow.IsNone || IsPlainShadow(shadow, shape is PowerPointGroupShape ? 0D : 0.02D);
-            if (glow <= 0D && plain) return;
+            bool softGroup = IsSoftGroup(shape, effects), letters = HasLetterEffects(shape), gradientLine = HasWideGradientLine(shape);
+            if (glow <= 0D && plain && !softGroup && !letters && !gradientLine) return;
 
             OfficeRect bounds = shape.GetInheritedBounds();
             (double width, double height, double scaleX, double scaleY) = FrameOnSlide(shape);
-            if (PowerPointSlideImageRenderer.CreatePartDrawing(shape, width, height, PowerPointDrawnPart.EffectsBelow, MaximumPictureBytes) is not { Elements.Count: > 0 } drawing) return;
+            if (PowerPointSlideImageRenderer.CreatePartDrawing(shape, width, height, softGroup || gradientLine ? PowerPointDrawnPart.All : PowerPointDrawnPart.EffectsBelow, MaximumPictureBytes) is not { Elements.Count: > 0 } drawing) return;
             // Room for the largest the effect can be. What stays empty is cut off again.
             double reach = Math.Max(1D, Math.Max(Math.Abs(ShadowShare(shadow, "sx")), Math.Abs(ShadowShare(shadow, "sy")))) + Slope("kx") + Slope("ky");
-            double margin = 10D + glow * 2D * scaleX + ((shadow.Long("dist") ?? 0L) + (shadow.Long("blurRad") ?? 0L) * 2D) / 12700D * scaleX + Math.Max(width, height) * Math.Min(4D, reach) / 2D;
+            double margin = (letters || gradientLine ? WideMargin : 10D) + glow * 2D * scaleX + ((shadow.Long("dist") ?? 0L) + (shadow.Long("blurRad") ?? 0L) * 2D) / 12700D * scaleX + Math.Max(width, height) * Math.Min(4D, reach) / 2D;
             var canvas = new OfficeDrawing(width + margin * 2D, height + margin * 2D).AddDrawingForClippedRendering(drawing, margin, margin, null);
             if (!TryRasterizeStaticVisual(canvas, "shape effect", out byte[] png, out _) || OfficeRasterImage.Load(png) is not { } image
                 || CropToPaint(image, out int left, out int top) is not { } cropped) return;
             double perPixel = canvas.Width / image.Width;
             catalog.TryAddEffect(shape, cropped.ToBytes(OfficeImageExportFormat.Png), new OfficeRect(
                 OfficeLength.Points(bounds.Left.ToPoints() + (left * perPixel - margin) / scaleX), OfficeLength.Points(bounds.Top.ToPoints() + (top * perPixel - margin) / scaleY),
-                OfficeLength.Points(cropped.Width * perPixel / scaleX), OfficeLength.Points(cropped.Height * perPixel / scaleY)));
+                OfficeLength.Points(cropped.Width * perPixel / scaleX), OfficeLength.Points(cropped.Height * perPixel / scaleY)), replacesShape: softGroup, holdsPaint: gradientLine);
 
             double Slope(string name) => Math.Abs(Math.Tan((shadow.Int(name) ?? 0) / 60000D * Math.PI / 180D));
         }
+
+        // Room for lines and for the outlines and effects of letters, which can also lie outside the frame of their shape.
+        private const double WideMargin = 72D;
+
+        // A line of a shape has one color in the format. On a line this wide that shows, so a picture below the shape shows its fill and line.
+        private static bool HasWideGradientLine(PowerPointShape shape) =>
+            shape is PowerPointTextBox or PowerPointAutoShape && !PowerPointSlideImageRenderer.IsLineShape(shape)
+            && shape.OutlinePaintForExport(out _).Child(LegacyPptXml.A, "gradFill").Exists
+            && shape.OutlinesForExport().Select(static outline => outline.Long("w")).FirstOrDefault(static width => width.HasValue) is >= 3L * 12700L and <= 144L * 12700L;
+
+        // The soft edges of a group fade all its shapes together, so the group becomes a picture. Objects with content of their own stay.
+        private static bool IsSoftGroup(PowerPointShape shape, OfficeXmlNode effects) =>
+            shape is PowerPointGroupShape && (effects.Child(LegacyPptXml.A, "softEdge").Long("rad") ?? 0L) > 0L
+            && !shape.XmlElement.Descendants(LegacyPptXml.P, "graphicFrame").Any()
+            && !shape.XmlElement.Descendants(LegacyPptXml.A, "videoFile").Any() && !shape.XmlElement.Descendants(LegacyPptXml.A, "audioFile").Any();
+
+        // Binary letters have one color and no effects. Without a fill in between, a picture below them shows their outlines, shadows and glows.
+        private static bool HasLetterEffects(PowerPointShape shape) =>
+            shape is PowerPointTextBox textBox && !IsLayoutPrompt(textBox)
+            && shape.FillForExport(out _, out _, out _) is var fill && (fill.IsNone || fill.Is(LegacyPptXml.A, "noFill"))
+            && textBox.Paragraphs.Any(paragraph => paragraph.Runs.Any(run => !string.IsNullOrWhiteSpace(run.Text)
+                && PowerPointEffectiveRunStyleResolver.TryResolveTextPaintForExport(run, paragraph, textBox, out _, out OfficeXmlNode line, out OfficeXmlNode effects, out _)
+                && (line.Exists && line.Child(LegacyPptXml.A, "noFill").IsNone && line.FirstChild.Exists || effects.Exists && effects.FirstChild.Exists)));
 
         // Groups can show their shapes larger or smaller than the units the shapes are measured in.
         private static (double Width, double Height, double ScaleX, double ScaleY) FrameOnSlide(PowerPointShape shape) {
@@ -91,43 +115,62 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             return result;
         }
 
-        /// <summary>Stores a shape with soft edges or an inner shadow as the picture that fills it. Returns false for any other.</summary>
+        /// <summary>
+        /// Stores a shape with soft edges, an inner shadow, or the lighter and darker parts of a freeform, as the picture that fills it.
+        /// Returns false for any other.
+        /// </summary>
         private static bool TryAddShapeLook(LegacyPptWriterPictureCatalog catalog, PowerPointShape shape) {
             OfficeXmlNode effects = shape.EffectsForExport(out _);
             bool soft = (effects.Child(LegacyPptXml.A, "softEdge").Long("rad") ?? 0L) > 0L;
-            if (!soft && effects.Child(LegacyPptXml.A, "innerShdw").IsNone) return false;
             (double width, double height, _, _) = FrameOnSlide(shape);
+            if (!soft && effects.Child(LegacyPptXml.A, "innerShdw").IsNone && !HasTonedParts()) return false;
             if (!(width > 0D && height > 0D)
                 || PowerPointSlideImageRenderer.CreatePartDrawing(shape, width, height, PowerPointDrawnPart.Body, MaximumPictureBytes) is not { Elements.Count: > 0 } look) return false;
             var framed = new OfficeDrawing(width, height).AddDrawingForClippedRendering(look, 0D, 0D, null);
             return TryRasterizeStaticVisual(framed, "shape", out byte[] png, out _)
                 && catalog.TryAddFill(shape, png, "image/png", FillPicture, 1D, out _, holdsLine: soft);
+
+            // A preset of the format gets its tones from the application that shows it. All parts of a freeform have the same fill.
+            bool HasTonedParts() => IsWrittenAsFreeform(shape)
+                && PowerPointSlideImageRenderer.TryCreateShapeGeometry(shape, width, height, out OfficePresetGeometry? geometry)
+                && geometry!.Parts.Any(static part => part.Fill is not (OfficePresetPartFill.Normal or OfficePresetPartFill.None))
+                && (shape is PowerPointImage || shape.FillForExport(out _, out _, out _) is { IsNone: false } fill && !fill.Is(LegacyPptXml.A, "noFill"));
         }
 
         private static void AddEffectPictureRecord(List<byte[]> records, PowerPointShape shape, ref uint nextShapeId, LegacyPptWriterPictureCatalog? catalog) {
             if (catalog?.FindEffect(shape) is not { } effect) return;
             bool isGroupChild = IsGroupChild(shape);
+            var properties = new List<LegacyPptWriterFoptProperty> { new(0x4104, effect.StoreIndex), new(0x01BF, 0x00100000U), new(0x01FF, 0x00080000U) };
+            if (effect.ReplacesShape && TryReadShapeMetadataForWrite(title: null, decorative: false, shape.Name, shape.AltText, out IReadOnlyList<LegacyPptWriterFoptProperty> metadata, out _)) {
+                properties.AddRange(metadata);
+            }
             var fsp = new byte[8];
             WriteUInt32(fsp, 0, nextShapeId++);
             WriteUInt32(fsp, 4, 0x00000A00U | (isGroupChild ? 1U << 1 : 0U));
             records.Add(BuildContainer(OfficeArtSpContainer, instance: 0, new List<byte[]> {
                 BuildRecord(version: 2, 75, OfficeArtFsp, fsp),
-                BuildFoptRecord(new List<LegacyPptWriterFoptProperty> {
-                    new(0x4104, effect.StoreIndex), new(0x01BF, 0x00100000U), new(0x01FF, 0x00080000U)
-                }),
+                BuildFoptRecord(properties),
                 BuildAnchor(effect.Bounds, isGroupChild)
             }));
         }
 
         /// <summary>An image that lies below a shape, with its place among the shapes around it.</summary>
         internal sealed class LegacyPptWriterEffectPicture {
-            internal LegacyPptWriterEffectPicture(uint storeIndex, OfficeRect bounds) {
+            internal LegacyPptWriterEffectPicture(uint storeIndex, OfficeRect bounds, bool replacesShape, bool holdsPaint) {
+                ReplacesShape = replacesShape;
+                HoldsPaint = holdsPaint;
                 StoreIndex = storeIndex;
                 Bounds = bounds;
             }
 
             internal uint StoreIndex { get; }
             internal OfficeRect Bounds { get; }
+
+            /// <summary>Whether the image shows the shape too, which is not written then.</summary>
+            internal bool ReplacesShape { get; }
+
+            /// <summary>Whether the image shows the fill and line of the shape, which only keeps its text then.</summary>
+            internal bool HoldsPaint { get; }
         }
     }
 }

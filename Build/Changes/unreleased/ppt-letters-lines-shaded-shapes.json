@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.PowerPoint"
+  ],
+  "description": "Presentations saved as `.ppt` with accepted loss keep wide gradient outlines, the outlines and effects of letters, soft edges of groups, and the lighter and darker parts of shapes, and letters with a gradient or only an outline keep a fitting color. Adjusted shapes such as cans, arrows and callouts stay adjustable shapes in `.ppt` files and open with their own proportions, and trapezoids are no longer upside down in PowerPoint."
+}

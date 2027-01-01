@@ -137,13 +137,16 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             out IReadOnlyList<LegacyPptWriterFoptProperty> properties,
             out string? reason) {
             ArgumentNullException.ThrowIfNull(shape);
-            OfficeXmlNode geometry = FirstDescendant(ShapeXml(shape),
-                LegacyPptXml.A, "prstGeom");
+            OfficeXmlNode geometry = OmitsLoss ? shape.GeometryPropertiesForExport().Child(LegacyPptXml.A, "prstGeom")
+                : FirstDescendant(ShapeXml(shape), LegacyPptXml.A, "prstGeom");
             OfficeXmlNode values = geometry.Child(LegacyPptXml.A, "avLst");
-            if (values.IsNone || !HasChildren(values)) {
-                properties = Array.Empty<LegacyPptWriterFoptProperty>();
-                reason = null;
-                return true;
+            if (OmitsLoss || values.IsNone || !HasChildren(values)) {
+                (double width, double height) = FrameInPoints(shape);
+                bool written = OfficeArtPresetShapes.TryWriteAdjustments(shapeType, geometry.Attribute("prst") ?? "rect",
+                    OfficeDrawingGeometryReader.ReadAdjustmentValues(values), width, height, out IReadOnlyList<(int Slot, int Value)> adjustments);
+                properties = adjustments.Select(static item => new LegacyPptWriterFoptProperty((ushort)(0x0147 + item.Slot), unchecked((uint)item.Value))).ToArray();
+                reason = written ? null : "The shape is adjusted or drawn in a way that the binary shape type does not have.";
+                return written;
             }
             if (HasAttributes(values)
                 || AnyChildOtherThan(values, LegacyPptXml.A, "gd")
@@ -176,7 +179,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             long projectedValue = checked((long)Math.Round(
                 officeArtValue * (100000D / 21600D),
                 MidpointRounding.AwayFromZero));
-            if (projectedValue != drawingValue && !OmitsLoss) {
+            if (projectedValue != drawingValue) {
                 properties = Array.Empty<LegacyPptWriterFoptProperty>();
                 reason = "The DrawingML adjustment cannot be represented exactly by the integer classic OfficeArt adjustment slot.";
                 return false;
@@ -673,7 +676,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         }
 
         // A copy of the shape with the fill and outline it shows, those of its placeholder or theme style included, in RGB.
-        // A gradient keeps its first color here; ApplyResolvedPaint adds the rest of it.
+        // A gradient fill keeps its first color here; ApplyResolvedPaint adds the rest of it. A line gets the average of its gradient.
         private static OfficeXmlNode CopyWithResolvedPaint(PowerPointShape shape) {
             OfficeXmlNode source = ShapeXml(shape);
             if (!source.Is(LegacyPptXml.P, "sp") && !source.Is(LegacyPptXml.P, "cxnSp") && !source.Is(LegacyPptXml.P, "pic")) return source;
@@ -684,7 +687,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 foreach (OfficeXmlNode child in FillChildren(properties)) child.Remove();
                 AppendRgbFill(properties, fill);
             }
-            if ((shape.ResolveOutlineColorForExport() ?? shape.ResolveGradientOutlineColorForExport()) is not OfficeColor line) return copy;
+            if ((shape.ResolveOutlineColorForExport() ?? ReadGradientLineColor(shape)) is not OfficeColor line) return copy;
             List<OfficeXmlNode> outlines = shape.OutlinesForExport().ToList();
             properties.RemoveChildren(LegacyPptXml.A, "ln");
             OfficeXmlNode outline = properties.AppendNew(LegacyPptXml.A, "ln");
