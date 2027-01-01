@@ -239,8 +239,8 @@ internal static partial class TableDetector {
         double openY = 0D, noteFrom = 0D, noteY = 0D;
         for (int index = firstRow; index < rows.Length; index++) {
             NumberLine row = rows[index];
-            // A text behind the values goes on below its first line, also in the last row.
-            if (!columns.HasLine(index) && trailing.Count > 0 && trailing[trailing.Count - 1].Length > 0 && row.Pieces.Count > 0 &&
+            // A text behind the values goes on below its first line, also in the last row. Several values are a row of another table.
+            if (!columns.HasLine(index) && row.ValueCount < MinimumNumberColumns && trailing.Count > 0 && trailing[trailing.Count - 1].Length > 0 && row.Pieces.Count > 0 &&
                 Math.Abs(row.Pieces[0].From - noteFrom) <= row.FontSize * 0.1D && noteY - row.Line.Y <= row.FontSize * MaximumParagraphLeading) {
                 AddRuns(row, row.Pieces[0].From, row.Pieces[row.Pieces.Count - 1].To);
                 trailing[trailing.Count - 1] += " " + string.Join(" ", row.Pieces.Select(static piece => piece.Text));
