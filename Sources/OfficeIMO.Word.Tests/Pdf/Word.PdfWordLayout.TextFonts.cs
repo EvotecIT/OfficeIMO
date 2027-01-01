@@ -131,6 +131,7 @@ public sealed partial class WordPdfWordLayoutTests {
         var letters = pdf.GetPage(1).Letters;
         Assert.Equal(Sorted(text), Sorted(letters.SelectMany(letter => letter.Value)), ignoreCase: true);
         Assert.Equal(Sorted(inAsciiFont), Sorted(letters.Where(letter => letter.FontName!.Contains("Georgia", StringComparison.Ordinal)).SelectMany(letter => letter.Value)));
+        Assert.All(letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)), letter => Assert.Matches("Georgia|Cambria", letter.FontName));
     }
 
     // An empty line is as tall as the font of its paragraph mark, which for a right-to-left mark is the complex-script font.
