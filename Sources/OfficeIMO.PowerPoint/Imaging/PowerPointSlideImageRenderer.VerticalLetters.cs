@@ -99,22 +99,24 @@ internal static partial class PowerPointSlideImageRenderer {
             double x = left + line.OffsetX;
             foreach (OfficeRichTextSegment segment in line.Segments) {
                 cancellationToken.ThrowIfCancellationRequested();
-                double size = segment.FontSize, at = x, baseline = center + size * MiddleAboveBaseline;
+                // Raised and lowered letters are smaller than the size of their text.
+                double size = segment.FontSize, letterSize = OfficeTextBlockRenderer.ResolveRichTextRenderedFontSize(segment);
+                double at = x, baseline = center + size * MiddleAboveBaseline;
                 if (segment.TabLinePaint is { } underline) {
                     var rule = new OfficeDrawing(Math.Max(0.01D, underline.Right), Math.Max(0.01D, underline.Bottom));
                     rule.AddShape(underline.ToShape(), underline.Left, underline.Top);
                     drawing.AddDrawingForClippedRendering(rule, at, baseline, level);
                 }
                 foreach ((string part, bool isUpright) in SplitVerticalLetters(segment.Text, vertical.Stacked)) {
-                    double letterWidth = measureLetters(part, size, segment.FontFamily, segment.FontStyle);
-                    double advance = isUpright ? UprightAdvance(part, size, vertical.Stacked) : letterWidth;
+                    double letterWidth = measureLetters(part, letterSize, segment.FontFamily, segment.FontStyle);
+                    double advance = isUpright ? UprightAdvance(part, letterSize, vertical.Stacked) : letterWidth;
                     if (!isUpright) {
                         AddLetters(CreateRun(segment, part, plain: false), letterWidth, at, baseline, level);
                     } else {
                         AddLines(segment, at, center, advance);
                         if (!string.IsNullOrWhiteSpace(part)) {
-                            double shift = MovesToTheTop(part) ? size * VerticalMarkShift : 0D;
-                            double foot = at + advance - size * (IsEastAsianLetter(part) ? EastAsianDescent : LatinDescent) - shift;
+                            double shift = MovesToTheTop(part) ? letterSize * VerticalMarkShift : 0D;
+                            double foot = at + advance - letterSize * (IsEastAsianLetter(part) ? EastAsianDescent : LatinDescent) - shift;
                             // The level text is turned clockwise around the middle of the shape.
                             AddLetters(CreateRun(segment, part, plain: true), letterWidth,
                                 centerX - (center - centerY) - letterWidth / 2D + shift, centerY + foot - centerX, upright);

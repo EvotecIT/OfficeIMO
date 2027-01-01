@@ -380,7 +380,9 @@ internal static partial class OfficeTextLayoutEngine {
                 } else advance = ResolveTabAdvance(tabStops, builder.OffsetX + builder.Width, tabTokens!, currentToken, measure, cancellationToken, out selectedStop);
                 double room = Math.Max(0, width - builder.OffsetX - builder.Width);
                 double nextWord = wrap && tabStops.FollowsSlideText ? MeasureWordAfterTab(tabTokens!, currentToken, measure) : 0D;
-                if (!retainedTab.HasValue && (double.IsInfinity(advance) || advance > room || nextWord > 0D && !builder.IsEmpty
+                // Slide text that doesn't wrap runs on past the frame, and so do its tabs.
+                bool runsOn = !wrap && tabStops.FollowsSlideText;
+                if (!retainedTab.HasValue && (double.IsInfinity(advance) || advance > room && !runsOn || nextWord > 0D && !builder.IsEmpty
                     && advance + nextWord > room && MovesWithNextWord(nextWord))) {
                     clipped |= !tabStops.FollowsSlideText;
                     if (wrap && !builder.IsEmpty) {

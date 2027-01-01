@@ -162,10 +162,16 @@ namespace OfficeIMO.Tests {
         [InlineData("A\tB", OfficeTabAlignment.Left, 50D, 50D)]
         [InlineData("A\tB", OfficeTabAlignment.Right, 50D, 50D)]
         [InlineData("A\t\tB", OfficeTabAlignment.Left, 72D, 50D)]
-        public void PowerPointSlide_PlacesTabsAtTheStopsOfTheParagraph(string text, OfficeTabAlignment alignment, double expected, double? stop = null) {
+        [InlineData("A\tB", OfficeTabAlignment.Left, 72D, null, 50D)]
+        public void PowerPointSlide_PlacesTabsAtTheStopsOfTheParagraph(string text, OfficeTabAlignment alignment, double expected, double? stop = null,
+            double? widthWithoutWrapping = null) {
             PowerPointTextSpanInfo end = ReadTextFrame(text, box => {
+                if (widthWithoutWrapping is { } width) {
+                    box.Width = OfficeLength.Points(width);
+                    box.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "txBody").Child(OfficeXmlNamespaces.DrawingML, "bodyPr").SetAttribute("wrap", "none");
+                }
                 if (stop is { } position) box.Paragraphs[0].SetTabStops(new[] { new PowerPointTabStop(OfficeLength.Points(position), alignment) });
-            }).Single(span => span.Text.Trim() == "B");
+            }, overflows: widthWithoutWrapping != null).Single(span => span.Text.Trim() == "B");
 
             Assert.Equal(expected, end.X - TextFrameLeft + (alignment == OfficeTabAlignment.Right ? end.Advance : 0D), 1);
         }
@@ -195,9 +201,11 @@ namespace OfficeIMO.Tests {
         [InlineData(OfficeDrawingTextDirection.MongolianVertical, "\u65E5\u672C", 11D, true)]
         [InlineData(OfficeDrawingTextDirection.WordArtVertical, "AB", 14.3D, true)]
         [InlineData(OfficeDrawingTextDirection.WordArtVerticalRightToLeft, "AB", 14.3D, false)]
-        public void PowerPointSlide_SetsUprightLettersBelowEachOther(OfficeDrawingTextDirection direction, string text, double step, bool leftToRight) {
+        [InlineData(OfficeDrawingTextDirection.WordArtVertical, "AB", 9.3D, true, true)]
+        public void PowerPointSlide_SetsUprightLettersBelowEachOther(OfficeDrawingTextDirection direction, string text, double step, bool leftToRight, bool raised = false) {
             IReadOnlyList<PowerPointTextSpanInfo> spans = ReadTextFrame(text, box => {
                 box.TextDirection = direction;
+                if (raised) box.Paragraphs[0].Runs[0].Element.GetOrPrependChild(OfficeXmlNamespaces.DrawingML, "rPr").SetAttribute("baseline", "30000");
                 box.AddParagraph(text.Substring(0, 1)).Runs[0].FontSize = OfficeLength.Points(11D);
             });
 
@@ -205,7 +213,7 @@ namespace OfficeIMO.Tests {
             Assert.All(spans, span => Assert.Equal(0D, span.RotationDegrees, 3));
             Assert.Equal(step, spans[0].Y - spans[1].Y, 1);
             Assert.Equal(spans[0].X + spans[0].Advance / 2D, spans[1].X + spans[1].Advance / 2D, 1);
-            Assert.Equal(spans[0].Y, spans[2].Y, 1);
+            if (!raised) Assert.Equal(spans[0].Y, spans[2].Y, 1);
             Assert.Equal(leftToRight, spans[2].X > spans[0].X);
             Assert.InRange(spans[0].X, leftToRight ? TextFrameLeft : TextFrameLeft + TextFrameWidth - 20D, leftToRight ? TextFrameLeft + 20D : TextFrameLeft + TextFrameWidth);
         }
@@ -228,7 +236,7 @@ namespace OfficeIMO.Tests {
 
         private const double SlideHeight = 160D;
 
-        private static IReadOnlyList<PowerPointTextSpanInfo> ReadTextFrame(string text, Action<PowerPointTextBox> configure) {
+        private static IReadOnlyList<PowerPointTextSpanInfo> ReadTextFrame(string text, Action<PowerPointTextBox> configure, bool overflows = false) {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
             presentation.SlideSize.Size(OfficeLength.Points(280D), OfficeLength.Points(SlideHeight));
@@ -238,7 +246,7 @@ namespace OfficeIMO.Tests {
             box.FontSize = OfficeLength.Points(11D);
             configure(box);
             PowerPointSlideVisualInfo snapshot = presentation.Slides[0].CreateVisualSnapshot();
-            AssertNoUnexpectedDiagnostics(snapshot.Diagnostics);
+            AssertNoUnexpectedDiagnostics(snapshot.Diagnostics.Where(diagnostic => !overflows || diagnostic.Code != "powerpoint-text-overflow"));
             return snapshot.TextSpans;
         }
     }
