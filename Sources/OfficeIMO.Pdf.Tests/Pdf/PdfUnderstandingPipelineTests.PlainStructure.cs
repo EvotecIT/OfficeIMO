@@ -32,6 +32,10 @@ public partial class PdfUnderstandingPipelineTests {
 
     [Theory]
     [InlineData("a task-based plan, a well-known place, long-term goals", "This is a task-", "specific model", "This is a task-specific model")]
+    [InlineData("a language-specific plan, a well-known place, long-term goals of one task", "This is a task-", "specific model", "This is a task-specific model")]
+    [InlineData("a community-based plan, a well-known place, long-term goals based on it", "Ask a faith-", "based agency", "Ask a faith-based agency")]
+    // Neither part is a word by itself, so that the second can be the rest of one.
+    [InlineData("a long-standing plan, a well-known place, long-term goals", "You often misunder-", "standing it", "You often misunderstanding it")]
     // Other words end the same way, so the second part is the rest of a word.
     [InlineData("a general-purpose plan, a well-known place, long-term goals and an organization", "This is a general-", "ization here", "This is a generalization here")]
     // The same without words that have a hyphen, in a text that divides many words.

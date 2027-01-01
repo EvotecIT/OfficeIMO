@@ -495,6 +495,15 @@ public sealed class PdfPowerPointPageLayoutTests {
         Assert.Contains("Copyright note", PdfDocument.Load(deck.ToPdf().ToBytes()).Read().Text, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void ThePictureOfASlantedLineThatIsCutOffHoldsAllItsVisibleLetters() {
+        // The line starts below on the left and runs upwards out of the place it would have without its matrix.
+        using PowerPointDocument deck = Convert(Build("q 40 20 200 120 re W n BT /F1 14 Tf 0.7 0.7 -0.3 1 30 10 Tm (Slanted letters run upwards across the page) Tj ET Q", string.Empty));
+
+        PowerPointImage picture = Assert.Single(Assert.Single(deck.Slides).Shapes.OfType<PowerPointImage>());
+        Assert.True(picture.Height.ToPoints() > 115D, $"The picture is {picture.Height.ToPoints()} pt high.");
+    }
+
     private static string Image => Stream("/Type /XObject /Subtype /Image /Width 2 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /ASCIIHexDecode", "40C0>");
 
     private static PowerPointDocument Convert(byte[] pdf) => PdfDocument.Load(pdf).ConvertToPowerPointWithEvidence(PdfPowerPointExportOptions.CreateEditableContent()).Value;

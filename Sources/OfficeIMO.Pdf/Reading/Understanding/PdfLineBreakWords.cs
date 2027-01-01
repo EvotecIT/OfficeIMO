@@ -71,13 +71,16 @@ internal sealed class PdfLineBreakWords {
 
     /// <summary>
     /// Finds the breaks at the hyphen of a compound that the document has nowhere else: "task-|specific" where "task-based" or
-    /// "language-specific" is one of its words. The rest of a divided word, as in "general-|ization", ends other words too.
+    /// "language-specific" is one of its words, the latter only if "task" or "specific" stands there on its own as well.
+    /// The rest of a divided word, as in "general-|ization", ends other words too.
     /// </summary>
     private void FindDividedCompounds(List<(string Before, string After)> breaks, PdfUnderstandingWorkBudget budget) {
         var endings = new Dictionary<string, List<string>>(StringComparer.Ordinal);
         var joined = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach ((string before, string after) in breaks) {
-            if (before.Length < PartLength || after.Length < PartLength || !_firstParts.Contains(before) && !_lastParts.Contains(after)) continue;
+            if (before.Length < PartLength || after.Length < PartLength) continue;
+            // The rest of a word can look like the second part of a compound, as in "misunder-|standing" where "long-standing" is one.
+            if (!_firstParts.Contains(before) && (!_lastParts.Contains(after) || Count(before) == 0 && Count(after) == 0)) continue;
             string compound = before + HyphenKey + after;
             if (!_dividedCompounds.Add(compound)) continue;
             joined[before + after] = compound;
@@ -116,8 +119,8 @@ internal sealed class PdfLineBreakWords {
         // Codes, ranges and versions, such as "COVID-19", keep their hyphen unless the document shows them without it.
         if (HasDigit(before) || HasDigit(after)) return PdfLineJoin.Hyphen;
         bool lowercase = char.IsLower(end[end.Length - 2]) && char.IsLower(start[0]);
-        // Neither part is a word of the document, or at least one is not where line ends nearly always divide words.
         if (lowercase && char.IsLower(end[wordStart]) && _dividedCompounds.Contains(before + HyphenKey + after)) return PdfLineJoin.Hyphen;
+        // Neither part is a word of the document, or at least one is not where line ends nearly always divide words.
         bool unknown = _joinsCompounds || (_dividesWords ? Count(before) == 0 || Count(after) == 0 : _dividesSomeWords && Count(before) == 0 && Count(after) == 0);
         return unknown && lowercase && before.Length > 1 && after.Length > 1
             ? PdfLineJoin.Word
