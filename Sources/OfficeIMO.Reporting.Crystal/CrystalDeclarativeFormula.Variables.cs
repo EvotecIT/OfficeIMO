@@ -62,7 +62,12 @@ internal sealed partial class CrystalDeclarativeFormula {
                 shape = Take(TokenKind.Word, "Array") ? Shape.Array : Take(TokenKind.Word, "Range") ? Shape.Range : Shape.Scalar;
                 name = Read(TokenKind.Word);
             }
-            Require(char.IsLetter(name[0]) && !CrystalFormulaTokens.IsReservedVariableWord(name)
+            // Older reports already bind local numeric slots named after financial
+            // functions (for example Duration). Once declared, references in this
+            // scope bind to the slot. An attempt to call the slot still fails.
+            bool localNumber = !global && shape == Shape.Scalar && type == FieldType.Number;
+            Require(char.IsLetter(name[0]) && (!CrystalFormulaTokens.IsReservedVariableWord(name)
+                || localNumber && CrystalFormulaTokens.IsFinancialFunction(name))
                 && (!_basicSyntax || !BasicReservedNames.Contains(name)), "The local requires a distinct variable name.");
             if (global) {
                 Require(OrderedGlobals is not null && depth == 0 && type == FieldType.Number && shape == Shape.Scalar,

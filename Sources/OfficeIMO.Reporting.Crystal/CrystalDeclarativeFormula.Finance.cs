@@ -10,6 +10,10 @@ internal sealed partial class CrystalDeclarativeFormula {
             if (function is "FVSCHEDULE" or "IRR" or "MIRR" or "NPV" or "XIRR" or "XNPV")
                 return ReadCashFlows(function, depth);
             var arguments = ReadArguments(depth);
+            if (function is "ACCRINT" or "COUPDAYBS" or "COUPDAYS" or "COUPDAYSNC" or "COUPNCD" or "COUPNUM" or "COUPPCD"
+                or "DURATION" or "MDURATION" or "PRICE" or "YIELD" or "ODDFPRICE" or "ODDFYIELD" or "ODDLPRICE" or "ODDLYIELD")
+                return CouponFunction(function, arguments);
+            if (function is "AMORDEGRC" or "AMORLINC") return AnnualDepreciation(function, arguments);
             if (function is "ACCRINTM" or "DAYS360" or "DISC" or "INTRATE" or "PRICEDISC" or "PRICEMAT" or "RECEIVED"
                 or "TBILLEQ" or "TBILLPRICE" or "TBILLYIELD" or "YEARFRAC" or "YIELDDISC" or "YIELDMAT")
                 return SecurityFunction(function, arguments);
@@ -87,6 +91,50 @@ internal sealed partial class CrystalDeclarativeFormula {
 
         private static double LogOnePlus(double x) =>
             Math.Abs(x) < 1E-5 ? x * (1 - x * (0.5 - x / 3)) : Math.Log(1 + x);
+
+        private Operand AnnualDepreciation(string function, Operand[] inputs) {
+            Require(inputs.Length is 6 or 7, "Incorrect number of depreciation arguments.");
+            inputs[0] = FinancialNumber(inputs[0]);
+            FinancialDate(inputs[1]);
+            FinancialDate(inputs[2]);
+            inputs[3] = FinancialNumber(inputs[3]);
+            IntegerArgument(inputs[4], 0, MaximumLoopChecks);
+            inputs[5] = FinancialNumber(inputs[5]);
+            if (inputs.Length == 7) IntegerArgument(inputs[6], 0, 4);
+            string name = _name;
+            var result = Call(FieldType.Number, inputs, (args, scope, token) => {
+                double cost = (double)args[0], salvage = (double)args[3], rate = (double)args[5];
+                var purchase = ((DateTime)args[1]).Date;
+                var firstEnd = ((DateTime)args[2]).Date;
+                int period = Integer(args[4], 0, MaximumLoopChecks, name);
+                int basis = args.Length == 7 ? Integer(args[6], 0, 4, name) : 0;
+                if (purchase >= firstEnd || cost <= 0 || salvage < 0 || salvage > cost || rate <= 0 || rate > 1)
+                    throw OutOfRange(name);
+                double portion = YearFraction(purchase, firstEnd, basis);
+                if (function == "AMORLINC") {
+                    double full = cost * rate;
+                    double first = Math.Min(cost - salvage, full * portion);
+                    return period == 0 ? first : Math.Min(full, Math.Max(0, cost - salvage - first - full * (period - 1)));
+                }
+                double life = 1 / rate;
+                double adjusted = rate * (life <= 4 ? 1.5 : life < 6 ? 2 : 2.5);
+                // Close the partial first period, then apply the annual factor to that
+                // opening value. Round cumulative depreciation at each boundary so
+                // intermediate rounding cannot accumulate or change the final salvage.
+                double limit = cost - salvage;
+                double initial = Math.Min(limit, Math.Round(cost * adjusted * portion, MidpointRounding.AwayFromZero));
+                if (period == 0) return initial;
+                double remaining = cost - initial;
+                double multiplier = Math.Max(0, 1 - adjusted);
+                return Depreciated(period) - Depreciated(period - 1);
+
+                double Depreciated(int years) {
+                    double depreciation = remaining * (1 - Math.Pow(multiplier, years));
+                    return Math.Min(limit - initial, Math.Round(depreciation, MidpointRounding.AwayFromZero));
+                }
+            });
+            return Conversion("CCUR", [result]);
+        }
 
         private static double Depreciate(string function, object[] values, ReportScope scope, CancellationToken token, string name) {
             double cost = (double)values[0], salvage = (double)values[1], life = (double)values[2];

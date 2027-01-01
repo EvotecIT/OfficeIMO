@@ -50,6 +50,27 @@ public sealed partial class CrystalReportProgramTests {
             EvaluateFinance("TBillYield(Date(2025,5,7),Date(2025,5,7),100)", scope)).Code);
     }
 
+    [Fact]
+    public void CouponsKeepTheMaturityScheduleAndPriceAndYieldUseTheSamePayments() {
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 10000);
+        const string period = "Date(2024,2,29),Date(2026,8,31)";
+        Assert.Equal(31d, EvaluateFinance("Day(CoupNCD(" + period + ", 2))", scope));
+        Assert.Equal(0d, EvaluateFinance("CoupDayBS(" + period + ", 2)", scope));
+        Assert.Equal(5d, EvaluateFinance("CoupNum(" + period + ", 2)", scope));
+        Assert.Equal(.065, EvaluateFinance("Yield(" + period + ", .065, Price(" + period + ", .065, .065, 100, 2), 100, 2)", scope), 10);
+        Assert.Equal("CRYSTAL_FORMULA_RANGE", Assert.Throws<ReportException>(() => EvaluateFinance("CoupNum(" + period + ", 3)", scope)).Code);
+        const string asset = "AmorDEGRC(1500,Date(2000,4,15),Date(2001,1,1),250,";
+        var charges = Enumerable.Range(0, 8).Select(year => EvaluateFinance(asset + year + ",.1,1)", scope)).ToArray();
+        Assert.Equal(267d, charges[0]);
+        Assert.Equal(308d, charges[1]);
+        Assert.Equal(43d, charges[6]);
+        Assert.Equal(0d, charges[7]);
+        Assert.Equal(1250d, charges.Sum());
+        var restricted = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 100);
+        Assert.Equal("REPORT_WORK_LIMIT", Assert.Throws<OfficeLimitExceededException>(() =>
+            EvaluateFinance("Price(Date(2020,1,1),Date(6020,1,1),.01,.01,100,4)", restricted)).Code);
+    }
+
     private static double EvaluateFinance(string source, ReportScope scope) {
         var formula = Calculated("Payment", source, CrystalSavedFieldType.Number, false, false, []);
         var compiled = Compile(DeclarativeDefinition(extraFormulas: formula), promptLength: 16);
