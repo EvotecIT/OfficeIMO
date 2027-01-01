@@ -513,6 +513,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             return result;
         }
 
+        internal static bool HasComplexProperty(LegacyPptRecord record, ushort id) =>
+            ReadFoptProperties(record).Any(property => property.PropertyId == id && property.ComplexData != null);
+
         /// <summary>Gives a property with data of its own new data, or takes the property out when there is none.</summary>
         internal static byte[] RewriteComplexProperty(LegacyPptRecord record, ushort id, Func<byte[], byte[]?> rewrite) {
             List<LegacyPptWriterFoptProperty> properties = ReadFoptProperties(record).ToList();

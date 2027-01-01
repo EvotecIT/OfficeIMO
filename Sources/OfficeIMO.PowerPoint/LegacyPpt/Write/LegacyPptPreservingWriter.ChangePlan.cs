@@ -371,6 +371,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                                 return false;
                             }
                         }
+                        if (shape is PowerPointTable && (tableCopy != null || changedBounds.HasValue)) {
+                            tableCopy ??= new TableCopyEdit(LegacyPptWriter.TableElementForWrite(projected.Element), projected.Part);
+                            tableCopy.Bounds = changedBounds;
+                            GrowRows(tableContext, slideProjection, shapeProjection, projected, tableCopy);
+                            changedBounds = tableCopy.Bounds;
+                        }
                         PowerPointTextBox? changedTextFrame = null;
                         LegacyPptTextReplacement? textReplacement = null;
                         TextPatch? textPatch = null;
@@ -472,9 +478,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                             editsByOfficeArtId[shapeProjection.OfficeArtShapeId]
                                 .TextReplacement = textReplacement;
                         }
-                        if (shape is PowerPointTable && (tableCopy != null || changedBounds.HasValue)) {
-                            tableCopy ??= new TableCopyEdit(LegacyPptWriter.TableElementForWrite(projected.Element));
-                            tableCopy.Bounds = changedBounds;
+                        if (tableCopy != null) {
                             EditOf(editsByOfficeArtId, shapeProjection.OfficeArtShapeId).TableCopy = tableCopy;
                         }
                     }
@@ -560,7 +564,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                             refusal = $"The original records of slide {slideNumber} cannot take the edited shapes.";
                             return false;
                         }
-                        slideBytes = shapeIds.HasChanges ? shapeIds.UpdateSlide(result.Bytes) : result.Bytes;
+                        slideBytes = FinishTables(shapeIds.HasChanges ? shapeIds.UpdateSlide(result.Bytes) : result.Bytes, editsByOfficeArtId);
                     }
                     if (materializedLayoutShapes.Count > 0) {
                         LegacyPptRecord layoutRecord = LegacyPptRecordReader

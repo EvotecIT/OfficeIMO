@@ -12,9 +12,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
     internal static partial class LegacyPptPreservingWriter {
         private const ushort OfficeCopy = 0x03A9;
         private const string OfficeCopyFrame = "drs/e2oDoc.xml";
+        private const string OfficeCopyFrameRelationships = "drs/_rels/e2oDoc.xml.rels";
         private const int MaximumOfficeCopyBytes = 8 * 1024 * 1024;
         private static readonly XNamespace DrawingNamespace = OfficeXmlNamespaces.KnownUri(A)!;
         private static readonly XNamespace PresentationNamespace = OfficeXmlNamespaces.KnownUri(P)!;
+        private static readonly XNamespace RelationshipNamespace = OfficeXmlNamespaces.KnownUri(R)!;
+        private static readonly XNamespace PackageRelationshipNamespace = OfficeXmlNamespaces.KnownUri(OfficeXmlNamespaces.PackageRelationships)!;
         private static readonly string[] CellPropertyOrder = {
             "lnL", "lnR", "lnT", "lnB", "lnTlToBr", "lnBlToTr", "cell3D",
             "noFill", "solidFill", "gradFill", "blipFill", "pattFill", "grpFill", "headers", "extLst"
@@ -26,8 +29,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         /// </summary>
         private sealed class TableCopyEdit {
             private readonly OfficeXmlNode _table;
+            private readonly LegacyPptPartView _slide;
 
-            internal TableCopyEdit(OfficeXmlNode table) => _table = table;
+            internal TableCopyEdit(OfficeXmlNode table, LegacyPptPartView slide) {
+                _table = table;
+                _slide = slide;
+            }
 
             /// <summary>Gets or sets the new place and size of the table.</summary>
             internal LegacyPptBounds? Bounds { get; set; }
@@ -38,8 +45,22 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             /// <summary>Gets the places of the cells with other text.</summary>
             internal List<(int Row, int Column)> Texts { get; } = new();
 
-            /// <summary>Applies the changes to the copy of the frame, or returns false when it is not a copy of this table.</summary>
-            internal bool TryApply(XElement frame) {
+            /// <summary>
+            /// Gets or sets how much higher each row gets, in master units, or null when all of them stay. The new bounds include it.
+            /// </summary>
+            internal int[]? RowGrowth { get; set; }
+
+            /// <summary>Gets or sets the original heights of the rows, when some of them grow.</summary>
+            internal IReadOnlyList<int>? RowHeights { get; set; }
+
+            /// <summary>
+            /// Gets whether the cells must lose their own copies. Each has a checksum of its text and place, and PowerPoint does
+            /// not use the copy of the table when one of them no longer matches.
+            /// </summary>
+            internal bool OutdatesCells => Texts.Count > 0 || RowGrowth != null;
+
+            /// <summary>Applies the changes to the copy of the frame, or returns false when it is not a copy of this table or cannot state them.</summary>
+            internal bool TryApply(XElement frame, XElement relationships) {
                 XElement? table = frame.Element(DrawingNamespace + "graphic")?.Element(DrawingNamespace + "graphicData")?.Element(DrawingNamespace + "tbl");
                 if (table == null) return false;
                 XElement[] columns = table.Element(DrawingNamespace + "tblGrid")?.Elements(DrawingNamespace + "gridCol").ToArray() ?? Array.Empty<XElement>();
@@ -58,13 +79,14 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         ApplyBorder(change, cells, change.Boundary, change.IsHorizontal ? "lnT" : "lnL");
                     }
                 }
+                if (Texts.Count > 0) frame.SetAttributeValue(XNamespace.Xmlns + "r", RelationshipNamespace.NamespaceName);
                 foreach ((int row, int column) in Texts) {
-                    ApplyText(cells[row][column], LegacyPptWriter.TableCellForWrite(_table, row, column).Child(A, "txBody"));
+                    if (!TryApplyText(cells[row][column], LegacyPptWriter.TableCellForWrite(_table, row, column).Child(A, "txBody"), relationships)) return false;
                 }
                 return Bounds is not { } bounds || TryApplyBounds(frame, columns, rows, bounds);
             }
 
-            private static bool TryApplyBounds(XElement frame, XElement[] columns, XElement[] rows, LegacyPptBounds bounds) {
+            private bool TryApplyBounds(XElement frame, XElement[] columns, XElement[] rows, LegacyPptBounds bounds) {
                 XElement? transform = frame.Element(PresentationNamespace + "xfrm");
                 XElement? offset = transform?.Element(DrawingNamespace + "off"), extent = transform?.Element(DrawingNamespace + "ext");
                 if (offset == null || extent == null) return false;
@@ -73,7 +95,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 long width = ToEmus(bounds.Width), height = ToEmus(bounds.Height);
                 extent.SetAttributeValue("cx", Format(width));
                 extent.SetAttributeValue("cy", Format(height));
-                return TryStretch(columns, "w", width) && TryStretch(rows, "h", height);
+                if (!TryStretch(columns, "w", width) || !TryStretch(rows, "h", height - ToEmus(RowGrowth?.Sum() ?? 0))) return false;
+                for (int row = 0; row < RowGrowth?.Length; row++) {
+                    rows[row].SetAttributeValue("h", Format(OfficeXmlViewValues.ParseInt64((string?)rows[row].Attribute("h"))!.Value + ToEmus(RowGrowth[row])));
+                }
+                return true;
             }
 
             private static long ToEmus(int masterUnits) => LegacyPptGroupCoordinates.ToEmus(masterUnits);
@@ -151,7 +177,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 InsertOrdered(properties, line);
             }
 
-            private static void ApplyText(XElement cell, OfficeXmlNode current) {
+            private bool TryApplyText(XElement cell, OfficeXmlNode current, XElement relationships) {
                 XElement? body = cell.Element(DrawingNamespace + "txBody");
                 if (body == null) {
                     cell.AddFirst(body = new XElement(DrawingNamespace + "txBody", new XElement(DrawingNamespace + "bodyPr"), new XElement(DrawingNamespace + "lstStyle")));
@@ -159,11 +185,25 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 body.Elements(DrawingNamespace + "p").Remove();
                 foreach (OfficeXmlNode paragraph in current.Children(A, "p")) {
                     XElement copy = ToElement(paragraph);
-                    // Links and picture bullets are in the binary text; here they would refer to parts the copy does not have.
-                    copy.Descendants().Where(element => element.Name == DrawingNamespace + "hlinkClick" || element.Name == DrawingNamespace + "hlinkMouseOver"
-                        || element.Name == DrawingNamespace + "buBlip").Remove();
+                    foreach (XAttribute reference in copy.DescendantsAndSelf().Attributes()
+                        .Where(attribute => attribute.Name.Namespace == RelationshipNamespace && attribute.Value.Length > 0)) {
+                        // Slides, pictures and sounds are parts of the presentation that the copy cannot refer to.
+                        if (!_slide.TryGetRelationship(reference.Value, out LegacyPptRelationshipView link) || !link.IsExternal) return false;
+                        reference.Value = AddRelationship(relationships, link);
+                    }
                     body.Add(copy);
                 }
+                return true;
+            }
+
+            private static string AddRelationship(XElement relationships, LegacyPptRelationshipView link) {
+                XNamespace space = PackageRelationshipNamespace;
+                var used = new HashSet<string>(relationships.Elements(space + "Relationship").Select(item => (string?)item.Attribute("Id") ?? string.Empty), StringComparer.Ordinal);
+                int number = used.Count + 1;
+                while (used.Contains("rId" + number)) number++;
+                relationships.Add(new XElement(space + "Relationship", new XAttribute("Id", "rId" + number), new XAttribute("Type", link.Type),
+                    new XAttribute("Target", link.Target), new XAttribute("TargetMode", "External")));
+                return "rId" + number;
             }
 
             private static XElement Properties(XElement cell) {
@@ -201,6 +241,53 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     : child.CopyRecordBytes())));
         }
 
+        /// <summary>
+        /// Brings the groups of tables in line with their edits once all of their shapes are written: rows that grew move what
+        /// lies below them, and cells lose copies that no longer match.
+        /// </summary>
+        private static byte[] FinishTables(byte[] slide, IReadOnlyDictionary<uint, ProjectedShapeEdit> edits) {
+            if (!edits.Values.Any(edit => edit.TableCopy is { OutdatesCells: true })) return slide;
+            return Finish(ReadRecord(slide));
+
+            byte[] Finish(LegacyPptRecord record) {
+                if (record.Version != 0x0F || record.Children.Count == 0) return record.CopyRecordBytes();
+                if (record.Type == OfficeArtSpgrContainer && record.Children.FirstOrDefault(IsGroupDescriptor) is { } group
+                    && edits.TryGetValue(group.Children.First(child => child.Type == OfficeArtFsp).ReadUInt32(0), out ProjectedShapeEdit? edit)
+                    && edit.TableCopy is { OutdatesCells: true } table) return FinishTable(record, group, table);
+                return BuildRecord(record.Version, record.Instance, record.Type, Concat(record.Children.Select(Finish)));
+            }
+        }
+
+        private static byte[] FinishTable(LegacyPptRecord table, LegacyPptRecord group, TableCopyEdit edit) {
+            LegacyPptRecord area = group.Children.First(child => child.Type == OfficeArtFspgr);
+            int top = area.ReadInt32(4), bottom = area.ReadInt32(12);
+            bool hasCopy = group.Children.Any(child => child.Type is OfficeArtFopt or OfficeArtTertiaryFopt && LegacyPptWriter.HasComplexProperty(child, OfficeCopy));
+            return BuildRecord(table.Version, table.Instance, table.Type, Concat(table.Children.Select(shape =>
+                shape.Type != OfficeArtSpContainer ? shape.CopyRecordBytes() : BuildRecord(shape.Version, shape.Instance, shape.Type, Concat(shape.Children.Select(child => {
+                    if (child.Type is OfficeArtFspgr or OfficeArtChildAnchor && child.PayloadLength == 16) {
+                        byte[] bytes = child.CopyRecordBytes();
+                        // The group itself can lie in another one, whose units its own anchor has.
+                        if (edit.RowGrowth == null || ReferenceEquals(shape, group) && child.Type == OfficeArtChildAnchor) return bytes;
+                        WriteInt32(bytes, 12, Move(child.ReadInt32(4)));
+                        WriteInt32(bytes, 20, Move(child.ReadInt32(12)));
+                        return bytes;
+                    }
+                    return hasCopy && !ReferenceEquals(shape, group) && child.Type is OfficeArtFopt or OfficeArtTertiaryFopt
+                        ? LegacyPptWriter.RewriteComplexProperty(child, OfficeCopy, static _ => null) : child.CopyRecordBytes();
+                }))))));
+
+            int Move(int position) {
+                double scale = ((double)bottom - top) / (edit.Bounds!.Value.Height - edit.RowGrowth!.Sum());
+                double start = top, result = position, total = edit.RowHeights!.Sum(height => (double)height);
+                for (int row = 0; row < edit.RowGrowth!.Length && start < position; row++) {
+                    double height = edit.RowHeights![row] / total * ((double)bottom - top);
+                    if (height > 0D) result += edit.RowGrowth[row] * scale * Math.Min(1D, (position - start) / height);
+                    start += height;
+                }
+                return checked((int)Math.Round(result));
+            }
+        }
+
         private static bool TryRewriteTableCopy(byte[] package, TableCopyEdit edit, out byte[]? changed) {
             changed = null;
             if (package.Length > MaximumOfficeCopyBytes) return false;
@@ -210,29 +297,42 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 using var target = new MemoryStream();
                 using (var source = new ZipArchive(new MemoryStream(package, writable: false), ZipArchiveMode.Read))
                 using (var archive = new ZipArchive(target, ZipArchiveMode.Create, leaveOpen: true)) {
-                    if (source.GetEntry(OfficeCopyFrame) is not { Length: <= MaximumOfficeCopyBytes }) return false;
+                    if (source.GetEntry(OfficeCopyFrame) is not { Length: <= MaximumOfficeCopyBytes } frame) return false;
+                    ZipArchiveEntry? links = source.GetEntry(OfficeCopyFrameRelationships);
+                    if (links?.Length > MaximumOfficeCopyBytes) return false;
+                    XDocument document = Load(frame);
+                    XDocument relationships = links == null ? new XDocument(new XElement(PackageRelationshipNamespace + "Relationships")) : Load(links);
+                    if (document.Root == null || relationships.Root == null || !edit.TryApply(document.Root, relationships.Root)) return false;
                     long copied = 0;
                     foreach (ZipArchiveEntry entry in source.Entries) {
                         if ((copied += entry.Length) > MaximumOfficeCopyBytes * 4L) return false;
                         ZipArchiveEntry copy = archive.CreateEntry(entry.FullName, CompressionLevel.Optimal);
                         copy.LastWriteTime = entry.LastWriteTime;
-                        using Stream input = entry.Open();
-                        using Stream output = copy.Open();
-                        if (entry.FullName != OfficeCopyFrame) {
-                            input.CopyTo(output);
+                        if (entry.FullName is OfficeCopyFrame or OfficeCopyFrameRelationships) {
+                            Write(copy, entry.FullName == OfficeCopyFrame ? document : relationships);
                             continue;
                         }
-                        XDocument document = PowerPointXmlReader.LoadPackagePartXml(input, LoadOptions.PreserveWhitespace, MaximumOfficeCopyBytes);
-                        if (document.Root == null || !edit.TryApply(document.Root)) return false;
-                        var settings = new XmlWriterSettings { Encoding = new System.Text.UTF8Encoding(false) };
-                        using XmlWriter writer = XmlWriter.Create(output, settings);
-                        document.Save(writer);
+                        using Stream input = entry.Open();
+                        using Stream output = copy.Open();
+                        input.CopyTo(output);
                     }
+                    if (links == null && relationships.Root.HasElements) Write(archive.CreateEntry(OfficeCopyFrameRelationships, CompressionLevel.Optimal), relationships);
                 }
                 changed = target.ToArray();
                 return true;
             } catch (Exception exception) when (exception is InvalidDataException or IOException or XmlException or NotSupportedException) {
                 return false;
+            }
+
+            static XDocument Load(ZipArchiveEntry entry) {
+                using Stream input = entry.Open();
+                return PowerPointXmlReader.LoadPackagePartXml(input, LoadOptions.PreserveWhitespace, MaximumOfficeCopyBytes);
+            }
+
+            static void Write(ZipArchiveEntry entry, XDocument document) {
+                using Stream output = entry.Open();
+                using XmlWriter writer = XmlWriter.Create(output, new XmlWriterSettings { Encoding = new System.Text.UTF8Encoding(false) });
+                document.Save(writer);
             }
         }
     }

@@ -142,15 +142,16 @@ public class PowerPointLegacyPptEditOfficeFilesTests {
         Assert.Equal(18D, result.PaddingLeft!.Value.ToPoints(), 0.1);
         Assert.Equal(untouched, changed.GetCell(1, 1).Text);
 
-        // Apart from the slide itself, only the cell and the group, which holds a copy of the table, have other bytes.
+        // Apart from the slide itself, only one shape has other bytes. The Open XML copies are left out here, because a changed cell outdates them.
         byte[][] before = CellShapes(source), after = CellShapes(saved);
         Assert.Equal(before.Length, after.Length);
-        Assert.Equal(2, Enumerable.Range(0, before.Length).Count(index => !before[index].AsSpan().SequenceEqual(after[index])));
+        Assert.Single(Enumerable.Range(0, before.Length), index => !before[index].AsSpan().SequenceEqual(after[index]));
 
         static byte[][] CellShapes(byte[] file) {
             LegacyPptPackage package = LegacyPptDocument.Load(file).Package;
             return package.PersistObjects.Values.Select(item => Parse(item.RecordBytes)).Where(record => record.Type == Slide)
-                .SelectMany(record => record.DescendantsAndSelf()).Where(record => record.Type == 0xF004).Select(record => record.CopyRecordBytes()).ToArray();
+                .SelectMany(record => record.DescendantsAndSelf()).Where(record => record.Type == 0xF004)
+                .Select(record => record.Children.Where(child => child.Type != MoreShapeProperties).SelectMany(child => child.CopyRecordBytes()).ToArray()).ToArray();
         }
     }
 
@@ -198,8 +199,10 @@ public class PowerPointLegacyPptEditOfficeFilesTests {
             }
         }
         Assert.Equal("0", (string?)cells[last][0].Descendants(a + "rPr").First().Attribute("b"));
-        // A link would need a part that the copy does not have.
-        Assert.Empty(after.Descendants(a + "hlinkClick"));
+        string link = after.Descendants(a + "hlinkClick").Single().Attributes().Single(attribute => attribute.Name.LocalName == "id").Value;
+        XElement relationship = TableCopy(saved, "drs/_rels/e2oDoc.xml.rels").Elements().Single();
+        Assert.Equal((link, "https://example.com/guide", "External"),
+            ((string)relationship.Attribute("Id")!, (string)relationship.Attribute("Target")!, (string)relationship.Attribute("TargetMode")!));
         Assert.Equal(before.Descendants(a + "tableStyleId").Single().Value, after.Descendants(a + "tableStyleId").Single().Value);
         XElement frame = after.Elements().Single(element => element.Name.LocalName == "xfrm");
         Assert.Equal(binary.Left.ToPoints(), (long)frame.Element(a + "off")!.Attribute("x")! / 12700D, 0.2);
@@ -208,6 +211,49 @@ public class PowerPointLegacyPptEditOfficeFilesTests {
             after.Descendants(a + "gridCol").Select(column => Math.Round((long)column.Attribute("w")! / 12700D)));
 
         XElement[][] Cells(XElement copy) => copy.Descendants(a + "tr").Select(row => row.Elements(a + "tc").ToArray()).ToArray();
+    }
+
+    [Fact]
+    public void RowsGrowWithTheirTextInTheShapesAndTheCopy() {
+        byte[] source = Read(Desktop);
+        using PowerPointDocument deck = Load(source);
+        PowerPointTable table = deck.Slides[0].Tables.Single();
+        double[] before = table.Rows.Select(row => row.Height!.Value.ToPoints()).ToArray();
+        string below = table.GetCell(1, 1).Text;
+        for (int line = 0; line < 6; line++) table.GetCell(0, 0).AddParagraph("Line");
+
+        byte[] saved = Save(deck);
+
+        using PowerPointDocument reloaded = Load(saved);
+        PowerPointTable grown = reloaded.Slides[0].Tables.Single();
+        double[] after = grown.Rows.Select(row => row.Height!.Value.ToPoints()).ToArray();
+        // Otherwise PowerPoint shrinks the table and its letters to the height in the file.
+        Assert.True(after[0] >= 7 * 18D * 1.2D);
+        Assert.Equal(before[1], after[1], 0.3);
+        Assert.Equal(after.Sum(), grown.Height.ToPoints(), 0.3);
+        Assert.Equal(below, grown.GetCell(1, 1).Text);
+        XElement copy = TableCopy(saved);
+        Assert.Equal(after.Select(height => Math.Round(height)), copy.Descendants().Where(element => element.Name.LocalName == "tr").Select(row => Math.Round((long)row.Attribute("h")! / 12700D)));
+        Assert.Equal(grown.Height.ToPoints(), (long)copy.Descendants().First(element => element.Name.LocalName == "ext").Attribute("cy")! / 12700D, 0.2);
+        // PowerPoint leaves the copy of the table aside when a cell has one of its own that no longer matches.
+        LegacyPptRecord group = LegacyPptDocument.Load(saved).Package.PersistObjects.Values.Select(item => Parse(item.RecordBytes))
+            .Where(record => record.Type == Slide).SelectMany(record => record.DescendantsAndSelf())
+            .First(record => record.Type == 0xF003 && record.Children.Count(child => child.Type == 0xF004) > 4);
+        Assert.Single(group.DescendantsAndSelf().Where(record => record.Type == MoreShapeProperties),
+            record => OfficeArtPropertyTableReader.Read(record.CopyRecordBytes(), 8, record.PayloadLength, record.Instance).Any(property => property.PropertyId == 0x03A9));
+    }
+
+    [Fact]
+    public void ALinkToASlideLeavesOutTheCopyThatCannotStateIt() {
+        using PowerPointDocument deck = Load(Read(Desktop));
+        deck.Slides[0].Tables.Single().GetCell(0, 0).Runs[0].Hyperlink = new Uri("#slide-1", UriKind.Relative);
+
+        byte[] saved = Save(deck);
+
+        using PowerPointDocument reloaded = Load(saved);
+        Assert.Equal("#slide-1", reloaded.Slides[0].Tables.Single().GetCell(0, 0).Runs[0].Hyperlink?.OriginalString);
+        // The old copy would hide the link, as PowerPoint shows it instead of the cells.
+        Assert.Throws<InvalidOperationException>(() => TableCopy(saved));
     }
 
     [Fact]
@@ -329,7 +375,7 @@ public class PowerPointLegacyPptEditOfficeFilesTests {
     }
 
     /// <summary>Reads the Open XML copy that PowerPoint keeps with the group of a table.</summary>
-    private static XElement TableCopy(byte[] file) {
+    private static XElement TableCopy(byte[] file, string part = "drs/e2oDoc.xml") {
         foreach (LegacyPptRecord table in LegacyPptDocument.Load(file).Package.PersistObjects.Values.Select(item => Parse(item.RecordBytes))
             .Where(record => record.Type == Slide).SelectMany(record => record.DescendantsAndSelf()).Where(record => record.Type == MoreShapeProperties)) {
             OfficeArtProperty? copy = OfficeArtPropertyTableReader.Read(table.CopyRecordBytes(), 8, table.PayloadLength, table.Instance)
@@ -339,7 +385,10 @@ public class PowerPointLegacyPptEditOfficeFilesTests {
             if (archive.GetEntry("drs/e2oDoc.xml") is not { } entry) continue;
             using Stream content = entry.Open();
             XElement frame = XElement.Load(content);
-            if (frame.Descendants().Any(element => element.Name.LocalName == "tbl")) return frame;
+            if (!frame.Descendants().Any(element => element.Name.LocalName == "tbl")) continue;
+            if (part == "drs/e2oDoc.xml") return frame;
+            using Stream other = archive.GetEntry(part)!.Open();
+            return XElement.Load(other);
         }
         throw new InvalidOperationException("The file has no copy of a table.");
     }

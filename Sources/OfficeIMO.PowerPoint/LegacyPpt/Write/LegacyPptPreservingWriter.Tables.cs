@@ -48,7 +48,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }
             OfficeXmlNode before = LegacyPptWriter.TableElementForWrite(context.Original.View.Resolve(current.Part.Name, original.XmlElement));
             OfficeXmlNode after = LegacyPptWriter.TableElementForWrite(current.Element);
-            copy = new TableCopyEdit(after);
+            copy = new TableCopyEdit(after, current.Part);
             copy.Cells.AddRange(cells);
             copy.Borders.AddRange(borders);
             foreach (LegacyPptTableCell cell in shape.Table.Cells) {
@@ -66,6 +66,26 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             if (borders.Count > 0 && !TryAddBorderEdits(context, shape, slideRecord, borders, edits, out reason)) return false;
             reason = null;
             return true;
+        }
+
+        /// <summary>
+        /// Makes rows as high as their new text needs. PowerPoint does so itself when it shows the table, and then shrinks the
+        /// whole table, letters included, to the height the file states.
+        /// </summary>
+        private static void GrowRows(TableEditContext context, LegacyPptSlideProjection slide, LegacyPptShapeProjection projection,
+            LegacyPptProjectedShape current, TableCopyEdit edit) {
+            if (context.Original.FindTable(slide.PersistId, projection.OfficeArtShapeId)?.Table is not { } source
+                || context.Original.FindShape(current.Part.Name, projection.OpenXmlShapeId) is not PowerPointTable original) return;
+            var table = (PowerPointTable)current.Shape;
+            double[] before = PowerPointSlideImageRenderer.MeasureTableRowGrowth(original), after = PowerPointSlideImageRenderer.MeasureTableRowGrowth(table);
+            if (before.Length != after.Length || after.Length != source.RowHeights.Count) return;
+            // PowerPoint can measure the text a little higher, and a row with some room to spare looks the same.
+            int[] growth = after.Select((height, row) => height - before[row] is > 0.01D and var more ? (int)Math.Ceiling(more + 1D) * 8 : 0).ToArray();
+            if (growth.All(static height => height == 0)) return;
+            LegacyPptBounds bounds = edit.Bounds ?? projection.Bounds;
+            edit.Bounds = new LegacyPptBounds(bounds.Left, bounds.Top, bounds.Width, checked(bounds.Height + growth.Sum()));
+            edit.RowGrowth = growth;
+            edit.RowHeights = source.RowHeights;
         }
 
         private static ProjectedShapeEdit EditOf(IDictionary<uint, ProjectedShapeEdit> edits, uint shapeId) {
