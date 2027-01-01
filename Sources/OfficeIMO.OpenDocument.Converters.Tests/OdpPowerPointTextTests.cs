@@ -356,8 +356,8 @@ public sealed class OdpPowerPointTextTests {
         const string effect = "<anim:par smil:begin=\"1s\" presentation:node-type=\"after-previous\" presentation:preset-class=\"emphasis\" presentation:preset-id=\"ooo-emphasis-fill-color\">";
         using PowerPointDocument target = Convert(string.Empty, string.Empty, string.Empty, out OdfConversionReport report, pages:
             "<draw:page draw:id=\"page1\" draw:master-page-name=\"Standard\"><draw:rect xml:id=\"r1\" draw:id=\"r1\" " + Box + "/><anim:par presentation:node-type=\"timing-root\"><anim:seq presentation:node-type=\"main-sequence\">" +
-            effect + "<anim:animateColor smil:dur=\"1s\" smil:targetElement=\"r1\" smil:attributeName=\"fill-color\" smil:from=\"hsl(-90,50%,40%)\" smil:to=\"#336699\"/>" +
-            "<anim:animateColor smil:dur=\"1s\" smil:targetElement=\"r1\" smil:attributeName=\"fill-color\" smil:by=\"hsl(-90,0%,-10%)\"/>" +
+            effect + "<anim:animateColor smil:dur=\"1s\" smil:targetElement=\"r1\" smil:attributeName=\"fillColor\" smil:from=\"hsl(-90,50%,40%)\" smil:to=\"#336699\"/>" +
+            "<anim:animateColor smil:dur=\"1s\" smil:targetElement=\"r1\" smil:attributeName=\"fillColor\" smil:by=\"hsl(-90,0%,-10%)\"/>" +
             "<anim:animate smil:dur=\"1s\" smil:targetElement=\"r1\" smil:attributeName=\"x\" smil:calcMode=\"discrete\" smil:from=\"x\" smil:to=\"x+0.1\"/></anim:par>" +
             "</anim:seq></anim:par><anim:animate smil:dur=\"1s\" smil:targetElement=\"r1\" smil:attributeName=\"x\" smil:from=\"x\" smil:to=\"x+0.1\"/></draw:page>");
         Assert.Equal(1, Assert.Single(report.Mappings, static mapping => mapping.Feature == "animations" && mapping.Status == OdfConversionMappingStatus.Unsupported).Count);
