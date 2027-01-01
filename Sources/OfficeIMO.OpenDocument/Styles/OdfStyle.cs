@@ -80,6 +80,9 @@ public sealed class OdfStyle {
         set => SetAttribute(GetProperties(OdfNamespaces.Style + "text-properties"),
             OdfNamespaces.Style + "text-underline-style", value.HasValue ? DecorationStyleToken(value.Value) : null);
     }
+    /// <summary>Color of the underline; transparent when the style says that it has the color of the text, null when it says nothing.</summary>
+    internal OfficeColor? UnderlineColor =>
+        (string?)TextProperties?.Attribute(OdfNamespaces.Style + "text-underline-color") == "font-color" ? OfficeColor.Transparent : OdfColor.TryParse((string?)TextProperties?.Attribute(OdfNamespaces.Style + "text-underline-color"), out OdfColor color) ? OfficeColor.Parse(color.ToString()) : null;
     /// <summary>Explicit native ODF underline line count.</summary>
     internal OdfTextDecorationType? NativeUnderlineType {
         get => ReadDecorationType(TextProperties, OdfNamespaces.Style + "text-underline-type");

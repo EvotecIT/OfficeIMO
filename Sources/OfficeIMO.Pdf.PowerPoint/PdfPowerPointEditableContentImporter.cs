@@ -49,7 +49,7 @@ public static partial class PdfPowerPointConverterExtensions {
         var editablePages = new List<PdfPowerPointEditablePageEntry>(logical.Pages.Count);
         var tableEntries = new List<PdfPowerPointTableImportEntry>();
         var warnings = new List<PdfCore.PdfConversionWarning>();
-        var links = new SlideLinks();
+        var links = new SlideLinks { ForOpenDocument = options.ForOpenDocument };
 
         for (int pageIndex = 0; pageIndex < logical.Pages.Count; pageIndex++) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -62,7 +62,7 @@ public static partial class PdfPowerPointConverterExtensions {
             cancellationToken.ThrowIfCancellationRequested();
             int slideIndex = presentation.Slides.Count;
             PptCore.PowerPointSlide slide = presentation.AddSlide();
-            links.StartSlide();
+            links.StartSlide(hidesUnderlines: drawing != null);
             EditablePagePlacement placement = GetEditablePagePlacement(
                 drawing?.Width ?? page.GetVisualPageSize().Width,
                 drawing?.Height ?? page.GetVisualPageSize().Height,
@@ -93,6 +93,7 @@ public static partial class PdfPowerPointConverterExtensions {
             EditableStack stack = WriteStack(presentation, slide, page, collector.Graphics, texts.Take(textLimit).ToArray(), graphicsLimit, placement, links, warnings, cancellationToken);
             omittedText += texts.Count - textLimit + collector.UnreadableText;
             int remainingObjects = limit - textLimit - stack.Shapes - stack.Images;
+            links.WritesTables = true;
             EditableTableImportCount tableImport = ImportEditableTables(
                 pageIndex,
                 page,
@@ -386,7 +387,9 @@ public static partial class PdfPowerPointConverterExtensions {
         CancellationToken cancellationToken,
         IReadOnlyList<PdfCore.PdfLogicalTextRun>? runs = null) {
         PptCore.PowerPointParagraph paragraph = textBox.Paragraphs[0];
-        IReadOnlyList<PdfCore.PdfLogicalTextRun> sourceRuns = runs ?? block.Runs;
+        IReadOnlyList<PdfCore.PdfLogicalTextRun> sourceRuns = links.GetRuns(block);
+        // A space between two words with lines of their own is a run here, so the spans alone decide.
+        if (runs != null) sourceRuns = sourceRuns.Where(run => runs.Any(kept => ReferenceEquals(kept.SourceSpan, run.SourceSpan))).ToArray();
         if (sourceRuns.Count == 0) {
             paragraph.Text = block.Text;
             PptCore.PowerPointTextRun targetRun = paragraph.Runs[0];

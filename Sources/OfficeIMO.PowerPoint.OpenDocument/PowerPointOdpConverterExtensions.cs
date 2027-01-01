@@ -845,7 +845,9 @@ public static partial class PowerPointOdpConverterExtensions {
         ApplyPowerPointRun(source, target);
         if (bold) target.Bold = true;
         // Black is what text without a color shows anyway.
-        if (inheritedColor is { } color && color.R + color.G + color.B > 0) target.Color = ParseColor(color.ToRgbHex());
+        if (inheritedColor is not { } color || color.R + color.G + color.B == 0) return;
+        target.Color = ParseColor(color.ToRgbHex());
+        if (source.HidesUnderline) SetUnderlineColor(target, color);
     }
 
     private static void ApplyPowerPointRun(PowerPointTextRun source, OdfStyle target) {
@@ -882,8 +884,14 @@ public static partial class PowerPointOdpConverterExtensions {
         run.NativeLineThroughType.HasValue || run.Baseline.HasValue || run.TextCase.HasValue || run.SmallCaps.HasValue ||
         run.FontSizeValue.HasValue || !string.IsNullOrWhiteSpace(run.FontFamily) || run.Color.HasValue || run.BackgroundColor.HasValue;
 
+    private static void SetUnderlineColor(OdfStyle target, OfficeColor color) =>
+        target.SetProperty(OdfNamespaces.Style + "text-properties", OdfNamespaces.Style + "text-underline-color", OdfColor.Format(color));
+
     private static void ApplyPowerPointTextSemantics(PowerPointTextRun source, OdfStyle target) {
-        (target.NativeUnderlineStyle, target.NativeUnderlineType) = MapPowerPointUnderline(source.UnderlineStyle);
+        (target.NativeUnderlineStyle, target.NativeUnderlineType) = MapPowerPointUnderline(source.ShownUnderlineStyle);
+        // PowerPoint underlines a link in ODP even where the file says none, and this keeps that line from being black.
+        if ((PowerPointEffectiveRunStyleResolver.ResolveUnderlineColor(source) ?? (source.HidesUnderline && source.Color is { IsThemeRole: false } text ? text : null)) is { } underline)
+            SetUnderlineColor(target, underline);
         target.NativeLineThroughStyle = source.Strikethrough ? OdfTextDecorationStyle.Solid : OdfTextDecorationStyle.None;
         target.NativeLineThroughType = source.StrikethroughStyle == OfficeTextDecorationStyle.Double
             ? OdfTextDecorationType.Double
