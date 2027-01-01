@@ -12,12 +12,32 @@ internal sealed partial class CrystalDeclarativeFormula {
     private sealed partial class Parser {
         private bool _usesCurrentDate;
 
-        private Operand ReadCurrentDate() {
+        private Operand ReadClock(string function) {
             _usesCurrentDate = true;
-            return new Operand(CrystalSavedFieldType.Date, false, (scope, _) => scope.PrintDate?.Date
-                ?? throw new ReportException("REPORT_PRINT_DATE_MISSING", nameof(ReportData.PrintDate),
-                    "Supply the print date to evaluate Crystal CurrentDate."), Definition: new ReportExpressionDefinition.CurrentDate());
+            var type = function switch {
+                "CURRENTTIME" => CrystalSavedFieldType.Time,
+                "CURRENTDATETIME" => CrystalSavedFieldType.DateTime,
+                "TIMER" => CrystalSavedFieldType.Number,
+                _ => CrystalSavedFieldType.Date
+            };
+            return new Operand(type, false, (scope, _) => {
+                var time = PrintInstant(scope);
+                if (type == CrystalSavedFieldType.Number) return time.TimeOfDay.TotalSeconds;
+                return CalendarPart(time, type);
+            }, Definition: type == CrystalSavedFieldType.Date ? new ReportExpressionDefinition.CurrentDate() : null);
         }
+
+        private static DateTime PrintInstant(ReportScope scope) =>
+            scope.PrintDate ?? throw new ReportException("REPORT_PRINT_DATE_MISSING", nameof(ReportData.PrintDate),
+                "Supply the print date to evaluate the Crystal date or time.");
+
+        private static int? WeekConstant(string value) => value.ToUpperInvariant() switch {
+            "CRSUNDAY" or "CRFIRSTJAN1" => 1,
+            "CRMONDAY" or "CRFIRSTFOURDAYS" => 2,
+            "CRTUESDAY" or "CRFIRSTFULLWEEK" => 3,
+            "CRWEDNESDAY" => 4, "CRTHURSDAY" => 5, "CRFRIDAY" => 6, "CRSATURDAY" => 7,
+            _ => null
+        };
 
         private Operand ReadFormattedDate(Operand input) {
             Expect(TokenKind.Symbol, ",");

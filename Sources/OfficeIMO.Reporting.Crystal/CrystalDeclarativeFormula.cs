@@ -211,7 +211,12 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             if (Take(TokenKind.Word, "IIf")) return ReadImmediateConditional(depth);
             if (!_basicSyntax && Take(TokenKind.Word, "If")) return ReadIf(depth);
             if (Take(TokenKind.Word, "Abs")) return NumberFunction(ReadNumberArgument(depth), ReportNumberFunction.Absolute);
-            if (Take(TokenKind.Word, "CurrentDate")) return ReadCurrentDate();
+            if (AtWord("CurrentDate") || AtWord("CurrentTime") || AtWord("CurrentDateTime") || AtWord("Timer"))
+                return ReadClock(Read(TokenKind.Word).ToUpperInvariant());
+            if (_current.Kind == TokenKind.Word && WeekConstant(_current.Text) is int constant) {
+                Advance();
+                return IntegerConstant(constant);
+            }
             if (_currentFieldType is { } currentType && Take(TokenKind.Word, "CurrentFieldValue")) {
                 UsesCurrentField = true;
                 string name = _name;

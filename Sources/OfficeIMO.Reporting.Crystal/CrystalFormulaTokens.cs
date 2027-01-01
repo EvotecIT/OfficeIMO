@@ -22,7 +22,7 @@ internal sealed class CrystalFormulaTokens(string source, string name, bool basi
         "UpperCase", "UCase", "LowerCase", "LCase", "ProperCase", "Trim", "TrimLeft", "TrimRight", "LTrim", "RTrim",
         "Space", "Left", "Right", "Mid", "Replace", "InStr", "InStrRev", "Length", "Len", "AscW", "ChrW",
         "DayOfWeek", "WeekDay", "WeekdayName", "MonthName", "Day", "Month", "Year", "Hour", "Minute", "Second",
-        "DateAdd", "DatePart", "DateSerial", "TimeSerial", "CDate", "CDateTime", "CTime", "DateValue", "TimeValue", "DateTimeValue",
+        "CurrentTime", "CurrentDateTime", "Timer", "DateAdd", "DatePart", "DateSerial", "TimeSerial", "CDate", "CDateTime", "CTime", "DateValue", "TimeValue", "DateTimeValue",
         "Time", "IsTime", "IsDate", "IsDateTime", "ReplicateString", "Choose", "CBool", "CCur", "CDbl", "ToNumber", "IsNumeric", "NumericText", "Val",
         "StrReverse", "StrCmp", "Roman", "URLEncode", "URLDecode", "CStr"
     };
@@ -37,6 +37,13 @@ internal sealed class CrystalFormulaTokens(string source, string name, bool basi
     private static readonly HashSet<string> RangeFunctions = new(StringComparer.OrdinalIgnoreCase) {
         "HasLowerBound", "HasUpperBound", "GetLowerBound", "GetUpperBound", "IncludesLowerBound", "IncludesUpperBound"
     };
+    private static readonly HashSet<string> DateRanges = new(StringComparer.OrdinalIgnoreCase) {
+        "WeekToDateFromSun", "MonthToDate", "YearToDate", "Last7Days", "Last4WeeksToSun", "LastFullWeek", "LastFullMonth",
+        "AllDatesToToday", "AllDatesToYesterday", "AllDatesFromToday", "AllDatesFromTomorrow",
+        "Aged0To30Days", "Aged31To60Days", "Aged61To90Days", "Over90Days", "Next30Days", "Next31To60Days", "Next61To90Days", "Next91To365Days",
+        "Calendar1stQtr", "Calendar2ndQtr", "Calendar3rdQtr", "Calendar4thQtr", "Calendar1stHalf", "Calendar2ndHalf", "LastYearMTD", "LastYearYTD"
+    };
+    internal static bool IsDateRange(string name) => DateRanges.Contains(name);
     internal static bool IsArrayFunction(string name) => ArrayFunctions.Contains(name);
     internal static bool IsRangeFunction(string name) => RangeFunctions.Contains(name);
     internal static bool IsMathFunction(string name) => MathFunctions.Contains(name);
@@ -95,7 +102,7 @@ internal sealed class CrystalFormulaTokens(string source, string name, bool basi
         new("CRYSTAL_DATA_UNSUPPORTED", $"{name} at character {offset + 1}", message);
 
     internal static bool IsReservedVariableWord(string value) =>
-        ReservedVariableWords.Contains(value) || IsScalarFunction(value)
+        ReservedVariableWords.Contains(value) || IsDateRange(value) || IsScalarFunction(value)
         || value.Equals("Split", StringComparison.OrdinalIgnoreCase) || value.Equals("Array", StringComparison.OrdinalIgnoreCase);
 
     private Token ReadNumber(char first, int start) {

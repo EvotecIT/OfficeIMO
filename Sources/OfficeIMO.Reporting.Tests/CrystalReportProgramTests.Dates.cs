@@ -93,6 +93,19 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(date, text.ScalarValue);
     }
 
+    [Fact]
+    public void RelativeDateRangesUseTheSuppliedPrintDateAndCountBothEndpoints() {
+        var formula = Calculated("Period",
+            "If Date(2024,2,29) In Last7Days And Date(2024,2,28) In Aged0To30Days Then 'current' Else 'other'",
+            CrystalSavedFieldType.String, false, false, [], currentDate: true);
+        var compiled = Compile(DeclarativeDefinition(extraFormulas: formula), promptLength: 16);
+        object? Evaluate(DateTime? date) => compiled.ComputedFields[7].Expression!.Evaluate(
+            ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 1000, printDate: date), default);
+        Assert.Equal("current", Evaluate(new DateTime(2024, 3, 6, 23, 59, 59)));
+        Assert.Equal("other", Evaluate(new DateTime(2024, 3, 7)));
+        Assert.Equal("REPORT_PRINT_DATE_MISSING", Assert.Throws<ReportException>(() => Evaluate(null)).Code);
+    }
+
     [Theory]
     [InlineData("Hour(Time(-.2))", 19)]
     [InlineData("Hour(TimeSerial(1,-180,0))", 22)]

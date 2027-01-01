@@ -18,6 +18,13 @@ internal sealed partial class CrystalDeclarativeFormula {
         private CollectionValue ReadRange(int depth) {
             Require(depth < MaximumSyntaxDepth, "The range exceeds the formula nesting limit.");
             if (IsCollection(Shape.Range)) return ReadCollectionVariable();
+            if (_current.Kind == TokenKind.Word && CrystalFormulaTokens.IsDateRange(_current.Text)) {
+                string function = Read(TokenKind.Word).ToUpperInvariant();
+                string location = _name;
+                _usesCurrentDate = true;
+                return new CollectionValue(Shape.Range, new Operand(FieldType.Date, false,
+                    (scope, _) => DateRange(function, PrintInstant(scope).Date, location)));
+            }
             bool lower = true, upper = true, includeLower = true, includeUpper = true;
             Operand first;
             Operand? last = null;

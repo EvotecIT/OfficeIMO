@@ -68,17 +68,28 @@ internal sealed partial class CrystalDeclarativeFormula {
                 return Call(FieldType.DateTime, inputs, (args, _, _) =>
                     AddInterval((string)args[0], Integer(args[1], int.MinValue, int.MaxValue, name), (DateTime)args[2], name));
             }
+            if (function is "WEEKDAY" or "DAYOFWEEK") {
+                Require(inputs.Length is 1 or 2 && inputs[0].Type is FieldType.Date or FieldType.DateTime,
+                    "The weekday requires a date and an optional first day of the week.");
+                if (inputs.Length == 2) IntegerArgument(inputs[1], 1, 7);
+                return Call(FieldType.Number, inputs, (args, _, _) => {
+                    var first = args.Length == 1 ? DayOfWeek.Sunday : (DayOfWeek)(Integer(args[1], 1, 7, name) - 1);
+                    return 1d + DaysFromWeekStart((DateTime)args[0], first);
+                }, integer: true);
+            }
             if (function is "MONTHNAME" or "WEEKDAYNAME") {
                 bool month = function == "MONTHNAME";
-                Require(inputs.Length is 1 or 2 && (inputs.Length == 1 || inputs[1].Type == FieldType.Boolean),
+                Require(inputs.Length >= 1 && inputs.Length <= (month ? 2 : 3) && (inputs.Length == 1 || inputs[1].Type == FieldType.Boolean),
                     "The calendar name requires a number and optional abbreviation flag.");
                 IntegerArgument(inputs[0], 1, month ? 12 : 7);
+                if (inputs.Length == 3) IntegerArgument(inputs[2], 1, 7);
                 return Call(FieldType.String, inputs, (args, scope, _) => {
                     int number = Integer(args[0], 1, month ? 12 : 7, name);
-                    bool abbreviated = args.Length == 2 && (bool)args[1];
+                    bool abbreviated = args.Length >= 2 && (bool)args[1];
                     var format = scope.Culture.DateTimeFormat;
                     if (month) return abbreviated ? format.GetAbbreviatedMonthName(number) : format.GetMonthName(number);
-                    var day = (DayOfWeek)(number - 1);
+                    int offset = args.Length == 3 ? Integer(args[2], 1, 7, name) - 1 : 0;
+                    var day = (DayOfWeek)((number - 1 + offset) % 7);
                     return abbreviated ? format.GetAbbreviatedDayName(day) : format.GetDayName(day);
                 });
             }
@@ -90,7 +101,6 @@ internal sealed partial class CrystalDeclarativeFormula {
                 return (double)(function switch {
                     "DAY" => date.Day, "MONTH" => date.Month, "YEAR" => date.Year,
                     "HOUR" => date.Hour, "MINUTE" => date.Minute, "SECOND" => date.Second,
-                    "WEEKDAY" or "DAYOFWEEK" => (int)date.DayOfWeek + 1,
                     _ => throw OutOfRange(name)
                 });
             }, integer: true);
