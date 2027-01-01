@@ -65,9 +65,10 @@ public sealed class ArchiveReaderFormatTests {
     }
 
     [Theory]
-    [InlineData(1, 100, false)]
-    [InlineData(2, 20, false)]
-    [InlineData(2, 21, true)]
+    [InlineData(1, long.MaxValue, false)]
+    [InlineData(2, long.MaxValue, true)]
+    // What a document needs is not known before it is read, so a lower limit is left to the documents.
+    [InlineData(2, 100, false)]
     public void MembersWithUnknownNamesOnlyUseWhatTheDocumentsLeaveOfALimit(int entries, long selectedBytes, bool readsBoth) {
         byte[] archive = TarArchiveTests.Write(new[] {
             ArchiveWriteEntry.File("README", Encoding.UTF8.GetBytes("unnamed")),
@@ -80,6 +81,28 @@ public sealed class ArchiveReaderFormatTests {
 
         Assert.Contains(chunks, chunk => chunk.Text == "named document");
         Assert.Equal(readsBoth, chunks.Any(chunk => chunk.Text == "unnamed"));
+    }
+
+    [Theory]
+    [InlineData(false, "named document")]
+    [InlineData(true, "named document", "second")]
+    public void MembersWithUnknownNamesShareOneNameAndTheFilter(bool filtered, params string[] expected) {
+        // Two members are called A. Both count, and a member that the filter leaves out does not.
+        using var archive = new MemoryStream();
+        using (var zip = new System.IO.Compression.ZipArchive(archive, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true)) {
+            foreach ((string name, string text) in new[] { ("A", "one"), ("A", "two"), ("README", "second"), ("z.txt", "named document") }) {
+                if (name == "README" && !filtered) continue;
+                using var writer = new StreamWriter(zip.CreateEntry(name).Open());
+                writer.Write(text);
+            }
+        }
+        var asked = new List<string>();
+        ReaderChunk[] chunks = ReadWith(new ArchiveTraversalOptions {
+            MaxSelectedEntryCount = 2, IncludeFile = name => { asked.Add(name); return !filtered || name != "A"; }
+        }, archive.ToArray(), "documents.zip");
+
+        Assert.Equal(expected, chunks.Where(chunk => chunk.Warnings == null).Select(chunk => chunk.Text).OrderBy(text => text, StringComparer.Ordinal));
+        Assert.Equal(filtered ? 1 : 0, asked.Count(static name => name == "README"));
     }
 
     [Fact]

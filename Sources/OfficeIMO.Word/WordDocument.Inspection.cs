@@ -327,7 +327,6 @@ namespace OfficeIMO.Word {
 
             WordRunInfo? ReadRun(OfficeXmlNode item) {
                 readerText?.StartRun();
-                WordComplexFieldRunVisibility.FieldState? fieldsBefore = fieldVisibility.CurrentState;
                 if (item.NamespaceId == WordXml.M) {
                     if (!fieldVisibility.IsVisible) return null;
                     hasEquation = true;
@@ -358,7 +357,7 @@ namespace OfficeIMO.Word {
                 run.SetInlineHyperlink(item.Ancestor(W, "hyperlink"));
                 var hyperlink = run.Hyperlink;
                 (string? Uri, string? Anchor)? fieldLink = hyperlink == null && expansionContext.ReaderStyles.HasValue
-                    ? expansionContext.FieldLinkFor(item, fieldsBefore) ?? expansionContext.FieldLinkFor(default, fieldVisibility.CurrentState) : null;
+                    ? expansionContext.FieldLinkFor(item, item.Is(W, "r") ? fieldVisibility.ContentState : fieldVisibility.CurrentState) : null;
                 if (expansionContext.TextStructureOnly) {
                     return Track(new WordRunInfo {
                         Text = runText,

@@ -39,7 +39,7 @@ public sealed class ReaderCsvModularTests {
             }
 
             // The warning comes before the data, so a reader that takes only the first chunk still sees it.
-            Assert.Equal("csv-warning-encoding", CsvReaderAdapter.Read(path).First().Id);
+            Assert.Equal("csv-warning-encoding-guess", CsvReaderAdapter.Read(path).First().Id);
             Assert.Throws<DecoderFallbackException>(() =>
                 CsvReaderAdapter.Read(path, new ReaderOptions { ThrowOnInvalidTextBytes = true }).ToList());
         } finally { File.Delete(path); }

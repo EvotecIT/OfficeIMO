@@ -1,5 +1,6 @@
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Reader.Dbf;
+using OfficeIMO.Reader.Yaml;
 using System.Text;
 using Xunit;
 
@@ -29,6 +30,36 @@ public sealed class ReaderReadableContentTests {
         Assert.Contains(line, result.GetText());
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Message.Contains("It was read as " + expected));
         Assert.Contains(All.Enumerate(encoding.GetBytes(text), name), chunk => chunk.Warnings?.Any(warning => warning.Contains(expected)) == true);
+    }
+
+    [Theory]
+    [InlineData("film.srt", "1\n00:00:01,000 --> 00:00:02,000\nKept words here\n", "utf-16")]
+    [InlineData("script.py", "# あ", "shift_jis")]
+    [InlineData("rows.csv", "Name,Note\nKept,words here\n", "utf-16")]
+    public void AGuessedEncodingDoesNotHideReplacedBytes(string name, string text, string expected) {
+        // The last character is cut, for the source code after the part that the guess is made from.
+        byte[] bytes = expected == "utf-16" ? new UnicodeEncoding(false, false).GetBytes(text).Append((byte)'x').ToArray()
+            : OfficeCodePages.GetEncoding(932).GetBytes(text + new string('あ', 40_000)).Append((byte)0x82).ToArray();
+
+        ReaderChunk[] chunks = All.Enumerate(bytes, name).ToArray();
+        string[] warnings = chunks.SelectMany(static chunk => chunk.Warnings ?? Array.Empty<string>()).ToArray();
+
+        Assert.Contains(warnings, static warning => warning.Contains("It was read as"));
+        Assert.Contains(warnings, warning => warning.Contains(expected));
+        Assert.Contains(warnings, static warning => warning.Contains("U+FFFD"));
+        Assert.Equal(chunks.Length, chunks.Select(static chunk => chunk.Id).Distinct().Count());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void YamlOverALimitKeepsItsTextInFourByteCharacters(bool bigEndian) {
+        var options = new ReaderYamlOptions { LoadOptions = new OfficeIMO.Yaml.YamlLoadOptions { MaxNodes = 1 } };
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddYamlHandler(options).Build();
+
+        OfficeDocumentReadResult result = reader.ReadDocument(new UTF32Encoding(bigEndian, byteOrderMark: false).GetBytes("value: [one, two]"), "values.yaml");
+
+        Assert.Equal("value: [one, two]", result.Chunks[result.Chunks.Count - 1].Text);
     }
 
     [Theory]
@@ -83,6 +114,21 @@ public sealed class ReaderReadableContentTests {
     }
 
     [Fact]
+    public void OlderContactsKeepBackslashesAndReadableTextAroundControlCharacters() {
+        byte[] source = Encoding.ASCII.GetBytes("BEGIN:VCARD\r\nVERSION:2.1\r\nFN;ENCODING=QUOTED-PRINTABLE:Jan=5Cnew=0D=0Aline\r\n" +
+            "NOTE:C:\\notes\r\nNOTE;ENCODING=QUOTED-PRINTABLE:before=00after\r\nORG:Example\\; Ltd;Sales\r\nEND:VCARD\r\n");
+
+        OfficeDocumentReadResult result = All.ReadDocument(source, "contact.vcf");
+
+        string markdown = result.Markdown!.Replace("\r\n", "\n");
+        Assert.Contains("## Jan\\\\new line\n", markdown);
+        Assert.Contains("C:\\\\notes\n", markdown.Replace("\\:", ":"));
+        Assert.Contains("before\uFFFDafter", markdown);
+        Assert.Contains("Example; Ltd, Sales", markdown);
+        Assert.Contains("NOTE:C:\\notes\n", result.GetText().Replace("\r\n", "\n"));
+    }
+
+    [Fact]
     public void CalendarsShowDecodedEventsWithTheirPeopleAndTimes() {
         string markdown = All.ReadDocument(Encoding.UTF8.GetBytes("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Test//EN\r\nX-WR-CALNAME:Team\r\n" +
             "BEGIN:VTIMEZONE\r\nTZID:Europe/Warsaw\r\nBEGIN:STANDARD\r\nDTSTART:19701025T030000\r\nTZOFFSETFROM:+0200\r\nTZOFFSETTO:+0100\r\nEND:STANDARD\r\nEND:VTIMEZONE\r\n" +
@@ -112,6 +158,37 @@ public sealed class ReaderReadableContentTests {
         Assert.Matches("(?s)Before.*Chart.*After", chunk.Text);
         Assert.DoesNotContain("base64", chunk.Text);
         Assert.Equal(picture, Assert.Single(result.Assets).PayloadBytes);
+    }
+
+    [Fact]
+    public void PicturesWithTheirDataRemovedAreStillToldApart() {
+        string[] data = new[] { 1, 2 }.Select(seed => Convert.ToBase64String(Enumerable.Range(0, 3_000).Select(value => (byte)(value * seed)).ToArray())).ToArray();
+        string html = "<p>One</p><img src=\"data:image/png;base64," + data[0] + "\"><p>Two</p><img src=\"data:image/png;base64," + data[1] + "\"><p>Three</p>";
+
+        string markdown = All.ReadDocument(Encoding.UTF8.GetBytes(html), "page.html").Markdown!;
+
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(markdown, "data:image/png#[0-9a-f]{8}").Cast<System.Text.RegularExpressions.Match>().Select(static match => match.Value).Distinct().Count());
+        // Chunks alone carry no assets, so their Markdown keeps the picture.
+        Assert.Contains(data[0].Substring(0, 200), string.Concat(All.Enumerate(Encoding.UTF8.GetBytes(html), "page.html").Select(static chunk => chunk.Markdown)));
+    }
+
+    [Fact]
+    public void FrontMatterWithCodeFencesStaysInOneBlock() {
+        string markdown = All.ReadDocument(Encoding.UTF8.GetBytes("---\ndescription: |\n  ````\n  ~~~~\n  Kept words\n---\n\n# Heading\n"), "post.md").Markdown!;
+
+        Assert.Contains("`````yaml\n", markdown.Replace("\r\n", "\n"));
+        Assert.EndsWith("Kept words\n`````", markdown.Replace("\r\n", "\n").Split(new[] { "\n\n" }, StringSplitOptions.None)[0]);
+    }
+
+    [Fact]
+    public void AnOutlineNoteFitsItsChunksInBothForms() {
+        string note = string.Concat(Enumerable.Repeat("a.b,", 200));
+        OfficeDocumentReadResult result = All.ReadDocument(Encoding.UTF8.GetBytes("<opml version=\"2.0\"><head/><body><outline text=\"Topic\" _note=\"" + note + "\"/></body></opml>"),
+            "list.opml", new ReaderOptions { MaxChars = 256 });
+
+        ReaderChunk[] notes = result.Chunks.Where(static chunk => chunk.Location.SourceBlockKind == "outline-note").ToArray();
+        Assert.Equal(note, string.Concat(notes.Select(static chunk => chunk.Text)));
+        Assert.All(notes, static chunk => Assert.InRange(chunk.Markdown!.Length, 1, 256));
     }
 
     [Fact]

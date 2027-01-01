@@ -28,6 +28,20 @@ public sealed class ReaderWordStoriesTests {
     }
 
     [Fact]
+    public void EmbeddedTextKeepsLongWordsAndTableHeaders() {
+        string word = new string('x', 300);
+        string cell(string text) => "<w:tc>" + Paragraph(text) + "</w:tc>";
+        byte[] table = Docx("<w:tbl><w:tblPr/><w:tblGrid><w:gridCol/><w:gridCol/></w:tblGrid><w:tr><w:trPr><w:tblHeader/></w:trPr>" + cell("Region") + cell("Amount") + "</w:tr><w:tr>" + cell("North") + cell("5") + "</w:tr></w:tbl>");
+        byte[] source = Docx("<w:altChunk r:id=\"text\"/><w:altChunk r:id=\"table\"/>",
+            Part("text", "aFChunk", "a.txt", "text/plain", word),
+            Part("table", "aFChunk", "b.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", Latin1.GetString(table)));
+
+        OfficeDocumentReadResult result = ReaderTestReaders.All.ReadDocument(source, "offer.docx", new ReaderOptions { MaxChars = 256 });
+
+        Assert.Equal(new[] { word, "Region\tAmount", "North\t5" }, Lines(result.GetText()));
+    }
+
+    [Fact]
     public void HeadersAndFootersAreInTheChunksOnce() {
         string section = "<w:sectPr><w:headerReference w:type=\"default\" r:id=\"head\"/><w:footerReference w:type=\"default\" r:id=\"foot\"/></w:sectPr>";
         byte[] source = Docx(Paragraph("One") + "<w:p><w:pPr>" + section + "</w:pPr></w:p>" + Paragraph("Two") + section,
@@ -51,6 +65,16 @@ public sealed class ReaderWordStoriesTests {
         Assert.Equal("See [the terms](https://example.com/terms)", Assert.Single(result.Chunks).Markdown);
     }
 
+    [Fact]
+    public void TextAfterALinkInTheRunThatEndsItIsNoLink() {
+        string field(string target, string text) => "<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText> HYPERLINK \"https://example.com/" + target + "\" </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r><w:t>" + text + "</w:t></w:r>";
+        OfficeDocumentReadResult result = ReaderTestReaders.All.ReadDocument(Docx("<w:p>" + field("a", "first") + "<w:r><w:fldChar w:fldCharType=\"end\"/><w:t xml:space=\"preserve\"> and </w:t></w:r>"
+            + field("b", "second") + "<w:r><w:fldChar w:fldCharType=\"end\"/></w:r></w:p>"), "offer.docx");
+
+        Assert.Equal(new[] { "first https://example.com/a", "second https://example.com/b" }, result.Links.Select(link => link.Text + " " + link.Uri));
+        Assert.Equal("[first](https://example.com/a) and [second](https://example.com/b)", Assert.Single(result.Chunks).Markdown);
+    }
+
     [Theory]
     [InlineData("Art. %1", "Art. 5 Payment")]
     [InlineData("%1.", "1. Payment")]
@@ -62,6 +86,9 @@ public sealed class ReaderWordStoriesTests {
 
         Assert.Equal(expected, Assert.Single(ReaderTestReaders.All.ReadDocument(source, "contract.docx").Chunks).Markdown);
     }
+
+    /// <summary>Carries the bytes of a package as text, one character each.</summary>
+    private static readonly Encoding Latin1 = Encoding.GetEncoding(28591);
 
     private static string[] Lines(string text) => text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
 
@@ -85,7 +112,7 @@ public sealed class ReaderWordStoriesTests {
             foreach (var part in parts) Write("word/" + part.Name, part.Content);
 
             void Write(string name, string content) {
-                using var writer = new StreamWriter(archive.CreateEntry(name).Open(), new UTF8Encoding(false));
+                using var writer = new StreamWriter(archive.CreateEntry(name).Open(), name.EndsWith(".docx", StringComparison.Ordinal) ? Latin1 : new UTF8Encoding(false));
                 writer.Write(content);
             }
         }

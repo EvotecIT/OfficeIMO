@@ -32,7 +32,7 @@ internal static partial class ArchiveReaderAdapter {
                 continue;
             }
             // The same order as ZIP traversal: the caller's filter runs before members count toward the selection limit.
-            if (context.Traversal.IncludeFile is { } include && !include(path)) continue;
+            if (!context.Includes(archivePath, path)) continue;
             // A compressed file without a name gives its only member none either, so content decides what it is.
             if (!(singleStream && Path.GetExtension(path).Length == 0) && !SelectMember(archivePath, path, context)) continue;
             if (selected.Count >= limit) {

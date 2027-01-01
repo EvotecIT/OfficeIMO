@@ -5,8 +5,8 @@ internal static partial class HtmlReaderAdapter {
     private const int MaximumSkippedPictures = 64;
 
     /// <summary>
-    /// Leaves only the media type of pictures with much data in their address. The data is no text, would fill many chunks, and is
-    /// in the assets of the document.
+    /// Leaves only the media type and a checksum of pictures with much data in their address. The data is no text, would fill many
+    /// chunks, and is in the assets of the document. The checksum tells one picture from another.
     /// </summary>
     private static string ShortenPictureData(string markdown) {
         const string scheme = "data:";
@@ -21,10 +21,35 @@ internal static partial class HtmlReaderAdapter {
             while (dataEnd < end && (enclosed ? markdown[dataEnd] != '>' : markdown[dataEnd] is not (' ' or ')' or '\n' or '\r'))) dataEnd++;
             int type = markdown.IndexOfAny(DataTypeEnds, start, dataEnd - start);
             if (type < 0 || dataEnd - type < MaximumPictureDataInText) continue;
-            (result ??= new StringBuilder(markdown.Length)).Append(markdown, copied, type - copied);
+            (result ??= new StringBuilder(markdown.Length)).Append(markdown, copied, type - copied).Append(Checksum(markdown, type, dataEnd));
             copied = dataEnd;
         }
         return result == null ? markdown : result.Append(markdown, copied, markdown.Length - copied).ToString();
+    }
+
+    /// <summary>A checksum of the Base64 data of an address, or nothing for other data, which is not compared either.</summary>
+    private static string Checksum(string text, int start, int end) {
+        const string encoding = ";base64,";
+        int data = text.IndexOf(encoding, start, end - start, StringComparison.OrdinalIgnoreCase);
+        return data < 0 ? string.Empty : Checksum(ReadBase64(text, data + encoding.Length, end).TakeWhile(static character => character != '='));
+    }
+
+    private static string Checksum(IEnumerable<char> payload) {
+        uint hash = 2166136261;
+        foreach (char character in payload) hash = unchecked((hash ^ character) * 16777619);
+        return "#" + hash.ToString("x8", CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>Reads Base64 data that an address can escape or break over lines.</summary>
+    private static IEnumerable<char> ReadBase64(string text, int offset, int end) {
+        while (offset < end) {
+            char character = text[offset++];
+            if (character == '%' && offset + 2 <= end && byte.TryParse(text.Substring(offset, 2), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out byte code)) {
+                character = (char)code;
+                offset += 2;
+            }
+            if (!char.IsWhiteSpace(character) && character != '\\') yield return character;
+        }
     }
 
     private const int MaximumPictureDataInText = 1024;
@@ -107,21 +132,15 @@ internal static partial class HtmlReaderAdapter {
     /// <summary>Whether the data of an address is that of a picture. Data that is not in Base64 is not compared.</summary>
     private static bool IsPayload(string text, int offset, string payload) {
         const string encoding = ";base64,";
+        if (offset < text.Length && text[offset] == '#') {
+            string checksum = Checksum(payload);
+            return string.CompareOrdinal(text, offset, checksum, 0, checksum.Length) == 0;
+        }
         while (offset < text.Length && text[offset] is not (',' or ')' or '>') && string.Compare(text, offset, encoding, 0, encoding.Length, StringComparison.OrdinalIgnoreCase) != 0) offset++;
         if (offset >= text.Length || text[offset] != ';') return true;
         offset += encoding.Length;
-        foreach (char character in payload) {
-            char actual;
-            do {
-                if (offset >= text.Length) return false;
-                actual = text[offset++];
-                if (actual == '%' && offset + 2 <= text.Length && byte.TryParse(text.Substring(offset, 2), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out byte code)) {
-                    actual = (char)code;
-                    offset += 2;
-                }
-            } while (char.IsWhiteSpace(actual) || actual == '\\');
-            if (actual != character) return false;
-        }
+        using IEnumerator<char> data = ReadBase64(text, offset, text.Length).GetEnumerator();
+        foreach (char character in payload) if (!data.MoveNext() || data.Current != character) return false;
         return true;
     }
 

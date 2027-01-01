@@ -51,17 +51,19 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>
-        /// Reads the runs in one pass over rows stored in any order. The chunks are kept until the last row is known; blank
-        /// rows between the runs, and chunks without a stored row, take no memory.
+        /// Reads the runs in one pass over rows stored in any order. The values are kept until the last row is known, without
+        /// the blank cells between them; a chunk gets its full rows when it is returned.
         /// </summary>
         private IEnumerable<RangeChunk> ReadRowRunsInAnyOrder(IReadOnlyList<ExcelContentRows.Run> runs, int firstColumn, int lastColumn, int chunkRows, CancellationToken ct) {
             int width = lastColumn - firstColumn + 1;
-            var chunks = new SortedDictionary<int, RangeChunk>();
+            var chunks = new SortedDictionary<int, (int RowCount, List<(int Row, int Column, object Value)> Cells)>();
+            var values = new object?[width];
             if (CanUseRangeStreamXmlReader()) {
                 using Stream stream = OpenReaderWorksheetStream(ct);
                 RewindWorksheetStream(stream);
                 using XmlReader reader = OpenWorksheetXmlReader(stream);
                 var worksheetRows = new WorksheetXmlRowSelector();
+                var single = new[] { values };
                 int nextRowIndex = 1;
                 while (reader.Read()) {
                     ct.ThrowIfCancellationRequested();
@@ -69,24 +71,36 @@ namespace OfficeIMO.Excel {
                     int rowIndex = ParsePositiveIntAttribute(ReadXmlReferenceAttribute(reader).Text);
                     if (rowIndex <= 0) rowIndex = ResolveImplicitXmlRowIndex(reader, nextRowIndex, ct);
                     nextRowIndex = rowIndex + 1;
-                    if (FindChunk(rowIndex) is RangeChunk chunk) ReadXmlRowIntoChunk(reader, chunk.Rows, rowIndex, chunk.StartRow, firstColumn, lastColumn, ct);
-                    else SkipXmlElement(reader, "row");
+                    if (FindRun(rowIndex) is not ExcelContentRows.Run run) {
+                        SkipXmlElement(reader, "row");
+                        continue;
+                    }
+                    ReadXmlRowIntoChunk(reader, single, rowIndex, rowIndex, firstColumn, lastColumn, ct);
+                    Keep(run, rowIndex);
                 }
             } else {
                 foreach (ReaderRow row in EnumerateWorksheetRows(ct)) {
                     ct.ThrowIfCancellationRequested();
-                    if (FindChunk(row.Index) is not RangeChunk chunk) continue;
-                    object?[] values = chunk.Rows[row.Index - chunk.StartRow];
+                    if (FindRun(row.Index) is not ExcelContentRows.Run run) continue;
                     int nextColumn = 1;
                     foreach (var cell in row.Cells()) {
                         int column = cell.GetColumnIndex(ref nextColumn);
                         if (column >= firstColumn && column <= lastColumn && TryConvertCell(cell, out object? value) && value != null) values[column - firstColumn] = value;
                     }
+                    Keep(run, row.Index);
                 }
             }
-            foreach (RangeChunk chunk in chunks.Values) yield return chunk;
+            foreach (int startRow in chunks.Keys.ToArray()) {
+                ct.ThrowIfCancellationRequested();
+                (int rowCount, List<(int Row, int Column, object Value)> cells) = chunks[startRow];
+                chunks.Remove(startRow);
+                var rows = new object?[rowCount][];
+                for (int row = 0; row < rows.Length; row++) rows[row] = new object?[width];
+                foreach ((int row, int column, object value) in cells) rows[row][column] = value;
+                yield return new RangeChunk(startRow, rowCount, firstColumn, width, rows);
+            }
 
-            RangeChunk? FindChunk(int rowIndex) {
+            ExcelContentRows.Run? FindRun(int rowIndex) {
                 int low = 0, high = runs.Count - 1;
                 while (low < high) {
                     int middle = low + (high - low) / 2;
@@ -94,14 +108,20 @@ namespace OfficeIMO.Excel {
                     else high = middle;
                 }
                 ExcelContentRows.Run run = runs[low];
-                if (rowIndex < run.FirstRow || rowIndex > run.LastRow) return null;
+                return rowIndex < run.FirstRow || rowIndex > run.LastRow ? null : run;
+            }
+
+            void Keep(ExcelContentRows.Run run, int rowIndex) {
                 int startRow = rowIndex - (rowIndex - run.FirstRow) % chunkRows;
-                if (!chunks.TryGetValue(startRow, out RangeChunk? chunk)) {
-                    var rows = new object?[Math.Min(chunkRows, run.LastRow - startRow + 1)][];
-                    for (int row = 0; row < rows.Length; row++) rows[row] = new object?[width];
-                    chunks.Add(startRow, chunk = new RangeChunk(startRow, rows.Length, firstColumn, width, rows));
+                if (!chunks.TryGetValue(startRow, out (int RowCount, List<(int Row, int Column, object Value)> Cells) chunk)) {
+                    chunk = (Math.Min(chunkRows, run.LastRow - startRow + 1), new List<(int Row, int Column, object Value)>());
+                    chunks.Add(startRow, chunk);
                 }
-                return chunk;
+                for (int column = 0; column < width; column++) {
+                    if (values[column] is not { } value) continue;
+                    chunk.Cells.Add((rowIndex - startRow, column, value));
+                    values[column] = null;
+                }
             }
         }
 

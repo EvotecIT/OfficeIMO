@@ -85,7 +85,6 @@ internal static partial class HtmlReaderAdapter {
 
     private static IEnumerable<ReaderChunk> ChunkMarkdown(string markdown, ReaderSource source,
         ReaderOptions effective, ReaderHtmlOptions effectiveHtmlOptions, CancellationToken cancellationToken) {
-        markdown = ShortenPictureData(markdown);
         int maxChars = effective.MaxChars > 0 ? effective.MaxChars : 8_000;
         string logicalSourceName = source.Path;
         if (string.IsNullOrWhiteSpace(markdown)) {

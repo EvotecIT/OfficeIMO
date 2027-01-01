@@ -242,7 +242,12 @@ internal static class WordReaderAdapter {
                         });
                         blockIndex++;
                     }
-                    embedded.Text = string.Join(Environment.NewLine, chunks.Skip(first).Select(static chunk => chunk.Text).Where(static text => !string.IsNullOrEmpty(text)));
+                    var embeddedText = new StringBuilder();
+                    foreach (ReaderChunk chunk in chunks.Skip(first).Where(static chunk => !string.IsNullOrEmpty(chunk.Text))) {
+                        if (embeddedText.Length > 0 && !chunk.ContinuesPreviousChunk) embeddedText.Append(Environment.NewLine);
+                        embeddedText.Append(chunk.Text);
+                    }
+                    embedded.Text = embeddedText.ToString();
                 }
                 richBlockIndex++;
             }
@@ -316,13 +321,24 @@ internal static class WordReaderAdapter {
                 .Select(static item => item.Message).Distinct(StringComparer.Ordinal).ToArray();
             var chunks = nested.Chunks.Where(static chunk => !string.IsNullOrEmpty(chunk.Text) || !string.IsNullOrEmpty(chunk.Markdown)).ToList();
             if (chunks.Count == 0) return warnings.Length == 0 ? Array.Empty<ReaderChunk>() : Warn(warnings);
-            for (int index = 0; index < chunks.Count; index++) chunks[index].Warnings = index == 0 && warnings.Length > 0 ? warnings : null;
+            for (int index = 0; index < chunks.Count; index++) {
+                chunks[index].Warnings = index == 0 && warnings.Length > 0 ? warnings : null;
+                AddTableHeader(chunks[index]);
+            }
             return chunks;
         } catch (Exception error) when (ReaderLimit.IsReported(error) ? !ReaderLimit.IsTerminal(error) : error is not (OperationCanceledException or OfficeLimitExceededException)) {
             return Warn(description + " was not read: " + error.Message);
         }
 
         static IReadOnlyList<ReaderChunk> Warn(params string[] warnings) => new[] { new ReaderChunk { Text = string.Empty, Warnings = warnings } };
+    }
+
+    /// <summary>The text of a Word table leaves its header to the structured table, which the document around it does not keep.</summary>
+    private static void AddTableHeader(ReaderChunk chunk) {
+        if (chunk.Tables is not { Count: 1 } tables || Enumerable.Range(0, tables[0].Columns.Count).All(tables[0].HasGeneratedName)
+            || chunk.Text != string.Join(Environment.NewLine, tables[0].Rows.Select(static row => string.Join("\t", row)))) return;
+        string header = string.Join("\t", tables[0].Columns);
+        chunk.Text = chunk.Text.Length == 0 ? header : header + Environment.NewLine + chunk.Text;
     }
 
     private static string? EmbeddedExtension(string contentType) {

@@ -20,9 +20,15 @@ namespace OfficeIMO.Archives {
         internal long RemainingWorkBytes {
             get { lock (_state) return _state.WorkLimit - _state.Work; }
         }
-        /// <summary>How many more bytes can be read before a limit on selected or decoded bytes is reached.</summary>
-        internal long RemainingReadBytes {
-            get { lock (_state) return Math.Min(_state.SelectedLimit - _state.Selected, _state.ExpandedLimit - _state.Expanded); }
+        /// <summary>Whether no limit on reading is below its default and half of each is left after <paramref name="bytes"/> more.</summary>
+        internal bool HasAmpleReadCapacity(long bytes) {
+            lock (_state) {
+                var defaults = new ArchiveOperationLimits();
+                return IsAmple(_state.SelectedLimit, _state.Selected, defaults.MaxSelectedBytes)
+                    && IsAmple(_state.ExpandedLimit, _state.Expanded, defaults.MaxExpandedBytes)
+                    && IsAmple(_state.WorkLimit, _state.Work, defaults.MaxDecompressionWorkBytes);
+            }
+            bool IsAmple(long limit, long used, long usual) => limit >= usual && bytes <= limit / 2 - used;
         }
         internal long WorkLimitBytes => _state.WorkLimit;
         internal void AdmitInput(long bytes) { lock (_state) {

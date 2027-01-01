@@ -28,11 +28,13 @@ internal static class ReaderTableMergedCells {
     /// <param name="headerRows">Rows above the first data row. Several rows are joined into one header, whose cells have no place in the grid.</param>
     /// <param name="columns">Column names of the table.</param>
     /// <param name="rows">Data rows of the table.</param>
+    /// <param name="isGenerated">Whether a column got its name from the reader. Without it the name decides.</param>
     internal static IReadOnlyList<ReaderTableMergedCell> Create(
         IEnumerable<(int Row, int Column, int RowSpan, int ColumnSpan)> spans,
         int headerRows,
         IReadOnlyList<string> columns,
-        IReadOnlyList<IReadOnlyList<string>> rows) {
+        IReadOnlyList<IReadOnlyList<string>> rows,
+        Func<int, bool>? isGenerated = null) {
         var ordered = new List<(int Row, int Column, int RowSpan, int ColumnSpan)>();
         foreach ((int row, int column, int rowSpan, int columnSpan) in spans) {
             if (rowSpan < 1 || columnSpan < 1 || rowSpan == 1 && columnSpan == 1 || column < 0 || row < 0) continue;
@@ -63,7 +65,7 @@ internal static class ReaderTableMergedCells {
             }
             if (!free || endRow - row == 1 && endColumn - column == 1) continue;
             for (int covered = column; covered < endColumn; covered++) freeFrom[covered] = endRow;
-            if (HidesText(row, column, endRow, endColumn, columns, rows)) continue;
+            if (HidesText(row, column, endRow, endColumn, columns, rows, isGenerated)) continue;
             result.Add(new ReaderTableMergedCell { RowIndex = row, ColumnIndex = column, RowSpan = endRow - row, ColumnSpan = endColumn - column });
         }
         return result.Count == 0 ? Array.Empty<ReaderTableMergedCell>() : result.ToArray();
@@ -74,7 +76,7 @@ internal static class ReaderTableMergedCells {
         table.MergedCells.Count == 0 ? table.MergedCells : Create(
             table.MergedCells.Where(static cell => cell is { RowIndex: >= -1 and < int.MaxValue })
                 .Select(static cell => (cell.RowIndex + 1, cell.ColumnIndex, cell.RowSpan, cell.ColumnSpan)),
-            1, table.Columns, table.Rows);
+            1, table.Columns, table.Rows, table.HasGeneratedName);
 
     /// <summary>
     /// The merged cells of the rows from <paramref name="start"/> to <paramref name="end"/> (exclusive) as a table of their
@@ -102,13 +104,14 @@ internal static class ReaderTableMergedCells {
         return string.Equals(name, "Column " + number, StringComparison.Ordinal) || string.Equals(name, "Column" + number, StringComparison.Ordinal);
     }
 
-    private static bool HidesText(int row, int column, int endRow, int endColumn, IReadOnlyList<string> columns, IReadOnlyList<IReadOnlyList<string>> rows) {
+    private static bool HidesText(int row, int column, int endRow, int endColumn, IReadOnlyList<string> columns, IReadOnlyList<IReadOnlyList<string>> rows,
+        Func<int, bool>? isGenerated) {
         string? name = row < 0 && column < columns.Count ? columns[column] : null;
         for (int coveredRow = row; coveredRow < endRow; coveredRow++) {
             IReadOnlyList<string>? values = coveredRow < 0 ? columns : rows[coveredRow];
             for (int covered = coveredRow == row ? column + 1 : column; covered < endColumn && covered < (values?.Count ?? 0); covered++) {
                 string text = values![covered];
-                if (!string.IsNullOrWhiteSpace(text) && !(coveredRow < 0 && (text == name || IsGeneratedColumnName(text, covered)))) return true;
+                if (!string.IsNullOrWhiteSpace(text) && !(coveredRow < 0 && (text == name || (isGenerated?.Invoke(covered) ?? IsGeneratedColumnName(text, covered))))) return true;
             }
         }
         return false;

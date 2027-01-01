@@ -206,7 +206,7 @@ internal static partial class ArchiveReaderAdapter {
             MaxSelectedEntryCount = policy.MaxSelectedEntryCount, MaxDiagnostics = policy.MaxDiagnostics, MaxPathDepth = policy.MaxPathDepth,
             MaxExpandedBytes = policy.MaxExpandedBytes, MaxEntryBytes = policy.MaxEntryBytes, MaxCompressionRatio = policy.MaxCompressionRatio,
             DeterministicOrder = policy.DeterministicOrder,
-            IncludeFile = name => (policy.IncludeFile?.Invoke(name) ?? true) && SelectMember(archivePath, name, context)
+            IncludeFile = name => context.Includes(archivePath, name) && SelectMember(archivePath, name, context)
         }, context.Token);
         foreach (ArchiveDiagnostic diagnostic in traversal.Diagnostics) {
             context.Token.ThrowIfCancellationRequested();
@@ -444,6 +444,7 @@ internal static partial class ArchiveReaderAdapter {
         private List<OfficeDocumentDiagnostic>? _skippedMembers;
         private bool _skippedMemberDiagnosticsTruncated;
         private readonly HashSet<string> _unknownMembers = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, bool> _filteredUnknownMembers = new(StringComparer.Ordinal);
         private long _unknownMemberBytes = MaxUnknownMemberBytes;
         private int _uncapturedSkips;
         private string? _firstUncapturedSkip;
@@ -466,36 +467,47 @@ internal static partial class ArchiveReaderAdapter {
         internal string? TopLevelName { get; set; }
 
         /// <summary>Selects members without a known extension, such as README, for recognition by content. The smallest come first
-        /// within a fixed total, and only what the named documents leave of every limit is used, so looking into a member never
-        /// costs a document.</summary>
+        /// within a fixed total. Looking into a member must not cost a document, so none is selected when the caller set a limit
+        /// that the documents could reach, and otherwise only what they leave of the selection is used.</summary>
         internal void SelectUnknownMembers(string archivePath, IEnumerable<ArchiveEntry> entries, Func<ArchiveEntry, string> name,
             ArchiveOperationBudget budget) {
-            long bytes = Math.Min(Traversal.MaxExpandedBytes ?? long.MaxValue, budget.RemainingReadBytes);
+            if (ReaderReadScope.Current?.Budget?.LimitsContent == true) return;
+            long bytes = Traversal.MaxExpandedBytes ?? long.MaxValue, named = 0;
             long count = Math.Max(1, Traversal.MaxSelectedEntryCount);
-            if (ReaderReadScope.Current?.Budget?.SpareNestedInput is { } spare) {
-                bytes = Math.Min(bytes, spare.Bytes);
-                count = Math.Min(count, spare.Documents);
-            }
-            var unknown = new List<ArchiveEntry>();
+            // Entries with the same name are selected together.
+            var unknown = new Dictionary<string, (long Bytes, int Count)>(StringComparer.Ordinal);
             foreach (ArchiveEntry entry in entries) {
                 if (!entry.CanRead) continue;
                 string path = name(entry);
-                if (!IsNamedNestedArchive(path, Archive) && !ShouldAttemptRead(path)) {
-                    unknown.Add(entry);
-                    continue;
+                if (IsNamedNestedArchive(path, Archive) || ShouldAttemptRead(path)) {
+                    named += Math.Min(Math.Max(0, entry.Length), long.MaxValue / 2 - named);
+                    count--;
+                } else if (entry.Length <= Math.Min(_unknownMemberBytes, Traversal.MaxEntryBytes ?? long.MaxValue)) {
+                    (long size, int members) = unknown.TryGetValue(path, out (long, int) known) ? known : default;
+                    unknown[path] = (size + Math.Max(0, entry.Length), members + 1);
                 }
-                bytes -= Math.Min(entry.Length, Math.Max(0, bytes));
-                count--;
             }
-            bytes = Math.Min(bytes, _unknownMemberBytes);
-            foreach (ArchiveEntry entry in unknown.OrderBy(static entry => entry.Length)) {
-                if (count <= 0 || entry.Length > bytes) break;
-                if (!_unknownMembers.Add(BuildVirtualPath(archivePath, name(entry)))) continue;
-                bytes -= entry.Length;
-                _unknownMemberBytes -= entry.Length;
-                count--;
+            if (unknown.Count == 0 || !budget.HasAmpleReadCapacity(named)) return;
+            bytes = Math.Min(bytes - named, _unknownMemberBytes);
+            foreach (KeyValuePair<string, (long Bytes, int Count)> member in unknown.OrderBy(static member => member.Value.Bytes)) {
+                if (count <= 0 || member.Value.Bytes > bytes) break;
+                if (member.Value.Count > count || ArchiveReader.IsUnsafePath(member.Key)
+                    || member.Key.Count(static character => character == '/') >= Math.Max(1, Traversal.MaxPathDepth)) continue;
+                if (Traversal.IncludeFile is { } include) {
+                    bool included = include(member.Key);
+                    _filteredUnknownMembers[BuildVirtualPath(archivePath, member.Key)] = included;
+                    if (!included) continue;
+                }
+                _unknownMembers.Add(BuildVirtualPath(archivePath, member.Key));
+                bytes -= member.Value.Bytes;
+                _unknownMemberBytes -= member.Value.Bytes;
+                count -= member.Value.Count;
             }
         }
+
+        /// <summary>Applies the caller's filter, which has already seen some of the members with unknown names.</summary>
+        internal bool Includes(string archivePath, string name) => Traversal.IncludeFile is not { } include
+            || (_filteredUnknownMembers.TryGetValue(BuildVirtualPath(archivePath, name), out bool included) ? included : include(name));
 
         internal bool IsSelectedUnknownMember(string archivePath, string name) => _unknownMembers.Contains(BuildVirtualPath(archivePath, name));
 

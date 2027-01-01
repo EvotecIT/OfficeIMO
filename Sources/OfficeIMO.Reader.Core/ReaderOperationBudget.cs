@@ -45,13 +45,10 @@ internal sealed class ReaderOperationBudget {
     internal long? RemainingNestedBytes { get { lock (_gate) return _limits.MaxNestedInputBytes.HasValue
         ? Math.Max(0, _limits.MaxNestedInputBytes.Value - _nestedBytes) : null; } }
 
-    /// <summary>How many bytes and documents optional nested content may use, so the content that was asked for keeps room. How much
-    /// the other content becomes is only known once it is read, so with a limit on the result nothing is left for optional content.</summary>
-    internal (long Bytes, long Documents) SpareNestedInput { get { lock (_gate) return LimitsResult ? (0L, 0L) : (
-        (_limits.MaxNestedInputBytes ?? long.MaxValue) - _nestedBytes,
-        (_limits.MaxNestedDocuments ?? long.MaxValue) - _nestedDocuments); } }
-
-    private bool LimitsResult => _limits.MaxChunks.HasValue || _limits.MaxChunkCharacters.HasValue || _limits.MaxBlocks.HasValue
+    /// <summary>Whether the caller limits nested content or the result. What the content that was asked for needs is only known
+    /// once it is read, so optional content is then left out.</summary>
+    internal bool LimitsContent => _limits.MaxNestedInputBytes.HasValue || _limits.MaxNestedDocuments.HasValue
+        || _limits.MaxChunks.HasValue || _limits.MaxChunkCharacters.HasValue || _limits.MaxBlocks.HasValue
         || _limits.MaxAssets.HasValue || _limits.MaxAssetBytes.HasValue;
 
     internal int? NestedDepthMaximum => _limits.MaxNestedDepth;

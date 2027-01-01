@@ -39,7 +39,7 @@ internal static class CsvReaderAdapter {
         foreach (var chunk in ReadCsvRecords(records, source, options, readerOptions.ComputeHashes, cancellationToken)) {
             if (!guessReported && decoding.GuessWarning is { } guess) {
                 guessReported = true;
-                yield return source.Enrich(BuildWarningChunk(source.Path, "csv-warning-encoding", guess), readerOptions.ComputeHashes);
+                yield return source.Enrich(BuildWarningChunk(source.Path, "csv-warning-encoding-guess", guess), readerOptions.ComputeHashes);
             }
             if (!warned && decoding.InvalidSequences > 0) {
                 warned = true;

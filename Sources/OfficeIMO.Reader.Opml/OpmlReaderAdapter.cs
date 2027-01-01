@@ -84,9 +84,7 @@ internal static partial class OpmlReaderAdapter {
             IReadOnlyList<string> targetParts = targetMarkdown.Length == 0 || appendTargets
                 ? Array.Empty<string>()
                 : DocumentReaderEngine.SplitAdapterProjection("\n\n" + targetMarkdown, maxChars);
-            IReadOnlyList<string> noteParts = BuildNote(outline) is { Length: > 0 } note
-                ? DocumentReaderEngine.SplitAdapterProjection(note, maxChars)
-                : Array.Empty<string>();
+            IReadOnlyList<(string Text, string Markdown)> noteParts = SplitNote(BuildNote(outline), maxChars, cancellationToken);
             int totalParts = parts.Count + targetParts.Count + noteParts.Count;
             int emittedPart = 0;
             for (int part = 0; part < parts.Count; part++) {
@@ -115,12 +113,12 @@ internal static partial class OpmlReaderAdapter {
                 };
                 emittedPart++;
             }
-            foreach (string notePart in noteParts) {
+            for (int part = 0; part < noteParts.Count; part++) {
                 yield return new ReaderChunk {
                     Id = "opml-" + currentSource + "-part-" + (emittedPart + 1),
-                    Kind = ReaderInputKind.Opml, Text = notePart,
-                    Markdown = ReaderMarkdownEscaping.EscapeLiteral(notePart, cancellationToken),
-                    ContinuesPreviousChunk = !ReferenceEquals(notePart, noteParts[0]),
+                    Kind = ReaderInputKind.Opml, Text = noteParts[part].Text,
+                    Markdown = noteParts[part].Markdown,
+                    ContinuesPreviousChunk = part > 0,
                     Location = new ReaderLocation { Path = sourceName, BlockIndex = emittedIndex++, SourceBlockIndex = currentSource,
                         HeadingPath = headingPath, SourceBlockKind = "outline-note", BlockAnchor = "opml-outline-" + currentSource },
                     Diagnostics = new ReaderChunkDiagnostics { SourceKind = "opml" }, Warnings = TakeWarnings()
@@ -162,6 +160,26 @@ internal static partial class OpmlReaderAdapter {
     private static string BuildNote(OpmlOutline outline) => string.Join("\n\n",
         new[] { outline.Description, outline.GetAttribute("_note") }.Where(static text => !string.IsNullOrWhiteSpace(text))
             .Select(static text => text!.Replace("\r\n", "\n").Replace('\r', '\n').Trim()).Distinct(StringComparer.Ordinal));
+
+    /// <summary>Splits a note so that neither its text nor the longer Markdown of a part exceeds the limit.</summary>
+    private static List<(string Text, string Markdown)> SplitNote(string note, int maxChars, CancellationToken cancellationToken) {
+        var parts = new List<(string Text, string Markdown)>();
+        for (int offset = 0; offset < note.Length;) {
+            int limit = maxChars;
+            while (true) {
+                string text = note.Substring(offset, DocumentReaderEngine.GetAdapterCutLength(note, offset, limit));
+                string markdown = ReaderMarkdownEscaping.EscapeLiteral(text, cancellationToken);
+                if (markdown.Length > maxChars && limit > 1) {
+                    limit = Math.Max(1, Math.Min(limit - 1, (int)((long)text.Length * maxChars / markdown.Length)));
+                    continue;
+                }
+                parts.Add((text, markdown));
+                offset += text.Length;
+                break;
+            }
+        }
+        return parts;
+    }
 
     private static string BuildTargetMarkdown(OpmlOutline outline) {
         var targets = new List<string>();

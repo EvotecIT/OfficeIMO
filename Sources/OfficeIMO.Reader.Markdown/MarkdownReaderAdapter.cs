@@ -118,7 +118,9 @@ internal static class MarkdownReaderAdapter {
         if (document.DocumentHeader is { RawText: { } frontMatter } header && !string.IsNullOrWhiteSpace(frontMatter)) {
             // As a code block it keeps its meaning wherever the chunk is placed.
             string content = Normalize(frontMatter).TrimEnd();
-            string fence = content.Contains("```") ? "~~~~" : "```";
+            int longest = 0, run = 0;
+            foreach (char character in content) longest = Math.Max(longest, run = character == '`' ? run + 1 : 0);
+            string fence = new string('`', Math.Max(3, longest + 1));
             projected.Add(new ProjectedBlock(0, fence + (header.Format == MarkdownFrontMatterFormat.Toml ? "toml" : "yaml") + "\n" + content + "\n" + fence,
                 null, null, null, "front-matter", "front-matter", header.SourceSpan, null, Array.Empty<ReaderTable>(), Array.Empty<ReaderVisual>(), warnings: null));
         }

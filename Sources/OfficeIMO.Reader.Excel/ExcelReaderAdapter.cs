@@ -227,7 +227,7 @@ internal static partial class ExcelReaderAdapter {
         var spans = new List<(int Row, int Column, int RowSpan, int ColumnSpan)>();
         if (headerRows > 0) AddSpans(table.HeaderRow, table.HeaderRow + 1, 0, joined: table.FirstRow == table.HeaderRow + 1);
         AddSpans(table.FirstRow, table.FirstRow + table.Rows.Count, headerRows, joined: true);
-        return ReaderTableMergedCells.Create(spans, headerRows, table.Columns, table.Rows);
+        return ReaderTableMergedCells.Create(spans, headerRows, table.Columns, table.Rows, column => !table.HasHeaderValue[column]);
 
         void AddSpans(int firstRow, int endRow, int tableRow, bool joined) {
             int low = 0, high = merges.Length;
@@ -388,6 +388,7 @@ internal static partial class ExcelReaderAdapter {
     /// whole, and larger ones share the rest evenly.</summary>
     private static long ShareCells(long available, IEnumerable<string> laterSheets, ExcelDocumentReader reader, ReaderExcelOptions options,
         CancellationToken cancellationToken) {
+        if (available <= 0) return 0;
         var needs = laterSheets.Select(name => reader.CountCells(name, options.A1Range, options.HasHeaderRow, available, cancellationToken)).ToList();
         needs.Sort();
         for (int index = 0; index < needs.Count; index++) {

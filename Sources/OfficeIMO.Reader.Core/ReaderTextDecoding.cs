@@ -63,8 +63,9 @@ internal sealed class ReaderTextDecoding {
         using var stream = new MemoryStream(bytes, writable: false);
         using TextReader reader = decoding.Open(stream, options, cancellationToken);
         string text = reader.ReadToEnd();
-        warning = decoding.GuessWarning ?? (decoding.InvalidSequences == 0 ? null
-            : "The text contained invalid byte sequences; they were replaced with U+FFFD. Set ReaderOptions.TextEncoding for legacy code-page files.");
+        warning = decoding.InvalidSequences == 0 ? decoding.GuessWarning
+            : (decoding.GuessWarning is { } guess ? guess + " " : string.Empty) 
+                + "The text contained invalid byte sequences; they were replaced with U+FFFD. Set ReaderOptions.TextEncoding for legacy code-page files.";
         return text;
     }
 

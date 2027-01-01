@@ -64,7 +64,7 @@ internal static class ReaderTextEncodingGuess {
     /// <param name="count">How many of the bytes are filled.</param>
     /// <param name="complete">Whether the text ends with these bytes.</param>
     internal static Encoding? Guess(byte[] bytes, int count, bool complete) {
-        if (GuessUtf16(bytes, count) is { } wide) return wide;
+        if ((GuessUtf32(bytes, count) ?? GuessUtf16(bytes, count)) is { } wide) return wide;
         int high = 0;
         for (int index = 0; index < count; index++) {
             if (bytes[index] == 0) return null;
@@ -74,6 +74,17 @@ internal static class ReaderTextEncodingGuess {
         if (IsShiftJis(bytes, count, complete)) return CodePagesEncodingProvider.Instance.GetEncoding(932);
         if (IsCyrillic(bytes, count)) return CodePagesEncodingProvider.Instance.GetEncoding(1251);
         return GuessLatin(bytes, count) is int codePage ? CodePagesEncodingProvider.Instance.GetEncoding(codePage) : null;
+    }
+
+    /// <summary>Every character in UTF-32 starts with a zero byte and a number below 17, which leaves text in no other encoding.</summary>
+    private static Encoding? GuessUtf32(byte[] bytes, int count) {
+        if (count < 8) return null;
+        bool littleEndian = true, bigEndian = true;
+        for (int index = 0; index + 3 < count && (littleEndian || bigEndian); index += 4) {
+            if (bytes[index + 3] != 0 || bytes[index + 2] > 16 || (bytes[index] | bytes[index + 1] | bytes[index + 2]) == 0) littleEndian = false;
+            if (bytes[index] != 0 || bytes[index + 1] > 16 || (bytes[index + 1] | bytes[index + 2] | bytes[index + 3]) == 0) bigEndian = false;
+        }
+        return littleEndian == bigEndian ? null : new UTF32Encoding(bigEndian, byteOrderMark: false);
     }
 
     /// <summary>Latin text in UTF-16 has a zero in every second byte, which no text in another encoding has.</summary>

@@ -34,27 +34,36 @@ internal static class EmailContentLineProjection {
     internal static IReadOnlyList<Line> Create(IEnumerable<ContentLineComponent> roots, Func<string> write, CancellationToken cancellationToken) {
         var components = new Queue<(ContentLineComponent Component, int Level)>();
         foreach (ContentLineComponent root in roots) Collect(root, 1, components);
+        // The Markdown of a value, when the source writes it differently.
+        var decoded = new Dictionary<ContentLineProperty, string>();
         foreach ((ContentLineComponent component, _) in components) {
             cancellationToken.ThrowIfCancellationRequested();
-            foreach (ContentLineProperty property in component.Properties) VCardCodec.DecodeTransferEncoding(property, new List<EmailDiagnostic>(), component.Name);
+            bool isLegacy = component.Name.Equals("VCARD", StringComparison.OrdinalIgnoreCase) && component.GetFirstProperty("VERSION")?.Value.Trim() == "2.1";
+            foreach (ContentLineProperty property in component.Properties) {
+                string value = VCardCodec.DecodeTransferEncoding(property, new List<EmailDiagnostic>(), component.Name, isLegacy);
+                if (value != property.Value) decoded[property] = value;
+            }
         }
+        string ValueOf(ContentLineProperty property) => decoded.TryGetValue(property, out string? value) ? value : property.Value;
 
         string source = write().Replace("\r\n", "\n").Replace("\n ", string.Empty).Replace("\n\t", string.Empty);
         var lines = new List<Line>();
-        var open = new Stack<(ContentLineComponent Component, int Level, int[] Next)>();
+        var open = new Stack<(ContentLineComponent Component, int Level, ContentLineProperty? Title, int[] Next)>();
         foreach (string text in source.Split('\n')) {
             cancellationToken.ThrowIfCancellationRequested();
             if (text.Length == 0) continue;
             string markdown = string.Empty;
             if (text.StartsWith("BEGIN:", StringComparison.OrdinalIgnoreCase) && components.Count > 0) {
                 (ContentLineComponent component, int level) = components.Dequeue();
-                open.Push((component, level, new int[1]));
-                if (level != NoHeading) markdown = Heading(component, level);
+                ContentLineProperty? title = TitleOf(component);
+                open.Push((component, level, title, new int[1]));
+                if (level != NoHeading) markdown = Heading(component, title == null ? null : Decode(ValueOf(title)), level);
             } else if (text.StartsWith("END:", StringComparison.OrdinalIgnoreCase) && open.Count > 0) {
                 open.Pop();
             } else if (open.Count > 0) {
-                (ContentLineComponent component, int level, int[] next) = open.Peek();
-                if (level != NoHeading && next[0] < component.Properties.Count) markdown = Field(component, component.Properties[next[0]]);
+                (ContentLineComponent component, int level, ContentLineProperty? title, int[] next) = open.Peek();
+                if (level != NoHeading && next[0] < component.Properties.Count && component.Properties[next[0]] is var property && !ReferenceEquals(property, title))
+                    markdown = Field(property, ValueOf(property));
                 next[0]++;
             }
             lines.Add(new Line(text + "\n", markdown));
@@ -69,12 +78,12 @@ internal static class EmailContentLineProjection {
         foreach (ContentLineComponent child in component.Components) Collect(child, level == NoHeading ? NoHeading : level + 1, components);
     }
 
-    private static string Heading(ContentLineComponent component, int level) {
+    private static string Heading(ContentLineComponent component, string? title, int level) {
         string kind = component.Name.ToUpperInvariant() switch {
             "VCARD" => "Contact", "VCALENDAR" => "Calendar", "VEVENT" => "Event", "VTODO" => "Task", "VJOURNAL" => "Journal entry",
             "VFREEBUSY" => "Busy times", "VALARM" => "Reminder", _ => Label(component.Name)
         };
-        string? title = (TitleOf(component) is { } property ? Decode(property) : null)?.Replace('\n', ' ').Trim();
+        title = title?.Replace('\n', ' ').Trim();
         string text = string.IsNullOrEmpty(title) ? kind : kind == "Contact" ? title! : kind + ": " + title;
         return "\n" + new string('#', Math.Min(6, level + 1)) + " " + Escape(text) + "\n\n";
     }
@@ -86,9 +95,9 @@ internal static class EmailContentLineProjection {
         _ => component.GetFirstProperty("SUMMARY")
     };
 
-    private static string Field(ContentLineComponent component, ContentLineProperty property) {
-        if (Technical.Contains(property.Name) || ReferenceEquals(TitleOf(component), property)) return string.Empty;
-        string value = Value(property).Trim();
+    private static string Field(ContentLineProperty property, string source) {
+        if (Technical.Contains(property.Name)) return string.Empty;
+        string value = Value(property, source).Trim();
         if (value.Length == 0) return string.Empty;
         string types = string.Join(", ", property.Parameters
             .Where(static parameter => parameter.Values.Count == 0 || string.Equals(parameter.Name, "TYPE", StringComparison.OrdinalIgnoreCase))
@@ -99,23 +108,23 @@ internal static class EmailContentLineProjection {
         return "- **" + Escape(label) + ":** " + Escape(value).Replace("\n", "  \n  ") + "\n";
     }
 
-    private static string Value(ContentLineProperty property) {
+    private static string Value(ContentLineProperty property, string value) {
         string name = property.Name.ToUpperInvariant();
         if (IsBinary(property)) return "(embedded data, " + property.Value.Length.ToString("N0", CultureInfo.InvariantCulture) + " characters)";
         switch (name) {
             case "N": {
-                List<string> parts = ContentLineText.Split(property.Value, ';');
+                List<string> parts = ContentLineText.Split(value, ';');
                 // Family, given, additional, prefix, suffix.
                 return string.Join(" ", new[] { 3, 1, 2, 0, 4 }.Where(index => index < parts.Count).Select(index => parts[index].Trim()).Where(static part => part.Length > 0));
             }
             case "ADR" or "ORG" or "GEO":
-                return string.Join(", ", ContentLineText.Split(property.Value, ';').Select(static part => part.Trim()).Where(static part => part.Length > 0));
+                return string.Join(", ", ContentLineText.Split(value, ';').Select(static part => part.Trim()).Where(static part => part.Length > 0));
             case "CATEGORIES" or "RESOURCES" or "NICKNAME":
-                return string.Join(", ", ContentLineText.Split(property.Value, ','));
+                return string.Join(", ", ContentLineText.Split(value, ','));
             case "ORGANIZER" or "ATTENDEE":
                 return Participant(property);
         }
-        if (!Dates.Contains(name)) return Decode(property);
+        if (!Dates.Contains(name)) return Decode(value);
         string? zone = property.GetParameter("TZID")?.Values.FirstOrDefault();
         return string.Join(", ", property.Value.Split(',').Select(FormatDate)) + (string.IsNullOrEmpty(zone) ? string.Empty : " (" + zone + ")");
     }
@@ -133,7 +142,7 @@ internal static class EmailContentLineProjection {
         property.Parameters.Any(static parameter => parameter.Values.Count == 0 && string.Equals(parameter.Name, "BASE64", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(parameter.Name, "ENCODING", StringComparison.OrdinalIgnoreCase) && parameter.Values.Any(static value => value.ToUpperInvariant() is "B" or "BASE64"));
 
-    private static string Decode(ContentLineProperty property) => ContentLineText.Unescape(property.Value, escapedColon: true);
+    private static string Decode(string value) => ContentLineText.Unescape(value, escapedColon: true);
 
     private static string FormatDate(string value) {
         string text = value.Trim();

@@ -54,8 +54,9 @@ namespace OfficeIMO.Word {
                 for (; fields != null; fields = fields.Parent) {
                     if (!fields.IsResult || fields.BeginMarker.IsNone) continue;
                     if (!FieldLinks.TryGetValue(fields.BeginMarker, out (string? Uri, string? Anchor)? link)) {
-                        link = WordHyperlinkField.ReadTarget(fields.BeginMarker);
-                        FieldLinks.Add(fields.BeginMarker, link);
+                        OfficeXmlNode paragraph = fields.BeginMarker.Ancestor(WordXml.W, "p");
+                        if (paragraph.Exists) WordHyperlinkField.ReadTargets(paragraph, FieldLinks);
+                        if (!FieldLinks.TryGetValue(fields.BeginMarker, out link)) FieldLinks.Add(fields.BeginMarker, null);
                     }
                     if (link != null) return link;
                 }

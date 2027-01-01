@@ -111,6 +111,28 @@ public sealed class ReaderSheetContentLossTests {
         Assert.Equal(new[] { "1", "2", "3", "900" }, result.Tables.SelectMany(table => table.Rows).Select(row => Assert.Single(row)));
     }
 
+    [Fact]
+    public void RowsOutOfOrderKeepTheirValuesInEveryChunk() {
+        string rows = string.Concat(Enumerable.Range(1, 500).Reverse().Select(row => $"<row r=\"{row}\"><c r=\"A{row}\"><v>{row}</v></c><c r=\"XFD{row}\"><v>{row * 1000}</v></c></row>"));
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddExcelHandler(new ReaderExcelOptions { HasHeaderRow = false }).Build();
+
+        OfficeDocumentReadResult result = reader.ReadDocument(Workbook(rows), "order.xlsx");
+
+        Assert.Equal(Enumerable.Range(1, 500).Select(row => $"{row}|{row * 1000}"), result.Tables.SelectMany(table => table.Rows).Select(row => string.Join("|", row)));
+    }
+
+    [Fact]
+    public void AMergedHeaderBesideLeftOutColumnsKeepsItsSpan() {
+        const string rows = "<row r=\"1\"><c r=\"A1\" t=\"str\"><v>Anchor</v></c><c r=\"XFC1\" t=\"str\"><v>Group</v></c></row><row r=\"2\"><c r=\"XFD2\" t=\"str\"><v>Value</v></c></row>";
+
+        OfficeDocumentReadResult result = ReaderTestReaders.Excel().ReadDocument(Workbook(new[] { rows }, "<mergeCells count=\"1\"><mergeCell ref=\"XFC1:XFD1\"/></mergeCells>"), "merged.xlsx");
+
+        ReaderTable table = Assert.Single(result.Tables);
+        Assert.Equal(new[] { "Anchor", "Group", "Column16384" }, table.Columns);
+        ReaderTableMergedCell merged = Assert.Single(table.MergedCells);
+        Assert.Equal((-1, 1, 2), (merged.RowIndex, merged.ColumnIndex, merged.ColumnSpan));
+    }
+
     [Theory]
     [InlineData("A1:A1048576", 1000, 500)]
     [InlineData("A1:A400000", 201, 1_000_000)]

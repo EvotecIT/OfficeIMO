@@ -122,25 +122,26 @@ internal static class WordHyperlinkField {
         return string.IsNullOrWhiteSpace(address) && string.IsNullOrWhiteSpace(anchor) ? null : (address, anchor);
     }
 
-    /// <summary>Reads the target of the complex field that starts at <paramref name="begin"/>. Word keeps a link's instruction
-    /// in the paragraph where the field starts.</summary>
-    internal static (string? Uri, string? Anchor)? ReadTarget(OfficeXmlNode begin) {
-        OfficeXmlNode paragraph = begin.Ancestor(W, "p");
-        if (paragraph.IsNone) return null;
-        var instruction = new StringBuilder();
-        int depth = 0;
+    /// <summary>Reads the targets of the complex fields that start in a paragraph, by the marker that starts each. Word keeps a
+    /// link's instruction in the paragraph where the field starts.</summary>
+    internal static void ReadTargets(OfficeXmlNode paragraph, Dictionary<OfficeXmlNode, (string? Uri, string? Anchor)?> targets) {
+        var open = new Stack<(OfficeXmlNode Begin, StringBuilder? Instruction)>();
         foreach (OfficeXmlNode node in WordFieldInventory.EnumerateFieldContent(paragraph)) {
-            if (depth == 0 && node != begin) continue;
             if (node.Is(W, "fldChar")) {
                 string? kind = node.Attribute(W, "fldCharType");
-                if (kind == "begin") depth++;
-                else if (depth == 1) break;
-                else if (kind == "end") depth--;
-            } else if (depth == 1 && node.Is(W, "instrText")) {
-                instruction.Append(node.InnerText);
+                if (kind == "begin") open.Push((node, new StringBuilder()));
+                else if (kind is "separate" or "end" && open.Count > 0) {
+                    (OfficeXmlNode begin, StringBuilder? instruction) = open.Pop();
+                    if (instruction != null) targets[begin] = ReadTarget(instruction.ToString());
+                    if (kind == "separate") open.Push((begin, null));
+                }
+            } else if (open.Count > 0 && node.Is(W, "instrText")) {
+                open.Peek().Instruction?.Append(node.InnerText);
             }
         }
-        return ReadTarget(instruction.ToString());
+        foreach ((OfficeXmlNode begin, StringBuilder? instruction) in open) {
+            if (instruction != null) targets[begin] = ReadTarget(instruction.ToString());
+        }
     }
 
     private static bool TryReadInstruction(string instruction, out string? address, out Dictionary<char, string> switches) {
