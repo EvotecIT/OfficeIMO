@@ -50,7 +50,7 @@ using var orders = live.CreateDataTable(live.DatasetNames[0]);
 live.WithData(new ReportData(orders)).SaveAsPdf("Orders.pdf");
 ```
 
-OfficeIMO never connects to the report's database or runs its commands. `DefaultPaperSize` fills in a paper size the report leaves to the printer, and `SubstitutePrinterFonts` accepts replacement fonts for printer fonts. `CrystalReportLoadOptions.UntrustedDefaults` lowers the limits for files you don't control.
+Loading a report never opens a connection. For a table-backed report, the host can explicitly call [`WithDatabaseAsync`](../OfficeIMO.Reporting/README.md#read-rows-from-an-approved-database) on the unbound report. The host maps aliases and integer join keys and approves each generated query. OfficeIMO never executes stored SQL, procedures or connection instructions from the file. `DefaultPaperSize` fills in a paper size the report leaves to the printer, and `SubstitutePrinterFonts` accepts replacement fonts for printer fonts. `CrystalReportLoadOptions.UntrustedDefaults` lowers the limits for files you don't control.
 
 A saved report can reuse a numeric lower-bound filter when the file contains the matching captured parameter. Its value stays fixed for that snapshot. To change it, load the report without `UseSavedData` and pass fresh rows. A report saved with an empty data catalog also needs application rows.
 

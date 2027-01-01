@@ -1,0 +1,5 @@
+{
+  "kind": "added",
+  "packages": ["OfficeIMO.Reporting", "OfficeIMO.Reporting.Crystal"],
+  "description": "Read Crystal report rows through a host-approved ADO.NET query with explicit table mappings, typed parameters and bounded row snapshots. Loading and saving remain offline."
+}
