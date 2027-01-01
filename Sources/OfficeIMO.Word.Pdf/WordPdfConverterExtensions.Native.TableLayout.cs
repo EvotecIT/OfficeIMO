@@ -192,11 +192,12 @@ namespace OfficeIMO.Word.Pdf {
                 // the columns before it keeps a share too small to see.
                 const float scale = 1000F, smallestShare = .00001F;
                 var cells = new List<TableLayoutCache.FixedCellWidth>();
-                foreach (var cell in EnumerateNativeTableCells(layout))
+                var sources = EnumerateNativeTableCells(layout).Concat(layout.HiddenCells).ToList();
+                foreach (var cell in sources)
                     if (GetNativeTableCellPreferredWidthPercent(cell.Cell) is { } share)
                         cells.Add(new TableLayoutCache.FixedCellWidth(cell.Column, cell.ColumnSpan, (float)share * scale, IsAuthored: true));
                     else break;
-                if (cells.Count > 0 && cells.Count == EnumerateNativeTableCells(layout).Count())
+                if (cells.Count > 0 && cells.Count == sources.Count)
                     return TableLayoutCache.ResolveFixedColumns(cells, new float[columnCount])
                         .Select(width => (double?)Math.Max(smallestShare, width / scale)).ToList();
             }

@@ -241,7 +241,7 @@ namespace OfficeIMO.Word.Pdf {
                 tableNestingDepth > 0 ? 0D : GetNativeLegacyFrameMargins(table, layout, style, tableStyleDefaults));
             ApplyNativeColumnWidths(table, layout, style, contentWidth);
             ApplyNativeCellMarginMinimumWidths(layout, style);
-            ApplyNativeJoinedTableColumns(table, layout, style, nativeDefaults, contentWidth);
+            ApplyNativeJoinedTableColumns(table, layout, style, nativeDefaults, tableStyleDefaults, contentWidth);
             ShrinkNativeFixedColumns(style);
             if (tableNestingDepth == 0) LimitNativeFixedTableExtent(table, style, tableStyleDefaults);
             SettleNativeFixedCellWidths(layout, style);

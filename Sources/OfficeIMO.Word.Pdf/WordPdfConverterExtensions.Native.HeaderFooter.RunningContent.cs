@@ -437,6 +437,7 @@ public static partial class WordPdfConverterExtensions {
         NativeStyleReferences? styleReferences = CurrentNativeStyleReferences;
         NativeContentControlNames? controlNames = NativeContentControlNameState.Value;
         int tableDepth = story == null ? 0 : DeepestNativeTable(story.Node());
+        WordSection storySection = tableDepth == 0 ? section : GetNativeRunningStorySection(story!, section);
         return context => content => RunWithNativeTableStack(tableDepth, () => {
             // Running stories materialize while the PDF is written. Their source
             // document must still be open; report that contract plainly.
@@ -483,7 +484,9 @@ public static partial class WordPdfConverterExtensions {
                 RenderNativeElement(flow, elements[index], section,
                     paragraph => listMarkers.TryGetValue(paragraph, out var marker) ? marker : null,
                     Array.Empty<int>(), notes, options, NativeTableOfContentsEntry.None, destinations,
-                    context.ContentWidth.ToPoints(), runningDefaults, fontMap,
+                    elements[index] is WordTable && storySection != section
+                        ? GetNativeSectionTextWidth(storySection, GetNativePageSize(storySection, options), options)
+                        : context.ContentWidth.ToPoints(), runningDefaults, fontMap,
                     index + 1 < elements.Count ? elements[index + 1] : null);
             }
             if (addPageNumber)
@@ -491,6 +494,20 @@ public static partial class WordPdfConverterExtensions {
                     GetNativePageNumberFormat(options), context, null)), global::OfficeIMO.OfficeAlignment.Right);
             return true;
         });
+    }
+
+    /// <summary>
+    /// The section that a header or footer comes from. Word sizes the tables of a story for that section, and sections that
+    /// take the story over show them with the same columns, also where their own text has another width.
+    /// </summary>
+    private static WordSection GetNativeRunningStorySection(WordHeaderFooter story, WordSection section) {
+        IReadOnlyList<WordSection> sections = section._document.Sections;
+        for (int index = sections.ToList().IndexOf(section); index >= 0; index--) {
+            WordPageSetup setup = sections[index].PageSetup;
+            foreach (OfficeHeaderFooterKind kind in new[] { OfficeHeaderFooterKind.Default, OfficeHeaderFooterKind.First, OfficeHeaderFooterKind.Even })
+                if (setup.GetHeader(kind)?.Node() == story.Node() || setup.GetFooter(kind)?.Node() == story.Node()) return sections[index];
+        }
+        return section;
     }
 
     /// <summary>Word for Mac anchors a page background in a paragraph of its own, in the default style, at the end of every header.</summary>

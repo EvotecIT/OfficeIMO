@@ -18,13 +18,7 @@ public static partial class WordPdfConverterExtensions {
         if (!percent.HasValue) return;
 
         bool legacyFrame = UsesNativeLegacyTableFrame(table, layout, style, defaults);
-        // Before Word 2013 layout the frame takes in the outer cell margins, or half the borders where those are wider.
-        var (leftBorder, rightBorder) = legacyFrame ? default : GetNativeTableOuterBorderInsets(layout, style);
-        double referenceWidth = contentWidth.Value - leftBorder - rightBorder +
-            GetNativeLegacyFrameMargins(table, layout, style, defaults);
-
-        double width = referenceWidth * percent.Value;
-        if (width <= 0D) return;
+        if (GetNativePercentageReferenceWidth(table, layout, style, contentWidth, defaults) * percent is not { } width || width <= 0D) return;
         if (legacyFrame && style.AutoFitColumns) {
             // This is a preferred outer frame, not a cap on unbreakable content.
             style.PreferredWidth = global::OfficeIMO.OfficeLength.Points(width);
@@ -32,6 +26,14 @@ public static partial class WordPdfConverterExtensions {
         } else if (!style.AutoFitColumns && style.AllowWidthBeyondFrame) {
             style.MaxWidth = global::OfficeIMO.OfficeLength.Points(width);
         }
+    }
+
+    /// <summary>The width that a whole table of 100 percent has.</summary>
+    private static double? GetNativePercentageReferenceWidth(WordTable table, TableLayout layout,
+        PdfCore.PdfTableStyle style, double? contentWidth, NativeTableStyleDefaults defaults) {
+        // Before Word 2013 layout the frame takes in the outer cell margins, or half the borders where those are wider.
+        var (leftBorder, rightBorder) = UsesNativeLegacyTableFrame(table, layout, style, defaults) ? default : GetNativeTableOuterBorderInsets(layout, style);
+        return contentWidth - leftBorder - rightBorder + GetNativeLegacyFrameMargins(table, layout, style, defaults);
     }
 
     private static bool UsesNativeLegacyTableFrame(WordTable table, TableLayout layout,
