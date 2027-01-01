@@ -37,6 +37,7 @@ public static partial class WordPdfConverterExtensions {
         internal static NativeJoinedColumns? Create(IReadOnlyList<(OfficeXmlNode Table, IReadOnlyList<OfficeXmlNode> Rows)> tables) {
             var cells = new List<(int Start, int End, float Width, bool IsAuthored)>();
             var skipped = new List<(int Start, int End, float Width)>();
+            var shared = new HashSet<int>();
             foreach (var (table, rows) in tables) {
                 int[] grid = ReadNativeGridEdges(table);
                 foreach (OfficeXmlNode row in rows) {
@@ -49,7 +50,9 @@ public static partial class WordPdfConverterExtensions {
                         if (cellProperties.WChild("hMerge").Exists) return null;
                         int end = column + Math.Max(1, WordXml.ParseInt32(cellProperties.ChildVal("gridSpan")) ?? 1);
                         if (end >= grid.Length) return null;
-                        double? points = WordTableWidthNative.AbsoluteCellPoints(cellProperties.WChild("tcW"));
+                        OfficeXmlNode width = cellProperties.WChild("tcW");
+                        if (WordTableWidthNative.ResolveCellType(width) == "pct") shared.Add(grid[end]);
+                        double? points = WordTableWidthNative.AbsoluteCellPoints(width);
                         cells.Add((grid[column], grid[end], (float)(points ?? (grid[end] - grid[column]) / 20D), points.HasValue));
                         column = end;
                     }
@@ -63,10 +66,10 @@ public static partial class WordPdfConverterExtensions {
                 }
             }
             if (cells.Count == 0) return null;
-            // As in a single table, the room that a row leaves out counts only over columns that some cell uses.
+            // As in a single table, the room that a row leaves out counts only over columns that some cell uses, and not where a percentage does.
             int first = cells.Min(cell => cell.Start), last = cells.Max(cell => cell.End);
             foreach (var (start, end, width) in skipped)
-                if (Math.Min(end, last) > Math.Max(start, first)) cells.Add((Math.Max(start, first), Math.Min(end, last), width, true));
+                if (Math.Min(end, last) > Math.Max(start, first) && !shared.Contains(Math.Min(end, last))) cells.Add((Math.Max(start, first), Math.Min(end, last), width, true));
             int[] edges = cells.SelectMany(cell => new[] { cell.Start, cell.End }).Distinct().OrderBy(edge => edge).ToArray();
             float[] stored = edges.Skip(1).Select((edge, index) => (edge - edges[index]) / 20F).ToArray();
             List<TableLayoutCache.FixedCellWidth> widths = cells.ConvertAll(cell => {

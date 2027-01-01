@@ -41,13 +41,15 @@ public static partial class WordPdfConverterExtensions {
         double limit = NativeWidestTableExtent - style.IndentStart.ToPoints() - style.HorizontalOffset.ToPoints() - gaps;
         double total = widths.Sum(width => width!.Value.ToPoints());
         double scale = style.MaxWidth is { } authored && total > 0D ? Math.Max(0D, authored.ToPoints() - gaps) / total : 1D;
-        if (limit <= 0D || total * scale <= limit + .01D) return;
+        // What the cells need beyond their columns counts as well.
+        double[] wanted = WidenNativeCellsToMinimums(layout, style, widths.Select(width => width!.Value.ToPoints() * scale).ToArray());
+        if (limit <= 0D || wanted.Sum() <= limit + .01D) return;
         double[] minimums = WidenNativeCellsToMinimums(layout, style, GetNativeFixedColumnMinimums(style, widths));
         double reserved = minimums.Sum(), left = limit;
         var limited = new List<OfficeLength?>(widths.Count);
         for (int column = 0; column < widths.Count; column++) {
             reserved -= minimums[column];
-            double width = Math.Max(minimums[column], Math.Min(widths[column]!.Value.ToPoints() * scale, left - reserved));
+            double width = Math.Max(minimums[column], Math.Min(wanted[column], left - reserved));
             limited.Add(OfficeLength.Points(width));
             left -= width;
         }
