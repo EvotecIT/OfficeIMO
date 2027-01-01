@@ -4,6 +4,7 @@ using System.Xml.Linq;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 using OfficeIMO.Pdf.PowerPoint;
+using OfficeIMO.Pdf.Word;
 using OfficeIMO.OpenDocument;
 using OfficeIMO.OpenDocument.Odp.Pdf;
 using OfficeIMO.PowerPoint.OpenDocument;
@@ -502,6 +503,42 @@ public sealed class PdfPowerPointPageLayoutTests {
 
         PowerPointImage picture = Assert.Single(Assert.Single(deck.Slides).Shapes.OfType<PowerPointImage>());
         Assert.True(picture.Height.ToPoints() > 115D, $"The picture is {picture.Height.ToPoints()} pt high.");
+    }
+
+    [Fact]
+    public void LettersOfAFontThatOnlyNumbersThemArePicturesAndNoWesternLetters() {
+        // An old font for Arabic: glyphs with numbers for names, most of them at codes beyond ASCII.
+        string names = string.Concat(new[] { 0x40, 0xCB, 0xCE, 0xFA }.Select(static code => FormattableString.Invariant($"dup {code} /char{code:x2} put\n")));
+        string program = "%!PS-AdobeFont-1.0: Numbered\n/Encoding 256 array\n0 1 255 {1 index exch /.notdef put} for\n" + names + "readonly def\ncurrentfile eexec\n";
+        byte[] pdf = Build("BT /F1 14 Tf 30 100 Td (Before) Tj ET BT /F3 14 Tf 90 100 Td <FACECB40> Tj ET", "/XObject << /Unused 7 0 R >>",
+            "<< /Type /FontDescriptor /FontName /Numbered /Flags 4 /FontBBox [0 0 600 600] /ItalicAngle 0 /Ascent 600 /Descent 0 /CapHeight 500 /StemV 50 /FontFile 6 0 R >>",
+            Stream("/Length1 " + program.Length.ToString(CultureInfo.InvariantCulture), program), Image);
+        pdf = Encoding.ASCII.GetBytes(Encoding.ASCII.GetString(pdf).Replace("/Font << /F1", "/Font << /F3 << /Type /Font /Subtype /Type1 /BaseFont /Numbered /FirstChar 64 /LastChar 64 /Widths [500] /FontDescriptor 5 0 R >> /F1"));
+
+        using PowerPointDocument deck = Convert(pdf);
+        Assert.Equal("Before", Assert.Single(Assert.Single(deck.Slides).TextBoxes).Text);
+
+        using var word = new MemoryStream();
+        OfficeConversionReport report = PdfDocument.Load(pdf).SaveAsWord(word);
+        Assert.Contains(report.Diagnostics, static diagnostic => diagnostic.Code == "pdf-text-not-reconstructed");
+    }
+
+    [Fact]
+    public void AColumnThatItsHeadingFillsHasNoRoomForTheUsualPadding() {
+        var content = new StringBuilder("0.5 w 0 g\n");
+        foreach (int y in new[] { 170, 140, 120, 100 }) content.Append("20 ").Append(y).Append(" m 200 ").Append(y).Append(" l S\n");
+        foreach (int x in new[] { 20, 80, 120, 200 }) content.Append(x).Append(" 100 m ").Append(x).Append(" 170 l S\n");
+        void Write(double x, double y, string text) => content.Append(FormattableString.Invariant($"BT /F1 8 Tf {x} {y} Td ({text}) Tj ET\n"));
+        Write(24, 160, "Income"); Write(81, 160, "$100,000 -"); Write(88, 150, "109,999"); Write(130, 160, "Total");
+        Write(24, 128, "First"); Write(95, 128, "480"); Write(130, 128, "850");
+        Write(24, 108, "Second"); Write(95, 108, "490"); Write(130, 108, "870");
+
+        using PowerPointDocument deck = Convert(Build(content.ToString(), string.Empty));
+
+        PowerPointTable table = Assert.Single(Assert.Single(deck.Slides).Tables);
+        Assert.Equal("$100,000 - 109,999", table.GetCell(0, 1).Text.Replace('\n', ' '));
+        Assert.True(table.GetCell(0, 1).PaddingLeft < table.GetCell(1, 1).PaddingLeft);
+        Assert.Equal(table.GetCell(0, 0).PaddingLeft, table.GetCell(1, 1).PaddingLeft);
     }
 
     private static string Image => Stream("/Type /XObject /Subtype /Image /Width 2 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /ASCIIHexDecode", "40C0>");
