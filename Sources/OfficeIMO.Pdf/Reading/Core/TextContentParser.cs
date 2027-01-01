@@ -224,6 +224,7 @@ internal static partial class TextContentParser {
             internal int _logicalLayoutIndex;
             internal string? _logicalLayoutText;
             internal int _logicalPaintCharacters;
+            internal bool _logicalPaintSkipsSpaces;
             internal bool _logicalPaintRejected;
             internal bool _hasLogicalPaint;
             internal string? _logicalPaintFont;

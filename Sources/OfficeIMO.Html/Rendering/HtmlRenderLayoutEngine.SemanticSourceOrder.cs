@@ -8,8 +8,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
     // Text and generated children share the same source coordinate as element
     // containers. Entry/exit positions put ::after beyond every authored child.
     private void InitializeSemanticSourceOrder(INode document) {
-        var pending = new Stack<(INode Node, bool Exiting)>();
-        pending.Push((document, false));
+        var pending = new Stack<(INode Node, bool Exiting, bool First)>();
+        pending.Push((document, false, false));
         int order = 0;
         while (pending.Count > 0) {
             _cancellationToken.ThrowIfCancellationRequested();
@@ -19,16 +19,24 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 _semanticSourceOrders[entry.Node] = (position.Start, order++);
                 continue;
             }
-            _semanticSourceOrders[entry.Node] = (order++, 0);
-            pending.Push((entry.Node, true));
-            // PreviousSibling searches the parent for its own position, so walk the list by index.
             INodeList children = entry.Node.ChildNodes;
-            for (int index = children.Length - 1; index >= 0; index--) pending.Push((children[index], false));
+            if (children.Length == 0) {
+                // The position of a leading text follows from its parent, which spares an entry for most table cells.
+                if (!entry.First || entry.Node is IElement) _semanticSourceOrders[entry.Node] = (order, order + 1);
+                order += 2;
+                continue;
+            }
+            _semanticSourceOrders[entry.Node] = (order++, 0);
+            pending.Push((entry.Node, true, false));
+            // PreviousSibling searches the parent for its own position, so walk the list by index.
+            for (int index = children.Length - 1; index >= 0; index--) pending.Push((children[index], false, index == 0));
         }
     }
 
     private int? GetSemanticSourceOrder(INode node) =>
-        _semanticSourceOrders.TryGetValue(node, out var position) ? position.Start : null;
+        _semanticSourceOrders.TryGetValue(node, out var position) ? position.Start
+        : node is not IElement && node.Parent is { } parent && ReferenceEquals(parent.FirstChild, node)
+            && _semanticSourceOrders.TryGetValue(parent, out var container) ? container.Start + 1 : null;
 
     private int? GetGeneratedSemanticSourceOrder(IElement element, HtmlPseudoElementKind kind) =>
         _semanticSourceOrders.TryGetValue(element, out var position)

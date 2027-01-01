@@ -30,6 +30,29 @@ public partial class PdfUnderstandingPipelineTests {
         Assert.Contains(expected, ReadWordBody(word));
     }
 
+    [Theory]
+    [InlineData("a task-based plan, a well-known place, long-term goals", "This is a task-", "specific model", "This is a task-specific model")]
+    [InlineData("a language-specific plan, a well-known place, long-term goals of one task", "This is a task-", "specific model", "This is a task-specific model")]
+    [InlineData("a community-based plan, a well-known place, long-term goals based on it", "Ask a faith-", "based agency", "Ask a faith-based agency")]
+    // Neither part is a word by itself, so that the second can be the rest of one.
+    [InlineData("a long-standing plan, a well-known place, long-term goals", "You often misunder-", "standing it", "You often misunderstanding it")]
+    // A soft hyphen only marks where a word can be divided.
+    [InlineData("a task-based plan, a well-known place, long-term goals, the estab\\255lishment", "They are estab-", "lishing it", "They are establishing it")]
+    // Other words end the same way, so the second part is the rest of a word.
+    [InlineData("a general-purpose plan, a well-known place, long-term goals and an organization", "This is a general-", "ization here", "This is a generalization here")]
+    // The same without words that have a hyphen, in a text that divides many words.
+    [InlineData("they bring it along with others mit", "Man kann es mit-", "bringen und essen", "Man kann es mitbringen und essen")]
+    public void HyphenOfACompoundStaysWhereTheDocumentWritesOthersLikeIt(string elsewhere, string line, string next, string expected) {
+        string[] divided = { "informa|tion", "allow|ance", "depend|ent", "govern|ment", "num|ber", "pa|per", "let|ter", "win|dow", "gar|den", "sum|mer", "win|ter",
+            "mar|ket", "doc|tor", "mas|ter", "sis|ter", "bro|ther", "mo|ther", "fa|ther", "cen|ter", "pic|ture" };
+        string Page(int first) => string.Concat(divided.Skip(first).Take(10).Select((word, index) => Text(72, 740 - index * 65, 14,
+            "The " + word.Replace("|", string.Empty) + " is here", "and more " + word.Split('|')[0] + "-", word.Split('|')[1] + " follows")));
+
+        PdfDocumentReadResult result = ReadPlain(Page(0), Page(10), Text(72, 740, 14, elsewhere.Split(new[] { ", " }, StringSplitOptions.None)) + Text(72, 640, 14, "bringen ist gut") + Text(72, 580, 14, line, next));
+
+        Assert.Equal(expected, result.Pages[2].Paragraphs.Last().Text);
+    }
+
     [Fact]
     public void PieceOfAWordAtTheEndOfAPageIsNoWord() {
         string page = string.Concat(new[] { "informa-|tion", "allow-|ance", "depend-|ent" }.Select((word, index) =>
@@ -286,7 +309,7 @@ public partial class PdfUnderstandingPipelineTests {
         var objects = new List<string> {
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [" + string.Join(" ", contents.Select(static (_, index) => 5 + index * 2 + " 0 R")) + "] /Count " + contents.Length + " >>",
-            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
             "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>"
         };
         foreach (string content in contents) {

@@ -102,6 +102,7 @@ internal static class PdfLogicalInlineText {
         string text = line.Text;
         var characters = new (PdfTextSpan? Span, double Left, double Right)[text.Length];
         int cursor = 0;
+        if (line.Spans.Count == 1 && MeasurePart(line, line.Spans[0]) is { } part) return part;
         foreach (PdfTextSpan span in line.Spans) {
             if (string.IsNullOrEmpty(span.Text)) continue;
             if (!PdfLogicalTextBlock.TryFindNormalizedSpan(text, span.Text, cursor, out int start, out int end)) continue;
@@ -109,6 +110,7 @@ internal static class PdfLogicalInlineText {
             if (Math.Abs(span.RotationDegrees) > 0.5D) continue;
             string spanText = span.Text;
             bool measured = PdfTextAdvanceProjection.TryGetResolvedBoundaries(span, out double[] boundaries) && boundaries.Length == spanText.Length + 1;
+            if (!measured && span.LeadingTrimmedCharacterBoundaries is { } trimmed && trimmed.Length == spanText.Length + 1) (boundaries, measured) = (trimmed, true);
             int source = 0;
             for (int index = start; index < end; index++) {
                 if (char.IsWhiteSpace(text[index])) continue;
@@ -124,6 +126,20 @@ internal static class PdfLogicalInlineText {
             }
         }
         return characters;
+    }
+
+    // A line that holds only some words of its span: they are where its left edge says.
+    private static (PdfTextSpan? Span, double Left, double Right)[]? MeasurePart(PdfLogicalTextBlock line, PdfTextSpan span) {
+        string text = line.Text;
+        if (text.Length == 0 || text.Length >= span.Text.Length || Math.Abs(span.RotationDegrees) > 0.5D) return null;
+        double[]? boundaries = span.LeadingTrimmedCharacterBoundaries;
+        if (boundaries == null && !PdfTextAdvanceProjection.TryGetResolvedBoundaries(span, out boundaries) || boundaries!.Length != span.Text.Length + 1) return null;
+        int start = -1;
+        for (int index = span.Text.IndexOf(text, StringComparison.Ordinal); index >= 0; index = span.Text.IndexOf(text, index + 1, StringComparison.Ordinal)) {
+            if (start < 0 || Math.Abs(span.X + boundaries[index] - line.XStart) < Math.Abs(span.X + boundaries[start] - line.XStart)) start = index;
+        }
+        return start < 0 ? null : text.Select((character, index) => char.IsWhiteSpace(character) ? default
+            : ((PdfTextSpan?)span, span.X + boundaries[start + index], span.X + boundaries[start + index + 1])).ToArray();
     }
 
     /// <summary>
