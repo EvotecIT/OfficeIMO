@@ -4,5 +4,6 @@
     "OfficeIMO.Excel.Pdf",
     "OfficeIMO.Excel"
   ],
-  "description": "Excel to PDF draws every icon set, negative data bars, drawings that only move with their cells, wrapped cell text and wrapped header and footer lines as Excel prints them. Excel range images show the same icons, bars and line ends after hyphens."
+  "description": "Excel to PDF draws every icon set, negative data bars, drawings that only move with their cells, wrapped cell text and wrapped header and footer lines as Excel prints them. Excel range images show the same icons, bars and line ends after hyphens.",
+  "pr": 5328
 }
