@@ -58,8 +58,8 @@ Columns:
 | Paragraph formatting | Yes | Yes | Yes | Yes | Alignment, indents, levels, line spacing, space before and after, tab stops, right-to-left. |
 | Bullets and numbering | Yes | Yes | Yes | Yes | Bullets, numbering schemes, start values, bullet size and font. Picture bullets aren't authored. |
 | Autofit, insets and anchoring | Yes | Yes | Yes | Yes | `TextAutoFit`, `TextMargins`, `TextVerticalAlignment`. Saving stores the shrink-on-overflow scale and the height of rectangular boxes that grow with their text for boxes whose `TextAutoFit` was set; text in columns is left to PowerPoint. |
-| Vertical text | Yes | Yes | Yes | Yes | `TextDirection` reads, writes and clears all seven DrawingML modes on text boxes. This covers PPTX editing and preservation. Export fidelity depends on the text renderer. |
-| Text columns | Yes | Yes | Yes | Yes | `TextColumnCount` and `TextColumnSpacing` on text boxes. |
+| Vertical text | Yes | Yes | Yes | Yes | `TextDirection` reads, writes and clears all seven DrawingML modes on text boxes. This covers PPTX editing and preservation. PDF and slide images turn the text by 90 or 270 degrees; they draw stacked letters level and East Asian letters turned, with a warning. |
+| Text columns | Yes | Yes | Yes | Yes | `TextColumnCount` and `TextColumnSpacing` on text boxes. PDF and slide images fill one column after the other. |
 | Find and replace | n/a | Yes | Yes | Yes | `ReplaceText` and `ReplaceAll` across text boxes, tables and runs, with match-case options. |
 
 ## Tables, charts and SmartArt

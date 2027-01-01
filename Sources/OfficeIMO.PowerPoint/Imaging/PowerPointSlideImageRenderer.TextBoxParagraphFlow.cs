@@ -64,7 +64,7 @@ namespace OfficeIMO.PowerPoint {
                         wrap ? textWidth : double.MaxValue, double.MaxValue, measure, wrap: wrap, cancellationToken: cancellationToken);
                     results.Add(PowerPointParagraphDrawing.FromRichText(richRuns, alignment, indent,
                         lineHeight, Math.Max(lineHeight, natural.Height), OfficeDrawingTextLayout.PaintedHeight(natural),
-                        spaceBefore, spaceAfter, natural.Width, natural.Clipped, lineSpacing, label));
+                        spaceBefore, spaceAfter, natural.Width, natural.Clipped, lineSpacing, label, natural.Lines));
                     continue;
                 }
                 if (ShouldRenderParagraphRichText(richRuns, marker)) {
@@ -113,11 +113,14 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static OfficeRichTextParagraph CreateRenderedParagraph(IReadOnlyList<OfficeRichTextRun> runs, OfficeTextParagraphLabel? label,
-            OfficeAlignment alignment, OfficeLineSpacing spacing, OfficeTextParagraphIndent indent) {
+            OfficeAlignment alignment, OfficeLineSpacing spacing, OfficeTextParagraphIndent indent, bool continues = false) {
             OfficeRichTextParagraph paragraph = label == null ? new OfficeRichTextParagraph(runs, alignment, spacing, indent: indent)
                 : new OfficeRichTextParagraph(runs, label, alignment, spacing, indent: indent);
             // Rounding each line up to a whole point would push every following line of a slide down.
             paragraph.KeepsFractionalAdvances = true;
+            // Lines also end inside a word, such as after a hyphen, but not where only the style changes.
+            paragraph.KeepsStyledWords = true;
+            paragraph.ContinuesInNextRegion = continues;
             return paragraph;
         }
 
@@ -248,7 +251,9 @@ namespace OfficeIMO.PowerPoint {
                 bool clipped = false,
                 bool absoluteLineHeight = false,
                 OfficeLineSpacing? lineSpacing = null,
-                OfficeTextParagraphLabel? label = null) {
+                OfficeTextParagraphLabel? label = null,
+                IReadOnlyList<OfficeRichTextLine>? lines = null,
+                bool continues = false) {
                 Text = text;
                 RichRuns = richRuns;
                 Font = font;
@@ -265,6 +270,8 @@ namespace OfficeIMO.PowerPoint {
                 AbsoluteLineHeight = absoluteLineHeight;
                 LineSpacing = lineSpacing;
                 Label = label;
+                Lines = lines ?? Array.Empty<OfficeRichTextLine>();
+                Continues = continues;
             }
 
             internal string Text { get; }
@@ -290,6 +297,12 @@ namespace OfficeIMO.PowerPoint {
 
             /// <summary>Spacing of text laid out as one paragraph; null for text past the shared layout limits.</summary>
             internal OfficeLineSpacing? LineSpacing { get; }
+
+            /// <summary>The measured lines of text laid out as one paragraph.</summary>
+            internal IReadOnlyList<OfficeRichTextLine> Lines { get; }
+
+            /// <summary>Whether the paragraph goes on in the next column.</summary>
+            internal bool Continues { get; }
 
             internal double Height { get; }
 
@@ -338,7 +351,8 @@ namespace OfficeIMO.PowerPoint {
                 double height,
                 double paintedHeight,
                 double spaceBefore, double spaceAfter, double measuredWidth, bool clipped,
-                OfficeLineSpacing? lineSpacing = null, OfficeTextParagraphLabel? label = null) =>
+                OfficeLineSpacing? lineSpacing = null, OfficeTextParagraphLabel? label = null,
+                IReadOnlyList<OfficeRichTextLine>? lines = null, bool continues = false) =>
                 new PowerPointParagraphDrawing(
                     string.Empty,
                     richRuns,
@@ -354,7 +368,9 @@ namespace OfficeIMO.PowerPoint {
                     measuredWidth,
                     clipped,
                     lineSpacing: lineSpacing,
-                    label: label);
+                    label: label,
+                    lines: lines,
+                    continues: continues);
         }
     }
 }
