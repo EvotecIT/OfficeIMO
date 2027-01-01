@@ -297,6 +297,8 @@ internal static partial class TableDetector {
                 cells[0] = table.MutableRows[openLabel][0] + " " + cells[0];
                 table.MutableRows[openLabel] = cells;
                 trailing[openLabel] = note;
+                noteY = row.Line.Y;
+                noteFrom = kept.FirstOrDefault(piece => piece.From >= right).From;
                 openLabel = -1;
                 continue;
             }
@@ -375,10 +377,11 @@ internal static partial class TableDetector {
                 previous.LineCount * 2 >= end - start && ReadsAsProse(previous)) break;
             first--;
         }
-        // Every row of a table has its label, but a text beside it has lines of its own.
+        // Nearly every row of a table has its label, but a text beside it has lines of its own.
         NumberColumn label = columns[first];
         int valueLines = Enumerable.Range(start, end - start).Count(values.HasLine);
-        if (Enumerable.Range(start, end - start).Count(index => values.HasLine(index) && !label.Lines.Contains(index)) * 3 >= valueLines &&
+        int unnamed = Enumerable.Range(start, end - start).Count(index => values.HasLine(index) && !label.Lines.Contains(index));
+        if (unnamed > 1 && unnamed * 3 >= valueLines &&
             firstValue - label.To >= rows[start].FontSize && ReadsAsProse(label)) return firstValue;
         return label.From;
 

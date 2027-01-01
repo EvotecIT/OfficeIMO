@@ -269,7 +269,12 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
     }
 
     private static bool IsReadAsGrid(PdfStructuredTable frame, List<PdfStructuredTable> lattices, int grids, PdfUnderstandingPageContext context) =>
-        FindGrids(frame, lattices, grids, context).Any(grid => grid.Columns.Count >= frame.Columns.Count && grid.Rows.Count + 1 >= frame.Rows.Count);
+        FindGrids(frame, lattices, grids, context).Any(grid => ReachesAcross(grid, frame) && grid.Columns.Count >= frame.Columns.Count && grid.Rows.Count + 1 >= frame.Rows.Count);
+
+    private static bool ReachesAcross(PdfStructuredTable grid, PdfStructuredTable frame) {
+        double left = frame.Columns[0].From, right = frame.Columns[frame.Columns.Count - 1].To;
+        return Math.Min(right, grid.Columns[grid.Columns.Count - 1].To) - Math.Max(left, grid.Columns[0].From) >= (right - left) * 0.9D;
+    }
 
     private static bool OverlapsGrid(PdfStructuredTable frame, List<PdfStructuredTable> lattices, int grids, PdfUnderstandingPageContext context) =>
         FindGrids(frame, lattices, grids, context).Any();

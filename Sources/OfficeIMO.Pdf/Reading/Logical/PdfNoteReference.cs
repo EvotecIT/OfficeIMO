@@ -34,7 +34,7 @@ internal sealed class PdfNoteReference {
     internal bool TryLocate(string text, IReadOnlyList<PdfLogicalTextBlock> lines, IReadOnlyList<PdfTextRunAlignment.AlignedSpan> aligned, out int start, out int end) {
         start = end = -1;
         if (FindLine(lines) is not { } line) return false;
-        if (lines.Any(ReadsRightToLeft) && TryLocateRightToLeft(line, out start, out end)) {
+        if (ReadsRightToLeft(line) && TryLocateRightToLeft(line, out start, out end)) {
             if (FindLineStart(text, lines, line) is int lineStart) {
                 start += lineStart;
                 end += lineStart;

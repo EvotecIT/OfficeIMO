@@ -75,7 +75,10 @@ internal static partial class TableDetector {
         // The names of the columns come again for the next table, below a heading of its own or the same one.
         bool StartsAgain(PdfStructuredTable table) {
             string[] names = table.Rows[0].ToArray();
-            if (table.YTop >= whole.YTop - 1D || names.Length != whole.Columns.Count || names.Skip(1).Count(static name => name.Length > 0) < 2) return false;
+            if (table.YTop >= whole.YTop - 1D || names.Length != whole.Columns.Count) return false;
+            // One name alone can be a value that comes again, so a table of two columns starts again with both of its names.
+            if (names.Length == 2) return names.All(static name => name.Length > 0 && !IsFigure(name)) && whole.Rows.Count(row => row.SequenceEqual(names, StringComparer.Ordinal)) > 1;
+            if (names.Skip(1).Count(static name => name.Length > 0) < 2) return false;
             context.ConsumeWork(whole.Rows.Count + table.Rows.Count);
             bool hasFigures = table.Rows.Skip(1).Any(static row => row.Skip(1).Count(static cell => IsFigure(cell)) > 1);
             if (!hasFigures && (names[0].Length == 0 || names.Any(static name => IsFigure(name)))) return false;
@@ -215,10 +218,12 @@ internal static partial class TableDetector {
             bool enters = line.Phrases.Exists(phrase => phrase.From < left - 1D && phrase.To > left - fontSize);
             if (words.Count == 0 && !enters) continue;
             bool heads = enters && line.Phrases.Count == 1 && line.Phrases[0].From > left - (right - left) * 0.3D && line.Phrases[0].To - line.Phrases[0].From < (right - left) * 0.5D;
+            // A text that ends just before the table stops its growth, but is no line between its rows.
+            if (words.Count == 0 && !heads && line.Middle < top && line.Middle > bottom) continue;
             if (line.Middle < top && first < 0) first = page.Count;
             if (line.Middle > bottom) last = page.Count;
             states.Add(heads ? GrowthState.Heading : enters ? GrowthState.Outside : GrowthState.Inside);
-            page.Add(heads || words.Count == line.Words.Count ? line : new RegionLine(line.Y, line.FontSize, words));
+            page.Add(heads || words.Count == 0 || words.Count == line.Words.Count ? line : new RegionLine(line.Y, line.FontSize, words));
         }
         if (first < 0 || last < first) return null;
         int end = Extend(last, 1), start = Extend(first, -1);
@@ -294,6 +299,7 @@ internal static partial class TableDetector {
                     waiting++;
                     continue;
                 }
+                growth.AddCells(own);
                 growth.HeadingLefts.AddRange(headings);
                 headings.Clear();
                 reached = index;
@@ -393,7 +399,7 @@ internal static partial class TableDetector {
         /// <summary>Where the headings between rows start.</summary>
         internal List<double> HeadingLefts { get; } = new();
 
-        private void AddCells(NumberPiece?[] own) {
+        internal void AddCells(NumberPiece?[] own) {
             for (int column = 0; column < own.Length; column++) {
                 if (own[column] is not { } cell) continue;
                 _cells[column].Add(cell);
@@ -434,7 +440,7 @@ internal static partial class TableDetector {
             return false;
         }
 
-        /// <summary>Whether most cells share an edge or the middle with those of their columns. A row that does is added to them.</summary>
+        /// <summary>Whether most cells share an edge or the middle with those of their columns.</summary>
         internal bool IsInLine(NumberPiece?[] own) {
             int placed = 0, count = 0;
             for (int column = 0; column < own.Length; column++) {
@@ -445,9 +451,7 @@ internal static partial class TableDetector {
                     Math.Abs(other.From + other.To - cell.From - cell.To) <= FontSize * 0.5D) >= 0) placed++;
                 else if (_figures[column] * 2 > _cells[column].Count && !IsFigure(cell.Text) && !IsNumberValue(cell.Text)) return false;
             }
-            if (placed * 3 < count * 2) return false;
-            AddCells(own);
-            return true;
+            return placed * 3 >= count * 2;
         }
 
         /// <summary>Whether every text of the line is set in below one of the line before, as the later lines of wrapped cells are.</summary>

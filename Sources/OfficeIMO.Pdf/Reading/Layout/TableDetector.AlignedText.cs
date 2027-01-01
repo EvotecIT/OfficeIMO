@@ -222,7 +222,8 @@ internal static partial class TableDetector {
             header[header.Count - 1].Words.Exists(name => name.To <= middle);
         // A name wider than its column can just reach the longest text of the column before.
         double size = header.Count == 0 ? 0D : header[0].FontSize;
-        if (!isGroup && names.TrueForAll(name => name.From > from - size * 0.5D && name.From < from + size * 0.5D)) return names.Min(static name => name.From) - LatticeAxisTolerance;
+        if (!isGroup && names.TrueForAll(name => name.From > from - size * 0.5D && name.From < from + size * 0.5D) &&
+            names.Min(static name => name.From) - LatticeAxisTolerance is var before && before >= from) return before;
         // A name over several columns runs across the whole strip.
         names.RemoveAll(name => name.From <= from && name.To >= to);
         names.Sort(static (first, second) => first.From.CompareTo(second.From));

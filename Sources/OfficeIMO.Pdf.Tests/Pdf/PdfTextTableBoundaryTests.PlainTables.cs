@@ -159,20 +159,49 @@ public sealed partial class PdfTextTableBoundaryTests {
         Assert.Equal(rows.Select(static row => row.Numbers.Split(' ').Append(string.Join(" ", row.Text)).ToArray()), Rows(content));
     }
 
-    [Fact]
-    public void TablesWithTheSameNamesStayApart() {
-        string[][] rows = { new[] { "Signal", "State", "Notes" }, new[] { "Gate", "Open", "after the bell" }, new[] { "Lamp", "Dark", "until the evening" }, new[] { "Bell", "Loud", "at noon" } };
+    [Theory]
+    [InlineData("Signal|State|Notes", "Gate|Open|after the bell", "Lamp|Dark|until the evening", "Bell|Loud|at noon")]
+    [InlineData("Name|Qty", "Roses|12", "Herbs|7", "Ferns|31")]
+    public void TablesWithTheSameNamesStayApart(params string[] texts) {
+        string[][] rows = texts.Select(static text => text.Split('|')).ToArray();
         var content = new StringBuilder(NarrowSpaces);
         for (int table = 0; table < 3; table++) {
             double top = 700 - table * 78;
             Text(content, 76, top, "Table " + (table + 1) + " Lamps of the gate");
-            for (int row = 0; row < rows.Length; row++) for (int cell = 0; cell < 3; cell++) Text(content, new[] { 76D, 180D, 280D }[cell], top - 16 - row * 14, rows[row][cell]);
+            for (int row = 0; row < rows.Length; row++) for (int cell = 0; cell < rows[row].Length; cell++) Text(content, rows[row].Length == 2 ? 76 + cell * 224 : new[] { 76D, 180D, 280D }[cell], top - 16 - row * 14, rows[row][cell]);
         }
 
         IReadOnlyList<PdfLogicalTable> tables = Assert.Single(Read(content.ToString())).Tables;
 
         Assert.Equal(3, tables.Count);
         Assert.All(tables, table => Assert.Equal(rows, table.Rows));
+    }
+
+    [Fact]
+    public void TextThatEndsJustBeforeAListOfAmountsIsNoLineOfIt() {
+        string[][] rows = { new[] { "Barn", "$210.00" }, new[] { "Hall", "$90.00" }, new[] { "Carts", "$35.00" }, new[] { "Everything", "$335.00" } };
+        var content = new StringBuilder(NarrowSpaces);
+        for (int row = 0; row < rows.Length; row++) {
+            Text(content, 250, 700 - row * 20, rows[row][0]);
+            Text(content, 480 - rows[row][1].Length * 5.4, 700 - row * 20, rows[row][1]);
+            if (row < 3) Text(content, 100, 690 - row * 20, "pricesholdfor awholeday yes");
+        }
+
+        Assert.Equal(rows, Rows(content));
+    }
+
+    [Fact]
+    public void ARowWithoutItsNameKeepsTheNamesOfTheOthers() {
+        string[][] rows = { new[] { "Roses in the old garden", "12", "340", "9" }, new[] { "", "7", "215", "4" }, new[] { "Herbs for the school kitchen", "31", "128", "6" } };
+        var content = new StringBuilder(NarrowSpaces);
+        for (int row = 0; row < rows.Length; row++) {
+            if (rows[row][0].Length > 0) Text(content, 76, 700 - row * 12, rows[row][0]);
+            Text(content, 300 - rows[row][1].Length * 5.4, 700 - row * 12, rows[row][1]);
+            Text(content, 380 - rows[row][2].Length * 5.4, 700 - row * 12, rows[row][2]);
+            Text(content, 440, 700 - row * 12, rows[row][3]);
+        }
+
+        Assert.Equal(rows, Rows(content));
     }
 
     [Fact]
@@ -226,7 +255,9 @@ public sealed partial class PdfTextTableBoundaryTests {
 
     [Theory]
     [InlineData("0 10 20 30 40 50", "5 10 15 20 25 30", 0)]
+    [InlineData("% 0 10 20 30 40 2015 2018", "% 5 10 15 20 25 2015 2018", 0)]
     [InlineData("12 July, two days", "31 May, one day", 1)]
+    [InlineData("A: 10 20 30 40 50 mg", "B: 5 10 15 20 25 mg", 1)]
     public void TaggedTableOfChartsBesideEachOtherIsLayout(string first, string second, int tables) {
         using var created = PdfDocument.Create(new PdfCreateOptions { CompressContentStreams = false }.EnableTaggedPdfCatalogMarkers());
         string[][] rows = { new[] { "Harvest of roses", "Harvest of herbs" }, new[] { first, second } };
