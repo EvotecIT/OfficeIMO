@@ -24,6 +24,8 @@ internal sealed class HtmlRenderFieldsetLegend {
 
 internal sealed partial class HtmlRenderLayoutEngine {
     private readonly Dictionary<IElement, IElement?> _fieldsetLegends = new();
+    /// <summary>The legend that stands above the columns whose width is being measured.</summary>
+    private IElement? _legendAboveColumns;
 
     /// <summary>Gets whether the content flow of its parent leaves out an element: one without a box, or a legend in a border.</summary>
     private bool IsOutsideContentFlow(IElement element) => ShouldSkipElement(element) || IsRenderedLegend(element);
@@ -128,7 +130,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double x, double y, double width, double height, string source) {
         if (border.Count == 0) return;
         double left = Math.Max(0D, style.Legend!.X), right = Math.Min(width, style.Legend.X + style.Legend.Block.Width);
-        double bottom = Math.Min(height, style.BorderTopWidth);
+        // A tall legend also covers rounded corners below the top border.
+        double bottom = Math.Min(height, Math.Max(style.BorderTopWidth, style.Legend.Y + style.Legend.Block.Height - style.Legend.FrameOffset));
         if (right <= left || bottom <= 0D) {
             foreach (HtmlRenderVisual visual in border) visuals.Add(visual.Translate(0D, 0D, visuals.Count));
             return;

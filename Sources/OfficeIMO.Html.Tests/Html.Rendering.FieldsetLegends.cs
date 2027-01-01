@@ -74,6 +74,7 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("display:flex;width:max-content", "Placed", "", 4D, 0D, "width:200px;height:12px' align='right")]
     [InlineData("display:grid;width:max-content", "Placed", "", 4D, 0D, "width:200px;height:12px' align='right")]
     [InlineData("display:inline-flex", "Placed", "", 4D, 0D, "width:200px;height:12px' align='right")]
+    [InlineData("width:max-content;columns:2;column-gap:0", "Placed", "", 4D, 0D, "width:200px;height:12px' align='right")]
     public void FieldsetLegend_DecidesPlacesAndWidths(string fieldset, string title, string content, double x, double y, string legend = "height:12px") {
         HtmlRenderDocument rendered = RenderFlex("<!DOCTYPE html><body style='margin:0;font:10px/12px Arial'><div style='position:relative'><fieldset style='margin:0;padding:0;border:4px solid;"
             + fieldset + "'><legend style='padding:0;" + legend + "'>" + title + "</legend>" + content + "</fieldset></div>", 400D);
@@ -88,7 +89,21 @@ public sealed partial class HtmlRenderingTests {
         HtmlRenderDocument rendered = RenderFlex("<!DOCTYPE html><body style='margin:0'><fieldset style='margin:0;padding:0;border:4px solid;width:200px'>"
             + "<legend align='right' style='padding:0;width:min-content'>Wide Wide</legend></fieldset>", 400D);
 
-        Assert.All(EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderText>(), word => Assert.Equal(204D, word.X + word.Width, 3));
+        HtmlRenderText[] words = EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderText>().Where(word => word.Text.Trim().Length > 0).ToArray();
+        Assert.Equal(new[] { "Wide", "Wide" }, words.Select(word => word.Text.Trim()));
+        Assert.All(words, word => Assert.Equal(204D, word.X + word.Width, 3));
+    }
+
+    // The legend is 30px high and 40px wide. The frame starts 13px lower and curves down behind it.
+    [Fact]
+    public void FieldsetLegend_OpensRoundedCornersBehindIt() {
+        HtmlRenderDocument rendered = RenderFlex("<!DOCTYPE html><body style='margin:0'><fieldset style='margin:0;padding:0;border:4px solid red;border-radius:40px;height:100px;width:200px;box-sizing:border-box'>"
+            + "<legend style='padding:0;width:40px;height:30px'></legend></fieldset>", 400D);
+        OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(rendered.Pages[0].CreateDrawing());
+
+        for (int y = 0; y < 30; y++) for (int x = 5; x < 43; x++) Assert.Equal(OfficeColor.White, image.GetPixel(x, y));
+        Assert.Equal(OfficeColor.Red, image.GetPixel(100, 15));
+        Assert.Equal(OfficeColor.Red, image.GetPixel(2, 60));
     }
 
     [Fact]

@@ -352,11 +352,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
             var rawColumnRuns = new List<IntrinsicTextRun>();
             List<(double Minimum, double Maximum)>? outerSpanners = _columnSpannerWidths;
             var spannerWidths = _columnSpannerWidths = new List<(double Minimum, double Maximum)>();
+            IElement? outerLegend = _legendAboveColumns;
+            _legendAboveColumns = parent.LocalName == "fieldset" ? FindRenderedLegend(parent) : null;
             AppendInFlowIntrinsicTextRunsCore(parent, column, availableSize, depth, rawColumnRuns, includeDescendantInsets,
                 startsParagraph: true, sourceNodes: null, flattenInternalTableBoxes);
+            bool hasLegend = _legendAboveColumns != null;
+            _legendAboveColumns = outerLegend;
             _columnSpannerWidths = outerSpanners;
             IReadOnlyList<IntrinsicTextRun> columnRuns = NormalizeIntrinsicTextRuns(rawColumnRuns);
-            if (columnRuns.Count == 0 && spannerWidths.Count == 0) return;
+            if (columnRuns.Count == 0 && spannerWidths.Count == 0 && !hasLegend) return;
             double gaps = (columns - 1) * (parentStyle.ColumnGapWasSpecified ? parentStyle.ColumnGap : parentStyle.Font.Size);
             double minimumColumns = columns * MeasureMinContentRuns(columnRuns) + gaps;
             double maximumColumns = columns * MeasureMaxContentRuns(columnRuns) + gaps;
@@ -364,6 +368,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 minimumColumns = Math.Max(minimumColumns, least);
                 maximumColumns = Math.Max(maximumColumns, most);
             }
+            (minimumColumns, maximumColumns) = IncludeLegendWidth(parent, parentStyle, availableSize, depth, minimumColumns, maximumColumns);
             result.Add(IntrinsicTextRun.Replaced(minimumColumns, maximumColumns, parentStyle));
             return;
         }
@@ -414,7 +419,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 if (!text.Data.All(IsCollapsibleCssWhitespace)) followsFloat = false;
                 continue;
             }
-            if (node is not IElement child || ShouldSkipElement(child)) continue;
+            if (node is not IElement child || ShouldSkipElement(child) || ReferenceEquals(child, _legendAboveColumns)) continue;
             EnsureDepth(depth, child);
             // Empty descendants and cached style/text measurements still cost
             // traversal work before they contribute intrinsic content.
