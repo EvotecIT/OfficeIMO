@@ -103,6 +103,8 @@ public sealed class PdfUnderstandingPageContext {
     }
     /// <summary>Set on pages whose tables a tagged structure tree is expected to supply: the painted-border pass is skipped there.</summary>
     internal bool SkipPaintedBorders { get; set; }
+    /// <summary>Set when a page draws too few lines for a grid; they can still bound a table without dividers.</summary>
+    internal bool DrawsNoGrid { get; set; }
     /// <summary>Set when a page draws more lines and fills than the painted-border pass reads.</summary>
     internal bool SkippedTableBorders { get; set; }
     internal int SkippedBodyLetters { get; set; }

@@ -24,14 +24,19 @@ namespace OfficeIMO.Pdf.Word {
                 PdfCore.PdfLogicalPage page = source.Pages[pageIndex];
                 if (page.Analysis.TaggedNotes.Count == 0) continue;
                 var owners = new Dictionary<PdfCore.PdfTextSpan, (SourceFootnote Note, bool IsBody)>();
+                var parts = new List<(SourceFootnote Note, PdfCore.PdfNoteReferencePart Part)>();
                 foreach (PdfCore.PdfTaggedNoteSource tagged in page.Analysis.TaggedNotes) {
                     if (!notes.TryGetValue(tagged.ObjectNumber, out SourceFootnote? note)) notes.Add(tagged.ObjectNumber, note = new SourceFootnote());
                     foreach (PdfCore.PdfTextSpan span in tagged.BodyRuns) owners[span] = (note, true);
                     foreach (PdfCore.PdfTextSpan span in tagged.ReferenceRuns) owners[span] = (note, false);
                     string mark = string.Concat(tagged.ReferenceRuns.OrderBy(static span => span.X).Select(static span => span.Text)).Trim();
                     if (mark.Length > 0) note.Mark = mark;
+                    if (tagged.ReferencePart is { } part) {
+                        note.Mark = part.Label;
+                        parts.Add((note, part));
+                    }
                 }
-                CollectFootnotes(page, pageIndex, pageItems[pageIndex], owners);
+                CollectFootnotes(page, pageIndex, pageItems[pageIndex], owners, parts);
             }
 
             var removed = new HashSet<ImportItem>();
@@ -50,7 +55,8 @@ namespace OfficeIMO.Pdf.Word {
             PdfCore.PdfLogicalPage page,
             int pageIndex,
             List<ImportItem> items,
-            Dictionary<PdfCore.PdfTextSpan, (SourceFootnote Note, bool IsBody)> owners) {
+            Dictionary<PdfCore.PdfTextSpan, (SourceFootnote Note, bool IsBody)> owners,
+            List<(SourceFootnote Note, PdfCore.PdfNoteReferencePart Part)> parts) {
             foreach (PdfCore.PdfLogicalTextBlock block in page.TextBlocks) {
                 if (!block.IsTableContent && block.Kind != PdfCore.PdfLogicalElementKind.ListItem) continue;
                 foreach (PdfCore.PdfTextSpan span in block.Spans) {
@@ -113,6 +119,26 @@ namespace OfficeIMO.Pdf.Word {
                         if (ReferenceEquals(mark.Line, first.Line)) offset = Math.Max(offset, FindSpanEnd(mark.Line, span => ReferenceEquals(span, mark.Span), out _));
                     }
                     Anchor(group.Key, item, first.LineStart + start, offset - start);
+                }
+            }
+
+            foreach ((SourceFootnote note, PdfCore.PdfNoteReferencePart part) in parts) {
+                foreach ((ImportItem item, PdfCore.PdfLogicalTextBlock line, int lineStart) in text) {
+                    if (!line.Spans.Contains(part.Pieces[0].Run)) continue;
+                    int from = -1, to = -1;
+                    foreach (var piece in part.Pieces) {
+                        int spanEnd = FindSpanEnd(line, span => ReferenceEquals(span, piece.Run), out int spanStart);
+                        // The pieces of a mark follow each other without other text between them.
+                        if (spanEnd < 0 || !PdfCore.PdfNoteReferencePart.TryLocate(piece, line.Text, spanStart, spanEnd, out int start, out int end) ||
+                            to >= 0 && (start < to || !string.IsNullOrWhiteSpace(line.Text.Substring(to, start - to)))) {
+                            from = -1;
+                            break;
+                        }
+                        if (from < 0) from = start;
+                        to = end;
+                    }
+                    if (from >= 0) Anchor(note, item, lineStart + from, to - from);
+                    break;
                 }
             }
 

@@ -21,7 +21,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             return true;
         }
 
-        if (!(node is IElement element) || ShouldSkipElement(element)) return true;
+        if (!(node is IElement element) || IsOutsideContentFlow(element)) return true;
         EnsureDepth(depth, element);
         HtmlRenderBoxStyle style = _styleResolver.Resolve(element, containingWidth, parentStyle);
         style = PrepareButtonChildStyle(element, style);

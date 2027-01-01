@@ -81,7 +81,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (!MayHaveFloatingElements()) return false;
         if (_containsInFlowFloatCache.TryGetValue(element, out bool cached)) return cached;
         foreach (IElement child in element.Children) {
-            if (ShouldSkipElement(child)) continue;
+            if (IsOutsideContentFlow(child)) continue;
             HtmlRenderBoxStyle style = _styleResolver.Resolve(child, containingWidth, parentStyle);
             if (style.Display == "none" || ShouldExtractOutOfFlow(style)) continue;
             if (style.FloatSide != "none" || HasFloatedFirstLetter(child, style)

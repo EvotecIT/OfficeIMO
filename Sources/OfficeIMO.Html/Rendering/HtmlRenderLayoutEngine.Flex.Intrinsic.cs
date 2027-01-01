@@ -91,6 +91,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     captureRunningElements: false, out List<FlexItem> nestedItems, out _, registerOutOfFlowElements: false)) {
                 double nestedWidth = nestedItems.Sum(child => ResolveFlexIntrinsicItemWidth(child, availableWidth, intrinsicDepth + 1))
                     + style.ColumnGap * Math.Max(0, nestedItems.Count - 1);
+                nestedWidth = IncludeLegendWidth(item.Element, style, availableWidth, intrinsicDepth + 1, 0D, nestedWidth).Maximum;
                 return Math.Min(availableWidth, nestedWidth + style.HorizontalInsets);
             }
         }

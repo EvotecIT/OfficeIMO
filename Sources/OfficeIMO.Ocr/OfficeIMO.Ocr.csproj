@@ -28,6 +28,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="OfficeIMO.Reader.Tests" />
     <InternalsVisibleTo Include="OfficeIMO.Reader.Ocr" />
+    <InternalsVisibleTo Include="OfficeIMO.Pdf.Ocr" />
     <None Include="README.md">
       <Pack>True</Pack>
       <PackagePath>README.md</PackagePath>

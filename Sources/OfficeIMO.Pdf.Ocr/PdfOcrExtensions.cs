@@ -6,7 +6,7 @@ namespace OfficeIMO.Pdf.Ocr;
 /// <summary>Optional OCR operations for loaded PDF documents.</summary>
 public static partial class PdfOcrExtensions {
     /// <summary>Previews one page using the same region, perspective, and scan preparation as OCR, without invoking a provider.
-    /// Provider orientation detection is not performed. Source bytes remain unchanged.</summary>
+    /// Provider orientation detection and the straightening of <see cref="PdfOcrMergeOptions.StraightenScans"/> are not performed. Source bytes remain unchanged.</summary>
     public static Task<PdfScanPreview> PreviewScanAsync(this PdfDocument document, int pageNumber,
         PdfOcrMergeOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
