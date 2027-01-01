@@ -280,8 +280,10 @@ internal static partial class TextLayoutEngine {
             options?.ReadingDirection ?? PdfReadingDirection.Auto,
             topToBottom.Select(static line => line.Text));
         if (columns.IsTwoColumns) {
-            var left = lines.Where(l => l.XStart >= columns.Left.From && (columns.Left.To == columns.Right.From ? l.XStart < columns.Left.To : l.XStart <= columns.Left.To)).OrderByDescending(l => l.Y);
-            var right = lines.Where(l => l.XStart >= columns.Right.From && l.XStart <= columns.Right.To).OrderByDescending(l => l.Y);
+            // Every line belongs to one of the columns, also beyond the usual margins or in the gap.
+            double middle = (columns.Left.To + columns.Right.From) / 2D;
+            var left = lines.Where(line => line.XStart < middle).OrderByDescending(static line => line.Y);
+            var right = lines.Where(line => !(line.XStart < middle)).OrderByDescending(static line => line.Y);
             bool first = true;
             IEnumerable<IEnumerable<TextLine>> columnsInReadingOrder = direction == PdfReadingDirection.RightToLeft
                 ? new[] { right, left }

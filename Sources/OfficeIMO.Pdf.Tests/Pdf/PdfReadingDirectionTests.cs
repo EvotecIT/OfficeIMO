@@ -34,13 +34,39 @@ public sealed class PdfReadingDirectionTests {
         AssertReads("人間の自由すべての人間は、生まれながら自由である。", Page("Identity-V", At(60, 740, "人間の自由", font: "F3") +
             At(300, 700, "すべての人間は、生まれながら") + At(270, 700, "自由である。")), static text => text.Replace(" ", string.Empty));
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void VerticalWritingInTwoRowsKeepsTheLinesBeyondTheUsualMargins(bool heading) {
+        // Each column starts 20 pt from the upper edge, and a wide gap parts the two rows.
+        string[] columns = { new('一', 25), new('二', 25), new('三', 25), new('四', 25) };
+        string title = new('題', 41);
+        string content = (heading ? At(60, 782, title, font: "F3") : string.Empty) +
+            At(500, 772, columns[0]) + At(480, 772, columns[1]) + At(490, 392, columns[2]) + At(470, 392, columns[3]);
+
+        string text = PdfReadDocument.Open(Page("Identity-V", content)).Pages[0].ExtractTextWithColumns();
+
+        Assert.Equal(string.Concat(columns.Prepend(heading ? title : string.Empty)), System.Text.RegularExpressions.Regex.Replace(text, @"\s", string.Empty));
+    }
+
+    [Fact]
+    public void TwoColumnsKeepTheLinesBeyondTheUsualMarginsAndInTheGap() {
+        string content = string.Concat(Enumerable.Range(0, 20).Select(index => At(20, 700 - index * 14, "left" + (char)('a' + index)) + At(400, 693 - index * 14, "right" + (char)('a' + index)))) +
+            At(300, 300, "between");
+
+        string text = PdfReadDocument.Open(Page("Identity-H", content)).Pages[0].ExtractTextWithColumns();
+
+        foreach (string expected in new[] { "lefta", "leftt", "righta", "rightt", "between" }) Assert.Contains(expected, text, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void VerticalLabelOnAPageTurnedTheOtherWayMakesNoHeading() {
         byte[] pdf = Page("Identity-V", At(100, 100, "This page is turned to the left and has enough text to be read that way", 0D, 1D, font: "F3") +
             At(500, 300, "日本語") + At(510, 30, "Footer", font: "F3"));
 
         string text = PdfDocument.Load(pdf).Pages[0].ExtractText();
-        Assert.True(text.IndexOf("This page", StringComparison.Ordinal) < text.IndexOf("Footer", StringComparison.Ordinal), text);
+        int body = text.IndexOf("This page", StringComparison.Ordinal), footer = text.IndexOf("Footer", StringComparison.Ordinal);
+        Assert.True(body >= 0 && body < footer, text);
     }
 
     [Fact]
@@ -96,6 +122,16 @@ public sealed class PdfReadingDirectionTests {
         }
 
         AssertReads(logical, Page("Identity-H", content.ToString()));
+    }
+
+    [Theory]
+    [InlineData("في عام ٢٠٢٦ دفعوا ١٢٫٥")]
+    [InlineData("النسبة ١٢٫٥٪ هذا العام")]
+    public void ArabicNumbersInAWrittenDocumentReadInOrder(string text) {
+        byte[] font = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Typography", "NotoSansArabic-Regular.ttf"));
+        var options = new PdfCreateOptions().RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Arabic", font));
+
+        AssertReads(text, PdfDocument.Create(options).Paragraph(paragraph => paragraph.AddText(text).FontFamily("Arabic")).ToBytes());
     }
 
     [Fact]
