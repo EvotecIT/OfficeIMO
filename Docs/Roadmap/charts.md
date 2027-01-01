@@ -7,7 +7,6 @@ Drawing charts from Word, Excel and PowerPoint files in images and PDF. The [ima
 - **Details of 3-D charts**: Draw thick walls and floors, the title of a series axis, error bars, trendlines, drop lines and nested category names in 3-D charts. They are left out or simplified and reported today. Confirm the views and legends with Excel exports; the [3-D exports](../../Sources/OfficeIMO.TestAssets/Documents/Charts/ThreeD/PROVENANCE.md) come from PowerPoint.
 - **Map charts**: Draw the map charts of Office 2016 and later, which need geographic data. They keep their data and formatting, but images and PDF leave them out with a reported reason today.
 - **Nested names in new treemap and sunburst charts**: Create these charts with several levels of names. Those of existing files are drawn with all levels; new ones have one.
-- **Details of Office 2016 charts**: Draw the settings of single labels in box and whisker charts, bin settings that differ between the series of a histogram or Pareto chart, and the cumulative lines of a Pareto chart below the columns of later series, as in the [Office exports of these charts](../../Sources/OfficeIMO.TestAssets/Documents/Charts/Office2016/PROVENANCE.md). The first two are reported today.
 - **East Asian and complex script fonts of Office 2016 charts**: use the fonts that an Office 2016 chart sets for these scripts; PowerPoint and Word keep the picture of such a chart, and other drawings report the difference today.
 
 ## Fills and point styles
@@ -21,7 +20,4 @@ Drawing charts from Word, Excel and PowerPoint files in images and PDF. The [ima
 
 - **Labels and axis steps**: Compare radar value labels over filled series and best-fit pie labels of many small slices with more Office exports. The [data-label exports](../../Sources/OfficeIMO.TestAssets/Documents/Charts/DataLabels/PROVENANCE.md) cover ordinary sizes.
 - **Logarithmic stacks**: Confirm how Office draws line, area and 100% stacks with negative values on a logarithmic axis, then draw them. They are rejected today.
-- **Top of box chart axes**: End the value axis of a box and whisker chart where Excel does. One chart of the [Excel exports](../../Sources/OfficeIMO.TestAssets/Documents/Charts/ExcelDefaults/PROVENANCE.md) ends at 60 instead of 50.
-- **Large bubbles at the plot edge**: Draw very large bubbles whole, as Excel does. With a bubble scale of 300 they are cut off at the top of the plot today.
-- **Long radar names**: Shorten long names of radar charts with an ellipsis where Excel does, as in the 14-point names of the [Excel exports](../../Sources/OfficeIMO.TestAssets/Documents/Charts/ExcelDefaults/PROVENANCE.md). They wrap today.
 - **Fractions in Excel cells**: Compare cells and `TEXT` with formats such as `# ?/?` with Excel. They show the nearest fraction today, while chart labels follow the [fractions of PowerPoint](../../Sources/OfficeIMO.TestAssets/Documents/Charts/Fractions/PROVENANCE.md).

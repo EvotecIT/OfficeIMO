@@ -18,184 +18,29 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             LegacyPptWriterPictureBulletCatalog catalog, IReadOnlyCollection<ushort> removed, out byte[] bytes) {
             ArgumentNullException.ThrowIfNull(document);
             ArgumentNullException.ThrowIfNull(catalog);
-            bytes = document.CopyRecordBytes();
-            if (document.Version != 0x0F) return false;
-            LegacyPptRecord[] infoLists = document.Children.Where(record =>
-                record.Type == RecordDocumentInfoList).ToArray();
-            if (infoLists.Length > 1) return false;
             byte[]? collection = catalog.BuildCollectionRecord();
-            byte[]? rewrittenInfo = null;
-            if (infoLists.Length == 1) {
-                if (!TryRewritePictureBulletInfoList(infoLists[0],
-                        collection, removed, out rewrittenInfo)) return false;
-            } else if (collection != null) {
-                rewrittenInfo = BuildContainer(RecordDocumentInfoList,
-                    instance: 0, new[] {
-                        BuildContainer(RecordProgTags, instance: 0,
-                            new[] {
-                                BuildPictureBulletPpt9BinaryTag(collection)
-                            })
-                    });
-            }
-            if (rewrittenInfo == null) return true;
-
-            var children = new List<byte[]>(document.Children.Count
-                + (infoLists.Length == 0 ? 1 : 0));
-            bool inserted = false;
-            foreach (LegacyPptRecord child in document.Children) {
-                if (infoLists.Length == 1
-                    && ReferenceEquals(child, infoLists[0])) {
-                    children.Add(rewrittenInfo);
-                    inserted = true;
-                    continue;
+            return TryRewriteDocumentPpt9Tag(document, records => {
+                if (records.Count(record => record.Type == RecordBlipCollection9ForWrite) > 1) return null;
+                var rewritten = new List<byte[]>(records.Count + 1);
+                LegacyPptRecord? existing = records.FirstOrDefault(record => record.Type == RecordBlipCollection9ForWrite);
+                if (collection != null && existing == null) rewritten.Add(collection);
+                foreach (LegacyPptRecord record in records) {
+                    // Paragraphs refer to pictures by number, so the pictures of an existing collection stay ahead of new ones.
+                    if (!ReferenceEquals(record, existing)) {
+                        rewritten.Add(record.CopyRecordBytes());
+                        continue;
+                    }
+                    List<byte[]> pictures = record.Children
+                        .Where(picture => !removed.Contains(picture.Instance))
+                        .Select(picture => picture.CopyRecordBytes()).ToList();
+                    if (collection != null) pictures.Add(collection.Skip(8).ToArray());
+                    if (pictures.Count != 0) {
+                        rewritten.Add(BuildRecord(record.Version, record.Instance, record.Type, Concat(pictures)));
+                    }
                 }
-                if (infoLists.Length == 0 && !inserted
-                    && (child.Type == RecordHeadersFooters
-                        || child.Type == RecordSlideListWithText
-                            && child.Instance != 1
-                        || child.Type == RecordEndDocumentAtom)) {
-                    children.Add(rewrittenInfo);
-                    inserted = true;
-                }
-                children.Add(child.CopyRecordBytes());
-            }
-            if (!inserted) children.Add(rewrittenInfo);
-            bytes = BuildRecord(document.Version, document.Instance,
-                document.Type, Concat(children));
-            return true;
+                return rewritten;
+            }, out bytes);
         }
-
-        private static bool TryRewritePictureBulletInfoList(
-            LegacyPptRecord infoList, byte[]? collection, IReadOnlyCollection<ushort> removed, out byte[] bytes) {
-            bytes = infoList.CopyRecordBytes();
-            if (infoList.Version != 0x0F || infoList.Instance != 0) {
-                return false;
-            }
-            LegacyPptRecord[] tagLists = infoList.Children.Where(record =>
-                record.Type == RecordProgTags).ToArray();
-            if (tagLists.Length > 1) return false;
-            byte[]? rewrittenTags = null;
-            if (tagLists.Length == 1) {
-                if (!TryRewritePictureBulletProgTags(tagLists[0],
-                        collection, removed, out rewrittenTags)) return false;
-            } else if (collection != null) {
-                rewrittenTags = BuildContainer(RecordProgTags, instance: 0,
-                    new[] {
-                        BuildPictureBulletPpt9BinaryTag(collection)
-                    });
-            }
-            if (rewrittenTags == null) return true;
-            var children = new List<byte[]>(infoList.Children.Count
-                + (tagLists.Length == 0 ? 1 : 0));
-            foreach (LegacyPptRecord child in infoList.Children) {
-                children.Add(tagLists.Length == 1
-                    && ReferenceEquals(child, tagLists[0])
-                        ? rewrittenTags
-                        : child.CopyRecordBytes());
-            }
-            if (tagLists.Length == 0) children.Add(rewrittenTags);
-            bytes = BuildRecord(infoList.Version, infoList.Instance,
-                infoList.Type, Concat(children));
-            return true;
-        }
-
-        private static bool TryRewritePictureBulletProgTags(
-            LegacyPptRecord progTags, byte[]? collection, IReadOnlyCollection<ushort> removed, out byte[] bytes) {
-            bytes = progTags.CopyRecordBytes();
-            if (progTags.Version != 0x0F || progTags.Instance != 0) {
-                return false;
-            }
-            LegacyPptRecord[] ppt9Tags = progTags.Children
-                .Where(IsPpt9BinaryTag).ToArray();
-            if (ppt9Tags.Length > 1) return false;
-            byte[]? rewrittenPpt9 = null;
-            if (ppt9Tags.Length == 1) {
-                if (!TryRewritePictureBulletBinaryTag(ppt9Tags[0],
-                        collection, removed, out rewrittenPpt9)) return false;
-            } else if (collection != null) {
-                rewrittenPpt9 = BuildPictureBulletPpt9BinaryTag(collection);
-            }
-            if (rewrittenPpt9 == null) return true;
-            var children = new List<byte[]>(progTags.Children.Count
-                + (ppt9Tags.Length == 0 ? 1 : 0));
-            foreach (LegacyPptRecord child in progTags.Children) {
-                children.Add(ppt9Tags.Length == 1
-                    && ReferenceEquals(child, ppt9Tags[0])
-                        ? rewrittenPpt9
-                        : child.CopyRecordBytes());
-            }
-            if (ppt9Tags.Length == 0) children.Add(rewrittenPpt9);
-            bytes = BuildRecord(progTags.Version, progTags.Instance,
-                progTags.Type, Concat(children));
-            return true;
-        }
-
-        private static bool TryRewritePictureBulletBinaryTag(
-            LegacyPptRecord binaryTag, byte[]? collection, IReadOnlyCollection<ushort> removed, out byte[] bytes) {
-            bytes = binaryTag.CopyRecordBytes();
-            LegacyPptRecord[] blobs = binaryTag.Children.Where(record =>
-                record.Type == RecordBinaryTagDataBlob).ToArray();
-            if (binaryTag.Version != 0x0F || binaryTag.Instance != 0
-                || blobs.Length != 1 || blobs[0].Version != 0
-                || blobs[0].Instance != 0) return false;
-            IReadOnlyList<LegacyPptRecord> records;
-            try {
-                byte[] source = blobs[0].CopyRecordBytes();
-                records = LegacyPptRecordReader.ReadSequence(source, 8,
-                    blobs[0].PayloadLength,
-                    new LegacyPptImportOptions());
-            } catch (Exception exception) when (exception
-                is OfficeLimitExceededException or InvalidDataException or OverflowException
-                    or ArgumentOutOfRangeException) {
-                return false;
-            }
-            if (records.Count(record =>
-                    record.Type == RecordBlipCollection9ForWrite) > 1) {
-                return false;
-            }
-            var rewritten = new List<byte[]>(records.Count
-                + (collection == null ? 0 : 1));
-            LegacyPptRecord? existing = records.FirstOrDefault(record =>
-                record.Type == RecordBlipCollection9ForWrite);
-            if (collection != null && existing == null) rewritten.Add(collection);
-            foreach (LegacyPptRecord record in records) {
-                // Paragraphs refer to pictures by number, so the pictures of an existing collection stay ahead of new ones.
-                if (!ReferenceEquals(record, existing)) {
-                    rewritten.Add(record.CopyRecordBytes());
-                    continue;
-                }
-                List<byte[]> pictures = record.Children
-                    .Where(picture => !removed.Contains(picture.Instance))
-                    .Select(picture => picture.CopyRecordBytes()).ToList();
-                if (collection != null) pictures.Add(collection.Skip(8).ToArray());
-                if (pictures.Count != 0) {
-                    rewritten.Add(BuildRecord(record.Version, record.Instance, record.Type, Concat(pictures)));
-                }
-            }
-            byte[] blob = BuildRecord(blobs[0].Version,
-                blobs[0].Instance, blobs[0].Type, Concat(rewritten));
-            var children = new List<byte[]>(binaryTag.Children.Count);
-            foreach (LegacyPptRecord child in binaryTag.Children) {
-                children.Add(ReferenceEquals(child, blobs[0])
-                    ? blob
-                    : child.CopyRecordBytes());
-            }
-            bytes = BuildRecord(binaryTag.Version, binaryTag.Instance,
-                binaryTag.Type, Concat(children));
-            return true;
-        }
-
-        private static byte[] BuildPictureBulletPpt9BinaryTag(
-            byte[] collection) {
-            byte[] name = BuildRecord(version: 0, instance: 0,
-                RecordCString,
-                System.Text.Encoding.Unicode.GetBytes(Ppt9TagName));
-            byte[] data = BuildRecord(version: 0, instance: 0,
-                RecordBinaryTagDataBlob, collection);
-            return BuildContainer(RecordProgBinaryTag, instance: 0,
-                new[] { name, data });
-        }
-
 
         /// <summary>Reads the picture-bullet catalog of the presentation captured for the write.</summary>
         internal static bool TryReadPictureBulletCatalog(

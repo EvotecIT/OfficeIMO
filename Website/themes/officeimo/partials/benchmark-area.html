@@ -79,7 +79,7 @@ bench_filter_area = benchmark_area_id
         {{~ for entry in item.runs ~}}
         {{ include "benchmarks/run" entry item (for.index == 0) }}
         {{~ end ~}}
-        {{~ if item.runs.size == 1 && item.runs[0].run.platform == "macos" ~}}<p class="imo-bm-card__note">Only measured on a Mac with an ARM processor so far. Windows and x64 computers can give a different answer.</p>{{~ end ~}}
+        {{~ if item.runs.size == 1 && item.runs[0].run.platform == "macos" ~}}<p class="imo-bm-card__note">Only results from a Mac with an ARM processor are published for this job. Windows and x64 computers can give a different answer.</p>{{~ end ~}}
         {{~ if item.wording.note ~}}<p class="imo-bm-card__note">{{ item.wording.note | html.escape }}</p>{{~ end ~}}
       </article>
       {{~ end ~}}

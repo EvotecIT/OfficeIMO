@@ -333,7 +333,8 @@ public static partial class OfficeChartDrawingRenderer {
         plotLeft += nameOverhang;
         double horizontalAxisTitleHeight = HasHorizontalAxisTitle(snapshot.ChartType, layout) ? GetAxisTitleBandHeight(layout, GetHorizontalAxisTitle(snapshot.ChartType, layout)) : 0D;
         // Category labels need about 20 pt below the plot; a bottom legend follows them directly.
-        double plotBottom = (bottomLegendHeight > 0D ? 28D : 40D) -
+        // The size of bubbles follows the plot of Office, so theirs is as high.
+        double plotBottom = (bottomLegendHeight > 0D ? 28D : layout.PlotDetails?.BubbleDiameter != null ? OfficePlotBottomMargin : 40D) -
             (showHorizontalAxisLabels && horizontalAxisLabelsAtAxis ? 20D : 0D) + horizontalAxisTitleHeight + bottomLegendHeight;
         // A funnel has no value axis whose labels would need room.
         if (layout.PlotDetails?.FitsLabelsInBars == true && !showHorizontalAxisLabels) plotBottom -= bottomLegendHeight > 0D ? 16D : 28D;
@@ -1385,7 +1386,7 @@ public static partial class OfficeChartDrawingRenderer {
     private static void AddBarSeries(OfficeDrawing drawing, OfficeChartSnapshot snapshot, double plotLeft,
         double plotTop, double plotWidth, double plotHeight, OfficeChartStyle style, OfficeChartLayout layout,
         ValueRange? sharedValueAxisRange = null, OfficeChartAxisGroup? axisGroup = null,
-        Action<OfficeChartPointPlacement>? pointRendered = null) {
+        Action<OfficeChartPointPlacement>? pointRendered = null, int? onlySeries = null, OfficeDrawing? labelsAbove = null) {
         IReadOnlyList<string> categories = snapshot.Data.Categories;
         IReadOnlyList<OfficeSeries> series = snapshot.Data.Series;
         if (categories.Count == 0 || series.Count == 0) {
@@ -1445,7 +1446,7 @@ public static partial class OfficeChartDrawingRenderer {
         var means = new Dictionary<int, OfficePoint?>();
         var meanLines = new List<Action>();
         // Labels go above the clipped bars, which are added last.
-        OfficeDrawing barLabels = clipped ? new OfficeDrawing(drawing.Width, drawing.Height) : drawing;
+        OfficeDrawing barLabels = labelsAbove ?? (clipped ? new OfficeDrawing(drawing.Width, drawing.Height) : drawing);
         double slot = plotWidth / slotIntervals;
         // OOXML gapWidth is the gap between clusters in bar widths and overlap the share of a
         // bar that neighbours cover. A cluster of n bars spans n - (n - 1) * overlap bars.
@@ -1475,6 +1476,7 @@ public static partial class OfficeChartDrawingRenderer {
             for (int s = 0; s < barSeries.Count; s++) {
                 OfficeSeries currentSeries = barSeries[s].Series;
                 int sourceSeriesIndex = barSeries[s].SourceIndex;
+                if (onlySeries.HasValue && sourceSeriesIndex != onlySeries.Value) continue;
                 OfficeChartType seriesKind = GetEffectiveSeriesKind(snapshot, currentSeries);
                 bool seriesStacked = IsStackedBarOrColumnChart(seriesKind) || IsPercentStackedBarOrColumnChart(seriesKind);
                 bool seriesPercentStacked = IsPercentStackedBarOrColumnChart(seriesKind);
@@ -1657,7 +1659,9 @@ public static partial class OfficeChartDrawingRenderer {
         // Error bars go over every bar, so a bar stacked above a point does not cover its bar.
         foreach (Action errorBar in errorBars) errorBar();
         foreach (Action meanLine in meanLines) meanLine();
-        if (clipped) AddClippedPlotGeometry(drawing, barGeometry, barLabels, new ChartPlotBounds(plotLeft, plotTop, plotWidth, plotHeight));
+        if (!clipped) return;
+        AddClippedPlotGeometry(drawing, barGeometry, new ChartPlotBounds(plotLeft, plotTop, plotWidth, plotHeight));
+        if (labelsAbove == null && barLabels.Elements.Count > 0) drawing.AddDrawing(barLabels, 0D, 0D);
     }
 
     private static ValueRange GetBarSeriesRenderRange(OfficeChartSnapshot snapshot, IReadOnlyList<(OfficeSeries Series, int SourceIndex)> barSeries, int categoryCount) {

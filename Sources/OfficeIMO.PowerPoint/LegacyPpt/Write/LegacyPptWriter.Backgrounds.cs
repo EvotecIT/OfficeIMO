@@ -499,33 +499,34 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
 
         private static IReadOnlyList<LegacyPptWriterFoptProperty> ReadFoptProperties(
             LegacyPptRecord record) {
-            int fixedLength = checked(record.Instance * 6);
-            if (fixedLength > record.PayloadLength) {
+            if (record.Instance * 6 > record.PayloadLength) {
                 throw new InvalidDataException(
                     "The embedded binary PowerPoint FOPT table is truncated.");
             }
-            int complexOffset = fixedLength;
             var result = new List<LegacyPptWriterFoptProperty>(record.Instance);
-            for (int index = 0; index < record.Instance; index++) {
-                ushort operationId = record.ReadUInt16(index * 6);
-                uint value = record.ReadUInt32(index * 6 + 2);
-                byte[]? complexData = null;
-                if ((operationId & 0x8000) != 0) {
-                    if (value > int.MaxValue
-                        || complexOffset > record.PayloadLength - checked((int)value)) {
-                        throw new InvalidDataException(
-                            "The embedded binary PowerPoint FOPT complex property is truncated.");
-                    }
-                    complexData = new byte[checked((int)value)];
-                    for (int byteIndex = 0; byteIndex < complexData.Length; byteIndex++) {
-                        complexData[byteIndex] = record.ReadByte(complexOffset + byteIndex);
-                    }
-                    complexOffset += complexData.Length;
+            foreach (OfficeArtProperty property in OfficeArtPropertyTableReader.Read(record.CopyRecordBytes(), 8, record.PayloadLength, record.Instance)) {
+                if (property.IsComplex && property.Value > (uint)(property.AvailableComplexDataLength ?? 0)) {
+                    throw new InvalidDataException(
+                        "The embedded binary PowerPoint FOPT complex property is truncated.");
                 }
-                result.Add(new LegacyPptWriterFoptProperty(operationId, value,
-                    complexData));
+                result.Add(new LegacyPptWriterFoptProperty(property.RawOperationId, property.Value,
+                    property.IsComplex ? property.CopyComplexData() ?? Array.Empty<byte>() : null));
             }
             return result;
+        }
+
+        internal static bool HasComplexProperty(LegacyPptRecord record, ushort id) =>
+            ReadFoptProperties(record).Any(property => property.PropertyId == id && property.ComplexData != null);
+
+        /// <summary>Gives a property with data of its own new data, or takes the property out when there is none.</summary>
+        internal static byte[] RewriteComplexProperty(LegacyPptRecord record, ushort id, Func<byte[], byte[]?> rewrite) {
+            List<LegacyPptWriterFoptProperty> properties = ReadFoptProperties(record).ToList();
+            int index = properties.FindIndex(property => property.PropertyId == id && property.ComplexData != null);
+            if (index < 0) return record.CopyRecordBytes();
+            byte[]? data = rewrite(properties[index].ComplexData!);
+            if (data == null) properties.RemoveAt(index);
+            else properties[index] = new LegacyPptWriterFoptProperty(properties[index].OperationId, checked((uint)data.Length), data);
+            return BuildFoptRecord(properties, record.Type);
         }
 
         private static byte[] BuildFoptRecord(

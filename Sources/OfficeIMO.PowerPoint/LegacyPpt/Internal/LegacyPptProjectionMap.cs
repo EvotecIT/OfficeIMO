@@ -238,8 +238,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
                 StringComparer.Ordinal);
             var inheritedThemes = new Dictionary<string, string>(
                 StringComparer.Ordinal);
-            var projectableSoundIds = new HashSet<uint>(legacy.Sounds.Where(sound =>
-                sound.HasData && sound.ContentType != null).Select(sound => sound.Id));
+            HashSet<uint> projectableSoundIds = ReadProjectableSoundIds(legacy.Sounds);
             for (int slideIndex = 0; slideIndex < legacy.Slides.Count; slideIndex++) {
                 PowerPointSlide projectedSlide = shapes.Slides[slideIndex];
                 LegacyPptPartView slidePart = view.Part(projectedSlide.PartRef.Name);
@@ -339,6 +338,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             return fingerprint;
         }
 
+        private static HashSet<uint> ReadProjectableSoundIds(IEnumerable<LegacyPptSound> sounds) =>
+            new(sounds.Where(sound => sound.HasData && sound.ContentType != null).Select(sound => sound.Id));
+
+        /// <summary>Gets the sounds the document model shows, which actions that use them need to be editable.</summary>
+        internal ISet<uint> ProjectableSoundIds => ReadProjectableSoundIds(Sounds);
+
         private static void AddShapeProjectionTree(
             ICollection<LegacyPptShapeProjection> result,
             IReadOnlyList<LegacyPptShape> sourceShapes,
@@ -376,18 +381,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
                     sourceShape.TextBody.Interactions,
                     sourceShape.Animation, projectableSoundIds,
                     sourceShape.Kind == LegacyPptShapeKind.TextBox
-                        && !sourceShape.TextBody.IsStyleTruncated
-                        && !sourceShape.TextBody.IsStyle9Truncated
-                        && !sourceShape.TextBody.IsFieldDataMalformed
-                        && !sourceShape.TextBody
-                            .HasUnprojectedCharacterFormatting
-                        && !sourceShape.TextBody
-                            .HasUnprojectedParagraphFormatting
-                        && !sourceShape.TextBody
-                            .HasUnprojectedTextSpecialInfo
-                        && !sourceShape.TextBody
-                            .IsTextSpecialInfoTruncated
-                        && !sourceShape.TextBody.IsRulerTruncated,
+                        && LegacyPptShapeProjection.CanEditText(sourceShape.TextBody),
                     sourceShape.Kind == LegacyPptShapeKind.TextBox
                         ? LegacyPptShapeProjection
                             .CreateTextFrameFingerprint(projected)
@@ -428,6 +422,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
                         : null,
                     projectedShape.GetInheritedBounds(),
                     LegacyPptShapeProjection.CreatePlaceholderFingerprint(projected),
+                    sourceShape.Kind == LegacyPptShapeKind.Table ? LegacyPptShapeProjection.CreateTableFingerprint(projected) : null,
                     OfficeIMO.Drawing.Binary.OfficeArtShapeTransform.IsQuarterTurn(sourceShape.Transform.RotationDegrees ?? 0D)));
                 if (sourceShape.Kind != LegacyPptShapeKind.Group) continue;
                 if (projectedShape is not PowerPointGroupShape group) {

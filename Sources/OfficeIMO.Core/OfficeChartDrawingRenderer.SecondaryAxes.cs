@@ -212,6 +212,21 @@ public static partial class OfficeChartDrawingRenderer {
         double numericPlotLeft, double numericPlotTop, double numericPlotWidth,
         double numericPlotHeight, OfficeChartStyle style, OfficeChartLayout layout,
         double maximumBubbleDiameter) {
+        if (layout.PlotDetails?.ParetoSeries is int columns) {
+            // Each line lies over its own columns and below those of the next series.
+            var bounds = new ChartPlotBounds(plotLeft, plotTop, plotWidth, plotHeight);
+            var labels = new OfficeDrawing(drawing.Width, drawing.Height);
+            for (int index = 0; index < columns; index++) {
+                int start = drawing.Elements.Count;
+                AddBarSeries(drawing, snapshot, plotLeft, plotTop, plotWidth, plotHeight, style, layout, primaryValueAxisRange,
+                    OfficeChartAxisGroup.Primary, onlySeries: index, labelsAbove: labels);
+                MoveShadowsBelow(drawing, start, bounds);
+                AddLineSeries(drawing, snapshot, plotLeft, plotTop, plotWidth, plotHeight, style, layout, secondaryValueAxisRange,
+                    OfficeChartAxisGroup.Secondary, onlySeries: columns + index);
+            }
+            if (labels.Elements.Count > 0) drawing.AddDrawing(labels, 0D, 0D);
+            return;
+        }
         AddAxisGroupSeries(drawing, snapshot, primaryValueAxisRange, OfficeChartAxisGroup.Primary,
             plotLeft, plotTop, plotWidth, plotHeight, style, layout);
         if (hasSecondaryAxis) {
