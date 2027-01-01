@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
+  "pr": 5305,
   "packages": ["OfficeIMO.Pdf", "OfficeIMO.Reader.Pdf"],
   "description": "Reading a PDF finds more tables that have only an outer box or two or three horizontal rules, joins the wrapped lines of their rows, and keeps statements printed side by side apart. Text panels, addresses, formulas, contents pages, lists in two columns and the parts of charts are no longer read as tables."
 }

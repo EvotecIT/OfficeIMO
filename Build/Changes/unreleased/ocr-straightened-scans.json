@@ -1,5 +1,6 @@
 {
   "kind": "added",
+  "pr": 5305,
   "packages": ["OfficeIMO.Ocr", "OfficeIMO.Pdf.Ocr", "OfficeIMO.Reader.Ocr"],
   "description": "Text recognition straightens scans that lean by about 1 to 15 degrees, and turns those that lie on their side or upside down when the engine detects orientation, with word positions still those of the original image or page. Set `StraightenScans` to false in `OfficeDocumentOcrExecutionOptions` or `PdfOcrMergeOptions` to send images as they are."
 }

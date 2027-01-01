@@ -1,5 +1,6 @@
 {
   "kind": "added",
+  "pr": 5305,
   "packages": [
     "OfficeIMO.Pdf",
     "OfficeIMO.Pdf.Word",
