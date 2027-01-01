@@ -33,6 +33,8 @@ public static partial class WordPdfConverterExtensions {
         if (section == null ||
             !TryCollectNativePlacedRunningTextBoxes(pdf.PageSize, paragraph, runs, section, options,
                 out List<(WordTextBox Box, NativePlacedTextBoxFrame Frame)> boxes, out List<WordParagraph> own, defaults, pictures, shapes, groups)) return false;
+        // A box in an exact line stands out of it, which the ordinary route lays out.
+        if (defaults.RunningContentContext == null && boxes.Any(box => box.Frame.InlineHeight > 0D) && HasNativeExactLines(paragraph, defaults)) return false;
         var anchored = new PdfCore.PdfPageCanvas();
         // Pictures beside the boxes take the ordinary anchored picture route on the same canvas.
         foreach (WordImage picture in pictures) {

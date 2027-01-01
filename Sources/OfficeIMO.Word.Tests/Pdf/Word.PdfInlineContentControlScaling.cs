@@ -40,8 +40,7 @@ public sealed partial class WordPdfInlineContentControlTests {
             }
             paragraph.AddText(" ");
         }
-        // A control in a paragraph with math is placed below its line, and one in a later
-        // paragraph without math stays in its line, so each paragraph keeps its own answer.
+        // A control stays in its line beside math too.
         WordParagraph math = source.AddParagraph();
         AddText(math, "MATHLEAD ", null);
         math.Edit(p => p.Append(new M.OfficeMath(new M.Run(new M.Text("x")))));
@@ -74,7 +73,8 @@ public sealed partial class WordPdfInlineContentControlTests {
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         var mathLead = Assert.Single(pdf.GetPage(mathWidget.PageNumber!.Value).GetWords(), word => word.Text == "MATHLEAD");
         var plainLead = Assert.Single(pdf.GetPage(plainWidget.PageNumber!.Value).GetWords(), word => word.Text == "PLAINLEAD");
-        Assert.True(mathWidget.Y2 < mathLead.BoundingBox.Bottom, "The control beside math should be placed below its line.");
+        Assert.True(mathWidget.X1 > mathLead.BoundingBox.Right, "The control beside math should follow its text.");
+        Assert.InRange(mathLead.BoundingBox.Bottom, mathWidget.Y1, mathWidget.Y2);
         Assert.True(plainWidget.X1 > plainLead.BoundingBox.Right, "The control without math should follow its text.");
         Assert.InRange(plainLead.BoundingBox.Bottom, plainWidget.Y1, plainWidget.Y2);
 #if WORD_PERFORMANCE_EVIDENCE

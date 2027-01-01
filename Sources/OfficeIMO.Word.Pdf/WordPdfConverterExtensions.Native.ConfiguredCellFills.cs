@@ -16,6 +16,7 @@ namespace OfficeIMO.Word.Pdf {
                 _nativeConfiguredCellFill = null;
                 return scope;
             }
+            if (IsInNativeFilledBoxOfCell(cell.Node())) _nativeConfiguredCellFill = null;
             global::OfficeIMO.OfficeColor? fill = _nativeConfiguredCellFill?.Fill;
             if (usesConfiguredStyle && style.CellFills?.TryGetValue((rowIndex, columnIndex), out global::OfficeIMO.OfficeColor own) == true)
                 fill = own.IsThemeRole ? own.Resolve(theme ?? global::OfficeIMO.OfficeTheme.Default) : own;
@@ -25,6 +26,23 @@ namespace OfficeIMO.Word.Pdf {
                 _nativeConfiguredCellFill = (painted, text.HasValue);
             }
             return scope;
+        }
+
+        /// <summary>Whether a text box with a fill stands between the cell and the cell around it, and so hides the fill of that one.</summary>
+        private static bool IsInNativeFilledBoxOfCell(OfficeXmlNode cell) {
+            OfficeXmlNode content = cell.Ancestor(WordXml.W, "txbxContent");
+            if (content.IsNone || cell.Ancestor(WordXml.W, "tc").Ancestor(WordXml.W, "txbxContent").Equals(content)) return false;
+            foreach (OfficeXmlNode ancestor in content.Ancestors()) {
+                if (ancestor.Is(WordXml.Wps, "wsp")) {
+                    OfficeXmlNode properties = ancestor.Child(WordXml.Wps, "spPr");
+                    if (properties.Elements().Any(child => child.LocalName is "solidFill" or "gradFill" or "pattFill" or "blipFill")) return true;
+                    return !properties.Child(WordXml.A, "noFill").Exists &&
+                        ancestor.Child(WordXml.Wps, "style").Child(WordXml.A, "fillRef").Attribute("idx") is { } index && index != "0";
+                }
+                // An older shape is white unless it says otherwise.
+                if (ancestor.NamespaceId == WordXml.V && ancestor.LocalName != "textbox") return ancestor.Attribute("filled") is not ("f" or "false" or "0");
+            }
+            return false;
         }
 
         private readonly struct NativeConfiguredCellFillScope : IDisposable {

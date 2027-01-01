@@ -44,4 +44,22 @@ public partial class Word {
         Assert.Equal((1D, 1D, 1D), ((double)colors["H"].r, (double)colors["H"].g, (double)colors["H"].b));
         Assert.Equal((1D, 0D, 0D), ((double)colors["N"].r, (double)colors["N"].g, (double)colors["N"].b));
     }
+
+    // The cell around the box has a dark fill. A box with a fill hides it from the table in the box, and a box without one shows it.
+    [Theory]
+    [InlineData("<a:solidFill><a:srgbClr val=\"FFFFFF\"/></a:solidFill>", 0D)]
+    [InlineData("<a:noFill/>", 1D)]
+    public void SaveAsPdf_ATableInATextBoxTakesItsTextColorFromWhatIsBehindIt(string fill, double expected) {
+        static string Table(int width, string content) => "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid>" +
+            $"<w:gridCol w:w=\"{width}\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w=\"{width}\" w:type=\"dxa\"/></w:tcPr>{content}</w:tc></w:tr></w:tbl>";
+        string box = "<w:p><w:r><w:drawing><wp:inline xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\">" +
+            "<wp:extent cx=\"1905000\" cy=\"635000\"/><wp:docPr id=\"9\" name=\"Box\"/><a:graphic xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\">" +
+            "<a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><wps:wsp xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\">" +
+            "<wps:cNvSpPr txBox=\"1\"/><wps:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"1905000\" cy=\"635000\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom>" +
+            fill + "</wps:spPr><wps:txbx><w:txbxContent>" + Table(2000, "<w:p><w:r><w:t>N</w:t></w:r></w:p>") + "<w:p/></w:txbxContent></wps:txbx><wps:bodyPr/></wps:wsp></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>";
+        var style = new PdfTableStyle { HeaderRowCount = 0, CellFills = new Dictionary<(int Row, int Column), OfficeColor> { [(0, 0)] = OfficeColor.Parse("102040") } };
+        using PdfPigDocument pdf = RenderTextFlow(Table(6000, box) + "<w:p/>", string.Format(TextFlowDefaults, string.Empty), tableStyle: style);
+        var color = pdf.GetPage(1).Letters.Single(letter => letter.Value == "N").Color.ToRGBValues();
+        Assert.Equal((expected, expected, expected), ((double)color.r, (double)color.g, (double)color.b));
+    }
 }

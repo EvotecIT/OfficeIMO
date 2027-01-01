@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Pdf"],
+  "description": "PDF files made from Word documents leave out equations, charts and shapes that a style hides, and keep check boxes and other controls in the line of their text. Shapes, text boxes and charts in lines of an exact height no longer change that height, and charts are cut off at the top of their paragraph, as in Word."
+}
