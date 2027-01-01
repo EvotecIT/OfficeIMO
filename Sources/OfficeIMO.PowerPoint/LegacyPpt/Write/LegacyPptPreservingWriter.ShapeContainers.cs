@@ -6,22 +6,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         private static bool TryRewriteShapeContainer(
             LegacyPptRecord shapeContainer, ProjectedShapeEdit edit,
             bool anchorUsesEmus, out byte[] bytes) {
-            LegacyPptWriter.LegacyPptWriterTextBoxContent? textContent =
-                null;
-            if (edit.TextFormatting != null
-                && !LegacyPptWriter.TryBuildTextBoxContent(
-                    edit.TextFormatting,
-                    edit.TextFonts
-                        ?? throw new InvalidOperationException(
-                            "A text-formatting edit has no font catalog."),
-                    edit.PictureBullets
-                        ?? LegacyPptWriter
-                            .LegacyPptWriterPictureBulletCatalog.Empty,
-                    out textContent, out _)) {
-                bytes = shapeContainer.CopyRecordBytes();
-                return false;
-            }
-            if (textContent != null && shapeContainer.Children.Count(
+            // Numbering and picture bullets of outline text are in the document, those of other text with the shape.
+            bool rewriteStyle9 = edit.TextPatch?.ChangesExtendedStyle == true;
+            if (rewriteStyle9 && shapeContainer.Children.Count(
                     child => child.Type == OfficeArtClientData) > 1) {
                 bytes = shapeContainer.CopyRecordBytes();
                 return false;
@@ -43,19 +30,28 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 child => child.Type == OfficeArtFopt);
             bool hasTertiaryFopt = shapeContainer.Children.Any(
                 child => child.Type == OfficeArtTertiaryFopt);
-            bool patchedText = edit.Text == null
-                && edit.TextReplacement == null
-                && edit.TextFormatting == null
-                && edit.Interactions?.RewriteTextInteractions != true;
-            bool patchedShapeInteractions = edit.Interactions?
-                .RewriteShapeInteractions != true;
+            bool patchedText = edit.TextReplacement == null
+                && edit.TextPatch == null && edit.RulerPatch == null;
+            bool patchedShapeInteractions = edit.Interactions == null;
             bool patchedAnimation = !edit.RewriteAnimation;
             bool patchedPlaceholder = !edit.RewritePlaceholder;
-            bool patchedStyle9 = textContent == null;
+            bool patchedStyle9 = !rewriteStyle9;
             bool appendedShapeInteractions = false;
             bool appendedAnimation = false;
             bool sawClientData = false;
+            bool patchedProperties = edit.Properties == null;
             foreach (LegacyPptRecord child in shapeContainer.Children) {
+                if (!patchedProperties && !hasPrimaryFopt && child.Type == OfficeArtFsp) {
+                    children.Add(child.CopyRecordBytes());
+                    children.Add(edit.Properties!.Apply(null));
+                    patchedProperties = true;
+                    continue;
+                }
+                if (edit.Properties != null && child.Type is OfficeArtFopt or OfficeArtTertiaryFopt) {
+                    children.Add(edit.Properties.Apply(child));
+                    patchedProperties |= child.Type == OfficeArtFopt;
+                    continue;
+                }
                 if (!patchedGroupCoordinate
                     && child.Type == OfficeArtFspgr) {
                     byte[] coordinates = LegacyPptWriter.BuildPreservedGroupCoordinateRecord(child, edit.GroupCoordinate!);
@@ -146,22 +142,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     bool rewritten = edit.TextReplacement != null
                         ? TryReplaceTextBoxText(child, edit.TextReplacement,
                             out byte[] textbox)
-                        : edit.TextFormatting != null
-                        ? TryRewriteTextBoxFormatting(child, textContent!,
-                            edit.Interactions?.RewriteTextInteractions
-                                == true,
-                            edit.Interactions?.Interactions.TextInteractions
-                                ?? Array.Empty<LegacyPptWriter
-                                    .LegacyPptWriterTextInteraction>(),
-                            out textbox)
-                        : edit.Interactions?
-                        .RewriteTextInteractions == true
-                        ? TryRewriteTextInteractions(child,
-                            edit.OriginalText, edit.Text,
-                            edit.Interactions.Interactions.TextInteractions,
-                            out textbox)
-                        : TryRewriteTextBox(child, edit.OriginalText,
-                            edit.Text!, out textbox);
+                        : TryPatchTextBox(child, edit, out textbox);
                     if (!rewritten) {
                         bytes = shapeContainer.CopyRecordBytes();
                         return false;
@@ -169,18 +150,17 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     children.Add(textbox);
                     patchedText = true;
                 } else if (child.Type == OfficeArtClientData
-                           && (edit.Interactions?
-                                   .RewriteShapeInteractions == true
+                           && (edit.Interactions != null
                                || edit.RewriteAnimation
                                || edit.RewritePlaceholder
-                               || textContent != null)) {
+                               || rewriteStyle9)) {
                     sawClientData = true;
                     byte[] clientData = child.CopyRecordBytes();
                     LegacyPptRecord rewrittenClientData = child;
-                    if (textContent != null) {
+                    if (rewriteStyle9) {
                         if (!TryRewriteClientDataStyle9(
                                 rewrittenClientData,
-                                textContent.Style9Record,
+                                edit.TextPatch!.ExtendedStyle,
                                 out clientData)) {
                             bytes = shapeContainer.CopyRecordBytes();
                             return false;
@@ -190,10 +170,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                                 new LegacyPptImportOptions());
                         patchedStyle9 = true;
                     }
-                    if (edit.Interactions?.RewriteShapeInteractions == true
+                    if (edit.Interactions != null
                         && !TryRewriteClientDataInteractions(
                             rewrittenClientData,
-                            edit.Interactions.Interactions.ShapeInteractions,
+                            edit.Interactions,
                             append: !appendedShapeInteractions,
                             out clientData)) {
                         bytes = shapeContainer.CopyRecordBytes();
@@ -222,8 +202,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         return false;
                     }
                     children.Add(clientData);
-                    if (edit.Interactions?
-                            .RewriteShapeInteractions == true) {
+                    if (edit.Interactions != null) {
                         appendedShapeInteractions = true;
                         patchedShapeInteractions = true;
                     }
@@ -239,9 +218,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 }
             }
             if (!sawClientData
-                && (edit.Interactions?.RewriteShapeInteractions == true
+                && (edit.Interactions != null
                     || edit.RewriteAnimation || edit.RewritePlaceholder
-                    || textContent != null)) {
+                    || rewriteStyle9)) {
                 var clientChildren = new List<byte[]>();
                 if (edit.Placeholder != null) {
                     clientChildren.Add(LegacyPptWriter
@@ -253,17 +232,14 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     clientChildren.Add(LegacyPptWriter
                         .BuildAnimationInfoRecord(edit.Animation));
                 }
-                if (edit.Interactions?
-                        .RewriteShapeInteractions == true) {
-                    clientChildren.AddRange(edit.Interactions.Interactions
-                        .ShapeInteractions.Select(LegacyPptWriter
+                if (edit.Interactions != null) {
+                    clientChildren.AddRange(edit.Interactions.Select(LegacyPptWriter
                             .BuildInteractiveInfoRecord));
                     patchedShapeInteractions = true;
                 }
-                if (textContent?.Style9Record != null) {
+                if (rewriteStyle9 && edit.TextPatch!.ExtendedStyle is { } style9) {
                     clientChildren.Add(LegacyPptWriter
-                        .BuildShapePpt9ProgrammableTagsRecord(
-                            textContent.Style9Record));
+                        .BuildShapePpt9ProgrammableTagsRecord(style9));
                 }
                 patchedStyle9 = true;
                 patchedAnimation = true;
@@ -273,7 +249,13 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         OfficeArtClientData, Concat(clientChildren)));
                 }
             }
-            if (!patchedAnchor || !patchedPrimaryFopt || !patchedFsp
+            if (!patchedText && edit.TextPatch != null && !shapeContainer.Children.Any(child => child.Type == OfficeArtClientTextbox)
+                && edit.TextPatch.TryApply(new[] { ReadRecord(BuildRecord(version: 0, instance: 0, RecordTextHeader,
+                    BitConverter.GetBytes((uint)LegacyPptTextType.Other))) }, includeRuler: true, out List<byte[]> newText)) {
+                children.Add(BuildRecord(version: 0x0F, instance: 0, OfficeArtClientTextbox, Concat(newText)));
+                patchedText = true;
+            }
+            if (!patchedProperties || !patchedAnchor || !patchedPrimaryFopt || !patchedFsp
                 || !patchedGroupCoordinate
                 || !patchedPictureRecolor || !patchedText
                 || !patchedShapeInteractions || !patchedAnimation
@@ -284,7 +266,22 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             bytes = BuildRecord(shapeContainer.Version,
                 shapeContainer.Instance, shapeContainer.Type,
                 Concat(children));
+            if (edit.TableCopy != null) bytes = RewriteTableCopy(bytes, edit.TableCopy);
             return true;
+        }
+
+        private static bool TryPatchTextBox(LegacyPptRecord textbox, ProjectedShapeEdit edit, out byte[] bytes) {
+            bool patched = textbox.Version == 0x0F;
+            var children = new List<byte[]>();
+            if (patched) {
+                patched = edit.TextPatch != null
+                    ? edit.TextPatch.TryApply(textbox.Children, includeRuler: true, out children)
+                    : edit.RulerPatch!.TryApplyRuler(textbox.Children.Select(child => child.CopyRecordBytes()).ToList(), out children);
+            }
+            bytes = patched
+                ? BuildRecord(textbox.Version, textbox.Instance, textbox.Type, Concat(children))
+                : textbox.CopyRecordBytes();
+            return patched;
         }
     }
 }

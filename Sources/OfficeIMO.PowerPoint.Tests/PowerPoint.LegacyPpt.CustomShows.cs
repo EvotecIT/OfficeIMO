@@ -275,6 +275,32 @@ namespace OfficeIMO.Tests {
                 .StartsWith(withAppended.Package.DocumentStream));
         }
 
+        [Fact]
+        public void ALoadedCustomShowLinkCanTakeTheColorOfItsText() {
+            byte[] bytes;
+            using (PowerPointDocument source = PowerPointDocument.Create()) {
+                PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);
+                AddCustomShow(source, 42, "Tour", slide);
+                PowerPointTextBox box = slide.AddTextBox("Start the tour");
+                P.Shape shape = PowerPointPackageFixture.ReadShapeMarkup(box);
+                A.Run run = shape.TextBody!.Descendants<A.Run>().Single();
+                run.RunProperties ??= new A.RunProperties();
+                run.RunProperties.Append(new A.HyperlinkOnClick { Id = string.Empty, Action = "ppaction://customshow?id=42&return=true" });
+                PowerPointPackageFixture.WriteShapeMarkup(box, shape);
+                bytes = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
+            }
+
+            using PowerPointDocument loaded = PowerPointDocument.Load(new MemoryStream(bytes, writable: false));
+            PowerPointTextRun link = loaded.Slides[0].TextBoxes.Single().Paragraphs[0].Runs.First(item => item.Text.Length > 0);
+            link.Color = OfficeColor.FromRgb(192, 0, 0);
+            link.HyperlinkUsesTextColor = true;
+
+            LegacyPptDocument saved = LegacyPptDocument.Load(loaded.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
+            LegacyPptTextInteraction action = Assert.Single(saved.Slides[0].Shapes.Single().TextBody.Interactions);
+            Assert.Equal(LegacyPptInteractionAction.CustomShow, action.Interaction.Action);
+            Assert.Equal("Tour", action.Interaction.Name);
+        }
+
         private static void AddCustomShow(PowerPointDocument presentation,
             uint id, string name, params PowerPointSlide[] slides) {
             PowerPointPartRef main = presentation.PresentationPartRef;

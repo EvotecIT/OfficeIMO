@@ -596,7 +596,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
                 if (shapeProjection.OleObject == null && !isTable) continue;
                 OfficeXmlNode transform = frame.Child(LegacyPptXml.P, "xfrm");
                 NormalizeOffsetAndExtents(transform);
-                if (isTable) continue;
+                if (isTable) {
+                    // Only the edits of a slide compare the cells with their original.
+                    if (normalizeInteractions) NormalizeTableCells(frame);
+                    continue;
+                }
                 if (shapeProjection.CanEditShapeTransform && !transform.IsNone) {
                     RemoveRotationAndFlips(transform);
                 }
@@ -607,6 +611,26 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
                 ole.RemoveAttribute("showAsIcon");
                 OfficeXmlNode embed = ole.Child(LegacyPptXml.P, "embed");
                 if (!embed.IsNone) embed.RemoveAttribute("followColorScheme");
+            }
+        }
+
+        /// <summary>Takes out what an edit can change in a cell. Of the cells that a merged cell covers, only the borders are in the file.</summary>
+        private static void NormalizeTableCells(OfficeXmlNode frame) {
+            OfficeXmlNode table = frame.Child(LegacyPptXml.A, "graphic").Path(LegacyPptXml.A, "graphicData", "tbl");
+            foreach (OfficeXmlNode cell in table.SchemaDescendants(LegacyPptXml.A, "tc")) {
+                bool covered = cell.Bool("hMerge") == true || cell.Bool("vMerge") == true;
+                if (!covered) cell.Child(LegacyPptXml.A, "txBody").RemoveChildren(LegacyPptXml.A, "p");
+                OfficeXmlNode properties = cell.Child(LegacyPptXml.A, "tcPr");
+                if (properties.IsNone) continue;
+                // The outline of a merged cell is also stated by the cells it covers.
+                foreach (string name in new[] { "lnL", "lnR", "lnT", "lnB" }) properties.RemoveChildren(LegacyPptXml.A, name);
+                foreach (string name in covered ? Array.Empty<string>() : new[] { "marL", "marR", "marT", "marB", "anchor", "anchorCtr", "vert" }) {
+                    properties.RemoveAttribute(name);
+                }
+                foreach (string name in covered ? Array.Empty<string>() : new[] { "noFill", "solidFill", "gradFill", "blipFill", "pattFill" }) {
+                    properties.RemoveChildren(LegacyPptXml.A, name);
+                }
+                if (!LegacyPptShapeProjection.HasAttributes(properties) && properties.FirstChild.IsNone) properties.Remove();
             }
         }
 
