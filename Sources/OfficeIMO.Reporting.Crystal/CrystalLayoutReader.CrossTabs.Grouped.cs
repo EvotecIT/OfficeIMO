@@ -37,10 +37,10 @@ internal sealed partial class CrystalLayoutReader {
                     ReadSummaryCell(record);
                     break;
                 case 0x00ce:
-                    ReadGroupedCrossTabAxis(record, binding.Columns, columnRole++, row: false);
+                    ReadCrossTabAxisPrototype(record, binding.Columns, columnRole++, row: false);
                     break;
                 case 0x00d2:
-                    ReadGroupedCrossTabAxis(record, binding.Rows, rowRole++, row: true);
+                    ReadCrossTabAxisPrototype(record, binding.Rows, rowRole++, row: true);
                     break;
                 case 0x00e5:
                     // The program already bound this axis to its separately qualified group formula.
@@ -153,19 +153,5 @@ internal sealed partial class CrystalLayoutReader {
             }
             Require(records.ReadRecord(0x00dc, Schema).Remaining == 0, "Grouped cross-tab summary cell boundary");
         }
-    }
-
-    private void ReadGroupedCrossTabAxis(CrystalRecordReader wrapper, IReadOnlyList<CrystalCrossTabAxisBinding> axes, int role, bool row) {
-        Require(role < 3, "Duplicate grouped cross-tab axis prototype");
-        var definition = wrapper.ReadRecord(row ? (ushort)0x00cd : (ushort)0x00cc, Schema);
-        var layout = definition.ReadRecord(0x00cb, Schema);
-        Require(wrapper.ReadUInt16() == (row ? 2 : 0) && wrapper.Remaining == 0 && definition.Remaining == 0
-            && layout.ReadSignedInt32() == -1, "Grouped cross-tab axis prototype framing");
-        layout.Skip(16); // Cached prototype geometry. Placed objects supply the dimensions of the grid.
-        Require(layout.Consume([0, 1, role == 2 ? (byte)1 : (byte)0, 0, role == 0 ? (byte)0 : (byte)1, 0, 1]),
-            "Grouped cross-tab axis prototype options");
-        string? expectedName = role == 0 ? string.Empty : axes[role - 1].Field.Name;
-        if (!row && role == 2) expectedName += "1"; // The same declared date field supplies both intervals.
-        Require(ReadString(layout) == expectedName && layout.Remaining == 0, "Grouped cross-tab axis prototype field");
     }
 }

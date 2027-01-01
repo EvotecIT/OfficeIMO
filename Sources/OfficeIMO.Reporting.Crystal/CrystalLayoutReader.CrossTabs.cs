@@ -50,6 +50,8 @@ internal sealed partial class CrystalLayoutReader {
         ReportRectangle rowLabelBounds = default, columnLabelBounds = default;
         string? text = null;
         int cellHeight = 0;
+        int rowRole = 0, columnRole = 0;
+        ushort axisEnd = 0;
         var totalBounds = new List<ReportRectangle>();
         var cellPositions = new Dictionary<(int Row, int Column), (int X, int Y, int Width)>();
         CrystalCrossTabRecords.ReadBody(records, _token, (tag, schema, record) => {
@@ -96,10 +98,24 @@ internal sealed partial class CrystalLayoutReader {
                     value = number;
                     cellHeight = height;
                     break;
-                case 0x00ce: case 0x00d2: case 0x00e5:
+                case 0x00ce:
+                    Require(axisEnd == 0, "Overlapping cross-tab axes");
+                    ReadCrossTabAxisPrototype(record, binding.Columns, columnRole++, row: false);
+                    axisEnd = 0x00cf;
+                    break;
+                case 0x00d2:
+                    Require(axisEnd == 0, "Overlapping cross-tab axes");
+                    ReadCrossTabAxisPrototype(record, binding.Rows, rowRole++, row: true);
+                    axisEnd = 0x00d3;
+                    break;
+                case 0x00cf: case 0x00d3:
+                    Require(tag == axisEnd && record.Remaining == 0, "Cross-tab axis end");
+                    axisEnd = 0;
+                    break;
+                case 0x00e5:
                     // The native program has already verified the bound group fields and grouping options.
                     break;
-                case 0x00cf: case 0x00d3: case 0x00d8: case 0x00df: case 0x00e0: case 0x00e6: case 0x017f:
+                case 0x00d8: case 0x00df: case 0x00e0: case 0x00e6: case 0x017f:
                     Require(record.Remaining == 0, "Cross-tab print boundary");
                     break;
                 case 0x017e:
@@ -109,6 +125,8 @@ internal sealed partial class CrystalLayoutReader {
                     throw Unsupported($"Cross-tab print record {tag:x4} is outside the positioned layout profile.");
             }
         });
+        Require(axisEnd == 0 && (rowRole == 0 && columnRole == 0 ||
+            rowRole == binding.Rows.Count + 1 && columnRole == binding.Columns.Count + 1), "Incomplete cross-tab axis prototypes");
         if (rowLabel is null || columnLabel is null || value is null || text is null || cellPositions.Count != 4 || totalBounds.Count != 4) {
             throw Unsupported("The cross-tab is missing its authored grid styles or totals.");
         }
@@ -145,6 +163,20 @@ internal sealed partial class CrystalLayoutReader {
         return new ReportCrossTabItem(new ReportRectangle(left, top, size.Width, size.Height),
             "Cross-tab " + key.ToString(CultureInfo.InvariantCulture),
             binding.Definition, layout);
+    }
+
+    private void ReadCrossTabAxisPrototype(CrystalRecordReader wrapper, IReadOnlyList<CrystalCrossTabAxisBinding> axes, int role, bool row) {
+        Require(role <= axes.Count, "Duplicate cross-tab axis prototype");
+        var definition = wrapper.ReadRecord(row ? (ushort)0x00cd : (ushort)0x00cc, Schema);
+        var layout = definition.ReadRecord(0x00cb, Schema);
+        Require(wrapper.ReadUInt16() == (row ? 2 : 0) && wrapper.Remaining == 0 && definition.Remaining == 0
+            && layout.ReadSignedInt32() == -1, "Cross-tab axis prototype framing");
+        layout.Skip(16); // Cached prototype geometry. Placed objects supply the dimensions of the grid.
+        Require(layout.Consume([0, 1, role == axes.Count ? (byte)1 : (byte)0, 0, role == 0 ? (byte)0 : (byte)1, 0, 1]),
+            "Cross-tab axis prototype options");
+        string? expectedName = role == 0 ? string.Empty : axes[role - 1].Field.Name;
+        if (!row && role == 2) expectedName += "1"; // The same declared date field supplies both intervals.
+        Require(ReadString(layout) == expectedName && layout.Remaining == 0, "Cross-tab axis prototype field");
     }
 
     private static readonly byte[] CrossTabObjectFormatTail =
