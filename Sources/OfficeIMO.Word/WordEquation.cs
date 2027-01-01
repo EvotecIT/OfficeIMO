@@ -106,9 +106,10 @@ namespace OfficeIMO.Word {
         public OfficeDrawing ToDrawing(OfficeMathRenderOptions? options = null) => OfficeMathRenderer.Render(ToExpression(), options);
 
         /// <summary>
-        /// Whether the equation stands on its own line as a display equation, rather than inside the text or after a list number.
+        /// Whether the equation stands on its own line as a display equation, rather than inside the text or a link, or after a list number.
         /// </summary>
-        internal bool IsDisplay => (MathNode.Is(M, "oMathPara") ? !SharesLine(MathNode) : StandsAlone(MathNode)) && !Paragraph.IsListItem;
+        internal bool IsDisplay => (MathNode.Is(M, "oMathPara") ? !SharesLine(MathNode) : StandsAlone(MathNode)) && !Paragraph.IsListItem &&
+            MathNode.Ancestor(WordXml.W, "hyperlink").IsNone;
 
         /// <summary>Word sets a display equation inside the line when its paragraph holds text beside it, deleted text included.</summary>
         internal static bool SharesLine(OfficeXmlNode math) {
@@ -237,7 +238,7 @@ namespace OfficeIMO.Word {
 
         internal static IReadOnlyList<WordEquationContentSegment> GetVisibleContentSegments(
             OfficeXmlNode container, IReadOnlyList<WordEquationOccurrence> occurrences,
-            Func<OfficeXmlNode, bool>? includeElement = null, bool includeDeletedRevisions = false) {
+            Func<OfficeXmlNode, bool>? includeElement = null, bool includeDeletedRevisions = false, bool includeNoteMarks = false) {
             var segments = new List<WordEquationContentSegment>();
             var emittedEquations = new HashSet<WordEquation>();
             var emittedControlArtifacts = new HashSet<OfficeXmlNode>();
@@ -260,7 +261,9 @@ namespace OfficeIMO.Word {
             }
 
             void AppendVisibleContentSegments(OfficeXmlNode element, OfficeXmlNode source, OfficeXmlNode artifactControl, int depth) {
+                // The tab stops of a paragraph are no tabs in its text.
                 if (depth >= MaximumInlineDepth || !element.Exists ||
+                    (element.NamespaceId == W && element.LocalName is "pPr" or "rPr") ||
                     (!includeDeletedRevisions && element.NamespaceId == W && element.LocalName is "del" or "moveFrom") ||
                     includeElement?.Invoke(element) == false) return;
                 if ((element.NamespaceId == W && element.LocalName is "hyperlink" or "r") || WordConverterNodes.IsInlineContentControl(element)) source = element;
@@ -273,11 +276,11 @@ namespace OfficeIMO.Word {
                         AddSegment(WordEquationContentSegment.FromEquation(equation, source, element));
                     return;
                 }
-                if (IsSupportedRunArtifactElement(element) && source.Is(W, "r")) {
+                if ((IsSupportedRunArtifactElement(element) || includeNoteMarks && element.NamespaceId == W && element.LocalName is "footnoteRef" or "endnoteRef") && source.Is(W, "r")) {
                     // A VML text box's frame is the artifact; its story text stays readable for readers that only take text.
                     // It is read as the run's own text is, so revisions, tabs and hyphen controls come out the same.
                     string? boxText = element.NamespaceId == OfficeXmlNamespaces.Vml && element.Elements(OfficeXmlNamespaces.Vml, "textbox").Any()
-                        ? string.Concat(GetVisibleContentSegments(element, occurrences, includeElement, includeDeletedRevisions)
+                        ? string.Concat(GetVisibleContentSegments(element, occurrences, includeElement, includeDeletedRevisions, includeNoteMarks)
                             .Select(segment => segment.Equation?.Text ?? segment.VisibleText))
                         : null;
                     AddSegment(WordEquationContentSegment.FromRunArtifact(source, element, string.IsNullOrEmpty(boxText) ? null : boxText));

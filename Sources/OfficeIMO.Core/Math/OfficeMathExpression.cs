@@ -100,7 +100,9 @@ internal enum OfficeMathLayoutHint {
     /// <summary>The phantom shows its content, which takes no height.</summary>
     SmashTop = 17,
     /// <summary>The phantom shows its content, which takes no depth.</summary>
-    SmashBottom = 18
+    SmashBottom = 18,
+    /// <summary>The delimiters are one end of a bracket whose other end stands elsewhere: a missing side takes no width.</summary>
+    FencePart = 19
 }
 
 /// <summary>An immutable node in a reusable mathematical expression tree.</summary>

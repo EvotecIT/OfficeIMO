@@ -1737,11 +1737,16 @@ namespace OfficeIMO.Word.Pdf {
             builder.AddTab();
         }
 
-        private static void AddNativeHyperlinkRun(PdfCore.PdfParagraph builder, string text, WordHyperlink hyperlink, IReadOnlyList<WordTabStop> tabStops, ref int tabIndex, NativeResolvedTextStyle? style = null, NativeBookmarkTargets? bookmarks = null) {
+        /// <summary>Where a link leads: its address, or the bookmark it names and the destination that bookmark has in the PDF.</summary>
+        private static (string? Uri, string? Bookmark, string? DestinationName) ResolveNativeHyperlinkTarget(WordHyperlink hyperlink, NativeBookmarkTargets? bookmarks) {
             Uri? uri = hyperlink.Uri;
             string? linkUri = uri != null && uri.IsAbsoluteUri ? uri.AbsoluteUri : null;
-            string? sourceBookmark = linkUri != null || string.IsNullOrWhiteSpace(hyperlink.Anchor) ? null : hyperlink.Anchor;
-            string? bookmarkName = bookmarks == null ? sourceBookmark : bookmarks.Resolve(sourceBookmark);
+            string? bookmark = linkUri != null || string.IsNullOrWhiteSpace(hyperlink.Anchor) ? null : hyperlink.Anchor;
+            return (linkUri, bookmark, bookmarks == null ? bookmark : bookmarks.Resolve(bookmark));
+        }
+
+        private static void AddNativeHyperlinkRun(PdfCore.PdfParagraph builder, string text, WordHyperlink hyperlink, IReadOnlyList<WordTabStop> tabStops, ref int tabIndex, NativeResolvedTextStyle? style = null, NativeBookmarkTargets? bookmarks = null) {
+            (string? linkUri, string? sourceBookmark, string? bookmarkName) = ResolveNativeHyperlinkTarget(hyperlink, bookmarks);
             bool retainLinkAppearance = sourceBookmark != null && bookmarkName == null;
             if (linkUri == null && bookmarkName == null && !retainLinkAppearance) {
                 AddNativeRunText(builder, text, tabStops, ref tabIndex);

@@ -50,13 +50,14 @@ public static partial class OfficeMathRenderer {
             return box;
         }
 
-        private LayoutBox? FontDelimited(LayoutBox content, string leftText, string rightText, double scale, double gap) {
+        private LayoutBox? FontDelimited(LayoutBox content, string leftText, string rightText, double scale, double gap, bool keepsMissingSide = true) {
             if (_mathConstants == null) return null;
+            LayoutBox Missing() => keepsMissingSide ? Text(string.Empty, scale) : new LayoutBox(0D, 0D, 0D);
             double axis = MathAxis(scale);
             double target = 2D * Math.Max(content.Baseline - axis, content.Height - content.Baseline + axis);
             if (WordLayout) target = WordFenceHeight(target, scale);
-            LayoutBox? left = leftText.Length == 0 ? Text(string.Empty, scale) : StretchGlyph(leftText, scale, target);
-            LayoutBox? right = rightText.Length == 0 ? Text(string.Empty, scale) : StretchGlyph(rightText, scale, target);
+            LayoutBox? left = leftText.Length == 0 ? Missing() : StretchGlyph(leftText, scale, target);
+            LayoutBox? right = rightText.Length == 0 ? Missing() : StretchGlyph(rightText, scale, target);
             if (left == null || right == null) return null;
             double axisY = content.Baseline - axis;
             double leftY = axisY - left.Height / 2D, rightY = axisY - right.Height / 2D;

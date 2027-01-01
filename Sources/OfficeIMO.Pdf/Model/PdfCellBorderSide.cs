@@ -43,6 +43,12 @@ public sealed class PdfCellBorderSide {
     /// </summary>
     internal double[]? Strokes { get; set; }
 
+    // The color of each stroke in the order of the strokes, where they differ from the color of the side.
+    internal global::OfficeIMO.OfficeColor[]? StrokeColors { get; set; }
+
+    // The pattern a side of a page border shows instead of lines. The width is then the thickness of the whole pattern.
+    internal PdfPageBorderOrnament? Ornament { get; set; }
+
     // Whether the side lies between two cells instead of on the edge of the table. Known only in a prepared snapshot of a table with compound lines.
     internal bool Interior { get; set; }
 
@@ -107,6 +113,8 @@ public sealed class PdfCellBorderSide {
         DashPattern = DashPattern,
         PaintRise = PaintRise,
         Strokes = Strokes,
+        StrokeColors = StrokeColors,
+        Ornament = Ornament,
         Interior = Interior,
         StyleRank = StyleRank
     };
