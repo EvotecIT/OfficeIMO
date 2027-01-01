@@ -89,7 +89,7 @@ internal sealed partial class CrystalSubreportReader {
             Require(field.Pool == 0 && fields.Add(field.Name), "Linked formula dependency");
             AddParentField(field.Name, field.Ordinal, acceptsNumber: suppress);
         }
-        string source = formula.Body.ReadName(_limits.MaxTextCharacters, ref _remainingCharacters, allowFormulaWhitespace: true);
+        string source = formula.Body.ReadName(_limits.MaxTextCharacters, ref _remainingCharacters, utf8Text: true);
         Require(ReadLinkedFormulaAttributes(formula.Body, suppress, band)
             && formula.Wrapper.Matches([0, 0, 0, 0]), "Linked formula attributes");
         var unused = new HashSet<string>(fields, StringComparer.Ordinal);

@@ -105,7 +105,7 @@ internal sealed partial class RdlWriter {
             else throw new ReportException("RDL_EXPORT_CRYSTAL_PARAMETER", parameter.Name,
                 "The parameter type or choices have no qualified RDL representation.");
             var item = new XElement(_ns + "ReportParameter", new XAttribute("Name", binding.Parameters[parameter.Name]),
-                new XElement(_ns + "DataType", type), new XElement(_ns + "Prompt", parameter.Name));
+                new XElement(_ns + "DataType", type), new XElement(_ns + "Prompt", ParameterText(parameter.Prompt ?? parameter.Name)));
             if (type == "String" && parameter.AcceptsValue(string.Empty)) item.Add(new XElement(_ns + "AllowBlank", true));
             if (parameter.Choices.Count > 0) {
                 item.Add(new XElement(_ns + "ValidValues", new XElement(_ns + "ParameterValues", parameter.Choices.Select(choice =>

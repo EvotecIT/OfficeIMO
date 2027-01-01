@@ -32,8 +32,10 @@ internal sealed partial class RdlReader {
                 _ => throw Error(dataType, "RDL_PARAMETER_TYPE", "Use String, Integer, Float, Boolean or DateTime.")
             };
             bool list = HasTrueValue(element, "MultiValue");
+            string? prompt = Optional(element, "Prompt") is { } text && TryReadConstant(text, typeof(string), out object? label)
+                ? label as string : null;
             var parameter = new ReportParameter(name, type, choices: ReadChoices(element, type), isOptional: HasTrueValue(element, "Nullable"),
-                allowsMultipleValues: list) {
+                allowsMultipleValues: list, prompt: prompt) {
                 RejectsEmptyText = type == typeof(string) && !HasTrueValue(element, "AllowBlank")
             };
             parameters.Add(ReadDefault(element, type, list) is { } value ? parameter.WithSavedValue(value, isFixed: false) : parameter);

@@ -92,6 +92,7 @@ public sealed class RdlPageAndParameterTests {
         Assert.Equal(new[] { typeof(string), typeof(int), typeof(DateTime), typeof(string), typeof(double) },
             report.Parameters.Select(parameter => parameter.ValueType));
         Assert.Equal(new[] { "East", "West" }, parameters["Region"].Choices.Select(choice => choice.Value));
+        Assert.Equal("Region", parameters["Region"].Prompt);
         Assert.True(parameters["Region"].IsOptional);
         Assert.True(parameters["Codes"].AllowsMultipleValues);
         Assert.False(parameters["Required"].IsOptional);

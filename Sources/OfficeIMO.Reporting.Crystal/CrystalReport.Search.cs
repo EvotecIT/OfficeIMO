@@ -68,7 +68,10 @@ public static partial class CrystalReport {
                 if (!reports.Add(report)) return;
                 var seen = new HashSet<(string Kind, string Name)>();
                 foreach (var field in report.Fields) Add("Field", field.Name);
-                foreach (var parameter in report.Parameters) Add("Parameter", parameter.Name);
+                foreach (var parameter in report.Parameters) {
+                    Add("Parameter", parameter.Name);
+                    if (parameter.Lookup is { } lookup) Bound(lookup.Field, (0, lookup.Ordinal));
+                }
                 foreach (var formula in report.Formulas) {
                     Add("Formula", formula.Name);
                     var declared = new HashSet<string>(StringComparer.Ordinal);

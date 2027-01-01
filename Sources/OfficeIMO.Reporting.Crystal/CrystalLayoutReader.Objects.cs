@@ -335,7 +335,7 @@ internal sealed partial class CrystalLayoutReader {
     }
 
     private string ReadSingleLineLiteral(CrystalRecordReader text, bool repositorySnapshot) {
-        string literal = text.ReadName(_limits.MaxTextCharacters, ref _remainingCharacters, allowFormulaWhitespace: true);
+        string literal = text.ReadName(_limits.MaxTextCharacters, ref _remainingCharacters, utf8Text: true);
         Require((!repositorySnapshot || !string.IsNullOrWhiteSpace(literal)) && literal.IndexOfAny(['\r', '\n', '\t']) < 0,
             repositorySnapshot ? "Repository text snapshot literal" : "Single-line report title");
         try {

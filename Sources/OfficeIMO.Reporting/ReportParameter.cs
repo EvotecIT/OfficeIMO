@@ -7,9 +7,12 @@ public sealed class ReportParameter {
 
     internal ReportParameter(string name, Type valueType, double? minimum = null, double? maximum = null,
         int? maxLength = null, IEnumerable<ReportParameterChoice>? choices = null, bool isOptional = false,
-        bool allowsMultipleValues = false, bool allowsRange = false, bool allowsCustomValues = false) {
+        bool allowsMultipleValues = false, bool allowsRange = false, bool allowsCustomValues = false,
+        string? prompt = null, (string Field, int Ordinal)? lookup = null) {
         Name = name;
         ValueType = valueType;
+        Prompt = prompt;
+        Lookup = lookup;
         Minimum = minimum;
         Maximum = maximum;
         MaxLength = maxLength;
@@ -23,6 +26,14 @@ public sealed class ReportParameter {
 
     /// <summary>Gets the name used when binding the parameter.</summary>
     public string Name { get; }
+
+    /// <summary>Gets the stored prompt text, or null when no constant prompt is available. It may contain sensitive text.</summary>
+    public string? Prompt { get; }
+
+    /// <summary>Gets the qualified field that supplies the prompt choices when the declaration identifies one.</summary>
+    public string? LookupField => Lookup?.Field;
+
+    internal (string Field, int Ordinal)? Lookup { get; }
 
     /// <summary>Gets the normalized CLR type of an individual value or range endpoint.</summary>
     public Type ValueType { get; }
@@ -53,12 +64,12 @@ public sealed class ReportParameter {
     internal (object Value, bool IsFixed)? SavedValue { get; private init; }
 
     internal ReportParameter WithSavedValue(object value, bool isFixed) =>
-        new(Name, ValueType, Minimum, Maximum, MaxLength, _choices, AllowsNull, AllowsMultipleValues, AllowsRange, AllowsCustomValues) {
+        new(Name, ValueType, Minimum, Maximum, MaxLength, _choices, AllowsNull, AllowsMultipleValues, AllowsRange, AllowsCustomValues, Prompt, Lookup) {
             SavedValue = (value, isFixed), IsDateOnly = IsDateOnly, RejectsEmptyText = RejectsEmptyText
         };
 
     internal ReportParameter WithNullAllowed() =>
-        new(Name, ValueType, Minimum, Maximum, MaxLength, _choices, isOptional: true, AllowsMultipleValues, AllowsRange, AllowsCustomValues) {
+        new(Name, ValueType, Minimum, Maximum, MaxLength, _choices, isOptional: true, AllowsMultipleValues, AllowsRange, AllowsCustomValues, Prompt, Lookup) {
             SavedValue = SavedValue, IsDateOnly = IsDateOnly, RejectsEmptyText = RejectsEmptyText
         };
 

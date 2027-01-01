@@ -111,6 +111,8 @@ public sealed partial class CrystalReportDefinition {
 
         private void Parameter(string path, ReportParameter a, ReportParameter b) {
             Check(path, "Name", a.Name, b.Name);
+            Check(path, "Prompt", a.Prompt, b.Prompt);
+            Check(path, "LookupField", a.Lookup, b.Lookup);
             Check(path, "ValueType", (a.ValueType, a.IsDateOnly), (b.ValueType, b.IsDateOnly));
             Check(path, "Constraints", (a.AllowsNull, a.AllowsMultipleValues, a.AllowsRange, a.RestrictsToChoices, a.AllowsCustomValues, a.RejectsEmptyText),
                 (b.AllowsNull, b.AllowsMultipleValues, b.AllowsRange, b.RestrictsToChoices, b.AllowsCustomValues, b.RejectsEmptyText));

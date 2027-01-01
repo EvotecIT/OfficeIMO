@@ -9,7 +9,7 @@ public sealed partial class CrystalReportProgramTests {
             .. Record(0x64, Word(11), new byte[3]),
             .. Field("Region", CrystalSavedFieldType.String),
             .. InventoryInput("Region", 0, 11, descriptions: true),
-            .. InventoryInput("Territories", 1, 11, multiple: true, lookup: "Items.Region"),
+            .. InventoryInput("Territories", 1, 11, multiple: true, lookup: "Items.Region", prompt: "Wybierz język"),
             .. InventoryInput("Customer codes", 2, 6, multiple: true),
             .. InventoryInput("As of", 3, 9),
             .. InventoryInput("Count", 4, 6, command: true)
@@ -22,6 +22,9 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(new[] { ("E", "East"), ("W", "West") },
             inputs[0].Choices.Select(item => (Assert.IsType<string>(item.Value), item.Label)));
         Assert.True(inputs[1].AllowsMultipleValues && inputs[1].RestrictsToChoices);
+        Assert.Equal("Wybierz język", inputs[1].Prompt);
+        Assert.Equal("Items.Region", inputs[1].LookupField);
+        Assert.Null(inputs[0].LookupField);
         Assert.True(inputs[2].AllowsMultipleValues);
         Assert.Empty(inputs[2].Choices);
         Assert.Equal(typeof(double), inputs[2].ValueType);
@@ -210,7 +213,7 @@ public sealed partial class CrystalReportProgramTests {
         var parameter = Record(0x007a, Record(0x0071, Name(name), text
                 ? [11, 0, 255, 0, 0, 0, 1, 0, 0, 1, 255, 254]
                 : [type, 0, width, 0, 0, 0, 1, 0, 0, 0, 0, width]),
-            Word(ordinal), Name(command || modern ? "" : prompt), Word(0), Reference(lookup, 0, lookup == "" ? 0xffff : 0),
+            Word(ordinal), FormulaSource(command || modern ? "" : prompt), Word(0), Reference(lookup, 0, lookup == "" ? 0xffff : 0),
             [type], Word(choiceCount), textChoices ? [.. Dword(2), .. Name("E"), .. Dword(2), .. Name("W")] : numericChoice ? NumberChoice(12) : [],
             Word(0), limits, [0, 0, 0, 1, 0], Enumerable.Repeat(byte.MaxValue, timestamp ? 16 : 32).ToArray(),
             timestamp ? [.. Dword(0x24d9aa), .. Dword(seconds), .. Dword(0x24d9aa), .. Dword(0)] : [],

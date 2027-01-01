@@ -59,6 +59,8 @@ static OfficeIMO.Reporting.ReportInventoryOptionsFluent.Recurse(this OfficeIMO.R
 OfficeIMO.Reporting.ReportDatabase
 OfficeIMO.Reporting.ReportDatabase.ReportDatabase(System.Collections.Generic.IReadOnlyDictionary<string!, string!>! tables, System.Func<OfficeIMO.Reporting.ReportQuery!, System.Threading.CancellationToken, System.Data.Common.DbConnection?>! approve, System.Collections.Generic.IReadOnlyList<(string! LeftField, string! RightField, bool LeftOuter)>? joins = null, string? uniqueOrderField = null) -> void
 OfficeIMO.Reporting.ReportDocument.WithDatabaseAsync(OfficeIMO.Reporting.ReportDatabase! database, OfficeIMO.Reporting.ReportData? data = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Reporting.ReportDocument!>!
+OfficeIMO.Reporting.ReportParameter.LookupField.get -> string?
+OfficeIMO.Reporting.ReportParameter.Prompt.get -> string?
 OfficeIMO.Reporting.ReportQuery
 OfficeIMO.Reporting.ReportQuery.CommandText.get -> string!
 OfficeIMO.Reporting.ReportQuery.Dataset.get -> string!

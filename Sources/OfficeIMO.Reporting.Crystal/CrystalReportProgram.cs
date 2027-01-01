@@ -472,7 +472,7 @@ internal sealed partial class CrystalReportProgram {
         Require(references <= MaximumFormulaReferences, "Formula dependency limit");
         var dependencies = new (string Name, int Pool, int Index)[references];
         for (int i = 0; i < references; i++) dependencies[i] = formula.ReadReference(limit, ref remaining);
-        string originalSource = formula.ReadName(limit, ref remaining, allowFormulaWhitespace: true);
+        string originalSource = formula.ReadName(limit, ref remaining, utf8Text: true);
         return (formula, metadata, name, dependencies, originalSource, formula.ReadNarrow());
     }
 

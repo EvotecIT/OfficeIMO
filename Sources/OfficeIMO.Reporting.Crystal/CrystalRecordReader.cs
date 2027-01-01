@@ -5,7 +5,7 @@ namespace OfficeIMO.Reporting.Crystal;
 
 /// <summary>Reads masked fields and nested records within one bounded record payload.</summary>
 internal sealed class CrystalRecordReader {
-    private static readonly UTF8Encoding FormulaEncoding = new(false, true);
+    private static readonly UTF8Encoding TextEncoding = new(false, true);
     private readonly byte[] _bytes;
     private readonly int _end;
     private readonly byte _mask;
@@ -151,17 +151,17 @@ internal sealed class CrystalRecordReader {
             && ReadUInt16() == field.Index && ReadNarrow() == field.Pool;
     }
 
-    internal string ReadName(int characterLimit, ref int remainingCharacters, bool allowFormulaWhitespace = false, bool allowTab = false) =>
-        ReadNameValue(ReadInt32(), characterLimit, ref remainingCharacters, allowFormulaWhitespace, allowTab);
+    internal string ReadName(int characterLimit, ref int remainingCharacters, bool utf8Text = false, bool allowTab = false) =>
+        ReadNameValue(ReadInt32(), characterLimit, ref remainingCharacters, utf8Text, allowTab);
 
-    internal string ReadNameValue(int count, int characterLimit, ref int remainingCharacters, bool allowFormulaWhitespace = false, bool allowTab = false) {
+    internal string ReadNameValue(int count, int characterLimit, ref int remainingCharacters, bool utf8Text = false, bool allowTab = false) {
         if (count < 1) throw new InvalidDataException("A Crystal field name is missing its terminator.");
         EnsureAvailable(count);
         if (count - 1 > remainingCharacters) {
             throw OfficeInspectionLimit.Exceeded("crystal-saved-data", nameof(LegacyImportLimits.MaxTextCharacters), characterLimit);
         }
         remainingCharacters -= count - 1;
-        if (allowFormulaWhitespace) return ReadFormulaText(count - 1);
+        if (utf8Text) return ReadUtf8Text(count - 1);
         var name = new StringBuilder(count - 1);
         for (int i = 1; i < count; i++) {
             int character = _bytes[_position++] ^ _mask;
@@ -174,17 +174,17 @@ internal sealed class CrystalRecordReader {
         return name.ToString();
     }
 
-    private string ReadFormulaText(int byteCount) {
+    private string ReadUtf8Text(int byteCount) {
         byte[] source = ReadBytes(byteCount);
-        if (ReadUnsigned(1) != 0) throw new InvalidDataException("A Crystal formula is missing its terminator.");
+        if (ReadUnsigned(1) != 0) throw new InvalidDataException("Crystal text is missing its terminator.");
         string text;
         try {
-            text = FormulaEncoding.GetString(source);
+            text = TextEncoding.GetString(source);
         } catch (DecoderFallbackException exception) {
-            throw new NotSupportedException("The Crystal formula source is outside the qualified UTF-8 profile.", exception);
+            throw new NotSupportedException("Crystal text is outside the qualified UTF-8 profile.", exception);
         }
         if (text.Any(character => char.IsControl(character) && character is not ('\t' or '\n' or '\r'))) {
-            throw new NotSupportedException("The Crystal formula contains an unsupported control character.");
+            throw new NotSupportedException("Crystal text contains an unsupported control character.");
         }
         return text;
     }

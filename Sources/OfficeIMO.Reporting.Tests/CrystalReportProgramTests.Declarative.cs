@@ -624,7 +624,7 @@ public sealed partial class CrystalReportProgramTests {
         byte[] choices = discrete ? [] : [.. NumberChoice(11), .. NumberChoice(9), .. NumberChoice(3)];
         byte[] labels = discrete ? [] : [.. Name("Danish"), .. Name("German"), .. Name("English")];
         byte[] parameter = Record(0x007a, Record(0x0071, Name(name), [6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]),
-            Word(ordinal), Name(promptLabel ?? name), Word(0), Reference(lookup?.Field ?? string.Empty, 0, lookup?.Ordinal ?? 0xffff),
+            Word(ordinal), FormulaSource(promptLabel ?? name), Word(0), Reference(lookup?.Field ?? string.Empty, 0, lookup?.Ordinal ?? 0xffff),
             [6], Word(discrete ? 0 : 3),
             choices, Word(bounds.HasValue ? 1 : 0),
             bounds is { } range ? [.. ParameterDouble(range.Maximum), .. ParameterDouble(range.Minimum)]

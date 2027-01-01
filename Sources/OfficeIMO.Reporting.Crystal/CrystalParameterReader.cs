@@ -81,7 +81,9 @@ internal static class CrystalParameterReader {
         }, "Parameter value type");
 
         int identifier = record.ReadUInt16();
-        string promptLabel = record.ReadName(limits.MaxTextCharacters, ref remainingCharacters);
+        // The prompt is display text. Its field, lookup and other binding identifiers
+        // still use the narrower name profile and their own identity checks.
+        string promptLabel = record.ReadName(limits.MaxTextCharacters, ref remainingCharacters, utf8Text: true);
         Require(record.ReadUInt16() == (fieldSelection ? 1 : 0), "Parameter prompt options");
         string lookup = record.ReadName(limits.MaxTextCharacters, ref remainingCharacters);
         int lookupPool = record.ReadNarrow();
@@ -246,14 +248,18 @@ internal static class CrystalParameterReader {
             && (boundedCommand || compactNumeric || compactXi ? record.Matches([0, 0]) : record.Matches([0, 0, 0, isOptional ? (byte)1 : (byte)0])),
             "Parameter prompt group or optional behavior");
         usesCommandBinding = commandBinding == 2;
+        (string Field, int Ordinal)? source = lookup.Length == 0 ? null : (lookup, lookupIndex);
         return (identifier, type switch {
             6 => new ReportParameter(name, typeof(double), isOptional: optionalNumber || modernList, minimum: minimum, maximum: maximum,
-                choices: labeledChoices, allowsMultipleValues: xiMultiple || modernList, allowsCustomValues: suggestions),
-            7 => new ReportParameter(name, typeof(decimal)),
-            9 => new ReportParameter(name, typeof(DateTime), isOptional: optionalDate, allowsRange: optionalDate) { IsDateOnly = optionalDate || compactXi },
-            15 => new ReportParameter(name, typeof(DateTime)),
+                choices: labeledChoices, allowsMultipleValues: xiMultiple || modernList, allowsCustomValues: suggestions,
+                prompt: promptLabel, lookup: source),
+            7 => new ReportParameter(name, typeof(decimal), prompt: promptLabel, lookup: source),
+            9 => new ReportParameter(name, typeof(DateTime), isOptional: optionalDate, allowsRange: optionalDate,
+                prompt: promptLabel, lookup: source) { IsDateOnly = optionalDate || compactXi },
+            15 => new ReportParameter(name, typeof(DateTime), prompt: promptLabel, lookup: source),
             _ => new ReportParameter(name, typeof(string), maxLength: 65534, choices: labeledChoices, isOptional: optionalText,
-                allowsMultipleValues: optionalText || xiMultiple, allowsRange: xiTextRange, allowsCustomValues: optionalText)
+                allowsMultipleValues: optionalText || xiMultiple, allowsRange: xiTextRange, allowsCustomValues: optionalText,
+                prompt: promptLabel, lookup: source)
         }, retainedFooterAlias || spacedCaption || rangeCaption ? storedName : null);
     }
 

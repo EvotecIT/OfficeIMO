@@ -30,7 +30,7 @@ internal sealed class CrystalDefinitionBudget(LegacyImportLimits limits) {
     }
 
     internal string Text(CrystalRecordReader record, bool literal = false) =>
-        record.ReadName(Limits.MaxTextCharacters, ref Characters, allowFormulaWhitespace: literal);
+        record.ReadName(Limits.MaxTextCharacters, ref Characters, utf8Text: literal);
 }
 
 /// <summary>Reads declarations from the validated record boundaries. An unknown record cannot displace its successor.</summary>
