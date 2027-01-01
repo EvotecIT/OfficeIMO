@@ -18,6 +18,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         _floatPlacements.Clear();
         _pagedColumnHolders.Clear();
         _columnEndedBoxes.Clear();
+        _columnHeightsBeforePages.Clear();
         _pagedColumnRegions.Clear();
         _movingRowColumns.Clear();
         _pagedColumnsInside.Clear();
@@ -87,6 +88,25 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// <summary>Whether columns in this block already end where their pages end.</summary>
     private bool HoldsPagedColumns(HtmlRenderFlowBlock block) =>
         block.OwnerElement != null && _pagedColumnHolders.Contains(block.OwnerElement) && HasInternalForcedBreak(block);
+
+    // How much of its own height a column box used before the content that starts a page.
+    private readonly Dictionary<(IElement Columns, IElement Content, int Characters), double> _columnHeightsBeforePages = new();
+
+    private void RecordColumnPageStarts(IElement element, HtmlRenderBoxStyle style, IReadOnlyList<HtmlInlineBreakProgress> starts, double consumed) {
+        if (!style.ExplicitHeight.HasValue && !style.MinHeight.HasValue) return;
+        double edge = style.BorderBox ? style.BorderTopWidth + style.PaddingTop : 0D;
+        foreach (HtmlInlineBreakProgress start in starts)
+            if (start.OwnerElement != null) _columnHeightsBeforePages[(element, start.OwnerElement, start.LogicalCharacters)] = consumed + edge + start.Offset;
+    }
+
+    /// <summary>Leaves columns that go on with new lines on another page the rest of their authored height.</summary>
+    private double ResumeColumnHeight(IElement element, IElement? target, int characters, ref HtmlRenderBoxStyle style) {
+        if (target == null || !_columnHeightsBeforePages.TryGetValue((element, target, characters), out double consumed)) return 0D;
+        style = style.Clone();
+        if (style.ExplicitHeight is { } height) style.ExplicitHeight = Math.Max(0D, height - consumed);
+        if (style.MinHeight is { } minimum) style.MinHeight = Math.Max(0D, minimum - consumed);
+        return consumed;
+    }
 
     // Boxes whose content ends with columns.
     private readonly HashSet<IElement> _columnEndedBoxes = new();

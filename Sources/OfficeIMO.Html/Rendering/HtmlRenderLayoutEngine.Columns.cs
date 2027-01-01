@@ -17,6 +17,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (!HasMultiColumnLayout(style)) return false;
         string source = HtmlRenderStyleResolver.DescribeSource(element);
         double availableWidth = Math.Max(1D, containingWidth - style.MarginLeft - style.MarginRight);
+        double consumedHeight = ResumeColumnHeight(element, continuationTarget, continuationLogicalCharacters, ref style);
         double boxWidth = ResolveBoxWidth(availableWidth, style);
         double contentWidth = Math.Max(1D, boxWidth - style.HorizontalInsets);
         double gap = style.ColumnGapWasSpecified ? style.ColumnGap : style.Font.Size;
@@ -135,6 +136,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double minimumColumnBoxExtent = pageBands?.MinimumBoxExtent(plan.ColumnCount) ?? 0D;
         IReadOnlyList<double> columnPageBreaks = Array.Empty<double>();
         HtmlInlineBreakProgress[] pageProgress = ResolveColumnPageProgress(plan, pageBands, children).ToArray();
+        RecordColumnPageStarts(element, style, pageProgress, consumedHeight);
         // Notes and edge figures own a source-preserving physical continuation
         // contract. Ordinary short-box inline overflow must not clip their
         // reserved fragments or navigation outside the exported page.
