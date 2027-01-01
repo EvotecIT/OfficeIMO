@@ -4,6 +4,7 @@ internal sealed class ReportSubreportItem(ReportRectangle rectangle, ReportSubre
     private const double RuleThickness = 0.5;
 
     internal ReportSubreportSite Site { get; } = site;
+    internal bool ExpandedFromOnDemand { get; init; }
     internal int? TopRuleRgb { get; init; }
     internal int? BottomRuleRgb { get; init; }
     internal ReportBoxStroke? Frame { get; init; }

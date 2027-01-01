@@ -14,12 +14,12 @@ public static partial class CrystalReport {
         if (options is null) throw new ArgumentNullException(nameof(options));
         options.Validate();
         return CreateFormat(options.FormatKey, options.MarginTwips, options.SubstitutePrinterFonts,
-            options.EffectiveLimits(), options.PaperTwips);
+            options.EffectiveLimits(), options.PaperTwips, options.ExpandOnDemandSubreports);
     }
 
     internal static ReportFormat CreateFormat(byte[]? formatKey, int defaultPrintMarginTwips = 200,
         bool usePortablePrinterFonts = false, LegacyImportLimits? limits = null,
-        (int Width, int Height)? defaultPaperTwips = null) {
+        (int Width, int Height)? defaultPaperTwips = null, bool expandOnDemandSubreports = false) {
         byte[]? key = formatKey is null ? null : (byte[])formatKey.Clone();
         return new ReportFormat("Crystal Reports", [".rpt"], (source, token) => {
             long start = source.Position;
@@ -35,7 +35,7 @@ public static partial class CrystalReport {
             source.Position = start;
             try {
                 var inspected = InspectReport(source, key, defaultPrintMarginTwips, limits, token,
-                    usePortablePrinterFonts, defaultPaperTwips);
+                    usePortablePrinterFonts, defaultPaperTwips, expandOnDemandSubreports);
                 var features = inspected.Features.ToDictionary(item => item.Key.ToString(), item => item.Value, StringComparer.Ordinal);
                 // Root Contents alone does not identify prompts, saved data descriptors or separate print resources.
                 return new ReportInventoryInspection(profile, inspected.Fingerprint, "crystal-inputs-v2", IsEncrypted: envelope.IsEncrypted, Definition: inspected.Definition, Features: features,

@@ -176,7 +176,7 @@ internal sealed partial class CrystalReportProgram {
         switch (expression) {
             case Expr.Comparison(Expr.Field(var linked), Expr.NumberParameter(var key),
                 ReportComparisonOperator.Equal, ReportComparisonKind.Number)
-                when _sharedProgram is { Role: SharedNumberRole.Update } && _parameterLinks is { Count: 1 }
+                when _childBand == ReportBandKind.Detail && _parameterLinks is { Count: 1 }
                     && _parameterLinks.Values.Single().SelectionField == fieldIndex
                     && linked == field.Name && field.Type == CrystalSavedFieldType.Int32:
                 return new ReportRecordSelection.LinkedIntegerEquals(linked, key);

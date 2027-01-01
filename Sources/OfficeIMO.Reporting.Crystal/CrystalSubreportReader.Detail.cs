@@ -26,9 +26,10 @@ internal sealed partial class CrystalSubreportReader {
         }
     }
 
-    private int ReadLinkedVisibility(CrystalRecordReader wrapper, ReportBandKind band, bool fieldSelection = false) {
+    private int ReadLinkedVisibility(CrystalRecordReader wrapper, ReportBandKind band, bool allowFieldSelection = false) {
         var properties = wrapper.ReadRecord(0x00fe, Schema);
         bool footer = band == ReportBandKind.ReportFooter;
+        bool fieldSelection = allowFieldSelection && properties.Remaining > 6 && properties.PeekByte(6) == 1;
         Require(properties.Matches([(byte)(footer ? 2 : 4), 0, (byte)(footer ? 0 : 1), 0, 1, 0, fieldSelection ? (byte)1 : (byte)0, 0, 1, 0, 0, 0, 0, 0, 1,
             .. new byte[8], 255, 255, 255, 255, 0, 1, .. new byte[9], 1, .. new byte[14]]), "Linked subreport section attributes");
         if (fieldSelection) {

@@ -58,12 +58,33 @@ internal sealed partial class CrystalReportProgram {
             && wrapper.Matches([0, 0, 0, writes]);
     }
 
-    private void ValidateSharedNumber(Dictionary<int, CrystalSubreportInvocation>? invocations) {
+    private void ValidateDetailLinks(Dictionary<int, CrystalSubreportInvocation>? invocations, bool versionFourteen) {
         bool selectionLink = _parameterLinks?.Values.Any(link => link.SelectionField.HasValue) == true
-            || invocations?.Values.Any(child => !child.IsOnDemand && child.Links.Any(link => link.SelectionField.HasValue)) == true;
-        if (SharedNumberName is null && !selectionLink) return;
+            || invocations?.Values.Any(child => child.Links.Any(link => link.SelectionField.HasValue)) == true;
+        if (SharedNumberName is null) {
+            if (!selectionLink) {
+                Require(!_modernIntegerSelection, "Integer selection without a qualified link");
+                return;
+            }
+            // The same declared equality links active and expanded children.
+            // Neither needs a shared variable to consume a parent field.
+            if (_isChild) {
+                Require(_childBand == ReportBandKind.Detail && _parameterLinks is { Count: 1 }
+                    && _parameters.Count == 1 && _selection is ReportRecordSelection.LinkedIntegerEquals,
+                    "Linked detail selection");
+            } else {
+                Require(versionFourteen && _modernIntegerSelection && _parameters.Count == 0 && _group is null
+                    && invocations is { Count: 1 } && invocations.Values.Single() is
+                        { Site.Band: ReportBandKind.Detail, Links.Count: 1 } detail
+                    && detail.Links[0] is { SourceKind: CrystalLinkSourceKind.Field, SourceType: CrystalSavedFieldType.Int32, SelectionField: not null }
+                    && _selection is ReportRecordSelection.RowPredicate predicate
+                    && predicate.Field == detail.Links[0].SourceReference, "Integer detail link scope");
+            }
+            return;
+        }
         const string feature = "Shared number detail link";
-        Require(SharedNumberName is not null && selectionLink && _group is null && _sums.Count == 0 && _runningSumSources.Count == 0
+        Require(!_onDemandChild && invocations?.Values.Any(child => child.IsOnDemand) != true
+            && selectionLink && _group is null && _sums.Count == 0 && _runningSumSources.Count == 0
             && _readPassNumbers.Count == 0 && _crossTabAxes.Count == 0 && _chartGrids.Count == 0 && _printConditions.Count == 0, feature);
         if (_isChild) {
             Require(_childBand == ReportBandKind.Detail && _sharedProgram is { Role: SharedNumberRole.Update } && _parameters.Count == 1

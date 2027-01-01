@@ -65,15 +65,16 @@ internal sealed partial class CrystalSubreportReader {
         Func<int, byte[]> readChild, LegacyImportLimits limits, CancellationToken token) =>
         new CrystalSubreportReader(limits, allowUnlinked: true).Read(definition, readChild, token, subdocument);
 
-    /// <summary>Validates root placement spans and compiles the data bindings for invocations that declare links.</summary>
-    internal static ReportLinkedDataPlan? ReadRootData(byte[] definition, Func<int, byte[]> readChild,
-        LegacyImportLimits limits, CancellationToken token, out IReadOnlyList<CrystalSubreportInvocation> invocations) {
+    /// <summary>Validates root placement spans and returns a compiler for invocations that declare links.</summary>
+    internal static Func<ReportLinkedDataPlan>? ReadRootData(byte[] definition, Func<int, byte[]> readChild,
+        LegacyImportLimits limits, CancellationToken token, out IReadOnlyList<CrystalSubreportInvocation> invocations,
+        bool expandOnDemand = false) {
         var reader = new CrystalSubreportReader(limits, compileData: true, allowUnlinked: true);
         invocations = reader.Read(definition, readChild, token);
-        // The on-demand target supplies link metadata only. It must never enter
-        // the executable data plan or trigger a resolver during preparation.
-        var linked = invocations.Where(item => !item.IsOnDemand && item.Links.Count != 0).ToArray();
-        return linked.Length == 0 ? null : reader.CompileLinkedData(linked, token);
+        // The print plan is the only consumer of an expanded on-demand target.
+        // Parent table exports and the standalone link reader keep their usual scope.
+        var linked = invocations.Where(item => (expandOnDemand || !item.IsOnDemand) && item.Links.Count != 0).ToArray();
+        return linked.Length == 0 ? null : () => reader.CompileLinkedData(linked, token);
     }
 
     internal static ReportLinkedDataPlan ReadLinkedData(byte[] definition, Func<int, byte[]> readChild,
@@ -222,10 +223,7 @@ internal sealed partial class CrystalSubreportReader {
                     bool linkedData = _compileData && frame.LinkCount != 0;
                     if (linkedData && band == ReportBandKind.Detail) {
                         if (sectionHeader.Height < 0) throw new InvalidDataException("The linked detail subreport section height exceeds the supported range.");
-                        bool fieldSelection = _allowUnlinked && frame.LinkCount == 1
-                            && sectionHeader.ObjectCount == (frame.IsOnDemand ? 1 : 3);
-                        Require(sectionHeader is { Height: > 0, Flags: 0 } && (sectionHeader.ObjectCount == 1 || fieldSelection),
-                            "Detail subreport section header");
+                        Require(sectionHeader is { Height: > 0, Flags: 0, ObjectCount: > 0 }, "Detail subreport section header");
                         Require(!_linkedSectionVisibility.ContainsKey(sectionOrdinal), "Multiple detail child objects in one section");
                         if (!inDetailArea || detailAreaFormat is null || sectionFormat is null) {
                             throw Unsupported("Missing detail area or section format");
@@ -234,7 +232,11 @@ internal sealed partial class CrystalSubreportReader {
                             ValidateDetailArea(detailAreaFormat);
                             detailAreaValidated = true;
                         }
-                        _linkedSectionVisibility.Add(sectionOrdinal, ReadLinkedVisibility(sectionFormat, ReportBandKind.Detail, fieldSelection));
+                        // Selection is encoded on the section and link, independently of
+                        // how many other fields are printed next to this object.
+                        int visibility = ReadLinkedVisibility(sectionFormat, ReportBandKind.Detail, _allowUnlinked && frame.LinkCount == 1);
+                        Require(visibility < 0 || sectionHeader.ObjectCount == 1, "Conditional detail subreport section header");
+                        _linkedSectionVisibility.Add(sectionOrdinal, visibility);
                     }
                     if (linkedData && band == ReportBandKind.ReportFooter && !_linkedSectionVisibility.ContainsKey(sectionOrdinal)) {
                         if (sectionFormat is null) throw Unsupported("Missing report footer section format");

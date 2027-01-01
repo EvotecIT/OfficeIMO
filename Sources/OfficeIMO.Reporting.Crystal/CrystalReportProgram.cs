@@ -19,6 +19,7 @@ internal sealed partial class CrystalReportProgram {
     private readonly IReadOnlyDictionary<int, CrystalSubreportLink>? _parameterLinks;
     private readonly ReportBandKind? _childBand;
     private readonly bool _isChild;
+    private readonly bool _onDemandChild;
     private readonly List<ReportRecordSummary> _sums = new();
     private readonly List<ReportRecordSort> _sorts = new();
     private readonly HashSet<string> _sortFields = new(StringComparer.Ordinal);
@@ -55,6 +56,7 @@ internal sealed partial class CrystalReportProgram {
         _promptStreamLength = promptStreamLength;
         _limits = limits;
         _isChild = invocation is not null;
+        _onDemandChild = invocation?.IsOnDemand == true;
         if (invocation is { Links.Count: > 0 }) {
             _parameterLinks = invocation.Links.ToDictionary(link => link.ParameterIdentifier);
             _childBand = invocation.Site.Band;
@@ -300,14 +302,7 @@ internal sealed partial class CrystalReportProgram {
                     && item.Field == _group.Field) && _chartGrids.Count == 0 && _crossTabAxes.Count == 0 && !tabularOnlyOptions,
                 "Hierarchy record operations");
         }
-        bool onDemandLink = rootInvocations?.Values.Any(item => item.IsOnDemand && item.Links.Count != 0) == true;
-        if (onDemandLink) {
-            Require(isVersionFourteen && rootInvocations!.Count == 1 && SharedNumberName is null && _modernIntegerSelection
-                && _parameters.Count == 0 && _group is null && _selection is ReportRecordSelection.RowPredicate predicate
-                && predicate.Field == rootInvocations.Values.Single().Links[0].SourceReference, "On-demand detail link scope");
-        }
-        Require(!_modernIntegerSelection || onDemandLink || SharedNumberName is not null, "Integer selection without a qualified link");
-        ValidateSharedNumber(rootInvocations);
+        ValidateDetailLinks(rootInvocations, isVersionFourteen);
         ValidateVariableDirectory();
         BindPrintConditions(token);
         var fields = _fields.ToDictionary(field => field.Name, field => field.Name, StringComparer.Ordinal);

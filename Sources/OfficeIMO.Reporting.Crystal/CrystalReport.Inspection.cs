@@ -8,7 +8,7 @@ public static partial class CrystalReport {
     /// <remarks>The count describes the saved-record catalog. Inspection leaves saved-row payloads unread.</remarks>
     internal static CrystalReportInspection InspectReport(Stream source, byte[]? formatKey, int defaultPrintMarginTwips,
         LegacyImportLimits? limits = null, CancellationToken cancellationToken = default, bool usePortablePrinterFonts = false,
-        (int Width, int Height)? defaultPaperTwips = null) {
+        (int Width, int Height)? defaultPaperTwips = null, bool expandOnDemandSubreports = false) {
         LegacyImportLimits settings = limits?.Clone() ?? new LegacyImportLimits();
         byte[] sourceBytes = OfficeLegacyImportBuffer.ReadAll(source, settings, cancellationToken);
         return ReadFromCompound(sourceBytes, settings, "crystal-report-definition", cancellationToken, (compound, options) => {
@@ -27,7 +27,8 @@ public static partial class CrystalReport {
                 }
                 result = result with { DeclaredSavedRows = catalog?.RecordCount, SavedDataDiagnostic = savedDataDiagnostic };
                 var report = CompileReport(compound, data, catalog, decodedBytes, inspectedRecords, formatKey, useSavedData: false,
-                    defaultPrintMarginTwips, options, cancellationToken, usePortablePrinterFonts, defaultPaperTwips: defaultPaperTwips);
+                    defaultPrintMarginTwips, options, cancellationToken, usePortablePrinterFonts, defaultPaperTwips: defaultPaperTwips,
+                    expandOnDemandSubreports: expandOnDemandSubreports);
                 return result with {
                     Definition = report.Definition,
                     Fingerprint = Fingerprint(compound, result.DefinitionSha256, cancellationToken),

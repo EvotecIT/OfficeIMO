@@ -87,13 +87,14 @@ public static partial class CrystalReport {
     internal static (ReportDocument Definition, DataTable? SavedData) LoadReport(Stream source, byte[]? formatKey,
         bool useSavedData, int defaultPrintMarginTwips, LegacyImportLimits? limits = null,
         CancellationToken cancellationToken = default, bool usePortablePrinterFonts = false,
-        (int Width, int Height)? defaultPaperTwips = null) =>
+        (int Width, int Height)? defaultPaperTwips = null, bool expandOnDemandSubreports = false) =>
         ReadFromCompound(source, limits, "crystal-report-definition", cancellationToken, (compound, settings) => {
             var (data, inspectedRecords) = ReadRootDefinition(compound, formatKey, settings, cancellationToken);
             var (catalog, decodedBytes, _) = ReadSavedCatalog(compound, data, ref inspectedRecords, formatKey, settings, cancellationToken,
                 allowUnsupportedLayout: !useSavedData);
             var report = CompileReport(compound, data, catalog, decodedBytes, inspectedRecords, formatKey, useSavedData,
-                defaultPrintMarginTwips, settings, cancellationToken, usePortablePrinterFonts, defaultPaperTwips: defaultPaperTwips);
+                defaultPrintMarginTwips, settings, cancellationToken, usePortablePrinterFonts, defaultPaperTwips: defaultPaperTwips,
+                expandOnDemandSubreports: expandOnDemandSubreports);
             return (report.Definition, report.SavedData);
         });
 
@@ -122,7 +123,8 @@ public static partial class CrystalReport {
         CrystalSavedIndexCatalog? catalog, int decodedBytes, int inspectedRecords, byte[]? formatKey, bool useSavedData, int defaultPrintMarginTwips,
         LegacyImportLimits settings, CancellationToken cancellationToken, bool usePortablePrinterFonts,
         CrystalSubreportInvocation? invocation = null, ReportDataset? childInput = null, bool embeddedPlacement = false,
-        (int Width, int Height)? defaultPaperTwips = null, CrystalPrintResources.PixelBudget? pixels = null) {
+        (int Width, int Height)? defaultPaperTwips = null, CrystalPrintResources.PixelBudget? pixels = null,
+        bool expandOnDemandSubreports = false) {
         string prefix = invocation is null ? string.Empty : ChildStreamPrefix(invocation.Subdocument);
         // A report without saved records cannot be fixed by a key, so the missing data is reported first.
         if (catalog is null && useSavedData) {
@@ -134,6 +136,7 @@ public static partial class CrystalReport {
 
         IReadOnlyList<CrystalSubreportInvocation>? rootInvocations = null;
         ReportLinkedDataPlan? linkedData = null;
+        Func<ReportLinkedDataPlan>? expandLinks = null;
         var childDefinitions = new Dictionary<int, byte[]>();
         Func<IReadOnlyList<CrystalSubreportInvocation>>? loadRootInvocations = invocation is null ? ReadRootInvocations : null;
         IReadOnlyList<CrystalDatabaseField> fields = catalog is null
@@ -197,7 +200,15 @@ public static partial class CrystalReport {
             if (compiled.SharedNumber is { Role: SharedNumberRole.Update } && !embeddedPlacement) {
                 throw new ReportException("CRYSTAL_PRINT_UNSUPPORTED", "Contents", "The shared total requires its parent report.");
             }
-            if (rootInvocations?.FirstOrDefault(item => item.IsOnDemand || (item.Links.Count == 0 && (linkedData is not null
+            if (expandLinks is not null) {
+                try {
+                    linkedData = expandLinks();
+                } catch (ReportException error) when (error.Code != CrystalDefinitionPayload.FormatKeyRequiredCode) {
+                    throw new ReportException("CRYSTAL_PRINT_UNSUPPORTED", error.Location, error.Message, error);
+                }
+            }
+            if (rootInvocations?.FirstOrDefault(item => (item.IsOnDemand && !expandOnDemandSubreports)
+                || (item.Links.Count == 0 && (linkedData is not null
                 || item.Site.Band is not (ReportBandKind.ReportHeader or ReportBandKind.PageHeader or ReportBandKind.ReportFooter)))) is { } unlinked) {
                 string kind = unlinked.IsOnDemand ? "on-demand subreport" : "unlinked subreport";
                 throw new ReportException("CRYSTAL_PRINT_UNSUPPORTED", "Contents",
@@ -262,14 +273,20 @@ public static partial class CrystalReport {
         IReadOnlyList<CrystalSubreportInvocation> ReadRootInvocations() {
             if (rootInvocations is not null) return rootInvocations;
             try {
-                linkedData = CrystalSubreportReader.ReadRootData(data, id => {
+                var compileLinks = CrystalSubreportReader.ReadRootData(data, id => {
                     if (!childDefinitions.TryGetValue(id, out byte[]? child)) {
                         child = ReadChildDefinition(compound, id, formatKey, settings,
                             ref inspectedRecords, ref decodedBytes, cancellationToken);
                         childDefinitions.Add(id, child);
                     }
                     return child;
-                }, settings, cancellationToken, out var invocations);
+                }, settings, cancellationToken, out var invocations, expandOnDemandSubreports);
+                // Keep mandatory link checks in the data reader. A bad optional
+                // child can block only presentation, even when expansion is on.
+                if (expandOnDemandSubreports && invocations.Any(item => item.IsOnDemand && item.Links.Count != 0))
+                    expandLinks = compileLinks;
+                else
+                    linkedData = compileLinks?.Invoke();
                 rootInvocations = invocations;
                 return invocations;
             } catch (ReportException exception) when (exception.Code != CrystalDefinitionPayload.FormatKeyRequiredCode) {
