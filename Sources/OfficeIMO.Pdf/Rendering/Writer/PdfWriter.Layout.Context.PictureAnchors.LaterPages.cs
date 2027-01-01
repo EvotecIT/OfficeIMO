@@ -44,10 +44,20 @@ internal static partial class PdfWriter {
 
         /// <summary>The same for lines that are made already, from the first one that goes on the page in use.</summary>
         private int? CountCharactersOnPage(List<List<RichSeg>> lines, List<double> heights, int first, PdfParagraphStyle style, double top, HashSet<int>? pageStarts = null) {
-            double room = top - FootnoteBodyBottom, used = 0D;
+            double bottom = FootnoteBodyBottom, used = 0D;
+            bool notes = HasPageFootnotes;
             int take = 0;
             for (int line = first; line < lines.Count && pageStarts?.Contains(line) != true; line++, take++) {
-                if (used + GetTextLineFitHeight(lines[line], heights[line], line == lines.Count - 1, ((RichLine)lines[line]).FragmentTopGap) > room) break;
+                double fitHeight = notes && !currentOpts.LineSpaceMayRunIntoFootnotes ? heights[line]
+                    : GetTextLineFitHeight(lines[line], heights[line], line == lines.Count - 1, ((RichLine)lines[line]).FragmentTopGap);
+                if (used + fitHeight > top - bottom) break;
+                // The note of a line takes room from the lines below it. A line without room for its note goes on the next page with it.
+                if (HasUnscheduledFootnote(lines[line])) {
+                    if (!TryReserveFootnotes(lines.Skip(first).Take(take + 1).SelectMany(item => item), top - used - heights[line], commit: false,
+                        out double noteHeight, mayLeaveNotes: false)) break;
+                    bottom = Math.Max(bottom, currentOpts.MarginBottom.ToPoints() + noteHeight);
+                    notes = true;
+                }
                 used += heights[line];
             }
             if (first + take == lines.Count) return null;

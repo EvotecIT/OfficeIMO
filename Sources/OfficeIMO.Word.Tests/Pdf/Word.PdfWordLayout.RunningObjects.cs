@@ -122,17 +122,41 @@ public sealed partial class WordPdfWordLayoutTests {
         using WordDocument document = Load(Exact("END", 20D, "<w:widowControl w:val=\"0\"/>", "<w:r><w:t>N1</w:t><w:br/></w:r>" + Picture(0D) + Picture(300D) +
             "<w:r><w:t>N2</w:t><w:br/></w:r>" + string.Concat(Enumerable.Range(3, 38).Select(line => $"<w:r><w:t>N{line}</w:t><w:br/></w:r>")) + Picture(0D)),
             Paragraph("HEAD", 240, AnchoredPicture(530D, 740D, 0D, 20D, wrap, 0)));
-        document.Paragraphs[0].AddFootnote("NOTE");
-        WordPartXml.EditBody(document, body => {
-            var note = body.Descendants<DocumentFormat.OpenXml.Wordprocessing.FootnoteReference>().Single().Parent!;
-            note.Remove();
-            body.Descendants<DocumentFormat.OpenXml.Wordprocessing.Text>().Single(text => text.Text == "N2").Parent!.InsertBeforeSelf(note);
-        });
+        AddFootnoteAt(document, "N2", "NOTE");
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
             .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         // The header has a picture of its own on every page.
         Assert.Equal(new[] { 1, 3, 1, 1, 1, 2 }, pdf.GetPages().Select(page => page.GetImages().Count()));
         Assert.Equal(36D + 50D, pdf.GetPage(2).GetWords().Single(word => word.Text == "N3").Letters[0].StartBaseLine.X, 0.1D);
+    }
+
+    // A footnote takes room from the lines below its reference. A picture whose line goes on the next page for that goes with it.
+    // Without notes a page has 38 lines.
+    [Theory]
+    [InlineData(5, 34, 1, 1)]
+    [InlineData(5, 38, 1, 2)]
+    [InlineData(5, 34, 12, 2)]
+    [InlineData(35, 38, 4, 2)]
+    [InlineData(43, 76, 1, 3)]
+    [InlineData(43, 72, 12, 3)]
+    public void SaveAsPdf_PictureGoesWithItsLineWhenAFootnoteTakesTheRoom(int reference, int anchor, int noteLines, int expected) {
+        string picture = "<w:r>" + AnchoredPicture(50D, 20D, 300D, 0D, "<wp:wrapSquare wrapText=\"bothSides\"/>", 0) + "</w:r>";
+        using WordDocument document = Load(Exact("N120", 20D, "<w:widowControl w:val=\"0\"/>",
+            string.Concat(Enumerable.Range(1, 119).Select(line => (line == anchor ? picture : null) + $"<w:r><w:t>N{line}</w:t></w:r><w:r><w:br/></w:r>"))));
+        AddFootnoteAt(document, "N" + reference, string.Join("\n", Enumerable.Repeat("NOTE", noteLines)));
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        Assert.Equal(expected, Assert.Single(pdf.GetPages(), page => page.GetWords().Any(word => word.Text == "N" + anchor)).Number);
+        Assert.Equal(new[] { expected }, pdf.GetPages().SelectMany(page => page.GetImages().Select(_ => page.Number)));
+    }
+
+    private static void AddFootnoteAt(WordDocument document, string word, string note) {
+        document.Paragraphs[0].AddFootnote(note);
+        WordPartXml.EditBody(document, body => {
+            var reference = body.Descendants<DocumentFormat.OpenXml.Wordprocessing.FootnoteReference>().Single().Parent!;
+            reference.Remove();
+            body.Descendants<DocumentFormat.OpenXml.Wordprocessing.Text>().Single(text => text.Text == word).Parent!.InsertBeforeSelf(reference);
+        });
     }
 
     // A content control in a frame's line leaves the frame where it stands, and the text that follows goes on without it.
