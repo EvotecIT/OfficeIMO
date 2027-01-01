@@ -29,6 +29,8 @@ internal static partial class TableDetector {
         internal double FontSize { get; }
         internal List<NumberPiece> Words { get; }
         internal List<NumberPiece> Phrases { get; }
+        /// <summary>Where the text starts that was left out because it stands beside the region.</summary>
+        internal double BesideFrom { get; init; } = double.PositiveInfinity;
 
         internal bool Crosses(double x) => Phrases.Exists(phrase => phrase.From < x - LatticeAxisTolerance && phrase.To > x + LatticeAxisTolerance);
 

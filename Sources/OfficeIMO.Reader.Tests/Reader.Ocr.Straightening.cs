@@ -141,6 +141,26 @@ public sealed class ReaderOcrStraighteningTests {
     }
 
     [Fact]
+    public async Task ALimitThatKeepsTheOriginalFromBeingReadTooIsReported() {
+        byte[] scan = OcrScanFixture.Rotate(OcrScanFixture.CreatePage(), 5D).ToBytes(OfficeImageExportFormat.Png);
+        var sent = new List<byte[]>();
+        var engine = new DelegateOcrEngine("fixture", (request, _) => {
+            sent.Add(request.Payload);
+            return Task.FromResult(new OcrResult());
+        });
+        await Read(scan).ApplyOcrAsync(engine);
+        Assert.Equal(2, sent.Count);
+        long straightened = sent[0].LongLength;
+
+        OfficeDocumentOcrExecutionResult result = await Read(scan).ApplyOcrAsync(engine,
+            new OfficeDocumentOcrExecutionOptions { MaxTotalInputBytes = Math.Max(straightened, scan.LongLength) });
+
+        Assert.Equal(3, sent.Count);
+        Assert.Contains(result.Diagnostics, static item => item.Code == "ocr-image-straightened");
+        Assert.Contains(result.Diagnostics, static item => item.Code == "ocr-straightening-limit");
+    }
+
+    [Fact]
     public async Task InputLimitsCoverTheStraightenedScan() {
         byte[] scan = OcrScanFixture.Rotate(OcrScanFixture.CreatePage(), 5D).ToBytes(OfficeImageExportFormat.Jpeg, new OfficeRasterEncodingOptions { Jpeg = { Quality = 5 } });
         var reader = new OcrScanFixture { ReadsEverything = true };

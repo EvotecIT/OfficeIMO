@@ -31,8 +31,11 @@ public sealed partial class PdfTextTableBoundaryTests {
     public void LongNumberIsAnAxisOnlyWhenAllItsMarksAreWhole(string number, int tables) =>
         Assert.Equal(tables, Assert.Single(Read(Cells("Pump|" + number + ";Tank|7740215583106;Valve|5518840273391;Pipe|9036617245528"))).Tables.Count);
 
-    [Fact]
-    public void TextBesideTheRowsAddedToAListStaysOutside() {
+    [Theory]
+    [InlineData(450)]
+    // The longest line of the list ends further to the right.
+    [InlineData(340)]
+    public void TextBesideTheRowsAddedToAListStaysOutside(double beside) {
         (string Name, string[] Lines)[] entries = {
             ("AB", new[] { "First meaning" }), ("CDE", new[] { "A longer meaning that needs all of the room", "it has and then goes on below", "until the text comes to its end" }), ("FG", new[] { "Third meaning" }), ("HI", new[] { "Fourth meaning" }),
             ("JKL", new[] { "Another one that is too long for the line it", "starts on and wraps to the next" }),
@@ -45,7 +48,7 @@ public sealed partial class PdfTextTableBoundaryTests {
             foreach (string line in lines) { Text(content, 140, y, line); y -= 11.5; }
             y -= 4.5;
         }
-        Text(content, 450, 700, "Kept apart");
+        Text(content, beside, 700, "Kept apart");
 
         PdfLogicalTable table = Assert.Single(Assert.Single(Read(content.ToString())).Tables);
 
@@ -63,6 +66,21 @@ public sealed partial class PdfTextTableBoundaryTests {
         for (int row = 0; row < rows.Length; row++) Row(content, 700 - row * 16, rows[row]);
 
         Assert.Equal(rows, Assert.Single(Assert.Single(Read(content.ToString())).Tables).Rows.Select(static row => row.ToArray()));
+    }
+
+    [Fact]
+    public void RowsOfTheNextTableStayOutOfTheOneAbove() {
+        var content = new StringBuilder();
+        foreach (double y in new[] { 724D, 704D, 642D, 626D, 606D, 590D, 574D }) Fill(content, 72, y, 468, 0.5);
+        string[][] upper = { new[] { "Amounts", "North", "South" }, new[] { "Sales", "1,250", "1,125" }, new[] { "Goods", "740", "698" }, new[] { "Result", "210", "140" } };
+        string[][] lower = { new[] { "Rent", "90", "85" }, new[] { "Wages", "110", "102" }, new[] { "Travel", "30", "28" } };
+        double[] upperLines = { 712, 696, 680, 648 }, lowerLines = { 616, 600, 584 };
+        for (int row = 0; row < upper.Length; row++) Row(content, upperLines[row], upper[row]);
+        for (int row = 0; row < lower.Length; row++) Row(content, lowerLines[row], lower[row]);
+
+        IReadOnlyList<PdfLogicalTable> tables = Assert.Single(Read(content.ToString())).Tables;
+
+        Assert.Equal(new[] { upper, lower }, tables.Select(static table => table.Rows.Select(static row => row.ToArray()).ToArray()));
     }
 
     [Fact]

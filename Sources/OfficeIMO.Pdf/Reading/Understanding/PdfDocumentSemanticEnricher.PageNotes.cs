@@ -31,7 +31,7 @@ internal static partial class PdfDocumentSemanticEnricher {
             PdfTaggedNoteSource[] linked = BuildTaggedNoteSources(readPage, pages[pageIndex], taggedNotes, budget);
             TaggedPageNotes tagged = linked.Length == 0 ? TaggedPageNotes.None
                 : new TaggedPageNotes(linked, elements[pageIndex], pageNumber, readPage, taggedRoles, budget);
-            var page = new NotePage(elements[pageIndex], tableCandidates[pageIndex], bodySize, budget);
+            var page = new NotePage(readPage, elements[pageIndex], tableCandidates[pageIndex], bodySize, budget);
             List<PageNoteBlock> blocks = readPage.RotationDegrees % 360 == 0 ? page.FindBlocks(previous, last) : new List<PageNoteBlock>();
             if (blocks.Count == 0) {
                 if (page.HasText) previous = null;
@@ -193,17 +193,21 @@ internal static partial class PdfDocumentSemanticEnricher {
     }
 
     private sealed class NotePage {
+        // The running text at the foot of a page keeps to the last part of its height.
+        private const double PageFootStart = 0.85D;
         private static readonly char[] MarkSeparators = { ',', ';', ' ', '\u00A0' };
         private readonly PdfUnderstandingWorkBudget _budget;
         private readonly double _documentTextSize;
+        private readonly PdfReadPage _page;
         // Top to bottom.
         private NoteLine[] _lines;
         private readonly Dictionary<string, List<NoteReference>> _references = new(StringComparer.Ordinal);
         private readonly HashSet<NoteReference> _claimed = new();
 
-        internal NotePage(List<PdfUnderstandingSemanticElement> elements, IReadOnlyList<PdfUnderstandingTableCandidate> tables, double documentTextSize, PdfUnderstandingWorkBudget budget) {
+        internal NotePage(PdfReadPage page, List<PdfUnderstandingSemanticElement> elements, IReadOnlyList<PdfUnderstandingTableCandidate> tables, double documentTextSize, PdfUnderstandingWorkBudget budget) {
             _budget = budget;
             _documentTextSize = documentTextSize;
+            _page = page;
             HashSet<PdfUnderstandingLine>? tableLines = tables.Count == 0 ? null
                 : new HashSet<PdfUnderstandingLine>(tables.SelectMany(static table => table.SourceLines));
             var lines = new List<NoteLine>();
@@ -554,7 +558,9 @@ internal static partial class PdfDocumentSemanticEnricher {
         }
 
         private bool IsPageFoot(int index, int maximumCharacters) {
-            double y = _lines[index].Y;
+            NoteLine first = _lines[index];
+            double y = first.Y;
+            if (_page.TransformBoundsToVisual(first.Left, y, first.Right, y + first.Size).Bottom < _page.GetInteractionPageSize().Height * PageFootStart) return false;
             int characters = 0;
             for (; index < _lines.Length; index++) {
                 NoteLine line = _lines[index];

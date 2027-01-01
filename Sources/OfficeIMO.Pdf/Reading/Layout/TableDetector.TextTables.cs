@@ -188,9 +188,9 @@ internal static partial class TableDetector {
         double pitch = fontSize * 1.3D;
         for (int index = 1; index < known.Count; index++) pitch = Math.Max(pitch, known[index - 1].Y - known[index].Y);
         pitch = Math.Min(pitch, fontSize * 3D) * 1.25D;
-        // Text that starts past the right end of the list is beside it.
+        // Text that starts past the right end of the list is beside it, and so is text far behind the meaning on a line added to it.
         List<RegionLine> page = TakeRegion(lines, x[0] - fontSize * 0.3D, double.MaxValue, double.MinValue, double.MaxValue, context)
-            .ConvertAll(line => TakePhrases(line, x[2]));
+            .ConvertAll(line => TakePhrases(line, x[1], x[2], line.Y > known[0].Y + 0.5D || line.Y < known[known.Count - 1].Y - 0.5D ? line.FontSize * 4D : double.MaxValue));
         int first = page.FindIndex(line => line.Y <= known[0].Y + 0.5D), last = page.FindLastIndex(line => line.Y >= known[known.Count - 1].Y - 0.5D);
         if (first < 0 || last < first) return null;
         int top = first, bottom = last;
@@ -214,10 +214,13 @@ internal static partial class TableDetector {
         }
     }
 
-    /// <summary>The line without the phrases that start to the right of a limit, unless none is left of it.</summary>
-    private static RegionLine TakePhrases(RegionLine line, double right) {
+    /// <summary>The line without the phrases that start to the right of a limit, or after a wide gap in the last column, unless none is left.</summary>
+    private static RegionLine TakePhrases(RegionLine line, double lastColumn, double right, double widestGap) {
         int beside = line.Phrases.FindIndex(phrase => phrase.From > right);
-        return beside < 1 ? line : new RegionLine(line.Y, line.FontSize, line.Words.FindAll(word => word.From < line.Phrases[beside].From));
+        for (int index = 1; index < (beside < 0 ? line.Phrases.Count : beside); index++) {
+            if (line.Phrases[index - 1].From >= lastColumn && line.Phrases[index].From - line.Phrases[index - 1].To > widestGap) beside = index;
+        }
+        return beside < 1 ? line : new RegionLine(line.Y, line.FontSize, line.Words.FindAll(word => word.From < line.Phrases[beside].From)) { BesideFrom = line.Phrases[beside].From };
     }
 
     private static PdfStructuredTable? ReadList(List<RegionLine> lines, double[] x, PdfPageTableCandidates candidates) {
@@ -235,7 +238,14 @@ internal static partial class TableDetector {
         }
         y.Add(lines[lines.Count - 1].Y - lines[lines.Count - 1].FontSize * 0.3D);
         if (rows.Count < 2) return null;
-        return BuildFromRows(rows, columns, y, candidates);
+        // A longer line of the list can reach below text that stands beside another one.
+        List<PdfTextSpan> spans = candidates.GetLatticeSpans();
+        List<RegionLine> cut = lines.FindAll(line => line.BesideFrom < right);
+        if (cut.Count > 0) {
+            candidates.Context.ConsumeWork((long)spans.Count * cut.Count);
+            spans = spans.FindAll(span => !cut.Exists(line => span.X >= line.BesideFrom - 0.5D && Math.Abs(span.Y - line.Y) <= line.FontSize * 0.5D));
+        }
+        return BuildFromRows(rows, columns, y, candidates, spans);
     }
 
     // Two texts that start below each other are found on any page. Few of them show no columns, unless they hold figures or

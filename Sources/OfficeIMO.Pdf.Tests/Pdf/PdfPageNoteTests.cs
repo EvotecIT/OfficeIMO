@@ -224,6 +224,8 @@ public sealed class PdfPageNoteTests {
         { "small print without a mark", Body(700, "^1") + Lines(50, 100, 7, 9, "All rights reserved. No part of this report may be copied or", "sent to others without the consent of the committee.") },
         { "text of the size of the body", Body(700, "^1") + Lines(50, 100, 11, 14, "^1The committee repeats here what it said above.") },
         { "a remark with body text below it", Body(700, "^1") + Lines(50, 500, 8, 10, "^1The committee explains the figure here.") + Body(400) },
+        { "a remark with two lines of body text below it", Body(700, "^1") + Lines(50, 500, 8, 10, "^1The committee explains the figure here.")
+            + Lines(50, 400, 11, 14, "The next year starts with a new count of", "the members of all offices.") },
         { "a list of sources", Body(700, "^1") + Lines(50, 300, 8, 10, "^1Annual report of the committee.", "^2Report of the first office.",
             "^3Report of the second office.", "^4Report of the third office.", "^5Report of the fourth office.") },
         { "the footer of the page", Body(700, "^2") + Lines(50, 40, 8, 10, "3 Annual report") },

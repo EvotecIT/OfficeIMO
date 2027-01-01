@@ -19,7 +19,7 @@ internal sealed class OcrStraightenedResult {
     /// <summary>The geometry of the straightened picture, or null when the engine got the picture as it was.</summary>
     internal OfficeScanProcessingReport? Report { get; }
     internal int ClockwiseTurns { get; }
-    /// <summary>A limit kept the picture from being straightened, or from being straightened as far as its text asks for.</summary>
+    /// <summary>A limit kept the picture from being straightened as far as its text asks for, or the original from being read too.</summary>
     internal bool ExceedsLimits { get; }
 
     internal string? Describe() => Report == null ? null : string.Format(System.Globalization.CultureInfo.InvariantCulture,
@@ -140,7 +140,11 @@ internal sealed class OcrStraightening {
             }
         }
         // The engine can fail on a changed picture for reasons of its own, so the original one gets its chance.
-        if (picture == null || knownTurns > 0 || !TryReserveBytes(request.Payload.LongLength)) return First();
+        if (picture == null || knownTurns > 0) return First();
+        if (!TryReserveBytes(request.Payload.LongLength)) {
+            exceedsLimits = true;
+            return First();
+        }
         OcrResult? original = await TryRecognizeAsync(request, cancellationToken).ConfigureAwait(false);
         return original != null && GetRecognizedAmount(original) > GetRecognizedAmount(result) ? new OcrStraightenedResult(original, request, exceedsLimits) : First();
 

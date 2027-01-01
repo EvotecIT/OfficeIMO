@@ -232,18 +232,19 @@ internal static partial class TableDetector {
             rows.Insert(0, row);
             y.Insert(0, index == 0 ? row[0].Y + row[0].FontSize : (row[0].Middle + rowsAbove[index - 1][rowsAbove[index - 1].Count - 1].Middle) / 2D);
         }
-        AddRowsBelow(rows, y, lines, x, inside, fontSize, context);
+        AddRowsBelow(rows, y, lines, x, inside, fontSize, horizontals, context);
         if (rows.Count < 2) return null;
         return BuildFromRows(rows, x, y, candidates);
     }
 
     /// <summary>
     /// The last rule can stand above the last rows, such as the sums. They go on below it as far apart as the rows above are,
-    /// each with a label and figures in the columns. A wrapped label takes the lines that follow more closely.
+    /// each with a label and figures in the columns. A wrapped label takes the lines that follow more closely. Another rule
+    /// across all columns ends them, as the table below starts there.
     /// </summary>
     private static void AddRowsBelow(List<List<RegionLine>> rows, List<double> y, List<RegionLine> lines, double[] x, List<RegionLine> inside, double fontSize,
-        PdfUnderstandingPageContext context) {
-        double leading = double.MaxValue, pitch = 0D;
+        List<PdfTableRuling> horizontals, PdfUnderstandingPageContext context) {
+        double leading = double.MaxValue, pitch = 0D, end = double.MinValue;
         for (int index = 1; index < inside.Count; index++) {
             double distance = inside[index - 1].Y - inside[index].Y;
             leading = Math.Min(leading, distance);
@@ -251,7 +252,13 @@ internal static partial class TableDetector {
         }
         RegionLine above = inside[inside.Count - 1];
         List<RegionLine>? row = null;
-        foreach (RegionLine line in TakeRegion(lines, x[0] - RowRuleEndTolerance, x[x.Length - 1], double.MinValue, y[y.Count - 1], context)) {
+        double bottom = y[y.Count - 1];
+        context.ConsumeWork(horizontals.Count);
+        foreach (PdfTableRuling rule in horizontals) {
+            // The two lines of a double rule are one boundary.
+            if (rule.Top <= bottom - LatticeMinimumCellSize && rule.Left <= x[0] + RowRuleEndTolerance && rule.Right >= x[x.Length - 1] - RowRuleEndTolerance) end = Math.Max(end, rule.Top);
+        }
+        foreach (RegionLine line in TakeRegion(lines, x[0] - RowRuleEndTolerance, x[x.Length - 1], end, bottom, context)) {
             double distance = above.Y - line.Y;
             context.ConsumeWork(line.Words.Count + x.Length);
             if (distance > pitch * 1.1D || Math.Abs(line.FontSize - fontSize) > fontSize * 0.1D || line.CrossesAny(x)) break;
@@ -322,7 +329,7 @@ internal static partial class TableDetector {
     }
 
     /// <summary>Builds the table as if rules parted its rows and columns, except where a text runs across a column.</summary>
-    private static PdfStructuredTable? BuildFromRows(List<List<RegionLine>> rows, double[] x, List<double> y, PdfPageTableCandidates candidates) {
+    private static PdfStructuredTable? BuildFromRows(List<List<RegionLine>> rows, double[] x, List<double> y, PdfPageTableCandidates candidates, List<PdfTextSpan>? spans = null) {
         PdfUnderstandingPageContext context = candidates.Context;
         var ruled = y.Select(level => CreateSegment(horizontal: true, level, x[0], x[x.Length - 1])).ToList();
         var dividers = new List<PdfTableRuling>();
@@ -333,7 +340,7 @@ internal static partial class TableDetector {
                 dividers.Add(CreateSegment(horizontal: false, x[column], y[row + 1], y[row]));
             }
         }
-        return BuildLatticeTable(candidates.GetLatticeSpans(), x, y.ToArray(), dividers, ruled, inSeries: true, context, rowsAreKnown: true);
+        return BuildLatticeTable(spans ?? candidates.GetLatticeSpans(), x, y.ToArray(), dividers, ruled, inSeries: true, context, rowsAreKnown: true);
     }
 
     // The first cell of a table that goes on from the page before can hold several lines without a name beside them.
