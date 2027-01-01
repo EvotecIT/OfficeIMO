@@ -184,6 +184,34 @@ public partial class DrawingTests {
         }
     }
 
+    [Theory]
+    [InlineData("downArrow", 0D, 28D)]
+    [InlineData("upArrow", 28D, 0D)]
+    [InlineData("rightArrow", 0D, 0D)]
+    public void DiagramDrawing_KeepsArrowTextWhereTheHeadIsAsWideAsTheShaft(string arrow, double top, double bottom) {
+        XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main", dsp = "http://schemas.microsoft.com/office/drawing/2008/diagram";
+        string item = ItemNode.Replace("type=\"rect\"/>", $"type=\"{arrow}\"><dgm:adjLst><dgm:adj idx=\"1\" val=\"0.7\"/><dgm:adj idx=\"2\" val=\"0.4\"/></dgm:adjLst></dgm:shape>");
+
+        Assert.True(OfficeDiagramLayoutDrawing.TryCreate(DiagramData(new[] { "One" }), Definition("lin", "", "", item), null, null, 200D, 100D, "Arial", null, out XDocument drawing, out string? reason), reason);
+
+        double Read(XElement transform, string element, string name) => Math.Round((double)transform.Element(a + element)!.Attribute(name)! / 12700D, 1);
+        XElement shape = Assert.Single(drawing.Descendants(a + "xfrm")), text = Assert.Single(drawing.Descendants(dsp + "txXfrm"));
+        double height = Read(shape, "ext", "cy"), width = Read(shape, "ext", "cx");
+        Assert.Equal((200D, 100D), (width, height));
+        if (arrow == "rightArrow") Assert.Equal((0D, 15D, 172D, 70D), (Read(text, "off", "x"), Read(text, "off", "y"), Read(text, "ext", "cx"), Read(text, "ext", "cy")));
+        else Assert.Equal((30D, top, 140D, 100D - top - bottom), (Read(text, "off", "x"), Read(text, "off", "y"), Read(text, "ext", "cx"), Read(text, "ext", "cy")));
+    }
+
+    [Fact]
+    public void DiagramDrawing_DrawsConnectorsWithoutAStyleWithTheSecondLineOfTheTheme() {
+        XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+        string connector = "<dgm:forEach axis=\"followSib\" ptType=\"sibTrans\" cnt=\"1\"><dgm:layoutNode name=\"line\"><dgm:alg type=\"conn\"><dgm:param type=\"dim\" val=\"1D\"/><dgm:param type=\"endSty\" val=\"noArr\"/></dgm:alg><dgm:shape type=\"conn\"/><dgm:presOf/></dgm:layoutNode></dgm:forEach>";
+
+        Assert.True(OfficeDiagramLayoutDrawing.TryCreate(DiagramData(new[] { "One", "Two" }), Definition("lin", "", "", ItemNode + connector), null, null, 300D, 100D, "Arial", null, out XDocument drawing, out string? reason), reason);
+
+        Assert.Equal(new[] { "2", "2", "2" }, drawing.Descendants(a + "lnRef").Select(line => (string?)line.Attribute("idx")));
+    }
+
     private static XElement ThreeTexts(string constraints) {
         string items = string.Concat(new[] { "a", "b", "c" }.Select((name, index) => $"<dgm:forEach axis=\"ch\" ptType=\"node\" st=\"{index + 1}\" cnt=\"1\"><dgm:layoutNode name=\"{name}\"><dgm:alg type=\"tx\"/><dgm:shape type=\"rect\"/><dgm:presOf axis=\"self\"/></dgm:layoutNode></dgm:forEach>"));
         return XElement.Parse($"<dgm:layoutDef {DiagramNamespaces}><dgm:layoutNode name=\"root\"><dgm:alg type=\"lin\"/><dgm:shape/><dgm:presOf/><dgm:constrLst>{constraints}</dgm:constrLst>{items}</dgm:layoutNode></dgm:layoutDef>");

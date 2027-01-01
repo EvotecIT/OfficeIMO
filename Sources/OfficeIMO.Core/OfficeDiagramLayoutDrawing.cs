@@ -137,7 +137,7 @@ internal sealed class OfficeDiagramLayoutDrawing {
         XElement? style = _styles.TryGetValue(label, out XElement? given) ? given.Element(Dgm + "style") : null, colors = _colors.TryGetValue(label, out XElement? set) ? set : null;
         XElement? fill = Pick(colors?.Element(Dgm + "fillClrLst"), index, count), outline = Pick(colors?.Element(Dgm + "linClrLst"), index, count), text = Pick(colors?.Element(Dgm + "txFillClrLst"), index, count);
         // A label without colours has those of the style.
-        XElement lineReference = Reference(style, "lnRef", line ? "1" : "2", outline ?? Scheme("accent1")), fillReference = Reference(style, "fillRef", "1", fill ?? Scheme("accent1"));
+        XElement lineReference = Reference(style, "lnRef", "2", outline ?? Scheme("accent1")), fillReference = Reference(style, "fillRef", "1", fill ?? Scheme("accent1"));
         XElement effectReference = Reference(style, "effectRef", "0", fill ?? Scheme("accent1")), fontReference = Reference(style, "fontRef", "minor", text);
         if (fontReference.IsEmpty && (colors == null || style == null)) fontReference.Add(Scheme(line ? "tx1" : "lt1"));
         string preset = shape.Preset ?? (string?)node.Shape?.Attribute("type") ?? "rect";
