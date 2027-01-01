@@ -83,6 +83,20 @@ public sealed class ArchiveReaderFormatTests {
     }
 
     [Fact]
+    public void AMemberWithAnUnknownNameTakesNoChunksFromTheDocuments() {
+        byte[] archive = TarArchiveTests.Write(new[] {
+            ArchiveWriteEntry.File("README", Encoding.UTF8.GetBytes("unnamed")),
+            ArchiveWriteEntry.File("z.txt", Encoding.UTF8.GetBytes("named document"))
+        });
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddArchiveHandler().Build();
+
+        OfficeDocumentReadResult result = reader.ReadDocument(archive, "documents.tar", new ReaderOptions { ResourceLimits = new ReaderResourceLimits { MaxChunks = 2 } });
+
+        Assert.Equal("named document", Assert.Single(result.Chunks).Text);
+        Assert.Contains(result.Diagnostics, static item => item.Location?.Path == "documents.tar::README");
+    }
+
+    [Fact]
     public void TarReaderReservesTheSharedSelectionBeforeTheFirstChunk() {
         byte[] text = Encoding.UTF8.GetBytes("selected document");
         byte[] archive = TarArchiveTests.Write(new[] {

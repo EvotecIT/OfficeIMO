@@ -75,10 +75,11 @@ internal static partial class DocumentReaderEngine {
     }
 
     /// <summary>Text named like an Office file is read as what it is. Without a structure of its own it is a delimited table
-    /// under an Excel name and plain text otherwise.</summary>
+    /// under an Excel name and plain text otherwise. Plain text under the name of a package stays the damaged file that it is.</summary>
     private static DetectionCandidate ResolveOfficeNamedText(DetectionCandidate content, ReaderDetectionResult name, byte[] prefix) {
         if (!HasOfficeExtension(name) || content.Kind is not (ReaderInputKind.Text or ReaderInputKind.Markdown or ReaderInputKind.Xml) ||
-            content.Confidence >= ReaderDetectionConfidence.Medium && content.Kind != ReaderInputKind.Markdown) return content;
+            content.Confidence >= ReaderDetectionConfidence.Medium && content.Kind != ReaderInputKind.Markdown ||
+            IsOfficePackageExtension(name.Extension) && IsPlainText(content.Kind)) return content;
         if (content.Kind != ReaderInputKind.Xml && name.ExtensionKind == ReaderInputKind.Excel && LooksDelimited(DecodeTextPrefix(prefix)!)) {
             return DetectionCandidate.Medium(ReaderInputKind.Csv, "text/csv", "text:delimited");
         }
