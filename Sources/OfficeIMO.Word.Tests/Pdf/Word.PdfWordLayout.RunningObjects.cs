@@ -104,4 +104,26 @@ public sealed partial class WordPdfWordLayoutTests {
         using PdfPigDocument pdf = Render(Exact("TOP", 20D, content: picture) + Exact("WORD", 20D, content: "<w:r><w:tab/><w:tab/><w:tab/><w:tab/><w:tab/></w:r>"));
         Assert.Equal(0D, (pdf.GetPage(1).GetWords().Single(word => word.Text == "WORD").Letters[0].StartBaseLine.X - 36D) % 36D, 0.1D);
     }
+
+    // Word underlines an inserted chart or shape like a word, also when its paragraph holds nothing else, and its line keeps the
+    // font's room below it.
+    [Theory]
+    [InlineData("<w:ins w:id=\"8\" w:author=\"A\">", "</w:ins>", "")]
+    [InlineData("", "", "<w:u w:val=\"single\"/>")]
+    public void SaveAsPdf_UnderlinedShapeAloneInItsParagraphHasItsLine(string open, string close, string format) {
+        string Body(bool marked, bool picture) => Exact("TOP", 20D) + "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\"/></w:pPr>" + (marked ? open : null) +
+            "<w:r><w:rPr><w:sz w:val=\"48\"/>" + (marked ? format : null) + "</w:rPr>" + (picture ? InlinePicture(0D) : LineShape) + "</w:r>" + (marked ? close : null) + "</w:p>" + Exact("AFTER", 20D);
+        (double Advance, int Rules) Measure(string body) {
+            using PdfPigDocument pdf = Render(body);
+            return (Baseline(pdf, "TOP") - Baseline(pdf, "AFTER"), HorizontalRules(pdf.GetPage(1)));
+        }
+        var shape = Measure(Body(true, false));
+        var inserted = Measure(Body(true, true));
+        Assert.Equal(inserted.Advance, shape.Advance, 0.1D);
+        Assert.True(shape.Advance > Measure(Body(false, false)).Advance + 1D);
+        Assert.Equal(1, shape.Rules);
+    }
+
+    private static string LineShape => Inline(0D, "<a:graphic><a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><wps:wsp><wps:cNvSpPr/><wps:spPr>" +
+        $"<a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"{Emus(101D)}\" cy=\"{Emus(BoxHeight)}\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val=\"00FF00\"/></a:solidFill><a:ln><a:noFill/></a:ln></wps:spPr><wps:bodyPr/></wps:wsp></a:graphicData></a:graphic>", 101D);
 }

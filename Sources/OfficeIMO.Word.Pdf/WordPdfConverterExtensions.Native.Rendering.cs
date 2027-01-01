@@ -221,7 +221,8 @@ namespace OfficeIMO.Word.Pdf {
             Dictionary<OfficeXmlNode, PdfCore.PdfTextRun> inlineObjects = CreateNativeInlineObjects(paragraph, runs, options, ref groupedImageCount,
                 GetNativeSectionTextWidth(paragraph.GetBodySection() ?? nativeDefaults.RunningContentSection, pdf.PageSize, options),
                 supported: !hasEquationContent &&
-                (inlineBoxes.Count > 0 || runs.Any(run => IsNativeRenderableTextRun(run, paragraph) && !string.IsNullOrEmpty(run.Text) || EnumerateNativeInlineGroups(run).Any())),
+                (inlineBoxes.Count > 0 || runs.Any(run => IsNativeRenderableTextRun(run, paragraph) && !string.IsNullOrEmpty(run.Text) || EnumerateNativeInlineGroups(run).Any() ||
+                    HasNativeDecoratedInlineObject(run, paragraph, nativeDefaults, nativeFontMap))),
                 () => MeasureNativePictureLines(paragraph, runs, nativeDefaults, nativeFontMap, labelled: marker is { Marker.Length: > 0 }), nativeFontMap,
                 layOutText: groupTextLayout);
             if (GetNativeChart(currentChartRun) is { } currentChart && inlineObjects.ContainsKey(currentChart.DrawingNode())) currentChartRun = null;
