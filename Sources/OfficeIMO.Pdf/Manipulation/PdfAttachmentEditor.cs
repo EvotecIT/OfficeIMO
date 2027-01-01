@@ -10,11 +10,23 @@ internal static class PdfAttachmentEditor {
         byte[] pdf,
         Action<PdfAttachmentEditSession> edit,
         PdfLoadOptions? readOptions = null,
-        long? maxDecodedAttachmentBytes = null, CancellationToken cancellationToken = default) {
+        long? maxDecodedAttachmentBytes = null, CancellationToken cancellationToken = default) =>
+        Edit(pdf, openedDocument: null, edit, readOptions, maxDecodedAttachmentBytes, cancellationToken);
+
+    /// <summary>Edits attachments; <paramref name="openedDocument"/>, when given, was opened from these bytes and read options and is not changed.</summary>
+    internal static PdfAttachmentEditResult Edit(
+        byte[] pdf,
+        PdfReadDocument? openedDocument,
+        Action<PdfAttachmentEditSession> edit,
+        PdfLoadOptions? readOptions,
+        long? maxDecodedAttachmentBytes,
+        CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         Guard.NotNull(pdf, nameof(pdf)); Guard.NotNull(edit, nameof(edit));
-        PdfMutationPlan plan = PdfMutationPlanner.RequireFullRewrite(pdf, PdfMutationOperation.ModifyAttachments, readOptions, cancellationToken: cancellationToken);
-        PdfReadDocument document = PdfReadDocument.Open(pdf, readOptions, cancellationToken);
+        PdfLoadOptions sourceReadOptions = PdfLoadOptions.Resolve(readOptions);
+        // The plan, the edit and the preservation check read the source once. The edit works on copies of its objects.
+        (PdfMutationPlan plan, PdfReadDocument document) = PdfMutationPlanner.RequireFullRewriteDocument(pdf, PdfMutationOperation.ModifyAttachments,
+            () => openedDocument ?? PdfReadDocument.Open(pdf, sourceReadOptions, cancellationToken), sourceReadOptions, cancellationToken: cancellationToken);
         IReadOnlyList<PdfExtractedAttachment> existing = maxDecodedAttachmentBytes.HasValue
             ? PdfAttachmentExtractor.ExtractAttachments(document, static _ => true, maxDecodedAttachmentBytes.Value,
                 maxDecodedBytesName: nameof(maxDecodedAttachmentBytes), cancellationToken: cancellationToken)
@@ -31,7 +43,7 @@ internal static class PdfAttachmentEditor {
                 projectedBytes += attachment.ByteLength;
             }
         }
-        long readLimit = PdfLoadOptions.Resolve(readOptions).Limits.MaxTotalAttachmentBytes;
+        long readLimit = sourceReadOptions.Limits.MaxTotalAttachmentBytes;
         bool callLimited = maxDecodedAttachmentBytes <= readLimit;
         var session = new PdfAttachmentEditSession(existing.Select(static attachment =>
             new PdfAttachmentEditSource(
@@ -52,26 +64,28 @@ internal static class PdfAttachmentEditor {
         IReadOnlyDictionary<string, string> retainedOriginalNames = session.RetainedOriginalNames;
         bool removedFileAttachmentAnnotations = false;
         PdfFileVersion writtenVersion = default;
-        byte[] output = PdfDocumentObjectGraphRewriter.Rewrite(pdf, readOptions, null, (objects, security) => {
+        byte[] output = PdfDocumentObjectGraphRewriter.Rewrite(pdf, document, sourceReadOptions, null, (objects, security) => {
             removedFileAttachmentAnnotations = RewriteAttachmentGraph(
                 objects, security, targetEntries, retainedOriginalNames, cancellationToken);
             return security.InfoObjectNumber.HasValue && objects.ContainsKey(security.InfoObjectNumber.Value) ? security.InfoObjectNumber : null;
-        }, captureFileVersion: version => writtenVersion = version, cancellationToken: cancellationToken);
+        }, forkSource: true, captureFileVersion: version => writtenVersion = version, cancellationToken: cancellationToken);
         PdfLoadOptions outputReadOptions = PdfLoadOptions.WithMinimumInputBytes(
-            PdfLoadOptions.Resolve(readOptions),
+            sourceReadOptions,
             output.LongLength);
-        IReadOnlyList<PdfAttachmentValidation> validations = Validate(output, target, outputReadOptions, cancellationToken);
-        ValidateAttachmentGraph(output, target.Length, outputReadOptions, cancellationToken);
+        // Every check after the edit reads the written bytes, which are parsed once for all of them.
+        PdfReadDocument written = PdfReadDocument.Open(output, outputReadOptions, cancellationToken);
+        IReadOnlyList<PdfAttachmentValidation> validations = Validate(written, target, cancellationToken);
+        ValidateAttachmentGraph(new PdfRewriteMarkerSource(output, outputReadOptions, written).Parse(cancellationToken).Map, target.Length, cancellationToken);
         if (validations.Any(static validation => !validation.IsValid)) throw new InvalidOperationException("PDF attachment post-save validation failed; the artifact was not returned.");
         var preservationOptions = new PdfRewritePreservationOptions {
             WriterFileVersion = writtenVersion,
-            OriginalReadOptions = readOptions,
+            OriginalReadOptions = sourceReadOptions,
             RewrittenReadOptions = outputReadOptions,
             PreserveAnnotations = !removedFileAttachmentAnnotations,
             PreserveEmbeddedFiles = false,
             PreserveRevisionStructure = false
         };
-        PdfRewritePreservationReport preservation = PdfRewritePreservation.AssertPreserved(pdf, output, preservationOptions, cancellationToken);
+        PdfRewritePreservationReport preservation = PdfRewritePreservation.AssertPreserved(pdf, document, output, written, preservationOptions, cancellationToken);
         return new PdfAttachmentEditResult(output, plan, preservation, validations, outputReadOptions);
     }
 
@@ -509,8 +523,7 @@ internal static class PdfAttachmentEditor {
         }
     }
 
-    private static void ValidateAttachmentGraph(byte[] pdf, int expectedCount, PdfLoadOptions? readOptions, CancellationToken cancellationToken) {
-        var (objects, _) = PdfSyntax.ParseObjects(pdf, readOptions, out _, out _, cancellationToken);
+    private static void ValidateAttachmentGraph(Dictionary<int, PdfIndirectObject> objects, int expectedCount, CancellationToken cancellationToken) {
         int embeddedStreams = 0;
         int fileSpecifications = 0;
         foreach (PdfIndirectObject indirect in objects.Values) {
@@ -548,8 +561,8 @@ internal static class PdfAttachmentEditor {
         return dictionary;
     }
 
-    private static System.Collections.ObjectModel.ReadOnlyCollection<PdfAttachmentValidation> Validate(byte[] pdf, PdfEmbeddedFile[] target, PdfLoadOptions readOptions, CancellationToken cancellationToken) {
-        IReadOnlyList<PdfExtractedAttachment> actual = PdfReadDocument.Open(pdf, readOptions, cancellationToken).ExtractAttachments(cancellationToken);
+    private static System.Collections.ObjectModel.ReadOnlyCollection<PdfAttachmentValidation> Validate(PdfReadDocument written, PdfEmbeddedFile[] target, CancellationToken cancellationToken) {
+        IReadOnlyList<PdfExtractedAttachment> actual = written.ExtractAttachments(cancellationToken);
         var unmatched = actual.ToList();
         var result = new List<PdfAttachmentValidation>(target.Length);
         foreach (PdfEmbeddedFile expected in target) {

@@ -254,7 +254,8 @@ internal static class PdfInspector {
                 if (!probeFromReadDocument) {
                     probe = Probe(pdf, readDocument, cancellationToken);
                 }
-                info = FromReadDocument(readDocument, probe, cancellationToken: cancellationToken);
+                // Moving unchanged pages needs each page checked, not the links and annotations of all pages kept together.
+                info = FromReadDocument(readDocument, probe, keepPages: validatePageContentStreams, cancellationToken: cancellationToken);
                 if (info.PageCount == 0) {
                     AddReadBlocker(PdfReadBlockerKind.NoPages, "No PDF pages were discovered.");
                     canRead = false;
@@ -689,6 +690,7 @@ internal static class PdfInspector {
         PdfDocumentProbe probe,
         int[]? pageNumbers = null,
         bool includeDocumentWideObjects = false,
+        bool keepPages = true,
         CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         pageNumbers ??= PdfPageRangeObjectFilter.GetAllPageNumbers(document.Pages.Count);
@@ -730,14 +732,30 @@ internal static class PdfInspector {
             : PdfPageRangeObjectFilter.FilterOpenActionByPageNumbers(document.UncheckedOpenAction, pageNumbers);
 
         cancellationToken.ThrowIfCancellationRequested();
-        var pages = new List<PdfPageInfo>(pageNumbers.Length);
+        List<PdfPageInfo>? pages = keepPages ? new List<PdfPageInfo>(pageNumbers.Length) : null;
         var widgetsByPage = BuildFormWidgetsByPage(document.UncheckedFormFields, cancellationToken);
         for (int i = 0; i < pageNumbers.Length; i++) {
             cancellationToken.ThrowIfCancellationRequested();
-            pages.Add(ReadPageInfo(document, pageNumbers[i], widgetsByPage, cancellationToken));
+            PdfPageInfo page = ReadPageInfo(document, pageNumbers[i], widgetsByPage, cancellationToken);
+            pages?.Add(page);
         }
 
-        return new PdfDocumentInfo(pages.AsReadOnly(), document.UncheckedMetadata, outlines, pageLabels, namedDestinations, catalogActions, attachments, outputIntents, outputIntentsAreComplete, xmpMetadata, taggedContent, optionalContent, openAction, document.ViewerPreferences, formFields, document.UncheckedAcroFormDefaultAppearance, document.UncheckedAcroFormQuadding, document.UncheckedAcroFormXfa, document.UncheckedAcroFormNeedAppearances, document.UncheckedAcroFormSignatureFlags, document.Security, probe.HeaderVersion, document.CatalogPageMode, document.CatalogPageLayout, document.CatalogVersion, document.CatalogLanguage, document.Security.HasSignatures || probe.HasSignatures, probe.HasForms || document.UncheckedAcroFormXfa is not null, probe.HasAnnotations, probe.HasBookmarks, probe.HasCatalogViewSettings, probe.HasPageLabels, probe.HasCatalogNameTrees, probe.HasNamedDestinations, probe.HasOpenActions, probe.HasViewerPreferences, probe.HasTaggedContent, probe.HasXmpMetadata, probe.HasCatalogUri, probe.HasOutputIntents, probe.HasEmbeddedFiles, probe.HasOptionalContent, probe.HasActiveContent, useDocumentWideObjects && document.HasOnlyFormOwnedActiveContent(), useDocumentWideObjects ? document.UncheckedPortfolio : null);
+        IReadOnlyList<PdfPageInfo> pageList = pages is null ? new PagesReadOnDemand(document, pageNumbers, widgetsByPage) : pages.AsReadOnly();
+        return new PdfDocumentInfo(pageList, document.UncheckedMetadata, outlines, pageLabels, namedDestinations, catalogActions, attachments, outputIntents, outputIntentsAreComplete, xmpMetadata, taggedContent, optionalContent, openAction, document.ViewerPreferences, formFields, document.UncheckedAcroFormDefaultAppearance, document.UncheckedAcroFormQuadding, document.UncheckedAcroFormXfa, document.UncheckedAcroFormNeedAppearances, document.UncheckedAcroFormSignatureFlags, document.Security, probe.HeaderVersion, document.CatalogPageMode, document.CatalogPageLayout, document.CatalogVersion, document.CatalogLanguage, document.Security.HasSignatures || probe.HasSignatures, probe.HasForms || document.UncheckedAcroFormXfa is not null, probe.HasAnnotations, probe.HasBookmarks, probe.HasCatalogViewSettings, probe.HasPageLabels, probe.HasCatalogNameTrees, probe.HasNamedDestinations, probe.HasOpenActions, probe.HasViewerPreferences, probe.HasTaggedContent, probe.HasXmpMetadata, probe.HasCatalogUri, probe.HasOutputIntents, probe.HasEmbeddedFiles, probe.HasOptionalContent, probe.HasActiveContent, useDocumentWideObjects && document.HasOnlyFormOwnedActiveContent(), useDocumentWideObjects ? document.UncheckedPortfolio : null);
+    }
+
+    /// <summary>Pages that were checked but not kept, read again when a caller asks for one.</summary>
+    private sealed class PagesReadOnDemand(PdfReadDocument document, int[] pageNumbers,
+        Dictionary<int, IReadOnlyList<PdfFormWidget>> widgetsByPage) : IReadOnlyList<PdfPageInfo> {
+        public int Count => pageNumbers.Length;
+
+        public PdfPageInfo this[int index] => ReadPageInfo(document, pageNumbers[index], widgetsByPage, CancellationToken.None);
+
+        public IEnumerator<PdfPageInfo> GetEnumerator() {
+            for (int i = 0; i < Count; i++) yield return this[i];
+        }
+
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
     /// <summary>One page of an opened document, without inspecting the rest of it.</summary>

@@ -311,6 +311,31 @@ public class PdfMergerPolicyTests {
     }
 
     [Fact]
+    public void AppendChecksEveryPageAndARefusalStillDescribesThePages() {
+        byte[] plain = PdfDocument.Create().Paragraph(p => p.AddText("First")).ToBytes();
+        byte[] linked = BuildRawPdf(
+            "<< /Type /Catalog /Pages 2 0 R /ViewerPreferences << /HideToolbar true >> >>",
+            "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Annots [5 0 R 5 0 R] >>",
+            "<< /Type /Annot /Subtype /Link /Rect [10 10 50 50] /A << /S /URI /URI (https://example.com) >> >>");
+        using PdfDocument target = PdfDocument.Load(plain);
+        using PdfDocument limited = PdfDocument.Load(linked, new PdfLoadOptions { Limits = new PdfReadLimits { MaxAnnotationsPerPage = 1 } });
+        using PdfDocument complete = PdfDocument.Load(linked);
+        var reject = new PdfMergeOptions { Policy = new PdfMergePolicy { ViewerPreferences = PdfMergeStructureMode.RejectIncoming } };
+
+        PdfMutationBlockedException overLimit = Assert.Throws<PdfMutationBlockedException>(() => target.Append(limited));
+        PdfMutationBlockedException refused = Assert.Throws<PdfMutationBlockedException>(() => target.Append(new[] { complete }, reject));
+
+        Assert.Contains(nameof(PdfReadLimits.MaxAnnotationsPerPage), overLimit.Message, StringComparison.Ordinal);
+        Assert.Single(target.Inspect().Pages);
+        PdfMutationPlan incoming = refused.Plan;
+        Assert.Contains("MergePolicy.ViewerPreferences", incoming.BlockerCodes);
+        PdfDocumentInfo source = incoming.Preflight.DocumentInfo!;
+        Assert.Equal(source.PageCount, source.Pages.Count());
+    }
+
+    [Fact]
     public void MergeResult_CombinesDestinationsLinksAndPageLabelsAtMergedOffsets() {
         byte[] first = BuildNavigationPdf("First", PdfPageNumberStyle.LowerRoman, "front-");
         byte[] second = BuildNavigationPdf("Second", PdfPageNumberStyle.UpperLetter, "appendix-");
