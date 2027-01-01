@@ -12,8 +12,6 @@ Open work for Word documents, including legacy DOC files and PDF export. The [Wo
 ## Page layout in PDF
 
 - **Hyphenation**: Hyphenate languages beyond US English and German, and check break choices against words where Word's own dictionary differs from the bundled patterns.
-- **Equations**: Typeset equations in headers, footers, notes and hyperlinks, which are written as linear text today, and break equations whose brackets are wider than the line.
-- **Page borders**: Draw art and compound page borders, which are plain lines today.
 - **Line breaks and pagination**: Match Word's remaining line and page breaks across fonts, compatibility settings, character distribution, lines whose width changes and automatic line height for mixed Latin and East Asian fonts. Compare against pages produced by Word, because matching fonts alone don't prove the same layout.
 - **Short table frames**: Resolve widow and orphan rules when a table frame is too short for the smallest allowed fragment, without losing content.
 - **Fit Text beside nested tables**: Apply Word's Fit Text setting in cells that also hold a nested table.

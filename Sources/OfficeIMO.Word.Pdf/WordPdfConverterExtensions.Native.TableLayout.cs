@@ -477,14 +477,17 @@ namespace OfficeIMO.Word.Pdf {
         /// <summary>Word's side cell margin (10 twips) in a document whose styles do not define Normal Table.</summary>
         private const double NativeUndefinedTableCellMargin = 0.5D;
 
+        /// <summary>The side margin of a cell for which neither the table nor its style states one.</summary>
+        private static double ResolveNativeUndefinedCellMargin(WordTable table) =>
+            GetNativeStyleLookupCache(table.Document)?.DefinesNormalTable == false ? NativeUndefinedTableCellMargin : 5.4D;
+
         private static void ApplyNativeTableDefaultCellMargins(WordTable table, PdfCore.PdfTableStyle style, bool preserveConfiguredFallbackPadding, NativeTableStyleDefaults tableStyleDefaults) {
             if (!preserveConfiguredFallbackPadding) {
                 // Standard Word cell margins apply to each missing side. A
                 // partial table declaration must not lose the horizontal inset.
                 style.CellPaddingTop ??= global::OfficeIMO.OfficeLength.Points(0D);
                 style.CellPaddingBottom ??= global::OfficeIMO.OfficeLength.Points(0D);
-                double horizontal = GetNativeStyleLookupCache(table.Document)?.DefinesNormalTable == false
-                    ? NativeUndefinedTableCellMargin : 5.4D;
+                double horizontal = ResolveNativeUndefinedCellMargin(table);
                 style.CellPaddingLeft ??= global::OfficeIMO.OfficeLength.Points(horizontal);
                 style.CellPaddingRight ??= global::OfficeIMO.OfficeLength.Points(horizontal);
             }

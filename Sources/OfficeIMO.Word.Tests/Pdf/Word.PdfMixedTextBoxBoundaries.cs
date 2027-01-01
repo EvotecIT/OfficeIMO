@@ -136,7 +136,10 @@ public partial class Word {
             document.AddParagraph("BODY");
         }
         Assert.Empty(document.ValidateDocument());
-        using var pdf = PdfDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        using var export = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }, out OfficeIMO.OfficeConversionReport report);
+        // The equation stays linear text beside the box, in a header too.
+        Assert.Single(report.Diagnostics, item => item.Code == "native-equation-linear-text");
+        using var pdf = PdfDocument.Open(export.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         string visible = string.Concat(pdf.GetPages().SelectMany(page => page.Letters).Select(letter => letter.Value));
         foreach (string token in equationOnlyPrefix ? new[] { "MATH", "BOX", "SUFFIX" } : new[] { "PREFIX", "MATH", "BOX", "SUFFIX" })
             Assert.Equal(1, visible.Split(new[] { token }, StringSplitOptions.None).Length - 1);

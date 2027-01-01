@@ -66,13 +66,16 @@ namespace OfficeIMO.PowerPoint {
                 var underline = MapUnderlineStyle(style.UnderlineStyle?.ToOfficeStyle());
                 if (run?.HidesUnderline == true) underline = OfficeTextDecorationStyle.None;
                 else if (link != null && underline == OfficeTextDecorationStyle.None) underline = OfficeTextDecorationStyle.Single;
+                bool struck = style.StrikeStyle is { } strike && strike != OfficeTextDecorationStyle.None;
                 yield return new OfficeRichTextRun(value,
                     OfficeLength.Points(mapping.MapFontSize(style.FontSizePoints ?? PowerPointTextDefaults.DefaultFontSizePoints)),
                     color, style.Bold ?? false, style.Italic ?? false,
                     underline != OfficeTextDecorationStyle.None, style.FontName ?? ResolveTextBoxFallbackFont(textBox, defaultFontFamily),
-                    style.StrikeStyle is { } strike && strike != OfficeTextDecorationStyle.None,
+                    struck,
                     ResolveTextRunBackgroundColor(run, textBox, colors, paragraph), underline, MapStrikeStyle(style.StrikeStyle),
-                    MapBaseline(style.BaselinePercent)) { LinkUri = link, LinkDestinationName = destination, Paint = paint, DecorationColor = PowerPointEffectiveRunStyleResolver.ResolveUnderlineColor(run) };
+                    MapBaseline(style.BaselinePercent)) { LinkUri = link, LinkDestinationName = destination, Paint = paint, 
+                    // The drawing has one color for both lines, so text that is also struck through keeps its own for them.
+                    DecorationColor = struck ? null : PowerPointEffectiveRunStyleResolver.ResolveUnderlineColor(run) };
             }
         }
     }

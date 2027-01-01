@@ -65,14 +65,14 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(0D, FindBodyText(rendered, 1, "Two").Y, 0);
     }
 
-    /// <summary>Children are stacked where a grid would lose a repeated header, here beside columns, with nothing left over from the grid.</summary>
+    /// <summary>Children are stacked where a grid would lose a repeated header, here beside vertical text, with nothing left over from the grid.</summary>
     [Theory]
     [InlineData("")]
     [InlineData(";padding:10px")]
     [InlineData(";margin:5px auto;max-width:350px")]
     public void HtmlPagedBody_StacksAGridThatCannotRepeatItsTableHeader(string box) {
         HtmlRenderDocument rendered = RenderArrangedBody("display:grid;grid-template-columns:100px 1fr" + box,
-            "<p>Top</p><div style='position:absolute'>Loose</div><p style='columns:2'>Next</p><p>Side</p><div style='display:table'>"
+            "<p>Top</p><div style='position:absolute'>Loose</div><p style='writing-mode:vertical-rl'>Next</p><p>Side</p><div style='display:table'>"
             + "<div style='display:table-header-group'><div style='display:table-row'><div style='display:table-cell'>Header</div></div></div>"
             + string.Concat(Enumerable.Repeat("<div style='display:table-row'><div style='display:table-cell'>Row</div></div>", 20)) + "</div>");
 
@@ -81,12 +81,12 @@ public sealed partial class HtmlRenderingTests {
         for (int page = 0; page < rendered.Pages.Count; page++) FindBodyText(rendered, page, "Header");
     }
 
-    /// <summary>Only a loss that stacking repairs stacks the body: a table beside a sidebar on pages with different widths does.</summary>
+    /// <summary>A table beside a sidebar repeats its header on every page. Only pages with different widths stack the body, so that its text can use them.</summary>
     [Theory]
     [InlineData("@page:left{margin-left:20px}", "", 0D)]
     [InlineData("@page:left{margin-top:20px}", "", 100D)]
     [InlineData("", "display:grid;grid-template-columns:50px 1fr", 150D)]
-    public void HtmlPagedBody_StacksOnlyForALossThatThisRepairs(string rules, string main, double tableX) {
+    public void HtmlPagedBody_KeepsAGridThatRepeatsItsTableHeader(string rules, string main, double tableX) {
         HtmlRenderDocument rendered = RenderArrangedBody("display:grid;grid-template-columns:100px 1fr", "<style>" + rules + "</style>"
             + "<aside><p>Side</p></aside><main style='" + main + "'>" + (main.Length > 0 ? "<p>A</p><p>B</p><p>C</p>" : "")
             + "<table style='border-spacing:0'><thead><tr><th style='padding:0;text-align:left'>Header</th></tr></thead><tbody>"

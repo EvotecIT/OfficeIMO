@@ -78,7 +78,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             HtmlRenderFlowBlock table = LayoutTable(element, containingWidth, style, depth, continuationTarget);
             // The table envelope owns its used border box before optional semantic
             // wrapping. Its fixed columns can enlarge the authored width.
-            double tableWidth = table.Visuals.OfType<HtmlRenderSemanticGroup>().First().Width;
+            double tableWidth = table.Visuals.OfType<HtmlRenderSemanticGroup>().First(group => !group.IsOutOfFlowPaint).Width;
             return StampViewport(AttachElementMargins(ApplyElementPositioning(ApplyOverflowToSpecializedBlock(
                 ApplySpecializedElementSemantics(table, element, style), style, element, containingWidth, tableWidth),
                 style, containingWidth, containingHeight, element), style, element));
@@ -529,7 +529,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             // Fragment positioned paint beyond the normal-flow box without
             // allocating that overflow to the following sibling.
             double positionedEnd = ResolveColumnStaticPositionPaintExtent(visuals);
-            if (_emptyColumnBreakThreshold.HasValue && positionedEnd > outerHeight && !style.AvoidBreakInside)
+            if (positionedEnd > outerHeight && !style.AvoidBreakInside)
                 contentSafeBreakRanges.Add(new HtmlRenderBreakRange(outerHeight - contentYForBreaks, positionedEnd - contentYForBreaks));
             columnOverflowExtent = Math.Max(columnOverflowExtent, positionedEnd);
             if (style.ExplicitHeight.HasValue || style.MaxHeight.HasValue || style.AspectRatio.HasValue)

@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 5298,
+  "packages": ["OfficeIMO.Html", "OfficeIMO.Html.Pdf"],
+  "description": "Boxes positioned against a table, a row group or a table row appear in the output, where they were missing before, and long positioned boxes in columns continue in the next columns and pages. Tables in columns repeat their header and footer in each column, and flex and grid rows with columns or subgrids break block by block on every page, also when the pages differ in width."
+}

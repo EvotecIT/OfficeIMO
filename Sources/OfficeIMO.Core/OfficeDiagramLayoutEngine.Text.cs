@@ -36,7 +36,7 @@ internal sealed partial class OfficeDiagramLayoutEngine {
     private void FitText() {
         var labels = new List<Label>();
         foreach (OfficeDiagramLayoutNode node in _nodes) {
-            if (node.Presented.Count == 0 || node.Algorithm is "sp" or "conn") continue;
+            if (node.Presented.Count == 0 || node.Algorithm is "sp" or "conn" || node.Algorithm != "tx" && !HasShape(node)) continue;
             int level = node.Presented.Min(point => point.Depth), first = node.Parameter("stBulletLvl", "2") == "1" ? 1 : 0;
             var paragraphs = node.Presented.Where(point => point.IsItem).SelectMany(point => Text(point).Select(text => new OfficeDiagramLayoutParagraph(point, text.Paragraph, text.Text, first + point.Depth - level))).ToList();
             if (paragraphs.All(paragraph => paragraph.Text.Length == 0)) continue;
@@ -334,6 +334,7 @@ internal sealed partial class OfficeDiagramLayoutEngine {
         return Math.Max(0D, (string?)own.Attribute("refType") switch {
             null or "none" => OfficeDiagramNumber.Read(own.Attribute("val")) ?? 0D,
             "primFontSz" when ((string?)own.Attribute("refFor") ?? "self") == "self" => state.FontSize * factor,
+            "secFontSz" when ((string?)own.Attribute("refFor") ?? "self") == "self" => SecondSize(state, state.FontSize) * factor,
             { } other when depth < 4 && other.EndsWith("Marg", StringComparison.Ordinal) && ((string?)own.Attribute("refFor") ?? "self") == "self" => Margin(state, other, depth + 1) * factor,
             _ => Offset(state, type)
         });
@@ -360,6 +361,16 @@ internal sealed partial class OfficeDiagramLayoutEngine {
             case "roundRect":
                 double corner = smaller * Adjustment(state, 1, 0.16667D) * 0.29289D;
                 return (corner, corner, corner, corner);
+            case "round2SameRect":
+                double upper = smaller * Math.Min(0.5D, Adjustment(state, 1, 0.16667D)) * 0.29289D, lower = smaller * Math.Min(0.5D, Adjustment(state, 2, 0D)) * 0.29289D;
+                return (Math.Max(upper, lower), upper, Math.Max(upper, lower), lower);
+            case "trapezoid":
+                double slope = state.Adjustments != null && state.Adjustments.TryGetValue("adj", out double given) ? given / 100000D : Adjustment(state, 1, 0.25D);
+                double narrow = width > 0D ? Math.Min(1D, smaller * slope / (width / 2D)) : 0D;
+                return (width / 3D * narrow, height / 3D * narrow, width / 3D * narrow, 0D);
+            case "nonIsoscelesTrapezoid":
+                double AdjustmentOf(string name) => state.Adjustments != null && state.Adjustments.TryGetValue(name, out double value) ? value / 100000D * smaller : 0D;
+                return (AdjustmentOf("adj1"), 0D, AdjustmentOf("adj2"), 0D);
             case "chevron":
                 double tip = smaller * Adjustment(state, 1, 0.5D);
                 return (tip, 0D, tip, 0D);

@@ -36,6 +36,39 @@ public sealed class PowerPointOdpTextTests {
             Assert.Equal($"{i / 5}-{i % 5}\n{notes}", string.Join("\n", annotations[i].Elements(text + "p").Select(line => line.Value)));
     }
 
+    [Fact]
+    public void AnUnderlineKeepsItsColorOnStruckTextAndShowsAgainWhenItIsAskedFor() {
+        using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream());
+        PowerPointTextRun run = source.AddSlide(PowerPointSlideLayoutType.Blank).AddTextBox("Struck words").Paragraphs.Single().Runs.Single();
+        run.Underline = true;
+        run.Strikethrough = true;
+
+        using PowerPointDocument red = PowerPointDocument.Load(WithFill(source, new A.SolidFill(new A.RgbColorModelHex { Val = "FF0000" })));
+        using PowerPointDocument back = red.ConvertToOdpWithEvidence().Value.ToPowerPoint();
+        A.RunProperties read = ReadRun(back);
+        Assert.Equal(A.TextStrikeValues.SingleStrike, read.Strike!.Value);
+        Assert.Equal("FF0000", read.GetFirstChild<A.UnderlineFill>()!.Descendants<A.RgbColorModelHex>().Single().Val!.Value);
+
+        using PowerPointDocument hidden = PowerPointDocument.Load(WithFill(source, new A.NoFill()));
+        hidden.Slides.Single().TextBoxes.Single().Paragraphs.Single().Runs.Single().Underline = true;
+        Assert.Null(ReadRun(hidden).GetFirstChild<A.UnderlineFill>());
+
+        static MemoryStream WithFill(PowerPointDocument deck, DocumentFormat.OpenXml.OpenXmlElement fill) {
+            var stream = new MemoryStream();
+            byte[] bytes = deck.ToBytes();
+            stream.Write(bytes, 0, bytes.Length);
+            using (PresentationDocument package = PresentationDocument.Open(stream, true))
+                package.PresentationPart!.SlideParts.Single().Slide!.Descendants<A.RunProperties>().Single().AddChild(new A.UnderlineFill(fill));
+            stream.Position = 0;
+            return stream;
+        }
+
+        static A.RunProperties ReadRun(PowerPointDocument deck) {
+            using PresentationDocument package = PresentationDocument.Open(new MemoryStream(deck.ToBytes()), false);
+            return (A.RunProperties)package.PresentationPart!.SlideParts.Single().Slide!.Descendants<A.RunProperties>().Single().CloneNode(true);
+        }
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

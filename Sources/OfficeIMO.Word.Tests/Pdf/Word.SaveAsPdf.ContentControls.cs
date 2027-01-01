@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
@@ -106,21 +107,21 @@ public partial class Word {
 
         string text = PdfCore.PdfReadDocument.Open(pdfPath,
             new PdfCore.PdfLoadOptions { IncludeArtifactText = true }).ExtractText();
-        Assert.Contains("Native header equation: h=2 header-suffix", NormalizePdfText(text));
+        Assert.Contains("Native header equation: h=2 header-suffix", NormalizePdfText(text).Replace("h= 2", "h=2"));
         Assert.Contains("Native body equation:", text);
         Assert.Contains("(a)/(b)", NormalizePdfText(text));
-        string normalizedText = NormalizePdfText(text);
-        Assert.Contains("Native controlled equation:", normalizedText);
         // An equation in a line of text may wrap after each operator, which leaves the operator's space in the extracted text.
-        Assert.Contains("Native controlled equation: control-prefix controlled=5 control-suffix", normalizedText.Replace("controlled= 5", "controlled=5"));
-        Assert.Contains("pdf-prefix pdf-equation pdf-suffix", normalizedText.Replace("pdf- equation", "pdf-equation"));
+        string normalizedText = Regex.Replace(NormalizePdfText(text), "(?<=[a-z])([-=]) (?=[a-z0-9])", "$1");
+        Assert.Contains("Native controlled equation:", normalizedText);
+        Assert.Contains("Native controlled equation: control-prefix controlled=5 control-suffix", normalizedText);
+        Assert.Contains("pdf-prefix pdf-equation pdf-suffix", normalizedText);
         Assert.Contains("Qlinked-prefix linked-equation Xlinked-suffix", normalizedText);
         Assert.Contains("nested-link-prefix nested-link-equation nested-link-suffix", normalizedText);
-        Assert.Contains("break-prefix break-equation break-suffix", normalizedText.Replace("break- equation", "break-equation"));
-        Assert.Contains("visible-prefix visible-equation visible-suffix", normalizedText.Replace("visible- equation", "visible-equation"));
+        Assert.Contains("break-prefix break-equation break-suffix", normalizedText);
+        Assert.Contains("visible-prefix visible-equation visible-suffix", normalizedText);
         Assert.DoesNotContain("hidden-equation-adjacent", normalizedText, StringComparison.Ordinal);
         Assert.Contains("Native table equation:", normalizedText);
-        Assert.Contains("c=4", normalizedText.Replace("c= 4", "c=4"));
+        Assert.Contains("c=4", normalizedText);
         Assert.Contains("Ttable-link-prefix table-link-equation Ytable-link-suffix secondary-table-link", normalizedText);
         using (PdfPigDocument pdf = PdfPigDocument.Open(pdfPath)) {
             var page = pdf.GetPage(1);

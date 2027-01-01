@@ -287,9 +287,9 @@ internal static class PdfLogicalInlineText {
             if (count <= 0) continue;
             double turn = span.RotationDegrees * Math.PI / 180D;
             bool turned = Math.Abs(span.RotationDegrees) > 0.5D;
-            if (turned) {
+            if (turned && exactLinkBoundaries) {
                 unmeasured = true;
-                if (exactLinkBoundaries) continue;
+                continue;
             }
             string spanText = span.Text;
             bool measured = PdfTextAdvanceProjection.TryGetResolvedBoundaries(span, out double[] boundaries) &&
@@ -298,6 +298,8 @@ internal static class PdfLogicalInlineText {
                 boundaries = span.LeadingTrimmedCharacterBoundaries ?? Array.Empty<double>();
                 measured = boundaries.Length == spanText.Length + 1;
             }
+            // Turned text whose characters are all away from a link doesn't belong to it.
+            if (turned && !measured) unmeasured = true;
             double[]? paintedCenters = exactLinkBoundaries ? span.SpacedPaintedGlyphCenters?.Values : null;
             if (exactLinkBoundaries && paintedCenters is null) {
                 bool singleCharacter = spanText.Length == 1 || spanText.Length == 2 && char.IsSurrogatePair(spanText, 0);

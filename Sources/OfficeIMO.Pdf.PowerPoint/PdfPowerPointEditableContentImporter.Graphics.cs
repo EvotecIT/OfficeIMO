@@ -235,6 +235,7 @@ public static partial class PdfPowerPointConverterExtensions {
         private bool BelongsToText(OfficeDrawingShape line) {
             OfficeShape shape = line.Shape;
             double left = line.X, right = line.X + shape.Width, middle = line.Y + shape.Height / 2D;
+            double thickness = shape.Kind == OfficeShapeKind.Line ? Math.Max(shape.Height, shape.StrokeWidth) : shape.Height;
             if (_strict || _page.RotationDegrees != 0 || shape.Width < 3D || shape.StrokeDashStyle != OfficeStrokeDashStyle.Solid ||
                 shape.Kind != OfficeShapeKind.Line && (shape.Kind is not (OfficeShapeKind.Rectangle or OfficeShapeKind.Path) || shape.FillColor is not { A: > 0 })) return false;
             foreach (PdfCore.PdfLogicalTextBlock text in _page.TextBlocks) {
@@ -247,9 +248,8 @@ public static partial class PdfPowerPointConverterExtensions {
                 if (covered.Length == 0) continue;
                 OfficeColor color = (shape.Kind == OfficeShapeKind.Line ? shape.StrokeColor : shape.FillColor) ?? OfficeColor.Black;
                 bool ownColor = covered.Any(span => !SameColor(span.Color ?? OfficeColor.Black, color));
-                // A slide draws its underline a twentieth of the letters thick. One in another colour that is clearly thicker or lower stays a line.
-                double thickness = shape.Kind == OfficeShapeKind.Line ? shape.StrokeWidth : shape.Height;
-                if (ownColor && (struck || color.A < byte.MaxValue || (shape.FillOpacity ?? 1D) * (shape.StrokeOpacity ?? 1D) < 1D || thickness > size * 0.09D || below > 0.2D)) {
+                // A slide draws its underline a twentieth of the letters thick. A bar, and one in another colour that is clearly thicker or lower, stays a line.
+                if (thickness > size * 0.15D || ownColor && (struck || color.A < byte.MaxValue || (shape.FillOpacity ?? 1D) * (shape.StrokeOpacity ?? 1D) < 1D || thickness > size * 0.09D || below > 0.2D)) {
                     _links.AddDrawnLine(covered, new DrawnLine(left, right, struck, color, Kept: true));
                     return false;
                 }

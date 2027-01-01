@@ -253,7 +253,7 @@ internal static partial class PowerPointSlideImageRenderer {
             LinkUri = hyperlink is { IsAbsoluteUri: true } ? hyperlink.AbsoluteUri : null,
             LinkDestinationName = PowerPointHyperlinkResolver.TryParseSlideFragment(hyperlink, out int targetSlide)
                 ? PowerPointHyperlinkResolver.GetSlideDestinationName(targetSlide) : null,
-            DecorationColor = PowerPointEffectiveRunStyleResolver.ResolveUnderlineColor(run)
+            DecorationColor = run?.Strikethrough == true ? null : PowerPointEffectiveRunStyleResolver.ResolveUnderlineColor(run)
         };
     }
 

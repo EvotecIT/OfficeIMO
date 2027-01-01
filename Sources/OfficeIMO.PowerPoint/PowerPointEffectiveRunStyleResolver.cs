@@ -374,8 +374,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>The color that a run gives its underline, null for the color of the text.</summary>
         internal static OfficeColor? ResolveUnderlineColor(PowerPointTextRun? run) {
             OfficeXmlNode fill = run == null ? default : run.PropertiesElement.Child(Drawing, "uFill").Child(Drawing, "solidFill");
-            // The drawing has one color for both lines, so text that is also struck through keeps its own for them.
-            return fill.Exists && run!.Strikethrough == false ? ResolveRunColor(fill, run.OwnerPartRef) : null;
+            return fill.Exists ? ResolveRunColor(fill, run!.OwnerPartRef) : null;
         }
 
         private static OfficeColor? ResolveRunColor(OfficeXmlNode color, PowerPointPartRef owner) {

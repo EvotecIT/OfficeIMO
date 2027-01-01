@@ -60,7 +60,7 @@ public sealed class OdpParagraph {
     public OfficeTextDecorationStyle? UnderlineStyle { get => Resolve(style => style.UnderlineStyle); set => EnsureStyle().UnderlineStyle = value; }
     /// <summary>Explicit or inherited native underline style.</summary>
     internal OdfTextDecorationStyle? NativeUnderlineStyle { get => Resolve(style => style.NativeUnderlineStyle); set => EnsureStyle().NativeUnderlineStyle = value; }
-    /// <summary>Explicit or inherited color of the underline; null when it has the color of the text.</summary>
+    /// <summary>Explicit or inherited color of the underline; transparent when it has the color of the text.</summary>
     internal OfficeColor? UnderlineColor => Resolve(style => style.UnderlineColor);
     /// <summary>Explicit or inherited native underline line count.</summary>
     internal OdfTextDecorationType? NativeUnderlineType { get => Resolve(style => style.NativeUnderlineType); set => EnsureStyle().NativeUnderlineType = value; }
@@ -221,7 +221,7 @@ public sealed class OdpRun {
     public OfficeTextDecorationStyle? UnderlineStyle { get => Resolve(style => style.UnderlineStyle); set => EnsureStyle().UnderlineStyle = value; }
     /// <summary>Explicit or inherited native underline style.</summary>
     internal OdfTextDecorationStyle? NativeUnderlineStyle { get => Resolve(style => style.NativeUnderlineStyle); set => EnsureStyle().NativeUnderlineStyle = value; }
-    /// <summary>Explicit or inherited color of the underline; null when it has the color of the text.</summary>
+    /// <summary>Explicit or inherited color of the underline; transparent when it has the color of the text.</summary>
     internal OfficeColor? UnderlineColor => Resolve(style => style.UnderlineColor);
     /// <summary>Explicit or inherited native underline line count.</summary>
     internal OdfTextDecorationType? NativeUnderlineType { get => Resolve(style => style.NativeUnderlineType); set => EnsureStyle().NativeUnderlineType = value; }
