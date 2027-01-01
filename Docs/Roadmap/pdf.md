@@ -55,7 +55,7 @@ Creating, reading, converting, editing, checking and rendering PDF files. [PDF c
 - **JPEG 2000 and JBIG2**: Decode Part 2 extensions, high-throughput JPEG 2000 (Part 15) and JBIG2 `EXTTEMPLATE` and color extensions, with output identical to an independent decoder. Keep explicit failures for unsupported content.
 - **CCITT fax images**: Recover uncompressed modes and damaged rows within output limits, and open large inline 600-dpi scans from Ghostscript, which exceed the raster limits today.
 - **Page scale and rotation everywhere**: Apply `/UserUnit`, rotation and crop boxes equally in every renderer, viewer interaction and PDF conversion, checked with files from independent producers.
-- **Rendering speed**: Reduce further the time and memory of pages with dense text, layered JPEG 2000 scans and photographs under an output profile, with equal pixels. Set a speed target for text, image and vector pages against an independent renderer with visually equal output. Render PDFs that OfficeIMO writes no slower than equal reports from other producers.
+- **Rendering speed**: Reduce further the time and memory of pages with many stroked curves, Type 3 text, layered JPEG 2000 scans and photographs under an output profile, with equal pixels. Set a speed target for text, image and vector pages against an independent renderer with visually equal output. Render PDFs that OfficeIMO writes no slower than equal reports from other producers.
 
 ## Editing pages
 

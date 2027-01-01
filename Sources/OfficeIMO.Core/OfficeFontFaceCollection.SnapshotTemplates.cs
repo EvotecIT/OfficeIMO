@@ -57,6 +57,47 @@ public sealed partial class OfficeFontFaceCollection {
         }
     }
 
+    private static readonly ConditionalWeakTable<byte[], OwnedProgramSlot> OwnedPrograms = new();
+
+    /// <summary>
+    /// Adds what <see cref="TryAdd"/> adds for a bold or italic style, without copying the bytes, and parses them once for
+    /// as long as the array lives. Callers must never pass an array that anything can still change.
+    /// </summary>
+    internal bool TryAddImmutable(string? familyName, byte[]? data, OfficeFontStyle style) {
+        OfficeFontFaceDescriptor descriptor = OfficeFontFaceDescriptor.FromStyle(style);
+        if (FontProgramProvider != null || FontVariationResolver != null
+            || string.IsNullOrWhiteSpace(familyName) || data == null || data.Length == 0
+            || OfficeFontContainerDecoder.Detect(data) != OfficeFontContainerFormat.OpenType
+            || HasTrueTypeCollectionSignature(data)) {
+            return TryAdd(familyName, data, descriptor);
+        }
+
+        string family = familyName!.Trim();
+        OwnedProgramSlot slot = OwnedPrograms.GetValue(data, static _ => new OwnedProgramSlot());
+        lock (slot) {
+            if (slot.Declined) return TryAdd(family, data, descriptor);
+            if (slot.Face == null) {
+                var parsed = new OfficeFontFaceCollection();
+                if (!parsed.TryAddCore(family, data, descriptor.ToStyle(), descriptor, OfficeFontUnicodeRangeSet.All, family,
+                        maximumDecodedBytes: null, out _, out _, useOwnedDataSnapshot: true) ||
+                    !IsStaticNativeTemplateCandidate(parsed._faces[0])) {
+                    slot.Declined = true;
+                    return TryAdd(family, data, descriptor);
+                }
+                slot.Face = parsed._faces[0];
+            }
+        }
+        OfficeFontFace source = slot.Face;
+        ReplaceOrAddFace(new OfficeFontFace(family, family, source.DataSnapshot, descriptor.ToStyle(), descriptor,
+            OfficeFontUnicodeRangeSet.All, source.ParsedFont, source.ContainerFormat, source.CanEmbedAsStaticPdfFont, useDataSnapshot: true));
+        return true;
+    }
+
+    private sealed class OwnedProgramSlot {
+        internal OfficeFontFace? Face { get; set; }
+        internal bool Declined { get; set; }
+    }
+
     private sealed class SnapshotTemplateSlot {
         internal FaceTemplate? Template { get; set; }
         internal bool Declined { get; set; }
