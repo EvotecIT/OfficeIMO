@@ -48,6 +48,7 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("<div style='display:flex;gap:6px'>" + IntrinsicWidthAtoms + "</div>", 96D)]
     [InlineData("<div style='display:grid;grid-template-columns:1fr 2fr'>" + IntrinsicWidthAtoms + "</div>", 120D)]
     [InlineData("<div style='display:inline-grid;grid-template-columns:1fr 1fr'><div style='grid-column:span 2'>" + IntrinsicWidthAtoms + "</div></div>", 90D)]
+    [InlineData("<div style='display:grid;grid-template-columns:minmax(100px,.5fr) minmax(0,2fr)'><div style='grid-column:span 2;width:300px;height:10px'></div></div>", 300D)]
     [InlineData("<div style='column-count:2;column-gap:0'><div style='column-span:all;width:100px;height:10px'></div></div>", 100D)]
     [InlineData("<div style='column-count:2;column-gap:0'><div style='column-span:all;width:100px;height:10px'></div>" + IntrinsicWidthAtoms + "</div>", 180D)]
     [InlineData("<div style='display:flex'><div style='width:min-content;flex:0 0 200px'>" + IntrinsicWidthAtoms + "</div></div>", 200D)]

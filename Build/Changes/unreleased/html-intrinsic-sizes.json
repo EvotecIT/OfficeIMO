@@ -4,6 +4,6 @@
     "OfficeIMO.Html",
     "OfficeIMO.Html.Pdf"
   ],
-  "description": "`min-content`, `max-content` and `fit-content()`, also with percentages, now work as widths, heights and limits of floats, positioned boxes, tables, flex and grid boxes, images and form controls in HTML output; generated boxes, boxes with a `column-width` and heights in vertical text still report a warning. A `1fr` column grows to its longest unbreakable item, and `margin: auto` replaces the default side margins of figures and quotations.",
+  "description": "`min-content`, `max-content` and `fit-content()`, also with percentages, now work as widths, heights and limits of floats, positioned boxes, tables, flex and grid boxes, images and form controls in HTML output; the root element, generated boxes, MathML, ruby, boxes with a `column-width` and heights in vertical text still report a warning. A `1fr` column grows to its longest unbreakable item, and `margin: auto` replaces the default side margins of figures and quotations.",
   "pr": 5311
 }

@@ -100,7 +100,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     /// <summary>Sizes every fractional column by the one that needs the most room for its factor.</summary>
     private void ShareGridFractionDemand(IReadOnlyList<GridTrack> tracks, IReadOnlyList<GridIntrinsicContribution> contributions,
-        IReadOnlyDictionary<FlexItem, (double Minimum, double Maximum)> measured, IReadOnlyList<double> minimumSizes, List<double> sizes, double gap,
+        IReadOnlyDictionary<FlexItem, (double Minimum, double Maximum)> measured, List<double> minimumSizes, List<double> sizes, double gap,
         double availableSize, int depth) {
         bool IsFraction(int index) => tracks[index].Kind == GridTrackKind.Fraction && !tracks[index].IsCollapsed;
         int[] fractions = Enumerable.Range(0, tracks.Count).Where(IsFraction).ToArray();
@@ -115,7 +115,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 widths = ResolveGridContentContributions(item.Item, availableSize, depth + 1);
             double demand = widths.Maximum + contribution.EdgeInsets - gap * (item.ColumnSpan - 1)
                 - spanned.Where(index => !IsFraction(index)).Sum(index => sizes[index]);
-            unit = Math.Max(unit, demand / Math.Max(1D, spanned.Where(IsFraction).Sum(index => tracks[index].Value)));
+            unit = Math.Max(unit, ResolveGridFractionUnit(tracks, minimumSizes, spanned.Where(IsFraction), demand));
         }
         foreach (int index in fractions) sizes[index] = Math.Max(minimumSizes[index], unit * tracks[index].Value);
     }
