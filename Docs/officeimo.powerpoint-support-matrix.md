@@ -146,6 +146,7 @@ Moving or resizing a shape, picture or table, or changing text, its formatting a
 | Table cells | The text, formatting, links, fill, margins, anchor and direction of a cell, in the shape that draws it. PowerPoint 2007 and later also keep an Open XML copy of the table and show that one, so the copy gets the same edits, a new position and a new size included. Rows get higher when their new text needs it. A new or changed text with a picture bullet or a sound, or with a link to a slide when the first slide has another number than 1, cannot be stated in the copy, which is then left out: PowerPoint shows the cells as they are, without the table style. |
 | Cell borders | Solid and dashed borders. A line that serves several cells is split when only some of them change. |
 | Rows, columns and merged cells | Added and removed rows and columns, row heights, column widths, and merged and split cells, in the shapes and in the Open XML copy. Cells that stay keep their shapes. New ones start as a copy of the cell they resemble. |
+| Formatting of cells that a merged cell hides | Kept in the Open XML copy, without inner borders and text fit. |
 | Table style options, and text in cells that a merged cell hides | Refused. |
 | Double cell borders, diagonal borders, and picture or pattern fills of cells | Refused when they are new, because a binary table stores them only in another form or not at all. |
 

@@ -35,6 +35,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             internal List<TableLayoutCell> Cells { get; } = new();
             internal List<TableLayoutLine> Lines { get; } = new();
 
+            /// <summary>Gets what changed in cells under merged ones, which have no shapes.</summary>
+            internal List<TableCellChange> CoveredCells { get; } = new();
+
             /// <summary>Gets the borders that a copy of the original cells does not state.</summary>
             internal List<TableBorderChange> Borders { get; } = new();
         }
@@ -131,36 +134,14 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     reason = $"The cell in row {cell.Row + 1}, column {cell.Column + 1} has {cellReason}.";
                     return false;
                 }
-                if (!CoveredCellsMatch(cell)) {
-                    reason = CoveredCellReason(cell);
-                    return false;
+                for (int row = cell.Row; row < cell.EndRow; row++) {
+                    for (int column = cell.Column; column < cell.EndColumn; column++) {
+                        if (row != cell.Row || column != cell.Column) AddCoveredCellChange(before, rowSources[row], columnSources[column], after, row, column, layout.CoveredCells);
+                    }
                 }
                 layout.Cells.Add(new TableLayoutCell(cell.EndRow, cell.EndColumn, source.Row, source.Column, isNew, change));
             }
             return TryCompareTableLines(after, oldTable, newTable, oldGrid, newGrid, newOwners, layout, out reason);
-
-            // The borders around a merged cell are compared with the lines of the table.
-            bool CoveredCellsMatch(TableGridCell merged) {
-                for (int row = merged.Row; row < merged.EndRow; row++) {
-                    for (int column = merged.Column; column < merged.EndColumn; column++) {
-                        if (row == merged.Row && column == merged.Column) continue;
-                        OfficeXmlNode cell = after.GetCell(row, column).Element;
-                        // A new row or column is a copy of any other one, or has no formatting.
-                        if (newRows[row] || newColumns[column]) {
-                            if (CellFormat(cell).Trim('|').Length == 0 || CellFormat(cell) == CellFormat(merged.Cell.Element)
-                                || oldFormats.Cast<int>().Contains(newFormats[row, column])) continue;
-                            return false;
-                        }
-                        var inner = new List<string>();
-                        if (column > merged.Column) inner.Add("lnL");
-                        if (row > merged.Row) inner.Add("lnT");
-                        if (column < merged.EndColumn - 1) inner.Add("lnR");
-                        if (row < merged.EndRow - 1) inner.Add("lnB");
-                        if (!CoveredCellMatches(before.GetCell(rowSources[row], columnSources[column]).Element, cell, merged.Cell.Element, inner.ToArray())) return false;
-                    }
-                }
-                return true;
-            }
         }
 
         private static TableGridCell[,] Owners(TableGrid grid, int rows, int columns) {

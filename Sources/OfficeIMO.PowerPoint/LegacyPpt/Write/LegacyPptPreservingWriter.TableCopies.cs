@@ -80,6 +80,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 foreach (LegacyPptWriter.TableCellChange change in Cells) {
                     ApplyCell(change, Properties(cells[change.Row][change.Column]),
                         LegacyPptWriter.TableCellForWrite(_table, change.Row, change.Column).Child(A, "tcPr"));
+                    if (change.Alignment != null && cells[change.Row][change.Column].Element(DrawingNamespace + "txBody")?.Element(DrawingNamespace + "p") is { } paragraph) {
+                        if (paragraph.Element(DrawingNamespace + "pPr") == null) paragraph.AddFirst(new XElement(DrawingNamespace + "pPr"));
+                        paragraph.Element(DrawingNamespace + "pPr")!.SetAttributeValue("algn", change.Alignment);
+                    }
                 }
                 foreach (LegacyPptWriter.TableBorderChange change in Borders) {
                     // The line is the lower or right one of the cell before it and the upper or left one of the cell after it.

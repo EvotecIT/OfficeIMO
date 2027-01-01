@@ -119,6 +119,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }
             if (free.Count > 0 && drawingId != null) context.ShapeIds.Release(drawingId.Value, free.Count);
             copy.Borders.AddRange(layout.Borders);
+            copy.Cells.AddRange(layout.CoveredCells);
             copy.Layout = layout;
             copy.Shapes = shapes;
             copy.Bounds = new LegacyPptBounds(bounds.Left, bounds.Top, columns[columns.Length - 1], rows[rows.Length - 1]);

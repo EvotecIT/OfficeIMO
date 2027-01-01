@@ -26,6 +26,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
 
             internal bool ChangesAnchor { get; set; }
             internal bool ChangesDirection { get; set; }
+
+            /// <summary>Gets or sets the changed text alignment of a cell under a merged one, which has no text to state it.</summary>
+            internal string? Alignment { get; set; }
         }
 
         /// <summary>A changed border on one side of a place in the grid.</summary>
@@ -119,10 +122,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 }
                 for (int row = newCell.Row; row < newCell.EndRow; row++) {
                     for (int column = newCell.Column; column < newCell.EndColumn; column++) {
-                        if (row == newCell.Row && column == newCell.Column
-                            || CoveredCellMatches(before.GetCell(row, column).Element, after.GetCell(row, column).Element, newCell.Cell.Element, "lnL", "lnT", "lnR", "lnB")) continue;
-                        reason = CoveredCellReason(newCell);
-                        return false;
+                        if (row == newCell.Row && column == newCell.Column) continue;
+                        if (!CoveredOutlineMatches(before, after, newCell, row, column)) {
+                            reason = $"A cell covered by the merged cell in row {newCell.Row + 1}, column {newCell.Column + 1} has a border of its own.";
+                            return false;
+                        }
+                        AddCoveredCellChange(before, row, column, after, row, column, cells);
                     }
                 }
                 if (!change.Properties.IsEmpty) cells.Add(change);
@@ -150,19 +155,29 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             return true;
         }
 
-        private static string CoveredCellReason(TableGridCell merged) =>
-            $"A cell covered by the merged cell in row {merged.Row + 1}, column {merged.Column + 1} has formatting of its own.";
+        // A border between covered cells never shows, but one at the edge of the merged cell does.
+        private static bool CoveredOutlineMatches(PowerPointTable before, PowerPointTable after, TableGridCell merged, int row, int column) {
+            OfficeXmlNode oldCell = before.GetCell(row, column).Element.Child(A, "tcPr"), newCell = after.GetCell(row, column).Element.Child(A, "tcPr");
+            OfficeXmlNode owner = merged.Cell.Element.Child(A, "tcPr");
+            return (column > merged.Column || Matches("lnL")) && (row > merged.Row || Matches("lnT"))
+                && (column < merged.EndColumn - 1 || Matches("lnR")) && (row < merged.EndRow - 1 || Matches("lnB"));
+
+            bool Matches(string name) => BorderDigest(newCell, name) is var border && (border == BorderDigest(oldCell, name) || border == BorderDigest(owner, name));
+        }
 
         /// <summary>
-        /// Whether a cell under a merged one has the formatting it had, or that of the merged cell. Nothing draws such a cell, so
-        /// other formatting would be lost.
+        /// Adds the changed formatting of a cell under a merged one. Nothing shows it and no shape has it, but the Open XML copy
+        /// keeps it for when the merged cell is split.
         /// </summary>
-        private static bool CoveredCellMatches(OfficeXmlNode before, OfficeXmlNode after, OfficeXmlNode merged, params string[] sides) {
-            string format = CellFormat(after);
-            return (format == CellFormat(before) || format == CellFormat(merged)) && sides.All(name => {
-                string border = BorderDigest(after.Child(A, "tcPr"), name);
-                return border == BorderDigest(before.Child(A, "tcPr"), name) || border == BorderDigest(merged.Child(A, "tcPr"), name);
-            });
+        private static void AddCoveredCellChange(PowerPointTable before, int oldRow, int oldColumn, PowerPointTable after, int row, int column, List<TableCellChange> changes) {
+            PowerPointTableCell oldCell = before.GetCell(oldRow, oldColumn), newCell = after.GetCell(row, column);
+            if (!TryCompareTableCells(before, new TableGridCell(oldCell, oldRow, oldColumn, oldRow + 1, oldColumn + 1, default!),
+                    after, new TableGridCell(newCell, row, column, row + 1, column + 1, default!), out TableCellChange change, out _)) return;
+            string? alignment = Alignment(newCell);
+            if (alignment != Alignment(oldCell)) change.Alignment = alignment;
+            if (!change.Properties.IsEmpty || change.Alignment != null) changes.Add(change);
+
+            static string? Alignment(PowerPointTableCell cell) => cell.Element.Child(A, "txBody").Child(A, "p").Child(A, "pPr").Attribute("algn");
         }
 
         // The fill, margins, alignment and text fit of a cell, without its borders.

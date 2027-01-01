@@ -323,23 +323,36 @@ public class PowerPointLegacyPptEditOfficeFilesTests {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void FormattingOfACellUnderAMergedOneIsNotLostSilently(bool changesRows) {
-        using PowerPointDocument created = PowerPointDocument.Create();
-        PowerPointTable table = created.AddSlide().AddTable(3, 2);
-        table.MergeCells(0, 0, 0, 1);
-        byte[] file = Save(created);
-        using PowerPointDocument deck = Load(file);
-        PowerPointTable edited = deck.Slides[0].Tables.Single();
-        edited.GetCell(0, 0).Text = "Changed";
-        if (changesRows) edited.RemoveRow(2);
-        edited.GetCell(0, 1).FillColor = OfficeColor.FromRgb(192, 0, 0);
+    public void AColumnUnderAMergedHeadingCanBeFormatted(bool changesRows) {
+        using PowerPointDocument source = Load(Read(new[] { "DesktopLegacyOracle", "Workshop.ppt" }));
+        source.Slides[0].Tables.Single().MergeCells(0, 0, 0, 1);
+        using PowerPointDocument deck = Load(Save(source));
+        PowerPointTable table = deck.Slides[0].Tables.Single();
+        if (changesRows) {
+            table.AddRowFromTemplate(1);
+            table.GetCell(2, 1).Text = "New";
+        }
+        for (int row = 0; row < table.RowCount; row++) {
+            table.GetCell(row, 1).FillColor = OfficeColor.FromRgb(192, 0, 0);
+            table.GetCell(row, 1).HorizontalAlignment = OfficeAlignment.Right;
+        }
 
-        Assert.Contains("row 1, column 1 has formatting of its own", Assert.Throws<OfficeConversionException>(() => Save(deck)).Message);
+        byte[] saved = Save(deck);
 
-        // The merged cell shows the same fill.
-        edited.GetCell(0, 0).FillColor = OfficeColor.FromRgb(192, 0, 0);
-        using PowerPointDocument reloaded = Load(Save(deck));
-        Assert.Equal(OfficeColor.FromRgb(192, 0, 0), reloaded.Slides[0].Tables.Single().GetCell(0, 0).FillColor);
+        using PowerPointDocument reloaded = Load(saved);
+        PowerPointTable binary = reloaded.Slides[0].Tables.Single();
+        Assert.True(binary.GetCell(0, 1).IsMergedCell);
+        Assert.NotEqual(OfficeColor.FromRgb(192, 0, 0), binary.GetCell(0, 0).FillColor);
+        Assert.All(Enumerable.Range(1, table.RowCount - 1), row => Assert.Equal((OfficeColor.FromRgb(192, 0, 0), OfficeAlignment.Right),
+            (binary.GetCell(row, 1).FillColor!.Value, binary.GetCell(row, 1).HorizontalAlignment!.Value)));
+        // The copy has the hidden cell too, which shows again when PowerPoint splits the heading.
+        XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+        XElement hidden = TableCopy(saved).Descendants(a + "tr").First().Elements(a + "tc").Last();
+        Assert.Equal(("1", "C00000", "r"), ((string?)hidden.Attribute("hMerge"), (string?)hidden.Element(a + "tcPr")!.Element(a + "solidFill")!.Element(a + "srgbClr")!.Attribute("val"),
+            (string?)hidden.Descendants(a + "pPr").Single().Attribute("algn")));
+
+        table.GetCell(0, 1).Text = "Hidden";
+        Assert.Contains("still has text", Assert.Throws<OfficeConversionException>(() => Save(deck)).Message);
     }
 
     [Fact]
