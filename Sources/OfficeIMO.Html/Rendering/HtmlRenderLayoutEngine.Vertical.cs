@@ -133,6 +133,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlInlineLayout inline,
         HtmlRenderBoxStyle style,
         IElement element,
+        double lineLength) => TransformSidewaysVerticalInlineLayout(
+            inline, style, HtmlRenderStyleResolver.DescribeSource(element), GetSemanticSourceOrder(element), lineLength);
+
+    private HtmlInlineLayout TransformSidewaysVerticalInlineLayout(
+        HtmlInlineLayout inline,
+        HtmlRenderBoxStyle style,
+        string sourceDescription,
+        int? semanticSourceOrder,
         double lineLength) {
         if (inline.Visuals.Count == 0) return inline;
         double sourceWidth = Math.Max(0.01D, lineLength);
@@ -141,7 +149,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         OfficeTransform transform = upwards
             ? OfficeTransform.RotateDegrees(-90D).Then(OfficeTransform.Translate(0D, sourceWidth))
             : OfficeTransform.RotateDegrees(90D).Then(OfficeTransform.Translate(sourceHeight, 0D));
-        string source = HtmlRenderStyleResolver.DescribeSource(element) + ":vertical-writing";
+        string source = sourceDescription + ":vertical-writing";
         _verticalTextSources.Add(source);
         // Lines that advance to the right are turned one by one, because their letters face the other way.
         IReadOnlyList<double>? lineBottoms = style.WritingMode == "vertical-lr" ? inline.LineBreakOffsets : null;
@@ -188,7 +196,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 sourceWidth,
                 verticalVisuals,
                 0,
-                source) { SemanticSourceOrder = GetSemanticSourceOrder(element) };
+                source) { SemanticSourceOrder = semanticSourceOrder };
         return new HtmlInlineLayout(
             new[] { verticalVisual },
             sourceWidth,

@@ -272,6 +272,7 @@ internal static partial class OfficeTextLayoutEngine {
 
         internal double OffsetX { get; private set; }
         internal int SourceTextEnd { get; set; }
+        internal double HangingAdvance { get; set; }
 
         internal void SetOffset(double offsetX) {
             if (IsEmpty) {
@@ -325,7 +326,7 @@ internal static partial class OfficeTextLayoutEngine {
             Width += width;
         }
 
-        internal bool AddTabAdvance(OfficeRichTextRun run, double width, OfficeTextTabStop? stop, OfficeTextTabLeaderLayout.Budget budget, CancellationToken cancellationToken) {
+        internal bool AddTabAdvance(OfficeRichTextRun run, double width, OfficeTextTabStop? stop, OfficeTextTabLeaderLayout.Budget budget, bool keepsUnderline, CancellationToken cancellationToken) {
             string? leaderText = stop?.LeaderText;
             OfficeRichTextRun? leaderRun = stop?.LeaderStyle?.Resolve(run, leaderText ?? string.Empty) ?? (stop?.LeaderStyle == null ? run : null);
             OfficeTextTabLeaderLayout.Paint paint = leaderText == null ? default : OfficeTextTabLeaderLayout.Create(leaderText, width, budget.Remaining,
@@ -337,8 +338,13 @@ internal static partial class OfficeTextLayoutEngine {
             // Retain an explicit tab boundary even when the glyphs fill the gap.
             AddAdvance(run, Math.Max(0, width - paint.Width));
             bool lineLimited = false;
-            if (leaderText == null) _segments[_segments.Count - 1].TabLinePaint = OfficeTextTabLineLeaderLayout.Create(stop?.LineLeader,
-                width, run.EffectiveFontSizePoints, run.Color, budget, cancellationToken, out lineLimited);
+            if (leaderText == null) {
+                OfficeTextTabLineLeader? underline = keepsUnderline && stop?.LineLeader == null ? OfficeTextTabLineLeader.ForUnderline(run.UnderlineStyle) : null;
+                OfficeTextTabLineLeaderPaint? line = OfficeTextTabLineLeaderLayout.Create(underline ?? stop?.LineLeader,
+                    width, run.EffectiveFontSizePoints, underline == null ? run.Color : run.DecorationColor ?? run.Color, budget, cancellationToken, out lineLimited);
+                if (line != null) line.IsUnderline = underline != null;
+                _segments[_segments.Count - 1].TabLinePaint = line;
+            }
             return paint.Limited || lineLimited;
         }
 
@@ -351,7 +357,7 @@ internal static partial class OfficeTextLayoutEngine {
 
         internal OfficeRichTextLine ToLine() {
             var line = new OfficeRichTextLine(new List<OfficeRichTextSegment>(_segments), offsetX: OffsetX) {
-                SourceTextEnd = SourceTextEnd, EndsWithGeneratedHyphen = _generatedHyphen
+                SourceTextEnd = SourceTextEnd, EndsWithGeneratedHyphen = _generatedHyphen, HangingAdvance = HangingAdvance
             };
             if (_fittingWidth.HasValue) line.FittingBounds = (OffsetX, OffsetX + _fittingWidth.Value);
             if (_nativeTabs != null) line.NativeTabs = new List<OfficeTextTabPlacement>(_nativeTabs).AsReadOnly();
@@ -361,6 +367,7 @@ internal static partial class OfficeTextLayoutEngine {
 
         internal void Clear() {
             _fittingWidth = null;
+            HangingAdvance = 0D;
             _generatedHyphen = false;
             _nativeTabs?.Clear();
             _pendingContext = null;

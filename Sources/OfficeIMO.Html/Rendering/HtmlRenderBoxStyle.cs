@@ -68,6 +68,8 @@ internal sealed class HtmlRenderBoxStyle {
     internal double? ExplicitWidth;
     internal bool ExplicitWidthUsesPercentage;
     internal double? ExplicitHeight;
+    // Flex layout assigned this height and already left room for the insets of a form control.
+    internal bool ExplicitHeightIsAssigned;
     // Non-replaced inline/contents boxes carry their enclosing basis without
     // turning it into an authored dimension used by decoration or box layout.
     internal bool HasForwardedContainingHeight;
@@ -151,7 +153,7 @@ internal sealed class HtmlRenderBoxStyle {
             && SameValue(InlineAlignmentLineHeight, other.InlineAlignmentLineHeight)
             && SameValue(ExplicitWidth, other.ExplicitWidth)
             && ExplicitWidthUsesPercentage == other.ExplicitWidthUsesPercentage
-            && SameValue(ExplicitHeight, other.ExplicitHeight)
+            && SameValue(ExplicitHeight, other.ExplicitHeight) && ExplicitHeightIsAssigned == other.ExplicitHeightIsAssigned
             && HasForwardedContainingHeight == other.HasForwardedContainingHeight
             && SameValue(ForwardedContainingHeight, other.ForwardedContainingHeight)
             && AutoHeightLayoutStretch == other.AutoHeightLayoutStretch && BorderBox == other.BorderBox

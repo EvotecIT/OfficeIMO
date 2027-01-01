@@ -12,8 +12,22 @@ internal static partial class PowerPointSlideImageRenderer {
 
     /// <summary>The line rules of a paragraph, which follow the languages its text is marked with.</summary>
     private static Func<string, CancellationToken, IReadOnlyList<int>> ResolveWordBreaks(PowerPointTextBox textBox, PowerPointParagraph paragraph) {
+        EastAsianLineRules rules = PowerPointEffectiveRunStyleResolver.ResolveParagraphAttribute(paragraph, textBox, "eaLnBrk") is "0" or "false"
+            ? EastAsianLineRules.None : ResolveLineRules(textBox, paragraph);
+        return (word, cancellationToken) => FindWordBreaks(word, rules, cancellationToken);
+    }
+
+    /// <summary>
+    /// Whether commas and full stops of a Japanese or Chinese paragraph hang over the end of a line. PowerPoint itself varies here from one
+    /// export to the next, and only never lets them hang where the paragraph turns that off.
+    /// </summary>
+    private static bool HangsPunctuation(PowerPointTextBox textBox, PowerPointParagraph paragraph) =>
+        PowerPointEffectiveRunStyleResolver.ResolveParagraphAttribute(paragraph, textBox, "hangingPunct") is not ("0" or "false")
+            && ResolveLineRules(textBox, paragraph) != EastAsianLineRules.None;
+
+    private static EastAsianLineRules ResolveLineRules(PowerPointTextBox textBox, PowerPointParagraph paragraph) {
         EastAsianLineRules rules = EastAsianLineRules.None;
-        if (paragraph.ShownInlineNodes.Any(inline => HasEastAsianLetters(inline.Text)) && PowerPointEffectiveRunStyleResolver.ResolveParagraphAttribute(paragraph, textBox, "eaLnBrk") is not ("0" or "false")) {
+        if (paragraph.ShownInlineNodes.Any(inline => HasEastAsianLetters(inline.Text))) {
             foreach (PowerPointParagraphInline inline in paragraph.ShownInlineNodes) {
                 if (inline.Run == null) continue;
                 foreach (string name in new[] { "lang", "altLang" }) {
@@ -23,7 +37,7 @@ internal static partial class PowerPointSlideImageRenderer {
                 }
             }
         }
-        return (word, cancellationToken) => FindWordBreaks(word, rules, cancellationToken);
+        return rules;
     }
 
     /// <summary>

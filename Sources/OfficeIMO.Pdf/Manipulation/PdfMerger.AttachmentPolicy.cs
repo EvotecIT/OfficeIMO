@@ -71,13 +71,13 @@ internal static partial class PdfMerger {
         var ownerByPage = new Dictionary<int, int>();
         for (int index = 0; index < read.Pages.Count; index++) ownerByPage[read.Pages[index].ObjectNumber] = pageOwners[index];
         Dictionary<int, int> contentOwners = MapContentAttachmentOwners(read, ownerByPage, cancellationToken);
-        return PdfAttachmentEditor.Edit(merged, session => {
+        return PdfAttachmentEditor.Edit(merged, read, session => {
             // Files outside page and structure content belong to the merged catalog, which is the primary source's.
             int[] owners = session.SnapshotEntries()
                 .Select(entry => contentOwners.TryGetValue(entry.SourceIdentity.EmbeddedFileObjectNumber, out int owner) ? owner : primarySourceIndex)
                 .ToArray();
             edit(session, owners);
-        }, readOptions, cancellationToken: cancellationToken).ToBytes();
+        }, readOptions, maxDecodedAttachmentBytes: null, cancellationToken).ToBytes();
     }
 
     /// <summary>Returns the source's catalog-level attachments; content-bound files arrive with the imported pages.</summary>

@@ -35,8 +35,12 @@ internal sealed class OfficeRichTextMeasurement {
     internal OfficeRichTextMeasurement ForPublisherContext() => _prepare == null || UsesPublisherContext ? this
         : new OfficeRichTextMeasurement(_measure, _measureFeatures, _prepare, true);
 
-    internal OfficeRichTextMeasurement ForStyledWords(Func<string, CancellationToken, IReadOnlyList<int>>? wordBreaks = null, bool hangingHyphens = false) =>
-        new OfficeRichTextMeasurement(_measure, _measureFeatures, _prepare, UsesPublisherContext) { KeepsStyledWords = true, WordBreaks = wordBreaks, HangingHyphens = hangingHyphens };
+    internal OfficeRichTextMeasurement ForStyledWords(Func<string, CancellationToken, IReadOnlyList<int>>? wordBreaks = null, bool hangsPunctuation = false,
+        bool hangingHyphens = false) =>
+        new OfficeRichTextMeasurement(_measure, _measureFeatures, _prepare, UsesPublisherContext) { KeepsStyledWords = true, WordBreaks = wordBreaks, HangsPunctuation = hangsPunctuation, HangingHyphens = hangingHyphens };
+
+    /// <summary>Whether a comma or full stop behind an East Asian letter may reach over the end of a line.</summary>
+    internal bool HangsPunctuation { get; private init; }
 
     internal OfficePreparedTextShaping? Prepare(string text, OfficeRichTextSegment first) =>
         _prepare?.Invoke(text, first.FontSize, first.FontFamily, first.FontStyle, first.KerningFeatures);

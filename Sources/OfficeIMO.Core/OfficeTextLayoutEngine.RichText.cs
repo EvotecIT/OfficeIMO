@@ -379,8 +379,12 @@ internal static partial class OfficeTextLayoutEngine {
                     selectedStop = retained.StopIndex >= 0 && retained.StopIndex < tabStops.Stops.Count ? tabStops.Stops[retained.StopIndex] : null;
                 } else advance = ResolveTabAdvance(tabStops, builder.OffsetX + builder.Width, tabTokens!, currentToken, measure, cancellationToken, out selectedStop);
                 double room = Math.Max(0, width - builder.OffsetX - builder.Width);
-                if (!retainedTab.HasValue && (double.IsInfinity(advance) || advance > room)) {
-                    clipped = true;
+                double nextWord = wrap && tabStops.FollowsSlideText ? MeasureWordAfterTab(tabTokens!, currentToken, measure) : 0D;
+                // Slide text that doesn't wrap runs on past the frame, and so do its tabs.
+                bool runsOn = !wrap && tabStops.FollowsSlideText;
+                if (!retainedTab.HasValue && (double.IsInfinity(advance) || advance > room && !runsOn || nextWord > 0D && !builder.IsEmpty
+                    && advance + nextWord > room && MovesWithNextWord(nextWord))) {
+                    clipped |= !tabStops.FollowsSlideText;
                     if (wrap && !builder.IsEmpty) {
                         if (!AddRichTextLine(lines, builder)) { processingStopped = true; break; }
                         builder.SetOffset(ResolveLineOffset(currentParagraphIndent, firstVisualLine: false));
@@ -389,7 +393,7 @@ internal static partial class OfficeTextLayoutEngine {
                     }
                     if (double.IsInfinity(advance) || advance > room) advance = 0;
                 }
-                bool leaderLimited = builder.AddTabAdvance(token.Run, advance, selectedStop, leaderBudget, cancellationToken);
+                bool leaderLimited = builder.AddTabAdvance(token.Run, advance, selectedStop, leaderBudget, tabStops.FollowsSlideText, cancellationToken);
                 int stopIndex = -1;
                 for (int i = 0; selectedStop != null && i < tabStops.Stops.Count; i++)
                     if (ReferenceEquals(selectedStop, tabStops.Stops[i])) { stopIndex = i; break; }
@@ -398,6 +402,12 @@ internal static partial class OfficeTextLayoutEngine {
                 clipped |= leaderLimited && leaderBudget.ReportClipping;
                 atParagraphStart = false;
                 continue;
+
+                // A word that has no room behind the tab on a line of its own either stays apart from the tab.
+                bool MovesWithNextWord(double wordWidth) {
+                    double start = ResolveLineOffset(currentParagraphIndent, firstVisualLine: false);
+                    return start + ResolveTabAdvance(tabStops, start, tabTokens!, currentToken, measure, cancellationToken, out _) + wordWidth <= width;
+                }
             }
 
             if (token.IsWhitespace && builder.IsEmpty && tabStops == null) {
@@ -408,8 +418,6 @@ internal static partial class OfficeTextLayoutEngine {
             atParagraphStart = false;
 
             double tokenWidth = MeasureRichToken(token, measure);
-            double hanging = measure.HangingHyphens && token.EndsInsideWord && token.Text[token.Text.Length - 1] == '-'
-                ? measure.Measure("-", token.Parts == null ? token.Run : token.Parts[token.Parts.Count - 1].Run) : 0D;
             double availableWidth = Math.Max(0D, width - builder.OffsetX);
             if (wrap && hyphenation != null && !token.IsWhitespace && builder.MeasureWidthAfter(token) > availableWidth
                 && TryAddHyphenatedRichTextToken(lines, builder, token, width, currentParagraphIndent, hyphenation,
@@ -431,7 +439,8 @@ internal static partial class OfficeTextLayoutEngine {
                 builder.SourceTextEnd = token.SourceEnd;
                 continue;
             }
-            if (wrap && builder.MeasureWidthAfter(token) - hanging > availableWidth && !builder.IsEmpty) {
+            double hanging = wrap && (measure.HangsPunctuation || measure.HangingHyphens) ? ResolveHangingAdvance(builder, token, builder.MeasureWidthAfter(token), availableWidth, measure) : 0D;
+            if (wrap && hanging <= 0D && builder.MeasureWidthAfter(token) > availableWidth && !builder.IsEmpty) {
                 if (!AddRichTextLine(lines, builder)) {
                     clipped = true;
                     processingStopped = true;
@@ -445,9 +454,10 @@ internal static partial class OfficeTextLayoutEngine {
                 }
 
                 availableWidth = Math.Max(0D, width - builder.OffsetX);
+                hanging = ResolveHangingAdvance(builder, token, tokenWidth, availableWidth, measure);
             }
 
-            if (wrap && tokenWidth - hanging > availableWidth && builder.IsEmpty) {
+            if (wrap && hanging <= 0D && tokenWidth > availableWidth && builder.IsEmpty) {
                 if (!AddBrokenRichTextToken(
                     lines,
                     builder,
@@ -455,7 +465,6 @@ internal static partial class OfficeTextLayoutEngine {
                     width,
                     measure,
                     currentParagraphIndent,
-                    hanging,
                     cancellationToken)) {
                     clipped = true;
                     processingStopped = true;
@@ -464,6 +473,7 @@ internal static partial class OfficeTextLayoutEngine {
             } else {
                 builder.Add(token);
                 builder.SourceTextEnd = token.SourceEnd;
+                builder.HangingAdvance = hanging;
             }
         }
 
@@ -517,7 +527,6 @@ internal static partial class OfficeTextLayoutEngine {
         double maxWidth,
         OfficeRichTextMeasurement measure,
         OfficeTextParagraphIndent paragraphIndent,
-        double hanging,
         CancellationToken cancellationToken) {
         int sourceEnd = token.SourceStart;
         using var elements = BrokenTokenElements(token).GetEnumerator();
@@ -533,7 +542,8 @@ internal static partial class OfficeTextLayoutEngine {
             }
             double availableWidth = Math.Max(0D, maxWidth - builder.OffsetX);
             double fittingWidth = builder.MeasureFittingWidthAfter(current.Run, current.Text, following.Run, following.Text);
-            if (fittingWidth - (hasCurrent ? 0D : hanging) > availableWidth && !builder.IsEmpty) {
+            bool hangs = !hasCurrent && measure.HangingHyphens && token.EndsInsideWord;
+            if (fittingWidth > availableWidth && !builder.IsEmpty && !hangs) {
                 if (!AddRichTextLine(lines, builder)) {
                     return false;
                 }
@@ -584,7 +594,7 @@ internal static partial class OfficeTextLayoutEngine {
     private static double MeasureMaxRichTextLineWidth(IReadOnlyList<OfficeRichTextLine> lines) {
         double max = 0D;
         for (int i = 0; i < lines.Count; i++) {
-            max = Math.Max(max, lines[i].OffsetX + lines[i].Width);
+            max = Math.Max(max, lines[i].OffsetX + lines[i].Width - lines[i].HangingAdvance);
         }
 
         return max;
