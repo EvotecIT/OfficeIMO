@@ -142,8 +142,15 @@ internal static partial class PdfWriter {
                     return new() { new(new ColumnBalanceParagraph(units)) };
                 return units;
             }
+            double headingSpacing = 0D, savedY = y;
+            if (block is HeadingBlock heading && ResolveHeadingStyle(heading, currentOpts) is { ApplySpacingBeforeAtTop: false } headingStyle) {
+                // Only a heading below other content has its space above.
+                headingSpacing = headingStyle.SpacingBefore.GetValueOrDefault().ToPoints();
+                y = GetCurrentFramePageStartY();
+            }
             double? height = MeasureWholeBlockHeight(block, scope.ParentOptions.MarginLeft.ToPoints(), frameWidth, currentOpts.DefaultFontSize.ToPoints());
-            return height.HasValue ? new List<ColumnBalanceUnit> { new(height.Value) { Notes = GetBlockFootnotes(block) } } : null;
+            y = savedY;
+            return height.HasValue ? new List<ColumnBalanceUnit> { new(height.Value, spacingBefore: headingSpacing) { Notes = GetBlockFootnotes(block) } } : null;
         }
 
         private readonly struct ColumnBalanceUnit {

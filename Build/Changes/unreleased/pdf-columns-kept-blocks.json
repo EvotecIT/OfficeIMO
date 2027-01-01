@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Pdf", "OfficeIMO.Word.Pdf"],
+  "description": "PDF files with text columns no longer fail when a title is kept with a table, panel, list or picture that does not fit below it. Tables in footnotes continue in narrower columns, notes stay on the page of their reference in more layouts, and a note that has to start a page later is reported as a warning that does not stop the export."
+}

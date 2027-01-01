@@ -14,14 +14,20 @@ internal static partial class PdfWriter {
 
             /// <summary>Adds the notes of texts that each stay whole.</summary>
             public void Add(IReadOnlyList<IReadOnlyList<PdfFootnoteDefinition>> texts, bool startsPage) {
-                for (int text = 0; text < texts.Count; text++)
-                    for (int index = 0; index < texts[text].Count; index++) {
-                        PdfFootnoteDefinition note = texts[text][index];
-                        if (index > 0 && !Contains(note)) (text == 0 && startsPage ? Starting : Joined).Add(note);
-                        Add(note);
-                    }
+                for (int text = 0; text < texts.Count; text++) {
+                    Join(texts[text], text == 0 && startsPage);
+                    AddRange(texts[text]);
+                }
+            }
+
+            /// <summary>Notes whose references stay together wherever they go.</summary>
+            public void Join(IReadOnlyList<PdfFootnoteDefinition> notes, bool startsPage) {
+                for (int index = 1; index < notes.Count; index++)
+                    if (!Contains(notes[index])) (startsPage ? Starting : Joined).Add(notes[index]);
             }
         }
+
+        private bool StartsColumnPage(ColumnFlowScope scope) => scope.ColumnIndex == 0 && Math.Min(scope.LowestY, y) >= scope.Top - .001D;
 
         private bool IsFootnoteScheduled(PdfFootnoteDefinition definition) =>
             scheduledFootnotes.ContainsKey(definition) || earlierFootnotes?.ContainsKey(definition) == true;
@@ -48,6 +54,9 @@ internal static partial class PdfWriter {
                     ResetPageFootnotes();
                     framedFootnotes = new FramedFootnotes(Enumerable.Range(0, scope.Widths.Length)
                         .Select(column => new FootnoteFrame(GetColumnLeft(scope, column), scope.Widths[column])).ToArray());
+                    // A table row with more than text can't be wrapped again, so its note takes the whole width once more.
+                    if (continuedFootnotes.Any(cursor => framedFootnotes.Frames.All(frame => TryContinueFootnoteInWidth(cursor, frame.Width) == null)))
+                        framedFootnotes = new FramedFootnotes(new[] { new FootnoteFrame(scope.ParentOptions.MarginLeft.ToPoints(), scope.ParentWidth) });
                     if (continuedFootnotes.Count > 0) ContinueFramedFootnotes(maximum);
                 }
                 if (content != null && !pageFootnotesContinue && HasFootnotesToPlan(scope) && AllowsColumnTrial(scope)) {
@@ -88,12 +97,20 @@ internal static partial class PdfWriter {
             if (page.Notes.Count == 0) SetPageFootnoteDecorations(PrepareFootnote(found[0]), continued: false);
 
             // The most notes that fit the page at all, and of those the ones whose text stays above them.
-            int count = 0, tooMany = found.Count + 1;
+            int count = 0, tooMany = found.Count + 1, reorders = found.Count;
             FramedFootnotePlan? accepted = null;
             while (tooMany - count > 1) {
                 int middle = tooMany == found.Count + 1 ? found.Count : (count + tooMany) / 2;
                 if (Plan(middle) is not { } plan) { tooMany = middle; continue; }
-                int kept = Find(plan.AreaHeight).Count;
+                List<PdfFootnoteDefinition> above = Find(plan.AreaHeight);
+                // A row that is cut names the notes of its cells in turn, but those of its first lines stay.
+                if (reorders > 0 && !found.Take(above.Count).All(above.Contains)) {
+                    reorders--;
+                    found = above.Where(found.Contains).Concat(found.Where(note => !above.Contains(note))).ToList();
+                    if (count > 0) accepted = Plan(count);
+                    continue;
+                }
+                int kept = above.Count;
                 if (kept >= middle) { accepted = plan; count = middle; continue; }
                 tooMany = middle;
                 // Fewer notes are lower, so all references found above these notes stay above fewer of them.
@@ -138,17 +155,21 @@ internal static partial class PdfWriter {
         }
 
         /// <summary>A note that the page has no room for ends the page's text before its reference. Others wait for the next page.</summary>
-        private bool TryReserveColumnFootnotes(ColumnFlowScope scope, IReadOnlyList<PdfFootnoteDefinition> definitions, bool commit) {
+        private bool TryReserveColumnFootnotes(ColumnFlowScope scope, List<PdfFootnoteDefinition> definitions, bool commit) {
             if (scope.IsTrial) {
                 if (commit) {
                     foreach (PdfFootnoteDefinition definition in definitions) ScheduleFootnote(definition);
-                    scope.TrialFootnotes?.Add(new[] { definitions }, startsPage: scope.ColumnIndex == 0 && Math.Min(scope.LowestY, y) >= scope.Top - .001D);
+                    scope.TrialFootnotes?.Add(new[] { definitions }, startsPage: StartsColumnPage(scope));
                 }
                 return true;
             }
             if (scope.HeldFootnote is { } held && definitions.Contains(held) &&
                 (pageHasBodyContent || HasPageFootnotes || Math.Min(scope.LowestY, y) < scope.Top - .001D)) return false;
-            if (commit) DeferFootnotes(definitions.Select(definition => PrepareFootnote(definition)));
+            if (commit && definitions.Count > 0) {
+                // A note also waits while an earlier one goes on to the next page, as in Word.
+                if (!pageFootnotesContinue && !continuedFootnotes.Any(cursor => !IsOnPage(cursor))) ReportFootnotesOnLaterPage(currentOpts.MarginLeft.ToPoints(), y, width, 0D);
+                DeferFootnotes(definitions.Select(definition => PrepareFootnote(definition)));
+            }
             return true;
         }
 
@@ -182,7 +203,6 @@ internal static partial class PdfWriter {
             return notes.Length == 0 ? null : notes;
         }
 
-
         private static PdfFootnoteDefinition[]? GetBlockFootnotes(IPdfBlock block) =>
             PdfFootnoteDefinition.AnyCreated && PdfFootnoteTraversal.References(block).Distinct().ToArray() is { Length: > 0 } notes ? notes : null;
 
@@ -193,13 +213,24 @@ internal static partial class PdfWriter {
             return unit.NoteGroups ?? new[] { Array.Empty<PdfFootnoteDefinition>() };
         }
 
-        private static PdfFootnoteDefinition[]? GetRowFootnotes(TableBlock table, int first, int last, int columns) {
+        private PdfFootnoteDefinition[]? GetRowFootnotes(TableBlock table, PdfTableStyle style, PreparedFlowTableRows rows, double[] widths, double gap, int first, int last, int columns) {
             if (!PdfFootnoteDefinition.AnyCreated) return null;
             if (last < first) return null;
-            PdfFootnoteDefinition[] notes = Enumerable.Range(first, last - first + 1).SelectMany(row => GetTableCellLayouts(table, row, columns))
-                .SelectMany(cell => cell.Runs.Concat(cell.Paragraphs.SelectMany(paragraph => paragraph.Runs)))
-                .Select(run => run.FootnoteReference).OfType<PdfFootnoteDefinition>().Distinct().ToArray();
+            PdfFootnoteDefinition[] notes = Enumerable.Range(first, last - first + 1).SelectMany(row => GetTableCellLayouts(table, row, columns)
+                .Where(TableCellHasFootnotes).SelectMany(cell => GetMeasuredCellFootnotes(style, rows, widths, gap, row, cell, 0, rows.LineCounts[row], rows.Heights[row])))
+                .Distinct().ToArray();
             return notes.Length == 0 ? null : notes;
+        }
+
+        /// <summary>The notes of the lines that the cell shows when it is painted in a row of this height.</summary>
+        private IEnumerable<PdfFootnoteDefinition> GetMeasuredCellFootnotes(PdfTableStyle style, PreparedFlowTableRows rows, double[] widths, double gap,
+            int row, TableCellLayout cell, int start, int count, double height) {
+            TableCellTextLayout lines = rows.Lines[row][cell.Column];
+            // A merged cell shows its text over several rows, whose cuts are not known yet.
+            IEnumerable<RichSeg> segments = cell.RowSpan > 1 ? lines.Lines.SelectMany(line => line)
+                : GetFlowTableCellFootnoteSegments(style, cell, lines, row, start, count, 0D, 0D, GetTableCellWidth(widths, cell.Column, cell.ColumnSpan, gap), height,
+                    rows.Sizes[row], rows.Leadings[row], rows.RunFontSizeScales[row], rows.Bold[row]);
+            return segments.Select(segment => segment.FootnoteReference).OfType<PdfFootnoteDefinition>();
         }
     }
 }

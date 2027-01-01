@@ -52,6 +52,24 @@ public sealed class WordPdfNoteLayoutTests {
         foreach (string mark in new[] { "FIRST1", "SECOND2", "THIRD1", "FOURTH4" }) Assert.Contains(mark, text);
     }
 
+    [Fact]
+    public void PageNumbersGoOnBelowASectionWhoseNotesFollowIt() {
+        using WordDocument source = WordDocument.Create();
+        source.Sections[0].AddFootnoteProperties(restartNumbering: WordNoteNumberRestart.EachPage);
+        source.AddParagraph("FIRST").AddFootnote("N");
+        // A field without an end keeps the notes of its section out of the foot of the page.
+        WordPartXml.EditFootnotes(source, notes => notes.Descendants<W.Paragraph>().Last().AppendChild(
+            new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Begin })));
+        WordSection below = source.AddSection(WordSectionBreakType.Continuous);
+        below.AddFootnoteProperties(restartNumbering: WordNoteNumberRestart.EachPage);
+        below.AddParagraph("SECOND").AddFootnote("N");
+
+        ConvertNotes(source, out string[] pages);
+        string text = string.Concat(pages);
+        Assert.Contains("FIRST1", text);
+        Assert.Contains("SECOND2", text);
+    }
+
     [Theory]
     [InlineData(true, WordCompatibilityMode.Word2013, true)]
     [InlineData(false, WordCompatibilityMode.Word2013, false)]

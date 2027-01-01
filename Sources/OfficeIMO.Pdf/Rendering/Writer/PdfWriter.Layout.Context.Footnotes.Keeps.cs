@@ -30,16 +30,23 @@ internal static partial class PdfWriter {
             if (!HasUnscheduledFootnote(references)) return;
             double height = MeasureKeepWithNextChainHeight(blocks, start, currentOpts.MarginLeft.ToPoints(), width, currentOpts.DefaultFontSize.ToPoints(), 0D);
             if (height > GetMaximumBlockContinuationHeight() + .001D) return;
-            while (!TryReserveFootnotes(references, y - height, commit: false)) {
+            // Shortened columns keep only the first part of what follows together, which each block sees to itself.
+            double Bottom() => ReservesWholeKeepGroup() ? y - height : Math.Max(y - height, FootnoteBodyBottom);
+            while (!TryReserveFootnotes(references, Bottom(), commit: false)) {
                 if (!TryLayPageOverPictures()) {
-                    if (!HasCurrentPageBodyContent())
-                        throw new ArgumentException("The kept body group and first footnote fragments exceed the available page body height.");
+                    // Blocks that an empty page can't hold together with their notes don't stay together.
+                    if (!HasCurrentPageBodyContent()) return;
                     NewBlockFrame();
                 }
                 height = MeasureKeepWithNextChainHeight(blocks, start, currentOpts.MarginLeft.ToPoints(), width, currentOpts.DefaultFontSize.ToPoints(), 0D);
                 if (height > GetMaximumBlockContinuationHeight() + .001D) return;
             }
-            TryReserveFootnotes(references, y - height, commit: true);
+            if (activeColumnFlow is { } columns) {
+                // Text in columns can still move on, so each block takes its notes where it stays.
+                columns.TrialFootnotes?.Join(references.Select(segment => segment.FootnoteReference).OfType<PdfFootnoteDefinition>().Where(note => !IsFootnoteScheduled(note)).Distinct().ToList(), StartsColumnPage(columns));
+                return;
+            }
+            TryReserveFootnotes(references, Bottom(), commit: true);
         }
 
         private IEnumerable<RichSeg> FirstVisualFootnoteSegments(IPdfBlock block, double frameX, double frameWidth) {
