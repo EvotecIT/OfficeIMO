@@ -29,6 +29,16 @@ public static partial class WordPdfConverterExtensions {
             : widths.Select((width, column) => kept[column] + (width - kept[column]) * Math.Max(0D, left) / flexible).ToArray();
     }
 
+    /// <summary>Keeps the own width of a fixed table within what Word can lay out, before its columns share that width.</summary>
+    private static void CapNativeFixedTableWidth(PdfCore.PdfTableStyle style) {
+        if (style.AutoFitColumns || style.Position != null || style.MaxWidth is not { } authored) return;
+        double limit = GetNativeWidestTableExtent(style) - (style.BorderFrame == null ? 0D : 2D * style.CellSpacing.ToPoints());
+        if (limit > 0D && authored.ToPoints() > limit) style.MaxWidth = OfficeLength.Points(limit);
+    }
+
+    private static double GetNativeWidestTableExtent(PdfCore.PdfTableStyle style) =>
+        NativeWidestTableExtent - style.IndentStart.ToPoints() - style.HorizontalOffset.ToPoints();
+
     /// <summary>
     /// A fixed table that reaches further than Word can lay out keeps its columns in order up to that edge. The column
     /// that crosses it gets the room that is left, and the ones behind it shrink to their cell margins.
@@ -38,7 +48,7 @@ public static partial class WordPdfConverterExtensions {
             widths.Any(width => !width.HasValue) ||
             MapNativeTableAlignment(ResolveNativeTableAlignment(table, defaults)) != global::OfficeIMO.OfficeAlignment.Left) return;
         double gaps = (widths.Count - 1) * style.CellSpacing.ToPoints();
-        double limit = NativeWidestTableExtent - style.IndentStart.ToPoints() - style.HorizontalOffset.ToPoints() - gaps;
+        double limit = GetNativeWidestTableExtent(style) - gaps;
         double total = widths.Sum(width => width!.Value.ToPoints());
         double scale = style.MaxWidth is { } authored && total > 0D ? Math.Max(0D, authored.ToPoints() - gaps) / total : 1D;
         // What the cells need beyond their columns counts as well.

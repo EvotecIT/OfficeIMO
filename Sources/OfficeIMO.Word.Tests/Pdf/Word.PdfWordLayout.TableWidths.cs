@@ -26,11 +26,14 @@ public partial class Word {
     private static string HideWidthRow(string row) => row.Replace("<w:tr>", "<w:tr><w:trPr><w:hidden/></w:trPr>")
         .Replace("<w:p><w:r>", "<w:p><w:pPr><w:rPr><w:vanish/></w:rPr></w:pPr><w:r><w:rPr><w:vanish/></w:rPr>");
 
-    private static IReadOnlyList<PdfLetter> WidthLetters(string body) {
+    private static IReadOnlyList<PdfLetter> WidthLetters(string body) => ReadWidthPage(body).Letters;
+
+    private static (IReadOnlyList<PdfLetter> Letters, double RightEdge) ReadWidthPage(string body) {
         using WordDocument document = LoadReviewMarkupDocument(body);
         using PdfDocument export = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false });
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(export.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
-        return pdf.GetPage(1).Letters.ToArray();
+        var page = pdf.GetPage(1);
+        return (page.Letters.ToArray(), page.Paths.Select(path => path.GetBoundingRectangle()?.Right ?? 0D).DefaultIfEmpty().Max());
     }
 
     /// <summary>The distances in points between the starts of the cells that hold these letters.</summary>
@@ -241,6 +244,22 @@ public partial class Word {
         AssertWidthSteps(new[] { secondStep }, WidthSteps(body, "CD"));
     }
 
+    // Percentages in any of these tables decide over widths in points, like those in any row of a single table.
+    [Theory]
+    [InlineData(8000, 2000, 4000, 3500, 1500, 280D)]
+    [InlineData(8000, 2000, 4000, 1500, 1000, 240D)]
+    [InlineData(32700, 2000, 4000, 3500, 1500, 1108.8D)]
+    [InlineData(0, 1000, 3000, 3000, 2000, 225D)]
+    [InlineData(0, 1000, 2000, 3500, 3500, 105D)]
+    public void SaveAsPdf_PercentagesSetTheColumnsOfFixedTablesInARow(int width, int first, int second, int firstShare, int secondShare, double step) {
+        string Table(string row) => WidthTable("w:w=\"" + width + "\" w:type=\"" + (width > 0 ? "dxa" : "auto") + "\"", FixedColumns, new[] { 3000, 3000 }, row);
+        string points = Table(WidthRow("", new[] { first, second }, "AB")), shares = Table(WidthRow("", new[] { firstShare, secondShare }, "CD", "pct"));
+        foreach (string body in new[] { points.Replace("</w:tbl><w:p/>", "</w:tbl>") + shares, shares.Replace("</w:tbl><w:p/>", "</w:tbl>") + points }) {
+            AssertWidthSteps(new[] { step }, WidthSteps(body, "AB"));
+            AssertWidthSteps(new[] { step }, WidthSteps(body, "CD"));
+        }
+    }
+
     // The margins that a cell of one of them sets itself widen the shared column for all, also when it is merged or the first
     // table's own width leaves the other columns less.
     [Theory]
@@ -279,11 +298,32 @@ public partial class Word {
             Merge(WidthRow("", new[] { 20000, 11440, 20 }, "ABC"), 20, WideCellMargins) + Merge(WidthRow("", new[] { 20000, 11450, 10 }, "DEF"), 11450));
         AssertWidthSteps(new[] { 1000D, 562.6D }, WidthSteps(merged, "ABC"));
         AssertWidthSteps(new[] { 1000D, 572.2D }, WidthSteps(merged, "DEF"));
+        // The merged text fills the cell up to its margin before it wraps, and the border on the right is at 22 inches.
+        const string border = "<w:tblBorders><w:right w:val=\"single\" w:sz=\"4\"/></w:tblBorders>";
+        (IReadOnlyList<PdfLetter> letters, double right) = ReadWidthPage(merged.Replace(FixedColumns, border + FixedColumns)
+            .Replace(">E<", ">E" + string.Concat(Enumerable.Repeat(" i", 400)) + "<"));
+        double start = Assert.Single(letters, letter => letter.Value == "D").StartBaseLine.X - 5.4D;
+        PdfLetter first = Assert.Single(letters, letter => letter.Value == "E");
+        double end = letters.Where(letter => letter.Value == "i" && Math.Abs(letter.StartBaseLine.Y - first.StartBaseLine.Y) < 1D).Max(letter => letter.EndBaseLine.X);
+        Assert.InRange(end - start, 1572.2D - 5.4D - 8D, 1572.2D - 5.4D + .5D);
+        Assert.Equal(1584D, right - start, 1D);
         merged = WidthTable("w:w=\"0\" w:type=\"auto\"", FixedColumns, new[] { 20000, 11440, 20, 700 },
             Merge(WidthRow("", new[] { 20000, 11460, 700 }, "ABC"), 11460) + Merge(WidthRow("", new[] { 20000, 11440, 720 }, "DEF"), 720));
         AssertWidthSteps(new[] { 1000D, 572.2D }, WidthSteps(merged, "ABC"));
         AssertWidthSteps(new[] { 1000D, 572D }, WidthSteps(merged, "DEF"));
     }
+
+    // A table's own width ends there too, before its columns share it. One of more than two bytes counts as automatic.
+    [Theory]
+    [InlineData("w:w=\"31000\" w:type=\"dxa\"", 4000, "pct", 830.4D)]
+    [InlineData("w:w=\"31000\" w:type=\"dxa\"", 4000, "dxa", 830.4D)]
+    [InlineData("w:w=\"32767\" w:type=\"dxa\"", 0, "pct", 950.4D)]
+    [InlineData("w:w=\"32767\" w:type=\"pct\"", 0, "pct", 950.4D)]
+    [InlineData("w:w=\"40000\" w:type=\"dxa\"", 0, "pct", 17.7D)]
+    [InlineData("w:w=\"40000\" w:type=\"dxa\"", 0, "dxa", 150D)]
+    public void SaveAsPdf_FixedTableWidthEndsAtTheWidestPage(string width, int indent, string type, double step) =>
+        AssertWidthSteps(new[] { step }, WidthSteps(WidthTable(width, "<w:tblInd w:w=\"" + indent + "\" w:type=\"dxa\"/>" + FixedColumns,
+            new[] { 800, 800 }, WidthRow("", new[] { 3000, 2000 }, "AB", type)), "AB"));
 
     // Long words widen an automatic table up to the end of the text. A table whose own width already passes it grows without that limit.
     [Theory]

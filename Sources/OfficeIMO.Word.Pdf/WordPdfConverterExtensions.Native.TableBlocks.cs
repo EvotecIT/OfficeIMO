@@ -222,6 +222,7 @@ namespace OfficeIMO.Word.Pdf {
             ApplyNativeFixedPercentageColumnPreferences(layout, style);
             ApplyNativeAutomaticTableFrameWidth(layout, style, contentWidth,
                 tableNestingDepth > 0 ? 0D : GetNativeLegacyFrameMargins(table, layout, style, tableStyleDefaults));
+            CapNativeFixedTableWidth(style);
             ApplyNativeColumnWidths(table, layout, style, contentWidth);
             ApplyNativeCellMarginMinimumWidths(layout, style);
             ApplyNativeJoinedTableColumns(table, layout, style, nativeDefaults, tableStyleDefaults, contentWidth, options);

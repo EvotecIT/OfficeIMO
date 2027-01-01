@@ -8,16 +8,21 @@ public static partial class WordPdfConverterExtensions {
         private readonly int[] _edges;
         private readonly double[] _positions;
 
-        private NativeJoinedColumns(OfficeXmlNode width, int[] edges, float[] columns) {
+        private NativeJoinedColumns(OfficeXmlNode width, int[] edges, float[] columns, bool[] hasPoints, double[]? fractions) {
             Width = width;
             _edges = edges;
             Columns = columns.Select(column => (double)column).ToArray();
+            Preferred = Columns.Select((column, index) => hasPoints[index] ? column : 0D).ToArray();
+            Fractions = fractions;
             _positions = new double[edges.Length];
         }
 
         /// <summary>The preferred width of the first table, which holds for all of them.</summary>
         internal OfficeXmlNode Width { get; }
         internal double[] Columns { get; }
+        /// <summary>The columns as far as cells ask for them in points, and the largest percentage of each when the cells have those.</summary>
+        internal double[] Preferred { get; }
+        internal double[]? Fractions { get; }
         /// <summary>The first edge of the stored grids that a cell of any of the tables starts at, in points.</summary>
         internal double Start => _edges[0] / 20D;
 
@@ -34,10 +39,11 @@ public static partial class WordPdfConverterExtensions {
             return _positions[index >= 0 ? index : Math.Max(0, ~index - 1)];
         }
 
+        /// <summary>The shared columns, or null when they don't fit together or percentages set only some of them.</summary>
         internal static NativeJoinedColumns? Create(IReadOnlyList<(OfficeXmlNode Table, IReadOnlyList<OfficeXmlNode> Rows)> tables) {
             var cells = new List<(int Start, int End, float Width, bool IsAuthored)>();
             var skipped = new List<(int Start, int End, float Width)>();
-            var shared = new HashSet<int>();
+            var percentages = new List<(int Start, int End, double Fraction)>();
             foreach (var (table, rows) in tables) {
                 int[] grid = ReadNativeGridEdges(table);
                 foreach (OfficeXmlNode row in rows) {
@@ -51,7 +57,7 @@ public static partial class WordPdfConverterExtensions {
                         int end = column + Math.Max(1, WordXml.ParseInt32(cellProperties.ChildVal("gridSpan")) ?? 1);
                         if (end >= grid.Length) return null;
                         OfficeXmlNode width = cellProperties.WChild("tcW");
-                        if (WordTableWidthNative.ResolveCellType(width) == "pct") shared.Add(grid[end]);
+                        if (GetNativeTableCellPreferredWidthPercent(width) is { } fraction) percentages.Add((grid[column], grid[end], fraction));
                         double? points = WordTableWidthNative.AbsoluteCellPoints(width);
                         cells.Add((grid[column], grid[end], (float)(points ?? (grid[end] - grid[column]) / 20D), points.HasValue));
                         column = end;
@@ -66,18 +72,28 @@ public static partial class WordPdfConverterExtensions {
                 }
             }
             if (cells.Count == 0) return null;
-            // As in a single table, the room that a row leaves out counts only over columns that some cell uses, and not where a percentage does.
+            // As in a single table, the room that a row leaves out counts only over columns that some cell uses, and not where percentages do.
             int first = cells.Min(cell => cell.Start), last = cells.Max(cell => cell.End);
             foreach (var (start, end, width) in skipped)
-                if (Math.Min(end, last) > Math.Max(start, first) && !shared.Contains(Math.Min(end, last))) cells.Add((Math.Max(start, first), Math.Min(end, last), width, true));
+                if (Math.Min(end, last) > Math.Max(start, first) && percentages.Count == 0) cells.Add((Math.Max(start, first), Math.Min(end, last), width, true));
             int[] edges = cells.SelectMany(cell => new[] { cell.Start, cell.End }).Distinct().OrderBy(edge => edge).ToArray();
             float[] stored = edges.Skip(1).Select((edge, index) => (edge - edges[index]) / 20F).ToArray();
+            double[]? fractions = percentages.Count == 0 ? null : new double[stored.Length];
+            foreach (var (start, end, fraction) in percentages) {
+                int column = Array.BinarySearch(edges, start);
+                if (edges[column + 1] == end) fractions![column] = Math.Max(fractions[column], fraction);
+            }
+            if (fractions?.Any(fraction => fraction <= 0D) == true) return null;
             List<TableLayoutCache.FixedCellWidth> widths = cells.ConvertAll(cell => {
                 int start = Array.BinarySearch(edges, cell.Start);
                 return new TableLayoutCache.FixedCellWidth(start, Array.BinarySearch(edges, cell.End) - start, cell.Width, cell.IsAuthored);
             });
+            var hasPoints = new bool[stored.Length];
+            if (fractions != null) widths.RemoveAll(cell => !cell.IsAuthored);
+            foreach (TableLayoutCache.FixedCellWidth cell in widths)
+                for (int column = cell.Column; column < cell.Column + cell.Span; column++) hasPoints[column] |= cell.IsAuthored;
             return new NativeJoinedColumns(tables[0].Table.WChild("tblPr").WChild("tblW"), edges,
-                TableLayoutCache.ResolveFixedColumns(widths, stored));
+                TableLayoutCache.ResolveFixedColumns(widths, stored), hasPoints, fractions);
         }
     }
 
@@ -88,16 +104,21 @@ public static partial class WordPdfConverterExtensions {
     /// </summary>
     private static void ApplyNativeJoinedTableColumns(WordTable table, TableLayout layout, PdfCore.PdfTableStyle style,
         NativeDocumentDefaults defaults, NativeTableStyleDefaults tableStyleDefaults, double? contentWidth, WordPdfExportOptions? options) {
-        if (style.AutoFitColumns || style.Position != null || style.ColumnWidths == null || layout.ColumnWidths.Length == 0 || !HasNativeFixedColumns(table)) return;
+        if (style.AutoFitColumns || style.Position != null || style.ColumnWidths == null && style.ImportedColumnWidthFractions == null || layout.ColumnWidths.Length == 0 || !HasNativeFixedColumns(table)) return;
         OfficeXmlNode node = table.Node(), firstRow = GetNativeLayoutRows(table)[0];
         if (!JoinsNativeTable(node, PreviousNativeTable(node)) && !JoinsNativeTable(node, NextNativeTable(node))) return;
         if (defaults.JoinedColumns?.TryGetValue((firstRow, contentWidth), out NativeJoinedColumns? joined) != true) {
             IReadOnlyList<(OfficeXmlNode Table, IReadOnlyList<OfficeXmlNode> Rows)> tables = CollectNativeJoinedTables(table);
             joined = tables.Count > 1 ? NativeJoinedColumns.Create(tables) : null;
+            if (joined == null && tables.Any(part => HasNativePercentageCells(part.Rows))) {
+                // Tables with percentages that don't settle every column keep their own, and the others share theirs without them.
+                tables = CollectNativeJoinedTables(table, withPercentages: false);
+                joined = tables.Count > 1 ? NativeJoinedColumns.Create(tables) : null;
+            }
+            double? whole = GetNativePercentageReferenceWidth(table, layout, style, contentWidth, tableStyleDefaults);
             joined?.Place(ResolveNativeJoinedWidths(joined, GetNativeJoinedCellMinimums(joined, tables, table, layout, style, tableStyleDefaults, options), style,
-                ResolveNativeTablePreferredWidthType(joined.Width) == "pct"
-                ? GetNativePercentageReferenceWidth(table, layout, style, contentWidth, tableStyleDefaults) * GetNativeTablePreferredWidthPercent(joined.Width)
-                : GetNativeTablePreferredWidth(joined.Width, contentWidth)));
+                ResolveNativeTablePreferredWidthType(joined.Width) == "pct" ? whole * GetNativeTablePreferredWidthPercent(joined.Width)
+                    : GetNativeTablePreferredWidth(joined.Width, contentWidth), whole));
             if (defaults.JoinedColumns != null)
                 foreach (var part in tables) defaults.JoinedColumns[(part.Rows[0], contentWidth)] = joined;
         }
@@ -113,14 +134,35 @@ public static partial class WordPdfConverterExtensions {
             GetNativeSkippedStart(table, grid[first] / 20D, tableStyleDefaults));
         style.ColumnWidths = Enumerable.Range(first, columns).Select(column =>
             (OfficeLength?)OfficeLength.Points(Math.Max(.001D, joined.PositionOf(grid[column + 1]) - joined.PositionOf(grid[column])))).ToList();
+        style.ImportedColumnWidthFractions = null;
+        style.ColumnWidthWeights = null;
+        style.AutoFitColumnPreferredWidthPoints = null;
+        style.AutoFitUnspecifiedWidthToContent = false;
+        style.PreserveWidth = true;
+        style.AllowWidthBeyondFrame = true;
         style.MaxWidth = OfficeLength.Points(style.ColumnWidths.Sum(width => width!.Value.ToPoints()) + (columns - 1) * style.CellSpacing.ToPoints());
     }
 
     /// <summary>The shared widths, in which the cells of all the tables keep their margins and a point of text like those of one table.</summary>
     private static double[] ResolveNativeJoinedWidths(NativeJoinedColumns joined, IReadOnlyList<(int Row, int Start, int End, double Width)> cells,
-        PdfCore.PdfTableStyle style, double? authored) {
+        PdfCore.PdfTableStyle style, double? authored, double? whole) {
         var single = cells.Where(cell => cell.End == cell.Start + 1).ToList();
-        double[] columns = WidenNativeCellsToMinimums(single, joined.Columns);
+        double[] columns = joined.Columns;
+        double widest = GetNativeWidestTableExtent(style);
+        if (widest > 0D && authored > widest) authored = widest;
+        if (joined.Fractions is { } fractions) {
+            // Percentages decide over widths in points. Without a width of the table, it gets what every column needs for its share.
+            double[] preferred = WidenNativeCellsToMinimums(single, joined.Preferred);
+            authored ??= Math.Min(whole ?? double.MaxValue, Math.Max(preferred.Sum(), preferred.Select((width, column) => width / fractions[column]).Max()));
+            double left = 1D;
+            double[] shares = fractions.Select(fraction => {
+                double share = Math.Min(fraction, left);
+                left -= share;
+                return share;
+            }).ToArray();
+            columns = shares.Select(share => share / shares.Sum() * authored.Value).ToArray();
+        }
+        columns = WidenNativeCellsToMinimums(single, columns);
         double total = columns.Sum();
         if (authored is { } available && total > available) {
             // A column that only merged cells end at keeps the margins of the table.
@@ -171,15 +213,16 @@ public static partial class WordPdfConverterExtensions {
     }
 
     /// <summary>The run of fixed rows that the table, or its rows in use, belong to: whole tables, and the last or first rows of the outer ones.</summary>
-    private static IReadOnlyList<(OfficeXmlNode Table, IReadOnlyList<OfficeXmlNode> Rows)> CollectNativeJoinedTables(WordTable table) {
+    private static IReadOnlyList<(OfficeXmlNode Table, IReadOnlyList<OfficeXmlNode> Rows)> CollectNativeJoinedTables(WordTable table, bool withPercentages = true) {
         OfficeXmlNode node = table.Node();
         List<OfficeXmlNode> own = GetNativeLayoutRows(table), all = NativeTableRows(node);
         var tables = new List<(OfficeXmlNode Table, IReadOnlyList<OfficeXmlNode> Rows)> { (node, own) };
+        if (!withPercentages && HasNativePercentageCells(own)) return tables;
         bool open = all.Count > 0 && own[0] == all[0];
         for (OfficeXmlNode current = node, previous; open && JoinsNativeTable(current, previous = PreviousNativeTable(current)); current = previous) {
             List<OfficeXmlNode> rows = NativeTableRows(previous);
             var joined = rows.AsEnumerable().Reverse().TakeWhile(HasNativeFixedRow).Reverse().ToList();
-            if (joined.Count == 0) break;
+            if (joined.Count == 0 || !withPercentages && HasNativePercentageCells(joined)) break;
             tables.Insert(0, (previous, joined));
             open = joined.Count == rows.Count;
         }
@@ -187,11 +230,18 @@ public static partial class WordPdfConverterExtensions {
         for (OfficeXmlNode current = node, next; open && JoinsNativeTable(current, next = NextNativeTable(current)); current = next) {
             List<OfficeXmlNode> rows = NativeTableRows(next);
             var joined = rows.TakeWhile(HasNativeFixedRow).ToList();
-            if (joined.Count == 0) break;
+            if (joined.Count == 0 || !withPercentages && HasNativePercentageCells(joined)) break;
             tables.Add((next, joined));
             open = joined.Count == rows.Count;
         }
         return tables;
+    }
+
+    private static bool HasNativePercentageCells(IReadOnlyList<OfficeXmlNode> rows) {
+        foreach (OfficeXmlNode row in rows)
+            foreach (OfficeXmlNode cell in row.Children(WordXml.W, "tc"))
+                if (GetNativeTableCellPreferredWidthPercent(cell.WChild("tcPr").WChild("tcW")).HasValue) return true;
+        return false;
     }
 
     private static bool HasNativeFixedRow(OfficeXmlNode row) =>
