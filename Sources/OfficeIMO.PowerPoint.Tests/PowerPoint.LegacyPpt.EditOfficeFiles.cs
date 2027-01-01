@@ -375,14 +375,8 @@ public class PowerPointLegacyPptEditOfficeFilesTests {
         using PowerPointDocument created = PowerPointDocument.Create();
         created.AddSlide().AddTable(1, 2).GetCell(0, 0).Text = "Wide";
         byte[] file = Save(created);
-        // Another program can leave out the lines. A line shape that readers don't know is as good as none.
-        byte[] line = { 0x42, 0x01, 0x0A, 0xF0, 0x08, 0x00, 0x00, 0x00 };
-        int lines = 0;
-        for (int at = file.AsSpan().IndexOf(line); at >= 0; at = file.AsSpan().IndexOf(line), lines++) {
-            file[at - 6] = 0xFF;
-            file[at] = 0x52;
-        }
-        Assert.NotEqual(0, lines);
+        // Another program can leave out the lines.
+        RemoveTableLines(file);
         LegacyPptDocument original = LegacyPptDocument.Load(file);
         Assert.False(original.Slides[0].Shapes.Single(shape => shape.Table != null).Table!.HasExplicitGridLines);
         using PowerPointDocument deck = Load(file);
@@ -392,6 +386,38 @@ public class PowerPointLegacyPptEditOfficeFilesTests {
 
         Assert.Equal(original.Slides[0].Shapes.Single(shape => shape.Table != null).Table!.ColumnWidths, saved.ColumnWidths);
         Assert.Equal(2, Assert.Single(saved.Cells).ColumnSpan);
+    }
+
+    [Fact]
+    public void ABorderOfANewRowIsNotLostWhenTheCellsHaveOutlines() {
+        using PowerPointDocument created = PowerPointDocument.Create();
+        created.AddSlide().AddTable(2, 2).GetCell(1, 0).Text = "Last";
+        byte[] file = Save(created);
+        // Another program can draw the borders as outlines of the cells.
+        RemoveTableLines(file);
+        byte[] plain = { 0xD6, 0x01, 0x01, 0x00, 0x00, 0x00, 0xFF, 0x01, 0x00, 0x00, 0x09, 0x00 }, outlined = { 0xC0, 0x01, 0x00, 0x80, 0x00, 0x00, 0xFF, 0x01, 0x08, 0x00, 0x09, 0x00 };
+        for (int at = file.AsSpan().IndexOf(plain); at >= 0; at = file.AsSpan().IndexOf(plain)) outlined.CopyTo(file, at);
+        using PowerPointDocument deck = Load(file);
+        PowerPointTable table = deck.Slides[0].Tables.Single();
+        Assert.Equal(OfficeColor.FromRgb(0, 128, 0), table.GetCell(1, 0).BorderColor);
+        table.AddRow();
+        table.AddRowFromTemplate(1);
+        using (PowerPointDocument reloaded = Load(Save(deck))) Assert.Equal(OfficeColor.FromRgb(0, 128, 0), reloaded.Slides[0].Tables.Single().GetCell(3, 0).BorderColor);
+
+        table.GetCell(3, 0).SetBorders(PowerPointTableCellBorders.Bottom, OfficeColor.FromRgb(192, 0, 0), OfficeLength.Points(3));
+
+        Assert.Contains("outlines of its cells", Assert.Throws<OfficeConversionException>(() => Save(deck)).Message);
+    }
+
+    // A line shape that readers don't know is as good as none.
+    private static void RemoveTableLines(byte[] file) {
+        byte[] line = { 0x42, 0x01, 0x0A, 0xF0, 0x08, 0x00, 0x00, 0x00 };
+        int lines = 0;
+        for (int at = file.AsSpan().IndexOf(line); at >= 0; at = file.AsSpan().IndexOf(line), lines++) {
+            file[at - 6] = 0xFF;
+            file[at] = 0x52;
+        }
+        Assert.NotEqual(0, lines);
     }
 
     private static void AssertShapesHaveTheirOwnIds(byte[] file) {

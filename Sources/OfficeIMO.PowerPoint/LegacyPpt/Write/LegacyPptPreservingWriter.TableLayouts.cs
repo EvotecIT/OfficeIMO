@@ -62,7 +62,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             foreach (LegacyPptWriter.TableLayoutLine item in layout.Lines) {
                 LegacyPptWriter.TableBorderChange border = item.Border;
                 if (hasOutlines) {
-                    if (item.IsNew || border.Properties.IsEmpty) continue;
+                    // A new cell that states no border gets the outline of the cell it is a copy of.
+                    if (border.Properties.IsEmpty || item.IsNew && border.Border == null) continue;
                     reason = "its borders are the outlines of its cells, which cannot be changed one by one";
                     return false;
                 }
