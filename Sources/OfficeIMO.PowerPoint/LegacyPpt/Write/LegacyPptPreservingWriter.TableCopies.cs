@@ -312,7 +312,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     if (height > 0D) result += edit.RowGrowth[row] * scale * Math.Min(1D, (position - start) / height);
                     start += height;
                 }
-                return checked((int)Math.Round(top + (result - top) * finer));
+                // Finer units start at zero, so that they don't grow into the range that stands for another unit.
+                return checked((int)Math.Round((finer > 1D ? 0D : top) + (result - top) * finer));
             }
         }
 
