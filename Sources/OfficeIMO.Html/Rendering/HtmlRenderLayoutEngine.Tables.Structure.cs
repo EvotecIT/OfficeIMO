@@ -82,12 +82,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlRenderBoxStyle tableStyle, int depth, IReadOnlyList<INode>? anonymousNodes = null) {
         var rows = new List<TableFormattingRow>();
         IElement? caption = null;
+        var positionedCaptions = new List<(IElement Element, HtmlRenderBoxStyle Style)>();
         IElement? headerGroup = null;
         IElement? footerGroup = null;
         var repeatedStyles = new HtmlRenderStyleResolver.RepeatedTableStyles();
         AppendRows(table, anonymousNodes ?? table.ChildNodes.ToArray(), tableStyle, null, null, depth,
             includeGeneratedContent: anonymousNodes == null);
-        return new TableFormattingStructure(table, rows, caption, anonymousNodes != null, headerGroup, footerGroup);
+        return new TableFormattingStructure(table, rows, caption, anonymousNodes != null, headerGroup, footerGroup) { PositionedCaptions = positionedCaptions };
 
         void AppendRows(IElement owner, IEnumerable<INode> nodes, HtmlRenderBoxStyle parentStyle,
             IElement? group, HtmlRenderBoxStyle? groupStyle, int currentDepth, bool includeGeneratedContent = true) {
@@ -142,7 +143,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     cells.Add(new TableFormattingCell(child, parentStyle).RememberStyle(width, childStyle, widthIndependent));
                 } else if (childStyle.Display == "table-caption" && anonymousNodes == null && ReferenceEquals(owner, table)) {
                     FlushRow();
-                    if (caption == null) caption = child;
+                    if (ShouldExtractOutOfFlow(childStyle)) positionedCaptions.Add((child, childStyle));
+                    else if (caption == null) caption = child;
                     else ReportTableFormattingFallback(child, "multiple table captions");
                 } else if (childStyle.Display is "table-column" or "table-column-group") {
                     if (child.LocalName is not "col" and not "colgroup") ReportTableFormattingFallback(child, "CSS column boxes");
@@ -313,6 +315,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         /// <summary>Effective row order used for both column sizing and painting, before continuation rows are omitted.</summary>
         internal IReadOnlyList<TableFormattingRow> SizingRows { get; }
         internal IElement? Caption { get; }
+        /// <summary>Captions taken out of the flow, such as those hidden from view but kept for screen readers.</summary>
+        internal IReadOnlyList<(IElement Element, HtmlRenderBoxStyle Style)> PositionedCaptions { get; set; } = Array.Empty<(IElement, HtmlRenderBoxStyle)>();
         internal bool Anonymous { get; }
         internal IElement? HeaderGroup { get; }
         internal IElement? FooterGroup { get; }

@@ -95,18 +95,22 @@ internal sealed partial class HtmlRenderLayoutEngine {
         block.OwnerElement != null && _pagedColumnHolders.Contains(block.OwnerElement) && HasInternalForcedBreak(block);
 
     // How much of its own height a column box used before the content that starts a page.
-    private readonly Dictionary<(IElement Columns, IElement Content, int Characters), double> _columnHeightsBeforePages = new();
+    private readonly Dictionary<(IElement Columns, IElement Content, int Characters, int ColumnPart), double> _columnHeightsBeforePages = new();
+
+    // The parts around spanning headings belong to the outermost columns.
+    private int OwnColumnPart(int part) => _columnContentDepth == 0 ? part : 0;
 
     private void RecordColumnPageStarts(IElement element, HtmlRenderBoxStyle style, IReadOnlyList<HtmlInlineBreakProgress> starts, double consumed) {
         if (!style.ExplicitHeight.HasValue && !style.MinHeight.HasValue) return;
         double edge = style.BorderBox ? style.BorderTopWidth + style.PaddingTop : 0D;
         foreach (HtmlInlineBreakProgress start in starts)
-            if (start.OwnerElement != null) _columnHeightsBeforePages[(element, start.OwnerElement, start.LogicalCharacters)] = consumed + edge + start.Offset;
+            if (start.OwnerElement != null) _columnHeightsBeforePages[(element, start.OwnerElement, start.LogicalCharacters, OwnColumnPart(start.ColumnPart))] = consumed + edge + start.Offset;
     }
 
     /// <summary>Leaves columns that go on with new lines on another page the rest of their authored height.</summary>
     private double ResumeColumnHeight(IElement element, IElement? target, int characters, ref HtmlRenderBoxStyle style) {
-        if (target == null || !_columnHeightsBeforePages.TryGetValue((element, target, characters), out double consumed)) return 0D;
+        int part = OwnColumnPart(_resumedContent?.ColumnPart ?? 0);
+        if (target == null || !_columnHeightsBeforePages.TryGetValue((element, target, characters, part), out double consumed)) return 0D;
         style = style.Clone();
         if (style.ExplicitHeight is { } height) style.ExplicitHeight = Math.Max(0D, height - consumed);
         if (style.MinHeight is { } minimum) style.MinHeight = Math.Max(0D, minimum - consumed);

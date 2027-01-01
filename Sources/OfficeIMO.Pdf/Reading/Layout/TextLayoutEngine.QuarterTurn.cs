@@ -8,10 +8,37 @@ internal static partial class TextLayoutEngine {
     /// </summary>
     internal static List<TextLine> OrderByDominantQuarterTurn(List<TextLine> lines) {
         if (!TryGetQuarterTurnFrame(lines, out PdfTextBaselineCoordinates frame)) return lines;
+        List<TextLine> headings = TakeHeadingsOverVerticalWriting(ref lines, frame);
         _ = ProjectInFrameOrder(lines, frame, alongOrigin: 0D, out int[] order);
-        var ordered = new List<TextLine>(lines.Count);
-        foreach (int index in order) ordered.Add(lines[index]);
-        return ordered;
+        foreach (int index in order) headings.Add(lines[index]);
+        return headings;
+    }
+
+    // In the frame of its columns, a horizontal heading above vertical writing would be read after all of them.
+    private static List<TextLine> TakeHeadingsOverVerticalWriting(ref List<TextLine> lines, PdfTextBaselineCoordinates frame) {
+        var headings = new List<TextLine>();
+        // Only text that runs down the page is vertical writing.
+        if (frame.Along(0D, -1D) < 0.9D) return headings;
+        int letters = 0, ideographs = 0;
+        double start = double.PositiveInfinity;
+        foreach (TextLine line in lines) {
+            if (line.Spans.Count == 0 || Math.Abs(PdfAdvancedUnderstandingStages.NormalizeAngle(line.Spans[0].RotationDegrees + 90D)) > 2D) continue;
+            foreach (PdfTextSpan span in line.Spans) start = Math.Min(start, frame.Along(span));
+            foreach (char character in line.Text) {
+                if (!char.IsLetter(character)) continue;
+                letters++;
+                if (PdfVerticalText.IsUprightCharacter(character)) ideographs++;
+            }
+        }
+        if (letters == 0 || ideographs * 2 < letters) return headings;
+        var others = new List<TextLine>(lines.Count);
+        foreach (TextLine line in lines) {
+            bool above = line.Spans.Count > 0 && Math.Abs(PdfAdvancedUnderstandingStages.NormalizeAngle(line.Spans[0].RotationDegrees)) <= 2D &&
+                line.Spans.All(span => frame.Along(span) <= start);
+            (above ? headings : others).Add(line);
+        }
+        if (headings.Count > 0) lines = others;
+        return headings;
     }
 
     /// <summary>
@@ -22,6 +49,7 @@ internal static partial class TextLayoutEngine {
     internal static string? EmitQuarterTurnText(List<TextLine> lines, PdfPageBox pageBox, Options options,
         PdfTextLayoutOptions? layoutOptions) {
         if (!TryGetQuarterTurnFrame(lines, out PdfTextBaselineCoordinates frame)) return null;
+        List<TextLine> headings = TakeHeadingsOverVerticalWriting(ref lines, frame);
         double first = frame.Along(pageBox.Left, pageBox.Bottom);
         double alongMin = first, alongMax = first;
         foreach (double along in new[] {
@@ -32,7 +60,10 @@ internal static partial class TextLayoutEngine {
             alongMax = Math.Max(alongMax, along);
         }
         List<TextLine> projected = ProjectInFrameOrder(lines, frame, alongMin, out _);
-        return EmitText(projected, DetectColumns(projected, alongMax - alongMin, options), layoutOptions);
+        string text = EmitText(projected, DetectColumns(projected, alongMax - alongMin, options), layoutOptions);
+        if (headings.Count == 0) return text;
+        string heading = EmitOrderedText(headings);
+        return (layoutOptions?.JoinSoftHyphensAcrossLines == true ? JoinHyphenation(heading) : heading) + "\n" + text;
     }
 
     // The frame of the dominant quarter turn, at the text's actual mean angle, so text a degree or two off the
@@ -82,6 +113,42 @@ internal static partial class TextLayoutEngine {
         });
         var ordered = new List<TextLine>(lines.Count);
         foreach (int index in order) ordered.Add(projected[index]);
+        return ordered;
+    }
+
+    /// <summary>
+    /// Keeps the lines of text that is slanted or turned beside upright text together, in the order of their own frame.
+    /// By their height on the page such lines would be read backwards or in no order. Returns the same list when there are none.
+    /// </summary>
+    internal static List<TextLine> OrderTurnedBlocks(List<TextLine> lines) {
+        Dictionary<TextLine, List<TextLine>>? blocks = null;
+        foreach ((double angle, List<TextLine> turned) in PdfAdvancedUnderstandingStages.GroupTurned(
+                     lines.Where(static line => line.Spans.Count > 0), static line => line.Spans[0].RotationDegrees)) {
+            if (turned.Count < 2) continue;
+            List<TextLine> projected = ProjectInFrameOrder(turned, new PdfTextBaselineCoordinates(angle, useLogicalLayoutBaseline: true), alongOrigin: 0D, out int[] order);
+            var found = new List<(List<TextLine> Lines, double Normal, double Start, double End)>();
+            for (int index = 0; index < order.Length; index++) {
+                TextLine line = projected[index];
+                double reach = line.Spans.Max(static span => span.PageFontSize) * 3D;
+                int block = found.FindIndex(other => other.Normal - line.Y <= reach && other.Start < line.XEnd && line.XStart < other.End);
+                if (block < 0) found.Add((new List<TextLine> { turned[order[index]] }, line.Y, line.XStart, line.XEnd));
+                else {
+                    found[block].Lines.Add(turned[order[index]]);
+                    found[block] = (found[block].Lines, line.Y, Math.Min(found[block].Start, line.XStart), Math.Max(found[block].End, line.XEnd));
+                }
+            }
+            foreach (var block in found) {
+                if (block.Lines.Count < 2) continue;
+                foreach (TextLine line in block.Lines) (blocks ??= new Dictionary<TextLine, List<TextLine>>())[line] = block.Lines;
+            }
+        }
+        if (blocks is null) return lines;
+        var ordered = new List<TextLine>(lines.Count);
+        var written = new HashSet<List<TextLine>>();
+        foreach (TextLine line in lines) {
+            if (!blocks.TryGetValue(line, out List<TextLine>? block)) ordered.Add(line);
+            else if (written.Add(block)) ordered.AddRange(block);
+        }
         return ordered;
     }
 

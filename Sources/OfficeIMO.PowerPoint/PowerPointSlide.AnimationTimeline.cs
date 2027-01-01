@@ -539,7 +539,7 @@ namespace OfficeIMO.PowerPoint {
             return parent.InsertBefore(parent.CreateElement(TimingNamespace, name), before);
         }
 
-        private static OfficeXmlNode InsertSlideTiming(OfficeXmlNode slide) {
+        internal static OfficeXmlNode InsertSlideTiming(OfficeXmlNode slide) {
             OfficeXmlNode before = slide.Child(TimingNamespace, "extLst");
             if (before.IsNone) before = FindTerminalPresentationExtension(slide);
             return slide.InsertBefore(slide.CreateElement(TimingNamespace, "timing"), before);
@@ -553,7 +553,7 @@ namespace OfficeIMO.PowerPoint {
             return maxId + 1;
         }
 
-        private static uint MaximumTimingId(OfficeXmlNode slide) {
+        internal static uint MaximumTimingId(OfficeXmlNode slide) {
             uint maxId = 0;
             foreach (OfficeXmlNode node in TimingNodesNamed(slide, "cTn", allBranches: true)) {
                 if (ReadTimingId(node) is uint id && id > maxId) maxId = id;

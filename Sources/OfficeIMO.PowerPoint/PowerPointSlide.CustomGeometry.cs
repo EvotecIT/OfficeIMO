@@ -231,6 +231,7 @@ namespace OfficeIMO.PowerPoint {
             IReadOnlyList<OfficePathCommand> commands) {
             OfficeXmlNode custom = owner.CreateElement(CustomGeometryDrawing, "custGeom");
             OfficeDrawingGeometryWriter.AppendChild(custom, "avLst");
+            OfficeDrawingGeometryWriter.AppendTextRectangle(custom);
             OfficeDrawingGeometryWriter.AppendPath(OfficeDrawingGeometryWriter.AppendChild(custom, "pathLst"), geometry, commands);
             return custom;
         }

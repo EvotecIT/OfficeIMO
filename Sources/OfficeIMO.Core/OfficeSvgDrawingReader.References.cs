@@ -475,26 +475,28 @@ public static partial class OfficeSvgDrawingReader {
             _activeIds.Add(id);
             return SvgElementReferenceEntryResult.Entered;
         }
+    }
 
-        private static bool TryReadLocalElementReference(string text, out string id) {
-            id = string.Empty;
-            string normalized = TrimSvgCssWhitespace(text);
-            if (normalized.Length < 2 || normalized[0] != '#') return false;
-            string encodedId = normalized.Substring(1);
-            if (encodedId.Length == 0 || encodedId.IndexOfAny(new[] { ' ', '\t', '\r', '\n', '#', '(', ')' }) >= 0) return false;
-            try {
-                id = Uri.UnescapeDataString(encodedId);
-            } catch (UriFormatException) {
-                return false;
-            }
-            return id.Length > 0;
+    /// <summary>Reads the id that a reference such as <c>#icon</c> names.</summary>
+    internal static bool TryReadLocalElementReference(string text, out string id) {
+        id = string.Empty;
+        string normalized = TrimSvgCssWhitespace(text);
+        if (normalized.Length < 2 || normalized[0] != '#') return false;
+        string encodedId = normalized.Substring(1);
+        if (encodedId.Length == 0 || encodedId.IndexOfAny(new[] { ' ', '\t', '\r', '\n', '#', '(', ')' }) >= 0) return false;
+        try {
+            id = Uri.UnescapeDataString(encodedId);
+        } catch (UriFormatException) {
+            return false;
         }
+        return id.Length > 0;
+    }
 
-        private static bool TryReadLocalUrlReference(string? text, out string id) {
-            id = string.Empty;
-            if (string.IsNullOrWhiteSpace(text)) return false;
-            if (!TryReadSvgLocalUrlReference(text!, out string reference)) return false;
-            return TryReadLocalElementReference(reference, out id);
-        }
+    /// <summary>Reads the id that a reference such as <c>url(#fill)</c> names.</summary>
+    internal static bool TryReadLocalUrlReference(string? text, out string id) {
+        id = string.Empty;
+        if (string.IsNullOrWhiteSpace(text)) return false;
+        if (!TryReadSvgLocalUrlReference(text!, out string reference)) return false;
+        return TryReadLocalElementReference(reference, out id);
     }
 }

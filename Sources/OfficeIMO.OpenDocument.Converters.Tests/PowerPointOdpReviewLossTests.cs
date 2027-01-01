@@ -21,7 +21,7 @@ public sealed class PowerPointOdpReviewLossTests {
     }
 
     [Fact]
-    public void EditableCustomShowAndAnimationRemainStrictConversionLoss() {
+    public void EditableCustomShowRemainsStrictConversionLoss() {
         using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream(),
             new PowerPointCreateOptions());
         PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);
@@ -32,8 +32,8 @@ public sealed class PowerPointOdpReviewLossTests {
         OdfConversionResult<OdpDocument> result = source.ConvertToOdpWithEvidence();
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "source-custom-shows" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
-        Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "source-classic-animations" &&
-            mapping.Status == OdfConversionMappingStatus.Unsupported);
+        Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "animations" &&
+            mapping.Status == OdfConversionMappingStatus.Converted);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdpWithEvidence(
             new PowerPointOdpExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
@@ -155,7 +155,7 @@ public sealed class PowerPointOdpReviewLossTests {
     [InlineData("transitionFilter")]
     [InlineData("command")]
     [InlineData("audio")]
-    public void OdpAnimationActionsRemainStrictConversionLoss(string action) {
+    public void OdpAnimationActionsWithoutATargetAreStrictConversionLoss(string action) {
         OdpDocument source = OdpDocument.Create();
         OdpSlide slide = source.AddSlide("Animated");
         slide.Element.Add(new XElement(OdfNamespaces.Anim + "par",
@@ -164,7 +164,7 @@ public sealed class PowerPointOdpReviewLossTests {
         OdfConversionResult<PowerPointDocument> result = source.ConvertToPowerPointWithEvidence();
         using PowerPointDocument target = result.Value;
         Assert.Contains(result.Report.Mappings, mapping =>
-            mapping.Feature == "source-presentation-animations" &&
+            mapping.Feature == "animations" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToPowerPointWithEvidence(
             new OdpPowerPointExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
