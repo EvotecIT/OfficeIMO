@@ -1,7 +1,7 @@
 namespace OfficeIMO.Html;
 
 internal sealed partial class HtmlRenderLayoutEngine {
-    private static List<FlexLine> CreateFlexLines(
+    private List<FlexLine> CreateFlexLines(
         IReadOnlyList<FlexItem> items,
         string flexWrap,
         double contentWidth,

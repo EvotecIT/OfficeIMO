@@ -335,7 +335,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (basis == "auto" || !hasDefiniteHeight && basis.IndexOf('%') >= 0
             || IsContentFlexBasis(basis) && !HasAuthoredHeight(item.Style)) return measuredHeight;
         if (TryResolveLength(basis, heightReference, item.Style, out double resolved)) {
-            double boxBasis = Math.Max(0D, resolved) + (item.Style.BorderBox ? 0D : item.Style.VerticalInsets);
+            double boxBasis = Math.Max(0D, resolved) + (item.Style.BorderBox ? 0D : ResolveFlexItemInsetStyle(item, item.Style).VerticalInsets);
             return boxBasis + item.Style.MarginTop + item.Style.MarginBottom;
         }
 

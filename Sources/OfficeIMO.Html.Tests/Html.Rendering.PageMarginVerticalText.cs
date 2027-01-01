@@ -74,12 +74,14 @@ public sealed partial class HtmlRenderingTests {
         rendered.ThrowIfLoss();
     }
 
-    [Fact]
-    public void HtmlPageMarginVerticalText_CharacterUnitsMeasureUprightText() {
+    [Theory]
+    [InlineData("vertical-rl", 20D)]
+    [InlineData("sideways-rl", 10D)]
+    public void HtmlPageMarginVerticalText_CharacterUnitsMeasureUprightText(string mode, double expected) {
         HtmlRenderDocument rendered = RenderSideCornerMargins(
-            "@left-middle{content:'A';writing-mode:vertical-rl;text-orientation:upright;line-height:1ch;width:max-content;height:50px}");
+            "@left-middle{content:'A';writing-mode:" + mode + ";text-orientation:upright;line-height:1ch;width:max-content;height:50px}");
 
-        Assert.Equal(20D, PageMarginGeometryBox(Assert.Single(rendered.Pages), "left-middle").Width, 6);
+        Assert.Equal(expected, PageMarginGeometryBox(Assert.Single(rendered.Pages), "left-middle").Width, 6);
     }
 
     [Theory]

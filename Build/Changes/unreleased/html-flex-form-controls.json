@@ -5,5 +5,5 @@
     "OfficeIMO.Html",
     "OfficeIMO.Html.Pdf"
   ],
-  "description": "A text area or another form control that grows in a flex column no longer runs over the end of the column by its own padding and borders."
+  "description": "A text area or another form control in a flex row or column no longer runs over the end of the container by its own padding and borders. Its `flex-basis` and its minimum and maximum sizes include them as well."
 }

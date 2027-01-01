@@ -23,6 +23,8 @@ internal sealed partial class HtmlRenderStyleResolver {
             _activeCharacterAdvance = computed.Properties.Any(pair =>
                 HtmlCssPageSettingsResolver.IsMarginGeometryDeclaration(pair.Key) && ContainsCharacterUnit(pair.Value))
                 ? _measureCharacterAdvance(style) : double.NaN;
+            // Corner radii are resolved when the box is painted.
+            if (!double.IsNaN(_activeCharacterAdvance)) style.CharacterAdvance = _activeCharacterAdvance;
             style.BorderBox = string.Equals(computed.GetValue("box-sizing"), "border-box", StringComparison.OrdinalIgnoreCase);
             style.ExplicitWidth = ReadLength(computed.GetValue("width"), null, stripWidth, style.Font.Size);
             style.MinWidth = ReadLength(computed.GetValue("min-width"), null, stripWidth, style.Font.Size);

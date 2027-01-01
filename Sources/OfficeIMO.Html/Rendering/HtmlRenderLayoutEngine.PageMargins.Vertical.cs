@@ -25,7 +25,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double textX = StartsVerticalBlocksAtRight(box.Typography.WritingMode) ? x + width - offset - extent : x + offset;
         _fontUsage?.Observe(text, box.Font.FamilyName, box.Typography.FontDescriptor);
         IReadOnlyList<HtmlRenderVisual> visuals = layout.Visuals.Select(visual => visual.Translate(textX, y, _paintOrder++)).ToArray();
-        bool clipWidth = extent > width + 0.0001D, clipHeight = length > height + 0.01D;
+        bool clipWidth = extent > width + 0.0001D, clipHeight = height <= 0D || length > height + 0.01D;
         if (clipWidth || clipHeight) {
             visuals = new HtmlRenderVisual[] {
                 new HtmlRenderClipGroup(x, y, width, height, clipWidth, clipHeight, visuals, _paintOrder++, source)
