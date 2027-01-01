@@ -435,6 +435,8 @@ internal static partial class HtmlCssBoxStrokeParser {
             || !HtmlRenderCssValues.TryLength(value, reference, fontSize, rootFontSize, viewportWidth, viewportHeight, containerWidth, containerHeight, out width, characterAdvance, uprightVerticalText)
             || !(width >= 0D)) return false;
         width = HtmlRenderCssValues.LayoutLength(width);
+        // CSS computes line widths in whole pixels: thinner lines become one pixel wide and others lose their fraction.
+        width = width is > 0D and < 1D ? 1D : Math.Floor(width + 0.0001D);
         return true;
     }
 

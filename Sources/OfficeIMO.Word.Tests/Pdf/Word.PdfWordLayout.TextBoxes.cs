@@ -87,16 +87,16 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.InRange(descent, 0.15D * pitch, 0.3D * pitch);
     }
 
-    // Before Word 2013 the paragraph mark stands on the picture's line too, so a low picture sits on its baseline.
+    // Before Word 2013 the paragraph mark sizes the picture's line, and a low picture stands at the bottom of its single line.
     [Fact]
-    public void SaveAsPdf_LowPictureOfAnOlderDocumentStandsOnTheBaselineOfItsParagraphMark() {
+    public void SaveAsPdf_LowPictureOfAnOlderDocumentStandsAtTheBottomOfItsLine() {
         string picture = InlinePicture(0D).Replace($"cy=\"{Emus(BoxHeight)}\"", $"cy=\"{Emus(4D)}\"");
         using WordDocument document = Load(Paragraph("TOP", 276) + Paragraph(null, 276, picture) + Paragraph("BOTTOM", 276) + Paragraph("LAST", 276));
         document.CompatibilitySettings.CompatibilityMode = WordCompatibilityMode.Word2007;
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes());
         double bottom = Baseline(pdf, "BOTTOM"), pitch = bottom - Baseline(pdf, "LAST");
         Assert.Equal(2D * pitch, Baseline(pdf, "TOP") - bottom, 0.15D);
-        Assert.Equal(bottom + pitch, Assert.Single(pdf.GetPage(1).GetImages()).BoundingBox.Bottom, 0.15D);
+        Assert.InRange(bottom + pitch - Assert.Single(pdf.GetPage(1).GetImages()).BoundingBox.Bottom, 0.15D * pitch, 0.3D * pitch);
     }
 
     // A cell and a footer lay the same line out: the picture stands on the leading, with or without a space after it.

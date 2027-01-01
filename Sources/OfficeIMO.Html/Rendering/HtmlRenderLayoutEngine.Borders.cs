@@ -34,9 +34,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double x, double y, double width, double height, HtmlResolvedBorderRadii radii, string sourceDescription) {
         if (width <= 0.0001D || height <= 0.0001D) return;
         if (!style.Borders.HasPaint) return;
-        if (style.Borders.IsUniform) {
-            HtmlRenderBorderSide border = style.Borders.Top;
-            if (IsThreeDimensionalStroke(border.Style)) {
+        var borders = new HtmlRenderBorderEdges(HtmlRenderBorderStrokes.Drawn(style.Borders.Top), HtmlRenderBorderStrokes.Drawn(style.Borders.Right),
+            HtmlRenderBorderStrokes.Drawn(style.Borders.Bottom), HtmlRenderBorderStrokes.Drawn(style.Borders.Left));
+        if (borders.IsUniform) {
+            HtmlRenderBorderSide border = borders.Top;
+            if ((HtmlRenderBorderStrokes.IsThreeDimensional(border.Style) || border.Style is "dashed" or "dotted")
+                && TryAddJoinedBorderPaint(visuals, borders, x, y, width, height, radii, sourceDescription)) return;
+            if (HtmlRenderBorderStrokes.IsThreeDimensional(border.Style)) {
                 AddBorderSidePaint(visuals, HtmlBorderEdge.Top, border, x, y, width, height, radii, sourceDescription, style.BorderInsets);
                 AddBorderSidePaint(visuals, HtmlBorderEdge.Right, border, x, y, width, height, radii, sourceDescription, style.BorderInsets);
                 AddBorderSidePaint(visuals, HtmlBorderEdge.Bottom, border, x, y, width, height, radii, sourceDescription, style.BorderInsets);
@@ -44,46 +48,20 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 return;
             }
             if (border.Style == "double") {
-                double strokeWidth = Math.Max(0.01D, border.Width / 3D);
-                AddBoxBorderStrokeVisual(visuals, x, y, width, height, radii, border.Color, strokeWidth, "solid", border.Width / 6D, sourceDescription + ":border-outer");
-                AddBoxBorderStrokeVisual(visuals, x, y, width, height, radii, border.Color, strokeWidth, "solid", border.Width * 5D / 6D, sourceDescription + ":border-inner");
+                double strokeWidth = HtmlRenderBorderStrokes.DoubleLineWidth(border.Width);
+                AddBoxBorderStrokeVisual(visuals, x, y, width, height, radii, border.Color, strokeWidth, "solid", strokeWidth / 2D, sourceDescription + ":border-outer");
+                AddBoxBorderStrokeVisual(visuals, x, y, width, height, radii, border.Color, strokeWidth, "solid", border.Width - strokeWidth / 2D, sourceDescription + ":border-inner");
                 return;
             }
             AddBoxBorderStrokeVisual(visuals, x, y, width, height, radii, border.Color, border.Width, border.Style, border.Width / 2D, sourceDescription);
             return;
         }
 
-        if (TryAddMiteredBorderPaint(visuals, style.Borders, x, y, width, height, radii, sourceDescription)) return;
-        AddBorderSidePaint(visuals, HtmlBorderEdge.Top, style.Borders.Top, x, y, width, height, radii, sourceDescription, style.BorderInsets);
-        AddBorderSidePaint(visuals, HtmlBorderEdge.Right, style.Borders.Right, x, y, width, height, radii, sourceDescription, style.BorderInsets);
-        AddBorderSidePaint(visuals, HtmlBorderEdge.Bottom, style.Borders.Bottom, x, y, width, height, radii, sourceDescription, style.BorderInsets);
-        AddBorderSidePaint(visuals, HtmlBorderEdge.Left, style.Borders.Left, x, y, width, height, radii, sourceDescription, style.BorderInsets);
-    }
-
-    /// <summary>
-    /// Cuts solid sides diagonally where they meet a transparent side. The shape is visible then,
-    /// and pages draw arrows and carets with it.
-    /// </summary>
-    private static bool TryAddMiteredBorderPaint(ICollection<HtmlRenderVisual> visuals, HtmlRenderBorderEdges borders,
-        double x, double y, double width, double height, HtmlResolvedBorderRadii radii, string sourceDescription) {
-        HtmlRenderBorderSide[] sides = { borders.Top, borders.Right, borders.Bottom, borders.Left };
-        if (!radii.IsZero || !sides.Any(side => side.ParticipatesInLayout && !side.IsPainted)
-            || sides.Any(side => side.IsPainted && side.Style != "solid")) return false;
-        double top = borders.Top.LayoutWidth, right = borders.Right.LayoutWidth;
-        double bottom = borders.Bottom.LayoutWidth, left = borders.Left.LayoutWidth;
-        OfficePoint[] outer = { new(0D, 0D), new(width, 0D), new(width, height), new(0D, height) };
-        OfficePoint[] inner = { new(left, top), new(width - right, top), new(width - right, height - bottom), new(left, height - bottom) };
-        for (int index = 0; index < sides.Length; index++) {
-            if (!sides[index].IsPainted) continue;
-            int next = (index + 1) % sides.Length;
-            OfficePoint[] points = { outer[index], outer[next], inner[next], inner[index] };
-            double originX = points.Min(point => point.X), originY = points.Min(point => point.Y);
-            var shape = OfficeShape.Polygon(points.Select(point => new OfficePoint(point.X - originX, point.Y - originY)));
-            shape.FillColor = sides[index].Color;
-            shape.StrokeWidth = 0D;
-            visuals.Add(new HtmlRenderShape(shape, x + originX, y + originY, visuals.Count, source: sourceDescription));
-        }
-        return true;
+        if (TryAddJoinedBorderPaint(visuals, borders, x, y, width, height, radii, sourceDescription)) return;
+        AddBorderSidePaint(visuals, HtmlBorderEdge.Top, borders.Top, x, y, width, height, radii, sourceDescription, style.BorderInsets);
+        AddBorderSidePaint(visuals, HtmlBorderEdge.Right, borders.Right, x, y, width, height, radii, sourceDescription, style.BorderInsets);
+        AddBorderSidePaint(visuals, HtmlBorderEdge.Bottom, borders.Bottom, x, y, width, height, radii, sourceDescription, style.BorderInsets);
+        AddBorderSidePaint(visuals, HtmlBorderEdge.Left, borders.Left, x, y, width, height, radii, sourceDescription, style.BorderInsets);
     }
 
     private void AddOutlinePaint(
@@ -123,12 +101,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
             return;
         }
         if (style.OutlineWidth <= 0D || style.OutlineStyle == "none" || style.OutlineStyle == "hidden") return;
-        if (IsThreeDimensionalStroke(style.OutlineStyle)) {
+        if (HtmlRenderBorderStrokes.IsThreeDimensional(style.OutlineStyle)) {
             double expansion = style.OutlineOffset + style.OutlineWidth / 2D;
             double outlineWidth = width + expansion * 2D;
             double outlineHeight = height + expansion * 2D;
             if (outlineWidth <= 0.01D || outlineHeight <= 0.01D) return;
-            var outlineSide = new HtmlRenderBorderSide(style.OutlineWidth, style.OutlineStyle, style.OutlineColor);
+            HtmlRenderBorderSide outlineSide = HtmlRenderBorderStrokes.Drawn(new HtmlRenderBorderSide(style.OutlineWidth, style.OutlineStyle, style.OutlineColor));
             HtmlResolvedBorderRadii outlineRadii = radii.Expand(expansion, outlineWidth, outlineHeight);
             AddBorderSidePaint(visuals, HtmlBorderEdge.Top, outlineSide, x - expansion, y - expansion, outlineWidth, outlineHeight, outlineRadii, sourceDescription + ":outline");
             AddBorderSidePaint(visuals, HtmlBorderEdge.Right, outlineSide, x - expansion, y - expansion, outlineWidth, outlineHeight, outlineRadii, sourceDescription + ":outline");
@@ -219,7 +197,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         shape.FillColor = null;
         shape.StrokeColor = color;
         shape.StrokeWidth = strokeWidth;
-        ApplyStrokeDashStyle(shape, style);
+        HtmlRenderBorderStrokes.ApplyDashes(shape, MapStrokeDashStyle(style), double.PositiveInfinity);
         shape.StrokeLineJoin = OfficeStrokeLineJoin.Miter;
         shape.ClipPath = CreateBoxClipPath(width, height, radii);
         if (SharesBoxShape(radii)) KeepBoxShape(key, shape);
@@ -245,7 +223,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         shape.FillColor = null;
         shape.StrokeColor = color;
         shape.StrokeWidth = strokeWidth;
-        ApplyStrokeDashStyle(shape, style);
+        HtmlRenderBorderStrokes.ApplyDashes(shape, MapStrokeDashStyle(style), double.PositiveInfinity);
         shape.StrokeLineJoin = OfficeStrokeLineJoin.Miter;
         visuals.Add(new HtmlRenderShape(shape, x - expansion, y - expansion, visuals.Count, source: source));
     }
@@ -263,7 +241,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlRenderBorderInsets? boxBorderInsets = null) {
         if (!border.IsPainted) return;
         string edgeSource = source + ":border-" + edge.ToString().ToLowerInvariant();
-        if (IsThreeDimensionalStroke(border.Style)) {
+        if (HtmlRenderBorderStrokes.IsThreeDimensional(border.Style)) {
             AddThreeDimensionalBorderSidePaint(visuals, edge, border, x, y, width, height, radii, edgeSource, boxBorderInsets);
             return;
         }
@@ -272,13 +250,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
             return;
         }
 
-        double strokeWidth = Math.Max(0.01D, border.Width / 3D);
-        AddBorderSideStroke(visuals, edge, border.Color, strokeWidth, "solid", x, y, width, height, radii, edgeSource + "-outer", boxBorderInsets, 1D / 6D);
+        double strokeWidth = HtmlRenderBorderStrokes.DoubleLineWidth(border.Width);
+        double center = strokeWidth / 2D / border.Width;
+        AddBorderSideStroke(visuals, edge, border.Color, strokeWidth, "solid", x, y, width, height, radii, edgeSource + "-outer", boxBorderInsets, center);
         if (boxBorderInsets.HasValue) {
-            AddBorderSideStroke(visuals, edge, border.Color, strokeWidth, "solid", x, y, width, height, radii, edgeSource + "-inner", boxBorderInsets, 5D / 6D);
+            AddBorderSideStroke(visuals, edge, border.Color, strokeWidth, "solid", x, y, width, height, radii, edgeSource + "-inner", boxBorderInsets, 1D - center);
             return;
         }
-        double inset = border.Width * 2D / 3D;
+        double inset = border.Width - strokeWidth;
         double innerWidth = width - inset * 2D;
         double innerHeight = height - inset * 2D;
         if (innerWidth <= 0.01D || innerHeight <= 0.01D) return;
@@ -299,18 +278,18 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlRenderBorderInsets? boxBorderInsets = null) {
         if (border.Style == "inset" || border.Style == "outset") {
             AddBorderSideStroke(
-                visuals, edge, ResolveThreeDimensionalColor(border.Color, border.Style, edge, inner: false),
+                visuals, edge, ResolveThreeDimensionalColor(border, edge, inner: false),
                 border.Width, "solid", x, y, width, height, radii, source, boxBorderInsets, 0.5D);
             return;
         }
 
         double strokeWidth = Math.Max(0.01D, border.Width / 2D);
         AddBorderSideStroke(
-            visuals, edge, ResolveThreeDimensionalColor(border.Color, border.Style, edge, inner: false),
+            visuals, edge, ResolveThreeDimensionalColor(border, edge, inner: false),
             strokeWidth, "solid", x, y, width, height, radii, source + "-outer", boxBorderInsets, 0.25D);
         if (boxBorderInsets.HasValue) {
             AddBorderSideStroke(
-                visuals, edge, ResolveThreeDimensionalColor(border.Color, border.Style, edge, inner: true),
+                visuals, edge, ResolveThreeDimensionalColor(border, edge, inner: true),
                 strokeWidth, "solid", x, y, width, height, radii, source + "-inner", boxBorderInsets, 0.75D);
             return;
         }
@@ -320,27 +299,19 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (innerWidth <= 0.01D || innerHeight <= 0.01D) return;
         HtmlResolvedBorderRadii innerRadii = radii.Inset(inset, inset, inset, inset, innerWidth, innerHeight);
         AddBorderSideStroke(
-            visuals, edge, ResolveThreeDimensionalColor(border.Color, border.Style, edge, inner: true),
+            visuals, edge, ResolveThreeDimensionalColor(border, edge, inner: true),
             strokeWidth, "solid", x + inset, y + inset, innerWidth, innerHeight, innerRadii, source + "-inner");
     }
 
-    private static OfficeColor ResolveThreeDimensionalColor(
-        OfficeColor color,
-        string style,
-        HtmlBorderEdge edge,
-        bool inner) {
-        bool leadingEdge = edge == HtmlBorderEdge.Top || edge == HtmlBorderEdge.Left;
-        bool dark = style switch {
+    private static OfficeColor ResolveThreeDimensionalColor(HtmlRenderBorderSide border, HtmlBorderEdge edge, bool inner) {
+        bool leadingEdge = edge is HtmlBorderEdge.Top or HtmlBorderEdge.Left;
+        return HtmlRenderBorderStrokes.Tone(border.Color, dark: border.Style switch {
             "inset" => leadingEdge,
             "outset" => !leadingEdge,
-            "groove" => inner ? !leadingEdge : leadingEdge,
-            _ => inner ? leadingEdge : !leadingEdge
-        };
-        return dark ? OfficeColorTransforms.Shade(color, 0.55D) : OfficeColorTransforms.Tint(color, 0.55D);
+            "groove" => leadingEdge != inner,
+            _ => leadingEdge == inner
+        });
     }
-
-    private static bool IsThreeDimensionalStroke(string style) =>
-        style == "groove" || style == "ridge" || style == "inset" || style == "outset";
 
     private void AddBorderSideStroke(
         ICollection<HtmlRenderVisual> visuals,
@@ -392,7 +363,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         shape.FillColor = null;
         shape.StrokeColor = color;
         shape.StrokeWidth = strokeWidth;
-        ApplyStrokeDashStyle(shape, style);
+        HtmlRenderBorderStrokes.ApplyDashes(shape, MapStrokeDashStyle(style),
+            !radii.IsZero ? double.PositiveInfinity : edge is HtmlBorderEdge.Top or HtmlBorderEdge.Bottom ? width : height);
         if (shares) KeepBoxShape(key, shape);
         visuals.Add(HtmlRenderShape.CreateShared(shape, x, y, visuals.Count, source));
     }
@@ -483,21 +455,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private static OfficePoint Midpoint(OfficePoint left, OfficePoint right) =>
         new OfficePoint((left.X + right.X) / 2D, (left.Y + right.Y) / 2D);
-
-    private static void ApplyStrokeDashStyle(OfficeShape shape, string style) {
-        shape.StrokeDashStyle = MapStrokeDashStyle(style);
-        if (style != "dotted" || shape.StrokeWidth <= 0D) return;
-        // CSS dots are as long as the border is wide, with equal gaps. Browsers draw thin ones square and wider ones round.
-        double width = shape.StrokeWidth;
-        if (width < 3D) {
-            shape.SetStrokeDashArray(new[] { width, width });
-            shape.StrokeLineCap = OfficeStrokeLineCap.Butt;
-        } else {
-            // Round caps turn a short dash into a dot. A dash much shorter than a pixel would not survive rasterizing.
-            shape.SetStrokeDashArray(new[] { width * 0.1D, width * 1.9D });
-            shape.StrokeLineCap = OfficeStrokeLineCap.Round;
-        }
-    }
 
     private static OfficeStrokeDashStyle MapStrokeDashStyle(string style) => style switch {
         "dashed" => OfficeStrokeDashStyle.Dash,

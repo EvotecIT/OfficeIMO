@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 5297,
+  "packages": ["OfficeIMO.Word.Pdf"],
+  "description": "Word to PDF export draws text in a missing Japanese font with the font Word picks: it follows the kind of font the document describes and its alternative, and takes the first of the installed Japanese fonts that suits them."
+}

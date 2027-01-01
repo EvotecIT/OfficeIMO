@@ -188,6 +188,8 @@ internal static partial class PdfWriter {
             public System.Collections.Generic.List<PageImage> Images { get; } = new();
             /// <summary>While the page is laid out, writes the shadow of a picture that stands in a line of text; the flag leaves out its artifact marks.</summary>
             public Action<StringBuilder, Page, PageImage, OfficeShadow, bool>? PaintInlineShadow { get; set; }
+            /// <summary>While the page is laid out, paints a canvas that stands in a line of text with its top left corner at the given place; the flag leaves out its artifact marks.</summary>
+            public Action<StringBuilder, Page, PdfCanvasBlock, double, double, bool>? PaintInlineCanvas { get; set; }
             /// <summary>The frames of inline drawings in lines that are written, whose content is painted once the clip of those lines ends.</summary>
             public System.Collections.Generic.List<InlineFrame>? InlineFrames { get; set; }
             public System.Collections.Generic.List<PageGraphicsState> GraphicsStates { get; } = new();

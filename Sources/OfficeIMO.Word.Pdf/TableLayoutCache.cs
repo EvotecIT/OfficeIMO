@@ -43,12 +43,12 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             // Until a tracked change of the columns is accepted or rejected, Word keeps the grid it saved.
-            if (HasTrackedGrid(table) && gridColumnWidths.Count == columnCount && columnCount > 0 && gridWidths.All(width => width > 0F))
+            if (HasTrackedGrid(table) && gridColumnWidths.Count >= columnCount && columnCount > 0 && gridWidths.All(width => width > 0F))
                 return new TableLayout(rows, gridWidths, rowStartColumns, rowTrailingColumns) {
                     StoredGridWidths = gridWidths, StoredWidthsAreFinal = true
                 };
 
-            float[]? storedGridWidths = gridColumnWidths.Count == columnCount && columnCount > 0 && gridWidths.All(width => width > 0F) &&
+            float[]? storedGridWidths = gridColumnWidths.Count >= columnCount && columnCount > 0 && gridWidths.All(width => width > 0F) &&
                 GridRecordsCellWidths(table, rows, rowStartColumns, gridWidths) ? gridWidths : null;
             // A fixed table has exactly its own width, so the grid says how Word shared it.
             OfficeXmlNode tableWidth = table.PropertiesNode().WChild("tblW");
@@ -253,9 +253,9 @@ namespace OfficeIMO.Word.Pdf {
 
         private static int ResolveColumnCount(WordTable table, List<IReadOnlyList<WordTableCell>> rows, int[] rowStartColumns, int[] rowTrailingColumns) {
             var gridColumnWidths = table.GridColumnWidths;
-            // Word adds the columns its rows use beyond a grid that declares too few.
+            // Word adds the columns its rows use beyond a grid that declares too few, and leaves out the ones that no row reaches.
             EnsureSupportedColumnCount(gridColumnWidths.Count);
-            int columnCount = gridColumnWidths.Count;
+            int columnCount = 0;
             for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++) {
                 IReadOnlyList<WordTableCell> row = rows[rowIndex];
                 long rowColumns = (long)rowStartColumns[rowIndex] + rowTrailingColumns[rowIndex];
@@ -276,7 +276,7 @@ namespace OfficeIMO.Word.Pdf {
                 }
             }
 
-            return columnCount;
+            return columnCount > 0 ? columnCount : gridColumnWidths.Count;
         }
 
         private static int[] ResolveRowGridOffsets(IReadOnlyList<WordTableRow> rows, bool before) {

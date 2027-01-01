@@ -138,14 +138,18 @@ internal static partial class PdfWriter {
             return Math.Min(unusedHeight, GetCenteredTableCellOffset(logicalHeight, textHeight, trailing));
         }
 
+        /// <summary>
+        /// Counts the lines of a merged cell that its rows in this frame hold. When the cell goes on after the page, an imported Word table
+        /// also needs room for the space after a paragraph to end the paragraph there.
+        /// </summary>
         private static int GetTableSpanAdmittedLineCount(TableSpanCellFlow span, PdfTableStyle style,
             PreparedFlowTableRows rows, double fullFrameHeight, double closingPadding,
-            double? fragmentHeight = null, double? processedHeight = null, double? alignmentLeadingHeight = null, bool completesRows = false) {
+            double? fragmentHeight = null, double? processedHeight = null, double? alignmentLeadingHeight = null, bool? completesRows = null) {
             int row = span.Row;
             TableCellLayout cell = span.Cell;
             TableCellTextLayout lines = rows.Lines[row][cell.Column];
             // A last row of exact height cuts the text that is left, as it cuts its own.
-            if (completesRows && EndsInExactHeight(style, span)) return Math.Max(0, lines.LineCount - span.ConsumedLines);
+            if (completesRows == true && EndsInExactHeight(style, span)) return Math.Max(0, lines.LineCount - span.ConsumedLines);
             double padding = GetTableCellPaddingTop(style, row, cell.Column) + GetTableCellPaddingBottom(style, row, cell.Column);
             double leadingHeight = Math.Max(0D, (alignmentLeadingHeight ?? span.AlignmentLeadingHeight ?? 0D) -
                 (processedHeight ?? span.ProcessedHeight));
@@ -153,8 +157,32 @@ internal static partial class PdfWriter {
             int count = LimitTableCellLineCountToHeight(lines, span.ConsumedLines,
                 Math.Max(0, lines.LineCount - span.ConsumedLines), rows.Leadings[row], available);
             double fullTextHeight = Math.Max(0D, fullFrameHeight - closingPadding - padding);
+            if (completesRows == false && style.GrowLastSpannedRow)
+                count = LimitLinesToParagraphSpacing(lines, span.ConsumedLines, count, rows.Leadings[row], available, fullTextHeight,
+                    keepsFirstLine: !style.UsesWord2013TableLayout);
             return LimitTableRowFragmentToParagraphBoundaries(rows.Lines[row], new[] { cell },
                 span.ConsumedLines, count, fullTextHeight, available + .001D < fullTextHeight);
+        }
+
+        /// <summary>Takes back the last line of a paragraph whose following space is cut off here but not by a whole frame.</summary>
+        private static int LimitLinesToParagraphSpacing(TableCellTextLayout lines, int startLine, int count, double fallbackLeading,
+            double available, double fullTextHeight, bool keepsFirstLine) {
+            if (lines.ParagraphRanges == null) return count;
+            foreach (TableCellParagraphRange range in lines.ParagraphRanges) {
+                int last = range.StartLine + range.LineCount - 1;
+                if (last < startLine) continue;
+                if (last >= startLine + count) break;
+                double own = range.Paragraph.SpacingAfter.ToPoints() + GetRichLineHeight(lines.LineBoxHeights, last, fallbackLeading);
+                double before = startLine == 0 ? lines.TopSpacing : 0D;
+                for (int line = startLine; line < last; line++) {
+                    double height = GetRichLineHeight(lines.LineHeights, line, fallbackLeading);
+                    if (line < range.StartLine) before += height;
+                    else own += height;
+                }
+                if (before + own <= available + .001D || own > fullTextHeight + .001D) continue;
+                return keepsFirstLine ? Math.Max(1, last - startLine) : last - startLine;
+            }
+            return count;
         }
 
         private static (bool TopLeft, bool TopRight, bool BottomRight, bool BottomLeft) GetTableSpanFragmentCorners(
