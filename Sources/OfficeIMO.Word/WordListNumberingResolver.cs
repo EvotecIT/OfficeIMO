@@ -81,10 +81,10 @@ internal static class WordListNumberingResolver {
         /// <summary>
         /// A level of a list numbers the paragraphs of one style and of those based on it. The level goes to the style that its
         /// <c>w:pStyle</c> names, when that style has numbering of its own, and otherwise to the first one that asks for it.
-        /// The name does not move a style to that level.
+        /// The name does not move a style to that level. A style that gets no level hands none down, so those based on it ask without it.
         /// </summary>
         private void FindStylesWithoutLevel(Dictionary<int, OfficeXmlNode> definitions) {
-            var requests = new List<(string Style, OfficeXmlNode Definition, int Level)>();
+            var requests = new List<(string Style, OfficeXmlNode Definition)>();
             var requesting = new HashSet<string>(StringComparer.Ordinal);
             foreach (KeyValuePair<string, ParagraphStyleEntry> style in ById) {
                 if (style.Value.Numbering is { NumberId: null, Level: null }) continue;
@@ -93,7 +93,7 @@ internal static class WordListNumberingResolver {
                 if (!string.IsNullOrWhiteSpace(style.Value.BasedOn) &&
                     ResolveStyleNumbering(this, style.Value.BasedOn, default, strict: false) is var inherited &&
                     inherited.NumberId == number && (inherited.Level ?? 0) == (own.Level ?? 0)) continue;
-                requests.Add((style.Key, definition, own.Level ?? 0));
+                requests.Add((style.Key, definition));
                 requesting.Add(style.Key);
             }
 
@@ -104,7 +104,10 @@ internal static class WordListNumberingResolver {
                         owners[(definition, index)] = linked;
                 }
             }
-            foreach ((string style, OfficeXmlNode definition, int level) in requests) {
+            foreach ((string style, OfficeXmlNode definition) in requests) {
+                StyleNumbering own = ResolveStyleNumbering(this, style, default, strict: false);
+                if (own.NumberId == null) continue;
+                int level = own.Level ?? 0;
                 if (!owners.TryGetValue((definition, level), out string? owner)) owners.Add((definition, level), style);
                 // A linked style is numbered at the level it asks for.
                 else if (owner != style) StylesWithoutLevel.Add(style);

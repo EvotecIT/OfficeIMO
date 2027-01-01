@@ -9,7 +9,7 @@ public static partial class WordPdfConverterExtensions {
 
     /// <summary>Splits text where its case or its characters' scripts change the font.</summary>
     private static IEnumerable<NativeCasedTextSegment> GetNativeCasedTextSegments(string text, NativeResolvedTextStyle style) =>
-        GetNativeCaseSegments(text, style).SelectMany(SplitNativeScriptSegments);
+        SplitNativeScriptSegments(new NativeCasedTextSegment(text, style)).SelectMany(segment => GetNativeCaseSegments(segment.Text, segment.Style));
 
     private static IEnumerable<NativeCasedTextSegment> GetNativeCaseSegments(string text, NativeResolvedTextStyle style) {
         if (!style.SmallCaps || style.AllCaps || string.IsNullOrEmpty(text)) {

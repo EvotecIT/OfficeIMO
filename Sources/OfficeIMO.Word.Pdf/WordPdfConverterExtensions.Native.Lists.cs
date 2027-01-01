@@ -404,7 +404,8 @@ namespace OfficeIMO.Word.Pdf {
             OfficeTextDecorationStyle underline = revision?.Deleted == false ? revision.Value.Style
                 : MapNativeUnderlineStyle(info.Value.MarkerUnderline) ?? OfficeTextDecorationStyle.None;
             string suffix = includeSuffix ? ResolveNativeInlineListMarkerSuffix(info.Value.LevelSuffix) : string.Empty;
-            (string Code, string Family)? symbol = suffix == " " ? null : GetNativeListMarkerSymbol(info.Value, marker, nativeFontMap);
+            // The gap of a run that holds it too is a space of the text font.
+            (string Code, string Family)? symbol = includeSuffix ? null : GetNativeListMarkerSymbol(info.Value, marker, nativeFontMap);
             return ApplyNativePictureBullet(ResolveNativeListMarkerTextSpacing(info.Value, textStyle.ListMarkerTextSpacing).ApplyTo(new PdfCore.PdfTextRun(
                 (symbol?.Code ?? marker) + suffix,
                 bold: info.Value.MarkerBold ?? textStyle.Bold,

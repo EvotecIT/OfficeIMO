@@ -517,13 +517,16 @@ public sealed partial class WordListMarkerSemanticsTests {
     public void ListLevelNumbersTheStyleItNamesOrTheFirstThatAsksForIt() {
         using WordDocument document = WordDocument.Create();
         WordList list = document.AddCustomList();
-        for (int level = 0; level < 4; level++) list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
+        for (int level = 0; level < 5; level++) list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         WordPartXml.EditStyles(document, styles => {
-            void Add(string id, string? basedOn, int? level) {
+            void Add(string id, string? basedOn, int? level, bool numbered = true) {
                 var style = new Style { Type = StyleValues.Paragraph, StyleId = id };
                 if (basedOn != null) style.Append(new BasedOn { Val = basedOn });
-                if (level is { } own) style.Append(new StyleParagraphProperties(new NumberingProperties(
-                    new NumberingLevelReference { Val = own }, new NumberingId { Val = list.NumberId })));
+                if (level is { } own) {
+                    var numbering = new NumberingProperties(new NumberingLevelReference { Val = own });
+                    if (numbered) numbering.Append(new NumberingId { Val = list.NumberId });
+                    style.Append(new StyleParagraphProperties(numbering));
+                }
                 styles.Append(style);
             }
             Add("LevelFirst", null, 0);
@@ -532,6 +535,9 @@ public sealed partial class WordListMarkerSemanticsTests {
             Add("LevelEarly", null, 1);
             Add("LevelNamed", null, 1);
             Add("LevelElsewhere", null, 2);
+            // The first is based on a style without a number, so it leaves the level to the second.
+            Add("LevelOfSecond", "LevelSecond", 4, numbered: false);
+            Add("LevelOfFirst", "LevelFirst", 4, numbered: false);
         });
         WordNodeXml.Edit<Level>(document, list.Numbering.Levels[1].Node, level => level.Append(new ParagraphStyleIdInLevel { Val = "LevelNamed" }));
         WordNodeXml.Edit<Level>(document, list.Numbering.Levels[3].Node, level => level.Append(new ParagraphStyleIdInLevel { Val = "LevelElsewhere" }));
@@ -544,8 +550,8 @@ public sealed partial class WordListMarkerSemanticsTests {
             });
             return WordDocumentTraversal.GetListInfo(item)?.Level;
         }
-        Assert.Equal(new int?[] { 0, null, 0, null, 1, 2 },
-            new[] { "LevelFirst", "LevelSecond", "LevelChild", "LevelEarly", "LevelNamed", "LevelElsewhere" }.Select(style => LevelOf(style)));
+        Assert.Equal(new int?[] { 0, null, 0, null, 1, 2, null, 4 },
+            new[] { "LevelFirst", "LevelSecond", "LevelChild", "LevelEarly", "LevelNamed", "LevelElsewhere", "LevelOfSecond", "LevelOfFirst" }.Select(style => LevelOf(style)));
         // The paragraph's own numbering does not depend on that.
         Assert.Equal(0, LevelOf("LevelEarly", list.NumberId));
     }
