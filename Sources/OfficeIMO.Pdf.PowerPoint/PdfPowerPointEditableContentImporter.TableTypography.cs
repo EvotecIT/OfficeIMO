@@ -83,6 +83,7 @@ public static partial class PdfPowerPointConverterExtensions {
         table.Position(OfficeLength.Points(bounds.Left), OfficeLength.Points(bounds.Top));
         table.Resize(OfficeLength.Points(bounds.Width), OfficeLength.Points(bounds.Height));
         EditableBounds[] white = shapes.Where(static shape => shape.IsWhite).Select(static shape => shape.Bounds).Where(cells.Contains).ToArray();
+        bool readsSource = source.CoordinateSpace == PdfCore.PdfTableCoordinateSpace.PdfUserSpace && source.Rows.Count == table.RowCount && source.Columns.Count == table.ColumnCount;
         double cellTop = bounds.Top;
         for (int row = 0; row < table.RowCount; row++) {
             double cellLeft = bounds.Left, rowHeight = table.GetRowHeight(row).ToPoints();
@@ -91,9 +92,8 @@ public static partial class PdfPowerPointConverterExtensions {
                 double columnWidth = table.GetColumnWidth(column).ToPoints();
                 // White cells hide what lies behind the table.
                 if (!cell.FillColor.HasValue && white.Any(fill => fill.ContainsCenterOf(new EditableBounds(cellLeft, cellTop, columnWidth, rowHeight)))) cell.FillColor = OfficeColor.White;
+                cell.PaddingLeft = cell.PaddingRight = OfficeLength.Points(readsSource ? GetSidePadding(page, source, row, column, cellLeft, columnWidth, placement, sidePadding) : sidePadding);
                 cellLeft += columnWidth;
-                cell.PaddingLeft = OfficeLength.Points(sidePadding);
-                cell.PaddingRight = OfficeLength.Points(sidePadding);
                 // Rows set tighter than text with padding needs would push the table down over what follows it.
                 double free = rowHeight - (cell.FontSize?.ToPoints() ?? 0D) * 1.2D;
                 double padding = Math.Max(0D, Math.Min(EditableCellVerticalPaddingPoints, free / 2D));
@@ -108,6 +108,19 @@ public static partial class PdfPowerPointConverterExtensions {
                 for (int column = 0; column < table.ColumnCount; column++) table.GetCell(row, column).PaddingTop = table.GetCell(row, column).PaddingBottom = OfficeLength.Zero;
             }
         }
+    }
+
+    /// <summary>
+    /// Lines that fill their cell on the page, as in the heading of a narrow column, would wrap earlier with the usual padding.
+    /// The letters that replace those of the page can be a little wider, so that they get nearly the whole column.
+    /// </summary>
+    private static double GetSidePadding(PdfCore.PdfLogicalPage page, PdfCore.PdfLogicalTable source, int row, int column, double left, double width, EditablePagePlacement placement, double usual) {
+        if (source.Layout?.GetText(row, column) is not { Lines: > 1 } text) return usual;
+        PdfCore.PdfVisualBounds visual = page.TransformBoundsToVisual(text.Left, text.LastLine, text.Right, text.FirstLine);
+        double free = width - (visual.Right - visual.Left) * placement.Scale;
+        // A heading over several columns says nothing about one of them, and text with the usual distance from the edge wraps as on the page.
+        bool fills = free >= -EditableCellHorizontalPaddingPoints && free < usual * 2D && placement.MapX(visual.Left) - left < EditableCellHorizontalPaddingPoints - 0.5D;
+        return fills ? Math.Min(usual, 1D) : usual;
     }
 
     // Without drawn edges a row starts right above its text, so that wider gaps, as below a header, stay where they are.

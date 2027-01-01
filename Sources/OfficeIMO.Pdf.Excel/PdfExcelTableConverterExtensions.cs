@@ -60,6 +60,15 @@ namespace OfficeIMO.Pdf.Excel {
                         "OfficeIMO.Pdf.Excel",
                         OfficeConversionLossKind.Approximation));
                 }
+                if (PdfCore.PdfLogicalPage.DescribeUnknownText(document.Pages) is { } unknownText) {
+                    conversionDiagnostics.Add(new global::OfficeIMO.OfficeDiagnostic(
+                        PdfCore.PdfLogicalPage.UnknownTextCode,
+                        global::OfficeIMO.OfficeDiagnosticSeverity.Warning,
+                        unknownText,
+                        null,
+                        "OfficeIMO.Pdf.Excel",
+                        OfficeConversionLossKind.Omission));
+                }
                 IReadOnlyList<PdfExcelTableImportEntry> entries = ImportTables(document, workbook, operation, conversionDiagnostics);
                 PdfCore.PdfTableExtractionScopeReport sourceScope = PdfCore.PdfLogicalTableAnalysis.AnalyzeExtractionScope(document);
                 return new PdfExcelTableImportResult(workbook, new PdfExcelTableImportReport(entries, sourceScope, conversionDiagnostics));

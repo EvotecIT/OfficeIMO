@@ -413,7 +413,7 @@ internal static partial class PdfWriter {
                 sb.Append("/Span << /ActualText ").Append(PdfSyntaxEscaper.TextString(lineActualText)).Append(" >> BDC\n");
             }
             // Marked content stays in logical order for assistive readers.
-            PdfTextShowCommand[]? visualRtl = bidi != null && lineAlign != OfficeAlignment.Justify && wordSpacing == 0D && !suppressRunActualText && !markedContentId.HasValue &&
+            PdfTextShowCommand[]? visualRtl = bidi != null && !suppressRunActualText && !markedContentId.HasValue &&
                 opts.TaggedStructureMode != PdfTaggedStructureMode.CatalogMarkers
                 ? GetVisualRtlCommands(segs, bidi, opts) : null;
             for (int paintIndex = 0; paintIndex < segs.Count; paintIndex++) {
