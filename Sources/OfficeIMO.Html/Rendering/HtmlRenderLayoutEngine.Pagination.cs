@@ -10,17 +10,20 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (!_hasColumnBoxParts && !MayHaveFloatingElements()) return false;
         var above = new HashSet<object>();
         var below = new HashSet<object>();
-        var pending = new Stack<HtmlRenderVisual>(block.Visuals);
+        var pending = new Stack<(HtmlRenderVisual Visual, object? Box)>(block.Visuals.Select(visual => (visual, (object?)null)));
         while (pending.Count > 0) {
             CheckCancellation();
             ChargeLayoutOperation("boxes beside text at a page end");
-            HtmlRenderVisual visual = pending.Pop();
+            (HtmlRenderVisual visual, object? box) = pending.Pop();
             if ((visual.PaintPhase == HtmlRenderPaintPhase.Float || visual.AtomicSourcePaintPhase == HtmlRenderPaintPhase.Float)
                 && visual.LayoutY < offset - 0.0001D && visual.LayoutY + visual.LayoutHeight > offset + 0.0001D) return true;
-            object? box = visual.PaintProjectionIdentity is ColumnBoxPart part ? part.Box : visual.PaintProjectionIdentity as FloatPaint;
-            if (box != null) (visual.LayoutY < offset - 0.0001D ? above : below).Add(box);
-            if (visual.InvariantPaintChildren is not { } children) continue;
-            foreach (HtmlRenderVisual child in children) pending.Push(child);
+            box ??= visual.PaintProjectionIdentity is ColumnBoxPart part ? part.Box : visual.PaintProjectionIdentity as FloatPaint;
+            if (visual.InvariantPaintChildren is { } children) {
+                // A group can start above its first paint.
+                foreach (HtmlRenderVisual child in children) pending.Push((child, box));
+            } else if (box != null) {
+                (visual.LayoutY < offset - 0.0001D ? above : below).Add(box);
+            }
         }
         return above.Overlaps(below);
     }
