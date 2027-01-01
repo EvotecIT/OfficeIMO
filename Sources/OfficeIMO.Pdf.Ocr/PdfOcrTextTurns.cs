@@ -15,6 +15,7 @@ internal static class PdfOcrTextTurns {
         Func<T, int> getSequence, Func<T, (string? Block, string? Paragraph, string? Line)> getLine, CancellationToken cancellationToken) {
         int[]? turns = null;
         var blocks = new Dictionary<(string?, string?), int>();
+        var unnamed = new List<(PdfLogicalVisualBounds[] Line, int Turn)>();
         var single = new List<int>();
         foreach (var line in Enumerable.Range(0, words.Count).Where(index => getLine(words[index]).Line is not null).GroupBy(index => getLine(words[index]))) {
             int[] members = line.OrderBy(index => getSequence(words[index])).ToArray();
@@ -22,16 +23,22 @@ internal static class PdfOcrTextTurns {
                 single.Add(members[0]);
                 continue;
             }
-            int turn = GetLineTurn(members.Select(index => getBounds(words[index])).ToArray());
+            PdfLogicalVisualBounds[] bounds = members.Select(index => getBounds(words[index])).ToArray();
+            int turn = GetLineTurn(bounds);
             if (turn == 0 || !StandBelowEachOther(members)) continue;
             foreach (int index in members) Set(index, turn);
-            blocks[(line.Key.Block, line.Key.Paragraph)] = turn;
+            if (line.Key.Block is null && line.Key.Paragraph is null) unnamed.Add((bounds, turn));
+            else blocks[(line.Key.Block, line.Key.Paragraph)] = turn;
         }
         foreach (int index in single) {
+            cancellationToken.ThrowIfCancellationRequested();
             T word = words[index];
             if (!IsTall(word)) continue;
             var line = getLine(word);
-            if (blocks.TryGetValue((line.Block, line.Paragraph), out int turn)) Set(index, turn);
+            // Without a block or paragraph only a turned line close by says something about the word.
+            if (!blocks.TryGetValue((line.Block, line.Paragraph), out int turn) && line.Block is null && line.Paragraph is null)
+                turn = unnamed.FirstOrDefault(other => StandsBeside(other.Line, getBounds(word))).Turn;
+            if (turn != 0) Set(index, turn);
             else if (IsIdeographic(getText(word))) Set(index, 1);
         }
 
@@ -139,6 +146,13 @@ internal static class PdfOcrTextTurns {
             up &= next.Bottom <= previous.Top + overlap;
         }
         return down ? 1 : up ? 3 : 0;
+    }
+
+    // The lines of a paragraph stand about one line apart, across the text as well as at its ends.
+    private static bool StandsBeside(PdfLogicalVisualBounds[] line, PdfLogicalVisualBounds word) {
+        double reach = line.Max(static part => part.Width) * 1.5D;
+        return Math.Max(line.Min(static part => part.Left) - word.Right, word.Left - line.Max(static part => part.Right)) <= reach &&
+            Math.Max(line.Min(static part => part.Top) - word.Bottom, word.Top - line.Max(static part => part.Bottom)) <= reach;
     }
 
     private static bool ContinuesColumn(PdfLogicalVisualBounds previous, PdfLogicalVisualBounds next) {

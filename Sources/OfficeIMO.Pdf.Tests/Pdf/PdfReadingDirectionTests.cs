@@ -35,6 +35,15 @@ public sealed class PdfReadingDirectionTests {
             At(300, 700, "すべての人間は、生まれながら") + At(270, 700, "自由である。")), static text => text.Replace(" ", string.Empty));
 
     [Fact]
+    public void VerticalLabelOnAPageTurnedTheOtherWayMakesNoHeading() {
+        byte[] pdf = Page("Identity-V", At(100, 100, "This page is turned to the left and has enough text to be read that way", 0D, 1D, font: "F3") +
+            At(500, 300, "日本語") + At(510, 30, "Footer", font: "F3"));
+
+        string text = PdfDocument.Load(pdf).Pages[0].ExtractText();
+        Assert.True(text.IndexOf("This page", StringComparison.Ordinal) < text.IndexOf("Footer", StringComparison.Ordinal), text);
+    }
+
+    [Fact]
     public void ReplacementTextCoversAllPartsOfItsColumn() {
         PdfTextSpan Read(string content) => Assert.Single(PdfVerticalText.Turn(PdfReadDocument.Open(Page("Identity-V",
             "/Span << /ActualText <FEFF4EBA9593> >> BDC " + content + " EMC")).Pages[0].GetTextSpans()));

@@ -54,6 +54,16 @@ public sealed class PdfOcrTextDirectionTests {
         Assert.Equal(expected, Normalize(Structured(result)));
     }
 
+    [Theory]
+    [InlineData(0.44D, true)]
+    [InlineData(0.1D, false)]
+    public async Task ASingleWordTurnsOnlyWithALineBesideIt(double x, bool turns) {
+        PdfSearchableOcrResult result = await Recognize(new[] { Word("Turned", 0.5D, 0.1D, 0.03D, 0.18D, 1), Word("text", 0.5D, 0.3D, 0.03D, 0.12D, 1), Word("ill", x, 0.1D, 0.03D, 0.07D, 2) });
+
+        PdfSelectionQuad word = result.Ocr.Pages[0].Words.Single(static item => item.Text == "ill").Geometry;
+        Assert.Equal(turns, Math.Abs(word.BottomLeft.X - word.BottomRight.X) < 0.001D);
+    }
+
     [Fact]
     public async Task StackedWordsOfOneProviderLineStayUpright() {
         PdfSearchableOcrResult result = await Recognize(new[] { Word("Total", 0.2D, 0.1D, 0.08D, 0.02D, 1), Word("amount", 0.2D, 0.13D, 0.1D, 0.02D, 1) });

@@ -17,6 +17,8 @@ internal static partial class TextLayoutEngine {
     // In the frame of its columns, a horizontal heading above vertical writing would be read after all of them.
     private static List<TextLine> TakeHeadingsOverVerticalWriting(ref List<TextLine> lines, PdfTextBaselineCoordinates frame) {
         var headings = new List<TextLine>();
+        // Only text that runs down the page is vertical writing.
+        if (frame.Along(0D, -1D) < 0.9D) return headings;
         int letters = 0, ideographs = 0;
         double start = double.PositiveInfinity;
         foreach (TextLine line in lines) {
