@@ -5,7 +5,6 @@ internal static class OfficeArtPresetShapes {
     internal const ushort Freeform = 0, RoundRectangle = 2, Trapezoid = 8, Arc = 19, Line = 20, Donut = 23, StraightConnector = 32, PictureFrame = 75, TextBox = 202;
     private const ushort Last = 202;
     // Office measures adjustments in 21,600ths of the shape and DrawingML in 100,000ths.
-    private const double AdjustmentScale = 21600D / 100000D;
 
     internal static bool TryGetPreset(ushort shapeType, out OfficePresetShapeType preset) {
         OfficePresetShapeType? value = shapeType switch {
@@ -217,12 +216,14 @@ internal static class OfficeArtPresetShapes {
         34 or 38 => Connector(1),
         35 or 39 => Connector(2),
         36 or 40 => Connector(3),
+        43 or 46 or 49 or 52 => ThreePartCallout,
         58 => One(2538, 37500, OfficeArtAdjustmentMeasure.BeforeMiddle),
         59 or 60 or 92 => One(2700, 37500, OfficeArtAdjustmentMeasure.BeforeMiddle),
         61 or 62 or 63 or 106 => new OfficeArtPresetAdjustment[] {
             new(0, "adj1", 1350, -20833, OfficeArtAdjustmentMeasure.AfterMiddle), new(1, "adj2", 25920, 62500, OfficeArtAdjustmentMeasure.AfterMiddle)
         },
         64 => Wave(2809, 12500),
+        65 => One(18900, 16667, OfficeArtAdjustmentMeasure.FromEnd),
         66 => Arrow(5400, OfficeArtAdjustmentMeasure.FromLeft),
         67 => Arrow(16200, OfficeArtAdjustmentMeasure.FromBottom),
         68 => Arrow(5400, OfficeArtAdjustmentMeasure.FromTop),
@@ -239,12 +240,56 @@ internal static class OfficeArtPresetShapes {
         _ => Array.Empty<OfficeArtPresetAdjustment>()
     };
 
+    /// <summary>
+    /// The OfficeArt adjustments of a preset in a frame of the given size. Also a shape without changed ones can need some, because the
+    /// defaults of the two formats differ. Returns false when OfficeArt has no such adjustment or draws the preset in another way.
+    /// </summary>
+    internal static bool TryWriteAdjustments(ushort shapeType, string presetName, IReadOnlyDictionary<string, long> adjustments, double width, double height,
+        out IReadOnlyList<(int Slot, int Value)> values) {
+        var result = new List<(int, int)>();
+        values = result;
+        if (IsDrawnDifferently(shapeType)) return false;
+        IReadOnlyList<OfficeArtPresetAdjustment> known = GetAdjustments(shapeType);
+        IReadOnlyDictionary<string, long> defaults = OfficeShapePresets.GetDefaultAdjustments(presetName);
+        foreach (KeyValuePair<string, long> pair in adjustments) {
+            if ((!defaults.TryGetValue(pair.Key, out long usual) || usual != pair.Value) && !known.Any(item => IsNamed(item, pair.Key))) return false;
+        }
+        foreach (OfficeArtPresetAdjustment item in known.OrderBy(static item => item.Slot)) {
+            long? own = adjustments.Where(pair => IsNamed(item, pair.Key)).Select(static pair => (long?)pair.Value).FirstOrDefault();
+            // PowerPoint bends a connector that states nothing at its start.
+            if (own == null && IsConnector(shapeType)) own = item.DrawingDefault;
+            if (item.FromDrawing(own, width, height) is int value) result.Add((item.Slot, value));
+        }
+        return true;
+
+        // The first adjustment is called adj or adj1.
+        static bool IsNamed(OfficeArtPresetAdjustment adjustment, string name) => adjustment.Name == name || adjustment.Name is "adj" or "adj1" && name is "adj" or "adj1";
+    }
+
+    /// <summary>The DrawingML adjustments of a preset with OfficeArt adjustments in a frame of the given size. Empty when it shows its usual proportions.</summary>
+    internal static IReadOnlyDictionary<string, long> ReadAdjustments(ushort shapeType, string presetName, IReadOnlyList<int?> values, double width, double height) {
+        var own = new Dictionary<string, long>();
+        foreach (OfficeArtPresetAdjustment adjustment in GetAdjustments(shapeType)) {
+            if (adjustment.ToDrawing(values[adjustment.Slot], width, height) is long value) own[adjustment.Name] = value;
+        }
+        return own.Count == 0 ? own : OfficeShapePresets.GetDefaultAdjustments(presetName)
+            .ToDictionary(guide => guide.Key, guide => own.TryGetValue(guide.Key, out long changed) ? changed : guide.Value);
+    }
+
     /// <summary>Whether a shape has adjustments that DrawingML measures in a way that isn't known here, so it gets its usual proportions.</summary>
     internal static bool LosesAdjustments(ushort shapeType, IReadOnlyList<OfficeArtProperty> properties) =>
         shapeType is not (Freeform or TextBox or Trapezoid or Line or StraightConnector or PictureFrame) && OfficeArtShapeGeometry.Decode(properties).HasAdjustments && GetAdjustments(shapeType).Count == 0;
 
     private static OfficeArtPresetAdjustment[] One(int value, long drawingValue, OfficeArtAdjustmentMeasure measure) =>
         new OfficeArtPresetAdjustment[] { new(0, "adj", value, drawingValue, measure) };
+
+    // OfficeArt has the line of these callouts on the right and DrawingML has it on the left. The points count from the tip, each with its place across and down.
+    private static readonly OfficeArtPresetAdjustment[] ThreePartCallout = {
+        new(0, "adj8", 23400, -8333, OfficeArtAdjustmentMeasure.Share), new(1, "adj7", 24400, 112963, OfficeArtAdjustmentMeasure.Share),
+        new(2, "adj6", 25200, -16667, OfficeArtAdjustmentMeasure.Share), new(3, "adj5", 21600, 100000, OfficeArtAdjustmentMeasure.Share),
+        new(4, "adj4", 25200, -16667, OfficeArtAdjustmentMeasure.Share), new(5, "adj3", 4050, 18750, OfficeArtAdjustmentMeasure.Share),
+        new(6, "adj2", 23400, -8333, OfficeArtAdjustmentMeasure.Share), new(7, "adj1", 4050, 18750, OfficeArtAdjustmentMeasure.Share)
+    };
 
     // The length of the head, and the thickness of the shaft.
     private static OfficeArtPresetAdjustment[] Arrow(int head, OfficeArtAdjustmentMeasure measure, int headSlot = 0) =>
@@ -257,18 +302,19 @@ internal static class OfficeArtPresetShapes {
     private static OfficeArtPresetAdjustment[] Connector(int count) => Enumerable.Range(0, count)
         .Select(static index => new OfficeArtPresetAdjustment(index, "adj" + (char)('1' + index), 10800, 50000, OfficeArtAdjustmentMeasure.Share)).ToArray();
 
-    internal static long FromOfficeArtAdjustment(int value) => (long)Math.Round(value / AdjustmentScale, MidpointRounding.AwayFromZero);
 }
 
 /// <summary>What an OfficeArt adjustment measures.</summary>
 internal enum OfficeArtAdjustmentMeasure {
     /// <summary>A share of the shape, which DrawingML measures from the same point.</summary>
     Share,
+    /// <summary>A share of the shape, which DrawingML measures from the other end.</summary>
+    FromEnd,
     /// <summary>The place after the middle.</summary>
     AfterMiddle,
     /// <summary>The place before the middle.</summary>
     BeforeMiddle,
-    /// <summary>The upper edge of a band around the middle, of which DrawingML has the thickness.</summary>
+    /// <summary>An edge of a band around the middle, of which DrawingML has the thickness. Past the middle there is no band.</summary>
     AroundMiddle,
     /// <summary>A place on the width, of which DrawingML has the distance from the left as a share of the shorter side.</summary>
     FromLeft,
@@ -295,9 +341,10 @@ internal readonly record struct OfficeArtPresetAdjustment(int Slot, string Name,
     internal long? ToDrawing(int? value, double width, double height) {
         double place = (value ?? Default) / Grid, sides = Sides(width, height);
         long result = (long)Math.Round(Shares * (Measure switch {
+            OfficeArtAdjustmentMeasure.FromEnd => 1D - place,
             OfficeArtAdjustmentMeasure.AfterMiddle => place - 0.5D,
             OfficeArtAdjustmentMeasure.BeforeMiddle => 0.5D - place,
-            OfficeArtAdjustmentMeasure.AroundMiddle => 1D - 2D * place,
+            OfficeArtAdjustmentMeasure.AroundMiddle => Math.Max(0D, 1D - 2D * place),
             OfficeArtAdjustmentMeasure.FromLeft or OfficeArtAdjustmentMeasure.FromTop => place * sides,
             OfficeArtAdjustmentMeasure.FromRight or OfficeArtAdjustmentMeasure.FromBottom => (1D - place) * sides,
             _ => place
@@ -309,9 +356,10 @@ internal readonly record struct OfficeArtPresetAdjustment(int Slot, string Name,
     internal int? FromDrawing(long? value, double width, double height) {
         double share = (value ?? DrawingDefault) / Shares, sides = Sides(width, height);
         double result = Math.Round(Measure switch {
+            OfficeArtAdjustmentMeasure.FromEnd => Grid - share * Grid,
             OfficeArtAdjustmentMeasure.AfterMiddle => Middle + share * Grid,
             OfficeArtAdjustmentMeasure.BeforeMiddle => Middle - share * Grid,
-            OfficeArtAdjustmentMeasure.AroundMiddle => Middle - share * Middle,
+            OfficeArtAdjustmentMeasure.AroundMiddle => Middle - Math.Max(0D, share) * Middle,
             OfficeArtAdjustmentMeasure.FromLeft or OfficeArtAdjustmentMeasure.FromTop => Math.Max(0D, Math.Min(Grid, share / sides * Grid)),
             OfficeArtAdjustmentMeasure.FromRight or OfficeArtAdjustmentMeasure.FromBottom => Math.Max(0D, Math.Min(Grid, Grid - share / sides * Grid)),
             _ => share * Grid

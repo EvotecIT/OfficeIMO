@@ -87,16 +87,21 @@ namespace OfficeIMO.PowerPoint {
         /// adjustments of the shape are stored with it, and none is when all have their defaults again.
         /// </summary>
         /// <exception cref="InvalidOperationException">The shape isn't a preset shape.</exception>
+        /// <exception cref="ArgumentException">The shape has no adjustment of this name. PowerPoint does not open a file with such a value.</exception>
         public void SetAdjustmentValue(string name, long? value) {
             if (string.IsNullOrWhiteSpace(name) || name.Any(char.IsWhiteSpace)) throw new ArgumentException("An adjustment name such as 'adj' is required.", nameof(name));
             OfficeXmlNode list = AdjustmentList(create: true);
+            IReadOnlyDictionary<string, long> defaults = OfficeShapePresets.GetDefaultAdjustments(list.Parent.Attribute("prst"));
+            if (value.HasValue && !defaults.ContainsKey(name)) {
+                throw new ArgumentException(defaults.Count == 0 ? $"The shape has no adjustments, so '{name}' can't be set."
+                    : $"The shape has no adjustment '{name}'. It has: {string.Join(", ", defaults.Keys)}.", nameof(name));
+            }
             var guides = new List<(string Name, string Formula)>();
             foreach (OfficeXmlNode guide in list.Children(GeometryDrawing, "gd")) {
                 if (guide.Attribute("name") is { } existing && existing != name) guides.Add((existing, guide.Attribute("fmla") ?? string.Empty));
             }
             if (value is long number) guides.Add((name, Formula(number)));
             // Office expects a list with one adjustment to have all of them, so the others get the values they have without a list.
-            IReadOnlyDictionary<string, long> defaults = OfficeShapePresets.GetDefaultAdjustments(list.Parent.Attribute("prst"));
             if (value == null && guides.All(guide => defaults.TryGetValue(guide.Name, out long usual) && guide.Formula == Formula(usual))) guides.Clear();
             if (guides.Count != 0) {
                 guides = defaults.Select(item => guides.FirstOrDefault(guide => guide.Name == item.Key) is { Name: not null } own ? own : (item.Key, Formula(item.Value)))

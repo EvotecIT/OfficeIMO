@@ -59,9 +59,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     return false;
                 }
                 LegacyPptPartView slidePart = view.Part(slide.PartRef.Name);
-                // The ids of a slide end at 1,024, and each effect picture takes one.
-                HashSet<uint>? animated = omitUnsupported && shapes.Count <= 500 ? ReadAnimatedShapeIds(slide) : null;
+                HashSet<uint>? animated = omitUnsupported && HasIdsForEffects(shapes) ? ReadAnimatedShapeIds(slide) : null;
                 foreach (PowerPointShape shape in shapes) {
+                    if (catalog.IsReplaced(shape)) continue;
                     if (animated != null) AddEffectPicture(catalog, shape, animated);
                     if (shape is PowerPointImage
                         && IsLayoutShape(shape)) {
@@ -118,7 +118,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         if (preview == null) continue;
                         contentType = previewContentType!;
                     } else {
-                        if (omitUnsupported) AddFillPicture(catalog, shape);
+                        if (omitUnsupported && catalog.FindEffect(shape)?.HoldsPaint != true) AddFillPicture(catalog, shape);
                         continue;
                     }
                     if (!catalog.TryAdd(shape, imageBytes, contentType,
@@ -648,12 +648,24 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
 
             private readonly Dictionary<object, LegacyPptWriterEffectPicture> _effects = new();
 
-            /// <summary>Stores the image of what lies below a shape, such as its glow.</summary>
-            internal bool TryAddEffect(PowerPointShape shape, byte[] imageBytes, OfficeRect bounds) {
-                object key = (ShapeKey(shape), "effect");
+            private readonly Dictionary<object, LegacyPptWriterEffectPicture> _letters = new();
+
+            /// <summary>Stores the image of what lies below a shape, such as its glow, or of letters that lie in front of it.</summary>
+            internal bool TryAddEffect(PowerPointShape shape, byte[] imageBytes, OfficeRect bounds, bool replacesShape, bool holdsPaint, bool liesInFront) {
+                object key = (ShapeKey(shape), liesInFront ? "letters" : "effect");
                 if (!TryAdd(key, imageBytes, "image/png", out _)) return false;
-                _effects[ShapeKey(shape)] = new LegacyPptWriterEffectPicture(Get(key).OneBasedStoreIndex, bounds);
+                (liesInFront ? _letters : _effects)[ShapeKey(shape)] = new LegacyPptWriterEffectPicture(Get(key).OneBasedStoreIndex, bounds, replacesShape, holdsPaint);
                 return true;
+            }
+
+            /// <summary>Whether an image takes the place of a shape or of a group around it.</summary>
+            internal bool IsReplaced(PowerPointShape shape) {
+                if (_effects.Count == 0) return false;
+                if (FindEffect(shape)?.ReplacesShape == true) return true;
+                for (OfficeXmlNode parent = shape.XmlElement.Parent; !parent.IsNone; parent = parent.Parent) {
+                    if (parent.Is(LegacyPptXml.P, "grpSp") && parent.IsAttached && FindEffect(ElementPath(shape.OwnerPartRef.Name, parent))?.ReplacesShape == true) return true;
+                }
+                return false;
             }
 
             /// <summary>The image of what lies below a shape, or null.</summary>
@@ -661,6 +673,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
 
             internal LegacyPptWriterEffectPicture? FindEffect(object key) =>
                 _effects.TryGetValue(key, out LegacyPptWriterEffectPicture? effect) ? effect : null;
+
+            /// <summary>The image of the letters with an outline that lies in front of a shape, or null.</summary>
+            internal LegacyPptWriterEffectPicture? FindLetters(PowerPointShape shape) =>
+                _letters.TryGetValue(ShapeKey(shape), out LegacyPptWriterEffectPicture? letters) ? letters : null;
 
             private readonly HashSet<object> _omitted = new();
 
