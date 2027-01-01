@@ -745,7 +745,8 @@ namespace OfficeIMO.Tests {
             ExcelVisualConditionalDataBar finalBar = snapshot.ConditionalDataBars.Single(bar => bar.Row == 3 && bar.Column == 2);
             Assert.Equal("FF0000FF", finalBar.ColorArgb);
             Assert.Equal(0D, finalBar.StartRatio);
-            Assert.Equal(1D, finalBar.Ratio);
+            // Bars run from 10 to 90 percent of the cell unless the rule says otherwise.
+            Assert.Equal(0.9D, finalBar.Ratio, precision: 3);
             Assert.Equal(3, snapshot.ConditionalIcons.Count);
             Assert.Contains(snapshot.ConditionalIcons, icon => icon.Row == 1 && icon.Column == 3 && icon.Kind == OfficeConditionalIconKind.RedCircle);
             Assert.Contains(snapshot.ConditionalIcons, icon => icon.Row == 2 && icon.Column == 3 && icon.Kind == OfficeConditionalIconKind.YellowCircle);
@@ -756,7 +757,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Conditional!C1:C3", diagnostic.Location);
             Assert.Contains("#FF0000", svg, StringComparison.Ordinal);
             Assert.Contains("#0000FF", svg, StringComparison.Ordinal);
-            Assert.Contains("#16A34A", svg, StringComparison.Ordinal);
+            Assert.Contains("#68A490", svg, StringComparison.Ordinal);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
             Assert.NotNull(rendered);
             ExcelVisualCell firstScaleCell = snapshot.Cells.Single(cell => cell.Row == 1 && cell.Column == 1);
@@ -768,8 +769,9 @@ namespace OfficeIMO.Tests {
                 tolerance: 3);
             // The cell value is drawn over the bar's right end, so a single pixel there depends on the font's glyph
             // shapes. Check that the bar's last 12 pixels are mostly blue instead.
-            Assert.True(BlueShare(rendered!, (int)(finalBar.X + finalBar.Width - 12), (int)finalBar.Y + 2, 10, (int)finalBar.Height - 4) > 0.5D,
-                "Expected the data bar to reach the end of the cell.");
+            int barEnd = (int)(finalBar.X + finalBar.Width * finalBar.Ratio);
+            Assert.True(BlueShare(rendered!, barEnd - 12, (int)finalBar.Y + 2, 10, (int)finalBar.Height - 4) > 0.5D,
+                "Expected the data bar to reach nine tenths of the cell.");
             ExcelVisualConditionalIcon finalIcon = snapshot.ConditionalIcons.Single(icon => icon.Row == 3 && icon.Column == 3);
             Assert.True(CountGreenIconPixels(rendered!, finalIcon) > 4, "Expected visible green conditional-formatting icon pixels.");
         }
@@ -823,7 +825,7 @@ namespace OfficeIMO.Tests {
 
             ExcelVisualConditionalDataBar bar = Assert.Single(snapshot.ConditionalDataBars);
             Assert.Equal(5, bar.Row);
-            Assert.Equal(4D / 9D, bar.Ratio, precision: 3);
+            Assert.Equal(0.1D + 0.8D * 4D / 9D, bar.Ratio, precision: 3);
         }
 
         [Fact]
@@ -1063,7 +1065,7 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(">1<", svg, StringComparison.Ordinal);
             Assert.DoesNotContain(">2<", svg, StringComparison.Ordinal);
             Assert.DoesNotContain(">3<", svg, StringComparison.Ordinal);
-            Assert.Contains("#16A34A", svg, StringComparison.Ordinal);
+            Assert.Contains("#68A490", svg, StringComparison.Ordinal);
             OfficeDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ConditionalIconSetApproximation);
             Assert.Equal(OfficeDiagnosticSeverity.Information, diagnostic.Severity);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
@@ -1333,7 +1335,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(snapshot.ConditionalIcons, icon => icon.Row == 3 && icon.Kind == OfficeConditionalIconKind.YellowSideArrow);
             Assert.Contains(snapshot.ConditionalIcons, icon => icon.Row == 4 && icon.Kind == OfficeConditionalIconKind.YellowUpArrow);
             Assert.Contains(snapshot.ConditionalIcons, icon => icon.Row == 5 && icon.Kind == OfficeConditionalIconKind.GreenUpArrow);
-            Assert.Contains("#16A34A", svg, StringComparison.Ordinal);
+            Assert.Contains("#68A490", svg, StringComparison.Ordinal);
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ConditionalIconSetUnsupported);
             OfficeDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ConditionalIconSetApproximation);
             Assert.Equal(OfficeDiagnosticSeverity.Information, diagnostic.Severity);
@@ -1365,7 +1367,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(snapshot.ConditionalIcons, icon => icon.Row == 1 && icon.Kind == OfficeConditionalIconKind.RedFlag);
             Assert.Contains(snapshot.ConditionalIcons, icon => icon.Row == 2 && icon.Kind == OfficeConditionalIconKind.YellowFlag);
             Assert.Contains(snapshot.ConditionalIcons, icon => icon.Row == 3 && icon.Kind == OfficeConditionalIconKind.GreenFlag);
-            Assert.Contains("#16A34A", svg, StringComparison.Ordinal);
+            Assert.Contains("#68A490", svg, StringComparison.Ordinal);
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ConditionalIconSetUnsupported);
             OfficeDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ConditionalIconSetApproximation);
             Assert.Equal(OfficeDiagnosticSeverity.Information, diagnostic.Severity);
@@ -5240,7 +5242,7 @@ namespace OfficeIMO.Tests {
             for (int y = top; y < bottom; y++) {
                 for (int x = left; x < right; x++) {
                     OfficeColor pixel = image.GetPixel(x, y);
-                    if (pixel.G > 120 && pixel.R < 80 && pixel.B < 120) {
+                    if (pixel.G > 130 && pixel.R < 130 && pixel.B > 100 && pixel.B < 170) {
                         count++;
                     }
                 }

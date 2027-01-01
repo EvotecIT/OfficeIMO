@@ -58,8 +58,8 @@ namespace OfficeIMO.Excel.Pdf {
                 (double drawingWidth, double drawingHeight) = GetWorksheetDrawingSize(plan, drawing);
                 if (TryGetWorksheetDrawingOffset(plan, chunk, columnWidths, rowHeights, drawing,
                         drawingWidth, drawingHeight, out double x, out double y)) {
-                    double drawingLeft = GetWorksheetSceneObjectX(plan, tableWidth, x + PixelsToPoints(drawing.OffsetXPixels), drawingWidth);
-                    var turned = DrawingBounds(drawing, drawingLeft, y + PixelsToPoints(drawing.OffsetYPixels), drawingWidth, drawingHeight);
+                    double drawingLeft = GetWorksheetSceneObjectX(plan, tableWidth, x + plan.Geometry.PrintedWidth(drawing.OffsetXPixels), drawingWidth);
+                    var turned = DrawingBounds(drawing, drawingLeft, y + plan.Geometry.PrintedHeight(drawing.OffsetYPixels), drawingWidth, drawingHeight);
                     rects.Add((turned.Left, turned.Top, turned.Right - turned.Left, turned.Bottom - turned.Top));
                 }
             }

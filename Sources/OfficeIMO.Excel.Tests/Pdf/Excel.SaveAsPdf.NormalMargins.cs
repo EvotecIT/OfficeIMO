@@ -40,7 +40,7 @@ public partial class Excel {
         double headerBaselineFromTop = pageHeight - FindWordStartY(page, "HeaderLeft");
         Assert.InRange(headerBaselineFromTop, 0.3D * 72D + 4D, 0.75D * 72D);
         double footerBaselineFromBottom = FindWordStartY(page, "FooterLeft");
-        Assert.InRange(footerBaselineFromBottom, 0.3D * 72D, 0.3D * 72D + 4D);
+        Assert.InRange(footerBaselineFromBottom, 0.3D * 72D, 0.3D * 72D + 6D);
     }
 
     [Fact]

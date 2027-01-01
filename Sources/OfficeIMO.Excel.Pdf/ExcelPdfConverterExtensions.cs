@@ -50,13 +50,16 @@ namespace OfficeIMO.Excel.Pdf {
             ApplyWorksheetColumnFontMetrics(document, pdfOptions, options, exportPlans);
             ApplyWorksheetTextLayout(document, pdfOptions, options, exportPlans);
             PlaceDrawingsOverFittedRows(exportPlans, options);
+            StretchDrawings(exportPlans);
             MeasureObjectPictures(exportPlans);
             // Excel prints header and footer text in the workbook body font unless the text formats it.
-            if (document.GetWorkbookDefaultFontInfo() is OfficeFontInfo bodyFont &&
-                !string.IsNullOrWhiteSpace(bodyFont.FamilyName) &&
-                pdfOptions.TryResolveNamedFontFace(bodyFont.FamilyName, false, false, out _, allowSubstitution: false)) {
-                options.RunningLineFontFamily = bodyFont.FamilyName;
+            // It keeps the size of that font where the font itself is missing.
+            if (document.GetWorkbookDefaultFontInfo() is OfficeFontInfo bodyFont) {
+                options.WorkbookFontFamily = bodyFont.FamilyName;
                 options.RunningLineFontSize = bodyFont.Size > 0D ? bodyFont.Size : null;
+                if (!string.IsNullOrWhiteSpace(bodyFont.FamilyName) &&
+                    pdfOptions.TryResolveNamedFontFace(bodyFont.FamilyName, false, false, out _, allowSubstitution: false))
+                    options.RunningLineFontFamily = bodyFont.FamilyName;
             }
             var pdf = PdfCore.PdfDocument.CreateForImportedLayout(pdfOptions);
             IReadOnlyDictionary<string, string> sheetDestinations = BuildSheetDestinationMap(exportPlans);

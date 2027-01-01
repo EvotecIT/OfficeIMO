@@ -139,8 +139,21 @@ internal static partial class PdfSyntax {
     }
 
     private static bool IsSupportedOutlineAction(Dictionary<int, PdfIndirectObject> map, PdfObject action, CancellationToken cancellationToken) {
-        return ResolveObject(map, action) is PdfDictionary dictionary &&
-            IsSupportedGoToActionDictionary(map, dictionary, cancellationToken);
+        if (ResolveObject(map, action) is not PdfDictionary dictionary || dictionary.Get<PdfName>("S")?.Name != "GoTo" ||
+            !dictionary.Items.TryGetValue("D", out PdfObject? destination)) {
+            return false;
+        }
+
+        foreach (string key in dictionary.Items.Keys) {
+            // Some producers add /NewWindow, which has no meaning for a destination in the same file.
+            if (key is not ("S" or "D" or "NewWindow") && !(key == "Type" && dictionary.Get<PdfName>("Type")?.Name == "Action")) {
+                return false;
+            }
+        }
+
+        // The catalog keeps the destination that a string or a name refers to.
+        return ResolveObject(map, destination) is PdfStringObj or PdfName ||
+            IsDestinationForKnownPage(map, destination, cancellationToken);
     }
 
     private static bool IsSimpleCatalogDictionary(PdfDictionary dictionary, CancellationToken cancellationToken = default) {
@@ -243,7 +256,7 @@ internal static partial class PdfSyntax {
 
     /// <summary>
     /// Proves that an outline graph can be copied and retargeted by the page rewriters: it reaches only pages,
-    /// plain values and GoTo actions to known pages. When the document is tagged, an outline item's /SE
+    /// plain values and GoTo actions to known pages or named destinations. When the document is tagged, an outline item's /SE
     /// structure-element reference is owned by the tagged-content rewrite, so it is not walked as outline data.
     /// </summary>
     internal static bool IsSupportedOutlineGraph(

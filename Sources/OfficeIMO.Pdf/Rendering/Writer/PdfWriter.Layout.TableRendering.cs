@@ -476,7 +476,7 @@ internal static partial class PdfWriter {
         }
     }
 
-    private static bool DrawTableCellDataBars(StringBuilder sb, PdfTableStyle style, System.Collections.Generic.List<TableCellLayout> cells, int rowIndex, int columnCount, double xOrigin, double yTop, double rowBottom, double rowHeight, double[] columnWidths, double columnGap, double[] rowHeights, double rowGap, bool wholeRowSegment, int startLine, bool[] skipColumns, bool artifact = false) {
+    private static bool DrawTableCellDataBars(StringBuilder sb, System.Collections.Generic.IList<PageShading> shadings, PdfTableStyle style, System.Collections.Generic.List<TableCellLayout> cells, int rowIndex, int columnCount, double xOrigin, double yTop, double rowBottom, double rowHeight, double[] columnWidths, double columnGap, double[] rowHeights, double rowGap, bool wholeRowSegment, int startLine, bool[] skipColumns, bool artifact = false) {
         if (style.CellDataBars == null || style.CellDataBars.Count == 0 || startLine != 0) {
             return false;
         }
@@ -497,10 +497,11 @@ internal static partial class PdfWriter {
                     cellBottom = yTop - cellHeight;
                 }
 
-                double padLeft = GetTableCellPaddingLeft(style, rowIndex, column);
-                double padRight = GetTableCellPaddingRight(style, rowIndex, column);
-                double padTop = GetTableCellPaddingTop(style, rowIndex, column);
-                double padBottom = GetTableCellPaddingBottom(style, rowIndex, column);
+                (double padLeft, double padTop, double padRight, double padBottom) = dataBar.Margins ?? (
+                    GetTableCellPaddingLeft(style, rowIndex, column),
+                    GetTableCellPaddingTop(style, rowIndex, column),
+                    GetTableCellPaddingRight(style, rowIndex, column),
+                    GetTableCellPaddingBottom(style, rowIndex, column));
                 TableCellContentFrame frame = GetTableCellContentFrame(cell, cellX, cellBottom + cellHeight, cellWidth, cellHeight);
                 OfficeDataBarGeometry bar = OfficeDataBarRenderer.Resolve(
                     frame.Left + padLeft,
@@ -517,7 +518,16 @@ internal static partial class PdfWriter {
                     double right = cell.Viewport == null ? bar.X + bar.Width : Math.Min(cellX + cellWidth, bar.X + bar.Width);
                     double top = cell.Viewport == null ? bar.Y + bar.Height : Math.Min(cellBottom + cellHeight, bar.Y + bar.Height);
                     if (right > left && top > bottom) {
-                        DrawRowFill(sb, dataBar.Color, left, bottom, right - left, top - bottom, artifact);
+                        if (dataBar.EndColor is { } endColor) {
+                            var fade = OfficeLinearGradient.FromAngle(new[] { new OfficeGradientStop(0D, dataBar.Color), new OfficeGradientStop(1D, endColor) }, 0D);
+                            (double from, double to) = dataBar.FadesLeft ? (bar.X + bar.Width, bar.X) : (bar.X, bar.X + bar.Width);
+                            string shading = EnsureAxialShading(shadings, fade, from, 0D, to, 0D, isOpacityData: false);
+                            AppendArtifactBegin(sb, artifact);
+                            new ContentStreamBuilder(sb).SaveState().Rectangle(left, bottom, right - left, top - bottom).ClipPath().EndPath().Shading(shading).RestoreState();
+                            AppendArtifactEnd(sb, artifact);
+                        } else {
+                            DrawRowFill(sb, dataBar.Color, left, bottom, right - left, top - bottom, artifact);
+                        }
                         drawn = true;
                     }
                 }

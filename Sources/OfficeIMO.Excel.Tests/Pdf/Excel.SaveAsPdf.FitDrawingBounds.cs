@@ -31,6 +31,6 @@ public partial class Excel {
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.Equal(1, pdf.NumberOfPages);
         Assert.Contains("Row10", pdf.GetPage(1).Text);
-        Assert.InRange(FindWordStartY(pdf.GetPage(1), "Row1") - FindWordStartY(pdf.GetPage(1), "Row10"), 161.9, 162.1);
+        Assert.InRange(FindWordStartY(pdf.GetPage(1), "Row1") - FindWordStartY(pdf.GetPage(1), "Row10"), 162D * PrintedRowScale - 0.1D, 162D * PrintedRowScale + 0.1D);
     }
 }

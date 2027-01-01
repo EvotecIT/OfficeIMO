@@ -530,12 +530,14 @@ public sealed class PdfLogicalParagraph {
             paragraph.YBottom);
     }
 
-    internal static PdfLogicalParagraph From(int pageNumber, IReadOnlyList<PdfLogicalTextBlock> lines) {
+    /// <summary>Groups lines. The paragraph keeps <paramref name="regionText"/> when its own text is the same.</summary>
+    internal static PdfLogicalParagraph From(int pageNumber, IReadOnlyList<PdfLogicalTextBlock> lines, string? regionText = null) {
         Guard.NotNull(lines, nameof(lines));
         if (lines.Count == 0) throw new ArgumentException("At least one logical line is required.", nameof(lines));
+        string text = PdfLogicalInlineText.JoinLines(lines, lines.Select(static line => line.Text).ToArray());
         return new PdfLogicalParagraph(
             pageNumber,
-            PdfLogicalInlineText.JoinLines(lines, lines.Select(static line => line.Text).ToArray()),
+            string.Equals(text, regionText, StringComparison.Ordinal) ? regionText! : text,
             lines.ToArray(),
             lines.Min(static line => line.XStart),
             lines.Max(static line => line.XEnd),

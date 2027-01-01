@@ -46,7 +46,8 @@ public partial class Excel {
         sheet.Cell(1, 1).Value("Region");
         sheet.Cell(1, 2).Value("Revenue");
         for (int row = 2; row <= 9; row++) {
-            sheet.Cell(row, 1).Value(row % 2 == 0 ? "North" : "South");
+            // Too long for the column in every font.
+            sheet.Cell(row, 1).Value(row % 2 == 0 ? "Northern stores" : "Southern stores");
             sheet.Cell(row, 2).Value(row * 100D);
         }
         sheet.AddPivotTable("A1:B9", "D1", new ExcelPivotTableOptions {

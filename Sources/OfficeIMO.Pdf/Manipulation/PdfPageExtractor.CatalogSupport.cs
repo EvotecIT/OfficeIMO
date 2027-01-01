@@ -55,6 +55,7 @@ internal static partial class PdfPageExtractor {
         Dictionary<int, PdfIndirectObject> sourceObjects,
         PdfObject value,
         HashSet<int> copiedPageObjectIds,
+        HashSet<string>? removedDestinationNames,
         HashSet<int> visitedReferences,
         CancellationToken cancellationToken = default) {
         // Outline chains nest far deeper than the call stack allows, so the graph is walked with an explicit stack.
@@ -95,6 +96,12 @@ internal static partial class PdfPageExtractor {
                         return false;
                     }
 
+                    if (removedDestinationNames is { Count: > 0 } && dictionary.Items.ContainsKey("Title") &&
+                        GetOutlineDestination(sourceObjects, dictionary) is { } destination &&
+                        TryGetNamedDestinationName(sourceObjects, destination, out string? name) && removedDestinationNames.Contains(name!)) {
+                        return false;
+                    }
+
                     foreach (var item in dictionary.Items) {
                         // Structure elements are rewritten with the tagged structure tree, not as outline destinations.
                         if (item.Key == "SE" && dictionary.Items.ContainsKey("Title") &&
@@ -112,6 +119,13 @@ internal static partial class PdfPageExtractor {
         }
 
         return true;
+    }
+
+    /// <summary>The destination of an outline item, given directly or by its GoTo action.</summary>
+    internal static PdfObject? GetOutlineDestination(Dictionary<int, PdfIndirectObject> objects, PdfDictionary item) {
+        if (item.Items.TryGetValue("Dest", out PdfObject? destination)) return destination;
+        return item.Items.TryGetValue("A", out PdfObject? actionValue) && ResolveDictionary(objects, actionValue) is PdfDictionary action &&
+            action.Get<PdfName>("S")?.Name == "GoTo" && action.Items.TryGetValue("D", out destination) ? destination : null;
     }
 
     private static bool IsPageDictionary(PdfObject value) {

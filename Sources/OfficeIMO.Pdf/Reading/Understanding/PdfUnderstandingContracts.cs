@@ -167,7 +167,8 @@ public sealed class PdfUnderstandingWord {
         _advance = advance.GetValueOrDefault(); _hasAdvance = advance.HasValue; _sourceSequence = sourceSequence.GetValueOrDefault(); _hasSourceSequence = sourceSequence.HasValue;
     }
     /// <summary>Decoded word text.</summary>
-    public string Text { get; }
+    public string Text { get; private set; }
+    internal void ShareText(PdfTextSpan.SharedData shared) => Text = shared.Share(Text);
     /// <summary>Left bound in page user-space units.</summary>
     public double XStart { get; }
     /// <summary>Right bound in page user-space units.</summary>
@@ -248,7 +249,11 @@ public sealed class PdfUnderstandingLine {
     /// <summary>Words in line order.</summary>
     public IReadOnlyList<PdfUnderstandingWord> Words { get; }
     /// <summary>Normalized line text.</summary>
-    public string Text { get; }
+    public string Text { get; private set; }
+    internal void Share(PdfTextSpan.SharedData shared) {
+        Text = shared.Share(Text);
+        Evidence = shared.Share(Evidence);
+    }
     /// <summary>Left bound.</summary>
     public double XStart { get; }
     /// <summary>Right bound.</summary>
@@ -262,7 +267,7 @@ public sealed class PdfUnderstandingLine {
     /// <summary>Normalized line-grouping confidence from 0 to 1.</summary>
     public double Confidence { get; }
     /// <summary>Evidence supporting this line grouping.</summary>
-    public IReadOnlyList<PdfInferenceEvidence> Evidence { get; }
+    public IReadOnlyList<PdfInferenceEvidence> Evidence { get; private set; }
     /// <summary>Whether the line came from native PDF text or accepted OCR geometry.</summary>
     public PdfLogicalContentSourceKind SourceKind { get; }
     /// <summary>Original source reading position, when supplied.</summary>
@@ -304,7 +309,11 @@ public sealed class PdfUnderstandingRegion {
     /// <summary>Lines in local region order.</summary>
     public IReadOnlyList<PdfUnderstandingLine> Lines { get; }
     /// <summary>Normalized region text.</summary>
-    public string Text { get; }
+    public string Text { get; private set; }
+    internal void Share(PdfTextSpan.SharedData shared) {
+        if (Lines.Count == 1) Text = shared.Share(Text);
+        Evidence = shared.Share(Evidence);
+    }
     /// <summary>Left bound.</summary>
     public double XStart { get; }
     /// <summary>Right bound.</summary>
@@ -316,7 +325,7 @@ public sealed class PdfUnderstandingRegion {
     /// <summary>Normalized segmentation confidence from 0 to 1.</summary>
     public double Confidence { get; }
     /// <summary>Evidence supporting this region segmentation.</summary>
-    public IReadOnlyList<PdfInferenceEvidence> Evidence { get; }
+    public IReadOnlyList<PdfInferenceEvidence> Evidence { get; private set; }
 }
 
 /// <summary>Semantic classification of one ordered region.</summary>

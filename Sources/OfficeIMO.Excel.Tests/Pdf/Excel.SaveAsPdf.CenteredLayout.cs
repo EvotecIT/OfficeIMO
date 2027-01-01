@@ -7,6 +7,9 @@ using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
 namespace OfficeIMO.Tests;
 
 public partial class Excel {
+    // Excel prints the rows of a workbook in Aptos 11 at 127 dots of 600 DPI instead of 15 points, and all others in proportion.
+    private const double PrintedRowScale = 127D * 0.12D / 15D;
+
     [Theory]
     [InlineData(true, false)]
     [InlineData(false, true)]
@@ -45,7 +48,7 @@ public partial class Excel {
         Assert.NotEmpty(fills);
         double width = fills.Max(bounds => bounds.Right) - fills.Min(bounds => bounds.Left);
         double height = fills.Max(bounds => bounds.Top) - fills.Min(bounds => bounds.Bottom);
-        Assert.Equal(30D, height, precision: 3);
+        Assert.Equal(30D * PrintedRowScale, height, precision: 3);
         double expectedX = horizontal ? (612 - 36 - 72 - width) / 2 : 0;
         double expectedY = vertical ? (792 - 54 - 90 - height) / 2 : 0;
         Assert.InRange(FindWordStartX(after, "Marker") - FindWordStartX(before, "Marker"), expectedX - 0.05, expectedX + 0.05);

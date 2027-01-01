@@ -253,6 +253,7 @@ internal static partial class PdfMerger {
         PdfReadDocument document = PdfReadDocument.OpenOwned(merged, readOptions, cancellationToken);
         return PdfDocumentObjectGraphRewriter.Rewrite(merged, document, readOptions, null, (objects, security) => {
             PdfDictionary catalog = RequireCatalog(objects, security);
+            ReplaceNamedOutlineDestinations(objects, catalog, document, cancellationToken);
             RewriteNamedDestinationCatalog(objects, catalog, document, destinations);
             RewriteNamedDestinationLinks(objects, document, renamesByPage, droppedByPage, removeNamedDestinationLinks, null);
             return security.InfoObjectNumber.HasValue && objects.ContainsKey(security.InfoObjectNumber.Value) ? security.InfoObjectNumber : null;
@@ -288,6 +289,29 @@ internal static partial class PdfMerger {
             values.Items.Add(BuildDestinationArray(document, entry.Destination));
         }
         var tree = new PdfDictionary(); tree.Items["Names"] = values; names.Items["Dests"] = tree;
+    }
+
+    /// <summary>
+    /// Gives the primary document's bookmarks their own destinations before its names are removed or renamed, since
+    /// another document can use the same names for other places.
+    /// </summary>
+    private static void ReplaceNamedOutlineDestinations(Dictionary<int, PdfIndirectObject> objects, PdfDictionary catalog, PdfReadDocument document, CancellationToken cancellationToken) {
+        if (!catalog.Items.TryGetValue("Outlines", out PdfObject? root)) return;
+        var visited = new HashSet<PdfDictionary>();
+        var pending = new Stack<PdfObject>();
+        pending.Push(root);
+        while (pending.Count > 0) {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (ResolveDictionary(objects, pending.Pop()) is not PdfDictionary item || !visited.Add(item)) continue;
+            if (item.Items.TryGetValue("Next", out PdfObject? next)) pending.Push(next);
+            if (item.Items.TryGetValue("First", out PdfObject? first)) pending.Push(first);
+            if (PdfPageExtractor.GetOutlineDestination(objects, item) is not { } value || ResolveObject(objects, value) is not (PdfStringObj or PdfName)) continue;
+            item.Items.Remove("A");
+            item.Items.Remove("Dest");
+            if (document.FindNamedDestination(value) is { PageNumber: int page } found) {
+                item.Items["Dest"] = BuildDestinationArray(document, new MergedNamedDestination(found.Name, page, found.DestinationMode, found.DestinationLeft, found.DestinationBottom, found.DestinationRight, found.DestinationTop, found.DestinationZoom));
+            }
+        }
     }
 
     private static PdfArray BuildDestinationArray(PdfReadDocument document, MergedNamedDestination destination) {

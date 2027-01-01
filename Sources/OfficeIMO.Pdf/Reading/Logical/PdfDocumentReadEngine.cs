@@ -89,6 +89,7 @@ internal static partial class PdfDocumentReadEngine {
             includeFormWidgets: options.IncludeFormWidgets);
         cancellationToken.ThrowIfCancellationRequested();
         CompleteOperations(analyses);
+        foreach (int pageNumber in pageNumbers) document.Pages[pageNumber - 1].ReleaseCollectedTablePaint();
         return result;
     }
 

@@ -57,6 +57,14 @@ namespace OfficeIMO.Excel {
         internal ExcelChartInfo AtCell(int row, int column) => new(Name, Title, ChartType, SourceData, row, column, OffsetX, OffsetY, Width, Height,
             Style, Layout, Diagnostics, RadialLayout, BubbleScalePercent, BubbleSizeMode, ShowNegativeBubbles) { Absolute = Absolute };
 
+        /// <summary>The same chart on a sheet whose cells are stretched by these factors. The sheet scales the place of an absolute chart.</summary>
+        internal ExcelChartInfo Print(double horizontal, double vertical, bool sizesWithCells) {
+            var chart = (ExcelChartInfo)MemberwiseClone();
+            (chart.OffsetX, chart.OffsetY) = (OfficeLength.Points(OffsetX.ToPoints() * horizontal), OfficeLength.Points(OffsetY.ToPoints() * vertical));
+            if (sizesWithCells) (chart.Width, chart.Height) = (OfficeLength.Points(Width.ToPoints() * horizontal), OfficeLength.Points(Height.ToPoints() * vertical));
+            return chart;
+        }
+
         /// <summary>The place on the sheet in pixels, for a chart in a group that is not anchored to cells.</summary>
         internal (int X, int Y)? Absolute { get; private set; }
 
@@ -85,16 +93,16 @@ namespace OfficeIMO.Excel {
         public int ColumnIndex { get; }
 
         /// <summary>Horizontal offset from the anchor column.</summary>
-        public OfficeLength OffsetX { get; }
+        public OfficeLength OffsetX { get; private set; }
 
         /// <summary>Vertical offset from the anchor row.</summary>
-        public OfficeLength OffsetY { get; }
+        public OfficeLength OffsetY { get; private set; }
 
         /// <summary>Physical chart width when known.</summary>
-        public OfficeLength Width { get; }
+        public OfficeLength Width { get; private set; }
 
         /// <summary>Physical chart height when known.</summary>
-        public OfficeLength Height { get; }
+        public OfficeLength Height { get; private set; }
 
         /// <summary>Shared rendering style metadata extracted from the chart, when available.</summary>
         public OfficeChartStyle? Style { get; }

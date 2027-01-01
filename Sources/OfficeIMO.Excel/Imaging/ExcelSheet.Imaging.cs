@@ -395,7 +395,7 @@ namespace OfficeIMO.Excel {
             // Text is measured in the pixels it is painted in.
             var measurer = new ExcelCellTextMeasurer(
                 (text, size, family, style) => canvas.MeasureText(text, size * 96D / 72D, ExcelRangeImageRenderer.ResolveFontFamily(family), style) * 72D / 96D,
-                null, 11D, GetWorkbookFontRowHeight(), font?.Size ?? 11D, (size, _) => size * 0.65D);
+                null, 11D, GetWorkbookFontRowHeight(), font, (size, _) => size * 0.65D);
             return new ExcelRowHeightFitter(this, measurer, geometry.DefaultRowHeightPoints,
                 // Text wraps in the width a hidden column is shown with, when the image shows it.
                 column => (options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) ? geometry.GetShownLength(column, horizontal: true) : geometry.GetColumnLength(column)).ToPoints(),

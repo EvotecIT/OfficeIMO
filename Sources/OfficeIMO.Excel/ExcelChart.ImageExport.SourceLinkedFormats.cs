@@ -61,7 +61,8 @@ public sealed partial class ExcelChart {
         }
 
         private static ExcelReference? GetAddress(OfficeXmlNode source, out string sheetName) {
-            if (!ExcelChartUtils.TryParseSheetQualifiedRange(source.Child(C, "numRef").ChildText(C, "f"), out sheetName, out string range) ||
+            if (!ExcelChartUtils.TryParseSheetQualifiedRange(source.Child(C, "numRef").ChildText(C, "f") ??
+                (OfficeOpenXmlChartSourceFormats.HasTextReference(source) ? source.Child(C, "strRef").ChildText(C, "f") : null), out sheetName, out string range) ||
                 !ExcelReference.TryParse(range, out ExcelReference? address) || address == null ||
                 address.Start.Row <= 0 || address.Start.Column <= 0 || address.End.Row < address.Start.Row || address.End.Column < address.Start.Column ||
                 address.End.Row > 1048576 || address.End.Column > 16384 ||
@@ -84,6 +85,7 @@ public sealed partial class ExcelChart {
             if (!_sheets.TryGetValue(sheet, out SourceLinkedSheetStyles? styles))
                 _sheets.Add(sheet, styles = ReadSourceLinkedSheetStyles(sheet, ref _remainingStyleRecords));
             if (styles == null) return null;
+            bool mayHoldText = !source.Child(C, "numRef").Exists;
             var formats = new List<string?>();
             var empty = new List<int>();
             for (int row = address.Start.Row; row <= address.End.Row; row++) {
@@ -91,9 +93,13 @@ public sealed partial class ExcelChart {
                     uint style = styles.Resolve(row, column, ExcelA1.CellReference(row, column));
                     if (style >= _numberFormats.Length || _numberFormats[style] is not string format) return null;
                     if (!sheet.TryGetCellText(row, column, out string text) || string.IsNullOrWhiteSpace(text)) empty.Add(formats.Count);
+                    // Categories with a text among them are texts.
+                    else if (mayHoldText && (!sheet.TryGetCellValueSnapshot(row, column, out ExcelNativeCellValueInfo? cell)
+                        || cell!.OpenXmlType is not (null or ExcelCellValueType.Number))) return null;
                     formats.Add(OfficeOpenXmlChartSourceFormats.Normalize(format));
                 }
             }
+            if (mayHoldText && empty.Count == formats.Count) return null;
             // The format of an empty cell counts for nothing.
             if (empty.Count > 0 && empty.Count < formats.Count) {
                 int first = 0;

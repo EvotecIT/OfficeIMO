@@ -180,7 +180,14 @@ internal sealed class OfficeDiagramLayoutTree {
                 };
                 break;
             case "depth": value = point.Depth; break;
-            case "maxDepth": value = Levels(point); break;
+            case "maxDepth":
+                // The depth counts from the point at which the axis starts.
+                value = Levels(((string?)condition.Attribute("axis"))?.Split(' ')[0] switch {
+                    "par" => point.Parent ?? point,
+                    "root" => _model.Document,
+                    _ => point
+                });
+                break;
             default: throw new OfficeDiagramLayoutException($"The layout definition uses the function '{function}'.");
         }
         if (!OfficeDiagramNumber.TryRead(expected, out double limit)) return false;
