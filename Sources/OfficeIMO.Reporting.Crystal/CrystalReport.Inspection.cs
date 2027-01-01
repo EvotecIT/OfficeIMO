@@ -22,7 +22,7 @@ public static partial class CrystalReport {
     private static CrystalReportInspection InspectDecoded(byte[] sourceBytes, OfficeCompoundFileReader.ReadSession compound,
         byte[] data, int inspectedRecords, int decoded, byte[]? formatKey, int defaultPrintMarginTwips, LegacyImportLimits options,
         CancellationToken cancellationToken, bool usePortablePrinterFonts, (int Width, int Height)? defaultPaperTwips,
-        bool expandOnDemandSubreports, Dictionary<int, byte[]>? children = null) {
+        bool expandOnDemandSubreports, Dictionary<int, byte[]>? children = null, CrystalDefinitionBudget? inspection = null) {
         var features = CrystalReportInspection.ReadFeatures(data, cancellationToken);
         var result = new CrystalReportInspection(GetSha256(sourceBytes), GetSha256(data), features);
         cancellationToken.ThrowIfCancellationRequested();
@@ -36,7 +36,7 @@ public static partial class CrystalReport {
             result = result with { DeclaredSavedRows = catalog?.RecordCount, SavedDataDiagnostic = savedDataDiagnostic };
             var report = CompileReport(compound, data, catalog, decodedBytes, inspectedRecords, formatKey, useSavedData: false,
                 defaultPrintMarginTwips, options, cancellationToken, usePortablePrinterFonts, defaultPaperTwips: defaultPaperTwips,
-                expandOnDemandSubreports: expandOnDemandSubreports, decodedChildren: children);
+                expandOnDemandSubreports: expandOnDemandSubreports, decodedChildren: children, inspection: inspection);
             return result with {
                 Definition = report.Definition,
                 Fingerprint = children is null ? Fingerprint(compound, result.DefinitionSha256, cancellationToken) : null,

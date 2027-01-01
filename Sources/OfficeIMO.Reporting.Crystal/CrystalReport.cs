@@ -124,7 +124,8 @@ public static partial class CrystalReport {
         LegacyImportLimits settings, CancellationToken cancellationToken, bool usePortablePrinterFonts,
         CrystalSubreportInvocation? invocation = null, ReportDataset? childInput = null, bool embeddedPlacement = false,
         (int Width, int Height)? defaultPaperTwips = null, CrystalPrintResources.PixelBudget? pixels = null,
-        bool expandOnDemandSubreports = false, Dictionary<int, byte[]>? decodedChildren = null) {
+        bool expandOnDemandSubreports = false, Dictionary<int, byte[]>? decodedChildren = null,
+        CrystalDefinitionBudget? inspection = null) {
         string prefix = invocation is null ? string.Empty : ChildStreamPrefix(invocation.Subdocument);
         // A report without saved records cannot be fixed by a key, so the missing data is reported first.
         if (catalog is null && useSavedData) {
@@ -144,7 +145,8 @@ public static partial class CrystalReport {
             : catalog.Fields;
         string? promptPath = FindDefinitionStreamPath(compound, "PromptManager", prefix: prefix);
         using Stream? prompts = promptPath is null ? null : compound.OpenStream(promptPath);
-        CrystalReportProperties? properties = null;
+        var cache = inspection?.Resources(prefix);
+        CrystalReportProperties? properties = cache?.Summary;
         int propertyBytes = 0;
         var compiled = CrystalReportProgram.Read(data, fields, prompts?.Length, settings, cancellationToken, invocation,
             loadRootInvocations, ReadProperties);
@@ -189,7 +191,8 @@ public static partial class CrystalReport {
         int savedReservation = hasChildren && useSavedData
             ? CrystalSavedIndex.ReserveDecodedBytes(catalog!, decodedBytes, settings.ResourceByteBudget(), cancellationToken) : 0;
         int bytesBeforePrint = decodedBytes + savedReservation;
-        var resources = new CrystalPrintResources(compound, settings, bytesBeforePrint, cancellationToken, prefix, pixels, properties);
+        var resources = new CrystalPrintResources(compound, settings, bytesBeforePrint, cancellationToken, prefix,
+            pixels ?? inspection?.Pixels, properties, cache);
         var savedChildren = new Dictionary<int, DataTable>();
         int childPrintBytes = 0;
         try {
@@ -254,7 +257,7 @@ public static partial class CrystalReport {
 
         CrystalReportProperties ReadProperties() {
             if (properties is not null) return properties;
-            var metadata = new CrystalPrintResources(compound, settings, decodedBytes, cancellationToken, prefix);
+            var metadata = new CrystalPrintResources(compound, settings, decodedBytes, cancellationToken, prefix, cache: cache);
             properties = metadata.ReadProperties();
             propertyBytes = metadata.BytesRead;
             decodedBytes += propertyBytes;
@@ -314,7 +317,7 @@ public static partial class CrystalReport {
                 var result = CompileReport(compound, childDefinition, childCatalog,
                     childDecodedBytes, inspectedRecords, formatKey, childUsesSavedData,
                     defaultPrintMarginTwips, settings, cancellationToken, usePortablePrinterFonts, child, input,
-                    embeddedPlacement: true, defaultPaperTwips: childPaper, pixels: resources.Pixels);
+                    embeddedPlacement: true, defaultPaperTwips: childPaper, pixels: resources.Pixels, inspection: inspection);
                 if (input is null) refresh ??= result.RefreshRequired;
                 if (result.SavedData is { } rows) savedChildren.Add(child.Subdocument, rows);
                 childPrintBytes += childDecodedBytes - beforeChild + result.PrintResourceBytes + childSavedBytes;

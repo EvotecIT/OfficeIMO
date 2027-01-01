@@ -86,7 +86,7 @@ public static partial class CrystalReport {
                 }
                 foreach (var formula in report.Formulas) {
                     Add("Formula", formula.Name);
-                    var declared = new HashSet<string>(StringComparer.Ordinal);
+                    var declared = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                     foreach (var reference in formula.Operands) {
                         declared.Add(reference.Name);
                         Bound(reference.Name, (reference.Pool, reference.Index));
@@ -178,7 +178,12 @@ public static partial class CrystalReport {
                         Add(field[0] == '@' ? "Formula" : "Parameter", field.Substring(1));
                     } else if (field[0] is not ('#' or '%') && field.IndexOf('.') is > 0) {
                         Add("Field", field);
-                        Add("Table", field.Substring(0, field.LastIndexOf('.')));
+                        // Without a binding, a dot could be part of the alias
+                        // or the field name. Keep the operand but do not guess.
+                        int separator = field.IndexOf('.');
+                        if (separator == field.LastIndexOf('.') && separator < field.Length - 1)
+                            Add("Table", field.Substring(0, separator));
+                        else incomplete = true;
                     }
                 }
 

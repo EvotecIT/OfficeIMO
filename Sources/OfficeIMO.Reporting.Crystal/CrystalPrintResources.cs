@@ -13,7 +13,11 @@ internal sealed class CrystalPrintResources {
     private readonly CancellationToken _token;
     private readonly string _streamPrefix;
     private readonly int _availableBytes;
-    private readonly Dictionary<int, (byte[] Bytes, OfficeImageInfo Info)> _images = new();
+    internal sealed class Cache {
+        internal readonly Dictionary<int, (byte[] Bytes, OfficeImageInfo Info)> Images = new();
+        internal CrystalReportProperties? Summary;
+    }
+    private readonly Cache _cache;
     // A picture field holds only this allowance. The compound reader and its streams
     // are not retained by a prepared report. Import finishes before any run starts.
     internal sealed class PictureAllowance(int bytes, PixelBudget pixels) {
@@ -21,15 +25,16 @@ internal sealed class CrystalPrintResources {
         internal long Pixels => pixels.Remaining;
     }
     internal PictureAllowance Allowance { get; }
-    private CrystalReportProperties? _summary;
     private Dictionary<string, string?>? _paths;
 
     // A parent report passes its pixel budget to embedded children, so decoded pictures share one limit.
     internal CrystalPrintResources(OfficeCompoundFileReader.ReadSession compound, LegacyImportLimits limits,
-        int decodedBytes, CancellationToken token, string streamPrefix = "", PixelBudget? pixels = null, CrystalReportProperties? properties = null) {
+        int decodedBytes, CancellationToken token, string streamPrefix = "", PixelBudget? pixels = null,
+        CrystalReportProperties? properties = null, Cache? cache = null) {
         (_compound, _limits, _token) = (compound, limits, token);
         _streamPrefix = streamPrefix;
-        _summary = properties;
+        _cache = cache ?? new Cache();
+        _cache.Summary ??= properties;
         _availableBytes = limits.ResourceByteBudget() - decodedBytes;
         Pixels = pixels ?? new PixelBudget(limits.MaxImagePixels);
         Allowance = new PictureAllowance(_availableBytes, Pixels);
@@ -46,14 +51,14 @@ internal sealed class CrystalPrintResources {
     internal DateTime ReadModificationDate() => ReadProperties().Modified?.Date ?? throw MissingProperty("modification date");
 
     internal CrystalReportProperties ReadProperties() {
-        if (_summary is { } existing) return existing;
+        if (_cache.Summary is { } existing) return existing;
         var bytes = ReadBytes(OfficeOlePropertySetWriter.SummaryInformationStreamName);
         var properties = new CrystalReportProperties(OfficeOlePropertySetReader.ReadSections(bytes, _token));
         if (properties.Characters > _limits.MaxTextCharacters)
             throw OfficeInspectionLimit.Exceeded("crystal-print-resources", nameof(_limits.MaxTextCharacters), _limits.MaxTextCharacters);
         if (properties.Count > _limits.MaxItems)
             throw OfficeInspectionLimit.Exceeded("crystal-print-resources", nameof(_limits.MaxItems), _limits.MaxItems);
-        return _summary = properties;
+        return _cache.Summary = properties;
     }
 
     internal static ReportException MissingProperty(string name) =>
@@ -63,7 +68,7 @@ internal sealed class CrystalPrintResources {
         "Embedding " + ordinal.ToString(CultureInfo.InvariantCulture) + "/CONTENTS";
 
     internal (byte[] Bytes, OfficeImageInfo Info) ReadPicture(int ordinal) {
-        if (_images.TryGetValue(ordinal, out var image)) return image;
+        if (_cache.Images.TryGetValue(ordinal, out var image)) return image;
         string path = PicturePath(ordinal);
         byte[] bytes = ReadBytes(path);
         if (!OfficeImageReader.TryIdentifyByContent(bytes, null, _token, out var info)
@@ -85,7 +90,7 @@ internal sealed class CrystalPrintResources {
             throw Missing(path, "The embedded report picture is outside the supported bitmap profile.");
         }
         image = (bytes, info);
-        _images.Add(ordinal, image);
+        _cache.Images.Add(ordinal, image);
         return image;
     }
 

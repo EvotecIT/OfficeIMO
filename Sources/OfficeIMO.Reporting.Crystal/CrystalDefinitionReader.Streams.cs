@@ -18,7 +18,8 @@ internal sealed partial class CrystalDefinitionReader {
 
     private void ReadPictures(OfficeCompoundFileReader.ReadSession compound, ref int decodedBytes) {
         if (_pictures.Count == 0) return;
-        var resources = new CrystalPrintResources(compound, budget.Remaining(), decodedBytes, token, prefix, budget.Pixels);
+        var resources = new CrystalPrintResources(compound, budget.Remaining(), decodedBytes, token, prefix, budget.Pixels,
+            cache: budget.Resources(prefix));
         foreach (var references in _pictures.Values) {
             token.ThrowIfCancellationRequested();
             try {
@@ -62,7 +63,8 @@ internal sealed partial class CrystalDefinitionReader {
             if (Indexed(name, "SavedRecordsStream ") || Indexed(name, "MemoValuesStream ") ||
                 Indexed(name, "FormulaRecordsStream ") || snapshotRead && Indexed(name, "DataSourceManager ")) continue;
             if (name.Equals(OfficeOlePropertySetWriter.SummaryInformationStreamName, StringComparison.OrdinalIgnoreCase)) {
-                var resources = new CrystalPrintResources(compound, budget.Remaining(), decodedBytes, token, prefix);
+                var resources = new CrystalPrintResources(compound, budget.Remaining(), decodedBytes, token, prefix,
+                    cache: budget.Resources(prefix));
                 try {
                     _properties = resources.ReadProperties();
                     budget.Characters -= (int)_properties.Characters;

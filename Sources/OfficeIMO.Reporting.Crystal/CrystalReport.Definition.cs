@@ -56,7 +56,7 @@ public static partial class CrystalReport {
             var input = ReadRootDefinition(compound, key, settings, token);
             int inspected = input.Records;
             int decoded = input.Data.Length;
-            var budget = new CrystalDefinitionBudget(settings);
+            var budget = new CrystalDefinitionBudget(settings, checkReadiness: readiness is not null);
             var reader = new CrystalDefinitionReader(budget, token, "");
             reader.Read(input.Data);
             var children = new Dictionary<int, byte[]>();
@@ -113,9 +113,14 @@ public static partial class CrystalReport {
                 ReportInventoryInspection inspection;
                 try {
                     var result = InspectDecoded(bytes, compound, input.Data, inspected, decoded, key, options.MarginTwips, settings, token,
-                        options.SubstitutePrinterFonts, options.PaperTwips, options.ExpandOnDemandSubreports, children);
+                        options.SubstitutePrinterFonts, options.PaperTwips, options.ExpandOnDemandSubreports, children, budget);
                     inspection = new ReportInventoryInspection(Definition: result.Definition, DeclaredDatasets: [], DeclaredParameters: [],
                         Finding: Blocked(result.DataDiagnostic?.Code), SavedDataFinding: Blocked(result.SavedDataDiagnostic?.Code));
+                } catch (Exception error) when (error is OfficeLimitExceededException or OfficeDecompressionSizeLimitException
+                    or OfficeCompoundStreamLimitExceededException) {
+                    // Inspection already produced a bounded definition. A catalog
+                    // or print limit must not discard the searchable names.
+                    inspection = new ReportInventoryInspection(Finding: Blocked("REPORT_INVENTORY_INSPECTION_LIMIT"));
                 } catch (Exception error) when (IsUnsupportedPart(error) || error is InvalidDataException) {
                     inspection = new ReportInventoryInspection(Finding: Blocked((error as ReportException)?.Code ?? "CRYSTAL_DATA_UNSUPPORTED"));
                 }

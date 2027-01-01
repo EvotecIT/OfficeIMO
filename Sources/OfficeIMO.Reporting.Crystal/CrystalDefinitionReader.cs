@@ -5,7 +5,17 @@ using OfficeIMO.Legacy;
 namespace OfficeIMO.Reporting.Crystal;
 
 /// <summary>One allowance for the tree, including declarations, their references and diagnostic locations.</summary>
-internal sealed class CrystalDefinitionBudget(LegacyImportLimits limits) {
+internal sealed class CrystalDefinitionBudget(LegacyImportLimits limits, bool checkReadiness = false) {
+    // When search also compiles the report, reuse only the resources checked in
+    // this file and scope. No compound reader or stream is stored in this cache.
+    private readonly Dictionary<string, CrystalPrintResources.Cache>? _resources = checkReadiness ? new() : null;
+
+    internal CrystalPrintResources.Cache? Resources(string prefix) {
+        if (_resources is null) return null;
+        if (!_resources.TryGetValue(prefix, out var cache)) _resources.Add(prefix, cache = new());
+        return cache;
+    }
+
     internal LegacyImportLimits Limits { get; } = limits;
     internal CrystalPrintResources.PixelBudget Pixels { get; } = new(limits.MaxImagePixels);
     internal int Items = limits.MaxItems;

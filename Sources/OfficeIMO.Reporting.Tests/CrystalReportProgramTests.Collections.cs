@@ -57,6 +57,42 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Fact]
+    public void SearchChargesOneBitmapForRepeatedUsesAndKeepsTheBoundTableName() {
+        string directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"))).FullName;
+        try {
+            var image = Picture(1000, 1000, 1200, 300, false, top: 25);
+            byte[] contents = [.. DeclarativeDefinition(), .. RecordScopedPageLayout(
+                includeReportFooter: false, conditionalPageHeader: false, headerHeight: 400, pageHeight: 1900,
+                pageHeaderObject: image, secondHeaderBackground: image)];
+            byte[] bitmap = EmbeddedBitmap();
+            using var picture = BlankSectionReport(contents, new OfficeCompoundStream("Embedding 1/CONTENTS", bitmap));
+            File.WriteAllBytes(Path.Combine(directory, "Picture.rpt"), picture.ToArray());
+
+            var settings = CrystalReportLoadOptions.UntrustedDefaults;
+            settings.Limits!.MaxResourceBytes = contents.Length + bitmap.Length + 80 * 20 * 4;
+            settings.Limits.MaxImagePixels = 80 * 20;
+            var exact = Assert.Single(CrystalReport.Search(directory, options: settings));
+            Assert.Contains(exact.References, r => r.Kind == "Field" && r.Name == "Items.Code");
+            Assert.False(exact.Blockers.ContainsKey("Load"));
+            settings.Limits.MaxResourceBytes--;
+            var tooSmall = Assert.Single(CrystalReport.Search(directory, options: settings));
+            Assert.Contains("REPORT_INVENTORY_INSPECTION_LIMIT", tooSmall.Blockers["Load"]);
+
+            using var dotted = BlankSectionReport(DeclarativeDefinition(extraFields: Field("Area.Code", CrystalSavedFieldType.Int32),
+                extraFormulas: Calculated("Region", "{regions.area.code} + {Missing.Field.Id}", CrystalSavedFieldType.Number,
+                    false, true, [Reference("Regions.Area.Code", 0, 2)])));
+            File.WriteAllBytes(Path.Combine(directory, "Formula.rpt"), dotted.ToArray());
+            var formula = Assert.Single(CrystalReport.Search(directory), r => r.RelativePath == "Formula.rpt");
+            Assert.Equal(new[] { "Items", "Regions" }, formula.References.Where(r => r.Kind == "Table")
+                .Select(r => r.Name).OrderBy(n => n, StringComparer.Ordinal));
+            Assert.Contains(formula.References, r => r.Kind == "Field" && r.Name == "Missing.Field.Id");
+            Assert.Contains("CRYSTAL_SEARCH_EXPRESSION_UNSUPPORTED", formula.Blockers["Search"]);
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
     public void FolderSearchReportsExactReferencesAndBlockersEvenForUnrunnableFiles() {
         string directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"))).FullName;
         try {
