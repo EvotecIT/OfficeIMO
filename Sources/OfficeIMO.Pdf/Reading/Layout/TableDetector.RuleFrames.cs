@@ -380,10 +380,19 @@ internal static partial class TableDetector {
         for (int index = above.Count - 1; index >= 0; index--) {
             RegionLine line = above[index];
             if (line.Y - next > line.FontSize * (heading.Count == 0 ? HeadingRowReach : 1.4D) || line.CrossesAny(x)) break;
+            // A title in larger letters can stand as close above the names as their own lines.
+            if (heading.Count > 0 && line.FontSize > heading[0].FontSize * 1.1D) break;
             heading.Insert(0, line);
             next = line.Y;
         }
-        if (heading.Count == 0) return null;
+        // So can a short text, which is left out when it does not stand in line with the columns.
+        for (; heading.Count > 0; heading.RemoveAt(0)) {
+            if (NamesColumns(heading, x, inside, fontSize)) return heading;
+        }
+        return null;
+    }
+
+    private static bool NamesColumns(List<RegionLine> heading, double[] x, List<RegionLine> inside, double fontSize) {
         var filled = new bool[x.Length - 1];
         int apart = 0;
         foreach (RegionLine line in heading) {
@@ -399,6 +408,6 @@ internal static partial class TableDetector {
             }
         }
         int count = filled.Count(static value => value);
-        return count >= 2 && count * 2 > x.Length - 1 && apart * 4 <= count ? heading : null;
+        return count >= 2 && count * 2 > x.Length - 1 && apart * 4 <= count;
     }
 }

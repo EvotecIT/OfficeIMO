@@ -35,6 +35,25 @@ public sealed partial class PdfTextTableBoundaryTests {
     }
 
     [Theory]
+    [InlineData("Quarterly report", 20, 710)]
+    [InlineData("Amounts in euros", 9, 698)]
+    public void TextAboveTheNamesLeavesThemInATableRuledOnlyBelowItsRows(string text, int size, int y) {
+        var content = new StringBuilder(FormattableString.Invariant($"BT /F1 {size} Tf 72 {y} Td ({text}) Tj ET\n"));
+        foreach (double rule in new[] { 680D, 656D, 632D }) Fill(content, 72, rule, 468, 0.5);
+        Row(content, 686, "Item", "Count", "Amount");
+        Row(content, 662, "Licences", "2", "900.00");
+        Row(content, 638, "Support", "1", "350.00");
+
+        PdfLogicalTable table = Assert.Single(Assert.Single(Read(content.ToString())).Tables);
+
+        Assert.Equal(new[] {
+            new[] { "Item", "Count", "Amount" },
+            new[] { "Licences", "2", "900.00" },
+            new[] { "Support", "1", "350.00" }
+        }, table.Rows);
+    }
+
+    [Theory]
     [InlineData("72 700 m 540 700 l S 72 680 m 540 680 l S 72 600 m 540 600 l S\n")]
     [InlineData("72 600 468 100 re S 72 680 m 540 680 l S\n")]
     public void FewLinesAreEnoughForATableOnAPageThatDrawsNothingElse(string lines) {
