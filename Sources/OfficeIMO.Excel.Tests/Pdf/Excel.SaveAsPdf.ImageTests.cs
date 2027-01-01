@@ -289,7 +289,7 @@ public partial class Excel {
         Assert.Equal(1, extractedImage.PageNumber);
         Assert.Equal("image/png", extractedImage.ContentType);
         PdfCore.PdfImagePlacement placement = Assert.Single(PdfCore.PdfImageExtractor.ExtractImagePlacements(bytes));
-        Assert.InRange(placement.X, 70D, 74D);
+        Assert.InRange(placement.X, 74D, 78D);
         Assert.InRange(placement.Y, 250D, 254D);
         Assert.InRange(placement.Width, 53D, 55D);
         Assert.InRange(placement.Height, 53D, 55D);

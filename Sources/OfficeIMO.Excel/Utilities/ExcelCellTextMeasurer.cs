@@ -9,19 +9,23 @@ namespace OfficeIMO.Excel.Utilities {
         private readonly Func<string?, double, string?, OfficeFontStyle, double> _measure;
         private readonly Func<double, OfficeTextBaseline, double> _raisedSize;
         private readonly string? _defaultFamily;
+        private readonly string? _workbookFamily;
+        private readonly double _lineScale;
         // Columns repeat the same short labels, and planning a sheet measures every one of them.
         private const int MaxCachedWidths = 16384;
         private const int MaxCachedTextLength = 64;
         private readonly Dictionary<(string Text, double Size, string? Family, OfficeFontStyle Style), double> _widths = new();
 
-        public ExcelCellTextMeasurer(Func<string?, double, string?, OfficeFontStyle, double> measure, string? defaultFamily, double defaultFontSize, double workbookLineHeight, double workbookFontSize,
+        public ExcelCellTextMeasurer(Func<string?, double, string?, OfficeFontStyle, double> measure, string? defaultFamily, double defaultFontSize, double workbookLineHeight, OfficeFontInfo? workbookFont,
             Func<double, OfficeTextBaseline, double> raisedSize) {
             _raisedSize = raisedSize;
             _measure = measure;
             _defaultFamily = string.IsNullOrWhiteSpace(defaultFamily) ? null : defaultFamily;
             DefaultFontSize = defaultFontSize > 0D ? defaultFontSize : 11D;
             WorkbookLineHeight = workbookLineHeight > 0D ? workbookLineHeight : 15D;
-            WorkbookFontSize = workbookFontSize > 0D ? workbookFontSize : 11D;
+            _workbookFamily = workbookFont?.FamilyName;
+            // A sheet can state heights that Excel fitted at another display scaling. Every line follows them.
+            _lineScale = WorkbookLineHeight / ExcelDefaultCellSizes.GetRowHeightPoints(workbookFont);
         }
 
         /// <summary>Font size used for cells without an authored size.</summary>
@@ -30,17 +34,18 @@ namespace OfficeIMO.Excel.Utilities {
         /// <summary>The height in points of a row with one line in the workbook font.</summary>
         public double WorkbookLineHeight { get; }
 
-        /// <summary>Size of the workbook's Normal style font, which that line height belongs to.</summary>
-        public double WorkbookFontSize { get; }
-
         /// <summary>Measures text as the export paints it.</summary>
         public Func<string?, double, string?, OfficeFontStyle, double> MeasureText => _measure;
 
         public double GetFontSize(ExcelCellStyleInfo? style) =>
             style?.FontSize is OfficeLength size && size > OfficeLength.Zero ? size.ToPoints() : DefaultFontSize;
 
-        /// <summary>Excel's single-line row height for a font size, scaled from the one of the workbook font.</summary>
-        public double GetLineHeight(double fontSize) => WorkbookLineHeight * fontSize / WorkbookFontSize;
+        /// <summary>The height in points of a row with one line in one format. Text is at least as high as its own font.</summary>
+        public double GetLineHeight(ExcelCellStyleInfo? style) {
+            double size = GetFontSize(style);
+            string? family = string.IsNullOrWhiteSpace(style?.FontFamily) ? _workbookFamily : style!.FontFamily;
+            return Math.Max(ExcelDefaultCellSizes.GetRowHeightPoints(family, size, style?.Bold == true) * _lineScale, DefaultFontSize);
+        }
 
         public double Measure(string text, ExcelCellStyleInfo? style) {
             if (string.IsNullOrEmpty(text)) return 0D;
@@ -90,21 +95,16 @@ namespace OfficeIMO.Excel.Utilities {
             return width;
         }
 
-        /// <summary>The line height for text in one format.</summary>
-        public double GetLineHeight(ExcelCellStyleInfo? style) => Math.Max(GetLineHeight(GetFontSize(style)), DefaultFontSize);
-
         /// <summary>The line height for the largest font in the text.</summary>
         public double GetLineHeight(IReadOnlyList<ExcelCellTextPart> parts) => GetLineHeight(parts, GetPartStarts(parts), 0, int.MaxValue);
 
         private double GetLineHeight(IReadOnlyList<ExcelCellTextPart> parts, int[] starts, int start, int end) {
-            double size = 0D;
+            double height = 0D;
             // An empty line has the font of the text it is in.
             long last = Math.Max(end, start + 1L);
             for (int index = FindPart(starts, start); index < starts.Length && starts[index] < last; index++)
-                if (starts[index] + parts[index].Text.Length > start) size = Math.Max(size, GetFontSize(parts[index].Style));
-            if (size == 0D) size = parts.Count == 0 ? DefaultFontSize : GetFontSize(parts[parts.Count - 1].Style);
-            // The table the text is painted with keeps every line at least as high as its own font.
-            return Math.Max(GetLineHeight(size), DefaultFontSize);
+                if (starts[index] + parts[index].Text.Length > start) height = Math.Max(height, GetLineHeight(parts[index].Style));
+            return height > 0D ? height : GetLineHeight(parts.Count == 0 ? null : parts[parts.Count - 1].Style);
         }
 
         /// <summary>The width of the widest line and the height of all lines, which break only where the text does.</summary>

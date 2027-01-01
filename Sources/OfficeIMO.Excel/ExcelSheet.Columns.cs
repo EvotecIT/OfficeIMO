@@ -30,9 +30,7 @@ namespace OfficeIMO.Excel {
 
             // The width needs no cells, so typed cells stay in their buffer.
             double digit = ExcelPartRef.GetMaximumDigitWidth(ExcelPartRef.WorksheetForMetadata(this));
-            double baseWidth = ReadLayoutUInt32(format, "baseColWidth") is uint stored && stored > 0U ? stored : 8D;
-            double rounded = Math.Ceiling((baseWidth * digit + 5D) / 8D) * 8D;
-            int pixels = Math.Max(1, (int)Math.Min(int.MaxValue, rounded));
+            int pixels = OfficeIMO.Excel.Utilities.ExcelColumnGeometry.GetWidthPixels(null, null, ReadLayoutUInt32(format, "baseColWidth"), digit);
             // XLSB and XLS store at most 255 characters; a large base width must not produce a width they cannot write.
             return Math.Min(OfficeIMO.Excel.Utilities.ExcelColumnGeometry.ToStoredWidth(pixels, digit), MaxExcelColumnWidth);
         }

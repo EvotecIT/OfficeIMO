@@ -59,14 +59,13 @@ namespace OfficeIMO.Excel.Pdf {
 
                 IReadOnlyList<double> candidateValues = candidates.Select(candidate => candidate.Value).ToArray();
                 (double min, double max) = ExcelConditionalFormatThresholds.ResolveDataBarRange(candidateValues, rule.DataBarThresholds);
-                // Excel paints data bars as a gradient that fades to white, so the value on
-                // top stays readable. A flat fill takes the gradient's average tint.
+                // Excel fades data bars to a light tint, so the value on top stays readable.
                 string dataBarColor = LiteralArgb(rule.DataBarColor)!;
-                string barColor = rule.DataBarGradient != false ? BlendTowardWhite(dataBarColor, 0.5D) : dataBarColor;
+                string? endColor = rule.DataBarGradient != false ? BlendTowardWhite(dataBarColor, 0.84D) : null;
                 foreach (var candidate in candidates) {
-                    (double startRatio, double ratio) = ExcelConditionalFormatThresholds.GetDataBarGeometry(candidate.Value, min, max);
+                    (double startRatio, double ratio) = ExcelConditionalFormatThresholds.GetDataBarGeometry(rule, candidate.Value, min, max);
                     var key = (candidate.Row, candidate.Column);
-                    dataBars[key] = new ConditionalDataBarCell(barColor, startRatio, ratio);
+                    dataBars[key] = new ConditionalDataBarCell(dataBarColor, endColor, startRatio, ratio, fadesLeft: candidate.Value < 0D && min < 0D);
                     if (rule.DataBarShowValue) hiddenValues.Remove(key);
                     else hiddenValues.Add(key);
                 }

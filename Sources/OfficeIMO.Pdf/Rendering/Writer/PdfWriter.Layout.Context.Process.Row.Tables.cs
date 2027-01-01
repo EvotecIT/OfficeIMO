@@ -281,7 +281,7 @@ internal static partial class PdfWriter {
                     fillX += table.ColumnWidths[fillColumn] + columnGap;
                 }
             }
-            if (DrawTableCellDataBars(sb, tableStyle, cells, rowIndex, table.Columns, xTable, state.Y, rowBottom, rowHeight, table.ColumnWidths, columnGap, table.RowHeights, columnTableRowGap, wholeRowSegment, startLine, rowFillSkips, emitGeneratedStructure)) {
+            if (DrawTableCellDataBars(sb, currentPage!.Shadings, tableStyle, cells, rowIndex, table.Columns, xTable, state.Y, rowBottom, rowHeight, table.ColumnWidths, columnGap, table.RowHeights, columnTableRowGap, wholeRowSegment, startLine, rowFillSkips, emitGeneratedStructure)) {
                 pageDirty = true;
             }
             if (DrawTableCellIcons(sb, tableStyle, cells, rowIndex, table.Columns, xTable, state.Y, rowBottom, rowHeight, table.ColumnWidths, columnGap, table.RowHeights, columnTableRowGap, wholeRowSegment, startLine, rowFillSkips, emitGeneratedStructure)) {

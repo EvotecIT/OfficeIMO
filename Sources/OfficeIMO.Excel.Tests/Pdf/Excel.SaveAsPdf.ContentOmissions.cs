@@ -270,7 +270,7 @@ public partial class Excel {
         byte[] pdf = document.ToPdf(null, out OfficeConversionReport report).ToBytes();
         using (PdfPigDocument read = PdfPigDocument.Open(new MemoryStream(pdf))) {
             var bounds = Assert.Single(read.GetPage(1).GetImages()).BoundingBox;
-            Assert.Equal(4 * 15D, bounds.Height, 0);
+            Assert.Equal(4D * 15D * PrintedRowScale, bounds.Height, 1);
         }
         Assert.DoesNotContain(report.Diagnostics, item => item.Code == OfficeDiagnosticCodes.EmbeddedObjectsOmitted);
 
@@ -339,7 +339,7 @@ public partial class Excel {
             .Select(item => item.Location!.Split('!')[1]).ToArray();
         double[] PdfHeights(ExcelPdfWorksheetFeatures features) {
             using PdfPigDocument read = PdfPigDocument.Open(new MemoryStream(document.ToPdf(new ExcelPdfExportOptions { WorksheetFeatures = features }).ToBytes()));
-            return read.GetPages().SelectMany(page => page.GetImages()).Select(image => Math.Round(image.BoundingBox.Height)).ToArray();
+            return read.GetPages().SelectMany(page => page.GetImages()).Select(image => Math.Round(image.BoundingBox.Height / PrintedRowScale)).ToArray();
         }
     }
 

@@ -1,14 +1,17 @@
+using OfficeIMO.Excel.Utilities;
 using OfficeIMO.Drawing;
 using PdfCore = OfficeIMO.Pdf;
 
 namespace OfficeIMO.Excel.Pdf {
     public static partial class ExcelPdfConverterExtensions {
-        private static void ApplyWorksheetHeaderFooter(PdfCore.PdfPageBuilder page, ExcelSheet.ExcelHeaderFooterInfo? headerFooter, string sheetName, string? workbookPath, ExcelPdfExportOptions options, ExcelSheetPageSetup? pageSetup = null) {
+        private static void ApplyWorksheetHeaderFooter(PdfCore.PdfPageBuilder page, ExcelSheet.ExcelHeaderFooterInfo? headerFooter, string sheetName, string? workbookPath, ExcelPdfExportOptions options, ExcelSheetPageSetup? pageSetup = null, double printScale = 1D) {
             if (headerFooter == null) {
                 return;
             }
 
             page.Options.WrapsRunningTextAtMargins = true;
+            // The text shrinks and grows with the sheet, unless the sheet says otherwise.
+            double textScale = pageSetup?.ScaleHeaderFooterWithDocument == false ? 1D : printScale;
             PreparedHeaderFooterImages preparedImages = PrepareHeaderFooterImages(headerFooter, sheetName, options);
             global::OfficeIMO.OfficeInsets pageMargins = GetEffectiveMargins(options, pageSetup);
             double pageWidth = GetEffectivePageSize(options, pageSetup).Width.ToPoints();
@@ -25,24 +28,32 @@ namespace OfficeIMO.Excel.Pdf {
             var evenHeaderZones = options.Uses(ExcelPdfWorksheetFeatures.HeadersAndFooters) && headerFooter.DifferentOddAndEvenPages
                 ? ConvertHeaderFooterZones(headerFooter.EvenHeaderLeft, headerFooter.EvenHeaderCenter, headerFooter.EvenHeaderRight, sheetName, workbookPath, options, "even-page header")
                 : null;
+            double headerExtent = PlaceSections(ref headerZones, ref firstHeaderZones, ref evenHeaderZones, header: true, textScale, options);
             bool hasFirstHeaderVariant = options.Uses(ExcelPdfWorksheetFeatures.HeadersAndFooters) && headerFooter.DifferentFirstPage;
             bool hasEvenHeaderVariant = options.Uses(ExcelPdfWorksheetFeatures.HeadersAndFooters) && headerFooter.DifferentOddAndEvenPages;
             if (HasAnyText(headerZones) || hasFirstHeaderVariant || hasEvenHeaderVariant || preparedImages.HasHeaderImages) {
-                HeaderFooterLineStyle? headerStyle = WithBodyFont(ResolveSharedHeaderFooterStyle(new[] { headerZones, firstHeaderZones, evenHeaderZones }, sheetName, options, "header"), options);
+                HeaderFooterRun[] headerRuns = new[] { headerZones, firstHeaderZones, evenHeaderZones }.Where(HasAnyText).SelectMany(zones => zones!.Runs).ToArray();
+                // Text of one formatting is set as a plain line, and other text piece by piece.
+                HeaderFooterTextStyle? headerStyle = ResolveLineStyle(headerRuns);
+                bool headerStyled = headerStyle == null && headerRuns.Length > 0;
+                headerStyle = headerStyled ? MixedLineStyle(header: true, textScale, options) : WithBodyFont(headerStyle ?? new HeaderFooterTextStyle(), options);
                 page.Header(header => {
                     ApplyHeaderFooterStyle(header, headerStyle);
                     if (HasAnyText(headerZones)) {
-                        header.Zones(headerZones!.Left, headerZones.Center, headerZones.Right);
+                        if (headerStyled) header.StyledZones(text => Append(text, headerZones!.Left, options), text => Append(text, headerZones!.Center, options), text => Append(text, headerZones!.Right, options));
+                        else header.Zones(PlainText(headerZones!.Left), PlainText(headerZones.Center), PlainText(headerZones.Right));
                     }
 
                     if (HasAnyText(firstHeaderZones)) {
-                        header.FirstPageZones(firstHeaderZones!.Left, firstHeaderZones.Center, firstHeaderZones.Right);
+                        if (headerStyled) header.FirstPageStyledZones(text => Append(text, firstHeaderZones!.Left, options), text => Append(text, firstHeaderZones!.Center, options), text => Append(text, firstHeaderZones!.Right, options));
+                        else header.FirstPageZones(PlainText(firstHeaderZones!.Left), PlainText(firstHeaderZones.Center), PlainText(firstHeaderZones.Right));
                     } else if (hasFirstHeaderVariant) {
                         header.FirstPageText(string.Empty);
                     }
 
                     if (HasAnyText(evenHeaderZones)) {
-                        header.EvenPagesZones(evenHeaderZones!.Left, evenHeaderZones.Center, evenHeaderZones.Right);
+                        if (headerStyled) header.EvenPagesStyledZones(text => Append(text, evenHeaderZones!.Left, options), text => Append(text, evenHeaderZones!.Center, options), text => Append(text, evenHeaderZones!.Right, options));
+                        else header.EvenPagesZones(PlainText(evenHeaderZones!.Left), PlainText(evenHeaderZones.Center), PlainText(evenHeaderZones.Right));
                     } else if (hasEvenHeaderVariant) {
                         header.EvenPagesText(string.Empty);
                     }
@@ -50,7 +61,7 @@ namespace OfficeIMO.Excel.Pdf {
                     FitHeaderFooterImagesToMargin(preparedImages, header: true, Math.Max(0D, pageMargins.Top.ToPoints() - headerMarginPoints - headerLineClearance) + HeaderTextAllowance, pageWidth, pageMargins, header.MeasureTextWidth, sheetName, options);
                     double tallestHeaderImage = new[] { preparedImages.HeaderLeft, preparedImages.HeaderCenter, preparedImages.HeaderRight }
                         .Where(image => image != null).Select(image => image!.HeightPoints).DefaultIfEmpty(0D).Max();
-                    double headerOffset = ResolveHeaderLineOffset(pageMargins.Top.ToPoints(), headerMarginPoints, headerStyle?.FontSize ?? options.PdfOptions?.PageSetup.Header.FontSize.ToPoints(), tallestHeaderImage);
+                    double headerOffset = ResolveHeaderLineOffset(pageMargins.Top.ToPoints(), headerMarginPoints, headerExtent, tallestHeaderImage);
                     header.Offset(OfficeLength.Points(headerOffset));
                     AddHeaderImage(header, preparedImages.HeaderLeft, global::OfficeIMO.OfficeAlignment.Left, headerFooter.HeaderLeft, headerFooter.FirstHeaderLeft, headerFooter.EvenHeaderLeft);
                     AddHeaderImage(header, preparedImages.HeaderCenter, global::OfficeIMO.OfficeAlignment.Center, headerFooter.HeaderCenter, headerFooter.FirstHeaderCenter, headerFooter.EvenHeaderCenter);
@@ -65,30 +76,38 @@ namespace OfficeIMO.Excel.Pdf {
             var evenFooterZones = options.Uses(ExcelPdfWorksheetFeatures.HeadersAndFooters) && headerFooter.DifferentOddAndEvenPages
                 ? ConvertHeaderFooterZones(headerFooter.EvenFooterLeft, headerFooter.EvenFooterCenter, headerFooter.EvenFooterRight, sheetName, workbookPath, options, "even-page footer")
                 : null;
+            double footerExtent = PlaceSections(ref footerZones, ref firstFooterZones, ref evenFooterZones, header: false, textScale, options);
             bool hasFirstFooterVariant = options.Uses(ExcelPdfWorksheetFeatures.HeadersAndFooters) && headerFooter.DifferentFirstPage;
             bool hasEvenFooterVariant = options.Uses(ExcelPdfWorksheetFeatures.HeadersAndFooters) && headerFooter.DifferentOddAndEvenPages;
             if (HasAnyText(footerZones) || hasFirstFooterVariant || hasEvenFooterVariant || preparedImages.HasFooterImages) {
-                HeaderFooterLineStyle? footerStyle = WithBodyFont(ResolveSharedHeaderFooterStyle(new[] { footerZones, firstFooterZones, evenFooterZones }, sheetName, options, "footer"), options);
+                HeaderFooterRun[] footerRuns = new[] { footerZones, firstFooterZones, evenFooterZones }.Where(HasAnyText).SelectMany(zones => zones!.Runs).ToArray();
+                // Text of one formatting is set as a plain line, and other text piece by piece.
+                HeaderFooterTextStyle? footerStyle = ResolveLineStyle(footerRuns);
+                bool footerStyled = footerStyle == null && footerRuns.Length > 0;
+                footerStyle = footerStyled ? MixedLineStyle(header: false, textScale, options) : WithBodyFont(footerStyle ?? new HeaderFooterTextStyle(), options);
                 page.Footer(footer => {
                     ApplyHeaderFooterStyle(footer, footerStyle);
                     if (HasAnyText(footerZones)) {
-                        footer.Zones(footerZones!.Left, footerZones.Center, footerZones.Right);
+                        if (footerStyled) footer.StyledZones(text => Append(text, footerZones!.Left, options), text => Append(text, footerZones!.Center, options), text => Append(text, footerZones!.Right, options));
+                        else footer.Zones(PlainText(footerZones!.Left), PlainText(footerZones.Center), PlainText(footerZones.Right));
                     }
 
                     if (HasAnyText(firstFooterZones)) {
-                        footer.FirstPageZones(firstFooterZones!.Left, firstFooterZones.Center, firstFooterZones.Right);
+                        if (footerStyled) footer.FirstPageStyledZones(text => Append(text, firstFooterZones!.Left, options), text => Append(text, firstFooterZones!.Center, options), text => Append(text, firstFooterZones!.Right, options));
+                        else footer.FirstPageZones(PlainText(firstFooterZones!.Left), PlainText(firstFooterZones.Center), PlainText(firstFooterZones.Right));
                     } else if (hasFirstFooterVariant) {
                         footer.FirstPageText(string.Empty);
                     }
 
                     if (HasAnyText(evenFooterZones)) {
-                        footer.EvenPagesZones(evenFooterZones!.Left, evenFooterZones.Center, evenFooterZones.Right);
+                        if (footerStyled) footer.EvenPagesStyledZones(text => Append(text, evenFooterZones!.Left, options), text => Append(text, evenFooterZones!.Center, options), text => Append(text, evenFooterZones!.Right, options));
+                        else footer.EvenPagesZones(PlainText(evenFooterZones!.Left), PlainText(evenFooterZones.Center), PlainText(evenFooterZones.Right));
                     } else if (hasEvenFooterVariant) {
                         footer.EvenPagesText(string.Empty);
                     }
 
                     double? footerImageOffset = FitHeaderFooterImagesToMargin(preparedImages, header: false, pageMargins.Bottom.ToPoints(), pageWidth, pageMargins, footer.MeasureTextWidth, sheetName, options);
-                    double footerOffset = ResolveHeaderFooterLineOffset(header: false, pageMargins.Bottom.ToPoints(), GetHeaderFooterMarginPoints(pageSetup, header: false), footerStyle?.FontSize ?? options.PdfOptions?.PageSetup.Footer.FontSize.ToPoints(), footerImageOffset);
+                    double footerOffset = ResolveFooterLineOffset(pageMargins.Bottom.ToPoints(), GetHeaderFooterMarginPoints(pageSetup, header: false), footerExtent, footerImageOffset);
                     footer.Offset(OfficeLength.Points(footerOffset));
                     AddFooterImage(footer, preparedImages.FooterLeft, global::OfficeIMO.OfficeAlignment.Left, headerFooter.FooterLeft, headerFooter.FirstFooterLeft, headerFooter.EvenFooterLeft);
                     AddFooterImage(footer, preparedImages.FooterCenter, global::OfficeIMO.OfficeAlignment.Center, headerFooter.FooterCenter, headerFooter.FirstFooterCenter, headerFooter.EvenFooterCenter);
@@ -217,106 +236,115 @@ namespace OfficeIMO.Excel.Pdf {
                 return false;
             }
 
-            return HasAnyText(zones.Left, zones.Center, zones.Right);
+            return zones.Runs.Any(run => !string.IsNullOrWhiteSpace(run.Text));
         }
 
 
         private static HeaderFooterZones ConvertHeaderFooterZones(string? left, string? center, string? right, string sheetName, string? workbookPath, ExcelPdfExportOptions options, string scope) {
-            HeaderFooterZone leftZone = ConvertHeaderFooterText(left, sheetName, workbookPath, options, scope, "left");
-            HeaderFooterZone centerZone = ConvertHeaderFooterText(center, sheetName, workbookPath, options, scope, "center");
-            HeaderFooterZone rightZone = ConvertHeaderFooterText(right, sheetName, workbookPath, options, scope, "right");
             return new HeaderFooterZones(
-                leftZone.Text,
-                centerZone.Text,
-                rightZone.Text,
-                ResolveSharedHeaderFooterZoneStyle(new[] { leftZone, centerZone, rightZone }, sheetName, options, scope));
+                ConvertHeaderFooterText(left, sheetName, workbookPath, options, scope, "left"),
+                ConvertHeaderFooterText(center, sheetName, workbookPath, options, scope, "center"),
+                ConvertHeaderFooterText(right, sheetName, workbookPath, options, scope, "right"));
         }
 
-        private static HeaderFooterZone ConvertHeaderFooterText(string? text, string sheetName, string? workbookPath, ExcelPdfExportOptions options, string scope, string zone) {
+        private static IReadOnlyList<HeaderFooterRun> ConvertHeaderFooterText(string? text, string sheetName, string? workbookPath, ExcelPdfExportOptions options, string scope, string zone) {
             if (string.IsNullOrWhiteSpace(text)) {
-                return HeaderFooterZone.Empty;
+                return Array.Empty<HeaderFooterRun>();
             }
 
+            var runs = new List<HeaderFooterRun>();
             var builder = new System.Text.StringBuilder(text!.Length);
-            var style = new HeaderFooterLineStyle();
+            var style = new HeaderFooterTextStyle();
             bool unsupportedFormatting = false;
-            bool canApplyLineStyle = true;
-            bool hasVisibleContent = false;
             DateTime? headerFooterDateTime = null;
+
+            void Flush() {
+                // Header and footer text of a PDF has no tab stops.
+                if (builder.Length > 0) runs.Add(new HeaderFooterRun(HeaderFooterRunKind.Text, builder.ToString().Replace('\t', ' '), style));
+                builder.Clear();
+            }
+
+            void Format(HeaderFooterTextStyle changed) {
+                if (changed == style) return;
+                Flush();
+                style = changed;
+            }
+
+            void AppendField(HeaderFooterRunKind kind, string placeholder) {
+                Flush();
+                runs.Add(new HeaderFooterRun(kind, placeholder, style));
+            }
+
             for (int i = 0; i < text.Length; i++) {
                 char ch = text[i];
                 if (ch != '&' || i + 1 >= text.Length) {
                     builder.Append(ch);
-                    if (!char.IsWhiteSpace(ch)) {
-                        hasVisibleContent = true;
-                    }
-
                     continue;
                 }
 
                 char token = text[++i];
                 switch (token) {
                     case '&':
+                        // A size after a doubled ampersand is read as a size, as in "&&14".
                         if (i + 1 < text.Length && char.IsDigit(text[i + 1])) {
-                            if (TryReadHeaderFooterFontSize(text, i + 1, out double fontSize, out int fontSizeEndIndex)) {
-                                ApplyHeaderFooterStyleToken(style, hasVisibleContent, ref unsupportedFormatting, ref canApplyLineStyle, s => s.FontSize = fontSize);
-                                i = fontSizeEndIndex;
+                            if (TryReadHeaderFooterFontSize(text, i + 1, out double escapedSize, out int escapedSizeEndIndex)) {
+                                Format(style with { FontSize = escapedSize });
+                                i = escapedSizeEndIndex;
                             } else {
                                 unsupportedFormatting = true;
                             }
                         } else {
                             builder.Append('&');
-                            hasVisibleContent = true;
                         }
 
                         break;
                     case 'P':
-                        builder.Append("{page}");
-                        hasVisibleContent = true;
+                        AppendField(HeaderFooterRunKind.PageNumber, "{page}");
                         break;
                     case 'N':
-                        builder.Append("{pages}");
-                        hasVisibleContent = true;
+                        AppendField(HeaderFooterRunKind.PageCount, "{pages}");
                         break;
                     case 'A':
                         builder.Append(NormalizeHeaderFooterFieldText(sheetName));
-                        hasVisibleContent = true;
                         break;
                     case 'D':
                         builder.Append(NormalizeHeaderFooterFieldText(OfficeIMO.Internal.OfficeDateText.Format(GetHeaderFooterDateTime(options, ref headerFooterDateTime), options.Culture ?? CultureInfo.CurrentCulture, "d")));
-                        hasVisibleContent = true;
                         break;
                     case 'T':
                         builder.Append(NormalizeHeaderFooterFieldText(OfficeIMO.Internal.OfficeDateText.Format(GetHeaderFooterDateTime(options, ref headerFooterDateTime), options.Culture ?? CultureInfo.CurrentCulture, "t")));
-                        hasVisibleContent = true;
                         break;
                     case 'F':
                         builder.Append(NormalizeHeaderFooterFieldText(GetHeaderFooterFileName(workbookPath)));
-                        hasVisibleContent = true;
                         break;
                     case 'Z':
                         builder.Append(NormalizeHeaderFooterFieldText(GetHeaderFooterDirectory(workbookPath)));
-                        hasVisibleContent = true;
                         break;
                     case 'G':
                         break;
                     case 'B':
-                        ApplyHeaderFooterStyleToken(style, hasVisibleContent, ref unsupportedFormatting, ref canApplyLineStyle, s => s.Bold = !s.Bold);
+                        Format(style with { Bold = !style.Bold });
                         break;
                     case 'I':
-                        ApplyHeaderFooterStyleToken(style, hasVisibleContent, ref unsupportedFormatting, ref canApplyLineStyle, s => s.Italic = !s.Italic);
+                        Format(style with { Italic = !style.Italic });
                         break;
                     case 'U':
+                        Format(style with { Underline = style.Underline == OfficeTextDecorationStyle.Single ? OfficeTextDecorationStyle.None : OfficeTextDecorationStyle.Single });
+                        break;
+                    case 'E':
+                        Format(style with { Underline = style.Underline == OfficeTextDecorationStyle.Double ? OfficeTextDecorationStyle.None : OfficeTextDecorationStyle.Double });
+                        break;
                     case 'S':
-                        unsupportedFormatting = true;
-                        if (hasVisibleContent) {
-                            canApplyLineStyle = false;
-                        }
-
+                        Format(style with { Strikethrough = !style.Strikethrough });
+                        break;
+                    case 'X':
+                        Format(style with { Baseline = style.Baseline == OfficeTextBaseline.Superscript ? OfficeTextBaseline.Normal : OfficeTextBaseline.Superscript });
+                        break;
+                    case 'Y':
+                        Format(style with { Baseline = style.Baseline == OfficeTextBaseline.Subscript ? OfficeTextBaseline.Normal : OfficeTextBaseline.Subscript });
                         break;
                     case 'K':
                         if (TryReadHeaderFooterColor(text, i + 1, out global::OfficeIMO.OfficeColor color, out int colorEndIndex)) {
-                            ApplyHeaderFooterStyleToken(style, hasVisibleContent, ref unsupportedFormatting, ref canApplyLineStyle, s => s.Color = color);
+                            Format(style with { Color = color });
                             i = colorEndIndex;
                         } else {
                             unsupportedFormatting = true;
@@ -326,8 +354,8 @@ namespace OfficeIMO.Excel.Pdf {
                         break;
                     case '"':
                         if (TryReadHeaderFooterQuotedToken(text, i, out string quotedToken, out int quotedEndIndex) &&
-                            TryApplyHeaderFooterFontToken(style, quotedToken)) {
-                            ApplyHeaderFooterStyleToken(style, hasVisibleContent, ref unsupportedFormatting, ref canApplyLineStyle, _ => { });
+                            !string.IsNullOrWhiteSpace(quotedToken)) {
+                            Format(WithFontToken(style, quotedToken));
                             i = quotedEndIndex;
                         } else {
                             unsupportedFormatting = true;
@@ -338,161 +366,79 @@ namespace OfficeIMO.Excel.Pdf {
                     default:
                         if (char.IsDigit(token)) {
                             if (TryReadHeaderFooterFontSize(text, i, out double fontSize, out int fontSizeEndIndex)) {
-                                ApplyHeaderFooterStyleToken(style, hasVisibleContent, ref unsupportedFormatting, ref canApplyLineStyle, s => s.FontSize = fontSize);
+                                Format(style with { FontSize = fontSize });
                                 i = fontSizeEndIndex;
                             } else {
                                 unsupportedFormatting = true;
                             }
                         } else {
                             builder.Append(token);
-                            hasVisibleContent = true;
                         }
                         break;
                 }
             }
 
+            Flush();
             if (unsupportedFormatting) {
                 AddWarning(
                     options,
                     sheetName,
                     "worksheet-header-footer-formatting",
-                    $"Excel header/footer formatting in the {scope} {zone} zone was simplified. Text, page tokens, total-page tokens, sheet-name, date/time, and workbook file fields are preserved, but rich formatting is not exported yet.");
+                    $"Some Excel formatting in the {scope} {zone} section, such as a theme color, could not be read and was left out. The text and the page, sheet, date, time and file fields are kept.");
             }
 
-            string result = builder.ToString().Trim();
-            return result.Length == 0
-                ? HeaderFooterZone.Empty
-                : new HeaderFooterZone(result, canApplyLineStyle && style.HasAnyStyle ? style : null);
+            return TrimRuns(runs);
         }
 
-        private static void ApplyHeaderFooterStyleToken(HeaderFooterLineStyle style, bool hasVisibleContent, ref bool unsupportedFormatting, ref bool canApplyLineStyle, Action<HeaderFooterLineStyle> apply) {
-            if (hasVisibleContent) {
-                unsupportedFormatting = true;
-                canApplyLineStyle = false;
-                return;
-            }
-
-            apply(style);
+        /// <summary>Removes the white space around the text of a section, and runs that only format white space there.</summary>
+        private static IReadOnlyList<HeaderFooterRun> TrimRuns(List<HeaderFooterRun> runs) {
+            while (runs.Count > 0 && string.IsNullOrWhiteSpace(runs[0].Text)) runs.RemoveAt(0);
+            while (runs.Count > 0 && string.IsNullOrWhiteSpace(runs[runs.Count - 1].Text)) runs.RemoveAt(runs.Count - 1);
+            if (runs.Count == 0) return runs;
+            runs[0] = new HeaderFooterRun(runs[0].Kind, runs[0].Text.TrimStart(), runs[0].Style);
+            int last = runs.Count - 1;
+            runs[last] = new HeaderFooterRun(runs[last].Kind, runs[last].Text.TrimEnd(), runs[last].Style);
+            return runs;
         }
 
-        private static HeaderFooterLineStyle? ResolveSharedHeaderFooterZoneStyle(HeaderFooterZone[] zones, string sheetName, ExcelPdfExportOptions options, string scope) {
-            HeaderFooterLineStyle? shared = null;
-            bool hasStyle = false;
-            bool hasUnstyledText = false;
-            foreach (HeaderFooterZone zone in zones) {
-                if (string.IsNullOrWhiteSpace(zone.Text)) {
-                    continue;
-                }
-
-                if (zone.Style == null) {
-                    hasUnstyledText = true;
-                    continue;
-                }
-
-                if (!hasStyle) {
-                    shared = zone.Style;
-                    hasStyle = true;
-                    continue;
-                }
-
-                if (!HeaderFooterLineStyle.Equals(shared, zone.Style)) {
-                    AddMixedHeaderFooterFormattingWarning(options, sheetName, scope);
-                    return null;
-                }
-            }
-
-            if (hasStyle && hasUnstyledText) {
-                AddMixedHeaderFooterFormattingWarning(options, sheetName, scope);
-                return null;
-            }
-
-            return shared;
+        /// <summary>The one formatting of all text of a header or footer; null when it varies or a plain line cannot show it.</summary>
+        private static HeaderFooterTextStyle? ResolveLineStyle(IReadOnlyList<HeaderFooterRun> runs) {
+            HeaderFooterRun[] visible = runs.Where(run => !string.IsNullOrWhiteSpace(run.Text)).ToArray();
+            return visible.Length > 0 && visible[0].Style.FitsLine && visible.All(run => run.Style == visible[0].Style) ? visible[0].Style : null;
         }
 
-        private static HeaderFooterLineStyle? ResolveSharedHeaderFooterStyle(HeaderFooterZones?[] zoneSets, string sheetName, ExcelPdfExportOptions options, string scope) {
-            HeaderFooterLineStyle? shared = null;
-            bool hasStyle = false;
-            bool hasUnstyledText = false;
-            foreach (HeaderFooterZones? zones in zoneSets) {
-                if (!HasAnyText(zones)) {
-                    continue;
-                }
+        private static string? PlainText(IReadOnlyList<HeaderFooterRun> runs) => runs.Count == 0 ? null : string.Concat(runs.Select(run => run.Text));
 
-                if (zones!.Style == null) {
-                    hasUnstyledText = true;
-                    continue;
-                }
-
-                if (!hasStyle) {
-                    shared = zones.Style;
-                    hasStyle = true;
-                    continue;
-                }
-
-                if (!HeaderFooterLineStyle.Equals(shared, zones.Style)) {
-                    AddMixedHeaderFooterFormattingWarning(options, sheetName, scope);
-                    return null;
-                }
-            }
-
-            if (hasStyle && hasUnstyledText) {
-                AddMixedHeaderFooterFormattingWarning(options, sheetName, scope);
-                return null;
-            }
-
-            return shared;
-        }
-
-        private static void ApplyHeaderFooterStyle(PdfCore.PdfHeaderBuilder header, HeaderFooterLineStyle? style) {
-            if (style == null) {
-                return;
-            }
-
-            if (style.FontSize.HasValue) {
-                header.FontSize(global::OfficeIMO.OfficeLength.Points(style.FontSize.Value));
-            }
-
-            if (style.Color.HasValue) {
-                header.Color(style.Color.Value);
-            }
-
-            if (style.Font.HasValue) {
-                header.StandardFont(style.Font.Value);
-            }
-
-            if (!string.IsNullOrWhiteSpace(style.FontFamilyName)) {
-                header.FontFamily(style.FontFamilyName!);
+        private static void Append(PdfCore.PdfHeaderTextBuilder text, IReadOnlyList<HeaderFooterRun> runs, ExcelPdfExportOptions options) {
+            foreach (HeaderFooterRun run in runs) {
+                PdfCore.PdfTextRun styled = WithBodyFont(run.Style, options).CreateRun(run.Text);
+                if (run.Kind == HeaderFooterRunKind.PageNumber) text.CurrentPage(styled);
+                else if (run.Kind == HeaderFooterRunKind.PageCount) text.TotalPages(styled);
+                else text.Run(styled);
             }
         }
 
-        private static void ApplyHeaderFooterStyle(PdfCore.PdfFooterBuilder footer, HeaderFooterLineStyle? style) {
-            if (style == null) {
-                return;
-            }
-
-            if (style.FontSize.HasValue) {
-                footer.FontSize(global::OfficeIMO.OfficeLength.Points(style.FontSize.Value));
-            }
-
-            if (style.Color.HasValue) {
-                footer.Color(style.Color.Value);
-            }
-
-            if (style.Font.HasValue) {
-                footer.StandardFont(style.Font.Value);
-            }
-
-            if (!string.IsNullOrWhiteSpace(style.FontFamilyName)) {
-                footer.FontFamily(style.FontFamilyName!);
+        private static void Append(PdfCore.PdfFooterTextBuilder text, IReadOnlyList<HeaderFooterRun> runs, ExcelPdfExportOptions options) {
+            foreach (HeaderFooterRun run in runs) {
+                PdfCore.PdfTextRun styled = WithBodyFont(run.Style, options).CreateRun(run.Text);
+                if (run.Kind == HeaderFooterRunKind.PageNumber) text.CurrentPage(styled);
+                else if (run.Kind == HeaderFooterRunKind.PageCount) text.TotalPages(styled);
+                else text.Run(styled);
             }
         }
 
-        private static void AddMixedHeaderFooterFormattingWarning(ExcelPdfExportOptions options, string sheetName, string scope) {
-            AddWarning(
-                options,
-                sheetName,
-                "worksheet-header-footer-formatting",
-                $"Excel header/footer formatting in the {scope} uses mixed or partial styles that cannot be represented as one PDF header/footer line style yet. Text is preserved, but rich formatting is simplified.");
+        private static void ApplyHeaderFooterStyle(PdfCore.PdfHeaderBuilder header, HeaderFooterTextStyle style) {
+            if (style.FontSize.HasValue) header.FontSize(OfficeLength.Points(style.FontSize.Value));
+            if (style.Color.HasValue) header.Color(style.Color.Value);
+            if (style.Font.HasValue) header.StandardFont(style.Font.Value);
+            if (style.FontFamilyName != null) header.FontFamily(style.FontFamilyName);
+        }
+
+        private static void ApplyHeaderFooterStyle(PdfCore.PdfFooterBuilder footer, HeaderFooterTextStyle style) {
+            if (style.FontSize.HasValue) footer.FontSize(OfficeLength.Points(style.FontSize.Value));
+            if (style.Color.HasValue) footer.Color(style.Color.Value);
+            if (style.Font.HasValue) footer.StandardFont(style.Font.Value);
+            if (style.FontFamilyName != null) footer.FontFamily(style.FontFamilyName);
         }
 
         private static DateTime GetHeaderFooterDateTime(ExcelPdfExportOptions options, ref DateTime? dateTime) {
@@ -581,26 +527,16 @@ namespace OfficeIMO.Excel.Pdf {
             return true;
         }
 
-        private static bool TryApplyHeaderFooterFontToken(HeaderFooterLineStyle style, string token) {
-            if (string.IsNullOrWhiteSpace(token)) {
-                return false;
-            }
-
+        // A font reads "family,style". Excel writes "-" for the family when it is the body font of the workbook.
+        private static HeaderFooterTextStyle WithFontToken(HeaderFooterTextStyle style, string token) {
             string[] parts = token.Split(new[] { ',' }, 2);
-            string familyName = parts[0].Trim();
-            if (PdfCore.PdfStandardFontMapper.TryMapFontFamily(familyName, out PdfCore.PdfStandardFont family)) {
-                style.FontFamily = family;
-            }
-
-            style.FontFamilyName = familyName;
-            if (parts.Length > 1) {
-                string fontStyle = parts[1];
-                style.Bold = fontStyle.IndexOf("bold", StringComparison.OrdinalIgnoreCase) >= 0;
-                style.Italic = fontStyle.IndexOf("italic", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                               fontStyle.IndexOf("oblique", StringComparison.OrdinalIgnoreCase) >= 0;
-            }
-
-            return true;
+            string family = parts[0].Trim();
+            style = style with { FontFamilyName = family.Length == 0 || family == "-" ? null : family };
+            return parts.Length < 2 ? style : style with {
+                Bold = parts[1].IndexOf("bold", StringComparison.OrdinalIgnoreCase) >= 0,
+                Italic = parts[1].IndexOf("italic", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                         parts[1].IndexOf("oblique", StringComparison.OrdinalIgnoreCase) >= 0
+            };
         }
 
         private static int SkipExcelHeaderFooterColorToken(string text, int index) {
@@ -638,17 +574,21 @@ namespace OfficeIMO.Excel.Pdf {
                    (value >= 'A' && value <= 'F');
         }
 
-        /// <summary>Gives header or footer text without its own font the workbook body font.</summary>
-        private static HeaderFooterLineStyle? WithBodyFont(HeaderFooterLineStyle? style, ExcelPdfExportOptions options) {
-            if (string.IsNullOrWhiteSpace(options.RunningLineFontFamily) ||
-                options.PdfOptions?.PageSetup.Header.FontFamily != null || options.PdfOptions?.PageSetup.Footer.FontFamily != null) return style;
-            // Text with its own font, or bold or italic text, keeps the existing font mapping.
-            if (style != null && (!string.IsNullOrWhiteSpace(style.FontFamilyName) || style.FontFamily.HasValue || style.Bold || style.Italic)) return style;
-            return new HeaderFooterLineStyle {
-                FontSize = style?.FontSize ?? options.RunningLineFontSize,
-                Color = style?.Color,
-                FontFamilyName = options.RunningLineFontFamily
-            };
+        /// <summary>Gives header or footer text the workbook body font and its size where the text states none.</summary>
+        private static HeaderFooterTextStyle WithBodyFont(HeaderFooterTextStyle style, ExcelPdfExportOptions options) =>
+            options.PdfOptions?.PageSetup.Header.FontFamily != null || options.PdfOptions?.PageSetup.Footer.FontFamily != null
+                ? style
+                : style with { FontSize = style.FontSize ?? options.RunningLineFontSize, FontFamilyName = style.FontFamilyName ?? options.RunningLineFontFamily };
+
+        /// <summary>The style of a line whose text is formatted piece by piece. Its size sets the least distance between lines, so it scales as well.</summary>
+        private static HeaderFooterTextStyle MixedLineStyle(bool header, double scale, ExcelPdfExportOptions options) {
+            HeaderFooterTextStyle style = WithBodyFont(new HeaderFooterTextStyle(), options);
+            return scale == 1D ? style : style with { FontSize = (style.FontSize ?? GetDefaultLineSize(header, options)) * scale };
+        }
+
+        private static double GetDefaultLineSize(bool header, ExcelPdfExportOptions options) {
+            PdfCore.PdfPageSetup? defaults = options.PdfOptions?.PageSetup;
+            return (header ? defaults?.Header.FontSize : defaults?.Footer.FontSize)?.ToPoints() ?? DefaultHeaderFooterFontSize;
         }
 
         private static double GetHeaderFooterMarginPoints(ExcelSheetPageSetup? pageSetup, bool header) {
@@ -658,21 +598,50 @@ namespace OfficeIMO.Excel.Pdf {
         }
 
         /// <summary>
-        /// Places the running line the way Excel does: the header text starts at the header
-        /// margin below the top edge and the footer text ends at the footer margin above the
-        /// bottom edge. The PDF line offset is measured from the body edge to the baseline.
-        /// A picture that needs more room than that keeps its larger offset.
+        /// Gives the sections their printed size and lines them up as Excel does: header text starts, and footer text ends, at
+        /// the same height in all three sections. Returns the distance from the header or footer margin to the shared baseline.
         /// </summary>
-        private static double ResolveHeaderFooterLineOffset(bool header, double bodyMargin, double headerFooterMargin, double? fontSize, double? imageOffset) {
-            double size = fontSize is double value && value > 0D ? value : DefaultHeaderFooterFontSize;
-            // Typical ascent and descent of office text faces, as a share of the font size.
-            double baselineFromEdge = headerFooterMargin + size * (header ? 0.8D : 0.2D);
-            double offset = bodyMargin - baselineFromEdge;
-            if (imageOffset.HasValue) offset = Math.Max(offset, imageOffset.Value);
-            double textAllowance = header ? size * 0.8D : size * 0.2D;
-            double maximum = Math.Max(0D, bodyMargin - textAllowance);
-            if (offset > maximum) offset = maximum;
-            return Math.Max(0D, offset);
+        private static double PlaceSections(ref HeaderFooterZones? zones, ref HeaderFooterZones? firstZones, ref HeaderFooterZones? evenZones,
+            bool header, double scale, ExcelPdfExportOptions options) {
+            double defaultSize = GetDefaultLineSize(header, options);
+
+            double Extent(IEnumerable<HeaderFooterRun> runs) => runs.Where(run => !string.IsNullOrWhiteSpace(run.Text)).Select(run => {
+                HeaderFooterTextStyle style = WithBodyFont(run.Style, options);
+                (double ascent, double descent) = ExcelDefaultCellSizes.GetLineOutline(style.FontFamilyName ?? options.WorkbookFontFamily);
+                return (header ? ascent : descent) * (style.FontSize ?? defaultSize) * scale;
+            }).DefaultIfEmpty(0D).Max();
+
+            double tallest = new[] { zones, firstZones, evenZones }.Where(HasAnyText).Select(item => Extent(item!.Runs)).DefaultIfEmpty(0D).Max();
+            if (tallest <= 0D) tallest = (header ? 0.95D : 0.27D) * (options.RunningLineFontSize ?? defaultSize) * scale;
+
+            IReadOnlyList<HeaderFooterRun> Place(IReadOnlyList<HeaderFooterRun> runs) {
+                double difference = tallest - Extent(runs);
+                double rise = difference < 0.05D ? 0D : header ? difference : -difference;
+                if (runs.Count == 0 || rise == 0D && scale == 1D) return runs;
+                return runs.Select(run => new HeaderFooterRun(run.Kind, run.Text, run.Style with {
+                    FontSize = scale == 1D ? run.Style.FontSize : (WithBodyFont(run.Style, options).FontSize ?? defaultSize) * scale,
+                    Rise = rise
+                })).ToArray();
+            }
+
+            HeaderFooterZones? PlaceAll(HeaderFooterZones? item) => HasAnyText(item) ? new HeaderFooterZones(Place(item!.Left), Place(item.Center), Place(item.Right)) : item;
+
+            (zones, firstZones, evenZones) = (PlaceAll(zones), PlaceAll(firstZones), PlaceAll(evenZones));
+            return tallest + (header ? HeaderTextGap : FooterTextGap);
+        }
+
+        /// <summary>The space Excel leaves between the header margin and the header text, in points at every scale.</summary>
+        private const double HeaderTextGap = 0.95D;
+
+        /// <summary>The space Excel leaves between the footer text and the footer margin, in points at every scale.</summary>
+        private const double FooterTextGap = 2.45D;
+
+        /// <summary>
+        /// The distance from the body edge to the footer baseline. A picture that needs more room than the text keeps its larger offset.
+        /// </summary>
+        private static double ResolveFooterLineOffset(double bodyMargin, double footerMargin, double textExtent, double? imageOffset) {
+            double offset = Math.Max(bodyMargin - footerMargin - textExtent, imageOffset ?? 0D);
+            return Math.Max(0D, Math.Min(bodyMargin - textExtent, offset));
         }
 
         /// <summary>Room left above a header baseline for the text's ascent, in points.</summary>
@@ -682,12 +651,9 @@ namespace OfficeIMO.Excel.Pdf {
         /// The header line starts at the header margin and is as tall as its tallest picture or
         /// its text ascent; the pictures stand on its baseline beside the text.
         /// </summary>
-        private static double ResolveHeaderLineOffset(double bodyMargin, double headerMargin, double? fontSize, double tallestImage) {
-            double size = fontSize is double value && value > 0D ? value : DefaultHeaderFooterFontSize;
-            double baselineFromEdge = headerMargin + Math.Max(size * 0.8D, tallestImage);
-            double offset = bodyMargin - baselineFromEdge;
-            double maximum = Math.Max(0D, bodyMargin - size * 0.8D);
-            return Math.Max(0D, Math.Min(maximum, offset));
+        private static double ResolveHeaderLineOffset(double bodyMargin, double headerMargin, double textExtent, double tallestImage) {
+            double offset = bodyMargin - headerMargin - Math.Max(textExtent, tallestImage);
+            return Math.Max(0D, Math.Min(bodyMargin - textExtent, offset));
         }
 
         /// <summary>Font size of a header or footer line without explicit formatting, in points.</summary>

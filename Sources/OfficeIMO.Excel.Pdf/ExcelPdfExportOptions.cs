@@ -60,6 +60,9 @@ namespace OfficeIMO.Excel.Pdf {
         /// <summary>Workbook body font used for unformatted header and footer text during one export.</summary>
         internal string? RunningLineFontFamily { get; set; }
 
+        /// <summary>The name of the workbook body font, whether or not it can be read.</summary>
+        internal string? WorkbookFontFamily { get; set; }
+
         /// <summary>Workbook body font size used for unformatted header and footer text during one export.</summary>
         internal double? RunningLineFontSize { get; set; }
 

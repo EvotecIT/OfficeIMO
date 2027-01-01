@@ -75,7 +75,7 @@ public partial class Excel {
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new ExcelPdfExportOptions {
             IncludeSheetHeadings = false,
             HeaderRowCount = 0,
-            PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(220)),
+            PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(223)),
             Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(20)),
             WorksheetFeatures = (repeatTitles ? ExcelPdfWorksheetFeatures.All | ExcelPdfWorksheetFeatures.PrintTitleRows : ExcelPdfWorksheetFeatures.All & ~ExcelPdfWorksheetFeatures.PrintTitleRows)
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));

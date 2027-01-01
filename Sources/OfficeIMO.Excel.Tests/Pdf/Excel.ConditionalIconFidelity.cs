@@ -257,8 +257,8 @@ public sealed class ExcelConditionalIconFidelityTests {
     }
 
     private static bool IsColor(OfficeColor pixel, int color) => color switch {
-        0 => pixel.R > 150 && pixel.G < 100 && pixel.B < 100,
-        1 => pixel.R > 180 && pixel.G > 90 && pixel.G < 210 && pixel.B < 100,
-        _ => pixel.G > 95 && pixel.G > pixel.R * 1.5D && pixel.G > pixel.B * 1.4D
+        0 => pixel.R > 150 && pixel.G < 120 && pixel.B < 100,
+        1 => pixel.R > 200 && pixel.G > 170 && pixel.G < 220 && pixel.B > 100 && pixel.B < 170,
+        _ => pixel.G > 130 && pixel.R < 140 && pixel.B > 110 && pixel.B < 180
     };
 }

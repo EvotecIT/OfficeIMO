@@ -36,8 +36,7 @@ Open work for workbooks and tabular data. The [Excel support matrix](../officeim
 
 ## PDF export
 
-- **Default sizes for every font**: Match Excel's default row height and column width for more fonts than the measured ones (Calibri 11 and 14, Aptos 11, Aptos Narrow 11, Arial 10, Times New Roman 12 and Segoe UI 9), and the height of lines in large fonts, which images and PDF files scale from the workbook font.
-- **Excel to PDF fidelity**: Improve charts, pivot table snapshots, conditional formatting, stored values from external links and advanced page setup, checked against Excel-produced pages.
+- **Excel to PDF fidelity**: Print the gridlines and the row and column headings a sheet asks for, match Excel's own pages for workbook fonts beyond the 20 measured ones and for bold workbook fonts, keep the size of grouped drawings that only move with their cells, wrap text after hyphens with the line spacing of Excel, and improve pivot table snapshots, black traffic lights, star ratings, colors of negative data bars and stored values from external links.
 
 ## Other formats and data sources
 

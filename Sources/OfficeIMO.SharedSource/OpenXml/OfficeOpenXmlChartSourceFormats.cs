@@ -15,7 +15,7 @@ internal static class OfficeOpenXmlChartSourceFormats {
 
     /// <summary>The formats of a numeric data source; null when it holds text or nothing.</summary>
     internal static OfficeChartSourceFormats? Read(OfficeXmlNode source, CellReader? cells = null) {
-        if (cells != null && source.Child(NsC, "numRef").Exists && cells.Read(source) is { } live) return live;
+        if (cells != null && (source.Child(NsC, "numRef").Exists || HasTextReference(source)) && cells.Read(source) is { } live) return live;
         OfficeXmlNode cache = GetCache(source);
         if (cache.IsNone) return null;
         string? common = Normalize(cache.ChildText(NsC, "formatCode"));
@@ -52,6 +52,11 @@ internal static class OfficeOpenXmlChartSourceFormats {
             if (!present.Contains(index)) points[index] = null;
         return new OfficeChartSourceFormats(formats.Shared, points);
     }
+
+    /// <summary>
+    /// Whether categories refer to their cells as text. Office goes by the cells: numbers and dates in them keep their format.
+    /// </summary>
+    internal static bool HasTextReference(OfficeXmlNode source) => source.IsChart("cat") && source.Child(NsC, "strRef").Exists;
 
     private static OfficeXmlNode GetCache(OfficeXmlNode source) {
         OfficeXmlNode cache = source.Child(NsC, "numRef").Child(NsC, "numCache");

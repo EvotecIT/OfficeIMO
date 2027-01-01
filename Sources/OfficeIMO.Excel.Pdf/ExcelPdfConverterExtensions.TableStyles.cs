@@ -325,6 +325,8 @@ namespace OfficeIMO.Excel.Pdf {
                     dataBars ??= new Dictionary<(int Row, int Column), PdfCore.PdfCellDataBar>();
                     dataBars[(localRow, conditionalDataBar.Key.Column - columnOffset)] = new PdfCore.PdfCellDataBar {
                         Color = fill.Value,
+                        EndColor = ToPdfColor(conditionalDataBar.Value.EndColor),
+                        FadesLeft = conditionalDataBar.Value.FadesLeft,
                         StartRatio = conditionalDataBar.Value.StartRatio,
                         Ratio = conditionalDataBar.Value.Ratio
                     };

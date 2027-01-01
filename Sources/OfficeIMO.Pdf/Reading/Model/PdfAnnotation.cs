@@ -67,7 +67,7 @@ public sealed class PdfAnnotation {
     public int? ObjectNumber { get; }
 
     /// <summary>One-based page number when known.</summary>
-    public int? PageNumber { get; }
+    public int? PageNumber { get; private set; }
 
     /// <summary>PDF annotation subtype name, for example Link, Text, FreeText, or Highlight.</summary>
     public string Subtype { get; }
@@ -288,6 +288,9 @@ public sealed class PdfAnnotation {
 
     /// <summary>True when the annotation has the PDF LockedContents flag.</summary>
     public bool IsLockedContents => HasFlag(LockedContentsFlag);
+
+    /// <summary>Completes an annotation just read from its page, which nothing else refers to yet.</summary>
+    internal void SetPageNumber(int pageNumber) => PageNumber = pageNumber;
 
     internal PdfAnnotation WithPageNumber(int pageNumber) =>
         PageNumber == pageNumber

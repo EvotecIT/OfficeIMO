@@ -109,6 +109,18 @@ public sealed class PdfLogicalReadingOrderItem {
 
 /// <summary>Shared logical reading-order analysis for reverse-conversion adapters.</summary>
 internal static partial class PdfLogicalReadingOrderAnalysis {
+    // Every item of a page rests on a few of the same reasons, which nothing compares by identity.
+    private static readonly PdfInferenceEvidence s_visibleGeometry = new("reading-order-visible-geometry",
+        "The item was ordered from visible page geometry.", 0.8D);
+    private static readonly PdfInferenceEvidence s_sourceSequence = new("reading-order-source-sequence-fallback",
+        "The item has no placement geometry and retains source sequence after positioned content.", -0.2D);
+    private static readonly PdfInferenceEvidence s_spanningBand = new("reading-order-spanning-band",
+        "The item spans the page column band.", 0.7D);
+    private static readonly PdfInferenceEvidence[] s_canonicalOrder = {
+        new PdfInferenceEvidence("reading-order-canonical-understanding",
+            "The item's position is owned by the canonical PDF understanding pipeline.", 0.9D)
+    };
+
     private const double SpanningWidthRatio = 0.62D;
 
     /// <summary>
@@ -206,20 +218,21 @@ internal static partial class PdfLogicalReadingOrderAnalysis {
         ordered.AddRange(unpositioned);
 
         var result = new PdfLogicalReadingOrderItem[ordered.Count];
+        PdfInferenceEvidence? columnEvidence = null;
+        int columnEvidenceIndex = 0;
         for (int index = 0; index < ordered.Count; index++) {
             Candidate item = ordered[index];
+            if (!item.SpansColumns && (columnEvidence is null || columnEvidenceIndex != item.ColumnIndex)) {
+                columnEvidenceIndex = item.ColumnIndex;
+                columnEvidence = new PdfInferenceEvidence("reading-order-column-band",
+                    "The item was assigned to column " + item.ColumnIndex.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".", 0.6D);
+            }
             double confidence = item.HasGeometry ? 0.9D : 0.45D;
             if (item.IsClipped) confidence -= 0.2D;
             if (page.RotationDegrees != 0) confidence -= 0.03D;
-            var evidence = new List<PdfInferenceEvidence> {
-                new PdfInferenceEvidence(
-                    item.HasGeometry ? "reading-order-visible-geometry" : "reading-order-source-sequence-fallback",
-                    item.HasGeometry ? "The item was ordered from visible page geometry." : "The item has no placement geometry and retains source sequence after positioned content.",
-                    item.HasGeometry ? 0.8D : -0.2D),
-                new PdfInferenceEvidence(
-                    item.SpansColumns ? "reading-order-spanning-band" : "reading-order-column-band",
-                    item.SpansColumns ? "The item spans the page column band." : "The item was assigned to column " + item.ColumnIndex.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".",
-                    item.SpansColumns ? 0.7D : 0.6D)
+            var evidence = new List<PdfInferenceEvidence>(2) {
+                item.HasGeometry ? s_visibleGeometry : s_sourceSequence,
+                item.SpansColumns ? s_spanningBand : columnEvidence!
             };
             if (page.RotationDegrees != 0) {
                 evidence.Add(new PdfInferenceEvidence("reading-order-page-rotation", "Geometry was normalized through the page's " + page.RotationDegrees.ToString(System.Globalization.CultureInfo.InvariantCulture) + " degree rotation.", 0.7D));
@@ -336,12 +349,7 @@ internal static partial class PdfLogicalReadingOrderAnalysis {
             PdfLogicalReadingOrderItem item = ordered[index].Item;
             IReadOnlyList<PdfInferenceEvidence> evidence = item.Evidence;
             if (ordered[index].Matched) {
-                evidence = item.Evidence.Concat(new[] {
-                    new PdfInferenceEvidence(
-                        "reading-order-canonical-understanding",
-                        "The item's position is owned by the canonical PDF understanding pipeline.",
-                        0.9D)
-                }).ToArray();
+                evidence = item.Evidence.Concat(s_canonicalOrder).ToArray();
             }
             result[index] = new PdfLogicalReadingOrderItem(
                 item.Kind,
