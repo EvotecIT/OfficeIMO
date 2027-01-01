@@ -1,0 +1,6 @@
+{
+  "kind": "changed",
+  "pr": 5351,
+  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Word"],
+  "description": "Word to PDF shows the current result of page number, section, reference, sequence and IF fields in the body, as Word prints them, where the stored results are out of date. Set KeepCachedFieldResults on WordPdfExportOptions to show the stored results."
+}

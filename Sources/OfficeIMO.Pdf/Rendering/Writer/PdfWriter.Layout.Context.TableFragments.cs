@@ -100,7 +100,7 @@ internal static partial class PdfWriter {
             if (repeated > 0 && !tail && !geometry.CellFlows.ContainsKey(row) && rows.LineCounts[row] - line > 1 &&
                 (line > 0 || rows.Heights[row] > available - repeatedHeight + .001D) && GetTableRowAllowBreakAcrossPages(style, row) &&
                 GetPreparedTableRowSegmentLineCountThatFits(table, style, rows, columns, prepared.Widths, gap, row, line, available - repeatedHeight,
-                    fullHeight, canMoveToNextFrame: true) == 0) {
+                    fullHeight, canMoveToNextFrame: true, spanFlow: spans) == 0) {
                 repeated = 0;
                 repeatedHeight = 0D;
             }

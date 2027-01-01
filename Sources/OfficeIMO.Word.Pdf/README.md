@@ -143,9 +143,17 @@ var options = new WordPdfExportOptions {
 document.SaveAsPdf("proposal.pdf", options);
 ```
 
-### Refresh date fields before export
+### Field results
 
-PDF export uses the field results stored in the Word document by default. To refresh dynamic `DATE` and `TIME` fields for the PDF, set `DateTimeFields`:
+PDF export shows fields in the body as Word prints them: `PAGE`, `NUMPAGES`, `SECTION`, `SECTIONPAGES`, `PAGEREF`, `REF`, `SEQ` and `IF` fields get their current result with its number or text format. The document itself does not change. Set `KeepCachedFieldResults` to show the results stored in the document instead:
+
+```csharp
+document.SaveAsPdf("report.pdf", new WordPdfExportOptions { KeepCachedFieldResults = true });
+```
+
+A field keeps its stored result when the new one is not certain or is empty. That covers locked fields, bookmarks that are missing, empty or hold more than plain text, unknown switches, paragraph numbers (`REF \r`), an `IF` with a page number in it, `SECTIONPAGES` in a section that shares a page with another one, and words such as "above" or "second" in text that is not English. The report lists such fields as information, except locked ones. Page numbers also stay as stored, without a report, where their section has a number format that export does not write, such as `01`. Other kinds, such as formulas, `AUTHOR` and `MERGEFIELD`, and fields in notes show their stored result.
+
+`DATE` and `TIME` fields show their stored result too. To refresh them for the PDF, in notes as well, set `DateTimeFields`:
 
 ```csharp
 using OfficeIMO;
@@ -158,9 +166,9 @@ document.SaveAsPdf("report.pdf", new WordPdfExportOptions {
 });
 ```
 
-`DATE` and `TIME` use the current local clock during the refresh. Set `CurrentDateTime` on the export options when the export needs a fixed value. The refresh applies to the rendered copy; it does not change the Word document, the `.docx` file or other fields. `CREATEDATE` and `SAVEDATE` continue to use their cached results unless explicitly refreshed through the general Word field API.
+`DATE` and `TIME` use the current local clock during the refresh. Set `CurrentDateTime` on the export options when the export needs a fixed value. The refresh applies to the rendered copy; it does not change the Word document or the `.docx` file. `CREATEDATE` and `SAVEDATE` continue to use their cached results unless explicitly refreshed through the general Word field API.
 
-Fields that display text need a cached result unless PDF export calculates them, such as page counters in headers and footers. When a recognized display field has no stored result, export reports `NativeFieldResultUnavailable` with warning severity and `LossKind = Omission`, so the conversion report's `HasLoss` is `true`. Explicitly stored empty results remain empty. Hidden fields and instructions that produce no display text do not add this warning.
+Fields that display text need a cached result unless PDF export calculates them. When a recognized display field has no stored result, export reports `NativeFieldResultUnavailable` with warning severity and `LossKind = Omission`, so the conversion report's `HasLoss` is `true`. Explicitly stored empty results remain empty unless PDF export calculates the field. Hidden fields and instructions that produce no display text do not add this warning.
 
 ### Word-to-PDF layout
 
@@ -289,9 +297,7 @@ Body `PAGE` fields take the page of their own line. Header and footer `PAGE` fie
 
 The field update lays the document out exactly as `SaveAsPdf` does with the same options, so the table of contents lists the pages the headings have in that PDF. With a policy that keeps installed fonts out, such as the portable policy above, the page numbers are the same on every host. `GetEstimatedPageCount(pdfOptions)` returns the page count of the same layout.
 
-`PAGEREF` fields in the body show the page their bookmark has in the PDF, as Word prints them. A field whose bookmark does not exist keeps its stored result.
-
-PDF export draws the stored entries of a table of contents, with these page numbers, when they carry `PAGEREF` fields and the document does not ask Word to rebuild fields on open; otherwise it generates the table from the document, as Word shows it after that rebuild. The switches of the field decide what it lists: headings and styles with an outline level (`\o`), paragraphs with a level of their own (`\u`), the styles that `\t` names and TC fields (`\f`, of type C unless it names another), also in table cells and at the anchor of a text box. Entries of numbered headings start with their number at a tab stop. `\n` leaves out page numbers and `\p` sets the text before them. Headers, notes, hidden text and tracked deletions are not listed. An index or a list of captions always shows its stored entries.
+PDF export draws the stored entries of a table of contents, with their current page numbers, when they carry `PAGEREF` fields and the document does not ask Word to rebuild fields on open; otherwise it generates the table from the document, as Word shows it after that rebuild. The switches of the field decide what it lists: headings and styles with an outline level (`\o`), paragraphs with a level of their own (`\u`), the styles that `\t` names and TC fields (`\f`, of type C unless it names another), also in table cells and at the anchor of a text box. Entries of numbered headings start with their number at a tab stop. `\n` leaves out page numbers and `\p` sets the text before them. Headers, notes, hidden text and tracked deletions are not listed. An index or a list of captions always shows its stored entries.
 
 ### Page images with PDF pagination
 

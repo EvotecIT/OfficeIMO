@@ -58,7 +58,7 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_ReportsDisplayFieldsWithoutResultWhatEverTheirType() {
         string body =
-            "<w:p><w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText xml:space=\"preserve\"> IF 1 = 1 \"Yes\" \"No\" </w:instrText></w:r>" +
+            "<w:p><w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText xml:space=\"preserve\"> QUOTE \"Yes\" </w:instrText></w:r>" +
             "<w:r><w:fldChar w:fldCharType=\"end\"/></w:r></w:p>" +
             "<w:p><w:fldSimple w:instr=\" DISPLAYBARCODE &quot;12345&quot; QR \"/></w:p>" +
             "<w:p><w:fldSimple w:instr=\" SET Total 5 \"/><w:fldSimple w:instr=\" XE &quot;Entry&quot; \"/></w:p>";

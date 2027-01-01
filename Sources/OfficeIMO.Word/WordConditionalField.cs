@@ -45,6 +45,22 @@ internal static class WordConditionalField {
         return true;
     }
 
+    private static readonly Regex PlainNumber = new(@"^\s*[+-]?\d+(\.(\d{1,2}|\d{4,}))?\s*$", RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// Whether an <c>IF</c> comparison comes out the same whatever the regional settings are: of plain numbers, or whether two texts
+    /// are the same. Separators of thousands, currencies and dates, and the order of texts, depend on the settings.
+    /// </summary>
+    internal static bool IsSettled(string instruction) {
+        if (!TryParse(instruction, "IF", out List<string> arguments, out _, out _) || arguments.Count < 3) return false;
+        string left = arguments[0], right = arguments[2];
+        // Numbers that are too large to compare are neither numbers nor texts here.
+        if (PlainNumber.IsMatch(left) && PlainNumber.IsMatch(right)) return TryParseNumber(left, out _) && TryParseNumber(right, out _);
+        return arguments[1] is "=" or "<>" && (left == right || !StartsNumber(left) || !StartsNumber(right));
+
+        static bool StartsNumber(string text) => text.FirstOrDefault(character => !char.IsWhiteSpace(character) && !char.IsSymbol(character) && character is not ('-' or '(' or '.' or ',')) is var first && char.IsDigit(first);
+    }
+
     /// <summary>Evaluates the comparison of a <c>NEXTIF</c> or <c>SKIPIF</c> instruction.</summary>
     internal static bool TryEvaluateCondition(string instruction, string keyword, out bool holds, out string message) {
         holds = false;
