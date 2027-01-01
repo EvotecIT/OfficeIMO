@@ -30,6 +30,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlRenderBoxStyle? continued = null;
         if (clone && style.Legend != null) {
             continued = style.Clone();
+            continued.PaddingTop = AuthoredPaddingTop(style);
             continued.Legend = null;
         }
         bool divides = (clone || _options.Mode == HtmlRenderMode.Paged) && !_paintsBoxPart && width > 0.0001D && height > 0.0001D
@@ -48,7 +49,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             var part = new List<HtmlRenderVisual>();
             AddBoxPaint(part, _paintsContinuedPart && continued != null ? continued : style, partX, partY, partWidth, partHeight, element);
             return part;
-        }, clone, clone ? style.BorderTopWidth + style.PaddingTop - (style.Legend?.Excess ?? 0D) : 0D, clone ? style.BorderBottomWidth + style.PaddingBottom : 0D);
+        }, clone, clone ? style.BorderTopWidth + AuthoredPaddingTop(style) : 0D, clone ? style.BorderBottomWidth + style.PaddingBottom : 0D);
         _diagnostics.RemoveRepeats(reported, decoration.Reported);
         KeepDecoration(visuals, start, HtmlRenderPaintPhase.BlockBackground, decoration);
     }

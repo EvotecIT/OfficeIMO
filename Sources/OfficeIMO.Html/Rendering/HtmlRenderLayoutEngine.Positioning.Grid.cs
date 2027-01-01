@@ -40,7 +40,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ResolvePositionedGridAxis(rows, contentHeight, row.Start, row.Span, source, "grid-row", out double y, out double height);
             _positionedContainingRects[request.Element] = new PositionedContainingRect(
                 containerStyle.PaddingLeft + x,
-                containerStyle.PaddingTop - (containerStyle.Legend?.Excess ?? 0D) + y,
+                AuthoredPaddingTop(containerStyle) + y,
                 width,
                 height);
         }

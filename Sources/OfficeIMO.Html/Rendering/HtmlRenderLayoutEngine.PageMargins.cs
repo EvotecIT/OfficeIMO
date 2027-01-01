@@ -75,13 +75,23 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 if (!TryGetPageMarginContentBounds(page, box, axisBounds, textHeight, out double x, out double y, out double width, out double height)) continue;
                 if (box.HasBoxGeometry) y += ResolvePageMarginVerticalOffset(box, height, textHeight);
                 _fontUsage?.Observe(text, box.Font.FamilyName, box.Typography.FontDescriptor);
+                OfficeAlignment alignment = box.Alignment;
+                double lineWidth = width;
+                if (lines != null && box.Typography.PreventTextWrapping && lines.Count > 0 && lines.Max(line => line.Width) > width) {
+                    // A line that is wider than its box starts at the start edge. The others stay aligned in the box.
+                    lineWidth = lines.Max(line => line.Width);
+                    lines = lines.Select(line => new OfficeTextLine(line.Text, line.Width, line.OffsetX + Math.Max(0D,
+                        alignment == OfficeAlignment.Right ? width - line.Width
+                            : alignment == OfficeAlignment.Center ? (width - line.Width) / 2D : 0D))).ToArray();
+                    alignment = OfficeAlignment.Left;
+                }
                 IReadOnlyList<HtmlRenderVisual> marginVisuals = shaped != null
                     ? shaped.Visuals.Select(visual => visual.Translate(x, y, _paintOrder++)).ToArray()
                     : new HtmlRenderVisual[] {
                     CaptureTextMetricProvenance(new HtmlRenderText(text, x, y + baseline - box.Font.Size,
-                        Math.Max(0.01D, box.Typography.PreventTextWrapping ? Math.Max(width, lines!.Max(line => line.Width)) : width),
+                        Math.Max(0.01D, lineWidth),
                         Math.Max(0.01D, (lines!.Count - 1) * lineHeight + linePaintHeight),
-                        box.Font, box.Color, box.Alignment, lineHeight, _paintOrder++,
+                        box.Font, box.Color, alignment, lineHeight, _paintOrder++,
                         linkUri: null, source: marginBoxSource, semanticRole: "page-margin", layoutY: y,
                         semanticNodeId: null, textAdvanceWidth: null,
                         layoutHeight: Math.Max(0.01D, textHeight), paintTopOverflow: paintTopOverflow,

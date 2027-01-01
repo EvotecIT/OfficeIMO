@@ -28,6 +28,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
             : style.AvoidBreakInside ? HtmlFragmentationScope.All : HtmlFragmentationScope.None;
         IReadOnlyList<HtmlCssRunningStringAssignment> ownAssignments =
             ResolveRunningStringAssignments(element, style, 0D);
+        if (style.Legend is { Block.RunningStringAssignments.Count: > 0 } legend)
+            ownAssignments = ownAssignments.Concat(legend.Block.RunningStringAssignments
+                .Select(assignment => assignment.Translate(style.MarginTop + legend.Y))).ToArray();
         return ownAssignments.Count == 0
             ? attached
             : attached.WithRunningStringAssignments(ownAssignments.Concat(attached.RunningStringAssignments));

@@ -373,6 +373,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             (double minimumWidth, double width) = ResolveNestedWidths(NestedMeasurementKind.FlexContentWidths, parent, availableSize,
                 parentStyle, depth, 0, (Engine: this, items, parentStyle, availableSize, depth),
                 static call => call.Engine.ResolveFlexContentWidths(call.items, call.parentStyle, call.availableSize, call.depth));
+            (minimumWidth, width) = IncludeLegendWidth(parent, parentStyle, availableSize, depth, minimumWidth, width);
             result.Add(IntrinsicTextRun.Replaced(minimumWidth, width, parentStyle));
             return;
         }
@@ -382,7 +383,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
             && !IsSubgridTrackList(parentStyle.GridTemplateColumns) && !IsSubgridTrackList(parentStyle.GridTemplateRows)) {
             (double minimum, double maximum) = ResolveIntrinsicGridWidths(parent, availableSize, parentStyle, depth + 1, clampToAvailable: false);
             double insets = parentStyle.HorizontalInsets + parentStyle.MarginLeft + parentStyle.MarginRight;
-            result.Add(IntrinsicTextRun.Replaced(Math.Max(0D, minimum - insets), Math.Max(0D, maximum - insets), parentStyle));
+            (minimum, maximum) = IncludeLegendWidth(parent, parentStyle, availableSize, depth,
+                Math.Max(0D, minimum - insets), Math.Max(0D, maximum - insets));
+            result.Add(IntrinsicTextRun.Replaced(minimum, maximum, parentStyle));
             return;
         }
         // Columns are laid out by their own container, which does not measure vertical lines.

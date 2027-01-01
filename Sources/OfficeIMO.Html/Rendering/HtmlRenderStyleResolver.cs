@@ -767,7 +767,7 @@ internal sealed partial class HtmlRenderStyleResolver {
             return value.IndexOf('%') >= 0 ? ResolveTextSpacing(value, fontSize, parentValue.Value, basis) : parentValue.Value;
         }
         basis = fontSize;
-        return ResolveTextSpacing(value, fontSize, parentValue ?? 0D);
+        return computed.IsResetValue(property) ? 0D : ResolveTextSpacing(value, fontSize, parentValue ?? 0D);
     }
 
     private double ResolveTextSpacing(string value, double fontSize, double inherited, double? emFontSize = null) {

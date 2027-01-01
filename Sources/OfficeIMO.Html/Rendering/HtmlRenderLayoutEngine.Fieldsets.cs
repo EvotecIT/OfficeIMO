@@ -67,6 +67,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool autoLeft = legendStyle.MarginLeftAuto, autoRight = legendStyle.MarginRightAuto;
         legendStyle.MarginTop = legendStyle.MarginRight = legendStyle.MarginBottom = legendStyle.MarginLeft = 0D;
         legendStyle.MarginLeftAuto = legendStyle.MarginRightAuto = false;
+        legendStyle = ResolveIntrinsicWidths(legend, legendStyle, Math.Max(1D, contentWidth - marginLeft - marginRight), depth + 1);
         double width = ResolvePositionedOuterWidth(legend, legendStyle, Math.Max(1D, contentWidth - marginLeft - marginRight), null, null, depth + 1);
         SetPositionedExplicitWidth(legendStyle, width);
         HtmlRenderFlowBlock block = LayoutElement(legend, width, legendStyle, style, depth + 1);
@@ -86,6 +87,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         style.Legend = new HtmlRenderFieldsetLegend(block, style.BorderLeftWidth + style.PaddingLeft + marginLeft + shift, y,
             Math.Max(0D, (block.Height - border) / 2D), excess);
         style.PaddingTop += excess;
+        // The legend stands above the content, from which placements are measured.
+        RecordNormalFlowPlacement(legend, fieldset, style.Legend.X - style.BorderLeftWidth - style.PaddingLeft,
+            y - border - style.PaddingTop, legendStyle);
         if (!style.BorderBox) {
             if (style.ExplicitHeight.HasValue) style.ExplicitHeight = Math.Max(0D, style.ExplicitHeight.Value - excess);
             if (style.MinHeight.HasValue) style.MinHeight = Math.Max(0D, style.MinHeight.Value - excess);
@@ -94,11 +98,25 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return style;
     }
 
+    /// <summary>Gets the top padding without the room that the legend takes below the border.</summary>
+    private static double AuthoredPaddingTop(HtmlRenderBoxStyle style) => style.PaddingTop - (style.Legend?.Excess ?? 0D);
+
     /// <summary>Positioned boxes of a fieldset are placed in its content box, which starts below the legend.</summary>
     private static void StartBelowLegend(HtmlRenderBoxStyle style, ref double height, ref double top) {
         if (style.Legend == null) return;
         height = Math.Max(0.01D, height - style.Legend.Excess);
         top += style.Legend.Excess;
+    }
+
+    /// <summary>A fieldset that takes its width from its items is at least as wide as its legend.</summary>
+    private (double Minimum, double Maximum) IncludeLegendWidth(
+        IElement element, HtmlRenderBoxStyle style, double availableWidth, int depth, double minimum, double maximum) {
+        if (element.LocalName != "fieldset" || FindRenderedLegend(element) is not { } legend) return (minimum, maximum);
+        HtmlRenderBoxStyle legendStyle = _styleResolver.ResolveIntrinsicMeasurementStyle(
+            legend, BlockifyFlexItemStyle(_styleResolver.Resolve(legend, availableWidth, style)));
+        (double least, double most) = ResolveGridContentContributions(
+            new FlexItem(legend, legendStyle, 0), availableWidth, depth + 1, includeDescendantInsets: true);
+        return (Math.Max(minimum, least), Math.Max(maximum, most));
     }
 
     private static void AddFieldsetLegend(List<HtmlRenderVisual> visuals, HtmlRenderFieldsetLegend legend, double x, double y) {

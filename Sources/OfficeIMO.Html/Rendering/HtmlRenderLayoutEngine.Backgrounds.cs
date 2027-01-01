@@ -414,7 +414,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             left += borderInsets.Left;
         }
         if (box == "content-box") {
-            top += style.PaddingTop;
+            top += AuthoredPaddingTop(style);
             right += style.PaddingRight;
             bottom += style.PaddingBottom;
             left += style.PaddingLeft;

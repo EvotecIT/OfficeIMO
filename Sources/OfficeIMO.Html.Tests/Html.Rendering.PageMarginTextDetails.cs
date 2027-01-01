@@ -10,6 +10,7 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("", "content:'ALPHA BETA';letter-spacing:2px", 120D, 20D)]
     [InlineData("html{letter-spacing:2px}body{letter-spacing:0}", "content:'ALPHA BETA'", 120D, 20D)]
     [InlineData("@page{letter-spacing:2px}", "content:'ALPHA BETA';letter-spacing:normal", 100D, 20D)]
+    [InlineData("@page{letter-spacing:2px;word-spacing:5px}", "content:'ALPHA BETA';letter-spacing:initial;word-spacing:initial", 100D, 20D)]
     [InlineData("", "content:'A B C';word-spacing:5px", 60D, 20D)]
     [InlineData("", "content:'A  B\\A CC'", 40D, 40D)]
     [InlineData("", "content:'A  B\\A CC';white-space:pre", 40D, 40D)]
@@ -49,5 +50,18 @@ public sealed partial class HtmlRenderingTests {
 
         Assert.InRange(ink.Min(), left, left + 9);
         Assert.InRange(ink.Max(), left + 30, left + 39);
+    }
+
+    // The long line starts at the start edge of its 50px wide box, and the short one stays aligned in the box.
+    [Theory]
+    [InlineData("right", 30)]
+    [InlineData("center", 15)]
+    public void HtmlPageMarginTextDetails_ShortLinesStayAlignedBesideLongOnes(string alignment, int left) {
+        HtmlRenderPage page = Assert.Single(RenderSideCornerMargins(
+            "@left-middle{content:'AAAAAAAA\\A AA';white-space:pre;width:50px;height:max-content;text-align:" + alignment + "}", "<p></p>").Pages);
+        HtmlRenderText[] lines = EnumerateRenderVisuals(page.Scene).OfType<HtmlRenderText>().SelectMany(text => text.GetWrappedPaintFragments()).ToArray();
+        double box = PageMarginGeometryBox(page, "left-middle").X;
+
+        Assert.Equal(new[] { box, box + left }, lines.Select(line => line.X));
     }
 }

@@ -64,4 +64,49 @@ public sealed partial class HtmlRenderingTests {
         // The next page repeats the frame without the legend.
         Assert.Equal(OfficeColor.Red, second.GetPixel(130, 62));
     }
+
+    // The frame is 4px wide, and the legend 12px high. The content starts below it.
+    [Theory]
+    [InlineData("display:flex;align-items:flex-start;position:relative", "", "<i style='position:absolute'>Placed</i>", 4D, 12D)]
+    [InlineData("position:relative", "", "<div><i style='position:absolute'>Placed</i></div>", 4D, 12D)]
+    [InlineData("", "", "<div><i style='position:absolute'>Placed</i></div>", 4D, 12D)]
+    [InlineData("position:relative", "<div style='height:12px'></div><div><i style='position:absolute'>Placed</i></div>", "", 4D, 12D, "height:24px")]
+    [InlineData("display:flex;width:max-content", "Placed", "", 4D, 0D, "width:200px;height:12px' align='right")]
+    [InlineData("display:grid;width:max-content", "Placed", "", 4D, 0D, "width:200px;height:12px' align='right")]
+    [InlineData("display:inline-flex", "Placed", "", 4D, 0D, "width:200px;height:12px' align='right")]
+    public void FieldsetLegend_DecidesPlacesAndWidths(string fieldset, string title, string content, double x, double y, string legend = "height:12px") {
+        HtmlRenderDocument rendered = RenderFlex("<!DOCTYPE html><body style='margin:0;font:10px/12px Arial'><div style='position:relative'><fieldset style='margin:0;padding:0;border:4px solid;"
+            + fieldset + "'><legend style='padding:0;" + legend + "'>" + title + "</legend>" + content + "</fieldset></div>", 400D);
+        HtmlRenderText placed = Assert.Single(EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderText>(), text => text.Text.Trim() == "Placed");
+
+        Assert.Equal(x, placed.X, 3);
+        Assert.Equal(y, placed.LayoutY, 3);
+    }
+
+    [Fact]
+    public void FieldsetLegend_AlignsItsIntrinsicWidth() {
+        HtmlRenderDocument rendered = RenderFlex("<!DOCTYPE html><body style='margin:0'><fieldset style='margin:0;padding:0;border:4px solid;width:200px'>"
+            + "<legend align='right' style='padding:0;width:min-content'>Wide Wide</legend></fieldset>", 400D);
+
+        Assert.All(EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderText>(), word => Assert.Equal(204D, word.X + word.Width, 3));
+    }
+
+    [Fact]
+    public void FieldsetLegend_SetsRunningStrings() {
+        HtmlRenderDocument rendered = RenderSideCornerMargins("@top-center{content:string(section)}",
+            "<fieldset><legend style=\"string-set:section 'Details'\">Title</legend>Body</fieldset>");
+
+        Assert.Contains(EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderText>(), text => text.Text == "Details");
+    }
+
+    // The page content starts at 60px down and the frame 4px lower. Its border is 4px wide.
+    [Fact]
+    public void FieldsetLegend_LeavesTheContentBackgroundInTheFrame() {
+        HtmlRenderDocument rendered = RenderSideCornerMargins("", "<fieldset style='margin:0;padding:0;border:4px solid red;"
+            + "background:yellow;background-clip:content-box;box-decoration-break:clone'><legend style='width:40px;height:12px'></legend>"
+            + string.Concat(Enumerable.Repeat("<div style='height:80px'></div>", 5)) + "</fieldset>");
+
+        Assert.Equal(OfficeColor.Yellow, OfficeDrawingRasterRenderer.Render(rendered.Pages[0].CreateDrawing()).GetPixel(250, 70));
+        Assert.Equal(OfficeColor.Yellow, OfficeDrawingRasterRenderer.Render(rendered.Pages[1].CreateDrawing()).GetPixel(250, 66));
+    }
 }
