@@ -117,8 +117,8 @@ public partial class Excel {
         stream.Position = 0;
         using var loaded = ExcelDocument.Load(stream);
         loaded.Calculate();
-        // B3 is stored as empty. The link lists no cells for whole columns, so their sum stays unknown instead of being too low.
-        Assert.Equal(new string?[] { "20", "30", "20", "apple 20", "yes", null, "20" }, Enumerable.Range(1, 7).Select(row =>
+        // The link lists B3 without a value, and no cells for whole columns. Sums over them stay unknown instead of being too low.
+        Assert.Equal(new string?[] { "20", "30", "20", "apple 20", "yes", null, null }, Enumerable.Range(1, 7).Select(row =>
             loaded.Sheets[0].TryGetCachedFormulaValue(row, 1, out string? text) ? text : null));
     }
 
@@ -140,12 +140,34 @@ public partial class Excel {
         Assert.False(sheet.TryGetCachedFormulaValue(2, 1, out _));
     }
 
+    [Fact]
+    public void ACellListedAfterTheLastRefreshStaysUnknownBesideOnesItRead() {
+        using var source = ExcelDocument.Create();
+        ExcelSheet data = source.AddSheet("Data");
+        data.Cell(1, 1).Value(10d);
+        data.Cell(1, 2).Value(20d);
+        using var document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Report");
+        sheet.Cell(1, 1).Formula("[Linked.xlsx]Data!A1");
+        document.ExternalLinks[0].UpdateCachedValues(source);
+        sheet.Cell(2, 1).Formula("[Linked.xlsx]Data!B1*1");
+        sheet.Cell(3, 1).Formula("SUM([Linked.xlsx]Data!A1:B1)");
+
+        document.Calculate();
+
+        Assert.Equal(new string?[] { "10", null, null }, Enumerable.Range(1, 3).Select(row =>
+            sheet.TryGetCachedFormulaValue(row, 1, out string? text) ? text : null));
+    }
+
     // Excel shows #VALUE! for these while the other workbook is closed, also when a name of this workbook stands for the range.
     [Theory]
     [InlineData("SUM(Numbers)", "30")]
     [InlineData("COUNTIF(Names,\"pear\")", null)]
     [InlineData("COUNTIF(IF(TRUE,Names),\"pear\")", null)]
     [InlineData("COUNTIFS(Names,\"pear\")", null)]
+    [InlineData("{COUNTIF(IF(TRUE,Names),\"pear\")}", null)]
+    [InlineData("{COUNTIF(CHOOSE({1},Names),\"pear\")}", null)]
+    [InlineData("COUNTIF(D1:D2,INDEX(Names,2))", "1")]
     [InlineData("COUNTBLANK(Names)", null)]
     [InlineData("SUMIF(Names,\"pear\",Numbers)", null)]
     [InlineData("SUMIF(C1:C2,\">0\",Numbers)", null)]
@@ -154,7 +176,11 @@ public partial class Excel {
     [InlineData("DSUM(Table,1,D1:D2)", null)]
     [InlineData("SUBTOTAL(109,Numbers)", null)]
     [InlineData("SUM(OFFSET(Numbers,0,0,1,1))", null)]
-    public void CriteriaFunctionsDoNotReadStoredLinkValuesThroughNames(string formula, string? expected) {
+    [InlineData("SUM(INDIRECT(\"Numbers\"))", "#REF!")]
+    [InlineData("RANK(10,Numbers)", null)]
+    [InlineData("ISFORMULA(Names)", null)]
+    [InlineData("LARGE(Numbers,1)", "20")]
+    public void FunctionsThatNeedTheOtherWorkbookDoNotReadStoredLinkValues(string formula, string? expected) {
         using var source = ExcelDocument.Create();
         ExcelSheet data = source.AddSheet("Data");
         data.Cell(1, 1).Value("apple");
@@ -170,7 +196,8 @@ public partial class Excel {
             sheet.Cell(1, 4).Value("apple");
             sheet.Cell(2, 4).Value("pear");
             document.ExternalLinks[0].UpdateCachedValues(source);
-            sheet.Cell(1, 1).Formula(formula);
+            if (formula[0] == '{') sheet.SetArrayFormula("A1:A1", formula.Trim('{', '}'));
+            else sheet.Cell(1, 1).Formula(formula);
             document.Save(stream);
         }
         using (var archive = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true)) {

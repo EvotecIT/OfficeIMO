@@ -54,11 +54,20 @@ public partial class Excel {
         sheet.Cell(2, 1).Value("Top\nMiddle\nLast");
         sheet.Cell(2, 1).VerticalAlignment(ExcelVerticalAlignment.Distributed);
         sheet.Cell(2, 3).Value("Plain");
+        sheet.Cell(3, 1).Value("Note");
+        sheet.Cell(3, 2).RichText(new ExcelRichTextRun("Tiny "), new ExcelRichTextRun("Huge") { FontSize = OfficeLength.Points(24D) });
+        sheet.SetExactRowHeight(1, OfficeLength.Points(40D));
         sheet.SetExactRowHeight(2, OfficeLength.Points(120D));
+        sheet.SetExactRowHeight(3, OfficeLength.Points(40D));
+        sheet.Cell(4, 1).Value("Deep");
+        sheet.Cell(4, 1).FontSize = OfficeLength.Points(24D);
+        sheet.SetExactRowHeight(4, OfficeLength.Points(40D));
 
         using PdfPigDocument pdf = OpenWorksheetPdf(document);
         var words = pdf.GetPage(1).GetWords().ToDictionary(word => word.Text, word => word.Letters[0].StartBaseLine);
         Assert.Equal(words["Small"].Y, words["Large"].Y, 1);
+        // The largest part of mixed text sets the baseline of its row as a cell of that size does.
+        Assert.Equal((words["Small"].Y - words["Note"].Y) / 4D, words["Note"].Y - words["Deep"].Y, 1);
         Assert.InRange(words["Indented"].X - words["Plain"].X, 15D, 25D);
         Assert.InRange(words["Last"].Y - words["Plain"].Y, -0.5D, 0.5D);
         Assert.Equal(words["Top"].Y - words["Middle"].Y, words["Middle"].Y - words["Last"].Y, 1);
@@ -97,6 +106,24 @@ public partial class Excel {
         // The left text has less room, so its row holds two lines.
         Assert.True(words["one"][1] > words["two"][1] + 5D);
         Assert.InRange(words["row2"][0] - words["row3"][0], line * 1.7D, line * 2.3D);
+    }
+
+    [Fact]
+    public void SaveAsPdf_TextShrunkToFitKeepsItsRowInPlace() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Shrink");
+        for (int row = 1; row <= 2; row++) {
+            sheet.Cell(row, 1).Value(row == 1 ? "A long text that shrinks a lot" : "Plain");
+            sheet.Cell(row, 2).Value("near" + row);
+            sheet.SetExactRowHeight(row, OfficeLength.Points(15D));
+        }
+        sheet.Cell(1, 1).FontSize(OfficeLength.Points(100D));
+        sheet.Cell(1, 1).ShrinkToFit();
+
+        using PdfPigDocument pdf = OpenWorksheetPdf(document);
+        var letters = pdf.GetPage(1).GetWords().GroupBy(word => word.Text).ToDictionary(group => group.Key, group => group.First().Letters[0].StartBaseLine.Y);
+        Assert.Equal(letters["near1"], letters["shrinks"], 1);
+        Assert.Equal(15D, letters["near1"] - letters["near2"], 0);
     }
 
     [Fact]

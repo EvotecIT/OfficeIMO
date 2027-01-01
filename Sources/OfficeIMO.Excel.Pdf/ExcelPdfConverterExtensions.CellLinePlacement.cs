@@ -53,7 +53,7 @@ namespace OfficeIMO.Excel.Pdf {
         /// deepest descent sets. Lines that wrap end at the baseline of their own font, and justified lines fill the cell.
         /// </summary>
         private static Dictionary<(int Row, int Column), PdfCore.PdfCellLinePlacement>? CreateCellLinePlacements(
-            WorksheetPdfExportPlan plan, SheetExportData data, ExcelPdfExportOptions options, double scale) {
+            WorksheetPdfExportPlan plan, SheetExportData data, ExcelPdfExportOptions options, ExcelDateSystem dateSystem, IReadOnlyList<double> columnWidths, double scale) {
             ExcelCellStyleInfo?[,] styles = data.Styles!;
             Dictionary<(int Row, int Column), PdfCore.PdfCellLinePlacement>? placements = null;
             double bodySize = GetDefaultTableFontSize(options);
@@ -64,7 +64,7 @@ namespace OfficeIMO.Excel.Pdf {
                 double deepest = body;
                 for (int column = 0; column < columns; column++)
                     if (data.Values[row, column] != null && data.MergedCells?.GetRegion(row, column) is not { Span.RowSpan: > 1 })
-                        deepest = Math.Max(deepest, Descent(styles[row, column]));
+                        deepest = Math.Max(deepest, Descent(row, column));
                 for (int column = 0; column < columns; column++) {
                     if (data.Values[row, column] == null) continue;
                     ExcelCellStyleInfo? style = styles[row, column];
@@ -75,12 +75,35 @@ namespace OfficeIMO.Excel.Pdf {
                     if (!spreads && vertical is not ("" or "bottom")) continue;
                     bool ownLine = style?.WrapsLines == true || data.MergedCells?.GetRegion(row, column) is { Span.RowSpan: > 1 };
                     (placements ??= new())[(row, column)] = new PdfCore.PdfCellLinePlacement(spreads,
-                        spreads ? null : ExcelDefaultCellSizes.GetPrintedBaseline(ownLine ? Descent(style) : deepest, scale));
+                        spreads ? null : ExcelDefaultCellSizes.GetPrintedBaseline(ownLine ? Descent(row, column) : deepest, scale));
                 }
             }
             return placements;
 
-            double Descent(ExcelCellStyleInfo? style) => ExcelDefaultCellSizes.GetRowDescent(style?.FontFamily ?? options.WorkbookFontFamily, style?.FontSize?.ToPoints() ?? bodySize);
+            double Descent(int row, int column) {
+                ExcelCellStyleInfo? style = styles[row, column];
+                bool shrinks = style is { ShrinkToFit: true, WrapsLines: false } && plan.TextMeasurer != null;
+                if (!shrinks && !HasRichText(data, row, column)) return PartDescent(style, 1D);
+                string text = FormatCellValue(data.Values[row, column], style, options.EmptyCellText, dateSystem, options.Culture);
+                IReadOnlyList<ExcelCellTextPart> parts = GetAllCellTextParts(data, row, column, text, style);
+                double shrink = 1D;
+                if (shrinks) {
+                    double width = plan.TextMeasurer!.Measure(parts);
+                    double room = -GetIndentWidth(plan, style) - 2D * WorksheetCellPaddingX;
+                    int last = Math.Min(columnWidths.Count, column + (data.MergedCells?.GetSpan(row, column)?.ColumnSpan ?? 1));
+                    for (int index = column; index < last; index++) room += columnWidths[index] / scale;
+                    if (width > room) shrink = Math.Max(0D, room) / width;
+                }
+                double deepest = 0D;
+                foreach (ExcelCellTextPart part in parts) deepest = Math.Max(deepest, PartDescent(part.Style ?? style, shrink));
+                return deepest;
+            }
+
+            double PartDescent(ExcelCellStyleInfo? style, double shrink) {
+                double size = style?.FontSize?.ToPoints() ?? bodySize;
+                // Text is never made smaller than four points.
+                return ExcelDefaultCellSizes.GetRowDescent(style?.FontFamily ?? options.WorkbookFontFamily, Math.Min(size, Math.Max(4D, size * shrink)));
+            }
         }
     }
 }

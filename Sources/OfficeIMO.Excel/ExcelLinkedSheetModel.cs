@@ -10,6 +10,7 @@ namespace OfficeIMO.Excel {
     /// </summary>
     internal sealed class ExcelLinkedSheetModel : ExcelFormulaSheetModel {
         private readonly Dictionary<(int Row, int Column), (string? Text, ExcelCellValueType? Type)> _cells = new();
+        private readonly List<(int Row, int Column)> _unread = new();
         private int _rows, _columns;
 
         internal ExcelLinkedSheetModel(int link, int position, string name) {
@@ -29,6 +30,7 @@ namespace OfficeIMO.Excel {
                 "str" or "s" or "inlineStr" => ExcelCellValueType.String,
                 _ => null
             });
+            if (text == null) _unread.Add((row, column));
             if (row > _rows) _rows = row;
             if (column > _columns) _columns = column;
         }
@@ -36,10 +38,22 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Whether the link stores what a reference reads. Like Excel, a sheet the link has read has an empty cell wherever the
         /// link stores none. Links written here leave out the cells of ranges above
-        /// <see cref="ExcelDocument.MaximumListedExternalCells"/>, so those are not read as empty.
+        /// <see cref="ExcelDocument.MaximumListedExternalCells"/>, so those are not read as empty. Nor is a cell the link lists
+        /// without a value: a formula written here added it after the last refresh. Excel doesn't list empty cells.
         /// </summary>
-        internal bool Covers(int top, int left, int bottom, int right) =>
-            WasRead && (long)(bottom - top + 1) * (right - left + 1) <= ExcelDocument.MaximumListedExternalCells;
+        internal bool Covers(int top, int left, int bottom, int right) {
+            long area = (long)(bottom - top + 1) * (right - left + 1);
+            if (!WasRead || area > ExcelDocument.MaximumListedExternalCells) return false;
+            if (_unread.Count <= area) {
+                foreach ((int row, int column) in _unread)
+                    if (row >= top && row <= bottom && column >= left && column <= right) return false;
+                return true;
+            }
+            for (int row = top; row <= bottom; row++)
+                for (int column = left; column <= right; column++)
+                    if (_cells.TryGetValue((row, column), out var cell) && cell.Text == null) return false;
+            return true;
+        }
 
         /// <summary>
         /// Whether the link has read this sheet. It hasn't when it keeps no data for the sheet, when its last refresh could not

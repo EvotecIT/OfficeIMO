@@ -396,9 +396,8 @@ namespace OfficeIMO.Excel {
         private bool TryEvaluateCountBlank(string args, out double result) {
             result = 0;
             var tokens = SplitFormulaArguments(args);
-            if (tokens.Count != 1) return false;
-            string range = tokens[0];
-            if (RefersToLinkedCells(ref range) || !TryResolveFormulaRange(range, out var values)
+            int remainingCellBudget = MaxResolvedFormulaRangeCells;
+            if (tokens.Count != 1 || !TryResolveOwnCells(tokens[0], out var values, ref remainingCellBudget)
                 || ContainsUnresolvedFormula(values)) {
                 return false;
             }

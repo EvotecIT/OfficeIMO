@@ -129,16 +129,39 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Resolves a range argument; a deleted reference left in its place makes the whole result that error.</summary>
         private bool TryResolveCriteriaRange(string token, out IReadOnlyList<FormulaArgumentValue> values, ref int remainingCellBudget) {
-            if (!TryParseFormulaErrorLiteral(token, out string errorCode)) {
-                if (RefersToLinkedCells(ref token)) {
-                    values = Array.Empty<FormulaArgumentValue>();
-                    return false;
-                }
-                return TryResolveFormulaRange(token, out values, ref remainingCellBudget);
-            }
+            if (!TryParseFormulaErrorLiteral(token, out string errorCode)) return TryResolveOwnCells(token, out values, ref remainingCellBudget);
             values = Array.Empty<FormulaArgumentValue>();
             if (!_formulaReferenceError.IsError) _formulaReferenceError = FormulaArgumentValue.Error(errorCode);
             return true;
+        }
+
+        /// <summary>Resolves a range that has to be in this workbook, in whatever form it is written; see <see cref="NeedsOpenWorkbook"/>.</summary>
+        private bool TryResolveOwnCells(string token, out IReadOnlyList<FormulaArgumentValue> values, ref int remainingCellBudget) {
+            values = Array.Empty<FormulaArgumentValue>();
+            if (RefersToLinkedCells(ref token)) return false;
+            int linkedReads = LinkedReads;
+            return TryResolveFormulaRange(token, out values, ref remainingCellBudget) && LinkedReads == linkedReads;
+        }
+
+        private int LinkedReads => _formulaEvaluationDepthFrames is { Count: > 0 } frames ? frames.Peek().LinkedReads : 0;
+
+        private void NoteLinkedRead(ExcelSheet sheet) {
+            if (sheet._linkedSheet != null && _formulaEvaluationDepthFrames is { Count: > 0 } frames) frames.Peek().LinkedReads++;
+        }
+
+        /// <summary>
+        /// Whether a function that takes the cells themselves, not their values, gets cells of another workbook. Excel calculates
+        /// these only while that workbook is open, so the saved result stays. The criteria and database functions, COUNTBLANK,
+        /// SUBTOTAL, AGGREGATE, OFFSET and INDIRECT check the ranges they resolve themselves.
+        /// </summary>
+        private bool NeedsOpenWorkbook(string function, string arguments) {
+            if (function is not ("RANK" or "RANK.EQ" or "RANK.AVG" or "FORMULATEXT" or "ISFORMULA" or "ISREF" or "SHEET" or "SHEETS" or "AREAS"
+                or "GETPIVOTDATA") || _excelDocument.LinkedWorkbooks.IsEmpty) return false;
+            foreach (string argument in SplitFormulaArguments(arguments, preserveEmpty: true)) {
+                string token = StripReferenceParentheses(argument);
+                if (MayBeRange(token) && RefersToLinkedCells(ref token)) return true;
+            }
+            return false;
         }
 
         /// <summary>

@@ -2470,6 +2470,10 @@ more, it removes the link and renumbers the later ones, as Excel does.
 `UpdateCachedValues(source)` refreshes the cache from a workbook you load, and `Break()` replaces the formulas that use
 the link with their results and removes the link, its defined names and its part; later links are renumbered.
 
+`Calculate()` uses the cached values of a link. A formula keeps its saved result when the link has no value for a cell it
+reads, which includes cells that were empty at the last refresh, and when Excel needs the other workbook open for it, as for
+`COUNTIF`, `SUMIFS`, `SUBTOTAL`, `RANK` and `OFFSET`. `INDIRECT` to another workbook gives `#REF!`.
+
 ```csharp
 report["Summary"].Cell(1, 1).Formula("=SUM([Prices.xlsx]Sheet1!B2:B5)");
 using var prices = ExcelDocument.Load("Prices.xlsx");

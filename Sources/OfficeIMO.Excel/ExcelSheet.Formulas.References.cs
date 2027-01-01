@@ -856,6 +856,7 @@ namespace OfficeIMO.Excel {
         }
 
         private FormulaArgumentValue ResolveFormulaDependency(ExcelSheet sheet, int row, int column) {
+            NoteLinkedRead(sheet);
             FormulaArgumentValue value = sheet.ResolveCellArgument(row, column, this);
             if (value.IsUnevaluatedFormulaCache && _formulaEvaluationDepthFrames?.Count > 0)
                 _formulaEvaluationDepthFrames.Peek().MarkUnevaluatedFormulaCache();
