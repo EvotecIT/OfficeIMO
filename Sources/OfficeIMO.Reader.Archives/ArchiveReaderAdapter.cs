@@ -534,9 +534,12 @@ internal static partial class ArchiveReaderAdapter {
         /// <summary>Records the skipped members. A read that only returns chunks gets one chunk that counts them.</summary>
         internal ReaderChunk? PublishSkippedMembers() {
             if (_skippedMembers != null) ReaderReadScope.RecordDiagnostics(_skippedMembers);
-            return _uncapturedSkips == 0 ? null : BuildWarningChunk(Source, Source.Path, string.Empty, Warnings.Next(),
-                $"Skipped {_uncapturedSkips.ToString(CultureInfo.InvariantCulture)} archive {(_uncapturedSkips == 1 ? "entry" : "entries")} "
-                + $"in a format the configured Reader does not read, such as {_firstUncapturedSkip}.", ReaderOptions.ComputeHashes);
+            if (_uncapturedSkips == 0) return null;
+            string warning = $"Skipped {_uncapturedSkips.ToString(CultureInfo.InvariantCulture)} archive {(_uncapturedSkips == 1 ? "entry" : "entries")} "
+                + $"in a format the configured Reader does not read, such as {_firstUncapturedSkip}.";
+            // The notice must not end a read whose content fits the limits.
+            if (ReaderReadScope.Current?.Budget?.HasRoomForChunk(2L * warning.Length) == false) return null;
+            return BuildWarningChunk(Source, Source.Path, string.Empty, Warnings.Next(), warning, ReaderOptions.ComputeHashes);
         }
 
         private static OfficeDocumentDiagnostic SkippedMemberDiagnostic(string path, string warning) =>

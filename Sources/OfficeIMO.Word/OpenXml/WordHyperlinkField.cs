@@ -117,7 +117,7 @@ internal static class WordHyperlinkField {
     /// <summary>The address and bookmark of a HYPERLINK instruction, or null for another field or a link without a target.</summary>
     internal static (string? Uri, string? Anchor)? ReadTarget(string? instruction) {
         if (instruction == null || instruction.IndexOf(FieldName, StringComparison.OrdinalIgnoreCase) < 0 ||
-            !TryReadInstruction(instruction, out string? address, out Dictionary<char, string> switches)) return null;
+            !TryReadInstruction(instruction, out string? address, out Dictionary<char, string> switches, allowFormat: true)) return null;
         switches.TryGetValue('l', out string? anchor);
         return string.IsNullOrWhiteSpace(address) && string.IsNullOrWhiteSpace(anchor) ? null : (address, anchor);
     }
@@ -144,7 +144,11 @@ internal static class WordHyperlinkField {
         }
     }
 
-    private static bool TryReadInstruction(string instruction, out string? address, out Dictionary<char, string> switches) {
+    /// <param name="instruction">The instruction of the field.</param>
+    /// <param name="address">The address, when it has one.</param>
+    /// <param name="switches">The switches of a link, with their arguments.</param>
+    /// <param name="allowFormat">Whether to pass over switches that a link element cannot hold, such as <c>\* MERGEFORMAT</c>.</param>
+    private static bool TryReadInstruction(string instruction, out string? address, out Dictionary<char, string> switches, bool allowFormat = false) {
         address = null;
         switches = new Dictionary<char, string>();
         int position = 0;
@@ -164,6 +168,8 @@ internal static class WordHyperlinkField {
                 switches[letter] = string.Empty;
             } else if (letter is 'l' or 't' or 'o' or 's' && Word(instruction, ref position) is { } value) {
                 switches[letter] = value;
+            } else if (allowFormat && (letter is 'n' or 'm' || letter is '*' or '#' or '@' && Word(instruction, ref position) != null)) {
+                continue;
             } else {
                 return false;
             }

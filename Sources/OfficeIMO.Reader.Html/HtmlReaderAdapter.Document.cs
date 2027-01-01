@@ -95,8 +95,8 @@ internal static partial class HtmlReaderAdapter {
         // Raw-source Markdown resolves its authored base against the source fallback.
         // Rich references instead use the base already normalized in the projected DOM.
         projectionOptions.BaseUri = HtmlDocumentParser.ResolveEffectiveBaseUri(filtered, projectionOptions.BaseUri);
-        ReaderChunk[] chunks = ChunkMarkdown(ShortenPictureData(markdown), source, readerOptions, effectiveHtmlOptions, cancellationToken).ToArray();
         HtmlProjection projection = ProjectHtml(logical, source.Path, readerOptions.MaxTableRows, projectionOptions, cancellationToken);
+        ReaderChunk[] chunks = ChunkMarkdown(ShortenPictureData(markdown, projection.Assets), source, readerOptions, effectiveHtmlOptions, cancellationToken).ToArray();
         ShareHtmlTables(chunks, projection.Tables);
         PlacePictures(chunks, projection.Assets, projection.Blocks);
         if (projection.Warnings.Count > 0 && chunks.Length > 0) {

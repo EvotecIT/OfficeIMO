@@ -449,17 +449,16 @@ internal static partial class VCardCodec {
     internal static string DecodeTransferEncoding(ContentLineProperty source, IList<EmailDiagnostic> diagnostics, string location, bool isLegacy) {
         VCardProperty property = ProjectProperty(source, diagnostics, location);
         if (string.Equals(property.Value, source.Value, StringComparison.Ordinal)) return isLegacy ? EscapeLegacyBackslashes(source.Value) : source.Value;
-        string value = property.Value;
-        foreach (char character in property.Value) {
-            // A line cannot hold other control characters, and the text around one is still worth reading.
-            if (character < ' ' && character is not ('\t' or '\r' or '\n') || character == '\u007F') value = value.Replace(character, '\uFFFD');
-        }
+        // A line cannot hold other control characters, and the text around one is still worth reading.
+        string value = property.Value.Any(IsProhibited)
+            ? new string(property.Value.Select(static character => IsProhibited(character) ? '\uFFFD' : character).ToArray()) : property.Value;
         source.Value = EscapeLines(value);
         for (int index = source.Parameters.Count - 1; index >= 0; index--) {
             if (source.Parameters[index].Name.ToUpperInvariant() is "ENCODING" or "CHARSET" or "QUOTED-PRINTABLE") source.Parameters.RemoveAt(index);
         }
         return isLegacy ? EscapeLines(EscapeLegacyBackslashes(value)) : source.Value;
 
+        static bool IsProhibited(char character) => character < ' ' && character is not ('\t' or '\r' or '\n') || character == '\u007F';
         static string EscapeLines(string text) => text.Replace("\r\n", "\\n").Replace("\r", "\\n").Replace("\n", "\\n");
     }
 

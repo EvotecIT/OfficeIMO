@@ -1,5 +1,6 @@
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Reader.Dbf;
+using OfficeIMO.Reader.Html;
 using OfficeIMO.Reader.Yaml;
 using System.Text;
 using Xunit;
@@ -21,6 +22,7 @@ public sealed class ReaderReadableContentTests {
     [InlineData("notes.txt", "この文章はひらがなとカタカナと漢字でできています。", 932, "shift_jis")]
     [InlineData("notes.txt", "Le café est déjà prêt à être servi.", 1252, "windows-1252")]
     [InlineData("notes.txt", "Plain words in two bytes each.", 1200, "utf-16")]
+    [InlineData("marks.csv", "A\n1\n2\n3\n", 1200, "utf-16")]
     public void TextWithoutADeclaredEncodingIsReadInTheOneThatFitsIt(string name, string text, int codePage, string expected) {
         Encoding encoding = codePage == 1200 ? new UnicodeEncoding(false, false) : OfficeCodePages.GetEncoding(codePage);
         string line = text.Split('\n').Last(part => part.Length > 0 && part != "print(1)").Replace("<p>", "").Replace("</p>", "").Split(',')[0];
@@ -170,6 +172,24 @@ public sealed class ReaderReadableContentTests {
         Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(markdown, "data:image/png#[0-9a-f]{8}").Cast<System.Text.RegularExpressions.Match>().Select(static match => match.Value).Distinct().Count());
         // Chunks alone carry no assets, so their Markdown keeps the picture.
         Assert.Contains(data[0].Substring(0, 200), string.Concat(All.Enumerate(Encoding.UTF8.GetBytes(html), "page.html").Select(static chunk => chunk.Markdown)));
+    }
+
+    [Fact]
+    public void APictureThatIsNoAssetKeepsItsData() {
+        string address = "data:image/png;base64," + Convert.ToBase64String(new byte[3_000]);
+        var markdown = new OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions();
+        markdown.DocumentTransforms.Add(new AddPicture(address));
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddHtmlHandler(new ReaderHtmlOptions { HtmlToMarkdownOptions = markdown }).Build();
+
+        OfficeDocumentReadResult result = reader.ReadDocument(Encoding.UTF8.GetBytes("<p>Text</p>"), "page.html", new ReaderOptions { MaxChars = 100_000 });
+
+        Assert.Empty(result.Assets);
+        Assert.Contains(address, result.Markdown);
+    }
+
+    private sealed class AddPicture(string address) : OfficeIMO.Markdown.IMarkdownDocumentTransform {
+        public OfficeIMO.Markdown.MarkdownDocument Transform(OfficeIMO.Markdown.MarkdownDocument document, OfficeIMO.Markdown.MarkdownDocumentTransformContext context) =>
+            OfficeIMO.Markdown.MarkdownDocument.Parse(document.ToMarkdown() + "\n\n![Chart](" + address + ")\n");
     }
 
     [Fact]

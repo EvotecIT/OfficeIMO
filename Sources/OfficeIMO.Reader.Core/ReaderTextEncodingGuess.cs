@@ -64,7 +64,7 @@ internal static class ReaderTextEncodingGuess {
     /// <param name="count">How many of the bytes are filled.</param>
     /// <param name="complete">Whether the text ends with these bytes.</param>
     internal static Encoding? Guess(byte[] bytes, int count, bool complete) {
-        if ((GuessUtf32(bytes, count) ?? GuessUtf16(bytes, count)) is { } wide) return wide;
+        if ((GuessUtf16(bytes, count) ?? GuessUtf32(bytes, count)) is { } wide) return wide;
         int high = 0;
         for (int index = 0; index < count; index++) {
             if (bytes[index] == 0) return null;
@@ -76,7 +76,8 @@ internal static class ReaderTextEncodingGuess {
         return GuessLatin(bytes, count) is int codePage ? CodePagesEncodingProvider.Instance.GetEncoding(codePage) : null;
     }
 
-    /// <summary>Every character in UTF-32 starts with a zero byte and a number below 17, which leaves text in no other encoding.</summary>
+    /// <summary>Every character in UTF-32 starts with a zero byte and a number below 17, which hardly any text in another encoding does. Lines of one
+    /// letter in UTF-16 do, and are found before this.</summary>
     private static Encoding? GuessUtf32(byte[] bytes, int count) {
         if (count < 8) return null;
         bool littleEndian = true, bigEndian = true;

@@ -6,12 +6,14 @@ internal static partial class HtmlReaderAdapter {
 
     /// <summary>
     /// Leaves only the media type and a checksum of pictures with much data in their address. The data is no text, would fill many
-    /// chunks, and is in the assets of the document. The checksum tells one picture from another.
+    /// chunks, and is in the assets of the document. A picture that is not there keeps its data. The checksum tells one picture
+    /// from another.
     /// </summary>
-    private static string ShortenPictureData(string markdown) {
+    private static string ShortenPictureData(string markdown, IReadOnlyList<OfficeDocumentAsset> assets) {
         const string scheme = "data:";
         if (markdown.IndexOf(scheme, StringComparison.OrdinalIgnoreCase) < 0) return markdown;
         StringBuilder? result = null;
+        HashSet<string>? kept = null;
         int copied = 0;
         foreach ((int address, int end) in ReaderMarkdownSyntax.FindPictures(markdown, new List<int>())) {
             bool enclosed = address < end && markdown[address] == '<';
@@ -21,7 +23,13 @@ internal static partial class HtmlReaderAdapter {
             while (dataEnd < end && (enclosed ? markdown[dataEnd] != '>' : markdown[dataEnd] is not (' ' or ')' or '\n' or '\r'))) dataEnd++;
             int type = markdown.IndexOfAny(DataTypeEnds, start, dataEnd - start);
             if (type < 0 || dataEnd - type < MaximumPictureDataInText) continue;
-            (result ??= new StringBuilder(markdown.Length)).Append(markdown, copied, type - copied).Append(Checksum(markdown, type, dataEnd));
+            string checksum = Checksum(markdown, type, dataEnd);
+            kept ??= new HashSet<string>(assets.Where(static asset => asset.PayloadBytes != null).SelectMany(static asset => new[] {
+                Checksum(Convert.ToBase64String(asset.PayloadBytes!).TrimEnd('=')), ChecksumOfText(Encoding.UTF8.GetString(asset.PayloadBytes!))
+            }), StringComparer.Ordinal);
+            int text = markdown.IndexOf(',', type, dataEnd - type) + 1;
+            if (!kept.Contains(checksum.Length > 0 || text == 0 ? checksum : ChecksumOfText(Uri.UnescapeDataString(markdown.Substring(text, dataEnd - text))))) continue;
+            (result ??= new StringBuilder(markdown.Length)).Append(markdown, copied, type - copied).Append(checksum);
             copied = dataEnd;
         }
         return result == null ? markdown : result.Append(markdown, copied, markdown.Length - copied).ToString();
@@ -33,6 +41,9 @@ internal static partial class HtmlReaderAdapter {
         int data = text.IndexOf(encoding, start, end - start, StringComparison.OrdinalIgnoreCase);
         return data < 0 ? string.Empty : Checksum(ReadBase64(text, data + encoding.Length, end).TakeWhile(static character => character != '='));
     }
+
+    /// <summary>A checksum of the letters and digits of data that is written as text, whose signs can be escaped in several ways.</summary>
+    private static string ChecksumOfText(string text) => Checksum(text.Where(static character => character < 128 && char.IsLetterOrDigit(character)));
 
     private static string Checksum(IEnumerable<char> payload) {
         uint hash = 2166136261;

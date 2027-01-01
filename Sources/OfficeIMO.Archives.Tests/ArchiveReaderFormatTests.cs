@@ -117,6 +117,20 @@ public sealed class ArchiveReaderFormatTests {
 
         Assert.Equal("named document", Assert.Single(result.Chunks).Text);
         Assert.Contains(result.Diagnostics, static item => item.Location?.Path == "documents.tar::README");
+        // The notice about README takes no chunk from the documents either.
+        ReaderChunk[] chunks = reader.Enumerate(archive, "documents.tar", new ReaderOptions { ResourceLimits = new ReaderResourceLimits { MaxChunks = 2 } }).ToArray();
+        Assert.Equal("named document", Assert.Single(chunks).Text);
+    }
+
+    [Fact]
+    public void AMemberWithAnUnknownNameIsNotOpenedDeeperThanTheLimit() {
+        byte[] inner = TarArchiveTests.Write(new[] { ArchiveWriteEntry.File("b.txt", Encoding.UTF8.GetBytes("inner")) });
+        byte[] archive = TarArchiveTests.Write(new[] { ArchiveWriteEntry.File("A", inner), ArchiveWriteEntry.File("z.txt", Encoding.UTF8.GetBytes("named document")) });
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddArchiveHandler().Build();
+
+        OfficeDocumentReadResult result = reader.ReadDocument(archive, "documents.tar", new ReaderOptions { ResourceLimits = new ReaderResourceLimits { MaxNestedDepth = 1 } });
+
+        Assert.Equal("named document", Assert.Single(result.Chunks).Text);
     }
 
     [Fact]

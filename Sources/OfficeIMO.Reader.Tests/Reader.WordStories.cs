@@ -56,6 +56,7 @@ public sealed class ReaderWordStoriesTests {
 
     [Theory]
     [InlineData("<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText> HYPERLINK \"https://example.com/terms\" </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r><w:t>the terms</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r>")]
+    [InlineData("<w:fldSimple w:instr=\" HYPERLINK &quot;https://example.com/terms&quot; \\* MERGEFORMAT \"><w:r><w:t>the terms</w:t></w:r></w:fldSimple>")]
     [InlineData("<w:fldSimple w:instr=\" HYPERLINK &quot;https://example.com/terms&quot; \"><w:r><w:t>the terms</w:t></w:r></w:fldSimple>")]
     public void LinksWrittenAsFieldsKeepTheirTarget(string field) {
         OfficeDocumentReadResult result = ReaderTestReaders.All.ReadDocument(Docx("<w:p><w:r><w:t xml:space=\"preserve\">See </w:t></w:r>" + field + "</w:p>"), "offer.docx");
