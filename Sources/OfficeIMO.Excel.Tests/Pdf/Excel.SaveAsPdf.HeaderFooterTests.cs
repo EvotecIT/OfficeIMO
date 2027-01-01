@@ -340,6 +340,20 @@ public partial class Excel {
         Assert.InRange(words["Low"].StartBaseLine.Y - 21.6D - 2.45D - side * 0.275D, -0.1D, 0.1D);
     }
 
+    [Fact]
+    public void SaveAsPdf_ExcelWorkbook_PlacesTheLineAfterASubscriptByItsOwnSize() {
+        double Distance(string header) {
+            using ExcelDocument document = ExcelDocument.Create(new ExcelCreateOptions { FirstSheetName = "Lines" });
+            document.Sheets[0].Cell(1, 1).Value("Body");
+            document.Sheets[0].PageSetup.Header.Left.Text = header;
+            using PdfPigDocument pdf = PdfPigDocument.Open(new MemoryStream(document.ToPdf().ToBytes()));
+            var baselines = pdf.GetPage(1).GetWords().ToDictionary(word => word.Text, word => word.Letters[0].StartBaseLine.Y);
+            return baselines["Body"] - baselines["Second"];
+        }
+
+        Assert.Equal(Distance("&24First\n&11Second"), Distance("&24&YFirst\n&Y&11Second"), 1);
+    }
+
     // Header text starts at the same height in all sections, so only the size of a section's first line counts. Footer text ends
     // at the same height, so there the last line counts.
     [Theory]

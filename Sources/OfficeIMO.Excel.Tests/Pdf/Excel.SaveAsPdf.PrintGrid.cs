@@ -56,6 +56,35 @@ public partial class Excel {
     }
 
     [Fact]
+    public void RowHeadingsHaveRoomForTheLastRowOfADrawing() {
+        PdfPigPage Last(string cells) {
+            PdfPigDocument pdf = PdfPigDocument.Open(new MemoryStream(Grid(false, true, sheet => sheet.AddShape(cells))));
+            return pdf.GetPage(pdf.NumberOfPages);
+        }
+
+        Assert.InRange(FindWordStartX(Last("A990:B1010"), "A") - FindWordStartX(Last("A980:B990"), "A"), 5D, 6D);
+    }
+
+    [Fact]
+    public void BlankCellsBeforeTheValuesNeverExceedTheLimit() {
+        using ExcelDocument document = ExcelDocument.Create();
+        for (int index = 1; index <= 12; index++) {
+            ExcelSheet sheet = document.AddSheet("Sheet" + index);
+            sheet.Cell(6, 6).Value("Value" + index);
+            sheet.PageSetup.PrintHeadings = true;
+        }
+
+        byte[] bytes = document.ToPdf(new ExcelPdfExportOptions { IncludeSheetHeadings = false, MaxMaterializedWorksheetCells = 40 }).ToBytes();
+
+        using PdfPigDocument pdf = PdfPigDocument.Open(new MemoryStream(bytes));
+        string[][] pages = pdf.GetPages().Select(page => page.GetWords().Select(word => word.Text).ToArray()).ToArray();
+        Assert.Equal(12, pages.Length);
+        Assert.Contains("A", pages[0]);
+        Assert.All(pages.Skip(1), words => Assert.DoesNotContain("A", words));
+        Assert.All(pages, words => Assert.Contains("F", words));
+    }
+
+    [Fact]
     public void HeadingsOfARightToLeftSheetStandAtItsRight() {
         PdfPigPage page = Page(Grid(true, true, sheet => sheet.View.RightToLeft = true));
 

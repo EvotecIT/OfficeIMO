@@ -49,9 +49,7 @@ namespace OfficeIMO.Excel.Pdf {
                 OfficeFontInfo? font = document.GetWorkbookDefaultFontInfo();
                 WorksheetGeometryData geometry = plans[0].Geometry;
                 // Row headings are as wide on every page of a sheet, and have room for three digits at least.
-                int lastRow = plans.Max(plan => Math.Max(plan.Geometry.LastRow, plan.Images.Select(image => image.RowIndex)
-                    .Concat(plan.Charts.Select(chart => chart.Snapshot.RowIndex)).Concat(plan.DrawingObjects.Select(drawing => drawing.Row)).DefaultIfEmpty(0).Max()));
-                _digits = Math.Max(3, lastRow.ToString(CultureInfo.InvariantCulture).Length);
+                _digits = Math.Max(3, plans.Max(LastRow).ToString(CultureInfo.InvariantCulture).Length);
                 double screenDigit = (ExcelDefaultCellSizes.GetDigitWidthPixels(font) ?? 7D) * 0.75D;
                 _digitWidth = geometry.PrintScale is { } print ? screenDigit * print.Columns : geometry.MaximumDigitWidthPoints ?? geometry.KnownDigitWidthPoints ?? screenDigit;
                 _headingHeight = ExcelDefaultCellSizes.GetRowHeightPoints(font) * (geometry.PrintScale?.Rows ?? 1D);
@@ -60,6 +58,20 @@ namespace OfficeIMO.Excel.Pdf {
                     _headingStyle.FontSize = OfficeLength.Points(known.Size);
                 }
             }
+
+            /// <summary>The last printed row, which a drawing can cover below the cells.</summary>
+            private static int LastRow(WorksheetPdfExportPlan plan) {
+                if (plan.Images.Count == 0 && plan.Charts.Count == 0 && plan.DrawingObjects.Count == 0) return plan.Geometry.LastRow;
+                var sheet = new TableChunk(Enumerable.Range(0, plan.ExportedRows).ToArray(), plan.ExportData.HeaderRowCount, 0, plan.ExportData.Values.GetLength(1));
+                List<double> heights = CreateWorksheetSceneRowHeights(plan, sheet);
+                WorksheetSceneBounds objects = MeasureWorksheetObjects(plan, sheet, CreateWorksheetSceneColumnWidths(plan, sheet), heights);
+                List<PrintGridBand> rows = CreateRows(plan, sheet, heights, objects);
+                return Math.Max(plan.Geometry.LastRow, rows.Count > 0 ? rows[rows.Count - 1].Number : 0);
+            }
+
+            private static List<PrintGridBand> CreateRows(WorksheetPdfExportPlan plan, TableChunk chunk, IReadOnlyList<double> heights, WorksheetSceneBounds objects) =>
+                CreateBands(heights, cell => plan.ExportData.CellReferences?.SourceRow(chunk.RowIndexes[cell]) ?? plan.Geometry.FirstRow + chunk.RowIndexes[cell],
+                    objects.Top, objects.Bottom, plan.Geometry.FirstRow, LastSheetRow, number => GetWorksheetRowHeightPoints(plan.Geometry, number));
 
             /// <summary>The grid of a sheet, or null when the sheet prints neither gridlines nor headings.</summary>
             internal static WorksheetPrintGrid? Create(ExcelDocument document, IReadOnlyList<WorksheetPdfExportPlan> plans) {
@@ -91,8 +103,7 @@ namespace OfficeIMO.Excel.Pdf {
                 if (mirrored) {
                     _columns = _columns.Select(band => new PrintGridBand(sceneWidth - band.End, band.Size, band.Number, band.Cell < 0 ? -1 : cells - 1 - band.Cell)).Reverse().ToList();
                 }
-                _rows = CreateBands(rowHeights, cell => plan.ExportData.CellReferences?.SourceRow(chunk.RowIndexes[cell]) ?? plan.Geometry.FirstRow + chunk.RowIndexes[cell],
-                    objects.Top, objects.Bottom, plan.Geometry.FirstRow, LastSheetRow, number => GetWorksheetRowHeightPoints(plan.Geometry, number));
+                _rows = CreateRows(plan, chunk, rowHeights, objects);
             }
 
             private static int SourceColumn(WorksheetPdfExportPlan plan, int column) =>
@@ -242,6 +253,16 @@ namespace OfficeIMO.Excel.Pdf {
                     if (!_texts.TryGetValue(overflow.Row, out List<(double, double)>? row)) _texts[overflow.Row] = row = new();
                     row.Add((overflow.X, overflow.X + overflow.Width));
                 }
+                // Joined where they overlap, so that the text at a place is found without looking at all of them.
+                foreach (List<(double Left, double Right)> row in _texts.Values) {
+                    row.Sort();
+                    int kept = 0;
+                    for (int index = 1; index < row.Count; index++) {
+                        if (row[index].Left < row[kept].Right - 0.01D) row[kept] = (row[kept].Left, Math.Max(row[kept].Right, row[index].Right));
+                        else row[++kept] = row[index];
+                    }
+                    row.RemoveRange(kept + 1, row.Count - kept - 1);
+                }
             }
 
             /// <summary>Whether no line shows between two cells beside or below each other.</summary>
@@ -251,8 +272,15 @@ namespace OfficeIMO.Excel.Pdf {
                 return _data.MergedCells?.GetRegion(row, column) is { } region && ReferenceEquals(region, _data.MergedCells.GetRegion(nextRow, nextColumn));
             }
 
-            internal bool IsCrossed(int row, double x) =>
-                _texts.TryGetValue(row, out List<(double Left, double Right)>? texts) && texts.Any(text => x > text.Left + 0.01D && x < text.Right - 0.01D);
+            internal bool IsCrossed(int row, double x) {
+                if (!_texts.TryGetValue(row, out List<(double Left, double Right)>? texts)) return false;
+                int low = 0, high = texts.Count;
+                while (low < high) {
+                    int middle = (low + high) / 2;
+                    if (texts[middle].Right - 0.01D <= x) low = middle + 1; else high = middle;
+                }
+                return low < texts.Count && x > texts[low].Left + 0.01D;
+            }
 
             private bool IsFilled(int row, int column) {
                 if (_data == null || row < 0 || column < 0) return false;

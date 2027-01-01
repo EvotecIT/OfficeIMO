@@ -616,7 +616,8 @@ namespace OfficeIMO.Excel.Pdf {
                     string[] parts = run.Text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
                     for (int index = 0; index < parts.Length; index++) {
                         HeaderFooterLine line = lines[lines.Count - 1];
-                        line.Add(new HeaderFooterRun(run.Kind, index < parts.Length - 1 ? parts[index] + "\n" : parts[index], run.Style), parts[index], size, ascent * size, descent * size);
+                        line.Add(new HeaderFooterRun(run.Kind, index < parts.Length - 1 ? parts[index] + "\n" : parts[index], run.Style), parts[index],
+                            PdfCore.PdfWriter.EffectiveRichFontSize(size, run.Style.Baseline), ascent * size, descent * size);
                         if (index < parts.Length - 1) lines.Add(new());
                     }
                 }
@@ -666,9 +667,9 @@ namespace OfficeIMO.Excel.Pdf {
             /// <summary>The largest font size of the text the PDF writes, white space included.</summary>
             internal double LargestSize { get; private set; }
 
-            internal void Add(HeaderFooterRun run, string text, double size, double ascent, double descent) {
+            internal void Add(HeaderFooterRun run, string text, double writtenSize, double ascent, double descent) {
                 if (run.Text.Length > 0) Runs.Add(run);
-                if (text.Length > 0) LargestSize = Math.Max(LargestSize, size);
+                if (text.Length > 0) LargestSize = Math.Max(LargestSize, writtenSize);
                 bool visible = !string.IsNullOrWhiteSpace(text);
                 if (_visible && !visible) return;
                 if (visible && !_visible) Ascent = Descent = 0D;

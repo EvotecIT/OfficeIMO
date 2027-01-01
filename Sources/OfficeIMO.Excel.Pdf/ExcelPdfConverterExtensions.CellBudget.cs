@@ -24,6 +24,7 @@ namespace OfficeIMO.Excel.Pdf {
             private readonly List<(ExcelSheet? Sheet, IReadOnlyList<(int FirstRow, int FirstColumn, int LastRow, int LastColumn)> Ranges)> _uncounted = new();
             private long _positions;
             private long _usedCells;
+            private long _blankPositions;
 
             internal WorksheetCellBudget(ExcelPdfExportOptions options) => _options = options;
 
@@ -31,6 +32,18 @@ namespace OfficeIMO.Excel.Pdf {
             internal void Admit(ExcelSheet? sheet, IReadOnlyList<(int FirstRow, int FirstColumn, int LastRow, int LastColumn)> ranges) {
                 _uncounted.Add((sheet, ranges));
                 AddPositions(CountPositions(ranges));
+            }
+
+            /// <summary>
+            /// Extends a range to cell A1. The blank cells have an allowance of their own, so they never keep the content of this or
+            /// a later sheet from being exported. A range whose blank cells no longer fit stays as it is.
+            /// </summary>
+            internal string StartAtFirstCell(string range) {
+                if (!ExcelA1.TryParseRange(range, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) return range;
+                long blank = (long)lastRow * lastColumn - (long)(lastRow - firstRow + 1) * (lastColumn - firstColumn + 1);
+                if (blank > _options.MaxMaterializedWorksheetCells - _blankPositions) return range;
+                _blankPositions += blank;
+                return ToA1Range(1, 1, lastRow, lastColumn);
             }
 
             private static long CountPositions(IReadOnlyList<(int FirstRow, int FirstColumn, int LastRow, int LastColumn)> ranges) =>
