@@ -617,7 +617,8 @@ namespace OfficeIMO.Word.Pdf {
 
         private static NativeTableCellEmbeddedContent CreateNativeTableCellEmbeddedContent(WordTableCell cell, WordPdfExportOptions? options,
             Func<WordParagraph, IReadOnlyDictionary<OfficeXmlNode, NativeInlineObjectLine>?>? measurePictureLines = null, bool interactiveControls = true,
-            Dictionary<OfficeXmlNode, NativeCellDrawings>? drawings = null, bool includeNestedTables = true, NativeFontMap? nativeFontMap = null) {
+            Dictionary<OfficeXmlNode, NativeCellDrawings>? drawings = null, bool includeNestedTables = true, NativeFontMap? nativeFontMap = null,
+            Func<WordParagraph, NativeGroupTextLayout?>? layOutGroupText = null) {
             List<PdfCore.PdfTableCellCheckBox>? checkBoxes = null;
             List<PdfCore.PdfTableCellFormField>? formFields = null;
             List<PdfCore.PdfTableCellImage>? images = null;
@@ -661,7 +662,8 @@ namespace OfficeIMO.Word.Pdf {
                 // Inline charts and shapes in a cell flow with its text, as pictures do.
                 if (supportsInlineImages)
                     foreach (KeyValuePair<OfficeXmlNode, PdfCore.PdfTextRun> inlineObject in CreateNativeInlineObjects(paragraph,
-                        GetNativeRuns(paragraph, includeInlineContentControls: true), options, ref imageCount, textWidth: null, supported: true, () => lines, nativeFontMap, inCell: true))
+                        GetNativeRuns(paragraph, includeInlineContentControls: true), options, ref imageCount, textWidth: null, supported: true, () => lines, nativeFontMap, inCell: true,
+                        layOutText: paragraphElement.HasDescendant(WordXml.W, "txbxContent") ? layOutGroupText?.Invoke(paragraph) : null))
                         inlineImages[inlineObject.Key] = inlineObject.Value;
 
                 if (paragraphElement.IsNone) {

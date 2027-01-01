@@ -23,6 +23,8 @@ public static partial class WordPdfConverterExtensions {
             IsNativeBarInMergeContinuation(paragraph)) return;
         List<WordParagraph> runs = GetNativeRuns(paragraph, includeInlineContentControls: true);
         IReadOnlyList<WordTextBox> boxes = GetNativeVisibleTextBoxes(paragraph, runs);
+        // A shape group of a header or footer draws the text of its own shapes.
+        if (runningSection != null) boxes = boxes.Where(box => !IsNativeShapeGroupMember(box.ContentNode())).ToList();
         if (boxes.Count == 0 || PlacesNativeCellTextBoxes(paragraph, boxes, options, runningSection) ||
             !options.DiagnosedCellTextBoxParagraphs.Add(node)) return;
         AddNativeExportWarning(options, "native-mixed-text-box-layout-approximated", source + " text box",

@@ -22,8 +22,8 @@ public sealed partial class WordPdfWordLayoutTests {
         $"<wps:txbx><w:txbxContent>{paragraphs}</w:txbxContent></wps:txbx><wps:bodyPr lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\">{body}</wps:bodyPr></wps:wsp></a:graphicData></a:graphic>",
         width, height);
 
-    private static byte[] RenderTagged(string body) {
-        using WordDocument document = Load(body);
+    private static byte[] RenderTagged(string body, string? header = null) {
+        using WordDocument document = Load(body, header);
         return document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, PdfOptions = new PdfCreateOptions { TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers }
         }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });

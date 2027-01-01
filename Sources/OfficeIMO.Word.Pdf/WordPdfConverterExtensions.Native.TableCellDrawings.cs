@@ -164,8 +164,6 @@ public static partial class WordPdfConverterExtensions {
         NativeNoteNumbering? notes, WordPdfExportOptions? options, NativeDocumentDefaults defaults, NativeFontMap fontMap, ref int imageCount) {
         PdfCore.PdfCanvasBlock? before = style.AnchoredCanvas;
         bool runningStory = defaults.RunningContentContext != null;
-        // Headers and footers place their groups themselves.
-        if (runningStory && IsNativeShapeGroupDrawing(drawing)) return false;
         if (IsNativeShapeGroupDrawing(drawing)) {
             ProjectNativeParagraphShapeGroups(pdf.PageSize, paragraph, new[] { view }, options, style, null, ref imageCount, anchorSection: section,
                 layOutText: CreateNativeGroupTextLayout(pdf, section, getMarker, notes, options, defaults, fontMap));
