@@ -99,11 +99,15 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             layout = null;
             if (!TryReadTableGrid(before, out TableGrid? oldGrid, out reason) || !TryReadTableGrid(after, out TableGrid? newGrid, out reason)) return false;
             OfficeXmlNode oldTable = TableElementForWrite(before.XmlElement), newTable = TableElementForWrite(after.XmlElement);
-            int[,] oldTexts = NumberTexts(oldTable, oldGrid!, out Dictionary<string, int> numbers), newTexts = NumberTexts(newTable, newGrid!, numbers);
+            var numbers = new Dictionary<string, int>(StringComparer.Ordinal);
+            int[,] oldTexts = NumberCells(oldTable, oldGrid!, numbers, CellText), newTexts = NumberCells(newTable, newGrid!, numbers, CellText);
+            int[,] oldFormats = NumberCells(oldTable, oldGrid!, numbers, CellFormat), newFormats = NumberCells(newTable, newGrid!, numbers, CellFormat);
             int oldRows = oldGrid!.RowHeights.Length, oldColumns = oldGrid.ColumnLefts.Length - 1, rows = newGrid!.RowHeights.Length, columns = newGrid.ColumnLefts.Length - 1;
             HashSet<int>[] oldRowTexts = Enumerable.Range(0, oldRows).Select(row => new HashSet<int>(Enumerable.Range(0, oldColumns).Select(column => oldTexts[row, column]))).ToArray();
-            int[] rowSources = PairInOrder(oldRows, rows, (from, to) => Enumerable.Range(0, columns).Count(column => oldRowTexts[from].Contains(newTexts[to, column])));
-            int[] columnSources = PairInOrder(oldColumns, columns, (from, to) => Enumerable.Range(0, rows).Count(row => rowSources[row] >= 0 && oldTexts[rowSources[row], from] == newTexts[row, to]));
+            int[] rowSources = PairInOrder(oldRows, rows, (from, to) => Enumerable.Range(0, columns).Count(column => oldRowTexts[from].Contains(newTexts[to, column])),
+                (from, to) => oldColumns == columns && Enumerable.Range(0, columns).All(column => oldFormats[from, column] == newFormats[to, column]));
+            int[] columnSources = PairInOrder(oldColumns, columns, (from, to) => Enumerable.Range(0, rows).Count(row => rowSources[row] >= 0 && oldTexts[rowSources[row], from] == newTexts[row, to]),
+                (from, to) => Enumerable.Range(0, rows).All(row => rowSources[row] < 0 || oldFormats[rowSources[row], from] == newFormats[row, to]));
             bool[] newRows = rowSources.Select(source => source < 0).ToArray(), newColumns = columnSources.Select(source => source < 0).ToArray();
             UseNeighbors(rowSources);
             UseNeighbors(columnSources);
@@ -127,9 +131,36 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     reason = $"The cell in row {cell.Row + 1}, column {cell.Column + 1} has {cellReason}.";
                     return false;
                 }
+                if (!CoveredCellsMatch(cell)) {
+                    reason = CoveredCellReason(cell);
+                    return false;
+                }
                 layout.Cells.Add(new TableLayoutCell(cell.EndRow, cell.EndColumn, source.Row, source.Column, isNew, change));
             }
             return TryCompareTableLines(after, oldTable, newTable, oldGrid, newGrid, newOwners, layout, out reason);
+
+            // The borders around a merged cell are compared with the lines of the table.
+            bool CoveredCellsMatch(TableGridCell merged) {
+                for (int row = merged.Row; row < merged.EndRow; row++) {
+                    for (int column = merged.Column; column < merged.EndColumn; column++) {
+                        if (row == merged.Row && column == merged.Column) continue;
+                        OfficeXmlNode cell = after.GetCell(row, column).Element;
+                        // A new row or column is a copy of any other one, or has no formatting.
+                        if (newRows[row] || newColumns[column]) {
+                            if (CellFormat(cell).Trim('|').Length == 0 || CellFormat(cell) == CellFormat(merged.Cell.Element)
+                                || oldFormats.Cast<int>().Contains(newFormats[row, column])) continue;
+                            return false;
+                        }
+                        var inner = new List<string>();
+                        if (column > merged.Column) inner.Add("lnL");
+                        if (row > merged.Row) inner.Add("lnT");
+                        if (column < merged.EndColumn - 1) inner.Add("lnR");
+                        if (row < merged.EndRow - 1) inner.Add("lnB");
+                        if (!CoveredCellMatches(before.GetCell(rowSources[row], columnSources[column]).Element, cell, merged.Cell.Element, inner.ToArray())) return false;
+                    }
+                }
+                return true;
+            }
         }
 
         private static TableGridCell[,] Owners(TableGrid grid, int rows, int columns) {
@@ -142,17 +173,17 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             return owners;
         }
 
-        private static int[,] NumberTexts(OfficeXmlNode table, TableGrid grid, out Dictionary<string, int> numbers) =>
-            NumberTexts(table, grid, numbers = new Dictionary<string, int>(StringComparer.Ordinal));
+        private static string CellText(OfficeXmlNode cell) =>
+            string.Concat(cell.Child(A, "txBody").Children(A, "p").ToList().Select(static paragraph => LegacyPptXml.Digest(paragraph)));
 
-        // Cells with the same text get the same number.
-        private static int[,] NumberTexts(OfficeXmlNode table, TableGrid grid, Dictionary<string, int> numbers) {
+        // Cells with the same text or format get the same number.
+        private static int[,] NumberCells(OfficeXmlNode table, TableGrid grid, Dictionary<string, int> numbers, Func<OfficeXmlNode, string> describe) {
             var result = new int[grid.RowHeights.Length, grid.ColumnLefts.Length - 1];
             int row = 0;
             foreach (OfficeXmlNode rowElement in table.Children(A, "tr")) {
                 int column = 0;
                 foreach (OfficeXmlNode cell in rowElement.Children(A, "tc")) {
-                    string text = string.Concat(cell.Child(A, "txBody").Children(A, "p").ToList().Select(static paragraph => LegacyPptXml.Digest(paragraph)));
+                    string text = describe(cell);
                     if (!numbers.TryGetValue(text, out int number)) numbers.Add(text, number = numbers.Count);
                     result[row, column++] = number;
                 }
@@ -162,12 +193,14 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         }
 
         /// <summary>Pairs rows or columns in their order so that most of them stay and pairs have much in common. New ones get -1.</summary>
-        private static int[] PairInOrder(int oldCount, int newCount, Func<int, int, int> countCommon) {
+        /// <remarks>The same format decides only between pairs that are as good otherwise.</remarks>
+        private static int[] PairInOrder(int oldCount, int newCount, Func<int, int, int> countCommon, Func<int, int, bool> haveSameFormat) {
+            int weight = Math.Min(oldCount, newCount) + 1;
             var best = new int[oldCount + 1, newCount + 1];
             var paired = new int[oldCount, newCount];
             for (int from = oldCount - 1; from >= 0; from--) {
                 for (int to = newCount - 1; to >= 0; to--) {
-                    paired[from, to] = best[from + 1, to + 1] + 1 + 2 * countCommon(from, to);
+                    paired[from, to] = best[from + 1, to + 1] + (1 + 2 * countCommon(from, to)) * weight + (haveSameFormat(from, to) ? 1 : 0);
                     best[from, to] = Math.Max(paired[from, to], Math.Max(best[from + 1, to], best[from, to + 1]));
                 }
             }

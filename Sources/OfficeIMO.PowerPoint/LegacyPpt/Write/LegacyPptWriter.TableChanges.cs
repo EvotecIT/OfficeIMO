@@ -117,9 +117,13 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     reason = $"The cell in row {newCell.Row + 1}, column {newCell.Column + 1} has {cellReason}.";
                     return false;
                 }
-                if (!CoveredBordersMatch(before, after, newCell)) {
-                    reason = $"A cell covered by the merged cell in row {newCell.Row + 1}, column {newCell.Column + 1} has a border of its own.";
-                    return false;
+                for (int row = newCell.Row; row < newCell.EndRow; row++) {
+                    for (int column = newCell.Column; column < newCell.EndColumn; column++) {
+                        if (row == newCell.Row && column == newCell.Column
+                            || CoveredCellMatches(before.GetCell(row, column).Element, after.GetCell(row, column).Element, newCell.Cell.Element, "lnL", "lnT", "lnR", "lnB")) continue;
+                        reason = CoveredCellReason(newCell);
+                        return false;
+                    }
                 }
                 if (!change.Properties.IsEmpty) cells.Add(change);
             }
@@ -146,19 +150,27 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             return true;
         }
 
-        private static bool CoveredBordersMatch(PowerPointTable before, PowerPointTable after, TableGridCell merged) {
-            OfficeXmlNode owner = merged.Cell.Element.Child(A, "tcPr");
-            for (int row = merged.Row; row < merged.EndRow; row++) {
-                for (int column = merged.Column; column < merged.EndColumn; column++) {
-                    if (row == merged.Row && column == merged.Column) continue;
-                    OfficeXmlNode oldCell = before.GetCell(row, column).Element.Child(A, "tcPr"), newCell = after.GetCell(row, column).Element.Child(A, "tcPr");
-                    foreach (string name in new[] { "lnL", "lnT", "lnR", "lnB" }) {
-                        string border = BorderDigest(newCell, name);
-                        if (border != BorderDigest(oldCell, name) && border != BorderDigest(owner, name)) return false;
-                    }
-                }
-            }
-            return true;
+        private static string CoveredCellReason(TableGridCell merged) =>
+            $"A cell covered by the merged cell in row {merged.Row + 1}, column {merged.Column + 1} has formatting of its own.";
+
+        /// <summary>
+        /// Whether a cell under a merged one has the formatting it had, or that of the merged cell. Nothing draws such a cell, so
+        /// other formatting would be lost.
+        /// </summary>
+        private static bool CoveredCellMatches(OfficeXmlNode before, OfficeXmlNode after, OfficeXmlNode merged, params string[] sides) {
+            string format = CellFormat(after);
+            return (format == CellFormat(before) || format == CellFormat(merged)) && sides.All(name => {
+                string border = BorderDigest(after.Child(A, "tcPr"), name);
+                return border == BorderDigest(before.Child(A, "tcPr"), name) || border == BorderDigest(merged.Child(A, "tcPr"), name);
+            });
+        }
+
+        // The fill, margins, alignment and text fit of a cell, without its borders.
+        private static string CellFormat(OfficeXmlNode cell) {
+            OfficeXmlNode properties = cell.Child(A, "tcPr"), body = cell.Child(A, "txBody").Child(A, "bodyPr");
+            return string.Join("|", new[] { "marL", "marR", "marT", "marB", "anchor", "anchorCtr", "vert" }.Select(name => properties.Attribute(name))
+                .Concat(new[] { TableCellFill(properties) }.Concat(LegacyPptProjectionFingerprint.TextFits.Select(name => body.Child(A, name)))
+                    .Select(static part => part.Exists ? LegacyPptXml.Digest(part) : null)));
         }
 
         private static string BorderDigest(OfficeXmlNode properties, string name) {

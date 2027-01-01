@@ -85,6 +85,13 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 }
                 previous = (same.Item1, same.Item2, same.Item3, same.Item4, border.Place + 1);
             }
+            // Without borders, nothing shows a column or row that merged cells cover completely.
+            foreach (int column in Enumerable.Range(1, columns.Length - 2).Where(column => !drawn.Any(item => item.Left == columns[column] || item.Right == columns[column]))) {
+                AddHiddenLine(isHorizontal: true, column, columns[column - 1], rows[0], columns[column], rows[0]);
+            }
+            foreach (int row in Enumerable.Range(1, rows.Length - 2).Where(row => !drawn.Any(item => item.Top == rows[row] || item.Bottom == rows[row]))) {
+                AddHiddenLine(isHorizontal: false, row, columns[0], rows[row - 1], columns[0], rows[row]);
+            }
 
             var free = new Queue<uint>(originalIds.Except(drawn.Select(item => item.ShapeId)));
             var shapes = new List<byte[]>(drawn.Count);
@@ -117,6 +124,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             copy.Bounds = new LegacyPptBounds(bounds.Left, bounds.Top, columns[columns.Length - 1], rows[rows.Length - 1]);
             reason = null;
             return true;
+
+            void AddHiddenLine(bool isHorizontal, int end, int left, int top, int right, int bottom) =>
+                drawn.Add((null, 0U, null, null, new LegacyPptWriter.TableBorderChange(isHorizontal, 0, end - 1, null, new LegacyPptWriter.ShapePropertyPatch()), left, top, right, bottom));
 
             bool CanBeModel(int row, int column) => sources.TryGetValue((row, column), out LegacyPptTableCell? cell) && LegacyPptShapeProjection.CanEditText(cell.SourceShape.TextBody)
                 && LegacyPptShapeProjection.CanEditTextInteractions(cell.SourceShape.TextBody.Interactions, context.ProjectionMap.ProjectableSoundIds);
