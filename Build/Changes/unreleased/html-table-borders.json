@@ -5,5 +5,5 @@
     "OfficeIMO.Html.Pdf"
   ],
   "description": "Table borders in HTML output look as in browsers. Lines with system colors such as `windowtext`, which Office writes, are drawn, and the `rules`, `frame` and `bordercolor` attributes and `empty-cells` work. Collapsed lines, inset, outset, groove, ridge, double and dashed borders join at their corners. Tables without `cellspacing` or `border-spacing` have the usual 2px between cells, and plain `hr` lines are gray.",
-  "pr": 5304
+  "pr": 5306
 }
