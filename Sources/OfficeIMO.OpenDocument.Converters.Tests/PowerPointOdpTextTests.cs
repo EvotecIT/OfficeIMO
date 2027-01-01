@@ -37,6 +37,45 @@ public sealed class PowerPointOdpTextTests {
     }
 
     [Fact]
+    public void ShrunkTextIsWrittenAtTheSizeThatShowsAndSingleLinesDontWrap() {
+        using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream());
+        PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);
+        PowerPointTextBox shrunk = slide.AddTextBox("Shrunk words");
+        slide.AddTextBox("One line");
+        shrunk.Paragraphs[0].Runs[0].FontSize = OfficeLength.Points(19.3D);
+        shrunk.Paragraphs[0].LineSpacing = OfficeLineSpacing.Multiple(1D);
+        shrunk.TextAutoFit = PowerPointTextAutoFit.Normal;
+        shrunk.TextAutoFitOptions = new PowerPointTextAutoFitOptions(70D, 20D);
+        var stream = new MemoryStream();
+        byte[] bytes = source.ToBytes();
+        stream.Write(bytes, 0, bytes.Length);
+        using (PresentationDocument package = PresentationDocument.Open(stream, true))
+            package.PresentationPart!.SlideParts.Single().Slide!.Descendants<A.BodyProperties>().Last().Wrap = A.TextWrappingValues.None;
+        stream.Position = 0;
+        using PowerPointDocument deck = PowerPointDocument.Load(stream);
+
+        OdpDocument converted = deck.ConvertToOdpWithEvidence().Value;
+        Assert.Equal(A.TextWrappingValues.None, ReadWrapping());
+        OdpTextBox[] boxes = converted.Slides[0].Shapes.OfType<OdpTextBox>().ToArray();
+        Assert.Equal(14D, boxes[0].Paragraphs[0].Runs[0].FontSize!.Value.ToPoints(), 2);
+        Assert.Equal(0.8D, boxes[0].Paragraphs[0].LineSpacing!.Value.MultipleValue!.Value, 3);
+        Assert.Null(boxes[0].WrapText);
+        Assert.False(boxes[1].WrapText);
+        Assert.True(boxes[1].AutoGrowWidth);
+
+        // Text wraps where a box may not grow any further.
+        boxes[1].WrapText = null;
+        boxes[1].TextBoxMaximumWidth = OfficeLength.Points(40D);
+        Assert.NotEqual(A.TextWrappingValues.None, ReadWrapping());
+
+        A.TextWrappingValues? ReadWrapping() {
+            using PowerPointDocument back = converted.ToPowerPoint();
+            using PresentationDocument package = PresentationDocument.Open(new MemoryStream(back.ToBytes()), false);
+            return package.PresentationPart!.SlideParts.Single().Slide!.Descendants<A.BodyProperties>().Last().Wrap?.Value;
+        }
+    }
+
+    [Fact]
     public void AnUnderlineKeepsItsColorOnStruckTextAndShowsAgainWhenItIsAskedFor() {
         using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream());
         PowerPointTextRun run = source.AddSlide(PowerPointSlideLayoutType.Blank).AddTextBox("Struck words").Paragraphs.Single().Runs.Single();

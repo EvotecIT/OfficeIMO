@@ -149,8 +149,8 @@ internal static partial class PdfTrueTypeUnicodeCmap {
         "\u0141\u0142\u0160\u0161\u017D\u017E\u00A6\u00D0\u00F0\u00DD\u00FD\u00DE\u00FE\u2212\u00D7\u00B9\u00B2\u00B3\u00BD\u00BC\u00BE" +
         "\u20A3\u011E\u011F\u0130\u015E\u015F\u0106\u0107\u010C\u010D\u0111";
 
-    /// <summary>Characters named by the post table, each with its first glyph.</summary>
-    private static Dictionary<int, int> ReadPostGlyphs(byte[] program, List<(string Tag, int Offset, int Length)> tables, int glyphCount) {
+    /// <summary>Characters named by the post table, each with its first glyph. The large signs of fonts for formulas come after the plain ones.</summary>
+    internal static Dictionary<int, int> ReadPostGlyphs(byte[] program, List<(string Tag, int Offset, int Length)> tables, int glyphCount) {
         var glyphs = new Dictionary<int, int>();
         (string? tag, int post, int length) = tables.Find(static table => string.Equals(table.Tag, "post", StringComparison.Ordinal));
         if (tag == null || length < 32) return glyphs;
@@ -163,18 +163,25 @@ internal static partial class PdfTrueTypeUnicodeCmap {
         int declared = ReadUInt16(program, post + 32), count = Math.Min(declared, glyphCount);
         int names = post + 34 + declared * 2, end = post + length;
         if (names > end) return glyphs;
-        var custom = new List<int>();
+        var custom = new List<(int Scalar, bool Sized)>();
         for (int cursor = names; cursor < end;) {
             int size = program[cursor++];
             if (size > end - cursor) break;
-            custom.Add(ResourceResolver.TryDecodeGlyphName(Encoding.ASCII.GetString(program, cursor, size), out string? text) &&
-                text != null && TryGetSingleScalar(text, out int scalar) ? scalar : 0);
+            string name = Encoding.ASCII.GetString(program, cursor, size);
+            custom.Add(ResourceResolver.TryDecodeGlyphName(name, out string? text) && text != null && TryGetSingleScalar(text, out int scalar)
+                ? (scalar, ResourceResolver.TryDecodeSizedMathGlyphName(name, out _)) : (0, false));
             cursor += size;
         }
+        var sized = new List<(int Scalar, int Glyph)>();
         for (int glyph = 1; glyph < count; glyph++) {
             int name = ReadUInt16(program, post + 34 + glyph * 2);
-            Add(name < 258 ? MacGlyphScalar(name) : name - 258 < custom.Count ? custom[name - 258] : 0, glyph);
+            if (name < 258) Add(MacGlyphScalar(name), glyph);
+            else if (name - 258 < custom.Count) {
+                if (custom[name - 258].Sized) sized.Add((custom[name - 258].Scalar, glyph));
+                else Add(custom[name - 258].Scalar, glyph);
+            }
         }
+        foreach ((int scalar, int glyph) in sized) Add(scalar, glyph);
         return glyphs;
 
         void Add(int scalar, int glyph) {

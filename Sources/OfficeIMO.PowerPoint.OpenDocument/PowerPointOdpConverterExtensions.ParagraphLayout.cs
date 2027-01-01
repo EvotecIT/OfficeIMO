@@ -64,7 +64,7 @@ public static partial class PowerPointOdpConverterExtensions {
         return unsupportedMeasurements;
     }
 
-    private static bool ApplyPowerPointParagraphLayout(PowerPointParagraph source, PowerPointEffectiveParagraphStyle layout, OdpParagraph target) {
+    private static bool ApplyPowerPointParagraphLayout(PowerPointParagraph source, PowerPointEffectiveParagraphStyle layout, OdpParagraph target, double lineReduction) {
         bool approximatedAlignment = false;
         OdfStyle? style = null;
         if (source.RightToLeft == true) {
@@ -94,7 +94,7 @@ public static partial class PowerPointOdpConverterExtensions {
             style ??= target.EnsureStyle();
             style.TextAlign = alignment;
         }
-        double multiple = Math.Round(layout.LineHeightFactor / PowerPointEffectiveParagraphStyle.SingleLineFactor, 5);
+        double multiple = Math.Round(Math.Max(0.01D, layout.LineHeightFactor / PowerPointEffectiveParagraphStyle.SingleLineFactor - lineReduction), 5);
         if (layout.ExactLineSpacingPoints is { } exact) {
             style ??= target.EnsureStyle();
             style.LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(exact));

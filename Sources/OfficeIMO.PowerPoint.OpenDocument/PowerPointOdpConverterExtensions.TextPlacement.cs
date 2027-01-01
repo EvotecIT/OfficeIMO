@@ -16,11 +16,37 @@ public static partial class PowerPointOdpConverterExtensions {
         };
         // A text box that names no margins has PowerPoint's own.
         target.TextPadding = new OfficeInsets(Margin("lIns", 7.2), Margin("tIns", 3.6), Margin("rIns", 7.2), Margin("bIns", 3.6));
+        if (PowerPointEffectiveRunStyleResolver.ResolveBodyAttribute(source, "wrap") == "none") {
+            // PowerPoint reads the one and LibreOffice the other. The box then grows away from the side where the text starts.
+            target.WrapText = false;
+            target.AutoGrowWidth = true;
+            target.TextAreaAlignment = source.Paragraphs.FirstOrDefault() is { } first ? PowerPointEffectiveRunStyleResolver.ResolveParagraphFormatting(first, source).Alignment switch {
+                OfficeAlignment.Center => OfficeTextAreaAlignment.Center,
+                OfficeAlignment.Right => OfficeTextAreaAlignment.Right,
+                _ => OfficeTextAreaAlignment.Left
+            } : OfficeTextAreaAlignment.Left;
+        }
 
         OfficeLength Margin(string attribute, double standard) =>
             int.TryParse(PowerPointEffectiveRunStyleResolver.ResolveBodyAttribute(source, attribute), NumberStyles.Integer, CultureInfo.InvariantCulture, out int emus)
                 ? OfficeLength.Emus(Math.Max(0, emus)) : OfficeLength.Points(standard);
     }
+
+    /// <summary>
+    /// Reads how much smaller a box shows its text and its line spacing so that the text fits. ODP has no place for these
+    /// shares, and PowerPoint shows such text at its full size when it opens an ODP file.
+    /// </summary>
+    private static (double Text, double LineReduction) ReadShrinking(PowerPointTextBox? textBox) {
+        if (textBox == null || PowerPointEffectiveRunStyleResolver.ResolveAutoFit(textBox, out bool inherited) is var fit && !fit.Is(Drawing, "normAutofit")) return (1D, 0D);
+        PowerPointTextAutoFitOptions options = PowerPointTextAutoFitOptions.FromOpenXmlValues(fit.Int32Attribute("fontScale"), fit.Int32Attribute("lnSpcReduction"));
+        double reduction = (options.LineSpaceReductionPercent ?? 0D) / 100D;
+        double scale = options.FontScalePercent / 100D ?? (inherited ? 1D : PowerPointSlideImageRenderer.MeasureShrinkScale(textBox, reduction));
+        return (scale > 0D ? Math.Min(1D, scale) : 1D, reduction);
+    }
+
+    // PowerPoint shows shrunk text in whole points, with halves rounded up.
+    private static OfficeLength Shrink(OfficeLength size, double scale) =>
+        scale < 1D ? OfficeLength.Points(Math.Max(1D, Math.Floor(size.ToPoints() * scale + 0.5D + 1e-6D))) : size;
 
     private static void CopyTextPlacement(OdpShape source, PowerPointTextBox target) {
         switch (source.ReadGraphicProperty(OdfNamespaces.Draw + "textarea-vertical-align")) {
