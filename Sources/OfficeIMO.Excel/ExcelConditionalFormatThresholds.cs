@@ -113,38 +113,6 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        /// <summary>
-        /// Where the bar of a value starts and how long it is, as shares of the cell. Without negative values the bars run from the
-        /// least to the greatest length of the rule, which are 10 and 90 percent of the cell unless the rule states others.
-        /// </summary>
-        internal static (double StartRatio, double Ratio) GetDataBarGeometry(ExcelConditionalFormat rule, double value, double min, double max) {
-            if (max <= min) {
-                return (0D, 1D);
-            }
-
-            if (min < 0D && max > 0D) {
-                double range = max - min;
-                double zeroRatio = Math.Max(0D, Math.Min(1D, -min / range));
-                if (value >= 0D) {
-                    return (zeroRatio, Math.Max(0D, Math.Min(1D - zeroRatio, value / range)));
-                }
-
-                double ratio = Math.Max(0D, Math.Min(zeroRatio, -value / range));
-                return (zeroRatio - ratio, ratio);
-            }
-
-            if (max <= 0D) {
-                double maxMagnitude = Math.Max(Math.Abs(min), Math.Abs(max));
-                double ratio = maxMagnitude <= 0D ? 0D : Math.Max(0D, Math.Min(1D, Math.Abs(value) / maxMagnitude));
-                return (1D - ratio, ratio);
-            }
-
-            double positiveRatio = Math.Max(0D, Math.Min(1D, (value - min) / (max - min)));
-            double least = Math.Min(100U, rule.DataBarMinimumLength ?? Math.Min(10U, rule.DataBarMaximumLength ?? 10U)) / 100D;
-            double greatest = Math.Max(least, Math.Min(100U, rule.DataBarMaximumLength ?? 90U) / 100D);
-            return (0D, least + (greatest - least) * positiveRatio);
-        }
-
         private static double ResolveThresholdValue(
             ExcelConditionalFormatThreshold threshold,
             IReadOnlyList<double> values,
@@ -157,6 +125,11 @@ namespace OfficeIMO.Excel {
                     return min;
                 case ExcelConditionalFormatThresholdType.Maximum:
                     return max;
+                // The automatic limits of a data bar include zero.
+                case ExcelConditionalFormatThresholdType.AutoMinimum:
+                    return Math.Min(0D, min);
+                case ExcelConditionalFormatThresholdType.AutoMaximum:
+                    return Math.Max(0D, max);
                 case ExcelConditionalFormatThresholdType.Number:
                 case ExcelConditionalFormatThresholdType.Formula:
                     return TryParseThresholdNumber(threshold.Value, out double number) ? number : fallback;

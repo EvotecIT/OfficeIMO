@@ -85,6 +85,7 @@ namespace OfficeIMO.PowerPoint {
 
                 if (values.HasLegacySlideVisibility) NormalizePackageSlideVisibility(editable, values.MainPart);
                 OfficeOpenXmlChartWriter.RemoveRefusedBubbleElements(editable);
+                SeparateSharedObjects(editable);
 
                 EnsureApplicationProperty(application, "TotalTime", "0");
                 EnsureApplicationProperty(application, "Application", "Microsoft Office PowerPoint");

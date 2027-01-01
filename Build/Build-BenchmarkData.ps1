@@ -44,7 +44,7 @@ if (-not $Check) {
     $website = Join-Path $PSScriptRoot '../Website'
     Write-BenchmarkCatalog -Declarations $declarations -Path (Join-Path $website 'static/data/benchmarks/evidence/index.json')
 
-    $words = [ordered]@{ comparisons = [ordered]@{}; unpublished = [ordered]@{}; libraries = [ordered]@{}; versions = [ordered]@{} }
+    $words = [ordered]@{ comparisons = [ordered]@{}; unpublished = [ordered]@{}; libraries = [ordered]@{}; versions = [ordered]@{}; processors = [ordered]@{} }
     $runs = @(Get-BenchmarkRunFiles | Where-Object { $_.Data.entry.publish } | ForEach-Object { $_.Data.entry })
     $published = @($runs.comparisonId)
     # A library can be updated between two runs, so each run names the versions it measured.
@@ -57,6 +57,8 @@ if (-not $Check) {
             $versions[$library.id] = $package[0].version -eq 'runtime' ? ($run.provenance.runtime -replace ' \(.*$') : $package[0].version
         }
         $words.versions[$run.resultPath] = $versions
+        # Readers compare a result with their own computer, so every run also names its kind of processor.
+        $words.processors[$run.resultPath] = $run.environment.processArchitecture -eq 'Arm64' ? 'ARM' : ([string] $run.environment.processArchitecture).ToLowerInvariant()
     }
     foreach ($file in Get-BenchmarkComparisonFiles) {
         $words[($file.Id -cin $published) ? 'comparisons' : 'unpublished'][$file.Id] = $file.Data.page

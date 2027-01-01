@@ -30,8 +30,8 @@ internal sealed partial class HtmlCssPageRuleSet {
                 ? string.Empty : context.Margin.GetValue("text-align");
             if (context.Margin.IsResetValue("text-align")
                 || alignment.Length == 0 && context.Margin.IsInheritedValue("text-align") && !context.Margin.IsImplicitlyInheritedValue("text-align")
-                || alignment.Equals("start", StringComparison.OrdinalIgnoreCase)) alignment = "left";
-            else if (alignment.Equals("end", StringComparison.OrdinalIgnoreCase)) alignment = "right";
+                || alignment.Equals("start", StringComparison.OrdinalIgnoreCase)) alignment = margin.Direction == "rtl" ? "right" : "left";
+            else if (alignment.Equals("end", StringComparison.OrdinalIgnoreCase)) alignment = margin.Direction == "rtl" ? "left" : "right";
             // Unlike text-align, vertical-align is not implicitly inherited. Its
             // positional UA default applies until this generated context has a value.
             bool hasVerticalAlignment = context.Margin.HasCascadeState("vertical-align")

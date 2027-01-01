@@ -20,7 +20,7 @@ Columns:
 | Presentations | Yes | Yes | Yes | Yes | `PowerPointDocument.Create` with an optional theme or template, `Load`, `Save`, `SaveCopy`, `ToBytes`, synchronous and asynchronous. Unchanged presentations save without altering their parts. |
 | Slide size | Yes | Yes | Yes | Yes | `SlideSize` presets and custom sizes. Existing content isn't rescaled when the size changes. |
 | Add and remove slides | Yes | Yes | Yes | Yes | `AddSlide` by layout index, name or type; `RemoveSlide` also removes links that point to the slide. |
-| Duplicate and reorder slides | Yes | n/a | Yes | Yes | `DuplicateSlide`, `MoveSlide`; charts and their workbooks are copied with the slide. |
+| Duplicate and reorder slides | Yes | n/a | Yes | Yes | `DuplicateSlide`, `MoveSlide`; charts and their workbooks, SmartArt, embedded files and ink are copied with the slide, and with a shape or group copied by `Duplicate`. Saving separates objects that share a part. |
 | Hide slides | Yes | Yes | Yes | Yes | `Hidden`. |
 | Copy slides between presentations | Yes | n/a | Yes | Yes | `ImportSlide`, `AddSlides`, `ExportSlide`; a layout with no match in the target brings its master and theme along. |
 | Sections | Yes | Yes | Yes | Yes | `AddSection`, `RenameSection`, `RemoveSection`, `MoveSection`, `GetSections`; sections follow slide moves, and a removed section's slides join the neighbouring section unless they are deleted with it. |

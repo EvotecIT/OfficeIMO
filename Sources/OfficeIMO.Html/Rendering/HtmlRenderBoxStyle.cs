@@ -68,6 +68,8 @@ internal sealed class HtmlRenderBoxStyle {
     internal double? ExplicitWidth { get => _box.ExplicitWidth; set { if (!(SameValue(_box.ExplicitWidth, value))) MutableBox().ExplicitWidth = value; } }
     internal bool ExplicitWidthUsesPercentage { get => _box.ExplicitWidthUsesPercentage; set { if (!(_box.ExplicitWidthUsesPercentage == value)) MutableBox().ExplicitWidthUsesPercentage = value; } }
     internal double? ExplicitHeight { get => _box.ExplicitHeight; set { if (!(SameValue(_box.ExplicitHeight, value))) MutableBox().ExplicitHeight = value; } }
+    /// <summary>The legend in the top border of a fieldset, once the box has made room for it.</summary>
+    internal HtmlRenderFieldsetLegend? Legend { get => _box.Legend; set { if (!ReferenceEquals(_box.Legend, value)) MutableBox().Legend = value; } }
     // Flex layout assigned this height and already left room for the insets of a form control.
     internal bool ExplicitHeightIsAssigned { get => _box.ExplicitHeightIsAssigned; set { if (!(_box.ExplicitHeightIsAssigned == value)) MutableBox().ExplicitHeightIsAssigned = value; } }
     // Non-replaced inline/contents boxes carry their enclosing basis without
@@ -519,6 +521,7 @@ internal sealed class HtmlRenderBoxStyle {
         internal double? ExplicitWidth;
         internal bool ExplicitWidthUsesPercentage;
         internal double? ExplicitHeight;
+        internal HtmlRenderFieldsetLegend? Legend;
         internal bool ExplicitHeightIsAssigned;
         internal bool HasForwardedContainingHeight;
         internal double? ForwardedContainingHeight;
@@ -533,6 +536,7 @@ internal sealed class HtmlRenderBoxStyle {
             && SameValue(PaddingLeft, other.PaddingLeft) && TableCollapsedBorderInsets.Equals(other.TableCollapsedBorderInsets)
             && SameValue(ExplicitWidth, other.ExplicitWidth) && ExplicitWidthUsesPercentage == other.ExplicitWidthUsesPercentage
             && SameValue(ExplicitHeight, other.ExplicitHeight) && ExplicitHeightIsAssigned == other.ExplicitHeightIsAssigned
+            && ReferenceEquals(Legend, other.Legend)
             && HasForwardedContainingHeight == other.HasForwardedContainingHeight
             && SameValue(ForwardedContainingHeight, other.ForwardedContainingHeight)
             && AutoHeightLayoutStretch == other.AutoHeightLayoutStretch && BorderBox == other.BorderBox;

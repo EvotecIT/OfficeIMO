@@ -6,7 +6,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// <summary>Uses the same effective-provider admission as ordinary inline text.</summary>
     private bool UsesPageMarginInlineShaping(string text, HtmlCssPageMarginTemplate box) =>
         box.Font.Size > 0D && (_options.TextShapingProvider != null
-            || !box.Typography.TextFeatureSettings.IsDefault || OfficeManagedTextShaper.RequiresComplexLayout(text));
+            || !box.Typography.TextFeatureSettings.IsDefault || UsesPageMarginTextDetails(box.Typography) || OfficeManagedTextShaper.RequiresComplexLayout(text));
+
+    /// <summary>Gets whether the text needs more than the wrapping of plain lines that run from left to right.</summary>
+    private static bool UsesPageMarginTextDetails(HtmlRenderBoxStyle style) =>
+        style.LetterSpacing != 0D || style.WordSpacing != 0D || style.Direction == "rtl"
+        || style.WhiteSpaceCollapse != "preserve" || style.TextWrapStyle != "auto";
 
     /// <summary>
     /// Admits generated hard lines through Core, then lets the ordinary inline
@@ -18,6 +23,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
         CheckCancellation();
         string source = "@page @" + GetMarginBoxName(box.Position);
         ChargeLayoutOperations(text.Length, source + " text preparation");
+        if (box.Typography.WhiteSpaceCollapse != "preserve") {
+            style = box.Typography.Clone();
+            style.Alignment = box.Alignment;
+            style.SemanticRole = "page-margin";
+            if (!style.PreserveWhitespace) text = CollapsePageMarginSpaces(text, keepLineBreaks: style.PreserveLineBreaks);
+            ReportUnsupportedComplexTextShaping(text, null, style, source);
+            return ApplyScopedFontFallbacks(CreateAnonymousTextRuns(text, style, null, source).ToList());
+        }
         OfficeTextBlockLayout admitted = OfficeTextLayoutEngine.LayoutTextBlock(text, box.Font.Size,
             double.MaxValue, double.MaxValue, 1D, box.Font.Size, static (_, _) => 0D,
             wrap: true, forceSingleLine: false, shrinkToFit: false, overflowBehavior: OfficeTextOverflowBehavior.Clip);
@@ -43,6 +56,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // empty; ordinary inline flow otherwise drops a trailing empty line.
         sourceRuns.Add(new HtmlInlineRun("\u2028", style, null, source));
         return ApplyScopedFontFallbacks(sourceRuns);
+    }
+
+    /// <summary>Collapses spaces before the text is measured, so that its box fits the text that is painted.</summary>
+    private static string CollapsePageMarginSpaces(string text, bool keepLineBreaks) {
+        var collapsed = new System.Text.StringBuilder(text.Length);
+        foreach (char value in text) {
+            bool lineBreak = value is '\n' or '\r';
+            if (keepLineBreaks && lineBreak || !lineBreak && value is not (' ' or '\t' or '\f')) collapsed.Append(value);
+            else if (collapsed.Length > 0 && collapsed[collapsed.Length - 1] != ' ') collapsed.Append(' ');
+        }
+        return collapsed.ToString().TrimEnd(' ');
     }
 
     private PageMarginIntrinsicSize MeasurePageMarginShapedTextIntrinsics(string text, HtmlCssPageMarginTemplate box) {

@@ -73,7 +73,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             foreach (IElement child in container.Children) {
                 CheckCancellation();
                 ChargeLayoutOperation("column source positioned child");
-                if (ShouldSkipElement(child) || IsClosedDisclosureChild(child)) continue;
+                if (IsOutsideContentFlow(child) || IsClosedDisclosureChild(child)) continue;
                 HtmlRenderBoxStyle childStyle = ForwardContainingHeightBasis(child,
                     _styleResolver.Resolve(child, width, style), style);
                 if (childStyle.Display == "none") continue;

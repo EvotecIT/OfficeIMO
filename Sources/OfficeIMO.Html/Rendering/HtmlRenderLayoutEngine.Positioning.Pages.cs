@@ -34,10 +34,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         ICollection<HtmlRenderVisual> visuals, ICollection<HtmlCssRunningStringAssignment> runningStringAssignments) {
         IElement? previous = _paintedColumns;
         _paintedColumns = columns;
+        double height = Math.Max(0.01D, boxHeight - style.BorderTopWidth - style.BorderBottomWidth);
+        double top = style.MarginTop + style.BorderTopWidth;
+        StartBelowLegend(style, ref height, ref top);
         try {
             AppendLocalPositionedVisuals(columns, Math.Max(1D, boxWidth - style.BorderLeftWidth - style.BorderRightWidth),
-                Math.Max(0.01D, boxHeight - style.BorderTopWidth - style.BorderBottomWidth),
-                style.MarginLeft + style.BorderLeftWidth, style.MarginTop + style.BorderTopWidth, band, visuals, runningStringAssignments);
+                height, style.MarginLeft + style.BorderLeftWidth, top, band, visuals, runningStringAssignments);
         } finally {
             _paintedColumns = previous;
         }

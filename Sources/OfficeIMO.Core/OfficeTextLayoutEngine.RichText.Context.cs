@@ -46,17 +46,18 @@ internal static partial class OfficeTextLayoutEngine {
                 from = end;
                 if (end == partEnd) { index++; partStart = partEnd; }
             }
-            yield return parts.Count == 1 ? parts[0] : RichTextToken.CreateWord(parts.ToArray());
+            yield return (parts.Count == 1 ? parts[0] : RichTextToken.CreateWord(parts.ToArray())) with { EndsInsideWord = to < text.Length };
             parts.Clear();
         }
     }
 
-    /// <summary>How far a comma or full stop at the end of a word that otherwise fits reaches over the end of the line, or zero.</summary>
+    /// <summary>How far a comma, full stop or hyphen at the end of a word that otherwise fits reaches over the end of the line, or zero.</summary>
     private static double ResolveHangingAdvance(RichTextLineBuilder builder, RichTextToken token, double widthAfter, double availableWidth, OfficeRichTextMeasurement measure) {
-        if (!measure.HangsPunctuation || widthAfter <= availableWidth || token.Text.Length == 0) return 0D;
+        if (widthAfter <= availableWidth || token.Text.Length == 0) return 0D;
         char mark = token.Text[token.Text.Length - 1], before = token.Text.Length > 1 ? token.Text[token.Text.Length - 2] : builder.LastCharacter;
-        if (mark is not ('\u3001' or '\u3002' or '\uFF0C' or '\uFF0E' or ',' or '.')) return 0D;
-        if (!OfficeUnicodeTextData.IsEastAsianWide(before) && !char.IsLowSurrogate(before)) return 0D;
+        bool hyphen = mark == '-' && measure.HangingHyphens && token.EndsInsideWord;
+        if (!hyphen && (!measure.HangsPunctuation || mark is not ('\u3001' or '\u3002' or '\uFF0C' or '\uFF0E' or ',' or '.')
+            || !OfficeUnicodeTextData.IsEastAsianWide(before) && !char.IsLowSurrogate(before))) return 0D;
         double own = measure.Measure(mark.ToString(), token.Parts == null ? token.Run : token.Parts[token.Parts.Count - 1].Run);
         return widthAfter - own <= availableWidth + 0.000001D ? widthAfter - availableWidth : 0D;
     }

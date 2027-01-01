@@ -90,6 +90,12 @@ internal readonly record struct PdfScriptLineBox(double FontSize, double Rise) {
     /// <summary>How far an effect of the text makes the font's line box reach down.</summary>
     internal double EffectBelow { get; init; }
 
+    /// <summary>The least room of the line above its baseline, for text without a stated line spacing.</summary>
+    internal double LineAbove { get; init; }
+
+    /// <summary>The least room of the line below its baseline, for text without a stated line spacing.</summary>
+    internal double LineBelow { get; init; }
+
     /// <summary>Whether the line box leaves out the leading an East Asian font adds.</summary>
     internal bool OmitsEastAsianLeading { get; init; }
 

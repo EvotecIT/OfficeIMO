@@ -10,6 +10,10 @@ internal sealed partial class HtmlRenderStyleResolver {
             return element.GetAttribute("mathvariant") == "normal" && !computed.IsOriginRevertedValue("text-transform")
                 ? "none" : "math-auto";
         }
+        return ResolveInheritedTextTransform(computed, inherited);
+    }
+
+    private static string ResolveInheritedTextTransform(HtmlComputedStyle computed, string inherited) {
         if (computed.IsResetValue("text-transform")) return "none";
         if (computed.IsInheritedValue("text-transform")) return inherited;
         string value = computed.GetValue("text-transform");
