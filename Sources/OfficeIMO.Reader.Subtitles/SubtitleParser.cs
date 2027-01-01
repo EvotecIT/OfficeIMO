@@ -12,6 +12,7 @@ internal static class SubtitleParser {
         string[] lines = normalized.Split('\n');
         bool isSrtSource = string.Equals(Path.GetExtension(sourceName), ".srt", StringComparison.OrdinalIgnoreCase);
         bool webVtt = !isSrtSource && lines.Length > 0 && IsWebVttSignature(lines[0]);
+        bool isSubRip = !webVtt;
         var cues = new List<SubtitleCue>(Math.Min(lines.Length / 3, options.MaxCues));
         var warnings = new List<string>();
         int index = webVtt ? SkipWebVttHeader(lines) : 0;
@@ -54,6 +55,15 @@ internal static class SubtitleParser {
                 if (text.Length > 0) text.AppendLine();
                 text.Append(lines[index]);
                 index++;
+            }
+            // SubRip has no rule for a blank line inside a cue. A block without a time belongs to the cue before it.
+            while (isSubRip && FindContinuation(lines, index, out int continuation, out int next)) {
+                if (text.Length > 0) text.AppendLine().AppendLine();
+                for (int line = continuation; line < next; line++) {
+                    if (line > continuation) text.AppendLine();
+                    text.Append(lines[line]);
+                }
+                index = next;
             }
             string cueText = text.ToString().Trim();
             if (options.StripCueMarkup) cueText = StripMarkup(cueText);
@@ -108,6 +118,23 @@ internal static class SubtitleParser {
              value.StartsWith("NOTE", StringComparison.Ordinal) &&
              char.IsWhiteSpace(value["NOTE".Length]));
     }
+
+    /// <summary>Finds the text after a blank line that belongs to the cue before it: every line up to the next cue.</summary>
+    private static bool FindContinuation(string[] lines, int index, out int start, out int end) {
+        start = index;
+        while (start < lines.Length && string.IsNullOrWhiteSpace(lines[start])) start++;
+        end = start;
+        while (end < lines.Length && !string.IsNullOrWhiteSpace(lines[end]) && !lines[end].Contains("-->", StringComparison.Ordinal)) end++;
+        if (end < lines.Length && !string.IsNullOrWhiteSpace(lines[end])) {
+            // The line before a time is the cue's name when it is a number or the only line.
+            if (end > start && (end == start + 1 || IsNumber(lines[end - 1]))) end--;
+        } else if (end == start + 1 && IsNumber(lines[start])) {
+            return false;
+        }
+        return end > start;
+    }
+
+    private static bool IsNumber(string value) => long.TryParse(value.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out _);
 
     private static int SkipBlock(string[] lines, int index) {
         while (index < lines.Length && !string.IsNullOrWhiteSpace(lines[index])) index++;

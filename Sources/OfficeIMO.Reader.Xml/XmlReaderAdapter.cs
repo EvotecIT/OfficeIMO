@@ -175,6 +175,9 @@ internal static partial class XmlReaderAdapter {
         private int _count4;
         private Dictionary<XName, int>? _overflow;
 
+        /// <summary>Whether any name has been counted.</summary>
+        internal readonly bool HasAny => _name1 != null;
+
         public int Next(XName name) {
             if (_name1 == name) return ++_count1;
             if (_name2 == name) return ++_count2;

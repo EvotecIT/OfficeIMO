@@ -17,6 +17,17 @@ public class PowerPointLegacyPptEditOfficeFilesTests {
     private const ushort Document = 0x03E8;
     private const ushort Slide = 0x03EE;
 
+    // PowerPoint 2007 and later store their own theme in such a record.
+    [Fact]
+    public void ARecordThatHoldsAPackageIsNotReadAsRecords() {
+        byte[] theme = { 0x0F, 0, 0x0E, 0x04, 8, 0, 0, 0, (byte)'P', (byte)'K', 3, 4, 0x14, 0, 6, 0 };
+
+        LegacyPptRecord record = LegacyPptRecordReader.ReadSingle(theme, 0, new LegacyPptImportOptions());
+
+        Assert.Empty(record.Children);
+        Assert.Equal(8, record.PayloadLength);
+    }
+
     private static readonly string[] Desktop = { "DesktopLegacyOracle", "Workshop.ppt" };
     private static readonly string[] Extended = { "ExtendedDesktopLegacy", "FieldGuide.ppt" };
     private static readonly string[] Basic = { "LegacyPptCorpus", "BasicPowerPoint.ppt" };

@@ -46,7 +46,8 @@ public sealed class ReaderSplitContentTests {
     [InlineData("<v>AB<!-- note -->CD</v>", "ABCD")]
     [InlineData("<v>AB<?target data?>CD</v>", "ABCD")]
     [InlineData("<v>one <![CDATA[two]]></v>", "one two")]
-    [InlineData("<v>before<b>bold</b>after</v>", "before after")]
+    [InlineData("<v>before<b>bold</b>AB<!-- note -->CD</v>", "before")]
+    [InlineData("<v>A<b>bold</b>AB<!-- note -->CD</v>", "ABCD")]
     public void AdjacentXmlTextIsJoinedAsWritten(string xml, string expected) {
         // The limit is the exact length of the longest value, so only real characters may count.
         var options = new ReaderXmlOptions { MaxScalarLength = expected.Length };

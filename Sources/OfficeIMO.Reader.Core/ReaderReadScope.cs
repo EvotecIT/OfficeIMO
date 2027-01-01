@@ -30,7 +30,11 @@ internal sealed class ReaderReadScope : IDisposable {
         _nested = nestedResults ?? new List<OfficeDocumentNestedResult>();
         if (activate) { _previous = Active.Value; Active.Value = this; }
     }
-    internal static ReaderReadScope Enter(ReaderOptions? options, bool nested = false, bool captureDiagnostics = false) {
+    /// <param name="options">The options of the read.</param>
+    /// <param name="nested">Whether the read is one level below the current one.</param>
+    /// <param name="captureDiagnostics">Whether the scope collects diagnostics recorded outside a result.</param>
+    /// <param name="full">Reads everything, even when the current read asked for less.</param>
+    internal static ReaderReadScope Enter(ReaderOptions? options, bool nested = false, bool captureDiagnostics = false, bool full = false) {
         var previous = Current;
         var budget = previous?.Budget ?? CreateBudget(options);
         int depth = (previous?.Depth ?? 0) + (nested ? 1 : 0);
@@ -39,7 +43,7 @@ internal sealed class ReaderReadScope : IDisposable {
             && Interlocked.Increment(ref previous._deepDocuments[0]) > DefaultMaxDeepDocuments)
             throw ReaderLimit.Exceeded(nameof(ReaderResourceLimits.MaxNestedDocuments), DefaultMaxDeepDocuments);
         return new ReaderReadScope(budget, depth, activate: true,
-            projection: ResolveProjection(options), captureDiagnostics: captureDiagnostics);
+            projection: full ? ReaderProjection.Full : ResolveProjection(options), captureDiagnostics: captureDiagnostics);
     }
     internal static ReaderReadScope CreateDetached(ReaderOptions? options) => new ReaderReadScope(
         Current?.Budget ?? CreateBudget(options),

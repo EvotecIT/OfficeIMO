@@ -55,12 +55,14 @@ public static class ReaderNestedContent {
         return ReadDocumentInContainer(stream, sourceName, sourceName, options, cancellationToken);
     }
 
+    // With record the containing read lists the result in NestedDocuments. Content the caller puts into its own text is not
+    // listed, and is read in full, because some handlers make no smaller result.
     internal static OfficeDocumentReadResult ReadDocumentInContainer(Stream stream, string sourceName, string containerPath,
-        ReaderOptions? options, CancellationToken cancellationToken) {
+        ReaderOptions? options, CancellationToken cancellationToken, bool record = true) {
         ArgumentNullException.ThrowIfNull(stream);
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceName);
         OfficeDocumentReadResult result;
-        using (ReaderReadScope.Enter(options, nested: true)) {
+        using (ReaderReadScope.Enter(options, nested: true, full: !record)) {
             var budget = ReaderReadScope.Current?.Budget;
             Stream input = stream;
             bool ownsInput = false;
@@ -79,7 +81,7 @@ public static class ReaderNestedContent {
                 throw nested;
             } finally { if (ownsInput) input.Dispose(); }
         }
-        ReaderReadScope.RecordNested(containerPath, result);
+        if (record) ReaderReadScope.RecordNested(containerPath, result);
         return result;
     }
 

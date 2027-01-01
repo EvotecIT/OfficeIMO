@@ -114,6 +114,35 @@ internal static class WordHyperlinkField {
         return part.AddHyperlinkRelationship(address, isExternal: true);
     }
 
+    /// <summary>The address and bookmark of a HYPERLINK instruction, or null for another field or a link without a target.</summary>
+    internal static (string? Uri, string? Anchor)? ReadTarget(string? instruction) {
+        if (instruction == null || instruction.IndexOf(FieldName, StringComparison.OrdinalIgnoreCase) < 0 ||
+            !TryReadInstruction(instruction, out string? address, out Dictionary<char, string> switches)) return null;
+        switches.TryGetValue('l', out string? anchor);
+        return string.IsNullOrWhiteSpace(address) && string.IsNullOrWhiteSpace(anchor) ? null : (address, anchor);
+    }
+
+    /// <summary>Reads the target of the complex field that starts at <paramref name="begin"/>. Word keeps a link's instruction
+    /// in the paragraph where the field starts.</summary>
+    internal static (string? Uri, string? Anchor)? ReadTarget(OfficeXmlNode begin) {
+        OfficeXmlNode paragraph = begin.Ancestor(W, "p");
+        if (paragraph.IsNone) return null;
+        var instruction = new StringBuilder();
+        int depth = 0;
+        foreach (OfficeXmlNode node in WordFieldInventory.EnumerateFieldContent(paragraph)) {
+            if (depth == 0 && node != begin) continue;
+            if (node.Is(W, "fldChar")) {
+                string? kind = node.Attribute(W, "fldCharType");
+                if (kind == "begin") depth++;
+                else if (depth == 1) break;
+                else if (kind == "end") depth--;
+            } else if (depth == 1 && node.Is(W, "instrText")) {
+                instruction.Append(node.InnerText);
+            }
+        }
+        return ReadTarget(instruction.ToString());
+    }
+
     private static bool TryReadInstruction(string instruction, out string? address, out Dictionary<char, string> switches) {
         address = null;
         switches = new Dictionary<char, string>();

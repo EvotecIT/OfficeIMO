@@ -123,6 +123,19 @@ namespace OfficeIMO.Word {
         public int Order { get; internal set; }
     }
 
+    /// <summary>A file of another format that Word shows in place (<c>w:altChunk</c>). Only the Reader's inspection lists it.</summary>
+    internal sealed class WordEmbeddedDocumentInfo : WordBlockInfo {
+        private readonly Func<WordEmbeddedDocument> _open;
+
+        internal WordEmbeddedDocumentInfo(Func<WordEmbeddedDocument> open) : base("embedded-document") => _open = open;
+
+        /// <summary>Resolves the part that holds the file. Fails when the part is missing.</summary>
+        internal WordEmbeddedDocument Open() => _open();
+
+        /// <summary>The text a reader found in the file.</summary>
+        internal string Text { get; set; } = string.Empty;
+    }
+
     /// <summary>Text, formatting, list, border, bookmark, and pagination state for one paragraph.</summary>
     public sealed class WordParagraphInfo : WordBlockInfo {
         /// <summary>The markup of the paragraph, for a converter.</summary>
