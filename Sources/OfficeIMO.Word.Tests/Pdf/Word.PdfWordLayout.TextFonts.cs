@@ -21,4 +21,17 @@ public sealed partial class WordPdfWordLayoutTests {
         using PdfPigDocument pdf = Export(document);
         Assert.StartsWith(font, FontOf(pdf, shown), StringComparison.Ordinal);
     }
+
+    // Columns end level before a section that goes on along the page, whatever margins it has.
+    [Theory]
+    [InlineData(720)]
+    [InlineData(1440)]
+    public void SaveAsPdf_ColumnsEndLevelBeforeASectionWithOtherMargins(int margin) {
+        string body = ColumnSection(string.Concat(new[] { "ONE", "TWO", "THREE" }.Select(text => Exact(text, 20D))), "<w:cols w:num=\"2\" w:space=\"400\"/>");
+        int last = body.LastIndexOf("w:left=\"720\"", StringComparison.Ordinal);
+        using PdfPigDocument pdf = Render(body.Substring(0, last) + "w:left=\"" + margin + "\"" + body.Substring(last + 12));
+        Assert.Equal(Baseline(pdf, "ONE"), Baseline(pdf, "THREE"), 0.1D);
+        Assert.Equal(Baseline(pdf, "TWO"), Baseline(pdf, "LAST"), 0.1D);
+        Assert.Equal(20D, Baseline(pdf, "LAST") - Baseline(pdf, "AFTER"), 0.1D);
+    }
 }

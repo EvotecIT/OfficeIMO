@@ -344,10 +344,10 @@ namespace OfficeIMO.Word.Pdf {
                             headingDestinations,
                             nativeDefaults,
                             nativeFontMap,
-                            // A following section that only changes borders, alignment or line numbers still ends the columns level.
-                            balanceColumns: currentSectionIndex + 1 < sectionGroupEnd || sectionGroupEnd < sections.Count &&
-                                !NativeSectionDecorationsEquivalent(section, sections[sectionGroupEnd]) &&
-                                CanMergeNativeContinuousSection(section, sections[sectionGroupEnd], options, listMarkers, canContinueRunningStories),
+                            // Word ends columns level before any section that goes on along the page, also one with other margins or headers.
+                            balanceColumns: currentSectionIndex + 1 < sections.Count &&
+                                sections[currentSectionIndex + 1].BreakType == WordSectionBreakType.Continuous &&
+                                NativePageSizesEquivalent(GetNativePageSize(section, options), GetNativePageSize(sections[currentSectionIndex + 1], options)),
                             // A continuous column section below earlier text starts a fresh column
                             // frame, but Word collapses its first paragraph with the text above.
                             preserveSpacingBefore: true,
