@@ -32,7 +32,7 @@ internal static partial class PdfWriter {
     // Hyphenation, the run's own line-break rules and the marks on its first and last piece need the general wrapper once a line ends.
     private static bool WrapsAtSpacesAndHyphens(PdfTextRun run, double maxWidthPts, double? firstLineWidthPts, PdfCreateOptions? options) =>
         (firstLineWidthPts == null || firstLineWidthPts == maxWidthPts) && options?.TextHyphenationCallbackSnapshot == null &&
-        run.Hyphenation == null && run.LineBreakRules == null && run.Embedding == null && !run.IsLabel && run.LayoutAnchor == null &&
+        run.Hyphenation == null && run.LineBreakRules is null or { OnlyDashes: true } && run.Embedding == null && !run.IsLabel && run.LayoutAnchor == null &&
         run.Text!.IndexOf(PdfTextLineBreakRules.OptionalHyphen) < 0;
 
     // Plain words separated by single spaces.
@@ -85,7 +85,7 @@ internal static partial class PdfWriter {
         double runFontSize = (run.FontSize?.ToPoints()) ?? fontSize;
         decorationTextRise += ResolveFontLineAlignmentRise(font, namedFont, decorationFontSize, options, null);
         bool contributesDescent = run.ContributesLineBoxDescent;
-        GetRichRunLineMetrics(font, namedFont, runFontSize, baseline, options, null, out double runAscent, out double runDescent);
+        GetRichRunLineMetrics(font, namedFont, runFontSize, baseline, options, null, out double runAscent, out double runDescent, run.ScriptLineBox);
         if (!contributesDescent) runDescent = 0D;
 
         bool mayWrap = WrapsAtSpacesAndHyphens(run, maxWidthPts, firstLineWidthPts, options);
@@ -117,7 +117,7 @@ internal static partial class PdfWriter {
                 if (!mayWrap || lines.Count >= MaximumTextLayoutLines) return false;
                 cancellationToken.ThrowIfCancellationRequested();
                 if (token.Length > 1 && options?.SplitWordsAtLineEnd != false && !IsUnbreakableWord(token) &&
-                    TrySplitPlainWord(token, currentMaxWidth + RichTextWidthTolerance - lineWidth - spaceWidth, options, font, namedFont,
+                    TrySplitPlainWord(token, currentMaxWidth + RichTextWidthTolerance - lineWidth - spaceWidth, options, run.LineBreakRules, font, namedFont,
                         runFontSize, baseline, featureSettings, horizontalTextScaling, characterSpacing, cancellationToken,
                         out string head, out double headWidth, out int consumed)) {
                     AddWord(head, headWidth);
@@ -192,10 +192,10 @@ internal static partial class PdfWriter {
         return true;
     }
 
-    private static bool TrySplitPlainWord(string word, double available, PdfCreateOptions? options, PdfStandardFont font, PdfNamedFontFace? namedFont,
+    private static bool TrySplitPlainWord(string word, double available, PdfCreateOptions? options, PdfTextLineBreakRules? rules, PdfStandardFont font, PdfNamedFontFace? namedFont,
         double fontSize, OfficeTextBaseline baseline, OfficeIMO.Drawing.OfficeTextFeatureSettings featureSettings, double horizontalTextScaling, double characterSpacing,
         System.Threading.CancellationToken cancellationToken, out string head, out double headWidth, out int consumed) =>
         TrySplitTokenAtLineEnd(word, available, options, dashBreaksOnly: false,
             part => MeasureRichText(part, font, namedFont, fontSize, baseline, options, featureSettings, horizontalTextScaling, characterSpacing),
-            out head, out headWidth, out consumed, out _, cancellationToken: cancellationToken);
+            out head, out headWidth, out consumed, out _, rules: rules, cancellationToken: cancellationToken);
 }

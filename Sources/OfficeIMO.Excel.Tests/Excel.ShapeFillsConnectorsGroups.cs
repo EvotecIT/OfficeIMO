@@ -745,10 +745,11 @@ public sealed class ExcelShapeFillConnectorGroupTests {
         var background = boxes.First(box => box.Green == 0xFF && Math.Abs(box.Box.Height / panel.Height - 2D / 3D) < 0.02D).Box;
         Assert.Equal(40D / 300D, (panel.Top - background.Top) / panel.Height, 2);
 
-        if (!absolute) return;
-        // The chart starts at the end of row 7, which counts as row 8 when rows are rounded to whole pixels.
-        document.Sheets[0].PageSetup.PrintArea = "A7:P7";
+        // The chart starts at the end of row 7, which counts as row 8 when rows are rounded to whole pixels. The cell that anchors the
+        // group can lie outside the print area.
+        document.Sheets[0].PageSetup.PrintArea = absolute ? "A7:P7" : "B3:P25";
         using var area = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf(new ExcelPdfExportOptions()).ToBytes());
+        Assert.Equal(!absolute, area.GetPages().SelectMany(shown => shown.Paths).Any(path => path.IsFilled && path.FillColor != null && (int)Math.Round((double)path.FillColor.ToRGBValues().g * 255D) == 0x38));
         Assert.Contains("NESTED", string.Concat(area.GetPages().SelectMany(shown => shown.Letters).Select(letter => letter.Value)));
     }
 }

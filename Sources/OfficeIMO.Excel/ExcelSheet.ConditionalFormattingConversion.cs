@@ -14,6 +14,50 @@ namespace OfficeIMO.Excel {
             return null;
         }
 
+        /// <summary>
+        /// The rules as they are drawn: a data bar whose further settings are kept in an Office 2010 rule becomes that rule, at the
+        /// place and with the priority of the ordinary one, and the colors of data bars from the theme or the palette are resolved.
+        /// </summary>
+        internal IReadOnlyList<ExcelConditionalFormat> GetDrawnConditionalFormattingRules(string? range = null) {
+            IReadOnlyList<ExcelConditionalFormat> rules = GetConditionalFormattingRules(range);
+            var extensions = new Dictionary<string, ExcelConditionalFormat>(StringComparer.OrdinalIgnoreCase);
+            foreach (ExcelConditionalFormat rule in rules) {
+                if (rule.Type != ExcelConditionalFormatType.DataBar) continue;
+                ResolveDataBarColors(rule);
+                if (rule.Source == ExcelConditionalFormattingSource.Office2010Extension && rule.ExtensionId is { } id) extensions[id] = rule;
+            }
+            if (extensions.Count == 0) return rules;
+
+            var drawn = new List<ExcelConditionalFormat>(rules.Count);
+            var joined = new HashSet<ExcelConditionalFormat>();
+            foreach (ExcelConditionalFormat rule in rules) {
+                if (rule.Type == ExcelConditionalFormatType.DataBar && rule.Source != ExcelConditionalFormattingSource.Office2010Extension
+                    && ReadConditionalFormattingLink(rule) is { } link && extensions.TryGetValue(link, out ExcelConditionalFormat? extension)
+                    && joined.Add(extension)) {
+                    extension.Priority = rule.Priority;
+                    extension.DataBarColor ??= rule.DataBarColor;
+                    extension.DataBarShowValue &= rule.DataBarShowValue;
+                    drawn.Add(extension);
+                } else {
+                    drawn.Add(rule);
+                }
+            }
+            // The extensions follow the ordinary rules of a sheet, so those that took a place are left out there.
+            var placed = new HashSet<ExcelConditionalFormat>();
+            drawn.RemoveAll(rule => joined.Contains(rule) && !placed.Add(rule));
+            return drawn;
+        }
+
+        private void ResolveDataBarColors(ExcelConditionalFormat rule) {
+            IReadOnlyDictionary<string, IReadOnlyList<OfficeColor?>> colors = ResolveConditionalFormattingColors(rule);
+            OfficeColor? Find(string name) => colors.TryGetValue(name, out IReadOnlyList<OfficeColor?>? found) ? found[0] : null;
+            rule.DataBarColor ??= Find(rule.Source == ExcelConditionalFormattingSource.Office2010Extension ? "fillColor" : "color");
+            rule.DataBarBorderColor ??= Find("borderColor");
+            rule.DataBarNegativeColor ??= Find("negativeFillColor");
+            rule.DataBarNegativeBorderColor ??= Find("negativeBorderColor");
+            rule.DataBarAxisColor ??= Find("axisColor");
+        }
+
         /// <summary>The colors that a color scale or data bar of this sheet shows, with those of the theme and the palette resolved.</summary>
         internal IReadOnlyDictionary<string, IReadOnlyList<OfficeColor?>> ResolveConditionalFormattingColors(ExcelConditionalFormat rule) {
             ExcelPartRef workbook = ExcelPartRef.Workbook(_excelDocument);
