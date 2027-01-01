@@ -331,9 +331,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private double ResolveColumnFlexBasis(FlexItem item, double heightReference, bool hasDefiniteHeight) {
         string basis = item.Style.FlexBasis;
         double measuredHeight = item.Block!.UnfragmentedHeight ?? item.Block.Height;
-        if (basis == "auto" || !hasDefiniteHeight && basis.IndexOf('%') >= 0) return measuredHeight;
+        if (basis is "stretch" or "-webkit-fill-available") return hasDefiniteHeight ? heightReference : measuredHeight;
+        if (basis == "auto" || !hasDefiniteHeight && basis.IndexOf('%') >= 0
+            || IsContentFlexBasis(basis) && !HasAuthoredHeight(item.Style)) return measuredHeight;
         if (TryResolveLength(basis, heightReference, item.Style, out double resolved)) {
-            double boxBasis = Math.Max(0D, resolved) + (item.Style.BorderBox ? 0D : item.Style.VerticalInsets);
+            double boxBasis = Math.Max(0D, resolved) + (item.Style.BorderBox ? 0D : ResolveFlexItemInsetStyle(item, item.Style).VerticalInsets);
             return boxBasis + item.Style.MarginTop + item.Style.MarginBottom;
         }
 
@@ -351,12 +353,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
         item.Style = style;
     }
 
-    private static void ApplyColumnFlexMainSize(FlexItem item) {
+    private void ApplyColumnFlexMainSize(FlexItem item) {
         HtmlRenderBoxStyle style = item.Style.Clone();
         double targetBoxHeight = Math.Max(0.01D, item.MainSize - style.MarginTop - style.MarginBottom);
         style.ExplicitHeight = style.BorderBox
             ? targetBoxHeight
-            : Math.Max(0.01D, targetBoxHeight - style.VerticalInsets);
+            : Math.Max(0.01D, targetBoxHeight - ResolveFlexItemInsetStyle(item, style).VerticalInsets);
+        style.ExplicitHeightIsAssigned = true;
         item.Style = style;
     }
 

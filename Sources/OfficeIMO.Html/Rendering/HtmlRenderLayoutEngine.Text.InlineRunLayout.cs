@@ -282,7 +282,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     && AllowsEmergencyTokenBreak(run.Style)
                     && (InlineLine.PreviewEmptyLineAdvance(run, measured) > line.ResolveAvailableWidth(width) + 0.0001D
                         || breakAllIntoRemainingSpace || continuationNeedsEmergencyBreak)) {
-                    if (followsCollapsibleSpace && line.HasFlowContent && run.Style.WordBreak != "break-all") {
+                    // An overlong word moves to its own line first, also after preserved spaces.
+                    if ((followsCollapsibleSpace || canBreakBefore) && line.HasFlowContent && run.Style.WordBreak != "break-all") {
                         TrimTrailingWhitespace(line);
                         lineAdmission.Add(line);
                         line = new InlineLine();

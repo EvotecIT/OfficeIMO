@@ -62,8 +62,8 @@ public sealed partial class HtmlRenderingTests {
     [Fact]
     public void HtmlTables_FlexAutomaticMinimumIncludesEverySourceColumn() {
         const string html = "<style>body{margin:0;font:10px Arial}table{margin:0;border-collapse:collapse;background:#eee}"
-            + "td{width:90px;padding:0}</style><div style='display:flex;width:200px'>"
-            + "<table id='columns'><tr><td>A</td><td>B</td></tr></table>"
+            + "td{padding:0}td div{width:90px}</style><div style='display:flex;width:200px'>"
+            + "<table id='columns'><tr><td><div>A</div></td><td><div>B</div></td></tr></table>"
             + "<div id='neighbor' style='flex:0 0 80px;height:20px;background:blue'></div></div>";
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, InvoiceTableOptions(300D));
         HtmlRenderShape table = FindFlexShape(rendered, "table#columns");

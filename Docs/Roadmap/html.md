@@ -12,9 +12,7 @@ OfficeIMO renders HTML, MHTML and site bundles to PDF, images and Office formats
 
 ## Sizing and text layout
 
-- **Stretch sizes**: Support `stretch` and `-webkit-fill-available` widths, heights and limits. Resolve `min-content`, `max-content` and `fit-content` also for generated boxes, boxes with a `column-width` and heights in vertical text, and as `flex-basis`.
-- **Narrow boxes in right-to-left blocks**: Place a block, table, flex or grid box that is narrower than its right-to-left container at the right edge, as browsers do.
-- **Table cell widths**: Wrap the text of a cell whose `width` is narrower than it, and give the space left to the columns without a width, as browsers do.
+- **Content sizes in more boxes**: Resolve `min-content`, `max-content` and `fit-content` also for heights of generated boxes, boxes with a `column-width` and heights in vertical text, and as `flex-basis` of a column item with a height. Fit a box with `width: stretch` beside a float.
 - **Decorated inline text**: Place padding, borders and font boxes of inline text correctly in vertical text, around generated leaders, in lines that mix fonts or hold inline blocks in another font, and beside boxes in right-to-left lines whose text is all left-to-right.
 - **Positioned content in split vertical text**: Place an absolutely positioned child without insets at its position in the text when a block splits the vertical inline element around it.
 - **First lines and floats**: Keep the exact words in `::first-line` when a float has to wait below the first line, and in blocks whose first line belongs to a nested block. Style the first line only once when a paragraph continues on a page of another width.
@@ -28,7 +26,7 @@ OfficeIMO renders HTML, MHTML and site bundles to PDF, images and Office formats
 
 - **Memory of very long tables**: Release the parsed document and its styles in blocks of rows too, which are now most of what a PDF of 100,000 rows holds during layout.
 - **Fieldset legends**: Draw the legend of a fieldset in its top border, with the two-tone border that browsers use.
-- **Page-margin boxes**: Support vertical writing, functional `fit-content()`, rounded corners, stacking order and more border styles in page headers and footers. Compare sizing under tight limits and tiled images with browsers.
+- **Text details in page headers**: Support `letter-spacing`, `white-space`, `text-transform` and `direction` in page-margin boxes, which use the defaults today.
 - **Columns on changing pages**: Keep content in order and in place in columns beside floats and tables, with tall notes and figures, or across pages of different sizes.
 - **Long positioned boxes in columns**: Repeat table headers and follow page breaks in positioned boxes that continue through the columns around them, and continue such boxes in columns with a fixed height.
 

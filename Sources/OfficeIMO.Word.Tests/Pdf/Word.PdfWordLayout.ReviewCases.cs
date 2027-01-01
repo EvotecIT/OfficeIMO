@@ -345,6 +345,21 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(degrees == 0 ? 0D : 45D, Math.Atan2(up, across) * 180D / Math.PI, 1);
     }
 
+    // Lines of watermark text are centered over each other. The widest fills the width of the shape, and all of them share its height.
+    [Fact]
+    public void SaveAsPdf_LinesOfAWatermarkShareItsShape() {
+        using PdfPigDocument pdf = Render(Exact("BODY", 20D), "<w:p><w:r><w:pict><v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" id=\"PowerPlusWaterMarkObject1\" type=\"#_x0000_t136\" " +
+            "style=\"position:absolute;width:400pt;height:200pt;z-index:-251658752;mso-position-horizontal:center;mso-position-horizontal-relative:page;mso-position-vertical:center;mso-position-vertical-relative:page\" " +
+            "fillcolor=\"silver\" stroked=\"f\"><v:textpath style=\"font-family:&quot;Arial&quot;;font-size:1pt\" string=\"TOP&#xA;WIDER\"/></v:shape></w:pict></w:r></w:p>");
+        var letters = pdf.GetPage(1).Letters.Where(letter => letter.PointSize > 50D).ToList();
+        Assert.Equal("TOPWIDER", string.Concat(letters.Select(letter => letter.Value)));
+        double middle = pdf.GetPage(1).Width / 2D, center = pdf.GetPage(1).Height / 2D;
+        Assert.Equal(400D, letters[7].EndBaseLine.X - letters[3].StartBaseLine.X, 0);
+        Assert.Equal(middle, (letters[0].StartBaseLine.X + letters[2].EndBaseLine.X) / 2D, 0);
+        Assert.InRange(letters[3].StartBaseLine.Y, center - 90D, center - 70D);
+        Assert.InRange(letters[0].StartBaseLine.Y - letters[3].StartBaseLine.Y, 95D, 115D);
+    }
+
     [Theory]
     [InlineData("page", 306D)]
     [InlineData("margin", 342D)]

@@ -251,8 +251,8 @@ public static partial class PdfPowerPointConverterExtensions {
                 double opacity = color.A / 255D * ((shape.Kind == OfficeShapeKind.Line ? shape.StrokeOpacity : shape.FillOpacity) ?? 1D);
                 bool ownColor = covered.Any(span => !SameColor(span.Color ?? OfficeColor.Black, color));
                 // A slide draws its underline a twentieth of the letters thick. A bar, one in another colour that is clearly
-                // thicker or lower, and one that shows through more than the text stay lines. A table has no lines of its own, so a bar in it becomes the underline.
-                if (thickness > size * 0.15D && (ownColor || !inTable) || covered.Any(span => (span.Color?.A ?? byte.MaxValue) / 255D - opacity > 0.02D) ||
+                // thicker or lower, and one that shows through more than the text stay lines. A table has no lines of its own, so these become the underline in it.
+                if (thickness > size * 0.15D && (ownColor || !inTable) || !inTable && covered.Any(span => (span.Color?.A ?? byte.MaxValue) / 255D - opacity > 0.02D) ||
                     ownColor && (struck || opacity < 1D || thickness > size * 0.09D || below > 0.2D)) {
                     _links.AddDrawnLine(covered, new DrawnLine(left, right, struck, color, Kept: true));
                     return false;

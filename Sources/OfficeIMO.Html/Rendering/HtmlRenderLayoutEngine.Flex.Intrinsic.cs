@@ -8,7 +8,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double boxBasis;
         if (style.FlexBasis != "auto") {
             if (TryResolveLength(style.FlexBasis, availableWidth, style, out double parsed)) {
-                boxBasis = Math.Max(0D, parsed) + (style.BorderBox ? 0D : style.HorizontalInsets);
+                boxBasis = Math.Max(0D, parsed) + (style.BorderBox ? 0D : ResolveFlexItemInsetStyle(item, style).HorizontalInsets);
+            } else if (IsContentFlexBasis(style.FlexBasis)) {
+                // The keywords size the item as the width would, whatever width it has.
+                item.Style = ResolveFlexBasisStyle(style, availableWidth);
+                try {
+                    boxBasis = ResolveFlexAutoBoxBasis(item, availableWidth, intrinsicDepth);
+                } finally {
+                    item.Style = style;
+                }
             } else {
                 ReportUnsupportedFlexValue(item, "flex-basis=" + style.FlexBasis);
                 boxBasis = ResolveFlexAutoBoxBasis(item, availableWidth, intrinsicDepth, resolvedRuns);
@@ -18,6 +26,26 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         return Math.Max(0D, boxBasis + style.MarginLeft + style.MarginRight);
+    }
+
+    private static bool IsContentFlexBasis(string basis) =>
+        basis is "content" or "min-content" or "max-content" or "fit-content" or "stretch" or "-webkit-fill-available";
+
+    private static HtmlRenderBoxStyle ResolveFlexBasisStyle(HtmlRenderBoxStyle style, double availableWidth) {
+        // The limits of the item apply when its line shares the space, and not to the basis.
+        HtmlRenderBoxStyle basis = WithoutWidthConstraints(style);
+        basis.FlexBasis = "auto";
+        basis.IntrinsicWidth = style.FlexBasis switch {
+            "min-content" => new(HtmlRenderIntrinsicWidthKind.MinContent),
+            "max-content" => new(HtmlRenderIntrinsicWidthKind.MaxContent),
+            "fit-content" => new(HtmlRenderIntrinsicWidthKind.FitContent),
+            _ => null
+        };
+        // The widths of the item itself may be known already.
+        basis.IntrinsicWidthsResolved = false;
+        if (style.FlexBasis is "stretch" or "-webkit-fill-available")
+            SetPositionedExplicitWidth(basis, availableWidth);
+        return basis;
     }
 
     private double ResolveFlexAutoBoxBasis(FlexItem item, double availableWidth, int intrinsicDepth, IReadOnlyList<IntrinsicTextRun>? resolvedRuns = null) =>
@@ -40,6 +68,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (item.Element != null && HasUnresolvedIntrinsicWidths(style)) {
             return Math.Max(0D, ResolveGridContentContributions(item, availableWidth, intrinsicDepth + 1, includeDescendantInsets: true).Maximum
                 - style.MarginLeft - style.MarginRight);
+        }
+        if (HasUnresolvedIntrinsicWidths(style)) {
+            IReadOnlyList<IntrinsicTextRun> text = ResolveInFlowIntrinsicTextRuns(item, availableWidth, includeDescendantInsets: true);
+            style = ApplyIntrinsicWidthValues(style, MeasureMinContentRuns(text), MeasureMaxContentRuns(text), availableWidth);
         }
         if (style.ExplicitWidth.HasValue) {
             return style.ExplicitWidth.Value + (style.BorderBox ? 0D : style.HorizontalInsets);

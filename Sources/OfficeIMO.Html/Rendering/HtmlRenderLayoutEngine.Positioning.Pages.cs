@@ -77,7 +77,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private bool UsesContainingHeight(PositionedElementRequest request) => !IsAutoInset(request.Style.Bottom)
         || request.Style.Top.IndexOf('%') >= 0
-        || _styleResolver.ResolvePositionedPercentageHeight(request.Element, 100D, request.Style.Font.Size).HasValue;
+        || _styleResolver.UsesPositionedPercentageHeight(request.Element, request.Style);
 
     /// <summary>
     /// The last footer of a table takes the place of its source, together with the markers at the lower edges of the boxes around the table.

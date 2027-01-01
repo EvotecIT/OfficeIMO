@@ -134,8 +134,8 @@ namespace OfficeIMO.Tests {
 
             deck.ToBytes();
 
-            // Six lines at 13 points and five lines at 20 points, at 1.2 times the size, in insets of 3.6 points.
-            Assert.InRange(shrinks.TextAutoFitOptions!.Value.FontScalePercent!.Value, 50D, 67.4D);
+            // Six lines at 14 points with a fifth less line spacing and five lines at 20 points, at 1.2 times the size, in insets of 3.6 points.
+            Assert.InRange(shrinks.TextAutoFitOptions!.Value.FontScalePercent!.Value, 50D, 70D);
             Assert.InRange(grows.Height.ToPoints(), 127D, 152D);
         }
 
@@ -181,23 +181,23 @@ namespace OfficeIMO.Tests {
             Assert.Empty(deck.ValidateWithSchema());
         }
 
-        // The fit is measured for level lines, which says nothing about turned ones.
+        // The fit is measured for lines, which says nothing about letters stacked on each other.
         [Fact]
-        public void SavingLeavesTheFitOfVerticalTextAlone() {
+        public void SavingLeavesTheFitOfStackedLettersAlone() {
             using var deck = PowerPointDocument.Create();
             PowerPointSlide slide = deck.AddSlide();
             string text = string.Join(" ", Enumerable.Repeat("Every boat that arrives before noon is written down.", 8));
             PowerPointTextBox stored = slide.AddTextBox(text, Points(20), Points(20), Points(300), Points(100));
             stored.FontSize = Points(20);
             stored.TextAutoFit = PowerPointTextAutoFit.Normal;
-            PowerPointTextBox turned = (PowerPointTextBox)slide.DuplicateShape(stored);
-            turned.TextDirection = OfficeDrawingTextDirection.Vertical;
+            PowerPointTextBox stacked = (PowerPointTextBox)slide.DuplicateShape(stored);
+            stacked.TextDirection = OfficeDrawingTextDirection.WordArtVertical;
             deck.ToBytes();
             double? scale = stored.TextAutoFitOptions!.Value.FontScalePercent;
             Assert.NotNull(scale);
-            Assert.Null(turned.TextAutoFitOptions!.Value.FontScalePercent);
+            Assert.Null(stacked.TextAutoFitOptions!.Value.FontScalePercent);
 
-            stored.TextDirection = OfficeDrawingTextDirection.Vertical270;
+            stored.TextDirection = OfficeDrawingTextDirection.WordArtVertical;
             stored.Text = "Short";
             deck.ToBytes();
 

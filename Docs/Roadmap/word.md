@@ -16,9 +16,6 @@ Open work for Word documents, including legacy DOC files and PDF export. The [Wo
 - **Short table frames**: Resolve widow and orphan rules when a table frame is too short for the smallest allowed fragment, without losing content.
 - **Fit Text beside nested tables**: Apply Word's Fit Text setting in cells that also hold a nested table.
 - **Tables in old DOC files**: Give a DOC table with exact line spacing and no cell margins the same height and pages as the same table in DOCX. It adds a page on short pages today.
-- **Capitals in list labels**: Apply capitals and small capitals from the numbering level and paragraph mark to numbering labels, separately from the item text.
-- **Text color over default table fills**: Consider fills from `PdfCreateOptions.DefaultTableStyle` when choosing automatic text color. Text stays black over a dark configured fill today.
-- **Watermarks**: Keep the proportions of text watermarks and the opacity of image watermarks.
 - **Content controls and check boxes**: Export more kinds of content controls as editable fields and cover more check box glyphs and fonts.
 - **Form controls with a background**: Keep inline controls with a run background editable in the PDF, with the background under neighboring text and a clean replacement of the shown value. They are static and reported today.
 - **Clipping and hidden objects**: Clip objects other than pictures to exact line heights, place exact-height lines that pass the bottom margin as Word does, and apply inherited hidden formatting to equations and drawing objects.

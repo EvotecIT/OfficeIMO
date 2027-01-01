@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 5320,
+  "packages": ["OfficeIMO.Word", "OfficeIMO.Word.Pdf", "OfficeIMO.Word.Html", "OfficeIMO.Pdf"],
+  "description": "An opacity set on a picture watermark now shows in Word, so 50% really is 50% and darker than before, while the default look is unchanged. Word to PDF follows Word for the capitals of list labels (also in HTML), automatic text on dark fills of PdfCreateOptions.DefaultTableStyle, and watermarks with several lines of text, which no longer stop the export."
+}

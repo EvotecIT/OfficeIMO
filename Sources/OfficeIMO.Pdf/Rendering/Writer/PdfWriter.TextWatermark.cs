@@ -32,26 +32,33 @@ internal static partial class PdfWriter {
 
     private static void AppendTextWatermark(StringBuilder sb, PdfCreateOptions options, PdfTextWatermark watermark, string fontAlias, System.Collections.Generic.IReadOnlyDictionary<PdfStandardFont, string> fontResources, System.Collections.Generic.IReadOnlyDictionary<PdfNamedFontFace, string> namedFontResources, string? graphicsStateName) {
         PdfStandardFont baseFont = ChooseNormal(watermark.Font);
-        System.Collections.Generic.IReadOnlyList<PdfTextRun> runs = BuildTextWatermarkRuns(watermark, options);
-        double textWidth = MeasureTextWatermarkRuns(runs, baseFont, watermark.FontSize.ToPoints(), options);
+        List<IReadOnlyList<PdfTextRun>> lines = SplitTextWatermarkLines(watermark.Text).Select(line => BuildTextWatermarkLineRuns(line, watermark, options)).ToList();
+        double fontSize = watermark.FontSize.ToPoints();
+        double textWidth = lines.Max(line => MeasureTextWatermarkRuns(line, baseFont, fontSize, options));
         double angle = watermark.RotationAngle * System.Math.PI / 180D;
         double cos = System.Math.Cos(angle);
         double sin = System.Math.Sin(angle);
         double centerX = options.PageWidth.ToPoints() / 2D;
         double centerY = options.PageHeight.ToPoints() / 2D;
-        double baselineDrop = watermark.FontSize.ToPoints() / 2D;
         double stretch = 1D;
+        // Each further line stands an ascent and a descent below the one before it.
+        PdfStandardFont font = GetTextWatermarkFont(watermark);
+        var metrics = ResolveFontLineMetrics(font, null, options);
+        double descent = metrics?.LineBoxDescentRatio ?? GetDescenderForOptions(font, null, 1D, options);
+        double pitch = metrics is { } ratios ? ratios.AscentRatio + ratios.DescentRatio
+            : GetAscenderForOptions(font, null, 1D, options) + GetDescenderForOptions(font, null, 1D, options);
+        double blockHeight = 1D + (lines.Count - 1) * pitch;
+        double scale = 1D;
+        double firstBaselineDrop = fontSize / 2D - (blockHeight - 1D) * fontSize / 2D;
         if (watermark.BoxWidth is double boxWidth && textWidth > 0D) {
             // The box is one em tall: the font's descent reaches its bottom edge and the internal leading leaves the top.
             if (!watermark.BoxOnPage.Across) centerX = (options.MarginLeft.ToPoints() + options.PageWidth.ToPoints() - options.MarginRight.ToPoints()) / 2D;
             if (!watermark.BoxOnPage.Down) centerY = (options.MarginBottom.ToPoints() + options.PageHeight.ToPoints() - options.MarginTop.ToPoints()) / 2D;
-            baselineDrop -= watermark.FontSize.ToPoints() * (ResolveFontLineMetrics(GetTextWatermarkFont(watermark), null, options)?.LineBoxDescentRatio
-                ?? GetDescenderForOptions(GetTextWatermarkFont(watermark), null, 1D, options));
+            // The lines share the height of the box, and the widest of them fills its width.
+            scale = 1D / blockHeight;
+            firstBaselineDrop = fontSize / 2D - (descent + (lines.Count - 1) * pitch) * fontSize * scale;
             stretch = boxWidth / textWidth;
-            textWidth = boxWidth;
         }
-        double originX = centerX - cos * textWidth / 2D + sin * baselineDrop;
-        double originY = centerY - sin * textWidth / 2D - cos * baselineDrop;
 
         var content = new ContentStreamBuilder(sb)
             .SaveState();
@@ -61,25 +68,30 @@ internal static partial class PdfWriter {
 
         content
             .BeginText()
-            .Font(fontAlias, watermark.FontSize.ToPoints(), options.NeedsSyntheticOblique(baseFont), syntheticBold: options.NeedsSyntheticBold(baseFont))
-            .FillColor(watermark.Color)
-            .TextMatrix(cos * stretch, sin * stretch, -sin, cos, originX, originY);
-        // Keep logical replacement inside the text object so redaction of the
-        // watermark removes the visible glyphs and their extraction text together.
-        sb.Append("/Span << /ActualText ").Append(PdfSyntaxEscaper.TextString(watermark.Text)).Append(" >> BDC\n");
-        foreach (PdfTextRun run in runs) {
-            string text = run.Text ?? string.Empty;
-            if (text.Length == 0) {
-                continue;
-            }
+            .Font(fontAlias, fontSize, options.NeedsSyntheticOblique(baseFont), syntheticBold: options.NeedsSyntheticBold(baseFont))
+            .FillColor(watermark.Color);
+        for (int index = 0; index < lines.Count; index++) {
+            double lineWidth = MeasureTextWatermarkRuns(lines[index], baseFont, fontSize, options) * stretch;
+            double drop = firstBaselineDrop + index * pitch * fontSize * scale;
+            content.TextMatrix(cos * stretch, sin * stretch, -sin * scale, cos * scale,
+                centerX - cos * lineWidth / 2D + sin * drop, centerY - sin * lineWidth / 2D - cos * drop);
+            // Keep logical replacement inside the text object so redaction of the
+            // watermark removes the visible glyphs and their extraction text together.
+            if (index == 0) sb.Append("/Span << /ActualText ").Append(PdfSyntaxEscaper.TextString(watermark.Text)).Append(" >> BDC\n");
+            foreach (PdfTextRun run in lines[index]) {
+                string text = run.Text ?? string.Empty;
+                if (text.Length == 0) {
+                    continue;
+                }
 
-            PdfStandardFont runFont = ResolvePageTextRunFont(run, baseFont);
-            PdfNamedFontFace? namedFont = ResolveTextWatermarkNamedFont(run, options);
-            string runFontResource = ResolvePageTextFontResource(fontResources, namedFontResources, runFont, namedFont);
-            double runFontSize = run.FontSize?.ToPoints() ?? watermark.FontSize.ToPoints();
-            content
-                .Font(runFontResource, runFontSize, options.NeedsSyntheticOblique(runFont, namedFont), syntheticBold: options.NeedsSyntheticBold(runFont, namedFont))
-                .ShowText(EncodeTextShowCommand(text, runFont, namedFont, options), runFontSize, suppressActualText: true);
+                PdfStandardFont runFont = ResolvePageTextRunFont(run, baseFont);
+                PdfNamedFontFace? namedFont = ResolveTextWatermarkNamedFont(run, options);
+                string runFontResource = ResolvePageTextFontResource(fontResources, namedFontResources, runFont, namedFont);
+                double runFontSize = run.FontSize?.ToPoints() ?? fontSize;
+                content
+                    .Font(runFontResource, runFontSize, options.NeedsSyntheticOblique(runFont, namedFont), syntheticBold: options.NeedsSyntheticBold(runFont, namedFont))
+                    .ShowText(EncodeTextShowCommand(text, runFont, namedFont, options), runFontSize, suppressActualText: true);
+            }
         }
 
         sb.Append("EMC\n");
@@ -87,10 +99,20 @@ internal static partial class PdfWriter {
         content.RestoreState();
     }
 
-    private static System.Collections.Generic.IReadOnlyList<PdfTextRun> BuildTextWatermarkRuns(PdfTextWatermark watermark, PdfCreateOptions options) {
+    private static string[] SplitTextWatermarkLines(string text) {
+        // The lines no longer hold the breaks that are limited, so those are counted before the split.
+        int layoutControls = 0;
+        CountLayoutControls(text, ref layoutControls);
+        return text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
+    }
+
+    private static List<PdfTextRun> BuildTextWatermarkRuns(PdfTextWatermark watermark, PdfCreateOptions options) =>
+        SplitTextWatermarkLines(watermark.Text).SelectMany(line => BuildTextWatermarkLineRuns(line, watermark, options)).ToList();
+
+    private static System.Collections.Generic.IReadOnlyList<PdfTextRun> BuildTextWatermarkLineRuns(string line, PdfTextWatermark watermark, PdfCreateOptions options) {
         PdfStandardFont baseFont = ChooseNormal(watermark.Font);
         var run = new PdfTextRun(
-            watermark.Text,
+            line,
             bold: watermark.Bold,
             underline: false,
             color: watermark.Color,

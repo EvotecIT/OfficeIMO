@@ -24,59 +24,82 @@ namespace OfficeIMO.PowerPoint {
             double naturalLineHeight = lastFontSize * OfficeDrawingTextLayout.ResolveLineHeightFactor(null, lastFontSize);
             double flowHeight = paragraphs.Sum(paragraph => paragraph.TotalHeight)
                 + Math.Max(0D, naturalLineHeight - last.LineHeight);
-            double height = Math.Max(flowHeight, TextBoxPaintedBottom(paragraphs));
+            double height = Math.Max(flowHeight, PlaceParagraphs(paragraphs, default, 0D).PaintedBottom);
             return TextInset(textBox, "tIns", PowerPointTextDefaults.DefaultVerticalInsetPoints)
                 + height + TextInset(textBox, "bIns", PowerPointTextDefaults.DefaultVerticalInsetPoints);
         }
 
+        // The sizes and line spacing PowerPoint tries one after the other when someone edits text that is too tall for its frame.
+        private static readonly (double Scale, double Reduction)[] ShrinkSteps = {
+            (0.925D, 0.1D), (0.925D, 0.2D), (0.85D, 0.1D), (0.85D, 0.2D), (0.775D, 0.2D), (0.7D, 0.2D), (0.625D, 0.2D),
+            (0.55D, 0.2D), (0.475D, 0.2D), (0.4D, 0.2D), (0.325D, 0.2D), (0.25D, 0.2D)
+        };
+
         /// <summary>
-        /// The share of its size that text shows which has to shrink to fit its frame but has no stored scale. It is 1 when the text
-        /// fits, and when smaller letters do not make it fit, as with line spacing in points.
+        /// The share of its size and how much less line spacing text shows which has to shrink to fit its frame but has no stored
+        /// scale. Text that fits keeps its size and the given reduction.
         /// </summary>
+        internal static (double Scale, double Reduction) MeasureShrink(PowerPointTextBox textBox, double lineReduction = 0D) =>
+            MeasureShrink(textBox, lineReduction, out _);
+
+        internal static (double Scale, double Reduction) MeasureShrink(PowerPointTextBox textBox, double lineReduction, out bool fits) {
+            fits = true;
+            if (CreateFitting(textBox, out PowerPointTextColumns columns, out double height) is not { } measure) return (1D, lineReduction);
+            (double Scale, double Reduction) shrink = ResolveShrink(measure, measure(1D, lineReduction), lineReduction, columns, height);
+            fits = shrink != ShrinkSteps[ShrinkSteps.Length - 1] || TextBoxFlowFits(measure(shrink.Scale, shrink.Reduction), columns, height);
+            return shrink;
+        }
+
+        /// <summary>The share of its size at which text fits with its own line spacing, in finer steps than PowerPoint takes.</summary>
         internal static double MeasureShrinkScale(PowerPointTextBox textBox, double lineReduction, bool inSteps = false) {
+            if (CreateFitting(textBox, out PowerPointTextColumns columns, out double height) is not { } measure) return 1D;
+            bool Fits(int step) => TextBoxFlowFits(measure(step / 40D, lineReduction), columns, height);
+            if (Fits(40) || !Fits(10)) return 1D;
+            int fitting = 10, tooLarge = 40;
+            while (tooLarge - fitting > 1) {
+                int middle = (fitting + tooLarge) / 2;
+                if (Fits(middle)) fitting = middle;
+                else tooLarge = middle;
+            }
+            return fitting / 40D;
+        }
+
+        private static Func<double, double, List<PowerPointParagraphDrawing>>? CreateFitting(PowerPointTextBox textBox, out PowerPointTextColumns columns, out double textHeight) {
+            columns = default;
+            textHeight = 0D;
             if (!textBox.TryGetExportBoundsPoints(out _, out _, out double width, out double height)
-                || string.IsNullOrEmpty(ResolvePowerPointDisplayText(textBox))) return 1D;
+                || string.IsNullOrEmpty(ResolvePowerPointDisplayText(textBox))) return null;
             PowerPointShapePaintContext context = CreatePaintContext(textBox, 0D, 0D, new List<OfficeDiagnostic>(), _ => null, default);
             var area = ResolveTextArea(textBox, width * context.ScaleX, height * context.ScaleY, context.ScaleX, context.ScaleY, out bool singleLine);
             double textWidth = area.Width - TextInset(textBox, "lIns", PowerPointTextDefaults.DefaultHorizontalInsetPoints)
                 - TextInset(textBox, "rIns", PowerPointTextDefaults.DefaultHorizontalInsetPoints);
-            double textHeight = area.Height - TextInset(textBox, "tIns", PowerPointTextDefaults.DefaultVerticalInsetPoints)
+            textHeight = area.Height - TextInset(textBox, "tIns", PowerPointTextDefaults.DefaultVerticalInsetPoints)
                 - TextInset(textBox, "bIns", PowerPointTextDefaults.DefaultVerticalInsetPoints);
-            if (!(textWidth > 0D && textHeight > 0D)) return 1D;
+            if (!(textWidth > 0D && textHeight > 0D)) return null;
+            if (TextTurn(textBox) != 0D) (textWidth, textHeight) = (textHeight, textWidth);
             bool wrap = !singleLine && PowerPointEffectiveRunStyleResolver.ResolveBodyAttribute(textBox, "wrap") != "none";
+            columns = ResolveTextColumns(textBox, textWidth, wrap);
+            double columnWidth = columns.Width;
             List<PowerPointParagraph> paragraphs = textBox.Paragraphs.ToList();
             PowerPointEffectiveParagraphStyle[] styles = ResolveParagraphStyles(textBox, paragraphs);
             OfficeXmlNode colors = textBox.OwnerSlide == null ? default : GetSlideColorScheme(textBox.OwnerSlide);
-            List<PowerPointParagraphDrawing> full = Measure(1D);
-            double fitting = ResolveFitScale(Measure, full, textWidth, textHeight, default);
-            // The size is stored for good, so text stays large enough to read and edit.
-            if (fitting >= 1D || !TextBoxFlowFits(Measure(fitting), textWidth, textHeight)) return 1D;
-            if (!inSteps) return Math.Max(0.25D, fitting);
+            return (scale, reduction) => CreateTextBoxParagraphDrawings(textBox, paragraphs,
+                new PowerPointParagraphNumberingState(), columnWidth, PowerPointShapeBoundsMapping.Identity, colors, MeasureForFitting, null,
+                scale, reduction, wrap, default, styles);
+        }
 
-            // PowerPoint scales in steps and draws whole point sizes, so 13.5 points take the room of 14.
-            double[] sizes = full.SelectMany(paragraph => paragraph.RichRuns).Select(run => run.FontSize.ToPoints()).DefaultIfEmpty(full[0].Font.Size).Distinct().ToArray();
-            int step = (int)Math.Floor(fitting * 40D + 0.0001D);
-            while (step > 10 && !TextBoxFlowFits(Measure(Drawn(step / 40D)), textWidth, textHeight)) step--;
-            return Math.Max(10, step) / 40D;
-
-            double Drawn(double scale) => sizes.Max(size => Math.Max(scale, Math.Floor(size * scale + 0.5D) / size));
-
-            List<PowerPointParagraphDrawing> Measure(double scale) => CreateTextBoxParagraphDrawings(textBox, paragraphs,
-                new PowerPointParagraphNumberingState(), textWidth, PowerPointShapeBoundsMapping.Identity, colors, MeasureForFitting, null,
-                scale, lineReduction, wrap, default, styles);
+        private static (double Scale, double Reduction) ResolveShrink(Func<double, double, List<PowerPointParagraphDrawing>> measure,
+            List<PowerPointParagraphDrawing> full, double lineReduction, PowerPointTextColumns columns, double height) {
+            if (TextBoxFlowFits(full, columns, height)) return (1D, lineReduction);
+            foreach ((double scale, double reduction) in ShrinkSteps)
+                if (TextBoxFlowFits(measure(scale, reduction), columns, height)) return (scale, reduction);
+            // PowerPoint stays at its smallest step when even that is too large.
+            return ShrinkSteps[ShrinkSteps.Length - 1];
         }
 
         // What is stored is shown with the real font, which this machine may lack or replace with a narrower one, so the wider estimate counts.
         private static double MeasureForFitting(string? text, double size, string? family, OfficeFontStyle style) =>
             PowerPointTextMeasure.Width(text ?? string.Empty, size, family ?? string.Empty, (style & OfficeFontStyle.Bold) != 0);
-
-        private static double ResolveFitScale(Func<double, List<PowerPointParagraphDrawing>> measure, List<PowerPointParagraphDrawing> full,
-            double width, double height, CancellationToken cancellationToken) {
-            double maximumFontSize = full.Max(paragraph => paragraph.RichRuns.Count == 0
-                ? paragraph.Font.Size : paragraph.RichRuns.Max(run => run.FontSize.ToPoints()));
-            return OfficeTextLayoutEngine.ResolveFrameFitScale(Math.Min(1D, 1D / maximumFontSize),
-                scale => TextBoxFlowFits(measure(scale), width, height), cancellationToken);
-        }
 
         /// <summary>
         /// Applies DrawingML fitting before placement. Fixed frames retain overflowing
@@ -117,6 +140,9 @@ namespace OfficeIMO.PowerPoint {
             }
             double textWidth = area.Width - marginLeft - marginRight;
             double textHeight = area.Height - marginTop - marginBottom;
+            double turn = TextTurn(textBox);
+            if (turn != 0D) (textWidth, textHeight) = (textHeight, textWidth);
+            PowerPointTextColumns columns = ResolveTextColumns(textBox, textWidth, wrap);
             double insetLeft = marginLeft, insetRight = marginRight, insetTop = marginTop, insetBottom = marginBottom;
             marginLeft += areaLeft;
             marginRight += width - areaLeft - area.Width;
@@ -129,7 +155,7 @@ namespace OfficeIMO.PowerPoint {
             PowerPointTextAutoFitOptions? options = shrinks
                 ? PowerPointTextAutoFitOptions.FromOpenXmlValues(autoFit.Int32Attribute("fontScale"), autoFit.Int32Attribute("lnSpcReduction")) : null;
             double fontScale = options?.FontScalePercent / 100D ?? 1D;
-            double reduction = options?.LineSpaceReductionPercent / 100D ?? 0D;
+            double lineReduction = options?.LineSpaceReductionPercent / 100D ?? 0D;
             // Drawing fonts must remain positive, including an authored zero scale.
             if (fontScale <= 0D) {
                 fontScale = 0.001D;
@@ -142,25 +168,26 @@ namespace OfficeIMO.PowerPoint {
                 cancellationToken.ThrowIfCancellationRequested();
                 return measure(text, size, family, style);
             }
-            List<PowerPointParagraphDrawing> Measure(double scale) => CreateTextBoxParagraphDrawings(textBox, paragraphs,
-                new PowerPointParagraphNumberingState(), textWidth, PowerPointShapeBoundsMapping.Identity, colors, MeasureText, defaultFontFamily,
+            List<PowerPointParagraphDrawing> Measure(double scale, double reduction) => CreateTextBoxParagraphDrawings(textBox, paragraphs,
+                new PowerPointParagraphNumberingState(), columns.Width, PowerPointShapeBoundsMapping.Identity, colors, MeasureText, defaultFontFamily,
                 scale, reduction, wrap, cancellationToken, styles);
-            List<PowerPointParagraphDrawing> measured = Measure(fontScale);
-            // PowerPoint shows text at its full size until it has stored a scale. Only a shape's own setting asks for one here.
+            List<PowerPointParagraphDrawing> measured = Measure(fontScale, lineReduction);
+            // PowerPoint shows text at its full size until an edit makes it store a scale. Text whose shape itself asks to shrink
+            // is drawn here as after that edit, so it does not run over what is below.
             if (shrinks && !inheritedAutoFit && options?.FontScalePercent == null) {
-                fontScale = ResolveFitScale(Measure, measured, textWidth, textHeight, cancellationToken);
-                measured = Measure(fontScale);
+                (fontScale, lineReduction) = ResolveShrink(Measure, measured, lineReduction, columns, textHeight);
+                measured = Measure(fontScale, lineReduction);
             }
 
-            double flowHeight = measured.Sum(paragraph => paragraph.TotalHeight);
-            double paintedBottom = TextBoxPaintedBottom(measured);
-            bool growsShape = textBox.TextAutoFit == PowerPointTextAutoFit.Shape;
+            PowerPointTextFlow flow = PlaceParagraphs(measured, columns, textHeight, evenly: true);
+            // Only level text in one column makes its shape taller here.
+            bool growsShape = textBox.TextAutoFit == PowerPointTextAutoFit.Shape && turn == 0D && columns.Count == 1;
             if (growsShape) {
                 // The text area of a shape such as an ellipse is a share of its height, so it gains less than the shape grows.
                 // One such as a rounded rectangle becomes narrower too, and its text can then need more lines.
                 double share = 1D;
                 for (int step = 0; step < 8 && share > 0.01D; step++) {
-                    double missing = insetTop + Math.Max(flowHeight, paintedBottom) + insetBottom - area.Height;
+                    double missing = insetTop + Math.Max(flow.Height, flow.PaintedBottom) + insetBottom - area.Height;
                     if (missing <= 0.001D) break;
                     double grow = missing / share, before = area.Height;
                     height += grow;
@@ -169,12 +196,12 @@ namespace OfficeIMO.PowerPoint {
                     double remaining = area.Width - insetLeft - insetRight;
                     if (Math.Abs(remaining - textWidth) <= 0.001D || remaining <= 0D) continue;
                     textWidth = remaining;
+                    columns = new PowerPointTextColumns(1, textWidth, 0D);
                     areaLeft = mirrored ? width - area.X - area.Width : area.X;
                     marginLeft = insetLeft + areaLeft;
                     marginRight = insetRight + width - areaLeft - area.Width;
-                    measured = Measure(fontScale);
-                    flowHeight = measured.Sum(paragraph => paragraph.TotalHeight);
-                    paintedBottom = TextBoxPaintedBottom(measured);
+                    measured = Measure(fontScale, lineReduction);
+                    flow = PlaceParagraphs(measured, columns, textHeight, evenly: true);
                 }
                 marginTop = insetTop + area.Y;
                 marginBottom = insetBottom + height - area.Y - area.Height;
@@ -182,10 +209,11 @@ namespace OfficeIMO.PowerPoint {
                 if (!wrap) {
                     width = Math.Max(width, marginLeft + measured.Max(paragraph => paragraph.MeasuredWidth) + marginRight);
                     textWidth = width - marginLeft - marginRight;
+                    columns = new PowerPointTextColumns(1, textWidth, 0D);
                 }
             }
-            bool exceedsFrame = paintedBottom > textHeight + 0.001D ||
-                measured.Any(paragraph => paragraph.HasContent && paragraph.MeasuredWidth > textWidth + 0.001D);
+            bool exceedsFrame = flow.PaintedBottom > textHeight + 0.001D ||
+                measured.Any(paragraph => paragraph.HasContent && paragraph.MeasuredWidth > columns.Width + 0.001D);
             if (exceedsFrame) {
                 diagnostics.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning,
                     "powerpoint-text-overflow", "PowerPoint text exceeds the text frame and is rendered beyond its boundary without truncation.",
@@ -197,20 +225,31 @@ namespace OfficeIMO.PowerPoint {
                     DescribeShape(textBox), OfficeConversionLossKind.Omission));
             }
 
+            // Turned text is laid out level around the middle of the shape and then turned around it.
+            double textLeft = marginLeft, textTop = marginTop;
+            if (turn != 0D) {
+                double acrossX = (marginLeft - marginRight) / 2D, acrossY = (marginTop - marginBottom) / 2D, quarter = turn > 0D ? 1D : -1D;
+                textLeft = (width - textWidth) / 2D + acrossY * quarter;
+                textTop = (height - textHeight) / 2D - acrossX * quarter;
+            }
+
             // Text that is too tall keeps its anchor, so centered text grows past both edges.
-            double firstY = marginTop + TextAnchor(textBox) switch {
-                OfficeTextVerticalAlignment.Center => (textHeight - flowHeight) / 2D,
-                OfficeTextVerticalAlignment.Bottom => textHeight - flowHeight,
+            double firstY = textTop + TextAnchor(textBox) switch {
+                OfficeTextVerticalAlignment.Center => (textHeight - flow.Height) / 2D,
+                OfficeTextVerticalAlignment.Bottom => textHeight - flow.Height,
                 _ => 0D
             };
             double centerX = width / 2D, centerY = height / 2D;
-            var frameTransform = new OfficeImageFrameTransform(textBox.Rotation ?? 0D, centerX, centerY,
-                textBox.HorizontalFlip == true != mirrored, textBox.VerticalFlip == true);
+            bool flipsX = textBox.HorizontalFlip == true != mirrored, flipsY = textBox.VerticalFlip == true;
+            // One flip reverses the direction of the turn that comes before it.
+            var frameTransform = new OfficeImageFrameTransform((textBox.Rotation ?? 0D) + (flipsX != flipsY ? -turn : turn), centerX, centerY, flipsX, flipsY);
+            PowerPointVerticalText? vertical = ResolveVerticalText(textBox);
+            var uprightTransform = new OfficeImageFrameTransform(textBox.Rotation ?? 0D, centerX, centerY, flipsX, flipsY);
             // Paragraphs without effects are placed on their own, so they and their fonts have no part in those of the others.
             static bool HasEffects(PowerPointParagraphDrawing paragraph) => paragraph.RichRuns.Any(run => run.Paint != null) || paragraph.Label?.Run.Paint != null;
             List<OfficeRichTextRun> effectRuns = measured.Where(HasEffects)
                 .SelectMany(paragraph => paragraph.Label == null ? paragraph.RichRuns : paragraph.RichRuns.Prepend(paragraph.Label.Run)).ToList();
-            return AddTextPaint(LayOut, effectRuns, applyEffectFonts == null || effectRuns.Count == 0 || applyEffectFonts(effectRuns, new OfficeDrawing(1D, 1D)), textBox, width, height, frameTransform,
+            return AddTextPaint(LayOut, effectRuns, applyEffectFonts == null || effectRuns.Count == 0 || applyEffectFonts(effectRuns, new OfficeDrawing(1D, 1D)), textBox, width, height, frameTransform, textBox.Rotation ?? 0D,
                 context ?? new PowerPointShapePaintContext(diagnostics, _ => null) { ScaleX = scaleX, ScaleY = scaleY, CancellationToken = cancellationToken });
 
             // Places the text, with other colors for its runs when there are any. Text that only gives its shape to an effect has no
@@ -219,23 +258,30 @@ namespace OfficeIMO.PowerPoint {
                 var drawing = new OfficeDrawing(width, height);
                 if (fonts != null) drawing.Fonts.AddRange(fonts);
                 if (forEffect) applyEffectFonts?.Invoke(effectRuns, drawing);
-                double currentY = firstY;
-                foreach (PowerPointParagraphDrawing paragraph in measured) {
+                foreach ((PowerPointParagraphDrawing paragraph, double x, double y) in flow.Paragraphs) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    currentY += paragraph.SpaceBefore;
                     if (paragraph.HasContent && (!forEffect || HasEffects(paragraph))) {
                         IReadOnlyList<OfficeRichTextRun> runs = recolor == null ? paragraph.RichRuns : paragraph.RichRuns.Select(run => WithTextColor(run, recolor(run), !forEffect)).ToList();
                         OfficeTextParagraphLabel? label = recolor == null || paragraph.Label == null ? paragraph.Label
                             : paragraph.Label.WithRun(WithTextColor(paragraph.Label.Run, recolor(paragraph.Label.Run), !forEffect));
+                        if (vertical is { } down && paragraph.LineSpacing is OfficeLineSpacing spacing) {
+                            DrawVerticalParagraph(drawing, down, CreateRenderedParagraph(runs, label, paragraph.Alignment, spacing, paragraph.Indent, paragraph.SoftHyphens,
+                                    paragraph.BaselineRatio, paragraph.WordBreaks, paragraph.TabStops, paragraph.HangsPunctuation, paragraph.Continues),
+                                textLeft + x, firstY + y, (wrap ? Math.Max(columns.Width, paragraph.MeasuredWidth) : columns.Width) + 0.000001D, textTop + textHeight / 2D, y > 0D ? paragraph.SpaceBefore : 0D, wrap,
+                                MeasureAlongLine(textBox, MeasureText), MeasureText, transform,
+                                // Without the turn of the text, an upright letter is turned back.
+                                transform == null ? new OfficeImageFrameTransform(-turn, centerX, centerY, false, false) : uprightTransform, StackedLineShare(textBox, runs), cancellationToken);
+                            continue;
+                        }
                         // Leading advances the next origin. It must not clip the current glyphs.
                         double renderHeight = Math.Max(paragraph.Height, paragraph.PaintedHeight) + 0.01D;
-                        double renderWidth = (wrap ? Math.Max(textWidth, paragraph.MeasuredWidth) : textWidth) + 0.000001D;
+                        double renderWidth = (wrap ? Math.Max(columns.Width, paragraph.MeasuredWidth) : columns.Width) + 0.000001D;
                         var content = new OfficeDrawing(renderWidth, renderHeight);
                         if (paragraph.LineSpacing is OfficeLineSpacing lineSpacing) {
                             // Keep the measured leading across every visual line.
                             // Unwrapped text may overhang its authored alignment anchor.
                             content.AddRichTextParagraphs(new[] { CreateRenderedParagraph(runs, label,
-                                paragraph.Alignment, lineSpacing, paragraph.Indent) },
+                                paragraph.Alignment, lineSpacing, paragraph.Indent, paragraph.SoftHyphens, paragraph.BaselineRatio, paragraph.WordBreaks, paragraph.TabStops, paragraph.HangsPunctuation, paragraph.Continues) },
                                 0D, 0D, renderWidth, renderHeight, wrapText: wrap);
                         } else if (paragraph.RichRuns.Count > 0) {
                             content.AddRichText(runs, 0D, 0D, renderWidth, renderHeight, paragraph.Alignment,
@@ -245,10 +291,9 @@ namespace OfficeIMO.PowerPoint {
                                 paragraph.Color, paragraph.Alignment, paragraph.LineHeight, wrapText: true, paragraphIndent: paragraph.Indent);
                         }
                         // Flatten rather than wrap in a shape-sized clip; overflow stays visible on the slide.
-                        drawing.AddDrawingForClippedRendering(content, marginLeft, currentY,
+                        drawing.AddDrawingForClippedRendering(content, textLeft + x, firstY + y,
                             transform);
                     }
-                    currentY += paragraph.Height + paragraph.SpaceAfter;
                 }
                 return drawing;
             }
@@ -273,33 +318,15 @@ namespace OfficeIMO.PowerPoint {
             PowerPointEffectiveRunStyleResolver.ResolveBodyAttribute(textBox, "anchor") is { } token
                 && PowerPointOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out OfficeTextVerticalAlignment anchor) ? anchor : null;
 
-        private static bool TextBoxFlowFits(IReadOnlyList<PowerPointParagraphDrawing> paragraphs, double width, double height) =>
-            paragraphs.Sum(paragraph => paragraph.TotalHeight) <= height + 0.001D &&
-            TextBoxPaintedBottom(paragraphs) <= height + 0.001D &&
-            paragraphs.All(paragraph => !paragraph.Clipped && paragraph.MeasuredWidth <= width + 0.001D);
-
-        private static double TextBoxPaintedBottom(IReadOnlyList<PowerPointParagraphDrawing> paragraphs) {
-            double currentY = 0D, bottom = 0D;
-            foreach (PowerPointParagraphDrawing paragraph in paragraphs) {
-                currentY += paragraph.SpaceBefore;
-                // Full leading advances the next paragraph; its unused trailing
-                // area does not make the last visible glyph exceed the frame.
-                if (paragraph.HasContent) bottom = Math.Max(bottom, currentY + paragraph.PaintedHeight);
-                currentY += paragraph.Height + paragraph.SpaceAfter;
-            }
-            return bottom;
-        }
+        /// <summary>PowerPoint draws scaled text in whole points, with halves rounded up.</summary>
+        private static double ScaledFontSize(double size, double scale) => scale == 1D ? size : Math.Max(1D, Math.Floor(size * scale + 0.5001D));
 
         private static List<OfficeRichTextRun> ScaleTextBoxRuns(IReadOnlyList<OfficeRichTextRun> runs, double scale,
             CancellationToken cancellationToken = default) {
             var scaled = new List<OfficeRichTextRun>(runs.Count);
             foreach (OfficeRichTextRun run in runs) {
                 cancellationToken.ThrowIfCancellationRequested();
-                scaled.Add(new OfficeRichTextRun(run.Text, OfficeLength.Points(run.FontSize.ToPoints() * scale), run.Color, run.Bold, run.Italic,
-                    run.Underline, run.FontFamily, run.Strikethrough, run.BackgroundColor, run.UnderlineStyle,
-                    run.StrikethroughStyle, run.Baseline, run.ParagraphIndent) {
-                    LinkUri = run.LinkUri, LinkDestinationName = run.LinkDestinationName, DecorationColor = run.DecorationColor, Paint = run.Paint
-                });
+                scaled.Add(CopyRun(run, run.Text, ScaledFontSize(run.FontSizePoints, scale), run.Color, keepsHighlight: true));
             }
             return scaled;
         }

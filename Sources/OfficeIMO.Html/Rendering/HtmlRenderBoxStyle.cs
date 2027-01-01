@@ -68,6 +68,8 @@ internal sealed class HtmlRenderBoxStyle {
     internal double? ExplicitWidth;
     internal bool ExplicitWidthUsesPercentage;
     internal double? ExplicitHeight;
+    // Flex layout assigned this height and already left room for the insets of a form control.
+    internal bool ExplicitHeightIsAssigned;
     // Non-replaced inline/contents boxes carry their enclosing basis without
     // turning it into an authored dimension used by decoration or box layout.
     internal bool HasForwardedContainingHeight;
@@ -151,7 +153,7 @@ internal sealed class HtmlRenderBoxStyle {
             && SameValue(InlineAlignmentLineHeight, other.InlineAlignmentLineHeight)
             && SameValue(ExplicitWidth, other.ExplicitWidth)
             && ExplicitWidthUsesPercentage == other.ExplicitWidthUsesPercentage
-            && SameValue(ExplicitHeight, other.ExplicitHeight)
+            && SameValue(ExplicitHeight, other.ExplicitHeight) && ExplicitHeightIsAssigned == other.ExplicitHeightIsAssigned
             && HasForwardedContainingHeight == other.HasForwardedContainingHeight
             && SameValue(ForwardedContainingHeight, other.ForwardedContainingHeight)
             && AutoHeightLayoutStretch == other.AutoHeightLayoutStretch && BorderBox == other.BorderBox
@@ -217,6 +219,8 @@ internal sealed class HtmlRenderBoxStyle {
     internal bool MarginRightAuto { get => _position.MarginRightAuto; set { if (!(_position.MarginRightAuto == value)) MutablePosition().MarginRightAuto = value; } }
     internal bool MarginBottomAuto { get => _position.MarginBottomAuto; set { if (!(_position.MarginBottomAuto == value)) MutablePosition().MarginBottomAuto = value; } }
     internal bool MarginLeftAuto { get => _position.MarginLeftAuto; set { if (!(_position.MarginLeftAuto == value)) MutablePosition().MarginLeftAuto = value; } }
+    /// <summary>A block in a right-to-left block, whose free space belongs to its left.</summary>
+    internal bool StartsAtRight { get => _position.StartsAtRight; set { if (!(_position.StartsAtRight == value)) MutablePosition().StartsAtRight = value; } }
     internal double HorizontalAutoMarginLeftShare { get => _position.HorizontalAutoMarginLeftShare; set { if (!(SameValue(_position.HorizontalAutoMarginLeftShare, value))) MutablePosition().HorizontalAutoMarginLeftShare = value; } }
     internal double HorizontalAutoMarginRightShare { get => _position.HorizontalAutoMarginRightShare; set { if (!(SameValue(_position.HorizontalAutoMarginRightShare, value))) MutablePosition().HorizontalAutoMarginRightShare = value; } }
     private SizingValues _sizing = SizingValues.Default;
@@ -521,6 +525,7 @@ internal sealed class HtmlRenderBoxStyle {
         internal bool MarginLeftAuto;
         // Keep computed auto-margin space separate from float-avoidance offsets
         // so table measurement can replace that space after resolving its used width.
+        internal bool StartsAtRight;
         internal double HorizontalAutoMarginLeftShare;
         internal double HorizontalAutoMarginRightShare;
         internal PositionValues Copy() => (PositionValues)MemberwiseClone();

@@ -3,15 +3,15 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Html;
 
 internal sealed partial class HtmlRenderStyleResolver {
-    private readonly HashSet<string> _reportedPageMarginDimensions = new HashSet<string>(StringComparer.Ordinal);
-
-    /// <summary>Resolves generated-box geometry without changing the configured-paper unit or font contexts.</summary>
-    internal void ResolvePageMarginGeometry(HtmlComputedStyle computed, HtmlRenderBoxStyle style,
+    /// <summary>
+    /// Returns the content-based heights and resolves generated-box geometry without changing the configured-paper unit or font contexts.
+    /// </summary>
+    internal HtmlPageMarginIntrinsicHeights ResolvePageMarginGeometry(HtmlComputedStyle computed, HtmlRenderBoxStyle style,
         double paperWidth, double paperHeight, double stripWidth, double stripHeight, string source) {
         style.ContainerUnitWidth = paperWidth;
         style.ContainerUnitHeight = paperHeight;
         ResolvePageMarginBackground(computed, style, source);
-        if (!computed.HasCascadeStateMatching(HtmlCssPageSettingsResolver.IsMarginGeometryDeclaration)) return;
+        if (!computed.HasCascadeStateMatching(HtmlCssPageSettingsResolver.IsMarginGeometryDeclaration)) return default;
         double previousWidth = _activeContainerWidth, previousHeight = _activeContainerHeight;
         double previousViewportWidth = _viewportWidth, previousViewportHeight = _viewportHeight;
         double previousAdvance = _activeCharacterAdvance;
@@ -19,10 +19,12 @@ internal sealed partial class HtmlRenderStyleResolver {
         try {
             _viewportWidth = _activeContainerWidth = paperWidth;
             _viewportHeight = _activeContainerHeight = paperHeight;
-            _activeUprightVerticalText = false;
+            _activeUprightVerticalText = style.TextOrientation == "upright" && style.WritingMode is "vertical-rl" or "vertical-lr";
             _activeCharacterAdvance = computed.Properties.Any(pair =>
                 HtmlCssPageSettingsResolver.IsMarginGeometryDeclaration(pair.Key) && ContainsCharacterUnit(pair.Value))
                 ? _measureCharacterAdvance(style) : double.NaN;
+            // Corner radii are resolved when the box is painted.
+            if (!double.IsNaN(_activeCharacterAdvance)) style.CharacterAdvance = _activeCharacterAdvance;
             style.BorderBox = string.Equals(computed.GetValue("box-sizing"), "border-box", StringComparison.OrdinalIgnoreCase);
             style.ExplicitWidth = ReadLength(computed.GetValue("width"), null, stripWidth, style.Font.Size);
             style.MinWidth = ReadLength(computed.GetValue("min-width"), null, stripWidth, style.Font.Size);
@@ -30,12 +32,12 @@ internal sealed partial class HtmlRenderStyleResolver {
             style.IntrinsicWidth = ReadPageMarginIntrinsicWidth("width");
             style.IntrinsicMinWidth = ReadPageMarginIntrinsicWidth("min-width");
             style.IntrinsicMaxWidth = ReadPageMarginIntrinsicWidth("max-width");
-            style.ExplicitHeight = ReadPageMarginHeight("height", out bool intrinsicHeight);
-            style.MinHeight = ReadPageMarginHeight("min-height", out bool intrinsicMinHeight);
-            style.MaxHeight = ReadPageMarginHeight("max-height", out bool intrinsicMaxHeight);
-            style.IntrinsicHeight = intrinsicHeight;
-            style.IntrinsicMinHeight = intrinsicMinHeight;
-            style.IntrinsicMaxHeight = intrinsicMaxHeight;
+            style.ExplicitHeight = ReadPageMarginHeight("height", out HtmlRenderIntrinsicWidth? intrinsicHeight);
+            style.MinHeight = ReadPageMarginHeight("min-height", out HtmlRenderIntrinsicWidth? intrinsicMinHeight);
+            style.MaxHeight = ReadPageMarginHeight("max-height", out HtmlRenderIntrinsicWidth? intrinsicMaxHeight);
+            style.IntrinsicHeight = intrinsicHeight.HasValue;
+            style.IntrinsicMinHeight = intrinsicMinHeight.HasValue;
+            style.IntrinsicMaxHeight = intrinsicMaxHeight.HasValue;
             ApplyAutoMargins(computed, style);
             ApplyMarginLength(computed.GetValue("margin-left"), stripWidth, style.Font.Size, ref style.MarginLeft);
             ApplyMarginLength(computed.GetValue("margin-right"), stripWidth, style.Font.Size, ref style.MarginRight);
@@ -49,10 +51,11 @@ internal sealed partial class HtmlRenderStyleResolver {
             if (HtmlCssBoxStrokeParser.TryParseBorder(computed, stripWidth, style.Font.Size, _rootFontSize,
                     paperWidth, paperHeight, paperWidth, paperHeight, style.Color,
                     out HtmlRenderBorderEdges borders, out string detail, _activeCharacterAdvance)) {
-                if (Supported(borders.Top) && Supported(borders.Right) && Supported(borders.Bottom) && Supported(borders.Left))
-                    style.Borders = borders;
-                else style.UnsupportedBorderPaint = "page-margin border-style outside the solid-border profile";
+                style.Borders = borders;
             } else style.UnsupportedBorderPaint = detail;
+            ApplyBorderRadii(computed, style);
+            style.ZIndex = NormalizeCssValue(computed.GetValue("z-index"), "auto");
+            return new HtmlPageMarginIntrinsicHeights(intrinsicHeight, intrinsicMinHeight, intrinsicMaxHeight);
         } finally {
             _viewportWidth = previousViewportWidth;
             _viewportHeight = previousViewportHeight;
@@ -62,38 +65,18 @@ internal sealed partial class HtmlRenderStyleResolver {
             _activeUprightVerticalText = previousUpright;
         }
 
-        HtmlRenderIntrinsicWidth? ReadPageMarginIntrinsicWidth(string property) {
-            string value = computed.GetValue(property).Trim();
-            HtmlRenderIntrinsicWidth? intrinsic = ReadIntrinsicWidth(value, stripWidth, style.Font.Size);
-            // Generated margin boxes admit the shared keywords. Functional
-            // limits retain their separate, unqualified margin-box contract.
-            if (intrinsic.HasValue && !intrinsic.Value.Limit.HasValue) return intrinsic;
-            if (!intrinsic.HasValue && !value.StartsWith("fit-content(", StringComparison.OrdinalIgnoreCase)) return null;
-            string identity = source + " " + property + "=" + value;
-            if (_reportedPageMarginDimensions.Add(identity)) {
-                _diagnostics.Add("OfficeIMO.Html", HtmlRenderDiagnosticCodes.IntrinsicSizeUnsupported,
-                    "An intrinsic page-margin width used auto sizing or omitted its minimum or maximum constraint.",
-                    OfficeDiagnosticSeverity.Warning, source, property + "=" + value, OfficeConversionLossKind.Approximation);
-            }
-            return null;
-        }
+        // The margin strip is always definite, so percentages in fit-content() resolve at once.
+        HtmlRenderIntrinsicWidth? ReadPageMarginIntrinsicWidth(string property) =>
+            ReadIntrinsicWidth(computed.GetValue(property), stripWidth, style.Font.Size, allowPercentage: true);
 
-        double? ReadPageMarginHeight(string property, out bool intrinsic) {
+        double? ReadPageMarginHeight(string property, out HtmlRenderIntrinsicWidth? intrinsic) {
             string value = computed.GetValue(property).Trim();
-            intrinsic = value.Equals("min-content", StringComparison.OrdinalIgnoreCase)
-                || value.Equals("max-content", StringComparison.OrdinalIgnoreCase)
-                || value.Equals("fit-content", StringComparison.OrdinalIgnoreCase);
-            if (intrinsic) return null;
-            double? height = ReadVerticalLength(value, null, stripHeight, style.Font.Size);
-            if (height.HasValue || !value.StartsWith("fit-content(", StringComparison.OrdinalIgnoreCase)) return height;
-            if (_reportedPageMarginDimensions.Add(source + " " + property + "=" + value)) {
-                _diagnostics.Add("OfficeIMO.Html", HtmlRenderDiagnosticCodes.IntrinsicSizeUnsupported,
-                    "An intrinsic page-margin height used auto sizing or omitted its minimum or maximum constraint.",
-                    OfficeDiagnosticSeverity.Warning, source, property + "=" + value, OfficeConversionLossKind.Approximation);
-            }
-            return null;
+            intrinsic = ReadIntrinsicWidth(value, stripHeight, style.Font.Size, allowPercentage: true);
+            return intrinsic.HasValue ? null : ReadVerticalLength(value, null, stripHeight, style.Font.Size);
         }
-
-        static bool Supported(HtmlRenderBorderSide side) => side.Style is "none" or "hidden" or "solid";
     }
 }
+
+/// <summary>Content-based heights of a page-margin box, whose lines run along the height in vertical text.</summary>
+internal readonly record struct HtmlPageMarginIntrinsicHeights(
+    HtmlRenderIntrinsicWidth? Height, HtmlRenderIntrinsicWidth? Minimum, HtmlRenderIntrinsicWidth? Maximum);

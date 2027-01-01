@@ -1268,7 +1268,8 @@ internal static partial class ResourceResolver {
                     value = char.ConvertFromUtf32(symbolic);
                     return true;
                 }
-                return TryDecodeCyrillicGlyphName(glyphName, out value) || TryDecodeAccentedLetterGlyphName(glyphName, out value);
+                return TryDecodeCyrillicGlyphName(glyphName, out value) || TryDecodeAccentedLetterGlyphName(glyphName, out value) ||
+                    TryDecodeSizedMathGlyphName(glyphName, out value);
         }
     }
 
@@ -1304,6 +1305,26 @@ internal static partial class ResourceResolver {
         return false;
 
         static bool IsAsciiLetter(char value) => value is >= 'A' and <= 'Z' or >= 'a' and <= 'z';
+    }
+
+    // Fonts for formulas have a sign in several sizes and name each after the sign and its size ("radicalbigg", "summationdisplay").
+    private static readonly string[] MathGlyphSizes = { "bigg", "Bigg", "big", "Big", "text", "display" };
+
+    internal static bool TryDecodeSizedMathGlyphName(string glyphName, out string? value) {
+        value = null;
+        string? size = MathGlyphSizes.FirstOrDefault(suffix => glyphName.EndsWith(suffix, System.StringComparison.Ordinal));
+        if (size == null) return false;
+        string sign = glyphName.Substring(0, glyphName.Length - size.Length);
+        value = sign switch {
+            "parenleft" => "(", "parenright" => ")", "bracketleft" => "[", "bracketright" => "]", "braceleft" => "{", "braceright" => "}",
+            "slash" => "/", "backslash" => "\\", "angbracketleft" => "\u27E8", "angbracketright" => "\u27E9",
+            "floorleft" => "\u230A", "floorright" => "\u230B", "ceilingleft" => "\u2308", "ceilingright" => "\u2309",
+            "radical" => "\u221A", "summation" => "\u2211", "product" => "\u220F", "coproduct" => "\u2210",
+            "integral" => "\u222B", "contintegral" => "\u222E", "union" => "\u22C3", "intersection" => "\u22C2",
+            "logicaland" => "\u22C0", "logicalor" => "\u22C1", "circledot" => "\u2A00", "circleplus" => "\u2A01", "circlemultiply" => "\u2A02",
+            _ => null
+        };
+        return value != null;
     }
 
     // The glyph list numbers the Cyrillic letters "afii10017" to "afii10193" in the order of their code pages.

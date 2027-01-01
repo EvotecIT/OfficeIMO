@@ -390,7 +390,9 @@ public static partial class PowerPointOdpConverterExtensions {
             target.TextMarginRight = Inset(target.TextMarginRight, drawn.Width - area.Left - area.Width);
             target.TextMarginBottom = Inset(target.TextMarginBottom, drawn.Height - area.Top - area.Height);
         }
-        if (source.Element.Name == OdfNamespaces.Draw + "custom-shape" && source.ReadGraphicProperty(OdfNamespaces.Fo + "wrap-option") == "no-wrap") target.DisableTextWrapping();
+        // A text box that grows to the width of its text has nothing to wrap, unless it stops growing at some width.
+        if (source.Element.Name == OdfNamespaces.Draw + "custom-shape" && source.ReadGraphicProperty(OdfNamespaces.Fo + "wrap-option") == "no-wrap" ||
+            source is OdpTextBox && source.Element.Element(OdfNamespaces.Draw + "text-box")?.Attribute(OdfNamespaces.Fo + "max-width") == null && source.ReadGraphicProperty(OdfNamespaces.Draw + "auto-grow-width") is "true" or "1") target.DisableTextWrapping();
         if (source.ReadGraphicProperty(OdfNamespaces.Draw + "fit-to-size") == "shrink-to-fit" || source.ReadGraphicProperty(OdfNamespaces.Style + "shrink-to-fit") is "true" or "1")
             target.TextAutoFit = PowerPointTextAutoFit.Normal;
         else if (source is OdpTextBox && source.ReadGraphicProperty(OdfNamespaces.Draw + "auto-grow-height") is null or "true" or "1")

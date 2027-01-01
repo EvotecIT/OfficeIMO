@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "pr": 5323,
+  "packages": [
+    "OfficeIMO.Html",
+    "OfficeIMO.Html.Pdf"
+  ],
+  "description": "A text area or another form control in a flex row or column no longer runs over the end of the container by its own padding and borders. Its `flex-basis` and its minimum and maximum sizes include them as well."
+}

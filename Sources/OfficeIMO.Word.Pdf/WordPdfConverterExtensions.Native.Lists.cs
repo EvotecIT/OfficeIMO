@@ -147,6 +147,7 @@ namespace OfficeIMO.Word.Pdf {
                     paragraphTextStyle.FontFamily, StringComparison.OrdinalIgnoreCase) ||
                 (info.Value.MarkerBold ?? markerTextStyle.Bold) != paragraphTextStyle.Bold ||
                 (info.Value.MarkerItalic ?? markerTextStyle.Italic) != paragraphTextStyle.Italic ||
+                HasNativeSmallCapsListMarker(marker.Marker, info.Value, markerTextStyle) ||
                 // A list block strikes its text but not its marker.
                 (info.Value.MarkerStrike ?? markerTextStyle.Strike) || paragraphTextStyle.Strike ||
                 (MapNativeUnderlineStyle(info.Value.MarkerUnderline) ?? OfficeTextDecorationStyle.None) != OfficeTextDecorationStyle.None ||
@@ -189,6 +190,7 @@ namespace OfficeIMO.Word.Pdf {
             string displayMarker = itemOrdered
                 ? marker.Marker
                 : NormalizeNativeBulletMarker(marker.Marker);
+            displayMarker = ApplyNativeListMarkerCase(displayMarker, info.Value, markerTextStyle);
             ordered = itemOrdered;
             level = info.Value.Level;
             index = listIndex.Index;
@@ -372,7 +374,7 @@ namespace OfficeIMO.Word.Pdf {
             NativeResolvedTextStyle textStyle = ResolveNativeListMarkerTextStyle(paragraph, default, nativeDefaults, nativeFontMap);
             PdfCore.PdfTextRun markerRun = CreateNativeListMarkerTextRun(marker, paragraph, textStyle,
                 nativeFontMap, includeSuffix: false);
-            if (nativeFontMap.MeasureText(markerRun) is { } width) {
+            if (MeasureNativeListMarker(markerRun, paragraph, textStyle, nativeFontMap) is { } width) {
                 if (info.Value.LevelSuffix == WordListLevelSuffix.Space)
                     width += ResolveNativeListSpaceSuffixWidth(paragraph, nativeDefaults, nativeFontMap);
                 style.FirstLineIndent -= global::OfficeIMO.OfficeLength.Points(GetNativeMarkerAnchorShift(info.Value, width));
@@ -400,6 +402,7 @@ namespace OfficeIMO.Word.Pdf {
                     fontFamily: textStyle.FontFamily));
             }
 
+            marker = ApplyNativeListMarkerCase(marker, info.Value, textStyle);
             // Only the numbering level underlines a number; the underline of its paragraph's text leaves it out.
             OfficeTextDecorationStyle underline = revision?.Deleted == false ? revision.Value.Style
                 : MapNativeUnderlineStyle(info.Value.MarkerUnderline) ?? OfficeTextDecorationStyle.None;

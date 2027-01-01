@@ -13,11 +13,7 @@ internal sealed partial class HtmlRenderStyleResolver {
             style.UnsupportedBorderPaint = stroke.BorderDetail;
         }
 
-        style.BorderRadius = NormalizeCssValue(computed.GetValue("border-radius"), "0");
-        style.BorderTopLeftRadius = computed.GetValue("border-top-left-radius").Trim();
-        style.BorderTopRightRadius = computed.GetValue("border-top-right-radius").Trim();
-        style.BorderBottomRightRadius = computed.GetValue("border-bottom-right-radius").Trim();
-        style.BorderBottomLeftRadius = computed.GetValue("border-bottom-left-radius").Trim();
+        ApplyBorderRadii(computed, style);
 
         if (stroke.OutlineSupported) {
             style.OutlineWidth = stroke.OutlineWidth;
@@ -30,5 +26,13 @@ internal sealed partial class HtmlRenderStyleResolver {
             style.OutlineStyle = "none";
             style.UnsupportedOutlinePaint = stroke.OutlineDetail;
         }
+    }
+
+    private static void ApplyBorderRadii(HtmlComputedStyle computed, HtmlRenderBoxStyle style) {
+        style.BorderRadius = NormalizeCssValue(computed.GetValue("border-radius"), "0");
+        style.BorderTopLeftRadius = computed.GetValue("border-top-left-radius").Trim();
+        style.BorderTopRightRadius = computed.GetValue("border-top-right-radius").Trim();
+        style.BorderBottomRightRadius = computed.GetValue("border-bottom-right-radius").Trim();
+        style.BorderBottomLeftRadius = computed.GetValue("border-bottom-left-radius").Trim();
     }
 }

@@ -235,6 +235,8 @@ namespace OfficeIMO.Word {
             if (_customProperties != null || model.HasCustomProperties) WordCustomProperties.Write(this);
             if (_documentVariables != null || model.SettingsHave("docVars")) WordDocumentVariables.Write(this);
             _bibliography?.Write(this);
+            // Files that earlier versions saved with copied charts, diagrams or objects, which Word can't open or doesn't keep.
+            if (WordContentParts.Separate(WordPackageView.For(this))) model.MarkChanged();
             WordOwnedSave.PrepareForSave(model);
         }
 

@@ -25,6 +25,19 @@ public sealed partial class HtmlRenderingTests {
         Assert.DoesNotContain(document.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.BorderRadiusValueUnsupported);
     }
 
+    [Theory]
+    [InlineData("border-radius:50%")]
+    [InlineData("border-top-left-radius:50%")]
+    public void HtmlReportRadii_OnePercentageFollowsEachSideOfTheBox(string radius) {
+        HtmlRenderDocument document = HtmlRenderTestDriver.Render("<div style='width:100px;height:40px;background:red;" + radius + "'></div>",
+            new HtmlRenderOptions { ViewportWidth = 120D, ViewportHeight = 40D, Margins = HtmlRenderMargins.All(0D) });
+        OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(document.Pages[0].CreateDrawing());
+
+        // A circular corner of 20px would cover the first point, a corner of 50px by 50px would leave out the second.
+        Assert.NotEqual(OfficeColor.Red, image.GetPixel(10, 6));
+        Assert.Equal(OfficeColor.Red, image.GetPixel(3, 24));
+    }
+
     [Fact]
     public void HtmlReportRadii_InsetClipAcceptsNearlyCircularAxes() {
         const string html = "<div style='width:100px;height:19.99996px;clip-path:inset(0 round 10px / 9.99998px);background:red'>Clipped</div>";

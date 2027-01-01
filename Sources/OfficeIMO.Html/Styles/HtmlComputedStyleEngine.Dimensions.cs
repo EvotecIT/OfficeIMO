@@ -8,7 +8,7 @@ public static partial class HtmlComputedStyleEngine {
     private static bool IsIntrinsicDimensionSyntax(string value) {
         string normalized = StripCssCommentsOutsideStrings(value).Trim();
         if (IsKnownKeyword(normalized, "min-content", "max-content", "fit-content",
-            "-webkit-min-content", "-webkit-max-content", "-webkit-fit-content")) return true;
+            "-webkit-min-content", "-webkit-max-content", "-webkit-fit-content", "stretch", "-webkit-fill-available")) return true;
         if (!normalized.StartsWith("fit-content(", StringComparison.OrdinalIgnoreCase)
             || !normalized.EndsWith(")", StringComparison.Ordinal)) return false;
         string argument = normalized.Substring(12, normalized.Length - 13);

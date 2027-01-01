@@ -2,7 +2,8 @@ namespace OfficeIMO.Drawing;
 
 internal static partial class OfficeTextLayoutEngine {
     // Paint/style boundaries do not turn part of a native word into a legal wrap point.
-    private static IEnumerable<RichTextToken> CombineContextWords(IEnumerable<RichTextToken> tokens, bool breaksInsideWords, CancellationToken token) {
+    private static IEnumerable<RichTextToken> CombineContextWords(IEnumerable<RichTextToken> tokens, bool breaksInsideWords,
+        Func<string, CancellationToken, IReadOnlyList<int>>? wordBreaks, CancellationToken token) {
         var word = new List<RichTextToken>();
         foreach (var item in tokens) {
             token.ThrowIfCancellationRequested();
@@ -11,25 +12,28 @@ internal static partial class OfficeTextLayoutEngine {
                 continue;
             }
             if (word.Count != 0) {
-                foreach (var part in SplitWord(word, breaksInsideWords, token)) yield return part;
+                foreach (var part in SplitWord(word, breaksInsideWords, wordBreaks, token)) yield return part;
                 word.Clear();
             }
             yield return item;
         }
-        if (word.Count != 0) foreach (var part in SplitWord(word, breaksInsideWords, token)) yield return part;
+        if (word.Count != 0) foreach (var part in SplitWord(word, breaksInsideWords, wordBreaks, token)) yield return part;
     }
 
     /// <summary>A word of one or more styles as one token, or one token for each part a line can end after.</summary>
-    private static IEnumerable<RichTextToken> SplitWord(List<RichTextToken> word, bool breaksInside, CancellationToken token) {
+    private static IEnumerable<RichTextToken> SplitWord(List<RichTextToken> word, bool breaksInside,
+        Func<string, CancellationToken, IReadOnlyList<int>>? wordBreaks, CancellationToken token) {
         string text = !breaksInside ? string.Empty : word.Count == 1 ? word[0].Text : string.Concat(word.Select(part => part.Text));
         var breaks = new List<int>();
         // A hyphen in front of a word ends a line as well.
-        if (text.Length > 1 && text[0] == '-' && char.IsLetter(text[1])) breaks.Add(1);
-        if (breaksInside) breaks.AddRange(OfficeTextLineBreaks.GetBreakPositions(text, true, token).Where(position => position < text.Length && (breaks.Count == 0 || position > 1)));
-        if (breaks.Count == 0) {
+        if (wordBreaks == null && text.Length > 1 && text[0] == '-' && char.IsLetter(text[1])) breaks.Add(1);
+        if (breaksInside) breaks.AddRange((wordBreaks?.Invoke(text, token) ?? OfficeTextLineBreaks.GetBreakPositions(text, true, token)).Where(position => position < text.Length && (wordBreaks != null || breaks.Count == 0 || position > 1)));
+        string spaced = text.Replace('\u00A0', ' ').Replace('\u202F', ' ');
+        if (breaks.Count == 0 && spaced == text) {
             yield return word.Count == 1 ? word[0] : RichTextToken.CreateWord(word.ToArray());
             yield break;
         }
+        text = spaced;
         breaks.Add(text.Length);
         var parts = new List<RichTextToken>();
         int index = 0, partStart = 0, from = 0;
@@ -47,6 +51,16 @@ internal static partial class OfficeTextLayoutEngine {
         }
     }
 
+    /// <summary>How far a comma or full stop at the end of a word that otherwise fits reaches over the end of the line, or zero.</summary>
+    private static double ResolveHangingAdvance(RichTextLineBuilder builder, RichTextToken token, double widthAfter, double availableWidth, OfficeRichTextMeasurement measure) {
+        if (!measure.HangsPunctuation || widthAfter <= availableWidth || token.Text.Length == 0) return 0D;
+        char mark = token.Text[token.Text.Length - 1], before = token.Text.Length > 1 ? token.Text[token.Text.Length - 2] : builder.LastCharacter;
+        if (mark is not ('\u3001' or '\u3002' or '\uFF0C' or '\uFF0E' or ',' or '.')) return 0D;
+        if (!OfficeUnicodeTextData.IsEastAsianWide(before) && !char.IsLowSurrogate(before)) return 0D;
+        double own = measure.Measure(mark.ToString(), token.Parts == null ? token.Run : token.Parts[token.Parts.Count - 1].Run);
+        return widthAfter - own <= availableWidth + 0.000001D ? widthAfter - availableWidth : 0D;
+    }
+
     private static double MeasureRichToken(RichTextToken token, OfficeRichTextMeasurement measure) {
         if (token.Parts == null) return measure.Measure(token.Text, token.Run);
         var builder = new RichTextLineBuilder(measure);
@@ -56,6 +70,8 @@ internal static partial class OfficeTextLayoutEngine {
 
     private sealed partial class RichTextLineBuilder {
         private ContextPlan? _pendingContext;
+
+        internal char LastCharacter => _segments.Count > 0 && _segments[_segments.Count - 1].Text is { Length: > 0 } text ? text[text.Length - 1] : '\0';
 
         internal void Add(RichTextToken token) {
             if (token.Parts == null) Add(token.Run, token.Text);

@@ -876,7 +876,7 @@ namespace OfficeIMO.Word.Pdf {
                     NativeResolvedTextStyle textStyle = ResolveNativeListMarkerTextStyle(paragraph, default, nativeDefaults, nativeFontMap);
                     PdfCore.PdfTextRun measuredMarker = CreateNativeListMarkerTextRun(marker.Value.Marker,
                         paragraph, textStyle, nativeFontMap, includeSuffix: false);
-                    if (inlineMarkerColumnWidth.HasValue && nativeFontMap.MeasureText(measuredMarker) is { } measuredWidth) {
+                    if (inlineMarkerColumnWidth.HasValue && MeasureNativeListMarker(measuredMarker, paragraph, textStyle, nativeFontMap) is { } measuredWidth) {
                         trailingMarkerOffset = markerInfo.Value.LevelSuffix switch {
                             WordListLevelSuffix.Nothing => 0D,
                             WordListLevelSuffix.Space => ResolveNativeListSpaceSuffixWidth(paragraph, nativeDefaults, nativeFontMap),
@@ -901,9 +901,9 @@ namespace OfficeIMO.Word.Pdf {
                         AddNativeInlineListMarkerSpacer(builder, leadingMarkerOffset);
                     }
                     markerRun = measuredMarker;
-                    builder.AddRuns(new[] { measuredMarker });
-                    if (CreateNativeListMarkerFontStrut(marker.Value.Marker, paragraph, measuredMarker, nativeFontMap) is { } markerStrut)
-                        builder.AddRuns(new[] { markerStrut });
+                    PdfCore.PdfTextRun? markerStrut = CreateNativeListMarkerFontStrut(marker.Value.Marker, paragraph, measuredMarker, nativeFontMap);
+                    builder.AddRuns(SplitNativeListMarkerCase(measuredMarker, paragraph, textStyle));
+                    if (markerStrut != null) builder.AddRuns(new[] { markerStrut });
                 } else builder.AddText(marker.Value.Marker);
                 if (useAlignedMarkerColumn) {
                     if (markerInfo?.LevelSuffix == WordListLevelSuffix.Space) {

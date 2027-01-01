@@ -44,6 +44,8 @@ public partial class WordImage {
         if (attached != run) {
             copy = ImageVmlNode.IsNone ? attached.WChild("drawing") : attached.WChild("pict").Child(WordXml.V, "shape");
         }
+        // A picture on a drawing canvas is copied with the charts beside it; another document already got its own parts.
+        if (ReferenceEquals(_document, paragraph._document)) WordContentParts.CopyParts(attached);
         paragraph.MarkInlineEdit(target);
         return new WordImage(WordParagraph.Wrap(paragraph._document, target, attached), copy);
 

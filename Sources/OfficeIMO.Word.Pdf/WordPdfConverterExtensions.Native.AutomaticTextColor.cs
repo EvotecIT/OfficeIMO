@@ -35,15 +35,18 @@ namespace OfficeIMO.Word.Pdf {
         /// <summary>
         /// Resolves Word's automatic text color against the fill painted behind the paragraph: its shading
         /// panel when the renderer paints one, otherwise the nearest of its table cell and its shape. Returns white
-        /// on a dark fill and <see langword="null"/> (the ordinary black default) otherwise.
+        /// on a dark fill and <see langword="null"/> (the ordinary black default) otherwise. Text that only leaves its
+        /// color out, rather than asking for the automatic one, takes the text color of a configured table style.
         /// </summary>
-        private static global::OfficeIMO.OfficeColor? ResolveNativeAutomaticTextColor(WordParagraph paragraph) {
+        private static global::OfficeIMO.OfficeColor? ResolveNativeAutomaticTextColor(WordParagraph paragraph, bool declared = true) {
             OfficeXmlNode node = paragraph.Node();
             if (!node.IsNone && node.Equals(_nativePaintedPanelParagraph) && _nativePaintedPanelFill is { } panel) return ResolveNativeAutomaticTextColor(panel);
             bool inShape = TryGetNativeShapeTextColor(node, out global::OfficeIMO.OfficeColor? shapeColor);
             // A shape hides the shading of the cell it stands in.
             if (inShape && !node.Ancestor(WordXml.W, "tc").Ancestor(WordXml.W, "txbxContent").Equals(node.Ancestor(WordXml.W, "txbxContent"))) return shapeColor;
             OfficeXmlNode cellShading = paragraph._document == null ? default : paragraph.ContainingTableCellShadingNode();
+            if (cellShading.IsNone && _nativeConfiguredCellFill is { } configured && node.Ancestor(WordXml.W, "tc").Exists)
+                return configured.ColorsText && !declared ? null : ResolveNativeAutomaticTextColor(configured.Fill) ?? shapeColor;
             return !cellShading.IsNone && ParseNativeColor(WordConverterNodes.ResolveShadingFillColorHex(cellShading, paragraph._document!)) is { } fill
                 ? ResolveNativeAutomaticTextColor(fill) : shapeColor;
         }

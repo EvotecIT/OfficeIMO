@@ -18,6 +18,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     /// <summary>Resolves the border-box width of a pseudo-element box, shrinking an automatic width to its content.</summary>
     private double ResolveInlineRunBoxWidth(IReadOnlyList<HtmlInlineRun> runs, HtmlRenderBoxStyle style, double containingWidth) {
+        if (style.HasIntrinsicWidths) style = ResolveGeneratedIntrinsicWidths(runs, style, containingWidth);
         double availableWidth = Math.Max(1D, containingWidth - style.MarginLeft - style.MarginRight);
         if (style.ExplicitWidth.HasValue) return ResolveBoxWidth(availableWidth, style);
         double contentWidth = MeasureGeneratedShrinkToFitWidth(runs, style, Math.Max(1D, availableWidth - style.HorizontalInsets));

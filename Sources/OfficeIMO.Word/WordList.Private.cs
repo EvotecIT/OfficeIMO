@@ -200,6 +200,7 @@ public partial class WordList : WordElement {
         WordParagraph? firstInserted = null;
         foreach (WordParagraph item in ListItems) {
             OfficeXmlNode paragraph = item.ParagraphNode.Clone(preserveMarkup: true);
+            WordContentParts.CopyDrawings(_document, paragraph);
             OfficeXmlNode id = paragraph.Child(WList, "pPr").Child(WList, "numPr").Child(WList, "numId");
             if (!id.IsNone) id.SetAttribute(WList, "val", newNumberId.ToString(CultureInfo.InvariantCulture));
             OfficeXmlNode inserted = after

@@ -324,7 +324,8 @@ internal static partial class OfficeTextBlockRenderer {
                 double renderedBaseline = ResolveRichTextRenderedBaseline(segment, baseline);
                 double segmentTop = renderedBaseline - (renderedFontSize * 0.84D);
                 DrawRasterRichTextSegmentBackground(canvas, segment, cursor, segmentTop, rotationDegrees, rotationCenterX, rotationCenterY, flipHorizontal, flipVertical);
-                if (segment.TabLinePaint != null) DrawRasterTabLineLeader(canvas, segment.TabLinePaint, cursor, renderedBaseline,
+                if (segment.TabLinePaint != null) DrawRasterTabLineLeader(canvas, segment.TabLinePaint, cursor,
+                    segment.TabLinePaint.IsUnderline ? segmentTop + canvas.ResolveUnderlineTop(segment.FontFamily, segment.FontStyle, renderedFontSize) - renderedFontSize * 0.1D : renderedBaseline,
                     rotationDegrees, rotationCenterX, rotationCenterY, flipHorizontal, flipVertical);
                 using var preparedScope = canvas.PushPreparedShaping(segment.PreparedShaping);
                 using var segmentScope = canvas.PushCapturedTextSegment(segment);
