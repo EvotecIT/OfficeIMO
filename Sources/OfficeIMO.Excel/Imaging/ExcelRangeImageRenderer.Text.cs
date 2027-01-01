@@ -632,7 +632,7 @@ namespace OfficeIMO.Excel {
                 layoutHeight,
                 CellTextLineHeightFactor,
                 cell.Style.WrapText && !rotated && cell.Text?.IndexOf('-') >= 0 && ExcelCellLineBreaks.HasOwnBreaks(string.Concat(runs.Select(run => run.Text)))
-                    ? new OfficeRichTextMeasurement(measure).ForStyledWords(ExcelCellLineBreaks.Find)
+                    ? new OfficeRichTextMeasurement(measure).ForStyledWords(ExcelCellLineBreaks.Find, hangingHyphens: true)
                     : new OfficeRichTextMeasurement(measure),
                 wrap: cell.Style.WrapText && !rotated,
                 shrinkToFit: cell.Style.ShrinkToFit || rotated,
@@ -688,9 +688,7 @@ namespace OfficeIMO.Excel {
                 viewport.X + viewport.Width,
                 bounds.X + bounds.Size + Math.Max(CellTextHorizontalPadding * scale, 4D * scale));
             double reservedWidth = Math.Max(0D, reservedRight - viewport.X);
-            if (reservedWidth <= 0D || reservedWidth >= viewport.Width - scale) {
-                return viewport;
-            }
+            if (reservedWidth <= 0D) return viewport;
 
             return new CellTextViewport(
                 viewport.X + reservedWidth,

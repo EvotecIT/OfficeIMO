@@ -13,7 +13,8 @@ public sealed class ExcelPdfCellFidelityTests {
     public void WrappedTextBreaksAfterHyphensWithTheLineDistanceOfExcel() {
         using ExcelDocument document = ExcelDocument.Create(new ExcelCreateOptions { FirstSheetName = "Lines" });
         ExcelSheet sheet = document.Sheets[0];
-        sheet.ColumnWidth(1, ExcelColumnWidth.Characters(12));
+        // Between the widths of "Order 2024" and "Order 2024-01", whichever font stands in for the one of the workbook.
+        sheet.ColumnWidth(1, ExcelColumnWidth.Characters(10.5));
         sheet.Cell(1, 1).Value("Order 2024-01-15");
         sheet.Cell(1, 1).SetWrapText();
         sheet.Cell(2, 1).Value("Next");
@@ -32,7 +33,7 @@ public sealed class ExcelPdfCellFidelityTests {
         using ExcelDocument document = ExcelDocument.Create(new ExcelCreateOptions { FirstSheetName = "Header" });
         ExcelSheet sheet = document.Sheets[0];
         sheet.Cell(1, 1).Value("Body");
-        string text = "&40Big &11" + string.Join(" ", Enumerable.Repeat("WWWWW", 12)) + " End\n&11Second";
+        string text = "&40Big &11" + string.Join(" ", Enumerable.Repeat("WWWWW", 12)) + " End\n\n&11Second";
         sheet.PageSetup.Header.Left.Text = text;
         sheet.PageSetup.Footer.Left.Text = text.Replace("Big", "Low").Replace("End", "Stop").Replace("Second", "Last");
 
@@ -42,9 +43,10 @@ public sealed class ExcelPdfCellFidelityTests {
         // The workbook font has an ascent of 1.01 and a descent of 0.275, and 1.05 points lie between two lines.
         double afterLarge = 40D * 0.275D + 1.05D + 11D * 1.01D, afterSmall = 11D * (0.275D + 1.01D) + 1.05D;
         Assert.Equal(afterLarge, baselines["Big"] - baselines["End"], 0.15D);
-        Assert.Equal(afterSmall, baselines["End"] - baselines["Second"], 0.15D);
+        // The empty line has the size of the text before it, which is not that of the first line.
+        Assert.Equal(afterSmall * 2D, baselines["End"] - baselines["Second"], 0.15D);
         Assert.Equal(afterLarge, baselines["Low"] - baselines["Stop"], 0.15D);
-        Assert.Equal(afterSmall, baselines["Stop"] - baselines["Last"], 0.15D);
+        Assert.Equal(afterSmall * 2D, baselines["Stop"] - baselines["Last"], 0.15D);
         Assert.InRange(baselines["Last"] - 21.6D - 2.45D - 11D * 0.275D, -0.15D, 0.15D);
     }
 

@@ -408,6 +408,8 @@ internal static partial class OfficeTextLayoutEngine {
             atParagraphStart = false;
 
             double tokenWidth = MeasureRichToken(token, measure);
+            double hanging = measure.HangingHyphens && token.EndsInsideWord && token.Text[token.Text.Length - 1] == '-'
+                ? measure.Measure("-", token.Parts == null ? token.Run : token.Parts[token.Parts.Count - 1].Run) : 0D;
             double availableWidth = Math.Max(0D, width - builder.OffsetX);
             if (wrap && hyphenation != null && !token.IsWhitespace && builder.MeasureWidthAfter(token) > availableWidth
                 && TryAddHyphenatedRichTextToken(lines, builder, token, width, currentParagraphIndent, hyphenation,
@@ -429,7 +431,7 @@ internal static partial class OfficeTextLayoutEngine {
                 builder.SourceTextEnd = token.SourceEnd;
                 continue;
             }
-            if (wrap && builder.MeasureWidthAfter(token) > availableWidth && !builder.IsEmpty) {
+            if (wrap && builder.MeasureWidthAfter(token) - hanging > availableWidth && !builder.IsEmpty) {
                 if (!AddRichTextLine(lines, builder)) {
                     clipped = true;
                     processingStopped = true;
@@ -445,7 +447,7 @@ internal static partial class OfficeTextLayoutEngine {
                 availableWidth = Math.Max(0D, width - builder.OffsetX);
             }
 
-            if (wrap && tokenWidth > availableWidth && builder.IsEmpty) {
+            if (wrap && tokenWidth - hanging > availableWidth && builder.IsEmpty) {
                 if (!AddBrokenRichTextToken(
                     lines,
                     builder,
@@ -453,6 +455,7 @@ internal static partial class OfficeTextLayoutEngine {
                     width,
                     measure,
                     currentParagraphIndent,
+                    hanging,
                     cancellationToken)) {
                     clipped = true;
                     processingStopped = true;
@@ -514,6 +517,7 @@ internal static partial class OfficeTextLayoutEngine {
         double maxWidth,
         OfficeRichTextMeasurement measure,
         OfficeTextParagraphIndent paragraphIndent,
+        double hanging,
         CancellationToken cancellationToken) {
         int sourceEnd = token.SourceStart;
         using var elements = BrokenTokenElements(token).GetEnumerator();
@@ -529,7 +533,7 @@ internal static partial class OfficeTextLayoutEngine {
             }
             double availableWidth = Math.Max(0D, maxWidth - builder.OffsetX);
             double fittingWidth = builder.MeasureFittingWidthAfter(current.Run, current.Text, following.Run, following.Text);
-            if (fittingWidth > availableWidth && !builder.IsEmpty) {
+            if (fittingWidth - (hasCurrent ? 0D : hanging) > availableWidth && !builder.IsEmpty) {
                 if (!AddRichTextLine(lines, builder)) {
                     return false;
                 }

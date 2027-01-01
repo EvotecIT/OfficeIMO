@@ -102,7 +102,8 @@ internal static partial class PdfWriter {
     }
 
     private static System.Collections.Generic.List<System.Collections.Generic.IReadOnlyList<PdfTextRun>> BuildPageTextLineRuns(
-        System.Collections.Generic.IReadOnlyList<PdfTextRun> runs, System.Collections.Generic.HashSet<int>? continued = null) {
+        System.Collections.Generic.IReadOnlyList<PdfTextRun> runs, System.Collections.Generic.HashSet<int>? continued = null,
+        System.Collections.Generic.List<PdfTextRun>? separators = null) {
         var lines = new System.Collections.Generic.List<System.Collections.Generic.IReadOnlyList<PdfTextRun>>();
         var current = new System.Collections.Generic.List<PdfTextRun>();
         lines.Add(current);
@@ -134,6 +135,7 @@ internal static partial class PdfWriter {
                 current = new System.Collections.Generic.List<PdfTextRun>();
                 if (ch == WrappedPageTextLine) continued?.Add(lines.Count);
                 lines.Add(current);
+                separators?.Add(run);
                 if (ch == '\r' && index + 1 < text.Length && text[index + 1] == '\n') {
                     index++;
                 }

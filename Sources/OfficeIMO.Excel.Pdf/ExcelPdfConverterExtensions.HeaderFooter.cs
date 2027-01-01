@@ -630,8 +630,9 @@ namespace OfficeIMO.Excel.Pdf {
                 .Select(lines => header ? lines[0].Ascent : lines[lines.Count - 1].Descent).DefaultIfEmpty(0D).Max();
             double tallest = new[] { zones, firstZones, evenZones }.Where(HasAnyText).Select(item => Extent(item!)).DefaultIfEmpty(0D).Max();
             if (tallest <= 0D) tallest = (header ? 0.95D : 0.27D) * (options.RunningLineFontSize ?? defaultSize) * scale;
-            // The shared baseline cannot lie below the edge of the sheet. Large text is lowered from there.
-            tallest = Math.Min(tallest, room);
+            // The shared baseline cannot lie below the edge of the sheet. Large text is lowered from there, as in Excel. A page whose
+            // header margin leaves no room above the sheet keeps the text over the cells instead of on them.
+            if (room > 0D) tallest = Math.Min(tallest, room);
 
             IReadOnlyList<HeaderFooterRun> Place(IReadOnlyList<HeaderFooterRun> runs) {
                 if (runs.Count == 0) return runs;

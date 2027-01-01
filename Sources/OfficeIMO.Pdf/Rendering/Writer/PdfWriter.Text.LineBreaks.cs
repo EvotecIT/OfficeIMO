@@ -154,7 +154,7 @@ internal static partial class PdfWriter {
             string text = token.Substring(0, candidate.Key);
             if (candidate.Value) text += "-";
             double width = measure(dashBreaksOnly ? PdfTextLineBreakRules.WithoutEndingWideSpaces(text) : text);
-            if (width > available && (rules?.OnlyDashes != true || measure(token.Substring(0, candidate.Key - 1)) > available)) continue;
+            if (width > available && (candidate.Value || rules?.OnlyDashes != true || measure(token.Substring(0, candidate.Key - 1)) > available)) continue;
             head = text;
             headWidth = width;
             consumed = candidate.Key;

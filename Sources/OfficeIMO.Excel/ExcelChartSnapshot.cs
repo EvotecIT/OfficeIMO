@@ -57,13 +57,16 @@ namespace OfficeIMO.Excel {
         internal ExcelChartInfo AtCell(int row, int column) => new(Name, Title, ChartType, SourceData, row, column, OffsetX, OffsetY, Width, Height,
             Style, Layout, Diagnostics, RadialLayout, BubbleScalePercent, BubbleSizeMode, ShowNegativeBubbles) { Absolute = Absolute, GroupAnchor = GroupAnchor };
 
-        /// <summary>The same chart on a sheet whose cells are stretched by these factors. The sheet scales the place of an absolute chart.</summary>
-        internal ExcelChartInfo Print(double horizontal, double vertical, bool sizesWithCells) {
+        /// <summary>
+        /// The same chart on a sheet whose cells are stretched by these factors. The sheet scales the place of an absolute chart.
+        /// <paramref name="groupCell"/> is where the cell of its group lies from the cell of the chart, in points.
+        /// </summary>
+        internal ExcelChartInfo Print(double horizontal, double vertical, bool sizesWithCells, (double X, double Y) groupCell) {
             var chart = (ExcelChartInfo)MemberwiseClone();
             if (GroupAnchor is { Row: > 0, Column: > 0 } group) {
                 // The group keeps its size, and so does the place of the chart in it.
-                (chart.RowIndex, chart.ColumnIndex) = (group.Row, group.Column);
-                (chart.OffsetX, chart.OffsetY) = (OfficeLength.Pixels(group.OffsetX * horizontal + group.X), OfficeLength.Pixels(group.OffsetY * vertical + group.Y));
+                (chart.OffsetX, chart.OffsetY) = (OfficeLength.Points((group.OffsetX * horizontal + group.X) * 0.75D + groupCell.X),
+                    OfficeLength.Points((group.OffsetY * vertical + group.Y) * 0.75D + groupCell.Y));
                 return chart;
             }
             (chart.OffsetX, chart.OffsetY) = (OfficeLength.Points(OffsetX.ToPoints() * horizontal), OfficeLength.Points(OffsetY.ToPoints() * vertical));

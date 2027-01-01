@@ -10,6 +10,8 @@ internal sealed class OfficeRichTextMeasurement {
     /// <summary>Whether a word that changes style inside wraps as one word, except after a hyphen where a run ends.</summary>
     internal bool KeepsStyledWords { get; private set; }
     internal Func<string, CancellationToken, IReadOnlyList<int>>? WordBreaks { get; private set; }
+    /// <summary>Whether a hyphen that ends a line inside a word can stand past the end of that line.</summary>
+    internal bool HangingHyphens { get; private set; }
     internal bool HasFeatureMeasurement => _measureFeatures != null;
 
     internal OfficeRichTextMeasurement(Func<string?, double, string?, OfficeFontStyle, double> measure,
@@ -33,8 +35,8 @@ internal sealed class OfficeRichTextMeasurement {
     internal OfficeRichTextMeasurement ForPublisherContext() => _prepare == null || UsesPublisherContext ? this
         : new OfficeRichTextMeasurement(_measure, _measureFeatures, _prepare, true);
 
-    internal OfficeRichTextMeasurement ForStyledWords(Func<string, CancellationToken, IReadOnlyList<int>>? wordBreaks = null) =>
-        new OfficeRichTextMeasurement(_measure, _measureFeatures, _prepare, UsesPublisherContext) { KeepsStyledWords = true, WordBreaks = wordBreaks };
+    internal OfficeRichTextMeasurement ForStyledWords(Func<string, CancellationToken, IReadOnlyList<int>>? wordBreaks = null, bool hangingHyphens = false) =>
+        new OfficeRichTextMeasurement(_measure, _measureFeatures, _prepare, UsesPublisherContext) { KeepsStyledWords = true, WordBreaks = wordBreaks, HangingHyphens = hangingHyphens };
 
     internal OfficePreparedTextShaping? Prepare(string text, OfficeRichTextSegment first) =>
         _prepare?.Invoke(text, first.FontSize, first.FontFamily, first.FontStyle, first.KerningFeatures);

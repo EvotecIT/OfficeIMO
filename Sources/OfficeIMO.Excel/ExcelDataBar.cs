@@ -41,7 +41,8 @@ namespace OfficeIMO.Excel {
             };
             if (max <= min) {
                 bar.Ratio = 1D;
-            } else if (extended && rule.DataBarAxisPosition != ExcelDataBarAxisPosition.None && min <= 0D && max >= 0D) {
+            } else if (extended && rule.DataBarAxisPosition != ExcelDataBarAxisPosition.None
+                && (rule.DataBarAxisPosition == ExcelDataBarAxisPosition.Middle || min <= 0D && max >= 0D)) {
                 bar.PlaceAtAxis(rule, Math.Max(min, Math.Min(max, value)), min, max);
             } else {
                 bar.PlaceAtEdge(rule, value, min, max);

@@ -519,14 +519,10 @@ internal static partial class PdfWriter {
                             ? new OfficeDataBarGeometry(bar.X, bar.Y, bar.Width - half, bar.Height)
                             : new OfficeDataBarGeometry(bar.X + half, bar.Y, bar.Width - half, bar.Height);
                     }
-                    if (axis - half >= cellX && axis + half <= cellX + cellWidth) {
-                        double from = Math.Min(frame.Top, cellBottom + cellHeight), to = Math.Max(frame.Top - frame.Height, cellBottom);
-                        for (double dash = from; dash > to; dash -= dataBar.LineWidth * 4D) {
-                            double height = Math.Min(dataBar.LineWidth * 3D, dash - to);
-                            DrawRowFill(sb, dataBar.AxisColor, axis - half, dash - height, dataBar.LineWidth, height, artifact);
-                        }
-                        drawn = true;
-                    }
+                    double from = Math.Min(frame.Top, cellBottom + cellHeight), to = Math.Max(frame.Top - frame.Height, cellBottom), step = dataBar.LineWidth * 4D;
+                    // The dashes go on from one page of a divided cell to the next.
+                    for (double dash = frame.Top - Math.Floor((frame.Top - from) / step) * step; dash > to; dash -= step)
+                        FillVisible(dataBar.AxisColor, axis - half, dash - dataBar.LineWidth * 3D, dataBar.LineWidth, dataBar.LineWidth * 3D);
                 }
                 if (bar.Width > 0.001D && bar.Height > 0.001D) {
                     double left = cell.Viewport == null ? bar.X : Math.Max(cellX, bar.X);
@@ -545,14 +541,23 @@ internal static partial class PdfWriter {
                             DrawRowFill(sb, dataBar.Color, left, bottom, right - left, top - bottom, artifact);
                         }
                         if (dataBar.BorderColor is { } border) {
-                            double line = Math.Min(dataBar.LineWidth, Math.Min(right - left, top - bottom) / 2D);
-                            DrawRowFill(sb, border, left, top - line, right - left, line, artifact);
-                            DrawRowFill(sb, border, left, bottom, right - left, line, artifact);
-                            DrawRowFill(sb, border, left, bottom + line, line, top - bottom - line * 2D, artifact);
-                            DrawRowFill(sb, border, right - line, bottom + line, line, top - bottom - line * 2D, artifact);
+                            double line = Math.Min(dataBar.LineWidth, Math.Min(bar.Width, bar.Height) / 2D);
+                            FillVisible(border, bar.X, bar.Y + bar.Height - line, bar.Width, line);
+                            FillVisible(border, bar.X, bar.Y, bar.Width, line);
+                            FillVisible(border, bar.X, bar.Y + line, line, bar.Height - line * 2D);
+                            FillVisible(border, bar.X + bar.Width - line, bar.Y + line, line, bar.Height - line * 2D);
                         }
                         drawn = true;
                     }
+                }
+
+                // A cell that continues on another page shows the part of its bar that lies on this one.
+                void FillVisible(OfficeColor color, double x, double y, double width, double height) {
+                    double left = Math.Max(cellX, x), bottom = Math.Max(cellBottom, y);
+                    double right = Math.Min(cellX + cellWidth, x + width), top = Math.Min(cellBottom + cellHeight, y + height);
+                    if (right <= left || top <= bottom) return;
+                    DrawRowFill(sb, color, left, bottom, right - left, top - bottom, artifact);
+                    drawn = true;
                 }
             }
 

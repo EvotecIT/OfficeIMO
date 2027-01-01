@@ -36,6 +36,7 @@ namespace OfficeIMO.Excel {
                     && joined.Add(extension)) {
                     extension.Priority = rule.Priority;
                     extension.DataBarColor ??= rule.DataBarColor;
+                    extension.DataBarShowValue &= rule.DataBarShowValue;
                     drawn.Add(extension);
                 } else {
                     drawn.Add(rule);

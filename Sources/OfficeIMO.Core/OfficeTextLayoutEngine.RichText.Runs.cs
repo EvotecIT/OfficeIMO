@@ -234,6 +234,8 @@ internal static partial class OfficeTextLayoutEngine {
         internal int SourceEnd { get; }
         internal bool IsTab => Text == "\t";
         internal bool GeneratedHyphen { get; private init; }
+        /// <summary>Whether the rest of the word follows in another token.</summary>
+        internal bool EndsInsideWord { get; init; }
         internal IReadOnlyList<RichTextToken>? Parts { get; private init; }
 
         internal static RichTextToken CreateWord(IReadOnlyList<RichTextToken> parts) {

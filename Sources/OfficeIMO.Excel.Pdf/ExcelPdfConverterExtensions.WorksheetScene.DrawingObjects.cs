@@ -114,7 +114,11 @@ namespace OfficeIMO.Excel.Pdf {
                     image.OffsetYPoints = top * scale.Rows - (turned ? (image.HeightPoints - image.WidthPoints) / 2D : 0D);
                 }
                 // Print areas that overlap share their charts.
-                foreach (WorksheetChartExportData chart in plan.Charts.Where(stretched.Add)) chart.Snapshot = chart.Snapshot.Print(scale.Columns, scale.Rows, chart.GroupMember > 0 || chart.Source?.HasTwoCellAnchor == true);
+                foreach (WorksheetChartExportData chart in plan.Charts.Where(stretched.Add)) {
+                    (double X, double Y) group = chart.Snapshot.GroupAnchor is { Row: > 0, Column: > 0 } anchor
+                        ? GetCellDistance(plan.Geometry, chart.Snapshot.RowIndex, chart.Snapshot.ColumnIndex, anchor.Row, anchor.Column) : default;
+                    chart.Snapshot = chart.Snapshot.Print(scale.Columns, scale.Rows, chart.GroupMember > 0 || chart.Source?.HasTwoCellAnchor == true, group);
+                }
             }
         }
 
@@ -135,6 +139,11 @@ namespace OfficeIMO.Excel.Pdf {
             for (int column = firstColumn; column < endColumn; column++) total += GetWorksheetColumnWidthPoints(geometry, column);
             return total;
         }
+
+        /// <summary>How far the corner of a cell lies from that of another, in points. Negative to the left and above.</summary>
+        private static (double X, double Y) GetCellDistance(WorksheetGeometryData geometry, int fromRow, int fromColumn, int row, int column) =>
+            (GetWorksheetColumnWidthRangePoints(geometry, fromColumn, column) - GetWorksheetColumnWidthRangePoints(geometry, column, fromColumn),
+                GetWorksheetRowHeightRangePoints(geometry, fromRow, row) - GetWorksheetRowHeightRangePoints(geometry, row, fromRow));
 
         private static (double Width, double Height) GetWorksheetDrawingSize(
             WorksheetPdfExportPlan plan, ExcelWorksheetDrawingObjectInfo drawing) {
@@ -181,9 +190,11 @@ namespace OfficeIMO.Excel.Pdf {
                 return true;
             }
             if (drawing.GroupAnchor is { Row: > 0, Column: > 0 } group) {
-                double memberX = plan.Geometry.PrintedWidth(group.OffsetX) + group.X * 0.75D;
-                double memberY = plan.Geometry.PrintedHeight(group.OffsetY) + group.Y * 0.75D;
-                if (!TryGetWorksheetMediaOffset(plan, chunk, columnWidths, rowHeights, group.Row, group.Column, null,
+                // Counted from the cell of the member, which can be printed when the corner of its group is not.
+                (double shiftX, double shiftY) = GetCellDistance(plan.Geometry, drawing.Row, drawing.Column, group.Row, group.Column);
+                double memberX = plan.Geometry.PrintedWidth(group.OffsetX) + group.X * 0.75D + shiftX;
+                double memberY = plan.Geometry.PrintedHeight(group.OffsetY) + group.Y * 0.75D + shiftY;
+                if (!TryGetWorksheetMediaOffset(plan, chunk, columnWidths, rowHeights, drawing.Row, drawing.Column, null,
                         memberX, memberY, DrawingBounds(drawing, memberX, memberY, width, height), out x, out y)) return false;
                 x += memberX - plan.Geometry.PrintedWidth(drawing.OffsetXPixels);
                 y += memberY - plan.Geometry.PrintedHeight(drawing.OffsetYPixels);

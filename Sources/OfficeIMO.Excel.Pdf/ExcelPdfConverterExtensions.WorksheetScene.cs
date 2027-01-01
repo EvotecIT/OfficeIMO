@@ -656,7 +656,7 @@ namespace OfficeIMO.Excel.Pdf {
             double left = snapshot.OffsetX.ToPoints(), top = snapshot.OffsetY.ToPoints();
             if (snapshot.Absolute is not { } place)
                 return TryGetWorksheetObjectOffset(plan, chunk, columnWidths, rowHeights, snapshot.RowIndex, snapshot.ColumnIndex, out x, out y,
-                    left + snapshot.Width.ToPoints(), top + snapshot.Height.ToPoints());
+                    left + snapshot.Width.ToPoints(), top + snapshot.Height.ToPoints(), left, top);
             return TryGetWorksheetMediaOffset(plan, chunk, columnWidths, rowHeights, snapshot.RowIndex, snapshot.ColumnIndex,
                 (PixelsToPoints(place.X), PixelsToPoints(place.Y)), left, top,
                 (left, top, left + snapshot.Width.ToPoints(), top + snapshot.Height.ToPoints()), out x, out y);

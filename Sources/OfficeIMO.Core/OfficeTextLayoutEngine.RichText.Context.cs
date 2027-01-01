@@ -46,7 +46,7 @@ internal static partial class OfficeTextLayoutEngine {
                 from = end;
                 if (end == partEnd) { index++; partStart = partEnd; }
             }
-            yield return parts.Count == 1 ? parts[0] : RichTextToken.CreateWord(parts.ToArray());
+            yield return (parts.Count == 1 ? parts[0] : RichTextToken.CreateWord(parts.ToArray())) with { EndsInsideWord = to < text.Length };
             parts.Clear();
         }
     }

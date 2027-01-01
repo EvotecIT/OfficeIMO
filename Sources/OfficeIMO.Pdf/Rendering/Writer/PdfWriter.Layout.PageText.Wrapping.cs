@@ -21,10 +21,12 @@ internal static partial class PdfWriter {
         if (MeasurePageTextRuns(runs, font, fontSize, options) <= limit) return runs;
 
         var wrapped = new List<PdfTextRun>();
-        bool first = true;
-        foreach (IReadOnlyList<PdfTextRun> line in BuildPageTextLineRuns(runs)) {
-            if (!first) wrapped.Add(LineBreak(wrapped.Count > 0 ? wrapped[wrapped.Count - 1] : runs[0]));
-            first = false;
+        // An empty line has the font size of the break that ends it.
+        var separators = new List<PdfTextRun>();
+        int index = 0;
+        foreach (IReadOnlyList<PdfTextRun> line in BuildPageTextLineRuns(runs, separators: separators)) {
+            if (index > 0) wrapped.Add(LineBreak(separators[index - 1]));
+            index++;
             if (MeasurePageTextLineRuns(line, BuildPageTextSegments(line, font, fontSize, options)) <= limit) wrapped.AddRange(line);
             else WrapPageTextLine(line, lineWidth, run => MeasurePageTextLineRuns(new[] { run }, BuildPageTextSegments(new[] { run }, font, fontSize, options)), wrapped);
         }
