@@ -238,7 +238,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         adjoiningMargins.Clear();
                     }
                     PositionedStaticAnchor? staticAnchor = HtmlRenderStyleResolver.IsBlockElement(element, childStyle)
-                        ? new PositionedStaticAnchor(container, 0D, flowHeight)
+                        ? new PositionedStaticAnchor(container, StartsLinesAtRight(parentStyle) ? width : 0D, flowHeight)
                         : null;
                     RegisterOutOfFlowElement(container, element, childStyle, parentStyle, depth + 1, staticAnchor);
                     continue;
