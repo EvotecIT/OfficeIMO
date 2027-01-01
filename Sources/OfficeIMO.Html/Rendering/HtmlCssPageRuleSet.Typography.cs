@@ -18,9 +18,10 @@ internal sealed partial class HtmlCssPageRuleSet {
         foreach (var context in contexts) {
             string source = "@page @" + HtmlCssPageSettingsResolver.GetMarginBoxName(context.Position);
             HtmlRenderBoxStyle margin = styleResolver.ResolvePageTypography(context.Margin, page, width, height, source);
+            HtmlPageMarginIntrinsicHeights intrinsicHeights = default;
             if (!context.Content.IsEmpty) {
                 (double containingWidth, double containingHeight) = ResolveMarginContainingDimensions(context.Position, geometry);
-                styleResolver.ResolvePageMarginGeometry(context.Margin, margin, width, height,
+                intrinsicHeights = styleResolver.ResolvePageMarginGeometry(context.Margin, margin, width, height,
                     containingWidth, containingHeight, source);
             }
             // The paged-media UA stylesheet sets positional alignment on each
@@ -44,7 +45,7 @@ internal sealed partial class HtmlCssPageRuleSet {
                 context.Position, verticalAlignment, out string unsupportedVerticalAlignment);
             resolved[context.Position] = new HtmlCssPageMarginTemplate(context.Position, context.Content, margin,
                 HtmlCssPageSettingsResolver.ResolveMarginAlignment(context.Position, alignment), usedVerticalAlignment,
-                hasVerticalAlignment, unsupportedVerticalAlignment);
+                hasVerticalAlignment, unsupportedVerticalAlignment, intrinsicHeights);
         }
         return resolved;
     }

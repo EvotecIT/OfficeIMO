@@ -45,14 +45,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
             height = Math.Max(style.VerticalInsets, bounds.Length
                 - (style.MarginTopAuto ? 0D : style.MarginTop) - (style.MarginBottomAuto ? 0D : style.MarginBottom));
         } else {
-            double autoContentHeight = Math.Max(0D, reservedHeight - style.VerticalInsets
-                - (style.MarginTopAuto ? 0D : style.MarginTop) - (style.MarginBottomAuto ? 0D : style.MarginBottom));
             // Intrinsic block sizes use content laid out at the final inner width.
-            double intrinsicHeight = naturalContentHeight + (style.BorderBox ? style.VerticalInsets : 0D);
-            height = ResolveBoxHeight(autoContentHeight, width, style,
-                style.IntrinsicHeight ? intrinsicHeight : style.ExplicitHeight,
-                style.IntrinsicMinHeight ? intrinsicHeight : style.MinHeight,
-                style.IntrinsicMaxHeight ? intrinsicHeight : style.MaxHeight, allowZeroHeight: true);
+            height = bounds.FixedHeight ?? ResolvePageMarginFixedHeight(box,
+                new PageMarginIntrinsicSize(true, naturalContentHeight, naturalContentHeight), reservedHeight);
             y = (top ? 0D : page.Height - reservedHeight) + ResolvePageMarginFixedStart(reservedHeight, height,
                 style.MarginTop, style.MarginBottom, style.MarginTopAuto, style.MarginBottomAuto, top);
         }
@@ -77,6 +72,36 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double available = availableWidth - (style.MarginLeftAuto ? 0D : style.MarginLeft)
             - (style.MarginRightAuto ? 0D : style.MarginRight);
         return ResolveBoxWidth(available, style, allowZeroWidth: true);
+    }
+
+    /// <summary>Resolves fixed-axis heights, where vertical text brings different minimum and maximum contributions.</summary>
+    private static double ResolvePageMarginFixedHeight(HtmlCssPageMarginTemplate box, PageMarginIntrinsicSize intrinsic, double availableHeight) {
+        HtmlRenderBoxStyle style = ApplyPageMarginIntrinsicHeights(box, intrinsic, availableHeight);
+        double available = Math.Max(0D, availableHeight - style.VerticalInsets
+            - (style.MarginTopAuto ? 0D : style.MarginTop) - (style.MarginBottomAuto ? 0D : style.MarginBottom));
+        return ResolveBoxHeight(available, 0D, style, allowZeroHeight: true);
+    }
+
+    /// <summary>Replaces content-based heights by lengths in the coordinates of the selected box edges.</summary>
+    private static HtmlRenderBoxStyle ApplyPageMarginIntrinsicHeights(HtmlCssPageMarginTemplate box,
+        PageMarginIntrinsicSize intrinsic, double availableHeight) {
+        HtmlRenderBoxStyle style = box.Typography;
+        if (!style.HasIntrinsicHeights) return style;
+        HtmlRenderBoxStyle resolved = style.Clone();
+        double insets = style.BorderBox ? style.VerticalInsets : 0D;
+        double available = Math.Max(0D, availableHeight - style.VerticalInsets
+            - (style.MarginTopAuto ? 0D : style.MarginTop) - (style.MarginBottomAuto ? 0D : style.MarginBottom));
+        if (box.IntrinsicHeights.Height is { } height) resolved.ExplicitHeight = Resolve(height);
+        if (box.IntrinsicHeights.Minimum is { } minimum) resolved.MinHeight = Resolve(minimum);
+        if (box.IntrinsicHeights.Maximum is { } maximum) resolved.MaxHeight = Resolve(maximum);
+        return resolved;
+
+        double Resolve(HtmlRenderIntrinsicWidth value) => insets + value.Kind switch {
+            HtmlRenderIntrinsicWidthKind.MinContent => intrinsic.Minimum,
+            HtmlRenderIntrinsicWidthKind.MaxContent => intrinsic.Maximum,
+            _ => Math.Max(intrinsic.Minimum, Math.Min(intrinsic.Maximum,
+                value.Limit.HasValue ? Math.Max(0D, value.Limit.Value - insets) : available))
+        };
     }
 
     /// <summary>Balances either fixed axis, preserving the body-facing margin when overconstrained.</summary>
@@ -111,8 +136,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
             double contentWidth = width, contentHeight = height;
             if (!TryGetPageMarginBorderBounds(page, box, bounds, naturalContentHeight, out x, out y, out width, out height)) return;
             var decorated = new List<HtmlRenderVisual>();
+            HtmlResolvedBorderRadii radii = ResolveBoxRadii(box.Typography, width, height, null, source, source);
             AddBoxBackgroundCore(decorated, box.Typography, x, y, width, height,
-                box.Typography.BorderInsets, default, source, source, source);
+                box.Typography.BorderInsets, radii, source, source, source);
             if (box.Typography.UnsupportedBorderPaint.Length > 0) {
                 if (_reportedBorderPaintFallbacks.Add(source)) {
                     _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.BorderPaintValueUnsupported,
@@ -120,7 +146,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         source, box.Typography.UnsupportedBorderPaint, OfficeConversionLossKind.Omission);
                 }
             } else {
-                AddBorderPaintCore(decorated, box.Typography, x, y, width, height, default, source);
+                AddBorderPaintCore(decorated, box.Typography, x, y, width, height, radii, source);
             }
             decorated.AddRange(content);
             children = decorated;
@@ -134,7 +160,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         // Paint-neutral containers need a positive carrier; the child clip keeps
         // an exact zero content height and cannot acquire paint from this floor.
+        // A negative level paints behind the page content, but above the page and root backgrounds,
+        // so a header stays visible when the document colors its canvas.
+        int paintOrder = _paintOrder++;
+        if (box.ZIndex < 0) paintOrder += int.MinValue / 2;
         target.Add(new HtmlRenderSemanticGroup(HtmlRenderSemanticGroupRole.Artifact,
-            x, y, width, Math.Max(0.01D, height), children, _paintOrder++, source));
+            x, y, width, Math.Max(0.01D, height), children, paintOrder, source));
     }
 }

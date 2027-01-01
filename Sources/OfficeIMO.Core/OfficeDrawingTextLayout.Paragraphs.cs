@@ -142,7 +142,7 @@ internal static partial class OfficeDrawingTextLayout {
                 lines.Add(placed); usedHeight += lineHeight; hasText = true;
                 terminalAdvance = lineHeight - (line.ContentHeight ?? lineHeight);
                 maximumLineHeight = Math.Max(maximumLineHeight, lineHeight);
-                usedWidth = Math.Max(usedWidth, placed.OffsetX + placed.Width + margin.Right);
+                usedWidth = Math.Max(usedWidth, placed.OffsetX + placed.Width - placed.HangingAdvance + margin.Right);
             }
             if (paragraphTruncated || !AddGap(margin.Bottom)) { clipped = true; break; }
         }
@@ -193,7 +193,7 @@ internal static partial class OfficeDrawingTextLayout {
                 run.StrikethroughStyle, run.Baseline, run.ParagraphIndent?.Scale(scale)) { AutomaticPairKerningThreshold = run.AutomaticPairKerningThreshold * scale, LanguageId = run.LanguageId, LinkUri = run.LinkUri, LinkDestinationName = run.LinkDestinationName, DecorationColor = run.DecorationColor });
         }
         OfficeRichTextMeasurement paragraphMeasure = paragraph.UsesPublisherKerningContext ? measure.ForPublisherContext() : measure;
-        if (paragraph.KeepsStyledWords) paragraphMeasure = paragraphMeasure.ForStyledWords(paragraph.WordBreaks);
+        if (paragraph.KeepsStyledWords) paragraphMeasure = paragraphMeasure.ForStyledWords(paragraph.WordBreaks, paragraph.HangsPunctuation);
         OfficeTextTabStops? scaledTabs = paragraph.TabStops?.Scale(scale, originalLeft - margin.Left, fontScale);
         bool replayFlow = wrap && paragraph.NativeFlowPlan != null && fontScale == 1D
             && Math.Abs(availableWidth - paragraph.NativeFlowPlan.AvailableWidth * scale) <= .000001D;
@@ -238,13 +238,24 @@ internal static partial class OfficeDrawingTextLayout {
         OfficeRichTextMeasurement measure) {
         double lineWidth = Math.Max(0, width - measured.Margins.Horizontal - line.OffsetX);
         IReadOnlyList<OfficeRichTextSegment> segments = line.Segments;
+        // Spaces where slide text wraps take no part in its alignment.
+        double hiddenSpace = wrap && paragraph.KeepsStyledWords && index < measured.Layout.Lines.Count - 1 && alignment != OfficeAlignment.Left
+            ? TrailingSpace(line, measure) : 0D;
+        lineWidth += hiddenSpace;
         bool tabbedLine = paragraph.TabStops != null && ContainsTabAdvance(line);
         if (!tabbedLine && OfficeTextBlockRenderer.ShouldJustifyRichTextLine(line, index,
             measured.Layout.Lines.Count + (paragraph.ContinuesInNextRegion ? 1 : 0), lineWidth, alignment))
             segments = JustifiedSegments(line, lineWidth, measure);
+        if (tabbedLine && paragraph.TabStops!.FollowsSlideText) {
+            if (OfficeAlignmentResolver.Justifies(alignment))
+                segments = JustifiedAfterLastTab(line, index, measured.Layout.Lines.Count + (paragraph.ContinuesInNextRegion ? 1 : 0), lineWidth, alignment, measure);
+            if (paragraph.TabStops.RightToLeft) segments = FieldsFromRightToLeft(segments);
+        }
         double alignmentWidth = line.FittingBounds.HasValue ? line.FittingBounds.Value.Right - line.FittingBounds.Value.Left : line.Width;
         double alignmentOffset = wrap ? OfficeTextPlacement.ResolveLineLeft(0, lineWidth, alignmentWidth, alignment) :
             OfficeTextPlacement.ResolveLeftFromAnchor(OfficeTextPlacement.ResolveAnchorX(0, lineWidth, alignment), line.Width, alignment);
+        // A hanging mark takes part in centering, which moves the start of the line over the other edge.
+        if (line.HangingAdvance > 0D && alignment == OfficeAlignment.Center) alignmentOffset = (lineWidth - line.Width) / 2D;
         double offset = measured.Margins.Left + line.OffsetX + (tabbedLine && !paragraph.TabStops!.AlignWithParagraph ? 0 : alignmentOffset);
         if (OfficeAlignmentResolver.Justifies(alignment)) offset = measured.Margins.Left + line.OffsetX;
         var placed = line.WithPlacement(segments, lineHeight, offset);
@@ -258,6 +269,41 @@ internal static partial class OfficeDrawingTextLayout {
         result.CompletesSource = line.CompletesSource;
         if (paragraph.BaselineRatio is double ratio) result.BaselineOffset = lineHeight * ratio;
         return result;
+    }
+
+    // Text up to the last tab keeps its place, and the spaces behind it take the rest of the line.
+    private static IReadOnlyList<OfficeRichTextSegment> JustifiedAfterLastTab(OfficeRichTextLine line, int index, int lineCount, double width,
+        OfficeAlignment alignment, OfficeRichTextMeasurement measure) {
+        int start = line.Segments.Count;
+        while (start > 0 && line.Segments[start - 1].Text.Length > 0) start--;
+        var fixedPart = line.Segments.Take(start).ToList();
+        var rest = new OfficeRichTextLine(line.Segments.Skip(start).ToList());
+        double room = width - fixedPart.Sum(segment => segment.Width);
+        if (!OfficeTextBlockRenderer.ShouldJustifyRichTextLine(rest, index, lineCount, room, alignment)) return line.Segments;
+        fixedPart.AddRange(JustifiedSegments(rest, room, measure));
+        return fixedPart;
+    }
+
+    private static IReadOnlyList<OfficeRichTextSegment> FieldsFromRightToLeft(IReadOnlyList<OfficeRichTextSegment> segments) {
+        var result = new List<OfficeRichTextSegment>(segments.Count);
+        int end = segments.Count;
+        for (int i = segments.Count - 1; i >= -1; i--) {
+            if (i >= 0 && segments[i].Text.Length > 0) continue;
+            for (int field = i + 1; field < end; field++) result.Add(segments[field]);
+            if (i >= 0) result.Add(segments[i]);
+            end = i;
+        }
+        return result;
+    }
+
+    private static double TrailingSpace(OfficeRichTextLine line, OfficeRichTextMeasurement measure) {
+        if (line.Segments.Count == 0) return 0D;
+        string text = line.Segments[line.Segments.Count - 1].Text;
+        if (text.Length == 0 || text[text.Length - 1] != ' ' || line.Segments.All(segment => string.IsNullOrWhiteSpace(segment.Text))) return 0D;
+        double space = 0D;
+        List<OfficeTextBlockRenderer.RichTextRenderToken> tokens = OfficeTextBlockRenderer.CreateRichTextRenderTokens(line, measure);
+        for (int i = tokens.Count - 1; i >= 0 && tokens[i].IsWhitespace; i--) space += tokens[i].Width;
+        return space;
     }
 
     private static bool ContainsTabAdvance(OfficeRichTextLine line) {

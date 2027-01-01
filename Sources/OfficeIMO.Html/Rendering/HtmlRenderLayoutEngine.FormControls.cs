@@ -159,10 +159,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double addedHeight = style.BorderBox ? 0D : style.VerticalInsets - authoredStyle.VerticalInsets;
         double? Fit(string property, double? size, double added) => size.HasValue && added > 0D
             && HtmlRenderStyleResolver.IsStretchSize(computed?.GetValue(property) ?? string.Empty) ? Math.Max(0D, size.Value - added) : size;
-        style.ExplicitWidth = Fit("width", style.ExplicitWidth, addedWidth);
+        // A size that flex layout assigned already leaves this room, and such a width is no longer a percentage.
+        if (style.ExplicitWidthUsesPercentage) style.ExplicitWidth = Fit("width", style.ExplicitWidth, addedWidth);
         style.MinWidth = Fit("min-width", style.MinWidth, addedWidth);
         style.MaxWidth = Fit("max-width", style.MaxWidth, addedWidth);
-        style.ExplicitHeight = Fit("height", style.ExplicitHeight, addedHeight);
+        if (!style.ExplicitHeightIsAssigned) style.ExplicitHeight = Fit("height", style.ExplicitHeight, addedHeight);
         style.MinHeight = Fit("min-height", style.MinHeight, addedHeight);
         style.MaxHeight = Fit("max-height", style.MaxHeight, addedHeight);
         if (!compact && style.BorderRadius == "0") style.BorderRadius = "3px";

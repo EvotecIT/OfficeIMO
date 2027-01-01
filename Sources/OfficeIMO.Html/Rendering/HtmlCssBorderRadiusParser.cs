@@ -80,11 +80,8 @@ internal static class HtmlCssBorderRadiusParser {
         string[] axes = normalized.Split('/');
         if (axes.Length > 2
             || !TryParseAxis(axes[0], width, fontSize, rootFontSize, viewportWidth, viewportHeight, containerWidth, containerHeight, out horizontal, characterAdvance, uprightVerticalText)) return false;
-        if (axes.Length == 1) {
-            Array.Copy(horizontal, vertical, horizontal.Length);
-            return true;
-        }
-        return TryParseAxis(axes[1], height, fontSize, rootFontSize, viewportWidth, viewportHeight, containerWidth, containerHeight, out vertical, characterAdvance, uprightVerticalText);
+        // Percentages refer to the width across and to the height down, so 50% alone makes an ellipse.
+        return TryParseAxis(axes[axes.Length - 1], height, fontSize, rootFontSize, viewportWidth, viewportHeight, containerWidth, containerHeight, out vertical, characterAdvance, uprightVerticalText);
     }
 
     private static bool TryParseCorner(
@@ -105,11 +102,7 @@ internal static class HtmlCssBorderRadiusParser {
         IReadOnlyList<string> values = HtmlRenderCssValues.SplitWhitespace(value.Trim().ToLowerInvariant());
         if (values.Count < 1 || values.Count > 2
             || !TryLength(values[0], width, fontSize, rootFontSize, viewportWidth, viewportHeight, containerWidth, containerHeight, out horizontal, characterAdvance, uprightVerticalText)) return false;
-        if (values.Count == 1) {
-            vertical = horizontal;
-            return true;
-        }
-        return TryLength(values[1], height, fontSize, rootFontSize, viewportWidth, viewportHeight, containerWidth, containerHeight, out vertical, characterAdvance, uprightVerticalText);
+        return TryLength(values[values.Count - 1], height, fontSize, rootFontSize, viewportWidth, viewportHeight, containerWidth, containerHeight, out vertical, characterAdvance, uprightVerticalText);
     }
 
     private static bool TryParseAxis(string value, double reference, double fontSize, double rootFontSize, double viewportWidth, double viewportHeight, double containerWidth, double containerHeight, out double[] expanded, double characterAdvance, bool uprightVerticalText) {

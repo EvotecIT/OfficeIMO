@@ -85,7 +85,21 @@ public sealed class OfficeTextTabStops {
     /// <param name="align">True applies paragraph center or right alignment to the entire tabbed line; false keeps the fixed tab grid.</param>
     /// <returns>A snapshot with the same stops, default interval and origin.</returns>
     public OfficeTextTabStops WithParagraphAlignment(bool align = true) =>
-        new OfficeTextTabStops(Stops, DefaultInterval, Origin, align);
+        new OfficeTextTabStops(Stops, DefaultInterval, Origin, align) { FollowsSlideText = FollowsSlideText, RightToLeft = RightToLeft };
+
+    // Slide text: a tab moves to the next line together with the word behind it, justified lines spread the spaces
+    // behind their last tab, and underlines go on across tabs.
+    internal bool FollowsSlideText { get; private set; }
+
+    // The fields of a tabbed line go from right to left.
+    internal bool RightToLeft { get; private set; }
+
+    internal OfficeTextTabStops ForSlideText(bool rightToLeft) =>
+        new OfficeTextTabStops(Stops, DefaultInterval, Origin, alignWithParagraph: true) { FollowsSlideText = true, RightToLeft = rightToLeft };
+
+    /// <summary>The same settings with other stops in the same places.</summary>
+    internal OfficeTextTabStops WithStops(IReadOnlyList<OfficeTextTabStop> stops) =>
+        new OfficeTextTabStops(stops, DefaultInterval, Origin, AlignWithParagraph) { FollowsSlideText = FollowsSlideText, RightToLeft = RightToLeft };
 
     private OfficeTextTabStops(IReadOnlyList<OfficeTextTabStop> stops, double defaultInterval, double origin, bool alignWithParagraph)
         : this(stops, defaultInterval, origin) {
@@ -96,6 +110,8 @@ public sealed class OfficeTextTabStops {
         var stops = new List<OfficeTextTabStop>(Stops.Count);
         foreach (OfficeTextTabStop stop in Stops) stops.Add(new OfficeTextTabStop(stop.Position * scale, stop.Alignment, stop.Character)
             .WithLeader(stop.LeaderText).WithLineLeader(stop.LineLeader?.Scale(scale)).WithLeaderStyle(stop.LeaderStyle?.Scale(scale * fontScale)));
-        return new OfficeTextTabStops(stops, DefaultInterval * scale, Origin * scale + originAdjustment, AlignWithParagraph);
+        return new OfficeTextTabStops(stops, DefaultInterval * scale, Origin * scale + originAdjustment, AlignWithParagraph) {
+            FollowsSlideText = FollowsSlideText, RightToLeft = RightToLeft
+        };
     }
 }

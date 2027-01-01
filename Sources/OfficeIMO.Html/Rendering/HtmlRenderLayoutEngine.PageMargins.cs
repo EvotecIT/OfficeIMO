@@ -19,7 +19,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             var visuals = new List<HtmlRenderVisual>(page.Scene);
             IReadOnlyDictionary<HtmlCssPageMarginPosition, PageMarginAxisBounds> axisBounds =
                 ResolvePageMarginAxisBounds(page, boxes, pages.Count, out var preparedTextByPosition);
-            foreach (HtmlCssPageMarginTemplate box in boxes.Values.OrderBy(item => GetPageMarginPaintOrder(item.Position))) {
+            foreach (HtmlCssPageMarginTemplate box in boxes.Values.OrderBy(item => item.ZIndex).ThenBy(item => GetPageMarginPaintOrder(item.Position))) {
                 string marginBoxSource = "@page @" + GetMarginBoxName(box.Position);
                 if (!box.Content.IsEmpty && box.UnsupportedVerticalAlignment.Length > 0
                     && _reportedMarginTextOverflow.Add(marginBoxSource + " vertical-align")) {
@@ -44,7 +44,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     }
                     continue;
                 }
-                if (box.Font.Size <= 0D && !box.Typography.HasIntrinsicHeights) {
+                if (box.Font.Size <= 0D && (box.HasVerticalText || !box.Typography.HasIntrinsicHeights)) {
                     AppendEmptyPageMarginBox(visuals, page, box, axisBounds);
                     continue;
                 }
@@ -52,6 +52,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     ? preparedText : RenderPageMarginText(page, box, pages.Count);
                 if (text.Length == 0) {
                     AppendEmptyPageMarginBox(visuals, page, box, axisBounds);
+                    continue;
+                }
+                if (box.HasVerticalText) {
+                    AppendVerticalPageMarginText(visuals, page, box, axisBounds, text, marginBoxSource);
                     continue;
                 }
                 ResolvePageMarginTextMetrics(box, text, out double lineHeight, out double baseline,

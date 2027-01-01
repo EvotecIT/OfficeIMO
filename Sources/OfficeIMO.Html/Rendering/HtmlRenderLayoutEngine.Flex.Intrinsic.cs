@@ -8,7 +8,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double boxBasis;
         if (style.FlexBasis != "auto") {
             if (TryResolveLength(style.FlexBasis, availableWidth, style, out double parsed)) {
-                boxBasis = Math.Max(0D, parsed) + (style.BorderBox ? 0D : style.HorizontalInsets);
+                boxBasis = Math.Max(0D, parsed) + (style.BorderBox ? 0D : ResolveFlexItemInsetStyle(item, style).HorizontalInsets);
             } else if (IsContentFlexBasis(style.FlexBasis)) {
                 // The keywords size the item as the width would, whatever width it has.
                 item.Style = ResolveFlexBasisStyle(style, availableWidth);

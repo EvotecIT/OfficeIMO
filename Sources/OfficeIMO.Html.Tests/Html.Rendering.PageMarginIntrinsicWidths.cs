@@ -36,6 +36,11 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("width:120px;min-width:max-content;max-width:min-content", 100D)]
     [InlineData("width:20px;min-width:fit-content", 100D)]
     [InlineData("width:120px;max-width:fit-content", 100D)]
+    [InlineData("width:fit-content(80px)", 80D)]
+    [InlineData("width:fit-content(25%)", 75D)]
+    [InlineData("width:fit-content(50%)", 100D)]
+    [InlineData("width:20px;min-width:fit-content(30px)", 50D)]
+    [InlineData("width:120px;max-width:fit-content(70px)", 70D)]
     public void HtmlPageMarginIntrinsicWidths_KeywordConstraintsOverrideThePreferredNumericWidth(
         string declaration, double expectedWidth) {
         HtmlRenderDocument rendered = RenderMarginSizing(300D,
@@ -198,15 +203,20 @@ public sealed partial class HtmlRenderingTests {
         rendered.ThrowIfLoss();
     }
 
-    [Fact]
-    public void HtmlPageMarginIntrinsicWidths_PercentageFitContentRetainsAnExplicitLoss() {
+    [Theory]
+    // The space that the left box gives up must not widen the right box past its own maximum.
+    [InlineData("content:'ALPHA BETA GAMMA';max-width:40px", "", "max-width:90px", 40D, 90D)]
+    // The space that the right box takes must not narrow the left box past its own minimum.
+    [InlineData("min-width:140px", "", "min-width:200px", 140D, 200D)]
+    // The centre gives up space for the right box, which must not widen the left box past its own maximum.
+    [InlineData("max-width:140px", "@top-center{content:'A'}", "min-width:200px", 140D, 200D)]
+    public void HtmlPageMarginIntrinsicWidths_BoxesStayInsideTheirOwnLimits(
+        string left, string center, string right, double expectedLeft, double expectedRight) {
         HtmlRenderDocument rendered = RenderMarginSizing(300D,
-            "@top-center{content:'ALPHA BETA';width:fit-content(50%)}");
+            "@top-left{content:'ALPHA';" + left + "}" + center + "@top-right{content:'BETA';" + right + "}");
+        HtmlRenderPage page = Assert.Single(rendered.Pages);
 
-        Assert.Contains(rendered.NativeDiagnostics, diagnostic => diagnostic.Source == "@page @top-center"
-            && diagnostic.Code == HtmlRenderDiagnosticCodes.IntrinsicSizeUnsupported
-            && diagnostic.Detail == "width=fit-content(50%)"
-            && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
-        Assert.ThrowsAny<InvalidOperationException>(() => rendered.ThrowIfLoss());
+        Assert.Equal(expectedLeft, PageMarginGeometryBox(page, "top-left").Width, 6);
+        Assert.Equal(expectedRight, PageMarginGeometryBox(page, "top-right").Width, 6);
     }
 }

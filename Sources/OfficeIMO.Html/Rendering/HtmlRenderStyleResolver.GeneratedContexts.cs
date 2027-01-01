@@ -29,7 +29,9 @@ internal sealed partial class HtmlRenderStyleResolver {
         try {
             _viewportWidth = _activeContainerWidth = viewportWidth;
             _viewportHeight = _activeContainerHeight = viewportHeight;
-            _activeUprightVerticalText = false;
+            string writingMode = ResolveWritingMode(computed.GetValue("writing-mode"), parent.WritingMode);
+            string textOrientation = ResolveTextOrientation(computed.GetValue("text-orientation"), parent.TextOrientation);
+            _activeUprightVerticalText = textOrientation == "upright" && writingMode is "vertical-rl" or "vertical-lr";
             _activeCharacterAdvance = ContainsCharacterUnit(computed.GetValue("font-size"))
                 ? _measureCharacterAdvance(parent) : double.NaN;
             string family = ResolveFontFamily(string.Empty, computed, parent.Font.FamilyName, _options.DefaultFontFamily);
@@ -51,7 +53,9 @@ internal sealed partial class HtmlRenderStyleResolver {
                 ReportUnsupportedGeneratedColor(source, "color", colorValue);
             return new HtmlRenderBoxStyle {
                 Font = font, FontDescriptor = descriptor, FontSizeContext = context, Color = color,
-                LineHeight = leading, InlineAlignmentLineHeight = alignment, UsesNaturalLineHeight = natural
+                LineHeight = leading, InlineAlignmentLineHeight = alignment, UsesNaturalLineHeight = natural,
+                WritingMode = writingMode,
+                TextOrientation = textOrientation
             };
         } finally {
             _viewportWidth = previousViewportWidth;
