@@ -210,10 +210,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             if (Take(TokenKind.Word, "Switch")) return ReadSwitch(depth);
             if (Take(TokenKind.Word, "IIf")) return ReadImmediateConditional(depth);
             if (!_basicSyntax && Take(TokenKind.Word, "If")) return ReadIf(depth);
-            if (Take(TokenKind.Word, "DateDiff")) return ReadDateDifference(depth);
             if (Take(TokenKind.Word, "Abs")) return NumberFunction(ReadNumberArgument(depth), ReportNumberFunction.Absolute);
-            if (Take(TokenKind.Word, "Date")) return ReadDate(depth, includeTime: false);
-            if (Take(TokenKind.Word, "DateTime")) return ReadDate(depth, includeTime: true);
             if (Take(TokenKind.Word, "CurrentDate")) return ReadCurrentDate();
             if (_currentFieldType is { } currentType && Take(TokenKind.Word, "CurrentFieldValue")) {
                 UsesCurrentField = true;
@@ -236,7 +233,8 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             if (_printProperty == CrystalPrintProperty.SectionVisibility && _current.Kind == TokenKind.Word
                 && _current.Text.Equals("PageNumber", StringComparison.OrdinalIgnoreCase)) return ReadPageCounter();
             if (Take(TokenKind.Word, "ToText") || Take(TokenKind.Word, "CStr")) return ReadToText(depth);
-            if (_current.Kind == TokenKind.Word && CrystalFormulaTokens.IsScalarFunction(_current.Text))
+            if (_current.Kind == TokenKind.Word && (CrystalFormulaTokens.IsScalarFunction(_current.Text)
+                || AtWord("DateDiff") || AtWord("Date") || AtWord("DateTime")))
                 return ReadFunction(depth);
             if (_current.Kind == TokenKind.Field) return ReadReference();
             if (Take(TokenKind.Symbol, "(")) {
@@ -350,6 +348,9 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                 ? ReadPageCounter() : ReadAdditive(ReadMultiplicative(depth + 1), depth + 1);
             if (input.Type == CrystalSavedFieldType.Currency) input = CurrencyNumber(input);
             if (Take(TokenKind.Symbol, ")")) {
+                if (input.Type is CrystalSavedFieldType.Time or CrystalSavedFieldType.DateTime)
+                    return Call(CrystalSavedFieldType.String, [input], (values, scope, _) =>
+                        ((DateTime)values[0]).ToString(input.Type == CrystalSavedFieldType.Time ? "T" : "G", scope.GregorianCulture));
                 if (input.Type == CrystalSavedFieldType.Boolean)
                     return Call(CrystalSavedFieldType.String, [input], (values, _, _) => (bool)values[0] ? "True" : "False");
                 if (input.Type == CrystalSavedFieldType.Date) {

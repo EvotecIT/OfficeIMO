@@ -94,6 +94,20 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Theory]
+    [InlineData("Hour(Time(-.2))", 19)]
+    [InlineData("Hour(TimeSerial(1,-180,0))", 22)]
+    [InlineData("Day(DateSerial(2024,3,0))", 29)]
+    [InlineData("DateDiff('m', Date(2024,1,1), Date(2023,12,31))", -1)]
+    [InlineData("DateDiff('ww', Date(2024,1,1), Date(2024,1,7))", 1)]
+    [InlineData("DatePart('q', CDate('2024-06-30'))", 2)]
+    public void CalendarFunctionsHonorSerialAndIntervalBoundaries(string source, int expected) {
+        var formula = Calculated("Period", source, CrystalSavedFieldType.Number, false, false, []);
+        var compiled = Compile(DeclarativeDefinition(extraFormulas: formula), promptLength: 16);
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 1000);
+        Assert.Equal((double)expected, compiled.ComputedFields[7].Expression!.Evaluate(scope, default));
+    }
+
+    [Theory]
     [InlineData("2025,2,29,0,0,0")]
     [InlineData("2024,2,29,24,0,0")]
     [InlineData("2024,2,29,0,-1,0")]

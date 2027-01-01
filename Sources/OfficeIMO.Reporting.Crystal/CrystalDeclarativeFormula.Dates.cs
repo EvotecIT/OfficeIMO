@@ -4,7 +4,7 @@ using TokenKind = OfficeIMO.Reporting.Crystal.CrystalFormulaTokens.TokenKind;
 namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalDeclarativeFormula {
-    private static bool IsDateType(CrystalSavedFieldType type) => type is CrystalSavedFieldType.Date or CrystalSavedFieldType.DateTime;
+    private static bool IsDateType(CrystalSavedFieldType type) => type is CrystalSavedFieldType.Date or CrystalSavedFieldType.DateTime or CrystalSavedFieldType.Time;
 
     internal static string? FormatMonth(object? value, ReportScope scope) =>
         value is DateTime date ? date.ToString(ReportExpressionDefinition.MonthText.Format, scope.GregorianCulture) : null;
@@ -37,26 +37,6 @@ internal sealed partial class CrystalDeclarativeFormula {
             return new Operand(CrystalSavedFieldType.String, input.RequiresDetailRows,
                 (scope, token) => FormatMonth(input.Value(scope, token), scope), 1 + input.Depth, input.PrintUsage,
                 Definition: input.Definition is { } operand ? new ReportExpressionDefinition.MonthText(operand) : null);
-        }
-
-        private Operand ReadDateDifference(int depth) {
-            Expect(TokenKind.Symbol, "(");
-            Expect(TokenKind.String, "d");
-            Expect(TokenKind.Symbol, ",");
-            var start = ReadValue(depth + 1);
-            Expect(TokenKind.Symbol, ",");
-            var end = ReadValue(depth + 1);
-            Expect(TokenKind.Symbol, ")");
-            Require(IsDateType(start.Type) && IsDateType(end.Type), "DateDiff requires Date or DateTime operands.");
-            return new Operand(CrystalSavedFieldType.Number, start.RequiresDetailRows || end.RequiresDetailRows,
-                Evaluate, 1 + Math.Max(start.Depth, end.Depth), start.PrintUsage | end.PrintUsage, IsInteger: true);
-
-            object? Evaluate(ReportScope scope, CancellationToken token) {
-                token.ThrowIfCancellationRequested();
-                scope.SpendWork(1);
-                if (start.Value(scope, token) is not DateTime first || end.Value(scope, token) is not DateTime last) return null;
-                return (double)(last.Date - first.Date).Days;
-            }
         }
 
         private Operand SubtractCalendarDates(Operand left, Operand right) {

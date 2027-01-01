@@ -22,6 +22,12 @@ internal sealed partial class CrystalDeclarativeFormula {
                     "CBOOL" or "CCUR" or "CDBL" or "TONUMBER" or "ISNUMERIC" or "NUMERICTEXT" or "VAL" =>
                         Conversion(function, arguments),
                     "URLENCODE" or "URLDECODE" => UrlFunction(function, arguments),
+                    "DATE" or "CDATE" or "DATEVALUE" => DateConstructor(FieldType.Date, arguments),
+                    "TIME" or "CTIME" or "TIMEVALUE" => DateConstructor(FieldType.Time, arguments),
+                    "DATETIME" or "CDATETIME" or "DATETIMEVALUE" => DateConstructor(FieldType.DateTime, arguments),
+                    "DATESERIAL" or "TIMESERIAL" => RelativeDate(function == "TIMESERIAL", arguments),
+                    "ISDATE" or "ISTIME" or "ISDATETIME" => IsCalendarText(function, arguments),
+                    "DATEDIFF" or "DATEPART" => DateInterval(function, arguments),
                     "YEAR" or "MONTH" or "DAY" or "HOUR" or "MINUTE" or "SECOND" or "DAYOFWEEK" or "WEEKDAY"
                         or "WEEKDAYNAME" or "MONTHNAME" or "DATEADD" => CalendarFunction(function, arguments),
                     _ when CrystalFormulaTokens.IsMathFunction(function) => MathFunction(function, arguments),

@@ -22,7 +22,8 @@ internal sealed class CrystalFormulaTokens(string source, string name, bool basi
         "UpperCase", "UCase", "LowerCase", "LCase", "ProperCase", "Trim", "TrimLeft", "TrimRight", "LTrim", "RTrim",
         "Space", "Left", "Right", "Mid", "Replace", "InStr", "InStrRev", "Length", "Len", "AscW", "ChrW",
         "DayOfWeek", "WeekDay", "WeekdayName", "MonthName", "Day", "Month", "Year", "Hour", "Minute", "Second",
-        "DateAdd", "ReplicateString", "Choose", "CBool", "CCur", "CDbl", "ToNumber", "IsNumeric", "NumericText", "Val",
+        "DateAdd", "DatePart", "DateSerial", "TimeSerial", "CDate", "CDateTime", "CTime", "DateValue", "TimeValue", "DateTimeValue",
+        "Time", "IsTime", "IsDate", "IsDateTime", "ReplicateString", "Choose", "CBool", "CCur", "CDbl", "ToNumber", "IsNumeric", "NumericText", "Val",
         "StrReverse", "StrCmp", "Roman", "URLEncode", "URLDecode", "CStr"
     };
     private static readonly HashSet<string> MathFunctions = new(StringComparer.OrdinalIgnoreCase) {

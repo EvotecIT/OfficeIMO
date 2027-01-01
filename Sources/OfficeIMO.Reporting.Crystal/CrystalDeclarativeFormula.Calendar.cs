@@ -1,18 +1,36 @@
 using OfficeIMO.Reporting.Model;
 using FieldType = OfficeIMO.Reporting.Crystal.CrystalSavedFieldType;
-using TokenKind = OfficeIMO.Reporting.Crystal.CrystalFormulaTokens.TokenKind;
 
 namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalDeclarativeFormula {
     private sealed partial class Parser {
-        private Operand ReadDate(int depth, bool includeTime) {
-            Expect(TokenKind.Symbol, "(");
-            var arguments = ReadArguments(depth);
-            Expect(TokenKind.Symbol, ")");
-            var type = includeTime ? FieldType.DateTime : FieldType.Date;
-            if (arguments.Length == 1 && IsDateType(arguments[0].Type))
-                return Call(type, arguments, (values, _, _) => includeTime ? values[0] : ((DateTime)values[0]).Date);
+        private Operand DateConstructor(FieldType type, Operand[] arguments) {
+            bool includeTime = type == FieldType.DateTime;
+            string name = _name;
+            if (arguments.Length == 1) {
+                var source = arguments[0].Type;
+                if (source == FieldType.String)
+                    return Call(type, arguments, (values, scope, _) =>
+                        TryCalendarText((string)values[0], type, scope, out var value) ? value : throw OutOfRange(name));
+                if (source == FieldType.Number)
+                    return Call(type, arguments, (values, _, _) => FromCalendarNumber((double)values[0], type, name));
+                Require(IsDateType(source) && (source == type || source == FieldType.DateTime || includeTime && source == FieldType.Date),
+                    "The calendar conversion requires a compatible value.");
+                return Call(type, arguments, (values, _, _) => CalendarPart((DateTime)values[0], type));
+            }
+            if (includeTime && arguments.Length == 2) {
+                Signature(arguments, FieldType.Date, FieldType.Time);
+                return Call(type, arguments, (values, _, _) => ((DateTime)values[0]).Date + ((DateTime)values[1]).TimeOfDay);
+            }
+            if (type == FieldType.Time) {
+                Signature(arguments, FieldType.Number, FieldType.Number, FieldType.Number);
+                IntegerArgument(arguments[0], 0, 23);
+                IntegerArgument(arguments[1], 0, 59);
+                IntegerArgument(arguments[2], 0, 59);
+                return Call(type, arguments, (values, _, _) => CalendarEpoch.Add(new TimeSpan(
+                    Integer(values[0], 0, 23, name), Integer(values[1], 0, 59, name), Integer(values[2], 0, 59, name))));
+            }
 
             Require(arguments.Length == 3 || includeTime && arguments.Length == 6,
                 "The date requires year, month and day and an optional time.");
@@ -24,7 +42,6 @@ internal sealed partial class CrystalDeclarativeFormula {
                 IntegerArgument(arguments[4], 0, 59);
                 IntegerArgument(arguments[5], 0, 59);
             }
-            string name = _name;
             if (arguments.All(input => input.Definition is ReportExpressionDefinition.IntegerLiteral)) {
                 var constants = arguments.Select(input => (object)(double)((ReportExpressionDefinition.IntegerLiteral)input.Definition!).Value).ToArray();
                 Require((double)constants[2] <= DateTime.DaysInMonth((int)(double)constants[0], (int)(double)constants[1]),
@@ -65,7 +82,9 @@ internal sealed partial class CrystalDeclarativeFormula {
                     return abbreviated ? format.GetAbbreviatedDayName(day) : format.GetDayName(day);
                 });
             }
-            Require(inputs.Length == 1 && IsDateType(inputs[0].Type), "Expected one date or datetime operand.");
+            Require(inputs.Length == 1 && IsDateType(inputs[0].Type)
+                && (inputs[0].Type != FieldType.Time || function is "HOUR" or "MINUTE" or "SECOND"),
+                "Expected a compatible date or time value.");
             return Call(FieldType.Number, inputs, (args, _, _) => {
                 var date = (DateTime)args[0];
                 return (double)(function switch {

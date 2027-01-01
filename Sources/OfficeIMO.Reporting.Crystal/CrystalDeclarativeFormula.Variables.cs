@@ -92,6 +92,7 @@ internal sealed partial class CrystalDeclarativeFormula {
                 ("STRINGVAR", false) or ("STRING", true) => FieldType.String,
                 ("BOOLEANVAR", false) or ("BOOLEAN", true) => FieldType.Boolean,
                 ("CURRENCYVAR", false) or ("CURRENCY", true) => FieldType.Currency,
+                ("TIMEVAR", false) or ("TIME", true) => FieldType.Time,
                 ("DATEVAR", false) or ("DATE", true) => FieldType.Date,
                 ("DATETIMEVAR", false) or ("DATETIME", true) => FieldType.DateTime,
                 _ => throw _tokens.Unsupported(_current.Offset, "The variable type is unsupported.")
