@@ -58,8 +58,7 @@ public static partial class WordPdfConverterExtensions {
                         references._styles.Add(match.Groups["name"].Value, FindStyle(document, match.Groups["name"].Value));
             }
             foreach (NativePageReference field in pageReferences)
-                references._pageNumbers[field.Result.Parent] = new PdfCore.PdfPageNumberText(
-                    2 * references.GetBookmarkMark(document, field.Bookmark, cancellationToken), MapNativePageNumberFieldStyle(field.Code), WordXml.VisibleText(field.Result));
+                references._pageNumbers[field.Result.Parent] = references.CreatePageNumber(document, field, cancellationToken);
             references.ReadNavigation(document, cancellationToken);
             var targets = new HashSet<string>(references._styles.Values.OfType<string>(), StringComparer.Ordinal);
             if (targets.Count == 0) return references._texts.Count > 0 ? references : null;

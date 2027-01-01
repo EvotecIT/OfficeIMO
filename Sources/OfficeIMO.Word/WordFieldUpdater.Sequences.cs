@@ -53,6 +53,9 @@ namespace OfficeIMO.Word {
             // A number counted on from an estimated reset value is an estimate too.
             if (state.EstimatedSequences.Contains(sequenceName)) state.EstimatedFields.Add(candidate.Sequence);
 
+            if (!switches.HiddenResult && !string.IsNullOrWhiteSpace(parsed.NumericPictureSwitch))
+                return TryFormatIntegerField(currentValue, parsed, $"Updated sequence {sequenceName} from document order.", out value, out status, out message);
+
             value = switches.HiddenResult ? string.Empty : FormatSequenceValue(currentValue, parsed.FormatSwitches);
             status = WordFieldUpdateStatus.Updated;
             message = switches.ResetValue.HasValue
@@ -416,15 +419,8 @@ namespace OfficeIMO.Word {
                 return value.ToString(CultureInfo.InvariantCulture);
             }
 
-            var chars = new Stack<char>();
-            int remaining = value;
-            while (remaining > 0) {
-                remaining--;
-                chars.Push((char)((uppercase ? 'A' : 'a') + remaining % 26));
-                remaining /= 26;
-            }
-
-            return new string(chars.ToArray());
+            // After Z comes AA, and then BB.
+            return new string((char)((uppercase ? 'A' : 'a') + (value - 1) % 26), (value - 1) / 26 + 1);
         }
 
         private readonly struct SequenceSwitches {

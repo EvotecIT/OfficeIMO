@@ -377,7 +377,8 @@ internal static partial class PdfWriter {
 
     private static bool RefreshPageNumberTexts(LayoutResult result, IReadOnlyList<PdfPageNumberText> numbers,
         IReadOnlyList<IReadOnlyList<int>> marks, IReadOnlyList<PageNumberInfo> infos) =>
-        PdfPageNumberText.Refresh(numbers, marks, page => (infos[page].PageNumber, result.Pages[page].Options.PageNumberStyle));
+        PdfPageNumberText.Refresh(numbers, marks, page => new PdfPageNumberContext(infos[page].PageNumber, result.Pages[page].Options.PageNumberStyle,
+            result.Pages.Count, infos[page].SectionPages));
 
     private static IReadOnlyList<int>[] ReadPageMarks(LayoutResult result) =>
         result.Pages.Select(page => (IReadOnlyList<int>)page.LayoutAnchors.SelectMany(anchor => PdfTextRun.ReadPageMarks(anchor.Anchor)).ToArray()).ToArray();

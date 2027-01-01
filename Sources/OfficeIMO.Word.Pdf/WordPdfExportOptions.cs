@@ -91,10 +91,17 @@ namespace OfficeIMO.Word.Pdf {
 
         /// <summary>
         /// Whether DATE and TIME fields keep their cached results or are refreshed before conversion. Defaults to
-        /// <see cref="WordDateTimeFieldMode.Cached"/>. Other field results are unchanged. The refresh applies to the rendered
+        /// <see cref="WordDateTimeFieldMode.Cached"/>. <see cref="KeepCachedFieldResults"/> decides about other fields. The refresh applies to the rendered
         /// copy; the source <see cref="WordDocument"/> keeps its cached results.
         /// </summary>
         public WordDateTimeFieldMode DateTimeFields { get; set; }
+
+        /// <summary>
+        /// Whether fields of the body show the results stored in the document. By default PAGE, NUMPAGES, SECTION, SECTIONPAGES, PAGEREF,
+        /// REF, SEQ and IF fields show their current result, as Word prints them, and keep the stored one where it is not certain.
+        /// Does not apply to DATE and TIME fields, or to headers and footers.
+        /// </summary>
+        public bool KeepCachedFieldResults { get; set; }
 
         /// <summary>
         /// Date and time that refreshed DATE and TIME fields show when <see cref="DateTimeFields"/> is
@@ -285,6 +292,7 @@ namespace OfficeIMO.Word.Pdf {
                 MaxParagraphs = MaxParagraphs,
                 DateTimeFields = DateTimeFields,
                 CurrentDateTime = CurrentDateTime,
+                KeepCachedFieldResults = KeepCachedFieldResults,
                 PageSize = PageSize,
                 Margins = Margins,
                 Orientation = Orientation,

@@ -1,22 +1,33 @@
 namespace OfficeIMO.Pdf;
 
-/// <summary>The number of the page that holds a page mark. Runs show it as their text, and each layout pass brings it up to date.</summary>
+/// <summary>The page that a field shows a number of.</summary>
+/// <param name="Number">The number of the page.</param>
+/// <param name="Style">The style of the page numbers there.</param>
+/// <param name="DocumentPages">The pages of the document.</param>
+/// <param name="SectionPages">The pages of the section the page belongs to.</param>
+/// <param name="HoldsField">Whether the field stands on that page too.</param>
+internal readonly record struct PdfPageNumberContext(int Number, PdfPageNumberStyle Style, int DocumentPages, int SectionPages, bool HoldsField = false);
+
+/// <summary>The number of the page that holds a page mark, or a text that depends on that page. Runs show it as their text, and each layout pass brings it up to date.</summary>
 internal sealed class PdfPageNumberText {
     private readonly int _mark;
-    private readonly PdfPageNumberStyle? _style;
+    private readonly int _fieldMark;
+    private readonly Func<PdfPageNumberContext, string?>? _format;
     private string _text;
 
     /// <param name="mark">The page mark to look for.</param>
-    /// <param name="style">The style of the number, or null for the one of the page that holds the mark.</param>
+    /// <param name="fieldMark">The page mark of the field itself when it shows whether it is on the same page, otherwise a negative number.</param>
+    /// <param name="format">The text for a page, or null to keep the one before.</param>
     /// <param name="text">The text until the first pass is laid out, kept when no page holds the mark.</param>
-    internal PdfPageNumberText(int mark, PdfPageNumberStyle? style, string text) {
+    internal PdfPageNumberText(int mark, int fieldMark, Func<PdfPageNumberContext, string?>? format, string text) {
         _mark = mark;
-        _style = style;
+        _fieldMark = fieldMark;
+        _format = format;
         _text = text;
     }
 
     /// <summary>A number that depends on the page in a way its owner works out, such as one of notes that restart on every page.</summary>
-    internal PdfPageNumberText(string text) : this(-1, null, text) { }
+    internal PdfPageNumberText(string text) : this(-1, -1, null, text) { }
 
     /// <summary>Shows another text; false when it is the same.</summary>
     internal bool Change(string text, bool keep) {
@@ -35,7 +46,7 @@ internal sealed class PdfPageNumberText {
     internal bool InCapitals { get; set; }
 
     /// <summary>Brings the numbers up to date with the pages; false when a text changed and has to be laid out again.</summary>
-    internal static bool Refresh(IReadOnlyList<PdfPageNumberText> numbers, IReadOnlyList<IReadOnlyList<int>> marks, Func<int, (int Number, PdfPageNumberStyle Style)> getPage) {
+    internal static bool Refresh(IReadOnlyList<PdfPageNumberText> numbers, IReadOnlyList<IReadOnlyList<int>> marks, Func<int, PdfPageNumberContext> getPage) {
         if (numbers.Count == 0) return true;
         var pages = new Dictionary<int, int>();
         // The first page of a mark counts.
@@ -43,10 +54,11 @@ internal sealed class PdfPageNumberText {
             foreach (int mark in marks[page]) pages[mark] = page;
         bool unchanged = true;
         foreach (PdfPageNumberText number in numbers) {
-            if (!pages.TryGetValue(number._mark, out int page)) continue;
-            (int value, PdfPageNumberStyle style) = getPage(page);
-            string text = PdfPageNumberFormatter.Format(value, number._style ?? style);
-            if (text == number._text) continue;
+            int fieldPage = -1;
+            if (number._format == null || !pages.TryGetValue(number._mark, out int page) ||
+                number._fieldMark >= 0 && !pages.TryGetValue(number._fieldMark, out fieldPage)) continue;
+            string? text = number._format(getPage(page) with { HoldsField = fieldPage == page });
+            if (text == null || text == number._text) continue;
             number._text = text;
             unchanged = false;
         }

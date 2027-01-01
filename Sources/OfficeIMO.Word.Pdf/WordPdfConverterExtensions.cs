@@ -46,7 +46,8 @@ namespace OfficeIMO.Word.Pdf {
                 using IDisposable trackedChangeScope = UseNativeTrackedChangeView(operation.Markup);
                 RefreshNativeBoundText(snapshot, cancellationToken);
                 NormalizeNativeLiteralText(snapshot, cancellationToken);
-                IReadOnlyList<NativePageReference> pageReferences = ReadNativePageReferences(snapshot, cancellationToken);
+                IReadOnlyList<NativePageReference> pageReferences = operation.KeepCachedFieldResults ? Array.Empty<NativePageReference>()
+                    : RefreshNativeFields(snapshot, operation, cancellationToken);
                 using IDisposable reviewMarkupScope = UseNativeReviewMarkup(document, operation);
                 using IDisposable runPaintScope = WordRunFormatting.BeginConversionScope(cancellationToken);
                 using IDisposable storyScope = WordHeaderFooterResolutionSnapshot.Begin(document, cancellationToken);

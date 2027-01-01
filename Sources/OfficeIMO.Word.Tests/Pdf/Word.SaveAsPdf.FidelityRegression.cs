@@ -418,8 +418,8 @@ public partial class Word {
             paragraphXml.Append(new SimpleField(new Run(new Text("cached-date"))) {
                 Instruction = " DATE \\@ \"yyyy-MM-dd\" "
             });
-            paragraphXml.Append(new SimpleField(new Run(new Text("cached-sequence"))) {
-                Instruction = " SEQ Figure "
+            paragraphXml.Append(new SimpleField(new Run(new Text("cached-author"))) {
+                Instruction = " AUTHOR "
             });
         });
 
@@ -432,7 +432,7 @@ public partial class Word {
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         Assert.Contains("2026-09-29", OfficeIMO.Pdf.PdfTextExtractor.ExtractAllText(refreshed));
         Assert.DoesNotContain("cached-date", OfficeIMO.Pdf.PdfTextExtractor.ExtractAllText(refreshed));
-        Assert.Contains("cached-sequence", OfficeIMO.Pdf.PdfTextExtractor.ExtractAllText(refreshed));
+        Assert.Contains("cached-author", OfficeIMO.Pdf.PdfTextExtractor.ExtractAllText(refreshed));
         // The refresh applies to the rendered copy; the caller's document keeps its cached results.
         Assert.Contains(document.InspectFields(), field => field.ResultText == "cached-date");
         Assert.DoesNotContain(document.InspectFields(), field => field.ResultText == "2026-09-29");
@@ -524,7 +524,7 @@ public partial class Word {
             new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
             new SimpleField(new Run(new Text("Hidden"))) { Instruction = " PAGE " },
             new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
-            new SimpleField(new Run(new Text("Visible"))) { Instruction = " PAGE " },
+            new SimpleField(new Run(new Text("Visible"))) { Instruction = " AUTHOR " },
             new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
 
         document.SaveAsPdf(pdfPath, new WordPdfExportOptions { IncludePageNumbers = false });
