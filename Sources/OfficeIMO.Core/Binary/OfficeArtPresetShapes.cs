@@ -350,7 +350,8 @@ internal readonly record struct OfficeArtPresetAdjustment(int Slot, string Name,
             OfficeArtAdjustmentMeasure.FromEnd => Grid - share * Grid,
             OfficeArtAdjustmentMeasure.AfterMiddle => Middle + share * Grid,
             OfficeArtAdjustmentMeasure.BeforeMiddle => Middle - share * Grid,
-            OfficeArtAdjustmentMeasure.AroundMiddle => Middle - share * Middle,
+            // DrawingML draws no band for a thickness below 0, while crossed edges have one between them.
+            OfficeArtAdjustmentMeasure.AroundMiddle => Middle - Math.Max(0D, share) * Middle,
             OfficeArtAdjustmentMeasure.FromLeft or OfficeArtAdjustmentMeasure.FromTop => Math.Max(0D, Math.Min(Grid, share / sides * Grid)),
             OfficeArtAdjustmentMeasure.FromRight or OfficeArtAdjustmentMeasure.FromBottom => Math.Max(0D, Math.Min(Grid, Grid - share / sides * Grid)),
             _ => share * Grid
