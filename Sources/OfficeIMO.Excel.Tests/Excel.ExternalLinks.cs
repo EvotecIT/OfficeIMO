@@ -167,6 +167,8 @@ public partial class Excel {
     [InlineData("COUNTIFS(Names,\"pear\")", null)]
     [InlineData("{COUNTIF(IF(TRUE,Names),\"pear\")}", null)]
     [InlineData("{COUNTIF(CHOOSE({1},Names),\"pear\")}", null)]
+    [InlineData("LET(items,CHOOSE({1},Names),COUNTIF(items,\"pear\"))", null)]
+    [InlineData("LET(items,CHOOSE({1},Names),COUNTIF(D1:D2,\"pear\")+ROWS(items))", "3")]
     [InlineData("COUNTIF(D1:D2,INDEX(Names,2))", "1")]
     [InlineData("COUNTBLANK(Names)", null)]
     [InlineData("SUMIF(Names,\"pear\",Numbers)", null)]

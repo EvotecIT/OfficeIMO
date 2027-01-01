@@ -63,7 +63,7 @@ namespace OfficeIMO.Excel.Pdf {
                 options.CancellationToken.ThrowIfCancellationRequested();
                 double deepest = body;
                 for (int column = 0; column < columns; column++)
-                    if (data.Values[row, column] != null && data.MergedCells?.GetRegion(row, column) is not { Span.RowSpan: > 1 })
+                    if (data.Values[row, column] != null && data.MergedCells?.GetRegion(row, column) is not { Span.SpansRows: true })
                         deepest = Math.Max(deepest, Descent(row, column));
                 for (int column = 0; column < columns; column++) {
                     if (data.Values[row, column] == null) continue;
@@ -73,7 +73,7 @@ namespace OfficeIMO.Excel.Pdf {
                     string vertical = style?.VerticalAlignmentToken?.Trim().ToLowerInvariant() ?? string.Empty;
                     bool spreads = ExcelCellStyleInfo.SpreadsText(vertical);
                     if (!spreads && vertical is not ("" or "bottom")) continue;
-                    bool ownLine = style?.WrapsLines == true || data.MergedCells?.GetRegion(row, column) is { Span.RowSpan: > 1 };
+                    bool ownLine = style?.WrapsLines == true || data.MergedCells?.GetRegion(row, column) is { Span.SpansRows: true };
                     (placements ??= new())[(row, column)] = new PdfCore.PdfCellLinePlacement(spreads,
                         spreads ? null : ExcelDefaultCellSizes.GetPrintedBaseline(ownLine ? Descent(row, column) : deepest, scale));
                 }
@@ -90,8 +90,9 @@ namespace OfficeIMO.Excel.Pdf {
                 if (shrinks) {
                     double width = plan.TextMeasurer!.Measure(parts);
                     double room = -GetIndentWidth(plan, style) - 2D * WorksheetCellPaddingX;
-                    int last = Math.Min(columnWidths.Count, column + (data.MergedCells?.GetSpan(row, column)?.ColumnSpan ?? 1));
-                    for (int index = column; index < last; index++) room += columnWidths[index];
+                    MergeSpan? span = data.MergedCells?.GetSpan(row, column);
+                    // A merge that continues on another page is laid out whole.
+                    room += span?.Viewport?.ContentWidth.ToPoints() ?? columnWidths.Skip(column).Take(span?.ColumnSpan ?? 1).Sum();
                     if (width > room) shrink = Math.Max(0D, room) / width;
                 }
                 double deepest = 0D;

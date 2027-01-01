@@ -146,7 +146,11 @@ namespace OfficeIMO.Excel {
         private int LinkedReads => _formulaEvaluationDepthFrames is { Count: > 0 } frames ? frames.Peek().LinkedReads : 0;
 
         private void NoteLinkedRead(ExcelSheet sheet) {
-            if (sheet._linkedSheet != null && _formulaEvaluationDepthFrames is { Count: > 0 } frames) frames.Peek().LinkedReads++;
+            if (sheet._linkedSheet != null) NoteLinkedRead();
+        }
+
+        private void NoteLinkedRead() {
+            if (_formulaEvaluationDepthFrames is { Count: > 0 } frames) frames.Peek().LinkedReads++;
         }
 
         /// <summary>

@@ -148,6 +148,29 @@ public partial class Excel {
         }
     }
 
+    [Theory]
+    [InlineData("B1:B2", false)]
+    [InlineData("B1:C1", true)]
+    public void SaveAsPdf_APageBreakThroughAMergeKeepsTheTextBesideItInPlace(string merge, bool shrink) {
+        Assert.Equal(Baseline(false), Baseline(true), 1);
+
+        double Baseline(bool split) {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Merge");
+            sheet.Cell(1, 1).Value("near");
+            sheet.Cell(1, 2).Value("mm");
+            sheet.Cell(1, 2).FontSize(OfficeLength.Points(36D));
+            if (shrink) sheet.Cell(1, 2).ShrinkToFit();
+            sheet.Range(merge).Merge();
+            for (int row = 1; row <= 2; row++) sheet.SetExactRowHeight(row, OfficeLength.Points(100D));
+            if (split && shrink) sheet.AddManualColumnPageBreak(2);
+            else if (split) sheet.AddManualRowPageBreak(1);
+            using PdfPigDocument pdf = OpenWorksheetPdf(document);
+            Assert.Equal(split ? 2 : 1, pdf.NumberOfPages);
+            return pdf.GetPage(1).GetWords().First(word => word.Text == "near").Letters[0].StartBaseLine.Y;
+        }
+    }
+
     [Fact]
     public void SaveAsPdf_DistributedTextOnItsSideKeepsItsVerticalAlignment() {
         using ExcelDocument document = ExcelDocument.Create();
