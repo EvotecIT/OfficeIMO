@@ -15,6 +15,19 @@ internal sealed class CrystalDefinitionBudget(LegacyImportLimits limits) {
         Items--;
     }
 
+    internal void Charge(string text) {
+        if (text.Length > Characters)
+            throw OfficeInspectionLimit.Exceeded("crystal-report-definition", nameof(Limits.MaxTextCharacters), Limits.MaxTextCharacters);
+        Characters -= text.Length;
+    }
+
+    internal LegacyImportLimits Remaining() {
+        var remaining = Limits.Clone();
+        remaining.MaxItems = Items;
+        remaining.MaxTextCharacters = Characters;
+        return remaining;
+    }
+
     internal string Text(CrystalRecordReader record, bool literal = false) =>
         record.ReadName(Limits.MaxTextCharacters, ref Characters, allowFormulaWhitespace: literal);
 }
@@ -43,6 +56,8 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
     private (int Offset, CrystalRecordReader Record)? _promptDirectory;
     private bool? _saveData;
 
+    internal IReadOnlyList<CrystalDatabaseField>? Declarations => _missingField ? null : _fields;
+
     internal bool HasSubreports { get; private set; }
 
     internal void Read(byte[] data, CrystalSubreportInvocation? placement = null) {
@@ -55,6 +70,11 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
                 if (schema == Schema || (schema == 0x0701 && tag is 0x0029 or 0x007a)) {
                     ReadDeclaration(record, tag, schema.Value, offset, records);
                 } else {
+                    if (tag is CrystalChartRecords.OpeningTag or CrystalChartRecords.MapOpening)
+                        CrystalChartRecords.Skip(records, token, map: tag == CrystalChartRecords.MapOpening, closingSchema: schema);
+                    else if (tag == CrystalCrossTabRecords.OpeningTag)
+                        CrystalCrossTabRecords.ReadBody(records, token, closingSchema: schema);
+                    if (tag == 0x0073) _missingField = true;
                     Unknown(offset);
                 }
             } catch (Exception error) when (error is NotSupportedException or ReportException) {
@@ -128,10 +148,12 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
                 break;
             case CrystalSqlExpressionDeclaration.Tag:
                 budget.Claim();
-                var expression = CrystalSqlExpressionDeclaration.Read(record, budget.Limits.MaxTextCharacters,
-                    ref budget.Characters, _fields);
-                if (expression.Name is not null && expression.Source is not null)
-                    _expressions.Add((expression.Name, expression.Source));
+                var expression = CrystalSqlExpressionDeclaration.ReadHeader(record, budget.Limits.MaxTextCharacters,
+                    ref budget.Characters);
+                // Keep inert SQL even when binding a dialect, qualified operand or dependency is impossible.
+                _expressions.Add((expression.Name, expression.Source));
+                CrystalSqlExpressionDeclaration.ReadBody(record, expression.Metadata, expression.Name, expression.Source,
+                    budget.Limits.MaxTextCharacters, ref budget.Characters, _missingField ? null : _fields);
                 break;
             case 0x0073:
                 budget.Claim();
@@ -161,7 +183,9 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
             case 0x007f:
             case 0x0080:
                 budget.Claim();
-                var total = CrystalReportProgram.ReadSourceTotal(record, tag == 0x0080, budget.Limits, ref budget.Characters, _major, out var matrix);
+                var total = CrystalReportProgram.ReadSourceTotal(record, tag == 0x0080, budget.Limits, ref budget.Characters, _major,
+                    out var matrix, out bool understood);
+                if (!understood) Unknown(offset);
                 if (matrix is int id) _matrixTotals.Add((id, offset, total));
                 else (tag == 0x0080 ? _running : _summaries).Add(total);
                 break;
@@ -211,7 +235,10 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
             budget.Claim();
             keys.Add(key);
         }
-        if (!key.Descending.HasValue || (interval != 0 && key.Interval is null)) Unknown(offset);
+        if (!key.Descending.HasValue || (interval != 0 && key.Interval is null)
+            || reference.Pool is not (0 or 1) && (group || reference.Pool != 2)
+            || !unbound && (reference.Name.Length == 0 || reference.Index == 0xffff
+                || reference.Pool == 0 && (_missingField || reference.Index >= _fields.Count))) Unknown(offset);
         if (!group || record.Remaining == 0) {
             if (record.Remaining != 0) Unknown(offset);
             return;
@@ -237,13 +264,19 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
 
     internal void AddChild(CrystalSubreport child) {
         budget.Claim();
-        foreach (var _ in child.Links) budget.Claim();
+        budget.Charge(child.Name);
+        budget.Charge(child.ObjectName);
+        foreach (var link in child.Links) {
+            budget.Claim();
+            budget.Charge(link.Source);
+            budget.Charge(link.Parameter);
+        }
         _children.Add(child);
     }
 
     internal void IncludeFindings(IEnumerable<OfficeDiagnostic> findings) => _findings.AddRange(findings);
 
-    private static string At(int offset) => "Contents@" + offset.ToString(CultureInfo.InvariantCulture);
+    internal static string At(int offset) => "Contents@" + offset.ToString(CultureInfo.InvariantCulture);
 
     private void Unknown(int offset) =>
         Note("CRYSTAL_DEFINITION_PARTIAL", At(offset), "Some content at this definition offset was not interpreted.");

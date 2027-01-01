@@ -871,7 +871,10 @@ internal sealed partial class CrystalReportProgram {
     }
 
     private static void ReadSummaryType(CrystalRecordReader metadata, CrystalSavedFieldType type, byte width) =>
-        Require(metadata.Matches([0, 0, 0, 1, 0, (byte)type, 0, width, 0, 0, 0, 1, 0, 0, 0, 0, width]), "Summary type metadata");
+        Require(MatchesSummaryType(metadata, type, width), "Summary type metadata");
+
+    private static bool MatchesSummaryType(CrystalRecordReader metadata, CrystalSavedFieldType type, byte width) =>
+        metadata.Matches([0, 0, 0, 1, 0, (byte)type, 0, width, 0, 0, 0, 1, 0, 0, 0, 0, width]);
 
     private void ReadSqlExpressionDeclaration(CrystalRecordReader record, int ordinal, bool isVersionFourteen) {
         var declaration = CrystalSqlExpressionDeclaration.Read(record, _limits.MaxTextCharacters, ref _remainingCharacters,
@@ -897,14 +900,16 @@ internal sealed partial class CrystalReportProgram {
         return (name, type, metadata, operation, value, wrapper.ReadUInt16());
     }
 
+    private static bool MatchesRunningType(CrystalRecordReader metadata, CrystalSavedFieldType type, bool isVersionFourteen) =>
+        isVersionFourteen && type == CrystalSavedFieldType.String ? metadata.Matches([0, 16, 0, 0, 0, 1, 0, 0, 0, 0, 32])
+            : type is CrystalSavedFieldType.Currency or CrystalSavedFieldType.Number
+                && metadata.Matches([0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]);
+
     private void ReadRunningSum(CrystalRecordReader wrapper, bool isVersionFourteen) {
         var (name, type, metadata, operation, value, evaluationMode) =
             ReadRunningHeader(wrapper, _limits.MaxTextCharacters, ref _remainingCharacters);
         bool text = isVersionFourteen && type == CrystalSavedFieldType.String;
-        Require(name.Length > 1 && (text ? metadata.Matches([0, 16, 0, 0, 0, 1, 0, 0, 0, 0, 32])
-            : type is CrystalSavedFieldType.Currency or CrystalSavedFieldType.Number
-                && metadata.Matches([0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8])),
-            "Running sum type metadata");
+        Require(name.Length > 1 && MatchesRunningType(metadata, type, isVersionFourteen), "Running sum type metadata");
         bool maximum = isVersionFourteen && operation == 4 && (text || type == CrystalSavedFieldType.Number);
         Require(!text && operation == 0 || maximum, "Running total operation");
         string? changeField = null;

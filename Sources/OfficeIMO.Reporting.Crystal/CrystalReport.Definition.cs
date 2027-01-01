@@ -60,46 +60,66 @@ public static partial class CrystalReport {
             var reader = new CrystalDefinitionReader(budget, token, "");
             reader.Read(input.Data);
             var children = new Dictionary<int, byte[]>();
+            var unreadable = new Dictionary<int, string>();
             var definitions = new Dictionary<int, CrystalReportDefinition>();
             var scopes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (reader.HasSubreports) {
+                var invocations = new List<CrystalSubreportInvocation>();
                 try {
-                    var invocations = CrystalSubreportReader.Read(input.Data, Child, settings, token);
-                    foreach (var invocation in invocations) {
-                        token.ThrowIfCancellationRequested();
-                        if (!definitions.TryGetValue(invocation.Subdocument, out var child)) {
-                            string prefix = ChildStreamPrefix(invocation.Subdocument);
+                    CrystalSubreportReader.Inspect(input.Data, Child, settings, token, invocations);
+                } catch (Exception error) when (IsUnsupportedPart(error)) {
+                    reader.Note("CRYSTAL_SUBREPORT_UNSUPPORTED", "Contents", "The subreport placements could not be fully read.");
+                }
+                foreach (var invocation in invocations) {
+                    token.ThrowIfCancellationRequested();
+                    int id = invocation.Subdocument;
+                    string prefix = ChildStreamPrefix(id);
+                    CrystalReportDefinition? child = null;
+                    try {
+                        if (!definitions.TryGetValue(id, out child)) {
                             var childReader = new CrystalDefinitionReader(budget, token, prefix);
-                            childReader.Read(Child(invocation.Subdocument), invocation);
+                            childReader.Read(Child(id), invocation);
                             childReader.CheckStreams(compound);
                             scopes.Add(prefix);
                             child = childReader.Finish();
-                            definitions.Add(invocation.Subdocument, child);
+                            definitions.Add(id, child);
                             reader.IncludeFindings(child.Findings);
                         }
-                        reader.AddChild(new CrystalSubreport(invocation, child));
+                        if (invocation.ProblemCode is { } problem) {
+                            reader.Note(problem, CrystalDefinitionReader.At(invocation.RecordSpan.Offset),
+                                "Some links or settings of the embedded report were not interpreted.");
+                        }
+                    } catch (Exception error) when (IsUnsupportedPart(error)) {
+                        reader.Note((error as ReportException)?.Code ?? "CRYSTAL_SUBREPORT_UNSUPPORTED", prefix + "Contents",
+                            "The embedded report could not be read.");
                     }
-                } catch (Exception error) when (IsUnsupportedPart(error)) {
-                    reader.Note("CRYSTAL_SUBREPORT_UNSUPPORTED", "Contents", "The embedded report or its parameter links could not be fully read.");
+                    reader.AddChild(new CrystalSubreport(invocation, child));
                 }
             }
 
+            reader.CheckStreams(compound, scopes, options.UseSavedData);
             DataTable? rows = null;
             if (options.UseSavedData) {
                 try {
-                    rows = ReadSnapshot(compound, input.Data, ref inspected, decoded, key, settings, token);
+                    rows = ReadSnapshot(compound, input.Data, ref inspected, decoded, key, budget.Remaining(), token, reader.Declarations);
                 } catch (Exception error) when (IsUnsupportedPart(error)) {
                     var issue = error as ReportException;
                     reader.Note(issue?.Code ?? "CRYSTAL_SAVED_CATALOG_UNSUPPORTED", "DataSourceManager", "The requested saved records could not be read.");
                 }
             }
-            reader.CheckStreams(compound, scopes, rows is not null);
             token.ThrowIfCancellationRequested();
             return reader.Finish(rows);
 
             byte[] Child(int id) {
                 if (!children.TryGetValue(id, out var data)) {
-                    data = ReadChildDefinition(compound, id, key, settings, ref inspected, ref decoded, token);
+                    if (unreadable.TryGetValue(id, out var code))
+                        throw new ReportException(code, ChildStreamPrefix(id) + "Contents", "The embedded report could not be read.");
+                    try {
+                        data = ReadChildDefinition(compound, id, key, settings, ref inspected, ref decoded, token);
+                    } catch (Exception error) when (IsUnsupportedPart(error)) {
+                        unreadable.Add(id, (error as ReportException)?.Code ?? "CRYSTAL_SUBREPORT_UNSUPPORTED");
+                        throw;
+                    }
                     children.Add(id, data);
                 }
                 return data;
@@ -117,8 +137,10 @@ public static partial class CrystalReport {
     }
 
     private static DataTable ReadSnapshot(OfficeCompoundFileReader.ReadSession compound, byte[] data, ref int inspected,
-        int decoded, byte[]? key, LegacyImportLimits settings, CancellationToken token) {
-        var (catalog, used, _) = ReadSavedCatalog(compound, data, ref inspected, key, settings, token, bytesAlreadyDecoded: decoded);
+        int decoded, byte[]? key, LegacyImportLimits settings, CancellationToken token,
+        IReadOnlyList<CrystalDatabaseField>? declarations = null) {
+        var (catalog, used, _) = ReadSavedCatalog(compound, data, ref inspected, key, settings, token, bytesAlreadyDecoded: decoded,
+            declarations: declarations);
         if (catalog is null) throw new ReportException("CRYSTAL_SAVED_DATA_MISSING", "DataSourceManager", "The report has no saved records.");
         return ReadIndex(compound, catalog, used, key, settings, token);
     }

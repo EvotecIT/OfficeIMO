@@ -41,7 +41,7 @@ public sealed class CrystalSection {
 public sealed class CrystalReportObject {
     internal CrystalReportObject(string kind) => Kind = kind;
 
-    /// <summary>Field, Text, Line, Box, Picture, Subreport, Chart or CrossTab.</summary>
+    /// <summary>Field, Text, Line, Box, Picture, Subreport, Chart, Map or CrossTab.</summary>
     public string Kind { get; }
     /// <summary>Authored name.</summary>
     public string? Name { get; internal set; }

@@ -96,7 +96,8 @@ internal sealed partial class CrystalDefinitionReader {
         string? kind = tag switch {
             0x009f => "Field", 0x00a3 => "Subreport", 0x00a5 => "Text",
             0x00aa => "Line", 0x00ac => "Box", 0x00af or 0x00b1 => "Picture",
-            CrystalChartRecords.OpeningTag => "Chart", CrystalCrossTabRecords.OpeningTag => "CrossTab",
+            CrystalChartRecords.OpeningTag => "Chart", CrystalChartRecords.MapOpening => "Map",
+            CrystalCrossTabRecords.OpeningTag => "CrossTab",
             _ => null
         };
         if (kind is not null) {
@@ -154,8 +155,8 @@ internal sealed partial class CrystalDefinitionReader {
 
         // A chart or cross-tab has its own field, sort, group and summary scopes.
         // Consume its complete frame even if the presentation options are unfamiliar.
-        if (tag is CrystalChartRecords.OpeningTag or CrystalCrossTabRecords.OpeningTag) {
-            ReadDataObject(_item, tag == CrystalChartRecords.OpeningTag, record, records, offset);
+        if (tag is CrystalChartRecords.OpeningTag or CrystalChartRecords.MapOpening or CrystalCrossTabRecords.OpeningTag) {
+            ReadDataObject(_item, tag != CrystalCrossTabRecords.OpeningTag, record, records, offset);
             EndItem();
             return;
         }
@@ -182,6 +183,10 @@ internal sealed partial class CrystalDefinitionReader {
         item.HeightTwips = item.Kind == "Line" ? geometry.ReadSignedInt32() : geometry.ReadInt32();
         bool extended = false;
         for (int i = 0; i < 4; i++) extended |= geometry.ReadWideNarrow() != 0;
+        if (geometry.Remaining == 0) {
+            Unknown(_objectOffset);
+            return;
+        }
         item.Name = budget.Text(geometry);
         if (extended) Unknown(_objectOffset);
         if (geometry.Remaining == 0) return;

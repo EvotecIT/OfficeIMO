@@ -1,5 +1,6 @@
 using System.Data;
 using OfficeIMO.Legacy;
+using OfficeIMO.Reporting.Model;
 
 namespace OfficeIMO.Reporting.Crystal;
 
@@ -125,20 +126,35 @@ internal sealed partial class CrystalReportProgram {
     }
 
     internal static CrystalTotal ReadSourceTotal(CrystalRecordReader wrapper, bool running, LegacyImportLimits limits,
-        ref int characters, int major, out int? crossTab, bool chart = false) {
+        ref int characters, int major, out int? crossTab, out bool complete, bool chart = false) {
+        static bool Known((string Name, int Pool, int Index) field) =>
+            field.Name.Length > 0 && field.Pool is 0 or 1 && field.Index != 0xffff;
+
         crossTab = null;
         if (!running) {
             var summary = ReadSummaryRecord(wrapper, limits.MaxTextCharacters, ref characters);
             if (summary.Kind == 0 && summary.Level is > 0 and <= byte.MaxValue && !chart) crossTab = summary.Level;
             else Require(chart ? summary.Kind == 2 && summary.Level == 0 : summary.Kind == 1, "Summary scope");
-            return new CrystalTotal(null, summary.Field.Name, SummaryOperation(summary.Operation, major == 11, major == 14).ToString()) {
+            var operation = SummaryOperation(summary.Operation, major == 11, major == 14);
+            bool count = operation is ReportSummaryOperation.Count or ReportSummaryOperation.DistinctCount;
+            complete = Known(summary.Field) && (count
+                ? !summary.Percentage && MatchesSummaryType(summary.Metadata, CrystalSavedFieldType.Int32, 4)
+                : MatchesSummaryType(summary.Metadata, CrystalSavedFieldType.Number, 8)
+                    || !summary.Percentage && MatchesSummaryType(summary.Metadata, CrystalSavedFieldType.Currency, 8));
+            return new CrystalTotal(null, summary.Field.Name, operation.ToString()) {
                 GroupLevel = chart || crossTab.HasValue ? null : summary.Level, AsPercentage = summary.Percentage
             };
         }
 
         var header = ReadRunningHeader(wrapper, limits.MaxTextCharacters, ref characters);
         Require(header.Name.Length > 1 && header.Evaluation is 0 or 1, "Running total evaluation");
-        string? change = header.Evaluation == 1 ? wrapper.ReadReference(limits.MaxTextCharacters, ref characters).Name : null;
+        complete = Known(header.Field) && MatchesRunningType(header.Metadata, header.Type, major == 14);
+        string? change = null;
+        if (header.Evaluation == 1) {
+            var reference = wrapper.ReadReference(limits.MaxTextCharacters, ref characters);
+            complete &= reference.Pool == 0 && Known(reference);
+            change = reference.Name;
+        }
         Require(wrapper.ReadUInt16() == 0 && wrapper.Remaining == 0, "Running total reset");
         return new CrystalTotal(header.Name, header.Field.Name, SummaryOperation(header.Operation, major == 11, major == 14).ToString()) {
             EvaluateOnChange = change

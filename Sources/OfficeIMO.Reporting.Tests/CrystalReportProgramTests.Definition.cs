@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Crystal;
 
 namespace OfficeIMO.Reporting.Tests;
@@ -41,6 +42,14 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal("Sum", Assert.Single(report.Summaries).Operation);
         Assert.True(Assert.Single(report.Parameters).IsOptional);
 
+        using var mapReport = MapGridReport(2);
+        var mapDefinition = CrystalReport.ReadDefinition(mapReport);
+        Assert.Empty(mapDefinition.Groups);
+        var map = Assert.Single(mapDefinition.UnplacedObjects);
+        Assert.Equal("Map", map.Kind);
+        Assert.Equal(2, map.Groups.Count);
+        Assert.Equal("@Value", Assert.Single(map.Measures).Field);
+
         using var linked = SharedNumberReport();
         var root = CrystalReport.ReadDefinition(linked);
         var child = Assert.Single(root.Subreports);
@@ -50,6 +59,54 @@ public sealed partial class CrystalReportProgramTests {
         Assert.DoesNotContain(root.Fields, field => field.Name == "Amount");
         Assert.Contains(root.Formulas, formula => formula.Purpose == "RecordSelection" && formula.Expression == "{Items.Id} <= 10");
         Assert.Contains(root.Sections, section => section.Objects.Any(item => item.Kind == "Subreport" && item.Name == child.ObjectName));
+    }
+
+    [Fact]
+    public void DefinitionRetainsReadableSiblingsAndLocatesTheMissingChild() {
+        using var report = UnlinkedParentReport(false, parent: [
+            .. Record(0x008d, Record(0x008c, Dword(240), Word(0), Word(1), Name("Header"))),
+            .. UnlinkedPlacement("Missing", 2, true), .. Record(0x008e)
+        ]);
+        var definition = CrystalReport.ReadDefinition(report);
+        Assert.Collection(definition.Subreports, missing => {
+            Assert.True(missing.OnDemand);
+            Assert.Equal("Missing", missing.ObjectName);
+            Assert.Null(missing.Definition);
+        }, available => {
+            Assert.Equal("Child definition", available.Name);
+            Assert.NotNull(available.Definition);
+        });
+        Assert.Contains(definition.Findings, issue => issue.Code == "CRYSTAL_SUBREPORT_MISSING"
+            && issue.Location == "Subdocument 2/Contents");
+    }
+
+    [Fact]
+    public void DefinitionPreservesInertSqlAndReportsUnrecognizedAggregateMetadata() {
+        byte[] field = Field("Amount", CrystalSavedFieldType.Currency);
+        byte[] total = Record(0x007f, Record(0x007e, Record(0x0071, [1]), new byte[4],
+            Reference("Items.Amount", 0, 0), Reference(string.Empty, 0, 0xffff), new byte[4]), Word(1), Word(0));
+        using var report = new MemoryStream(OfficeCompoundFileWriter.Write([
+            new OfficeCompoundStream("Contents", DefinitionStream([.. field, .. total,
+                .. SqlExpressionDeclaration("Projected", "round(Amount)")]))
+        ]));
+        var definition = CrystalReport.ReadDefinition(report);
+        Assert.Equal("Items.Amount", Assert.Single(definition.Summaries).Field);
+        Assert.Equal(("Projected", "round(Amount)"), Assert.Single(definition.SqlExpressions));
+        Assert.False(definition.IsComplete);
+        Assert.Contains(definition.Findings, issue => issue.Location == "Contents@" + field.Length);
+    }
+
+    [Fact]
+    public void DefinitionSharesItsItemAllowanceWithTheRequestedSnapshot() {
+        byte[] catalog = DefinitionStream(Saved(7, Saved(0x41, Saved(0x40, Reference("Items.Code", 0, 0), Word(0)),
+            Word(0), Word(1))));
+        catalog[5] = 1;
+        using var report = new MemoryStream(OfficeCompoundFileWriter.Write([
+            new OfficeCompoundStream("Contents", DefinitionStream(Field("Code", CrystalSavedFieldType.Int32))),
+            new OfficeCompoundStream("DataSourceManager 0l", catalog)
+        ]));
+        var options = new CrystalReportLoadOptions { Limits = new LegacyImportLimits { MaxItems = 1 }, UseSavedData = true };
+        Assert.Throws<OfficeLimitExceededException>(() => CrystalReport.ReadDefinition(report, options));
     }
 
     [Fact]

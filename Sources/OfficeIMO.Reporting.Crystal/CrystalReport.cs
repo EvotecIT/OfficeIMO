@@ -100,7 +100,7 @@ public static partial class CrystalReport {
     private static (CrystalSavedIndexCatalog? Catalog, int DecodedBytes, ReportException? Diagnostic) ReadSavedCatalog(
         OfficeCompoundFileReader.ReadSession compound, byte[] data, ref int inspectedRecords, byte[]? formatKey,
         LegacyImportLimits settings, CancellationToken cancellationToken, bool allowUnsupportedLayout = false,
-        string prefix = "", int? bytesAlreadyDecoded = null) {
+        string prefix = "", int? bytesAlreadyDecoded = null, IReadOnlyList<CrystalDatabaseField>? declarations = null) {
         int decodedBytes = bytesAlreadyDecoded ?? data.Length;
         using Stream? manager = TryOpenDefinitionStream(compound, "DataSourceManager", indexed: true, prefix: prefix);
         if (manager is null) return (null, decodedBytes, null);
@@ -110,7 +110,7 @@ public static partial class CrystalReport {
             location: prefix + "DataSourceManager");
         decodedBytes += metadata.Length;
         try {
-            return (CrystalSavedIndexCatalog.ReadOptional(data, metadata, settings, cancellationToken), decodedBytes, null);
+            return (CrystalSavedIndexCatalog.ReadOptional(data, metadata, settings, cancellationToken, declarations), decodedBytes, null);
         } catch (NotSupportedException exception) when (allowUnsupportedLayout) {
             // Explicit application rows can be bound from Contents when only the saved layout is outside the profile.
             CrystalSavedIndexCatalog.ValidateUnsupportedLayout(data, metadata, settings, cancellationToken);

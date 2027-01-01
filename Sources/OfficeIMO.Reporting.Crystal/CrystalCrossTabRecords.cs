@@ -11,13 +11,14 @@ internal static class CrystalCrossTabRecords {
         header.Matches([1, 0, 0, 0, 0, 0, 0, 0, 3, 0, 3, 0, 9, 0, 1, 0, 1, 0, 0, 0, 0, 2, 208, 0, 0, 0, 0, 0, 187, 0, 0]);
 
     internal static void ReadBody(CrystalRecordReader records, CancellationToken token,
-        Action<ushort, ushort?, CrystalRecordReader>? readChild = null) {
+        Action<ushort, ushort?, CrystalRecordReader>? readChild = null, ushort? closingSchema = Schema) {
         while (records.Remaining != 0) {
             token.ThrowIfCancellationRequested();
             var record = records.ReadRecord(out ushort tag, out ushort? schema);
-            if (tag == ClosingTag && schema == Schema && record.Remaining == 0) return;
+            if (tag == ClosingTag && (schema == Schema || schema == closingSchema) && record.Remaining == 0) return;
             // A cross-tab may not consume the boundary of its containing report or band.
-            if (tag is 0x0001 or 0x0002 or >= 0x0082 and <= 0x009d or OpeningTag or ClosingTag) break;
+            if (tag is 0x0001 or 0x0002 or >= 0x0082 and <= 0x009d or OpeningTag or ClosingTag
+                or CrystalChartRecords.OpeningTag or CrystalChartRecords.MapOpening) break;
             readChild?.Invoke(tag, schema, record);
         }
 

@@ -143,7 +143,7 @@ public sealed class CrystalTotal {
 /// <summary>One embedded subreport invocation and its parent-to-child bindings.</summary>
 public sealed class CrystalSubreport {
     internal CrystalSubreport(CrystalSubreportInvocation invocation, CrystalReportDefinition? definition) {
-        Name = invocation.ReportName;
+        Name = invocation.ReportName.Length == 0 ? definition?.Name ?? string.Empty : invocation.ReportName;
         ObjectName = invocation.Site.ObjectName;
         SectionOrdinal = invocation.Site.SectionOrdinal;
         OnDemand = invocation.IsOnDemand;
@@ -151,7 +151,7 @@ public sealed class CrystalSubreport {
         Definition = definition;
     }
 
-    /// <summary>Authored report name.</summary>
+    /// <summary>Authored report name, or an empty string if unavailable.</summary>
     public string Name { get; }
     /// <summary>Object that invokes the child.</summary>
     public string ObjectName { get; }

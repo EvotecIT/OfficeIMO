@@ -39,11 +39,11 @@ internal sealed partial class CrystalDefinitionReader {
         var measures = new List<CrystalTotal>();
         bool positioned = false;
         bool formatted = false;
-        if (chart) CrystalChartRecords.Skip(records, token, readChild: ReadChild);
+        if (chart) CrystalChartRecords.Skip(records, token, readChild: ReadChild, map: item.Kind == "Map");
         else CrystalCrossTabRecords.ReadBody(records, token, ReadChild);
         item.Groups = new ReportReadOnlyList<CrystalOrder>(groups);
         if (chart) item.Measures = new ReportReadOnlyList<CrystalTotal>(measures);
-        Note(chart ? "CRYSTAL_CHART_PARTIAL" : "CRYSTAL_CROSSTAB_PARTIAL", At(offset),
+        Note(item.Kind == "Map" ? "CRYSTAL_MAP_PARTIAL" : chart ? "CRYSTAL_CHART_PARTIAL" : "CRYSTAL_CROSSTAB_PARTIAL", At(offset),
             "The object's presentation or data binding is not fully interpreted.");
 
         void ReadChild(ushort tag, ushort? schema, CrystalRecordReader child) {
@@ -60,7 +60,8 @@ internal sealed partial class CrystalDefinitionReader {
                         break;
                     case 0x00fd when !formatted:
                         formatted = true;
-                        if (child.Remaining > 0) ReadFormat(item, child, position);
+                        if (child.Remaining >= 6) ReadFormat(item, child, position);
+                        else if (child.Remaining != 0) Unknown(position);
                         break;
                     case 0x00e5:
                         ReadOrder(child, true, position, groups, crossTab: !chart);
@@ -68,7 +69,8 @@ internal sealed partial class CrystalDefinitionReader {
                     case 0x007f when chart:
                         budget.Claim();
                         measures.Add(CrystalReportProgram.ReadSourceTotal(child, false, budget.Limits, ref budget.Characters,
-                            _major, out _, chart: true));
+                            _major, out _, out bool understood, chart: true));
+                        if (!understood) Unknown(position);
                         break;
                 }
             } catch (Exception error) when (error is NotSupportedException or ReportException) {
