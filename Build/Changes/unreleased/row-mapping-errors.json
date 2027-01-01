@@ -5,5 +5,6 @@
     "OfficeIMO.Csv",
     "OfficeIMO.Excel"
   ],
-  "description": "Reading rows into objects can report every cell that cannot be converted instead of stopping at the first one. Set `MappingErrors` on `CsvLoadOptions` or `ExcelReaderOptions`: each error has the row, the column and the value, and rows without errors are still returned."
+  "description": "Reading rows into objects can report every cell that cannot be converted instead of stopping at the first one. Set `MappingErrors` on `CsvLoadOptions` or `ExcelReaderOptions`: each error has the row, the column and the value, and rows without errors are still returned.",
+  "pr": 5354
 }
