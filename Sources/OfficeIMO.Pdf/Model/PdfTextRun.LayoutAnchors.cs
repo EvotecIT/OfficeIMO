@@ -66,6 +66,7 @@ public sealed partial class PdfTextRun {
         copy.BaselineShift = BaselineShift * factor;
         copy.ScriptLineBox = new PdfScriptLineBox(ScriptLineBox.FontSize * factor, ScriptLineBox.Rise * factor) {
             EffectAbove = ScriptLineBox.EffectAbove * factor, EffectBelow = ScriptLineBox.EffectBelow * factor,
+            LineAbove = ScriptLineBox.LineAbove * factor, LineBelow = ScriptLineBox.LineBelow * factor,
             OmitsEastAsianLeading = ScriptLineBox.OmitsEastAsianLeading
         };
         return copy;

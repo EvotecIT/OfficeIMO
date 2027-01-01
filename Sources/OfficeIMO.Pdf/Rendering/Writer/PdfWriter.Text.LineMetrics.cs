@@ -261,6 +261,9 @@ internal static partial class PdfWriter {
         } else {
             ascent = rise + GetAscenderForOptions(font, namedFont, size, options);
             descent = GetDescenderForOptions(font, namedFont, size, options) - rise;
+            // A spreadsheet's line has the room its font has there, with any font that stands in for it. Taller glyphs keep theirs.
+            ascent = Math.Max(ascent, lineBox.LineAbove);
+            descent = Math.Max(descent, lineBox.LineBelow);
         }
     }
 
