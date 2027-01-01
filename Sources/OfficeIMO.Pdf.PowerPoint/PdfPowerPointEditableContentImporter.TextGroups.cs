@@ -500,7 +500,7 @@ public static partial class PdfPowerPointConverterExtensions {
         }
         WriteParagraphs(box, page, group, breaks, left, scale, links, cancellationToken);
         if (wraps) FitText(box, lines);
-        else FitToRoom(box, lines, text.Bounds, room, links);
+        else FitToRoom(box, page, lines, text.Bounds, room, placement, links, graphics);
     }
 
     /// <summary>
@@ -529,10 +529,18 @@ public static partial class PdfPowerPointConverterExtensions {
     /// Makes the letters of lines that don't wrap smaller when a slide shows them wider than the page does and the room
     /// that ends at <paramref name="room"/> is too small for that.
     /// </summary>
-    private static void FitToRoom(PptCore.PowerPointTextBox box, IReadOnlyList<PdfCore.PdfLogicalTextBlock> lines, EditableBounds bounds, double room, SlideLinks links) {
+    private static void FitToRoom(
+        PptCore.PowerPointTextBox box,
+        PdfCore.PdfLogicalPage page,
+        IReadOnlyList<PdfCore.PdfLogicalTextBlock> lines,
+        EditableBounds bounds,
+        double room,
+        EditablePagePlacement placement,
+        SlideLinks links,
+        IReadOnlyList<EditableGraphic> graphics) {
         double growth = lines.Max(static line => MeasureShownWidth(line) / Math.Max(1D, line.XEnd - line.XStart));
-        // A line that stays an object below the text has the width that the text has on the page.
-        if (growth <= 1.02D || bounds.Left + bounds.Width * growth <= room || lines.Any(links.IsMarked)) return;
+        // A mark that stays an object has the place and the width that its words have on the page.
+        if (growth <= 1.02D || bounds.Left + bounds.Width * growth <= room || lines.Any(line => HasMark(page, line, bounds.Width, placement, links, graphics))) return;
         // Some air stays between the text and what ends its room, unless the page has less itself.
         double air = lines[0].FontSize * 0.5D * bounds.Width / Math.Max(1D, lines.Max(static line => line.XEnd) - lines.Min(static line => line.XStart));
         double fitting = (Math.Max(bounds.Left + bounds.Width, room - air) - bounds.Left) / (bounds.Width * growth);
@@ -574,16 +582,31 @@ public static partial class PdfPowerPointConverterExtensions {
             for (int index = 1; index < paragraph.Lines.Count; index++) {
                 PdfCore.PdfLogicalTextBlock previous = paragraph.Lines[index - 1], line = paragraph.Lines[index];
                 if (breaks.Contains(previous) || previous.NextLine != PdfCore.PdfLineJoin.Space) continue;
-                PdfCore.PdfVisualBounds visual = page.TransformBoundsToVisual(line.XStart, line.BaselineY, line.XEnd, line.BaselineY + line.FontSize * 0.7D);
-                EditableBounds letters = placement.Map(visual.Left, visual.Top, visual.Width, visual.Height);
-                double widest = (right - left) * placement.Scale * 0.8D, tolerance = letters.Height * 0.2D;
-                if (links.IsMarked(line) || graphics.Any(graphic => graphic.Shape is { Shape.Kind: not OfficeShapeKind.Line } &&
-                    graphic.Bounds.Width < widest && graphic.Bounds.Height < letters.Height * 3.5D &&
-                    graphic.Bounds.Top <= letters.Top + tolerance && graphic.Bounds.Top + graphic.Bounds.Height >= letters.Top + letters.Height - tolerance &&
-                    Math.Min(graphic.Bounds.Left + graphic.Bounds.Width, letters.Left + letters.Width) - Math.Max(graphic.Bounds.Left, letters.Left) >= graphic.Bounds.Width * 0.6D)) found.Add(previous);
+                if (HasMark(page, line, (right - left) * placement.Scale, placement, links, graphics)) found.Add(previous);
             }
         }
         return found.ToArray();
+    }
+
+    /// <summary>
+    /// Whether a line under the words, or a frame or a background around a part of a box that is <paramref name="boxWidth"/>
+    /// wide, stays an object of its own at <paramref name="line"/>.
+    /// </summary>
+    private static bool HasMark(
+        PdfCore.PdfLogicalPage page,
+        PdfCore.PdfLogicalTextBlock line,
+        double boxWidth,
+        EditablePagePlacement placement,
+        SlideLinks links,
+        IReadOnlyList<EditableGraphic> graphics) {
+        if (links.IsMarked(line)) return true;
+        PdfCore.PdfVisualBounds visual = page.TransformBoundsToVisual(line.XStart, line.BaselineY, line.XEnd, line.BaselineY + line.FontSize * 0.7D);
+        EditableBounds letters = placement.Map(visual.Left, visual.Top, visual.Width, visual.Height);
+        double widest = boxWidth * 0.8D, tolerance = letters.Height * 0.2D;
+        return graphics.Any(graphic => graphic.Shape is { Shape.Kind: not OfficeShapeKind.Line } &&
+            graphic.Bounds.Width < widest && graphic.Bounds.Height < letters.Height * 3.5D &&
+            graphic.Bounds.Top <= letters.Top + tolerance && graphic.Bounds.Top + graphic.Bounds.Height >= letters.Top + letters.Height - tolerance &&
+            Math.Min(graphic.Bounds.Left + graphic.Bounds.Width, letters.Left + letters.Width) - Math.Max(graphic.Bounds.Left, letters.Left) >= graphic.Bounds.Width * 0.6D);
     }
 
     private static void WriteParagraphs(

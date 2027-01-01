@@ -2,8 +2,9 @@
   "kind": "fixed",
   "packages": [
     "OfficeIMO.Pdf.PowerPoint",
-    "OfficeIMO.Pdf"
+    "OfficeIMO.Pdf",
+    "OfficeIMO.PowerPoint.OpenDocument"
   ],
-  "description": "PDF pages converted to PowerPoint or ODP keep centred table cells and their lines, put words on both sides of a column line in text boxes of their own, and make single lines in a wider font smaller where they would run off the slide or into other content. Root signs and large brackets of TeX fonts are read as the characters they show.",
+  "description": "PDF pages converted to PowerPoint or ODP keep centred table cells and their lines, put words on both sides of a column line in text boxes of their own, and make single lines in a wider font smaller where they would run off the slide or into other content. Root signs and large brackets of TeX fonts are read as the characters they show. Words that a PDF divides at the end of a line with a hyphen marked as decoration, as InDesign does, are whole again. Slides converted to ODP write text that shrinks to fit its box at the size that shows, and lines that don't wrap stay on one line.",
   "pr": 5317
 }

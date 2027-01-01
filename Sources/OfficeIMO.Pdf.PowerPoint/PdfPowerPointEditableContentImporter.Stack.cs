@@ -116,7 +116,7 @@ public static partial class PdfPowerPointConverterExtensions {
                 cancellationToken.ThrowIfCancellationRequested();
                 double room = FindRoom(text, texts, graphics, presentation.SlideSize.Width.ToPoints());
                 if (text.Group != null) WriteTextGroup(slide, page, text, placement, links, graphics, room, cancellationToken);
-                else WriteTextLine(slide, page, text, placement, links, room, cancellationToken);
+                else WriteTextLine(slide, page, text, placement, links, graphics, room, cancellationToken);
             }
         }
 
@@ -360,6 +360,7 @@ public static partial class PdfPowerPointConverterExtensions {
         EditableText text,
         EditablePagePlacement placement,
         SlideLinks links,
+        IReadOnlyList<EditableGraphic> graphics,
         double room,
         CancellationToken cancellationToken) {
         PdfCore.PdfLogicalTextBlock block = text.Block;
@@ -393,7 +394,7 @@ public static partial class PdfPowerPointConverterExtensions {
         } else if (!text.IsRoot) {
             // Words that are left out take no room.
             PdfCore.PdfLogicalTextBlock shown = text.Partial ? page.SelectSpans(block, span => span.CanProjectReadableText(page)) : block;
-            FitToRoom(textBox, new[] { shown }, text.Partial ? MapTextLine(page, shown, placement) : text.Bounds, room, links);
+            FitToRoom(textBox, page, new[] { shown }, text.Partial ? MapTextLine(page, shown, placement) : text.Bounds, room, placement, links, graphics);
         }
     }
 }

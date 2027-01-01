@@ -242,6 +242,7 @@ public sealed class PdfPowerPointPageLayoutTests {
         PowerPointTable table = Assert.Single(Assert.Single(deck.Slides).Tables);
         Assert.All(table.GetCell(0, 0).Runs, static run => Assert.True(run.Underline));
         Assert.All(table.GetCell(0, 1).Runs, static run => Assert.False(run.Underline));
+        Assert.Equal("Cell 2", table.GetCell(1, 0).Text);
         Assert.All(table.GetCell(1, 0).Runs, static run => Assert.True(run.Underline));
     }
 
@@ -405,14 +406,30 @@ public sealed class PdfPowerPointPageLayoutTests {
     public void ALineInAWiderFontStaysOnTheSlideAndKeepsItsSizeWhereItHasRoom() {
         // The page squeezes the letters of a font that no slide has to half their width.
         string font = "<< /Type /Font /Subtype /Type1 /BaseFont /Narrowest /Encoding /WinAnsiEncoding /FirstChar 32 /LastChar 126 /Widths [" + string.Join(" ", Enumerable.Repeat("300", 95)) + "] >>";
-        byte[] pdf = Build("0 g BT /F3 20 Tf 150 150 Td (Heading beside an edge) Tj ET BT /F3 20 Tf 10 60 Td (Short text) Tj ET", string.Empty, font);
-        using PowerPointDocument deck = Convert(Encoding.ASCII.GetBytes(Encoding.ASCII.GetString(pdf).Replace("/Font <<", "/Font << /F3 5 0 R")));
+        const string heading = "Heading beside an edge";
+        PowerPointDocument ConvertWith(string drawing) => Convert(Encoding.ASCII.GetBytes(Encoding.ASCII.GetString(Build(
+            "0 g BT /F3 20 Tf 150 150 Td (" + heading + ") Tj ET BT /F3 20 Tf 10 60 Td (Short text) Tj ET " + drawing, string.Empty, font)).Replace("/Font <<", "/Font << /F3 5 0 R")));
+        PowerPointTextBox Find(PowerPointDocument deck, string text) => Assert.Single(Assert.Single(deck.Slides).TextBoxes, box => box.Text.Trim() == text);
+        double SizeOf(PowerPointTextBox box) => box.Paragraphs[0].Runs[0].FontSize!.Value.ToPoints();
+        using PowerPointDocument deck = ConvertWith(string.Empty);
 
-        PowerPointSlide slide = Assert.Single(deck.Slides);
         double scale = deck.SlideSize.Width.ToPoints() / 300D;
-        double SizeOf(string text) => Assert.Single(slide.TextBoxes, box => box.Text.Trim() == text).Paragraphs[0].Runs[0].FontSize!.Value.ToPoints();
-        Assert.InRange(SizeOf("Heading beside an edge"), 8D * scale, 18D * scale);
-        Assert.Equal(20D * scale, SizeOf("Short text"), 0);
+        PowerPointTextBox fitted = Find(deck, heading);
+        Assert.InRange(fitted.Left.ToPoints() + PowerPointTextMeasure.Width(heading, SizeOf(fitted), fitted.Paragraphs[0].Runs[0].FontFamily!, false), 285D * scale, 300D * scale);
+        Assert.Equal(20D * scale, SizeOf(Find(deck, "Short text")), 0);
+
+        // The frame around the last word stays where it is, and so must the word.
+        using PowerPointDocument framed = ConvertWith("0 0 1 RG 1 w 257 146 26 18 re S");
+        Assert.Equal(20D * scale, SizeOf(Find(framed, heading)), 0);
+    }
+
+    [Fact]
+    public void AWordDividedByAHyphenThatIsMarkedAsDecorationIsOneWord() {
+        string content = "0 g BT /F1 10 Tf 20 170 Td (Rules for govern) Tj ET /Artifact <</Type /Page>> BDC BT /Span <</ActualText <feff00ad>>> BDC /F1 10 Tf 90 170 Td (-) Tj EMC ET EMC " +
+            "BT /F1 10 Tf 20 158 Td (ment agencies) Tj ET";
+        using PowerPointDocument deck = Convert(Build(content, string.Empty));
+
+        Assert.Equal("Rules for government agencies", Assert.Single(Assert.Single(deck.Slides).TextBoxes).Text);
     }
 
     [Fact]
