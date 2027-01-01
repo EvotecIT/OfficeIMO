@@ -257,64 +257,6 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             return true;
         }
 
-        private static bool TryRewriteTextInteractions(LegacyPptRecord textbox,
-            string originalText, string? replacementText,
-            IReadOnlyList<LegacyPptWriter.LegacyPptWriterTextInteraction> interactions,
-            out byte[] bytes) {
-            // Actions of outline text are stored in the slide list, so a rewrite here would add them twice.
-            if (textbox.Version != 0x0F
-                || textbox.Children.Any(record => record.Type == RecordOutlineTextRef)) {
-                bytes = textbox.CopyRecordBytes();
-                return false;
-            }
-            LegacyPptRecord[] textRecords = textbox.Children.Where(record =>
-                record.Type == RecordTextChars || record.Type == RecordTextBytes).ToArray();
-            if (replacementText != null && textRecords.Length != 1) {
-                bytes = textbox.CopyRecordBytes();
-                return false;
-            }
-            byte[]? replacementRecord = null;
-            if (replacementText != null && !TryBuildTextRecord(textbox, textRecords[0],
-                    originalText, replacementText, out replacementRecord)) {
-                bytes = textbox.CopyRecordBytes();
-                return false;
-            }
-
-            var children = new List<byte[]>(textbox.Children.Count + interactions.Count * 2);
-            for (int index = 0; index < textbox.Children.Count; index++) {
-                LegacyPptRecord child = textbox.Children[index];
-                if (child.Type == RecordInteractiveInfo) {
-                    if (!IsRewritableInteractiveInfo(child)
-                        || index + 1 >= textbox.Children.Count
-                        || textbox.Children[index + 1].Type != RecordTextInteractiveInfoAtom
-                        || textbox.Children[index + 1].Version != 0
-                        || textbox.Children[index + 1].Instance != child.Instance
-                        || textbox.Children[index + 1].PayloadLength != 8) {
-                        bytes = textbox.CopyRecordBytes();
-                        return false;
-                    }
-                    index++;
-                    continue;
-                }
-                if (child.Type == RecordTextInteractiveInfoAtom) {
-                    bytes = textbox.CopyRecordBytes();
-                    return false;
-                }
-                children.Add(replacementRecord != null && ReferenceEquals(child, textRecords[0])
-                    ? replacementRecord
-                    : child.CopyRecordBytes());
-            }
-            foreach (LegacyPptWriter.LegacyPptWriterTextInteraction interaction
-                     in interactions) {
-                children.Add(LegacyPptWriter.BuildInteractiveInfoRecord(
-                    interaction.Interaction));
-                children.Add(LegacyPptWriter.BuildTextInteractiveInfoRecord(interaction));
-            }
-            bytes = BuildRecord(textbox.Version, textbox.Instance, textbox.Type,
-                Concat(children));
-            return true;
-        }
-
         private static bool IsRewritableInteractiveInfo(LegacyPptRecord container) {
             if (container.Version != 0x0F || container.Instance > 1) return false;
             LegacyPptRecord[] atoms = container.Children.Where(record =>
@@ -453,20 +395,6 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     source.Name, source.SoundIdReference, source.OleVerb,
                     source.Flags);
             }
-        }
-
-        private sealed class ProjectedInteractionEdit {
-            internal ProjectedInteractionEdit(
-                LegacyPptWriter.LegacyPptWriterShapeInteractions interactions,
-                bool rewriteShapeInteractions, bool rewriteTextInteractions) {
-                Interactions = interactions;
-                RewriteShapeInteractions = rewriteShapeInteractions;
-                RewriteTextInteractions = rewriteTextInteractions;
-            }
-
-            internal LegacyPptWriter.LegacyPptWriterShapeInteractions Interactions { get; }
-            internal bool RewriteShapeInteractions { get; }
-            internal bool RewriteTextInteractions { get; }
         }
     }
 }

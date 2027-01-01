@@ -424,6 +424,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (_options.Mode == HtmlRenderMode.Paged
                 && (HasSignedFlowAllocation(children)
                     || children.Any(child => child.PagedPaintExtent > child.Height + 0.0001D)
+                    || _columnBoxesContinue
                     || RequiresConstrainedEntryProjectionSurface(children))) {
                 return new[] { LayoutRootElement(root, contentWidth, rootStyle) };
             }
@@ -974,6 +975,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         out HtmlRenderFlowBlock reflowed) {
         reflowed = source;
         if (source.OwnerElement == null || continuation.OwnerElement == null) return false;
+        _resumedContent = (continuation.OwnerElement, continuation.LogicalCharacters, continuation.ColumnPart);
         if (ReferenceEquals(source.OwnerElement, _document.DocumentElement) && _registeredAbsoluteElements.Contains(source.OwnerElement)
             && ContainsElementOrSelf(source.OwnerElement, continuation.OwnerElement)) {
             reflowed = LayoutAbsoluteDocumentRoot(source.OwnerElement, ResolveRootStyle(source.OwnerElement, geometry.ContentWidth),

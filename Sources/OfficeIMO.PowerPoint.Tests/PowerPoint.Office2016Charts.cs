@@ -34,6 +34,7 @@ public sealed class PowerPointOffice2016ChartTests {
     [InlineData(82, 819, 444, "E97132")] // a bin that only the second series has
     [InlineData(83, 226, 404, "196B24")] // three series of names
     [InlineData(84, 224, 334, "196B24")] // two Pareto charts: the colours count the lines too
+    [InlineData(84, 340, 262, "196B24")] // the first line lies below the columns of the second chart
     public void ChartsLookAsInOffice(int number, int x, int y, string expected) => AssertPixel(Render(number), x, y, expected);
 
     [Theory]
@@ -73,16 +74,31 @@ public sealed class PowerPointOffice2016ChartTests {
         Assert.All(expected, text => Assert.Contains(">" + text + "<", svg));
     }
 
-    // Office counts every value of every box and its quartiles for the settings of one label.
+    // A box takes a number for each sorted value, its quartiles, median and mean. The export shows the same numbers and values.
     [Fact]
-    public void SettingsOfOneBoxLabelAreReported() {
-        byte[] deck = PackageEntries.RewriteXml(File.ReadAllBytes(Fixture), "ppt/charts/chart39.xml", root => {
-            System.Xml.Linq.XElement labels = root.Descendants().Single(element => element.Name.LocalName == "dataLabels");
-            labels.Add(new System.Xml.Linq.XElement(labels.Name.Namespace + "dataLabelHidden", new System.Xml.Linq.XAttribute("idx", "1")));
-        });
-        using PowerPointDocument document = PowerPointDocument.Load(new MemoryStream(deck));
+    public void SettingsOfSingleBoxLabelsFollowTheNumbersOfOffice() {
+        using PowerPointDocument document = PowerPointDocument.Load(Fixture);
+        OfficeImageExportResult image = document.Slides[84].ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg });
+        string[] labels = System.Text.RegularExpressions.Regex.Matches(System.Text.Encoding.UTF8.GetString(image.Bytes), ">([0-9]+: [0-9.]+)<")
+            .Cast<System.Text.RegularExpressions.Match>().Select(match => match.Groups[1].Value).ToArray();
 
-        Assert.Contains(document.Slides[38].ToImage().Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
+        Assert.DoesNotContain(image.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
+        Assert.Equal(new[] { "0: 12.0", "7: 26.0", "8: 48.0", "9: 16.0", "11: 24.5", "12: 22.2", "13: 2.0", "14: 30.0", "22: 30.5", "23: 36.0", "24: 45.5", "25: 35.2" },
+            labels.OrderBy(label => int.Parse(label.Split(':')[0], System.Globalization.CultureInfo.InvariantCulture)));
+    }
+
+    // The counts and sums of both series, in the order they are drawn in. The export has the same labels.
+    [Theory]
+    [InlineData(86, "5 2 10 4 8 5 5 7 2")]
+    [InlineData(87, "62 41 30 18 9 5 2 1 1 1 1 0")]
+    public void EverySeriesHasBinsOfItsOwn(int number, string expected) {
+        using PowerPointDocument document = PowerPointDocument.Load(Fixture);
+        OfficeImageExportResult image = document.Slides[number - 1].ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg });
+        IEnumerable<string> numbers = System.Text.RegularExpressions.Regex.Matches(System.Text.Encoding.UTF8.GetString(image.Bytes), ">([0-9]+)<")
+            .Cast<System.Text.RegularExpressions.Match>().Select(match => match.Groups[1].Value);
+
+        Assert.DoesNotContain(image.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
+        Assert.StartsWith(expected + " ", string.Join(" ", numbers), StringComparison.Ordinal);
     }
 
     // A series names its axis, so the order of the axes means nothing.

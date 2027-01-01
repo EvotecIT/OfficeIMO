@@ -19,10 +19,11 @@ public sealed partial class ExcelChart {
                 : item.Series.Child(C, "idx").UInt32Val() ?? uint.MaxValue).ToArray();
         bool[]? hidden = cells.HiddenSeries?.Length == series.Length ? cells.HiddenSeries : null;
         var visible = new Dictionary<OfficeXmlNode, int[]>();
+        bool boxes = OfficeOpenXmlChartExReader.HasBoxes(plot);
         for (int index = 0; index < series.Length; index++)
             foreach (string name in new[] { "val", "xVal", "yVal", "bubbleSize" }) {
                 OfficeXmlNode source = series[index].Series.Child(C, name);
-                if (source.Exists && (hidden?[index] == true ? Array.Empty<int>() : cells.FindVisible(source)) is { } offsets) visible[source] = offsets;
+                if (source.Exists && (hidden?[index] == true ? Array.Empty<int>() : cells.FindVisible(source)) is { } offsets && (!boxes || offsets.Length == 0)) visible[source] = offsets;
             }
         return new ChartLabels(OfficeOpenXmlChartFidelityScope.ReadApproximately(() => OfficeOpenXmlChartSeriesReader.ReadLabels(
                 ChartSpaceNode().Child(C, "chart"), ImageExportTextScheme(ExcelPartRef.Workbook(_document)), new OfficeOpenXmlChartSeriesReader.SourceVisibility(visible))),

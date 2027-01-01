@@ -143,7 +143,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 out reason);
         }
 
-        private static bool TryBuildTextBodyContent(
+        /// <summary>Builds the binary text of a text body, whichever shape or table cell holds it.</summary>
+        internal static bool TryBuildTextBodyContent(
             OfficeXmlNode body, PowerPointTextBox? textBox, LegacyPptWriterFontCatalog fonts,
             LegacyPptWriterPictureBulletCatalog pictureBullets,
             out LegacyPptWriterTextBoxContent? content,

@@ -142,7 +142,7 @@ public sealed partial class HtmlRenderingTests {
 
     [Theory]
     [InlineData("transform:translateY(0)")]
-    [InlineData("overflow:hidden")]
+    [InlineData("overflow:hidden;max-height:200px")]
     public void HtmlColumns_IneligibleBalancedSpannerHostsRetainTypedLoss(string hostStyle) {
         HtmlRenderDocument rendered = RenderSpannerBreakControls(HtmlRenderIntentProfile.PrintPaged,
             "<p>P1</p><p>P2</p><p style='column-span:all;break-before:page'>SPAN</p><p>T1</p>",

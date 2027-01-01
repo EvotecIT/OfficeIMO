@@ -490,7 +490,7 @@ public static partial class OfficeChartDrawingRenderer {
             explicitUnit = null;
         return ResolveNiceScale(min, max, !explicitMin && !range.IsFixed, !explicitMax && !range.IsFixed, explicitUnit, range.IsFixed,
             horizontal ? layout.PlotDetails?.MaximumHorizontalIntervals : layout.PlotDetails?.MaximumVerticalIntervals,
-            layout.PlotDetails?.BubbleAxisMargin, range.MayStartAtZero, layout.PlotDetails?.OfficeAxisSteps == true,
+            layout.PlotDetails?.BubbleAxisMargin, range.MayStartAtZero, layout.PlotDetails?.HeadroomFromSpan == true, layout.PlotDetails?.OfficeAxisSteps == true,
             // The highest value of a 3-D chart may touch the end of its axis.
             layout.PlotDetails?.ThreeD != null ? 0D : AutomaticAxisHeadroom);
     }
@@ -503,7 +503,7 @@ public static partial class OfficeChartDrawingRenderer {
 
     private static ValueRange ResolveNiceScale(double min, double max, bool automaticMin, bool automaticMax,
         double? majorUnit, bool isFixed, int? maximumIntervals = null, double? bubbleMargin = null,
-        bool mayStartAtZero = false, bool office = false, double headroom = AutomaticAxisHeadroom) {
+        bool mayStartAtZero = false, bool headroomFromSpan = false, bool office = false, double headroom = AutomaticAxisHeadroom) {
         double span = max - min;
         bool single = bubbleMargin.HasValue && span == 0D && min != 0D;
         if (!(span > 0D || single) || double.IsInfinity(span))
@@ -521,9 +521,9 @@ public static partial class OfficeChartDrawingRenderer {
         if (automaticMax) {
             if (max < 0D && (single || span / -min > 1D / 6D)) paddedMax = 0D;
             else if (mayStartAtZero && max < 0D) paddedMax = max + span / 2D;
-            else if (max > 0D || max < 0D) paddedMax = max + (mayStartAtZero && paddedMin == 0D ? max : span) * headroom;
+            else if (max > 0D || max < 0D) paddedMax = max + (mayStartAtZero && !headroomFromSpan && paddedMin == 0D ? max : span) * headroom;
             if (max <= 0D && paddedMax > 0D) paddedMax = 0D;
-            if (mayStartAtZero && automaticMin && paddedMax == 0D && min < 0D) paddedMin = min + min * headroom;
+            if (mayStartAtZero && !headroomFromSpan && automaticMin && paddedMax == 0D && min < 0D) paddedMin = min + min * headroom;
         }
         if (bubbleMargin.HasValue) {
             // Bubbles need their radius on both sides, counted from zero where the axis starts there.

@@ -403,8 +403,9 @@ namespace OfficeIMO.Word.Pdf {
             !HasNativeFixedColumns(table) && ResolveNativeTablePreferredWidthType(table.PropertiesNode().WChild("tblW")) == "auto";
 
         /// <summary>Resolves omitted defaults and Word's zero, nil and percentage preferred-width rules.</summary>
+        // Word keeps a table width in two bytes, and takes a larger one for an automatic width.
         private static string? ResolveNativeTablePreferredWidthType(OfficeXmlNode width) =>
-            WordConverterNodes.ResolveTableWidthType(width);
+            WordXml.ParseWholeTwips(width.WAttr("w")) > short.MaxValue ? "auto" : WordConverterNodes.ResolveTableWidthType(width);
 
         private static double? GetNativeTablePreferredWidth(OfficeXmlNode width, double? contentWidth) {
             string? type = ResolveNativeTablePreferredWidthType(width);
@@ -429,8 +430,10 @@ namespace OfficeIMO.Word.Pdf {
             return GetNativeTableWidthPercent(width.WAttr("w"));
         }
 
-        private static double? GetNativeTableCellPreferredWidthPercent(WordTableCell cell) {
-            OfficeXmlNode width = cell.PropertiesNode().WChild("tcW");
+        private static double? GetNativeTableCellPreferredWidthPercent(WordTableCell cell) =>
+            GetNativeTableCellPreferredWidthPercent(cell.PropertiesNode().WChild("tcW"));
+
+        private static double? GetNativeTableCellPreferredWidthPercent(OfficeXmlNode width) {
             if (WordConverterNodes.ResolveTableCellWidthType(width) != "pct") {
                 return null;
             }

@@ -264,9 +264,9 @@ namespace OfficeIMO.Word.Pdf {
                 double pointsPerPixel) => _resolvedOptions == null ? null :
                     PdfCore.PdfWriter.MeasureStrikethrough(run, _resolvedOptions, pointsPerPixel);
 
-            public PdfCore.PdfWriter.TextDecorationMeasurement? MeasureUnderline(PdfCore.PdfTextRun run,
-                double pointsPerPixel) => _resolvedOptions == null ? null :
-                    PdfCore.PdfWriter.MeasureUnderline(run, _resolvedOptions, pointsPerPixel);
+            public IReadOnlyList<(PdfCore.PdfWriter.TextDecorationMeasurement Band, OfficeTextDecorationStyle Style)>? MeasureUnderlineBands(PdfCore.PdfTextRun run,
+                double pointsPerPixel, bool thick) => _resolvedOptions == null ? null :
+                    PdfCore.PdfWriter.MeasureUnderlineBands(run, _resolvedOptions, pointsPerPixel, thick);
 
             public void ReportCheckBoxAppearanceFallback(string fieldName, bool isChecked) =>
                 _report?.Add(new PdfCore.PdfConversionWarning("OfficeIMO.Word.Pdf",

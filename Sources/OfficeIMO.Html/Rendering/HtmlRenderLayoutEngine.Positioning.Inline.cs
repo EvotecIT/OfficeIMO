@@ -3,6 +3,9 @@ using AngleSharp.Dom;
 namespace OfficeIMO.Html;
 
 internal sealed partial class HtmlRenderLayoutEngine {
+    // The lines that stand between the blocks of a container, and the height of the blocks above them.
+    private (IElement Container, double Offset)? _inlineFlow;
+
     private void RecordInlineStaticMarker(
         HtmlInlineRun run,
         IElement? formattingContainer,
@@ -16,7 +19,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             _inlineStaticPositions[run.PositionedMarkerElement] = new InlineStaticPosition(
                 anchorParent,
                 x + run.PaintOffsetX,
-                y + run.PaintOffsetY);
+                y + run.PaintOffsetY,
+                _inlineFlow is { } flow && ReferenceEquals(flow.Container, formattingContainer) ? flow.Offset : 0D);
         }
         RecordInlineOwnerGeometry(run, formattingContainer, x, y, 0.01D, lineHeight, bounds);
     }
@@ -453,14 +457,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private sealed class InlineStaticPosition {
-        internal InlineStaticPosition(IElement formattingContainer, double x, double y) {
+        internal InlineStaticPosition(IElement formattingContainer, double x, double y, double flowOffset) {
             FormattingContainer = formattingContainer;
             X = x;
             Y = y;
+            FlowOffset = flowOffset;
         }
         internal IElement FormattingContainer { get; }
         internal double X { get; }
         internal double Y { get; }
+        /// <summary>The height of the blocks above these lines in the container.</summary>
+        internal double FlowOffset { get; }
     }
 
     private sealed class InlinePositionedPlacement {

@@ -7,6 +7,8 @@ internal static partial class PdfRedactionPlanner {
     private enum PlanPurpose {
         /// <summary>A plan that can be shown, applied and compared with the result, so it covers every page.</summary>
         Review,
+        /// <summary>The input of a redaction that is applied at once. Nothing compares its page identities, so a page without an area is read only for text without a readable mapping.</summary>
+        Removal,
         /// <summary>The input of a text edit, which rewrites only the pages with an area.</summary>
         TextRemoval,
         /// <summary>A check of rewritten output, read only for its matches and findings.</summary>
@@ -14,9 +16,14 @@ internal static partial class PdfRedactionPlanner {
     }
 
     /// <summary>Plans redaction impact for bounded rectangle or exact path geometry.</summary>
-    public static PdfRedactionPlan Plan(byte[] pdf, IEnumerable<PdfRedactionArea> areas, PdfTextLayoutOptions? layoutOptions = null, PdfLoadOptions? options = null, CancellationToken cancellationToken = default) {
-        return Plan(pdf, areas, layoutOptions, options, PlanPurpose.Review, cancellationToken);
+    public static PdfRedactionPlan Plan(byte[] pdf, IEnumerable<PdfRedactionArea> areas, PdfTextLayoutOptions? layoutOptions = null, PdfLoadOptions? options = null, PdfRedactionReadPages? readPages = null, CancellationToken cancellationToken = default) {
+        return Plan(pdf, areas, layoutOptions, options, PlanPurpose.Review, cancellationToken, readPages: readPages);
     }
+
+    /// <summary>Plans a redaction that is applied at once. The plan has no page identities to compare the result with.</summary>
+    internal static PdfRedactionPlan PlanRemoval(byte[] pdf, PdfRedactionArea[] areas, PdfTextLayoutOptions? layoutOptions, PdfLoadOptions? options,
+        PdfRedactionReadPages? readPages, CancellationToken cancellationToken) =>
+        Plan(pdf, areas, layoutOptions, options, PlanPurpose.Removal, cancellationToken, readPages: readPages);
 
     /// <summary>Plans the removal of text by a text edit. The plan has no page identities to verify a redaction with.</summary>
     internal static PdfRedactionPlan PlanTextRemoval(byte[] pdf, PdfRedactionArea[] areas, PdfTextLayoutOptions? layoutOptions, PdfLoadOptions? options,
@@ -31,9 +38,9 @@ internal static partial class PdfRedactionPlanner {
             Array.Empty<string>(), PdfRedactionPlan.ComputeSourceSha256(pdf), entitySearch: entitySearch);
 
     internal static PdfRedactionPlan PlanForVerification(byte[] pdf, IEnumerable<PdfRedactionArea> areas, PdfLoadOptions? options,
-        PdfDocumentPreflight? preflight = null, PdfReadDocument? document = null, CancellationToken cancellationToken = default) {
+        PdfDocumentPreflight? preflight = null, PdfReadDocument? document = null, PdfRedactionReadPages? readPages = null, CancellationToken cancellationToken = default) {
         return Plan(pdf, areas, layoutOptions: null, options, PlanPurpose.Verification, cancellationToken,
-            document is null ? null : new PdfRedactionSearchReading(document), preflight);
+            document is null ? null : new PdfRedactionSearchReading(document), preflight, readPages);
     }
 
     private static PdfRedactionPlan Plan(
@@ -44,7 +51,8 @@ internal static partial class PdfRedactionPlanner {
         PlanPurpose purpose,
         CancellationToken cancellationToken,
         PdfRedactionSearchReading? searched = null,
-        PdfDocumentPreflight? preflight = null) {
+        PdfDocumentPreflight? preflight = null,
+        PdfRedactionReadPages? readPages = null) {
         Guard.NotNull(pdf, nameof(pdf));
         Guard.NotNull(areas, nameof(areas));
         cancellationToken.ThrowIfCancellationRequested();
@@ -54,7 +62,7 @@ internal static partial class PdfRedactionPlanner {
         }
 
         try {
-            return PlanCore(pdf, areaArray, layoutOptions, options, purpose, cancellationToken, searched, preflight);
+            return PlanCore(pdf, areaArray, layoutOptions, options, purpose, cancellationToken, searched, preflight, readPages);
         } catch (PdfUnsupportedTextMappingException error) {
             return CreateUnsupportedTextMappingPlan(pdf, error, options,
                 "redaction-source-text-mapping-unsupported",
@@ -70,7 +78,8 @@ internal static partial class PdfRedactionPlanner {
         PlanPurpose purpose,
         CancellationToken cancellationToken,
         PdfRedactionSearchReading? searched = null,
-        PdfDocumentPreflight? preflight = null) {
+        PdfDocumentPreflight? preflight = null,
+        PdfRedactionReadPages? readPages = null) {
         cancellationToken.ThrowIfCancellationRequested();
         preflight ??= PdfInspector.Preflight(pdf, options, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
@@ -100,9 +109,9 @@ internal static partial class PdfRedactionPlanner {
         IReadOnlyList<string> pageIdentities = Array.Empty<string>();
         IReadOnlyList<IReadOnlyList<PdfRedactionTextObjectScope>> reviewedTextObjectScopes = Array.Empty<IReadOnlyList<PdfRedactionTextObjectScope>>();
         // A verification plan is read only for its matches and findings.
-        if (verifies) PdfRedactionPlan.CaptureResidualPages(readDocument, areaArray, nestedPathPrimitivesByPage, cancellationToken);
+        if (verifies) PdfRedactionPlan.CaptureResidualPages(readDocument, areaArray, nestedPathPrimitivesByPage, readPages, cancellationToken);
         else pageIdentities = PdfRedactionPlan.CaptureReviewedPages(readDocument, areaArray, clearedFields, nestedPathPrimitivesByPage,
-            areaPagesOnly: purpose == PlanPurpose.TextRemoval, out reviewedTextObjectScopes, cancellationToken);
+            areaPagesOnly: purpose != PlanPurpose.Review, readsEveryText: purpose == PlanPurpose.Removal, readPages, out reviewedTextObjectScopes, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         PdfDocumentReadResult logical = searched.Logical ?? ReadAreaPages(readDocument, areaArray, layoutOptions, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
@@ -263,13 +272,13 @@ internal static partial class PdfRedactionPlanner {
     public static PdfRedactionPlan Plan(string path, IEnumerable<PdfRedactionArea> areas, PdfTextLayoutOptions? layoutOptions = null, PdfLoadOptions? options = null, CancellationToken cancellationToken = default) {
         Guard.NotNullOrWhiteSpace(path, nameof(path));
         byte[] pdf = PdfDocumentSource.FromPath(path, options, cancellationToken).Bytes;
-        return Plan(pdf, areas, layoutOptions, options, cancellationToken);
+        return Plan(pdf, areas, layoutOptions, options, cancellationToken: cancellationToken);
     }
 
     /// <summary>Plans redaction impact for a readable PDF stream.</summary>
     public static PdfRedactionPlan Plan(Stream stream, IEnumerable<PdfRedactionArea> areas, PdfTextLayoutOptions? layoutOptions = null, PdfLoadOptions? options = null, CancellationToken cancellationToken = default) {
         byte[] pdf = PdfDocumentSource.FromRemainingStream(stream, options, cancellationToken).Bytes;
-        return Plan(pdf, areas, layoutOptions, options, cancellationToken);
+        return Plan(pdf, areas, layoutOptions, options, cancellationToken: cancellationToken);
     }
 
     private static void AddTextMatches(PdfRedactionArea area, PdfDocumentReadResult document, List<PdfRedactionMatch> matches) {

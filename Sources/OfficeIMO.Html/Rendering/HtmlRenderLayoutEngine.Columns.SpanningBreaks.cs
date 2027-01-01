@@ -15,6 +15,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var lines = new List<HtmlRenderLineBreakGroup>();
         var keeps = new List<HtmlRenderAvoidBreakRange>();
         var forced = new List<HtmlRenderForcedBreak>();
+        var progress = new List<HtmlInlineBreakProgress>();
         var spannerForced = new List<HtmlRenderForcedBreak>();
         var assignments = new List<HtmlCssRunningStringAssignment>();
         object[] boundaries = CreateFlowBoundaries(pieces);
@@ -27,6 +28,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 + piece.SafeBreakRanges.Count + piece.RunningStringAssignments.Count,
                 "spanner-delimited source projection");
             bool spanner = IsSpanningSourceBlock(piece);
+            if (spanner && index > 0) progress.Add(new HtmlInlineBreakProgress(height, 0, piece.OwnerElement, isBlockEntry: true));
+            progress.AddRange(piece.InlineBreakProgress.Select(item => item.Translate(height)));
             if (directSpanners && index > 0 && (spanner || IsSpanningSourceBlock(pieces[index - 1]))
                 && (ResolveAvoidBreakBetweenScope(pieces[index - 1], piece) & HtmlFragmentationScope.Page) != 0) {
                 HtmlRenderFlowBlock previous = pieces[index - 1];
@@ -45,7 +48,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             foreach (double offset in piece.BreakOffsets) offsets.Add(height + offset);
             safe.AddRange(piece.SafeBreakRanges.Select(range => range.Translate(height)));
             if (spanner) {
-                lines.AddRange(SliceColumnLineBreakGroups(piece.LineBreakGroups, 0D, piece.Height, height));
+                lines.AddRange(SliceColumnLineBreakGroups(piece, 0D, piece.Height, height));
                 keeps.AddRange(SliceColumnAvoidBreakRanges(piece, 0D, piece.Height, height));
             } else {
                 lines.AddRange(piece.LineBreakGroups.Select(group => group.Translate(height)));
@@ -58,6 +61,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return new HtmlRenderFlowBlock(width, height, visuals, HtmlPageBreakTarget.None,
             HtmlPageBreakTarget.None, false, source, offsets, lineBreakGroups: lines,
             forcedBreaks: forced, avoidBreakRanges: keeps, safeBreakRanges: safe,
+            inlineBreakProgress: progress, supportsInlineContinuationReflow: progress.Count > 0,
             runningStringAssignments: assignments, pagedPaintExtent: Math.Max(height, paintExtent));
     }
 
@@ -80,6 +84,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double start = 0D;
         double remaining = owner.Boundary.RemainingHeight;
         int page = owner.PageNumber;
+        double pageHeight = owner.PageHeight;
         var consumedBoundaries = new HashSet<object>();
         ConsumeUnenteredPageBoundaries(prefix, consumedBoundaries);
         while (start < terminalStart - 0.0001D
@@ -88,8 +93,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 && pending!.Offset <= terminalStart + 0.0001D) {
             CheckCancellation();
             ChargeLayoutOperation("spanner physical page origin");
-            PagedBlockFragment? fragment = PlanPagedFragment(prefix, start, remaining, owner.PageHeight,
-                remaining >= owner.PageHeight - 0.0001D, consumedBoundaries, includeProjectedBoundaries: true);
+            PagedBlockFragment? fragment = PlanPagedFragment(prefix, start, remaining, pageHeight,
+                remaining >= pageHeight - 0.0001D, consumedBoundaries, includeProjectedBoundaries: true);
             if (fragment != null && (fragment.Forced || fragment.SuppressedHeader || fragment.SuppressedFooter)) return false;
             if (fragment != null && fragment.End > terminalStart + 0.0001D) {
                 remaining -= terminalStart - start;
@@ -108,15 +113,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 if (page >= _options.MaxPages)
                     throw new OfficeLimitExceededException(OfficeLimitOwners.Html, "MaxPages", _options.MaxPages, message: "HTML rendering exceeded the configured maximum page count.");
                 page++;
-                HtmlCssPageGeometry geometry = _pageRules.ResolveGeometry(page, owner.PageName, _options);
-                if (!ContinuesColumnsOnPage(owner, geometry)
-                    || Math.Abs(owner.PageHeight - ResolvePageBodyContentHeight(page, geometry)) > 0.0001D) return false;
             } while (target == HtmlPageBreakTarget.Left && (page + _options.PageNumberOffset) % 2 != 0
                 || target == HtmlPageBreakTarget.Right && (page + _options.PageNumberOffset) % 2 == 0);
-            remaining = owner.PageHeight;
+            remaining = pageHeight = ColumnPageHeight(page, owner.PageName);
         }
         terminal = owner with {
-            Boundary = new PagedFloatBoundary(remaining, owner.PageHeight),
+            Boundary = new PagedFloatBoundary(remaining, pageHeight),
+            PageHeight = pageHeight,
             PageNumber = page
         };
         return true;

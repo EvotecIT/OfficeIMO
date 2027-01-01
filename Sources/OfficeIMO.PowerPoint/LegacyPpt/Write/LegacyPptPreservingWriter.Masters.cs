@@ -23,7 +23,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             LegacyPptPackage package,
             LegacyPptProjectionMap projectionMap,
             IDictionary<uint, byte[]> rewritten,
-            LegacyPptWriter.LegacyPptWriterFontCatalog fonts,
+            OriginalPresentation original, LegacyPptWriter.LegacyPptWriterFontCatalog fonts,
             LegacyPptWriter.LegacyPptWriterPictureBulletCatalog
                 pictureBullets,
             PreservingPictureStoreUpdate pictureStore) {
@@ -51,7 +51,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         || background == null)) {
                     return false;
                 }
-                if (!TryBuildMasterShapeEdits(presentation, view, masterView, projection, fonts,
+                if (!TryBuildMasterShapeEdits(presentation, view, masterView, projection, original, fonts,
                         pictureBullets,
                         out IReadOnlyDictionary<uint, ProjectedShapeEdit>
                             shapeEdits)) {
@@ -128,7 +128,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         private static bool TryBuildMasterShapeEdits(PowerPointDocument presentation,
             LegacyPptPackageView view, LegacyPptPartView masterPart,
             LegacyPptMasterProjection projection,
-            LegacyPptWriter.LegacyPptWriterFontCatalog fonts,
+            OriginalPresentation original, LegacyPptWriter.LegacyPptWriterFontCatalog fonts,
             LegacyPptWriter.LegacyPptWriterPictureBulletCatalog
                 pictureBullets,
             out IReadOnlyDictionary<uint, ProjectedShapeEdit> edits) {
@@ -141,7 +141,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }
             return TryBuildMasterShapeEdits(view, shapes, projection,
                 LegacyPptWriter.LegacyPptWriterShapeContext.MainMaster,
-                fonts, pictureBullets, out edits);
+                original, fonts, pictureBullets, out edits);
         }
 
         private static bool TryBuildMasterShapeEdits(
@@ -149,7 +149,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             IReadOnlyList<PowerPointShape> shapes,
             LegacyPptMasterProjection projection,
             LegacyPptWriter.LegacyPptWriterShapeContext shapeContext,
-            LegacyPptWriter.LegacyPptWriterFontCatalog fonts,
+            OriginalPresentation original, LegacyPptWriter.LegacyPptWriterFontCatalog fonts,
             LegacyPptWriter.LegacyPptWriterPictureBulletCatalog
                 pictureBullets,
             out IReadOnlyDictionary<uint, ProjectedShapeEdit> edits) {
@@ -242,9 +242,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     }
                     changedPictureFormatting = picture;
                 }
-                string? changedText = null;
-                PowerPointTextBox? changedTextFormatting = null;
                 PowerPointTextBox? changedTextFrame = null;
+                TextPatch? textPatch = null;
                 if (shape is PowerPointTextBox textBox) {
                     if (!shapeProjection.TextFrameMatches(projected)) {
                         if (!shapeProjection.CanEditTextFrame
@@ -252,35 +251,15 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                                 textBox, out _, out _)) return false;
                         changedTextFrame = textBox;
                     }
-                    bool formattingMatches = MatchesProjectedTextFormatting(
-                        projected, shapeProjection);
-                    if (!formattingMatches) {
-                        if (!shapeProjection.CanEditTextFormatting
-                            || !LegacyPptWriter.TryReadTextBoxForWrite(
-                                textBox, fonts, pictureBullets,
-                                out _)) return false;
-                        changedTextFormatting = textBox;
-                    }
-                    string currentText = NormalizeLogicalText(
-                        LegacyPptWriter.ReadLogicalTextForWrite(textBox));
-                    if (!string.Equals(currentText,
-                            NormalizeLogicalText(shapeProjection.Text),
-                            StringComparison.Ordinal)) {
-                        changedText = currentText;
-                        if (shapeProjection.TextFormattingFingerprint
-                                != null) {
-                            if (!shapeProjection.CanEditTextFormatting) {
-                                return false;
-                            }
-                            if (!LegacyPptWriter.TryReadTextBoxForWrite(
-                                    textBox, fonts, pictureBullets,
-                                    out _)) return false;
-                            changedTextFormatting = textBox;
-                        }
-                    }
+                    if ((!MatchesProjectedTextFormatting(projected, shapeProjection)
+                            || !string.Equals(
+                                NormalizeLogicalText(LegacyPptWriter.ReadLogicalTextForWrite(textBox)),
+                                NormalizeLogicalText(shapeProjection.Text), StringComparison.Ordinal))
+                        && !TryCreateTextPatch(original, projected, shapeProjection, fonts, pictureBullets,
+                            links: null, out textPatch, out _)) return false;
                 }
-                if (changedBounds.HasValue || changedText != null
-                    || changedTextFormatting != null
+                if (changedBounds.HasValue
+                    || textPatch != null
                     || changedTextFrame != null
                     || placeholderChanged
                     || changedShapeTransform != null
@@ -292,7 +271,6 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     || changedPictureFormatting != null) {
                     result.Add(shapeProjection.OfficeArtShapeId,
                         new ProjectedShapeEdit(changedBounds,
-                            shapeProjection.Text, changedText,
                             interactions: null, rewriteAnimation: false,
                             animation: null,
                             rewritePlaceholder: placeholderChanged,
@@ -310,17 +288,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     result[shapeProjection.OfficeArtShapeId]
                         .ShapeMetadata = changedShapeMetadata;
                     result[shapeProjection.OfficeArtShapeId]
-                        .TextFormatting = changedTextFormatting;
+                        .TextPatch = textPatch;
                     result[shapeProjection.OfficeArtShapeId]
                         .TextFrame = changedTextFrame;
-                    result[shapeProjection.OfficeArtShapeId]
-                        .TextFonts = changedTextFormatting == null
-                            ? null
-                            : fonts;
-                    result[shapeProjection.OfficeArtShapeId]
-                        .PictureBullets = changedTextFormatting == null
-                            ? null
-                            : pictureBullets;
                     result[shapeProjection.OfficeArtShapeId]
                         .PictureFormatting = changedPictureFormatting;
                 }
@@ -333,7 +303,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             LegacyPptPackage package,
             LegacyPptProjectionMap projectionMap,
             IDictionary<uint, byte[]> rewritten,
-            LegacyPptWriter.LegacyPptWriterFontCatalog fonts,
+            OriginalPresentation original, LegacyPptWriter.LegacyPptWriterFontCatalog fonts,
             LegacyPptWriter.LegacyPptWriterPictureBulletCatalog
                 pictureBullets,
             PreservingPictureStoreUpdate pictureStore) {
@@ -359,7 +329,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                             record => LegacyPptWriter.BuildPreservedMasterThemeRecord(
                                 record, notesView,
                                 projection.GetChangedClassicColorSlots(notesView)),
-                            rewritten, fonts, pictureBullets, pictureStore)) {
+                            rewritten, original, fonts, pictureBullets, pictureStore)) {
                         return false;
                     }
                     processed++;
@@ -386,7 +356,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                             record => LegacyPptWriter.BuildPreservedMasterThemeRecord(
                                 record, handoutView,
                                 projection.GetChangedClassicColorSlots(handoutView)),
-                            rewritten, fonts, pictureBullets, pictureStore)) {
+                            rewritten, original, fonts, pictureBullets, pictureStore)) {
                         return false;
                     }
                     processed++;
@@ -400,7 +370,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             LegacyPptPackage package,
             LegacyPptProjectionMap projectionMap,
             IDictionary<uint, byte[]> rewritten,
-            LegacyPptWriter.LegacyPptWriterFontCatalog fonts,
+            OriginalPresentation original, LegacyPptWriter.LegacyPptWriterFontCatalog fonts,
             LegacyPptWriter.LegacyPptWriterPictureBulletCatalog
                 pictureBullets,
             PreservingPictureStoreUpdate pictureStore) {
@@ -429,7 +399,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         record => LegacyPptWriter.BuildPreservedMasterThemeRecord(
                             record, layoutView,
                             projection.GetChangedClassicColorSlots(layoutView)),
-                        rewritten, fonts, pictureBullets, pictureStore,
+                        rewritten, original, fonts, pictureBullets, pictureStore,
                         masterObjectsChanged:
                             !projection.MasterObjectsMatch(layoutView),
                         followsMasterObjects: layoutView.Root
@@ -451,14 +421,14 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             Func<LegacyPptWriter.LegacyPptWriterBackground?> readBackground,
             Func<LegacyPptRecord, byte[]> rewriteTheme,
             IDictionary<uint, byte[]> rewritten,
-            LegacyPptWriter.LegacyPptWriterFontCatalog fonts,
+            OriginalPresentation original, LegacyPptWriter.LegacyPptWriterFontCatalog fonts,
             LegacyPptWriter.LegacyPptWriterPictureBulletCatalog
                 pictureBullets,
             PreservingPictureStoreUpdate pictureStore,
             bool masterObjectsChanged = false,
             bool followsMasterObjects = true) {
             if (!TryBuildMasterShapeEdits(view, shapes, projection, shapeContext,
-                    fonts, pictureBullets,
+                    original, fonts, pictureBullets,
                     out IReadOnlyDictionary<uint, ProjectedShapeEdit>
                         shapeEdits)) {
                 return false;

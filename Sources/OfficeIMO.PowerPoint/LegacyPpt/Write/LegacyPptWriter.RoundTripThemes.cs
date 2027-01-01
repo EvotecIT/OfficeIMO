@@ -9,7 +9,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         private const ushort RecordRoundTripColorMapping12AtomForWrite = 0x040F;
         private const string DrawingThemeNamespaceForWrite =
             "http://schemas.openxmlformats.org/drawingml/2006/main";
-        private static readonly DateTimeOffset DeterministicZipTimestamp =
+        internal static readonly DateTimeOffset DeterministicZipTimestamp =
             new(1980, 1, 1, 0, 0, 0, TimeSpan.Zero);
         private static readonly UTF8Encoding Utf8WithoutBom = new(false);
 
