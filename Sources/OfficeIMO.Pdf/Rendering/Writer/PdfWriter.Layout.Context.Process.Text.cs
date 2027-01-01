@@ -96,8 +96,17 @@ internal static partial class PdfWriter {
                     WrapPictureParagraph(rpb, currentOpts.MarginLeft.ToPoints(), width, size,
                         y - ResolveTopLevelSpacingBefore(spacingBefore), TrackExclusionPageStarts()));
             }
+            bool splitsKeepChain = SplitsKeepChain(paragraphStyle) && !pictureWrapping && ReservesWholeKeepGroup();
+            // Of the paragraphs of a group only the first one moves it, unless its own lines already reach the next frame.
+            bool HoldsKeepChain() {
+                if (!splitsKeepChain || paragraphStyle!.KeepTogether) return false;
+                double room = y - ResolveTopLevelSpacingBefore(spacingBefore) - FootnoteBodyBottom;
+                int fitting = new KeepChainParagraph(lineHeights, GetLineFitHeights(lines, lineHeights), 0D, 0D).CountLines(room);
+                return fitting < lines.Count || paragraphStyle.KeepWithNextSplit == PdfKeepWithNextSplit.LastLines && CanDivideAfter(paragraphStyle, lines.Count, fitting);
+            }
             if (paragraphStyle?.KeepWithNext == true && nextBlock != null && lines.Count > 0 &&
-                (ReservesWholeKeepGroup() || IsKeptInCurrentFrame())) {
+                (ReservesWholeKeepGroup() || IsKeptInCurrentFrame()) &&
+                !(splitsKeepChain && FollowsInKeepChain(blockList, blockIndex)) && !HoldsKeepChain()) {
                 double paragraphHeight = ResolveTopLevelSpacingBefore(spacingBefore) + lineHeights.Sum() + spacingAfter;
                 double nextHeight = MeasureCurrentFrameKeepNextHeight(blockList, blockIndex + 1, currentOpts.MarginLeft.ToPoints(), width, size, paragraphHeight);
                 double keepHeight = paragraphHeight + nextHeight;
@@ -361,6 +370,9 @@ internal static partial class PdfWriter {
                 ReserveBalancedKeepNextTail(lineHeights, lineIndex, lines.Count, spacingAfter, roomForText, blockList,
                     blockIndex, paragraphStyle?.KeepWithNext == true, paragraphStyle == null ? 1 : ResolveMinimumWidowLines(paragraphStyle),
                     ref take, ref heightSum);
+                if (!pictureWrapping)
+                    ReserveDividedKeepNextTail(paragraphStyle, lineHeights, lineIndex, segmentSpacingBefore, spacingAfter, roomForText, blockList, blockIndex,
+                        ref take, ref heightSum);
                 if (TryApplyWidowControl(paragraphStyle, lines.Count, lineIndex, ref take, ref heightSum, lineHeights, y < frameStart - 0.001)) {
                     NewParagraphPage();
                     firstSegment = false;
