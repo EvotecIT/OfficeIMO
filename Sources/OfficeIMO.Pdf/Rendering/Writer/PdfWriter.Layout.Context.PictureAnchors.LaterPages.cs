@@ -14,6 +14,8 @@ internal static partial class PdfWriter {
             /// <summary>The wrapped drawings of the page in use that are not painted yet.</summary>
             internal HashSet<PdfCanvasItem> Here { get; } = new();
             internal IEnumerable<PdfCanvasAnchoredImageItem> All => canvas.Items.OfType<PdfCanvasAnchoredImageItem>();
+            /// <summary>The drawings that are not painted yet, on the page in use or a later one.</summary>
+            internal PdfCanvasAnchoredImageItem[] Open => All.Where(item => Here.Contains(item) || Later.Contains(item)).ToArray();
 
             /// <summary>Divides the drawings that are not placed yet and returns those for the page in use, with the other drawings at the paragraph's start.</summary>
             internal PdfCanvasBlock? Place(IReadOnlyCollection<PdfCanvasAnchoredImageItem> open, Func<PdfCanvasAnchoredImageItem, bool> isLater, bool start) {
@@ -37,16 +39,21 @@ internal static partial class PdfWriter {
             var pageStarts = HasFloatingTables ? new HashSet<int>() : null;
             (List<List<RichSeg>> lines, List<double> heights) = WithoutPictures(new PdfCanvasBlock(drawings.ToArray()),
                 () => WrapPictureParagraph(plain, left, frameWidth, size, top, pageStarts));
+            return CountCharactersOnPage(lines, heights, 0, style, top, pageStarts);
+        }
+
+        /// <summary>The same for lines that are made already, from the first one that goes on the page in use.</summary>
+        private int? CountCharactersOnPage(List<List<RichSeg>> lines, List<double> heights, int first, PdfParagraphStyle style, double top, HashSet<int>? pageStarts = null) {
             double room = top - FootnoteBodyBottom, used = 0D;
             int take = 0;
-            for (; take < lines.Count && pageStarts?.Contains(take) != true; take++) {
-                if (used + GetTextLineFitHeight(lines[take], heights[take], take == lines.Count - 1, ((RichLine)lines[take]).FragmentTopGap) > room) break;
-                used += heights[take];
+            for (int line = first; line < lines.Count && pageStarts?.Contains(line) != true; line++, take++) {
+                if (used + GetTextLineFitHeight(lines[line], heights[line], line == lines.Count - 1, ((RichLine)lines[line]).FragmentTopGap) > room) break;
+                used += heights[line];
             }
-            if (take == lines.Count) return null;
+            if (first + take == lines.Count) return null;
             bool startsPage = top >= GetCurrentFramePageStartY() - .001D;
-            if (TryApplyWidowControl(style, lines.Count, 0, ref take, ref used, heights, !startsPage)) take = 0;
-            return lines.Take(Math.Max(startsPage ? 1 : 0, take)).Sum(CountLineCharacters);
+            if (TryApplyWidowControl(style, lines.Count, first, ref take, ref used, heights, !startsPage)) take = 0;
+            return lines.GetRange(first, Math.Max(startsPage ? 1 : 0, take)).Sum(CountLineCharacters);
         }
 
         /// <summary>Takes back the place that a drawing had on the page in use, when it goes on a later one.</summary>

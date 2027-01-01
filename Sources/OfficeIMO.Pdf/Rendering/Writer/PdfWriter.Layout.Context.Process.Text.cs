@@ -249,13 +249,19 @@ internal static partial class PdfWriter {
                 WrapForCurrentFrame();
             }
             PdfCanvasBlock? PlaceContinuedPictures() {
-                if (pictures is not { Later.Length: > 0 }) return null;
-                PdfParagraphStyle continuation = paragraphStyle!.Clone();
-                continuation.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
-                continuation.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(0D);
-                PdfCanvasAnchoredImageItem[] open = pictures.Later;
-                int? characters = CountCharactersOnPage(new RichParagraphBlock(BuildTextRunsFromWrappedLines(lines, lineIndex, lines.Count - lineIndex), rpb, continuation),
-                    continuation, open, currentOpts.MarginLeft.ToPoints(), width, size, y);
+                // A page that is laid out again, or left without a line, still has its pictures to place.
+                if (pictures?.Open is not { Length: > 0 } open) return null;
+                int? characters;
+                // Lines without anything beside them stay as they are on a page with nothing but these pictures.
+                if (!pictureWrapping && Math.Abs(wrappedWidth - textFrame.Width) <= .001D && !WithoutPictures(new PdfCanvasBlock(open), () => HasTextExclusions))
+                    characters = CountCharactersOnPage(lines, lineHeights, lineIndex, paragraphStyle!, y);
+                else {
+                    PdfParagraphStyle continuation = paragraphStyle!.Clone();
+                    continuation.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
+                    continuation.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(0D);
+                    characters = CountCharactersOnPage(new RichParagraphBlock(BuildTextRunsFromWrappedLines(lines, lineIndex, lines.Count - lineIndex), rpb, continuation),
+                        continuation, open, currentOpts.MarginLeft.ToPoints(), width, size, y);
+                }
                 PdfCanvasBlock? here = pictures.Place(open, item => item.AnchorCharacter > paintedCanvasCharacters + characters, start: false);
                 ReleasePictures(pictures.Later);
                 return here;

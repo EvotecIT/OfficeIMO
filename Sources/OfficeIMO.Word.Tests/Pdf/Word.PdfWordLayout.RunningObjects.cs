@@ -66,6 +66,28 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(new[] { "1", "2" }, new[] { Number(1), Number(2) });
     }
 
+    // The footnote of a later line has no room below the header's picture, so that page is laid out again over it. The
+    // pictures of its lines stay, and so does one that waits for the next page. Each page has one line until then.
+    [Fact]
+    public void SaveAsPdf_PageLaidOutAgainForItsFootnoteKeepsItsPictures() {
+        const string wrap = "<wp:wrapSquare wrapText=\"bothSides\"/>";
+        string Picture(double x) => "<w:r>" + AnchoredPicture(50D, 50D, x, 0D, wrap, 0) + "</w:r>";
+        using WordDocument document = Load(Exact("END", 20D, "<w:widowControl w:val=\"0\"/>", "<w:r><w:t>N1</w:t><w:br/></w:r>" + Picture(0D) + Picture(300D) +
+            "<w:r><w:t>N2</w:t><w:br/></w:r>" + string.Concat(Enumerable.Range(3, 38).Select(line => $"<w:r><w:t>N{line}</w:t><w:br/></w:r>")) + Picture(0D)),
+            Paragraph("HEAD", 240, AnchoredPicture(530D, 740D, 0D, 20D, wrap, 0)));
+        document.Paragraphs[0].AddFootnote("NOTE");
+        WordPartXml.EditBody(document, body => {
+            var note = body.Descendants<DocumentFormat.OpenXml.Wordprocessing.FootnoteReference>().Single().Parent!;
+            note.Remove();
+            body.Descendants<DocumentFormat.OpenXml.Wordprocessing.Text>().Single(text => text.Text == "N2").Parent!.InsertBeforeSelf(note);
+        });
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        // The header has a picture of its own on every page.
+        Assert.Equal(new[] { 1, 3, 1, 1, 1, 2 }, pdf.GetPages().Select(page => page.GetImages().Count()));
+        Assert.Equal(36D + 50D, pdf.GetPage(2).GetWords().Single(word => word.Text == "N3").Letters[0].StartBaseLine.X, 0.1D);
+    }
+
     // A content control in a frame's line leaves the frame where it stands, and the text that follows goes on without it.
     [Theory]
     [InlineData(false)]
@@ -170,6 +192,8 @@ public sealed partial class WordPdfWordLayoutTests {
         string picture = "<w:r>" + AnchoredPicture(200D, 60D, 0D, 30D, wrap, 0) + "</w:r>";
         string lines = string.Concat(Enumerable.Range(1, 119).Select(line => $"<w:r><w:t>N{line}</w:t></w:r>" + (line == anchor ? picture : null) + "<w:r><w:br/></w:r>"));
         using PdfPigDocument pdf = Render(Exact("N120", 20D, "<w:widowControl w:val=\"0\"/>", lines));
+        Assert.Equal(4, pdf.NumberOfPages);
+        Assert.Contains(pdf.GetPage(4).GetWords(), word => word.Text == "N120");
         foreach (Page part in pdf.GetPages()) {
             double[] beside = part.GetWords().Where(word => word.BoundingBox.Left > 200D).Select(word => Math.Round(part.Height - word.Letters[0].StartBaseLine.Y)).ToArray();
             Assert.Equal(part.Number == page ? 1 : 0, part.GetImages().Count());
