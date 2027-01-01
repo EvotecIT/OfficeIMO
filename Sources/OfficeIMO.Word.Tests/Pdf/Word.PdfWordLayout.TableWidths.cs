@@ -260,8 +260,9 @@ public partial class Word {
         string word = new string('m', 30);
         IReadOnlyList<PdfLetter> letters = WidthLetters(WidthTable("w:w=\"" + width + "\" w:type=\"dxa\"", "<w:tblInd w:w=\"" + indent + "\" w:type=\"dxa\"/>",
             new[] { 4000, 4000 }, WidthRow("", new[] { 4000, 4000 }, "AB").Replace(">A<", ">A" + word + "<").Replace(">B<", ">B" + word + "<")));
-        int lines = letters.Where(letter => letter.Value == "m").Select(letter => Math.Round(letter.StartBaseLine.Y)).Distinct().Count();
-        Assert.Equal(grows, lines == 1);
+        List<double> lines = letters.Where(letter => letter.Value == "m").Select(letter => Math.Round(letter.StartBaseLine.Y)).ToList();
+        Assert.Equal(60, lines.Count);
+        Assert.Equal(grows, lines.Distinct().Count() == 1);
     }
 
     // Such a table stops growing 22 inches from the start of the text, and its columns share what is left.

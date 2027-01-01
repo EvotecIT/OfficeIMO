@@ -149,7 +149,7 @@ public static partial class WordPdfConverterExtensions {
         OfficeXmlNode cell = GetNativeDrawingOwner(drawing, "tc");
         OfficeXmlNode table = cell.IsNone ? cell : cell.Ancestor(WordXml.W, "tbl");
         return table.Exists && table.Ancestors().Any(story => story.IsW("body") || story.IsW("hdr") || story.IsW("ftr")) &&
-            cell.WChild("tcPr").WChild("textDirection").IsNone && IsNativeCellFloatingDrawing(document, drawing, out _);
+            GetNativeCellTextRotation(cell) == 0 && IsNativeCellFloatingDrawing(document, drawing, out _);
     }
 
     /// <summary>Adds a drawing to the ones its paragraph floats, to be placed when the size of the cell is known.</summary>

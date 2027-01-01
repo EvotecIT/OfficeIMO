@@ -114,20 +114,30 @@ public sealed partial class WordPdfWordLayoutTests {
     [InlineData("floating", " rot=\"5400000\"", true)]
     [InlineData("turned cell", "", true)]
     [InlineData("turned cell", "", false)]
+    [InlineData("cell that was turned", "", false)]
     [InlineData("line", "", true)]
     [InlineData("floating", "", true)]
+    [InlineData("upright cell", "", true)]
+    [InlineData("upright cell", "", false)]
     public void SaveAsPdf_GroupInACellIsDrawnOrReported(string place, string transform, bool header) {
         const string content = "<w:r><w:t>GROUPED</w:t></w:r>";
         string group = InlineGroup(100D, content).Replace("<wpg:grpSpPr><a:xfrm>", "<wpg:grpSpPr><a:xfrm" + transform + ">");
         if (place == "vml") group = "<w:pict><v:group xmlns:v=\"urn:schemas-microsoft-com:vml\" style=\"width:100pt;height:50pt\" coordsize=\"1000,500\"><v:rect style=\"position:absolute;width:1000;height:500\">" +
             "<v:textbox><w:txbxContent><w:p>" + content + "</w:p></w:txbxContent></v:textbox></v:rect></v:group></w:pict>";
         else if (place != "line") group = Anchored(group);
-        string table = Table(300D, Row(Cell(300D, Paragraph("LEAD", 240, group), place == "turned cell" ? "<w:textDirection w:val=\"btLr\"/>" : null), 100D)) + "<w:p/>";
+        const string turned = "<w:textDirection w:val=\"btLr\"/>";
+        string? direction = place switch {
+            "turned cell" => turned,
+            "cell that was turned" => "<w:tcPrChange w:id=\"1\" w:author=\"A\"><w:tcPr>" + turned + "</w:tcPr></w:tcPrChange>",
+            "upright cell" => "<w:textDirection w:val=\"lrTb\"/>",
+            _ => null
+        };
+        string table = Table(300D, Row(Cell(300D, Paragraph("LEAD", 240, group), direction), 100D)) + "<w:p/>";
         using WordDocument document = Load(Paragraph("BODY", 240) + (header ? null : table), header: header ? table : null);
         var result = document.ConvertToPdfWithEvidence();
         using PdfPigDocument pdf = PdfPigDocument.Open(result.ToBytes());
         bool drawn = pdf.GetPage(1).GetWords().Any(word => word.Text == "GROUPED");
-        Assert.Equal(place != "vml" && place != "turned cell" && transform.Length == 0, drawn);
+        Assert.Equal(place is "line" or "floating" or "upright cell" && transform.Length == 0, drawn);
         Assert.Equal(drawn ? 0 : 1, result.Warnings.Count(warning => warning.Code is "native-shape-group-unsupported" or "native-mixed-text-box-layout-approximated"));
     }
 
