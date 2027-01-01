@@ -234,6 +234,7 @@ public static partial class PdfPowerPointConverterExtensions {
         TableLines tables,
         HashSet<PdfCore.PdfLogicalTextBlock> rows,
         ColumnRules rules,
+        Dictionary<PdfCore.PdfLogicalTextBlock, PdfCore.PdfLogicalTextBlock> roots,
         CancellationToken cancellationToken) {
         var byLine = new Dictionary<PdfCore.PdfLogicalTextBlock, TextGroup>();
         if (page.RotationDegrees != 0 || page.TextBlocks.Count == 0) return byLine;
@@ -289,7 +290,7 @@ public static partial class PdfPowerPointConverterExtensions {
         IEnumerable<List<PdfCore.PdfLogicalTextBlock>> SplitAtFormulas(List<PdfCore.PdfLogicalTextBlock> lines) {
             var piece = new List<PdfCore.PdfLogicalTextBlock>();
             foreach (PdfCore.PdfLogicalTextBlock line in lines) {
-                if (!SurroundsOtherText(page, line)) {
+                if (!SurroundsOtherText(page, roots, line)) {
                     piece.Add(line);
                     continue;
                 }
@@ -315,7 +316,7 @@ public static partial class PdfPowerPointConverterExtensions {
             foreach (PdfCore.PdfLogicalTextBlock line in lines) {
                 if (line.Spans.Count == 0 || line.IsTableContent ||
                     line.Spans.Any(static span => Math.Abs(span.RotationDegrees) > 0.01D) ||
-                    !CanReconstructEditableTextBlock(line, page) || SurroundsOtherText(page, line) || rules.Split(line).Count > 1 || tables.Holds(line) || tables.Loose.Contains(line)) return false;
+                    !CanReconstructEditableTextBlock(line, page) || SurroundsOtherText(page, roots, line) || rules.Split(line).Count > 1 || tables.Holds(line) || tables.Loose.Contains(line)) return false;
                 foreach (PdfCore.PdfTextSpan span in line.Spans) {
                     if (!blockBySpan.TryGetValue(span, out PdfCore.PdfLogicalTextBlock? block)) {
                         if (string.IsNullOrWhiteSpace(span.Text)) continue;
@@ -330,8 +331,8 @@ public static partial class PdfPowerPointConverterExtensions {
     }
 
     /// <summary>Whether a line leaves a gap for text that stands higher or lower, such as a fraction.</summary>
-    private static bool SurroundsOtherText(PdfCore.PdfLogicalPage page, PdfCore.PdfLogicalTextBlock line) =>
-        line.Spans.Count > 1 && page.TextBlocks.Any(other => !ReferenceEquals(other, line) && (Math.Abs(other.BaselineY - line.BaselineY) < line.FontSize * 0.75D || ReferenceEquals(FindRootContent(page, other), line)) &&
+    private static bool SurroundsOtherText(PdfCore.PdfLogicalPage page, Dictionary<PdfCore.PdfLogicalTextBlock, PdfCore.PdfLogicalTextBlock> roots, PdfCore.PdfLogicalTextBlock line) =>
+        line.Spans.Count > 1 && page.TextBlocks.Any(other => !ReferenceEquals(other, line) && (Math.Abs(other.BaselineY - line.BaselineY) < line.FontSize * 0.75D || roots.TryGetValue(other, out PdfCore.PdfLogicalTextBlock? content) && ReferenceEquals(content, line)) &&
             other.XStart > line.XStart + line.FontSize && other.XEnd < line.XEnd - line.FontSize) && page.SplitAtWideGaps(line, FractionGapInEms).Count > 1;
 
     // Figures side by side with gaps between them are cells, which text with even edges has no more than a few of.

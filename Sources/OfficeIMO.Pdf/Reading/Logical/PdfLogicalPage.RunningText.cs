@@ -83,6 +83,12 @@ public sealed partial class PdfLogicalPage {
         return pieces.Length < 2 ? new[] { block } : pieces.Select(piece => CreateBlock(piece, block.Kind)).ToArray();
     }
 
+    /// <summary>Returns a level line with only the text that <paramref name="includes"/> accepts, or the block itself when that leaves no single line.</summary>
+    internal PdfLogicalTextBlock SelectSpans(PdfLogicalTextBlock block, Func<PdfTextSpan, bool> includes) {
+        PdfTextSpan[] spans = block.Spans.Where(span => !string.IsNullOrWhiteSpace(span.Text) && includes(span)).ToArray();
+        return TextLayoutEngine.BuildLines(spans).ToArray() is { Length: 1 } lines ? CreateBlock(lines[0], block.Kind) : block;
+    }
+
     /// <summary>The text at the left, in the middle and at the right of a header row are pieces of their own.</summary>
     private static IEnumerable<TextLayoutEngine.TextLine> SplitAtWideGaps(TextLayoutEngine.TextLine line, double gapInEms) =>
         SplitAtGaps(line, (end, span) => span.X - end > span.FontSize * gapInEms);

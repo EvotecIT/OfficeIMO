@@ -8,6 +8,18 @@ namespace OfficeIMO.Tests.Pdf;
 
 public sealed class PdfTrueTypeUnicodeCmapTests {
     [Fact]
+    public void APlainGlyphNameComesBeforeALargeSignOfTheSameCharacter() {
+        // A post table of version 2: glyph 1 has a name of its own, and glyph 2 is the parenthesis of the standard order.
+        byte[] post = new byte[34].Concat(new byte[] { 0, 0, 1, 2, 0, 11, 12 }).Concat(System.Text.Encoding.ASCII.GetBytes("parenleftbig")).ToArray();
+        post[1] = 2;
+        post[33] = 3;
+        var tables = new System.Collections.Generic.List<(string Tag, int Offset, int Length)> { ("post", 0, post.Length) };
+
+        Assert.Equal(2, PdfTrueTypeUnicodeCmap.ReadPostGlyphs(post, tables, 3)['(']);
+        Assert.Equal(1, PdfTrueTypeUnicodeCmap.ReadPostGlyphs(post, tables, 2)['(']);
+    }
+
+    [Fact]
     public void LongBaseFontKeepsEmbeddedFaceDigestWithinParserLimit() {
         byte[] source = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs('A', 'B');
         var font = new PdfFontResource("F1", new string('F', 300), "WinAnsiEncoding", false,

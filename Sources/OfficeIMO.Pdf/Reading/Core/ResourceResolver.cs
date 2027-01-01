@@ -1310,7 +1310,7 @@ internal static partial class ResourceResolver {
     // Fonts for formulas have a sign in several sizes and name each after the sign and its size ("radicalbigg", "summationdisplay").
     private static readonly string[] MathGlyphSizes = { "bigg", "Bigg", "big", "Big", "text", "display" };
 
-    private static bool TryDecodeSizedMathGlyphName(string glyphName, out string? value) {
+    internal static bool TryDecodeSizedMathGlyphName(string glyphName, out string? value) {
         value = null;
         string? size = MathGlyphSizes.FirstOrDefault(suffix => glyphName.EndsWith(suffix, System.StringComparison.Ordinal));
         if (size == null) return false;

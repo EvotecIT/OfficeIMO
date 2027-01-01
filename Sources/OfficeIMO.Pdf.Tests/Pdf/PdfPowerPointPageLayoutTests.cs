@@ -206,6 +206,16 @@ public sealed class PdfPowerPointPageLayoutTests {
         Assert.Single(slide.Shapes.OfType<PowerPointAutoShape>());
     }
 
+    [Fact]
+    public void WordsKeepTheirSizeWhenOnlyTextThatIsCutOffWouldNeedMoreRoom() {
+        string font = "<< /Type /Font /Subtype /Type1 /BaseFont /Unknown /FirstChar 87 /LastChar 87 /Widths [300] /Encoding /WinAnsiEncoding >>";
+        byte[] pdf = Build("0 g q 200 165 6 20 re W n BT /F3 10 Tf 200 170 Td (WWWWWWWWWWWWWWWW) Tj ET Q BT /F1 10 Tf 254 170 Td (Shown) Tj ET", string.Empty, font);
+        using PowerPointDocument deck = Convert(Encoding.ASCII.GetBytes(Encoding.ASCII.GetString(pdf).Replace("/Font <<", "/Font << /F3 5 0 R")));
+        using PowerPointDocument alone = Convert(Build("0 g BT /F1 10 Tf 254 170 Td (Shown) Tj ET", string.Empty));
+
+        Assert.Equal(alone.Slides[0].TextBoxes.Single().Paragraphs[0].Runs[0].FontSize, deck.Slides[0].TextBoxes.Single().Paragraphs[0].Runs[0].FontSize);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData(">> /UserUnit 2 /PieceInfo <<")]
@@ -407,8 +417,8 @@ public sealed class PdfPowerPointPageLayoutTests {
 
     [Fact]
     public void TheSignOfARootStandsBeforeItsContentOnTheSameLine() {
-        string font = "<< /Type /Font /Subtype /Type1 /BaseFont /Formula /FirstChar 112 /LastChar 112 /Widths [1000] /Encoding << /Differences [112 /radicalbig] >> >>";
-        byte[] pdf = Build("0 g 0 G 0.4 w BT /F1 10 Tf 20 100 Td (set to 1/) Tj ET BT /F3 10 Tf 60 108 Td (p) Tj ET BT /F1 10 Tf 70 100 Td (max where) Tj ET 70 108 m 90 108 l S", string.Empty, font);
+        string font = "<< /Type /Font /Subtype /Type1 /BaseFont /Formula /FirstChar 112 /LastChar 112 /Widths [600] /Encoding << /Differences [112 /radicalbig] >> >>";
+        byte[] pdf = Build("0 g 0 G 0.4 w BT /F1 10 Tf 20 100 Td (set to 1/) Tj ET BT /F3 10 Tf 64 108 Td (p) Tj ET BT /F1 10 Tf 70 100 Td (max where) Tj ET 70 108 m 90 108 l S", string.Empty, font);
         using PowerPointDocument deck = Convert(Encoding.ASCII.GetBytes(Encoding.ASCII.GetString(pdf).Replace("/Font <<", "/Font << /F3 5 0 R")));
 
         PowerPointSlide slide = Assert.Single(deck.Slides);

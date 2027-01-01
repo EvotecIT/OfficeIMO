@@ -247,7 +247,8 @@ public static partial class PdfPowerPointConverterExtensions {
         var texts = new List<EditableText>();
         var rows = new HashSet<PdfCore.PdfLogicalTextBlock>(tables.Loose);
         var rules = new ColumnRules(page, placement, graphics);
-        Dictionary<PdfCore.PdfLogicalTextBlock, TextGroup> groups = BuildTextGroups(page, tables, rows, rules, cancellationToken);
+        Dictionary<PdfCore.PdfLogicalTextBlock, PdfCore.PdfLogicalTextBlock> roots = FindRootContents(page, artifacts);
+        Dictionary<PdfCore.PdfLogicalTextBlock, TextGroup> groups = BuildTextGroups(page, tables, rows, rules, roots, cancellationToken);
         var planned = new HashSet<TextGroup>();
         // The footer, the date and the number of a slide belong to what it shows, although a tagged PDF sets them apart.
         foreach (PdfCore.PdfLogicalTextBlock block in page.TextBlocks.Concat(artifacts)) {
@@ -263,7 +264,7 @@ public static partial class PdfPowerPointConverterExtensions {
             groups.TryGetValue(block, out TextGroup? group);
             if (group != null && !planned.Add(group)) continue;
             // Labels that only share a line, such as two headings side by side, get a box each.
-            if (group == null && !partial && page.RotationDegrees == 0 && page.SplitAtWideGaps(block, SurroundsOtherText(page, block) ? FractionGapInEms : rows.Contains(block) || IsRowOfFigures(page, block) ? CellGapInEms : WideGapInEms) is { Count: > 1 } pieces) {
+            if (group == null && !partial && page.RotationDegrees == 0 && page.SplitAtWideGaps(block, SurroundsOtherText(page, roots, block) ? FractionGapInEms : rows.Contains(block) || IsRowOfFigures(page, block) ? CellGapInEms : WideGapInEms) is { Count: > 1 } pieces) {
                 AddPieces(pieces.SelectMany(rules.Split));
                 continue;
             }
@@ -271,11 +272,11 @@ public static partial class PdfPowerPointConverterExtensions {
                 AddPieces(cells);
                 continue;
             }
-            if (group == null && !partial && FindRootContent(page, block) is { } content) {
+            if (group == null && !partial && roots.TryGetValue(block, out PdfCore.PdfLogicalTextBlock? content)) {
                 // The sign of a font for formulas hangs below its baseline, other fonts set it on the line of the text.
-                EditableBounds sign = MapTextLine(page, block, placement);
-                double top = placement.MapY(page.TransformBoundsToVisual(block.XStart, content.BaselineY, block.XEnd, content.BaselineY + block.FontSize * 0.9D).Top);
-                texts.Add(new EditableText(block, null, false, sign with { Top = top }, block.Spans.Max(static span => span.PaintOrder)) { IsRoot = true });
+                PdfCore.PdfVisualBounds sign = page.TransformBoundsToVisual(block.XStart, content.BaselineY, block.XEnd, content.BaselineY + block.FontSize * 0.9D);
+                // The box ends where the content starts, so it must not be wider than the sign.
+                texts.Add(new EditableText(block, null, false, placement.Map(sign.Left, sign.Top, sign.Width, Math.Max(sign.Height, block.FontSize * 1.2D)), block.Spans.Max(static span => span.PaintOrder)) { IsRoot = true });
                 continue;
             }
             PdfCore.PdfLogicalTextBlock[] lines = group?.Lines.ToArray() ?? new[] { block };
@@ -328,11 +329,18 @@ public static partial class PdfPowerPointConverterExtensions {
         }
     }
 
-    /// <summary>Finds the line with the content of a root when <paramref name="block"/> is a root sign whose baseline is the top of that content.</summary>
-    private static PdfCore.PdfLogicalTextBlock? FindRootContent(PdfCore.PdfLogicalPage page, PdfCore.PdfLogicalTextBlock block) =>
-        block.Text.Trim() != "\u221A" || page.RotationDegrees != 0 ? null : page.TextBlocks.FirstOrDefault(line => !ReferenceEquals(line, block) &&
-            block.BaselineY - line.BaselineY is var drop && drop > line.FontSize * 0.4D && drop < line.FontSize * 1.4D &&
-            line.Spans.Any(span => Math.Abs(span.X - block.XEnd) <= line.FontSize * 0.3D));
+    /// <summary>Finds the root signs of a page whose baseline is the top of their content, each with the line of that content.</summary>
+    private static Dictionary<PdfCore.PdfLogicalTextBlock, PdfCore.PdfLogicalTextBlock> FindRootContents(
+        PdfCore.PdfLogicalPage page, IReadOnlyList<PdfCore.PdfLogicalTextBlock> artifacts) {
+        var contents = new Dictionary<PdfCore.PdfLogicalTextBlock, PdfCore.PdfLogicalTextBlock>();
+        if (page.RotationDegrees != 0) return contents;
+        foreach (PdfCore.PdfLogicalTextBlock sign in page.TextBlocks.Concat(artifacts).Where(static block => block.Text.Trim() == "\u221A")) {
+            if (page.TextBlocks.FirstOrDefault(line => !ReferenceEquals(line, sign) &&
+                sign.BaselineY - line.BaselineY is var drop && drop > line.FontSize * 0.4D && drop < line.FontSize * 1.4D &&
+                line.Spans.Any(span => Math.Abs(span.X - sign.XEnd) <= line.FontSize * 0.3D)) is { } content) contents[sign] = content;
+        }
+        return contents;
+    }
 
     private static EditableBounds MapTextLine(PdfCore.PdfLogicalPage page, PdfCore.PdfLogicalTextBlock block, EditablePagePlacement placement) {
         double fontSize = Math.Max(1D, block.FontSize);
@@ -382,6 +390,10 @@ public static partial class PdfPowerPointConverterExtensions {
         if (text.IsRoot) textBox.Paragraphs[0].Alignment = OfficeAlignment.Right;
         if (Math.Abs(visualRotation) > 0.01D) {
             textBox.Rotation = visualRotation;
-        } else if (!text.IsRoot) FitToRoom(textBox, new[] { block }, text.Bounds, room, links);
+        } else if (!text.IsRoot) {
+            // Words that are left out take no room.
+            PdfCore.PdfLogicalTextBlock shown = text.Partial ? page.SelectSpans(block, span => span.CanProjectReadableText(page)) : block;
+            FitToRoom(textBox, new[] { shown }, text.Partial ? MapTextLine(page, shown, placement) : text.Bounds, room, links);
+        }
     }
 }
