@@ -72,7 +72,15 @@ For a page header linked only to report parameters, there is one request per pla
 
 A version 14 detail link can pass an integer parent key to a numeric child parameter. For the supported shared total, the report header resets a shared number to zero. Each child selects matching rows and adds one numeric field per row. The parent footer prints the final value. Return finite, non-null amounts for matching rows. A child with no matches leaves the total unchanged. A document from `WithData` keeps the same child rows for every save.
 
-An on-demand child stays inactive. For the supported version 14 integer detail link, save the parent as Excel data or CSV to export its selected rows. A request to print the drill-down link returns `CRYSTAL_PRINT_UNSUPPORTED`.
+On-demand subreports stay inactive by default. To include a supported child in static page output, set `CrystalReportLoadOptions.ExpandOnDemandSubreports` before loading the report. An expanded detail uses the declared parent field to select matching child rows. Supply the child data through the same resolver. A parent-only data export never requests the child. Editable RDL cannot preserve the interactive link and refuses the expansion.
+
+## Print with the report layout
+
+The paginator keeps nested groups together when they fit and repeats the requested group headings on continuation pages. A running value in a group header reflects its first row. The footer reflects its last row. Mailing labels keep one record's detail sections in the same slot.
+
+For fields with numeric highlighting, inspect `CrystalReportObject.Highlights` in priority order. Each rule has an inclusive threshold and a text color. A missing background keeps the original fill. The first matching rule sets both colors. Null values keep the base appearance.
+
+A supported chart uses the declared group summary and the shared chart renderer. Its presentation differs from the native plot. Strict output rejects this difference. Check the [support matrix](../OfficeIMO.Reporting/SUPPORT.md) before choosing an export policy.
 
 ## Inspect the definition
 
@@ -92,6 +100,8 @@ foreach (var finding in definition.Findings) {
 ```
 
 Check `IsComplete` before treating an empty list as evidence that the file has no such data. A partial definition still includes the declarations and objects the reader could identify. A chart or cross-tab has its own groups and measures. A linked subreport has a separate definition and a list of parameter links. Formulas retain their source, purpose, syntax and declared dependencies.
+
+For a supported embedded bitmap, `CrystalReportObject.EmbeddedPicture` includes the dimensions in pixels, scale factors and a SHA-256 fingerprint. The object rectangle remains in twips. A recognized picture can still be too large for its page. The reader shares the byte and pixel limits across the report and its children.
 
 Set `UseSavedData` to request the main report's stored rows. `CopySavedRecords()` returns an independent copy, or null when no rows were requested or the snapshot was unavailable. Check the findings for missing data. These rows may include records hidden by the report. Treat all report content as untrusted and potentially sensitive.
 
