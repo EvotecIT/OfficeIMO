@@ -143,12 +143,12 @@ public static partial class PowerPointOdpConverterExtensions {
     }
 
     /// <summary>A list label has the size and color of its paragraph, not those of the words after it.</summary>
-    private static void MatchLabelToText(OdpParagraph paragraph) {
+    private static void MatchLabelToText(OdpParagraph paragraph, OfficeColor? textColor) {
         OdpInlineNode[] words = paragraph.InlineNodes.Where(static node => node.Run != null || node.Hyperlink != null).ToArray();
         if (words.Length == 0) return;
         OfficeLength?[] sizes = words.Select(static node => node.Run != null ? node.Run.FontSize : node.Hyperlink!.FontSize).ToArray();
         if (sizes[0] is { } size && sizes.All(static item => item != null)) paragraph.FontSize = size;
-        OfficeColor?[] colors = words.Select(static node => node.Run != null ? node.Run.Color : node.Hyperlink!.Color).ToArray();
-        if (colors[0] is { } color && colors.All(static item => item != null)) paragraph.Color = color;
+        // The label of a link keeps the color of ordinary text.
+        if (textColor is { } color && words.All(static node => (node.Run != null ? node.Run.Color : node.Hyperlink!.Color) != null)) paragraph.Color = ParseColor(color.ToRgbHex());
     }
 }

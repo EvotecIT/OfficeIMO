@@ -237,6 +237,7 @@ public static partial class PowerPointOdpConverterExtensions {
                 unsupportedBackgrounds++;
             if (suppressInheritedBackground && !targetSlide.BackgroundColor.HasValue)
                 targetSlide.SuppressInheritedBackground();
+            textState.Slide = sourceSlide.PartRef;
             shownBackground = inheritsMasterBackground ? sourceSlide.GetBackgroundColors().Color : targetSlide.BackgroundColor;
             if (MapTransition(sourceSlide.Transition, targetSlide)) transitions++;
 
@@ -832,18 +833,27 @@ public static partial class PowerPointOdpConverterExtensions {
     private static bool IsLight(OfficeColor color) => color.R + color.G + color.B > 600;
 
     private static void ApplyPowerPointRun(PowerPointTextRun source, OdpRun target,
-        PowerPointOdpSettings options, OfficeColor? inheritedColor, bool bold) {
-        if (options.IncludeBasicFormatting) ApplyPowerPointRun(source, target.EnsureStyle(), inheritedColor, bold);
+        PowerPointOdpSettings options, OfficeColor? inheritedColor, bool bold, PowerPointEffectiveRunStyle? inherited) {
+        if (options.IncludeBasicFormatting) ApplyPowerPointRun(source, target.EnsureStyle(), inheritedColor, bold, inherited);
     }
 
     private static void ApplyPowerPointRun(PowerPointTextRun source, OdpHyperlink target,
-        PowerPointOdpSettings options, OfficeColor? inheritedColor, bool bold) {
-        if (options.IncludeBasicFormatting) ApplyPowerPointRun(source, target.EnsureStyle(), inheritedColor, bold);
+        PowerPointOdpSettings options, OfficeColor? inheritedColor, bool bold, PowerPointEffectiveRunStyle? inherited) {
+        if (options.IncludeBasicFormatting) ApplyPowerPointRun(source, target.EnsureStyle(), inheritedColor, bold, inherited);
     }
 
-    private static void ApplyPowerPointRun(PowerPointTextRun source, OdfStyle target, OfficeColor? inheritedColor, bool bold) {
+    private static void ApplyPowerPointRun(PowerPointTextRun source, OdfStyle target, OfficeColor? inheritedColor, bool bold, PowerPointEffectiveRunStyle? inherited) {
         ApplyPowerPointRun(source, target);
         if (bold) target.Bold = true;
+        if (inherited is { } shown) {
+            // What the text takes from its box, the layout and the master. ODP has no layouts that could supply it.
+            if (shown.Bold == true) target.Bold = true;
+            if (shown.Italic == true) target.Italic = true;
+            target.FontSize = OfficeLength.Points(shown.FontSizePoints ?? PowerPointTextDefaults.DefaultFontSizePoints);
+            if (shown.FontName != null) target.FontFamily = shown.FontName;
+            if (shown.Capitalization == OfficeCapitalization.AllCaps) target.TextCase = OfficeTextCase.Uppercase;
+            if (shown.Capitalization == OfficeCapitalization.SmallCaps) target.SmallCaps = true;
+        }
         // Black is what text without a color shows anyway.
         if (inheritedColor is { } color && color.R + color.G + color.B > 0) target.Color = ParseColor(color.ToRgbHex());
     }

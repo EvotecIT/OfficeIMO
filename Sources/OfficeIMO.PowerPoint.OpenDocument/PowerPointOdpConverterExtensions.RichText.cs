@@ -3,7 +3,9 @@ using System.Globalization;
 using OfficeIMO.Drawing;
 using OfficeIMO.OpenDocument;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint;
+using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint.OpenDocument;
 
@@ -11,6 +13,7 @@ public static partial class PowerPointOdpConverterExtensions {
     private sealed class PowerPointToOdpTextConversionState {
         internal OdpDocument Document = null!;
         internal IReadOnlyList<string> SlideNames = Array.Empty<string>();
+        internal PowerPointPartRef Slide;
         internal int Paragraphs;
         internal int TextRuns;
         internal int LineBreaks;
@@ -64,6 +67,9 @@ public static partial class PowerPointOdpConverterExtensions {
             if (ApplyPowerPointParagraphLayout(sourceParagraph, layout, targetParagraph)) {
                 state.ApproximatedAlignments++;
             }
+            OfficeXmlNode listStyle = textBox == null ? default : PowerPointEffectiveRunStyleResolver.TextBoxListStyle(textBox);
+            OfficeXmlNode masterStyle = textBox == null ? default : PowerPointEffectiveRunStyleResolver.TextBoxMasterStyle(textBox);
+            OfficeColor? textColor = null;
             IReadOnlyList<PowerPointParagraphInline> inlineNodes = sourceParagraph.ShownInlineNodes;
             if (inlineNodes.Count == 0) {
                 targetParagraph.Text = sourceParagraph.Text;
@@ -100,21 +106,25 @@ public static partial class PowerPointOdpConverterExtensions {
                     }
                     if (run.HasMouseOverInteraction) state.UnsupportedRunInteractions++;
                     OfficeColor? color = run.Color is { IsThemeRole: false } ? null : inheritedColor?.Invoke(run, sourceParagraph);
+                    textColor ??= color ?? (run.Color is { IsThemeRole: false } own ? own : null);
                     bool inheritsBold = bold && run.PropertiesElement.Attribute("b") == null;
+                    PowerPointEffectiveRunStyle? inherited = textBox == null ? null
+                        : PowerPointEffectiveRunStyleResolver.Resolve(run, sourceParagraph, listStyle, masterStyle);
                     if (hyperlink != null) {
-                        ApplyPowerPointRun(run, targetParagraph.AddHyperlink(run.Text,
-                            MapPowerPointSlideHref(hyperlink, state.SlideNames)), options, color, inheritsBold);
+                        OdpHyperlink link = targetParagraph.AddHyperlink(run.Text, MapPowerPointSlideHref(hyperlink, state.SlideNames));
+                        ApplyPowerPointRun(run, link, options, PowerPointEffectiveRunStyleResolver.ResolveLinkColor(run, state.Slide) ?? color, inheritsBold, inherited);
                         if (!string.IsNullOrWhiteSpace(run.HyperlinkTooltip)) state.UnsupportedHyperlinkTooltips++;
                     } else {
-                        ApplyPowerPointRun(run, targetParagraph.AddRun(run.Text), options, color, inheritsBold);
+                        ApplyPowerPointRun(run, targetParagraph.AddRun(run.Text), options, color, inheritsBold, inherited);
                     }
                     if (inlineNode.Kind != PowerPointParagraphInlineKind.Field) state.TextRuns++;
                 }
             }
             if (options.IncludeBasicFormatting && string.IsNullOrEmpty(sourceParagraph.Text) && string.IsNullOrEmpty(targetParagraph.Text) &&
-                sourceParagraph.Element.Child(OfficeXmlNamespaces.DrawingML, "endParaRPr").Int32Attribute("sz") is int markSize) {
+                (textBox != null ? PowerPointEffectiveRunStyleResolver.ResolveParagraph(sourceParagraph, listStyle, masterStyle).FontSizePoints
+                    : sourceParagraph.Element.Child(OfficeXmlNamespaces.DrawingML, "endParaRPr").Int32Attribute("sz") / 100D) is double markSize) {
                 // The paragraph itself gives an empty line its height: spans without text don't count.
-                targetParagraph.FontSize = OfficeLength.Points(markSize / 100D);
+                targetParagraph.FontSize = OfficeLength.Points(markSize);
             }
             double fontSize = ReadFontSize(sourceParagraph, textBox);
             ApplyPowerPointParagraphSpacing(layout, fontSize, targetParagraph, placeholder);
@@ -123,7 +133,7 @@ public static partial class PowerPointOdpConverterExtensions {
                 if (numbering.CreateMarker(layout) == null) lists.End();
                 else {
                     OdpListLabel label = CreateOdpListLabel(layout, fontSize, ReadBulletColor(sourceParagraph, textBox), out bool approximated);
-                    MatchLabelToText(targetParagraph);
+                    MatchLabelToText(targetParagraph, textColor);
                     lists.Add(targetParagraph.Element, label, numbering.LastNumber(layout.Level));
                     if (approximated) state.ApproximatedLists++;
                     else state.ListParagraphs++;

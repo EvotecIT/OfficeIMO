@@ -186,6 +186,32 @@ public sealed class PowerPointOdpTextTests {
         Assert.Equal(table.GetCell(0, 1).Paragraphs.Select(Describe), copy.GetCell(0, 1).Paragraphs.Select(Describe));
     }
 
+    [Fact]
+    public void TextTakesItsSizeWeightAndLinkColorFromTheLayoutAndTheme() {
+        using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream());
+        PowerPointSlide slide = source.AddSlide(0, source.GetLayoutIndex("Title and Content"));
+        PowerPointTextBox title = slide.AddTextBox("Title", Box(20, 20));
+        title.PlaceholderType = PowerPointPlaceholderType.Title;
+        PowerPointTextBox body = slide.AddTextBox("First", Box(20, 120));
+        body.PlaceholderType = PowerPointPlaceholderType.Body;
+        body.PlaceholderIndex = 1;
+        body.AddParagraph("Second").Level = 1;
+        PowerPointTextBox links = slide.AddTextBox("Link", Box(20, 220));
+        links.Paragraphs[0].Runs[0].Hyperlink = new Uri("https://example.org/");
+        PowerPointTextRun red = links.AddParagraph("Red link").Runs[0];
+        red.Hyperlink = new Uri("https://example.org/");
+        red.Color = OfficeColor.Red;
+        red.HyperlinkUsesTextColor = true;
+
+        OdpTextBox[] boxes = source.ToOdp().Slides[0].Shapes.OfType<OdpTextBox>().ToArray();
+        OdpRun heading = boxes[0].Paragraphs[0].Runs.Single();
+        Assert.Equal((32D, true), (heading.FontSize!.Value.ToPoints(), heading.Bold));
+        double[] sizes = boxes[1].Paragraphs.Select(static paragraph => paragraph.Runs.Single().FontSize!.Value.ToPoints()).ToArray();
+        Assert.True(sizes[0] > sizes[1], string.Join(", ", sizes));
+        Assert.Equal(new OfficeColor?[] { OfficeColor.FromRgb(0x3F, 0x64, 0xD7), OfficeColor.Red },
+            boxes[2].Paragraphs.Select(static paragraph => paragraph.InlineNodes.Single().Hyperlink!.Color));
+    }
+
     private static PowerPointParagraph Place(PowerPointParagraph paragraph, int level) {
         paragraph.IndentStart = OfficeLength.Points(18 * (level + 1));
         paragraph.FirstLineIndent = OfficeLength.Points(-18);
@@ -206,6 +232,7 @@ public sealed class PowerPointOdpTextTests {
         PowerPointTable table = source.AddSlide(PowerPointSlideLayoutType.Blank).AddTable(2, 2);
         table.GetCell(0, 0).Text = "Header";
         table.GetCell(0, 0).Paragraphs[0].Runs[0].Hyperlink = new Uri("https://example.org/");
+        table.GetCell(0, 0).Paragraphs[0].Runs[0].HyperlinkUsesTextColor = true;
         using var fixture = new PowerPointPptxFixture(source);
         fixture.Package.PresentationPart!.SlideParts.First().Slide!.Descendants<A.TableCell>().Last().TableCellProperties = new A.TableCellProperties(
             new A.LeftBorderLineProperties(new A.SolidFill(new A.RgbColorModelHex { Val = "FF0000" })) { Width = 38100, CompoundLineType = A.CompoundLineValues.Double });
