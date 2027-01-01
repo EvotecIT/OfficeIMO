@@ -52,6 +52,9 @@ public sealed partial class PdfReadPage {
     internal (List<PdfLogicalTableCellStyleAnalysis.FillRectangle> Fills, List<PdfLogicalTableLayout.Rule> Rules)? GetCollectedTablePaint() =>
         Volatile.Read(ref _collectedTablePaint) is { } paint ? (paint.Item1, paint.Item2) : null;
 
+    /// <summary>Lets go of what the ruling pass left for the cell styles of the same read. A later read collects it again.</summary>
+    internal void ReleaseCollectedTablePaint() => Volatile.Write(ref _collectedTablePaint, null);
+
     private IReadOnlyList<PdfTableRuling> CollectTableRulings(PdfUnderstandingPageContext context, bool collectLattice,
         out bool canRefineExistingGeometry, out IReadOnlyList<PdfTableRuling> latticeRulings) {
         canRefineExistingGeometry = false;
