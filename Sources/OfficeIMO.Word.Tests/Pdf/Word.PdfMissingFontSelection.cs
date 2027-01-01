@@ -73,10 +73,14 @@ public sealed class WordPdfMissingFontSelectionTests {
     [InlineData("00002003", "00000100", "MV Boli")]
     [InlineData("00002003", "00000000", "Calibri")]
     [InlineData("00002003", "00000000", "Calibri", "auto", "000001FF")]
-    public void MissingFontOfAScriptTakesTheFaceOfThatScript(string latin, string other, string expected, string family = "auto", string codePages = "00000001") {
+    // So does the Arabic character set, without such a code page.
+    [InlineData("00000003", "00000000", "Arial", "auto", "00000001", "B2")]
+    [InlineData("00000003", "00000000", "Sakkal Majalla", "roman", "00000001", "B2")]
+    [InlineData("00000003", "00000000", "Tahoma", "modern", "00000001", "B2")]
+    public void MissingFontOfAScriptTakesTheFaceOfThatScript(string latin, string other, string expected, string family = "auto", string codePages = "00000001", string charset = "00") {
         using WordDocument document = WordDocument.Create();
         WordPartXml.EditFonts(document, fonts => fonts.Append(new W.Font(new W.Panose1Number { Val = "00000000000000000000" },
-            new W.FontCharSet { Val = "00" }, new W.FontFamily { Val = new W.FontFamilyValues(family) }, new W.Pitch { Val = W.FontPitchValues.Variable },
+            new W.FontCharSet { Val = charset }, new W.FontFamily { Val = new W.FontFamilyValues(family) }, new W.Pitch { Val = W.FontPitchValues.Variable },
             new W.FontSignature { UnicodeSignature0 = latin, UnicodeSignature1 = "00000000", UnicodeSignature2 = other, UnicodeSignature3 = "00000000",
                 CodePageSignature0 = codePages, CodePageSignature1 = "00000000" }) { Name = Missing }));
         document.AddParagraph("Sample").EditRun(run => run.RunProperties = new W.RunProperties(new W.RunFonts { Ascii = Missing, HighAnsi = Missing }));

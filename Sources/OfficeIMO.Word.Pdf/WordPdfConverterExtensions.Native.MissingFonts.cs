@@ -94,9 +94,9 @@ namespace OfficeIMO.Word.Pdf {
             if (font.WChild("charset").WAttr("val") == "4D" && !font.WChild("altName").Exists &&
                 font.WChild("family").WVal() is null or "auto" or "swiss")
                 return new[] { "Calibri" };
-            // An Arabic font without a family of its own becomes Arial.
-            if (font.WChild("charset").WAttr("val") == "B2" && !namesAlternate && font.WChild("family").WVal() is null or "auto")
-                return new[] { "Arial" };
+            // An Arabic font is drawn by its family, whatever characters it declares.
+            if (font.WChild("charset").WAttr("val") == "B2" && !namesAlternate)
+                return GetNativeRightToLeftFamilyFaces(font.WChild("family").WVal(), hebrew: false);
             if (namesAlternate || font.WChild("pitch").WVal() == "fixed" ||
                 !IsNativeAlphabeticCharset(font.WChild("charset").WAttr("val"))) return Array.Empty<string>();
             if (GetNativeScriptFaces(font.WChild("sig"), font.WChild("family").WVal()) is { } scriptFaces) return scriptFaces;
@@ -143,12 +143,15 @@ namespace OfficeIMO.Word.Pdf {
             const uint hebrew = 0x20, arabic = 0x40, general = 0x1E, eastAsianOrSymbol = 0x803E0000;
             if (!uint.TryParse(signature.WAttr("csb0"), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out uint declared) ||
                 (declared & (hebrew | arabic)) == 0 || (declared & general) == general || (declared & eastAsianOrSymbol) != 0) return null;
-            return family switch {
-                "roman" => (declared & hebrew) != 0 ? new[] { "Times New Roman" } : new[] { "Sakkal Majalla", "Times New Roman" },
+            return GetNativeRightToLeftFamilyFaces(family, (declared & hebrew) != 0);
+        }
+
+        private static string[] GetNativeRightToLeftFamilyFaces(string? family, bool hebrew) =>
+            family switch {
+                "roman" => hebrew ? new[] { "Times New Roman" } : new[] { "Sakkal Majalla", "Times New Roman" },
                 "modern" => new[] { "Tahoma" },
                 _ => new[] { "Arial" }
             };
-        }
 
         // ANSI and default, then the Greek, Turkish, Vietnamese, Baltic, Cyrillic and Central European
         // sets, which name such fonts as Times New Roman CYR: text faces that the classification describes.
