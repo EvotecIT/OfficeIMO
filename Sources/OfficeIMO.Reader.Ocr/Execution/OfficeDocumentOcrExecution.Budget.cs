@@ -23,6 +23,17 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
 
         internal int SelectedCandidates { get; set; }
         internal long ReservedInputBytes { get; set; }
+        private readonly object _inputLock = new();
+
+        /// <summary>Takes bytes for a changed picture or a second call. Calls can run side by side.</summary>
+        internal bool TryReserveInputBytes(long bytes) {
+            lock (_inputLock) {
+                if (bytes > _options.MaxTotalInputBytes - ReservedInputBytes) return false;
+                ReservedInputBytes += bytes;
+                return true;
+            }
+        }
+
         internal int RemainingCharacters { get; private set; }
         internal int RemainingSpans { get; private set; }
         internal int RemainingSpanCharacters { get; private set; }

@@ -114,11 +114,22 @@ internal static class PdfLogicalParagraphContinuations {
         PdfLogicalParagraphContinuationOptions effective = PdfLogicalParagraphContinuationOptions.Resolve(options);
         var groups = new List<PdfLogicalParagraphContinuationGroup>();
         var current = new GroupBuilder();
+        // Notes at the foot of the page do not interrupt the paragraph above them.
+        var notes = new List<PdfLogicalParagraphContinuationGroup>();
 
         for (int pageIndex = 0; pageIndex < document.Pages.Count; pageIndex++) {
             PdfLogicalPage page = document.Pages[pageIndex];
+            bool isFirst = true;
             for (int paragraphIndex = 0; paragraphIndex < page.Paragraphs.Count; paragraphIndex++) {
                 PdfLogicalParagraph paragraph = page.Paragraphs[paragraphIndex];
+                if (paragraph.IsFootnote) {
+                    var note = new GroupBuilder();
+                    note.Add(paragraph);
+                    notes.Add(note.Build(effective.RejoinSoftHyphens));
+                    continue;
+                }
+                bool isFirstText = isFirst;
+                isFirst = false;
                 if (current.Count > 0 &&
                     effective.MergePageContinuations &&
                     current.Count < effective.MaxSegmentsPerParagraph &&
@@ -127,21 +138,27 @@ internal static class PdfLogicalParagraphContinuations {
                         current.Last!,
                         paragraph,
                         pageIndex,
-                        paragraphIndex,
+                        isFirstText,
                         effective,
                         out ContinuationBoundary boundary)) {
                     current.Add(paragraph, boundary);
                     continue;
                 }
 
-                if (current.Count > 0) groups.Add(current.Build(effective.RejoinSoftHyphens));
-                current = new GroupBuilder();
+                Flush();
                 current.Add(paragraph);
             }
         }
 
-        if (current.Count > 0) groups.Add(current.Build(effective.RejoinSoftHyphens));
+        Flush();
         return groups.AsReadOnly();
+
+        void Flush() {
+            if (current.Count > 0) groups.Add(current.Build(effective.RejoinSoftHyphens));
+            current = new GroupBuilder();
+            groups.AddRange(notes);
+            notes.Clear();
+        }
     }
 
     private static bool TryContinue(
@@ -149,22 +166,21 @@ internal static class PdfLogicalParagraphContinuations {
         PdfLogicalParagraph previous,
         PdfLogicalParagraph current,
         int currentPageIndex,
-        int currentParagraphIndex,
+        bool isFirstText,
         PdfLogicalParagraphContinuationOptions options,
         out ContinuationBoundary boundary) {
         boundary = default;
-        if (currentPageIndex <= 0 || currentParagraphIndex != 0) return false;
+        if (currentPageIndex <= 0 || !isFirstText) return false;
         PdfLogicalPage previousPage = document.Pages[currentPageIndex - 1];
         PdfLogicalPage currentPage = document.Pages[currentPageIndex];
-        if (previousPage.Paragraphs.Count == 0 ||
-            !ReferenceEquals(previousPage.Paragraphs[previousPage.Paragraphs.Count - 1], previous) ||
+        if (!ReferenceEquals(previousPage.Paragraphs.LastOrDefault(static paragraph => !paragraph.IsFootnote), previous) ||
             current.PageNumber != previous.PageNumber + 1 ||
             currentPage.PageNumber != previousPage.PageNumber + 1) return false;
         if (!TryGetVisualBounds(previous, previousPage, out PdfVisualBounds previousBounds) ||
             !TryGetVisualBounds(current, currentPage, out PdfVisualBounds currentBounds)) return false;
         (_, double previousPageHeight) = previousPage.GetVisualPageSize();
         (_, double currentPageHeight) = currentPage.GetVisualPageSize();
-        if (previousBounds.Bottom < previousPageHeight * 0.78D ||
+        if (previousBounds.Bottom < Math.Min(previousPageHeight * 0.78D, NotesTop(previousPage, previousBounds) - previousPageHeight * 0.1D) ||
             currentBounds.Top > Math.Max(18D, currentPageHeight * 0.22D)) return false;
 
         if (Math.Abs(previousBounds.Left - currentBounds.Left) > options.GeometryTolerance.ToPoints()) return false;
@@ -200,6 +216,16 @@ internal static class PdfLogicalParagraphContinuations {
 
         boundary = new ContinuationBoundary(confidence, evidence, rejoinSoftHyphen);
         return true;
+    }
+
+    /// <summary>The top of the notes below the text; the text of the page ends there, however high that is.</summary>
+    private static double NotesTop(PdfLogicalPage page, PdfVisualBounds text) {
+        double top = double.MaxValue;
+        foreach (PdfLogicalParagraph paragraph in page.Paragraphs) {
+            if (!paragraph.IsFootnote || !TryGetVisualBounds(paragraph, page, out PdfVisualBounds bounds)) continue;
+            if (bounds.Top >= text.Bottom - 2D && bounds.Left < text.Right && bounds.Right > text.Left) top = Math.Min(top, bounds.Top);
+        }
+        return top;
     }
 
     private static bool TryGetVisualBounds(
