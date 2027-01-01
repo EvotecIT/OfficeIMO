@@ -23,33 +23,26 @@ internal sealed partial class RdlWriter {
     private XElement WriteGroupedChart(ReportGroupedChartItem chart, ReportRectangle bounds, PositionedBinding binding) {
         const string location = "Crystal grouped chart";
         if (chart.Dataset != binding.Dataset.Name || chart.Group != binding.Dataset.Execution?.Group || binding.GroupName is null
-            || chart.Summary is not { InGroup: true, AsPercentageOfReport: false, Calculation: null }
-            || binding.Dataset.FieldTypes?.TryGetValue(chart.Summary.Field, out Type? valueType) != true) {
+            || binding.Dataset.FieldTypes?.TryGetValue(chart.Summary.Field, out Type? valueType) != true
+            || !ReportGroupedChartItem.SupportsSummary(chart.Summary, valueType)
+            || !(chart.Group.IsCalendarMonth ? chart.ChartType is OfficeChartType.Line or OfficeChartType.Area
+                : chart.IsShape || chart.ChartType == OfficeChartType.ColumnClustered)) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_CHART", location,
                 "The chart requires its matching report grouping and an absolute typed summary.");
         }
 
         string chartScope = AnonymousName("ChartGroup");
         var (group, sorting) = WriteGroupAndSorts(chart.Group, chartScope, binding);
-        var (label, value) = chart.ChartType switch {
-            OfficeChartType.ColumnClustered when !chart.Group.IsCalendarMonth && chart.Summary.Operation == ReportSummaryOperation.Sum
-                && valueType == typeof(decimal) => (
-                    GroupCategoryLabel(),
-                    PositionedCurrencySum(binding, chart.Summary.Field)),
-            OfficeChartType.Line or OfficeChartType.Funnel or OfficeChartType.Pie or OfficeChartType.Doughnut
-                when chart.Group.IsCalendarMonth == (chart.ChartType == OfficeChartType.Line)
-                && chart.Summary.Operation == ReportSummaryOperation.Count && valueType == typeof(int) => (
-                    chart.Group.IsCalendarMonth ? MonthChartLabel() : GroupCategoryLabel(),
-                    "=" + PositionedRecordAggregate(new ReportExpressionDefinition.RecordAggregate(ReportSummaryOperation.Count,
-                        new ReportExpressionDefinition.Field(chart.Summary.Field), InGroup: true, IsCalculated: false),
-                        binding with { GroupName = chartScope }, PositionedScope.Group, location)),
-            OfficeChartType.Area when chart.Group.IsCalendarMonth && chart.Summary.Operation == ReportSummaryOperation.Sum
-                && valueType == typeof(double) => (
-                    MonthChartLabel(),
-                    "=" + PositionedSum(new ReportExpressionDefinition.Sum(chart.Summary.Field, InGroup: true),
-                        binding with { GroupName = chartScope }, PositionedScope.Group)),
-            _ => throw new ReportException("RDL_EXPORT_CRYSTAL_CHART", location,
-                "The chart series, summary and grouping have no qualified editable representation.")
+        string label = chart.Group.IsCalendarMonth ? MonthChartLabel() : GroupCategoryLabel();
+        var groupBinding = binding with { GroupName = chartScope };
+        string value = chart.Summary.Operation switch {
+            ReportSummaryOperation.Sum when valueType == typeof(decimal) => PositionedCurrencySum(binding, chart.Summary.Field),
+            ReportSummaryOperation.Sum when valueType == typeof(double) =>
+                "=" + PositionedSum(new ReportExpressionDefinition.Sum(chart.Summary.Field, InGroup: true),
+                    groupBinding, PositionedScope.Group),
+            _ => "=" + PositionedRecordAggregate(new ReportExpressionDefinition.RecordAggregate(chart.Summary.Operation,
+                new ReportExpressionDefinition.Field(chart.Summary.Field), InGroup: true, IsCalculated: false,
+                SumIntegerAsNumber: chart.Summary.SumIntegerAsNumber), groupBinding, PositionedScope.Group, location)
         };
         return WriteChart(chart, bounds, location, chart.Dataset, label, group, sorting, ChartPointValues(value));
 

@@ -91,13 +91,13 @@ internal sealed partial class CrystalLayoutReader {
     private ReportGroupedChartItem ReadCalendarChart(ReportRectangle rectangle, ReportRecordGroup group,
         CrystalRecordReader source, int groupOptions, CrystalRecordReader presentation) {
         int profile = (presentation.PeekByte(0) << 8) | presentation.PeekByte(1);
-        var (type, operation, label, valueType, expectedOptions, optionsHash) = profile switch {
-            0x010a => (OfficeChartType.Line, ReportSummaryOperation.Count, "Count of ", typeof(int), 1, FirstExtendedChartStyle),
-            0x0214 => (OfficeChartType.Area, ReportSummaryOperation.Sum, "Sum of ", typeof(double), 2, SecondExtendedChartStyle),
+        var (type, expectedOptions, optionsHash) = profile switch {
+            0x010a => (OfficeChartType.Line, 1, FirstExtendedChartStyle),
+            0x0214 => (OfficeChartType.Area, 2, SecondExtendedChartStyle),
             _ => throw Unsupported("Calendar chart type or subtype")
         };
         Require(groupOptions == expectedOptions, "Calendar chart source option");
-        var (name, summary) = ReadSingleChartSummary(source, operation, label, valueType, "Calendar");
+        var (name, summary) = ReadSingleChartSummary(source, "Calendar");
         Require(presentation.ReadUInt16() == profile, "Calendar chart type or subtype");
         var (title, categoryTitle, valueTitle) = ReadExtendedChartPresentation(presentation, optionsHash, "Calendar");
         return new ReportGroupedChartItem(rectangle, DatasetName, group, summary, title, categoryTitle, valueTitle,
@@ -106,7 +106,7 @@ internal sealed partial class CrystalLayoutReader {
 
     private ReportGroupedChartItem ReadFunnelChart(ReportRectangle rectangle, ReportRecordGroup group,
         CrystalRecordReader source, CrystalRecordReader presentation) {
-        var (name, summary) = ReadSingleChartSummary(source, ReportSummaryOperation.Count, "Count of ", typeof(int), "Funnel");
+        var (name, summary) = ReadSingleChartSummary(source, "Funnel");
         Require(presentation.ReadNarrow() == 14 && presentation.ReadNarrow() == 140, "Funnel chart type or subtype");
         var (title, categoryTitle, valueTitle) = ReadExtendedChartPresentation(presentation, FirstExtendedChartStyle, "Funnel");
         Require(categoryTitle.Length == 0 && valueTitle.Length == 0, "Funnel chart axes");
@@ -119,7 +119,7 @@ internal sealed partial class CrystalLayoutReader {
         var (chartType, subtype, optionsHash) = type == 3
             ? (OfficeChartType.Pie, 30, PieChartStyle) : (OfficeChartType.Doughnut, 40, DoughnutChartStyle);
         string shape = chartType.ToString();
-        var (name, summary) = ReadSingleChartSummary(source, ReportSummaryOperation.Count, "Count of ", typeof(int), shape);
+        var (name, summary) = ReadSingleChartSummary(source, shape);
         Require(presentation.ReadNarrow() == type && presentation.ReadNarrow() == subtype, $"{shape} chart type or subtype");
         var (title, categoryTitle, valueTitle) = ReadExtendedChartPresentation(presentation, optionsHash, shape, optionsLength: 280);
         Require(categoryTitle.Length == 0 && valueTitle.Length == 0, $"{shape} chart axes");
@@ -127,31 +127,40 @@ internal sealed partial class CrystalLayoutReader {
             "Arial", borderRgb: null, chartType: chartType, seriesName: name, showLegend: true, showBackground: false);
     }
 
-    private (string Name, ReportRecordSummary Summary) ReadSingleChartSummary(CrystalRecordReader source,
-        ReportSummaryOperation operation, string prefix, Type valueType, string chartType) {
+    private (string Name, ReportRecordSummary Summary) ReadSingleChartSummary(CrystalRecordReader source, string chartType) {
         Require(source.ReadInt32() == 0 && source.ReadUInt16() == 1, $"{chartType} chart series count");
-        var binding = ReadChartSummary(source, operation, prefix, valueType, chartType);
+        var binding = ReadChartSummary(source, chartType);
         Require(source.Matches([0, 0, 0, 1]), $"{chartType} chart summary");
         return binding;
     }
 
-    private (string Name, ReportRecordSummary Summary) ReadChartSummary(CrystalRecordReader source,
-        ReportSummaryOperation operation, string prefix, Type valueType, string chartType, bool allowCalculated = false) {
+    private (string Name, ReportRecordSummary Summary) ReadChartSummary(CrystalRecordReader source, string chartType,
+        ReportSummaryOperation? gaugeOperation = null) {
         var (name, pool, index) = ReadFieldReference(source);
-        Require(pool == 2 && _sums.TryGetValue(index, out var summary) &&
-            summary is { InGroup: true, AsPercentageOfReport: false } && summary.Operation == operation
-            && name == prefix + summary.Field && (summary.Calculation is null
-                ? _dataset.FieldTypes?.TryGetValue(summary.Field, out Type? actualType) == true && actualType == valueType
-                : allowCalculated), $"{chartType} chart summary");
-        return (name, _sums[index]);
+        if (pool != 2 || !_sums.TryGetValue(index, out var summary)
+            || summary is not { GroupLevel: 1, InGroup: true }) {
+            throw Unsupported($"{chartType} chart summary");
+        }
+        if (summary.AsPercentageOfReport) {
+            throw Unsupported($"{chartType} chart summary requires an absolute value. A percentage of the report was referenced.");
+        }
+        Require(name == CrystalReportProgram.SummaryName(summary), $"{chartType} chart summary name");
+        if (summary.Calculation is null) {
+            Require(_dataset.FieldTypes?.TryGetValue(summary.Field, out Type? type) == true
+                && ReportGroupedChartItem.SupportsSummary(summary, type)
+                && (gaugeOperation is null || (summary.Operation == gaugeOperation
+                    && (gaugeOperation != ReportSummaryOperation.Count || type == typeof(int)))), $"{chartType} chart summary");
+        } else {
+            Require(gaugeOperation == ReportSummaryOperation.Average && summary.Operation == gaugeOperation, $"{chartType} chart summary");
+        }
+        return (name, summary);
     }
 
     private ReportGroupedGaugeItem ReadGaugeChart(ReportRectangle rectangle, ReportRecordGroup group,
         CrystalRecordReader source, CrystalRecordReader presentation) {
         Require(source.ReadInt32() == 0 && source.ReadUInt16() == 2, "Gauge chart series count");
-        var (_, count) = ReadChartSummary(source, ReportSummaryOperation.Count, "Count of ", typeof(int), "Gauge");
-        var (_, target) = ReadChartSummary(source, ReportSummaryOperation.Average, "Avg of ", typeof(double), "Gauge",
-            allowCalculated: true);
+        var (_, count) = ReadChartSummary(source, "Gauge", ReportSummaryOperation.Count);
+        var (_, target) = ReadChartSummary(source, "Gauge", ReportSummaryOperation.Average);
         Require(source.Matches([0, 0, 0, 1]), "Gauge chart summary");
         Require(presentation.ReadNarrow() == 12 && presentation.ReadNarrow() == 120, "Gauge chart type or subtype");
         var (title, categoryTitle, valueTitle) = ReadExtendedChartPresentation(presentation, SecondExtendedChartStyle, "Gauge");
@@ -173,18 +182,9 @@ internal sealed partial class CrystalLayoutReader {
     private ReportGroupedChartItem ReadGroupedChart(ReportRectangle rectangle, TextBorder border,
         CrystalRecordReader source, CrystalRecordReader presentation) {
         Require(!_subreport && border is { Frame: true, Shadow: false, Fill: null }, "Grouped chart object formatting");
-        Require(source.ReadInt32() == 0 && source.ReadUInt16() == 1, "Grouped chart source");
-        var (name, pool, index) = ReadFieldReference(source);
         var group = _dataset.Execution?.Group;
-        Require(source.Matches([0, 0, 0, 1]) && group is { IsCalendarMonth: false } && pool == 2, "Grouped chart source");
-        if (!_sums.TryGetValue(index, out var summary) || summary is not {
-                Operation: ReportSummaryOperation.Sum, InGroup: true, AsPercentageOfReport: false, Calculation: null
-            }
-            || name != "Sum of " + summary.Field || _dataset.FieldTypes?.TryGetValue(summary.Field, out Type? valueType) != true
-            || valueType != typeof(decimal)) {
-            throw Unsupported("The grouped chart requires an absolute grouped Currency sum.");
-        }
-
+        Require(group is { IsCalendarMonth: false }, "Grouped chart source");
+        var (_, summary) = ReadSingleChartSummary(source, "Grouped");
         var (title, categoryTitle, valueTitle) = ReadChartTitles(presentation, expectedProfile: 1);
         for (int i = 0; i < 8; i++) {
             Require(ReadString(presentation) == (i == 2 ? "Garamond" : "Arial"), "Grouped column chart fonts");

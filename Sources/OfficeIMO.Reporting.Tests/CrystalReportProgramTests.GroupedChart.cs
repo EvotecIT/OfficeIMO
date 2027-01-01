@@ -75,7 +75,7 @@ public sealed partial class CrystalReportProgramTests {
 
     [Theory]
     [InlineData(0, "Grouped column chart presentation")]
-    [InlineData(2, "absolute grouped Currency sum")]
+    [InlineData(2, "A percentage of the report was referenced.")]
     public void NativeGroupedChartChecksTheSummaryBeforeAdmittingPresentation(int summaryIndex, string message) {
         byte[] source = [.. RecordScopedPageLayout(
             headerName: GroupField, headerPool: 0, headerIndex: 0, includeReportHeader: true,
