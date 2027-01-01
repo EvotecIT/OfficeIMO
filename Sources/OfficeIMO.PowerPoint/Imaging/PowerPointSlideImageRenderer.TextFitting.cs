@@ -119,7 +119,6 @@ namespace OfficeIMO.PowerPoint {
             AddWavyDoubleUnderlineApproximationDiagnosticIfNeeded(textBox, diagnostics);
             AddBaselineApproximationDiagnosticIfNeeded(textBox, diagnostics);
             ReportTextWarp(textBox, diagnostics);
-            ReportStackedText(textBox, diagnostics);
 
             double marginLeft = TextInset(textBox, "lIns", PowerPointTextDefaults.DefaultHorizontalInsetPoints);
             double marginRight = TextInset(textBox, "rIns", PowerPointTextDefaults.DefaultHorizontalInsetPoints);
@@ -244,6 +243,8 @@ namespace OfficeIMO.PowerPoint {
             bool flipsX = textBox.HorizontalFlip == true != mirrored, flipsY = textBox.VerticalFlip == true;
             // One flip reverses the direction of the turn that comes before it.
             var frameTransform = new OfficeImageFrameTransform((textBox.Rotation ?? 0D) + (flipsX != flipsY ? -turn : turn), centerX, centerY, flipsX, flipsY);
+            PowerPointVerticalText? vertical = ResolveVerticalText(textBox);
+            var uprightTransform = new OfficeImageFrameTransform(textBox.Rotation ?? 0D, centerX, centerY, flipsX, flipsY);
             // Paragraphs without effects are placed on their own, so they and their fonts have no part in those of the others.
             static bool HasEffects(PowerPointParagraphDrawing paragraph) => paragraph.RichRuns.Any(run => run.Paint != null) || paragraph.Label?.Run.Paint != null;
             List<OfficeRichTextRun> effectRuns = measured.Where(HasEffects)
@@ -263,6 +264,15 @@ namespace OfficeIMO.PowerPoint {
                         IReadOnlyList<OfficeRichTextRun> runs = recolor == null ? paragraph.RichRuns : paragraph.RichRuns.Select(run => WithTextColor(run, recolor(run), !forEffect)).ToList();
                         OfficeTextParagraphLabel? label = recolor == null || paragraph.Label == null ? paragraph.Label
                             : paragraph.Label.WithRun(WithTextColor(paragraph.Label.Run, recolor(paragraph.Label.Run), !forEffect));
+                        if (vertical is { } down && paragraph.LineSpacing is OfficeLineSpacing spacing) {
+                            DrawVerticalParagraph(drawing, down, CreateRenderedParagraph(runs, label, paragraph.Alignment, spacing, paragraph.Indent, paragraph.SoftHyphens,
+                                    paragraph.BaselineRatio, paragraph.WordBreaks, paragraph.TabStops, paragraph.HangsPunctuation, paragraph.Continues),
+                                textLeft + x, firstY + y, (wrap ? Math.Max(columns.Width, paragraph.MeasuredWidth) : columns.Width) + 0.000001D, textTop + textHeight / 2D, y > 0D ? paragraph.SpaceBefore : 0D, wrap,
+                                MeasureAlongLine(textBox, MeasureText), MeasureText, transform,
+                                // Without the turn of the text, an upright letter is turned back.
+                                transform == null ? new OfficeImageFrameTransform(-turn, centerX, centerY, false, false) : uprightTransform, StackedLineShare(textBox, runs), cancellationToken);
+                            continue;
+                        }
                         // Leading advances the next origin. It must not clip the current glyphs.
                         double renderHeight = Math.Max(paragraph.Height, paragraph.PaintedHeight) + 0.01D;
                         double renderWidth = (wrap ? Math.Max(columns.Width, paragraph.MeasuredWidth) : columns.Width) + 0.000001D;
@@ -271,7 +281,7 @@ namespace OfficeIMO.PowerPoint {
                             // Keep the measured leading across every visual line.
                             // Unwrapped text may overhang its authored alignment anchor.
                             content.AddRichTextParagraphs(new[] { CreateRenderedParagraph(runs, label,
-                                paragraph.Alignment, lineSpacing, paragraph.Indent, paragraph.SoftHyphens, paragraph.BaselineRatio, paragraph.WordBreaks, paragraph.Continues) },
+                                paragraph.Alignment, lineSpacing, paragraph.Indent, paragraph.SoftHyphens, paragraph.BaselineRatio, paragraph.WordBreaks, paragraph.TabStops, paragraph.HangsPunctuation, paragraph.Continues) },
                                 0D, 0D, renderWidth, renderHeight, wrapText: wrap);
                         } else if (paragraph.RichRuns.Count > 0) {
                             content.AddRichText(runs, 0D, 0D, renderWidth, renderHeight, paragraph.Alignment,

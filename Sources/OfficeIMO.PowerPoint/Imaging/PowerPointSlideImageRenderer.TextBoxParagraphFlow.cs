@@ -33,6 +33,7 @@ namespace OfficeIMO.PowerPoint {
             var results = new List<PowerPointParagraphDrawing>(paragraphs.Count);
             bool keepOuterSpacing = PowerPointEffectiveRunStyleResolver.ResolveBodyAttribute(textBox, "spcFirstLastPara") is "1" or "true";
             styles ??= ResolveParagraphStyles(textBox, paragraphs);
+            measure = MeasureAlongLine(textBox, measure);
             for (int i = 0; i < paragraphs.Count; i++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 PowerPointParagraph paragraph = paragraphs[i];
@@ -61,7 +62,7 @@ namespace OfficeIMO.PowerPoint {
                 double spaceAfter = i == paragraphs.Count - 1 && !keepOuterSpacing ? 0D : style.SpacingAfterPoints(maxFontSize, mapping.MapVerticalLength);
                 double lineHeight = style.ExactLineSpacingPoints is double exactPoints
                     ? Math.Max(1D, mapping.MapVerticalLength(exactPoints))
-                    : Math.Max(1D, maxFontSize * Math.Max(0.01D, style.LineHeightFactor
+                    : Math.Max(1D, maxFontSize * StackedLineShare(textBox, richRuns) * Math.Max(0.01D, style.LineHeightFactor
                         - lineSpaceReduction * PowerPointEffectiveParagraphStyle.SingleLineFactor));
                 double height, paintedHeight, measuredWidth;
                 bool clipped;
@@ -82,15 +83,17 @@ namespace OfficeIMO.PowerPoint {
                     bool wideLines = style.ExactLineSpacingPoints.HasValue || lineFactor > PowerPointEffectiveParagraphStyle.SingleLineFactor + 0.0001D;
                     double? baselineRatio = ResolveBaselineRatio(lineFactor, style.ExactLineSpacingPoints.HasValue);
                     Func<string, CancellationToken, IReadOnlyList<int>> wordBreaks = ResolveWordBreaks(textBox, paragraph);
+                    OfficeTextTabStops? tabStops = richRuns.Any(run => run.Text.IndexOf('\t') >= 0) ? CreateTabStops(style, mapping) : null;
+                    bool hangs = HangsPunctuation(textBox, paragraph);
                     var natural = OfficeDrawingTextLayout.CreateParagraphs(
-                        new[] { CreateRenderedParagraph(richRuns, label, OfficeAlignment.Left, lineSpacing, indent, softHyphens, baselineRatio, wordBreaks) },
+                        new[] { CreateRenderedParagraph(richRuns, label, OfficeAlignment.Left, lineSpacing, indent, softHyphens, baselineRatio, wordBreaks, tabStops, hangs) },
                         wrap ? textWidth : double.MaxValue, double.MaxValue, measure, wrap: wrap, cancellationToken: cancellationToken);
                     results.Add(PowerPointParagraphDrawing.FromRichText(richRuns, alignment, indent,
                         lineHeight, Math.Max(lineHeight, natural.Height),
                         // The letters of close lines reach above the first one, as in PowerPoint, and that takes no room in the frame.
                         baselineRatio is null || wideLines ? OfficeDrawingTextLayout.PaintedHeight(natural) : OfficeDrawingTextLayout.PaintedBounds(natural, null).Bottom,
-                        spaceBefore, spaceAfter, natural.Width, natural.Clipped, lineSpacing, label, natural.Lines, softHyphens: softHyphens, baselineRatio: baselineRatio, wordBreaks: wordBreaks,
-                        unusedBelow: wideLines && baselineRatio is { } ratio ? Math.Max(0D, lineHeight * (1D - ratio) - maxFontSize * LettersBelowBaseline) : 0D));
+                        spaceBefore, spaceAfter, natural.Width, natural.Clipped, lineSpacing, label, natural.Lines, softHyphens: softHyphens, baselineRatio: baselineRatio, wordBreaks: wordBreaks, tabStops: tabStops, hangsPunctuation: hangs,
+                        unusedBelow: wideLines && ResolveVerticalText(textBox) is null && baselineRatio is { } ratio ? Math.Max(0D, lineHeight * (1D - ratio) - maxFontSize * LettersBelowBaseline) : 0D));
 
                     continue;
                 }
@@ -139,17 +142,38 @@ namespace OfficeIMO.PowerPoint {
                 indent.FirstLineOffset, textPosition: indent.ContinuationLineOffset);
         }
 
+        /// <summary>The tab stops of a paragraph, measured from the edge of the text. Scaled text keeps them, as in PowerPoint.</summary>
+        private static OfficeTextTabStops CreateTabStops(PowerPointEffectiveParagraphStyle style, PowerPointShapeBoundsMapping mapping) {
+            var stops = new SortedDictionary<double, OfficeTextTabStop>();
+            foreach ((double position, string? alignment) in style.TabStops.Take(PowerPointParagraph.MaximumTabStops)) {
+                if (position < 0D) continue;
+                double at = mapping.MapHorizontalLength(position);
+                stops[at] = new OfficeTextTabStop(at, alignment switch {
+                    "ctr" => OfficeTextTabAlignment.Center,
+                    "r" => OfficeTextTabAlignment.Right,
+                    "dec" => OfficeTextTabAlignment.Character,
+                    _ => OfficeTextTabAlignment.Left
+                });
+            }
+            // The left margin is a stop for the text of a hanging first line.
+            double margin = mapping.MapHorizontalLength(style.LeftMarginPoints);
+            if (style.FirstLineIndentPoints < 0D && margin > 0D && !stops.ContainsKey(margin)) stops[margin] = new OfficeTextTabStop(margin);
+            return new OfficeTextTabStops(stops.Values.ToList(), Math.Max(0.1D, mapping.MapHorizontalLength(style.DefaultTabPoints))).ForSlideText(style.RightToLeft);
+        }
+
         private static OfficeRichTextParagraph CreateRenderedParagraph(IReadOnlyList<OfficeRichTextRun> runs, OfficeTextParagraphLabel? label,
             OfficeAlignment alignment, OfficeLineSpacing spacing, OfficeTextParagraphIndent indent,
             OfficeRichTextHyphenation? softHyphens, double? baselineRatio,
-            Func<string, CancellationToken, IReadOnlyList<int>>? wordBreaks, bool continues = false) {
+            Func<string, CancellationToken, IReadOnlyList<int>>? wordBreaks, OfficeTextTabStops? tabStops, bool hangsPunctuation, bool continues = false) {
             OfficeRichTextParagraph paragraph = label == null ? new OfficeRichTextParagraph(runs, alignment, spacing, indent: indent)
                 : new OfficeRichTextParagraph(runs, label, alignment, spacing, indent: indent);
+            if (tabStops != null) paragraph = paragraph.WithTabStops(tabStops);
             // Rounding each line up to a whole point would push every following line of a slide down.
             paragraph.KeepsFractionalAdvances = true;
             // Lines also end inside a word, such as after a hyphen, but not where only the style changes.
             paragraph.KeepsStyledWords = true;
             paragraph.WordBreaks = wordBreaks;
+            paragraph.HangsPunctuation = hangsPunctuation;
             paragraph.Hyphenation = softHyphens;
             paragraph.BaselineRatio = baselineRatio;
             paragraph.ContinuesInNextRegion = continues;
@@ -288,7 +312,7 @@ namespace OfficeIMO.PowerPoint {
                 bool continues = false,
                 OfficeRichTextHyphenation? softHyphens = null,
                 double? baselineRatio = null,
-                Func<string, CancellationToken, IReadOnlyList<int>>? wordBreaks = null, double unusedBelow = 0D) {
+                Func<string, CancellationToken, IReadOnlyList<int>>? wordBreaks = null, double unusedBelow = 0D, OfficeTextTabStops? tabStops = null, bool hangsPunctuation = false) {
                 Text = text;
                 RichRuns = richRuns;
                 Font = font;
@@ -311,6 +335,8 @@ namespace OfficeIMO.PowerPoint {
                 BaselineRatio = baselineRatio;
                 WordBreaks = wordBreaks;
                 UnusedBelow = unusedBelow;
+                TabStops = tabStops;
+                HangsPunctuation = hangsPunctuation;
             }
 
             internal string Text { get; }
@@ -359,6 +385,12 @@ namespace OfficeIMO.PowerPoint {
             /// <summary>The room that wide spacing leaves below the letters of a line. The last line of a text does not take it.</summary>
             internal double UnusedBelow { get; }
 
+            /// <summary>Tab stops of text that has tabs.</summary>
+            internal OfficeTextTabStops? TabStops { get; }
+
+            /// <summary>Whether a comma or full stop may reach over the end of a line.</summary>
+            internal bool HangsPunctuation { get; }
+
             internal double MeasuredWidth { get; }
 
             internal bool Clipped { get; }
@@ -405,7 +437,7 @@ namespace OfficeIMO.PowerPoint {
                 OfficeLineSpacing? lineSpacing = null, OfficeTextParagraphLabel? label = null,
                 IReadOnlyList<OfficeRichTextLine>? lines = null, bool continues = false, OfficeRichTextHyphenation? softHyphens = null,
                 double? baselineRatio = null, Func<string, CancellationToken, IReadOnlyList<int>>? wordBreaks = null,
-                double unusedBelow = 0D) =>
+                double unusedBelow = 0D, OfficeTextTabStops? tabStops = null, bool hangsPunctuation = false) =>
                 new PowerPointParagraphDrawing(
                     string.Empty,
                     richRuns,
@@ -427,7 +459,7 @@ namespace OfficeIMO.PowerPoint {
                     softHyphens: softHyphens,
                     baselineRatio: baselineRatio,
                     wordBreaks: wordBreaks,
-                    unusedBelow: unusedBelow);
+                    unusedBelow: unusedBelow, tabStops: tabStops, hangsPunctuation: hangsPunctuation);
         }
     }
 }
