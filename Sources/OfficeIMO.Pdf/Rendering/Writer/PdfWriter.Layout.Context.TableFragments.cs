@@ -48,7 +48,7 @@ internal static partial class PdfWriter {
             double available, double fullHeight, bool minimumOnly = false, double finalOutset = 0D, bool honorsRowPageBreaks = false) {
             TableBlock table = prepared.Table;
             PdfTableStyle style = position == null ? prepared.Style
-                : PrepareTableBorderContinuation(table, prepared.Style, position.Row);
+                : PrepareTableBorderContinuation(table, prepared.Style, position.Row, position.Line);
             int columns = prepared.Columns, footerStart = table.Rows.Count - style.FooterRowCount;
             var start = position ?? new TableFlowCursor(0, 0, CreateTableSpanFlow(prepared));
             TableSpanFlow spans = start.Spans.CloneCursor();

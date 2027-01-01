@@ -57,6 +57,32 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(extra, End("single") - End(style), 1);
     }
 
+    // The line of a top border and its space stand above an empty paragraph as they do above text, also in a header. A
+    // second empty paragraph with the same border shares it.
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 0)]
+    [InlineData(false, -284)]
+    [InlineData(false, 400)]
+    public void SaveAsPdf_TopBorderOfAnEmptyParagraphTakesRoom(bool header, int indent) {
+        string shape = Exact20 + (indent == 0 ? string.Empty : $"<w:ind w:left=\"{indent}\"/>");
+        double End(string borders) {
+            string story = Line(borders + shape, null) + Line(borders + shape, null) + Line(Exact20, "END");
+            using PdfPigDocument pdf = header ? Render(Paragraph("BODY", 240), story) : Render(Line(Exact20, "FIRST") + story);
+            return Baseline(pdf, "END");
+        }
+        Assert.Equal(7D, End(string.Empty) - End("<w:pBdr><w:top w:val=\"single\" w:sz=\"24\" w:space=\"4\" w:color=\"auto\"/></w:pBdr>"), 0.1D);
+    }
+
+    // Boxed paragraphs with different indents share one box when their first lines start at the same place.
+    [Fact]
+    public void SaveAsPdf_DifferentIndentsWithTheSameEdgeShareOneBox() {
+        const string box = "<w:pBdr><w:top w:val=\"single\" w:sz=\"6\" w:space=\"5\"/><w:left w:val=\"single\" w:sz=\"6\" w:space=\"5\"/>" +
+            "<w:bottom w:val=\"single\" w:sz=\"6\" w:space=\"5\"/><w:right w:val=\"single\" w:sz=\"6\" w:space=\"5\"/></w:pBdr>" + Exact20;
+        using PdfPigDocument pdf = Render(Line(box + "<w:ind w:left=\"2874\" w:hanging=\"1740\"/>", "FIRST") + Line(box + "<w:ind w:left=\"1559\" w:hanging=\"425\"/>", "SECOND"));
+        Assert.Equal(20D, Baseline(pdf, "FIRST") - Baseline(pdf, "SECOND"), 0.1D);
+    }
+
     // A border set to none is not drawn, yet the text after it stays below its space. Matching paragraphs share it.
     [Fact]
     public void SaveAsPdf_UndrawnBottomBorderKeepsItsSpace() {

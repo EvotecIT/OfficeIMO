@@ -79,6 +79,16 @@ public sealed class PdfTablePosition {
     /// </summary>
     internal bool TakesKeptTextAlong { get; init; } = true;
     /// <summary>
+    /// The narrowest room beside the table that text uses, in points. Before Word 2013 layout, text goes below a frame that
+    /// leaves less than an inch.
+    /// </summary>
+    internal double MinimumTextWidthBeside { get; init; }
+    /// <summary>
+    /// Keeps a table placed on the page in one piece there, wherever its place in the text is, and takes it to the next page
+    /// when the text that clears it leaves the page. Before Word 2013 layout, the rows that a frame takes out of a table do so.
+    /// </summary>
+    internal bool StaysWholeOnPage { get; init; }
+    /// <summary>
     /// Page-relative left or right alignment places the table in the page margin against the
     /// text area, as Word does for frames, moving it inward only when it would leave the page.
     /// </summary>

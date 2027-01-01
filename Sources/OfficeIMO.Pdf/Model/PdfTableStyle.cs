@@ -98,6 +98,12 @@ public sealed partial class PdfTableStyle {
     /// paint and retain clearance from neighboring cell borders.
     /// </summary>
     internal bool CellPaddingFromBorderInterior { get; set; }
+    /// <summary>
+    /// Continues rows and merged cells on the next page as Word 2013 and later layout does: the rest of a split row below
+    /// repeated header rows has the clearance of its own top border only, not that of the line under the header, and a
+    /// paragraph of a merged cell moves on whole when the space after it does not fit.
+    /// </summary>
+    internal bool UsesWord2013TableLayout { get; set; }
     /// <summary>Resolves source cell rules against inherited rules at physical row boundaries.</summary>
     internal bool CollapseHorizontalCellBorders { get; set; }
     /// <summary>The lines that close and open the table where a page ends, or null where they are the lines between the rows.</summary>
@@ -814,6 +820,7 @@ public sealed partial class PdfTableStyle {
             CellPaddingTop = CellPaddingTop,
             CellPaddingBottom = CellPaddingBottom,
             CellPaddingFromBorderInterior = CellPaddingFromBorderInterior,
+            UsesWord2013TableLayout = UsesWord2013TableLayout,
             CollapseHorizontalCellBorders = CollapseHorizontalCellBorders,
             BreakBorders = BreakBorders,
             BreakRow = BreakRow,

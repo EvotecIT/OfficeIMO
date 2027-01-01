@@ -124,6 +124,9 @@ public sealed class PdfHeadingStyle {
     /// <summary>Imported paragraph left indent, in points, applied to the heading text frame.</summary>
     internal double LeftIndent { get; set; }
 
+    /// <summary>How far the lines after the first start to the right of it, in points.</summary>
+    internal double HangingIndent { get; set; }
+
     /// <summary>Imported paragraph right indent, in points, applied to the heading text frame.</summary>
     internal double RightIndent { get; set; }
 
@@ -151,6 +154,7 @@ public sealed class PdfHeadingStyle {
             SuppressLineNumbers = SuppressLineNumbers,
             UseWordJustificationSpacing = UseWordJustificationSpacing,
             LeftIndent = LeftIndent,
+            HangingIndent = HangingIndent,
             RightIndent = RightIndent,
             JustificationMode = JustificationMode,
             JustifyExplicitLineBreaks = JustifyExplicitLineBreaks,

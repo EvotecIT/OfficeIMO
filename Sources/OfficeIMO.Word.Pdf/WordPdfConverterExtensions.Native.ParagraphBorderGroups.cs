@@ -160,7 +160,9 @@ public static partial class WordPdfConverterExtensions {
         paragraph.DescendantElements(WordXml.W, "drawing").Any(drawing => GetNativeInlinePictureFrame(drawing).Exists);
 
     private static bool CanJoinNativeParagraphBorderGroup(WordParagraph paragraph) =>
-        paragraph.Node() is { Exists: true } source && (HasNativeBorderGroupText(source) || HasNativeBorderGroupPicture(source) || DrawsNativeEmptyParagraphPanel(paragraph)) &&
+        paragraph.Node() is { Exists: true } source && (HasNativeBorderGroupText(source) || HasNativeBorderGroupPicture(source) || DrawsNativeEmptyParagraphPanel(paragraph) ||
+            // Empty paragraphs with the same top border show it once, above the first of them.
+            HasNativeOnlyTopParagraphBorder(GetNativeEffectiveParagraphBorders(paragraph)) && !IsSectionMarkOnly(source) && ShouldRenderNativeEmptyParagraphLineBox(paragraph)) &&
         // A heading's single line above or below is a rule of its own, not the edge of a frame.
         (GetHeadingLevel(paragraph) == 0 || WordDocumentTraversal.GetListInfo(paragraph) != null ||
             GetNativeEffectiveParagraphBorders(paragraph) is var borders && !HasNativeOnlyTopParagraphBorder(borders) && !HasNativeOnlyBottomParagraphBorder(borders)) &&
@@ -182,14 +184,15 @@ public static partial class WordPdfConverterExtensions {
         return !HasNativeParagraphBorder(borders) && ParseNativeColor(GetNativeEffectiveParagraphShadingFill(paragraph)).HasValue;
     }
 
+    // Rounded, because different indents that add up to the same edge differ in the last bits of their sums.
     private static double ResolveNativeParagraphBorderGroupLeft(WordParagraph paragraph, NativeParagraphStyleDefaults defaults) {
         if (WordDocumentTraversal.GetListInfo(paragraph) is { } list) {
             (double left, double first) = ResolveNativeListIndentation(paragraph, defaults, list);
-            return left + Math.Min(first, 0D);
+            return Math.Round(left + Math.Min(first, 0D), 3);
         }
         double firstLine = paragraph.HangingIndent?.ToPoints() is { } hanging ? -hanging :
             paragraph.FirstLineIndent?.ToPoints() ?? defaults.FirstLineIndent ?? 0D;
-        return (paragraph.IndentStart?.ToPoints() ?? defaults.LeftIndent ?? 0D) + Math.Min(firstLine, 0D);
+        return Math.Round((paragraph.IndentStart?.ToPoints() ?? defaults.LeftIndent ?? 0D) + Math.Min(firstLine, 0D), 3);
     }
 
     private static bool NativeParagraphBordersMatch(NativeParagraphBorderSide first, NativeParagraphBorderSide second) {
