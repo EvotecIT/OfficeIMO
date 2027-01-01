@@ -245,6 +245,17 @@ internal sealed record OfficeChartCalculation(OfficeChartType Kind) {
 
     /// <summary>The names of the series, by position, whose values are grouped by other names than those of the first.</summary>
     internal IReadOnlyDictionary<int, OfficeChartSeriesNames> Names { get; init; } = new Dictionary<int, OfficeChartSeriesNames>();
+
+    /// <summary>Leaves out the settings of hidden series, whose values are left out as well.</summary>
+    internal OfficeChartCalculation WithoutSeries(IReadOnlyList<bool> hidden) {
+        return this with {
+            SeriesBinnings = Keep(SeriesBinnings), Boxes = Keep(Boxes), BoxLines = Keep(BoxLines), Hierarchies = Keep(Hierarchies),
+            Names = Names.Where(item => !IsHidden(item.Key)).ToDictionary(item => item.Key - Enumerable.Range(0, item.Key).Count(IsHidden), item => item.Value)
+        };
+
+        bool IsHidden(int index) => index < hidden.Count && hidden[index];
+        T[]? Keep<T>(IReadOnlyList<T>? settings) => settings?.Where((_, index) => !IsHidden(index)).ToArray();
+    }
 }
 
 internal sealed record OfficeChartSeriesNames(IReadOnlyList<string> Names, OfficeChartCategoryLevels? Levels);
@@ -274,8 +285,9 @@ internal sealed record OfficeChartBox(double Low, double FirstQuartile, double M
     internal int LowPlace { get; init; }
     internal int HighPlace { get; init; }
 
-    /// <summary>The number of the label of the lowest value. The labels of a box count its sorted values, its quartiles and its mean.</summary>
-    internal int FirstLabel { get; init; }
+    /// <summary>The number of the label of the lowest value. The labels of a box count its sorted values, its quartiles and its mean.
+    /// Null for charts made directly, whose label settings select whole boxes.</summary>
+    internal int? FirstLabel { get; init; }
 
     internal IEnumerable<double> Extents => Points.Select(point => point.Value).Concat(new[] { Low, High, FirstQuartile, ThirdQuartile, Settings.MeanMarker || Settings.MeanLine ? Mean : Median });
 }

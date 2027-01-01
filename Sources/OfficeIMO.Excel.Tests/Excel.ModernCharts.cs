@@ -218,6 +218,36 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void Test_ModernCharts_VisibleHistogramSeriesKeepTheirBinsWhenAnotherIsHidden() {
+            byte[] bytes;
+            using (ExcelDocument document = ExcelDocument.Create()) {
+                double[] values = { 1D, 2D, 3D, 4D, 5D, 6D, 7D, 8D };
+                document.AddSheet("Values").AddChart(OfficeChartType.Histogram, new OfficeChartData(values.Select(value => "Row " + value), new[] {
+                    new OfficeSeries("First", values), new OfficeSeries("Second", values)
+                }), new ExcelChartOptions { Row = 12 });
+                bytes = document.ToBytes();
+            }
+            string part = Assert.Single(PackageEntries.Names(bytes), name => name.Contains("/extendedCharts/chart") && !name.Contains("_rels")), formula = string.Empty;
+            bytes = PackageEntries.RewriteXml(bytes, part, root => {
+                int count = 2;
+                foreach (var binning in root.Descendants().Where(element => element.Name.LocalName == "binning").ToList()) {
+                    binning.Add(new System.Xml.Linq.XElement(binning.Name.Namespace + "binCount", new System.Xml.Linq.XAttribute("val", count)));
+                    count += 2;
+                }
+                formula = root.Descendants().First(element => element.Name.LocalName == "numDim").Elements().Single(element => element.Name.LocalName == "f").Value;
+            });
+            using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(bytes));
+            ExcelChart chart = reopened.Sheets.SelectMany(sheet => sheet.Charts).Single();
+            string[] source = formula.Replace("'", string.Empty).Split('!');
+
+            reopened.Sheets.Single(sheet => sheet.Name == source[0]).ColumnHidden(source[1].TrimStart('$')[0] - 'A' + 1, true);
+
+            Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
+            Assert.Equal("Second", snapshot.Data.Series.Single().Name);
+            Assert.Equal(4, OfficeChartDrawingRenderer.Render(snapshot).Elements.OfType<OfficeDrawingText>().Count(text => text.Text.Contains(", ")));
+        }
+
+        [Fact]
         public void Test_ModernCharts_WaterfallKeepsItsTotalsWhenItsDataChanges() {
             static OfficeChartData Steps(int count, params int[]? totals) => new(new[] { "Start", "Costs", "End" }.Take(count),
                 new[] { new OfficeSeries("Amount", new[] { 90D, -40D, 50D }.Take(count)) { Totals = totals } });

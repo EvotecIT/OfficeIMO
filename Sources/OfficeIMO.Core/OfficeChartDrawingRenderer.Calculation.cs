@@ -270,7 +270,7 @@ public static partial class OfficeChartDrawingRenderer {
                 : calculation.BoxLines is { } looks && index < looks.Count ? looks[index] : source.SeriesStyle;
             int labels = 0;
             OfficeChartBox?[] boxes = values.Select(group => {
-                OfficeChartBox? box = CreateBox(group, settings, lines, labels);
+                OfficeChartBox? box = CreateBox(group, settings, lines, calculation.Boxes == null ? null : labels);
                 if (box != null) labels += box.Count + 4;
                 return box;
             }).ToArray();
@@ -286,7 +286,7 @@ public static partial class OfficeChartDrawingRenderer {
         return snapshot.WithLayout(layout).WithData(OfficeChartType.ColumnClustered, new OfficeChartData(names, series));
     }
 
-    private static OfficeChartBox? CreateBox(List<double> values, OfficeChartBoxSettings settings, OfficeChartPointStyle? lines, int firstLabel) {
+    private static OfficeChartBox? CreateBox(List<double> values, OfficeChartBoxSettings settings, OfficeChartPointStyle? lines, int? firstLabel) {
         if (values.Count == 0) return null;
         values.Sort();
         double first = Quartile(0.25D), third = Quartile(0.75D), reach = 1.5D * (third - first);

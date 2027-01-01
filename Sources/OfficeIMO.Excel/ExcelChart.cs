@@ -310,6 +310,8 @@ namespace OfficeIMO.Excel {
                 ChartLabels? labels = ReadChartLabels(plot, cells);
                 OfficeChartStyle? style = CreateImageExportStyle(data.Categories.Count, labels);
                 OfficeChartLayout? layout = CreateImageExportLayout(cells, labels);
+                if (cells.HiddenSeries is { } hidden && layout?.PlotDetails is { Calculation: { } calculation } details)
+                    layout = layout with { PlotDetails = details with { Calculation = calculation.WithoutSeries(hidden) } };
                 IReadOnlyList<OfficeDiagnostic> diagnostics = CreateImageExportDiagnostics(cells).Concat(bubble.Diagnostics)
                     .Concat(scope.Approximations.Select(approximation => OfficeImageExportDiagnostics.Create(
                         OfficeDiagnosticSeverity.Warning, OfficeDiagnosticCodes.ChartApproximation, approximation,
