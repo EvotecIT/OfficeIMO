@@ -19,13 +19,14 @@ Creating, reading, converting, editing, checking and rendering PDF files. [PDF c
 
 ## Reading and extraction
 
-- **Faster structured reading**: Reduce further the memory and repeated content passes of structured reads. Let several redactions of one long document share the pages that did not change. Keep a 70-page CCITT scan with dense recognized text within the default work limit.
+- **Faster structured reading**: Reduce further the memory and repeated content passes of structured reads. Keep a 70-page CCITT scan with dense recognized text within the default work limit.
 - **Right-to-left text**: Improve word boundaries on justified lines, order on mixed-direction lines that start or end with Latin text in brackets, column order on right-to-left pages and marks placed as separate runs. Check copying from written files with MuPDF, pdf.js and Acrobat, including letters with marks and brackets.
 - **Rotated, vertical and OCR text**: Use OCR baselines, arbitrary quadrilaterals, paragraph direction and vertical writing when reading. Prefer tags and the OCR provider's order, with geometry as the fallback.
 - **Tagged tables**: Check spanning cells, multi-row headers and tables across pages against independently written cell positions in exported DOCX.
 - **Hyphenated words**: Check how words are joined at soft hyphens and hard line breaks against native Publisher text, including compounds whose hyphen belongs to the source.
 - **Table header rows**: Keep header rows in the table they belong to when they mix years with other headings, or when headings over unequal groups of columns stand above the table without lines.
-- **Partly drawn and borderless tables**: Read tables that have only an outer box and a line below their header, tables parted by white space alone, and labels turned beside several rows. Take charts and form footers for tables less often.
+- **Borderless tables**: Read more tables parted by white space alone, tables whose rows wrap between a few rules, and labels turned beside several rows. Take tagged charts, event calendars and form footers for tables less often.
+- **Footnotes in untagged files**: Read notes that hold numbered lists of their own, notes marked only inside tables, and notes on rotated and scanned pages.
 - **Tables without lines on scanned pages**: Join the recognized words of scanned number tables into rows and columns when the text layer is uneven.
 - **Independent reading test set**: Score text, order, headings, captions, tables and failures on labeled files from many producers, languages, layouts, scans, forms and damaged files. The [current file list](../../Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/Corpus/pdf-corpus-extended.json) lacks Hebrew, vertical CJK, Chrome output, pdf.js cases and structure labels.
 - **Pictures and captions**: Score the matching of pictures to captions on labeled files, including untagged, multi-part, decorative, clipped, transparent and OCR cases, without relying on caption words in particular languages.

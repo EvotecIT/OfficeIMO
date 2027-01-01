@@ -446,8 +446,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ? style.MarginTop + style.MarginBottom
             : style.MarginLeft + style.MarginRight;
         double nonContent = (style.BorderBox ? 0D : insets) + margins;
-        double? declaredMinimum = vertical ? style.MinHeight : style.MinWidth;
-        double? declaredMaximum = vertical ? style.MaxHeight : style.MaxWidth;
+        // The limits of a form control that stretch already leave room for the padding and borders that it adds.
+        double? declaredMinimum = vertical ? insetStyle.MinHeight : insetStyle.MinWidth;
+        double? declaredMaximum = vertical ? insetStyle.MaxHeight : insetStyle.MaxWidth;
         double minimum = declaredMinimum.HasValue ? declaredMinimum.Value + nonContent
             : item.AutomaticMinimumMainSize;
         double maximum = declaredMaximum.HasValue ? declaredMaximum.Value + nonContent : double.PositiveInfinity;

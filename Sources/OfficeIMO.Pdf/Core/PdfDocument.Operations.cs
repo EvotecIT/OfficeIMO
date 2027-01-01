@@ -250,13 +250,13 @@ public sealed partial class PdfDocument {
     /// Plans rectangle-based redaction impact without modifying the PDF.
     /// </summary>
     internal PdfRedactionPlan PlanRedactions(IEnumerable<PdfRedactionArea> areas, PdfTextLayoutOptions? layoutOptions = null, PdfLoadOptions? options = null, CancellationToken cancellationToken = default) {
-        return PdfRedactionPlanner.Plan(GetReportBytes(cancellationToken), areas, layoutOptions, options ?? ReadOptions, cancellationToken);
+        return PdfRedactionPlanner.Plan(GetReportBytes(cancellationToken), areas, layoutOptions, options ?? ReadOptions, GetRedactionReadPages(options), cancellationToken);
     }
 
     /// <summary>Derives a reviewable redaction plan from literal text, regex, logical kinds, and form-field names.</summary>
     internal PdfRedactionPlan SearchRedactions(PdfRedactionSearchOptions search, PdfTextLayoutOptions? layoutOptions = null, PdfLoadOptions? options = null) {
         Guard.NotNull(search, nameof(search));
-        return PdfRedactionPlanner.Search(GetReportBytes(search.CancellationToken), search, layoutOptions, options ?? ReadOptions);
+        return PdfRedactionPlanner.Search(GetReportBytes(search.CancellationToken), search, layoutOptions, options ?? ReadOptions, readPages: GetRedactionReadPages(options));
     }
 
     /// <summary>Gets stable bytes for results that can outlive borrowed input.</summary>
@@ -268,7 +268,19 @@ public sealed partial class PdfDocument {
     /// Unsupported text mappings fall back to removal of the complete PDF text object.
     /// </summary>
     internal PdfDocument ApplyRedactions(IEnumerable<PdfRedactionArea> areas, PdfRedactionApplyOptions? applyOptions = null, PdfTextLayoutOptions? layoutOptions = null, PdfLoadOptions? options = null) {
-        return ApplyMutation(input => PdfRedactionApplier.Apply(input, areas, applyOptions, layoutOptions, options ?? ReadOptions), options, cancellationToken: applyOptions?.CancellationToken ?? default);
+        var outputPages = new PdfRedactionReadPages();
+        return ApplyMutation(input => PdfRedactionApplier.Apply(input, areas, applyOptions, layoutOptions, options ?? ReadOptions,
+            sourcePages: GetRedactionReadPages(options), outputPages: outputPages), options, cancellationToken: applyOptions?.CancellationToken ?? default).KeepRedactionReadPages(options is null ? outputPages : null);
+    }
+
+    /// <summary>What earlier redactions read of this content. Other read settings or input that can still change have no record.</summary>
+    private PdfRedactionReadPages? GetRedactionReadPages(PdfLoadOptions? options) =>
+        options is null && _source is { DefersArtifact: false } source ? source.RedactionReadPages : null;
+
+    /// <summary>Keeps what the check of a redaction read of the rewritten file, which is now the content of this document.</summary>
+    internal PdfDocument KeepRedactionReadPages(PdfRedactionReadPages? pages) {
+        if (pages is not null && _source is { DefersArtifact: false } source) source.RedactionReadPages = pages;
+        return this;
     }
 
     /// <summary>Applies a reviewed redaction plan, including exact field removal for field-derived areas.</summary>
@@ -296,18 +308,23 @@ public sealed partial class PdfDocument {
             layoutOptions,
             readOptions,
             out PdfGeneratedOutputGrowth generatedGrowth,
-            out IReadOnlyList<PdfRedactionMatch> appliedImageMatches);
+            out IReadOnlyList<PdfRedactionMatch> appliedImageMatches,
+            sourcePages: GetRedactionReadPages(options));
         PdfRedactionVerificationOptions effectiveVerification = verificationOptions ?? new PdfRedactionVerificationOptions {
             RequireCompleteStreamInspection = true,
             CheckManagedRendering = true
         };
         PdfLoadOptions outputReadOptions = PdfLoadOptions.ForGeneratedOutput(readOptions, source, output, generatedGrowth);
+        var outputPages = new PdfRedactionReadPages();
         PdfRedactionVerificationReport verification = PdfRedactionVerification.VerifyAppliedPlan(
             output,
             plan,
             effectiveVerification,
             outputReadOptions,
-            appliedImageMatches);
+            appliedImageMatches,
+            allowWiderRemoval: false,
+            outputPages,
+            out PdfRedactionPlan? residualPlan);
         effectiveVerification.CancellationToken.ThrowIfCancellationRequested();
         IReadOnlyList<PdfRedactionMatch> residualMatches = plan.Areas.Count == 0 || verification.Issues.Any(static issue =>
             issue.Feature == "ReviewedRedactionPlanBlocked" ||
@@ -317,7 +334,7 @@ public sealed partial class PdfDocument {
             issue.Feature == "RedactionPlanInspectionBlocked")
             ? Array.Empty<PdfRedactionMatch>()
             : PdfRedactionVerification.FilterAppliedImageResiduals(
-                PdfRedactionPlanner.PlanForVerification(output, plan.Areas, outputReadOptions, cancellationToken: effectiveVerification.CancellationToken).Matches,
+                residualPlan?.Matches ?? Array.Empty<PdfRedactionMatch>(),
                 appliedImageMatches);
         IReadOnlyList<PdfRedactionMatch> inconclusiveMatches = FindWidgetMatchesWithReachableFieldOwners(
             source,
@@ -332,7 +349,7 @@ public sealed partial class PdfDocument {
             residualMatches,
             inconclusiveMatches,
             verification);
-        return new PdfRedactionApplyResult(output, mutationPlan, evidence, outputReadOptions);
+        return new PdfRedactionApplyResult(output, mutationPlan, evidence, outputReadOptions) { ReadPages = options is null ? outputPages : null };
     }
 
     private static IReadOnlyList<PdfRedactionMatch> FindWidgetMatchesWithReachableFieldOwners(

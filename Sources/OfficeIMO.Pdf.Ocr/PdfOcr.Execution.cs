@@ -104,12 +104,9 @@ internal static partial class PdfOcr {
             PdfLogicalPage nativePage, IReadOnlyList<PdfSelectionQuad> nativeBounds) {
             try {
                 PreparedPage prepared = await PreparePageAsync(request, engine, options, workCancellation.Token, CountProviderFailure).ConfigureAwait(false);
-                if (prepared.HasGeometryTransform) {
-                    prepared.RecognitionWidth = request.Region!.Width; prepared.RecognitionHeight = request.Region.Height;
-                }
                 OcrResult recognized;
                 try {
-                    recognized = await RecognizeWithLifetimeAsync(engine, request, options, workCancellation.Token).ConfigureAwait(false);
+                    (recognized, request) = await RecognizePreparedAsync(request, prepared, engine, options, workCancellation.Token).ConfigureAwait(false);
                     Interlocked.Exchange(ref consecutiveFailures, 0);
                 } catch (Exception exception) {
                     CountProviderFailure(exception);

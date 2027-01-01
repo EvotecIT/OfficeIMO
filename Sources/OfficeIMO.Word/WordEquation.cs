@@ -238,7 +238,7 @@ namespace OfficeIMO.Word {
 
         internal static IReadOnlyList<WordEquationContentSegment> GetVisibleContentSegments(
             OfficeXmlNode container, IReadOnlyList<WordEquationOccurrence> occurrences,
-            Func<OfficeXmlNode, bool>? includeElement = null, bool includeDeletedRevisions = false, bool includeNoteMarks = false) {
+            Func<OfficeXmlNode, bool>? includeElement = null, bool includeDeletedRevisions = false, bool includeDrawnContent = false) {
             var segments = new List<WordEquationContentSegment>();
             var emittedEquations = new HashSet<WordEquation>();
             var emittedControlArtifacts = new HashSet<OfficeXmlNode>();
@@ -267,7 +267,15 @@ namespace OfficeIMO.Word {
                     (!includeDeletedRevisions && element.NamespaceId == W && element.LocalName is "del" or "moveFrom") ||
                     includeElement?.Invoke(element) == false) return;
                 if ((element.NamespaceId == W && element.LocalName is "hyperlink" or "r") || WordConverterNodes.IsInlineContentControl(element)) source = element;
-                if (WordConverterNodes.IsInlineContentControl(element) && HasSupportedSdtArtifact(element)) artifactControl = element;
+                if (WordConverterNodes.IsInlineContentControl(element) && HasSupportedSdtArtifact(element)) {
+                    artifactControl = element;
+                    // A view that draws the control also shows one that stores no text, such as a date with only its value.
+                    if (includeDrawnContent && !element.ContentDescendants(W, "t").Any() && !element.ContentDescendants(W, "sym").Any() &&
+                        !element.ContentDescendants(M, "oMath").Any() && emittedControlArtifacts.Add(element)) {
+                        AddSegment(WordEquationContentSegment.FromRunArtifact(element, element));
+                        return;
+                    }
+                }
 
                 WordEquation? equation = occurrences.Select(item => item.Equation)
                     .FirstOrDefault(item => item.IsBackingElement(element));
@@ -276,14 +284,20 @@ namespace OfficeIMO.Word {
                         AddSegment(WordEquationContentSegment.FromEquation(equation, source, element));
                     return;
                 }
-                if ((IsSupportedRunArtifactElement(element) || includeNoteMarks && element.NamespaceId == W && element.LocalName is "footnoteRef" or "endnoteRef") && source.Is(W, "r")) {
+                if ((IsSupportedRunArtifactElement(element) || includeDrawnContent && element.NamespaceId == W && element.LocalName is "footnoteRef" or "endnoteRef") && source.Is(W, "r")) {
                     // A VML text box's frame is the artifact; its story text stays readable for readers that only take text.
                     // It is read as the run's own text is, so revisions, tabs and hyphen controls come out the same.
                     string? boxText = element.NamespaceId == OfficeXmlNamespaces.Vml && element.Elements(OfficeXmlNamespaces.Vml, "textbox").Any()
-                        ? string.Concat(GetVisibleContentSegments(element, occurrences, includeElement, includeDeletedRevisions, includeNoteMarks)
+                        ? string.Concat(GetVisibleContentSegments(element, occurrences, includeElement, includeDeletedRevisions, includeDrawnContent)
                             .Select(segment => segment.Equation?.Text ?? segment.VisibleText))
                         : null;
                     AddSegment(WordEquationContentSegment.FromRunArtifact(source, element, string.IsNullOrEmpty(boxText) ? null : boxText));
+                    return;
+                }
+
+                if (includeDrawnContent && element.Is(W, "sym")) {
+                    if (artifactControl.IsNone) AddSegment(WordEquationContentSegment.FromRunArtifact(source, element));
+                    else if (emittedControlArtifacts.Add(artifactControl)) AddSegment(WordEquationContentSegment.FromRunArtifact(artifactControl, artifactControl));
                     return;
                 }
 

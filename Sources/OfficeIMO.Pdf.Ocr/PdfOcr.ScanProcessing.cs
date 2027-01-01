@@ -14,6 +14,7 @@ internal static partial class PdfOcr {
         internal double? RecognitionWidth { get; set; }
         internal double? RecognitionHeight { get; set; }
         internal OfficeScanProcessingReport? Report { get; set; }
+        internal int DetectedTurns { get; set; }
         internal List<string> Diagnostics { get; } = new List<string>();
         internal List<PdfOcrProviderDiagnostic> ProviderDiagnostics { get; } = new List<PdfOcrProviderDiagnostic>();
     }
@@ -67,7 +68,8 @@ internal static partial class PdfOcr {
                 }
             }
         }
-        if (options.ScanProcessing == null && detectedTurns == 0) return prepared;
+        prepared.DetectedTurns = detectedTurns;
+        if (options.ScanProcessing == null && (detectedTurns == 0 || StraightensScans(options))) return prepared;
         OfficeScanProcessingOptions scanOptions = options.ScanProcessing?.Clone() ?? new OfficeScanProcessingOptions {
             Deskew = false,
             NormalizeBackground = false,
@@ -117,6 +119,42 @@ internal static partial class PdfOcr {
             throw PdfReadLimit.Exceeded(nameof(options.MaxDiagnosticsPerPage), options.MaxDiagnosticsPerPage, prepared.Diagnostics.Count);
         EnsureCharacters(prepared.Diagnostics, options.MaxDiagnosticCharactersPerPage, nameof(options.MaxDiagnosticCharactersPerPage));
         return prepared;
+    }
+
+    private static bool StraightensScans(PdfOcrMergeOptions options) => options.StraightenScans && options.ScanProcessing == null && options.Perspective == null;
+
+    /// <summary>Recognizes a prepared page and records the geometry of the picture that the words were found in.</summary>
+    private static async Task<(OcrResult Result, OcrRequest Request)> RecognizePreparedAsync(OcrRequest request, PreparedPage prepared, OcrEngineExecution engine,
+        PdfOcrMergeOptions options, CancellationToken token) {
+        OcrResult result;
+        if (!StraightensScans(options)) {
+            result = await RecognizeWithLifetimeAsync(engine, request, options, token).ConfigureAwait(false);
+        } else {
+            var straightening = new OcrStraightening(engine, (call, cancellation) => RecognizeWithLifetimeAsync(engine, call, options, cancellation)) {
+                MinimumOrientationConfidence = options.MinOrientationConfidence,
+                MaximumPayloadBytes = options.MaxRenderedBytesPerPage
+            };
+            straightening.Limits.MaxPixels = Math.Min(straightening.Limits.MaxPixels, options.MaxPixelsPerPage);
+            OcrStraightenedResult straightened = await straightening.RecognizeAsync(request,
+                options.DetectOrientation ? prepared.DetectedTurns : null, token).ConfigureAwait(false);
+            result = straightened.Result;
+            if (straightened.Report is { } report) {
+                double pointsPerPixelX = request.Region!.Width / report.SourceWidth, pointsPerPixelY = request.Region.Height / report.SourceHeight;
+                prepared.Report = report;
+                prepared.PointsToSource = OfficeTransform.Scale(1D / pointsPerPixelX, 1D / pointsPerPixelY)
+                    .Then(report.ProcessedToSource).Then(OfficeTransform.Scale(pointsPerPixelX, pointsPerPixelY));
+                prepared.Diagnostics.Add("ocr-image-straightened: " + straightened.Describe());
+                request = straightened.Request;
+            }
+            if (straightened.ExceedsLimits) {
+                prepared.Diagnostics.Add("ocr-scan-limit: The page may still lean or be turned, because a pixel, memory or size limit kept it from being straightened further or read again.");
+            }
+        }
+        if (prepared.HasGeometryTransform) {
+            prepared.RecognitionWidth = request.Region!.Width;
+            prepared.RecognitionHeight = request.Region.Height;
+        }
+        return (result, request);
     }
 
     private static void SetPreparedPngPayload(OcrRequest request, byte[] payload) {

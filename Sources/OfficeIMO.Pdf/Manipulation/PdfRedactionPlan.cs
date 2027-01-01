@@ -115,11 +115,13 @@ public sealed partial class PdfRedactionPlan {
         IReadOnlyCollection<string> clearedFields,
         Dictionary<int, IReadOnlyList<PdfPageVisualPrimitive>> primitivesByPage,
         bool areaPagesOnly,
+        bool readsEveryText,
+        PdfRedactionReadPages? readPages,
         out IReadOnlyList<IReadOnlyList<PdfRedactionTextObjectScope>> reviewedTextObjectScopes,
         CancellationToken cancellationToken) {
         var captured = new IReadOnlyList<PdfRedactionTextObjectScope>[document.Pages.Count];
         string[] identities = CapturePageIdentities(document, reviewedAreas, reviewedTextObjectScopes: null, includeInteractiveContent: true,
-            clearedFields, captured, primitivesByPage, areaPagesOnly, cancellationToken);
+            clearedFields, captured, primitivesByPage, areaPagesOnly, readsEveryText, readPages, cancellationToken);
         reviewedTextObjectScopes = captured;
         return areaPagesOnly ? Array.Empty<string>() : identities;
     }
@@ -128,9 +130,10 @@ public sealed partial class PdfRedactionPlan {
         PdfReadDocument document,
         IReadOnlyList<PdfRedactionArea> reviewedAreas,
         IReadOnlyList<IReadOnlyList<PdfRedactionTextObjectScope>> reviewedTextObjectScopes,
-        IReadOnlyCollection<string>? clearedFields = null) {
+        IReadOnlyCollection<string>? clearedFields = null,
+        PdfRedactionReadPages? readPages = null) {
         Guard.NotNull(reviewedTextObjectScopes, nameof(reviewedTextObjectScopes));
-        return CapturePageIdentities(document, reviewedAreas, reviewedTextObjectScopes, includeInteractiveContent: true, clearedFields);
+        return CapturePageIdentities(document, reviewedAreas, reviewedTextObjectScopes, includeInteractiveContent: true, clearedFields, readPages: readPages);
     }
 
     // Used only between an already verified redaction and its sanitization rewrite. This compares
@@ -149,6 +152,8 @@ public sealed partial class PdfRedactionPlan {
         IReadOnlyList<PdfRedactionTextObjectScope>[]? capturedTextObjectScopes = null,
         Dictionary<int, IReadOnlyList<PdfPageVisualPrimitive>>? primitivesByPage = null,
         bool areaPagesOnly = false,
+        bool readsEveryText = false,
+        PdfRedactionReadPages? readPages = null,
         CancellationToken cancellationToken = default) {
         Guard.NotNull(document, nameof(document));
         Guard.NotNull(reviewedAreas, nameof(reviewedAreas));
@@ -158,7 +163,9 @@ public sealed partial class PdfRedactionPlan {
         var affectedFields = new HashSet<string>(reviewedAreas.Where(static area => area.SearchCriteria is not null)
             .SelectMany(static area => area.SearchCriteria!.AffectedFields).Concat(clearedFields ?? Array.Empty<string>()), StringComparer.Ordinal);
         HashSet<int> removedAnnotations = includeInteractiveContent ? FindRemovedAnnotations(document, reviewedAreas) : new HashSet<int>();
-        Func<PdfDictionary, string, bool> includeEntry = CreateIdentityEntryFilter(document, reviewedAreas, removedAnnotations);
+        Func<PdfDictionary, string, bool> includeEntry = CreateIdentityEntryFilter(document, reviewedAreas, removedAnnotations, out bool leavesOutMetadata);
+        // Then the identity of a page without an area does not depend on this redaction.
+        bool keepsOtherPages = includeInteractiveContent && affectedFields.Count == 0 && removedAnnotations.Count == 0 && !leavesOutMetadata;
         ILookup<int, PdfRedactionArea> areasByPage = reviewedAreas.ToLookup(static area => area.PageNumber);
         var capturedPrimitives = new IReadOnlyList<PdfPageVisualPrimitive>?[document.Pages.Count];
         string[] identities = PdfPageParallelReader.Read(document.Pages.Count,
@@ -171,9 +178,18 @@ public sealed partial class PdfRedactionPlan {
         string CapturePage(int i, CancellationToken cancellationToken) {
             if (areaPagesOnly && !areasByPage.Contains(i + 1)) {
                 if (capturedTextObjectScopes is not null) capturedTextObjectScopes[i] = Array.Empty<PdfRedactionTextObjectScope>();
+                // Text without a readable mapping blocks a redaction wherever it is.
+                if (readsEveryText) ReadText(document, i, readPages);
                 return string.Empty;
             }
             PdfReadPage page = document.Pages[i];
+            bool wholePage = keepsOtherPages && readPages is not null && !areasByPage.Contains(i + 1) &&
+                (reviewedTextObjectScopes is null || i >= reviewedTextObjectScopes.Count || reviewedTextObjectScopes[i].Count == 0) &&
+                PdfRedactionApplier.FindUnpaintedFormsHoldingSearch(document.Objects, page.PageDictionary, reviewedAreas, document.ReadOptions.Limits).Count == 0;
+            if (wholePage && readPages!.GetIdentity(i) is string known) {
+                if (capturedTextObjectScopes is not null) capturedTextObjectScopes[i] = Array.Empty<PdfRedactionTextObjectScope>();
+                return known;
+            }
             using PdfReadPage.DecodedContentReuseScope contentReuse = page.ReuseDecodedContent(shareOperations: document.CatalogDictionary?.Items.ContainsKey("StructTreeRoot") != true);
             PdfPageGeometry geometry = page.GetGeometry();
             int pageNumber = i + 1;
@@ -212,8 +228,17 @@ public sealed partial class PdfRedactionPlan {
                 identity,
                 document.CatalogDictionary?.Items.TryGetValue("OCProperties", out PdfObject? optionalContent) == true ? optionalContent : null,
                 document.Objects, includeEntry);
-            return ComputeIdentityHash(identity);
+            string hash = ComputeIdentityHash(identity);
+            if (wholePage) readPages!.AddIdentity(i, document.Pages.Count, hash);
+            return hash;
         }
+    }
+
+    // Text without a readable mapping throws.
+    private static void ReadText(PdfReadDocument document, int pageIndex, PdfRedactionReadPages? readPages) {
+        if (readPages?.HasReadableText(pageIndex) == true) return;
+        _ = GetIdentityTextSpans(document.Pages[pageIndex], Array.Empty<PdfRedactionArea>());
+        readPages?.AddReadableText(pageIndex, document.Pages.Count);
     }
 
     /// <summary>
@@ -224,14 +249,19 @@ public sealed partial class PdfRedactionPlan {
         PdfReadDocument document,
         IReadOnlyList<PdfRedactionArea> areas,
         Dictionary<int, IReadOnlyList<PdfPageVisualPrimitive>> primitivesByPage,
+        PdfRedactionReadPages? readPages,
         CancellationToken cancellationToken) {
         ILookup<int, PdfRedactionArea> areasByPage = areas.ToLookup(static area => area.PageNumber);
         IReadOnlyList<PdfPageVisualPrimitive>?[] captured = PdfPageParallelReader.Read<IReadOnlyList<PdfPageVisualPrimitive>?>(document.Pages.Count,
             PdfPageParallelReader.ResolveDegree(document.ReadOptions.MaxDegreeOfParallelism, document.Pages.Count), (index, token) => {
                 PdfReadPage page = document.Pages[index];
                 PdfRedactionArea[] pageAreas = areasByPage[index + 1].ToArray();
+                if (pageAreas.Length == 0) {
+                    ReadText(document, index, readPages);
+                    return null;
+                }
                 _ = GetIdentityTextSpans(page, pageAreas);
-                return pageAreas.Length > 0 ? page.GetIdentityVisualPrimitives(token) : null;
+                return page.GetIdentityVisualPrimitives(token);
             }, cancellationToken);
         for (int index = 0; index < captured.Length; index++) {
             if (captured[index] is IReadOnlyList<PdfPageVisualPrimitive> primitives) primitivesByPage.Add(index + 1, primitives);

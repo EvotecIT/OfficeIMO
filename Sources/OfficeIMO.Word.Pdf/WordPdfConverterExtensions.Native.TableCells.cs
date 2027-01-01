@@ -803,8 +803,19 @@ namespace OfficeIMO.Word.Pdf {
             NativeTableStyleDefaults tableStyleDefaults, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap,
             IReadOnlyList<WordTabStop> tabStops, ref int tabIndex, NativeNoteNumbering? notes, ISet<int> emittedNoteTokens,
             NativeOffGridRuns offGrid) {
+            var controls = new NativeEquationControlRuns(paragraph, nativeDefaults);
+            var inlineControls = new NativeInlineContentControlProjection(tableCell: true);
             foreach (WordEquationContentSegment segment in GetNativeVisibleEquationContentSegments(paragraph)) {
                 WordParagraph sourceRun = CreateNativeEquationSegmentRun(segment, paragraph);
+                if (controls.Find(segment, sourceRun) is { } segmentRuns) {
+                    foreach (WordParagraph run in segmentRuns) {
+                        offGrid.Next(target, run);
+                        if (inlineControls.TryCreateRuns(run, tableStyleDefaults, nativeDefaults, nativeFontMap, tabStops, ref tabIndex,
+                            out IReadOnlyList<PdfCore.PdfTextRun> controlRuns)) target.AddRange(controlRuns);
+                        else AddNativeCellRun(target, run, tableStyleDefaults, nativeDefaults, nativeFontMap, tabStops, ref tabIndex);
+                    }
+                    continue;
+                }
                 offGrid.Next(target, sourceRun);
                 if (segment.ArtifactNode().Exists && TryCreateNativeNoteMarker(segment.ArtifactNode(),
                     sourceRun, paragraph, notes, nativeDefaults, nativeFontMap, tableStyleDefaults.RunStyle,

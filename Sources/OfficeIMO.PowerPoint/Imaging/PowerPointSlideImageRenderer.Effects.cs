@@ -36,7 +36,7 @@ namespace OfficeIMO.PowerPoint {
             PowerPointShape source, double width, double height, double rotation, PowerPointShapePaintContext context, PowerPointDrawnPart drawn = PowerPointDrawnPart.All, OfficeDrawing? lines = null) {
             bool onlyBelow = drawn == PowerPointDrawnPart.EffectsBelow;
             if (effects.IsNone || effects.FirstChild.IsNone) {
-                target.AddDrawingForClippedRendering(body, 0D, 0D, null);
+                if (!onlyBelow) target.AddDrawingForClippedRendering(body, 0D, 0D, null);
                 return;
             }
 

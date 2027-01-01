@@ -368,6 +368,8 @@ public static partial class PdfPowerPointConverterExtensions {
         double sourceRotation = block.Spans.Count > 0 ? block.Spans[0].RotationDegrees : 0D;
         // PDF text angles are counterclockwise in y-up space; page and PowerPoint rotation are clockwise.
         double visualRotation = NormalizeRotation(page.RotationDegrees - sourceRotation);
+        // The matrix of a quarter turn is often rounded.
+        if (Math.Abs(visualRotation - Math.Round(visualRotation / 90D) * 90D) < 0.1D) visualRotation = NormalizeRotation(Math.Round(visualRotation / 90D) * 90D);
         if (Math.Abs(visualRotation - 90D) < 0.01D || Math.Abs(visualRotation - 270D) < 0.01D) {
             bounds = bounds.SwapDimensionsAroundCenter();
         }
@@ -386,7 +388,7 @@ public static partial class PdfPowerPointConverterExtensions {
         textBox.StrokeOpacity = 0D;
         double typographyScale = GetEditableTypographyScale(page, placement.Scale);
         if (!text.Partial && PdfCore.PdfLogicalInlineText.Segment(new[] { block }, page.Links, keepsApart: links.DrawnLinesDiffer, getRuns: links.GetRuns) is { Count: > 0 } segments) {
-            WriteSegments(textBox.Paragraphs[0], segments, block.FontSize, typographyScale, links, new[] { block });
+            WriteSegments(textBox.Paragraphs[0], RestoreSpaces(block, segments), block.FontSize, typographyScale, links, new[] { block });
         } else ApplyEditableTextRuns(textBox, block, typographyScale, links, cancellationToken, text.Partial ? page : null);
         if (text.IsRoot) textBox.Paragraphs[0].Alignment = OfficeAlignment.Right;
         if (Math.Abs(visualRotation) > 0.01D) {

@@ -57,9 +57,10 @@ internal static class OfficeArtPaintWriter {
         if (stops.Count is < 2 or > ushort.MaxValue || !TryGetOpacityRamp(stops, out byte first, out byte last)) return false;
         properties.Add(0x0180, scaled ? ScaledLinearFill : LinearFill);
         properties.Add(0x0181, PackColor(stops[0].Color));
-        properties.Add(0x0182, PackOpacity(first));
+        // With a list of colors, the two opacities change places.
+        properties.Add(0x0182, PackOpacity(last));
         properties.Add(0x0183, PackColor(stops[stops.Count - 1].Color));
-        properties.Add(0x0184, PackOpacity(last));
+        properties.Add(0x0184, PackOpacity(first));
         properties.AddFixedPoint(0x018B, ToOfficeArtAngle(angleDegrees));
         properties.Add(0x018C, 0U);
         properties.AddData(0x0197, CreateStops(stops));
@@ -120,6 +121,10 @@ internal static class OfficeArtPaintWriter {
 
     internal static string? DashName(uint? dashing) => dashing is uint value && value < Dashes.Length ? Dashes[value] : null;
 
+    /// <summary>The number of a compound line name, or null for one the format doesn't have.</summary>
+    internal static uint? CompoundNumber(string? name) => NumberOf(Compounds, name);
+
+    /// <summary>The name of a compound line, or null for a number the format doesn't define.</summary>
     internal static string? CompoundName(uint? style) => style is uint value && value < Compounds.Length ? Compounds[value] : null;
 
     internal static string? LineEndName(uint? type) => type is uint value && value < LineEnds.Length ? LineEnds[value] : null;

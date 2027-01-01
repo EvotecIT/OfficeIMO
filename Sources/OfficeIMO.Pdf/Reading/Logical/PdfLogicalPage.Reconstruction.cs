@@ -223,6 +223,10 @@ public sealed partial class PdfLogicalPage {
         if (annotations.Exists(static annotation => annotation.IsTextMarkup)) logicalPage._markupTextSource = page;
         logicalPage._omittedArtifactTextSource = deferredCancellationToken =>
             page.GetOmittedArtifactTextSpans(deferredCancellationToken, recoverDecodableText);
+        if (textDecodingDiagnostics.Count > 0) logicalPage._unmappedTextSource = deferredCancellationToken => new HashSet<double>(
+            page.GetTextSpans(deferredCancellationToken, recoverDecodableText ? static (_, _) => { } : null)
+                .Where(static span => span.IsVisible && span.DecodingEvidence.FailureCode != null && span.PartlyMappedText == null)
+                .Select(static span => span.PaintOrder));
         logicalPage._vectorFiguresSource = includeImages
             ? figureCancellationToken => logicalPage.GetUnrepresentedVectorPrimitiveCount(figureCancellationToken) >= 6
                 ? PdfLogicalVectorFigureAnalysis.Detect(page, textBlocks, tables, imagePlacements, figureCancellationToken)

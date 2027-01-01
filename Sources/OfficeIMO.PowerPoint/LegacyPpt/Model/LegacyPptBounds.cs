@@ -20,5 +20,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Model {
 
         /// <summary>Gets the height.</summary>
         public int Height { get; }
+
+        /// <summary>
+        /// Converts between the frame of a shape and its stored anchor, which has the width and height exchanged when the shape
+        /// is turned by about a quarter turn. The conversion is its own inverse.
+        /// </summary>
+        internal LegacyPptBounds ExchangeSides(bool isQuarterTurned) => isQuarterTurned
+            ? new LegacyPptBounds(Left + (Width - Height) / 2, Top + (Height - Width) / 2, Height, Width) : this;
     }
 }

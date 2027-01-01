@@ -131,7 +131,8 @@ public sealed class PdfLogicalTextBlock : IPdfLogicalElement {
         }
 
         if (runs.Count == 0) {
-            return new[] { new PdfLogicalTextRun(text, sourceSpan: null) };
+            // A line can also be a part of its only span, which sets words apart with spaces.
+            return new[] { new PdfLogicalTextRun(text, spans.Count == 1 && spans[0].Text.Contains(text) ? spans[0] : null) };
         }
 
         if (cursor < text.Length) {
@@ -520,6 +521,9 @@ public sealed class PdfLogicalParagraph {
 
     /// <summary>The tagged paragraph of the PDF that the lines belong to, when the tags name one.</summary>
     internal int? TaggedParagraph { get; set; }
+
+    /// <summary>The paragraph is a note at the foot of the page, outside the text that runs on over the page.</summary>
+    internal bool IsFootnote => Lines.Count > 0 && Lines[0].Kind == PdfLogicalElementKind.Footnote;
 
     internal static PdfLogicalParagraph From(int pageNumber, PdfStructuredParagraph paragraph, IReadOnlyList<PdfLogicalTextBlock> lines) {
         return new PdfLogicalParagraph(
