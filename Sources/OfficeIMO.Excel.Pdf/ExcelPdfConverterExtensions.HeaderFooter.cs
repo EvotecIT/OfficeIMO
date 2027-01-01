@@ -605,13 +605,27 @@ namespace OfficeIMO.Excel.Pdf {
             bool header, double scale, ExcelPdfExportOptions options) {
             double defaultSize = GetDefaultLineSize(header, options);
 
-            double Extent(IEnumerable<HeaderFooterRun> runs) => runs.Where(run => !string.IsNullOrWhiteSpace(run.Text)).Select(run => {
-                HeaderFooterTextStyle style = WithBodyFont(run.Style, options);
+            double RunExtent(HeaderFooterTextStyle runStyle) {
+                HeaderFooterTextStyle style = WithBodyFont(runStyle, options);
                 (double ascent, double descent) = ExcelDefaultCellSizes.GetLineOutline(style.FontFamilyName ?? options.WorkbookFontFamily);
                 return (header ? ascent : descent) * (style.FontSize ?? defaultSize) * scale;
-            }).DefaultIfEmpty(0D).Max();
+            }
 
-            double tallest = new[] { zones, firstZones, evenZones }.Where(HasAnyText).Select(item => Extent(item!.Runs)).DefaultIfEmpty(0D).Max();
+            // The baseline of a section is the one of its first line, so larger text further down does not move header text.
+            double Extent(IReadOnlyList<HeaderFooterRun> runs) {
+                double extent = 0D;
+                foreach (HeaderFooterRun run in runs) {
+                    int lineEnd = header ? run.Text.IndexOfAny(new[] { '\r', '\n' }) : -1;
+                    string text = lineEnd < 0 ? run.Text : run.Text.Substring(0, lineEnd);
+                    if (!string.IsNullOrWhiteSpace(text)) extent = Math.Max(extent, RunExtent(run.Style));
+                    if (lineEnd >= 0) return extent > 0D ? extent : RunExtent(run.Style);
+                }
+
+                return extent;
+            }
+
+            double tallest = new[] { zones, firstZones, evenZones }.Where(HasAnyText)
+                .SelectMany(item => new[] { Extent(item!.Left), Extent(item.Center), Extent(item.Right) }).DefaultIfEmpty(0D).Max();
             if (tallest <= 0D) tallest = (header ? 0.95D : 0.27D) * (options.RunningLineFontSize ?? defaultSize) * scale;
 
             IReadOnlyList<HeaderFooterRun> Place(IReadOnlyList<HeaderFooterRun> runs) {

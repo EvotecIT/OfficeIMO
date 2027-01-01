@@ -340,6 +340,26 @@ public partial class Excel {
         Assert.InRange(words["Low"].StartBaseLine.Y - 21.6D - 2.45D - side * 0.275D, -0.1D, 0.1D);
     }
 
+    // Header text starts at the same height in all sections, so only the size of a section's first line counts.
+    [Theory]
+    [InlineData("&11First\n&24Second", false)]
+    [InlineData("&24First\n&11Second", true)]
+    public void SaveAsPdf_ExcelWorkbook_PlacesAHeaderByItsFirstLine(string left, bool firstIsLarger) {
+        using ExcelDocument document = ExcelDocument.Create(new ExcelCreateOptions { FirstSheetName = "Sizes" });
+        ExcelSheet sheet = document.Sheets[0];
+        sheet.Cell(1, 1).Value("Body");
+        sheet.PageSetup.Header.Left.Text = left;
+        sheet.PageSetup.Header.Right.Text = "&11Right";
+
+        using PdfPigDocument pdf = PdfPigDocument.Open(new MemoryStream(document.ToPdf().ToBytes()));
+
+        var page = pdf.GetPage(1);
+        var fromMargin = page.GetWords().ToDictionary(word => word.Text, word => page.Height - 0.3D * 72D - word.Letters[0].StartBaseLine.Y);
+        Assert.InRange(fromMargin["Right"], 9D, 13D);
+        if (firstIsLarger) Assert.InRange(fromMargin["First"] - fromMargin["Right"], 10D, 15D);
+        else Assert.Equal(fromMargin["Right"], fromMargin["First"], 1);
+    }
+
     // Excel prints a wide and a narrow area of a sheet, and their headers, at the scale the wide one needs to fit. That was
     // measured for areas that are too wide; areas that are too high follow the same rule.
     [Theory]
