@@ -70,10 +70,8 @@ namespace OfficeIMO.Word.Pdf {
 
         private static void ApplyNativeColumnWidths(WordTable table, TableLayout layout, PdfCore.PdfTableStyle style, double? contentWidth) {
             ApplyNativeAbsoluteNoWrapMinimums(layout, style);
-            if (style.AutoFitColumns && layout.StoredGridWidths != null && style.CellSpacing.ToPoints() <= 0D) {
+            if (style.AutoFitColumns && layout.StoredGridWidths != null && style.CellSpacing.ToPoints() <= 0D)
                 style.StoredColumnWidths = layout.StoredGridWidths.Select(width => (double)width).ToList();
-                style.StoredColumnWidthsAreFinal = layout.StoredWidthsAreFinal;
-            }
             if (style.AutoFitColumns) {
                 style.AutoFitCellPreferredWidthPoints =
                     EnumerateNativeTableCellPositions(layout)
@@ -104,7 +102,7 @@ namespace OfficeIMO.Word.Pdf {
                 }
                 if (layout.ColumnWidths.Length > 0 &&
                     layout.ColumnWidths.All(width => width > 0) &&
-                    (!IsNativeTableAutoFitToContents(table.PropertiesNode()) || HasNativeTableCellWidthPreferences(layout)) &&
+                    (!IsNativeTableAutoFitToContents(table) || HasNativeTableCellWidthPreferences(layout)) &&
                     layout.ColumnWidths.Skip(1).Any(width => Math.Abs(width - layout.ColumnWidths[0]) > 0.01F)) {
                     style.ColumnWidthWeights = layout.ColumnWidths.Select(width => (double)width).ToList();
                 }
@@ -183,10 +181,24 @@ namespace OfficeIMO.Word.Pdf {
             style.ColumnMinWidths = (mergedMinimums) is { } lengths10908 ? System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(lengths10908, static length => length.HasValue ? (global::OfficeIMO.OfficeLength?)global::OfficeIMO.OfficeLength.Points(length.Value) : null)) : null;
         }
 
-        private static List<double?>? CreateNativeColumnWidthFractions(TableLayout layout) {
+        private static List<double?>? CreateNativeColumnWidthFractions(TableLayout layout, bool hasFixedColumns) {
             int columnCount = GetNativeTableColumnCount(layout);
             if (columnCount == 0) {
                 return null;
+            }
+
+            if (hasFixedColumns) {
+                // Fixed columns settle from left to right for percentages as well. An edge that asks for nothing beyond
+                // the columns before it keeps a share too small to see.
+                const float scale = 1000F, smallestShare = .00001F;
+                var cells = new List<TableLayoutCache.FixedCellWidth>();
+                foreach (var cell in EnumerateNativeTableCells(layout))
+                    if (GetNativeTableCellPreferredWidthPercent(cell.Cell) is { } share)
+                        cells.Add(new TableLayoutCache.FixedCellWidth(cell.Column, cell.ColumnSpan, (float)share * scale, IsAuthored: true));
+                    else break;
+                if (cells.Count > 0 && cells.Count == EnumerateNativeTableCells(layout).Count())
+                    return TableLayoutCache.ResolveFixedColumns(cells, new float[columnCount])
+                        .Select(width => (double?)Math.Max(smallestShare, width / scale)).ToList();
             }
 
             var weights = new double[columnCount];
@@ -244,10 +256,10 @@ namespace OfficeIMO.Word.Pdf {
 
         private static void ApplyNativeTableLayoutOptions(WordTable table, TableLayout layout, PdfCore.PdfTableStyle style, double? contentWidth, NativeTableStyleDefaults tableStyleDefaults) {
             OfficeXmlNode properties = table.PropertiesNode();
-            if (ShouldUseNativeAutoFitTableLayout(properties, tableStyleDefaults)) {
+            if (ShouldUseNativeAutoFitTableLayout(table, tableStyleDefaults)) {
                 style.AutoFitColumns = true;
             }
-            if (style.AutoFitColumns || !layout.StoredWidthsAreFinal) style.ImportedColumnWidthFractions = CreateNativeColumnWidthFractions(layout);
+            style.ImportedColumnWidthFractions = CreateNativeColumnWidthFractions(layout, hasFixedColumns: !style.AutoFitColumns);
 
             double? cellSpacing = GetNativeTableCellSpacing(properties.WChild("tblCellSpacing")) ?? tableStyleDefaults.CellSpacing;
             if (cellSpacing.HasValue) {
@@ -263,7 +275,7 @@ namespace OfficeIMO.Word.Pdf {
                 // beyond the page text area, including after indentation.
                 style.AllowWidthBeyondFrame = true;
             } else {
-                preferredWidth ??= GetNativeAutoFitGridPreferredWidth(properties, layout, contentWidth, style.CellSpacing.ToPoints());
+                preferredWidth ??= GetNativeAutoFitGridPreferredWidth(table, layout, contentWidth, style.CellSpacing.ToPoints());
                 if (preferredWidth.HasValue) {
                     // An automatic table's preferred width can grow to fit an
                     // unbreakable cell; it is not a clipping boundary.
@@ -292,7 +304,7 @@ namespace OfficeIMO.Word.Pdf {
                 }
             }
 
-            if (style.AutoFitColumns && IsNativeTableAutoFitToContents(properties)) {
+            if (style.AutoFitColumns && IsNativeTableAutoFitToContents(table)) {
                 // A valid automatic grid can contain only zero/automatic widths.
                 // Its physical content minimum still determines the table frame.
                 style.AutoFitWidthUsesContentMinimum = true;
@@ -343,8 +355,8 @@ namespace OfficeIMO.Word.Pdf {
             return result;
         }
 
-        private static double? GetNativeAutoFitGridPreferredWidth(OfficeXmlNode properties, TableLayout layout, double? contentWidth, double cellSpacing) {
-            if (!IsNativeTableAutoFitToContents(properties) ||
+        private static double? GetNativeAutoFitGridPreferredWidth(WordTable table, TableLayout layout, double? contentWidth, double cellSpacing) {
+            if (!IsNativeTableAutoFitToContents(table) ||
                 layout.ColumnWidths.Length == 0 ||
                 !layout.ColumnWidths.All(width => width > 0F) ||
                 !HasNativeTableCellWidthPreferences(layout)) {
@@ -367,8 +379,9 @@ namespace OfficeIMO.Word.Pdf {
                 WordTableWidthNative.HasAbsoluteCellPreference(cell.Cell) ||
                 GetNativeTableCellPreferredWidthPercent(cell.Cell).HasValue);
 
-        private static bool ShouldUseNativeAutoFitTableLayout(OfficeXmlNode properties, NativeTableStyleDefaults tableStyleDefaults) {
-            string? effectiveLayout = properties.WChild("tblLayout").WAttr("type") ?? tableStyleDefaults.Layout;
+        private static bool ShouldUseNativeAutoFitTableLayout(WordTable table, NativeTableStyleDefaults tableStyleDefaults) {
+            if (HasNativeFixedColumns(table)) return false;
+            string? effectiveLayout = table.PropertiesNode().WChild("tblLayout").WAttr("type") ?? tableStyleDefaults.Layout;
             if (effectiveLayout == "fixed") {
                 return false;
             }
@@ -381,12 +394,8 @@ namespace OfficeIMO.Word.Pdf {
             return true;
         }
 
-        private static bool IsNativeTableAutoFitToContents(OfficeXmlNode properties) =>
-            IsNativeTableAutoFitLayout(properties) &&
-            ResolveNativeTablePreferredWidthType(properties.WChild("tblW")) == "auto";
-
-        private static bool IsNativeTableAutoFitLayout(OfficeXmlNode properties) =>
-            properties.WChild("tblLayout").WAttr("type") != "fixed";
+        private static bool IsNativeTableAutoFitToContents(WordTable table) =>
+            !HasNativeFixedColumns(table) && ResolveNativeTablePreferredWidthType(table.PropertiesNode().WChild("tblW")) == "auto";
 
         /// <summary>Resolves omitted defaults and Word's zero, nil and percentage preferred-width rules.</summary>
         private static string? ResolveNativeTablePreferredWidthType(OfficeXmlNode width) =>

@@ -17,8 +17,9 @@ public static partial class WordPdfConverterExtensions {
         double? percent = GetNativeTablePreferredWidthPercent(sourceWidth);
         if (!percent.HasValue) return;
 
-        var (leftBorder, rightBorder) = GetNativeTableOuterBorderInsets(layout, style);
         bool legacyFrame = UsesNativeLegacyTableFrame(table, layout, style, defaults);
+        // Before Word 2013 layout the frame takes in the outer cell margins and nothing for the borders.
+        var (leftBorder, rightBorder) = legacyFrame ? default : GetNativeTableOuterBorderInsets(layout, style);
         double referenceWidth = contentWidth.Value - leftBorder - rightBorder +
             GetNativeLegacyFrameMargins(table, layout, style, defaults);
 

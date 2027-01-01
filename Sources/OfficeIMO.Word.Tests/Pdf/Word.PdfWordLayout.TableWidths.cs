@@ -1,0 +1,193 @@
+using OfficeIMO.Pdf;
+using OfficeIMO.Word;
+using OfficeIMO.Word.Pdf;
+using Xunit;
+using PdfLetter = UglyToad.PdfPig.Content.Letter;
+using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
+
+namespace OfficeIMO.Tests;
+
+public partial class Word {
+    private const string FixedColumns = "<w:tblLayout w:type=\"fixed\"/>";
+
+    private static string WidthTable(string width, string layout, int[] grid, string rows, string gridChange = "") =>
+        "<w:tbl><w:tblPr><w:tblW " + width + "/>" + layout + "</w:tblPr><w:tblGrid>" +
+        string.Concat(grid.Select(column => "<w:gridCol w:w=\"" + column + "\"/>")) + gridChange + "</w:tblGrid>" + rows + "</w:tbl><w:p/>";
+
+    private static string WidthCell(string width, string text) =>
+        "<w:tc><w:tcPr><w:tcW " + width + "/></w:tcPr><w:p><w:r><w:t>" + text + "</w:t></w:r></w:p></w:tc>";
+
+    private static string WidthRow(string properties, int[] widths, string texts, string type = "dxa") =>
+        "<w:tr>" + (properties.Length > 0 ? "<w:trPr>" + properties + "</w:trPr>" : "") +
+        string.Concat(widths.Select((width, cell) => WidthCell("w:w=\"" + width + "\" w:type=\"" + type + "\"", texts[cell].ToString()))) + "</w:tr>";
+
+    private static IReadOnlyList<PdfLetter> WidthLetters(string body) {
+        using WordDocument document = LoadReviewMarkupDocument(body);
+        using PdfDocument export = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false });
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(export.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        return pdf.GetPage(1).Letters.ToArray();
+    }
+
+    /// <summary>The distances in points between the starts of the cells that hold these letters.</summary>
+    private static double[] WidthSteps(string body, string letters) {
+        IReadOnlyList<PdfLetter> found = WidthLetters(body);
+        double[] starts = letters.Select(name => Assert.Single(found, letter => letter.Value == name.ToString()).StartBaseLine.X).ToArray();
+        return starts.Skip(1).Select((start, index) => start - starts[index]).ToArray();
+    }
+
+    private static void AssertWidthSteps(double[] expected, double[] actual) {
+        Assert.Equal(expected.Length, actual.Length);
+        for (int index = 0; index < expected.Length; index++) Assert.Equal(expected[index], actual[index], 0.5D);
+    }
+
+    // The stored grid has no say in an automatic table, and neither do the cells' widths give way to it in a fixed one,
+    // whether or not a change of the columns is tracked.
+    [Theory]
+    [InlineData("", "")]
+    [InlineData("", "<w:tblPrChange w:id=\"1\" w:author=\"A\"><w:tblPr><w:tblW w:w=\"8000\" w:type=\"dxa\"/></w:tblPr></w:tblPrChange>")]
+    [InlineData(FixedColumns, "")]
+    public void SaveAsPdf_TrackedColumnsAreLaidOutFromTheCells(string layout, string change) {
+        AssertWidthSteps(new[] { 100D }, WidthSteps(WidthTable("w:w=\"0\" w:type=\"auto\"", layout + change, new[] { 3500, 2000 },
+            WidthRow("", new[] { 2000, 2000 }, "LR"),
+            "<w:tblGridChange w:id=\"2\"><w:tblGrid><w:gridCol w:w=\"2000\"/><w:gridCol w:w=\"4000\"/></w:tblGrid></w:tblGridChange>"), "LR"));
+    }
+
+    // When a tracked change made the columns of a table automatic, rows with a change of their own keep the widths of
+    // their cells, so a long word breaks there. The other rows already fit their content.
+    [Theory]
+    [InlineData("<w:trPrChange w:id=\"2\" w:author=\"A\"><w:trPr/></w:trPrChange>", true)]
+    [InlineData("<w:ins w:id=\"2\" w:author=\"A\"/>", false)]
+    [InlineData("", false)]
+    public void SaveAsPdf_ChangedRowsOfAFormerlyFixedTableKeepTheWidthsOfTheirCells(string rowProperties, bool keeps) {
+        string row = WidthRow(rowProperties, new[] { 2000, 2000 }, "LR").Replace(">L<", ">L" + new string('n', 30) + "<");
+        double step = Assert.Single(WidthSteps(WidthTable("w:w=\"0\" w:type=\"auto\"",
+            "<w:tblPrChange w:id=\"1\" w:author=\"A\"><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/>" + FixedColumns + "</w:tblPr></w:tblPrChange>",
+            new[] { 2000, 2000 }, row), "LR"));
+        if (keeps) Assert.Equal(100D, step, 0.5D);
+        else Assert.InRange(step, 150D, 300D);
+    }
+
+    // Percentages that come to more than the whole table are used up in column order. The last column keeps its margins
+    // and a point of text, and the others give up equal parts for it.
+    [Theory]
+    [InlineData(3000, 3000, 1000, 234.2D, 154.1D)]
+    [InlineData(5000, 5000, 5000, 376.5D, 11.8D)]
+    public void SaveAsPdf_ColumnPercentagesBeyondTheTableAreUsedUpInOrder(int first, int second, int third, double firstStep, double secondStep) {
+        AssertWidthSteps(new[] { firstStep, secondStep }, WidthSteps(WidthTable("w:w=\"8000\" w:type=\"dxa\"", FixedColumns, new[] { 1000, 2000, 3000 },
+            WidthRow("", new[] { first, second, third }, "ABC", "pct")), "ABC"));
+    }
+
+    // Percentages of fixed columns settle from left to right too: a merged cell adds only what it asks for beyond the columns
+    // before its last one. A column that ends up with nothing holds no text of the rows that leave it out.
+    [Theory]
+    [InlineData(3648, 126.4D)]
+    [InlineData(2000, 126.4D)]
+    public void SaveAsPdf_MergedPercentagesOfAFixedTableSettleFromLeftToRight(int second, double firstStep) {
+        string merged = WidthRow("", new[] { 1352, 3648 }, "AB", "pct").Replace("\"3648\" w:type=\"pct\"/>", "\"3648\" w:type=\"pct\"/><w:gridSpan w:val=\"2\"/>");
+        string table = WidthTable("w:w=\"5000\" w:type=\"pct\"", FixedColumns, new[] { 800, 800, 800 },
+            merged + WidthRow("<w:gridAfter w:val=\"1\"/>", new[] { 1352, second }, "CD", "pct"));
+        AssertWidthSteps(new[] { firstStep }, WidthSteps(table, "AB"));
+        AssertWidthSteps(new[] { firstStep }, WidthSteps(table, "CD"));
+    }
+
+    // Cells of a fixed table that ask for too much shrink by what they have beyond their margins and a point of text. Growing widens the whole cells.
+    [Theory]
+    [InlineData(6000, 39.5D, 112.1D)]
+    [InlineData(9000, 56.3D, 168.7D)]
+    public void SaveAsPdf_FixedColumnsKeepTheirMarginsWhenTheyShrink(int width, double firstStep, double secondStep) {
+        AssertWidthSteps(new[] { firstStep, secondStep }, WidthSteps(WidthTable("w:w=\"" + width + "\" w:type=\"dxa\"", FixedColumns, new[] { 800, 800, 800 },
+            WidthRow("", new[] { 1000, 3000, 4000 }, "ABC")), "ABC"));
+    }
+
+    // Columns that every row leaves out do not exist. Ones that a cell of another row uses take the width left out like that of a cell.
+    [Fact]
+    public void SaveAsPdf_ColumnsThatAllRowsLeaveOutTakeNoRoom() {
+        int[] widths = { 1000, 3000, 4000 };
+        string after = "<w:gridAfter w:val=\"1\"/><w:wAfter w:w=\"3000\" w:type=\"dxa\"/>", before = "<w:gridBefore w:val=\"1\"/><w:wBefore w:w=\"1500\" w:type=\"dxa\"/>";
+        string Table(string rows) => WidthTable("w:w=\"8000\" w:type=\"dxa\"", FixedColumns, new[] { 800, 800, 800, 800 }, rows);
+
+        AssertWidthSteps(new[] { 50D, 150D }, WidthSteps(Table(WidthRow(after, widths, "ABC")), "ABC"));
+        AssertWidthSteps(new[] { 50D, 150D }, WidthSteps(Table(WidthRow(before, widths, "ABC")), "ABC"));
+        Assert.Equal(WidthLetters(Table(WidthRow("", widths, "ABC")))[0].StartBaseLine.X, WidthLetters(Table(WidthRow(before, widths, "ABC")))[0].StartBaseLine.X, 1);
+        AssertWidthSteps(new[] { 64D, 43.3D, 125.8D }, WidthSteps(Table(
+            WidthRow("", new[] { 500, 1000, 3000, 4000 }, "ABCD") + WidthRow(before, widths, "xyz")), "ABCD"));
+    }
+
+    // The column edges of a fixed table settle from left to right, each at the widest cell that ends there. An edge that
+    // only merged cells have takes what they ask for beyond the columns before it.
+    [Fact]
+    public void SaveAsPdf_MergedCellsOfAFixedTablePlaceTheirOwnEdges() {
+        string Merged(string row) => row.Replace(" w:type=\"dxa\"/></w:tcPr>", " w:type=\"dxa\"/><w:gridSpan w:val=\"2\"/></w:tcPr>");
+        string first = WidthRow("", new[] { 1000, 3000, 1000 }, "ABC").Replace("3000\" w:type=\"dxa\"/>", "3000\" w:type=\"dxa\"/><w:gridSpan w:val=\"2\"/>");
+        string table = WidthTable("w:w=\"0\" w:type=\"auto\"", FixedColumns, new[] { 800, 800, 800, 800 }, first + Merged(WidthRow("", new[] { 1200, 5000 }, "DE")));
+        AssertWidthSteps(new[] { 50D, 150D }, WidthSteps(table, "ABC"));
+        AssertWidthSteps(new[] { 60D }, WidthSteps(table, "DE"));
+    }
+
+    // Fixed tables that follow each other directly settle their edges together where their stored grids meet, and the first
+    // one's width holds for all. Another style, or a paragraph between them, keeps them apart.
+    [Theory]
+    [InlineData("", "", 0, 150D, 150D)]
+    [InlineData("", "", 8000, 160D, 160D)]
+    [InlineData("<w:tblStyle w:val=\"Other\"/>", "", 0, 100D, 150D)]
+    [InlineData("", "<w:p/>", 0, 100D, 150D)]
+    public void SaveAsPdf_FixedTablesInARowShareTheirColumns(string style, string between, int width, double firstStep, double secondStep) {
+        string First(int total) => WidthTable("w:w=\"" + total + "\" w:type=\"" + (total > 0 ? "dxa" : "auto") + "\"", FixedColumns, new[] { 700, 700 }, WidthRow("", new[] { 2000, 3000 }, "AB"));
+        string second = WidthTable("w:w=\"0\" w:type=\"auto\"", FixedColumns, new[] { 700, 700, 700 }, WidthRow("", new[] { 3000, 1500, 1500 }, "CDE"))
+            .Replace("<w:tblPr>", "<w:tblPr>" + style);
+        string body = First(width).Replace("</w:tbl><w:p/>", "</w:tbl>") + between + second;
+        AssertWidthSteps(new[] { firstStep }, WidthSteps(body, "AB"));
+        AssertWidthSteps(new[] { secondStep }, WidthSteps(body, "CD"));
+    }
+
+    // Word lays nothing out further than 22 inches from the start of the text. The column that crosses that edge gets what is left.
+    [Fact]
+    public void SaveAsPdf_FixedColumnsEndAtTheWidestPage() {
+        AssertWidthSteps(new[] { 1000D, 572.2D }, WidthSteps(WidthTable("w:w=\"0\" w:type=\"auto\"", FixedColumns, new[] { 800, 800, 800 },
+            WidthRow("", new[] { 20000, 15000, 2000 }, "ABC")), "ABC"));
+    }
+
+    // Long words widen an automatic table up to the end of the text. A table whose own width already passes it grows without that limit.
+    [Theory]
+    [InlineData(9360, 0, false)]
+    [InlineData(9400, 0, true)]
+    [InlineData(9360, 300, true)]
+    [InlineData(9700, -400, false)]
+    public void SaveAsPdf_AutomaticTablePastTheTextGrowsWithItsWords(int width, int indent, bool grows) {
+        string word = new string('m', 30);
+        IReadOnlyList<PdfLetter> letters = WidthLetters(WidthTable("w:w=\"" + width + "\" w:type=\"dxa\"", "<w:tblInd w:w=\"" + indent + "\" w:type=\"dxa\"/>",
+            new[] { 4000, 4000 }, WidthRow("", new[] { 4000, 4000 }, "AB").Replace(">A<", ">A" + word + "<").Replace(">B<", ">B" + word + "<")));
+        int lines = letters.Where(letter => letter.Value == "m").Select(letter => Math.Round(letter.StartBaseLine.Y)).Distinct().Count();
+        Assert.Equal(grows, lines == 1);
+    }
+
+    // Before Word 2013 layout, a table with a percentage width hangs its first cell margin out of the text and takes that room
+    // from both outer margins, whatever its borders are.
+    [Theory]
+    [InlineData(4)]
+    [InlineData(48)]
+    public void SaveAsPdf_OlderPercentageTableHangsItsMarginsOutOfTheText(int border) {
+        const string frame = "<w:tblInd w:w=\"0\" w:type=\"dxa\"/><w:tblCellMar><w:left w:w=\"108\" w:type=\"dxa\"/><w:right w:w=\"108\" w:type=\"dxa\"/></w:tblCellMar>";
+        string borders = "<w:tblBorders>" + string.Concat(new[] { "top", "left", "bottom", "right", "insideH", "insideV" }.Select(side => "<w:" + side + " w:val=\"single\" w:sz=\"" + border + "\"/>")) + "</w:tblBorders>";
+        PdfPigDocument Render(string spacing) => RenderTextFlow(WidthTable("w:w=\"5000\" w:type=\"pct\"", spacing + borders + FixedColumns + frame, new[] { 800, 800 },
+            WidthRow("", new[] { 2500, 2500 }, "AB", "pct")), "", compatibilityMode: 14);
+        using PdfPigDocument pdf = Render("");
+        Assert.Equal(72D, TextFlowWord(pdf, "A").X, 1D);
+        Assert.Equal((9026D + 2D * 108D) / 40D, TextFlowWord(pdf, "B").X - TextFlowWord(pdf, "A").X, 0.5D);
+        // Zero cell spacing gives every cell borders of its own but leaves the text at the margin, give or take half a border.
+        using PdfPigDocument spaced = Render("<w:tblCellSpacing w:w=\"0\" w:type=\"dxa\"/>");
+        Assert.InRange(TextFlowWord(spaced, "A").X, 72D - border / 16D - 1D, 73D);
+    }
+
+    // While formatting changes are shown, a cell whose text direction was removed still shows its text turned.
+    [Theory]
+    [InlineData("", true)]
+    [InlineData("<w:textDirection w:val=\"lrTb\"/>", false)]
+    public void SaveAsPdf_RemovedTextDirectionStaysVisibleWhileTheChangeIsTracked(string direction, bool turned) {
+        string cell = WidthCell("w:w=\"2000\" w:type=\"dxa\"", "T").Replace("</w:tcPr>", direction +
+            "<w:tcPrChange w:id=\"1\" w:author=\"A\"><w:tcPr><w:tcW w:w=\"2000\" w:type=\"dxa\"/><w:textDirection w:val=\"btLr\"/></w:tcPr></w:tcPrChange></w:tcPr>");
+        PdfLetter letter = Assert.Single(WidthLetters(WidthTable("w:w=\"0\" w:type=\"auto\"", FixedColumns, new[] { 2000 },
+            "<w:tr><w:trPr><w:trHeight w:val=\"1000\"/></w:trPr>" + cell + "</w:tr>")), item => item.Value == "T");
+        Assert.Equal(turned, letter.TextOrientation != UglyToad.PdfPig.Content.TextOrientation.Horizontal);
+    }
+}

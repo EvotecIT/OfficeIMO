@@ -18,8 +18,7 @@ namespace OfficeIMO.Word.Pdf {
                 CanProjectNativeContainedTable(table, options, nativeDefaults, nativeFontMap, tableNestingDepth);
             if (hasNestedTables && !preservesNestedTables && options != null)
                 AddNativeNestedTableLayoutWarning(options, "table");
-            bool usesAutoFitLayout = ShouldUseNativeAutoFitTableLayout(
-                table.Node().WChild("tblPr"), tableStyleDefaults);
+            bool usesAutoFitLayout = ShouldUseNativeAutoFitTableLayout(table, tableStyleDefaults);
             var rows = new List<PdfCore.PdfTableCell[]>();
             var directCellBorders = new Dictionary<(int Row, int Column), NativeDirectCellBorders>();
             var cellPaddings = new Dictionary<(int Row, int Column), PdfCore.PdfCellPadding>();
@@ -119,7 +118,7 @@ namespace OfficeIMO.Word.Pdf {
                         // Word no-wrap changes automatic sizing. Fixed-layout tables and
                         // cells with absolute preferred widths still wrap their content.
                         noWrap: usesAutoFitLayout && WordTableWidthNative.CanDisableCellWrapping(cell) && !cell.WrapText,
-                        textRotation: GetNativeCellTextRotation(cell.TextDirection),
+                        textRotation: GetNativeCellTextRotation(cell),
                         blocks: cellText.Blocks) {
                         // The end of a cell takes no line below a nested table, also when that table is hidden.
                         SuppressEmptyLine = cellText.Blocks != null ? cellText.Blocks.Count == 0 && IsNativeContainedFlowCell(cell)
@@ -240,6 +239,10 @@ namespace OfficeIMO.Word.Pdf {
                 tableNestingDepth > 0 ? 0D : GetNativeLegacyFrameMargins(table, layout, style, tableStyleDefaults));
             ApplyNativeColumnWidths(table, layout, style, contentWidth);
             ApplyNativeCellMarginMinimumWidths(layout, style);
+            ApplyNativeJoinedTableColumns(table, layout, style, nativeDefaults, contentWidth);
+            ShrinkNativeFixedColumns(style);
+            if (tableNestingDepth == 0) LimitNativeFixedTableExtent(table, style, tableStyleDefaults);
+            SettleNativeFixedCellWidths(layout, style);
             ApplyNativeAutomaticColumnFit(table, layout, style, contentWidth, tableStyleDefaults,
                 // A table with a style of its own in the document takes nothing from the caller's.
                 hasExplicitDefaultTableStyle && ResolveNativeWordTableStyle(table, hasExplicitDefaultTableStyle) == null

@@ -46,19 +46,22 @@ internal static partial class PdfWriter {
         return width > .001D;
     }
 
-    /// <summary>Columns held at their minimum leave the rest of the width to the others, shared by their percentages.</summary>
+    /// <summary>
+    /// Percentages that come to more than the whole table are used up in column order. A column that gets less than its
+    /// minimum is raised to it, and the others give up equal parts.
+    /// </summary>
     private static void DistributeOvercommittedPercentages(double[] widths, System.Collections.Generic.List<double?> fractions,
         double?[] minimums, double available) {
-        var held = new bool[widths.Length];
-        for (bool changed = true; changed;) {
-            changed = false;
-            double remaining = available - Enumerable.Range(0, widths.Length).Where(column => held[column]).Sum(column => minimums[column] ?? 0D);
-            double share = Enumerable.Range(0, widths.Length).Where(column => !held[column]).Sum(column => fractions[column]!.Value);
-            for (int column = 0; column < widths.Length; column++) {
-                if (held[column]) { widths[column] = minimums[column] ?? 0D; continue; }
-                widths[column] = share > 0D ? Math.Max(0D, remaining) * fractions[column]!.Value / share : 0D;
-                if (widths[column] < (minimums[column] ?? 0D)) { held[column] = true; changed = true; }
-            }
+        double left = 1D;
+        for (int column = 0; column < widths.Length; column++) {
+            double fraction = Math.Min(fractions[column]!.Value, left);
+            left = Math.Max(0D, left - fraction);
+            widths[column] = Math.Max(minimums[column] ?? 0D, available * fraction);
+        }
+        for (double excess = widths.Sum() - available; excess > .001D; excess = widths.Sum() - available) {
+            int[] open = Enumerable.Range(0, widths.Length).Where(column => widths[column] - (minimums[column] ?? 0D) > .0001D).ToArray();
+            if (open.Length == 0) break;
+            foreach (int column in open) widths[column] = Math.Max(minimums[column] ?? 0D, widths[column] - excess / open.Length);
         }
     }
 

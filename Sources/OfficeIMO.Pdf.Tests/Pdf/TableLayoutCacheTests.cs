@@ -53,7 +53,7 @@ namespace OfficeIMO.Tests.Pdf {
         }
 
         [Fact]
-        public void RowGridBeforeOffsetsCellsAndExpandsColumnCount() {
+        public void RowGridBeforeOffsetsCellsAndUncoveredColumnsAreLeftOut() {
             using WordDocument document = WordDocument.Create();
             WordTable table = document.AddTable(2, 3);
             foreach (WordTableRow row in table.Rows)
@@ -69,7 +69,8 @@ namespace OfficeIMO.Tests.Pdf {
 
             TableLayout layout = TableLayoutCache.GetLayout(table);
 
-            Assert.Equal(4, layout.ColumnWidths.Length);
+            // No cell covers the column that gridAfter adds, so Word gives the table three columns.
+            Assert.Equal(3, layout.ColumnWidths.Length);
             Assert.Equal(0, layout.GetRowStartColumn(0));
             Assert.Equal(1, layout.GetRowStartColumn(1));
             Assert.Equal(144f, layout.ColumnWidths[1]);
