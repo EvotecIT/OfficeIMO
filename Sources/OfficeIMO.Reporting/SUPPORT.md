@@ -1,6 +1,6 @@
 # Reporting support by operation
 
-**In short:** 93 of the 280 Crystal reports we test with, about a third, render to PDF from their saved data with no accepted differences. 226 load for rows supplied by an application and 129 can be laid out as PDF. RDL and RDLC render text, tables, page headers and footers, parameters and embedded pictures, with little styling. [Crystal operation coverage](#crystal-operation-coverage) has the full counts.
+Inspect a Crystal report before loading it to check the stored declarations, page setup and unresolved content. Loading, supplying rows and producing a specific output each check different features. RDL and RDLC render text, tables, page headers and footers, parameters and embedded pictures, with limited styling.
 
 Loading a report checks it. Saving checks the features the chosen output needs, then the rows and parameter values. An export can still fail on values, page geometry or resource limits.
 
@@ -63,9 +63,15 @@ Word and Excel 16.0 build 20625 opened and exported all 28 DOCX and 28 XLSX file
 
 A separate fictional Crystal order summary rendered three orders totaling 444.50 on one Letter page. The retained SAP-produced PDF agrees on values and page dimensions. Text placement and spacing differ. The workbook contains the three order amounts. This sample provides no native XLSX comparison or controlled Designer edit and resave. Those operations and wider producer profiles remain unqualified.
 
+## Crystal definition inspection
+
+`CrystalReport.ReadDefinition` reads one immutable snapshot without compiling the report. The asynchronous overloads use the same decoder. The result separates the page, sections, objects and text runs from database fields, parameters, formulas, selection expressions, groups, sorts and totals. Child invocations carry their links and their own declarations. Chart and cross-tab scopes remain separate. The reader reports unsupported presentation details even when it recovers the data bindings.
+
+`IsComplete` covers the inspected definition and any requested root snapshot. It makes no claim about execution or print fidelity. Findings identify a stream or the byte offset in the decoded definition. Unknown stream names are represented by their directory ordinal. Query sessions, some saved prompts, nonstandard numeric and text styles, and some subreport and chart settings remain partial. No credentials come from a query session. Invalid framing, an unreadable root, resource limits or cancellation stop the read.
+
 ## Crystal operation coverage
 
-A private Windows corpus contains 280 unique inputs, including a historical subset of 79. Counts below describe these files only. They are overlapping operations and must not be added together.
+The following table records an earlier private Windows qualification of 280 unique inputs, including a historical subset of 79. That run predates definition inspection. These counts have not been reproduced for the new reader. The operations overlap and must not be added together. Strict output means OfficeIMO reported no accepted differences. Unless a native comparison is identified, the results were not compared with Crystal.
 
 | Operation | All 280 | Historical 79 |
 | --- | ---: | ---: |

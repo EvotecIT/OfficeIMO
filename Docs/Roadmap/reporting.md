@@ -10,6 +10,7 @@ This area covers running RDL, RDLC and Crystal reports without a report server o
 
 ## Crystal files
 
+- **Definition coverage**: Read query sessions without exposing credentials. Resolve remaining prompt, subreport, chart, cross-tab and formatting findings against controlled reports.
 - **Comparison with Crystal output**: Compare an original report, a controlled edit and a copy saved again in Crystal Designer with matching native PDF and XLSX files. Check values, placement, page breaks and refusal of unsupported features, and resolve the text spacing difference in the order summary.
 - **Formulas and data**: Read more group orders, currency formula widths and saved catalogs. Extend data bindings and formula timing in both formula languages, shared variables, running totals and linked subreports.
 - **More reports without accepted losses**: Compile at least 140 of the 280 Crystal test reports to both PDF and tabular XLSX without accepting presentation losses or overriding the paper size.
