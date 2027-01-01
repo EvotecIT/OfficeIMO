@@ -1,6 +1,6 @@
 {
   "kind": "fixed",
   "packages": ["OfficeIMO.Word", "OfficeIMO.Word.Pdf"],
-  "description": "List numbers that come from paragraph styles follow Word: the style name stored in a list level no longer moves a paragraph to that level, and when several styles ask for the same level of a list, only one of them and the styles based on it are numbered, while the others keep just the indents. Numbering set on the paragraph itself is not affected.",
+  "description": "List numbers that come from paragraph styles follow Word: the style name stored in a list level no longer moves a paragraph to that level, and when several styles ask for the same level of a list, only one of them and the styles based on it are numbered, while the others keep just the indents. A paragraph that sets both the list and the level itself is not affected.",
   "pr": 5316
 }

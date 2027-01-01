@@ -538,6 +538,11 @@ public sealed partial class WordListMarkerSemanticsTests {
             // The first is based on a style without a number, so it leaves the level to the second.
             Add("LevelOfSecond", "LevelSecond", 4, numbered: false);
             Add("LevelOfFirst", "LevelFirst", 4, numbered: false);
+            // Asking again for the level does not change whether the style is based on the numbered one.
+            Add("RepeatsFirst", "LevelFirst", 0);
+            Add("RepeatsSecond", "LevelSecond", 0);
+            Add("RepeatsBelowOtherLevel", "LevelOfFirst", 0);
+            Add("RepeatsNamed", "LevelNamed", 1);
         });
         WordNodeXml.Edit<Level>(document, list.Numbering.Levels[1].Node, level => level.Append(new ParagraphStyleIdInLevel { Val = "LevelNamed" }));
         WordNodeXml.Edit<Level>(document, list.Numbering.Levels[3].Node, level => level.Append(new ParagraphStyleIdInLevel { Val = "LevelElsewhere" }));
@@ -550,8 +555,9 @@ public sealed partial class WordListMarkerSemanticsTests {
             });
             return WordDocumentTraversal.GetListInfo(item)?.Level;
         }
-        Assert.Equal(new int?[] { 0, null, 0, null, 1, 2, null, 4 },
-            new[] { "LevelFirst", "LevelSecond", "LevelChild", "LevelEarly", "LevelNamed", "LevelElsewhere", "LevelOfSecond", "LevelOfFirst" }.Select(style => LevelOf(style)));
+        Assert.Equal(new int?[] { 0, null, 0, null, 1, 2, null, 4, 0, null, 0, 1 },
+            new[] { "LevelFirst", "LevelSecond", "LevelChild", "LevelEarly", "LevelNamed", "LevelElsewhere", "LevelOfSecond", "LevelOfFirst",
+                "RepeatsFirst", "RepeatsSecond", "RepeatsBelowOtherLevel", "RepeatsNamed" }.Select(style => LevelOf(style)));
         // The paragraph's own numbering does not depend on that.
         Assert.Equal(0, LevelOf("LevelEarly", list.NumberId));
     }

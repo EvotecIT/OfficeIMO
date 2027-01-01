@@ -79,7 +79,7 @@ internal static class WordListNumberingResolver {
         }
 
         /// <summary>
-        /// A level of a list numbers the paragraphs of one style and of those based on it. The level goes to the style that its
+        /// A level of a list numbers the paragraphs of one style and of those based on it that ask for the same number. The level goes to the style that its
         /// <c>w:pStyle</c> names, when that style has numbering of its own, and otherwise to the first one that asks for it.
         /// The name does not move a style to that level. A style that gets no level hands none down, so those based on it ask without it.
         /// </summary>
@@ -90,9 +90,6 @@ internal static class WordListNumberingResolver {
                 if (style.Value.Numbering is { NumberId: null, Level: null }) continue;
                 StyleNumbering own = ResolveStyleNumbering(this, style.Key, default, strict: false);
                 if (own.NumberId is not int number || !definitions.TryGetValue(number, out OfficeXmlNode definition)) continue;
-                if (!string.IsNullOrWhiteSpace(style.Value.BasedOn) &&
-                    ResolveStyleNumbering(this, style.Value.BasedOn, default, strict: false) is var inherited &&
-                    inherited.NumberId == number && (inherited.Level ?? 0) == (own.Level ?? 0)) continue;
                 requests.Add((style.Key, definition));
                 requesting.Add(style.Key);
             }
@@ -110,8 +107,19 @@ internal static class WordListNumberingResolver {
                 int level = own.Level ?? 0;
                 if (!owners.TryGetValue((definition, level), out string? owner)) owners.Add((definition, level), style);
                 // A linked style is numbered at the level it asks for.
-                else if (owner != style) StylesWithoutLevel.Add(style, new ResolvedNumbering(own.NumberId.Value, level));
+                else if (owner != style && (!IsBasedOn(style, owner) || ResolveStyleNumbering(this, owner, default, strict: false).NumberId != own.NumberId))
+                    StylesWithoutLevel.Add(style, new ResolvedNumbering(own.NumberId.Value, level));
             }
+        }
+
+        private bool IsBasedOn(string style, string ancestor) {
+            string? current = style;
+            for (int depth = 0; depth < MaximumStyleInheritanceDepth && ById.TryGetValue(current, out ParagraphStyleEntry? entry) &&
+                !string.IsNullOrWhiteSpace(entry.BasedOn); depth++) {
+                current = entry.BasedOn!;
+                if (current == ancestor) return true;
+            }
+            return false;
         }
 
         private void AddParagraphStyles(WordPartView? part) {
