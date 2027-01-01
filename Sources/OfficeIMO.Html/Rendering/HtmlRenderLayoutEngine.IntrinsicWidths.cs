@@ -14,14 +14,47 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return true;
     }
 
-    /// <summary>Resolves ordinary box constraints once, before margins and numeric layout.</summary>
-    private HtmlRenderBoxStyle ResolveOrdinaryIntrinsicWidths(IElement element, HtmlRenderBoxStyle style, double availableWidth, int depth) {
-        if (!style.HasIntrinsicWidths || style.IntrinsicWidthsResolved) return style;
+    /// <summary>Resolves content-based widths once the available width is known, before margins and numeric layout.</summary>
+    /// <remarks>Images resolve theirs from their own size and ratio.</remarks>
+    private HtmlRenderBoxStyle ResolveIntrinsicWidths(IElement element, HtmlRenderBoxStyle style, double availableWidth, int depth) {
+        if (!style.HasIntrinsicWidths || style.IntrinsicWidthsResolved || IsReplacedImageElement(element)
+            || IsInternalTableDisplay(style.Display)) return style;
+        // Controls have borders and padding of their own, which belong to the content-based width of a border box.
+        if (IsFormControlElement(element.LocalName)) style = CreateFormControlStyle(element, style);
+        HtmlRenderBoxStyle content = WithoutWidthConstraints(style);
+        (double minimum, double maximum) = ResolveNestedWidths(NestedMeasurementKind.ContentWidths, element, availableWidth, content, depth, 0,
+            (Engine: this, element, content, availableWidth, depth),
+            static call => call.Engine.MeasureContentWidths(call.element, call.content, call.availableWidth, call.depth));
+        return ApplyIntrinsicWidthValues(style, minimum, maximum, availableWidth);
+    }
+
+    private static bool HasUnresolvedIntrinsicWidths(HtmlRenderBoxStyle style) => style.HasIntrinsicWidths && !style.IntrinsicWidthsResolved;
+
+    private static HtmlRenderBoxStyle WithoutWidthConstraints(HtmlRenderBoxStyle style) {
+        style = style.Clone();
+        style.IntrinsicWidth = style.IntrinsicMinWidth = style.IntrinsicMaxWidth = null;
+        style.ExplicitWidth = style.MinWidth = style.MinWidthWithIndefiniteReference = style.MaxWidth = null;
+        style.ExplicitWidthUsesPercentage = style.MaxWidthUsesPercentage = false;
+        return style;
+    }
+
+    private (double Minimum, double Maximum) MeasureContentWidths(IElement element, HtmlRenderBoxStyle style, double availableWidth, int depth) {
+        double outside = style.HorizontalInsets + style.MarginLeft + style.MarginRight;
+        if (UsesTableIntrinsicSizing(element, style)) {
+            (double least, double most) = ResolveIntrinsicTableOuterWidths(element, style, availableWidth, depth);
+            return (Math.Max(0D, least - outside), Math.Max(0D, most - outside));
+        }
+        if (IsFormControlElement(element.LocalName) && !UsesButtonChildLayout(element)) {
+            double content = ResolveDefaultFormControlContentWidth(element, style, availableWidth);
+            if (element.LocalName != "button") return (content, content);
+            IReadOnlyList<IntrinsicTextRun> label = ResolveInFlowIntrinsicTextRuns(new FlexItem(element, style, 0), availableWidth, depth);
+            return (label.Count == 0 ? content : Math.Min(content, MeasureMinContentRuns(label)), content);
+        }
         IReadOnlyList<IntrinsicTextRun> runs = ResolveInFlowIntrinsicTextRuns(
             new FlexItem(element, style, 0), availableWidth, depth, includeDescendantInsets: true);
-        double minimum = runs.Count == 0 ? 0D : MeasureMinContentRuns(runs);
-        double maximum = runs.Count == 0 ? 0D : Math.Max(minimum, MeasureMaxContentRuns(runs));
-        return ApplyIntrinsicWidthValues(style, minimum, maximum, availableWidth);
+        if (runs.Count == 0) return (0D, 0D);
+        double minimum = MeasureMinContentRuns(runs);
+        return (minimum, Math.Max(minimum, MeasureMaxContentRuns(runs)));
     }
 
     private static HtmlRenderBoxStyle ApplyIntrinsicWidthValues(
@@ -59,8 +92,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     /// <summary>Preserves nested authored sizes while the ancestor's width is indefinite.</summary>
-    private (double Minimum, double Maximum) ResolveOrdinaryIntrinsicContributions(
+    private (double Minimum, double Maximum) ResolveIntrinsicWidthContributions(
         HtmlRenderBoxStyle style, double minimum, double maximum, double availableWidth) {
+        style = WithoutCyclicIntrinsicLimits(style);
         double Contribution(double available, double measured) {
             HtmlRenderBoxStyle resolved = ApplyIntrinsicWidthValues(style, minimum, maximum, availableWidth, available);
             return resolved.ExplicitWidth.HasValue && !resolved.ExplicitWidthUsesPercentage
@@ -69,5 +103,18 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         double low = Contribution(minimum, minimum);
         return (low, Math.Max(low, Contribution(maximum, maximum)));
+    }
+
+    /// <summary>A percentage of fit-content() cannot decide the width it refers to, so the property acts as if it was not set.</summary>
+    private static HtmlRenderBoxStyle WithoutCyclicIntrinsicLimits(HtmlRenderBoxStyle style) {
+        bool width = style.IntrinsicWidth?.LimitUsesPercentage == true;
+        bool minimum = style.IntrinsicMinWidth?.LimitUsesPercentage == true;
+        bool maximum = style.IntrinsicMaxWidth?.LimitUsesPercentage == true;
+        if (!width && !minimum && !maximum) return style;
+        style = style.Clone();
+        if (width) style.IntrinsicWidth = null;
+        if (minimum) style.IntrinsicMinWidth = new(HtmlRenderIntrinsicWidthKind.MinContent);
+        if (maximum) style.IntrinsicMaxWidth = null;
+        return style;
     }
 }

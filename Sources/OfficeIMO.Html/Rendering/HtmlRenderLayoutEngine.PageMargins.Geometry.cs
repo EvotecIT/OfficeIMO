@@ -50,9 +50,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
             // Intrinsic block sizes use content laid out at the final inner width.
             double intrinsicHeight = naturalContentHeight + (style.BorderBox ? style.VerticalInsets : 0D);
             height = ResolveBoxHeight(autoContentHeight, width, style,
-                style.PageMarginIntrinsicHeight ? intrinsicHeight : style.ExplicitHeight,
-                style.PageMarginIntrinsicMinHeight ? intrinsicHeight : style.MinHeight,
-                style.PageMarginIntrinsicMaxHeight ? intrinsicHeight : style.MaxHeight, allowZeroHeight: true);
+                style.IntrinsicHeight ? intrinsicHeight : style.ExplicitHeight,
+                style.IntrinsicMinHeight ? intrinsicHeight : style.MinHeight,
+                style.IntrinsicMaxHeight ? intrinsicHeight : style.MaxHeight, allowZeroHeight: true);
             y = (top ? 0D : page.Height - reservedHeight) + ResolvePageMarginFixedStart(reservedHeight, height,
                 style.MarginTop, style.MarginBottom, style.MarginTopAuto, style.MarginBottomAuto, top);
         }

@@ -10,8 +10,7 @@ namespace OfficeIMO.PowerPoint {
 
             uint id = AllocateShapeId();
             string name = GenerateUniqueName("SmartArt");
-            var relationships = document.AddPackageSmartArtParts(PartRef, type, nodes,
-                width, height);
+            var relationships = document.AddPackageSmartArtParts(PartRef, type, nodes);
             const int p = OfficeXmlNamespaces.PresentationML;
             const int a = OfficeXmlNamespaces.DrawingML;
             const int dgm = OfficeXmlNamespaces.Diagram;
@@ -39,7 +38,9 @@ namespace OfficeIMO.PowerPoint {
             ids.SetAttribute(r, "cs", relationships.Colors);
             ids.SetAttribute(r, "dm", relationships.Data);
             InsertDrawingShape(tree, container, frame.Node);
-            return TrackShape(new PowerPointSmartArt(this, tree, frame.Node));
+            PowerPointSmartArt smartArt = TrackShape(new PowerPointSmartArt(this, tree, frame.Node));
+            smartArt.TryRefreshCachedDrawing();
+            return smartArt;
         }
     }
 }

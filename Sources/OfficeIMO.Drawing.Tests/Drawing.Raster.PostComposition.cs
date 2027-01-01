@@ -6,12 +6,12 @@ namespace OfficeIMO.Tests;
 public sealed class DrawingRasterPostCompositionTests {
     [Fact]
     public void EveryPixelGetsTheConversionOfItsOwnColor() {
-        const int side = 300;
+        const int side = 600, rows = side / 2;
         var picture = new OfficeRasterImage(side, side);
         // Far more colors than the renderer remembers, each of them twice and far apart.
         for (int y = 0; y < side; y++)
             for (int x = 0; x < side; x++)
-                picture.SetPixel(x, y, OfficeColor.FromRgb((byte)x, (byte)(y % 150), (byte)(x * 7 + y % 150)));
+                picture.SetPixel(x, y, OfficeColor.FromRgb((byte)x, (byte)(y % rows), (byte)(x / 256 * 16 + y % rows / 256)));
         var drawing = new OfficeDrawing(side, side);
         drawing.AddImage(OfficePngWriter.Encode(picture), "image/png", new OfficeImageProjection(new OfficeImagePlacement(0, 0, side, side)));
         OfficeRasterImage authored = OfficeDrawingRasterRenderer.Render(drawing, background: OfficeColor.White);

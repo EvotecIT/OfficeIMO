@@ -266,9 +266,11 @@ The first note admitted to a page selects that page's separator, notice and fina
 
 Explicit page breaks and new-page section boundaries finish pending note continuations before starting the following content. Automatic pagination can resume body content on the page containing the final note fragment.
 
-Page notes require single-column body flow and statically authored references. `DeferredTable` batches and replayable `Deferred` callbacks cannot introduce note references; use ordinary tables or static `Flow` content for those references. Deferred content without note references can share pages with notes when it follows the same body-layout constraints.
+References can stand in text, multi-column flow and tables, including repeated header rows, rotated cells and positioned tables. A page that starts with columns spreads its notes over them below one separator; a page that starts with full-width text keeps full-width notes. A repeated header row prints its marks on each page and its notes on the first. A note that continues in a column or on a page of another width wraps again.
 
-Multi-column or row composition, references in running stories, floating or non-flow tables, rotated reference cells, repeating table-header references, recursive notes and unsupported note-flow constraints fail explicitly. An active note continuation keeps the line breaks of the page it started on, so it cannot continue on a page with a smaller usable width. A reference and first note fragment that cannot fit in a fresh page body fail with a fitting error; `MaxGeneratedPages` also bounds continuation output.
+Page notes require statically authored references. `DeferredTable` batches and replayable `Deferred` callbacks cannot introduce note references; use ordinary tables or static `Flow` content for those references. Deferred content without note references can share pages with notes when it follows the same body-layout constraints.
+
+Row composition, references in running stories or non-flow tables, recursive notes and unsupported note-flow constraints fail explicitly. Note tables and pictures that are wider than the column or page where the note continues fail as well. A reference and first note fragment that cannot fit in a fresh page body fail with a fitting error; `MaxGeneratedPages` also bounds continuation output.
 
 Note tables do not support floating placement, captions, rotated cells, recursive references, form fields or viewports. Vertically merged cells do not support inline images, cell data bars or icons, fixed row heights, or rows that prohibit page breaks. Separator and continuation-notice callbacks cannot contain tables.
 

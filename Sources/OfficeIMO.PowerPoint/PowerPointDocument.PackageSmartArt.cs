@@ -4,8 +4,7 @@ using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
-        internal (string Layout, string Colors, string Style, string Data) AddPackageSmartArtParts(PowerPointPartRef slide,
-            PowerPointSmartArtType type, IReadOnlyList<string> nodes, long width, long height) {
+        internal (string Layout, string Colors, string Style, string Data) AddPackageSmartArtParts(PowerPointPartRef slide, PowerPointSmartArtType type, IReadOnlyList<string> nodes) {
             OfficeOpcEditablePackage package = EditablePackage ?? throw new InvalidOperationException("The presentation is read-only.");
             string layoutXml = PowerPointSlide.CanonicalSmartArtLayoutMarkup(type, nodes.Count);
             string directory = PartDirectory(PresentationPartRef.Name) + "graphics/";
@@ -20,8 +19,7 @@ namespace OfficeIMO.PowerPoint {
             byte[] model = PowerPointSlide.CreateSmartArtDataBytes(type, nodes);
             if (PowerPointSlide.HasPositionedNodes(type)) {
                 string drawingId = OfficeOpcEditablePackage.RandomRelationshipId();
-                byte[] drawing = PowerPointSlide.CreatePositionedDrawing(type, ref model, drawingId, width, height,
-                    PowerPointSmartArt.MinorFontFamily(slide) ?? "Calibri");
+                byte[] drawing = PowerPointSlide.CreatePositionedDrawing(ref model, drawingId);
                 const string contentType = "application/vnd.ms-office.drawingml.diagramDrawing+xml";
                 string path = NextPartName(package, contentType, directory + "drawing", ".xml");
                 parts.Add(new CopiedSlidePart(path, contentType, drawing, Array.Empty<CopiedPartRelationship>()));

@@ -79,7 +79,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         double gap = orderedItems.Count > 1 ? style.ColumnGap : 0D;
         foreach (FlexItem item in orderedItems) {
-            item.HasExplicitCrossSize = item.Style.ExplicitHeight.HasValue;
+            if (item.Element != null) item.Style = ResolveIntrinsicWidths(item.Element, item.Style, contentWidth, depth + 1);
+            item.HasExplicitCrossSize = HasAuthoredHeight(item.Style);
             item.Basis = ResolveFlexBasis(item, contentWidth);
             item.AutomaticMinimumMainSize = ResolveFlexAutomaticMinimumWidth(item, contentWidth);
         }
@@ -499,7 +500,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         && ResolveFlexAlignment(item.Style.AlignSelf, containerStyle.AlignItems) == "baseline";
 
     private static bool StretchesRowFlexItem(FlexItem item, HtmlRenderBoxStyle containerStyle) =>
-        !item.Style.ExplicitHeight.HasValue && !item.Style.MarginTopAuto && !item.Style.MarginBottomAuto
+        !HasAuthoredHeight(item.Style) && !item.Style.MarginTopAuto && !item.Style.MarginBottomAuto
         && ResolveFlexAlignment(item.Style.AlignSelf, containerStyle.AlignItems) == "stretch";
 
     private void StretchFlexItems(IReadOnlyList<FlexItem> items, HtmlRenderBoxStyle containerStyle, double crossSize, int depth) {

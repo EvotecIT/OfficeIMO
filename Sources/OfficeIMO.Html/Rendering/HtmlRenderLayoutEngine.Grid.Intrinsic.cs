@@ -25,16 +25,18 @@ internal sealed partial class HtmlRenderLayoutEngine {
             // Without a size of its own, an item that spans several columns may be narrower than its longest word there.
             if (growsOnlyFractions && item.ColumnSpan > 1 && !item.Item.Style.ExplicitWidth.HasValue && !item.Item.Style.MinWidth.HasValue
                 && !spannedTracks.Any(track => track.Kind == GridTrackKind.Fraction && track.MinimumSizing != GridIntrinsicSizing.None)) continue;
+            if (!measurements.TryGetValue(item.Item, out var measured)) {
+                measured = ResolveGridContentContributions(item.Item, availableSize, depth + 1);
+                measurements.Add(item.Item, measured);
+            }
             bool usesMaxContentContribution = minimumContribution
                 ? spannedTracks.Any(track => track.MinimumSizing == GridIntrinsicSizing.MaxContent)
                 : autoTracksUseMaxContent && !growsOnlyFractions && spannedTracks.Any(track => track.Kind == GridTrackKind.Auto)
                     || includeFractionTracks && spannedTracks.Any(track => track.Kind == GridTrackKind.Fraction)
                     || GridTracksUseMaxContentContribution(spannedTracks);
-            if (!measurements.TryGetValue(item.Item, out var measured)) {
-                measured = ResolveGridContentContributions(item.Item, availableSize, depth + 1);
-                measurements.Add(item.Item, measured);
-            }
-            double required = (usesMaxContentContribution ? measured.Maximum : measured.Minimum) + contribution.EdgeInsets;
+            double required = (usesMaxContentContribution ? measured.Maximum
+                : growsOnlyFractions && minimumContribution ? ResolveGridAutomaticMinimum(item.Item.Style, measured.Minimum) : measured.Minimum)
+                + contribution.EdgeInsets;
             double current = sizes.Skip(item.Column).Take(item.ColumnSpan).Sum() + gap * Math.Max(0, item.ColumnSpan - 1);
             double deficit = Math.Max(0D, required - current);
             if (deficit <= 0D) continue;
@@ -93,26 +95,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return sizes;
     }
 
-    private void ReportFractionalMinimumFallbacks(
-        IReadOnlyList<GridTrack> tracks,
-        IReadOnlyList<GridIntrinsicContribution> contributions,
-        IReadOnlyList<double> sizes,
-        double gap,
-        double availableSize) {
-        foreach (GridIntrinsicContribution contribution in contributions) {
-            GridItem item = contribution.Item;
-            bool spansFraction = Enumerable.Range(item.Column, item.ColumnSpan)
-                .Any(index => tracks[index].Kind == GridTrackKind.Fraction && !tracks[index].HasExplicitMinimum);
-            if (!spansFraction) continue;
-            double required = ResolveGridMinContentContribution(item.Item, availableSize) + contribution.EdgeInsets;
-            double allocated = sizes.Skip(item.Column).Take(item.ColumnSpan).Sum() + gap * Math.Max(0, item.ColumnSpan - 1);
-            if (required <= allocated + 0.0001D) continue;
-            string source = item.Item.Element == null
-                ? item.Item.TagName
-                : HtmlRenderStyleResolver.DescribeSource(item.Item.Element);
-            ReportUnsupportedGridValue(source, "fractional automatic minimum exceeds allocated track share");
-        }
-    }
+    /// <summary>An item in a fractional column may be narrower than its content when it clips or sets a smaller minimum.</summary>
+    private static double ResolveGridAutomaticMinimum(HtmlRenderBoxStyle style, double contentMinimum) =>
+        style.ExplicitWidth.HasValue || !style.MinWidth.HasValue && style.OverflowX is "visible" or "clip" ? contentMinimum
+            : Math.Min(contentMinimum, ResolveGridMeasuredContribution(style, 0D));
 
     private static bool GridTracksUseMaxContentContribution(IReadOnlyList<GridTrack> tracks) =>
         tracks.Any(track =>
@@ -129,7 +115,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private (double Minimum, double Maximum) ResolveGridContentContributionsCore(FlexItem item, double availableSize, int depth, bool includeDescendantInsets) {
         HtmlRenderBoxStyle style = item.Style;
-        if (!style.HasIntrinsicWidths && TryResolveDefiniteGridContribution(item, availableSize, out double definite)) {
+        if (style.HasIntrinsicWidths && item.Element != null && UsesTableIntrinsicSizing(item.Element, style))
+            return ResolveIntrinsicTableOuterWidths(item.Element, style, availableSize, depth);
+        if (item.Element != null && HasUnresolvedIntrinsicWidths(style) && IsFormControlElement(item.TagName) && !UsesButtonChildLayout(item.Element))
+            return ResolveFormControlContributions(item.Element, style, availableSize, depth);
+        if ((!HasUnresolvedIntrinsicWidths(style) || IsReplacedImageElementTag(item.TagName)) && TryResolveDefiniteGridContribution(item, availableSize, out double definite)) {
             // A percentage lets an image shrink with its column, which therefore does not need the image's own width.
             bool compressible = IsReplacedImageElementTag(item.TagName) && (style.ExplicitWidthUsesPercentage || style.MaxWidthUsesPercentage);
             return (compressible ? Math.Min(definite, ResolveCompressibleReplacedMinimumWidth(style)) : definite, definite);
@@ -145,7 +135,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double minimum = Math.Max(textRuns.Count == 0 ? 1D : MeasureMinContentRuns(textRuns),
             ResolveDescendantReplacedGridContribution(item, availableSize, minimum: true));
         double maximum = Math.Max(textRuns.Count == 0 ? 1D : MeasureMaxContentRuns(textRuns), replaced);
-        return style.HasIntrinsicWidths ? ResolveOrdinaryIntrinsicContributions(style, minimum, maximum, availableSize)
+        return style.HasIntrinsicWidths ? ResolveIntrinsicWidthContributions(style, minimum, maximum, availableSize)
             : (ResolveGridMeasuredContribution(style, minimum), ResolveGridMeasuredContribution(style, maximum));
     }
 

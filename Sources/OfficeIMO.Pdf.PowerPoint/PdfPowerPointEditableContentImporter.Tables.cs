@@ -160,7 +160,7 @@ public static partial class PdfPowerPointConverterExtensions {
                 if (source.Length == 0 || NormalizeCellText(string.Concat(source.Select(static line => line.Text))) != NormalizeCellText(cell.Text)) continue;
                 var breaks = new HashSet<PdfCore.PdfLogicalTextBlock>(Enumerable.Range(1, source.Length - 1)
                     .Where(index => EndsEarly(source[index - 1], source[index], right)).Select(index => source[index - 1]));
-                List<PdfCore.PdfLogicalInlineSegment> segments = PdfCore.PdfLogicalInlineText.Segment(source, page.Links);
+                List<PdfCore.PdfLogicalInlineSegment> segments = PdfCore.PdfLogicalInlineText.Segment(source, page.Links, keepsApart: links.DrawnLinesDiffer, getRuns: links.GetRuns);
                 if (breaks.Count == 0 && segments.Count == 1 && segments[0].Link == null && !links.IsDecorated(segments[0].Run)) continue;
                 OfficeAlignment? alignment = cell.HorizontalAlignment;
                 WriteLines(cell.Paragraphs[0], source, breaks, page, 0, source[0].FontSize, scale, links);

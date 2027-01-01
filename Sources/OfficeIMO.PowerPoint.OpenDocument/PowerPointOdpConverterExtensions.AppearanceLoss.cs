@@ -132,6 +132,7 @@ public static partial class PowerPointOdpConverterExtensions {
             name == OdfNamespaces.Fo + "background-color" ||
             name == OdfNamespaces.Style + "text-underline-style" ||
             name == OdfNamespaces.Style + "text-underline-type" ||
+            name == OdfNamespaces.Style + "text-underline-color" ||
             name == OdfNamespaces.Style + "text-line-through-style" ||
             name == OdfNamespaces.Style + "text-line-through-type" ||
             name == OdfNamespaces.Fo + "font-variant" ||

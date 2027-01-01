@@ -248,7 +248,7 @@ namespace OfficeIMO.PowerPoint {
         public bool Underline {
             get => UnderlineStyle is { } style && style != OfficeTextDecorationStyle.None;
             set {
-                if (!value || !Underline) UnderlineStyle = value ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None;
+                if (!value || !Underline || HidesUnderline) UnderlineStyle = value ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None;
             }
         }
 
@@ -257,7 +257,12 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         public OfficeTextDecorationStyle? UnderlineStyle {
             get => PowerPointTextValueMaps.ReadUnderline(PropertiesElement.Attribute("u"));
-            set => SetProperty("u", PowerPointTextValueMaps.WriteUnderline(value));
+            set {
+                // An underline without a fill would not show.
+                if (value is { } style && style != OfficeTextDecorationStyle.None && HidesUnderline)
+                    PropertiesElement.RemoveChildren(OfficeXmlNamespaces.DrawingML, "uFill");
+                SetProperty("u", PowerPointTextValueMaps.WriteUnderline(value));
+            }
         }
 
         /// <summary>
@@ -387,6 +392,25 @@ namespace OfficeIMO.PowerPoint {
                 PowerPointTextPropertyFormatting.SetBackgroundColor(EnsurePropertiesElement(), value, theme);
                 SyncLineContinuation();
             }
+        }
+
+        /// <summary>Whether the underline has no fill. PowerPoint underlines every link, and this is what hides that line.</summary>
+        internal bool HidesUnderline => PropertiesElement.Child(OfficeXmlNamespaces.DrawingML, "uFill").Child(OfficeXmlNamespaces.DrawingML, "noFill").Exists;
+
+        /// <summary>The underline that PowerPoint shows. It gives every link one that doesn't hide it.</summary>
+        internal OfficeTextDecorationStyle ShownUnderlineStyle => HidesUnderline ? OfficeTextDecorationStyle.None
+            : UnderlineStyle is { } style and not OfficeTextDecorationStyle.None ? style
+            : ClickHyperlinkElement.Exists && Hyperlink != null ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None;
+
+        /// <summary>Gives the underline a color of its own. Null hides it, also the one that PowerPoint draws under a link.</summary>
+        internal void SetUnderlineFill(OfficeColor? color) {
+            OfficeXmlNode properties = EnsurePropertiesElement();
+            properties.RemoveChildren(OfficeXmlNamespaces.DrawingML, "uFillTx");
+            properties.RemoveChildren(OfficeXmlNamespaces.DrawingML, "uFill");
+            OfficeXmlNode fill = properties.CreateElement(OfficeXmlNamespaces.DrawingML, "uFill");
+            fill.Append(color is { } value ? PowerPointDrawingColor.CreateFill(fill, value, null) : fill.CreateElement(OfficeXmlNamespaces.DrawingML, "noFill"));
+            properties.InsertOrdered(fill, ATextCharacterPropertiesView.Order);
+            SyncLineContinuation();
         }
 
         private OfficeXmlNode ClickHyperlinkElement => PropertiesElement.Child(OfficeXmlNamespaces.DrawingML, "hlinkClick");

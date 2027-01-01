@@ -241,10 +241,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double trackSpace = Math.Max(0D, availableSize - gap * CountGridBaseGaps(tracks));
         GrowGridAutoTracks(tracks, contributions, sizes, availableSize, trackSpace, gap, depth, measurements);
         double fractionTotal = tracks.Where(track => !track.IsCollapsed && track.Kind == GridTrackKind.Fraction).Sum(track => track.Value);
-        if (fractionTotal > 0D) {
-            DistributeGridFractions(tracks, sizes, trackSpace);
-            ReportFractionalMinimumFallbacks(tracks, contributions, sizes, gap, availableSize);
-        }
+        if (fractionTotal > 0D) DistributeGridFractions(tracks, sizes, trackSpace);
 
         return sizes;
     }
@@ -262,7 +259,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double gap,
         int depth,
         Dictionary<FlexItem, (double Minimum, double Maximum)> measurements) {
-        if (!tracks.Any(track => !track.IsCollapsed && track.Kind is GridTrackKind.Auto or GridTrackKind.Intrinsic)) return;
         double free = trackSpace - sizes.Sum();
         if (tracks.Any(track => !track.IsCollapsed && track.Kind == GridTrackKind.Fraction)) {
             List<double> minimums = ResolveGridIntrinsicTrackBases(tracks, contributions, availableSize, gap,
@@ -301,20 +297,24 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private static void DistributeGridFractions(IReadOnlyList<GridTrack> tracks, IList<double> sizes, double trackSpace) {
         var flexible = Enumerable.Range(0, tracks.Count).Where(index => !tracks[index].IsCollapsed && tracks[index].Kind == GridTrackKind.Fraction).ToList();
         double remaining = Math.Max(0D, trackSpace - Enumerable.Range(0, tracks.Count).Where(index => tracks[index].IsCollapsed || tracks[index].Kind != GridTrackKind.Fraction).Sum(index => sizes[index]));
+        double unit = ResolveGridFractionUnit(tracks, sizes, flexible, remaining);
+        foreach (int index in flexible) sizes[index] = Math.Max(sizes[index], unit * tracks[index].Value);
+    }
+
+    /// <summary>The size of one fr in a space. Tracks that are larger than their share keep their size, and the others share the rest.</summary>
+    private static double ResolveGridFractionUnit(IReadOnlyList<GridTrack> tracks, IList<double> sizes, IEnumerable<int> fractions, double space) {
+        List<int> flexible = fractions.ToList();
         while (flexible.Count > 0) {
             double factorTotal = flexible.Sum(index => tracks[index].Value);
-            if (factorTotal <= 0D) return;
+            if (factorTotal <= 0D) return 0D;
             // Factors that add up to less than one leave the rest of the space free.
-            double unit = remaining / Math.Max(1D, factorTotal);
+            double unit = space / Math.Max(1D, factorTotal);
             List<int> frozen = flexible.Where(index => sizes[index] > unit * tracks[index].Value + 0.0001D).ToList();
-            if (frozen.Count == 0) {
-                foreach (int index in flexible) sizes[index] = Math.Max(sizes[index], unit * tracks[index].Value);
-                return;
-            }
-
-            foreach (int index in frozen) remaining = Math.Max(0D, remaining - sizes[index]);
+            if (frozen.Count == 0) return unit;
+            foreach (int index in frozen) space = Math.Max(0D, space - sizes[index]);
             flexible.RemoveAll(new HashSet<int>(frozen).Contains);
         }
+        return 0D;
     }
 
     private GridAxisLayout ResolveGridAxisLayout(
@@ -381,7 +381,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return count;
     }
 
+    private bool _measuresGridColumns;
+
     private void ReportUnsupportedGridValue(string source, string detail) {
+        if (_measuresGridColumns) return;
         _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.GridValueUnsupported, "A grid property value used a deterministic fallback.", OfficeDiagnosticSeverity.Warning, source, detail);
     }
 

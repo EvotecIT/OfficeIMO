@@ -23,12 +23,7 @@ internal static partial class OfficePngWriter {
         Array.Clear(previous, 0, stride);
         destination.WriteByte(0x78); destination.WriteByte(0x9C);
         uint adlerA = 1, adlerB = 0;
-#if NET8_0_OR_GREATER
-        CompressionLevel optimal = CompressionLevel.SmallestSize;
-#else
-        CompressionLevel optimal = CompressionLevel.Optimal;
-#endif
-        using (var deflate = new DeflateStream(destination, level ?? optimal, leaveOpen: true)) {
+        using (DeflateStream deflate = CreateDeflateStream(destination, level)) {
             // Page margins, line gaps and table bodies repeat whole pixel rows. A row equal to the one above needs no
             // conversion or full scoring, and a further equal row filters to the same bytes again.
             bool selectedRepeats = false;
@@ -50,6 +45,19 @@ internal static partial class OfficePngWriter {
             }
         }
         WriteAdler32(destination, (adlerB << 16) | adlerA);
+    }
+
+    private static DeflateStream CreateDeflateStream(Stream destination, CompressionLevel? level) {
+#if NET9_0_OR_GREATER
+        // One step below the default level: a quarter less time for rows that deflate to practically the same size.
+        if (level == CompressionLevel.Optimal)
+            return new DeflateStream(destination, new ZLibCompressionOptions { CompressionLevel = 5 }, leaveOpen: true);
+#endif
+#if NET8_0_OR_GREATER
+        return new DeflateStream(destination, level ?? CompressionLevel.SmallestSize, leaveOpen: true);
+#else
+        return new DeflateStream(destination, level ?? CompressionLevel.Optimal, leaveOpen: true);
+#endif
     }
 
     private static bool RepeatsRowAbove(byte[] rgba, int rowLength, int y) {
@@ -89,12 +97,15 @@ internal static partial class OfficePngWriter {
             if (!sampledFilters) CheckColorBlock(i, token, observer);
             int value = current[i], left = i >= bpp ? current[i - bpp] : 0;
             int up = previous[i], upperLeft = i >= bpp ? previous[i - bpp] : 0;
-            none += SignedMagnitude(value);
+            // White is as plain as zero: both repeat through the margins and gaps of a page.
+            if (!sampledFilters || value != 255) none += SignedMagnitude(value);
             sub += SignedMagnitude(value - left);
             upScore += SignedMagnitude(value - up);
             average += SignedMagnitude(value - (left + up) / 2);
             paeth += SignedMagnitude(value - ColorPaeth(left, up, upperLeft));
         }
+        // An unfiltered row keeps repeated glyphs and edges equal, which deflates better than small differences do.
+        if (sampledFilters) none /= 2;
         long best = none; int filter = 0;
         if (sub < best) { best = sub; filter = 1; }
         if (upScore < best) { best = upScore; filter = 2; }

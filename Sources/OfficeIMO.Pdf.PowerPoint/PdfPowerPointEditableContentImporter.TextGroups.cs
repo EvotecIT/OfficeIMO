@@ -81,6 +81,13 @@ public static partial class PdfPowerPointConverterExtensions {
         return pieces;
     }
 
+    /// <summary>A line of the page under or through text, from <see cref="Left"/> to <see cref="Right"/>. The colour is null where it is the one of the text. A kept line stays an object of its own.</summary>
+    private sealed record DrawnLine(double Left, double Right, bool Through, OfficeColor? Color, bool Kept = false) {
+        /// <summary>Whether the middle of a character is above the line.</summary>
+        internal static bool Covers(double left, double right, double characterLeft, double characterRight) =>
+            (characterLeft + characterRight) / 2D is var middle && middle > left && middle < right;
+    }
+
     /// <summary>
     /// Links carried onto slide text, and the lines that the page draws under or through it. Links to other pages wait
     /// until every slide exists.
@@ -96,32 +103,108 @@ public static partial class PdfPowerPointConverterExtensions {
 
         internal int CarriedCount => _carried.Count;
 
-        /// <summary>Text with a line drawn under it, through it or both.</summary>
-        internal Dictionary<PdfCore.PdfTextSpan, (bool Under, bool Through)> DrawnLines { get; } = new();
+        /// <summary>The lines under and through the text of each span.</summary>
+        private readonly Dictionary<PdfCore.PdfTextSpan, List<DrawnLine>> _drawnLines = new();
+        private readonly Dictionary<PdfCore.PdfLogicalTextRun, (bool Under, bool Through, OfficeColor? Color, DrawnLine? Kept)> _decorated = new();
 
-        internal void AddDrawnLine(PdfCore.PdfTextSpan span, bool through) {
-            DrawnLines.TryGetValue(span, out (bool Under, bool Through) drawn);
-            DrawnLines[span] = (drawn.Under || !through, drawn.Through || through);
+        /// <summary>Whether the slides become ODP, where PowerPoint draws its underline below every link.</summary>
+        internal bool ForOpenDocument { get; set; }
+
+        /// <summary>Whether the text of tables is written. A line inside a table is no object of its own there.</summary>
+        internal bool WritesTables { get; set; }
+
+        /// <summary>Whether the lines of the page are known, so that a link without one hides the underline of PowerPoint.</summary>
+        internal bool HidesUnderlines { get; private set; }
+
+        /// <summary>Whether text is only written to measure it, so that no link counts.</summary>
+        internal bool Measures { get; set; }
+
+        internal void AddDrawnLine(IEnumerable<PdfCore.PdfTextSpan> spans, DrawnLine line) {
+            foreach (PdfCore.PdfTextSpan span in spans) {
+                if (!_drawnLines.TryGetValue(span, out List<DrawnLine>? lines)) _drawnLines.Add(span, lines = new List<DrawnLine>());
+                lines.Add(line);
+            }
         }
 
-        internal bool IsDecorated(PdfCore.PdfLogicalTextRun? run) => run?.SourceSpan is { } span && DrawnLines.ContainsKey(span);
+        /// <summary>The runs of a line of text, which also begin and end where a line under or through some words does.</summary>
+        internal IReadOnlyList<PdfCore.PdfLogicalTextRun> GetRuns(PdfCore.PdfLogicalTextBlock text) {
+            DrawnLine[] lines = text.Spans.SelectMany(span => _drawnLines.TryGetValue(span, out List<DrawnLine>? drawn) ? drawn : Enumerable.Empty<DrawnLine>()).Distinct().ToArray();
+            if (lines.Length == 0 || text.Runs.Count == 0) return text.Runs;
+            (PdfCore.PdfTextSpan? Span, double Left, double Right)[] characters = PdfCore.PdfLogicalInlineText.MeasureCharacters(text);
+            var states = new (bool Under, bool Through, OfficeColor? Color, DrawnLine? Kept)[characters.Length];
+            int previous = -1;
+            for (int index = 0; index < characters.Length; index++) {
+                if (characters[index].Span is not { } span) continue;
+                if (_drawnLines.TryGetValue(span, out List<DrawnLine>? drawn)) {
+                    foreach (DrawnLine line in drawn) {
+                        if (!DrawnLine.Covers(line.Left, line.Right, characters[index].Left, characters[index].Right)) continue;
+                        states[index] = line.Kept ? (states[index].Under, states[index].Through, states[index].Color, line)
+                            : (states[index].Under || !line.Through, states[index].Through || line.Through, line.Color ?? states[index].Color, states[index].Kept);
+                    }
+                }
+                // The spaces between two words belong to the line that both of them have.
+                if (previous >= 0 && states[previous] == states[index]) {
+                    for (int gap = previous + 1; gap < index; gap++) states[gap] = states[index];
+                }
+                previous = index;
+            }
+            var runs = new List<PdfCore.PdfLogicalTextRun>();
+            int position = 0;
+            foreach (PdfCore.PdfLogicalTextRun run in text.Runs) {
+                int end = Math.Min(position + run.Text.Length, states.Length);
+                for (int start = position; start < end;) {
+                    int next = start + 1;
+                    while (next < end && states[next] == states[start]) next++;
+                    var part = new PdfCore.PdfLogicalTextRun(text.Text.Substring(start, next - start), run.SourceSpan);
+                    if (states[start] != default) _decorated[part] = states[start];
+                    runs.Add(part);
+                    start = next;
+                }
+                position = end;
+            }
+            return runs;
+        }
 
-        internal bool DrawnLinesDiffer(PdfCore.PdfLogicalTextRun left, PdfCore.PdfLogicalTextRun right) => FindDrawnLine(left) != FindDrawnLine(right);
+        /// <summary>Whether a line that stays an object of its own marks some of the text.</summary>
+        internal bool IsMarked(PdfCore.PdfLogicalTextBlock text) =>
+            text.Spans.Any(span => _drawnLines.TryGetValue(span, out List<DrawnLine>? drawn) && drawn.Any(static line => line.Kept));
 
-        private (bool Under, bool Through) FindDrawnLine(PdfCore.PdfLogicalTextRun run) =>
-            run.SourceSpan is { } span && DrawnLines.TryGetValue(span, out (bool Under, bool Through) drawn) ? drawn : default;
+        internal bool IsDecorated(PdfCore.PdfLogicalTextRun? run) => run != null && FindDrawnLine(run) is ({ Under: true } or { Through: true });
 
-        internal void ApplyDrawnLine(PptCore.PowerPointTextRun run, PdfCore.PdfLogicalTextRun source, bool linked = false) {
-            (bool under, bool through) = FindDrawnLine(source);
+        /// <summary>Whether two runs need lines of their own. A line that stays an object changes the text only in ODP and in tables.</summary>
+        internal bool DrawnLinesDiffer(PdfCore.PdfLogicalTextRun left, PdfCore.PdfLogicalTextRun right) =>
+            ForOpenDocument || WritesTables ? FindDrawnLine(left) != FindDrawnLine(right)
+                : FindDrawnLine(left) with { Kept = null } != FindDrawnLine(right) with { Kept = null };
+
+        private (bool Under, bool Through, OfficeColor? Color, DrawnLine? Kept) FindDrawnLine(PdfCore.PdfLogicalTextRun run) =>
+            _decorated.TryGetValue(run, out (bool Under, bool Through, OfficeColor? Color, DrawnLine? Kept) drawn) ? drawn : default;
+
+        internal void ApplyDrawnLine(PptCore.PowerPointTextRun run, PdfCore.PdfLogicalTextRun source, PdfCore.PdfLogicalLinkAnnotation? link = null) {
+            (bool under, bool through, OfficeColor? color, DrawnLine? kept) = FindDrawnLine(source);
             if (through) run.Strikethrough = true;
-            // PowerPoint underlines a link itself.
-            if (under && !linked) run.Underline = true;
+            if (under) {
+                // PowerPoint underlines a link itself, in the colour of its text.
+                if (link == null || color != null) run.Underline = true;
+                if (color != null) run.SetUnderlineFill(color);
+            } else if (link != null && HidesUnderlines) {
+                if (kept != null && WritesTables) return;
+                // The underline that PowerPoint adds to a link in ODP is part of the line below it when both have one colour.
+                if (ForOpenDocument && kept is { Through: false, Color: { A: byte.MaxValue } marked }) {
+                    run.Underline = true;
+                    run.SetUnderlineFill(marked);
+                } else run.SetUnderlineFill(null);
+            }
         }
 
-        internal void StartSlide() => _slide++;
+        internal void StartSlide(bool hidesUnderlines) {
+            _slide++;
+            HidesUnderlines = hidesUnderlines;
+            WritesTables = false;
+        }
 
         /// <summary>Whether the text gets the link, now or once every slide exists.</summary>
         internal bool Apply(PptCore.PowerPointTextRun run, PdfCore.PdfLogicalLinkAnnotation link) {
+            if (Measures) return false;
             if (!string.IsNullOrWhiteSpace(link.Uri)) {
                 if (!Uri.TryCreate(link.Uri, UriKind.Absolute, out Uri? uri) || !AllowedSchemes.Contains(uri.Scheme)) return false;
                 run.Hyperlink = uri;
@@ -352,6 +435,7 @@ public static partial class PdfPowerPointConverterExtensions {
         TextGroup group,
         EditablePagePlacement placement,
         SlideLinks links,
+        IReadOnlyList<EditableGraphic> graphics,
         CancellationToken cancellationToken) {
         PdfCore.PdfLogicalTextBlock[] lines = group.Lines.ToArray();
         double left = group.Paragraphs.Min(static paragraph => Math.Min(paragraph.Left, paragraph.Lines.Min(static line => line.XStart))), right = lines.Max(static line => line.XEnd);
@@ -386,6 +470,55 @@ public static partial class PdfPowerPointConverterExtensions {
         box.StrokeColor = OfficeColor.White;
         box.StrokeOpacity = 0D;
 
+        PdfCore.PdfLogicalTextBlock[] marked = wraps ? FindMarkedLineStarts(page, group, breaks, placement, links, graphics) : Array.Empty<PdfCore.PdfLogicalTextBlock>();
+        if (marked.Length > 0) {
+            // Text that fits at its size breaks where the page does. Shrunk text would pull words up and leave the mark on others.
+            WriteParagraphs(box, page, group, breaks, left, scale, new SlideLinks { Measures = true }, cancellationToken);
+            if (FitText(box, lines)) breaks.UnionWith(marked);
+            box.Text = string.Empty;
+        }
+        WriteParagraphs(box, page, group, breaks, left, scale, links, cancellationToken);
+        if (wraps) FitText(box, lines);
+    }
+
+    /// <summary>
+    /// Finds the lines before those that carry a mark on a part of the box: a frame or a background around some words, or a
+    /// line under them. Only a break keeps such words in their place when the text around them shrinks.
+    /// </summary>
+    private static PdfCore.PdfLogicalTextBlock[] FindMarkedLineStarts(
+        PdfCore.PdfLogicalPage page,
+        TextGroup group,
+        HashSet<PdfCore.PdfLogicalTextBlock> breaks,
+        EditablePagePlacement placement,
+        SlideLinks links,
+        IReadOnlyList<EditableGraphic> graphics) {
+        var found = new List<PdfCore.PdfLogicalTextBlock>();
+        double left = group.Lines.Min(static line => line.XStart), right = group.Lines.Max(static line => line.XEnd);
+        foreach (TextGroupParagraph paragraph in group.Paragraphs) {
+            for (int index = 1; index < paragraph.Lines.Count; index++) {
+                PdfCore.PdfLogicalTextBlock previous = paragraph.Lines[index - 1], line = paragraph.Lines[index];
+                if (breaks.Contains(previous) || previous.NextLine != PdfCore.PdfLineJoin.Space) continue;
+                PdfCore.PdfVisualBounds visual = page.TransformBoundsToVisual(line.XStart, line.BaselineY, line.XEnd, line.BaselineY + line.FontSize * 0.7D);
+                EditableBounds letters = placement.Map(visual.Left, visual.Top, visual.Width, visual.Height);
+                double widest = (right - left) * placement.Scale * 0.8D, tolerance = letters.Height * 0.2D;
+                if (links.IsMarked(line) || graphics.Any(graphic => graphic.Shape is { Shape.Kind: not OfficeShapeKind.Line } &&
+                    graphic.Bounds.Width < widest && graphic.Bounds.Height < letters.Height * 3.5D &&
+                    graphic.Bounds.Top <= letters.Top + tolerance && graphic.Bounds.Top + graphic.Bounds.Height >= letters.Top + letters.Height - tolerance &&
+                    Math.Min(graphic.Bounds.Left + graphic.Bounds.Width, letters.Left + letters.Width) - Math.Max(graphic.Bounds.Left, letters.Left) >= graphic.Bounds.Width * 0.6D)) found.Add(previous);
+            }
+        }
+        return found.ToArray();
+    }
+
+    private static void WriteParagraphs(
+        PptCore.PowerPointTextBox box,
+        PdfCore.PdfLogicalPage page,
+        TextGroup group,
+        HashSet<PdfCore.PdfLogicalTextBlock> breaks,
+        double left,
+        double scale,
+        SlideLinks links,
+        CancellationToken cancellationToken) {
         int baseLevel = group.Paragraphs.Min(static paragraph => paragraph.Item?.Level ?? 0);
         TextGroupParagraph? previous = null;
         double previousPitch = 0D;
@@ -413,14 +546,13 @@ public static partial class PdfPowerPointConverterExtensions {
             previous = source;
             previousPitch = pitch;
         }
-        if (wraps) FitText(box, lines);
     }
 
     /// <summary>
     /// Shrinks text that needs more lines than the source has, so that it stays off the text below. That happens in a
     /// font wider than the one of the page, and where divided words are whole again.
     /// </summary>
-    private static void FitText(PptCore.PowerPointTextBox box, IReadOnlyList<PdfCore.PdfLogicalTextBlock> lines) {
+    private static bool FitText(PptCore.PowerPointTextBox box, IReadOnlyList<PdfCore.PdfLogicalTextBlock> lines) {
         double source = 0D, estimate = 0D;
         bool shown = true;
         foreach (PdfCore.PdfLogicalTextBlock line in lines) {
@@ -444,6 +576,7 @@ public static partial class PdfPowerPointConverterExtensions {
         double fitting = PptCore.PowerPointSlideImageRenderer.MeasureShrinkScale(box, 0D, inSteps: true);
         box.Width = width;
         box.TextAutoFitOptions = new PptCore.PowerPointTextAutoFitOptions(fitting < 1D ? fitting * 100D : null);
+        return fitting < 1D;
     }
 
     private static void WriteLines(
@@ -460,7 +593,7 @@ public static partial class PdfPowerPointConverterExtensions {
             while (end < lines.Count && !breaks.Contains(lines[end - 1])) end++;
             if (start > 0) paragraph.AddLineBreak();
             WriteSegments(paragraph, PdfCore.PdfLogicalInlineText.Segment(lines.Skip(start).Take(end - start).ToArray(), page.Links,
-                firstLineStart: start == 0 ? firstLineStart : 0, keepsApart: links.DrawnLinesDiffer), fallbackFontSize, scale, links, lines, continues: start > 0);
+                firstLineStart: start == 0 ? firstLineStart : 0, keepsApart: links.DrawnLinesDiffer, getRuns: links.GetRuns), fallbackFontSize, scale, links, lines, continues: start > 0);
             start = end;
         }
     }
@@ -488,7 +621,7 @@ public static partial class PdfPowerPointConverterExtensions {
             }
             else target.FontSize = OfficeLength.Points(ScaleEditableFontSize(fallbackFontSize, scale));
             bool linked = segment.Link != null && links.Apply(target, segment.Link);
-            if (style != null) links.ApplyDrawnLine(target, style, linked);
+            if (style != null) links.ApplyDrawnLine(target, style, linked ? segment.Link : null);
         }
     }
 

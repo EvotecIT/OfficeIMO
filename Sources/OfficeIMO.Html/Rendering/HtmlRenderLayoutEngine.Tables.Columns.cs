@@ -146,12 +146,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // An auto-layout table cannot shrink below its columns and caption,
         // even when width or max-width requests a smaller box.
         double floor = minimum + style.HorizontalInsets + style.MarginLeft + style.MarginRight;
-        if (TryResolveDefiniteIntrinsicBoxContribution(style, out double definite)) {
+        if (!HasUnresolvedIntrinsicWidths(style) && TryResolveDefiniteIntrinsicBoxContribution(style, out double definite)) {
             double outer = Math.Max(floor, definite);
             return (outer, outer);
         }
         var measured = style.HasIntrinsicWidths
-            ? ResolveOrdinaryIntrinsicContributions(style, minimum, maximum, availableWidth)
+            ? ResolveIntrinsicWidthContributions(style, minimum, maximum, availableWidth)
             : (ResolveGridMeasuredContribution(style, minimum), ResolveGridMeasuredContribution(style, maximum));
         return (Math.Max(floor, measured.Item1), Math.Max(floor, measured.Item2));
     }

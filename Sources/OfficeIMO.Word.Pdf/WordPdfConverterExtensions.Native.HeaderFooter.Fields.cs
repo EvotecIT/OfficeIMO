@@ -8,7 +8,7 @@ namespace OfficeIMO.Word.Pdf {
 
     public static partial class WordPdfConverterExtensions {
         private static bool TryBuildNativeHeaderFooterParagraphText(WordParagraph paragraph, out string? text, out PdfCore.PdfPageNumberStyle? pageNumberStyle, List<(OfficeXmlNode Run, string Text, bool IsField, OfficeXmlNode SourceChild, PdfCore.PdfPageNumberStyle? FieldStyle)>? serializedRuns = null,
-            PdfCore.PdfRunningContentContext? context = null) {
+            PdfCore.PdfRunningContentContext? context = null, Dictionary<OfficeXmlNode, OfficeXmlNode>? emptyFields = null) {
             text = null;
             pageNumberStyle = null;
             OfficeXmlNode source = paragraph.Node();
@@ -21,6 +21,7 @@ namespace OfficeIMO.Word.Pdf {
                 Paragraph = paragraph,
                 SerializedRuns = serializedRuns,
                 Context = context,
+                EmptyFields = emptyFields,
                 Fields = WordConverterNodes.FieldVisibilityForParagraph(source)
             };
             bool hasFieldToken = ReadNativeHeaderFooterOpenFields(state, source);
@@ -111,7 +112,12 @@ namespace OfficeIMO.Word.Pdf {
                     } else if (resultRuns.Length == 0) {
                         // An uncached field still calculates a value using its effective formatting.
                         OfficeXmlNode emptyRun = runs.FirstOrDefault();
-                        bool hidden = IsNativeHiddenHeaderFooterRun(emptyRun.Exists ? emptyRun : WordConverterNodes.CreateDetachedRun(state.Paragraph.Node()), state.Paragraph);
+                        OfficeXmlNode formatRun = emptyRun.Exists ? emptyRun : WordConverterNodes.CreateDetachedRun(state.Paragraph.Node());
+                        bool hidden = IsNativeHiddenHeaderFooterRun(formatRun, state.Paragraph);
+                        if (!emptyRun.Exists && state.EmptyFields != null) {
+                            emptyRun = formatRun;
+                            state.EmptyFields[formatRun] = element;
+                        }
                         if (!hidden) AppendNativeHeaderFooterVisibleFieldToken(builder, emptyRun, token!, style, state, ref pageNumberStyle, ref hasConflictingStyles);
                     }
                     return;
@@ -373,6 +379,8 @@ namespace OfficeIMO.Word.Pdf {
                 Context == null ? token : FormatNativeRunningPageTokens(token, Context, style);
             public int FieldScanWork;
             public List<(OfficeXmlNode Run, string Text, bool IsField, OfficeXmlNode SourceChild, PdfCore.PdfPageNumberStyle? FieldStyle)>? SerializedRuns { get; set; }
+            /// <summary>The simple fields that hold no run, by the run that stands in for their formatting.</summary>
+            public Dictionary<OfficeXmlNode, OfficeXmlNode>? EmptyFields { get; set; }
             public StringBuilder FieldCode { get; } = new StringBuilder();
             /// <summary>The run holding the current field's code; a result Word has not stored yet takes its formatting.</summary>
             public OfficeXmlNode FieldCodeRun { get; set; }

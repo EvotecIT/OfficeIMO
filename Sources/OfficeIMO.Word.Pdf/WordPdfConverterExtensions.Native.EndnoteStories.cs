@@ -23,17 +23,18 @@ public static partial class WordPdfConverterExtensions {
         NativeDocumentDefaults defaults, NativeFontMap fonts) {
         if (endnotes.Count == 0) return true;
         var stories = ResolveNativeEndnoteStories(section._document);
-        bool qualified = (section.ColumnCount ?? 1) == 1 &&
-            GetNativePageFootnoteElementProfileGap(section.Elements, options, 0, 0) == null &&
+        bool qualified = GetNativePageFootnoteElementProfileGap(section.Elements, options, 0, 0) == null &&
             CanProjectNativePageNote(stories.Separator, section, defaults, fonts, options) &&
             CanProjectNativePageNote(stories.ContinuationSeparator, section, defaults, fonts, options) &&
             (stories.ContinuationNotice.IsNone || CanProjectNativePageNote(stories.ContinuationNotice, section, defaults, fonts, options)) &&
             endnotes.All(note => note.Source.Exists && CanProjectNativePageNote(note.Source, section, defaults, fonts, options));
         if (!qualified) {
             if (options != null) AddNativeExportWarning(options, "native-endnote-continuation-approximated", "endnotes",
-                "Endnote content, decorations or its body frame are outside the supported single-column continuation profile; visible content remains in section flow.");
+                "Endnote content, decorations or its body frame are outside the supported continuation profile; visible content remains in section flow.");
             return false;
         }
+        // Columns take the notes as text of their own.
+        if ((section.ColumnCount ?? 1) > 1) return false;
         Action<PdfCore.PdfContentBuilder> Story(OfficeXmlNode source) => content =>
             RenderNativeNoteStory(content, source, section, notes, options, defaults, fonts, label: null);
         flow.ContinuedFlow(content => {

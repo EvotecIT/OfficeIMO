@@ -81,7 +81,7 @@ public sealed class OfficeTextTabLeaderStyle {
         return new OfficeRichTextRun(size, glyph, color, Bold ?? active.Bold, Italic ?? active.Italic, false,
             FontFamily ?? active.FontFamily, false, BackgroundColor ?? active.BackgroundColor,
             UnderlineStyle ?? active.UnderlineStyle, StrikethroughStyle ?? active.StrikethroughStyle,
-            Baseline ?? active.Baseline, null) { AutomaticPairKerningThreshold = active.AutomaticPairKerningThreshold, LanguageId = active.LanguageId, LinkUri = active.LinkUri, LinkDestinationName = active.LinkDestinationName };
+            Baseline ?? active.Baseline, null) { AutomaticPairKerningThreshold = active.AutomaticPairKerningThreshold, LanguageId = active.LanguageId, LinkUri = active.LinkUri, LinkDestinationName = active.LinkDestinationName, DecorationColor = active.DecorationColor };
     }
     private static bool PositiveFinite(double value) => value > 0 && !double.IsNaN(value) && !double.IsInfinity(value);
 }

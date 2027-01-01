@@ -9,7 +9,7 @@ internal static partial class PdfWriter {
             if (activeColumnFlow != null) throw new NotSupportedException("Columns blocks cannot be nested inside another Columns block.");
             ValidateSequentialColumnBlocks(columns.Blocks);
             if (HasFloatingTables) AvoidFloatingBlock(Math.Max(1D, y - currentOpts.MarginBottom.ToPoints()));
-            if (y - currentOpts.MarginBottom.ToPoints() <= 0.5D) NewPage();
+            if (y - FootnoteBodyBottom <= 0.5D && !StartsPage()) NewPage();
             PdfMultiColumnOptions options = columns.Options;
             double[] gaps = Enumerable.Range(0, options.ColumnCount - 1)
                 .Select(index => options.ColumnDefinitions.Count > 0 ? (options.ColumnDefinitions[index].GapAfter?.ToPoints()) ?? options.Gap.ToPoints() : options.Gap.ToPoints()).ToArray();
@@ -22,6 +22,8 @@ internal static partial class PdfWriter {
             var scope = new ColumnFlowScope(options, columns.Blocks, currentOpts, width, yStart, y, widths, gaps, activeContainerScopes.Count) {
                 IsRightToLeft = columns.IsRightToLeft || options.RightToLeft
             };
+            if (PdfFootnoteDefinition.AnyCreated) scope.Footnotes = columns.Blocks.SelectMany(PdfFootnoteTraversal.References).Distinct().ToArray();
+            PlanColumnFootnotes(scope, new ColumnBalanceContent(columns.Blocks), StartsPage());
             scope.TargetHeight = ResolveBalancedColumnHeight(columns.Blocks, scope);
             activeColumnFlow = scope;
             EnterColumnFrame(scope);
@@ -29,7 +31,7 @@ internal static partial class PdfWriter {
                 ProcessBlocks(columns.Blocks, columns);
                 // Terminal spacing follows the last fragment without changing the content's balanced breakpoints.
                 if (y >= scope.Top - 0.001D) y = scope.LastOccupiedColumnBottom;
-                y -= Math.Min(options.FinalColumnSpacingAfter.ToPoints(), Math.Max(0D, y - scope.ParentOptions.MarginBottom.ToPoints()));
+                y -= Math.Min(options.FinalColumnSpacingAfter.ToPoints(), Math.Max(0D, y - GetColumnPageBottom(scope)));
                 FinishColumnFrame(scope);
                 DrawColumnFlowSeparators(scope);
             } finally {
@@ -40,6 +42,8 @@ internal static partial class PdfWriter {
                 y = scope.LowestY;
                 activeColumnFlow = null;
             }
+
+            bool StartsPage() => !pageHasBodyContent && y >= yStart - .001D;
         }
 
         private static void ValidateSequentialColumnBlocks(IReadOnlyList<IPdfBlock> blocks) {
@@ -65,7 +69,7 @@ internal static partial class PdfWriter {
             scope.FrameOptions.MarginTop = global::OfficeIMO.OfficeLength.Points(scope.FrameOptions.PageHeight.ToPoints() - scope.Top);
             // The room that pictures leave and the widths differ between columns, so the last one takes what the balanced height leaves over.
             double frameBottom = !scope.IsTrial && NeedsColumnTrial(scope) && scope.ColumnIndex == scope.Widths.Length - 1 ? 0D : scope.Top - scope.TargetHeight;
-            scope.FrameOptions.MarginBottom = global::OfficeIMO.OfficeLength.Points(Math.Max(scope.ParentOptions.MarginBottom.ToPoints(), frameBottom));
+            scope.FrameOptions.MarginBottom = global::OfficeIMO.OfficeLength.Points(Math.Max(GetColumnPageBottom(scope), frameBottom));
             currentOpts = scope.FrameOptions;
             width = scope.Widths[scope.ColumnIndex];
             yStart = scope.Top;
@@ -109,9 +113,10 @@ internal static partial class PdfWriter {
             scope.Top = y;
             scope.LowestY = y;
             scope.LastOccupiedColumnBottom = y;
-            scope.TargetHeight = scope.PendingBalanceContent == null ? y - currentOpts.MarginBottom.ToPoints() :
+            PlanColumnFootnotes(scope, scope.PendingBalanceContent ?? scope.PendingFootnoteContent, startsPage: true);
+            scope.TargetHeight = scope.PendingBalanceContent == null ? y - GetColumnPageBottom(scope) :
                 ResolveBalancedColumnHeight(scope.PendingBalanceContent, scope);
-            scope.PendingBalanceContent = null;
+            scope.PendingBalanceContent = scope.PendingFootnoteContent = null;
             scope.ColumnIndex = 0;
             scope.RequiresPhysicalContinuation = false;
             EnterColumnFrame(scope);
@@ -144,6 +149,19 @@ internal static partial class PdfWriter {
             public List<(double Left, double Right, double Bottom)> LeftColumns { get; } = new();
             public IReadOnlyList<IPdfBlock> Blocks { get; }
             public ColumnBalanceContent? PendingBalanceContent { get; set; }
+            /// <summary>What follows an authored break, which is not balanced but can hold notes of the next page.</summary>
+            public ColumnBalanceContent? PendingFootnoteContent { get; set; }
+            /// <summary>The notes of the columns' text in their order, and the first that may have no page yet.</summary>
+            public PdfFootnoteDefinition[] Footnotes { get; set; } = Array.Empty<PdfFootnoteDefinition>();
+            public int NextFootnote { get; set; }
+            /// <summary>The height that the page's notes take below the columns.</summary>
+            public double NoteHeight { get; set; }
+            /// <summary>The first note that the page has no room for, which goes to the next page with its line.</summary>
+            public PdfFootnoteDefinition? HeldFootnote { get; set; }
+            /// <summary>In a trial, the notes that the text refers to.</summary>
+            public ColumnFootnotes? TrialFootnotes { get; init; }
+            private PdfCreateOptions? trialFrameOptions;
+            public PdfCreateOptions TrialFrameOptions => trialFrameOptions ??= FrameOptions.Clone();
             public PdfCreateOptions ParentOptions { get; set; }
             public PdfCreateOptions FrameOptions { get; }
             public double ParentWidth { get; set; }

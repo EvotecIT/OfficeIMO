@@ -371,6 +371,12 @@ namespace OfficeIMO.PowerPoint {
             return null;
         }
 
+        /// <summary>The color that a run gives its underline, null for the color of the text.</summary>
+        internal static OfficeColor? ResolveUnderlineColor(PowerPointTextRun? run) {
+            OfficeXmlNode fill = run == null ? default : run.PropertiesElement.Child(Drawing, "uFill").Child(Drawing, "solidFill");
+            return fill.Exists ? ResolveRunColor(fill, run!.OwnerPartRef) : null;
+        }
+
         private static OfficeColor? ResolveRunColor(OfficeXmlNode color, PowerPointPartRef owner) {
             PowerPointThemeScope scope = PowerPointThemeScope.For(owner);
             OfficeXmlNode choice = OfficeOpenXmlThemeColorResolver.FindColorElement(color);

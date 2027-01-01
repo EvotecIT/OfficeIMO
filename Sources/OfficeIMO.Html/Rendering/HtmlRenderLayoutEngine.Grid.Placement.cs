@@ -371,8 +371,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             RequestedColumn = requestedColumn;
             RowSpan = rowSpan;
             ColumnSpan = columnSpan;
-            HasExplicitWidth = item.Style.ExplicitWidth.HasValue;
-            HasExplicitHeight = item.Style.ExplicitHeight.HasValue;
+            HasExplicitWidth = item.Style.ExplicitWidth.HasValue || item.Style.IntrinsicWidth.HasValue;
+            HasExplicitHeight = HasAuthoredHeight(item.Style);
         }
         internal FlexItem Item { get; }
         internal int? RequestedRow { get; set; }

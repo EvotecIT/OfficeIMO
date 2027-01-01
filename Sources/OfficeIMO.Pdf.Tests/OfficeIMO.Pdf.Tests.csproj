@@ -25,6 +25,7 @@
     <PackageReference Include="PdfPig" Version="0.1.14" />
     <Compile Include="..\TestSupport\Pdf\PdfPigInitialization.cs" Link="Shared\PdfPigInitialization.cs" />
     <Compile Include="..\TestSupport\Pdf\WordPdfExactPlacement.cs" Link="Shared\WordPdfExactPlacement.cs" />
+    <Compile Include="..\TestSupport\Zip\PackageEntries.cs" Link="Shared\PackageEntries.cs" />
     <Compile Include="..\TestSupport\Pdf\PdfSyntaxText.cs" Link="Shared\PdfSyntaxText.cs" />
     <Compile Include="..\TestSupport\Pdf\ModuleInitializerPolyfill.cs" Link="Shared\ModuleInitializerPolyfill.cs" />
     <PackageReference Include="xunit" Version="2.9.3" />

@@ -85,7 +85,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     continue;
                 }
                 if (IsColumnSourceSpanner(child, childStyle) || !CanTraverseColumnSpannerSource(child, childStyle)) continue;
-                childStyle = ResolveOrdinaryIntrinsicWidths(child, childStyle, width, depth + 1);
+                childStyle = ResolveIntrinsicWidths(child, childStyle, width, depth + 1);
                 PrepareChildren(child, childStyle, width, depth + 1);
             }
         }

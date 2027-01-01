@@ -61,6 +61,44 @@ public sealed class ExcelSmartArtDrawingTests {
     }
 
     [Fact]
+    public void PictureInADiagramWithoutACurrentStoredDrawing_IsDrawn() {
+        using var workbook = new MemoryStream();
+        byte[] outdated = CreateWorkbook(data: xml => xml.Replace("<a:t>Discover<", "<a:t>Explore<"));
+        workbook.Write(outdated, 0, outdated.Length);
+        using (var package = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(workbook, true))
+            DiagramPicture.AddToFirstBox(package.WorkbookPart!.WorksheetParts.Single().DrawingsPart!.DiagramDataParts.Single());
+        using ExcelDocument document = Load(workbook.ToArray());
+
+        OfficeImageExportResult png = Export(document, OfficeImageExportFormat.Png);
+
+        Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.DrawingShapeUnsupported);
+        Assert.True(OfficeRasterImageDecoder.TryDecode(png.Bytes, out OfficeRasterImage? image));
+        Assert.Equal(DiagramPicture.Color, image!.GetPixel(12, 160));
+        Assert.Equal(Accent, image.GetPixel(785, 160));
+    }
+
+    // Office writes only the text colour of the quick style into the stored drawing, here white, and shows that of the colours.
+    [Theory]
+    [InlineData("repeat", "FF0000", "0000FF")]
+    [InlineData("span", "FF0000", "AA0055")]
+    public void StoredDrawing_TakesItsTextColorsFromTheColorsOfTheDiagram(string method, string first, string second) {
+        using ExcelDocument document = Load(CreateWorkbook(colors: xml => Regex.Replace(xml, "(<dgm:styleLbl name=\"node1\">.*?)<dgm:txFillClrLst[^>]*/>",
+            $"$1<dgm:txFillClrLst meth=\"{method}\"><a:srgbClr val=\"FF0000\"/><a:srgbClr val=\"0000FF\"/></dgm:txFillClrLst>", RegexOptions.Singleline)));
+
+        var result = document.ConvertToPdfWithEvidence(Canvas());
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(result.ToBytes());
+        var letters = pdf.GetPage(1).Letters;
+        string text = string.Concat(letters.Select(letter => letter.Value));
+        Assert.Equal((first, second), (ColorOf("Disc"), ColorOf("Repr")));
+
+        string ColorOf(string word) {
+            (double red, double green, double blue) = letters[text.IndexOf(word, StringComparison.Ordinal)].Color.ToRGBValues();
+            return OfficeColor.FromRgb((byte)Math.Round(red * 255D), (byte)Math.Round(green * 255D), (byte)Math.Round(blue * 255D)).ToRgbHex();
+        }
+    }
+
+    [Fact]
     public void DiagramWithAnUnknownAlgorithm_IsReported() {
         using ExcelDocument document = Load(CreateWorkbook(storesDrawing: false, layout: xml => xml.Replace("type=\"lin\"", "type=\"later\"")));
 
@@ -107,6 +145,26 @@ public sealed class ExcelSmartArtDrawingTests {
         // Nine points are twelve pixels.
         Assert.Contains("font-size=\"12\"", markup, StringComparison.Ordinal);
         Assert.DoesNotContain("font-size=\"24\"", markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void PathWithoutASize_IsInTheLengthsOfItsShape() {
+        // Office writes the connectors of a diagram like this. The path covers the right half of the first box, which spans 0 to 154 and 134 to 226 pixels.
+        const long middle = 77L * 9525L, right = 154L * 9525L, bottom = 92L * 9525L;
+        using ExcelDocument document = Load(CreateWorkbook(drawing: xml =>
+            new Regex("<a:prstGeom prst=\"roundRect\">.*?</a:prstGeom><a:solidFill>.*?</a:solidFill>", RegexOptions.Singleline).Replace(xml,
+                $"<a:custGeom><a:avLst/><a:gdLst/><a:pathLst><a:path><a:moveTo><a:pt x=\"{middle}\" y=\"0\"/></a:moveTo><a:lnTo><a:pt x=\"{right}\" y=\"0\"/></a:lnTo>"
+                + $"<a:lnTo><a:pt x=\"{right}\" y=\"{bottom}\"/></a:lnTo><a:lnTo><a:pt x=\"{middle}\" y=\"{bottom}\"/></a:lnTo><a:close/></a:path></a:pathLst></a:custGeom>"
+                + "<a:solidFill><a:srgbClr val=\"00B050\"/></a:solidFill>", 1)));
+
+        OfficeImageExportResult png = Export(document, OfficeImageExportFormat.Png);
+
+        Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.DrawingShapeUnsupported);
+        Assert.True(OfficeRasterImageDecoder.TryDecode(png.Bytes, out OfficeRasterImage? image));
+        OfficeColor green = OfficeColor.FromRgb(0x00, 0xB0, 0x50);
+        Assert.Equal(green, image!.GetPixel(147, 180));
+        Assert.Equal(green, image.GetPixel(84, 140));
+        Assert.NotEqual(green, image.GetPixel(30, 180));
     }
 
     [Theory]
@@ -214,7 +272,7 @@ public sealed class ExcelSmartArtDrawingTests {
     private static ExcelDocument Load(byte[] workbook) => ExcelDocument.Load(new MemoryStream(workbook, writable: false));
 
     // The diagram and its drawing were written by PowerPoint. Excel stores the same parts below a worksheet drawing.
-    internal static byte[] CreateWorkbook(bool storesDrawing = true, Func<string, string>? data = null, Func<string, string>? drawing = null, Func<string, string>? layout = null, int column = 0, int rotation = 0) {
+    internal static byte[] CreateWorkbook(bool storesDrawing = true, Func<string, string>? data = null, Func<string, string>? drawing = null, Func<string, string>? layout = null, Func<string, string>? colors = null, int column = 0, int rotation = 0) {
         const string relationships = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
         const string packageRelationships = "xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"";
         var parts = new (string Name, string Type, string ContentType)[] {
@@ -256,6 +314,7 @@ public sealed class ExcelSmartArtDrawingTests {
                     xml = data?.Invoke(xml) ?? xml;
                 }
                 if (part.Name == "layout") xml = layout?.Invoke(xml) ?? xml;
+                if (part.Name == "colors") xml = colors?.Invoke(xml) ?? xml;
                 if (part.Name == "drawing") xml = drawing?.Invoke(xml) ?? xml;
                 Write($"xl/diagrams/{part.Name}1.xml", xml);
             }
