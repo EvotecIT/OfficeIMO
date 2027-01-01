@@ -339,19 +339,31 @@ namespace OfficeIMO.Word.Pdf {
                 IsNativeComplexScriptRun(paragraph, markProperties));
         }
 
-        /// <summary>The single line height of a run's own font, as a multiple of its size.</summary>
+        /// <summary>
+        /// The least single line height among the fonts that draw a run, as a multiple of its size. A line of Arabic or Hebrew letters that
+        /// the run's own font lacks is only as tall as the font that stands in for it.
+        /// </summary>
         private static double ResolveNativeRunSingleLineHeight(WordParagraph run, NativeDocumentDefaults nativeDefaults,
             NativeParagraphStyleDefaults styleDefaults, NativeTableRunStyleDefaults tableRunStyleDefaults, NativeFontMap? nativeFontMap) {
             NativeCharacterStyleDefaults characterStyle =
                 GetNativeCharacterStyleDefaults(run._document, GetNativeRunProperties(run));
-            return ResolveNativeWordSingleLineHeight(
+            bool bold = ResolveNativeToggle(ReadNativeOnOff(GetNativeRunProperties(run).WChild("b")), characterStyle.Bold, styleDefaults.Bold, tableRunStyleDefaults.Bold, nativeDefaults.RunStyle.Bold);
+            bool italic = ResolveNativeToggle(ReadNativeOnOff(GetNativeRunProperties(run).WChild("i")), characterStyle.Italic, styleDefaults.Italic, tableRunStyleDefaults.Italic, nativeDefaults.RunStyle.Italic);
+            double own = ResolveNativeWordSingleLineHeight(
                 nativeFontMap,
-                ResolveNativeToggle(ReadNativeOnOff(GetNativeRunProperties(run).WChild("b")), characterStyle.Bold, styleDefaults.Bold, tableRunStyleDefaults.Bold, nativeDefaults.RunStyle.Bold),
-                ResolveNativeToggle(ReadNativeOnOff(GetNativeRunProperties(run).WChild("i")), characterStyle.Italic, styleDefaults.Italic, tableRunStyleDefaults.Italic, nativeDefaults.RunStyle.Italic),
+                bold,
+                italic,
                 EnumerateNativeParagraphOwnFontFamilies(run).Concat(EnumerateNativeStyleFontFamilies(
                     characterStyle, styleDefaults, tableRunStyleDefaults, nativeDefaults,
                     nativeFontMap?.UsePdfDefaultForDocumentDefaultFont != true)).ToArray(),
                 IsNativeComplexScriptRun(run, GetNativeRunProperties(run)));
+            if (nativeFontMap == null || run.Text?.Any(character => IsNativeRightToLeftLetter(character)) != true) return own;
+            string? family = ResolveNativeTextRunFontFamily(run, characterStyle, styleDefaults, tableRunStyleDefaults, nativeDefaults, nativeFontMap);
+            PdfCore.PdfStandardFont? slot = family == null
+                ? ResolveNativeTextRunFont(run, characterStyle, styleDefaults, tableRunStyleDefaults, nativeDefaults, nativeFontMap) : null;
+            return nativeFontMap.GetRightToLeftSubstitute(family, slot, bold, italic) is { } substitute &&
+                run.Text.Any(character => IsNativeRightToLeftLetter(character) && substitute.Own.MapGlyph(character) == 0)
+                ? Math.Min(own, ResolveNativeWordSingleLineHeight(nativeFontMap, bold, italic, new[] { GetNativeRightToLeftSubstitute(substitute.Own) })) : own;
         }
 
         private static double ResolveNativeLineSpacingHeight(double lineSpacingPoints, string? lineSpacingRule, double fontSize, double naturalLineHeight) {

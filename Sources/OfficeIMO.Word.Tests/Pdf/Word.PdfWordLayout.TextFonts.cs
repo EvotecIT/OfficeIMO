@@ -72,6 +72,18 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(Baseline(full, "ABOVE") - Baseline(full, "SMALL"), Baseline(small, "ABOVE") - Baseline(small, "SMALL"), 0.1D);
     }
 
+    // Arabic letters that the text font lacks come from Arial, and a line of them is as tall as a line of Arial. Spaces do not count.
+    [Fact]
+    public void SaveAsPdf_LineOfSubstitutedArabicHasTheHeightOfItsFont() {
+        if (!new[] { "Aptos", "Arial" }.All(name => PdfEmbeddedFontFamily.TryFromSystem(name, out _))) return;
+        static string Body(string font) => "<w:p><w:r><w:t>ABOVE</w:t></w:r></w:p><w:p><w:r><w:rPr><w:rFonts w:ascii=\"" + font + "\" w:hAnsi=\"" + font +
+            "\"/><w:sz w:val=\"60\"/></w:rPr><w:t>\u0641\u0648\u0627 \u0627\u0644\u0623</w:t></w:r></w:p><w:p><w:r><w:t>BELOW</w:t></w:r></w:p>";
+        static double Distance(PdfPigDocument pdf) => Baseline(pdf, "ABOVE") - Baseline(pdf, "BELOW");
+        using PdfPigDocument arial = Render(Body("Arial"));
+        using PdfPigDocument aptos = Render(Body("Aptos"));
+        Assert.Equal(Distance(arial), Distance(aptos), 0.3D);
+    }
+
     // An empty line is as tall as the font of its paragraph mark, which for a right-to-left mark is the complex-script font.
     [Theory]
     [InlineData("<w:rtl/>", "", true)]
