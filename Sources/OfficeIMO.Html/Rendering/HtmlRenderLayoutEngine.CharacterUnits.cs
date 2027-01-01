@@ -7,7 +7,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // A supported zero-size CSS font also has a zero ch advance. Do not send
         // it to shaping or fallback providers that require positive text sizes.
         if (style.Font.Size <= 0D) return 0D;
-        if (IsVerticalWritingMode(style.WritingMode) && style.TextOrientation == "upright") return style.Font.Size;
+        if (style.WritingMode is "vertical-rl" or "vertical-lr" && style.TextOrientation == "upright") return style.Font.Size;
         var fallback = _fonts.PlanFallbackRuns("0", style.Font.FamilyName, style.Font.Face).FirstOrDefault();
         HtmlRenderBoxStyle measurementStyle = style.Clone();
         measurementStyle.Font = style.Font.WithFamilyName(fallback?.FamilyRequest ?? style.Font.FamilyName);

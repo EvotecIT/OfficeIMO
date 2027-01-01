@@ -43,8 +43,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             lines.AddRange(child.LineBreakGroups.Select(group => group.Translate(height)));
             foreach (HtmlInlineBreakProgress item in child.InlineBreakProgress) {
                 ChargeLayoutOperation("column source progress facts");
-                progress.Add(new HtmlInlineBreakProgress(height + item.Offset, item.LogicalCharacters, item.OwnerElement,
-                    item.IsBlockEntry, item.PageStartDiscardableMargin, item.IsBlockExit, item.IsFlexGap));
+                progress.Add(item.Translate(height));
             }
             if (child.HasCollapsibleMargins && child.CollapsibleMarginBottom > 0.0001D
                 && child.Height > child.CollapsibleMarginBottom + 0.0001D && child.OwnerElement != null) {

@@ -10,6 +10,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var text = new Dictionary<HtmlCssPageMarginPosition, string>();
         var sizes = new Dictionary<HtmlCssPageMarginPosition, PageMarginIntrinsicSize>();
         var bounds = new Dictionary<HtmlCssPageMarginPosition, PageMarginAxisBounds>();
+        var fixedHeights = new Dictionary<HtmlCssPageMarginPosition, double>();
         double availableWidth = Math.Max(1D, page.Width - page.Margins.Left - page.Margins.Right);
         foreach (HtmlCssPageMarginTemplate box in boxes.Values) {
             CheckCancellation();
@@ -33,13 +34,29 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 intrinsic = box.Font.Size <= 0D ? new PageMarginIntrinsicSize(true, 0D, 0D)
                     : MeasurePageMarginTextIntrinsics(value, box);
             }
+            if (generated && box.HasVerticalText) {
+                // The lines of vertical text run along the height, and their number decides the width.
+                PageMarginIntrinsicSize lines = intrinsic;
+                bool side = IsSide(box.Position);
+                // The height of a side box, and with it its width, is known when the boxes of that side have shared it.
+                if (side) {
+                    sizes[box.Position] = lines;
+                    bounds[box.Position] = default;
+                    continue;
+                }
+                double stripHeight = Math.Max(0D, IsTopMargin(box.Position) ? page.Margins.Top : page.Margins.Bottom);
+                double height = ResolvePageMarginFixedHeight(box, lines, stripHeight);
+                double blockExtent = LayoutPageMarginVerticalText(value, box, height - box.Typography.VerticalInsets).Extent;
+                intrinsic = new PageMarginIntrinsicSize(true, blockExtent, blockExtent);
+                fixedHeights[box.Position] = height;
+            }
             if (!physical) {
                 sizes[box.Position] = intrinsic;
                 continue;
             }
             if (!generated) continue;
             double fixedWidth = ResolvePageMarginFixedWidth(box.Typography, intrinsic, fixedExtent);
-            bounds[box.Position] = new PageMarginAxisBounds(0D, 0D, fixedWidth);
+            bounds[box.Position] = new PageMarginAxisBounds(0D, 0D, fixedWidth, FixedHeight(box.Position));
             if (IsCorner(box.Position)) continue;
             double innerWidth = Math.Max(0D, fixedWidth - box.Typography.HorizontalInsets);
             double naturalHeight = snapshot != null
@@ -54,6 +71,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         ResolveSide(HtmlCssPageMarginPosition.RightTop, HtmlCssPageMarginPosition.RightMiddle, HtmlCssPageMarginPosition.RightBottom);
         renderedText = text;
         return bounds;
+
+        double? FixedHeight(HtmlCssPageMarginPosition position) =>
+            fixedHeights.TryGetValue(position, out double height) ? height : null;
 
         void ResolveSide(HtmlCssPageMarginPosition top, HtmlCssPageMarginPosition middle, HtmlCssPageMarginPosition bottom) {
             sizes.TryGetValue(top, out var first);
@@ -71,8 +91,19 @@ internal sealed partial class HtmlRenderLayoutEngine {
             Set(bottom, page.Height - page.Margins.Bottom - c, c);
 
             void Set(HtmlCssPageMarginPosition position, double start, double extent) {
-                if (bounds.TryGetValue(position, out var previous))
-                    bounds[position] = new PageMarginAxisBounds(start, extent, previous.FixedWidth);
+                if (!bounds.TryGetValue(position, out var previous)) return;
+                double? width = previous.FixedWidth;
+                if (boxes[position].HasVerticalText) {
+                    HtmlCssPageMarginTemplate box = boxes[position];
+                    HtmlRenderBoxStyle style = box.Typography;
+                    double lineLength = extent - style.VerticalInsets
+                        - (style.MarginTopAuto ? 0D : style.MarginTop) - (style.MarginBottomAuto ? 0D : style.MarginBottom);
+                    text.TryGetValue(position, out string? value);
+                    double lines = LayoutPageMarginVerticalText(value ?? string.Empty, box, Math.Max(0D, lineLength)).Extent;
+                    width = ResolvePageMarginFixedWidth(style, new PageMarginIntrinsicSize(true, lines, lines),
+                        IsLeftMargin(position) ? page.Margins.Left : page.Margins.Right);
+                }
+                bounds[position] = new PageMarginAxisBounds(start, extent, width);
             }
         }
 
@@ -101,11 +132,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 (leftWidth, rightWidth) = DistributePageMarginPair(left, right, availableWidth);
                 centerWidth = 0D;
             }
-            if (left.Generated) bounds[leftPosition] = new PageMarginAxisBounds(page.Margins.Left, leftWidth);
+            if (left.Generated) bounds[leftPosition] = new PageMarginAxisBounds(page.Margins.Left, leftWidth, null, FixedHeight(leftPosition));
             if (center.Generated) bounds[centerPosition] = new PageMarginAxisBounds(
-                page.Margins.Left + (availableWidth - centerWidth) / 2D, centerWidth);
+                page.Margins.Left + (availableWidth - centerWidth) / 2D, centerWidth, null, FixedHeight(centerPosition));
             if (right.Generated) bounds[rightPosition] = new PageMarginAxisBounds(
-                page.Width - page.Margins.Right - rightWidth, rightWidth);
+                page.Width - page.Margins.Right - rightWidth, rightWidth, null, FixedHeight(rightPosition));
         }
     }
 
@@ -120,7 +151,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// <summary>Shares wrapped-line admission and its typed truncation loss between sizing and final painting.</summary>
     private OfficeTextBlockLayout MeasurePageMarginWrappedText(string value, HtmlCssPageMarginTemplate box, double availableWidth) {
         OfficeTextBlockLayout measured = OfficeTextLayoutEngine.LayoutTextBlock(value, box.Font.Size,
-            Math.Max(0.01D, availableWidth), double.MaxValue, 1D, box.Font.Size,
+            box.Typography.PreventTextWrapping ? double.MaxValue : Math.Max(0.01D, availableWidth), double.MaxValue, 1D, box.Font.Size,
             (text, _) => MeasurePageMarginText(text ?? string.Empty, box),
             wrap: true, forceSingleLine: false, shrinkToFit: false, overflowBehavior: OfficeTextOverflowBehavior.Clip);
         if (measured.Clipped) ReportPageMarginTextLayoutLimit(box);
@@ -139,7 +170,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         ChargeLayoutOperations(box.Content.GetRenderedLength(page.PageNumber + _options.PageNumberOffset, pageCount, page.RunningStrings),
             "@page @" + GetMarginBoxName(box.Position) + " generated content");
-        return box.Content.Render(page.PageNumber + _options.PageNumberOffset, pageCount, page.RunningStrings);
+        return ApplyTextTransform(box.Content.Render(page.PageNumber + _options.PageNumberOffset, pageCount, page.RunningStrings), box.Typography);
     }
 
     private double MeasurePageMarginText(string value, HtmlCssPageMarginTemplate box) {
@@ -152,7 +183,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private PageMarginIntrinsicSize MeasurePageMarginTextIntrinsics(string text, HtmlCssPageMarginTemplate box) {
-        if (UsesPageMarginInlineShaping(text, box)) return MeasurePageMarginShapedTextIntrinsics(text, box);
+        if (box.HasVerticalText || UsesPageMarginInlineShaping(text, box)) return MeasurePageMarginShapedTextIntrinsics(text, box);
         // Core owns admission, tab expansion and authored hard lines for the
         // same text block that will paint. Do not normalize those lines to spaces.
         IReadOnlyList<OfficeTextLine> lines = OfficeTextLayoutEngine.MeasureUnwrappedLines(text, box.Font.Size,
@@ -165,7 +196,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (runs.Count > 0) runs.Add(IntrinsicTextRun.ForcedBreak(box.Typography));
             if (line.Text.Length > 0) runs.Add(new IntrinsicTextRun(line.Text, box.Typography, textTransformPending: false));
         }
-        double minimum = maximum <= 0D ? 0D : Math.Min(maximum,
+        double minimum = maximum <= 0D ? 0D : box.Typography.PreventTextWrapping ? maximum : Math.Min(maximum,
             MeasureMinContentRuns(runs, (value, _) => MeasurePageMarginText(value, box)));
         return new PageMarginIntrinsicSize(true, minimum, maximum);
     }
@@ -255,11 +286,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     /// <summary>The allocated margin-box outer frame; signed margins are removed at the border-frame owner.</summary>
     private readonly struct PageMarginAxisBounds {
-        internal PageMarginAxisBounds(double start, double length, double? fixedWidth = null) {
-            Start = start; Length = length; FixedWidth = fixedWidth;
+        internal PageMarginAxisBounds(double start, double length, double? fixedWidth = null, double? fixedHeight = null) {
+            Start = start; Length = length; FixedWidth = fixedWidth; FixedHeight = fixedHeight;
         }
         internal double Start { get; }
         internal double Length { get; }
         internal double? FixedWidth { get; }
+        /// <summary>Gets the height that vertical text needed before its width could be measured.</summary>
+        internal double? FixedHeight { get; }
     }
 }

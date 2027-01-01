@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Text;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
+using OfficeIMO.Pdf.PowerPoint;
+using OfficeIMO.PowerPoint;
 using Xunit;
 
 namespace OfficeIMO.Tests.Pdf;
@@ -334,6 +336,28 @@ public sealed class PdfCompositeCidTextTests {
         const double em = 90D;
         Assert.InRange(rows[gap] - rows[0], em - 2D, em + 2D);
         Assert.True(columns[0] < 300 && columns[columns.Length - 1] > 300);
+    }
+
+    [Fact]
+    public void WordsWithoutKnownCharactersBecomePicturesOnASlide() {
+        byte[] font = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Typography", "OfficeIMOBaselineSans-Regular.ttf"));
+        PdfTrueTypeFontProgram program = PdfTrueTypeFontProgram.Parse(font);
+        string Code(char letter) => program.TryGetGlyphId(letter, out int glyph) ? glyph.ToString("X4", CultureInfo.InvariantCulture) : throw new InvalidOperationException();
+        string known = Code('A'), unknown = Code('H');
+        // Without character maps the program doesn't name its glyphs either.
+        int record = Enumerable.Range(0, font[5]).Select(static table => 12 + table * 16).Single(at => Encoding.ASCII.GetString(font, at, 4) == "cmap");
+        int offset = font[record + 8] << 24 | font[record + 9] << 16 | font[record + 10] << 8 | font[record + 11];
+        font[offset + 2] = font[offset + 3] = 0;
+        string toUnicode = "1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n1 beginbfchar\n<" + known + "> <0041>\nendbfchar\n";
+        // The font tells one of two characters, none, and all.
+        byte[] pdf = BuildCompositePdf("Identity-H", "Identity", string.Empty, toUnicode: toUnicode, descendantSubtype: "CIDFontType2", fontProgram: font,
+            textOperators: "<" + known + unknown + "> Tj 0 -60 Td <" + unknown + unknown + "> Tj 0 -60 Td <" + known + "> Tj");
+
+        using PowerPointDocument deck = PdfDocument.Load(pdf).ConvertToPowerPointWithEvidence(PdfPowerPointExportOptions.CreateEditableContent()).Value;
+
+        PowerPointSlide slide = Assert.Single(deck.Slides);
+        Assert.Equal("A", Assert.Single(slide.TextBoxes).Text);
+        Assert.Equal(2, slide.Shapes.OfType<PowerPointImage>().Count());
     }
 
     private static byte[] RenderPng(byte[] pdf) => Render(pdf).Bytes!;

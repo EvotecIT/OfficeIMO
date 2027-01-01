@@ -153,7 +153,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 seekingContinuation = false;
             }
             if (node is IElement element) {
-                if (ShouldSkipElement(element)) {
+                if (IsOutsideContentFlow(element)) {
                     continue;
                 }
 
@@ -494,7 +494,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double FlushInline(out bool hasLineBoxes, double? top = null, bool last = false) {
             double y = top ?? flowHeight;
             return FlushInlineNodes(blocks, inlineNodes, width, parentStyle, container, depth, out hasLineBoxes, pageBoundary?.Shift(y),
-                activeFloats, emittedFloats, flowHeight, floatContext.At(width, 0D, y), joinsBefore && blocks.Count == 0, joinsAfter && last);
+                activeFloats, emittedFloats, flowHeight, floatContext.At(width, 0D, y), joinsBefore && blocks.Count == 0, joinsAfter && last,
+                ReferenceEquals(container, continuationTarget) && blocks.Count == 0 ? continuationLogicalCharacters : 0);
         }
 
         int ReturnTo(ChildFlowRestart restart) {
@@ -517,7 +518,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 if (text.Data.All(IsCollapsibleCssWhitespace)) continue;
                 return true;
             }
-            if (node is not IElement element || ShouldSkipElement(element)) continue;
+            if (node is not IElement element || IsOutsideContentFlow(element)) continue;
             HtmlRenderBoxStyle child = _styleResolver.Resolve(element, width, parentStyle);
             if (child.Display == "none") continue;
             return child.Display.StartsWith("inline", StringComparison.Ordinal) && child.FloatSide == "none"

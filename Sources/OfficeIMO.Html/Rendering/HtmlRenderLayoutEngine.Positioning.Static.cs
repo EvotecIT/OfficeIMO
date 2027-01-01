@@ -12,6 +12,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     /// <summary>Both records keep the caller's snapshot, which nothing changes afterwards; a later change clones it first.</summary>
     private void StoreNormalFlowPlacement(IElement element, IElement parent, double x, double y, HtmlRenderBoxStyle snapshot) {
+        if (snapshot.Legend == null && _layoutStyles.TryGetValue(element, out HtmlRenderBoxStyle? laidOut) && laidOut.Legend != null) {
+            // The layout of a fieldset made room for its legend above the content.
+            snapshot = snapshot.Clone();
+            snapshot.Legend = laidOut.Legend;
+            snapshot.PaddingTop += laidOut.Legend.Excess;
+        }
         _normalFlowPlacements[element] = new NormalFlowPlacement(parent, x, y, snapshot);
         _layoutStyles[element] = snapshot;
     }
@@ -44,7 +50,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
             if (TryResolveContentOrigin(inlinePosition.FormattingContainer, request.ContainingBlock, out PositionedPoint inlineContainerOrigin, request.IsViewportFixed)) {
                 double inlineX = inlineContainerOrigin.X + inlinePosition.X - inlineEdgeOffset;
-                double inlineY = inlineContainerOrigin.Y + inlinePosition.Y;
+                double inlineY = inlineContainerOrigin.Y + inlinePosition.FlowOffset + inlinePosition.Y;
                 if (request.IsViewportFixed && _options.Mode != HtmlRenderMode.Paged) {
                     inlineX += ActiveMargins.Left;
                     inlineY += ActiveMargins.Top;
@@ -105,7 +111,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         string containerSource) {
         bool rightToLeft = IsRightToLeft(containerStyle);
         double contentWidth = Math.Max(0D, containingWidth - containerStyle.PaddingLeft - containerStyle.PaddingRight);
-        double contentHeight = Math.Max(0D, containingHeight - containerStyle.PaddingTop - containerStyle.PaddingBottom);
+        double contentHeight = Math.Max(0D, containingHeight - AuthoredPaddingTop(containerStyle) - containerStyle.PaddingBottom);
         bool column = containerStyle.FlexDirection == "column" || containerStyle.FlexDirection == "column-reverse";
         bool reverse = containerStyle.FlexDirection == "row-reverse" || containerStyle.FlexDirection == "column-reverse";
         if (rightToLeft && !column) reverse = !reverse;
@@ -129,8 +135,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double crossOffset = ResolveStaticCrossOffset(alignment, availableCross - crossSize, containerStyle.FlexWrap == "wrap-reverse");
         if (rightToLeft && column) crossOffset = availableCross - crossSize - crossOffset;
         return column
-            ? new PositionedPoint(containerStyle.PaddingLeft + crossOffset, containerStyle.PaddingTop + mainOffset)
-            : new PositionedPoint(containerStyle.PaddingLeft + mainOffset, containerStyle.PaddingTop + crossOffset);
+            ? new PositionedPoint(containerStyle.PaddingLeft + crossOffset, AuthoredPaddingTop(containerStyle) + mainOffset)
+            : new PositionedPoint(containerStyle.PaddingLeft + mainOffset, AuthoredPaddingTop(containerStyle) + crossOffset);
     }
 
     private static double ResolveStaticCrossOffset(string alignment, double remaining, bool reverse) {
@@ -150,13 +156,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool positionedGridArea = false,
         bool rightToLeft = false) {
         double originX = positionedGridArea ? 0D : containerStyle.PaddingLeft;
-        double originY = positionedGridArea ? 0D : containerStyle.PaddingTop;
+        double originY = positionedGridArea ? 0D : AuthoredPaddingTop(containerStyle);
         double contentWidth = positionedGridArea
             ? containingWidth
             : Math.Max(0D, containingWidth - containerStyle.PaddingLeft - containerStyle.PaddingRight);
         double contentHeight = positionedGridArea
             ? containingHeight
-            : Math.Max(0D, containingHeight - containerStyle.PaddingTop - containerStyle.PaddingBottom);
+            : Math.Max(0D, containingHeight - AuthoredPaddingTop(containerStyle) - containerStyle.PaddingBottom);
         string horizontal = ResolveGridAlignment(style.JustifySelf, containerStyle.JustifyItems);
         string vertical = ResolveGridAlignment(style.AlignSelf, containerStyle.AlignItems);
         double x = ResolveStaticBoxAlignment(horizontal, Math.Max(0D, contentWidth - block.Width));
@@ -183,7 +189,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 return true;
             }
             if (_layoutStyles.TryGetValue(element, out HtmlRenderBoxStyle? containingStyle)) {
-                origin = new PositionedPoint(containingStyle.PaddingLeft, containingStyle.PaddingTop);
+                origin = new PositionedPoint(containingStyle.PaddingLeft, AuthoredPaddingTop(containingStyle));
                 return true;
             }
             origin = PositionedPoint.Zero;

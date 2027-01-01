@@ -21,6 +21,8 @@ public sealed class PdfFootnoteDefinition {
         ReserveContinuationNoticeSpaceOnFinalPage = options.ReserveContinuationNoticeSpaceOnFinalPage;
         SharesPageAfterBreak = options.SharesPageAfterBreak;
         SharesPageAfterAnyBreak = options.SharesPageAfterAnyBreak;
+        StaysInTextColumn = options.StaysInTextColumn;
+        NoteColumnCount = options.NoteColumnCount;
     }
 
     /// <summary>
@@ -38,6 +40,8 @@ public sealed class PdfFootnoteDefinition {
     internal bool ReserveContinuationNoticeSpaceOnFinalPage { get; }
     internal bool SharesPageAfterBreak { get; }
     internal bool SharesPageAfterAnyBreak { get; }
+    internal bool StaysInTextColumn { get; }
+    internal int NoteColumnCount { get; }
     /// <summary>Placement selected when this definition was composed.</summary>
     public PdfFootnotePlacement Placement { get; }
 }
@@ -65,6 +69,21 @@ public sealed class PdfFootnoteOptions {
 
     /// <summary>The same for a page break that adds no empty page, such as the one before a paragraph that starts a page.</summary>
     internal bool SharesPageAfterAnyBreak { get; set; }
+
+    /// <summary>
+    /// Whether the note stands below the text column of its reference, with a separator of its own, and goes on in the next
+    /// column. A section or text columns that follow such notes start a new page.
+    /// </summary>
+    internal bool StaysInTextColumn { get; set; }
+
+    /// <summary>Over how many columns of equal width the notes of a page are spread. Zero follows the text. The first note of a page decides for all.</summary>
+    internal int NoteColumnCount { get; set; }
+
+    /// <summary>The width of such columns and the space between them, in points. Narrow pages take less space than the usual half inch.</summary>
+    internal static (double Width, double Gap) GetNoteColumns(double usableWidth, int count) {
+        double gap = Math.Min(36D, usableWidth / (2D * count));
+        return ((usableWidth - gap * (count - 1)) / count, gap);
+    }
 
     internal void ReuseDecorations(PdfFootnoteDefinition definition) {
         SharedDecorationOwner = definition.Owner;

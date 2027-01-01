@@ -489,7 +489,7 @@ internal sealed partial class HtmlRenderFlowBlock {
             collapsesThrough: CollapsesThrough,
             unclampedHeight: adjustedUnclampedHeight,
             runningStringAssignments: RunningStringAssignments.Project(assignment => assignment.Translate(-adjustment)),
-            inlineBreakProgress: InlineBreakProgress.Project(progress => new HtmlInlineBreakProgress(progress.Offset - adjustment, progress.LogicalCharacters, progress.OwnerElement, progress.IsBlockEntry, progress.PageStartDiscardableMargin, progress.IsBlockExit, progress.IsFlexGap)),
+            inlineBreakProgress: InlineBreakProgress.Project(progress => progress.Translate(-adjustment)),
             inlineContinuationStart: InlineContinuationStart,
             supportsInlineContinuationReflow: SupportsInlineContinuationReflow,
             forcedBreaks: ForcedBreaks.Project(item => item.Translate(-adjustment)),
@@ -835,7 +835,7 @@ internal readonly struct HtmlFloatExclusion {
 }
 
 internal readonly struct HtmlInlineBreakProgress {
-    internal HtmlInlineBreakProgress(double offset, int logicalCharacters, IElement? ownerElement = null, bool isBlockEntry = false, double pageStartDiscardableMargin = 0D, bool isBlockExit = false, bool isFlexGap = false) {
+    internal HtmlInlineBreakProgress(double offset, int logicalCharacters, IElement? ownerElement = null, bool isBlockEntry = false, double pageStartDiscardableMargin = 0D, bool isBlockExit = false, bool isFlexGap = false, int columnPart = 0) {
         Offset = offset;
         LogicalCharacters = logicalCharacters;
         OwnerElement = ownerElement;
@@ -843,6 +843,7 @@ internal readonly struct HtmlInlineBreakProgress {
         IsBlockExit = isBlockExit;
         PageStartDiscardableMargin = pageStartDiscardableMargin;
         IsFlexGap = isFlexGap;
+        ColumnPart = columnPart;
     }
 
     internal double Offset { get; }
@@ -854,7 +855,11 @@ internal readonly struct HtmlInlineBreakProgress {
     internal double PageStartDiscardableMargin { get; }
     // Discard metadata for an authored flex gap; never a content resume target.
     internal bool IsFlexGap { get; }
+    // Headings that span columns divide their content into parts. The characters count from the start of one.
+    internal int ColumnPart { get; }
 
+    internal HtmlInlineBreakProgress InColumnPart(int part) =>
+        new(Offset, LogicalCharacters, OwnerElement, IsBlockEntry, PageStartDiscardableMargin, IsBlockExit, IsFlexGap, part);
     internal HtmlInlineBreakProgress Translate(double offset) =>
-        new(Offset + offset, LogicalCharacters, OwnerElement, IsBlockEntry, PageStartDiscardableMargin, IsBlockExit, IsFlexGap);
+        new(Offset + offset, LogicalCharacters, OwnerElement, IsBlockEntry, PageStartDiscardableMargin, IsBlockExit, IsFlexGap, ColumnPart);
 }

@@ -13,6 +13,8 @@ internal sealed class OfficeTextTabLineLeaderPaint {
     }
     internal IReadOnlyList<IReadOnlyList<OfficePoint>> Contours { get; }
     internal OfficeColor Color { get; }
+    // Goes on from the underline of the text before the tab, so a renderer puts it at that height.
+    internal bool IsUnderline { get; set; }
     internal double Left { get; }
     internal double Right { get; }
     internal double Top { get; }

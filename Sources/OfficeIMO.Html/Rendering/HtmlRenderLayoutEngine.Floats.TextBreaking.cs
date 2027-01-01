@@ -121,7 +121,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 && line.PreviewAdvance(run, chunkWidth, completesToken) > line.AvailableWidth + 0.0001D;
             if ((InlineLine.PreviewEmptyLineAdvance(run, chunkWidth, completesToken) > line.AvailableWidth + 0.0001D
                     || emergencyContinuation) && AllowsEmergencyTokenBreak(run.Style)) {
-                if (start == 0 && followsCollapsibleSpace && line.HasFlowContent && run.Style.WordBreak != "break-all") {
+                if ((start == 0 && followsCollapsibleSpace || canBreakBefore) && line.HasFlowContent && run.Style.WordBreak != "break-all") {
                     CommitFloatLine(lines, ref line, ref y, context, lineHeight);
                 }
                 AddBrokenFloatToken(lines, ref line, ref y, context, lineHeight, run, paintChunk, completesToken);

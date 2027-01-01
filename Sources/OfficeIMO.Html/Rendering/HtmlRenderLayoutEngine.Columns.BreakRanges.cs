@@ -55,7 +55,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             CheckCancellation();
             ChargeLayoutOperation("column paragraph projection");
             foreach (HtmlRenderLineBreakGroup group in SliceColumnLineBreakGroups(
-                         fragment.Block.LineBreakGroups, fragment.Start, fragment.End, offsetY + fragment.Y)) {
+                         fragment.Block, fragment.Start, fragment.End, offsetY + fragment.Y)) {
                 yield return group;
             }
         }
@@ -67,15 +67,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// inflate its widow count or prevent finishing its complete content.
     /// </summary>
     private IEnumerable<HtmlRenderLineBreakGroup> SliceColumnLineBreakGroups(
-        IEnumerable<HtmlRenderLineBreakGroup> groups, double start, double end, double offsetY) {
+        HtmlRenderFlowBlock block, double start, double end, double offsetY) {
         const double tolerance = 0.0001D;
         if (end <= start + tolerance) yield break;
         double translation = offsetY - start;
-        foreach (HtmlRenderLineBreakGroup group in groups) {
+        foreach (HtmlRenderLineBreakGroup group in HtmlRenderFragmentIndex.LineBreakGroups(block, start, end)) {
             CheckCancellation();
-            ChargeLayoutOperations((long)group.Offsets.Count + 1L, "column paragraph line projection");
+            ChargeLayoutOperation("column paragraph line projection");
             if (group.End <= start + tolerance || group.Start >= end - tolerance) continue;
             if (group.Start >= start && group.End <= end) {
+                ChargeLayoutOperations(group.Offsets.Count, "column paragraph line projection");
                 // A completed paragraph's final line can precede its discarded
                 // margin. Project that line as final, rather than an interior
                 // break whose missing widows would defer it on the outer page.
@@ -87,8 +88,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 continue;
             }
 
-            var presentOffsets = group.Offsets.Where(value => value > start + tolerance && value <= end + tolerance)
-                .Select(value => Math.Min(end, value)).ToList();
+            // A paragraph can hold the lines of hundreds of columns; only those of this part are read.
+            var presentOffsets = new List<double>();
+            for (int index = CountOffsetsUpTo(group.Offsets, start + tolerance);
+                index < group.Offsets.Count && group.Offsets[index] <= end + tolerance; index++) {
+                presentOffsets.Add(Math.Min(end, group.Offsets[index]));
+            }
+            ChargeLayoutOperations(presentOffsets.Count, "column paragraph line projection");
             bool hasFinalLine = group.HasImplicitFinalLine;
             double groupEnd = Math.Min(group.End, end);
             bool hasOriginalEnd = group.End <= end + tolerance;
@@ -103,6 +109,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 hasFinalLine, Math.Max(group.Start, start) + translation, groupEnd + translation,
                 checkInteriorBreaks: true, finalLineMarginBreak: hasOriginalEnd && group.FinalLineMarginBreak);
         }
+    }
+
+    private static int CountOffsetsUpTo(IReadOnlyList<double> offsets, double limit) {
+        int low = 0;
+        int high = offsets.Count;
+        while (low < high) {
+            int middle = low + ((high - low) >> 1);
+            if (offsets[middle] <= limit) low = middle + 1;
+            else high = middle;
+        }
+        return low;
     }
 
     /// <summary>Preserves source keeps that remain whole in an actual column fragment.</summary>

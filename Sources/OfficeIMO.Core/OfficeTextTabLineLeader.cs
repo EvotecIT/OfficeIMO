@@ -48,6 +48,17 @@ public sealed class OfficeTextTabLineLeader {
     public double WidthFontFraction { get; }
     /// <summary>Explicit paint color, or null for the active text color.</summary>
     public OfficeColor? Color { get; }
+    /// <summary>The line that continues a text underline across a tab; null for text without one or with only its words underlined.</summary>
+    internal static OfficeTextTabLineLeader? ForUnderline(OfficeTextDecorationStyle underline) {
+        if (underline is OfficeTextDecorationStyle.None or OfficeTextDecorationStyle.Words) return null;
+        OfficeTextDecorationStyle pattern = OfficeTextDecorationStyles.Pattern(underline);
+        return new OfficeTextTabLineLeader(pattern switch {
+            OfficeTextDecorationStyle.Dotted => OfficeTextTabLineLeaderStyle.Dotted,
+            OfficeTextDecorationStyle.Dashed => OfficeTextTabLineLeaderStyle.Dash,
+            OfficeTextDecorationStyle.Wavy => OfficeTextTabLineLeaderStyle.Wave,
+            _ => OfficeTextTabLineLeaderStyle.Solid
+        }, doubleLine: pattern == OfficeTextDecorationStyle.Double, widthFontFraction: .07D * OfficeTextDecorationStyles.ThicknessScale(underline));
+    }
     internal OfficeTextTabLineLeader Scale(double scale) {
         if (!Width.HasValue) return this;
         // Keep extreme accepted widths representable so the bounded planner can

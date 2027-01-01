@@ -71,7 +71,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(4, shapes.Length);
             LegacyPptShape rectangleShape = shapes.Single(shape =>
                 shape.OfficeArtShapeType == 1);
-            Assert.Equal(30D, rectangleShape.Transform.RotationDegrees);
+            Assert.Equal(330D, rectangleShape.Transform.RotationDegrees);
             Assert.True(rectangleShape.Transform.FlipHorizontal);
             Assert.False(rectangleShape.Transform.FlipVertical);
             Assert.Equal("C0504D", rectangleShape.FillColor);
@@ -184,7 +184,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(1U, connectorShape.Style.LineEndArrowhead);
             Assert.Equal(2U, connectorShape.Style.LineStartArrowWidth);
             Assert.Equal(0U, connectorShape.Style.LineStartArrowLength);
-            Assert.Equal(15D,
+            Assert.Equal(345D,
                 connectorShape.Transform.RotationDegrees);
             Assert.True(connectorShape.Transform.FlipHorizontal);
 
@@ -317,7 +317,7 @@ namespace OfficeIMO.Tests {
                 LegacyPptDocument.Load(bytes).Slides);
             LegacyPptShape outerGroup = Assert.Single(binarySlide.Shapes);
             Assert.Equal(LegacyPptShapeKind.Group, outerGroup.Kind);
-            Assert.Equal(12D, outerGroup.Transform.RotationDegrees);
+            Assert.Equal(348D, outerGroup.Transform.RotationDegrees);
             Assert.True(outerGroup.Transform.FlipHorizontal);
             Assert.NotNull(outerGroup.GroupCoordinateBounds);
             Assert.Equal(2, outerGroup.Children.Count);

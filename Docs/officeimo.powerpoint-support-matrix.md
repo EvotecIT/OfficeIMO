@@ -20,7 +20,7 @@ Columns:
 | Presentations | Yes | Yes | Yes | Yes | `PowerPointDocument.Create` with an optional theme or template, `Load`, `Save`, `SaveCopy`, `ToBytes`, synchronous and asynchronous. Unchanged presentations save without altering their parts. |
 | Slide size | Yes | Yes | Yes | Yes | `SlideSize` presets and custom sizes. Existing content isn't rescaled when the size changes. |
 | Add and remove slides | Yes | Yes | Yes | Yes | `AddSlide` by layout index, name or type; `RemoveSlide` also removes links that point to the slide. |
-| Duplicate and reorder slides | Yes | n/a | Yes | Yes | `DuplicateSlide`, `MoveSlide`; charts and their workbooks are copied with the slide. |
+| Duplicate and reorder slides | Yes | n/a | Yes | Yes | `DuplicateSlide`, `MoveSlide`; charts and their workbooks, SmartArt, embedded files and ink are copied with the slide, and with a shape or group copied by `Duplicate`. Saving separates objects that share a part. |
 | Hide slides | Yes | Yes | Yes | Yes | `Hidden`. |
 | Copy slides between presentations | Yes | n/a | Yes | Yes | `ImportSlide`, `AddSlides`, `ExportSlide`; a layout with no match in the target brings its master and theme along. |
 | Sections | Yes | Yes | Yes | Yes | `AddSection`, `RenameSection`, `RemoveSection`, `MoveSection`, `GetSections`; sections follow slide moves, and a removed section's slides join the neighbouring section unless they are deleted with it. |
@@ -55,10 +55,10 @@ Columns:
 | Z-order | Yes | Yes | Yes | Yes | `BringToFront`, `SendToBack`, `BringForward`, `SendBackward`. |
 | Alt text and reading order | Yes | Yes | Yes | Yes | `AltText`, `Title`, `Decorative`, `ReadingOrder`, `InspectAccessibility`. |
 | Text boxes and runs | Yes | Yes | Yes | Yes | `AddTextBox`, paragraphs and runs with bold, italic, underline, strikethrough, colour, highlight, baseline, spacing and capitalization; Markdown input through `AddMarkdown`. |
-| Paragraph formatting | Yes | Yes | Yes | Yes | Alignment, indents, levels, line spacing, space before and after, tab stops, right-to-left. |
+| Paragraph formatting | Yes | Yes | Yes | Yes | Alignment, indents, levels, line spacing, space before and after, tab stops, right-to-left. PDF and slide images place tabs as PowerPoint does and hang commas and full stops of Japanese and Chinese text over the end of a line. |
 | Bullets and numbering | Yes | Yes | Yes | Yes | Bullets, numbering schemes, start values, bullet size and font. Picture bullets aren't authored. |
 | Autofit, insets and anchoring | Yes | Yes | Yes | Yes | `TextAutoFit`, `TextMargins`, `TextVerticalAlignment`. Saving stores the shrink-on-overflow scale and the height of rectangular boxes that grow with their text for boxes whose `TextAutoFit` was set; the height of boxes with text in columns or turned text is left to PowerPoint. PDF and slide images draw a stored scale and line spacing reduction as PowerPoint does, in whole point sizes, and fit shrinking text without one in PowerPoint's steps. |
-| Vertical text | Yes | Yes | Yes | Yes | `TextDirection` reads, writes and clears all seven DrawingML modes on text boxes. This covers PPTX editing and preservation. PDF and slide images turn the text by 90 or 270 degrees; they draw stacked letters level and East Asian letters turned, with a warning. |
+| Vertical text | Yes | Yes | Yes | Yes | `TextDirection` reads, writes and clears all seven DrawingML modes on text boxes. This covers PPTX editing and preservation. PDF and slide images draw every mode: text turned by 90 or 270 degrees, upright East Asian letters, and stacked letters in even steps, where PowerPoint's own steps vary with the letter. |
 | Text columns | Yes | Yes | Yes | Yes | `TextColumnCount` and `TextColumnSpacing` on text boxes. PDF and slide images fill one column after the other. |
 | Find and replace | n/a | Yes | Yes | Yes | `ReplaceText` and `ReplaceAll` across text boxes, tables and runs, with match-case options. |
 
@@ -122,9 +122,12 @@ A `.ppt` file loads into the same model as a `.pptx` file and is drawn by the sa
 | Charts and SmartArt | A picture, or an embedded object with a preview picture. |
 | Different borders on the two sides of one cell edge, dashed and double cell borders | The table stays editable with the closest border, and the wider of two different ones is kept. A table with diagonal borders is a picture. |
 | Shrink text on overflow | The text gets the reduced size it shows, in whole points, and does not shrink further when it is edited. Text is not made smaller than a quarter of its size, and text that no smaller size makes fit keeps its full size. |
-| Glows, soft edges, inner shadows and scaled or slanted shadows | Pictures below the shape or in its fill. An outline covers the inner shadow that falls on it. Glows and scaled or slanted shadows of animated shapes, soft edges and inner shadows of groups, and reflections are not stored. |
-| Custom geometry and shapes newer than PowerPoint 2003 | Stored as freeform shapes. |
-| Warped text | Stored as ordinary text. |
+| Glows, soft edges, inner shadows and scaled or slanted shadows | Pictures below the shape or in its fill. An outline covers the inner shadow that falls on it. A group with soft edges becomes one picture, unless it holds tables, charts, diagrams, objects, media or links, or shapes that reach beyond its frame. Glows and scaled or slanted shadows of animated shapes, soft edges of animated groups, inner shadows of groups, bevels and reflections are not stored. |
+| Gradient outlines | The average color of the gradient. An outline of 3 to 144 points on a shape that is not animated, but not a line or connector, is a picture below the shape, which keeps its text. |
+| Letters with outlines, gradients, patterns or effects | The text stays editable in one color: the average of a gradient, the foreground of a pattern, or the outline color of letters without a fill. In a shape without a fill, a picture below the text shows the shadows and glows of its letters, and one in front of it their outlines. Neither follows later edits of the text. Transparent letters get the color they show over the fill of their shape or a slide of one color. |
+| Custom geometry and shapes newer than PowerPoint 2003 | Stored as freeform shapes, also for shapes whose adjustments the format does not have. Lighter and darker parts of such a shape are in the picture that fills it. |
+| Warped text (WordArt curves) | Stored as ordinary text. |
+| Pattern fills | Keep their pattern and colors. PowerPoint draws the patterns of `.ppt` files at another size. |
 | Tiled, cropped or recolored background pictures and pattern backgrounds | Only solid, gradient and stretched picture backgrounds are stored. |
 | Embedded video | Only links to video files are stored. |
 | Sections, threaded comments and custom XML | Not stored. |

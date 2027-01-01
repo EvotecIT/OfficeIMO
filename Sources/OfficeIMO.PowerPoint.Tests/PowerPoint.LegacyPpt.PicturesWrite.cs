@@ -224,7 +224,7 @@ namespace OfficeIMO.Tests {
             Assert.True(pictures[3].PictureProperties.BiLevel);
             Assert.Equal(OfficeColor.CornflowerBlue.R,
                 pictures[4].PictureProperties.TransparentColor!.Value.Red);
-            Assert.Equal(15D, pictures[4].Transform.RotationDegrees);
+            Assert.Equal(345D, pictures[4].Transform.RotationDegrees);
             Assert.True(pictures[4].Transform.FlipHorizontal);
             Assert.Equal("203864", pictures[4].LineColor);
             Assert.True(pictures[4].Style.ShadowEnabled);
@@ -289,7 +289,7 @@ namespace OfficeIMO.Tests {
                 .ToArray();
             Assert.Equal(OfficeColor.White.ToRgbHex(),
                 editedPictures[4].PictureTransparentColor);
-            Assert.Equal(33D,
+            Assert.Equal(327D,
                 editedPictures[4].Transform.RotationDegrees);
             Assert.False(editedPictures[4].Transform.FlipHorizontal);
             Assert.True(editedPictures[4].Transform.FlipVertical);

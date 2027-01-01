@@ -517,6 +517,7 @@ internal sealed partial class HtmlRenderStyleResolver {
         }
         if (!pseudoElement && tag == "table" && !HasAuthoredValue(physicalComputed, "margin-bottom") && IsInsideTableCell(element)) style.MarginBottom = 0D;
         if (!pseudoElement && tag == "fieldset") ApplyFieldsetDefaults(physicalComputed, fontSize, style);
+        if (!pseudoElement && tag == "legend") ApplyLegendDefaults(physicalComputed, style);
         if (!pseudoElement && tag == "table"
             && string.Equals(element.GetAttribute("align")?.Trim(), "center", StringComparison.OrdinalIgnoreCase)) {
             // Legacy table alignment is a presentational hint. Authored CSS margins win.
@@ -766,7 +767,7 @@ internal sealed partial class HtmlRenderStyleResolver {
             return value.IndexOf('%') >= 0 ? ResolveTextSpacing(value, fontSize, parentValue.Value, basis) : parentValue.Value;
         }
         basis = fontSize;
-        return ResolveTextSpacing(value, fontSize, parentValue ?? 0D);
+        return computed.IsResetValue(property) ? 0D : ResolveTextSpacing(value, fontSize, parentValue ?? 0D);
     }
 
     private double ResolveTextSpacing(string value, double fontSize, double inherited, double? emFontSize = null) {
@@ -887,10 +888,13 @@ internal sealed partial class HtmlRenderStyleResolver {
         style.HidesEmptyCells = computed.GetValue("empty-cells").Trim().Equals("hide", StringComparison.OrdinalIgnoreCase);
 
         string borderSpacing = computed.GetValue("border-spacing");
-        if (!string.IsNullOrWhiteSpace(borderSpacing)
-            && !HtmlCssTableParser.TryParseBorderSpacing(borderSpacing, style.Font.Size, _rootFontSize, _viewportWidth, _viewportHeight, out style.BorderSpacingX, out style.BorderSpacingY, style.CharacterAdvance)) {
+        if (string.IsNullOrWhiteSpace(borderSpacing)) return;
+        if (!HtmlCssTableParser.TryParseBorderSpacing(borderSpacing, style.Font.Size, _rootFontSize, _viewportWidth, _viewportHeight,
+                out double spacingX, out double spacingY, style.CharacterAdvance)) {
             style.UnsupportedBorderSpacing = borderSpacing.Trim().ToLowerInvariant();
         }
+        style.BorderSpacingX = spacingX;
+        style.BorderSpacingY = spacingY;
     }
 
     private static void ApplyFloat(HtmlComputedStyle computed, HtmlRenderBoxStyle style) {
@@ -1388,30 +1392,29 @@ internal sealed partial class HtmlRenderStyleResolver {
 
     private void ApplyBoxValues(HtmlComputedStyle computed, double reference, double fontSize, HtmlRenderBoxStyle style) {
         ApplyAutoMargins(computed, style);
-        ResetUserAgentSpace(computed, "margin-top", ref style.MarginTop);
-        ResetUserAgentSpace(computed, "margin-right", ref style.MarginRight);
-        ResetUserAgentSpace(computed, "margin-bottom", ref style.MarginBottom);
-        ResetUserAgentSpace(computed, "margin-left", ref style.MarginLeft);
-        ApplyMarginLength(computed.GetValue("margin-top"), reference, fontSize, ref style.MarginTop);
-        ApplyMarginLength(computed.GetValue("margin-right"), reference, fontSize, ref style.MarginRight);
-        ApplyMarginLength(computed.GetValue("margin-bottom"), reference, fontSize, ref style.MarginBottom);
-        ApplyMarginLength(computed.GetValue("margin-left"), reference, fontSize, ref style.MarginLeft);
+        style.MarginTop = ResetUserAgentSpace(computed, "margin-top", style.MarginTop);
+        style.MarginRight = ResetUserAgentSpace(computed, "margin-right", style.MarginRight);
+        style.MarginBottom = ResetUserAgentSpace(computed, "margin-bottom", style.MarginBottom);
+        style.MarginLeft = ResetUserAgentSpace(computed, "margin-left", style.MarginLeft);
+        style.MarginTop = ApplyMarginLength(computed.GetValue("margin-top"), reference, fontSize, style.MarginTop);
+        style.MarginRight = ApplyMarginLength(computed.GetValue("margin-right"), reference, fontSize, style.MarginRight);
+        style.MarginBottom = ApplyMarginLength(computed.GetValue("margin-bottom"), reference, fontSize, style.MarginBottom);
+        style.MarginLeft = ApplyMarginLength(computed.GetValue("margin-left"), reference, fontSize, style.MarginLeft);
 
-        ResetUserAgentSpace(computed, "padding-top", ref style.PaddingTop);
-        ResetUserAgentSpace(computed, "padding-right", ref style.PaddingRight);
-        ResetUserAgentSpace(computed, "padding-bottom", ref style.PaddingBottom);
-        ResetUserAgentSpace(computed, "padding-left", ref style.PaddingLeft);
-        ApplyLength(computed.GetValue("padding-top"), reference, fontSize, ref style.PaddingTop);
-        ApplyLength(computed.GetValue("padding-right"), reference, fontSize, ref style.PaddingRight);
-        ApplyLength(computed.GetValue("padding-bottom"), reference, fontSize, ref style.PaddingBottom);
-        ApplyLength(computed.GetValue("padding-left"), reference, fontSize, ref style.PaddingLeft);
+        style.PaddingTop = ResetUserAgentSpace(computed, "padding-top", style.PaddingTop);
+        style.PaddingRight = ResetUserAgentSpace(computed, "padding-right", style.PaddingRight);
+        style.PaddingBottom = ResetUserAgentSpace(computed, "padding-bottom", style.PaddingBottom);
+        style.PaddingLeft = ResetUserAgentSpace(computed, "padding-left", style.PaddingLeft);
+        style.PaddingTop = ApplyLength(computed.GetValue("padding-top"), reference, fontSize, style.PaddingTop);
+        style.PaddingRight = ApplyLength(computed.GetValue("padding-right"), reference, fontSize, style.PaddingRight);
+        style.PaddingBottom = ApplyLength(computed.GetValue("padding-bottom"), reference, fontSize, style.PaddingBottom);
+        style.PaddingLeft = ApplyLength(computed.GetValue("padding-left"), reference, fontSize, style.PaddingLeft);
 
         ApplyBorderAndOutlinePaint(computed, reference, fontSize, style);
     }
 
-    private static void ResetUserAgentSpace(HtmlComputedStyle computed, string property, ref double target) {
-        if (computed.IsResetValue(property) && !computed.IsOriginRevertedValue(property)) target = 0D;
-    }
+    private static double ResetUserAgentSpace(HtmlComputedStyle computed, string property, double current) =>
+        computed.IsResetValue(property) && !computed.IsOriginRevertedValue(property) ? 0D : current;
 
     private static void ApplyAutoMargins(HtmlComputedStyle computed, HtmlRenderBoxStyle style) {
         style.MarginTopAuto = false;
@@ -2073,13 +2076,11 @@ internal sealed partial class HtmlRenderStyleResolver {
             ? parsed
             : fallback;
 
-    private void ApplyLength(string value, double reference, double fontSize, ref double target) {
-        if (TryResolveLength(value, reference, fontSize, _rootFontSize, out double parsed)) target = Math.Max(0D, parsed);
-    }
+    private double ApplyLength(string value, double reference, double fontSize, double current) =>
+        TryResolveLength(value, reference, fontSize, _rootFontSize, out double parsed) ? Math.Max(0D, parsed) : current;
 
-    private void ApplyMarginLength(string value, double reference, double fontSize, ref double target) {
-        if (TryResolveLength(value, reference, fontSize, _rootFontSize, out double parsed)) target = parsed;
-    }
+    private double ApplyMarginLength(string value, double reference, double fontSize, double current) =>
+        TryResolveLength(value, reference, fontSize, _rootFontSize, out double parsed) ? parsed : current;
 
     private double? ReadLength(string cssValue, string? attributeValue, double reference, double fontSize) {
         string value = cssValue.Length > 0 ? cssValue : NormalizeHtmlDimensionAttribute(attributeValue);

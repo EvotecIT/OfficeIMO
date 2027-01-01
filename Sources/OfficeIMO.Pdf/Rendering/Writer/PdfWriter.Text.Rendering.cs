@@ -146,6 +146,10 @@ internal static partial class PdfWriter {
         if (inlineBox.SourceRule is { } rule) {
             if (inlineBox.Width.ToPoints() > 0D) {
                 foreach (PdfInlineRule.InkBand band in rule.Bands) {
+                    if (band.Style != OfficeTextDecorationStyle.Single) {
+                        AppendInlineRulePattern(boxContent, band, x, baseline, inlineBox.Width.ToPoints());
+                        continue;
+                    }
                     boxContent
                         .FillColor(band.Color)
                         .Rectangle(x, baseline + band.BaselineOffset, inlineBox.Width.ToPoints(), band.Height)
@@ -367,7 +371,8 @@ internal static partial class PdfWriter {
         double baselineAscent = GetAscenderForOptions(baselineFont ?? ChooseNormal(opts.DefaultFont), fontSize, opts);
         StringBuilder? uprightCellImages = null;
         for (int li = 0; li < lines.Count; li++) {
-            double lineY = AdjustRichLineBaseline(startY - yOffset - (lineTopGaps != null ? lineTopGaps[li] : 0D), lines[li], opts, fontSize, baselineFont);
+            double lineBaseline = startY - yOffset - (lineTopGaps != null ? lineTopGaps[li] : 0D);
+            double lineY = AdjustRichLineBaseline(lineBaseline, lines[li], opts, fontSize, baselineFont);
             double lineWidthUsed = ResolveRichLineWidth(widthUsed, firstLineWidthOverride, lineWidths, li);
             double lineXOrigin = ResolveRichLineXOrigin(xOrigin, firstLineXOverride, lineXOffsets, li);
             var segs = justification[li].Segments;
@@ -570,9 +575,10 @@ internal static partial class PdfWriter {
                         AddPictureStrike(ref hidden, s, inlineX, lineY, runFontSize, opts, s.DecorationColor ?? s.Color ?? block.DefaultColor ?? opts.DefaultTextColor ?? global::OfficeIMO.OfficeColor.Black);
                         if (hidden != null) AppendTextRules(sb, hidden, markedContentId.HasValue, opts);
                     }
-                    bool pictureClip = BeginImportedPictureClip(sb, s.InlineElement,
-                        (block.Style ?? opts.DefaultParagraphStyleSnapshot)?.LayoutLineSpacing, inlineX, lineY,
-                        startY + GetAscenderForOptions(baselineFont ?? ChooseNormal(opts.DefaultFont), fontSize, opts), opts.PageWidth.ToPoints());
+                    PdfLineSpacing? exactSpacing = (block.Style ?? opts.DefaultParagraphStyleSnapshot)?.LayoutLineSpacing;
+                    double lineAscent = GetAscenderForOptions(baselineFont ?? ChooseNormal(opts.DefaultFont), fontSize, opts);
+                    bool pictureClip = BeginImportedPictureClip(sb, s.InlineElement, exactSpacing, inlineX, lineY,
+                        startY + lineAscent, opts.PageWidth.ToPoints());
                     AppendInlineElement(
                         s.InlineElement is PdfInlineImage { TableTextRotation: not 0 }
                             ? uprightCellImages ??= new StringBuilder()
@@ -580,7 +586,7 @@ internal static partial class PdfWriter {
                         s.InlineElement,
                         inlineX,
                         s.InlineElement is PdfInlineFormWidget or PdfInlineBox { UsesRunTextMetrics: true }
-                            ? lineY + s.LineAlignmentRise : lineY,
+                            ? lineY + s.LineAlignmentRise : GetInlineElementBaseline(s.InlineElement, exactSpacing, lineY, lineBaseline + lineAscent),
                         opts,
                         fontPage,
                         annots,

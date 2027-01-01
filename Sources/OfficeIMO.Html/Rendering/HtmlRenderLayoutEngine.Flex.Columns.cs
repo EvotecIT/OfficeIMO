@@ -242,9 +242,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 lines.Count != 1 ? Array.Empty<HtmlInlineBreakProgress>()
                     : lines[0].Items.SelectMany(item => item.Block!.InlineBreakProgress
                         .Where(progress => progress.IsFlexGap)
-                        .Select(progress => new HtmlInlineBreakProgress(contentY + item.MainOffset + progress.Offset,
-                            progress.LogicalCharacters, progress.OwnerElement, progress.IsBlockEntry,
-                            progress.PageStartDiscardableMargin, progress.IsBlockExit, progress.IsFlexGap)))),
+                        .Select(progress => progress.Translate(contentY + item.MainOffset)))),
             pageName: style.PageName ?? (lines.Count == 1 && style.FlexDirection == "column"
                 ? lines[0].Items.FirstOrDefault()?.Block?.PageName : null),
             forcedBreaks: ResolveColumnFlexForcedBreaks(lines, style, contentY),
@@ -335,7 +333,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (basis == "auto" || !hasDefiniteHeight && basis.IndexOf('%') >= 0
             || IsContentFlexBasis(basis) && !HasAuthoredHeight(item.Style)) return measuredHeight;
         if (TryResolveLength(basis, heightReference, item.Style, out double resolved)) {
-            double boxBasis = Math.Max(0D, resolved) + (item.Style.BorderBox ? 0D : item.Style.VerticalInsets);
+            double boxBasis = Math.Max(0D, resolved) + (item.Style.BorderBox ? 0D : ResolveFlexItemInsetStyle(item, item.Style).VerticalInsets);
             return boxBasis + item.Style.MarginTop + item.Style.MarginBottom;
         }
 
@@ -353,12 +351,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
         item.Style = style;
     }
 
-    private static void ApplyColumnFlexMainSize(FlexItem item) {
+    private void ApplyColumnFlexMainSize(FlexItem item) {
         HtmlRenderBoxStyle style = item.Style.Clone();
         double targetBoxHeight = Math.Max(0.01D, item.MainSize - style.MarginTop - style.MarginBottom);
         style.ExplicitHeight = style.BorderBox
             ? targetBoxHeight
-            : Math.Max(0.01D, targetBoxHeight - style.VerticalInsets);
+            : Math.Max(0.01D, targetBoxHeight - ResolveFlexItemInsetStyle(item, style).VerticalInsets);
+        style.ExplicitHeightIsAssigned = true;
         item.Style = style;
     }
 

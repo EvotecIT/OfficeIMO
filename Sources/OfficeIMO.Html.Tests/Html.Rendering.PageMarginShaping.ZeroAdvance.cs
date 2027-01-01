@@ -45,10 +45,12 @@ public sealed partial class HtmlRenderingTests {
         rendered.ThrowIfLoss();
     }
 
-    [Fact]
-    public void HtmlPageMarginShaping_ZeroAdvanceStillHonorsAnAuthoredZeroHeight() {
+    [Theory]
+    [InlineData("")]
+    [InlineData(";writing-mode:sideways-rl")]
+    public void HtmlPageMarginShaping_ZeroAdvanceStillHonorsAnAuthoredZeroHeight(string writingMode) {
         HtmlRenderDocument rendered = HtmlRenderEngine.Render(
-            PageMarginZeroAdvanceDocument("max-content", ";height:0"), PageMarginShapingOptions(cff: true));
+            PageMarginZeroAdvanceDocument("max-content", ";height:0" + writingMode), PageMarginShapingOptions(cff: true));
         HtmlRenderSemanticGroup box = PageMarginGeometryBox(Assert.Single(rendered.Pages), "top-center");
         HtmlRenderClipGroup clip = Assert.Single(EnumerateRenderVisuals(box.Visuals).OfType<HtmlRenderClipGroup>());
 

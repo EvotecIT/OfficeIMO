@@ -138,12 +138,12 @@ public sealed partial class HtmlRenderingTests {
     public void HtmlPageMarginGeometryRemediation_OnlyGeneratedContentHasApplicableGeometryFallbacks(
         string content, bool expectedLoss) {
         HtmlRenderDocument rendered = RenderMarginSizing(300D,
-            "@top-center{content:" + content + ";width:fit-content(80px)}");
+            "@top-center{content:" + content + ";background:red;border-radius:wide}");
 
         Assert.Equal(expectedLoss, rendered.HasLoss);
         if (expectedLoss) {
             Assert.Contains(rendered.NativeDiagnostics, diagnostic => diagnostic.Source == "@page @top-center"
-                && diagnostic.Code == HtmlRenderDiagnosticCodes.IntrinsicSizeUnsupported);
+                && diagnostic.Code == HtmlRenderDiagnosticCodes.BorderRadiusValueUnsupported);
             Assert.ThrowsAny<InvalidOperationException>(() => rendered.ThrowIfLoss());
         } else rendered.ThrowIfLoss();
     }

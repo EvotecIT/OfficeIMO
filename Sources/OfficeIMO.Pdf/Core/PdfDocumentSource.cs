@@ -26,6 +26,8 @@ internal sealed class PdfDocumentSource : IDisposable {
     private readonly bool _canonicalRewrittenOutput;
     private ExceptionDispatchInfo? _readFailure;
     private StructuralMarkerSnapshot? _structuralMarkers;
+    /// <summary>What redactions have read of these bytes.</summary>
+    internal PdfRedactionReadPages RedactionReadPages { get; set; } = new();
 
     private PdfDocumentSource(ReadOnlyMemory<byte> bytes, PdfLoadOptions options, bool canonicalRewrittenOutput = false,
         bool borrowed = false) {
@@ -39,6 +41,12 @@ internal sealed class PdfDocumentSource : IDisposable {
         _bytes = rewrittenBytes;
         _createOptions = createOptions;
         _canonicalRewrittenOutput = true;
+    }
+
+    private PdfDocumentSource(byte[] bytes, Func<PdfLoadOptions> createOptions, PdfReadDocument readDocument) {
+        _bytes = bytes;
+        _createOptions = createOptions;
+        _readCache = new PdfReadCache<PdfReadDocument>(readDocument);
     }
 
     private PdfDocumentSource(byte[] bytes, PdfLoadOptions options, PdfReadDocument readDocument) {
@@ -227,6 +235,10 @@ internal sealed class PdfDocumentSource : IDisposable {
     /// <summary>Adopts canonical clear-text rewrite bytes whose read settings are measured when something first reads them.</summary>
     internal static PdfDocumentSource FromOwnedRewrittenBytes(byte[] bytes, Func<PdfLoadOptions> createOptions) =>
         new(bytes, createOptions);
+
+    /// <summary>Adopts internal bytes and the canonical parse that validated them; read settings are measured when first used.</summary>
+    internal static PdfDocumentSource FromOwnedBytes(byte[] bytes, Func<PdfLoadOptions> createOptions, PdfReadDocument readDocument) =>
+        new(bytes, createOptions, readDocument);
 
     /// <summary>Adopts internal bytes together with the canonical parse that already validated them.</summary>
     internal static PdfDocumentSource FromOwnedBytes(

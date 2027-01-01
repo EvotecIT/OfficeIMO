@@ -21,7 +21,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             return true;
         }
 
-        if (!(node is IElement element) || ShouldSkipElement(element)) return true;
+        if (!(node is IElement element) || IsOutsideContentFlow(element)) return true;
         EnsureDepth(depth, element);
         HtmlRenderBoxStyle style = _styleResolver.Resolve(element, containingWidth, parentStyle);
         style = PrepareButtonChildStyle(element, style);
@@ -127,13 +127,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return block;
     }
 
+    /// <summary>Returns the style with the padding and borders of the item, which a form control adds to the authored ones.</summary>
+    private HtmlRenderBoxStyle ResolveFlexItemInsetStyle(FlexItem item, HtmlRenderBoxStyle style) =>
+        item.Element != null && IsFormControlElement(item.TagName) && !IsInputType(item.Element, "image")
+            ? CreateFormControlStyle(item.Element, style)
+            : style;
+
     private void ApplyRowFlexMainSize(FlexItem item) {
         if (item.Element == null && !item.PaintAnonymousBox) return;
         HtmlRenderBoxStyle style = item.Style.Clone();
         double targetBoxWidth = Math.Max(0.01D, item.MainSize - style.MarginLeft - style.MarginRight);
-        double horizontalInsets = item.Element != null && IsFormControlElement(item.TagName) && !IsInputType(item.Element, "image")
-            ? CreateFormControlStyle(item.Element, style).HorizontalInsets
-            : style.HorizontalInsets;
+        double horizontalInsets = ResolveFlexItemInsetStyle(item, style).HorizontalInsets;
         style.ExplicitWidth = style.BorderBox
             ? targetBoxWidth
             : Math.Max(0.01D, targetBoxWidth - horizontalInsets);

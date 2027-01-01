@@ -61,10 +61,13 @@ public sealed class HtmlPdfSavedPagesTests {
         Assert.True(expected.AsSpan().SequenceEqual(saved.ToArray()), "The saved file differs from the document model.");
     }
 
-    // Rendering a long source lets go of its parsed tree, so later readers parse it again.
+    // The first rendering of a long source uses its parsed tree itself and lets go of it. Later readers parse the source
+    // again, and later renderings use a copy of that tree.
     [Fact]
     public void LongSourceCanBeRenderedAndReadAgain() {
-        var document = HtmlConversionDocument.Parse("<!doctype html><title>Long</title><!--" + new string('x', 1_000_000) + "--><p id='kept'>Text</p>");
+        var document = HtmlConversionDocument.Parse("<!doctype html><title>Long</title><!--" + new string('x', 1_000_000) + "--><h1>One <i>two</i> three</h1><p id='kept'>Text</p>"
+            + "<math><mfrac><mn>1</mn><mi>x</mi></mfrac></math><select><option>a<option selected>b</select><textarea>\nlines</textarea>"
+            + "<svg width='20' height='20'><circle cx='9' cy='9' r='5'/></svg><template><p>hidden</p></template><details open><summary>More</summary>shown</details>");
         byte[] first = document.ToPdf().ToBytes();
 
         Assert.Equal(first, document.ToPdf().ToBytes());

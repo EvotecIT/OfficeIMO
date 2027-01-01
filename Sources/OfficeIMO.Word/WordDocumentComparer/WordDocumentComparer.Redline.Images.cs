@@ -1151,7 +1151,9 @@ namespace OfficeIMO.Word {
                 copier = new WordPackagePartCopier(sourcePart.Package.OwnedPackage, targetPart.Package.OwnedPackage);
                 SourcePartCopiers.Add(tree, copier);
             }
-            return targetPart.AddPartRelationship(relationshipType, copier.Copy(part.PartName));
+            string copied = copier.Copy(part.PartName);
+            copier.CopyDiagramDrawing(relationshipType, copied, sourcePart.PartName, targetPart.PartName);
+            return targetPart.AddPartRelationship(relationshipType, copied);
         }
 
         private static string? CopyEmbeddedImageRelationship(WordPartView sourcePart, WordPartView targetPart, string relationshipId) {

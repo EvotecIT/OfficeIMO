@@ -311,6 +311,64 @@ public class PdfMergerPolicyTests {
     }
 
     [Fact]
+    public void AppendLeavesOutTheAnnotationOfALinkToSomethingThatIsNotAPage() {
+        byte[] linked = BuildRawPdf(
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 200] >>",
+            "<< /Type /Page /Parent 2 0 R /Annots [4 0 R 5 0 R] >>",
+            "<< /Type /Annot /Subtype /Link /Rect [10 10 50 50] /Contents (Broken) /Dest [2 0 R /Fit] >>",
+            "<< /Type /Annot /Subtype /Link /Rect [10 60 50 90] /Contents (Kept) /A << /S /URI /URI (https://example.com) >> >>");
+        using PdfDocument target = PdfDocument.Load(PdfDocument.Create().Paragraph(p => p.AddText("First")).ToBytes());
+
+        target.Append(linked);
+
+        PdfReadDocument merged = PdfReadDocument.Open(target.ToBytes());
+        string[] contents = merged.Objects.Values.Select(static item => item.Value).OfType<PdfDictionary>()
+            .Select(static item => item.Get<PdfStringObj>("Contents")?.Value).OfType<string>().ToArray();
+        Assert.Equal(new[] { "Kept" }, contents);
+    }
+
+    [Fact]
+    public void AppendKeepsThePageSizeThatAPageTakesFromThePageTree() {
+        byte[] inherited = BuildRawPdf(
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 300] >>",
+            "<< /Type /Page /Parent 2 0 R >>");
+        using PdfDocument target = PdfDocument.Load(PdfDocument.Create().Paragraph(p => p.AddText("First")).ToBytes());
+
+        target.Append(inherited);
+
+        PdfPageInfo page = target.Inspect().Pages[1];
+        Assert.Equal((200D, 300D), (page.Width, page.Height));
+    }
+
+    [Fact]
+    public void AppendChecksEveryPageAndARefusalStillDescribesThePages() {
+        byte[] plain = PdfDocument.Create().Paragraph(p => p.AddText("First")).ToBytes();
+        byte[] linked = BuildRawPdf(
+            "<< /Type /Catalog /Pages 2 0 R /ViewerPreferences << /HideToolbar true >> >>",
+            "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Annots [5 0 R 5 0 R] >>",
+            "<< /Type /Annot /Subtype /Link /Rect [10 10 50 50] /A << /S /URI /URI (https://example.com) >> >>");
+        using PdfDocument target = PdfDocument.Load(plain);
+        using PdfDocument limited = PdfDocument.Load(linked, new PdfLoadOptions { Limits = new PdfReadLimits { MaxAnnotationsPerPage = 1 } });
+        using PdfDocument complete = PdfDocument.Load(linked);
+        using PdfDocument incoming = PdfDocument.Load(linked);
+        var reject = new PdfMergeOptions { Policy = new PdfMergePolicy { ViewerPreferences = PdfMergeStructureMode.RejectIncoming } };
+
+        PdfMutationBlockedException overLimit = Assert.Throws<PdfMutationBlockedException>(() => target.Append(limited));
+        PdfMutationBlockedException refused = Assert.Throws<PdfMutationBlockedException>(() => complete.Append(new[] { incoming }, reject));
+
+        Assert.Contains(nameof(PdfReadLimits.MaxAnnotationsPerPage), overLimit.Message, StringComparison.Ordinal);
+        Assert.Single(target.Inspect().Pages);
+        Assert.Contains("MergePolicy.ViewerPreferences", refused.Plan.BlockerCodes);
+        PdfDocumentInfo source = refused.Plan.Preflight.DocumentInfo!;
+        Assert.Equal(new[] { 1, 2 }, source.Pages.Select(static page => page.PageNumber));
+        Assert.Equal(2, source.AnnotationCount);
+    }
+
+    [Fact]
     public void MergeResult_CombinesDestinationsLinksAndPageLabelsAtMergedOffsets() {
         byte[] first = BuildNavigationPdf("First", PdfPageNumberStyle.LowerRoman, "front-");
         byte[] second = BuildNavigationPdf("Second", PdfPageNumberStyle.UpperLetter, "appendix-");

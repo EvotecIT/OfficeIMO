@@ -8,6 +8,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlRenderBoxStyle continuation = style.Clone();
         continuation.MarginTop = 0D;
         continuation.PaddingTop = 0D;
+        continuation.Legend = null;
         continuation.Borders = new HtmlRenderBorderEdges(
             continuation.Borders.Top.WithWidth(0D),
             continuation.Borders.Right,
@@ -27,6 +28,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
             : style.AvoidBreakInside ? HtmlFragmentationScope.All : HtmlFragmentationScope.None;
         IReadOnlyList<HtmlCssRunningStringAssignment> ownAssignments =
             ResolveRunningStringAssignments(element, style, 0D);
+        if (style.Legend is { Block.RunningStringAssignments.Count: > 0 } legend)
+            ownAssignments = ownAssignments.Concat(legend.Block.RunningStringAssignments
+                .Select(assignment => assignment.Translate(style.MarginTop + legend.Y))).ToArray();
         return ownAssignments.Count == 0
             ? attached
             : attached.WithRunningStringAssignments(ownAssignments.Concat(attached.RunningStringAssignments));
@@ -84,7 +88,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         foreach (INode node in element.ChildNodes) {
             if (node is IText text) {
                 if (HasZeroSizeText(text.Data, style)) return true;
-            } else if (node is IElement child && !ShouldSkipElement(child)) {
+            } else if (node is IElement child && !IsOutsideContentFlow(child)) {
                 HtmlRenderBoxStyle childStyle = _styleResolver.Resolve(child, width, style);
                 if (IsInFlowInline(childStyle) && ContainsZeroSizeText(child, childStyle, width)) return true;
             }
@@ -181,7 +185,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         && (!style.MinHeight.HasValue || style.MinHeight.Value <= 0D);
 
     private double FlushInlineNodes(ICollection<HtmlRenderFlowBlock> blocks, List<INode> nodes, double width, HtmlRenderBoxStyle style, IElement sourceElement, int depth, out bool hasInFlowLineBoxes, PagedFloatBoundary? pageBoundary = null, HtmlFloatExclusionHistory? activeFloats = null, ICollection<HtmlFloatExclusion>? emittedFloats = null, double flowOffset = 0D, InlineFloatContext? floatContext = null,
-        bool includeGeneratedBefore = false, bool includeGeneratedAfter = false) {
+        bool includeGeneratedBefore = false, bool includeGeneratedAfter = false, int skipLogicalCharacters = 0) {
         hasInFlowLineBoxes = false;
         if (nodes.Count == 0) return 0D;
         INode sourceEntry = nodes[0];
@@ -189,12 +193,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double physicalFlowOffset = flowOffset + entryGap;
         InlineFloatContext? physicalFloats = entryGap > 0.0001D ? floatContext?.At(width, 0D, entryGap) : floatContext;
         HtmlListMarker? marker = blocks.Count == 0 ? TakeLeadingDisclosureMarker(sourceElement, sourceEntry, style, width) : null;
+        var outerInlineFlow = _inlineFlow;
+        _inlineFlow = IsVerticalWritingMode(style.WritingMode) ? null : (sourceElement, physicalFlowOffset);
         HtmlInlineLayout inline = LayoutInlineNodes(nodes, width, style, depth + 1, marker,
             includeGeneratedBefore || includeGeneratedAfter ? sourceElement : null,
-            pageBoundary: pageBoundary?.Shift(entryGap),
+            skipLogicalCharacters, pageBoundary?.Shift(entryGap),
             inheritedFloats: activeFloats?.Count > 0 ? new HtmlFloatExclusionHistory(activeFloats, 0D, -physicalFlowOffset) : null,
-            applyTextIndent: blocks.Count == 0, floatContext: physicalFloats,
+            applyTextIndent: blocks.Count == 0 && skipLogicalCharacters == 0, floatContext: physicalFloats,
             includeGeneratedBefore: includeGeneratedBefore, includeGeneratedAfter: includeGeneratedAfter);
+        _inlineFlow = outerInlineFlow;
         if (activeFloats != null) {
             foreach (HtmlFloatExclusion exclusion in inline.FloatExclusions) {
                 HtmlFloatExclusion positioned = exclusion.Shift(0D, physicalFlowOffset);
@@ -246,7 +253,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
             layoutViewportHeight: CssViewportHeight,
             pagedPaintExtent: inline.PagedPaintExtent,
             avoidBreakRanges: inline.AvoidBreakRanges,
-            safeBreakRanges: inline.SafeBreakRanges);
+            safeBreakRanges: inline.SafeBreakRanges,
+            // Lines directly in columns can go on in the columns of a page of another width.
+            inlineBreakProgress: blocks.Count == 0 && HasMultiColumnLayout(style) ? inline.BreakProgress : null);
         block.HasZeroHeightOrdinaryContent = flowHeight == 0D && inline.HasInFlowLineBoxes == true;
         block.SourceEntryNode = sourceEntry;
         block = ApplyConstrainedScheduledEntryGap(block, entryGap);
@@ -269,7 +278,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             || includeGeneratedAfter && IncludeColumnGeneratedContent(element, HtmlPseudoElementKind.After)
                 && HasBlockGeneratedContent(element, HtmlPseudoElementKind.After, width, parentStyle)) return true;
         foreach (IElement child in (sourceNodes ?? SelectedColumnChildNodes(element)).OfType<IElement>()) {
-            if (ShouldSkipElement(child)) continue;
+            if (IsOutsideContentFlow(child)) continue;
             HtmlRenderBoxStyle style = _styleResolver.ResolveRepeatable(child, width, parentStyle,
                 out HtmlRenderStyleResolver.WidthIndependentResolution? repeatable);
             if (repeatable != null && _checkedChildStyles.Count < MaximumCheckedChildStyles)

@@ -64,7 +64,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             SetPositionedExplicitWidth(style,
                 ResolvePositionedOuterWidth(element, style, containingWidth, null, null, depth));
         }
-        if (continuesThisBox) style = SuppressContinuationStartDecorations(style);
+        style = continuesThisBox ? SuppressContinuationStartDecorations(style) : PlaceFieldsetLegend(element, style, containingWidth, depth);
         _inlineFloatOverhangs.Remove(element);
         ReportUnsupportedFloatValues(element, style);
         ReportUnsupportedOverflowValues(element, style);
@@ -104,7 +104,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             gridBlock = ApplyElementSemantics(gridBlock, element, style);
             return StampViewport(AttachElementMargins(ApplyElementPositioning(ApplyOverflowToSpecializedBlock(gridBlock, style, element, containingWidth), style, containingWidth, containingHeight, element), style, element));
         }
-        if (TryLayoutMultiColumnContainer(element, containingWidth, style, depth, out HtmlRenderFlowBlock columnsBlock)) {
+        if (TryLayoutMultiColumnContainer(element, containingWidth, style, depth, out HtmlRenderFlowBlock columnsBlock,
+            continuationTarget, continuationLogicalCharacters)) {
             columnsBlock = ApplyElementSemantics(columnsBlock, element, style);
             return StampViewport(AttachElementMargins(ApplyElementPositioning(ApplyOverflowToSpecializedBlock(columnsBlock, style, element, containingWidth), style, containingWidth, containingHeight, element), style, element));
         }
@@ -522,7 +523,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (_columnContentDepth > 0 && style.OverflowY == "visible" && !usesVerticalBlockFormatting) {
             // Positioned descendants leave the flow empty in a fixed-height
             // column. A spanner projection balances its own shorter set.
-            if (boxHeight > _emptyColumnBreakThreshold && style.Display == "block" && style.ExplicitHeight.HasValue && !IsAtomicPaginationOwner(style)
+            if ((boxHeight > _emptyColumnBreakThreshold && style.Display == "block" || style.IsPositionedLayer && style.Display == "flow-root") && style.ExplicitHeight.HasValue && !IsAtomicPaginationOwner(style)
                 && children.Count == 0 && contentVisuals.Count == 0 && !hasLocallyPositionedPseudo
                 && (!element.HasChildNodes || _columnSourceSelection == null && visuals.Any(visual => visual.FollowsColumnStaticPosition))
                 && boxHeight > style.VerticalInsets
@@ -550,6 +551,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlRenderAvoidBreakRange? trailingBoxKeep = ResolveTrailingBoxKeepRange(style,
             Math.Max(contentHeight, sourceContentHeight ?? 0D),
             outerHeight, contentYForBreaks, contentBreakOffsets, continuationBreakProgress);
+        if (EndsWithColumns(element, childPaintLayers)) trailingBoxKeep = null;
         if (trailingBoxKeep.HasValue) contentAvoidBreakRanges.Add(trailingBoxKeep.Value);
         // The positioned body paints from the root padding edge. Convert its
         // breaks to content coordinates before the root adds its own offset.
@@ -646,7 +648,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 .Concat(positionedRunningStringAssignments)
                 .OrderBy(assignment => assignment.OrderOffset),
             inlineBreakProgress: (projectedContent?.InlineBreakProgress ?? inlineLayout?.BreakProgress ?? continuationBreakProgress).Project(progress =>
-                new HtmlInlineBreakProgress(contentYForBreaks + progress.Offset, progress.LogicalCharacters, progress.OwnerElement, progress.IsBlockEntry, progress.PageStartDiscardableMargin, progress.IsBlockExit, progress.IsFlexGap)),
+                progress.Translate(contentYForBreaks)),
             inlineContinuationStart: ReferenceEquals(element, continuationTarget) ? continuationLogicalCharacters : 0,
             supportsInlineContinuationReflow: inlineLayout?.SupportsContinuationReflow == true
                 || continuationBreakProgress.Any(progress => !progress.IsBlockExit && progress.OwnerElement != null),

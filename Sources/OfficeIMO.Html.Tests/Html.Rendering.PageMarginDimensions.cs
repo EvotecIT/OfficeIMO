@@ -202,17 +202,13 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Theory]
-    [InlineData("max-height:fit-content(20px)")]
-    public void HtmlPageMarginDimensions_IntrinsicHeightFallbackReportsTheUnsupportedConstraint(string declaration) {
-        HtmlRenderDocument rendered = RenderPageMarginDimensions("width:80px;" + declaration, "''");
+    [InlineData("height:fit-content(10px)")]
+    [InlineData("max-height:fit-content(50%)")]
+    public void HtmlPageMarginDimensions_FunctionalFitContentHeightsNeverCutTheLines(string declaration) {
+        HtmlRenderDocument rendered = RenderPageMarginDimensions("width:80px;" + declaration);
 
-        AssertPageMarginDimensionFrames(rendered, 0D, 240D, 60D);
-        foreach (string position in new[] { "top-center", "bottom-center" }) {
-            Assert.Contains(rendered.NativeDiagnostics, diagnostic => diagnostic.Source == "@page @" + position
-                && diagnostic.Code == HtmlRenderDiagnosticCodes.IntrinsicSizeUnsupported
-                && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
-        }
-        Assert.ThrowsAny<InvalidOperationException>(() => rendered.ThrowIfLoss());
+        AssertPageMarginDimensionFrames(rendered, 40D, 240D, 20D);
+        rendered.ThrowIfLoss();
     }
 
     [Fact]

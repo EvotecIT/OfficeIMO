@@ -587,9 +587,12 @@ internal static partial class PdfMerger {
                 copiedPageObjectIds,
                 cancellationToken);
         var collector = new PdfPageExtractor.ObjectCollector(objects, pageOverrides, cancellationToken: cancellationToken);
-        foreach (int pageObjectNumber in pageObjectNumbers) {
-            cancellationToken.ThrowIfCancellationRequested();
-            collector.CollectPage(pageObjectNumber);
+        // Validation walked the same pages; a changed page or a selection of pages is walked again.
+        if (partialPageSelection || document.ValidatedPageWalk is not { } validated || !collector.TryStartWithPages(validated, pageObjectNumbers)) {
+            foreach (int pageObjectNumber in pageObjectNumbers) {
+                cancellationToken.ThrowIfCancellationRequested();
+                collector.CollectPage(pageObjectNumber);
+            }
         }
         collector.CollectObjectGraph(catalogState.Outlines);
         collector.CollectObjectGraph(catalogState.PageLabels);

@@ -31,6 +31,11 @@ internal static partial class PdfRewritePreservation {
 
     private static PdfRewritePreservationReport AssessCore(byte[] originalPdf, byte[] rewrittenPdf,
         PdfRewritePreservationOptions? options, PdfLoadOptions? originalReadOptions, PdfLoadOptions? rewrittenReadOptions,
+        PdfMutationPlan? authorizedMutation, CancellationToken cancellationToken) =>
+        AssessCore(originalPdf, null, rewrittenPdf, null, options, originalReadOptions, rewrittenReadOptions, authorizedMutation, cancellationToken);
+
+    private static PdfRewritePreservationReport AssessCore(byte[] originalPdf, PdfReadDocument? originalDocument, byte[] rewrittenPdf,
+        PdfReadDocument? rewrittenDocument, PdfRewritePreservationOptions? options, PdfLoadOptions? originalReadOptions, PdfLoadOptions? rewrittenReadOptions,
         PdfMutationPlan? authorizedMutation, CancellationToken cancellationToken) {
         Guard.NotNull(originalPdf, nameof(originalPdf));
         Guard.NotNull(rewrittenPdf, nameof(rewrittenPdf));
@@ -40,8 +45,8 @@ internal static partial class PdfRewritePreservation {
         PdfLoadOptions? effectiveOriginalReadOptions = options.OriginalReadOptions ?? originalReadOptions;
         PdfLoadOptions? effectiveRewrittenReadOptions = options.RewrittenReadOptions ?? rewrittenReadOptions;
         if (authorizedMutation is { CanExecute: false }) throw new InvalidOperationException("Preservation proof requires an authorized mutation.");
-        PdfDocumentInfo original = InspectReportInput(originalPdf, effectiveOriginalReadOptions, "original", authorizedMutation is not null, cancellationToken);
-        PdfDocumentInfo rewritten = InspectReportInput(rewrittenPdf, effectiveRewrittenReadOptions, "rewritten", authorizedMutation is not null, cancellationToken);
+        PdfDocumentInfo original = InspectReportInput(originalPdf, effectiveOriginalReadOptions, "original", authorizedMutation is not null, originalDocument, cancellationToken);
+        PdfDocumentInfo rewritten = InspectReportInput(rewrittenPdf, effectiveRewrittenReadOptions, "rewritten", authorizedMutation is not null, rewrittenDocument, cancellationToken);
         var issues = new List<PdfRewritePreservationIssue>();
 
         cancellationToken.ThrowIfCancellationRequested();
@@ -83,8 +88,8 @@ internal static partial class PdfRewritePreservation {
         byte[] pdf,
         PdfLoadOptions? readOptions,
         string inputName,
-        bool authorizedMutation, CancellationToken cancellationToken) {
-        PdfReadDocument document = PdfReadDocument.Open(pdf, readOptions, cancellationToken);
+        bool authorizedMutation, PdfReadDocument? openedDocument, CancellationToken cancellationToken) {
+        PdfReadDocument document = openedDocument ?? PdfReadDocument.Open(pdf, readOptions, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         if (!authorizedMutation) document.DemandContentExtraction(inputName + " rewrite-preservation report");
         return PdfInspector.Inspect(pdf, document, cancellationToken);
@@ -95,6 +100,15 @@ internal static partial class PdfRewritePreservation {
     /// </summary>
     public static PdfRewritePreservationReport AssertPreserved(byte[] originalPdf, byte[] rewrittenPdf) {
         return AssertPreserved(originalPdf, rewrittenPdf, null);
+    }
+
+    /// <summary>Compares two PDFs that the caller has already opened from exactly these bytes.</summary>
+    internal static PdfRewritePreservationReport AssertPreserved(byte[] originalPdf, PdfReadDocument original, byte[] rewrittenPdf,
+        PdfReadDocument rewritten, PdfRewritePreservationOptions options, CancellationToken cancellationToken) {
+        PdfRewritePreservationReport report = AssessCore(originalPdf, original, rewrittenPdf, rewritten, options,
+            options.OriginalReadOptions, options.RewrittenReadOptions, authorizedMutation: null, cancellationToken);
+        report.ThrowIfFailed();
+        return report;
     }
 
     /// <summary>Runs internal proof after operation authorization; report inspection snapshots retain their own extraction guards.</summary>

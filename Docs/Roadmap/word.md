@@ -16,12 +16,10 @@ Open work for Word documents, including legacy DOC files and PDF export. The [Wo
 - **Short table frames**: Resolve widow and orphan rules when a table frame is too short for the smallest allowed fragment, without losing content.
 - **Fit Text beside nested tables**: Apply Word's Fit Text setting in cells that also hold a nested table.
 - **Tables in old DOC files**: Give a DOC table with exact line spacing and no cell margins the same height and pages as the same table in DOCX. It adds a page on short pages today.
-- **Content controls and check boxes**: Export more kinds of content controls as editable fields and cover more check box glyphs and fonts.
+- **Editable plain text controls**: Export plain text content controls as editable PDF fields on request, with one setting that covers every kind of control. They stay static text by default, as in Word's own PDF files.
 - **Form controls with a background**: Keep inline controls with a run background editable in the PDF, with the background under neighboring text and a clean replacement of the shown value. They are static and reported today.
-- **Clipping and hidden objects**: Clip objects other than pictures to exact line heights, place exact-height lines that pass the bottom margin as Word does, and apply inherited hidden formatting to equations and drawing objects.
 - **Endnotes and section changes**: Support endnote page boundaries and section transitions with floating objects and active fields, and draw the continuation line of endnotes in columns, beyond the [supported flow](../../Sources/OfficeIMO.Word.Pdf/README.md#word-to-pdf-layout). Keep reporting unsupported layout.
-- **Footnotes in more layouts**: Place footnotes below the column of their reference in documents with the layout of Word 2010 or earlier, honor notes with a number of columns of their own, and continue note tables in narrower columns and pages.
-- **Footnote details**: Match Word for wider separator styles and superscript metrics.
+- **Footnote columns and separator borders**: Split notes between note columns at the same line as Word, which keeps a single last line out of the next column, and draw a border around the separator's text.
 - **Fields and SmartArt**: Compare dynamic fields, SmartArt without a stored drawing, and combined pagination settings with Word-produced pages, and fix the differences.
 - **Font substitution report**: State clearly which fonts the export substituted or embedded and what embedding adds to the file size.
 - **More Word reference documents**: Compare justified text, merged cells and row boundaries with Word over complete rendered pages and text positions.
