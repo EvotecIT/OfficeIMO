@@ -89,7 +89,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ? LayoutButtonInlineContent(element, style, Math.Max(0.01D, boxWidth - style.HorizontalInsets))
             : null;
         double defaultContentHeight = ResolveDefaultFormControlContentHeight(element, style);
-        if (buttonInline != null && !style.ExplicitHeight.HasValue) {
+        if (buttonInline != null) {
             defaultContentHeight = Math.Max(defaultContentHeight, buttonInline.Height);
         }
         double boxHeight = ResolveFormControlBoxHeight(style, defaultContentHeight);

@@ -6,10 +6,10 @@ internal sealed partial class HtmlRenderStyleResolver {
         bool pseudoElement, double reference, double fontSize) {
         if (pseudoElement || element.LocalName is "html" or "math" or "ruby"
             || style.ColumnWidth.HasValue) return;
-        bool verticalParent = IsVerticalWritingMode(parent?.WritingMode);
+        bool verticalParent = parent != null && HtmlRenderLayoutEngine.IsVerticalWritingMode(parent.WritingMode);
         if (!verticalParent) CaptureIntrinsicWidths(computed, style, reference, fontSize);
         // Lines of vertical text run along the height, which then depends on the text and not on its layout.
-        if (verticalParent || IsVerticalWritingMode(style.WritingMode)) return;
+        if (verticalParent || HtmlRenderLayoutEngine.IsVerticalWritingMode(style.WritingMode)) return;
         style.IntrinsicHeight = IsIntrinsicSize(computed.GetValue("height"));
         style.IntrinsicMinHeight = IsIntrinsicSize(computed.GetValue("min-height"));
         style.IntrinsicMaxHeight = IsIntrinsicSize(computed.GetValue("max-height"));
@@ -27,11 +27,17 @@ internal sealed partial class HtmlRenderStyleResolver {
             && style.IntrinsicMaxWidth?.LimitUsesPercentage != true
             || !_computedStyles.Elements.TryGetValue(element, out HtmlComputedStyle? computed)) return style;
         style = style.Clone();
+        double previousWidth = _activeContainerWidth, previousHeight = _activeContainerHeight, previousAdvance = _activeCharacterAdvance;
+        // Relative lengths beside the percentage refer to this box and not to the one resolved last.
+        _activeContainerWidth = style.ContainerUnitWidth ?? double.NaN;
+        _activeContainerHeight = style.ContainerUnitHeight ?? double.NaN;
+        _activeCharacterAdvance = style.CharacterAdvance;
         CaptureIntrinsicWidths(PhysicalizeLogicalProperties(computed, style.WritingMode, style.Direction), style, containingWidth, style.Font.Size);
+        _activeContainerWidth = previousWidth;
+        _activeContainerHeight = previousHeight;
+        _activeCharacterAdvance = previousAdvance;
         return style;
     }
-
-    private static bool IsVerticalWritingMode(string? writingMode) => writingMode is "vertical-rl" or "vertical-lr";
 
     private static bool IsIntrinsicSize(string value) {
         string normalized = NormalizeIntrinsicSize(value);

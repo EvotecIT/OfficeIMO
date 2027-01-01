@@ -93,8 +93,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return ResolveFlexMaxContentContribution(item, availableWidth, intrinsicDepth, null);
     }
 
+    /// <summary>A flex basis is limited by the content-based widths of its item, which therefore have to be known.</summary>
+    private void ResolveFlexBasisItemWidths(FlexItem item, double availableWidth, int intrinsicDepth) {
+        if (item.Element == null || item.Style.FlexBasis == "auto" || !HasUnresolvedIntrinsicWidths(item.Style)) return;
+        item.Style = ResolveIntrinsicWidths(item.Element, WithoutCyclicIntrinsicLimits(item.Style), availableWidth, intrinsicDepth + 1);
+    }
+
     /// <summary>The width of an item in a container as wide as its content. The flex basis limits only an item that may not grow or shrink.</summary>
     private double ResolveFlexMaxContentContribution(FlexItem item, double availableWidth, int intrinsicDepth, IReadOnlyList<IntrinsicTextRun>? resolvedRuns) {
+        ResolveFlexBasisItemWidths(item, availableWidth, intrinsicDepth);
         double basis = ResolveFlexBasis(item, availableWidth, intrinsicDepth, resolvedRuns);
         if (item.Style.FlexBasis == "auto") return ClampFlexMainSize(item, basis, vertical: false);
         double content = ResolveFlexAutoBoxBasis(item, availableWidth, intrinsicDepth, resolvedRuns) + item.Style.MarginLeft + item.Style.MarginRight;

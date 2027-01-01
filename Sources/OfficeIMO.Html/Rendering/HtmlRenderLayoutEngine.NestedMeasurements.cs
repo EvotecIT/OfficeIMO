@@ -41,7 +41,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private HtmlRenderFlowBlock MeasureFlexItem(FlexItem item, double containingWidth, HtmlRenderBoxStyle parentStyle,
         int depth, bool retainsPageBoundaries, out bool sizeOnly) {
         sizeOnly = false;
-        if (item.Element == null || !CanReuseNestedMeasurements) return LayoutFlexItem(item, containingWidth, parentStyle, depth, retainsPageBoundaries: retainsPageBoundaries);
+        if (item.Element == null || !CanReuseNestedMeasurements) return WithMeasuredMargins(LayoutFlexItem(item, containingWidth, parentStyle, depth, retainsPageBoundaries: retainsPageBoundaries));
         int context = (retainsPageBoundaries && _suppressedPageBoundaryDepth == 0 ? 1 : 0)
             | (_tablePageSourceDepth == _specializedPageSourceDepth ? 2 : 0)
             | ColumnMeasurementContext;
@@ -51,17 +51,24 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ChargeLayoutOperation("repeated item measurement");
             sizeOnly = true;
             return new HtmlRenderFlowBlock(containingWidth, known!.First, Array.Empty<HtmlRenderVisual>(),
-                HtmlPageBreakTarget.None, HtmlPageBreakTarget.None, false, item.Source) { UnfragmentedHeight = known.Unfragmented };
+                HtmlPageBreakTarget.None, HtmlPageBreakTarget.None, false, item.Source) {
+                    UnfragmentedHeight = known.Unfragmented, MeasuredMargins = known.Second
+                };
         }
 
         HtmlRenderBoxStyle style = item.Style.Clone();
         HtmlRenderBoxStyle parent = parentStyle.Clone();
         int containers = _formattingContainerCount;
-        HtmlRenderFlowBlock block = LayoutFlexItem(item, containingWidth, parentStyle, depth, retainsPageBoundaries: retainsPageBoundaries);
+        HtmlRenderFlowBlock block = WithMeasuredMargins(LayoutFlexItem(item, containingWidth, parentStyle, depth, retainsPageBoundaries: retainsPageBoundaries));
         // Items without a container of their own are measured once per enclosing measurement either way.
         if (_formattingContainerCount != containers)
             KeepNestedMeasurement(new NestedMeasurement(NestedMeasurementKind.ItemLayout, containingWidth, style, parent, depth, context,
-                block.Height, 0D, block.UnfragmentedHeight, _styleResolver.CaptureResolution()), item.Element);
+                block.Height, block.MeasuredMargins, block.UnfragmentedHeight, _styleResolver.CaptureResolution()), item.Element);
+        return block;
+    }
+
+    private static HtmlRenderFlowBlock WithMeasuredMargins(HtmlRenderFlowBlock block) {
+        if (block.HasCollapsibleMargins) block.MeasuredMargins = block.CollapsibleMarginTop + block.CollapsibleMarginBottom;
         return block;
     }
 

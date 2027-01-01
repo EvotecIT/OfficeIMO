@@ -11,12 +11,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private static bool HasAuthoredHeight(HtmlRenderBoxStyle style) => style.ExplicitHeight.HasValue || style.IntrinsicHeight;
 
     private static bool HasContentHeightLimits(IElement element, HtmlRenderBoxStyle style) =>
-        (style.IntrinsicMinHeight || style.IntrinsicMaxHeight) && (style.ExplicitHeight.HasValue || style.AspectRatio.HasValue)
+        (style.IntrinsicMinHeight || style.IntrinsicMaxHeight)
+        && (style.ExplicitHeight.HasValue || style.AspectRatio.HasValue || style.IntrinsicMinHeight && style.MaxHeight.HasValue)
         && !IsReplacedImageElement(element) && (!IsFormControlElement(element.LocalName) || UsesButtonChildLayout(element))
         && style.Display is not ("table" or "inline-table") && !IsInternalTableDisplay(style.Display);
 
     /// <summary>Resolves content-based minimum and maximum heights by laying out the box with an automatic height.</summary>
-    /// <remarks>An automatic height already is the height of the content, which these limits cannot change.</remarks>
+    /// <remarks>An automatic height without a numeric maximum already is the height of the content, which these limits cannot change.</remarks>
     private HtmlRenderBoxStyle ResolveIntrinsicHeightLimits(IElement element, HtmlRenderBoxStyle style, double containingWidth,
         HtmlRenderBoxStyle parentStyle, int depth) {
         if (!HasContentHeightLimits(element, style)) return style;
@@ -25,9 +26,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
             return style;
         }
         HtmlRenderBoxStyle content = WithoutHeightConstraints(style);
+        // A negative margin could hide a part of the measured height.
+        content.MarginTop = content.MarginBottom = 0D;
         HtmlRenderFlowBlock block = MeasureFlexItem(new FlexItem(element, content, 0), containingWidth, parentStyle, depth,
             retainsPageBoundaries: false, out _);
-        double height = Math.Max(0D, (block.UnfragmentedHeight ?? block.Height) - style.MarginTop - style.MarginBottom
+        double height = Math.Max(0D, (block.UnfragmentedHeight ?? block.Height) - block.MeasuredMargins
             - (style.BorderBox ? 0D : style.VerticalInsets));
         style = style.Clone();
         if (style.IntrinsicMinHeight) style.MinHeight = height;

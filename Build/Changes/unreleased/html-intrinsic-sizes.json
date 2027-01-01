@@ -4,6 +4,6 @@
     "OfficeIMO.Html",
     "OfficeIMO.Html.Pdf"
   ],
-  "description": "`min-content`, `max-content` and `fit-content` now size every kind of box in HTML output: floats, positioned boxes, tables, flex and grid containers and their items, images and form controls, also as heights and as minimum and maximum limits. `fit-content()` accepts percentages and the `-webkit-` names work. Flex and grid containers as wide as their content are sized as in browsers, and a `1fr` column grows to its longest unbreakable item. `margin: auto` also replaces the default side margins of figures and quotations.",
+  "description": "`min-content`, `max-content` and `fit-content()`, also with percentages, now work as widths, heights and limits of floats, positioned boxes, tables, flex and grid boxes, images and form controls in HTML output; generated boxes, boxes with a `column-width` and heights in vertical text still report a warning. A `1fr` column grows to its longest unbreakable item, and `margin: auto` replaces the default side margins of figures and quotations.",
   "pr": 5311
 }

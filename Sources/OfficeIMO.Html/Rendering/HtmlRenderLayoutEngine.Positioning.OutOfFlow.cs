@@ -564,7 +564,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (style.MinWidth.HasValue) boxWidth = Math.Max(boxWidth, style.MinWidth.Value + (style.BorderBox ? 0D : style.HorizontalInsets));
             return style.MarginLeft + boxWidth + style.MarginRight;
         }
-        if (left.HasValue && right.HasValue) return Math.Max(1D, containingWidth - left.Value - right.Value);
+        if (left.HasValue && right.HasValue) {
+            double stretched = containingWidth - left.Value - right.Value;
+            double margins = style.MarginLeft + style.MarginRight;
+            return Math.Max(1D, style.MinWidth.HasValue || style.MaxWidth.HasValue ? ResolveBoxWidth(Math.Max(1D, stretched - margins), style) + margins : stretched);
+        }
         string tag = element.TagName.ToLowerInvariant();
         if (tag == "table") return containingWidth;
         // Form controls have no in-flow text to shrink to; their used width is the control's own

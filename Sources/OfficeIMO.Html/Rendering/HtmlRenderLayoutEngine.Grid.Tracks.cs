@@ -377,7 +377,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return count;
     }
 
+    private bool _measuresGridColumns;
+
     private void ReportUnsupportedGridValue(string source, string detail) {
+        if (_measuresGridColumns) return;
         _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.GridValueUnsupported, "A grid property value used a deterministic fallback.", OfficeDiagnosticSeverity.Warning, source, detail);
     }
 
