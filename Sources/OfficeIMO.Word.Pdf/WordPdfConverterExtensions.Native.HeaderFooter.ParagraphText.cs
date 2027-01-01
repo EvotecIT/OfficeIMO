@@ -120,7 +120,7 @@ namespace OfficeIMO.Word.Pdf {
                 resolvedMarkerOffset,
                 textOffset,
                 markerSpacing);
-            return CloneNativeHeaderFooterTextRun(styledMarker, marker + suffix)
+            return CloneNativeHeaderFooterTextRun(styledMarker, CapitalizeNativeListMarker(marker, info, textStyle) + suffix)
                 .WithHorizontalOffset(resolvedMarkerOffset);
         }
 
