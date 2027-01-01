@@ -188,8 +188,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(Enumerable.Range(1, 5).Select(index => "PROJECTED-" + index),
             firstPage.Where(text => text.X < 500D).Select(text => text.Text));
         Assert.Equal(new[] { "PROJECTED-6" }, firstPage.Where(text => text.X >= 500D).Select(text => text.Text));
-        if (changingGeometry) Assert.Contains(rendered.Diagnostics,
-            diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.PagePseudoGeometryPending);
+        AssertColumnPageBandNoFragmentLoss(rendered);
     }
 
     [Theory]

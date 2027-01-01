@@ -51,6 +51,7 @@ public sealed class ExcelChartDefaultsTests {
     [InlineData("Waterfall, hidden rows", "Services", "Returns")]
     [InlineData("Funnel, hidden rows", "Offers", "Orders")]
     [InlineData("Box, hidden rows", "West", "South")]
+    [InlineData("Box, hidden rows", "60", "50")] // the end of its axis
     [InlineData("Pareto, hidden rows", "Wrong", "Lost")]
     [InlineData("Treemap, hidden rows", "Travel", "Books")]
     [InlineData("Sunburst, hidden rows", "Travel", "Books")]
@@ -62,6 +63,22 @@ public sealed class ExcelChartDefaultsTests {
 
         Assert.Contains(shown, texts);
         Assert.DoesNotContain(hidden, texts);
+    }
+
+    // Names of 14 points have no room for a second line, and a bubble at 70 of 100 stays below the top of the plot.
+    [Fact]
+    public void LongRadarNamesAreShortenedAndLargeBubblesAreWhole() {
+        using var document = ExcelDocument.Load(Fixture("excel-defaults.xlsx"));
+        string[] charts = document.Sheets.SelectMany(sheet => sheet.Charts).Select(Render).ToArray();
+        string[] names = charts.Select(Texts).Single(texts => texts[0] == "Outer, 14 points");
+        string bubbles = charts.Single(svg => Texts(svg).FirstOrDefault() == "Scale 300");
+
+        Assert.Contains("Eastern…", names);
+        Assert.Equal(5, names.Count(name => name.EndsWith("…", StringComparison.Ordinal)));
+        double Number(Match match, int group) => double.Parse(match.Groups[group].Value, CultureInfo.InvariantCulture);
+        double top = Regex.Matches(bubbles, "<line x1=\"[^\"]+\" y1=\"([^\"]+)\"").Cast<Match>().Min(match => Number(match, 1));
+        double highest = Regex.Matches(bubbles, "<ellipse cx=\"[^\"]+\" cy=\"([^\"]+)\" rx=\"[^\"]+\" ry=\"([^\"]+)\"").Cast<Match>().Min(match => Number(match, 1) - Number(match, 2));
+        Assert.InRange(highest, top, top + 10D);
     }
 
     // At the size of the chart in points, as in a PDF.

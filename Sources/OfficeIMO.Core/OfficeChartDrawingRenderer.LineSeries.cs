@@ -3,11 +3,12 @@ namespace OfficeIMO.Drawing;
 public static partial class OfficeChartDrawingRenderer {
     private static void AddLineSeries(OfficeDrawing drawing, OfficeChartSnapshot snapshot, double plotLeft,
         double plotTop, double plotWidth, double plotHeight, OfficeChartStyle style, OfficeChartLayout layout,
-        ValueRange? sharedValueAxisRange = null, OfficeChartAxisGroup? axisGroup = null) {
+        ValueRange? sharedValueAxisRange = null, OfficeChartAxisGroup? axisGroup = null, int? onlySeries = null) {
         IReadOnlyList<string> categories = snapshot.Data.Categories;
         List<(OfficeSeries Series, int SourceIndex, OfficeChartType Kind)> lineSeries = GetRenderableLineSeries(snapshot);
         if (axisGroup.HasValue) lineSeries = lineSeries.Where(item =>
             item.Series.AxisGroup == axisGroup.Value).ToList();
+        if (onlySeries.HasValue) lineSeries = lineSeries.Where(item => item.SourceIndex == onlySeries.Value).ToList();
         if (categories.Count == 0 || lineSeries.Count == 0) {
             return;
         }

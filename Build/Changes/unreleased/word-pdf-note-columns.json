@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 5340,
+  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf"],
+  "description": "Word to PDF places footnotes as Word does in more layouts: below the column of their reference in documents with the layout of Word 2010 or earlier, and in the number of note columns a section asks for. The line above the notes shows more underline styles and double strikethrough."
+}

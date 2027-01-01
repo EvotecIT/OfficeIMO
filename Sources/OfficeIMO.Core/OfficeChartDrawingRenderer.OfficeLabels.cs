@@ -87,11 +87,12 @@ public static partial class OfficeChartDrawingRenderer {
     /// <param name="ratio">The share of a slice.</param>
     /// <param name="maximumTextWidth">The width at which text breaks, when it is less than usual.</param>
     /// <param name="value">The value of a slice that stands for several points.</param>
+    /// <param name="labelIndex">The number that the settings of single labels use, when it is not that of the point.</param>
     private static OfficeLabel? CreateOfficeLabel(OfficeDrawing drawing, OfficeChartSnapshot snapshot, OfficeChartLayout chartLayout, OfficeChartStyle chartStyle,
         OfficeSeries series, int seriesIndex, int pointIndex, string category, OfficeColor pointColor, OfficeChartType kind, double? ratio = null,
-        double? maximumTextWidth = null, double? value = null) {
-        if (!ShouldShowDataLabel(chartLayout, seriesIndex, pointIndex)) return null;
-        OfficeChartLabelSettings? settings = GetLabelSettings(chartLayout, seriesIndex, pointIndex);
+        double? maximumTextWidth = null, double? value = null, int? labelIndex = null) {
+        if (!ShouldShowDataLabel(chartLayout, seriesIndex, labelIndex ?? pointIndex)) return null;
+        OfficeChartLabelSettings? settings = GetLabelSettings(chartLayout, seriesIndex, labelIndex ?? pointIndex);
         OfficeChartLayout layout = settings?.ApplyTo(chartLayout) ?? chartLayout;
         OfficeChartStyle style = settings?.ApplyTo(chartStyle) ?? chartStyle;
         List<OfficeLabelText>? text = GetOfficeLabelText(layout, style, settings, series, pointIndex, category, ratio, value ?? series.Values[pointIndex]);

@@ -17,6 +17,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         _columnPageBreakRegions.Clear();
         _floatPlacements.Clear();
         _pagedColumnHolders.Clear();
+        _columnEndedBoxes.Clear();
+        _hasColumnBoxes = _hasColumnBoxParts = _columnBoxesContinue = false;
+        _columnHeightsBeforePages.Clear();
+        _containingHeightsBeforePages.Clear();
+        _resumedContent = null;
         _pagedColumnRegions.Clear();
         _movingRowColumns.Clear();
         _pagedColumnsInside.Clear();
@@ -35,8 +40,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private readonly HashSet<IElement> _columnPageBreakRegions = new();
 
     private bool RegisterColumnPageBreaks(IElement element, ColumnFlowBreaks breaks, bool pagedColumnRegion) {
+        bool boxBreaks = HasPageBreaksInColumnBoxes(breaks.Children);
+        _columnBoxesContinue |= pagedColumnRegion && (boxBreaks || ResolveContinuedColumnBoxes(breaks.Children).Count > 0);
         // Without pages these breaks have nothing to break.
-        if (_options.Mode != HtmlRenderMode.Paged || !breaks.HasPageBreaks && !HasNestedPageBreaks(element)) return false;
+        if (_options.Mode != HtmlRenderMode.Paged || !breaks.HasPageBreaks && !HasNestedPageBreaks(element) && !boxBreaks) return false;
         if (pagedColumnRegion) _columnPageBreakRegions.Add(element);
         else ReportColumnPageBreaks(element);
         return pagedColumnRegion;
@@ -87,6 +94,41 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private bool HoldsPagedColumns(HtmlRenderFlowBlock block) =>
         block.OwnerElement != null && _pagedColumnHolders.Contains(block.OwnerElement) && HasInternalForcedBreak(block);
 
+    // How much of its own height a column box used before the content that starts a page.
+    private readonly Dictionary<(IElement Columns, IElement Content, int Characters), double> _columnHeightsBeforePages = new();
+
+    private void RecordColumnPageStarts(IElement element, HtmlRenderBoxStyle style, IReadOnlyList<HtmlInlineBreakProgress> starts, double consumed) {
+        if (!style.ExplicitHeight.HasValue && !style.MinHeight.HasValue) return;
+        double edge = style.BorderBox ? style.BorderTopWidth + style.PaddingTop : 0D;
+        foreach (HtmlInlineBreakProgress start in starts)
+            if (start.OwnerElement != null) _columnHeightsBeforePages[(element, start.OwnerElement, start.LogicalCharacters)] = consumed + edge + start.Offset;
+    }
+
+    /// <summary>Leaves columns that go on with new lines on another page the rest of their authored height.</summary>
+    private double ResumeColumnHeight(IElement element, IElement? target, int characters, ref HtmlRenderBoxStyle style) {
+        if (target == null || !_columnHeightsBeforePages.TryGetValue((element, target, characters), out double consumed)) return 0D;
+        style = style.Clone();
+        if (style.ExplicitHeight is { } height) style.ExplicitHeight = Math.Max(0D, height - consumed);
+        if (style.MinHeight is { } minimum) style.MinHeight = Math.Max(0D, minimum - consumed);
+        return consumed;
+    }
+
+    // Boxes whose content ends with columns.
+    private readonly HashSet<IElement> _columnEndedBoxes = new();
+
+    /// <summary>Lines at the end of columns stay there without the bottom edge of the box around them, as the columns would lose their order.</summary>
+    private bool EndsWithColumns(IElement element, IReadOnlyList<FlowPaintLayer> layers) {
+        if (_pagedColumnRegions.Count == 0) return false;
+        for (int index = layers.Count - 1; index >= 0; index--) {
+            if (layers[index].Block.Height <= 0.0001D) continue;
+            if (layers[index].Block.OwnerElement is not { } last || !_pagedColumnRegions.ContainsKey(last) && !_columnEndedBoxes.Contains(last)) break;
+            _columnEndedBoxes.Add(element);
+            return true;
+        }
+        _columnEndedBoxes.Remove(element);
+        return false;
+    }
+
     private void ReportColumnPageBreaks(IElement element) => _diagnostics.Add(ComponentName,
         HtmlRenderDiagnosticCodes.MultiColumnValueUnsupported, "Page breaks inside these columns are not applied.",
         OfficeDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(element), "page breaks in column content");
@@ -98,6 +140,35 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         _pagedColumnRegions[element] = block;
         _columnRegionInputs[element] = (containingWidth, style.Clone(), depth);
+    }
+
+    /// <summary>Whether a page of another height divides columns that already have the heights of their pages.</summary>
+    private bool KeepsColumnsOnPage(HtmlRenderFlowBlock block, HtmlCssPageGeometry geometry, IElement? start) =>
+        Math.Abs(block.Width - geometry.ContentWidth) <= 0.0001D && PagedColumnsInside(block.OwnerElement).Any(columns =>
+            _pagedColumnContexts.ContainsKey(columns) && (start == null || ContainsElementOrSelf(columns, start)));
+
+    /// <summary>
+    /// Prepares the columns of a block for a page that continues the block with new lines. Columns above this place are
+    /// finished, and the others are divided again from it on.
+    /// </summary>
+    private void ReopenColumnRegionsFrom(IElement? owner, IElement? start) {
+        if (start == null || PagedColumnsInside(owner).Count == 0) return;
+        int order = GetDocumentOrder(start);
+        foreach (IElement columns in PagedColumnsInside(owner)) {
+            ChargeLayoutOperation("continued column regions");
+            _pagedColumnContexts.Remove(columns);
+            _plannedColumnRegions.Remove(columns);
+            if (!ContainsElementOrSelf(columns, start) && GetDocumentOrder(columns) < order) {
+                _retainedSourceColumnRegions.Add(columns);
+                continue;
+            }
+            _retainedSourceColumnRegions.Remove(columns);
+            _columnPageBreakRegions.Remove(columns);
+            AddPendingColumnRegion(columns);
+        }
+        _deferredColumnWrappers.Clear();
+        ForgetColumnSiblings();
+        ClearNestedMeasurements();
     }
 
     private void AddPendingColumnRegion(IElement element) {
@@ -183,11 +254,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         PagedFloatBoundary columnBoundary = boundary.Shift(targetContentStart);
         int columnPageNumber = pageNumber;
         if (TryDeferLeadingColumnWrapper(target, owner, offset, columnBoundary, pageNumber, geometry,
-                block.PageName, out double freshContentHeight)) {
-            columnBoundary = new PagedFloatBoundary(freshContentHeight, pageHeight);
+                block.PageName, out double freshContentHeight, out double freshPageHeight)) {
+            columnBoundary = new PagedFloatBoundary(freshContentHeight, freshPageHeight);
             columnPageNumber++;
-        }
-        var attempt = new ColumnPaginationAttempt(target, columnPageNumber, geometry, pageHeight,
+        } else freshPageHeight = pageHeight;
+        var attempt = new ColumnPaginationAttempt(target, columnPageNumber, geometry, freshPageHeight,
             block.PageName, columnBoundary, unfragmentedHeight);
         _columnPaginationAttempt = attempt;
         _columnRelayoutOwner = owner;
@@ -222,8 +293,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// </summary>
     private bool TryDeferLeadingColumnWrapper(IElement target, IElement owner, double consumed,
         PagedFloatBoundary boundary, int pageNumber, HtmlCssPageGeometry geometry, string? pageName,
-        out double freshContentHeight) {
+        out double freshContentHeight, out double freshPageHeight) {
         freshContentHeight = 0D;
+        freshPageHeight = boundary.PageHeight;
         if (!_normalFlowPlacements.TryGetValue(target, out NormalFlowPlacement? placement)
             || Math.Abs(placement.Y) > 0.0001D
             || !_layoutStyles.TryGetValue(target, out HtmlRenderBoxStyle? targetStyle)
@@ -237,15 +309,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
             || !TryResolveColumnContentOrigin(placement.Parent, owner, out PositionedPoint origin)) return false;
         double inset = wrapper.BorderTopWidth + wrapper.PaddingTop;
         double start = origin.Y - wrapper.MarginTop - inset;
-        freshContentHeight = boundary.PageHeight - inset;
+        HtmlCssPageGeometry next = _pageRules.ResolveGeometry(pageNumber + 1, pageName, _options);
+        freshPageHeight = ResolvePageBodyContentHeight(pageNumber + 1, next);
+        freshContentHeight = freshPageHeight - inset;
         if (start < consumed - 0.0001D || inset <= 0.0001D && Math.Abs(wrapper.MarginTop) <= 0.0001D
             || freshContentHeight <= 0.0001D
             || !_pagedColumnRegions.TryGetValue(target, out HtmlRenderFlowBlock? source)
             || FindFragmentEnd(source, 0D, boundary.RemainingHeight, fullPageHeight: boundary.PageHeight) > 0.0001D
-            || FindFragmentEnd(source, 0D, freshContentHeight, fullPageHeight: boundary.PageHeight) <= 0.0001D) return false;
-        HtmlCssPageGeometry next = _pageRules.ResolveGeometry(pageNumber + 1, pageName, _options);
-        if (!SameParallelPages(geometry, next)
-            || Math.Abs(ResolvePageBodyContentHeight(pageNumber + 1, next) - boundary.PageHeight) > 0.0001D) return false;
+            || FindFragmentEnd(source, 0D, freshContentHeight, fullPageHeight: freshPageHeight) <= 0.0001D
+            || !SameParallelPages(geometry, next)) return false;
         _deferredColumnWrappers.Add(placement.Parent);
         return true;
     }
@@ -256,8 +328,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         internal bool KeepsWidth { get; init; }
     }
 
-    private bool ContinuesColumnsOnPage(ColumnPaginationContext context, HtmlCssPageGeometry geometry) =>
-        context.KeepsWidth || SameParallelPages(context.Geometry, geometry);
+    /// <summary>Whether the columns keep their lines on a page. The columns of each page have a height of their own.</summary>
+    private static bool ContinuesColumnsOnPage(ColumnPaginationContext context, HtmlCssPageGeometry geometry) =>
+        context.KeepsWidth || Math.Abs(context.Geometry.ContentWidth - geometry.ContentWidth) <= 0.0001D;
 
     private sealed class ColumnPaginationAttempt {
         internal ColumnPaginationAttempt(IElement element, int pageNumber, HtmlCssPageGeometry geometry,

@@ -30,6 +30,9 @@ public sealed partial class ExcelChart {
         /// <summary>The series of the chart data that are left out because their cells are hidden.</summary>
         internal bool[]? HiddenSeries { get; set; }
 
+        /// <summary>The same without the calculated lines of a Pareto chart.</summary>
+        internal bool[]? HiddenColumns { get; set; }
+
         /// <summary>The cells as the shared chart readers use them.</summary>
         internal OfficeOpenXmlChartSourceFormats.CellReader Cells { get; }
 
