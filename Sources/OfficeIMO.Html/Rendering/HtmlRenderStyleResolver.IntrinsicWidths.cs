@@ -48,14 +48,17 @@ internal sealed partial class HtmlRenderStyleResolver {
     /// The insets of a positioned box also reduce the space it fills.
     /// </summary>
     private static string ResolveStretchSize(string value, HtmlRenderBoxStyle style, bool vertical, double insets = 0D) {
-        if (value.IndexOf("stretch", StringComparison.OrdinalIgnoreCase) < 0
-            && value.IndexOf("fill-available", StringComparison.OrdinalIgnoreCase) < 0
-            || NormalizeIntrinsicSize(value) is not ("stretch" or "-webkit-fill-available")) return value;
+        if (!IsStretchSize(value)) return value;
         if (style.Display.StartsWith("table-", StringComparison.Ordinal)) return "auto";
         double outside = insets + (vertical ? style.MarginTop + style.MarginBottom : style.MarginLeft + style.MarginRight);
         if (!style.BorderBox) outside += vertical ? style.VerticalInsets : style.HorizontalInsets;
         return "calc(100% - " + outside.ToString("0.######", CultureInfo.InvariantCulture) + "px)";
     }
+
+    internal static bool IsStretchSize(string value) =>
+        (value.IndexOf("stretch", StringComparison.OrdinalIgnoreCase) >= 0
+            || value.IndexOf("fill-available", StringComparison.OrdinalIgnoreCase) >= 0)
+        && NormalizeIntrinsicSize(value) is ("stretch" or "-webkit-fill-available");
 
     private static bool IsIntrinsicSize(string value) {
         string normalized = NormalizeIntrinsicSize(value);

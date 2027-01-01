@@ -145,12 +145,20 @@ internal sealed partial class HtmlRenderStyleResolver {
         if (!(kind.HasValue ? _computedStyles.TryGetPseudoStyle(element, kind.Value, out HtmlComputedStyle? computed)
             : _computedStyles.Elements.TryGetValue(element, out computed)) || computed == null) return;
         computed = PhysicalizeLogicalProperties(computed, style.WritingMode, style.Direction);
+        double previousWidth = _activeContainerWidth, previousHeight = _activeContainerHeight, previousAdvance = _activeCharacterAdvance;
+        // Relative lengths refer to this box and not to the one resolved last.
+        _activeContainerWidth = style.ContainerUnitWidth ?? double.NaN;
+        _activeContainerHeight = style.ContainerUnitHeight ?? double.NaN;
+        _activeCharacterAdvance = style.CharacterAdvance;
         style.ExplicitWidth = Read("width", vertical: false) ?? style.ExplicitWidth;
         style.MinWidth = Read("min-width", vertical: false) ?? style.MinWidth;
         style.MaxWidth = Read("max-width", vertical: false) ?? style.MaxWidth;
         style.ExplicitHeight = Read("height", vertical: true) ?? style.ExplicitHeight;
         style.MinHeight = Read("min-height", vertical: true) ?? style.MinHeight;
         style.MaxHeight = Read("max-height", vertical: true) ?? style.MaxHeight;
+        _activeContainerWidth = previousWidth;
+        _activeContainerHeight = previousHeight;
+        _activeCharacterAdvance = previousAdvance;
 
         double? Read(string property, bool vertical) {
             string value = ResolveStretchSize(computed.GetValue(property), style, vertical, vertical ? verticalInsets : horizontalInsets);

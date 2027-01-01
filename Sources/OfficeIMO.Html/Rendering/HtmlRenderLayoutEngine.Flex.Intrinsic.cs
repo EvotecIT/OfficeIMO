@@ -32,10 +32,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         basis is "content" or "min-content" or "max-content" or "fit-content" or "stretch" or "-webkit-fill-available";
 
     private static HtmlRenderBoxStyle ResolveFlexBasisStyle(HtmlRenderBoxStyle style, double availableWidth) {
-        HtmlRenderBoxStyle basis = style.Clone();
+        // The limits of the item apply when its line shares the space, and not to the basis.
+        HtmlRenderBoxStyle basis = WithoutWidthConstraints(style);
         basis.FlexBasis = "auto";
-        basis.ExplicitWidth = null;
-        basis.ExplicitWidthUsesPercentage = false;
         basis.IntrinsicWidth = style.FlexBasis switch {
             "min-content" => new(HtmlRenderIntrinsicWidthKind.MinContent),
             "max-content" => new(HtmlRenderIntrinsicWidthKind.MaxContent),
@@ -43,7 +42,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             _ => null
         };
         // The widths of the item itself may be known already.
-        if (basis.IntrinsicWidth != null) basis.IntrinsicWidthsResolved = false;
+        basis.IntrinsicWidthsResolved = false;
         if (style.FlexBasis is "stretch" or "-webkit-fill-available")
             SetPositionedExplicitWidth(basis, availableWidth);
         return basis;
