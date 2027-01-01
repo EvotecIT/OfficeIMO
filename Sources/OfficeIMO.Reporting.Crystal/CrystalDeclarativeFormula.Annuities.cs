@@ -18,7 +18,13 @@ internal sealed partial class CrystalDeclarativeFormula {
                     if (rate <= -1) throw OutOfRange(name);
                     if (rate == 0) return Finite(-(initial + final) / instalment, name);
                     double flow = instalment * (1 + rate * when);
-                    return Finite(LogOnePlus(-rate * (initial + final) / (initial * rate + flow)) / LogOnePlus(rate), name);
+                    double basis = flow + rate * initial;
+                    double relative = -rate * (initial + final) / basis;
+                    // Near unity the difference carries the useful digits. When
+                    // the factor approaches zero, the difference can round to -1.
+                    double logarithm = Math.Abs(relative) < .5 ? LogOnePlus(relative)
+                        : Math.Log((flow - rate * final) / basis);
+                    return Finite(logarithm / LogOnePlus(rate), name);
                 case "RATE":
                     double periods = Get(0), payment = Get(1), present = Get(2), future = Get(3);
                     int due = Timing(4);
