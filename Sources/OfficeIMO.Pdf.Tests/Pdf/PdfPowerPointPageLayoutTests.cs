@@ -507,20 +507,51 @@ public sealed class PdfPowerPointPageLayoutTests {
 
     [Fact]
     public void LettersOfAFontThatOnlyNumbersThemArePicturesAndNoWesternLetters() {
-        // An old font for Arabic: glyphs with numbers for names, most of them at codes beyond ASCII.
-        string names = string.Concat(new[] { 0x40, 0xCB, 0xCE, 0xFA }.Select(static code => FormattableString.Invariant($"dup {code} /char{code:x2} put\n")));
-        string program = "%!PS-AdobeFont-1.0: Numbered\n/Encoding 256 array\n0 1 255 {1 index exch /.notdef put} for\n" + names + "readonly def\ncurrentfile eexec\n";
-        byte[] pdf = Build("BT /F1 14 Tf 30 100 Td (Before) Tj ET BT /F3 14 Tf 90 100 Td <FACECB40> Tj ET", "/XObject << /Unused 7 0 R >>",
-            "<< /Type /FontDescriptor /FontName /Numbered /Flags 4 /FontBBox [0 0 600 600] /ItalicAngle 0 /Ascent 600 /Descent 0 /CapHeight 500 /StemV 50 /FontFile 6 0 R >>",
-            Stream("/Length1 " + program.Length.ToString(CultureInfo.InvariantCulture), program), Image);
-        pdf = Encoding.ASCII.GetBytes(Encoding.ASCII.GetString(pdf).Replace("/Font << /F1", "/Font << /F3 << /Type /Font /Subtype /Type1 /BaseFont /Numbered /FirstChar 64 /LastChar 64 /Widths [500] /FontDescriptor 5 0 R >> /F1"));
+        byte[] pdf = NumberedFont("<FACECB40>");
 
         using PowerPointDocument deck = Convert(pdf);
-        Assert.Equal("Before", Assert.Single(Assert.Single(deck.Slides).TextBoxes).Text);
+        PowerPointSlide slide = Assert.Single(deck.Slides);
+        Assert.Equal("Before", Assert.Single(slide.TextBoxes).Text);
+        PowerPointImage picture = Assert.Single(slide.Shapes.OfType<PowerPointImage>());
+        Assert.InRange(picture.Left.ToPoints(), 70D, 91D);
+        OfficeRasterImage pixels = OfficeRasterImageDecoder.Decode(picture.ToBytes());
+        Assert.Contains(Enumerable.Range(0, pixels.Width * pixels.Height), index => pixels.GetPixel(index % pixels.Width, index / pixels.Width) is { A: > 200, R: < 90 });
 
         using var word = new MemoryStream();
         OfficeConversionReport report = PdfDocument.Load(pdf).SaveAsWord(word);
         Assert.Contains(report.Diagnostics, static diagnostic => diagnostic.Code == "pdf-text-not-reconstructed");
+    }
+
+    [Fact]
+    public void LettersThatTheDocumentNamesItselfStayBesideNumberedOnes() {
+        string text = PdfDocument.Load(NumberedFont("<FA40>", "/Encoding << /Differences [64 /A] >>")).Read().Text;
+
+        Assert.Contains("A", text);
+        Assert.DoesNotContain("\u00FA", text);
+    }
+
+    /// <summary>The word "Before" and codes of an old font for Arabic: its glyphs, here squares, have numbers for names, most of them at codes beyond ASCII.</summary>
+    private static byte[] NumberedFont(string codes, string encoding = "") {
+        int[] glyphs = { 0x40, 0xCB, 0xCE, 0xFA };
+        string names = string.Concat(glyphs.Select(static code => FormattableString.Invariant($"dup {code} /char{code:x2} put\n")));
+        // 0 500 hsbw, 0 0 rmoveto, 500 hlineto, 500 vlineto, -500 hlineto, closepath, endchar.
+        string square = string.Concat(new[] { 139, 248, 136, 13, 139, 139, 21, 248, 136, 6, 248, 136, 7, 252, 136, 6, 9, 14 }.Select(static value => (char)value));
+        string outlines = "0000/Private 2 dict dup begin /lenIV -1 def /CharStrings 4 dict dup begin\n" +
+            string.Concat(glyphs.Select(code => FormattableString.Invariant($"/char{code:x2} {square.Length} RD {square} ND\n"))) + "end end ";
+        ushort key = 55665;
+        var encrypted = new StringBuilder();
+        foreach (char value in outlines) {
+            byte cipher = (byte)(value ^ (key >> 8));
+            key = unchecked((ushort)((cipher + key) * 52845 + 22719));
+            encrypted.Append(cipher.ToString("x2", CultureInfo.InvariantCulture));
+        }
+        string program = "%!PS-AdobeFont-1.0: Numbered\n/FontName /Numbered def /FontMatrix [0.001 0 0 0.001 0 0] def /FontBBox {0 0 600 600} def\n" +
+            "/Encoding 256 array\n0 1 255 {1 index exch /.notdef put} for\n" + names + "readonly def\ncurrentfile eexec\n" + encrypted;
+        byte[] pdf = Build("BT /F1 14 Tf 30 100 Td (Before) Tj ET BT /F3 14 Tf 90 100 Td " + codes + " Tj ET", "/XObject << /Unused 7 0 R >>",
+            "<< /Type /FontDescriptor /FontName /Numbered /Flags 4 /FontBBox [0 0 600 600] /ItalicAngle 0 /Ascent 600 /Descent 0 /CapHeight 500 /StemV 50 /FontFile 6 0 R >>",
+            Stream("/Length1 " + program.Length.ToString(CultureInfo.InvariantCulture), program), Image);
+        return Encoding.ASCII.GetBytes(Encoding.ASCII.GetString(pdf).Replace("/Font << /F1",
+            "/Font << /F3 << /Type /Font /Subtype /Type1 /BaseFont /Numbered /FirstChar 64 /LastChar 64 /Widths [500] /FontDescriptor 5 0 R " + encoding + " >> /F1"));
     }
 
     [Fact]

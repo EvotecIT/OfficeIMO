@@ -52,10 +52,15 @@ internal static partial class ResourceResolver {
         if (!useWinAnsiFallback && (source == PdfTextDecodingSource.WinAnsiFallback || unmapped > 0)) {
             source = PdfTextDecodingSource.Unmappable;
         }
+        bool numbersGlyphs = source == PdfTextDecodingSource.WinAnsiFallback && NumbersItsGlyphs(font);
+        if (numbersGlyphs && font.Differences is { Count: > 0 } named) {
+            // The codes that the document names itself keep their characters.
+            foreach (byte code in bytes) if (!named.ContainsKey(code)) unmapped++;
+        }
         // Identity maps select CIDs. Their numeric values are not Unicode when
         // neither ToUnicode nor another supported character map supplied text.
         PdfFontInspectionDiagnosticCode? failureCode = source == PdfTextDecodingSource.WinAnsiFallback &&
-            (font.FontSubtype == "Type0" && font.Encoding is "Identity-H" or "Identity-V" || NumbersItsGlyphs(font))
+            (font.FontSubtype == "Type0" && font.Encoding is "Identity-H" or "Identity-V" || numbersGlyphs)
                 ? PdfFontInspectionDiagnosticCode.UnmappableText : null;
         // Without unmapped bytes the evidence depends only on the font and the source, so text runs
         // of one font share an immutable instance instead of allocating one per span.

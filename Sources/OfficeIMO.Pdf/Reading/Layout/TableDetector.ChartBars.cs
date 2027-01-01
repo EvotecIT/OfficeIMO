@@ -21,7 +21,7 @@ internal static partial class TableDetector {
             foreach (PdfLogicalTableCellStyleAnalysis.FillRectangle fill in fills) {
                 double width = fill.Right - fill.Left;
                 if (Math.Abs((fill.Left + fill.Right) / 2D - center) > width * 0.25D || fill.Top < text.Bottom - tolerance ||
-                    fill.Top > text.Bottom + run.FontSize || fill.Bottom - fill.Top < tolerance) continue;
+                    fill.Top > text.Bottom + run.FontSize || fill.Bottom - fill.Top < tolerance || !IsVisible(fill, fills)) continue;
                 bars.Add(fill);
                 break;
             }
@@ -31,4 +31,9 @@ internal static partial class TableDetector {
         return bars.All(bar => Math.Abs(bar.Bottom - first.Bottom) <= tolerance && Math.Abs(bar.Right - bar.Left - first.Right + first.Left) <= tolerance) &&
             bars.Any(bar => Math.Abs(bar.Top - first.Top) > tolerance);
     }
+
+    // White on the bare page only covers something, such as a value that was taken out.
+    private static bool IsVisible(PdfLogicalTableCellStyleAnalysis.FillRectangle bar, IReadOnlyList<PdfLogicalTableCellStyleAnalysis.FillRectangle> fills) =>
+        bar.Color is not { R: > 250, G: > 250, B: > 250 } ||
+        fills.Any(below => below.PaintOrder < bar.PaintOrder && below.Color != bar.Color && below.Contains(bar.Left, bar.Top) && below.Contains(bar.Right, bar.Bottom));
 }

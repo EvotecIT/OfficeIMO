@@ -389,22 +389,23 @@ public partial class PdfUnderstandingPipelineTests {
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void ValuesOverTheBarsOfAChartAreNoTable(bool bars) {
+    [InlineData("0.2 0.6 0.2", 0)]
+    // Nothing tells the same numbers from a table without bars, or where white only covers the page.
+    [InlineData("1 1 1", 1)]
+    [InlineData(null, 1)]
+    public void ValuesOverTheBarsOfAChartAreNoTable(string? barColor, int tables) {
         // Together with the scale, some of the values line up in rows and columns by chance.
         (double X, double Y, string Text)[] values = { (373, 315.7, "96"), (351.3, 313.6, "95"), (470.8, 311.5, "94"), (340.4, 307.3, "92"), (364.8, 307.3, "92"), (426.1, 306.2, "91.5") };
         var content = new StringBuilder();
         foreach ((double y, string label) in new[] { (321.9, "100"), (311.3, "95"), (300.9, "90"), (290.3, "85"), (279.8, "80"), (269.3, "75") }) content.Append(Line(label.Length > 2 ? 316.1 : 318.3, y, label, 3.9));
         foreach ((double x, double y, string text) in values) {
-            if (bars) content.Append(FormattableString.Invariant($"0.2 0.6 0.2 rg {x + text.Length * 0.8 - 2.5} 268 5 {y - 269.5} re f 0 g\n"));
+            if (barColor is not null) content.Append(FormattableString.Invariant($"{barColor} rg {x + text.Length * 0.8 - 2.5} 268 5 {y - 269.5} re f 0 g\n"));
             content.Append(Line(x, y, text, 3));
         }
 
         PdfLogicalPage page = Assert.Single(PdfDocument.Load(new MemoryStream(CreatePlainPages(content.ToString()))).Read().Pages);
 
-        // Without bars nothing tells the same numbers from a table.
-        Assert.Equal(bars ? 0 : 1, page.Tables.Count);
+        Assert.Equal(tables, page.Tables.Count);
     }
 
     [Fact]

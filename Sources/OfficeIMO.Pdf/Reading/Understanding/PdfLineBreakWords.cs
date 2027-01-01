@@ -26,8 +26,9 @@ internal sealed class PdfLineBreakWords {
     private const int MaximumWordLength = 100;
     private readonly Dictionary<string, int> _words = new(StringComparer.Ordinal);
     private readonly HashSet<string> _afterOpenHyphen = new(StringComparer.Ordinal);
-    // The longer parts of the words written with a hyphen, and those words themselves where both parts are in small letters.
-    private readonly HashSet<string> _firstParts = new(StringComparer.Ordinal), _lastParts = new(StringComparer.Ordinal), _compounds = new(StringComparer.Ordinal);
+    // The longer parts of the words written with a hyphen, those words themselves where both parts are in small letters, and all with a longer first part.
+    private readonly HashSet<string> _firstParts = new(StringComparer.Ordinal), _lastParts = new(StringComparer.Ordinal), _compounds = new(StringComparer.Ordinal),
+        _hyphenated = new(StringComparer.Ordinal);
     // The first parts that several of those words share.
     private readonly HashSet<string> _sharedFirstParts = new(StringComparer.Ordinal);
     private readonly HashSet<string> _dividedCompounds = new(StringComparer.Ordinal);
@@ -206,7 +207,7 @@ internal sealed class PdfLineBreakWords {
                     Increment(previous + HyphenKey + word);
                     // A soft hyphen only marks where a word can be divided.
                     bool hyphenated = text[index - 1] != SoftHyphen;
-                    if (hyphenated && previous.Length >= PartLength && Count(previous + HyphenKey + word) == 1 && !_firstParts.Add(previous)) _sharedFirstParts.Add(previous);
+                    if (hyphenated && previous.Length >= PartLength && _hyphenated.Add(previous + HyphenKey + word) && !_firstParts.Add(previous)) _sharedFirstParts.Add(previous);
                     if (hyphenated && word.Length >= PartLength) _lastParts.Add(word);
                     if (hyphenated && previous.Length >= PartLength && word.Length >= PartLength && char.IsLower(text[previousStart]) && char.IsLower(text[index])) _compounds.Add(previous + HyphenKey + word);
                 }
