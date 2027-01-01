@@ -28,6 +28,9 @@ internal static partial class PdfWriter {
             }
         }
 
+        /// <summary>Whether a text column of this page ends with notes of its own. Nothing follows them on the page.</summary>
+        private bool pageHasColumnFootnotes;
+
         private bool StartsColumnPage(ColumnFlowScope scope) => scope.ColumnIndex == 0 && Math.Min(scope.LowestY, y) >= scope.Top - .001D;
 
         private bool IsFootnoteScheduled(PdfFootnoteDefinition definition) =>
@@ -35,6 +38,17 @@ internal static partial class PdfWriter {
 
         /// <summary>Where the text of the columns ends on this page, above its notes.</summary>
         private static double GetColumnPageBottom(ColumnFlowScope scope) => scope.ParentOptions.MarginBottom.ToPoints() + scope.NoteHeight;
+
+        /// <summary>Whether what follows the section starts a new page because of the notes on this one.</summary>
+        private bool EndsSectionPage => pageHasColumnFootnotes || pageFootnotes.Any(fragment =>
+            fragment.Note.Definition is { StaysInTextColumn: true, Placement: PdfFootnotePlacement.BottomOfPage });
+
+        /// <summary>Starts the notes of a column that has its own, with what waits from the column before.</summary>
+        private void EnterColumnFootnotes(ColumnFlowScope scope) {
+            footnotePageOptions = currentOpts;
+            ResetPageFootnotes();
+            if (continuedFootnotes.Count > 0) ContinuePageFootnotes(scope.Top);
+        }
 
         private bool HasFootnotesToPlan(ColumnFlowScope scope) {
             while (scope.NextFootnote < scope.Footnotes.Length && IsFootnoteScheduled(scope.Footnotes[scope.NextFootnote])) scope.NextFootnote++;
@@ -49,12 +63,14 @@ internal static partial class PdfWriter {
         private void PlanColumnFootnotes(ColumnFlowScope scope, ColumnBalanceContent? content, bool startsPage) {
             PdfFootnoteDefinition? heldBefore = scope.HeldFootnote;
             scope.HeldFootnote = null;
+            if (scope.OwnsFootnotes) return;
             if (PdfFootnoteDefinition.AnyCreated) {
                 double maximum = scope.Top - scope.ParentOptions.MarginBottom.ToPoints();
                 if (startsPage) {
                     ResetPageFootnotes();
                     framedFootnotes = new FramedFootnotes(Enumerable.Range(0, scope.Widths.Length)
                         .Select(column => new FootnoteFrame(GetColumnLeft(scope, column), scope.Widths[column])).ToArray());
+                    if (continuedFootnotes.Count > 0) SelectNoteColumns(continuedFootnotes[0].Note.Definition);
                     // A table row with more than text can't be wrapped again, so its note takes the whole width once more.
                     if (continuedFootnotes.Any(cursor => framedFootnotes.Frames.All(frame => TryContinueFootnoteInWidth(cursor, frame.Width) == null)))
                         framedFootnotes = new FramedFootnotes(new[] { new FootnoteFrame(scope.ParentOptions.MarginLeft.ToPoints(), scope.ParentWidth) });
@@ -89,12 +105,13 @@ internal static partial class PdfWriter {
         }
 
         private void AddColumnFootnotes(ColumnFlowScope scope, ColumnBalanceContent content, double maximum, PdfFootnoteDefinition? heldBefore) {
-            FramedFootnotes page = framedFootnotes!;
             ColumnBalanceContent flow = WithoutTransparentWrappers(content);
             List<ColumnBalanceUnit>? prefix = MeasureFootnotePrefix(flow, scope);
             HashSet<PdfFootnoteDefinition> joined = new(), starting = new();
             List<PdfFootnoteDefinition> found = Find(pageFootnoteHeight);
             if (found.Count == 0) return;
+            SelectNoteColumns(found[0]);
+            FramedFootnotes page = framedFootnotes ??= new FramedFootnotes(new[] { new FootnoteFrame(scope.ParentOptions.MarginLeft.ToPoints(), scope.ParentWidth) });
             if (page.Notes.Count == 0) SetPageFootnoteDecorations(PrepareFootnote(found[0]), continued: false);
 
             // The most notes that fit the page at all, and of those the ones whose text stays above them.

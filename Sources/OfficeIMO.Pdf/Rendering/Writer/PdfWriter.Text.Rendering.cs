@@ -146,6 +146,10 @@ internal static partial class PdfWriter {
         if (inlineBox.SourceRule is { } rule) {
             if (inlineBox.Width.ToPoints() > 0D) {
                 foreach (PdfInlineRule.InkBand band in rule.Bands) {
+                    if (band.Style != OfficeTextDecorationStyle.Single) {
+                        AppendInlineRulePattern(boxContent, band, x, baseline, inlineBox.Width.ToPoints());
+                        continue;
+                    }
                     boxContent
                         .FillColor(band.Color)
                         .Rectangle(x, baseline + band.BaselineOffset, inlineBox.Width.ToPoints(), band.Height)
@@ -604,7 +608,7 @@ internal static partial class PdfWriter {
                             AddLayoutAnchorRectangle(annots, s.LayoutAnchor, inlineX, lineY - GetDescenderForOptions(s.Font, s.NamedFont, runFontSize, opts),
                                 pictureEnd, lineY + s.InlineElement.BaselineOffset.ToPoints() + s.InlineElement.Height.ToPoints(), lineInterval, anchorStructure);
                     }
-                    if (s.InlineElement is PdfInlineBox && (s.Underline || s.Strike)) {
+                    if (s.InlineElement is PdfInlineBox { SourceRule: null } && (s.Underline || s.Strike)) {
                         // The gap between a list label and its text is ruled where the label is.
                         AddSegmentTextRules(ref textRules, s, command: null, opts, inlineX, s.InlineElement.Width.ToPoints(), lineY + textRise, runFontSize,
                             block.DefaultColor ?? opts.DefaultTextColor ?? global::OfficeIMO.OfficeColor.Black);

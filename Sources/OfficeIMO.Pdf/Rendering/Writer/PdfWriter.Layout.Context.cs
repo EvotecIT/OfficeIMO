@@ -170,7 +170,7 @@ internal static partial class PdfWriter {
 
         private bool ContinuesCurrentPage(PageBlock pageBlock) =>
             pageBlock.Options.ContinuesCurrentPage && currentPage != null && !isRunningContent && activeColumnFlow == null &&
-            activeContainerScopes.Count == 0 &&
+            activeContainerScopes.Count == 0 && !EndsSectionPage &&
             System.Math.Abs(currentPage.Options.PageWidth.ToPoints() - pageBlock.Options.PageWidth.ToPoints()) < .01D &&
             System.Math.Abs(currentPage.Options.PageHeight.ToPoints() - pageBlock.Options.PageHeight.ToPoints()) < .01D;
 
@@ -233,7 +233,7 @@ internal static partial class PdfWriter {
             behindTextCanvases.Clear();
             inFrontOfTextCanvases.Clear();
             pageDirty = false;
-            pageHasBodyContent = false;
+            pageHasBodyContent = pageHasColumnFootnotes = false;
             PrepareAndRenderRunningContents();
             RegisterEarlierTextTables();
             runningNonContentObjectCount = CountCurrentPageNonContentObjects();

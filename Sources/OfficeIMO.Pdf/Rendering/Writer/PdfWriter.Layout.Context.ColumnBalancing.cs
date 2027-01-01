@@ -52,6 +52,8 @@ internal static partial class PdfWriter {
 
         private double ResolveBalancedColumnHeightCore(ColumnBalanceContent content, ColumnFlowScope scope) {
             double available = scope.Top - GetColumnPageBottom(scope);
+            // Columns with notes of their own are not balanced.
+            if (scope.OwnsFootnotes && (continuedFootnotes.Count > 0 || HasFootnotesToPlan(scope))) return available;
             if (!scope.Options.BalanceLastPage || content.Blocks.Any(block => block is ColumnBreakBlock or PageBreakBlock)) return available;
             if (NeedsColumnTrial(scope) && AllowsColumnTrial(scope)) {
                 // What is left of a list, table or panel is measured; the blocks after it are laid out.

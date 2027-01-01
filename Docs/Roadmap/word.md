@@ -20,8 +20,6 @@ Open work for Word documents, including legacy DOC files and PDF export. The [Wo
 - **Form controls with a background**: Keep inline controls with a run background editable in the PDF, with the background under neighboring text and a clean replacement of the shown value. They are static and reported today.
 - **Clipping and hidden objects**: Clip objects other than pictures to exact line heights, place exact-height lines that pass the bottom margin as Word does, and apply inherited hidden formatting to equations and drawing objects.
 - **Endnotes and section changes**: Support endnote page boundaries and section transitions with floating objects and active fields, and draw the continuation line of endnotes in columns, beyond the [supported flow](../../Sources/OfficeIMO.Word.Pdf/README.md#word-to-pdf-layout). Keep reporting unsupported layout.
-- **Footnotes in more layouts**: Place footnotes below the column of their reference in documents with the layout of Word 2010 or earlier, honor notes with a number of columns of their own, and continue note tables in narrower columns and pages.
-- **Footnote details**: Match Word for wider separator styles and superscript metrics.
 - **Fields and SmartArt**: Compare dynamic fields, SmartArt without a stored drawing, and combined pagination settings with Word-produced pages, and fix the differences.
 - **Font substitution report**: State clearly which fonts the export substituted or embedded and what embedding adds to the file size.
 - **More Word reference documents**: Compare justified text, merged cells and row boundaries with Word over complete rendered pages and text positions.

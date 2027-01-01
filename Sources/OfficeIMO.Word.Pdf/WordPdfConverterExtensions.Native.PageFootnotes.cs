@@ -94,13 +94,14 @@ public static partial class WordPdfConverterExtensions {
 
     private static bool TryPrepareNativePageFootnotes(INativePdfFlow flow, WordSection section,
         IReadOnlyList<WordElement> elements, NativeNoteNumbering notes, WordPdfExportOptions? options,
-        NativeDocumentDefaults defaults, NativeFontMap fonts, string? bodyProfileGap, double? narrowestFrame) {
+        NativeDocumentDefaults defaults, NativeFontMap fonts, double? narrowestFrame) {
         List<OfficeXmlNode> references = EnumerateNativeNoteParagraphs(elements)
             .SelectMany(paragraph => EnumerateNativeVisibleNoteReferences(paragraph))
             .Where(reference => reference.IsW("footnoteReference") && WordXml.ParseInt64(reference.WAttr("id")) is long)
             .Distinct().ToList();
         if (references.Count == 0) return true;
-        bool qualified = bodyProfileGap == null;
+        bool qualified = true;
+        string? bodyProfileGap = null;
         var sources = new List<(NativeNoteKey Key, OfficeXmlNode Source)>();
         foreach (OfficeXmlNode reference in references) {
             options?.CancellationToken.ThrowIfCancellationRequested();
@@ -111,7 +112,7 @@ public static partial class WordPdfConverterExtensions {
                 reference.Ancestors().Any(control => control.IsRunContentControl() && !CanProjectNativePageNoteControl(control)) ||
                 !CanProjectNativePageNote(source, section, defaults, fonts, options)) {
                 qualified = false;
-            } else if (narrowestFrame is double frameWidth && !FitsNativePageNoteFrame(source, frameWidth)) {
+            } else if (narrowestFrame is double frameWidth && !FitsNativePageNoteFrame(source, section, frameWidth)) {
                 qualified = false;
                 bodyProfileGap ??= "A note holds a table or picture that does not fit a narrower column or page where the note can stand.";
             }
@@ -154,6 +155,8 @@ public static partial class WordPdfConverterExtensions {
         var noteOptions = new PdfCore.PdfFootnoteOptions {
             SharesPageAfterBreak = true,
             SharesPageAfterAnyBreak = !UsesModernNativeWordLayout(section._document),
+            StaysInTextColumn = !UsesModernNativeWordLayout(section._document),
+            NoteColumnCount = GetNativeNoteColumnCount(section),
             Placement = section.FootnoteSettings.Position == WordFootnotePosition.BeneathText
                 ? PdfCore.PdfFootnotePlacement.BeneathText : PdfCore.PdfFootnotePlacement.BottomOfPage,
             ReserveContinuationNoticeSpaceOnFinalPage = notice.Exists && !UsesModernNativeWordLayout(section._document),

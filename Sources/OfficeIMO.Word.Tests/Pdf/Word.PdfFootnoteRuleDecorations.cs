@@ -9,8 +9,8 @@ namespace OfficeIMO.Tests;
 
 public partial class WordPdfPageFootnoteTests {
     [Theory]
-    [InlineData("double")]
-    [InlineData("dotted")]
+    [InlineData("dashLong")]
+    [InlineData("dotDash")]
     public void SaveAsPdf_UnqualifiedSeparatorDecorationReportsLossWhileRetainingTheRule(string pattern) {
         using WordDocument document = LoadFootnoteStorySelectionFixture();
         SetFootnoteStorySelectionMode(document, "15");
@@ -18,7 +18,7 @@ public partial class WordPdfPageFootnoteTests {
             var run = (W.Run)footnotes.Descendants<W.SeparatorMark>().Single().Parent!;
             run.RunProperties ??= new W.RunProperties();
             run.RunProperties.Underline = new W.Underline {
-                Val = pattern == "double" ? W.UnderlineValues.Double : W.UnderlineValues.Dotted
+                Val = pattern == "dashLong" ? W.UnderlineValues.DashLong : W.UnderlineValues.DotDash
             };
         });
         Assert.Empty(document.ValidateDocument());
@@ -46,5 +46,56 @@ public partial class WordPdfPageFootnoteTests {
         }
         Assert.Equal(before, FootnoteStorySnapshot(document));
         Assert.Empty(document.ValidateDocument());
+    }
+
+    [Theory]
+    [InlineData("double", 3)]
+    [InlineData("thick", 2)]
+    [InlineData("strike", 2)]
+    public void SaveAsPdf_SeparatorDecorationsAreDrawnAsBands(string decoration, int expected) {
+        using WordDocument document = LoadFootnoteStorySelectionFixture();
+        SetFootnoteStorySelectionMode(document, "15");
+        WordPartXml.EditFootnotes(document, footnotes => {
+            var run = (W.Run)footnotes.Descendants<W.SeparatorMark>().Single().Parent!;
+            run.RunProperties ??= new W.RunProperties();
+            if (decoration == "strike") run.RunProperties.DoubleStrike = new W.DoubleStrike();
+            else run.RunProperties.Underline = new W.Underline { Val = decoration == "double" ? W.UnderlineValues.Double : W.UnderlineValues.Thick };
+        });
+
+        PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
+        Assert.DoesNotContain(result.Warnings, item => item.Code == "native-footnote-separator-decoration-omitted");
+        using var pdf = PdfPigDocument.Open(result.ToBytes());
+        var bands = pdf.GetPage(1).Paths.Where(path => path.IsFilled).Select(path => path.GetBoundingRectangle())
+            .OfType<UglyToad.PdfPig.Core.PdfRectangle>().Where(band => Math.Abs(band.Width - 144D) < .001D && band.Height < 2D)
+            .OrderByDescending(band => band.Bottom).ToArray();
+        Assert.Equal(expected, bands.Length);
+        for (int index = 1; index < bands.Length; index++) Assert.True(bands[index].Top < bands[index - 1].Bottom);
+        if (decoration == "thick") Assert.True(bands[1].Height > 1.5D * bands[0].Height);
+    }
+
+    [Theory]
+    [InlineData("dotted")]
+    [InlineData("dash")]
+    [InlineData("wave")]
+    public void SaveAsPdf_ASeparatorPatternIsDrawnOnceBelowTheRule(string pattern) {
+        using WordDocument document = LoadFootnoteStorySelectionFixture();
+        SetFootnoteStorySelectionMode(document, "15");
+        WordPartXml.EditFootnotes(document, footnotes => {
+            var run = (W.Run)footnotes.Descendants<W.SeparatorMark>().Single().Parent!;
+            run.RunProperties ??= new W.RunProperties();
+            run.RunProperties.Underline = new W.Underline {
+                Val = pattern == "dotted" ? W.UnderlineValues.Dotted : pattern == "dash" ? W.UnderlineValues.Dash : W.UnderlineValues.Wave
+            };
+        });
+
+        PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
+        Assert.DoesNotContain(result.Warnings, item => item.Code == "native-footnote-separator-decoration-omitted");
+        using var pdf = PdfPigDocument.Open(result.ToBytes());
+        var paths = pdf.GetPage(1).Paths.Select(path => (path.IsStroked, Box: path.GetBoundingRectangle()))
+            .Where(path => path.Box is { } box && Math.Abs(box.Width - 144D) < .01D && box.Height < 2D).ToArray();
+        var rule = Assert.Single(paths, path => !path.IsStroked).Box!.Value;
+        var line = Assert.Single(paths, path => path.IsStroked).Box!.Value;
+        Assert.True(line.Top < rule.Bottom);
+        Assert.Equal(pattern == "wave", line.Height > .1D);
     }
 }

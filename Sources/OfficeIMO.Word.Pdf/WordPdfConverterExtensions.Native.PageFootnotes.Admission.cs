@@ -3,17 +3,24 @@ using PdfCore = OfficeIMO.Pdf;
 namespace OfficeIMO.Word.Pdf;
 
 public static partial class WordPdfConverterExtensions {
-    // Word 2010 and earlier layout puts a note below the column of its reference, with a separator of its own, and not
-    // in an area that the columns share. Select the fallback before attaching any definitions, also when such a section comes later.
-    private static string? GetNativePageFootnoteBodyProfileGap(IReadOnlyList<WordSection> sections) =>
-        sections.Any(section => (section.ColumnCount ?? 1) > 1 && !UsesModernNativeWordLayout(section._document))
-            ? "The document uses the layout of Word 2010 or earlier and contains a multi-column section, where each column has notes of its own." : null;
-
-    /// <summary>What a note cannot hold when it is laid out in a narrower frame than its section: tables and pictures that are made for one width.</summary>
-    private static bool FitsNativePageNoteFrame(OfficeXmlNode note, double frameWidth) => note.DescendantElements().All(element =>
-        !element.IsW("tbl") && (!element.IsW("drawing") ||
+    /// <summary>
+    /// Whether a note can be laid out in a frame narrower than its section. Pictures and tables keep their width, so they have to fit.
+    /// </summary>
+    private static bool FitsNativePageNoteFrame(OfficeXmlNode note, WordSection section, double frameWidth) => note.DescendantElements().All(element =>
+        element.IsW("tbl") ? GetNativeFixedNoteTableWidth(section, element) <= frameWidth + .001D : !element.IsW("drawing") ||
             element.DescendantElements().Where(extent => extent.Is(WordXml.Wp, "extent")).All(extent =>
-                WordXml.ParseInt64(extent.Attr("cx")) is long width && width / 12700D <= frameWidth + .001D)));
+                WordXml.ParseInt64(extent.Attr("cx")) is long width && width / 12700D <= frameWidth + .001D));
+
+    /// <summary>The width of a table that does not depend on its frame or its text, from the left edge of the frame; otherwise infinity.</summary>
+    private static double GetNativeFixedNoteTableWidth(WordSection section, OfficeXmlNode table) {
+        OfficeXmlNode properties = table.WChild("tblPr");
+        if (properties.WChild("tblLayout").WAttr("type") != "fixed" || properties.WChild("tblW").WAttr("type") == "pct" ||
+            table.ModelDescendants("tcW").Any(width => width.WAttr("type") == "pct") || table.ModelDescendants("tbl").Any()) return double.PositiveInfinity;
+        double indent = WordXml.ParseInt64(properties.WChild("tblInd").WAttr("w")) is long start ? start / 20D : 0D;
+        double preferred = WordXml.ParseInt64(properties.WChild("tblW").WAttr("w")) is long width ? width / 20D : 0D;
+        double grid = TableLayoutCache.GetLayout(section._document.ReadOnlyTableView(table)).ColumnWidths.Sum(column => (double)column);
+        return Math.Max(0D, indent) + Math.Max(preferred, grid);
+    }
 
     // Endnotes continue over pages of ordinary flow only, without canvas or non-flow table peers.
     private static string? GetNativePageFootnoteElementProfileGap(IEnumerable<WordElement> source,
@@ -61,22 +68,32 @@ public static partial class WordPdfConverterExtensions {
         return null;
     }
 
-    // The narrowest frame that holds a part of a section's notes, or null where all of them have its full width. A section
-    // that starts a page finishes the notes before it; only the continuous sections that follow can receive their remainder.
+    // The narrowest frame that can hold a part of a section's notes, or null where all of them have its full width. A section
+    // that starts a page finishes the notes before it; continuous sections can share a page and pass on the rest of a note.
     private static double?[] FindNativeNarrowFootnoteFrames(IReadOnlyList<WordSection> sections, WordPdfExportOptions? options) {
         var result = new double?[sections.Count];
-        double narrowestFollowing = double.PositiveInfinity;
-        for (int index = sections.Count - 1; index >= 0; index--) {
-            double width = GetNativeFootnoteSectionWidth(sections[index], options);
-            double narrowest = Math.Min(narrowestFollowing, GetNativeNarrowestColumnWidth(sections[index], width));
-            result[index] = narrowest < width && !NativeDoubleEquals(narrowest, width) ? narrowest : null;
-            narrowestFollowing = sections[index].BreakType == WordSectionBreakType.Continuous
-                ? Math.Min(narrowest, width) : double.PositiveInfinity;
+        for (int start = 0, end; start < sections.Count; start = end) {
+            double narrowest = double.PositiveInfinity;
+            for (end = start; end < sections.Count && (end == start || sections[end].BreakType == WordSectionBreakType.Continuous); end++)
+                narrowest = Math.Min(narrowest, GetNativeNarrowestNoteFrame(sections[end], GetNativeFootnoteSectionWidth(sections[end], options)));
+            for (int index = start; index < end; index++) {
+                double width = GetNativeFootnoteSectionWidth(sections[index], options);
+                result[index] = narrowest < width && !NativeDoubleEquals(narrowest, width) ? narrowest : null;
+            }
         }
         return result;
     }
 
-    private static double GetNativeNarrowestColumnWidth(WordSection section, double sectionWidth) {
+    /// <summary>The number of columns that a section asks for its notes. Zero follows the text, as the layout of Word 2010 or earlier always does.</summary>
+    private static int GetNativeNoteColumnCount(WordSection section) => UsesModernNativeWordLayout(section._document) &&
+        WordXml.ParseInt32(section.SectionNode.Child(WordXml.W15, "footnoteColumns").WAttr("val")) is int count ? Math.Max(0, Math.Min(count, MaximumNativeNoteColumns)) : 0;
+
+    // As many as a section can have text columns. Word itself offers four.
+    private const int MaximumNativeNoteColumns = 45;
+
+    private static double GetNativeNarrowestNoteFrame(WordSection section, double sectionWidth) {
+        if (GetNativeNoteColumnCount(section) is int noteColumns and > 0)
+            return Math.Max(1D, (sectionWidth - PdfCore.PdfFootnoteOptions.NoteColumnGap * (noteColumns - 1)) / noteColumns);
         int count = section.ColumnCount ?? 1;
         if (count <= 1) return sectionWidth;
         IReadOnlyList<WordSectionColumn> columns = section.ColumnDefinitions;

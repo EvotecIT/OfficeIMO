@@ -41,7 +41,7 @@ internal static partial class PdfWriter {
                 height = MeasureKeepWithNextChainHeight(blocks, start, currentOpts.MarginLeft.ToPoints(), width, currentOpts.DefaultFontSize.ToPoints(), 0D);
                 if (height > GetMaximumBlockContinuationHeight() + .001D) return;
             }
-            if (activeColumnFlow is { } columns) {
+            if (activeColumnFlow is { OwnsFootnotes: false } columns) {
                 // Text in columns can still move on, so each block takes its notes where it stays.
                 columns.TrialFootnotes?.Join(references.Select(segment => segment.FootnoteReference).OfType<PdfFootnoteDefinition>().Where(note => !IsFootnoteScheduled(note)).Distinct().ToList(), StartsColumnPage(columns));
                 return;
