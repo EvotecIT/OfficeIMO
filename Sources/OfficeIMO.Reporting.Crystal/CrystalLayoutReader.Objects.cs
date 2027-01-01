@@ -405,11 +405,13 @@ internal sealed partial class CrystalLayoutReader {
         _reportHeaderRequiresPageCount |= bandType == 0x008d;
         _headerRequiresPageCount |= bandType == 0x0091;
         _footerRequiresPageCount |= bandType == 0x0093;
-        return new CrystalStaticExpression("Page N of M", scope => string.Format(scope.Culture,
-            "Page {0} of {1}", scope.PageNumber,
-            scope.PageCount ?? throw new ReportException("REPORT_PAGE_TOTAL_MISSING", "Page N of M", "The page count is not available.")),
+        return new CrystalStaticExpression("Page N of M", PageLabel,
             dependsOnPage: true, definition: new ReportExpressionDefinition.PageNumber(IncludeTotal: true));
     }
+
+    internal static string PageLabel(ReportScope scope) =>
+        string.Format(scope.Culture, "Page {0} of {1}", scope.PageNumber,
+            scope.PageCount ?? throw new ReportException("REPORT_PAGE_TOTAL_MISSING", "Page N of M", "The page count is not available."));
 
     private ReportItem ReadPicture(CrystalRecordReader records, CrystalRecordReader source, ushort bandType, bool fromRecord) {
         var picture = source.ReadRecord(0x00ae, Schema);
@@ -577,6 +579,10 @@ internal sealed partial class CrystalLayoutReader {
                     expression is not CrystalDeclarativeFormula { RequiresDetailRows: false } && !BindRecordScope(bandType)) {
                     throw Unsupported("Unqualified calculated field or scope.");
                 }
+                if (expression is CrystalDeclarativeFormula bound) {
+                    _requiresPrintDate |= (bound.PrintUsage & CrystalDeclarativeFormula.PrintFields.PrintDate) != 0;
+                    _requiresDataRefresh |= (bound.PrintUsage & CrystalDeclarativeFormula.PrintFields.DataRefresh) != 0;
+                }
                 if (expression is CrystalDeclarativeFormula { DependsOnPage: true } pageFormula) {
                     Require(bandType is 0x008d or 0x0091 or 0x0093
                         || (bandType == 0x0095 && !_subreport && !pageFormula.RequiresDetailRows
@@ -709,7 +715,7 @@ internal sealed partial class CrystalLayoutReader {
     private bool IsXiPageFooterNumber((string Name, int Pool, int Index) field, ushort bandType) =>
         _isVersionEleven && !_subreport && bandType == 0x0093 && field is ("Page Number", 3, 9);
 
-    private static System.DateTime PrintDate(ReportScope scope) =>
+    internal static System.DateTime PrintDate(ReportScope scope) =>
         scope.PrintDate ?? throw new ReportException("REPORT_PRINT_DATE_MISSING", "Print Date",
             "Supply the print date in the report run options.");
 
@@ -726,9 +732,12 @@ internal sealed partial class CrystalLayoutReader {
         _ => DataRefreshField.None
     };
 
-    private static object ReadDataRefreshValue(ReportScope scope, bool timeOnly) {
-        var refresh = scope.RefreshedAt ?? throw new ReportException("REPORT_DATA_REFRESH_MISSING",
+    internal static DateTimeOffset DataRefresh(ReportScope scope) =>
+        scope.RefreshedAt ?? throw new ReportException("REPORT_DATA_REFRESH_MISSING",
             nameof(ReportData.RefreshedAt), "Supply the data retrieval time and local offset in the report run options.");
+
+    private static object ReadDataRefreshValue(ReportScope scope, bool timeOnly) {
+        var refresh = DataRefresh(scope);
         if (timeOnly) return refresh.TimeOfDay;
         return refresh.Date;
     }

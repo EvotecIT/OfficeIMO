@@ -17,7 +17,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             : value;
 
     [Flags]
-    internal enum PrintFields { None = 0, PageNumber = 1, PageCount = 2, AdjacentRecord = 4, NumberCapture = 8, GroupSummary = 16, ReportSummary = 32 }
+    internal enum PrintFields { None = 0, PageNumber = 1, PageCount = 2, AdjacentRecord = 4, NumberCapture = 8, GroupSummary = 16, ReportSummary = 32, PrintDate = 64, DataRefresh = 128 }
     private const PrintFields PaginationFields = PrintFields.PageNumber | PrintFields.PageCount;
     internal enum ReferenceKind { Field, Counter, ReportSummary, GroupName }
 
@@ -215,8 +215,18 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             if (Take(TokenKind.Word, "True")) return Constant(CrystalSavedFieldType.Boolean, true);
             if (Take(TokenKind.Word, "False")) return Constant(CrystalSavedFieldType.Boolean, false);
             if (Take(TokenKind.Word, "IsNull")) return ReadNullCheck();
-            if (Take(TokenKind.Word, "Previous")) return ReadAdjacentRecord(-1, checkNull: false);
-            if (Take(TokenKind.Word, "Next")) return ReadAdjacentRecord(1, checkNull: false);
+            if (Take(TokenKind.Word, _basicSyntax ? "PreviousValue" : "Previous")) return ReadAdjacentRecord(-1, checkNull: false);
+            if (Take(TokenKind.Word, _basicSyntax ? "NextValue" : "Next")) return ReadAdjacentRecord(1, checkNull: false);
+            if (Take(TokenKind.Word, "OnFirstRecord")) return RecordBoundary(-1);
+            if (Take(TokenKind.Word, "OnLastRecord")) return RecordBoundary(1);
+            if (_printProperty is null) {
+                if (Take(TokenKind.Word, "RecordNumber")) return ResolveReference("Record Number", ReferenceKind.Counter);
+                if (Take(TokenKind.Word, "PageNofM")) return ResolveReference("Page N of M", ReferenceKind.Counter);
+                if (Take(TokenKind.Word, "PrintDate")) return ResolveReference("Print Date", ReferenceKind.Counter);
+                if (Take(TokenKind.Word, "DataDate")) return ResolveReference("Data Date", ReferenceKind.Counter);
+                if (Take(TokenKind.Word, "DataTime")) return ResolveReference("Data Time", ReferenceKind.Counter);
+                if (AtWord("PageNumber") || AtWord("TotalPageCount")) return ReadPageCounter();
+            }
             if (Take(TokenKind.Word, "PreviousIsNull")) return ReadAdjacentRecord(-1, checkNull: true);
             if (Take(TokenKind.Word, "NextIsNull")) return ReadAdjacentRecord(1, checkNull: true);
             if (!_basicSyntax && Take(TokenKind.Word, "Select")) return ReadCrystalSelect(depth);
@@ -336,6 +346,10 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                 Definition: input.Definition is { } field ? new ReportExpressionDefinition.IsNull(field) : null);
         }
 
+        private static Operand RecordBoundary(int offset) =>
+            new(CrystalSavedFieldType.Boolean, true, (scope, _) => scope.AdjacentRecord(CrystalLayoutReader.DatasetName, offset) is null,
+                PrintUsage: PrintFields.AdjacentRecord);
+
         private Operand ReadAdjacentRecord(int offset, bool checkNull) {
             Expect(TokenKind.Symbol, "(");
             var input = checkNull ? _resolve(Read(TokenKind.Field), ReferenceKind.Field) : ReadReference();
@@ -362,8 +376,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
         private Operand ReadToText(int depth) {
             Require(depth < MaximumSyntaxDepth, "The formula exceeds the conditional nesting limit.");
             Expect(TokenKind.Symbol, "(");
-            var input = IsWord("PageNumber") || IsWord("TotalPageCount")
-                ? ReadPageCounter() : BooleanArgument() ? ReadBoolean(depth + 1) : ReadArithmetic(depth + 1);
+            var input = BooleanArgument() ? ReadBoolean(depth + 1) : ReadArithmetic(depth + 1);
             if (input.Type == CrystalSavedFieldType.Currency) input = CurrencyNumber(input);
             if (Take(TokenKind.Symbol, ")")) {
                 if (input.Type is CrystalSavedFieldType.Time or CrystalSavedFieldType.DateTime or CrystalSavedFieldType.Boolean)
@@ -408,8 +421,6 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                     throw new ReportException("CRYSTAL_FORMULA_RANGE", name, "The '#' format requires a whole integer operand.");
                 return new System.Numerics.BigInteger(value).ToString("0", scope.Culture);
             }
-
-            bool IsWord(string word) => _current.Kind == TokenKind.Word && _current.Text.Equals(word, StringComparison.OrdinalIgnoreCase);
         }
 
         private Operand NumberAsText(Operand input, int decimalPlaces, string? separator = null) {

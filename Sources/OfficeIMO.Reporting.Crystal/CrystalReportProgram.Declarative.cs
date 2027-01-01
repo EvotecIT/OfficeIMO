@@ -85,6 +85,9 @@ internal sealed partial class CrystalReportProgram {
             || IsWord(first, "CDbl") || IsWord(first, "ToNumber") || IsWord(first, "Abs") || IsWord(first, "Truncate")
             || IsWord(first, "DateDiff") || IsWord(first, "Date") || IsWord(first, "DateTime") || IsWord(first, "CurrentDate")
             || IsWord(first, "Previous") || IsWord(first, "Next") || adjacentNullProbe
+            || IsWord(first, "OnFirstRecord") || IsWord(first, "OnLastRecord") || IsWord(first, "RecordNumber")
+            || IsWord(first, "PageNofM") || IsWord(first, "PageNumber") || IsWord(first, "TotalPageCount")
+            || IsWord(first, "PrintDate") || IsWord(first, "DataDate") || IsWord(first, "DataTime")
             || IsWord(first, "True") || IsWord(first, "False") || IsWord(first, "IsNull") || IsWord(first, "Not");
         bool conditionalPadding = IsWord(first, "If") && references.Length == 2 && references.All(reference => reference.Pool == 0)
             && formula.Remaining == 19 && formula.PeekByte(12) == 1 && metadata.Remaining == 12
@@ -123,7 +126,8 @@ internal sealed partial class CrystalReportProgram {
             bool usesPrintPhase = false;
             bool usesCurrentDate = false;
             bool capturesPrintNumber = false;
-            bool ordinaryBoolean = type == CrystalSavedFieldType.Boolean && !adjacentNullProbe;
+            bool ordinaryBoolean = type == CrystalSavedFieldType.Boolean && !adjacentNullProbe
+                && !(formula.Remaining == 19 && formula.PeekByte(6) == 1);
             bool fieldBoolean = ordinaryBoolean && isVersionFourteen && formula.Remaining == 19 && formula.PeekByte(2) == 1;
             Require(ordinaryBoolean ? formula.Matches([0, 0, fieldBoolean ? (byte)1 : (byte)0, .. new byte[16]])
                 : ReadDeclarativeAttributes(formula, alias && !dateParameterAlias, type is CrystalSavedFieldType.Date or CrystalSavedFieldType.String, usesRunningSum,
@@ -171,7 +175,7 @@ internal sealed partial class CrystalReportProgram {
     private void ReadBasicCalculatedField(int ordinal, string name, string source,
         (string Name, int Pool, int Index)[] references, CrystalRecordReader metadata, CrystalRecordReader formula) {
         var type = ReadDeclarativeType(metadata);
-        if (formula.PeekByte(6) == 1) {
+        if (formula.PeekByte(6) == 1 && formula.PeekByte(12) == 1) {
             ReadOrderedNumber(ordinal, name, source, type, references.Length, formula, basicSyntax: true);
             return;
         }
@@ -180,11 +184,13 @@ internal sealed partial class CrystalReportProgram {
             return;
         }
         bool usesRunningSum = references.Any(reference => reference.Pool == 9);
+        bool usesPrintPhase = false;
+        bool usesCurrentDate = false;
         Require((!usesRunningSum || type == CrystalSavedFieldType.Number)
             && ReadDeclarativeAttributes(formula, alias: false, allowsCurrentDate: type is CrystalSavedFieldType.Date or CrystalSavedFieldType.String, usesRunningSum,
-                out _, out _, out _, basicSyntax: true), "Basic calculated field attributes");
+                out usesPrintPhase, out usesCurrentDate, out _, basicSyntax: true), "Basic calculated field attributes");
         _declarativeFormulas.Add(ordinal, new DeclarativeSource(name, source, type, references, null,
-            UsesPrintPhase: false, UsesCurrentDate: false, IsBasicSyntax: true));
+            usesPrintPhase, usesCurrentDate, IsBasicSyntax: true));
     }
 
     private static bool ReadDeclarativeAttributes(CrystalRecordReader formula, bool alias, bool allowsCurrentDate, bool usesRunningSum,
@@ -205,7 +211,7 @@ internal sealed partial class CrystalReportProgram {
         int variable = formula.ReadNarrow();
         if (variable is not (0 or 1) || !formula.Consume([0, usesRunningSum ? (byte)1 : (byte)0, basicSyntax ? (byte)1 : (byte)0])) return false;
         capturesPrintNumber = variable == 1;
-        if (basicSyntax && (usesPrintPhase || capturesPrintNumber || usesCurrentDate)) return false;
+        if (basicSyntax && capturesPrintNumber) return false;
         if (capturesPrintNumber && (alias || field != 1 || !usesPrintPhase || dependency != 1 || usesRunningSum)) return false;
         int fieldEvaluation = formula.ReadNarrow();
         return fieldEvaluation is 0 or 1 && (!usesRunningSum || (field == 1 && printPhase == 0 && fieldEvaluation == 1))
@@ -282,7 +288,7 @@ internal sealed partial class CrystalReportProgram {
     private static bool IsWord(Token token, string word) =>
         token.Kind == TokenKind.Word && string.Equals(token.Text, word, StringComparison.OrdinalIgnoreCase);
 
-    private IReadOnlyList<CrystalRunningSum> BindDeclarativeFormulas(CancellationToken token, bool isVersionFourteen) {
+    private IReadOnlyList<CrystalRunningSum> BindDeclarativeFormulas(CancellationToken token, bool isVersionFourteen, bool isVersionEleven) {
         int gridCount = _chartGridSources.Count + _mapAxes.Count;
         Require(gridCount == _chartGridNames.Count && gridCount == _chartGridOrder.Count,
             "Unmatched detail value grid declarations");
@@ -472,6 +478,8 @@ internal sealed partial class CrystalReportProgram {
                 bool declaredCounter = references.TryGetValue(symbol, out var declared) && declared.Pool == 3;
                 Require(declaredCounter == (kind == CrystalDeclarativeFormula.ReferenceKind.Counter),
                     "Declarative formula page counter reference syntax");
+                if (declaredCounter && declared.Name == "Record Number")
+                    Require(declared.Index == (isVersionEleven ? 8 : 13), "Unqualified record number reference");
                 if (operands.TryGetValue(symbol, out var operand)) return operand;
                 if (FindReference(symbol, references) is not { } reference) {
                     if (pending.DetachedSwitch && symbol.StartsWith("?", StringComparison.Ordinal) && symbol.Length > 1) {
@@ -627,6 +635,30 @@ internal sealed partial class CrystalReportProgram {
                 return new CrystalDeclarativeFormula.Operand(calculated.Type, detail, calculated.Expression!.Evaluate, depth,
                     formula?.PrintUsage ?? CrystalDeclarativeFormula.PrintFields.None, IsInteger: formula?.IsInteger == true,
                     Definition: formula?.Definition ?? calculated.Expression.Definition as ReportExpressionDefinition.Literal);
+            case 3 when reference is ("Record Number", 3, 13 or 8):
+                return new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Number, true,
+                    (scope, _) => (double)(scope.CurrentRecordNumber() ?? throw new ReportException("REPORT_ADJACENT_RECORD_SCOPE",
+                        reference.Name, "RecordNumber requires the current detail row.")),
+                    PrintUsage: CrystalDeclarativeFormula.PrintFields.AdjacentRecord, IsInteger: true,
+                    Definition: new ReportExpressionDefinition.DetailRecordNumber());
+            case 3 when reference is ("Print Date", 3, 0):
+                return new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Date, false,
+                    (scope, _) => CrystalLayoutReader.PrintDate(scope).Date,
+                    PrintUsage: CrystalDeclarativeFormula.PrintFields.PrintDate,
+                    Definition: new ReportExpressionDefinition.PrintDate(AsText: false));
+            case 3 when reference is ("Data Date", 3, 4):
+                return new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Date, false,
+                    (scope, _) => CrystalLayoutReader.DataRefresh(scope).Date,
+                    PrintUsage: CrystalDeclarativeFormula.PrintFields.DataRefresh);
+            case 3 when reference is ("Data Time", 3, 5):
+                return new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Time, false,
+                    (scope, _) => CrystalDeclarativeFormula.TimeValue(CrystalLayoutReader.DataRefresh(scope)),
+                    PrintUsage: CrystalDeclarativeFormula.PrintFields.DataRefresh);
+            case 3 when reference is ("Page N of M", 3, 16):
+                return new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.String, false,
+                    (scope, _) => CrystalLayoutReader.PageLabel(scope),
+                    PrintUsage: CrystalDeclarativeFormula.PrintFields.PageNumber | CrystalDeclarativeFormula.PrintFields.PageCount,
+                    Definition: new ReportExpressionDefinition.PageNumber(IncludeTotal: true));
             case 3 when reference is ("Page Number", 3, 17):
                 return new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Number, false, (scope, _) => (double)scope.PageNumber,
                     PrintUsage: CrystalDeclarativeFormula.PrintFields.PageNumber, IsInteger: true,

@@ -62,6 +62,38 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains(diagnostic, failure.Message);
     }
 
+    [Fact]
+    public void DetailBoundariesUseSortedRowsAndTheSuppliedRefreshTime() {
+        var formula = Calculated("Context",
+            "ToText(RecordNumber, 0) + (If OnFirstRecord Then ' start' Else If OnLastRecord Then ' end' Else ' middle')" +
+            " + ' ' + {Items.Label} + ' ' + ToText(DateDiff('d', DataDate, PrintDate), 0)",
+            CrystalSavedFieldType.String, false, true, [
+                Reference("Record Number", 3, 13), Reference("Items.Label", 0, 1),
+                Reference("Data Date", 3, 4), Reference("Print Date", 3, 0)
+            ], printPhase: true);
+        using var source = BlankSectionReport([.. DeclarativeDefinition(codeType: CrystalSavedFieldType.Int32, extraFormulas: formula),
+            .. Sort("Items.Code", 0, direction: 1),
+            .. RecordScopedPageLayout(includePageHeader: false, includeReportFooter: false,
+                pageHeight: 1250, displayedDetail: ("@Context", 7, false, null))]);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
+        var plan = definition.Compile(ReportOutputs.Pdf);
+        using var rows = definition.CreateDataTable("Records");
+        rows.Rows.Add(10, "A");
+        rows.Rows.Add(30, "B");
+        rows.Rows.Add(20, "C");
+        var options = new ReportData {
+            Tables = { ["Records"] = rows },
+            TimeZone = TimeZoneInfo.Utc,
+            PrintDate = new DateTimeOffset(2025, 1, 4, 12, 0, 0, TimeSpan.Zero)
+        };
+        options.Parameters.Set("LanguageCode", 11d);
+        Assert.Equal("REPORT_DATA_REFRESH_MISSING", Assert.Throws<ReportException>(() => plan.Prepare(options).Run()).Code);
+        options.RefreshedAt = new DateTimeOffset(2025, 1, 2, 23, 0, 0, TimeSpan.Zero);
+        var run = plan.Prepare(options).Run();
+        Assert.Equal(new[] { "1 start B 2", "2 middle C 2", "3 end A 2" },
+            run.Pages.Select(page => Assert.IsType<PlacedReportText>(Assert.Single(page.Items)).Value));
+    }
+
     private static MemoryStream AdjacentRecordReport(bool printPhase = true, bool header = false) {
         byte[] flags = new byte[19];
         flags[2] = flags[10] = 1;

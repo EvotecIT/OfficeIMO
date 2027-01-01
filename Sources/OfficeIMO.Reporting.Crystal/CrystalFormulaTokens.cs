@@ -15,6 +15,7 @@ internal sealed class CrystalFormulaTokens(string source, string name, bool basi
         "If", "Then", "Else", "Select", "In", "Range", "Redim", "Preserve", "Option", "MakeArray", "Filter", "Split", "Case", "Default", "For", "To", "Step", "Do", "While", "Until", "Repeat", "Exit",
         "And", "Or", "Not", "Xor", "Eqv", "Imp", "Like", "Mod", "True", "False",
         "Length", "Sin", "IIf", "Switch", "Chr", "ToText", "CDbl", "ToNumber", "Abs", "Truncate", "DateDiff", "Date", "DateTime", "CurrentDate", "IsNull", "Previous", "Next",
+        "PreviousValue", "NextValue", "OnFirstRecord", "OnLastRecord", "PageNofM", "PrintDate", "DataDate", "DataTime",
         "PreviousIsNull", "NextIsNull", "PageNumber", "TotalPageCount", "RecordNumber", "Sum", "Count", "Color",
         "BeforeReadingRecords", "WhileReadingRecords", "WhilePrintingRecords", "EvaluateAfter"
     };

@@ -5,8 +5,10 @@ using FieldType = OfficeIMO.Reporting.Crystal.CrystalSavedFieldType;
 namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalDeclarativeFormula {
+    private static readonly DateTime CalendarEpoch = new(1899, 12, 30);
+    internal static DateTime TimeValue(DateTimeOffset value) => CalendarEpoch.Add(value.TimeOfDay);
+
     private sealed partial class Parser {
-        private static readonly DateTime CalendarEpoch = new(1899, 12, 30);
 
         private static DateTime CalendarPart(DateTime value, FieldType type) => type switch {
             FieldType.Time => CalendarEpoch.Add(value.TimeOfDay),
