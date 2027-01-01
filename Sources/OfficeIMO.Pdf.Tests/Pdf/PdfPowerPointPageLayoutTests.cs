@@ -107,6 +107,17 @@ public sealed class PdfPowerPointPageLayoutTests {
     }
 
     [Fact]
+    public void ASqueezedListLineDoesNotShrinkTheOthersWhereEachOfThemFits() {
+        using PowerPointDocument deck = Convert(Build("0 g BT /F1 10 Tf 1 0 0 1 20 150 Tm (\\225 An item in ordinary letters that is as long as this) Tj " +
+            "1 0 0 1 20 136 Tm 50 Tz (\\225 An item in narrow letters) Tj ET", string.Empty));
+
+        PowerPointTextBox box = Assert.Single(Assert.Single(deck.Slides).TextBoxes);
+        Assert.Equal(2, box.Paragraphs.Count());
+        Assert.All(box.Paragraphs, static paragraph => Assert.Equal(10D, paragraph.Runs[0].FontSize!.Value.ToPoints(), 1));
+        Assert.Null(box.TextAutoFitOptions?.FontScalePercent);
+    }
+
+    [Fact]
     public void EveryWordOfThePageComesOnceAlsoWhereNoTableCanBeTold() {
         // A header with four stacked columns below it, text cut a little by its clip, Cyrillic letters known by glyph name, and struck text.
         string[] names = { "Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot" };
