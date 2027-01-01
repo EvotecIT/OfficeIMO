@@ -372,6 +372,50 @@ public sealed class PdfPowerPointPageLayoutTests {
         Assert.IsType<PowerPointImage>(Assert.Single(Assert.Single(deck.Slides).Shapes));
     }
 
+    [Fact]
+    public void CentredCellsKeepTheirAlignmentAndLinesAndARuleBetweenColumnsPartsTheirWords() {
+        // Lines around six cells, with centred text in the second column and a longer line below a short one.
+        var grid = new StringBuilder("0 g 0 G 0.5 w ");
+        foreach (int y in new[] { 60, 90, 120, 150 }) grid.Append($"20 {y} m 280 {y} l S ");
+        foreach (int x in new[] { 20, 100, 280 }) grid.Append($"{x} 60 m {x} 150 l S ");
+        string[] texts = { "22 138 (Name)", "173.5 138 (Address)", "22 108 (First)", "180.5 108 (Mail:)", "161 96 (one@example)", "22 78 (Second)", "180.5 78 (Mail:)", "161.5 66 (two@example)" };
+        foreach (string text in texts) grid.Append("BT /F1 9 Tf " + text.Replace(" (", " Td (") + " Tj ET ");
+        using PowerPointDocument deck = Convert(Build(grid.ToString(), string.Empty));
+        PowerPointTable table = Assert.Single(Assert.Single(deck.Slides).Tables);
+        Assert.Equal(OfficeAlignment.Center, table.GetCell(1, 1).HorizontalAlignment);
+        Assert.NotEqual(OfficeAlignment.Center, table.GetCell(1, 0).HorizontalAlignment);
+        Assert.Equal(new[] { "Mail:", "one@example" }, table.GetCell(1, 1).Text.Split(new[] { '\n', '\v' }, StringSplitOptions.RemoveEmptyEntries).Select(static line => line.Trim()));
+
+        using PowerPointDocument parted = Convert(Build("0 g 0 G 0.5 w BT /F1 9 Tf 20 100 Td (hardware) Tj ET BT /F1 9 Tf 61 100 Td (official) Tj ET 58.5 80 m 58.5 130 l S", string.Empty));
+        Assert.Equal(new[] { "hardware", "official" }, Assert.Single(parted.Slides).TextBoxes.Select(static box => box.Text.Trim()).OrderBy(static text => text, StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void ALineInAWiderFontStaysOnTheSlideAndKeepsItsSizeWhereItHasRoom() {
+        // The page squeezes the letters of a font that no slide has to half their width.
+        string font = "<< /Type /Font /Subtype /Type1 /BaseFont /Narrowest /Encoding /WinAnsiEncoding /FirstChar 32 /LastChar 126 /Widths [" + string.Join(" ", Enumerable.Repeat("300", 95)) + "] >>";
+        byte[] pdf = Build("0 g BT /F3 20 Tf 150 150 Td (Heading beside an edge) Tj ET BT /F3 20 Tf 10 60 Td (Short text) Tj ET", string.Empty, font);
+        using PowerPointDocument deck = Convert(Encoding.ASCII.GetBytes(Encoding.ASCII.GetString(pdf).Replace("/Font <<", "/Font << /F3 5 0 R")));
+
+        PowerPointSlide slide = Assert.Single(deck.Slides);
+        double scale = deck.SlideSize.Width.ToPoints() / 300D;
+        double SizeOf(string text) => Assert.Single(slide.TextBoxes, box => box.Text.Trim() == text).Paragraphs[0].Runs[0].FontSize!.Value.ToPoints();
+        Assert.InRange(SizeOf("Heading beside an edge"), 8D * scale, 18D * scale);
+        Assert.Equal(20D * scale, SizeOf("Short text"), 0);
+    }
+
+    [Fact]
+    public void TheSignOfARootStandsBeforeItsContentOnTheSameLine() {
+        string font = "<< /Type /Font /Subtype /Type1 /BaseFont /Formula /FirstChar 112 /LastChar 112 /Widths [1000] /Encoding << /Differences [112 /radicalbig] >> >>";
+        byte[] pdf = Build("0 g 0 G 0.4 w BT /F1 10 Tf 20 100 Td (set to 1/) Tj ET BT /F3 10 Tf 60 108 Td (p) Tj ET BT /F1 10 Tf 70 100 Td (max where) Tj ET 70 108 m 90 108 l S", string.Empty, font);
+        using PowerPointDocument deck = Convert(Encoding.ASCII.GetBytes(Encoding.ASCII.GetString(pdf).Replace("/Font <<", "/Font << /F3 5 0 R")));
+
+        PowerPointSlide slide = Assert.Single(deck.Slides);
+        PowerPointTextBox sign = Assert.Single(slide.TextBoxes, static box => box.Text == "\u221A"), content = Assert.Single(slide.TextBoxes, static box => box.Text == "max where");
+        Assert.Equal(content.Top.ToPoints(), sign.Top.ToPoints(), 1);
+        Assert.Equal(content.Left.ToPoints(), sign.Left.ToPoints() + sign.Width.ToPoints(), 0);
+    }
+
     private static string Image => Stream("/Type /XObject /Subtype /Image /Width 2 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /ASCIIHexDecode", "40C0>");
 
     private static PowerPointDocument Convert(byte[] pdf) => PdfDocument.Load(pdf).ConvertToPowerPointWithEvidence(PdfPowerPointExportOptions.CreateEditableContent()).Value;

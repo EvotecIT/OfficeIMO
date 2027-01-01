@@ -69,20 +69,30 @@ public sealed partial class PdfLogicalPage {
     /// Splits a level line where its text leaves a gap of at least <paramref name="gapInEms"/>, for a converter that places
     /// each piece on its own. Returns the block itself when it has no such gap.
     /// </summary>
-    internal IReadOnlyList<PdfLogicalTextBlock> SplitAtWideGaps(PdfLogicalTextBlock block, double gapInEms) {
+    internal IReadOnlyList<PdfLogicalTextBlock> SplitAtWideGaps(PdfLogicalTextBlock block, double gapInEms) =>
+        SplitAtGaps(block, (end, span) => span.X - end > span.FontSize * gapInEms);
+
+    /// <summary>
+    /// Splits a level line where <paramref name="isGap"/> says so for the end of the text before and the next span.
+    /// Returns the block itself when it has no such gap.
+    /// </summary>
+    internal IReadOnlyList<PdfLogicalTextBlock> SplitAtGaps(PdfLogicalTextBlock block, Func<double, PdfTextSpan, bool> isGap) {
         if (block.Spans.Count < 2 || block.Spans.Any(static span => Math.Abs(span.RotationDegrees) > 0.5D)) return new[] { block };
         var line = new TextLayoutEngine.TextLine(block.BaselineY, block.XStart, block.XEnd, block.Text, block.Spans.ToList());
-        TextLayoutEngine.TextLine[] pieces = SplitAtWideGaps(line, gapInEms).ToArray();
+        TextLayoutEngine.TextLine[] pieces = SplitAtGaps(line, isGap).ToArray();
         return pieces.Length < 2 ? new[] { block } : pieces.Select(piece => CreateBlock(piece, block.Kind)).ToArray();
     }
 
     /// <summary>The text at the left, in the middle and at the right of a header row are pieces of their own.</summary>
-    private static IEnumerable<TextLayoutEngine.TextLine> SplitAtWideGaps(TextLayoutEngine.TextLine line, double gapInEms) {
+    private static IEnumerable<TextLayoutEngine.TextLine> SplitAtWideGaps(TextLayoutEngine.TextLine line, double gapInEms) =>
+        SplitAtGaps(line, (end, span) => span.X - end > span.FontSize * gapInEms);
+
+    private static IEnumerable<TextLayoutEngine.TextLine> SplitAtGaps(TextLayoutEngine.TextLine line, Func<double, PdfTextSpan, bool> isGap) {
         PdfTextSpan[] spans = line.Spans.Where(static span => !string.IsNullOrWhiteSpace(span.Text)).OrderBy(static span => span.X).ToArray();
         var pieces = new List<List<PdfTextSpan>>();
         double end = double.NegativeInfinity;
         foreach (PdfTextSpan span in spans) {
-            if (pieces.Count == 0 || span.X - end > span.FontSize * gapInEms) pieces.Add(new List<PdfTextSpan>());
+            if (pieces.Count == 0 || isGap(end, span)) pieces.Add(new List<PdfTextSpan>());
             pieces[pieces.Count - 1].Add(span);
             end = Math.Max(end, span.X + Math.Max(0D, span.Advance));
         }

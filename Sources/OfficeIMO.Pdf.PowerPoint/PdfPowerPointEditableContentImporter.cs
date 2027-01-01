@@ -81,10 +81,10 @@ public static partial class PdfPowerPointConverterExtensions {
                 page, tables, presentation, slide, placement, tableBoundsByTable, cells, options, cancellationToken, out TableLines tableLines);
             tables = tables.Where(table => nativeTables.ContainsKey(table.Table)).ToArray();
             List<EditableBounds> tableBounds = tables.Select(table => tableBoundsByTable[table.Table]).ToList();
-            IReadOnlyList<EditableText> texts = PlanEditableTextBlocks(page, placement, tableLines, artifacts, cancellationToken, out int omittedText);
             var collector = new GraphicsCollector(page, placement, tableBounds, artifacts, links, cancellationToken);
             foreach (PdfCore.PdfLogicalImage image in page.Images) CollectImagePlacements(page, image, collector, warnings);
             collector.Collect(drawing);
+            IReadOnlyList<EditableText> texts = PlanEditableTextBlocks(page, placement, tableLines, artifacts, collector.Graphics, cancellationToken, out int omittedText);
 
             // Words matter more than decoration when a page holds more than the limit.
             int limit = options.MaxEditableObjectsPerPage;
@@ -529,7 +529,7 @@ public static partial class PdfPowerPointConverterExtensions {
                     NativeTable native = nativeTables[extraction.Table];
                     native.Table.BringToFront();
                     if (segments.Count == 1) {
-                        ApplySourceCellText(native.Table, page, extraction.Table, native.Lines, GetEditableTypographyScale(page, placement.Scale) * native.Shrink, links, cancellationToken);
+                        ApplySourceCellText(native.Table, page, extraction.Table, native.Lines, placement, GetEditableTypographyScale(page, placement.Scale) * native.Shrink, links, cancellationToken);
                         ShrinkTableToRoom(native.Table, native.Room);
                     }
                 } else CreateEditableTable(slide, page, extraction, segment, headerRowIncluded, GetContinuationTableBounds(presentation, options), placement, isContinuation: true, options, cancellationToken);
