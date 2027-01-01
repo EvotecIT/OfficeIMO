@@ -59,6 +59,14 @@ public partial class Excel {
         Assert.True(lines[3][0].BoundingBox.Left > lines[2][0].BoundingBox.Left + 5D);
         Assert.Contains("Bold", lines[2][0].Letters[0].FontName, StringComparison.Ordinal);
         Assert.DoesNotContain("Bold", lines[3][0].Letters[0].FontName, StringComparison.Ordinal);
+
+        // A sheet that runs from right to left keeps the colors of the style.
+        document["Pivot"].View.RightToLeft = true;
+        using PdfPigDocument mirrored = OpenWorksheetPdf(document, new ExcelPdfExportOptions { Sheets = new[] { OfficeSheetSelector.From("Pivot") } });
+        Assert.Equal(FillColors(pdf), FillColors(mirrored));
+
+        static string[] FillColors(PdfPigDocument source) => source.GetPage(1).Paths.Where(path => path.IsFilled)
+            .Select(path => path.FillColor!.ToRGBValues().ToString()).Distinct().OrderBy(color => color, StringComparer.Ordinal).ToArray();
     }
 
     // The formula at C6 owns D6:E6, which only the write of the pivot table notices, after its first rows.

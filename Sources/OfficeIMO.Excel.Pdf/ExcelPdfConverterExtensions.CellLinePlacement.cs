@@ -9,11 +9,22 @@ namespace OfficeIMO.Excel.Pdf {
 
         private static bool IsDistributed(string? alignment) => string.Equals(alignment, "distributed", StringComparison.OrdinalIgnoreCase);
 
-        /// <summary>The width the indent of a cell takes from its text, in unscaled points. Distributed text is indented on both sides.</summary>
-        private static double GetIndentWidth(WorksheetPdfExportPlan plan, ExcelCellStyleInfo? style) =>
-            (style?.Indent ?? 0U) * ExcelIndentPoints * (plan.Geometry.PrintScale?.Columns ?? 1D) * (IsDistributed(style?.HorizontalAlignmentToken) ? 2D : 1D);
+        /// <summary>
+        /// The width the indent of a cell takes from its text on the screen, in points. Distributed text is indented on both
+        /// sides. Centered and justified text has no indent in Excel, also when its format still holds one.
+        /// </summary>
+        private static double GetScreenIndentWidth(ExcelCellStyleInfo? style) => style?.Indent is uint indent && indent > 0U
+            ? indent * ExcelIndentPoints * (style.HorizontalAlignmentToken?.Trim().ToLowerInvariant() switch {
+                null or "" or "general" or "left" or "right" => 1D,
+                "distributed" => 2D,
+                _ => 0D
+            }) : 0D;
 
-        /// <summary>Indents text from the side it is aligned to. Centered and justified text has no indent in Excel.</summary>
+        /// <summary>The width the indent of a cell takes from its text, in unscaled points.</summary>
+        private static double GetIndentWidth(WorksheetPdfExportPlan plan, ExcelCellStyleInfo? style) =>
+            GetScreenIndentWidth(style) * (plan.Geometry.PrintScale?.Columns ?? 1D);
+
+        /// <summary>Indents text from the side it is aligned to.</summary>
         private static void ApplyWorksheetIndents(PdfCore.PdfTableStyle style, WorksheetPdfExportPlan plan, SheetExportData data, ExcelPdfExportOptions options, double scale) {
             ExcelCellStyleInfo?[,] styles = data.Styles!;
             for (int row = 0; row < styles.GetLength(0); row++) {

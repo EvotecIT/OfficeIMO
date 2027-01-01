@@ -65,6 +65,72 @@ public partial class Excel {
         Assert.InRange(words["Top"].Y - words["Last"].Y, 95D, 115D);
     }
 
+    // Excel applies an indent to left, right and distributed text only, also where the format of another cell still holds one.
+    [Theory]
+    [InlineData(ExcelPdfWorksheetRead.Full)]
+    [InlineData(ExcelPdfWorksheetRead.Bounded)]
+    public void SaveAsPdf_IndentsNarrowOnlyTheTextThatMoves(ExcelPdfWorksheetRead read) {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Indents");
+        for (int row = 1; row <= 3; row++) {
+            sheet.Cell(row, 1).Value(row == 1 ? 1234.5 : "one two");
+            sheet.Cell(row, 1).HorizontalAlignment(row == 3 ? ExcelHorizontalAlignment.Left : ExcelHorizontalAlignment.Center);
+            sheet.Cell(row, 1).Indent = 2;
+            if (row > 1) sheet.Cell(row, 1).WrapText();
+            sheet.Cell(row, 2).Value("row" + row);
+        }
+        sheet.Cell(1, 1).NumberFormat("0.00");
+        sheet.Cell(4, 2).Value("row4");
+        ExcelPdfExportOptions options = CreateDeterministicFontOptions();
+        options.WorksheetRead = read;
+        if (read == ExcelPdfWorksheetRead.Bounded) options.MaxRowsPerSheet = 10;
+
+        using var stream = new MemoryStream();
+        document.Save(stream);
+        stream.Position = 0;
+        using ExcelDocument loaded = ExcelDocument.Load(stream);
+        using PdfPigDocument pdf = OpenWorksheetPdf(loaded, options);
+        var words = pdf.GetPage(1).GetWords().GroupBy(word => word.Text).ToDictionary(group => group.Key, group => group.Select(word => word.Letters[0].StartBaseLine.Y).ToArray());
+        Assert.Contains("1234.50", words.Keys);
+        double line = words["row1"][0] - words["row2"][0];
+        Assert.Equal(words["one"][0], words["two"][0], 1);
+        // The left text has less room, so its row holds two lines.
+        Assert.True(words["one"][1] > words["two"][1] + 5D);
+        Assert.InRange(words["row2"][0] - words["row3"][0], line * 1.7D, line * 2.3D);
+    }
+
+    [Fact]
+    public void SaveAsPdf_DistributedTextOnItsSideKeepsItsVerticalAlignment() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Turned");
+        for (int column = 1; column <= 2; column++) {
+            sheet.Cell(1, column).Value(column == 1 ? "Left" : "Spread");
+            sheet.Cell(1, column).HorizontalAlignment(column == 1 ? ExcelHorizontalAlignment.Left : ExcelHorizontalAlignment.Distributed);
+            sheet.Cell(1, column).TextRotation(90);
+        }
+        sheet.SetExactRowHeight(1, OfficeLength.Points(200D));
+
+        using PdfPigDocument pdf = OpenWorksheetPdf(document);
+        var letters = pdf.GetPage(1).Letters;
+        Assert.Equal(letters.First(letter => letter.Value == "L").StartBaseLine.Y, letters.First(letter => letter.Value == "S").StartBaseLine.Y, 1);
+    }
+
+    [Fact]
+    public void SaveAsPdf_LinesSpreadOverAMergeThatContinuesOnTheNextPage() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Merge");
+        sheet.Cell(1, 1).Value("Top\nMiddle\nLast");
+        sheet.Cell(1, 1).VerticalAlignment(ExcelVerticalAlignment.Distributed);
+        sheet.Range("A1:A4").Merge();
+        for (int row = 1; row <= 4; row++) sheet.SetExactRowHeight(row, OfficeLength.Points(100D));
+        sheet.AddManualRowPageBreak(2);
+
+        using PdfPigDocument pdf = OpenWorksheetPdf(document);
+        Assert.Contains("Top", GetPageText(pdf.GetPage(1)));
+        Assert.Contains("Last", GetPageText(pdf.GetPage(2)));
+        Assert.True(pdf.GetPage(1).GetWords().First(word => word.Text == "Top").BoundingBox.Top > pdf.GetPage(1).Height - 54D - 30D);
+    }
+
     [Fact]
     public void SaveAsPdf_RightAndCentreAlignedTextOverflowTowardsEmptyNeighbours() {
         using ExcelDocument document = ExcelDocument.Create();

@@ -127,6 +127,9 @@ namespace OfficeIMO.Excel {
                         && (field < 0 || field >= repeatLabels.Length || !repeatLabels[field])) return;
                     int labelColumn = plan.Compact ? 0 : level;
                     values[position, labelColumn] = value;
+                    // In the compact form a deeper label takes the cell of the one above it.
+                    plan.DateCells.Remove((position, labelColumn));
+                    plan.NumberFormatCells.Remove((position, labelColumn));
                     if (date) plan.DateCells.Add((position, labelColumn));
                     if (formatId is uint id && id != 0) plan.NumberFormatCells[(position, labelColumn)] = id;
                     if (plan.Compact && level > 0) plan.IndentedLabels.Add((position, level));
@@ -191,13 +194,15 @@ namespace OfficeIMO.Excel {
             location.FirstDataRow = (uint)dataRow;
             location.FirstDataColumn = (uint)dataColumn;
             definition.Location = location;
-            if (!plan.KeepsLayout) {
+            // Values between the row labels are written in the tabular form.
+            bool keepsRowLayout = plan.KeepsLayout && !rows.Layout.HasValues;
+            if (!keepsRowLayout) {
                 definition.Compact = false;
                 definition.CompactData = false;
                 definition.OutlineData = false;
             }
             definition.DataOnRows = rows.Layout.HasValues;
-            NormalizeMaterializedPivotFields(definition, maps, captions, rows, visibility, fieldOrders, plan.KeepsLayout);
+            NormalizeMaterializedPivotFields(definition, maps, captions, rows, visibility, fieldOrders, keepsRowLayout);
             NormalizeMaterializedPivotFields(definition, maps, captions, columns, visibility, fieldOrders, plan.KeepsLayout);
             NormalizeMaterializedPageFields(definition, maps, captions, visibility);
             definition.RowItems = new PivotXml.RowItems { Count = (uint)rows.Entries.Count };

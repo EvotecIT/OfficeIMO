@@ -130,7 +130,7 @@ namespace OfficeIMO.Excel {
         /// <summary>Resolves a range argument; a deleted reference left in its place makes the whole result that error.</summary>
         private bool TryResolveCriteriaRange(string token, out IReadOnlyList<FormulaArgumentValue> values, ref int remainingCellBudget) {
             if (!TryParseFormulaErrorLiteral(token, out string errorCode)) {
-                if (RefersToLinkedCells(token)) {
+                if (RefersToLinkedCells(ref token)) {
                     values = Array.Empty<FormulaArgumentValue>();
                     return false;
                 }
@@ -143,11 +143,12 @@ namespace OfficeIMO.Excel {
 
         /// <summary>
         /// Whether a range argument reads another workbook, also through a name. Excel tests criteria against cells of an open
-        /// workbook only, never against the values stored with a link, so the saved result stays.
+        /// workbook only, never against the values stored with a link, so the saved result stays. An IF is replaced by the
+        /// argument it hands on, so that a random condition is calculated once.
         /// </summary>
-        private bool RefersToLinkedCells(string token) {
+        private bool RefersToLinkedCells(ref string token) {
             if (_excelDocument.LinkedWorkbooks.IsEmpty) return false;
-            while (TrySelectRangeBranch(token, out string branch)) token = branch;
+            while (t_formulaArrayMode == FormulaArrayMode.Ordinary && TrySelectRangeBranch(token, out string branch)) token = branch;
             return TryResolveFormulaRangeReferenceWithError(token, out ExcelSheet sheet, out _, out _, out _, out _, out _) && sheet._linkedSheet != null;
         }
 

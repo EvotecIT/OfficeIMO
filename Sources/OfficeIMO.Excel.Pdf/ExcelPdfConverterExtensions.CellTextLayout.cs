@@ -63,7 +63,7 @@ namespace OfficeIMO.Excel.Pdf {
         private static ExcelRowHeightFitter CreateRowHeightFitter(ExcelSheet sheet, double defaultRowHeight, Func<int, double> columnWidth, ExcelCellTextMeasurer measurer,
             ExcelPdfExportOptions options, IReadOnlyDictionary<(int Row, int Column), object?>? formulaValues) => new(sheet, measurer, defaultRowHeight, columnWidth, options.Culture) {
                 Insets = options.WorksheetCellInsets is { } lookup ? (row, column) => lookup(sheet.Name, row, column) : null,
-                IndentWidth = style => ExcelIndentPoints * (style.Indent ?? 0U) * (IsDistributed(style.HorizontalAlignmentToken) ? 2D : 1D),
+                IndentWidth = GetScreenIndentWidth,
                 CalculatedText = formulaValues is { Count: > 0 } ? (row, column, style) => formulaValues.TryGetValue((row, column), out object? value)
                     ? FormatCellValue(value, style, string.Empty, sheet.Document.DateSystem, options.Culture) : null : null,
                 // A PDF keeps text that is longer than the tallest row of Excel.
@@ -102,7 +102,7 @@ namespace OfficeIMO.Excel.Pdf {
                             ? FormatCellValue(value, style, string.Empty, dateSystem, options.Culture) : string.Empty;
                         parts = GetAllCellTextParts(data, row, column, text, style);
                     }
-                    height = Math.Max(height, measurer.GetCellHeight(style, parts, region == null ? columnWidths[column] : double.MaxValue,
+                    height = Math.Max(height, measurer.GetCellHeight(style, parts, region == null ? columnWidths[column] - GetIndentWidth(plan, style) : double.MaxValue,
                         GetWorksheetCellInsets(options, plan.SheetName, references, row, column)));
                 }
 

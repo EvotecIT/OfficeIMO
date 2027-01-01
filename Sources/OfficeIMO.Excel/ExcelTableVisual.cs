@@ -19,8 +19,8 @@ namespace OfficeIMO.Excel {
         private readonly ExcelPivotTableVisual? _pivot;
 
         /// <summary>A pivot table, which its own style tells apart by group and level.</summary>
-        internal ExcelTableVisual(int firstRow, int firstColumn, int lastRow, int lastColumn, ExcelPivotTableVisual pivot)
-            : this(firstRow, firstColumn, lastRow, lastColumn, true, false, false, false, false, false, null) => _pivot = pivot;
+        internal ExcelTableVisual(int firstRow, int firstColumn, int lastRow, int lastColumn, ExcelPivotTableVisual pivot, bool rightToLeft = false)
+            : this(firstRow, firstColumn, lastRow, lastColumn, true, false, false, false, false, false, null, rightToLeft) => _pivot = pivot;
 
         internal ExcelTableVisual(
             int firstRow,
@@ -53,7 +53,7 @@ namespace OfficeIMO.Excel {
 
         // Addresses continue to identify logical table columns for banding and
         // emphasis. Only the derived outline's physical sides change direction.
-        internal ExcelTableVisual WithRightToLeftLayout() => new(
+        internal ExcelTableVisual WithRightToLeftLayout() => _pivot != null ? new(_firstRow, _firstColumn, _lastRow, _lastColumn, _pivot, rightToLeft: true) : new(
             _firstRow, _firstColumn, _lastRow, _lastColumn, _hasHeader, _hasTotals,
             _showFirstColumn, _showLastColumn, _showRowStripes, _showColumnStripes,
             _palette, rightToLeft: true);
@@ -68,6 +68,7 @@ namespace OfficeIMO.Excel {
             }
             if (_pivot != null || _palette == null) {
                 visual = _pivot?.Resolve(row, column);
+                if (_rightToLeft && visual != null) visual = visual with { LeftEdge = visual.RightEdge, RightEdge = visual.LeftEdge };
                 return visual != null;
             }
 

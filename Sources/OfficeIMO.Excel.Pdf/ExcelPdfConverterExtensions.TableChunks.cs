@@ -300,7 +300,8 @@ namespace OfficeIMO.Excel.Pdf {
                 (double above, double below) = ExcelDefaultCellSizes.GetPrintedLine(runStyle?.FontFamily, size.ToPoints() / fontScale);
                 if (above > 0D) runs[index].ScriptLineBox = new PdfCore.PdfScriptLineBox(0D, 0D) { LineAbove = above * fontScale, LineBelow = below * fontScale };
             }
-            OfficeAlignment? spread = !wraps ? null : IsDistributed(style!.HorizontalAlignmentToken) ? OfficeAlignment.Distribute
+            // Text on its side is aligned along the height of the cell, which the rotation has worked out.
+            OfficeAlignment? spread = !wraps || style!.TextRotation is not (null or 0 or StackedTextRotation) ? null : IsDistributed(style.HorizontalAlignmentToken) ? OfficeAlignment.Distribute
                 : string.Equals(style.HorizontalAlignmentToken, "justify", StringComparison.OrdinalIgnoreCase) ? OfficeAlignment.Justify : null;
             return new PdfCore.PdfTableCell(
                 runs,

@@ -152,6 +152,8 @@ public partial class Excel {
     [InlineData("AVERAGEIF(C1:C2,\">0\",Numbers)", null)]
     [InlineData("SUMIFS(Numbers,C1:C2,\">0\")", null)]
     [InlineData("DSUM(Table,1,D1:D2)", null)]
+    [InlineData("SUBTOTAL(109,Numbers)", null)]
+    [InlineData("SUM(OFFSET(Numbers,0,0,1,1))", null)]
     public void CriteriaFunctionsDoNotReadStoredLinkValuesThroughNames(string formula, string? expected) {
         using var source = ExcelDocument.Create();
         ExcelSheet data = source.AddSheet("Data");

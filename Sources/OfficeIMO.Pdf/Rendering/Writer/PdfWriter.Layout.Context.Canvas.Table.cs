@@ -419,12 +419,12 @@ internal static partial class PdfWriter {
 
             double firstBaseline = contentFrame.Top - padTop - verticalOffset - lines.TopSpacing - GetAscenderForOptions(cellFont, fontSize, currentOpts) + style.RowBaselineOffset.ToPoints();
             double lineSpread = 0D;
-            if (style.CellLinePlacements != null && cell.Viewport == null && style.CellLinePlacements.TryGetValue((rowIndex, columnIndex), out PdfCellLinePlacement placement)) {
+            if (style.CellLinePlacements != null && style.CellLinePlacements.TryGetValue((rowIndex, columnIndex), out PdfCellLinePlacement placement)) {
                 if (placement.SpreadsLines && lineCount > 1) {
                     firstBaseline += verticalOffset;
                     verticalOffset = 0D;
                     lineSpread = Math.Max(0D, availableHeight - contentHeight) / (lineCount - 1);
-                } else if (verticalAlign == OfficeTextVerticalAlignment.Bottom && placement.Baseline is double room) {
+                } else if (cell.Viewport == null && verticalAlign == OfficeTextVerticalAlignment.Bottom && placement.Baseline is double room) {
                     // The lines after these lie below the cell, where the clip hides them and the text stays searchable.
                     int shownLines = CountLinesStartingInCell(lines, availableHeight, leading);
                     double lastBaseline = firstBaseline;
