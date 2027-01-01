@@ -60,7 +60,7 @@ internal sealed partial class CrystalDeclarativeFormula {
 
         // Eager scalar functions share one left-to-right, null-propagating argument walk.
         // Control structures such as If and Select use their own short-circuit evaluation.
-        private Operand Call(FieldType type, Operand[] inputs, Func<object[], ReportScope, CancellationToken, object> apply,
+        private Operand Call(FieldType type, Operand[] inputs, Func<object[], ReportScope, CancellationToken, object?> apply,
             bool integer = false) {
             string location = _name;
             return new Operand(type, inputs.Any(input => input.RequiresDetailRows), Evaluate,

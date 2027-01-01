@@ -148,11 +148,18 @@ internal sealed class ReportScope {
     internal double RandomSample(double seed) {
         if (seed < 0) {
             long bits = BitConverter.DoubleToInt64Bits(seed);
-            _state.Sequence = new Random(unchecked((int)(bits ^ (bits >> 32))));
+            _state.Sequence = CreateSequence(bits);
+        }
+        if (_state.Sequence is null) {
+            long ticks = PrintDate?.Ticks ?? throw new ReportException("REPORT_PRINT_DATE_MISSING", nameof(ReportData.PrintDate),
+                "Supply a print instant for a formula that starts a random sequence without a negative seed.");
+            _state.Sequence = CreateSequence(ticks);
         }
         if (seed != 0 || _state.LastSample is null)
-            _state.LastSample = (_state.Sequence ??= new Random()).NextDouble();
+            _state.LastSample = _state.Sequence.NextDouble();
         return _state.LastSample.Value;
+
+        static Random CreateSequence(long bits) => new(unchecked((int)(bits ^ (bits >> 32))));
     }
 
     internal T Parameter<T>(string name) {

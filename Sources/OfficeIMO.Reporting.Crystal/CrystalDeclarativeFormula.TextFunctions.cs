@@ -20,6 +20,13 @@ internal sealed partial class CrystalDeclarativeFormula {
                     Signature(inputs, FieldType.String, FieldType.String);
                     return Call(FieldType.String, inputs, (args, scope, token) =>
                         Picture((string)args[0], (string)args[1], name, scope, token));
+                case "EXCHGETID":
+                case "EXCHGETPATH":
+                case "EXCHGETSITE":
+                case "EXCHGETORGANIZATION":
+                    Signature(inputs, FieldType.String);
+                    return Call(FieldType.String, inputs, (args, scope, token) =>
+                        AddressPart(function, (string)args[0], name, scope, token));
                 case "SOUNDEX":
                     Signature(inputs, FieldType.String);
                     return MapText(inputs[0], (text, _) => Soundex(text, name));

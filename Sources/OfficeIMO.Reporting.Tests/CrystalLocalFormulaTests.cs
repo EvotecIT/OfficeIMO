@@ -16,6 +16,28 @@ public sealed class CrystalLocalFormulaTests {
 
 
     [Fact]
+    public void LocalAddressFieldsAndRandomSequencesUseOnlyDataFromTheRun() {
+        static CrystalDeclarativeFormula Parse(string source, CrystalSavedFieldType type) =>
+            CrystalDeclarativeFormula.Compile("Expression", source, type, (_, _) => throw new InvalidOperationException());
+        static ReportScope Scope(DateTime? instant = null) =>
+            ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 1000, printDate: instant);
+        var instant = new DateTime(2026, 5, 1, 12, 0, 0, DateTimeKind.Utc);
+        var path = Parse("ExchGetPath('/o=Org/cn=One')", CrystalSavedFieldType.String);
+        Assert.Null(path.Evaluate(Scope(), default));
+        Assert.Equal("cn=Top/cn=Team", Parse("ExchGetPath('/o=Org/cn=Top/cn=Team/cn=Box')",
+            CrystalSavedFieldType.String).Evaluate(Scope(), default));
+        Assert.Equal("box/team", Parse("ExchGetId('p=Org; o=Site; dda:ms=box/team')",
+            CrystalSavedFieldType.String).Evaluate(Scope(), default));
+        var random = Parse("Rnd()", CrystalSavedFieldType.Number);
+        var repeat = Parse("Rnd(0)", CrystalSavedFieldType.Number);
+        var run = Scope(instant);
+        var first = random.Evaluate(run, default);
+        Assert.Equal(first, repeat.Evaluate(run, default));
+        Assert.Equal(first, random.Evaluate(Scope(instant), default));
+        Assert.Equal("REPORT_PRINT_DATE_MISSING", Assert.Throws<ReportException>(() => random.Evaluate(Scope(), default)).Code);
+    }
+
+    [Fact]
     public void ALoopCannotModifyTheLocalsThatDefineItsBounds() {
         const string formula = """
             Local NumberVar index;

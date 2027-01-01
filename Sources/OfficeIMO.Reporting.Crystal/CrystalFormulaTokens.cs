@@ -25,6 +25,7 @@ internal sealed class CrystalFormulaTokens(string source, string name, bool basi
         "DayOfWeek", "WeekDay", "WeekdayName", "MonthName", "Day", "Month", "Year", "Hour", "Minute", "Second",
         "CurrentTime", "CurrentDateTime", "Timer", "DateAdd", "DatePart", "DateSerial", "TimeSerial", "CDate", "CDateTime", "CTime", "DateValue", "TimeValue", "DateTimeValue",
         "Time", "IsTime", "IsDate", "IsDateTime", "ReplicateString", "Choose", "CBool", "CCur", "CDbl", "ToNumber", "IsNumeric", "NumericText", "Val",
+        "ExchGetId", "ExchGetPath", "ExchGetSite", "ExchGetOrganization",
         "HasValue", "GetValueDescriptions", "Rnd", "ToWords", "ShiftDateTime", "Picture", "LooksLike", "Soundex", "ExtractString", "ByteToText", "Now",
         "DateTo2000", "DateTimeTo2000", "DTSTo2000", "DTSToDate", "DTSToTimeString", "DTSToDateTime", "DTSToTimeField",
         "DTSToSeconds", "DateTimeToDate", "DateTimeToTime", "DateTimeToSeconds",
