@@ -48,9 +48,12 @@ namespace OfficeIMO.Excel.Pdf {
             return ranges;
         }
 
-        /// <summary>Gridlines and headings start at cell A1, so blank rows and columns before the first value show.</summary>
+        /// <summary>
+        /// Gridlines and headings start at cell A1, so blank rows and columns before the first value show. Options that count rows
+        /// from the first value keep it as the start.
+        /// </summary>
         private static bool StartsAtFirstCell(ExcelSheet? sheet, ExcelPdfExportOptions options) =>
-            sheet != null && !options.MaxRowsPerSheet.HasValue && !HasWorksheetPrintArea(sheet, options) && sheet.Document.SourceLayout == null && options.WorksheetLayout == ExcelPdfWorksheetLayoutMode.WorksheetCanvas
+            sheet != null && !options.MaxRowsPerSheet.HasValue && options.HeaderRowCount is not > 0 && !HasWorksheetPrintArea(sheet, options) && sheet.Document.SourceLayout == null && options.WorksheetLayout == ExcelPdfWorksheetLayoutMode.WorksheetCanvas
             && options.Uses(ExcelPdfWorksheetFeatures.PageSetup) && !IsBoundedWorksheetRead(options)
             && sheet.ReadPrintOptions() is { PrintGridLines: true } or { PrintHeadings: true };
 

@@ -103,6 +103,21 @@ public partial class Excel {
     }
 
     [Fact]
+    public void HeaderRowsBelowBlankRowsRepeatWithHeadings() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Cell(5, 1).Value("Header");
+        for (int row = 6; row <= 70; row++) sheet.Cell(row, 1).Value("Body");
+        sheet.PageSetup.PrintHeadings = true;
+
+        byte[] bytes = document.ToPdf(new ExcelPdfExportOptions { IncludeSheetHeadings = false, HeaderRowCount = 1 }).ToBytes();
+
+        using PdfPigDocument pdf = PdfPigDocument.Open(new MemoryStream(bytes));
+        Assert.Equal(2, pdf.NumberOfPages);
+        Assert.All(pdf.GetPages(), page => Assert.Single(page.GetWords(), word => word.Text == "Header"));
+    }
+
+    [Fact]
     public void HeadingsOfARightToLeftSheetStandAtItsRight() {
         PdfPigPage page = Page(Grid(true, true, sheet => sheet.View.RightToLeft = true));
 
