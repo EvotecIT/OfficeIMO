@@ -99,6 +99,7 @@ namespace OfficeIMO.Word.Pdf {
                 return new[] { "Arial" };
             if (namesAlternate || font.WChild("pitch").WVal() == "fixed" ||
                 !IsNativeAlphabeticCharset(font.WChild("charset").WAttr("val"))) return Array.Empty<string>();
+            if (GetNativeScriptFaces(font.WChild("sig"), font.WChild("family").WVal()) is { } scriptFaces) return scriptFaces;
             if (font.WChild("charset").WAttr("val") is null or "00" or "01")
                 return font.WChild("family").WVal() == "roman" ? NativeUndescribedFontSubstitutes : new[] { "Calibri" };
             if (ReadNativeTextPanose(font.WChild("panose1").WVal()) is { } panose) {
@@ -107,6 +108,45 @@ namespace OfficeIMO.Word.Pdf {
                     .Select(candidate => candidate.Family).ToArray();
             }
             return font.WChild("family").WVal() is null or "auto" or "swiss" ? new[] { "Calibri" } : Array.Empty<string>();
+        }
+
+        // The Unicode ranges of a font signature for scripts that one Windows face is made for, with that face.
+        private static readonly (string Word, uint Ranges, string[] Families)[] NativeScriptFaces = {
+            ("usb0", 0x00008000, new[] { "Mangal", "Nirmala UI" }),
+            // Bengali, Gurmukhi, Gujarati, Oriya, Tamil, Kannada and Malayalam.
+            ("usb0", 0x00DF0000, new[] { "Nirmala UI" }), ("usb0", 0x02000000, new[] { "DokChampa", "Leelawadee UI" }),
+            ("usb2", 0x00000040, new[] { "Microsoft Himalaya" }), ("usb2", 0x00000080, new[] { "Segoe UI Historic" }),
+            ("usb2", 0x00000100, new[] { "MV Boli" }), ("usb2", 0x00000400, new[] { "Myanmar Text" }),
+            ("usb2", 0x00001000, new[] { "Gadugi" }), ("usb2", 0x00010000, new[] { "Khmer UI", "Leelawadee UI" }),
+            ("usb2", 0x00020000, new[] { "Mongolian Baiti" }), ("usb2", 0x00080000, new[] { "Microsoft Yi Baiti" })
+        };
+
+        /// <summary>
+        /// The faces Word draws all the text of a missing font with, Latin letters included, when the signature in its font-table
+        /// entry declares the characters of one of these scripts. Returns null for a font of none of them or of several.
+        /// </summary>
+        private static string[]? GetNativeScriptFaces(OfficeXmlNode signature, string? family) {
+            string[]? result = GetNativeRightToLeftFaces(signature, family);
+            if (result != null) return result;
+            foreach ((string word, uint ranges, string[] families) in NativeScriptFaces) {
+                if (!uint.TryParse(signature.WAttr(word), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out uint declared) ||
+                    (declared & ranges) == 0) continue;
+                if (result != null) return null;
+                result = families;
+            }
+            return result;
+        }
+
+        // Word draws a font of Hebrew or Arabic letters, and at most of Latin, Greek and Cyrillic ones besides, by its family.
+        private static string[]? GetNativeRightToLeftFaces(OfficeXmlNode signature, string? family) {
+            const uint hebrew = 0x00000800, arabic = 0x00002000, others = 0x800002BF;
+            if (!uint.TryParse(signature.WAttr("usb0"), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out uint declared) ||
+                (declared & (hebrew | arabic)) == 0 || (declared & ~(hebrew | arabic | others)) != 0) return null;
+            return family switch {
+                "roman" => (declared & hebrew) != 0 ? new[] { "Times New Roman" } : new[] { "Sakkal Majalla", "Times New Roman" },
+                "modern" => new[] { "Tahoma" },
+                _ => new[] { "Arial" }
+            };
         }
 
         // ANSI and default, then the Greek, Turkish, Vietnamese, Baltic, Cyrillic and Central European
