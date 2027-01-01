@@ -174,7 +174,8 @@ internal static partial class PdfWriter {
                             OfficeTextInkClip? intrinsicParagraphClip = pictureClip is { } clip
                                 ? DiagnosticRectangleClip(new TableCellContentFrame(clip.X, clip.Bottom + clip.Height,
                                     clip.Width, clip.Height), OfficeTransform.Identity) : null;
-                            foreach (var paint in DiagnosticInlineImagePaint(image, imageX, lineY)) {
+                            foreach (var paint in DiagnosticInlineImagePaint(image, imageX,
+                                GetInlineElementBaseline(image, paragraphLineSpacing, lineY, baseline - (topGaps?[index] ?? 0D) + paragraphStartTop - firstBaseline))) {
                                 // This clip defines the intended source picture paint.
                                 // Only additional frame, canvas or page clipping is loss.
                                 List<OfficeTextInkClip> imageClips = paint.Clips;

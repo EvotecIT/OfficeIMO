@@ -11,13 +11,22 @@ public static partial class PdfPowerPointConverterExtensions {
     private static (double Left, double Top, double Right, double Bottom) MeasureKept(KeptRegion region, double pageWidth, double pageHeight, CancellationToken cancellationToken) {
         (double Left, double Top, double Right, double Bottom) all = (double.PositiveInfinity, double.PositiveInfinity, double.NegativeInfinity, double.NegativeInfinity);
         foreach (OfficeDrawingElement element in region.Elements) {
-            var paint = OfficeDrawingRasterRenderer.MeasurePaint(element, cancellationToken) ?? (0D, 0D, region.Canvas.Width, region.Canvas.Height);
+            var paint = (element is OfficeDrawingText text ? MeasureLetters(text) : OfficeDrawingRasterRenderer.MeasurePaint(element, cancellationToken)) ?? (0D, 0D, region.Canvas.Width, region.Canvas.Height);
             if (paint.Right <= paint.Left || paint.Bottom <= paint.Top) continue;
             var bounds = region.ToPage.TransformRectangleBounds(paint.Left, paint.Top, paint.Right - paint.Left, paint.Bottom - paint.Top);
             all = (Math.Min(all.Left, bounds.Left), Math.Min(all.Top, bounds.Top), Math.Max(all.Right, bounds.Right), Math.Max(all.Bottom, bounds.Bottom));
         }
         return (Math.Max(0D, Math.Max(all.Left, region.Window.Left)), Math.Max(0D, Math.Max(all.Top, region.Window.Top)),
             Math.Min(pageWidth, Math.Min(all.Right, region.Window.Right)), Math.Min(pageHeight, Math.Min(all.Bottom, region.Window.Bottom)));
+    }
+
+    // Letters can reach a little out of the place that the page has for them.
+    private static (double Left, double Top, double Right, double Bottom)? MeasureLetters(OfficeDrawingText text) {
+        double margin = text.Font.Size + (text.OutlineStrokeColor.HasValue ? text.OutlineStrokeWidth : 0D) + (text.RotationDegrees == 0D ? 0D : text.Width + text.Height);
+        if (text.GlyphTransform is not { } transform) return (text.X - margin, text.Y - margin, text.X + text.Width + margin, text.Y + text.Height + margin);
+        // Slanted letters are painted where the transform moves that place.
+        var moved = transform.TransformRectangleBounds(text.X - margin, text.Y - margin, text.Width + 2D * margin, text.Height + 2D * margin);
+        return (moved.Left, moved.Top, moved.Right, moved.Bottom);
     }
 
     /// <summary>Paints a kept region and adds it as one picture. It holds only pixels that the page shows.</summary>
@@ -30,7 +39,10 @@ public static partial class PdfPowerPointConverterExtensions {
         try {
             var canvas = new OfficeDrawing(pageWidth, pageHeight) { TextShapingProvider = region.Canvas.TextShapingProvider, TextShapingLanguage = region.Canvas.TextShapingLanguage };
             if (region.Page != null) canvas.Fonts.AddRange(region.Page.Fonts);
-            foreach (OfficeDrawingElement element in region.Elements) {
+            if (region.Elements.TrueForAll(static element => element is OfficeDrawingText)) {
+                // All letters of a word share one layer.
+                canvas.AddEffectDrawing(region.Canvas.CreateElementsWithoutText(region.Elements, region.KeepsText), region.ToPage, 1D);
+            } else foreach (OfficeDrawingElement element in region.Elements) {
                 canvas.AddEffectDrawing(region.Canvas.CreateElementWithoutText(element, region.KeepsText), region.ToPage, 1D);
             }
             int left = (int)Math.Floor(bounds.Left * scale), top = (int)Math.Floor(bounds.Top * scale);

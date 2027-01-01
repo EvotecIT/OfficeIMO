@@ -284,6 +284,7 @@ namespace OfficeIMO.Word.Pdf {
                 if (!string.IsNullOrWhiteSpace(orderedText)) {
                     return orderedText;
                 }
+                if (paragraph.Node().Descendants(WordXml.M, "oMath").All(equation => IsNativeHiddenEquation(paragraph._document, equation))) return text;
             }
 
             string? equationText = GetNativeEquationText(paragraph);
@@ -407,17 +408,19 @@ namespace OfficeIMO.Word.Pdf {
 
         private static IReadOnlyList<WordEquationContentSegment> GetNativeVisibleEquationContentSegments(WordParagraph paragraph) {
             IReadOnlyList<WordEquationOccurrence> occurrences = paragraph._document.EquationOccurrences(paragraph.Node());
-            if (occurrences.Count == 0 || GetNativeParagraphStyleDefaults(paragraph).Hidden == true) {
-                return Array.Empty<WordEquationContentSegment>();
-            }
+            if (occurrences.Count == 0) return Array.Empty<WordEquationContentSegment>();
 
             IReadOnlyList<WordEquationContentSegment> segments = WordConverterNodes.VisibleEquationContentSegments(
                 paragraph.Node(),
                 occurrences,
                 element => !element.IsW("r") ||
                     !IsNativeHiddenTextRun(paragraph._document.RunView(paragraph.Node(), element), paragraph),
-                includeDeletedRevisions: ShowsNativeRevisionMarkup, includeNoteMarks: true);
+                includeDeletedRevisions: ShowsNativeRevisionMarkup, includeDrawnContent: true);
+            if (segments.Any(IsHidden)) segments = segments.Where(segment => !IsHidden(segment)).ToList();
             return NativeRunningContentScope.Value is { } context ? ShowNativeRunningFields(paragraph, segments, context) : segments;
+
+            bool IsHidden(WordEquationContentSegment segment) =>
+                segment.Equation != null && IsNativeHiddenEquation(paragraph._document, segment.EquationElement);
         }
 
         /// <summary>Shows what the fields beside an equation say on the page being drawn, such as its number, instead of their stored result.</summary>

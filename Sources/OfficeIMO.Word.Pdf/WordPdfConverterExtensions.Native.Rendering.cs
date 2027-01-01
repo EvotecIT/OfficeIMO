@@ -141,7 +141,7 @@ namespace OfficeIMO.Word.Pdf {
                 ? GetNativeRuns(paragraph, includeInlineContentControls: true)
                 : GetNativeRunningContentRuns(paragraph, nativeDefaults.RunningContentContext);
             WordParagraph? currentChartRun = runs.FirstOrDefault(run =>
-                run.RunNode() == paragraph.RunNode() && GetNativeChart(run) != null);
+                run.RunNode() == paragraph.RunNode() && !IsNativeHiddenTextRun(run, paragraph) && GetNativeChart(run) != null);
             RecordNativeBodyParagraphDiagnostics(paragraph, options, "body paragraph", mapsCheckBoxes: true, mapsFormFields: true, mapsPictureControls: true, mapsRepeatingSections: true, mapsSmartArt: true);
             IReadOnlyList<OfficeXmlNode> checkboxControls = nativeDefaults.RunningContentContext == null
                 ? GetNativeCheckBoxControls(paragraph)
@@ -195,7 +195,11 @@ namespace OfficeIMO.Word.Pdf {
                 ApplyNativeInlineListMarkerAlignment(paragraph, marker!.Value.Marker, style, nativeDefaults, nativeFontMap);
             }
             bool hasEquationContent = paragraph._document.EquationOccurrences(paragraph.Node()).Count > 0;
-            string content = hasEquationContent
+            // A paragraph with nothing but hidden equations is an empty one.
+            bool onlyHiddenEquations = hasEquationContent && paragraph.Node().Descendants(WordXml.M, "oMath").All(equation => IsNativeHiddenEquation(paragraph._document, equation)) &&
+                runs.All(run => IsNativeHiddenTextRun(run, paragraph) || run.EffectiveRunContentNodes().All(node => node.IsW("rPr")));
+            if (onlyHiddenEquations) hasEquationContent = false;
+            string content = onlyHiddenEquations ? string.Empty : hasEquationContent
                 ? AppendNativeTextWithEquation(paragraph.Text, paragraph)
                 : paragraph.IsHyperlink && paragraph.Hyperlink != null ? paragraph.Hyperlink.Text : paragraph.Text;
             if (nativeDefaults.RunningContentContext != null && !hasEquationContent)
@@ -221,7 +225,8 @@ namespace OfficeIMO.Word.Pdf {
             Dictionary<OfficeXmlNode, PdfCore.PdfTextRun> inlineObjects = CreateNativeInlineObjects(paragraph, runs, options, ref groupedImageCount,
                 GetNativeSectionTextWidth(paragraph.GetBodySection() ?? nativeDefaults.RunningContentSection, pdf.PageSize, options),
                 supported: !hasEquationContent &&
-                (inlineBoxes.Count > 0 || runs.Any(run => IsNativeRenderableTextRun(run, paragraph) && !string.IsNullOrEmpty(run.Text) || EnumerateNativeInlineGroups(run).Any())),
+                (inlineBoxes.Count > 0 || runs.Any(run => IsNativeRenderableTextRun(run, paragraph) && !string.IsNullOrEmpty(run.Text) || EnumerateNativeInlineGroups(run).Any()) ||
+                    !runs.Any(run => run.NativeShapes().Any(shape => CreateNativeHorizontalLineStyle(shape) != null)) && HasNativeExactLines(paragraph, nativeDefaults)),
                 () => MeasureNativePictureLines(paragraph, runs, nativeDefaults, nativeFontMap, labelled: marker is { Marker.Length: > 0 }), nativeFontMap,
                 layOutText: groupTextLayout);
             if (GetNativeChart(currentChartRun) is { } currentChart && inlineObjects.ContainsKey(currentChart.DrawingNode())) currentChartRun = null;
@@ -1063,7 +1068,7 @@ namespace OfficeIMO.Word.Pdf {
                 if (!afterText && (IsNativeVisibleTextRun(run, paragraph) || HasNativeOwnTextBeforeDrawing(run, paragraph))) afterText = true;
                 // Only the selected view has already been dispatched. Other views
                 // can share its source run while owning different drawings.
-                if (ReferenceEquals(run, currentChartRun)) {
+                if (ReferenceEquals(run, currentChartRun) || IsNativeHiddenTextRun(run, paragraph)) {
                     continue;
                 }
 
@@ -1382,7 +1387,8 @@ namespace OfficeIMO.Word.Pdf {
             !(paragraph.SdtRunNode() is { Exists: true } control && IsNativeRepeatingSectionControl(control)) &&
             WordConverterNodes.FieldVisibilityForParagraph(paragraph.Node()).IsVisible &&
             !paragraph.Node().HasDescendant(WordXml.W, "fldChar") &&
-            !IsNativeHiddenTextRun(paragraph);
+            // Hidden equations are not in the content, and one shown again in a hidden paragraph is.
+            (paragraph._document.EquationOccurrences(paragraph.Node()).Count > 0 || !IsNativeHiddenTextRun(paragraph));
 
         private static string NormalizeNativeDirectText(string? text) {
             if (string.IsNullOrEmpty(text)) {
@@ -1533,8 +1539,18 @@ namespace OfficeIMO.Word.Pdf {
             NativeFontMap nativeFontMap,
             NativeNoteNumbering notes,
             ISet<int> emittedNoteTokens) {
+            var controls = new NativeEquationControlRuns(paragraph, nativeDefaults);
+            var inlineControls = new NativeInlineContentControlProjection(tableCell: false);
             foreach (WordEquationContentSegment segment in GetNativeVisibleEquationContentSegments(paragraph)) {
                 WordParagraph sourceRun = CreateNativeEquationSegmentRun(segment, paragraph);
+                if (controls.Find(segment, sourceRun) is { } segmentRuns) {
+                    foreach (WordParagraph run in segmentRuns) {
+                        if (inlineControls.TryCreateRuns(run, NativeTableStyleDefaults.Empty, nativeDefaults, nativeFontMap, tabStops, ref tabIndex,
+                            out IReadOnlyList<PdfCore.PdfTextRun> controlRuns)) builder.AddRuns(controlRuns);
+                        else AddNativeRun(builder, run, paragraph, tabStops, ref tabIndex, options, nativeDefaults, nativeFontMap);
+                    }
+                    continue;
+                }
                 if (segment.ArtifactNode().Exists && TryCreateNativeNoteMarker(segment.ArtifactNode(),
                     sourceRun, paragraph, notes, nativeDefaults, nativeFontMap, NativeTableRunStyleDefaults.Empty, false,
                     out PdfCore.PdfTextRun? marker, out int? token)) {
@@ -1559,6 +1575,7 @@ namespace OfficeIMO.Word.Pdf {
         private static string GetNativeEquationSegmentText(WordEquationContentSegment segment) {
             if (segment.Equation != null) return segment.Equation.Text;
             if (segment.Text != null) return segment.Text;
+            if (segment.ArtifactElement.IsW("sym")) return TryMapNativeSymbol(segment.ArtifactElement, out string symbol) ? symbol : string.Empty;
             return segment.IsRunArtifact &&
                 (segment.ArtifactNode().IsW("br") || segment.ArtifactNode().IsW("cr"))
                     ? "\n"

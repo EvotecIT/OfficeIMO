@@ -661,7 +661,7 @@ namespace OfficeIMO.Word.Pdf {
                     OfficeXmlNode sdtRun = element;
                     if (includeInlineContentControls && CanProjectNativeInlineContentControl(element)) {
                         if (fieldVisibility.IsVisible) {
-                            if (GetNativeSdtText(sdtRun) == null && !IsNativeCheckBoxControl(sdtRun))
+                            if (IsNativeCheckBoxControl(sdtRun) ? HasOnlyUnknownNativeSymbols(sdtRun) : GetNativeSdtText(sdtRun) == null)
                                 runs.Add(CreateNativeInlineControlFallbackRun(paragraph, element, frame.Hyperlink));
                             else nested = element.WChild("sdtContent");
                         } else fieldVisibility.ObserveDescendantRuns(element);

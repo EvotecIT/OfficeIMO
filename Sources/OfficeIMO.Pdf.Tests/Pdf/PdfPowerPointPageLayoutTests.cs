@@ -107,6 +107,17 @@ public sealed class PdfPowerPointPageLayoutTests {
     }
 
     [Fact]
+    public void ASqueezedListLineDoesNotShrinkTheOthersWhereEachOfThemFits() {
+        using PowerPointDocument deck = Convert(Build("0 g BT /F1 10 Tf 1 0 0 1 20 150 Tm (\\225 An item in ordinary letters that is as long as this) Tj " +
+            "1 0 0 1 20 136 Tm 50 Tz (\\225 An item in narrow letters) Tj ET", string.Empty));
+
+        PowerPointTextBox box = Assert.Single(Assert.Single(deck.Slides).TextBoxes);
+        Assert.Equal(2, box.Paragraphs.Count());
+        Assert.All(box.Paragraphs, static paragraph => Assert.Equal(10D, paragraph.Runs[0].FontSize!.Value.ToPoints(), 1));
+        Assert.Null(box.TextAutoFitOptions?.FontScalePercent);
+    }
+
+    [Fact]
     public void EveryWordOfThePageComesOnceAlsoWhereNoTableCanBeTold() {
         // A header with four stacked columns below it, text cut a little by its clip, Cyrillic letters known by glyph name, and struck text.
         string[] names = { "Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot" };
@@ -430,6 +441,10 @@ public sealed class PdfPowerPointPageLayoutTests {
         using PowerPointDocument deck = Convert(Build(content, string.Empty));
 
         Assert.Equal("Rules for government agencies", Assert.Single(Assert.Single(deck.Slides).TextBoxes).Text);
+
+        // A soft hyphen before a word only keeps that word whole.
+        using PowerPointDocument whole = Convert(Build("0 g BT /F1 10 Tf 20 170 Td (Members of the PDF \\255Association) Tj ET", string.Empty));
+        Assert.Equal("Members of the PDF Association", Assert.Single(Assert.Single(whole.Slides).TextBoxes).Text);
     }
 
     [Fact]
@@ -442,6 +457,51 @@ public sealed class PdfPowerPointPageLayoutTests {
         PowerPointTextBox sign = Assert.Single(slide.TextBoxes, static box => box.Text == "\u221A"), content = Assert.Single(slide.TextBoxes, static box => box.Text == "max where");
         Assert.Equal(content.Top.ToPoints(), sign.Top.ToPoints(), 1);
         Assert.Equal(content.Left.ToPoints(), sign.Left.ToPoints() + sign.Width.ToPoints(), 0);
+    }
+
+    [Fact]
+    public void WordsThatSpacesSetApartStayInTheirColumns() {
+        string font = "<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>";
+        byte[] pdf = Build("0 g BT /F3 10 Tf 20 150 Td (    Time    Protocol             Checksum) Tj 0 -12 Td (    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+) Tj 0 -12 Td (    Next line:  two spaces) Tj ET", string.Empty, font);
+        using PowerPointDocument deck = Convert(Encoding.ASCII.GetBytes(Encoding.ASCII.GetString(pdf).Replace("/Font <<", "/Font << /F3 5 0 R")));
+
+        double scale = deck.SlideSize.Width.ToPoints() / 300D;
+        foreach ((string word, int column) in new[] { ("Time", 4), ("Protocol", 12), ("Checksum", 33), ("+-+", 4), ("Next", 4), ("two", 16) }) {
+            PowerPointTextBox box = Assert.Single(Assert.Single(deck.Slides).TextBoxes, box => box.Text.Contains(word));
+            int before = box.Text.IndexOf(word, StringComparison.Ordinal);
+            Assert.Equal((20D + column * 6D) * scale, box.Left.ToPoints() + before * 6D * scale, 0);
+        }
+    }
+
+    [Fact]
+    public void ALineAroundRaisedTextDoesNotMoveTheLinesBelowIt() {
+        // The first line stands one point higher than the even distance of the others.
+        string content = "0 g BT /F1 10 Tf 1 0 0 1 20 181 Tm (The first line of this text is higher) Tj ";
+        string[] lines = { "than the others because a small raised", "sign stands in it, and all the lines that", "come after it follow each other evenly,", "so that one distance for all of them puts", "the last line of the text where it stands", "on the page and not further down." };
+        for (int line = 0; line < lines.Length; line++) content += $"1 0 0 1 20 {168 - line * 12} Tm ({lines[line]}) Tj ";
+        using PowerPointDocument deck = Convert(Build(content + "ET", string.Empty));
+
+        PowerPointParagraph paragraph = Assert.Single(Assert.Single(Assert.Single(deck.Slides).TextBoxes).Paragraphs);
+        Assert.Equal(73D / 6D * deck.SlideSize.Width.ToPoints() / 300D, paragraph.LineSpacing!.Value.Height!.Value.ToPoints(), 1);
+    }
+
+    [Fact]
+    public void TextInTheMarginShowsOnTheSlide() {
+        byte[] pdf = Build("0 g BT /F1 10 Tf 20 150 Td (Body text) Tj ET /Artifact BMC BT /F1 6 Tf 0.00004 1 -1 0.00004 12 40 Tm (Copyright note) Tj ET EMC", string.Empty);
+        using PowerPointDocument deck = Convert(pdf);
+
+        PowerPointTextBox note = Assert.Single(Assert.Single(deck.Slides).TextBoxes, static box => box.Text == "Copyright note");
+        Assert.Equal(270D, note.Rotation!.Value, 3);
+        Assert.Contains("Copyright note", PdfDocument.Load(deck.ToPdf().ToBytes()).Read().Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ThePictureOfASlantedLineThatIsCutOffHoldsAllItsVisibleLetters() {
+        // The line starts below on the left and runs upwards out of the place it would have without its matrix.
+        using PowerPointDocument deck = Convert(Build("q 40 20 200 120 re W n BT /F1 14 Tf 0.7 0.7 -0.3 1 30 10 Tm (Slanted letters run upwards across the page) Tj ET Q", string.Empty));
+
+        PowerPointImage picture = Assert.Single(Assert.Single(deck.Slides).Shapes.OfType<PowerPointImage>());
+        Assert.True(picture.Height.ToPoints() > 115D, $"The picture is {picture.Height.ToPoints()} pt high.");
     }
 
     private static string Image => Stream("/Type /XObject /Subtype /Image /Width 2 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /ASCIIHexDecode", "40C0>");

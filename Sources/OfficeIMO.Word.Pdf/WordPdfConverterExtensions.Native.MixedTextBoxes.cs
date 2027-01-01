@@ -209,7 +209,7 @@ public static partial class WordPdfConverterExtensions {
         foreach (var equation in equations) {
             cancellationToken.ThrowIfCancellationRequested();
             var segment = segments.FirstOrDefault(item => ReferenceEquals(item.Equation, equation.Equation));
-            if (segment == null || string.IsNullOrEmpty(equation.Equation.Text)) continue;
+            if (segment == null || string.IsNullOrEmpty(equation.Equation.Text) || IsNativeHiddenEquation(paragraph._document, segment.EquationElement)) continue;
             OfficeXmlNode start = paragraphNode.DescendantElements().First(element => {
                 cancellationToken.ThrowIfCancellationRequested();
                 return equation.Equation.IsBackingNode(element);

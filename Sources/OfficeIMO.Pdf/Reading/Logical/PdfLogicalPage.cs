@@ -517,6 +517,11 @@ public sealed partial class PdfLogicalPage {
                 IncludeOrientedBounds(startX, word.BaselineY, advance, word.FontSize, word.RotationDegrees);
             }
         }
+        // A line can hold some words of a run only, where the run sets the others apart with spaces.
+        if (spans.Count > 0 && line.XEnd > line.XStart && spans.TrueForAll(static span => span.RotationDegrees == 0D)) {
+            left = Math.Max(left, line.XStart);
+            right = Math.Min(right, line.XEnd);
+        }
         if (left == double.MaxValue || right <= left || top <= bottom) return null;
         PdfVisualBounds visual = page.TransformBoundsToVisual(left, bottom, right, top);
         return visual.Right > visual.Left && visual.Bottom > visual.Top

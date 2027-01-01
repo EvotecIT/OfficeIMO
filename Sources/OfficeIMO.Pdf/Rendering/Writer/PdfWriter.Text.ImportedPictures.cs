@@ -30,6 +30,14 @@ internal static partial class PdfWriter {
         return (left, bottom, Math.Max(0D, right - left), Math.Max(0D, paragraphTop - bottom));
     }
 
+    /// <summary>
+    /// The baseline an element stands on. A picture that hangs from an exact line has its top at <paramref name="lineTop"/>.
+    /// </summary>
+    private static double GetInlineElementBaseline(PdfInlineElement element, PdfLineSpacing? spacing, double baseline, double lineTop) =>
+        element is PdfInlineImage { HangsFromExactLine: true, TableTextRotation: 0 } && spacing?.IsExact == true
+            ? lineTop - element.Height.ToPoints() - element.BaselineOffset.ToPoints()
+            : baseline;
+
     private sealed partial class LayoutContext {
         private bool CanOverflowImportedPictureLine(IReadOnlyList<RichSeg> line) =>
             cutsRunningStory || !isRunningContent && HasImportedOverflowPicture(line);
