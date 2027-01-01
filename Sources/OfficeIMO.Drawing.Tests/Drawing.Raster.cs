@@ -575,13 +575,13 @@ namespace OfficeIMO.Tests {
 
             OfficeConditionalIconRenderer.DrawRaster(new OfficeRasterCanvas(circle), 3, 3, 18, OfficeConditionalIconKind.RedCircle);
             OfficeConditionalIconRenderer.DrawRaster(new OfficeRasterCanvas(arrow), 3, 3, 18, OfficeConditionalIconKind.GreenUpArrow);
-            OfficeConditionalIconRenderer.DrawRaster(new OfficeRasterCanvas(rating), 3, 3, 18, OfficeConditionalIconKind.RatingFive);
+            OfficeConditionalIconRenderer.DrawRaster(new OfficeRasterCanvas(rating), 0, 0, 24, OfficeConditionalIconKind.RatingFive);
             OfficeConditionalIconRenderer.DrawRaster(new OfficeRasterCanvas(quarter), 3, 3, 18, OfficeConditionalIconKind.QuarterOne);
-            OfficeConditionalIconRenderer.DrawRaster(new OfficeRasterCanvas(flag), 3, 3, 18, OfficeConditionalIconKind.GreenFlag);
+            OfficeConditionalIconRenderer.DrawRaster(new OfficeRasterCanvas(flag), 0, 0, 24, OfficeConditionalIconKind.GreenFlag);
 
             Assert.True(CountPixelsNear(circle, OfficeColor.FromRgb(214, 85, 50)) > 40);
             Assert.True(CountPixelsNear(arrow, OfficeColor.FromRgb(104, 164, 144)) > 30);
-            Assert.True(CountPixelsNear(rating, OfficeColor.FromRgb(74, 125, 177)) > 15);
+            Assert.True(CountPixelsNear(rating, OfficeColor.FromRgb(74, 125, 177)) > 30);
             Assert.True(CountPixelsNear(quarter, OfficeColor.FromRgb(80, 80, 80)) > 20);
             Assert.True(CountPixelsNear(flag, OfficeColor.FromRgb(104, 164, 144)) > 25);
             Assert.Equal(0, circle.GetPixel(0, 0).A);
