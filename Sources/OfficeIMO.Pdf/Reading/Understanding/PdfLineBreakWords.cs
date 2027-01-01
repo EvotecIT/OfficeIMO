@@ -28,6 +28,8 @@ internal sealed class PdfLineBreakWords {
     private readonly HashSet<string> _afterOpenHyphen = new(StringComparer.Ordinal);
     // The longer parts of the words written with a hyphen, and those words themselves where both parts are in small letters.
     private readonly HashSet<string> _firstParts = new(StringComparer.Ordinal), _lastParts = new(StringComparer.Ordinal), _compounds = new(StringComparer.Ordinal);
+    // The first parts that several of those words share.
+    private readonly HashSet<string> _sharedFirstParts = new(StringComparer.Ordinal);
     private readonly HashSet<string> _dividedCompounds = new(StringComparer.Ordinal);
     private bool _dividesWords, _dividesSomeWords, _joinsCompounds;
 
@@ -72,8 +74,9 @@ internal sealed class PdfLineBreakWords {
     }
 
     /// <summary>
-    /// Finds the breaks at the hyphen of a compound that the document has nowhere else: "task-|specific" where "task-based" or
-    /// "language-specific" is one of its words, the latter only if "task" or "specific" stands there on its own as well.
+    /// Finds the breaks at the hyphen of a compound that the document has nowhere else: "task-|specific" where "task-based" and
+    /// "task-oriented" are two of its words, or where "language-specific" is one and "task" or "specific" stands there on its own.
+    /// One such word with the same first part is enough if the second part is a word too: "after-school" doesn't tell about "after-|noon".
     /// The rest of a divided word, as in "general-|ization", ends other words too.
     /// </summary>
     private void FindDividedCompounds(List<(string Before, string After)> breaks, PdfUnderstandingWorkBudget budget) {
@@ -82,7 +85,8 @@ internal sealed class PdfLineBreakWords {
         foreach ((string before, string after) in breaks) {
             if (before.Length < PartLength || after.Length < PartLength) continue;
             // The rest of a word can look like the second part of a compound, as in "misunder-|standing" where "long-standing" is one.
-            if (!_firstParts.Contains(before) && (!_lastParts.Contains(after) || Count(before) == 0 && Count(after) == 0)) continue;
+            bool first = _sharedFirstParts.Contains(before) || _firstParts.Contains(before) && Count(after) > 0;
+            if (!first && (!_lastParts.Contains(after) || Count(before) == 0 && Count(after) == 0)) continue;
             string compound = before + HyphenKey + after;
             if (!_dividedCompounds.Add(compound)) continue;
             joined[before + after] = compound;
@@ -191,7 +195,7 @@ internal sealed class PdfLineBreakWords {
                     Increment(previous + HyphenKey + word);
                     // A soft hyphen only marks where a word can be divided.
                     bool hyphenated = text[index - 1] != SoftHyphen;
-                    if (hyphenated && previous.Length >= PartLength) _firstParts.Add(previous);
+                    if (hyphenated && previous.Length >= PartLength && Count(previous + HyphenKey + word) == 1 && !_firstParts.Add(previous)) _sharedFirstParts.Add(previous);
                     if (hyphenated && word.Length >= PartLength) _lastParts.Add(word);
                     if (hyphenated && previous.Length >= PartLength && word.Length >= PartLength && char.IsLower(text[previousStart]) && char.IsLower(text[index])) _compounds.Add(previous + HyphenKey + word);
                 }
