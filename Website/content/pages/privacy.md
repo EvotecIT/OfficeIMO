@@ -86,7 +86,7 @@ The OfficeIMO MCP server, which the OfficeIMO Document Tools plugin starts, runs
 
 ## Downloads and app stores
 
-- **Microsoft Store, and the Mac App Store and App Store once Studio is available there:** when you install OfficeIMO Studio from a store, the store operator handles the download and your account under its own privacy policy. Stores may share aggregated install statistics with us. They don't share your identity.
+- **Microsoft Store, Mac App Store and App Store:** when you install OfficeIMO Studio from a store, the store operator handles the download and your account under its own privacy policy. Stores may share aggregated install statistics with us. They don't share your identity.
 - **Direct downloads:** Windows installers are served from downloads.officeimo.com, which Evotec hosts because the Microsoft Store requires a publisher-hosted installer, and which Cloudflare delivers. The same installers are also on GitHub Releases, if you prefer to download from there. Downloading needs no account and sets no cookies.
   - **What we record:** for each completed download, the time, the file and version, your IP address, your country (from the IP address), and the browser type, for example "Chrome" or "PowerShell".
   - **Why:** only to count downloads and to protect the service from abuse.

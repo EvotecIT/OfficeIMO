@@ -63,15 +63,15 @@
       "items": [
         {
           "question": "Where can I get OfficeIMO Studio?",
-          "answer": "<p>Studio for Windows 10 and 11 is in the <a href='https://apps.microsoft.com/detail/xp9m6j7hvm2hz0'>Microsoft Store</a> and in WinGet as <code>EvotecIT.OfficeIMO.Studio</code>. Signed MSI installers and portable ZIPs for Windows, and Debian packages and portable ZIPs for Linux, are on the <a href='/downloads/#studio-downloads'>downloads page</a> for x64 and Arm64. The native app for Mac, iPad and iPhone is coming soon to the Mac App Store and App Store.</p>"
+          "answer": "<p>Studio for Windows 10 and 11 is in the <a href='https://apps.microsoft.com/detail/xp9m6j7hvm2hz0'>Microsoft Store</a> and in WinGet as <code>EvotecIT.OfficeIMO.Studio</code>. Signed MSI installers and portable ZIPs for Windows, and Debian packages and portable ZIPs for Linux, are on the <a href='/downloads/#studio-downloads'>downloads page</a> for x64 and Arm64. The native app for Mac, iPad and iPhone is free in the <a href='https://apps.apple.com/app/officeimo-studio/id6818096229'>Mac App Store and App Store</a>.</p>"
         },
         {
-          "question": "When will Studio be on the Mac App Store and App Store?",
-          "answer": "<p>The native app for Mac, iPad and iPhone is coming soon; there is no release date yet. It requires macOS, iPadOS or iOS 26. The <a href='https://github.com/EvotecIT/OfficeIMO/tree/master/Apple/OfficeIMOStudio#readme'>Apple app guide</a> describes what it does today, and the <a href='/studio/#features'>feature table</a> compares it with Studio on Windows and Linux.</p>"
+          "question": "What do I need for Studio on Mac, iPad and iPhone?",
+          "answer": "<p>One free <a href='https://apps.apple.com/app/officeimo-studio/id6818096229'>App Store listing</a> covers all three. The app requires macOS, iPadOS or iOS 26 and is not offered in France yet. The <a href='/studio/#features'>feature table</a> compares it with Studio on Windows and Linux.</p>"
         },
         {
           "question": "What happened to the Avalonia build of Studio for macOS?",
-          "answer": "<p>The Avalonia desktop app is now built for Windows and Linux only. On the Mac, the native SwiftUI app replaces it and uses the same OfficeIMO engine, so the desktop source build guide no longer covers macOS. Some desktop tools, such as comment threads, comparison and editing existing text, are not in the native app yet.</p>"
+          "answer": "<p>The Avalonia desktop app is now built for Windows and Linux only. On the Mac, the native SwiftUI app replaces it and uses the same OfficeIMO engine, so the desktop source build guide no longer covers macOS. Some desktop tools, such as editing existing text and the document assistant, are not in the native app yet.</p>"
         },
         {
           "question": "What can Studio show from Word, Excel and other files on Mac, iPad and iPhone?",

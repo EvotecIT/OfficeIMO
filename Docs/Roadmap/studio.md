@@ -92,5 +92,5 @@ The desktop app for Windows and Linux and the native apps for Mac, iPad and iPho
 
 ## Apple app distribution
 
-- **Mac App Store and App Store**: Publish the Mac, iPad and iPhone apps under one App Store listing, with a TestFlight beta requested by every OfficeIMO release. Check signing, privacy details and third-party notices in the exact released files.
+- **App Store in France**: Offer the Mac, iPad and iPhone apps in France, which needs a French encryption declaration first.
 - **Direct Mac download**: Add a notarized DMG to the GitHub release and check it with Gatekeeper. Use the same sandbox and permissions as the App Store version.

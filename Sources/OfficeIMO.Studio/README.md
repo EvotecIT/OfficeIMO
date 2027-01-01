@@ -4,7 +4,7 @@ A desktop app for reading, marking up, filling, organizing, converting, protecti
 
 ## Download
 
-Windows and Linux packages for x64 and Arm64 are on [officeimo.com/downloads](https://officeimo.com/downloads/). The packaged editions include the .NET runtime. Native apps for Mac, iPad and iPhone are in development; see [Apple/OfficeIMOStudio](../../Apple/OfficeIMOStudio/README.md).
+Windows and Linux packages for x64 and Arm64 are on [officeimo.com/downloads](https://officeimo.com/downloads/). The packaged editions include the .NET runtime. Native apps for Mac, iPad and iPhone are in the [App Store](https://apps.apple.com/app/officeimo-studio/id6818096229); see [Apple/OfficeIMOStudio](../../Apple/OfficeIMOStudio/README.md).
 
 ## What you can do
 

@@ -69,4 +69,4 @@ Always pair a target with its runtime. Don't use `-SkipBuild`: each runtime need
 - **.NET:** the packages are self-contained and compiled ahead of time, so opening the first document doesn't wait. The SDK comes from `global.json`; another SDK version can produce different bytes.
 - **Text recognition:** Windows packages include Tesseract, which [`Build-StudioTesseract.ps1`](Tesseract/Build-StudioTesseract.ps1) builds from sources pinned by one vcpkg commit. To update it, change that commit, rebuild, and check recognition on both processors. `tesseract/licenses` and `tesseract/runtime.json` in the package list every linked library. The Debian package depends on `tesseract-ocr`, and the Linux archives use an installed Tesseract.
 
-The [Studio roadmap](../../Docs/Roadmap/studio.md#installing-and-updating) lists the open work, such as Flatpak, RPM and the App Store.
+The [Studio roadmap](../../Docs/Roadmap/studio.md#installing-and-updating) lists the open work, such as Flatpak and RPM.
