@@ -4,5 +4,5 @@
     "OfficeIMO.Excel.Pdf"
   ],
   "description": "Excel to PDF places text closer to Excel's own pages: cells of a row share a baseline, justified and distributed cells spread their lines over the height of the cell, indents have Excel's width, and headers and footers stand where Excel prints them. Pivot tables saved without cells keep their compact, outline or tabular form, show their page fields, and have the fills, text colors and lines of their built-in pivot style.",
-  "pr": 0
+  "pr": 5347
 }
