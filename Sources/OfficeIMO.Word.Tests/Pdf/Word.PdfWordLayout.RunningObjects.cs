@@ -104,13 +104,31 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.InRange(before.X, right ? 168D : 106D, right ? 183D : 121D);
     }
 
-    // A group that floats in a header cell with turned text is not drawn, so its text is reported.
-    [Fact]
-    public void SaveAsPdf_HeaderGroupThatIsNotDrawnInItsCellIsReported() {
-        string group = Paragraph("LEAD", 240, Anchored(InlineGroup(100D, "<w:r><w:t>GROUPED</w:t></w:r>")));
-        using WordDocument document = Load(Paragraph("BODY", 240),
-            header: Table(300D, Row(Cell(300D, group, "<w:textDirection w:val=\"btLr\"/>"), 100D)) + "<w:p/>");
-        Assert.Contains(document.ConvertToPdfWithEvidence().Warnings, warning => warning.Code == "native-mixed-text-box-layout-approximated");
+    // A group in a table cell is drawn or reported once: one that only the older markup holds, one that is turned as a whole, in
+    // the line or floating, and one that floats in a cell with turned text are not drawn.
+    [Theory]
+    [InlineData("vml", "", true)]
+    [InlineData("vml", "", false)]
+    [InlineData("line", " rot=\"5400000\"", true)]
+    [InlineData("line", " rot=\"5400000\"", false)]
+    [InlineData("floating", " rot=\"5400000\"", true)]
+    [InlineData("turned cell", "", true)]
+    [InlineData("turned cell", "", false)]
+    [InlineData("line", "", true)]
+    [InlineData("floating", "", true)]
+    public void SaveAsPdf_GroupInACellIsDrawnOrReported(string place, string transform, bool header) {
+        const string content = "<w:r><w:t>GROUPED</w:t></w:r>";
+        string group = InlineGroup(100D, content).Replace("<wpg:grpSpPr><a:xfrm>", "<wpg:grpSpPr><a:xfrm" + transform + ">");
+        if (place == "vml") group = "<w:pict><v:group xmlns:v=\"urn:schemas-microsoft-com:vml\" style=\"width:100pt;height:50pt\" coordsize=\"1000,500\"><v:rect style=\"position:absolute;width:1000;height:500\">" +
+            "<v:textbox><w:txbxContent><w:p>" + content + "</w:p></w:txbxContent></v:textbox></v:rect></v:group></w:pict>";
+        else if (place != "line") group = Anchored(group);
+        string table = Table(300D, Row(Cell(300D, Paragraph("LEAD", 240, group), place == "turned cell" ? "<w:textDirection w:val=\"btLr\"/>" : null), 100D)) + "<w:p/>";
+        using WordDocument document = Load(Paragraph("BODY", 240) + (header ? null : table), header: header ? table : null);
+        var result = document.ConvertToPdfWithEvidence();
+        using PdfPigDocument pdf = PdfPigDocument.Open(result.ToBytes());
+        bool drawn = pdf.GetPage(1).GetWords().Any(word => word.Text == "GROUPED");
+        Assert.Equal(place != "vml" && place != "turned cell" && transform.Length == 0, drawn);
+        Assert.Equal(drawn ? 0 : 1, result.Warnings.Count(warning => warning.Code is "native-shape-group-unsupported" or "native-mixed-text-box-layout-approximated"));
     }
 
     // The footnote of a later line has no room below the header's picture, so that page is laid out again over it. The
