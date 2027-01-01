@@ -181,6 +181,8 @@ internal static partial class PdfDocumentSemanticEnricher {
     /// <summary>The notes at the foot of a page or of one of its columns.</summary>
     private sealed class PageNoteBlock {
         internal List<PageNote> Notes { get; } = new();
+        /// <summary>The marks in the text that these notes belong to.</summary>
+        internal HashSet<NoteReference> References { get; } = new();
         internal double Size;
         internal int PageNumber;
         internal NoteLine? Separator;
@@ -197,6 +199,7 @@ internal static partial class PdfDocumentSemanticEnricher {
         // Top to bottom.
         private NoteLine[] _lines;
         private readonly Dictionary<string, List<NoteReference>> _references = new(StringComparer.Ordinal);
+        private readonly HashSet<NoteReference> _claimed = new();
 
         internal NotePage(List<PdfUnderstandingSemanticElement> elements, IReadOnlyList<PdfUnderstandingTableCandidate> tables, double documentTextSize, PdfUnderstandingWorkBudget budget) {
             _budget = budget;
@@ -239,6 +242,7 @@ internal static partial class PdfDocumentSemanticEnricher {
                     if (TryReadBlock(start, previous, last) is not { } block) continue;
                     blocks.Add(block);
                     last = block;
+                    _claimed.UnionWith(block.References);
                     foreach (NoteLine line in block.Notes.SelectMany(static note => note.Lines)) taken.Add(line);
                 }
             }
@@ -386,7 +390,7 @@ internal static partial class PdfDocumentSemanticEnricher {
                 NoteReference? reference = null;
                 bool isStart = ReferenceEquals(line, start);
                 if (!isStart && line.Lead is { } mark && (mark.IsSetLike(lead) || FindReference(mark, start) is not null)) {
-                    reference = FindReference(mark, start);
+                    reference = FindReference(mark, start, block);
                     // Notes start with raised marks here, so the item this began with is part of a list above them.
                     if (mark.IsRaised && !lead.IsRaised && !mark.IsSymbol && !lead.IsSymbol) return null;
                     // An item of a list inside a note.
@@ -402,7 +406,9 @@ internal static partial class PdfDocumentSemanticEnricher {
                     reference = FindReference(lead, start);
                 }
                 if (isStart) {
-                    note = new PageNote(line.Lead) { Reference = reference?.Runs };
+                    // A mark that comes again, as an asterisk does in every column, belongs to one note.
+                    note = new PageNote(line.Lead) { Reference = reference is null || _claimed.Contains(reference) || block.References.Contains(reference) ? null : reference.Runs };
+                    if (reference is not null) block.References.Add(reference);
                     block.Notes.Add(note);
                     starts++;
                     if (reference is not null) known++;
@@ -420,17 +426,21 @@ internal static partial class PdfDocumentSemanticEnricher {
             static double Edge(NoteLine line) => ReadsRightToLeft(line.Text) ? (line.MarkLine ?? line).Right : (line.MarkLine ?? line).Left;
         }
 
-        private NoteReference? FindReference(NoteMark mark, NoteLine start) {
+        private NoteReference? FindReference(NoteMark mark, NoteLine start, PageNoteBlock? block = null) {
             if (!_references.TryGetValue(mark.Value, out List<NoteReference>? references)) return null;
-            NoteReference? unlinked = null;
+            NoteReference? best = null;
+            int bestRank = -1;
             foreach (NoteReference reference in references) {
                 _budget.Consume();
                 NoteLine line = reference.Line;
                 if (line.IsTable && !IsRunningText(line) || line.Y <= start.Y || start.Size > line.Size * MaximumNoteSizeRatio || !ReadsAsText(line)) continue;
-                if (reference.Runs is not null) return reference;
-                unlinked ??= reference;
+                // The same mark can refer to another note in every column.
+                int rank = (_claimed.Contains(reference) || block?.References.Contains(reference) == true ? 0 : 4) + (line.Left < start.Right && line.Right > start.Left ? 2 : 0) + (reference.Runs is null ? 0 : 1);
+                if (rank <= bestRank) continue;
+                best = reference;
+                bestRank = rank;
             }
-            return unlinked;
+            return best;
         }
 
         // Cells of a table that was not recognized, and values of a chart, are no text a note belongs to.

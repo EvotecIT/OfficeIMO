@@ -103,6 +103,59 @@ public sealed class PdfPageNoteTests {
     }
 
     [Fact]
+    public void TheSameMarkInTwoColumnsBelongsToTheNoteOfItsColumn() {
+        static string Column(double x, string side) =>
+            Lines(x, 700, 10, 12, Enumerable.Repeat("The text of this column runs down the page", 40).Append("and the " + side + " column refers to it.^*").ToArray())
+            + Lines(x, 100, 7, 9, "^*The " + side + " column has a note", "and has a second line of its own.");
+        using PdfDocument document = Load(Column(50, "left") + Column(320, "right"));
+
+        string markdown = document.ExtractMarkdown().Replace("\r\n", "\n");
+
+        foreach (string side in new[] { "left", "right" }) {
+            string label = Regex.Match(markdown, @"\[\^([^\]]+)\]: The " + side).Groups[1].Value;
+            Assert.NotEmpty(label);
+            Assert.Contains("and the " + side + " column refers to it.[^" + label + "]", markdown, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public void TaggedNotesWithoutPrintedMarksStaySeparateInWord() {
+        string content = Tagged(0, Lines(50, 700, 11, 14, "The costs of the first year were reported late^1 by most offices."), 1)
+            + Tagged(3, Lines(50, 660, 11, 14, "The offices sent their figures again^2 in the spring of the next year."), 4)
+            + Tagged(2, Lines(50, 100, 8, 10, "see the annual report for the figures of all of the offices that took part"))
+            + Tagged(5, Lines(50, 90, 8, 10, "first published in the spring"));
+        using PdfDocument document = LoadTagged(new[] { content }, new Tag("P", 0, 0), new Tag("Reference", 0, 1), new Tag("Note", 0, 2),
+            new Tag("P", 0, 3), new Tag("Reference", 0, 4), new Tag("Note", 0, 5));
+
+        using OfficeIMO.Word.WordDocument converted = document.ToWord();
+        using WordprocessingDocument word = WordprocessingDocument.Open(new MemoryStream(converted.ToBytes()), false);
+
+        Assert.Equal(new[] { "see the annual report for the figures of all of the offices that took part", "first published in the spring" },
+            word.MainDocumentPart!.FootnotesPart!.Footnotes!.Elements<Footnote>()
+                .Where(static note => note.Type == null || note.Type.Value == FootnoteEndnoteValues.Normal).Select(static note => note.InnerText.Trim()));
+    }
+
+    [Fact]
+    public void NotesCountTowardsTheElementsOfAPage() {
+        PdfReadDocument document = PdfReadDocument.Open(ToPdf(RunsOver));
+        using PdfDocument source = Load(RunsOver);
+        PdfUnderstandingPageResult read = source.Read().Pages[0].Analysis;
+        // A stage of the caller can return the whole page as one region.
+        var region = new PdfUnderstandingRegion(read.Lines.ToArray());
+        var page = new PdfUnderstandingPageResult(1, read.DecodedRuns, read.Words, read.Lines, new[] { region }, new[] { region },
+            Array.Empty<PdfReadingOrderEvidence>(), new[] { new PdfUnderstandingSemanticElement(region, PdfUnderstandingSemanticKind.Paragraph, 0.8D) },
+            Array.Empty<PdfUnderstandingStageTrace>());
+        Assert.Equal(3, Enrich(3));
+
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => Enrich(2));
+
+        Assert.Equal(nameof(PdfUnderstandingPipelineOptions.MaxRegionsPerPage), exception.LimitName);
+
+        int Enrich(int maximum) => PdfDocumentSemanticEnricher.Enrich(document, new[] { 1 }, new[] { page }, new PdfTextLayoutOptions(), maximum, 1_000_000,
+            true, CancellationToken.None)[0].Elements.Count;
+    }
+
+    [Fact]
     public void NotesTheTagsLinkAreFootnotesAndLetTheTextAboveThemRunOn() {
         string first = Tagged(0, Lines(50, 140, 11, 14, "The next paragraph says how the figures were checked^1 and which of the",
                 "offices took part, before the text goes on to say that the members who"), 1)

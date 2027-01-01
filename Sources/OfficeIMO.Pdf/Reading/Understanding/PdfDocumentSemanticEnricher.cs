@@ -66,9 +66,9 @@ internal static partial class PdfDocumentSemanticEnricher {
         ApplyTaggedTableHeaderEvidence(document, pageNumbers, tableCandidates, taggedRoles, workBudget);
         ApplyTaggedImageEvidence(document, pageNumbers, imageRegions, taggedRoles, workBudget);
         ApplyTaggedFigureCaptionEvidence(document, pageNumbers, imageRegions, elements, taggedFigureCaptions, workBudget);
-        EnsureElementLimits(elements, maxElementsPerPage);
         List<PdfTaggedNoteSource>?[] pageNotes = ApplyPageNoteEvidence(
             document, pageNumbers, pages, elements, tableCandidates, taggedNotes, taggedRoles, workBudget);
+        EnsureElementLimits(elements, maxElementsPerPage);
         ApplyHeadingFontTierEvidence(elements, workBudget);
 
         IReadOnlyList<PdfContentsEntrySource>[] contentsEntries = BuildContentsSources(

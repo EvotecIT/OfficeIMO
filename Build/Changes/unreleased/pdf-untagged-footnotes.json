@@ -7,5 +7,5 @@
     "OfficeIMO.Html.Pdf",
     "OfficeIMO.Reader.Pdf"
   ],
-  "description": "Footnotes are read from PDF files without structure tags, and next to tagged notes where the tags leave some out. All of them fill `PdfLogicalPage.Footnotes`, become footnotes in Markdown and Word, are marked as notes in HTML, and no longer interrupt a paragraph that continues on the next page."
+  "description": "Footnotes are read from PDF files without structure tags, and next to tagged notes where the tags leave some out. All of them fill `PdfLogicalPage.Footnotes`, become footnotes in Markdown and Word where their mark is found in the text, are marked as notes in HTML, and no longer interrupt a paragraph that continues on the next page."
 }
