@@ -5,7 +5,7 @@ namespace OfficeIMO.Html;
 internal sealed partial class HtmlRenderLayoutEngine {
     /// <summary>
     /// Divides the items of a region at the pages they reach. Returns the new place of each row and the divided items,
-    /// or nothing when the region starts on the next page or its pages differ.
+    /// or nothing when the region starts on the next page. The items keep their width on pages of another width.
     /// </summary>
     private DividedParallelRegion? DivideParallelItems(IElement element) {
         if (!_parallelRegionContexts.TryGetValue(element, out ParallelRegionContext? context)
@@ -14,11 +14,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IReadOnlyList<ParallelRow> rows = region.Rows;
         ILookup<int, int> startingItems = Enumerable.Range(0, region.Items.Count).ToLookup(index => region.Items[index].Row);
         ILookup<int, int> endingItems = Enumerable.Range(0, region.Items.Count).ToLookup(index => region.Items[index].EndRow - 1);
+        // The subgrids that span each row and start above it.
+        ILookup<int, int> sharedItems = Enumerable.Range(0, region.Items.Count).Where(index => IsRowSubgrid(region.Items[index].Element))
+            .SelectMany(index => Enumerable.Range(region.Items[index].Row + 1, region.Items[index].EndRow - region.Items[index].Row - 1).Select(row => (row, index)))
+            .ToLookup(entry => entry.row, entry => entry.index);
         HtmlPageBreakTarget[] breaks = ResolveParallelRowBreaks(region);
         var starts = new double[rows.Count];
         var ends = new double[rows.Count];
         var divided = new DividedParallelItem[region.Items.Count];
         double previousEnd = 0D;
+        ForgetSubgridRowExtras(region);
+        bool shrinks = false;
         for (int row = 0; row < rows.Count; row++) {
             CheckCancellation();
             ChargeLayoutOperation("parallel row page planning");
@@ -28,7 +34,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
             } else if (row > 0 && region.DropsGapsAtPageTop && pages.At(start).Index > pages.At(previousEnd, endsHere: true).Index) {
                 start = pages.At(start).Start;
             }
-            if (!pages.IsValid) return Reject();
             ParallelPage page = pages.At(start);
             bool canMove = row > 0 ? start > page.Start + 0.0001D : context.CanMove;
             if (canMove && !CanStartParallelRow(region, row, startingItems[row], start, page, breaks[row + 1])) {
@@ -39,28 +44,49 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 }
                 start = pages.After(start, HtmlPageBreakTarget.Page).Start;
             }
+            if (sharedItems[row].Any()) {
+                AlignSharedRows(start);
+                // When a subgrid starts the row on the next page, the row starts there in all of them.
+                double lowest = sharedItems[row].Max(index => SharedRowPlace(region, region.Items[index], divided[index], row) ?? start);
+                if (lowest > start + 0.01D) AlignSharedRows(start = lowest);
+            }
             starts[row] = start;
+
+            void AlignSharedRows(double place) {
+                foreach (int index in sharedItems[row]) divided[index] = AlignSharedRow(region, region.Items[index], divided[index], row, place, pages);
+            }
+
             foreach (int index in startingItems[row]) {
                 if (DivideParallelItem(region.Items[index], start + region.Items[index].Offset, pages) is not { } item) return Reject();
                 divided[index] = item;
             }
-            double end = start + rows[row].Size;
+            // Columns that are filled one after the other were one long column before the pages divided them.
+            // Grid rows keep that height, as in browsers, but flex lines end with their items.
+            bool isShorter = _layoutStyles[element].Display is "flex" or "inline-flex" && !rows[row].IsFixed && !_layoutStyles[element].MinHeight.HasValue && endingItems[row].Any()
+                && endingItems[row].All(index => region.Items[index].Row == row)
+                && endingItems[row].Any(index => HoldsSequentialColumns(region.Items[index].Element));
+            shrinks |= isShorter;
+            double end = isShorter ? start : start + rows[row].Size;
             if (!rows[row].IsFixed) {
                 foreach (int index in endingItems[row]) end = Math.Max(end, divided[index].Start + divided[index].Height);
+            }
+            if (row + 1 < rows.Count) {
+                double gap = rows[row + 1].Start - rows[row].Start - rows[row].Size;
+                foreach (int index in sharedItems[row + 1])
+                    if (EarliestSharedRowPlace(region, region.Items[index], divided[index], row + 1) is { } place) end = Math.Max(end, place - gap);
             }
             foreach (int index in endingItems[row]) {
                 if (FillParallelRow(region.Items[index], divided[index], end, pages) is { } filled) divided[index] = filled;
             }
             ends[row] = previousEnd = end;
         }
+        ForgetSubgridRowExtras(region);
         foreach (DividedParallelItem item in divided) item.ReportLosses(this);
         double extent = Math.Max(previousEnd, divided.Max(item => item.Start + item.Block.PagedPaintExtent));
-        return new DividedParallelRegion(starts, ends, divided.Select(item => item.Block).ToArray(), pages.EndsBefore(extent), breaks[0], breaks[rows.Count]);
+        return new DividedParallelRegion(starts, ends, divided.Select(item => item.Block).ToArray(), pages.EndsBefore(extent), breaks[0], breaks[rows.Count]) { Shrinks = shrinks };
 
         DividedParallelRegion? Reject() {
-            if (!pages.IsValid) _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.PagePseudoGeometryPending,
-                "Flex and grid items keep their common page breaks, because the pages after them have another width.",
-                OfficeDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(element));
+            ForgetSubgridRowExtras(region);
             // Regions inside were divided for places that no longer apply.
             ForgetColumnSiblings();
             ForgetNestedParallelRegions(element);
@@ -131,6 +157,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (item.Block.AvoidBreakInside && item.Block.Height <= page.Height + 0.0001D) return false;
         if (PlanPagedFragment(item.Block, 0D, available, page.Height, canForceFragment: false, startsPage: false) is { } fragment
             && fragment.End > 0.0001D) return true;
+        // Columns are filled again for the page.
+        if (item.Element != null && PagedColumnsInside(item.Element).Any(columns => IsOpenColumnRegion(columns)
+            && _pagedColumnRegions[columns].FirstColumnContentExtent is { } extent && TryResolveParallelContentStart(columns, item.Element, out double top)
+            && top - LeadingEdges(columns) + extent <= available + 0.0001D)) return true;
         // The rows of a region inside the item have no common place for a break, but their items can have their own.
         return item.Element != null && _parallelRegionsInside.TryGetValue(item.Element, out List<IElement>? inside)
             && inside.Any(nested => IsOpenParallelRegion(nested) && TryResolveParallelContentStart(nested, item.Element, out double top)
@@ -142,7 +172,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private DividedParallelItem? DivideParallelItem(ParallelItem item, double start, ParallelPages pages) {
         ParallelPage page = pages.At(start);
         // An item that its page holds completely stays as it is.
-        if (item.Block.Height <= page.End - start + 0.0001D && !HasInteriorPageBreak(item.Block))
+        if (item.Block.Height <= page.End - start + 0.0001D && !HasInteriorPageBreak(item.Block)
+            // The page breaks between boxes in columns show only when the pages divide them.
+            && !PagedColumnsInside(item.Element).Any(columns => _columnPageBreakRegions.Contains(columns) && IsOpenColumnRegion(columns))
+            && !(item.Element != null && _subgridRowExtras.ContainsKey(item.Element)))
             return new DividedParallelItem(start, item.Height, ParallelItemBlock(item.Block, item.Block.Visuals, item.Height, item.Block.Height, item.Block.RunningStringAssignments)) { Pages = new[] { (page, 0) } };
         HtmlRenderBoxStyle style = NaturalParallelStyle(item);
         DividedParallelItem? divided = DivideParallelItem(item, style, start, pages, null);
@@ -166,17 +199,19 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private static bool HasFixedParallelHeight(HtmlRenderBoxStyle style) => !style.AutoHeightLayoutStretch
         && (style.ExplicitHeight.HasValue || style.MaxHeight.HasValue || style.MinHeight.HasValue || style.AspectRatio.HasValue);
 
-    private static HtmlRenderBoxStyle WithParallelHeight(HtmlRenderBoxStyle style, double outerHeight, bool holdsContent) {
+    private HtmlRenderBoxStyle WithParallelHeight(HtmlRenderBoxStyle style, double outerHeight, bool holdsContent) {
         style = style.Clone();
         style.ExplicitHeight = Math.Max(0.01D, outerHeight - style.MarginTop - style.MarginBottom - (style.BorderBox ? 0D : style.VerticalInsets));
         style.MinHeight = style.MaxHeight = style.AspectRatio = null;
         style.AutoHeightLayoutStretch = holdsContent;
+        if (holdsContent && HasMultiColumnLayout(style)) style.IntrinsicColumnHeightAllocation = true;
         return style;
     }
 
     /// <summary>Repeated headers and footers make a row taller. Stretched items follow, so that their backgrounds reach its end.</summary>
     private DividedParallelItem? FillParallelRow(ParallelItem item, DividedParallelItem divided, double end, ParallelPages pages) {
-        if (end - divided.Start - divided.Height <= 0.0001D || !item.Style.AutoHeightLayoutStretch || !item.Style.ExplicitHeight.HasValue
+        // The boxes in a subgrid are stretched here, once the places of its rows are known.
+        if (end - divided.Start - divided.Height <= 0.0001D && !(divided.Source != null && IsRowSubgrid(item.Element)) || !item.Style.AutoHeightLayoutStretch || !item.Style.ExplicitHeight.HasValue
             // More height would move the rows of a table that is the item itself.
             || item.Style.Display is "table" or "inline-table") return null;
         DividedParallelItem? natural = divided.Source != null ? divided : DivideParallelItem(item, NaturalParallelStyle(item), divided.Start, pages, null);
@@ -199,11 +234,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private double[] NestedParallelPlaces(ParallelItem item) =>
-        item.Element == null || !_parallelRegionsInside.TryGetValue(item.Element, out List<IElement>? inside) ? Array.Empty<double>()
-            : inside.Where(nested => _projectedParallelRegions.ContainsKey(nested))
+        item.Element == null ? Array.Empty<double>()
+            : (_parallelRegionsInside.TryGetValue(item.Element, out List<IElement>? inside) ? inside.Where(_projectedParallelRegions.ContainsKey) : Array.Empty<IElement>())
+                .Concat(PagedColumnsInside(item.Element).Where(_pagedColumnContexts.ContainsKey))
                 .Select(nested => TryResolveParallelContentStart(nested, item.Element, out double top) ? top : 0D).ToArray();
 
     private void ForgetNestedParallelRegions(IElement element) {
+        ReopenColumnRegions(element);
         if (!_parallelRegionsInside.TryGetValue(element, out List<IElement>? inside)) return;
         foreach (IElement nested in inside) {
             if (ReferenceEquals(nested, element)) continue;
@@ -228,8 +265,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private DividedParallelItem? DivideParallelItem(ParallelItem item, HtmlRenderBoxStyle style, double start, ParallelPages pages, DividedParallelItem? natural) {
         var floats = item.Element != null && ContainsFloatingDescendant(item.Element, item.Block.Width, style, 1);
         ParallelPage page = pages.At(start);
-        HtmlRenderFlowBlock Layout() => item.Layout(style, floats
-            ? new PagedFloatBoundary(page.End - start, pages.After(page.Start + 0.001D, HtmlPageBreakTarget.Page).Height) : null);
+        HtmlRenderFlowBlock Layout() {
+            IElement? outer = _naturalSubgrid;
+            // The shared rows of a subgrid would hold empty room below their content, which a table would repeat with its footer.
+            _naturalSubgrid = style.ExplicitHeight.HasValue || !IsRowSubgrid(item.Element) ? null : item.Element;
+            try {
+                return item.Layout(style, floats
+                    ? new PagedFloatBoundary(page.End - start, pages.After(page.Start + 0.001D, HtmlPageBreakTarget.Page).Height) : null);
+            } finally {
+                _naturalSubgrid = outer;
+            }
+        }
         HtmlRenderFlowBlock laidOut = Layout();
         HtmlRenderFlowBlock block = Prepare(laidOut);
         // Pages can divide the empty end of an item anywhere.
@@ -243,6 +289,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
             contentEnd = ParallelContentEnd(known);
             // Footers keep their natural height instead of taking the empty end with them to every page.
             block = QualifySharedTableRepetition(block.WithTrailingGroups(known.TrailingGroups));
+            // Stretched boxes hide the empty ends of shared rows, but the pages still end there.
+            if (IsRowSubgrid(item.Element) && natural.SourceBreaks.Count > 0)
+                block = block.WithVisuals(block.Visuals, block.Height, continuationGroups: known.ContinuationGroups, breakOffsets: block.BreakOffsets.Concat(natural.SourceBreaks).Distinct().OrderBy(cut => cut).ToArray());
         }
         var visuals = new List<HtmlRenderVisual>();
         var parts = new List<(ParallelPage Page, int First)> { (page, 0) };
@@ -256,7 +305,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
         while (offset < block.Height - 0.0001D) {
             CheckCancellation();
             ChargeLayoutOperation("parallel item page fragment");
-            if (!pages.IsValid) return null;
             double available = page.End - y;
             bool atTop = y <= page.Start + 0.0001D;
             HtmlPageBreakTarget next = HtmlPageBreakTarget.Page;
@@ -369,8 +417,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// <summary>Divides a region inside an item for the page that the item has reached, and lays out the item again.</summary>
     private HtmlRenderFlowBlock? TryDivideNestedRegion(ParallelItem item, HtmlRenderFlowBlock block, double offset, double y, ParallelPage page,
         Func<HtmlRenderFlowBlock> layout) {
-        if (item.Element == null || !_parallelRegionsInside.TryGetValue(item.Element, out List<IElement>? inside)
-            || _parallelRelayoutOwner == null || HasTooManyParallelLayouts(_parallelRelayoutOwner)) return null;
+        if (item.Element == null || _parallelRelayoutOwner == null || HasTooManyParallelLayouts(_parallelRelayoutOwner)) return null;
+        double available = page.End - y;
+        IElement? columns = FindItemColumns(item.Element, block, offset, available, out double columnsStart);
+        IReadOnlyList<IElement> inside = _parallelRegionsInside.TryGetValue(item.Element, out List<IElement>? nestedRegions) ? nestedRegions : Array.Empty<IElement>();
         var regions = new List<(double Start, IElement Element)>();
         foreach (IElement nested in inside) {
             ChargeLayoutOperation("nested parallel region positions");
@@ -378,7 +428,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 && TryResolveParallelContentStart(nested, item.Element, out double top)) regions.Add((top, nested));
         }
         regions = regions.OrderBy(region => region.Start).ThenBy(region => ElementDepth(region.Element)).ToList();
-        if (!TryFindParallelRegion(regions, block, offset, page.End - y, page.Number, page.Height, out IElement? target, out double contentStart)) return null;
+        bool hasRegion = TryFindParallelRegion(regions, block, offset, available, page.Number, page.Height, out IElement? target, out double contentStart);
+        if (columns != null && (!hasRegion || columnsStart < contentStart)) return DivideItemColumns(columns, y + columnsStart - offset, page, layout);
+        if (!hasRegion) return null;
         double start = y + contentStart - offset;
         return DivideParallelRegion(target!, new ParallelRegionContext(page.End - start, page.Number, page.Geometry, page.Name,
             CanMove: start - LeadingEdges(target!) > page.Start + 0.0001D), layout);
@@ -406,9 +458,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
             double height = context.ColumnHeights?.Invoke(0) ?? engine.ResolvePageBodyContentHeight(context.PageNumber, context.Geometry);
             _pages.Add(new ParallelPage(0, context.PageNumber, context.Remaining - height, context.Remaining, height, context.Geometry, context.PageName));
         }
-
-        /// <summary>Whether all pages so far have the width for which the items are laid out.</summary>
-        internal bool IsValid { get; private set; } = true;
 
         internal ParallelPage At(double offset, bool endsHere = false) {
             double reached = endsHere ? offset - 0.0002D : offset + 0.0001D;
@@ -447,7 +496,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
             _engine.ChargeLayoutOperation("parallel region pages");
             string? name = _context.PageNames != null ? _context.PageNames(number) : _context.PageName;
             HtmlCssPageGeometry geometry = _engine._pageRules.ResolveGeometry(number, name, _engine._options);
-            IsValid &= _context.PageNames != null || _engine.SameParallelPages(_context.Geometry, geometry);
             double height = _context.ColumnHeights?.Invoke(last.Index + 1) ?? _engine.ResolvePageBodyContentHeight(number, geometry);
             _pages.Add(new ParallelPage(last.Index + 1, number, last.End, last.End + height, height, geometry, name));
         }
@@ -457,6 +505,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private sealed record DividedParallelRegion(double[] RowStarts, double[] RowEnds, IReadOnlyList<HtmlRenderFlowBlock> Items,
         IReadOnlyList<double> PageEnds, HtmlPageBreakTarget BreakBefore, HtmlPageBreakTarget BreakAfter) {
+        /// <summary>Whether the rows can end above the end of the unbroken ones.</summary>
+        internal bool Shrinks { get; init; }
+
         /// <summary>Breaks inside the items have their pages already. The ones around the first and the last row remain.</summary>
         internal IReadOnlyList<HtmlRenderForcedBreak> ForcedBreaks(double contentY) {
             var breaks = new List<HtmlRenderForcedBreak>(2);
@@ -505,6 +556,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
         /// <summary>The place of a position in the unbroken box.</summary>
         internal double PlaceOf(double offset) {
             (double source, double place, _) = Fragments.LastOrDefault(fragment => fragment.Source < offset - 0.0001D);
+            return place + offset - source;
+        }
+
+        /// <summary>The place of a box that starts at a position in the unbroken box, below the end of a page above it.</summary>
+        internal double StartOf(double offset) {
+            if (Fragments.Count == 0) return offset;
+            (double source, double place, _) = Fragments.LastOrDefault(fragment => fragment.Source <= offset + 0.0001D);
             return place + offset - source;
         }
 

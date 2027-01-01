@@ -93,12 +93,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private double ResolveNaturalColumnRunHeight(IReadOnlyList<HtmlRenderFlowBlock> children) {
         ColumnFlowBreaks source = ResolveColumnFlowBreaks(children);
         double start = 0D, height = 0D;
+        ColumnForcedBoundary? previous = null;
         foreach (ColumnForcedBoundary boundary in source.Forced) {
             if (!boundary.Column) continue;
-            height = Math.Max(height, boundary.Offset - start);
+            height = Math.Max(height, boundary.Offset - start + ResolveRepeatedTableHeight(source, previous, boundary));
             start = boundary.Offset;
+            previous = boundary;
         }
-        return Math.Max(height, source.Metrics.Height - start);
+        return Math.Max(height, source.Metrics.Height - start + ResolveRepeatedTableHeight(source, previous, null));
     }
 
     /// <summary>Overlapping keeps form one group; touching groups can still split.</summary>
@@ -155,6 +157,32 @@ internal sealed partial class HtmlRenderLayoutEngine {
         internal HtmlPageBreakTarget PageBreakBefore { get; }
         internal HtmlPageBreakTarget PageBreakAfter { get; }
         internal HtmlRenderFlowBlock Metrics { get; }
+
+        private double[]? _childEnds;
+        /// <summary>The child that holds the content below an offset, or -1 at the end of the content.</summary>
+        internal int ChildAt(double offset, out double local) {
+            if (_childEnds == null) {
+                _childEnds = new double[Children.Count];
+                double end = 0D;
+                for (int child = 0; child < Children.Count; child++) _childEnds[child] = end += Children[child].Height;
+            }
+            int low = 0, high = Children.Count;
+            while (low < high) {
+                int middle = low + (high - low) / 2;
+                if (offset < _childEnds[middle] - 0.0001D) high = middle;
+                else low = middle + 1;
+            }
+            local = low < Children.Count ? offset - _childEnds[low] + Children[low].Height : 0D;
+            return low < Children.Count ? low : -1;
+        }
+
+        private HtmlRenderFlowBlock?[]? _repeatedTables;
+        /// <summary>A child whose tables repeat their header or footer, with the groups that can be repeated.</summary>
+        internal HtmlRenderFlowBlock? RepeatedTables(int index, Func<HtmlRenderFlowBlock, HtmlRenderFlowBlock> qualify) {
+            HtmlRenderFlowBlock child = Children[index];
+            if (child.ContinuationGroups.Count == 0 && child.TrailingGroups.Count == 0) return null;
+            return (_repeatedTables ??= new HtmlRenderFlowBlock?[Children.Count])[index] ??= qualify(child);
+        }
         internal IReadOnlyList<HtmlRenderAvoidBreakRange> ColumnKeeps { get; }
         internal IReadOnlyList<ColumnForcedBoundary> Forced { get; }
     }

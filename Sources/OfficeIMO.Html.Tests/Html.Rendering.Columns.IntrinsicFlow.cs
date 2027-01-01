@@ -70,7 +70,7 @@ public sealed partial class HtmlRenderingTests {
 
     [Theory]
     [InlineData("start", 2)]
-    [InlineData("stretch", 3)]
+    [InlineData("stretch", 2)]
     public void HtmlColumns_RowFlexSeparatesProjectedCrossHeightFromStretchAllocation(string alignment, int afterPage) {
         string body = ColumnIntrinsicFlowBody("display:flex;align-items:" + alignment, aCount: 12,
             itemStyle: "flex:1 1 0;min-width:0");
