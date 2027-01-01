@@ -299,10 +299,11 @@ public sealed class PowerPointChartThreeDTests {
     // Each row of areas is finished before the next nearer one covers it.
     [Fact]
     public void ANearerAreaCoversAFartherOne() {
-        int[] series = OfficeChartDrawingRenderer.Render(Read(49)).Shapes.Select(GetFill).OfType<OfficeColor>().Where(color => IsColoured(color))
-            .Select(color => color.R > color.G && color.R > color.B ? 0 : color.G > color.B ? 1 : 2).ToArray();
+        string[] painted = OfficeChartDrawingRenderer.Render(Read(49)).Shapes.Select(GetFill).OfType<OfficeColor>().Where(color => IsColoured(color))
+            .Select(color => color.R > color.G && color.R > color.B ? "orange" : color.G > color.B ? "green" : "blue").ToArray();
 
-        Assert.Equal(series.Distinct().Count() - 1, series.Zip(series.Skip(1), (one, next) => one != next).Count(changed => changed));
+        // The third series is the farthest one and the first series the nearest.
+        Assert.Equal(new[] { "green", "orange", "blue" }, painted.Where((color, index) => index == 0 || color != painted[index - 1]));
     }
 
     // The title of the series axis keeps its lines, and that of a deleted axis has no part in the format of the others.
