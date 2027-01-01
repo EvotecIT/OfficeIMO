@@ -53,6 +53,82 @@ public sealed partial class PdfTextTableBoundaryTests {
         }, table.Rows);
     }
 
+    [Fact]
+    public void RulesBelowTheRowsLeaveTheNamesAndTheFirstRowInTheTable() {
+        var content = new StringBuilder();
+        foreach (double y in new[] { 656D, 632D, 608D }) Fill(content, 72, y, 468, 0.5);
+        Row(content, 686, "Milestone", "Planned", "Status");
+        Row(content, 662, "Design agreed", "4 September", "Done");
+        Row(content, 638, "First trial", "2 October", "Done");
+        Row(content, 614, "Open to all", "2 November", "On track");
+
+        PdfLogicalTable table = Assert.Single(Assert.Single(Read(content.ToString())).Tables);
+
+        Assert.Equal(new[] {
+            new[] { "Milestone", "Planned", "Status" },
+            new[] { "Design agreed", "4 September", "Done" },
+            new[] { "First trial", "2 October", "Done" },
+            new[] { "Open to all", "2 November", "On track" }
+        }, table.Rows);
+    }
+
+    [Fact]
+    public void FirstRowAboveTheRulesKeepsAllParagraphsOfItsCells() {
+        var content = new StringBuilder();
+        var expected = new List<string[]>();
+        for (int row = 0; row < 3; row++) {
+            double y = 700 - row * 80;
+            Row(content, y, "Year " + row, "Analyst", "");
+            Row(content, y - 16, "", "Harbour Works", "");
+            Row(content, y - 32, "", "Mapped the orders of twelve", "");
+            Row(content, y - 44, "", "clients and their deliveries", "");
+            Fill(content, 72, y - 54, 468, 0.5);
+            expected.Add(new[] { "Year " + row, "Analyst Harbour Works Mapped the orders of twelve clients and their deliveries" });
+        }
+
+        PdfLogicalTable table = Assert.Single(Assert.Single(Read(content.ToString())).Tables);
+
+        Assert.Equal(expected, table.Rows);
+    }
+
+    [Fact]
+    public void FiguresAboveARuledHeaderStayOutsideTheTable() {
+        var content = new StringBuilder();
+        foreach (double y in new[] { 680D, 660D, 600D }) Fill(content, 72, y, 468, 0.5);
+        Row(content, 690, "38.00", "37.00", "1.00");
+        Row(content, 666, "Date", "Task", "Hours");
+        Row(content, 644, "12 October", "Answer questions", "6.50");
+        Row(content, 628, "13 October", "Review the wording", "7.00");
+        Row(content, 612, "14 October", "Phone requests", "7.50");
+
+        PdfLogicalTable table = Assert.Single(Assert.Single(Read(content.ToString())).Tables);
+
+        Assert.Equal(new[] { "Date", "Task", "Hours" }, table.Rows[0]);
+        Assert.Equal(4, table.Rows.Count);
+    }
+
+    [Fact]
+    public void ShortTablesWithTheSameNamesBetweenTheSameRulesAreAllRead() {
+        var content = new StringBuilder();
+        for (int part = 0; part < 3; part++) {
+            double top = 700 - part * 120;
+            foreach (double y in new[] { top, top - 20, top - 60 }) Fill(content, 72, y, 468, 0.5);
+            Row(content, top + 20, "Week " + part, "", "");
+            Row(content, top - 14, "Task", "Owner", "Status");
+            Row(content, top - 34, "Workspace tour", "Facilities", "Ready");
+            Row(content, top - 52, "Role and goals", "Manager", "Planned");
+        }
+
+        IReadOnlyList<PdfLogicalTable> tables = Assert.Single(Read(content.ToString())).Tables;
+
+        Assert.Equal(3, tables.Count);
+        Assert.All(tables, static table => Assert.Equal(new[] {
+            new[] { "Task", "Owner", "Status" },
+            new[] { "Workspace tour", "Facilities", "Ready" },
+            new[] { "Role and goals", "Manager", "Planned" }
+        }, table.Rows));
+    }
+
     [Theory]
     [InlineData("72 700 m 540 700 l S 72 680 m 540 680 l S 72 600 m 540 600 l S\n")]
     [InlineData("72 600 468 100 re S 72 680 m 540 680 l S\n")]
