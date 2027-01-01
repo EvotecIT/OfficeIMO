@@ -14,15 +14,14 @@ public partial class Word {
     [InlineData("control")]
     public void SaveAsPdf_ReferencedFootnoteFlowFallbackReportsApproximationOnce(string context) {
         using WordDocument source = CreateFootnoteDiagnosticDocument();
-        // Columns in the layout of Word 2010 remain outside the qualified page-footnote profile;
-        // exercise the real fallback without treating supported notes as lossy.
-        source.Sections[0].ColumnCount = 2;
-        source.CompatibilitySettings.CompatibilityMode = WordCompatibilityMode.Word2010;
         WordParagraph paragraph = context == "table"
             ? source.AddTable(1, 1, WordTableStyle.TableNormal).Rows[0].Cells[0].Paragraphs[0].Text("BODY")
             : source.AddParagraph("BODY");
         paragraph.AddFootnote("FOOTNOTEALPHA");
         paragraph.AddFootnote("FOOTNOTEBETA");
+        // A field without an end keeps the notes of its section out of the foot of the page.
+        WordPartXml.EditFootnotes(source, notes => notes.Descendants<W.Paragraph>().Last().AppendChild(
+            new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Begin })));
         if (context == "control") {
             WordPartXml.EditBody(source, body => {
                 W.Paragraph target = body.Elements<W.Paragraph>().Single(item => item.InnerText == "BODY");

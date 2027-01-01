@@ -57,12 +57,13 @@ public partial class Word {
     [Theory]
     [InlineData(false, false)]
     [InlineData(true, true)]
-    public void SaveAsPdf_UnresolvedBodyFootnoteDoesNotSuppressLaterOrdinaryZero(bool columnFallback, bool tableCell) {
-        string path = Path.Combine(_directoryWithFiles, $"UnresolvedBeforeOrdinaryZero-{columnFallback}-{tableCell}.docx");
+    public void SaveAsPdf_UnresolvedBodyFootnoteDoesNotSuppressLaterOrdinaryZero(bool flowFallback, bool tableCell) {
+        string path = Path.Combine(_directoryWithFiles, $"UnresolvedBeforeOrdinaryZero-{flowFallback}-{tableCell}.docx");
         using (WordDocument source = CreateOrdinaryZeroNoteDocument(endnote: false, explicitNormal: false)) {
-            if (columnFallback) {
-                source.Sections[0].ColumnCount = 2;
-                source.CompatibilitySettings.CompatibilityMode = WordCompatibilityMode.Word2010;
+            if (flowFallback) {
+                // A field without an end keeps the notes of its section out of the foot of the page.
+                WordPartXml.EditFootnotes(source, notes => notes.Descendants<W.Paragraph>().Last().AppendChild(
+                    new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Begin })));
             }
             if (tableCell) {
                 source.AddTable(1, 1, WordTableStyle.TableNormal);
@@ -100,7 +101,7 @@ public partial class Word {
         Assert.Contains("DANGLINGPREFIXDANGLINGTAIL", visible, StringComparison.Ordinal);
         Assert.Contains(ZeroNotePrefix + "1" + ZeroNoteSuffix, visible, StringComparison.Ordinal);
         AssertZeroNoteInlineReferencePosition(pdf);
-        if (columnFallback) {
+        if (flowFallback) {
             var warning = Assert.Single(result.Warnings, item => item.Code == "native-footnote-placement-approximated");
             Assert.Equal(OfficeConversionLossKind.Approximation, warning.LossKind);
             Assert.True(result.HasLoss);

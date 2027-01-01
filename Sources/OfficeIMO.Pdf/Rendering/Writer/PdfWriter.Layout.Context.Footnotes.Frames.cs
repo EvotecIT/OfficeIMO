@@ -11,8 +11,23 @@ internal static partial class PdfWriter {
         private sealed class FramedFootnotes {
             public FramedFootnotes(FootnoteFrame[] frames) { Frames = frames; }
             public FootnoteFrame[] Frames { get; }
+            /// <summary>Whether the notes ask for these frames themselves, whatever the text does.</summary>
+            public bool AreAuthored { get; init; }
             /// <summary>The page's notes in their order, each from where it starts on this page.</summary>
             public IReadOnlyList<FootnoteCursor> Notes { get; set; } = Array.Empty<FootnoteCursor>();
+        }
+
+        /// <summary>The first note of a page can ask for columns of its own, which then hold all notes of the page.</summary>
+        private void SelectNoteColumns(PdfFootnoteDefinition first) {
+            if (framedFootnotes is { Notes.Count: > 0 } || pageFootnotes.Count > 0) return;
+            int count = first.NoteColumnCount;
+            if (count > 0) {
+                PdfCreateOptions page = activeColumnFlow?.ParentOptions ?? footnotePageOptions ?? currentOpts;
+                double left = page.MarginLeft.ToPoints(), usable = page.PageWidth.ToPoints() - left - page.MarginRight.ToPoints();
+                var (frame, gap) = PdfFootnoteOptions.GetNoteColumns(usable, count);
+                framedFootnotes = new FramedFootnotes(Enumerable.Range(0, count).Select(column => new FootnoteFrame(left + column * (frame + gap), frame)).ToArray()) { AreAuthored = true };
+            // Text columns without notes leave their frames behind, which notes below their own text column do not use.
+            } else if (framedFootnotes?.AreAuthored == true || first.StaysInTextColumn) framedFootnotes = null;
         }
 
         private sealed class FramedFootnotePlan {
