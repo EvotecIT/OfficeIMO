@@ -159,7 +159,7 @@ internal static partial class PdfWriter {
             /// <summary>The first note that the page has no room for, which goes to the next page with its line.</summary>
             public PdfFootnoteDefinition? HeldFootnote { get; set; }
             /// <summary>In a trial, the notes that the text refers to.</summary>
-            public List<PdfFootnoteDefinition>? TrialFootnotes { get; init; }
+            public ColumnFootnotes? TrialFootnotes { get; init; }
             private PdfCreateOptions? trialFrameOptions;
             public PdfCreateOptions TrialFrameOptions => trialFrameOptions ??= FrameOptions.Clone();
             public PdfCreateOptions ParentOptions { get; set; }

@@ -54,8 +54,15 @@ internal static partial class PdfWriter {
             public int NextStart => Flow.NextStart;
         }
 
+        private sealed class FootnoteBlockStart {
+            public FootnoteBlockStart(int unit) { Unit = unit; }
+            public int Unit { get; }
+            /// <summary>The blocks in a flow group, or null for other blocks.</summary>
+            public List<FootnoteBlockStart>? Children { get; set; }
+        }
+
         private sealed class PreparedFootnote {
-            public PreparedFootnote(PdfFootnoteDefinition definition, IReadOnlyList<IPdfBlock> blocks, List<int> blockStarts, List<FootnoteUnit> units,
+            public PreparedFootnote(PdfFootnoteDefinition definition, IReadOnlyList<IPdfBlock> blocks, List<FootnoteBlockStart> blockStarts, List<FootnoteUnit> units,
                 List<FootnoteUnit> separator, List<FootnoteUnit> continuationSeparator,
                 List<FootnoteUnit> continuationNotice, double usableWidth) {
                 Definition = definition; Blocks = blocks; BlockStarts = blockStarts; Units = units; Separator = separator; ContinuationSeparator = continuationSeparator;
@@ -65,8 +72,8 @@ internal static partial class PdfWriter {
             public PdfFootnoteDefinition Definition { get; }
             /// <summary>The note's blocks, or what was left of them where the note went on in another width.</summary>
             public IReadOnlyList<IPdfBlock> Blocks { get; }
-            /// <summary>The first unit of each block.</summary>
-            public List<int> BlockStarts { get; }
+            /// <summary>The first unit of each block, and of each block in a group.</summary>
+            public List<FootnoteBlockStart> BlockStarts { get; }
             public List<FootnoteUnit> Units { get; }
             public List<FootnoteUnit> Separator { get; }
             public List<FootnoteUnit> ContinuationSeparator { get; }

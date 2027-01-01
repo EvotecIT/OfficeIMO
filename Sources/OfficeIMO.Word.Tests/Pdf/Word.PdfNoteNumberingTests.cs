@@ -53,6 +53,41 @@ public sealed class WordPdfNoteNumberingTests {
     }
 
     [Fact]
+    public void AnEarlierSectionKeepsItsNumbersWhileTheNextOneRestarts() {
+        using WordDocument source = WordDocument.Create();
+        source.Sections[0].AddEndnoteProperties(restartNumbering: WordNoteNumberRestart.EachSection, startNumber: 3);
+        WordSection next = source.AddSection();
+        next.AddEndnoteProperties(restartNumbering: WordNoteNumberRestart.EachSection, startNumber: 7);
+        WordNoteLabels first = new WordNoteLabels(source).ForSection(source.Sections[0]);
+        string body = first.Next(endnote: true);
+        WordNoteLabels second = first.ForSection(next);
+
+        // The footer of a section is read after the next section has begun.
+        Assert.Equal(new[] { "iii", "vii", "iv", "viii" }, new[] { body, second.Next(endnote: true), first.Next(endnote: true), second.Next(endnote: true) });
+    }
+
+    // The numbers are those that Word prints for these sections of three notes each.
+    [Theory]
+    [InlineData(true, "1 2 3 4 5 6 16 17 18")]
+    [InlineData(false, "5 6 7 4 5 6 16 17 18")]
+    public void ContinuousNumbersAddTheStartOfTheirSectionToAllEarlierNotes(bool word2013, string expected) {
+        using WordDocument source = WordDocument.Create();
+        source.CompatibilitySettings.CompatibilityMode = word2013 ? WordCompatibilityMode.Word2013 : WordCompatibilityMode.Word2010;
+        foreach ((WordNoteNumberRestart restart, int start) in new[] {
+            (WordNoteNumberRestart.EachPage, 5), (WordNoteNumberRestart.Continuous, 1), (WordNoteNumberRestart.Continuous, 10)
+        }) {
+            WordSection section = start == 5 ? source.Sections[0] : source.AddSection();
+            section.AddFootnoteProperties(restartNumbering: restart, startNumber: start);
+            for (int note = 0; note < 3; note++) section.AddParagraph("REF").AddFootnote("BODY");
+            section.AddParagraph("END");
+        }
+
+        using PdfPigDocument pdf = PdfPigDocument.Open(source.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes());
+        string text = Regex.Replace(string.Concat(pdf.GetPages().Select(page => page.Text)), @"\s+", "");
+        Assert.Equal(expected, string.Join(" ", Regex.Matches(text, @"REF(\d+)(?=REF|END)").Cast<Match>().Select(match => match.Groups[1].Value)));
+    }
+
+    [Fact]
     public void ImportedNoteLabelsRejectExcessiveCumulativeExpansion() {
         using WordDocument source = WordDocument.Create();
         source.Sections[0].AddFootnoteProperties(WordNumberFormat.LowerLetter,

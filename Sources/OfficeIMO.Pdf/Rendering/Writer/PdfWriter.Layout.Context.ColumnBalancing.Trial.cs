@@ -72,7 +72,7 @@ internal static partial class PdfWriter {
         private const int MaximumColumnTrialPasses = 3;
 
         private double? TryLayOutColumns(ColumnBalanceContent content, List<ColumnBalanceUnit>? prefix, ColumnFlowScope scope, PdfCreateOptions frame, double height,
-            PictureAnchorState pictures, out List<(double Left, double Right, double Bottom)> left, double? noteHeight = null, List<PdfFootnoteDefinition>? notes = null) {
+            PictureAnchorState pictures, out List<(double Left, double Right, double Bottom)> left, double? noteHeight = null, ColumnFootnotes? notes = null) {
             left = new List<(double, double, double)>();
             int columns = 1;
             double prefixUsed = 0D;

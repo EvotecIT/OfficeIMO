@@ -5,6 +5,24 @@ internal static partial class PdfWriter {
         /// <summary>In a trial of text columns, the notes that are on pages already.</summary>
         private Dictionary<PdfFootnoteDefinition, int>? earlierFootnotes;
 
+        /// <summary>The notes found while columns are measured or laid out for trial, in the order of their references.</summary>
+        private sealed class ColumnFootnotes : List<PdfFootnoteDefinition> {
+            /// <summary>Notes whose reference moves to the next page only together with that of the note before.</summary>
+            public HashSet<PdfFootnoteDefinition> Joined { get; } = new();
+            /// <summary>Notes of the text that starts the page, after its first. That text has nowhere better to move.</summary>
+            public HashSet<PdfFootnoteDefinition> Starting { get; } = new();
+
+            /// <summary>Adds the notes of texts that each stay whole.</summary>
+            public void Add(IReadOnlyList<IReadOnlyList<PdfFootnoteDefinition>> texts, bool startsPage) {
+                for (int text = 0; text < texts.Count; text++)
+                    for (int index = 0; index < texts[text].Count; index++) {
+                        PdfFootnoteDefinition note = texts[text][index];
+                        if (index > 0 && !Contains(note)) (text == 0 && startsPage ? Starting : Joined).Add(note);
+                        Add(note);
+                    }
+            }
+        }
+
         private bool IsFootnoteScheduled(PdfFootnoteDefinition definition) =>
             scheduledFootnotes.ContainsKey(definition) || earlierFootnotes?.ContainsKey(definition) == true;
 
@@ -64,6 +82,7 @@ internal static partial class PdfWriter {
             FramedFootnotes page = framedFootnotes!;
             ColumnBalanceContent flow = WithoutTransparentWrappers(content);
             List<ColumnBalanceUnit>? prefix = MeasureFootnotePrefix(flow, scope);
+            HashSet<PdfFootnoteDefinition> joined = new(), starting = new();
             List<PdfFootnoteDefinition> found = Find(pageFootnoteHeight);
             if (found.Count == 0) return;
             if (page.Notes.Count == 0) SetPageFootnoteDecorations(PrepareFootnote(found[0]), continued: false);
@@ -91,28 +110,39 @@ internal static partial class PdfWriter {
                         else high = middle;
                     }
                     accepted = PlanFramedFootnotes(notes, page.Frames, low, lastMayContinue: true, fill: true) ?? least;
-                } else if (!ReferenceEquals(found[count], heldBefore)) scope.HeldFootnote = found[count];
+                } else if (!starting.Contains(found[count])) {
+                    // Text that stays whole takes the notes that would fit along to the next page.
+                    int first = count;
+                    while (first > 0 && joined.Contains(found[first])) first--;
+                    if (!ReferenceEquals(found[first], heldBefore)) {
+                        scope.HeldFootnote = found[first];
+                        if (first < count) accepted = first > 0 ? Plan(first) : null;
+                    }
+                }
             }
             if (accepted != null) AcceptFramedFootnotes(accepted);
 
             FootnoteCursor[] Cursors(int added) => page.Notes.Concat(found.Take(added).Select(note => new FootnoteCursor(PrepareFootnote(note), 0))).ToArray();
             FramedFootnotePlan? Plan(int added) => PlanFramedFootnotes(Cursors(added), page.Frames, maximum);
             List<PdfFootnoteDefinition> Find(double noteHeight) {
-                var notes = new List<PdfFootnoteDefinition>();
+                var notes = new ColumnFootnotes();
                 var pictures = new PictureAnchorState(pictureAnchors.Working);
                 foreach (PdfCanvasAnchoredImageItem picture in scope.WrappedPictures) pictures.Working.Remove(GetPictureAnchorKey(picture));
                 TryLayOutColumns(flow, prefix, scope, scope.TrialFrameOptions, scope.Top - scope.ParentOptions.MarginBottom.ToPoints() - noteHeight,
                     pictures, out _, noteHeight, notes);
-                return notes;
+                joined.UnionWith(notes.Joined);
+                starting.UnionWith(notes.Starting);
+                // Measured lines name their notes whether or not an earlier line did.
+                return notes.Where(note => !IsFootnoteScheduled(note)).Distinct().ToList();
             }
         }
 
         /// <summary>A note that the page has no room for ends the page's text before its reference. Others wait for the next page.</summary>
         private bool TryReserveColumnFootnotes(ColumnFlowScope scope, IReadOnlyList<PdfFootnoteDefinition> definitions, bool commit) {
             if (scope.IsTrial) {
-                if (commit) foreach (PdfFootnoteDefinition definition in definitions) {
-                    ScheduleFootnote(definition);
-                    scope.TrialFootnotes?.Add(definition);
+                if (commit) {
+                    foreach (PdfFootnoteDefinition definition in definitions) ScheduleFootnote(definition);
+                    scope.TrialFootnotes?.Add(new[] { definitions }, startsPage: scope.ColumnIndex == 0 && Math.Min(scope.LowestY, y) >= scope.Top - .001D);
                 }
                 return true;
             }
@@ -125,7 +155,7 @@ internal static partial class PdfWriter {
         /// <summary>Remembers what follows an authored break, so that the next page can choose its notes.</summary>
         private void QueueFootnotesAfterBreak(IList<IPdfBlock> blocks, int blockIndex, bool forcePhysicalPage) {
             if (activeColumnFlow is not { IsTrial: false } scope || !HasFootnotesToPlan(scope) ||
-                !forcePhysicalPage && scope.ColumnIndex + 1 < scope.Widths.Length || !HasColumnBalanceSequencePath(blocks, scope)) return;
+                !forcePhysicalPage && !scope.RequiresPhysicalContinuation && scope.ColumnIndex + 1 < scope.Widths.Length || !HasColumnBalanceSequencePath(blocks, scope)) return;
             scope.PendingFootnoteContent = IncludeColumnBalanceAncestors(new ColumnBalanceContent(blocks.Skip(blockIndex + 1).ToArray()), blocks);
         }
 
@@ -152,8 +182,20 @@ internal static partial class PdfWriter {
             return notes.Length == 0 ? null : notes;
         }
 
+
+        private static PdfFootnoteDefinition[]? GetBlockFootnotes(IPdfBlock block) =>
+            PdfFootnoteDefinition.AnyCreated && PdfFootnoteTraversal.References(block).Distinct().ToArray() is { Length: > 0 } notes ? notes : null;
+
+        /// <summary>The notes of a unit and of the units in it, in their order. Text without notes counts too.</summary>
+        private static IEnumerable<PdfFootnoteDefinition[]> GetUnitFootnotes(ColumnBalanceUnit unit) {
+            if (unit.RowFragment is { } fragment) return new[] { fragment.Footnotes.ToArray() };
+            if ((unit.Container?.Units ?? unit.Paragraph?.Units) is { } inner) return inner.SelectMany(GetUnitFootnotes);
+            return unit.NoteGroups ?? new[] { Array.Empty<PdfFootnoteDefinition>() };
+        }
+
         private static PdfFootnoteDefinition[]? GetRowFootnotes(TableBlock table, int first, int last, int columns) {
             if (!PdfFootnoteDefinition.AnyCreated) return null;
+            if (last < first) return null;
             PdfFootnoteDefinition[] notes = Enumerable.Range(first, last - first + 1).SelectMany(row => GetTableCellLayouts(table, row, columns))
                 .SelectMany(cell => cell.Runs.Concat(cell.Paragraphs.SelectMany(paragraph => paragraph.Runs)))
                 .Select(run => run.FootnoteReference).OfType<PdfFootnoteDefinition>().Distinct().ToArray();

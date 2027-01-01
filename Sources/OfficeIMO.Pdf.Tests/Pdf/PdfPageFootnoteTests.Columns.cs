@@ -73,4 +73,118 @@ public partial class PdfPageFootnoteTests {
         Assert.Contains("TableNote", pdf.GetPage(1).Text);
         if (place == "repeated") Assert.Contains("Mark", pdf.GetPage(2).Text);
     }
+
+    [Theory]
+    [InlineData("list", 4)]
+    [InlineData("list", 12)]
+    [InlineData("row", 5)]
+    [InlineData("row", 24)]
+    [InlineData("panels", 4)]
+    [InlineData("kept", 15)]
+    [InlineData("line", 16)]
+    public void TextThatContinuesAcrossColumnPagesKeepsEachNoteOnceWithItsReference(string shape, int linesBefore) {
+        PdfDocument document = PdfDocument.Create(Options());
+        PdfFootnoteDefinition[] notes = Enumerable.Range(0, 6).Select(number =>
+            document.Content.DefineFootnote(body => body.Paragraph($"N{number}n", style: Style()))).ToArray();
+        PdfTextRun Reference(int number) => PdfTextRun.Create($"R{number}r").WithFootnoteReference(notes[number]);
+        PdfTextRun Words(int count) => PdfTextRun.Create(" " + string.Join(" ", Enumerable.Repeat("word", count)) + " ");
+        int expected = shape switch { "list" => 2, "row" => 6, "line" => 3, _ => 4 };
+        document.Content.Columns(column => {
+            for (int line = 0; line < linesBefore; line++) column.Paragraph("Before", style: Style());
+            if (shape == "list") {
+                column.List(new[] { new PdfListItem(new[] { Words(24), Reference(0), Words(24), Reference(0), Words(24), Reference(1) }) });
+            } else if (shape == "row") {
+                PdfTextRun[] runs = Enumerable.Range(0, 6).SelectMany(number => new[] { Words(9), Reference(number) }).ToArray();
+                column.Table(new[] { new[] { new PdfTableCell(runs, paragraphs: null) } }, new PdfTableOptions { Style = FootnoteTableStyle() });
+            } else if (shape == "line") {
+                // Only two of the notes fit below the line, so it moves with all of them.
+                column.Paragraph(paragraph => paragraph.AddRuns(new[] { Reference(0), Reference(1), Reference(2) }), style: Style());
+            } else {
+                column.Panel(outer => {
+                    PdfParagraphStyle joined = Style();
+                    joined.KeepWithNext = true;
+                    outer.Paragraph(paragraph => paragraph.AddRuns(new[] { Words(60), Reference(0) }), style: joined);
+                    outer.Panel(inner => {
+                        foreach (int number in new[] { 1, 2, 3 })
+                            inner.Paragraph(paragraph => paragraph.AddRuns(new[] { Reference(number) }), style: Style());
+                    }, new PdfPanelStyle { KeepTogether = shape == "kept" });
+                }, new PdfPanelStyle { KeepTogether = false });
+            }
+            column.Paragraph("After", style: Style());
+        }, new PdfMultiColumnOptions { ColumnCount = 2, BalanceLastPage = true, BalanceTableRowLines = true });
+
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToBytes());
+        string[] pages = pdf.GetPages().Select(page => page.Text).ToArray();
+        for (int number = 0; number < expected; number++) {
+            int page = Array.FindIndex(pages, text => text.Contains($"R{number}r"));
+            Assert.Equal(new[] { page }, Enumerable.Range(0, pages.Length)
+                .SelectMany(index => Enumerable.Repeat(index, pages[index].Split(new[] { $"N{number}n" }, StringSplitOptions.None).Length - 1)));
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void NoteInAGroupContinuesInNarrowerColumns(bool nested) {
+        PdfDocument document = PdfDocument.Create(Options());
+        string[] words = Enumerable.Range(100, 120).Select(index => "w" + index.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+        void Text(PdfContentBuilder body) {
+            body.Paragraph(string.Join(" ", words.Take(100)), style: Style());
+            body.Paragraph(string.Join(" ", words.Skip(100)), style: Style());
+        }
+        PdfFootnoteDefinition note = document.Content.DefineFootnote(body => {
+            body.Flow(group => { if (nested) group.Flow(Text); else Text(group); });
+            body.Paragraph("LastBlock", style: Style());
+        });
+        document.Content.Paragraph(paragraph => paragraph.AddRuns(new[] { PdfTextRun.Create("Reference").WithFootnoteReference(note) }), style: Style());
+        document.Content.Columns(column => {
+            for (int line = 1; line <= 40; line++) column.Paragraph("Body" + line, style: Style());
+        }, new PdfMultiColumnOptions { ColumnCount = 2, BalanceLastPage = false });
+
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToBytes());
+        string[] printed = pdf.GetPages().SelectMany(page => page.GetWords()).Select(word => word.Text).ToArray();
+        Assert.Equal(words, printed.Where(word => word.Length == 4 && word[0] == 'w').OrderBy(word => word, StringComparer.Ordinal));
+        Assert.Single(printed, "LastBlock");
+        Assert.Contains(pdf.GetPage(2).GetWords(), word => word.Text[0] == 'w');
+    }
+
+    [Fact]
+    public void KeptPositionedTableLeavesNotesThatDoNotFitToTheNextPage() {
+        PdfDocument document = PdfDocument.Create(Options());
+        PdfFootnoteDefinition note = document.Content.DefineFootnote(body => body.Paragraph("TableNote", style: Style()));
+        PdfTableStyle style = FootnoteTableStyle();
+        style.Position = new PdfTablePosition();
+        style.KeepTogether = true;
+        var rows = new List<PdfTableCell[]> { new[] { new PdfTableCell(new[] { PdfTextRun.Create("Mark").WithFootnoteReference(note) }, paragraphs: null) } };
+        for (int row = 1; row <= 9; row++) rows.Add(new[] { new PdfTableCell("Row" + row) });
+        document.Content.Table(rows, new PdfTableOptions { Style = style });
+        document.Content.Paragraph("After", style: Style());
+
+        byte[] bytes = document.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+        using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
+        Assert.Contains("Row9", pdf.GetPage(1).Text);
+        Assert.DoesNotContain("TableNote", pdf.GetPage(1).Text);
+        Assert.Contains("TableNote", pdf.GetPage(2).Text);
+    }
+
+    [Fact]
+    public void TurnedCellPrintsOnlyTheNotesOfTheLinesItShows() {
+        PdfDocument document = PdfDocument.Create(Options());
+        PdfFootnoteDefinition[] notes = new[] { "ShownNote", "HiddenNote" }
+            .Select(text => document.Content.DefineFootnote(body => body.Paragraph(text, style: Style()))).ToArray();
+        PdfTableStyle style = FootnoteTableStyle();
+        style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(20D) };
+        style.FixedRowHeights = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(50D) };
+        PdfTableCellParagraph[] paragraphs = new[] { PdfTextRun.Create("First").WithFootnoteReference(notes[0]), PdfTextRun.Create("Next"),
+            PdfTextRun.Create("Next"), PdfTextRun.Create("Next"), PdfTextRun.Create("Last").WithFootnoteReference(notes[1]) }
+            .Select(run => new PdfTableCellParagraph(new[] { run })).ToArray();
+        document.Content.Table(new[] { new[] { new PdfTableCell(paragraphs.SelectMany(paragraph => paragraph.Runs), paragraphs, textRotation: 90) } },
+            new PdfTableOptions { Style = style });
+
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        string text = string.Concat(pdf.GetPages().Select(page => page.Text));
+        Assert.Contains("ShownNote", text);
+        Assert.DoesNotContain("Last", text);
+        Assert.DoesNotContain("HiddenNote", text);
+    }
 }

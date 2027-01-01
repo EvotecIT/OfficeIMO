@@ -89,7 +89,8 @@ internal static partial class PdfWriter {
                     if (row == firstRow && consumedLines > 0) before = splitBefore;
                     units.Add(new ColumnBalanceUnit(new ColumnBalanceRowFragment(table, style, rows, columns,
                         columnWidths, gap, fragmentRow, startLine, fullFrameHeight, prefix + before,
-                        prefix + (row == firstRow ? before : continuation), splitBefore, suffix)) { Notes = GetRowFootnotes(table, row, end, columns) });
+                        prefix + (row == firstRow ? before : continuation), splitBefore, suffix,
+                        GetRowFootnotes(table, row, fragmentRow - 1, columns), GetRowFootnotes(table, fragmentRow + 1, end, columns))));
                 } else {
                     if (row == firstRow && consumedLines > 0) return null;
                     units.Add(new ColumnBalanceUnit(height + before + after, continuation) { Notes = GetRowFootnotes(table, row, end, columns) });

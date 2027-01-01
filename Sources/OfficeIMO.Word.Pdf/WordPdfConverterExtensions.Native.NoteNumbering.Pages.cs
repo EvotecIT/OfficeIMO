@@ -7,13 +7,17 @@ public static partial class WordPdfConverterExtensions {
         // In document order, without the notes that show a mark of their own.
         private readonly List<(WordSection Section, NativeNoteKey Key, int Token)> numberedFootnotes = new();
         private readonly Dictionary<int, PdfCore.PdfPageNumberText> pageNumbers = new();
+        private readonly HashSet<int> customMarkTokens = new();
         private bool? restartsOnPages;
 
         /// <summary>The number of a footnote that the layout keeps current, or null where the numbers of the document don't depend on its pages.</summary>
         internal PdfCore.PdfPageNumberText? GetPageNumber(int token) {
-            if (!(restartsOnPages ??= RestartsOnPages()) || GetLabel(token).Length == 0) return null;
-            if (!pageNumbers.TryGetValue(token, out PdfCore.PdfPageNumberText? number))
-                pageNumbers.Add(token, number = new PdfCore.PdfPageNumberText(GetLabel(token)));
+            if (!(restartsOnPages ??= RestartsOnPages()) || customMarkTokens.Contains(token)) return null;
+            if (!pageNumbers.TryGetValue(token, out PdfCore.PdfPageNumberText? number)) {
+                // A label that is blank for a start at 0 can get a number on its page.
+                string label = GetLabel(token);
+                pageNumbers.Add(token, number = new PdfCore.PdfPageNumberText(label.Length == 0 ? "1" : label));
+            }
             return number;
         }
 
@@ -38,7 +42,7 @@ public static partial class WordPdfConverterExtensions {
 
         private bool Renumber(Func<NativeNoteKey, int?> getPage, bool keep) {
             bool modern = UsesModernNativeWordLayout(document), unchanged = true;
-            var current = new WordNoteLabels(document);
+            var current = new WordNoteLabels(document) { StartsPagesAtOne = modern };
             WordSection? section = null;
             int? lastPage = null;
             foreach (var note in numberedFootnotes) {
@@ -46,7 +50,7 @@ public static partial class WordPdfConverterExtensions {
                 if (startsSection) current.BeginSection(section = note.Section);
                 int? page = getPage(note.Key);
                 // Before Word 2013 layout, a section that starts within a page starts its numbers again.
-                if (page != null && (page != lastPage || startsSection && !modern)) current.StartFootnotePage(useStart: !modern);
+                if (page != null && (page != lastPage || startsSection && !modern)) current.StartFootnotePage();
                 lastPage = page ?? lastPage;
                 string label = current.Next(endnote: false, chicagoLimit ?? int.MaxValue);
                 if (pageNumbers.TryGetValue(note.Token, out PdfCore.PdfPageNumberText? number) && number.Change(label, keep)) unchanged = false;

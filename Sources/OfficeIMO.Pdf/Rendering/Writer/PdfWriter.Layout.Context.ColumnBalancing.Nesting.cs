@@ -74,7 +74,7 @@ internal static partial class PdfWriter {
                 if (!PdfFlowNestingRules.IsColumnFlowSupported(flow, allowTableOfContents: true)) return null;
                 if (flow.Options.KeepTogether) {
                     double? keptHeight = MeasureWholeBlockHeight(flow, scope.ParentOptions.MarginLeft.ToPoints(), frameWidth, currentOpts.DefaultFontSize.ToPoints());
-                    return keptHeight.HasValue ? new() { new(keptHeight.Value) } : null;
+                    return keptHeight.HasValue ? new() { new(keptHeight.Value) { Notes = GetBlockFootnotes(flow) } } : null;
                 }
                 List<ColumnBalanceUnit>? children = MeasureColumnBalanceContent(remainder ?? new ColumnBalanceContent(flow.StaticBlocks!), scope, frameWidth);
                 return children;
@@ -84,7 +84,7 @@ internal static partial class PdfWriter {
             var frame = ResolveContainerFrame(container, style, scope.ParentOptions.MarginLeft.ToPoints(), frameWidth);
             if (style.KeepTogether) {
                 double? keptHeight = MeasureWholeBlockHeight(container, frame.X, frameWidth, currentOpts.DefaultFontSize.ToPoints());
-                return keptHeight.HasValue ? new() { new(keptHeight.Value) } : null;
+                return keptHeight.HasValue ? new() { new(keptHeight.Value) { Notes = GetBlockFootnotes(container) } } : null;
             }
             double outerInset = columnBalanceInset;
             columnBalanceInset += frame.X + style.LeftPadding - scope.ParentOptions.MarginLeft.ToPoints();
@@ -100,28 +100,28 @@ internal static partial class PdfWriter {
         }
 
         private static bool PackColumnBalanceUnits(IReadOnlyList<ColumnBalanceUnit> units, double height, int columnCount,
-            double continuationPadding, ref int columns, ref double used, Action<double>? finishColumn = null, List<PdfFootnoteDefinition>? notes = null) {
+            double continuationPadding, ref int columns, ref double used, Action<double>? finishColumn = null, ColumnFootnotes? notes = null) {
             foreach (ColumnBalanceUnit unit in units) {
                 if (unit.Container is { } container) {
                     if (!PackColumnBalanceContainer(container, height, columnCount, continuationPadding, ref columns, ref used, finishColumn, notes)) return false;
                 } else if (unit.Paragraph is { } paragraph) {
                     if (!PackColumnBalanceParagraph(paragraph, height, columnCount, continuationPadding, ref columns, ref used, finishColumn, notes)) return false;
                 } else if (unit.RowFragment is { } row) {
-                    if (!PackColumnBalanceRowFragment(row, height, columnCount, ref columns, ref used, continuationPadding, unit.SpacingBefore, finishColumn)) return false;
+                    if (!PackColumnBalanceRowFragment(row, height, columnCount, ref columns, ref used, continuationPadding, unit.SpacingBefore, finishColumn, notes)) return false;
                 } else {
                     double before = used > continuationPadding + .001D ? unit.SpacingBefore : 0D;
                     if (used + before + unit.Height > height + .001D) { finishColumn?.Invoke(used); columns++; used = continuationPadding + unit.ContinuationHeight; before = 0D; }
                     if (columns > columnCount || used + unit.Height > height + .001D) return false;
                     used += before + unit.Height;
                 }
-                if (unit.Notes != null) notes?.AddRange(unit.Notes);
+                if (unit.NoteGroups != null) notes?.Add(unit.NoteGroups, columns == 1 && used - unit.Height <= continuationPadding + .001D);
             }
             return true;
         }
 
         /// <summary>Matches container fragment starts, repeated top padding and bounded bottom padding during column packing.</summary>
         private static bool PackColumnBalanceContainer(ColumnBalanceContainer container, double height, int columnCount,
-            double parentPadding, ref int columns, ref double used, Action<double>? finishColumn = null, List<PdfFootnoteDefinition>? notes = null) {
+            double parentPadding, ref int columns, ref double used, Action<double>? finishColumn = null, ColumnFootnotes? notes = null) {
             PdfPanelStyle style = container.Style;
             double before = container.IsContinuation || used <= parentPadding + .001D ? 0D : style.SpacingBefore.ToPoints();
             if (!container.IsContinuation) {

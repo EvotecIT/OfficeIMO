@@ -15,18 +15,22 @@ internal sealed class WordNoteLabels {
     private readonly OfficeXmlNode settings;
     private sealed class Counter {
         internal long Count;
-        internal int? Start;
     }
 
-    // Continuous numbers count every note of the document, also those of sections that restart. A restart gives the
-    // section or page a counter of its own.
+    // A section always adds its own start number to the notes counted so far. Continuous numbers count every earlier note of
+    // the document, also those of sections that restart. A restart gives the section or page a counter of its own.
     private sealed class Counters {
-        internal readonly Counter All = new();
-        internal Counter Section = new();
+        internal readonly Counter All;
+        internal readonly Counter Section = new();
         internal Counter? Page;
+
+        internal Counters() { All = new Counter(); }
+
+        // A footer keeps the counters of its section while the next section is numbered.
+        internal Counters(Counters previous) { All = previous.All; Page = previous.Page; }
     }
-    private readonly Counters footnotes = new();
-    private readonly Counters endnotes = new();
+    private Counters footnotes = new();
+    private Counters endnotes = new();
     private int footnoteStart = 1;
     private int endnoteStart = 1;
 
@@ -54,8 +58,10 @@ internal sealed class WordNoteLabels {
     internal bool RestartsEndnotesOnPage => endnoteRestart == "eachPage";
 
     /// <summary>The next footnote is the first one of its page.</summary>
-    /// <param name="useStart">Whether the page starts at the start number, as in the layout of Word 2010, and not at 1.</param>
-    internal void StartFootnotePage(bool useStart) => footnotes.Page = new Counter { Start = useStart ? footnoteStart : 1 };
+    internal void StartFootnotePage() => footnotes.Page = new Counter();
+
+    /// <summary>Whether pages that restart the numbers ignore the start number, as the layout of Word 2013 and later does.</summary>
+    internal bool StartsPagesAtOne { get; set; }
 
     internal void BeginSection(WordSection section) {
         OfficeXmlNode foot = section.SectionNode.WChild("footnotePr");
@@ -66,8 +72,8 @@ internal sealed class WordNoteLabels {
         endnoteFormat = end.ChildVal("numFmt") ?? documentEnd.ChildVal("numFmt") ?? "lowerRoman";
         footnoteRestart = foot.ChildVal("numRestart") ?? documentFoot.ChildVal("numRestart");
         endnoteRestart = end.ChildVal("numRestart") ?? documentEnd.ChildVal("numRestart");
-        if (footnoteRestart == "eachSect") footnotes.Section = new Counter();
-        if (endnoteRestart == "eachSect") endnotes.Section = new Counter();
+        footnotes = new Counters(footnotes);
+        endnotes = new Counters(endnotes);
         footnoteStart = WordXml.ParseInt32(foot.ChildVal("numStart")) ?? WordXml.ParseInt32(documentFoot.ChildVal("numStart")) ?? 1;
         endnoteStart = WordXml.ParseInt32(end.ChildVal("numStart")) ?? WordXml.ParseInt32(documentEnd.ChildVal("numStart")) ?? 1;
     }
@@ -121,8 +127,8 @@ internal sealed class WordNoteLabels {
         Counters counters = endnote ? endnotes : footnotes;
         string? restart = endnote ? endnoteRestart : footnoteRestart;
         Counter counter = restart == "eachSect" ? counters.Section : restart == "eachPage" && counters.Page != null ? counters.Page : counters.All;
-        counter.Start ??= endnote ? endnoteStart : footnoteStart;
-        long ordinal = counter.Start.Value + counter.Count;
+        int start = endnote ? endnoteStart : restart == "eachPage" && StartsPagesAtOne ? 1 : footnoteStart;
+        long ordinal = (long)start + counter.Count;
         counters.All.Count++;
         counters.Section.Count++;
         if (counters.Page != null) counters.Page.Count++;

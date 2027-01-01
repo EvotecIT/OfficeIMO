@@ -4,11 +4,14 @@ namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
     private sealed partial class LayoutContext {
-        /// <summary>Measures and paints quarter-turn cell content in logical coordinates while retaining the physical cell's borders and padding.</summary>
-        private void RenderOrientedTableCellContent(TableCellLayout cell, PdfTableStyle style, int row, int column,
+        /// <summary>The lines of quarter-turn cell content in logical coordinates, with the part of the physical cell that shows them.</summary>
+        private sealed record OrientedTableCellText(bool Clockwise, double Left, double Top, double Width, double Offset, TableCellTextLayout Layout,
+            double TextHeight, double ObjectsHeight, double FirstBaseline, List<double> Heights, List<OfficeAlignment?>? Alignments,
+            List<double>? Offsets, List<double>? Widths, TableCellContentFrame InkClip, double ClipX, double ClipBottom) { public List<List<RichSeg>> Lines { get; set; } = new(); }
+
+        private OrientedTableCellText PrepareOrientedTableCellText(TableCellLayout cell, PdfTableStyle style, int row, int column,
             TableCellContentFrame frame, double cellX, double cellTop, double cellWidth, double cellHeight,
-            PdfStandardFont font, double fontSize, double leading, double runFontSizeScale, RichParagraphBlock paragraph,
-            string structureType, int? markedContentId, bool includeCellObjects = true, OfficeTransform? diagnosticTransform = null) {
+            PdfStandardFont font, double fontSize, double leading, double runFontSizeScale) {
             bool clockwise = cell.TextRotation < 0;
             double physicalLeft = GetTableCellPaddingLeft(style, row, column);
             double physicalRight = GetTableCellPaddingRight(style, row, column);
@@ -38,7 +41,7 @@ internal static partial class PdfWriter {
                 _ => 0D
             };
             double firstBaseline = frame.Width - top - offset - layout.TopSpacing - GetAscenderForOptions(font, fontSize, currentOpts) + style.RowBaselineOffset.ToPoints();
-            var lines = StripRichLineLinksWhenCellLinked(SliceTableCellLines(layout, 0, count), cell.LinkUri, cell.LinkDestinationName);
+            var lines = SliceTableCellLines(layout, 0, count);
             var heights = SliceTableCellLineHeights(layout, 0, count, leading);
             var alignments = SliceTableCellLineAlignments(layout, 0, count);
             var offsets = SliceTableCellLineXOffsets(layout, 0, count);
@@ -46,6 +49,28 @@ internal static partial class PdfWriter {
             TableCellContentFrame inkClip = GetTableCellInkClipFrame(style, row, column, cellX, cellTop, cellWidth, cellHeight);
             double clipX = clockwise ? frame.Top - inkClip.Top : inkClip.Top - inkClip.Height - frame.Top + frame.Height;
             double clipBottom = clockwise ? inkClip.Left - frame.Left : frame.Left + frame.Width - inkClip.Left - inkClip.Width;
+            return new OrientedTableCellText(clockwise, left, top, width, offset, layout, textHeight, objectsHeight, firstBaseline, heights,
+                alignments, offsets, widths, inkClip, clipX, clipBottom) { Lines = lines };
+        }
+
+        private void OmitInvisibleOrientedTableCellLines(OrientedTableCellText text, OfficeAlignment alignment, double leading, double fontSize, PdfStandardFont font) =>
+            OmitInvisibleTableCellViewportLines(text.Lines, text.Heights, text.Alignments, text.Offsets, text.Widths, alignment, text.FirstBaseline,
+                text.Left, text.Width, text.ClipX, text.ClipBottom, text.InkClip.Height, text.InkClip.Width, leading, fontSize, currentOpts, font);
+
+        /// <summary>Measures and paints quarter-turn cell content in logical coordinates while retaining the physical cell's borders and padding.</summary>
+        private void RenderOrientedTableCellContent(TableCellLayout cell, PdfTableStyle style, int row, int column,
+            TableCellContentFrame frame, double cellX, double cellTop, double cellWidth, double cellHeight,
+            PdfStandardFont font, double fontSize, double leading, double runFontSizeScale, RichParagraphBlock paragraph,
+            string structureType, int? markedContentId, bool includeCellObjects = true, OfficeTransform? diagnosticTransform = null) {
+            OrientedTableCellText text = PrepareOrientedTableCellText(cell, style, row, column, frame, cellX, cellTop, cellWidth, cellHeight,
+                font, fontSize, leading, runFontSizeScale);
+            bool clockwise = text.Clockwise;
+            double left = text.Left, top = text.Top, width = text.Width, offset = text.Offset, clipX = text.ClipX, clipBottom = text.ClipBottom;
+            double textHeight = text.TextHeight, objectsHeight = text.ObjectsHeight, firstBaseline = text.FirstBaseline;
+            TableCellTextLayout layout = text.Layout;
+            int count = layout.LineCount;
+            var lines = text.Lines = StripRichLineLinksWhenCellLinked(text.Lines, cell.LinkUri, cell.LinkDestinationName);
+            var (heights, alignments, offsets, widths, inkClip) = (text.Heights, text.Alignments, text.Offsets, text.Widths, text.InkClip);
             OfficeTransform diagnosticTurn = clockwise
                 ? new OfficeTransform(0D, -1D, 1D, 0D, frame.Left, frame.Top)
                 : new OfficeTransform(0D, 1D, -1D, 0D, frame.Left + frame.Width, frame.Top - frame.Height);
@@ -55,9 +80,7 @@ internal static partial class PdfWriter {
                 alignments: alignments, offsets: offsets, widths: widths, baselineFont: font,
                 localTransform: diagnosticTurn.Then(diagnosticTransform ?? OfficeTransform.Identity),
                 secondClip: new TableCellContentFrame(0D, frame.Width, frame.Height, frame.Width));
-            OmitInvisibleTableCellViewportLines(lines, heights, alignments, offsets, widths,
-                paragraph.Alignment, firstBaseline, left, width, clipX, clipBottom, inkClip.Height, inkClip.Width,
-                leading, fontSize, currentOpts, font);
+            OmitInvisibleOrientedTableCellLines(text, paragraph.Alignment, leading, fontSize, font);
             OfficeTransform transform = clockwise
                 ? new OfficeTransform(0D, -1D, 1D, 0D, frame.Left, frame.Top)
                 : new OfficeTransform(0D, 1D, -1D, 0D, frame.Left + frame.Width, frame.Top - frame.Height);

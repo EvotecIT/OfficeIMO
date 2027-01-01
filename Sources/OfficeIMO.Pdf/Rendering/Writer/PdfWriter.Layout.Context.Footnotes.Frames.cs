@@ -120,20 +120,25 @@ internal static partial class PdfWriter {
             if (Math.Abs(note.UsableWidth - frameWidth) <= .001D) return cursor;
             if (cursor.Start == 0 && cursor.Table == null && ReferenceEquals(note.Blocks, note.Definition.Blocks))
                 return new FootnoteCursor(PrepareFootnote(note.Definition, frameWidth), 0);
-            if (GetRemainingFootnoteBlocks(cursor) is { } remaining)
+            if (GetRemainingFootnoteBlocks(cursor, note.Blocks, note.BlockStarts, note.Units.Count) is { } remaining)
                 return new FootnoteCursor(PrepareFootnote(note.Definition, remaining, frameWidth), 0);
             if (note.UsableWidth < frameWidth) return cursor;
             throw new NotSupportedException("A continued footnote cannot continue on a page with a smaller usable width. Finish the note before narrowing the page.");
         }
 
-        private static List<IPdfBlock>? GetRemainingFootnoteBlocks(FootnoteCursor cursor) {
+        private static List<IPdfBlock>? GetRemainingFootnoteBlocks(FootnoteCursor cursor, IReadOnlyList<IPdfBlock> blocks, List<FootnoteBlockStart> starts, int end) {
             PreparedFootnote note = cursor.Note;
-            int block = note.BlockStarts.Count - 1;
-            while (block > 0 && note.BlockStarts[block] > cursor.Start) block--;
+            int block = starts.Count - 1;
+            while (block > 0 && starts[block].Unit > cursor.Start) block--;
             var remaining = new List<IPdfBlock>();
-            if (note.BlockStarts[block] != cursor.Start || cursor.Table != null) {
-                if (note.Blocks[block] is not RichParagraphBlock || note.Units[cursor.Start] is not { Line: not null, Block: RichParagraphBlock paragraph }) return null;
-                int end = block + 1 < note.BlockStarts.Count ? note.BlockStarts[block + 1] : note.Units.Count;
+            if (block + 1 < starts.Count) end = starts[block + 1].Unit;
+            if (blocks[block] is FlowBlock { StaticBlocks: { Count: > 0 } children } flow && starts[block].Children is { } childStarts && starts[block].Unit != cursor.Start) {
+                // What is left of a group stays a group of its own, which does not keep with the blocks after it.
+                if (GetRemainingFootnoteBlocks(cursor, children, childStarts, end) is not { } rest) return null;
+                remaining.Add(new FlowBlock(rest, flow.Options, capture: null));
+                block++;
+            } else if (starts[block].Unit != cursor.Start || cursor.Table != null) {
+                if (blocks[block] is not RichParagraphBlock || note.Units[cursor.Start] is not { Line: not null, Block: RichParagraphBlock paragraph }) return null;
                 List<List<RichSeg>> lines = note.Units.GetRange(cursor.Start, end - cursor.Start).Select(unit => unit.Line!).ToList();
                 PdfParagraphStyle style = paragraph.Style?.Clone() ?? new PdfParagraphStyle();
                 style.SpacingBefore = style.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(0D);
@@ -141,7 +146,7 @@ internal static partial class PdfWriter {
                 remaining.Add(new RichParagraphBlock(BuildTextRunsFromWrappedLines(lines, 0, lines.Count), paragraph, style));
                 block++;
             }
-            for (; block < note.Blocks.Count; block++) remaining.Add(note.Blocks[block]);
+            for (; block < blocks.Count; block++) remaining.Add(blocks[block]);
             return remaining;
         }
     }

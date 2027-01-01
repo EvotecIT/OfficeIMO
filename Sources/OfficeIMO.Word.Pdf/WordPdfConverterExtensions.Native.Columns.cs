@@ -86,7 +86,8 @@ public static partial class WordPdfConverterExtensions {
         if (!modernEndnotes || sectionFlow == null) return true;
         // Word 2013 layout levels the text, and then the endnotes below one line over the first column.
         var state = sectionFlow.CaptureState();
-        RenderNativeFlowNoteSeparator(sectionFlow, endnotes: true, section, footnoteNumbersById, options, nativeDefaults, nativeFontMap);
+        RenderNativeFlowNoteSeparator(sectionFlow, endnotes: true, section, footnoteNumbersById, options,
+            nativeDefaults with { NoteSeparatorWidth = firstColumnWidth }, nativeFontMap);
         sectionFlow.RestoreState(state);
         columnOptions.BalanceLastPage = true;
         columnOptions.FinalColumnSpacingAfter = global::OfficeIMO.OfficeLength.Zero;

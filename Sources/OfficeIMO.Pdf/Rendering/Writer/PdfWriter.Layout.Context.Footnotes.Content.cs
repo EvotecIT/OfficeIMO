@@ -19,7 +19,7 @@ internal static partial class PdfWriter {
             PdfCreateOptions saved = currentOpts;
             currentOpts = noteOptions;
             try {
-                var starts = new List<int>();
+                var starts = new List<FootnoteBlockStart>();
                 var units = PrepareFootnoteUnits(blocks, key.Item3, starts);
                 if (!units.Any(unit => unit.IsVisual || unit.Height > 0D)) throw new ArgumentException("A footnote must have measurable content.");
                 var separator = PrepareFootnoteUnits(definition.Separator);
@@ -37,7 +37,7 @@ internal static partial class PdfWriter {
         private List<FootnoteUnit> PrepareFootnoteUnits(IReadOnlyList<IPdfBlock> blocks) => PrepareFootnoteUnits(blocks,
             currentOpts.PageWidth.ToPoints() - currentOpts.MarginLeft.ToPoints() - currentOpts.MarginRight.ToPoints());
 
-        private List<FootnoteUnit> PrepareFootnoteUnits(IReadOnlyList<IPdfBlock> blocks, double frameWidth, List<int>? blockStarts = null) {
+        private List<FootnoteUnit> PrepareFootnoteUnits(IReadOnlyList<IPdfBlock> blocks, double frameWidth, List<FootnoteBlockStart>? blockStarts = null) {
             var units = new List<FootnoteUnit>();
             AppendFootnoteUnits(blocks, 0D, frameWidth, Array.Empty<FootnotePanel>(), units, blockStarts);
             CompleteFootnoteUnitMeasurements(units);
@@ -45,12 +45,13 @@ internal static partial class PdfWriter {
         }
 
         private void AppendFootnoteUnits(IReadOnlyList<IPdfBlock> blocks, double frameX, double frameWidth,
-            FootnotePanel[] panels, List<FootnoteUnit> units, List<int>? blockStarts = null) {
+            FootnotePanel[] panels, List<FootnoteUnit> units, List<FootnoteBlockStart>? blockStarts = null) {
             var spans = new List<FootnoteBlockSpan>();
             foreach (IPdfBlock block in blocks) {
                 cancellationToken.ThrowIfCancellationRequested();
                 int start = units.Count;
-                blockStarts?.Add(start);
+                var blockStart = new FootnoteBlockStart(start);
+                blockStarts?.Add(blockStart);
                 bool keepWithNext = false;
                 switch (block) {
                     case RichParagraphBlock paragraph:
@@ -59,7 +60,8 @@ internal static partial class PdfWriter {
                         keepWithNext = style?.KeepWithNext == true;
                         break;
                     case FlowBlock { IsReplayable: false, StaticBlocks: { } children }:
-                        AppendFootnoteUnits(children, frameX, frameWidth, panels, units);
+                        if (blockStarts != null) blockStart.Children = new List<FootnoteBlockStart>();
+                        AppendFootnoteUnits(children, frameX, frameWidth, panels, units, blockStart.Children);
                         break;
                     case ContainerBlock container:
                         keepWithNext = AppendFootnotePanel(container, frameX, frameWidth, panels, units);

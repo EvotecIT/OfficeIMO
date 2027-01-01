@@ -565,8 +565,15 @@ internal static partial class PdfWriter {
                 double groupTop = y - (captionLines == null ? 0D : captionHeight + style.CaptionSpacingAfter.ToPoints());
                 double bottom = groupTop - GetTableRowsHeight(rowHeights, 0, initialAtomicFootnoteRows, rowGapPx) -
                     initialAtomicFootnoteAfter;
-                if (!TryReserveTableGroup(0, initialAtomicFootnoteRows, groupTop, bottom, commit: true))
-                    throw new ArgumentException("The admitted table row group and its footnotes cannot fit within one page content frame.");
+                if (TryReserveTableGroup(0, initialAtomicFootnoteRows, groupTop, bottom, commit: true)) {
+                    // All notes of the group are on this page.
+                } else if (style.FitRowsToPage || style.Position != null) {
+                    LeaveFootnotesToNextPage(GetTableGroupFootnoteSegments(tb, style, preparedRows, cols, colPixel, colGapPx, rowGapPx, spanFlow,
+                        0, initialAtomicFootnoteRows, groupTop, xOrigin, Math.Max(0D, MaximumContinuationHeight() - repeatHeaderHeight), GetClosingTextPadding(style.SpacingAfter.ToPoints())));
+                    ReportAuthoredLayoutDiagnostic("footnote-on-later-page", "Footnote",
+                        "The footnotes of table rows that stay together do not fit below them and start on the next page.",
+                        PdfLayoutDiagnosticKind.AdjustedGeometry, xOrigin, groupTop, width, groupTop - bottom);
+                } else throw new ArgumentException("The admitted table row group and its footnotes cannot fit within one page content frame.");
             }
 
             int? tableStructureElementIndex = null;

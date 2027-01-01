@@ -34,7 +34,7 @@ public static partial class WordPdfConverterExtensions {
 
         internal NativeNoteNumbering(WordDocument document, WordPdfExportOptions? options) {
             this.document = document;
-            labels = new WordNoteLabels(document);
+            labels = new WordNoteLabels(document) { StartsPagesAtOne = UsesModernNativeWordLayout(document) };
             this.options = options;
             EndnotesAtDocumentEnd = document.EndnoteSettings.Position == WordEndnotePosition.DocumentEnd;
         }
@@ -44,6 +44,7 @@ public static partial class WordPdfConverterExtensions {
             snapshot.BeginSection(section);
             foreach (var pair in tokensById) snapshot.tokensById.Add(pair.Key, pair.Value);
             foreach (var pair in labelsByToken) snapshot.labelsByToken.Add(pair.Key, pair.Value);
+            snapshot.customMarkTokens.UnionWith(customMarkTokens);
             snapshot.generatedLabelCharacters = generatedLabelCharacters;
             return snapshot;
         }
@@ -132,6 +133,7 @@ public static partial class WordPdfConverterExtensions {
                 int customToken = tokensById.Count + 1;
                 tokensById.Add(key, customToken);
                 labelsByToken.Add(customToken, string.Empty);
+                customMarkTokens.Add(customToken);
                 return string.Empty;
             }
             if (labels.UsesChicago(endnote)) chicagoLimit ??= ChicagoExpansionLimit();

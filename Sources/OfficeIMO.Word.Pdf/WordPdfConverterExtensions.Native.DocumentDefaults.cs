@@ -13,6 +13,8 @@ namespace OfficeIMO.Word.Pdf {
             public PdfCore.PdfPageNumberText? NoteBodyNumber { get; init; }
             /// <summary>Whether the text is the separator above the notes, which Word keeps off the document grid.</summary>
             public bool IsNoteSeparator { get; init; }
+            /// <summary>The width of the column that holds the separator, or null where its line frame is the limit.</summary>
+            public double? NoteSeparatorWidth { get; init; }
             /// <summary>The width a display equation may fill, or null where the layout does not know it.</summary>
             public double? EquationWidth { get; init; }
             public NativeRunFontFamilies FontFamilies { get; init; }

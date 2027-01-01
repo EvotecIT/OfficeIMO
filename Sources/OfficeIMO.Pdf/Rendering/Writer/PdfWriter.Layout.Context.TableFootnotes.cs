@@ -27,11 +27,21 @@ internal static partial class PdfWriter {
         /// <summary>Collects references only from the same cell lines and clip that the admitted fragment paints.</summary>
         private IEnumerable<RichSeg> GetFlowTableCellFootnoteSegments(PdfTableStyle style, TableCellLayout cell,
             TableCellTextLayout lines, int row, int startLine, int requestedLines, double x, double top,
-            double width, double height, double size, double leading, bool bold, double? verticalOffset = null) {
+            double width, double height, double size, double leading, double scale, bool bold, double? verticalOffset = null) {
             if (!TableCellHasFootnotes(cell)) return Enumerable.Empty<RichSeg>();
-            // Turned text stays whole.
-            if (cell.TextRotation != 0) return startLine > 0 ? Enumerable.Empty<RichSeg>()
-                : lines.Lines.SelectMany(line => line).Where(segment => segment.FootnoteReference != null);
+            if (cell.TextRotation != 0) {
+                // Turned text stays whole, apart from lines outside its cell.
+                if (startLine > 0) return Enumerable.Empty<RichSeg>();
+                List<List<RichSeg>> turned = lines.Lines;
+                if (cell.RowSpan == 1) {
+                    PdfStandardFont font = GetTableRowFont(currentOpts, bold);
+                    OrientedTableCellText text = PrepareOrientedTableCellText(cell, style, row, cell.Column, GetTableCellContentFrame(cell, x, top, width, height),
+                        x, top, width, height, font, size, leading, scale);
+                    OmitInvisibleOrientedTableCellLines(text, MapTableCellAlignment(GetTableCellAlignment(style, row, cell.Column, cell.ColumnSpan, cell.Text)), leading, size, font);
+                    turned = text.Lines;
+                }
+                return turned.SelectMany(line => line).Where(segment => segment.FootnoteReference != null);
+            }
             FlowTableCellTextFrame frame = PrepareFlowTableCellTextFrame(style, cell, lines, row, startLine,
                 requestedLines, x, top, width, height, size, leading, bold, verticalOffset);
             var visible = SliceTableCellLines(lines, startLine, frame.VisibleLineCount);
@@ -68,7 +78,7 @@ internal static partial class PdfWriter {
                 TableCellTextLayout text = rows.Lines[row][cell.Column];
                 fragments.Add((row, cell.Column, GetFlowTableCellFootnoteSegments(style, cell, text, row,
                     sourceStart, wholeCell ? text.LineCount : lineCount, cellX, top, cellWidth, cellHeight,
-                    rows.Sizes[row], rows.Leadings[row], rows.Bold[row])));
+                    rows.Sizes[row], rows.Leadings[row], rows.RunFontSizeScales[row], rows.Bold[row])));
             }
             foreach (TableSpanCellFlow span in spans.Cells) {
                 if (span.Row > row || span.EndRow <= row || !TableCellHasFootnotes(span.Cell)) continue;
@@ -86,7 +96,7 @@ internal static partial class PdfWriter {
                 double cellWidth = GetTableCellWidth(widths, span.Cell.Column, span.Cell.ColumnSpan, columnGap);
                 fragments.Add((span.Row, span.Cell.Column, GetFlowTableCellFootnoteSegments(style, span.Cell,
                     rows.Lines[span.Row][span.Cell.Column], span.Row, span.ConsumedLines, admitted,
-                    cellX, fragmentTop, cellWidth, fragmentHeight, rows.Sizes[span.Row], rows.Leadings[span.Row],
+                    cellX, fragmentTop, cellWidth, fragmentHeight, rows.Sizes[span.Row], rows.Leadings[span.Row], rows.RunFontSizeScales[span.Row],
                     rows.Bold[span.Row], Math.Max(0D, alignment - processedHeight))));
             }
             return fragments.OrderBy(fragment => fragment.Row).ThenBy(fragment => fragment.Column)
@@ -112,7 +122,7 @@ internal static partial class PdfWriter {
                     double height = GetTableCellHeight(rows.Heights, row, Math.Min(cell.RowSpan, endRow - row), rowGap);
                     TableCellTextLayout lines = rows.Lines[row][cell.Column];
                     fragments.Add((row, cell.Column, GetFlowTableCellFootnoteSegments(style, cell, lines, row,
-                        0, lines.LineCount, cellX, rowTop, width, height, rows.Sizes[row], rows.Leadings[row], rows.Bold[row])));
+                        0, lines.LineCount, cellX, rowTop, width, height, rows.Sizes[row], rows.Leadings[row], rows.RunFontSizeScales[row], rows.Bold[row])));
                 }
                 rowTop -= rows.Heights[row] + GetTableRowGapAfter(row, table.Rows.Count, rowGap);
             }
@@ -138,7 +148,7 @@ internal static partial class PdfWriter {
                     double cellWidth = GetTableCellWidth(widths, span.Cell.Column, span.Cell.ColumnSpan, columnGap);
                     fragments.Add((span.Row, span.Cell.Column, GetFlowTableCellFootnoteSegments(style, span.Cell,
                         rows.Lines[span.Row][span.Cell.Column], span.Row, span.ConsumedLines, admitted,
-                        cellX, fragmentTop, cellWidth, fragmentHeight, rows.Sizes[span.Row], rows.Leadings[span.Row],
+                        cellX, fragmentTop, cellWidth, fragmentHeight, rows.Sizes[span.Row], rows.Leadings[span.Row], rows.RunFontSizeScales[span.Row],
                         rows.Bold[span.Row], Math.Max(0D, alignment - processedHeight))));
                 }
             }

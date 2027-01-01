@@ -143,29 +143,34 @@ internal static partial class PdfWriter {
                 return units;
             }
             double? height = MeasureWholeBlockHeight(block, scope.ParentOptions.MarginLeft.ToPoints(), frameWidth, currentOpts.DefaultFontSize.ToPoints());
-            return height.HasValue ? new List<ColumnBalanceUnit> { new(height.Value) } : null;
+            return height.HasValue ? new List<ColumnBalanceUnit> { new(height.Value) { Notes = GetBlockFootnotes(block) } } : null;
         }
 
         private readonly struct ColumnBalanceUnit {
             public ColumnBalanceUnit(double height, double continuationHeight = 0D, double spacingBefore = 0D) {
                 Height = height; ContinuationHeight = continuationHeight; SpacingBefore = spacingBefore;
-                RowFragment = null; Container = null; Paragraph = null; Notes = null;
+                RowFragment = null; Container = null; Paragraph = null; NoteGroups = null;
             }
             public ColumnBalanceUnit(ColumnBalanceRowFragment fragment, double spacingBefore = 0D) {
                 Height = fragment.Height; ContinuationHeight = fragment.MovedBefore; SpacingBefore = spacingBefore;
-                RowFragment = fragment; Container = null; Paragraph = null; Notes = null;
+                RowFragment = fragment; Container = null; Paragraph = null; NoteGroups = null;
             }
             public ColumnBalanceUnit(ColumnBalanceContainer container) {
                 Height = container.Units.Sum(unit => unit.Height) + container.Style.GetFragmentTopPadding(container.IsContinuation) + container.Style.BottomPadding + container.Style.SpacingAfter.ToPoints();
-                ContinuationHeight = 0D; SpacingBefore = 0D; RowFragment = null; Container = container; Paragraph = null; Notes = null;
+                ContinuationHeight = 0D; SpacingBefore = 0D; RowFragment = null; Container = container; Paragraph = null; NoteGroups = null;
             }
             public ColumnBalanceUnit(ColumnBalanceParagraph paragraph) {
                 Height = paragraph.Units.Sum(unit => unit.Height); ContinuationHeight = 0D;
                 SpacingBefore = paragraph.Units.Count == 0 ? 0D : paragraph.Units[0].SpacingBefore;
-                RowFragment = null; Container = null; Paragraph = paragraph; Notes = null;
+                RowFragment = null; Container = null; Paragraph = paragraph; NoteGroups = null;
             }
             /// <summary>The notes that the unit's text refers to.</summary>
-            public PdfFootnoteDefinition[]? Notes { get; init; }
+            public IEnumerable<PdfFootnoteDefinition>? Notes {
+                get => NoteGroups?.SelectMany(group => group);
+                init => NoteGroups = value == null ? null : new[] { value.ToArray() };
+            }
+            /// <summary>The same notes by the parts of the unit, which are measured together and can still move apart.</summary>
+            public PdfFootnoteDefinition[][]? NoteGroups { get; init; }
             public double Height { get; }
             /// <summary>Repeated content or spacing required when this unit starts a new column.</summary>
             public double ContinuationHeight { get; }

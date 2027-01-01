@@ -332,14 +332,19 @@ namespace OfficeIMO.Word.Pdf {
                             footnotes.RemoveAll(note => note.IsEndnote);
                         }
 
+                        // Footnotes that follow the section come before its endnotes.
+                        PdfFootnote[] columnEndnotes = footnotes.All(note => note.IsEndnote) ? footnotes.ToArray() : Array.Empty<PdfFootnote>();
                         if (TryRenderNativeEmptySectionMark(flow, section, elements, nativeDefaults, nativeFontMap, options)) {
                             previousSectionSpacingAfter = collapseFlow.PendingSpacingAfter;
+                            // Endnotes that waited for this section fill its columns.
+                            if (columnEndnotes.Length > 0 && TryRenderNativeSectionColumns(page, section, Array.Empty<WordElement>(), listMarkers, listIndices,
+                                footnoteNumbersById, options, tableOfContentsEntries, headingDestinations, nativeDefaults, nativeFontMap, balanceColumns: true,
+                                endnotes: columnEndnotes, sectionFlow: collapseFlow))
+                                footnotes.Clear();
                             RenderNativeSectionEndNotes(collapseFlow, footnotes, section, footnoteNumbersById, options, nativeDefaults, nativeFontMap);
                             continue;
                         }
 
-                        // Footnotes that follow the section come before its endnotes.
-                        PdfFootnote[] columnEndnotes = footnotes.All(note => note.IsEndnote) ? footnotes.ToArray() : Array.Empty<PdfFootnote>();
                         if (TryRenderNativeSectionColumns(
                             page,
                             section,
