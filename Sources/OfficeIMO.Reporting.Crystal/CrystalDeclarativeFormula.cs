@@ -204,8 +204,6 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                 Advance();
                 return new Operand(CrystalSavedFieldType.Number, false, (scope, _) => scope.FormulaNumbers![slot]);
             }
-            if (_current.Kind == TokenKind.Word && CrystalFormulaTokens.IsScalarFunction(_current.Text))
-                return ReadFunction(depth);
             if (Take(TokenKind.Word, "True")) return Constant(CrystalSavedFieldType.Boolean, true);
             if (Take(TokenKind.Word, "False")) return Constant(CrystalSavedFieldType.Boolean, false);
             if (Take(TokenKind.Word, "IsNull")) return ReadNullCheck();
@@ -243,6 +241,8 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             }
             if (_printProperty == CrystalPrintProperty.SectionVisibility && _current.Kind == TokenKind.Word
                 && _current.Text.Equals("PageNumber", StringComparison.OrdinalIgnoreCase)) return ReadPageCounter();
+            if (_current.Kind == TokenKind.Word && CrystalFormulaTokens.IsScalarFunction(_current.Text))
+                return ReadFunction(depth);
             if (_current.Kind == TokenKind.Field) return ReadReference();
             if (Take(TokenKind.Symbol, "(")) {
                 if (!_basicSyntax && Take(TokenKind.Word, "NumberVar")) return ReadNumberCapture();
@@ -552,6 +552,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                 return grouped;
             }
             var left = ReadValue(depth);
+            if (Take(TokenKind.Word, "In")) return ReadMembership(left, depth);
             if (left.Type == CrystalSavedFieldType.Boolean && (_current.Kind != TokenKind.Symbol || _current.Text is ")" or ",")) {
                 var test = left.Definition switch {
                     ReportExpressionDefinition.Comparison or ReportExpressionDefinition.LogicalCondition
@@ -634,7 +635,9 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                 if (token.Kind == TokenKind.End) return false;
                 if (token is { Kind: TokenKind.Symbol, Text: "(" }) level++;
                 if (token is { Kind: TokenKind.Symbol, Text: ")" } && --level == 0) {
-                    return TokenAt(index + 1) is { Kind: TokenKind.Symbol, Text: "=" or "<>" or "<" or "<=" or ">" or ">=" or "+" or "-" or "*" or "/" or "&" };
+                    var next = TokenAt(index + 1);
+                    return next.Kind == TokenKind.Word && next.Text.Equals("In", StringComparison.OrdinalIgnoreCase)
+                        || next is { Kind: TokenKind.Symbol, Text: "=" or "<>" or "<" or "<=" or ">" or ">=" or "+" or "-" or "*" or "/" or "&" };
                 }
             }
         }

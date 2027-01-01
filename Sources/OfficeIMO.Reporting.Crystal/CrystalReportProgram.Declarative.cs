@@ -34,7 +34,7 @@ internal sealed partial class CrystalReportProgram {
                 references, null, true, false, UsesScopedSummaries: true));
             return true;
         }
-        if (IsWord(first, "Sum")) {
+        if (IsWord(first, "Sum") && formula.Remaining == 19 && formula.PeekByte(4) == 1) {
             Require(references.Length == 0 && ReadDeclarativeType(metadata) == CrystalSavedFieldType.Number
                 && formula.Matches([0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
                 "Report sum formula attributes");
@@ -75,7 +75,7 @@ internal sealed partial class CrystalReportProgram {
                 || following is { Kind: TokenKind.Symbol, Text: "/" }
                 || ((isVersionFourteen || metadata.PeekByte(0) == (byte)CrystalSavedFieldType.Currency)
                     && following is { Kind: TokenKind.Symbol, Text: "*" })
-                || IsWord(following, "And") || IsWord(following, "Or");
+                || IsWord(following, "And") || IsWord(following, "Or") || IsWord(following, "In");
         }
         bool adjacentNullProbe = IsWord(first, "PreviousIsNull") || IsWord(first, "NextIsNull");
         declarativeValue |= first.Kind is TokenKind.String or TokenKind.Integer or TokenKind.Decimal

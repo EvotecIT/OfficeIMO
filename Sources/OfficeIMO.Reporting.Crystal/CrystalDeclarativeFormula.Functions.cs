@@ -13,7 +13,8 @@ internal sealed partial class CrystalDeclarativeFormula {
             if (function == "PI" && _current.Text != "(") return Constant(FieldType.Number, Math.PI);
             Expect(TokenKind.Symbol, "(");
             Operand result;
-            if (function == "JOIN") result = ReadJoinedList(depth);
+            if (CrystalFormulaTokens.IsArrayFunction(function)) result = ReadArrayFunction(function, depth);
+            else if (CrystalFormulaTokens.IsRangeFunction(function)) result = ReadRangeFunction(function, depth);
             else {
                 var arguments = ReadArguments(depth);
                 result = function switch {
@@ -86,15 +87,13 @@ internal sealed partial class CrystalDeclarativeFormula {
                 "Choose needs a numeric index and at least one choice.");
             var type = arguments[1].Type;
             Require(arguments.Skip(1).All(value => value.Type == type), "The choices must have the same type.");
-            object fallback = type switch {
-                FieldType.Number => 0d, FieldType.String => string.Empty, FieldType.Boolean => false, FieldType.Currency => 0m,
-                _ => throw _tokens.Unsupported(_current.Offset, "The default value for this choice type is unavailable.")
-            };
+            Require(type is FieldType.Number or FieldType.Currency or FieldType.String or FieldType.Boolean,
+                "The default value for this choice type is unavailable.");
             string name = _name;
             return Call(type, arguments, (values, _, _) => {
                 double position = (double)values[0];
                 if (position != Math.Truncate(position)) throw OutOfRange(name);
-                return position >= 1 && position < values.Length ? values[(int)position] : fallback;
+                return position >= 1 && position < values.Length ? values[(int)position] : DefaultValue(type, name);
             }, integer: arguments.Skip(1).All(value => value.IsInteger));
         }
     }

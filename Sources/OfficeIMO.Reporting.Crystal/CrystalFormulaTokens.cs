@@ -20,7 +20,7 @@ internal sealed class CrystalFormulaTokens(string source, string name, bool basi
     };
     private static readonly HashSet<string> ScalarFunctions = new(StringComparer.OrdinalIgnoreCase) {
         "UpperCase", "UCase", "LowerCase", "LCase", "ProperCase", "Trim", "TrimLeft", "TrimRight", "LTrim", "RTrim",
-        "Space", "Left", "Right", "Mid", "Replace", "InStr", "InStrRev", "Join", "Length", "Len", "AscW", "ChrW",
+        "Space", "Left", "Right", "Mid", "Replace", "InStr", "InStrRev", "Length", "Len", "AscW", "ChrW",
         "DayOfWeek", "WeekDay", "WeekdayName", "MonthName", "Day", "Month", "Year", "Hour", "Minute", "Second",
         "DateAdd", "ReplicateString", "Choose"
     };
@@ -28,8 +28,18 @@ internal sealed class CrystalFormulaTokens(string source, string name, bool basi
         "Pi", "Sgn", "Int", "Fix", "Round", "RoundUp", "Truncate", "MRound", "Ceiling", "Floor", "Remainder",
         "Sin", "Cos", "Tan", "Atn", "Exp", "Log", "Sqr"
     };
+    private static readonly HashSet<string> ArrayFunctions = new(StringComparer.OrdinalIgnoreCase) {
+        "Join", "UBound", "Sum", "Count", "DistinctCount", "Average", "Maximum", "Minimum", "Variance",
+        "PopulationVariance", "StdDev", "PopulationStdDev"
+    };
+    private static readonly HashSet<string> RangeFunctions = new(StringComparer.OrdinalIgnoreCase) {
+        "HasLowerBound", "HasUpperBound", "GetLowerBound", "GetUpperBound", "IncludesLowerBound", "IncludesUpperBound"
+    };
+    internal static bool IsArrayFunction(string name) => ArrayFunctions.Contains(name);
+    internal static bool IsRangeFunction(string name) => RangeFunctions.Contains(name);
     internal static bool IsMathFunction(string name) => MathFunctions.Contains(name);
-    internal static bool IsScalarFunction(string name) => ScalarFunctions.Contains(name) || IsMathFunction(name);
+    internal static bool IsScalarFunction(string name) =>
+        ScalarFunctions.Contains(name) || IsMathFunction(name) || IsRangeFunction(name) || IsArrayFunction(name);
 
     private int _position;
     private int _count;

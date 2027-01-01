@@ -115,36 +115,11 @@ internal sealed partial class CrystalDeclarativeFormula {
             });
         }
 
-        private Operand ReadJoinedList(int depth) {
-            Expect(TokenKind.Symbol, "[");
-            var terms = new List<Operand>();
-            do {
-                Require(terms.Count < MaxTextArrayItems, "The text array exceeds the item limit.");
-                terms.Add(TextInput(depth));
-            } while (Take(TokenKind.Symbol, ","));
-            Expect(TokenKind.Symbol, "]");
-            Expect(TokenKind.Symbol, ",");
-            return JoinTerms(terms, Read(TokenKind.String));
-        }
-
         private static void AppendTerm(StringBuilder result, string separator, string text, ReportScope scope, string name) {
             int extra = text.Length + separator.Length;
             if (extra > CrystalFormulaTokens.MaximumStringCharacters - result.Length) throw StringTooLong(name);
             scope.SpendWork(extra + 1L);
             result.Append(separator).Append(text);
-        }
-
-        private Operand JoinTerms(List<Operand> terms, string separator) {
-            string name = _name;
-            return new Operand(CrystalSavedFieldType.String, terms.Any(term => term.RequiresDetailRows), (scope, token) => {
-                var result = new StringBuilder();
-                for (int i = 0; i < terms.Count; i++) {
-                    token.ThrowIfCancellationRequested();
-                    if (terms[i].Value(scope, token) is not string text) return null;
-                    AppendTerm(result, i == 0 ? string.Empty : separator, text, scope, name);
-                }
-                return result.ToString();
-            }, 1 + terms.Max(term => term.Depth), terms.Aggregate(PrintFields.None, (usage, term) => usage | term.PrintUsage));
         }
     }
 }
