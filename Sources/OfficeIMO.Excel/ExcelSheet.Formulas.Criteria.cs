@@ -157,7 +157,10 @@ namespace OfficeIMO.Excel {
         private bool NeedsOpenWorkbook(string function, string arguments) {
             if (function is not ("RANK" or "RANK.EQ" or "RANK.AVG" or "FORMULATEXT" or "ISFORMULA" or "ISREF" or "SHEET" or "SHEETS" or "AREAS"
                 or "GETPIVOTDATA") || _excelDocument.LinkedWorkbooks.IsEmpty) return false;
-            foreach (string argument in SplitFormulaArguments(arguments, preserveEmpty: true)) {
+            // RANK takes its number and order as values.
+            IEnumerable<string> cells = SplitFormulaArguments(arguments, preserveEmpty: true);
+            if (function.StartsWith("RANK", StringComparison.Ordinal)) cells = cells.Skip(1).Take(1);
+            foreach (string argument in cells) {
                 string token = StripReferenceParentheses(argument);
                 if (MayBeRange(token) && RefersToLinkedCells(ref token)) return true;
             }

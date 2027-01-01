@@ -127,6 +127,28 @@ public partial class Excel {
     }
 
     [Fact]
+    public void SaveAsPdf_TextShrunkToFitKeepsItsRowInPlaceAtAnyPageScale() {
+        double full = RowStep(100), half = RowStep(50);
+        Assert.Equal(full / 2D, half, 1);
+
+        static double RowStep(uint scale) {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Shrink");
+            sheet.PageSetup.Scale = scale;
+            for (int row = 1; row <= 2; row++) {
+                sheet.Cell(row, 2).Value("near" + row);
+                sheet.SetExactRowHeight(row, OfficeLength.Points(100D));
+            }
+            sheet.Cell(1, 1).Value("mmm");
+            sheet.Cell(1, 1).FontSize(OfficeLength.Points(36D));
+            sheet.Cell(1, 1).ShrinkToFit();
+            using PdfPigDocument pdf = OpenWorksheetPdf(document);
+            var words = pdf.GetPage(1).GetWords().ToDictionary(word => word.Text, word => word.Letters[0].StartBaseLine.Y);
+            return words["near1"] - words["near2"];
+        }
+    }
+
+    [Fact]
     public void SaveAsPdf_DistributedTextOnItsSideKeepsItsVerticalAlignment() {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Turned");

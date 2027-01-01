@@ -180,6 +180,10 @@ public partial class Excel {
     [InlineData("RANK(10,Numbers)", null)]
     [InlineData("ISFORMULA(Names)", null)]
     [InlineData("LARGE(Numbers,1)", "20")]
+    [InlineData("RANK([Linked.xlsx]Data!D1,C1:C2)", "2")]
+    [InlineData("COUNTBLANK(XLOOKUP(1,C1:C2,Names))", null)]
+    [InlineData("SUM(Start,Finish)", "4")]
+    [InlineData("SUM(Start:Finish)", null)]
     public void FunctionsThatNeedTheOtherWorkbookDoNotReadStoredLinkValues(string formula, string? expected) {
         using var source = ExcelDocument.Create();
         ExcelSheet data = source.AddSheet("Data");
@@ -187,15 +191,20 @@ public partial class Excel {
         data.Cell(1, 2).Value(10d);
         data.Cell(2, 1).Value("pear");
         data.Cell(2, 2).Value(20d);
+        data.Cell(1, 4).Value(1d);
+        data.Cell(3, 4).Value(3d);
         using var stream = new MemoryStream();
         using (var document = ExcelDocument.Create()) {
             ExcelSheet sheet = document.AddSheet("Report");
             sheet.Cell(1, 2).Formula("SUM([Linked.xlsx]Data!A1:B2)");
+            sheet.Cell(2, 2).Formula("[Linked.xlsx]Data!D1+[Linked.xlsx]Data!D3");
             sheet.Cell(1, 3).Value(1d);
             sheet.Cell(2, 3).Value(2d);
             sheet.Cell(1, 4).Value("apple");
             sheet.Cell(2, 4).Value("pear");
             document.ExternalLinks[0].UpdateCachedValues(source);
+            // Added after the refresh, so the link lists D2 without a value.
+            sheet.Cell(3, 2).Formula("[Linked.xlsx]Data!D2");
             if (formula[0] == '{') sheet.SetArrayFormula("A1:A1", formula.Trim('{', '}'));
             else sheet.Cell(1, 1).Formula(formula);
             document.Save(stream);
@@ -206,7 +215,7 @@ public partial class Excel {
             XNamespace main = workbook.Root!.Name.Namespace;
             workbook.Root.Element(main + "sheets")!.ElementsAfterSelf(main + "definedNames").Remove();
             workbook.Root.Elements().Last(element => element.Name.LocalName is "sheets" or "externalReferences").AddAfterSelf(new XElement(main + "definedNames",
-                new[] { ("Names", "A$1:$A$2"), ("Numbers", "B$1:$B$2"), ("Table", "A$1:$B$2") }.Select(name =>
+                new[] { ("Names", "A$1:$A$2"), ("Numbers", "B$1:$B$2"), ("Table", "A$1:$B$2"), ("Start", "D$1"), ("Finish", "D$3") }.Select(name =>
                     new XElement(main + "definedName", new XAttribute("name", name.Item1), "[1]Data!$" + name.Item2))));
             entry.Delete();
             using Stream target = archive.CreateEntry("xl/workbook.xml").Open();

@@ -91,7 +91,7 @@ namespace OfficeIMO.Excel.Pdf {
                     double width = plan.TextMeasurer!.Measure(parts);
                     double room = -GetIndentWidth(plan, style) - 2D * WorksheetCellPaddingX;
                     int last = Math.Min(columnWidths.Count, column + (data.MergedCells?.GetSpan(row, column)?.ColumnSpan ?? 1));
-                    for (int index = column; index < last; index++) room += columnWidths[index] / scale;
+                    for (int index = column; index < last; index++) room += columnWidths[index];
                     if (width > room) shrink = Math.Max(0D, room) / width;
                 }
                 double deepest = 0D;

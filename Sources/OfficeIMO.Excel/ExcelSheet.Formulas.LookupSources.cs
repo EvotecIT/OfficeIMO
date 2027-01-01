@@ -136,6 +136,7 @@ namespace OfficeIMO.Excel {
         /// </summary>
         private bool TryGetPlainCalculatedRange(ExcelSheet sheet, int r1, int c1, int r2, int c2, out FormulaArgumentValue[] values) {
             values = null!;
+            NoteLinkedRead(sheet);
             if (_formulaCalculationContext is not { IsDisposed: false } context || _formulaEvaluationCache == null) return false;
             var key = (sheet.FormulaSheetKey, r1, c1, r2, c2);
             if (context.Ranges.TryGetValue(key, out var range)) {
