@@ -321,10 +321,11 @@ internal static partial class PdfOcrLogicalDocumentBuilder {
             ? 0
             : lines.Max(static item => item.Sequence) + 1;
         var buckets = new Dictionary<long, List<OcrLine>>();
-        PdfReadingDirection surrounding = PdfTextDirectionAnalysis.ResolveDominant(readingDirection, words.Select(static word => word.Text));
-        foreach (IReadOnlyList<PdfRecognizedWord> members in PdfOcrTextTurns.BuildColumns(words.Where(static word => word.LineId is null && word.Turn != 0), cancellationToken)) {
-            var column = new OcrLine(nextLineSequence++, readingDirection, members[0].BlockId, members[0].ParagraphId) { IsColumn = true };
-            foreach (PdfRecognizedWord word in members) column.Add(word);
+        Dictionary<string, PdfReadingDirection> surrounding = words.GroupBy(static word => word.BlockId ?? string.Empty, StringComparer.Ordinal).ToDictionary(static block => block.Key,
+            block => PdfTextDirectionAnalysis.ResolveDominant(readingDirection, block.Select(static word => word.Text)), StringComparer.Ordinal);
+        foreach (PdfOcrTextTurns.Column members in PdfOcrTextTurns.BuildColumns(words.Where(static word => word.LineId is null && word.Turn != 0), cancellationToken)) {
+            var column = new OcrLine(nextLineSequence++, readingDirection, members.BlockId, members.ParagraphId) { IsColumn = true };
+            foreach (PdfRecognizedWord word in members.Words) column.Add(word);
             lines.Add(column);
         }
         PdfRecognizedWord[] orderedWords = words
@@ -359,7 +360,7 @@ internal static partial class PdfOcrLogicalDocumentBuilder {
                 }
             }
             if (line is null) {
-                line = new OcrLine(nextLineSequence++, readingDirection, word.BlockId, word.ParagraphId) { SurroundingDirection = surrounding };
+                line = new OcrLine(nextLineSequence++, readingDirection, word.BlockId, word.ParagraphId) { SurroundingDirection = surrounding[word.BlockId ?? string.Empty] };
                 line.Add(word, slope);
                 lines.Add(line);
                 AddToBucket(line, buckets, centerBucketSize);

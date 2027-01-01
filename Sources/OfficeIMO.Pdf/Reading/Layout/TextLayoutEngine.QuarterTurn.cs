@@ -59,7 +59,9 @@ internal static partial class TextLayoutEngine {
         }
         List<TextLine> projected = ProjectInFrameOrder(lines, frame, alongMin, out _);
         string text = EmitText(projected, DetectColumns(projected, alongMax - alongMin, options), layoutOptions);
-        return headings.Count == 0 ? text : EmitOrderedText(headings) + "\n" + text;
+        if (headings.Count == 0) return text;
+        string heading = EmitOrderedText(headings);
+        return (layoutOptions?.JoinSoftHyphensAcrossLines == true ? JoinHyphenation(heading) : heading) + "\n" + text;
     }
 
     // The frame of the dominant quarter turn, at the text's actual mean angle, so text a degree or two off the

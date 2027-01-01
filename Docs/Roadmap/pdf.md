@@ -19,7 +19,7 @@ Creating, reading, converting, editing, checking and rendering PDF files. [PDF c
 
 ## Reading and extraction
 
-- **Faster structured reading**: Reduce further the memory and repeated content passes of structured reads. Let several redactions of one long document share the pages that did not change. Keep a 70-page CCITT scan with dense recognized text within the default work limit.
+- **Faster structured reading**: Reduce further the memory and repeated content passes of structured reads. Keep a 70-page CCITT scan with dense recognized text within the default work limit.
 - **Copying right-to-left text**: Check copying from written files with MuPDF, pdf.js and Acrobat, including letters with marks and brackets.
 - **Baselines from OCR providers**: Let a provider report the corners and the baseline of slanted words, and use them instead of the upright boxes. Check vertical and turned text with real OCR engines.
 - **Tagged tables**: Check spanning cells, multi-row headers and tables across pages against independently written cell positions in exported DOCX.

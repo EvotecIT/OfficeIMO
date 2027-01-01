@@ -63,8 +63,7 @@ internal static class PdfOcrTextTurns {
         bool MayShareBlock(int first, int second) {
             var one = getLine(words[first]);
             var other = getLine(words[second]);
-            return (one.Block is null || other.Block is null || one.Block == other.Block) &&
-                (one.Paragraph is null || other.Paragraph is null || one.Paragraph == other.Paragraph);
+            return MayBeSame(one.Block, other.Block) && MayBeSame(one.Paragraph, other.Paragraph);
         }
 
         void Set(int index, int turn) => (turns ??= new int[words.Count])[index] = turn;
@@ -91,30 +90,43 @@ internal static class PdfOcrTextTurns {
     };
 
     /// <summary>Places the words that are not in a line of the provider in columns, from right to left.</summary>
-    internal static IReadOnlyList<IReadOnlyList<PdfRecognizedWord>> BuildColumns(IEnumerable<PdfRecognizedWord> source, CancellationToken cancellationToken) {
+    internal static IReadOnlyList<Column> BuildColumns(IEnumerable<PdfRecognizedWord> source, CancellationToken cancellationToken) {
         PdfRecognizedWord[] words = source.OrderBy(static word => word.ReadingBounds.Top).ToArray();
-        if (words.Length == 0) return Array.Empty<IReadOnlyList<PdfRecognizedWord>>();
-        var columns = new List<List<PdfRecognizedWord>>();
-        var places = new ColumnPlaces<List<PdfRecognizedWord>>(words.Max(static word => word.ReadingBounds.Width));
+        if (words.Length == 0) return Array.Empty<Column>();
+        var columns = new List<Column>();
+        var places = new ColumnPlaces<Column>(words.Max(static word => word.ReadingBounds.Width));
         foreach (PdfRecognizedWord word in words) {
             cancellationToken.ThrowIfCancellationRequested();
-            List<PdfRecognizedWord>? column = places.Near(word.ReadingBounds).FirstOrDefault(candidate => candidate[candidate.Count - 1] is var last &&
-                last.BlockId == word.BlockId && last.ParagraphId == word.ParagraphId && ContinuesColumn(last.ReadingBounds, word.ReadingBounds));
-            if (column is null) columns.Add(column = new List<PdfRecognizedWord>());
-            else places.Remove(column[column.Count - 1].ReadingBounds, column);
-            column.Add(word);
+            Column? column = places.Near(word.ReadingBounds).FirstOrDefault(candidate => MayBeSame(candidate.BlockId, word.BlockId) &&
+                MayBeSame(candidate.ParagraphId, word.ParagraphId) && ContinuesColumn(candidate.Last.ReadingBounds, word.ReadingBounds));
+            if (column is null) columns.Add(column = new Column());
+            else places.Remove(column.Last.ReadingBounds, column);
+            column.Words.Add(word);
+            column.BlockId ??= word.BlockId;
+            column.ParagraphId ??= word.ParagraphId;
             places.Add(word.ReadingBounds, column);
         }
 
         // Columns that start above the middle of the first one stand beside it. The others are in a row of columns further down.
-        var ordered = new List<IReadOnlyList<PdfRecognizedWord>>(columns.Count);
+        var ordered = new List<Column>(columns.Count);
         for (int start = 0, end; start < columns.Count; start = end) {
-            double middle = (columns[start][0].ReadingBounds.Top + columns[start][columns[start].Count - 1].ReadingBounds.Bottom) / 2D;
-            for (end = start + 1; end < columns.Count && columns[end][0].ReadingBounds.Top < middle;) end++;
-            ordered.AddRange(columns.GetRange(start, end - start).OrderByDescending(static column => column.Max(static word => word.ReadingBounds.Right)));
+            double middle = (columns[start].Words[0].ReadingBounds.Top + columns[start].Last.ReadingBounds.Bottom) / 2D;
+            for (end = start + 1; end < columns.Count && columns[end].Words[0].ReadingBounds.Top < middle;) end++;
+            ordered.AddRange(columns.GetRange(start, end - start).OrderByDescending(static column => column.Words.Max(static word => word.ReadingBounds.Right)));
         }
         return ordered;
     }
+
+    /// <summary>A column of words, with the block and the paragraph that the provider named for any of them.</summary>
+    internal sealed class Column {
+        internal List<PdfRecognizedWord> Words { get; } = new();
+        internal PdfRecognizedWord Last => Words[Words.Count - 1];
+        internal string? BlockId { get; set; }
+        internal string? ParagraphId { get; set; }
+    }
+
+    // A provider doesn't have to name the block or paragraph of every word.
+    private static bool MayBeSame(string? first, string? second) => first is null || second is null || first == second;
 
     private static int GetLineTurn(PdfLogicalVisualBounds[] line) {
         bool down = true, up = true;

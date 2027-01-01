@@ -75,7 +75,7 @@ internal static partial class TextContentParser {
                 return;
             }
             if (!L._logicalBaselineHasBase) L._logicalBaselineStart = along;
-            L._logicalBaselineEnd = endAlong;
+            L._logicalBaselineEnd = L._logicalBaselineHasBase ? Math.Max(L._logicalBaselineEnd, endAlong) : endAlong;
             L._logicalBaselineHasBase = true;
             L._logicalBaselineBaseNormal = normal;
             L._logicalBaselineLastBaseOrigin = along;

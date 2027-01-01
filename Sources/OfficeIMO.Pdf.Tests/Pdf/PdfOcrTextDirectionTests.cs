@@ -68,13 +68,24 @@ public sealed class PdfOcrTextDirectionTests {
             Word("間", 0.5D, 0.22D, 0.03D, 0.03D), Word("人", 0.5D, 0.18D, 0.03D, 0.03D), Word("東京", 0.5D, 0.1D, 0.03D, 0.07D), Word("大阪の町", 0.45D, 0.1D, 0.03D, 0.14D),
             Word("OK", 0.45D, 0.25D, 0.03D, 0.02D)
         };
-        foreach (OcrTextSpan span in spans) span.BlockId = span.Text == "OK" ? "2" : "1";
+        // Not every word has to name its block.
+        foreach (OcrTextSpan span in spans) span.BlockId = span.Text == "OK" ? "2" : span.Text == "人" ? null : "1";
 
         PdfSearchableOcrResult result = await Recognize(spans);
 
         Assert.Equal("東京人間大阪の町OK", WithoutSpaces(result.Ocr.Text));
         PdfRecognizedWord other = result.Ocr.Pages[0].Words.Single(static word => word.Text == "OK");
         Assert.Equal(other.Geometry.BottomLeft.Y, other.Geometry.BottomRight.Y, 6);
+    }
+
+    [Fact]
+    public async Task DirectionOfAnotherBlockLeavesALineAsItIs() {
+        OcrTextSpan[] spans = {
+            Word("See", 0.1D, 0.1D, 0.08D, 0.04D), Word("שלום", 0.2D, 0.1D, 0.08D, 0.04D), Word("here", 0.3D, 0.1D, 0.08D, 0.04D), Word("פסקהארוכהבעברית", 0.1D, 0.3D, 0.3D, 0.02D)
+        };
+        foreach (OcrTextSpan span in spans) span.BlockId = span.Text.Length > 10 ? "2" : "1";
+
+        Assert.Contains("See שלום here", (await Recognize(spans)).Ocr.Text);
     }
 
     [Fact]

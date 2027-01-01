@@ -26,6 +26,8 @@ internal sealed class PdfDocumentSource : IDisposable {
     private readonly bool _canonicalRewrittenOutput;
     private ExceptionDispatchInfo? _readFailure;
     private StructuralMarkerSnapshot? _structuralMarkers;
+    /// <summary>What redactions have read of these bytes.</summary>
+    internal PdfRedactionReadPages RedactionReadPages { get; set; } = new();
 
     private PdfDocumentSource(ReadOnlyMemory<byte> bytes, PdfLoadOptions options, bool canonicalRewrittenOutput = false,
         bool borrowed = false) {
