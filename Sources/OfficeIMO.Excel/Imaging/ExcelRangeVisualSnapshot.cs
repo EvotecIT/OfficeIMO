@@ -306,18 +306,18 @@ namespace OfficeIMO.Excel {
     /// Conditional-formatting data bar overlay in an Excel range snapshot.
     /// </summary>
     public sealed class ExcelVisualConditionalDataBar {
-        internal ExcelVisualConditionalDataBar(int row, int column, double x, double y, double width, double height, string colorArgb, double startRatio, double ratio, bool showValue) {
+        internal ExcelVisualConditionalDataBar(int row, int column, double x, double y, double width, double height, ExcelDataBar bar, bool showValue) {
             Row = row;
             Column = column;
             X = x;
             Y = y;
             Width = width;
             Height = height;
-            ColorArgb = colorArgb ?? string.Empty;
-            StartRatio = startRatio;
-            Ratio = ratio;
+            Bar = bar;
             ShowValue = showValue;
         }
+
+        internal ExcelDataBar Bar { get; }
 
         /// <summary>One-based source row.</summary>
         public int Row { get; }
@@ -338,13 +338,13 @@ namespace OfficeIMO.Excel {
         public double Height { get; }
 
         /// <summary>Bar fill color in ARGB hexadecimal form.</summary>
-        public string ColorArgb { get; }
+        public string ColorArgb => Bar.Color.ToArgbHex();
 
         /// <summary>Start position inside the cell, where 0 is the left edge and 1 is the right edge.</summary>
-        public double StartRatio { get; }
+        public double StartRatio => Bar.StartRatio;
 
         /// <summary>Bar width ratio inside the cell.</summary>
-        public double Ratio { get; }
+        public double Ratio => Bar.Ratio;
 
         /// <summary>Whether the underlying cell value should be drawn over the bar.</summary>
         public bool ShowValue { get; }
@@ -354,16 +354,22 @@ namespace OfficeIMO.Excel {
     /// Conditional-formatting icon overlay in an Excel range snapshot.
     /// </summary>
     public sealed class ExcelVisualConditionalIcon {
-        internal ExcelVisualConditionalIcon(int row, int column, double x, double y, double width, double height, OfficeConditionalIconKind kind, bool showValue) {
+        internal ExcelVisualConditionalIcon(int row, int column, double x, double y, double width, double height, OfficeConditionalIcon icon, bool showValue, ExcelCellStyleInfo style) {
             Row = row;
             Column = column;
             X = x;
             Y = y;
             Width = width;
             Height = height;
-            Kind = kind;
+            Icon = icon;
             ShowValue = showValue;
+            Style = style;
         }
+
+        internal OfficeConditionalIcon Icon { get; }
+
+        /// <summary>The style of the cell, whose font and alignment set the size and place of the icon.</summary>
+        internal ExcelCellStyleInfo Style { get; }
 
         /// <summary>One-based source row.</summary>
         public int Row { get; }
@@ -384,7 +390,7 @@ namespace OfficeIMO.Excel {
         public double Height { get; }
 
         /// <summary>Rendered icon kind, or None when only the value-visibility rule applies.</summary>
-        public OfficeConditionalIconKind Kind { get; }
+        public OfficeConditionalIconKind Kind => Icon.Kind;
 
         /// <summary>Whether the formatted cell value should be rendered beside the icon.</summary>
         public bool ShowValue { get; }
