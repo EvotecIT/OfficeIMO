@@ -171,6 +171,17 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void PowerPointSlide_LeavesOutTabStopsBeforeTheTextOfADamagedFile() {
+            PowerPointTextSpanInfo end = ReadTextFrame("A\tB", box => {
+                box.Paragraphs[0].SetTabStops(new[] { new PowerPointTabStop(OfficeLength.Points(50D)) });
+                var properties = box.Paragraphs[0].Element.GetOrPrependChild(OfficeXmlNamespaces.DrawingML, "pPr");
+                properties.Child(OfficeXmlNamespaces.DrawingML, "tabLst").Child(OfficeXmlNamespaces.DrawingML, "tab").SetAttribute("pos", "-127000");
+            }).Single(span => span.Text.Trim() == "B");
+
+            Assert.Equal(72D, end.X - TextFrameLeft, 1);
+        }
+
+        [Fact]
         public void PowerPointSlide_MovesATabThatDoesNotFitToTheNextLineWithItsWord() {
             IReadOnlyList<PowerPointTextSpanInfo> spans = ReadTextFrame("A\tBBBBBB", box => box.Width = OfficeLength.Points(90D));
 

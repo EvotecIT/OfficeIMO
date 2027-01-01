@@ -146,6 +146,7 @@ namespace OfficeIMO.PowerPoint {
         private static OfficeTextTabStops CreateTabStops(PowerPointEffectiveParagraphStyle style, PowerPointShapeBoundsMapping mapping) {
             var stops = new SortedDictionary<double, OfficeTextTabStop>();
             foreach ((double position, string? alignment) in style.TabStops.Take(PowerPointParagraph.MaximumTabStops)) {
+                if (position < 0D) continue;
                 double at = mapping.MapHorizontalLength(position);
                 stops[at] = new OfficeTextTabStop(at, alignment switch {
                     "ctr" => OfficeTextTabAlignment.Center,
