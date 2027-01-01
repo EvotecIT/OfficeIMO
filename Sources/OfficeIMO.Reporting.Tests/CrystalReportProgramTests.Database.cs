@@ -92,6 +92,29 @@ public sealed partial class CrystalReportProgramTests {
         Assert.True(failing.Released);
     }
 
+    [Fact]
+    public async Task DatabaseReadChecksWideIntegersBeforeAddingTypedRows() {
+        using var source = DatabaseReport("{Items.Label} = 'Ready'", key: CrystalSavedFieldType.Int16);
+        var report = CrystalReport.Load(source);
+        using var values = report.CreateDataTable("Records");
+        values.Columns[0].DataType = typeof(long);
+        values.Rows.Add((long)short.MinValue, "Ready");
+        values.Rows.Add((long)short.MaxValue, "Ready");
+        var data = new ReportData();
+        data.Parameters.Set("LanguageCode", 11d);
+        var policy = new ReportDatabase(new Dictionary<string, string> { ["Items"] = "Inventory" },
+            (_, _) => new ReportTestConnection(values));
+        var bound = await report.WithDatabaseAsync(policy, data);
+        using var records = bound.ToDataTable();
+        Assert.Equal(typeof(short), records.Columns["Items.Code"]!.DataType);
+        Assert.Equal(short.MinValue, records.Rows[0]["Items.Code"]);
+        Assert.Equal(short.MaxValue, records.Rows[1]["Items.Code"]);
+
+        values.Rows.Add((long)short.MaxValue + 1, "Ready");
+        var error = await Assert.ThrowsAsync<ReportException>(() => report.WithDatabaseAsync(policy, data));
+        Assert.Equal("REPORT_DATABASE_SCHEMA", error.Code);
+    }
+
     private static MemoryStream DatabaseReport(string predicate = "{Items.Code} >= {?LanguageCode}", bool join = false,
         CrystalSavedFieldType key = CrystalSavedFieldType.Int32) {
         byte[] flags = new byte[19];

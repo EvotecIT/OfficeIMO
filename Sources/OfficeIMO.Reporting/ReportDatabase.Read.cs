@@ -55,10 +55,13 @@ public sealed partial class ReportDatabase {
         token.ThrowIfCancellationRequested();
         int count = target.Columns.Count;
         if (reader.FieldCount != count) throw Schema();
+        var fieldTypes = new Type[count];
         for (int i = 0; i < count; i++) {
             token.ThrowIfCancellationRequested();
             var column = target.Columns[i];
-            if (reader.GetName(i) != column.ColumnName || reader.GetFieldType(i) != column.DataType) throw Schema();
+            var source = fieldTypes[i] = reader.GetFieldType(i);
+            if (reader.GetName(i) != column.ColumnName || source != column.DataType
+                && !(Integer(column.DataType) && (Integer(source) || source == typeof(long)))) throw Schema();
         }
 
         int order = _orderField is null ? -1 : target.Columns.IndexOf(_orderField);
@@ -83,9 +86,9 @@ public sealed partial class ReportDatabase {
                 else if (type == typeof(string)) row[i] = await ReadText(i).ConfigureAwait(false);
                 else {
                     object value = reader.GetValue(i);
-                    if (value is null || value.GetType() != type ||
+                    if (value is null || value.GetType() != fieldTypes[i] ||
                         value is double number && (double.IsInfinity(number) || double.IsNaN(number))) throw Schema();
-                    row[i] = value;
+                    row[i] = fieldTypes[i] == type ? value : ExactInteger(value, type);
                 }
             }
             if (order >= 0) {
@@ -100,6 +103,15 @@ public sealed partial class ReportDatabase {
         }
         token.ThrowIfCancellationRequested();
         if (await reader.NextResultAsync(token).ConfigureAwait(false)) throw Schema();
+
+        // A provider can expose one signed integer width for several SQL integer
+        // domains. Never ask the reader or DataColumn to round or truncate one.
+        object ExactInteger(object value, Type type) {
+            long integer = value switch { short s => s, int i => i, long l => l, _ => throw Schema() };
+            if (type == typeof(short) && integer is >= short.MinValue and <= short.MaxValue) return (short)integer;
+            if (type == typeof(int) && integer is >= int.MinValue and <= int.MaxValue) return (int)integer;
+            throw Schema();
+        }
 
         async Task<string> ReadText(int ordinal) {
             using var input = reader.GetTextReader(ordinal);

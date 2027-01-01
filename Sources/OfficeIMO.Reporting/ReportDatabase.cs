@@ -6,7 +6,8 @@ namespace OfficeIMO.Reporting;
 /// <summary>Maps the report's table aliases to trusted relations and approves a read for each refresh.</summary>
 /// <remarks>
 /// The provider must support double-quoted SQL identifiers, named parameters starting with <c>@</c>,
-/// and the exact declared column types. The host chooses the database, schema, tables and joins.
+/// and the declared column types. Signed 16, 32 and 64 bit provider integers must fit the declared
+/// signed field. The host chooses the database, schema, tables and joins.
 /// Use a read-only account with access only to data that the caller may see.
 /// </remarks>
 public sealed partial class ReportDatabase {
