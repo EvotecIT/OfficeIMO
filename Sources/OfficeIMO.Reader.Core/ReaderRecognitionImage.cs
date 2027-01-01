@@ -15,14 +15,17 @@ internal sealed class ReaderRecognitionImage {
     private readonly OfficeImageOrientation _orientation;
     private readonly double _sourceDpiX;
     private readonly double _sourceDpiY;
+    private readonly double _dpiX;
+    private readonly double _dpiY;
 
     private ReaderRecognitionImage(OfficeRasterImage image, OfficeImageExportFormat format, int left, int top, OfficeRasterImage source,
         OfficeImageOrientation orientation, CancellationToken cancellationToken) {
         OfficeImageResolution? resolution = source.Metadata?.Resolution;
         (_sourceDpiX, _sourceDpiY) = (resolution?.PhysicalDpiX ?? 96D, resolution?.PhysicalDpiY ?? 96D);
         (double dpiX, double dpiY) = SwapsAxes(orientation) ? (_sourceDpiY, _sourceDpiX) : (_sourceDpiX, _sourceDpiY);
+        (_dpiX, _dpiY) = (ToStoredDpi(dpiX, format), ToStoredDpi(dpiY, format));
         // Engines judge the size of letters by the resolution.
-        Payload = image.ToBytes(format, new OfficeRasterEncodingOptions { Png = { DpiX = dpiX, DpiY = dpiY }, Jpeg = { DpiX = dpiX, DpiY = dpiY } }, cancellationToken);
+        Payload = image.ToBytes(format, new OfficeRasterEncodingOptions { Png = { DpiX = _dpiX, DpiY = _dpiY }, Jpeg = { DpiX = _dpiX, DpiY = _dpiY } }, cancellationToken);
         (MediaType, Extension) = format == OfficeImageExportFormat.Jpeg ? ("image/jpeg", ".jpg") : ("image/png", ".png");
         (Width, Height, _left, _top, _sourceWidth, _sourceHeight, _orientation) = (image.Width, image.Height, left, top, source.Width, source.Height, orientation);
     }
@@ -116,12 +119,16 @@ internal sealed class ReaderRecognitionImage {
         }
     }
 
+    /// <summary>The nearest resolution that the format can store: whole dots per inch in two bytes, or pixels per metre in 31 bits.</summary>
+    private static double ToStoredDpi(double dpi, OfficeImageExportFormat format) => format == OfficeImageExportFormat.Jpeg
+        ? Math.Min(Math.Max(Math.Round(dpi, MidpointRounding.AwayFromZero), 1D), ushort.MaxValue)
+        : Math.Min(Math.Max(Math.Round(dpi / 0.0254D, MidpointRounding.AwayFromZero), 1D), int.MaxValue) * 0.0254D;
+
     private static bool SwapsAxes(OfficeImageOrientation orientation) => (int)orientation >= 5;
 
     /// <summary>Translates a rectangle of this picture into the stored image, in points that follow from the resolution.</summary>
     internal (double X, double Y, double Width, double Height) PointsToSource(double x, double y, double width, double height) {
-        double sourceX = _sourceDpiX / 72D, sourceY = _sourceDpiY / 72D;
-        (double scaleX, double scaleY) = SwapsAxes(_orientation) ? (sourceY, sourceX) : (sourceX, sourceY);
+        double sourceX = _sourceDpiX / 72D, sourceY = _sourceDpiY / 72D, scaleX = _dpiX / 72D, scaleY = _dpiY / 72D;
         (x, y, width, height) = ToSource(x * scaleX, y * scaleY, width * scaleX, height * scaleY, normalized: false);
         return (x / sourceX, y / sourceY, width / sourceX, height / sourceY);
     }

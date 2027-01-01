@@ -263,6 +263,25 @@ public sealed class ReaderOcrPreparedImageTests {
         Assert.Equal(expected.Height, region.Height, 1);
     }
 
+    /// <summary>A JPEG stores whole dots per inch up to 65,535, so points are read with the resolution that the picture carries.</summary>
+    [Theory]
+    [InlineData(299.72D, 150D)]
+    [InlineData(80_000D, 0.3D)]
+    public void PointsFollowTheResolutionThatAJpegCanStore(double dpiX, double dpiY) {
+        byte[] file = new OfficeRasterImage(40, 16, OfficeColor.White).ToBytes(OfficeImageExportFormat.Png,
+            new OfficeRasterEncodingOptions { Metadata = new OfficeImageMetadata { Resolution = new OfficeImageResolution(dpiX, dpiY) } });
+        OfficeImageResolution stored = OfficeRasterImage.Load(file).Metadata!.Resolution!;
+
+        ReaderRecognitionImage prepared = ReaderRecognitionImage.TryPrepare(file, OfficeImageOrientation.Rotate180, OfficeImageExportFormat.Jpeg, default)!;
+
+        OfficeImageResolution sent = OfficeRasterImage.Load(prepared.Payload).Metadata!.Resolution!;
+        (double x, double y, double width, double height) = prepared.PointsToSource(0D, 0D, 40D * 72D / sent.PhysicalDpiX!.Value, 16D * 72D / sent.PhysicalDpiY!.Value);
+        Assert.Equal(0D, x, 6);
+        Assert.Equal(0D, y, 6);
+        Assert.Equal(40D * 72D / stored.PhysicalDpiX!.Value, width, 6);
+        Assert.Equal(16D * 72D / stored.PhysicalDpiY!.Value, height, 6);
+    }
+
     /// <summary>A scan in JPEG 2000 becomes a much larger PNG when it is read. The engine gets it as JPEG when that is too large.</summary>
     [Fact]
     public async Task APictureAboveTheInputLimitIsSentAsJpeg() {
