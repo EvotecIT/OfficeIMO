@@ -31,7 +31,8 @@ internal sealed partial class OfficeDiagramLayoutEngine {
     private const int AllSteps = -1;
 
     private OfficeTextMeasurer? _measurer;
-    private OfficeTrueTypeFont? _font;
+    private OfficeTrueTypeFont? _font, _replacement;
+    private readonly bool _drawn;
 
     private void FitText() {
         var labels = new List<Label>();
@@ -280,10 +281,12 @@ internal sealed partial class OfficeDiagramLayoutEngine {
         if (_measurer == null) {
             _measurer = OfficeTextMeasurer.Create(new OfficeFontInfo(_fontFamily, MaximumFontSize));
             _font = OfficeTrueTypeFont.LoadFontFamilyOrNull(_fontFamily);
+            if (_font == null && _drawn) _replacement = OfficeTrueTypeFont.LoadFontFamilyOrNull(null);
         }
         // Without the font the widths are an estimate.
         if (_font != null) return string.IsNullOrEmpty(text) ? 0D : _font.Measure(text!, size) * WidthMargin;
-        return _measurer.MeasureWidth(text, _measurer.DefaultStyle) * OfficeTextMeasurer.PointsPerInch / OfficeTextMeasurer.DefaultDpi * size / MaximumFontSize;
+        double estimate = _measurer.MeasureWidth(text, _measurer.DefaultStyle) * OfficeTextMeasurer.PointsPerInch / OfficeTextMeasurer.DefaultDpi * size / MaximumFontSize;
+        return _replacement == null || string.IsNullOrEmpty(text) ? estimate : Math.Max(estimate, _replacement.Measure(text!, size) * WidthMargin);
     }
 
     // What a constraint makes as large as the first level isn't smaller.

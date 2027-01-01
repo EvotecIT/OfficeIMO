@@ -31,7 +31,7 @@ namespace OfficeIMO.PowerPoint {
                 XDocument dataDocument = LoadDiagramXDocument(dataPart);
                 bool stored = TryReadCurrentDrawing(dataDocument, out PowerPointPartRef drawingPart, out OfficeXmlTree drawing, out int tree, out failureReason);
                 if (!stored) {
-                    if (!TryCalculateDrawing(dataDocument, out XDocument calculated, out string? layoutReason)) {
+                    if (!TryCalculateDrawing(dataDocument, true, out XDocument calculated, out string? layoutReason)) {
                         failureReason += " " + layoutReason;
                         return false;
                     }
@@ -90,13 +90,13 @@ namespace OfficeIMO.PowerPoint {
             return failureReason == null;
         }
 
-        private bool TryCalculateDrawing(XDocument data, out XDocument drawing, out string? reason) {
+        private bool TryCalculateDrawing(XDocument data, bool drawn, out XDocument drawing, out string? reason) {
             drawing = null!;
             reason = "The SmartArt diagram is not attached to a slide.";
             if (OwnerSlide == null) return false;
             PowerPointThemeScope scope = PowerPointThemeScope.For(OwnerSlide.PartRef);
             return OfficeSmartArtDrawing.TryCalculate(data, ReadDefinition, Width.ToEmus(), Height.ToEmus(), PowerPointTextDefaults.ResolveBodyLatinFont(OwnerSlide),
-                scope.ColorScheme, scope.ColorMap, out drawing, out reason);
+                scope.ColorScheme, scope.ColorMap, out drawing, out reason, drawn);
         }
 
         private XElement? ReadDefinition(string name) {
@@ -113,7 +113,7 @@ namespace OfficeIMO.PowerPoint {
             try {
                 PowerPointPartRef dataPart = GetDiagramDataPart();
                 XDocument data = edited ?? LoadDiagramXDocument(dataPart);
-                if (!TryFindCachedDrawingPart(data, out PowerPointPartRef part) || !TryCalculateDrawing(data, out XDocument drawing, out _)
+                if (!TryFindCachedDrawingPart(data, out PowerPointPartRef part) || !TryCalculateDrawing(data, false, out XDocument drawing, out _)
                     || !TryMoveRelationships(drawing, dataPart, part)) return false;
                 WritePartXml(part, drawing);
                 return true;

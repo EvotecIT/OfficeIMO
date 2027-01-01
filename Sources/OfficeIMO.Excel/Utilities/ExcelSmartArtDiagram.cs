@@ -85,7 +85,7 @@ namespace OfficeIMO.Excel.Utilities {
                     textColors = OfficeSmartArtDrawing.ReadTextColors(data, ReadDefinition, colors, default, out _);
                 } else {
                     string font = ExcelDrawingShapeReader.ResolveThemeFontFamily("+mn-lt", workbookPart) ?? "Calibri";
-                    if (!OfficeSmartArtDrawing.TryCalculate(data, ReadDefinition, width, height, font, colors, default, out XDocument calculated, out _)) return false;
+                    if (!OfficeSmartArtDrawing.TryCalculate(data, ReadDefinition, width, height, font, colors, default, out XDocument calculated, out _, true)) return false;
                     storedDrawing = dataPart;
                     drawing = OfficeSmartArtDrawing.Parse(calculated.Root!);
                     shapes = OfficeSmartArtDrawing.FindShapeTree(drawing);

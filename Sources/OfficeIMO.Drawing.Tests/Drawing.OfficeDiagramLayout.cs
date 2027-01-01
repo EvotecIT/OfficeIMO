@@ -171,6 +171,19 @@ public partial class DrawingTests {
         Assert.Contains("no usable size", reason, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void DiagramLayout_FitsDrawnTextInTheFontThatReplacesAMissingOne() {
+        // Wide and narrow letters, so that some of the words are wider in the replacement than the estimate says.
+        string[] words = { "WWWWWWWW", "mmmmmmmm", "Illilllli", "@@@@@@@@" };
+        OfficeTrueTypeFont.TryLoadDefault(out OfficeTrueTypeFont? replacement);
+
+        foreach (string word in words) {
+            Assert.True(OfficeDiagramLayoutEngine.TryLayout(DiagramData(new[] { word }), Definition("lin", "", "", ItemNode), 200D, 200D, "No Such Family", out IReadOnlyList<OfficeDiagramLayoutShape> shapes, out string? reason, drawn: true), reason);
+            OfficeDiagramLayoutShape shape = Assert.Single(shapes);
+            if (replacement != null) Assert.InRange(replacement.Measure(word, shape.FontSize), 1D, shape.Width - shape.Margins.Left - shape.Margins.Right);
+        }
+    }
+
     private static XElement ThreeTexts(string constraints) {
         string items = string.Concat(new[] { "a", "b", "c" }.Select((name, index) => $"<dgm:forEach axis=\"ch\" ptType=\"node\" st=\"{index + 1}\" cnt=\"1\"><dgm:layoutNode name=\"{name}\"><dgm:alg type=\"tx\"/><dgm:shape type=\"rect\"/><dgm:presOf axis=\"self\"/></dgm:layoutNode></dgm:forEach>"));
         return XElement.Parse($"<dgm:layoutDef {DiagramNamespaces}><dgm:layoutNode name=\"root\"><dgm:alg type=\"lin\"/><dgm:shape/><dgm:presOf/><dgm:constrLst>{constraints}</dgm:constrLst>{items}</dgm:layoutNode></dgm:layoutDef>");

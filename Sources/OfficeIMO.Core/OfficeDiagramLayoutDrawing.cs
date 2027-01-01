@@ -37,14 +37,15 @@ internal sealed class OfficeDiagramLayoutDrawing {
     /// <param name="resolve">Gives the literal colour for a colour element, to mix the colours of a range.</param>
     /// <param name="drawing">The drawing.</param>
     /// <param name="reason">Why there is no drawing.</param>
+    /// <param name="drawn">Whether the text is drawn on this machine, with a replacement for a missing font. Office shows stored text in the real font.</param>
     internal static bool TryCreate(XElement? data, XElement? definition, XElement? colors, XElement? styles, double width, double height, string fontFamily,
-        Func<XElement, OfficeColor?>? resolve, out XDocument drawing, out string? reason) {
+        Func<XElement, OfficeColor?>? resolve, out XDocument drawing, out string? reason, bool drawn = false) {
         drawing = null!;
         if (data?.Name != Dgm + "dataModel" || definition?.Name != Dgm + "layoutDef") {
             reason = "The diagram has no layout definition.";
             return false;
         }
-        if (!OfficeDiagramLayoutEngine.TryLayout(data, definition, width, height, fontFamily, out IReadOnlyList<OfficeDiagramLayoutShape> shapes, out reason)) return false;
+        if (!OfficeDiagramLayoutEngine.TryLayout(data, definition, width, height, fontFamily, out IReadOnlyList<OfficeDiagramLayoutShape> shapes, out reason, drawn)) return false;
         if (FindReason(data, shapes) is { } missing) {
             reason = missing;
             return false;
@@ -179,10 +180,16 @@ internal sealed class OfficeDiagramLayoutDrawing {
     // The colours of a list are repeated, or spread over all shapes of a label once or there and back.
     private XElement? Pick(XElement? list, int index, int count) {
         List<XElement> colors = list?.Elements().ToList() ?? new List<XElement>();
-        return Pick(colors, (string?)list?.Attribute("meth") ?? "span", index, count, _resolve);
+        XElement? picked = Pick(colors, (string?)list?.Attribute("meth") ?? "span", index, count, _resolve, out OfficeColor? mixed);
+        if (mixed is not { } color) return picked;
+        var element = new XElement(A + "srgbClr", new XAttribute("val", color.ToRgbHex()));
+        if (color.A < 255) element.Add(new XElement(A + "alpha", new XAttribute("val", Whole(color.A * 100000D / 255D))));
+        return element;
     }
 
-    private static XElement? Pick(List<XElement> colors, string method, int index, int count, Func<XElement, OfficeColor?>? resolve) {
+    // Gives one of the colours, or the mixed colour for a place between two of them.
+    private static XElement? Pick(List<XElement> colors, string method, int index, int count, Func<XElement, OfficeColor?>? resolve, out OfficeColor? mixed) {
+        mixed = null;
         if (colors.Count < 2) return colors.FirstOrDefault();
         if (method == "repeat") return colors[index % colors.Count];
         double share = method == "cycle" ? 1D - Math.Abs(1D - 2D * index / count) : count < 2 ? 0D : index / (count - 1D);
@@ -191,9 +198,8 @@ internal sealed class OfficeDiagramLayoutDrawing {
         double part = position - first;
         if (part <= 1E-9D || part >= 1D - 1E-9D || resolve?.Invoke(colors[first]) is not { } from || resolve(colors[first + 1]) is not { } to) return colors[part < 0.5D ? first : first + 1];
         byte Mix(byte left, byte right) => (byte)Math.Round(left + (right - left) * part);
-        var mixed = new XElement(A + "srgbClr", new XAttribute("val", OfficeColor.FromRgb(Mix(from.R, to.R), Mix(from.G, to.G), Mix(from.B, to.B)).ToRgbHex()));
-        if (Mix(from.A, to.A) is var alpha && alpha < 255) mixed.Add(new XElement(A + "alpha", new XAttribute("val", Whole(alpha * 100000D / 255D))));
-        return mixed;
+        mixed = OfficeColor.FromRgba(Mix(from.R, to.R), Mix(from.G, to.G), Mix(from.B, to.B), Mix(from.A, to.A));
+        return null;
     }
 
     /// <summary>
@@ -209,6 +215,9 @@ internal sealed class OfficeDiagramLayoutDrawing {
             .Where(label => label.List?.HasElements == true)
             .ToDictionary(label => label.Key, label => (label.List!.Elements().ToList(), (string?)label.List.Attribute("meth") ?? "span"), StringComparer.Ordinal);
         if (lists.Count == 0) return result;
+        // The shapes of a label share its colours, so each of them is read once.
+        var known = new Dictionary<XElement, OfficeColor?>();
+        OfficeColor? Resolve(XElement color) => known.TryGetValue(color, out OfficeColor? value) ? value : known[color] = resolve(color);
         XElement? previous = null;
         foreach (XElement point in data?.Element(Dgm + "ptLst")?.Elements(Dgm + "pt") ?? Enumerable.Empty<XElement>()) {
             XElement? before = previous;
@@ -216,7 +225,8 @@ internal sealed class OfficeDiagramLayoutDrawing {
             if ((string?)point.Attribute("modelId") is not { Length: > 0 } id || point.Element(Dgm + "prSet") is not { } shape ||
                 (string?)shape.Attribute("presStyleLbl") is not { } label || !lists.TryGetValue(label, out var list)) continue;
             int count = Math.Max(1, Number(shape.Attribute("presStyleCnt"))), index = Math.Max(0, Math.Min(count - 1, Number(shape.Attribute("presStyleIdx"))));
-            if (Pick(list.Colors, list.Method, index, count, resolve) is { } color && resolve(color) is { } value) {
+            XElement? color = Pick(list.Colors, list.Method, index, count, Resolve, out OfficeColor? mixed);
+            if ((mixed ?? (color == null ? null : Resolve(color))) is { } value) {
                 result[id] = value;
                 // A text that has no number among the texts isn't stored. The shape before it shows it, in the colour of the text.
                 if (label == "revTx" && Number(shape.Attribute("presStyleCnt")) == 0 && (string?)before?.Attribute("modelId") is { } shown && shape.Attribute("presAssocID") is { } item

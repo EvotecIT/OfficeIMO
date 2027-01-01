@@ -20,8 +20,9 @@ namespace OfficeIMO.OpenXml.Internal {
         /// <param name="colorMap">What the text and background colours stand for, or none.</param>
         /// <param name="drawing">The drawing.</param>
         /// <param name="reason">Why there is no drawing.</param>
+        /// <param name="drawn">Whether the text is drawn on this machine, with a replacement for a missing font. Office shows stored text in the real font.</param>
         internal static bool TryCalculate(XDocument data, Func<string, XElement?> readPart, long width, long height, string fontFamily,
-            OfficeXmlNode colorScheme, OfficeXmlNode colorMap, out XDocument drawing, out string? reason) {
+            OfficeXmlNode colorScheme, OfficeXmlNode colorMap, out XDocument drawing, out string? reason, bool drawn) {
             drawing = null!;
             XElement? definition = readPart("lo");
             // Word diagrams of version 4.1 and before, in which every item would fill the whole frame.
@@ -30,7 +31,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 return false;
             }
             return OfficeDiagramLayoutDrawing.TryCreate(data.Root, definition, readPart("cs"), readPart("qs"), width / 12700D, height / 12700D, fontFamily,
-                color => Resolve(color, colorScheme, colorMap), out drawing, out reason);
+                color => Resolve(color, colorScheme, colorMap), out drawing, out reason, drawn);
         }
 
         /// <summary>

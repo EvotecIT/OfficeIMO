@@ -58,7 +58,7 @@ namespace OfficeIMO.Word {
             OfficeXmlNode theme = dataPart.Root.PackageThemeNode().Child(A, "themeElements"), colors = theme.Child(A, "clrScheme");
             string font = theme.Child(A, "fontScheme").Child(A, "minorFont").Child(A, "latin").Attr("typeface") is { Length: > 0 } typeface ? typeface : "Calibri";
             if (!OfficeSmartArtDrawing.TryCalculate(data, ReadDefinition, (long)Math.Round(width * 12700D), (long)Math.Round(height * 12700D),
-                    font, colors, default, out XDocument drawing, out _)) return default;
+                    font, colors, default, out XDocument drawing, out _, true)) return default;
             OfficeXmlTree tree = OfficeSmartArtDrawing.Parse(drawing.Root!);
             return CreateGroup(tree, OfficeSmartArtDrawing.FindShapeTree(tree), dataPart, colors, dataPart, width, height, null, ref simplified, out _);
         }
