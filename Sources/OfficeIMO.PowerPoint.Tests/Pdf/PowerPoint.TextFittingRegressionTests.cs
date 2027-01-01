@@ -242,7 +242,8 @@ public sealed class PowerPointTextFittingRegressionTests {
         Assert.False(text.WrapText);
         Assert.Equal(value, text.PlainText);
         Assert.Equal(60D, drawing.Height);
-        Assert.Equal(mode == PowerPointTextAutoFit.None,
+        // Even a quarter of the size, the smallest PowerPoint takes, is too wide.
+        Assert.Equal(mode != PowerPointTextAutoFit.Shape,
             diagnostics.Any(diagnostic => diagnostic.Code == "powerpoint-text-overflow"));
         if (mode == PowerPointTextAutoFit.Shape) Assert.True(drawing.Width > 80D);
         else Assert.Equal(80D, drawing.Width);
