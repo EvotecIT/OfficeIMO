@@ -210,7 +210,7 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
     [Parameter(ParameterSetName = ParameterSetLiteralPathDetect)]
     public char? EscapeCharacter { get; set; }
 
-    /// <summary>Additional date/time formats used by typed conversions and validation.</summary>
+    /// <summary>Exact date/time formats used by typed conversions and validation. Text that matches none of them is not read as a date, unless -AllowOtherDateTimeFormats is set.</summary>
     [Parameter(ParameterSetName = ParameterSetPathDelimiter)]
     [Parameter(ParameterSetName = ParameterSetPathCulture)]
     [Parameter(ParameterSetName = ParameterSetPathDetect)]
@@ -218,6 +218,15 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
     [Parameter(ParameterSetName = ParameterSetLiteralPathCulture)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDetect)]
     public string[]? DateTimeFormats { get; set; }
+
+    /// <summary>Also read text as a date when it matches none of -DateTimeFormats but is an ISO 8601 date or one the culture recognizes.</summary>
+    [Parameter(ParameterSetName = ParameterSetPathDelimiter)]
+    [Parameter(ParameterSetName = ParameterSetPathCulture)]
+    [Parameter(ParameterSetName = ParameterSetPathDetect)]
+    [Parameter(ParameterSetName = ParameterSetLiteralPathDelimiter)]
+    [Parameter(ParameterSetName = ParameterSetLiteralPathCulture)]
+    [Parameter(ParameterSetName = ParameterSetLiteralPathDetect)]
+    public SwitchParameter AllowOtherDateTimeFormats { get; set; }
 
     /// <summary>Controls whether malformed quoted fields are parsed leniently or rejected.</summary>
     [Parameter(ParameterSetName = ParameterSetPathDelimiter)]
@@ -622,7 +631,8 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
             MaxFieldLength = MaxFieldLength,
             MaxQuotedFieldLength = MaxQuotedFieldLength,
             NormalizeQuotes = NormalizeQuotes.IsPresent,
-            InternStrings = InternStrings.IsPresent
+            InternStrings = InternStrings.IsPresent,
+            AllowOtherDateTimeFormats = AllowOtherDateTimeFormats.IsPresent
         };
 
         CsvPowerShellOptionBuilder.ApplyLoadOptions(

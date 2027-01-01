@@ -7617,6 +7617,12 @@
               "pipeline": "none"
             },
             {
+              "name": "AllowOtherDateTimeFormats",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "QuoteParsingMode",
               "type": "CsvQuoteParsingMode",
               "mandatory": false,
@@ -7838,6 +7844,12 @@
             {
               "name": "DateTimeFormats",
               "type": "string[]",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AllowOtherDateTimeFormats",
+              "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -8073,6 +8085,12 @@
               "pipeline": "none"
             },
             {
+              "name": "AllowOtherDateTimeFormats",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "QuoteParsingMode",
               "type": "CsvQuoteParsingMode",
               "mandatory": false,
@@ -8302,6 +8320,12 @@
               "pipeline": "none"
             },
             {
+              "name": "AllowOtherDateTimeFormats",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "QuoteParsingMode",
               "type": "CsvQuoteParsingMode",
               "mandatory": false,
@@ -8526,6 +8550,12 @@
             {
               "name": "DateTimeFormats",
               "type": "string[]",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AllowOtherDateTimeFormats",
+              "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -8760,6 +8790,12 @@
             {
               "name": "DateTimeFormats",
               "type": "string[]",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AllowOtherDateTimeFormats",
+              "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -9898,6 +9934,12 @@
               "pipeline": "none"
             },
             {
+              "name": "AllowOtherDateTimeFormats",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "QuoteParsingMode",
               "type": "CsvQuoteParsingMode",
               "mandatory": false,
@@ -10091,6 +10133,12 @@
               "pipeline": "none"
             },
             {
+              "name": "AllowOtherDateTimeFormats",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "QuoteParsingMode",
               "type": "CsvQuoteParsingMode",
               "mandatory": false,
@@ -10274,6 +10322,12 @@
             {
               "name": "DateTimeFormats",
               "type": "string[]",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AllowOtherDateTimeFormats",
+              "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },

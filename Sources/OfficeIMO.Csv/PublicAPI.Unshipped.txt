@@ -101,6 +101,8 @@ OfficeIMO.Csv.CsvFormulaInjectionPolicy.Preserve = 0 -> OfficeIMO.Csv.CsvFormula
 OfficeIMO.Csv.CsvLoadOptions
 OfficeIMO.Csv.CsvLoadOptions.AllowEmptyLines.get -> bool
 OfficeIMO.Csv.CsvLoadOptions.AllowEmptyLines.set -> void
+OfficeIMO.Csv.CsvLoadOptions.AllowOtherDateTimeFormats.get -> bool
+OfficeIMO.Csv.CsvLoadOptions.AllowOtherDateTimeFormats.set -> void
 OfficeIMO.Csv.CsvLoadOptions.Clone() -> OfficeIMO.Csv.CsvLoadOptions!
 OfficeIMO.Csv.CsvLoadOptions.ColumnCountMismatchPolicy.get -> OfficeIMO.Csv.CsvColumnCountMismatchPolicy
 OfficeIMO.Csv.CsvLoadOptions.ColumnCountMismatchPolicy.set -> void
@@ -141,6 +143,8 @@ OfficeIMO.Csv.CsvLoadOptions.InferSchema.get -> bool
 OfficeIMO.Csv.CsvLoadOptions.InferSchema.set -> void
 OfficeIMO.Csv.CsvLoadOptions.InternStrings.get -> bool
 OfficeIMO.Csv.CsvLoadOptions.InternStrings.set -> void
+OfficeIMO.Csv.CsvLoadOptions.MappingErrors.get -> OfficeIMO.Data.DataMappingErrorCollection?
+OfficeIMO.Csv.CsvLoadOptions.MappingErrors.set -> void
 OfficeIMO.Csv.CsvLoadOptions.MappingErrorValuePolicy.get -> OfficeIMO.Data.DataMappingErrorValuePolicy
 OfficeIMO.Csv.CsvLoadOptions.MappingErrorValuePolicy.set -> void
 OfficeIMO.Csv.CsvLoadOptions.MaxCommentContinuationLines.get -> int
@@ -388,6 +392,7 @@ static OfficeIMO.Csv.CsvDocumentFluent.MappingErrorValuePolicy(this OfficeIMO.Cs
 static OfficeIMO.Csv.CsvLoadOptions.DefaultMaxCommentContinuationLines.get -> int
 static OfficeIMO.Csv.CsvLoadOptions.DefaultMaxInputBytes.get -> long
 static OfficeIMO.Csv.CsvLoadOptionsFluent.AllowEmptyLines(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, bool value = true) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.AllowOtherDateTimeFormats(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, bool value = true) -> OfficeIMO.Csv.CsvLoadOptions!
 static OfficeIMO.Csv.CsvLoadOptionsFluent.ColumnCountMismatchPolicy(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, OfficeIMO.Csv.CsvColumnCountMismatchPolicy value) -> OfficeIMO.Csv.CsvLoadOptions!
 static OfficeIMO.Csv.CsvLoadOptionsFluent.CommentCharacter(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, char value) -> OfficeIMO.Csv.CsvLoadOptions!
 static OfficeIMO.Csv.CsvLoadOptionsFluent.CompressionType(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, OfficeIMO.Csv.CsvCompressionType value) -> OfficeIMO.Csv.CsvLoadOptions!
@@ -409,6 +414,7 @@ static OfficeIMO.Csv.CsvLoadOptionsFluent.HasHeaderRow(this OfficeIMO.Csv.CsvLoa
 static OfficeIMO.Csv.CsvLoadOptionsFluent.Headers(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, string![]? value) -> OfficeIMO.Csv.CsvLoadOptions!
 static OfficeIMO.Csv.CsvLoadOptionsFluent.InferSchema(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, bool value = true) -> OfficeIMO.Csv.CsvLoadOptions!
 static OfficeIMO.Csv.CsvLoadOptionsFluent.InternStrings(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, bool value = true) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.MappingErrors(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, OfficeIMO.Data.DataMappingErrorCollection? value) -> OfficeIMO.Csv.CsvLoadOptions!
 static OfficeIMO.Csv.CsvLoadOptionsFluent.MappingErrorValuePolicy(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, OfficeIMO.Data.DataMappingErrorValuePolicy value) -> OfficeIMO.Csv.CsvLoadOptions!
 static OfficeIMO.Csv.CsvLoadOptionsFluent.MaxCommentContinuationLines(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, int value) -> OfficeIMO.Csv.CsvLoadOptions!
 static OfficeIMO.Csv.CsvLoadOptionsFluent.MaxDecompressedBytes(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, long? value) -> OfficeIMO.Csv.CsvLoadOptions!

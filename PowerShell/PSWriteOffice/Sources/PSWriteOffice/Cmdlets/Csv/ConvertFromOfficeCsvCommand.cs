@@ -110,9 +110,13 @@ public sealed class ConvertFromOfficeCsvCommand : PSCmdlet {
     [Parameter]
     public char? EscapeCharacter { get; set; }
 
-    /// <summary>Additional date/time formats used by typed conversions and validation.</summary>
+    /// <summary>Exact date/time formats used by typed conversions and validation. Text that matches none of them is not read as a date, unless -AllowOtherDateTimeFormats is set.</summary>
     [Parameter]
     public string[]? DateTimeFormats { get; set; }
+
+    /// <summary>Also read text as a date when it matches none of -DateTimeFormats but is an ISO 8601 date or one the culture recognizes.</summary>
+    [Parameter]
+    public SwitchParameter AllowOtherDateTimeFormats { get; set; }
 
     /// <summary>Controls whether malformed quoted fields are parsed leniently or rejected.</summary>
     [Parameter]

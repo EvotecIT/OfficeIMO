@@ -75619,6 +75619,18 @@ Import-OfficeCsv when the source is a file.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>AllowOtherDateTimeFormats</maml:name>
+          <maml:description>
+            <maml:para>Also read text as a date when it matches none of -DateTimeFormats but is an ISO 8601 date or one the culture recognizes.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>As</maml:name>
           <maml:description>
             <maml:para>Output shape: Object, Hashtable, DataTable, DataReader or Document.</maml:para>
@@ -75692,7 +75704,7 @@ Import-OfficeCsv when the source is a file.</maml:para>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>DateTimeFormats</maml:name>
           <maml:description>
-            <maml:para>Additional date/time formats used by typed conversions and validation.</maml:para>
+            <maml:para>Exact date/time formats used by typed conversions and validation. Text that matches none of them is not read as a date, unless -AllowOtherDateTimeFormats is set.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
           <dev:type>
@@ -76007,6 +76019,18 @@ Import-OfficeCsv when the source is a file.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>AllowOtherDateTimeFormats</maml:name>
+          <maml:description>
+            <maml:para>Also read text as a date when it matches none of -DateTimeFormats but is an ISO 8601 date or one the culture recognizes.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>As</maml:name>
           <maml:description>
             <maml:para>Output shape: Object, Hashtable, DataTable, DataReader or Document.</maml:para>
@@ -76080,7 +76104,7 @@ Import-OfficeCsv when the source is a file.</maml:para>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>DateTimeFormats</maml:name>
           <maml:description>
-            <maml:para>Additional date/time formats used by typed conversions and validation.</maml:para>
+            <maml:para>Exact date/time formats used by typed conversions and validation. Text that matches none of them is not read as a date, unless -AllowOtherDateTimeFormats is set.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
           <dev:type>
@@ -76407,6 +76431,18 @@ Import-OfficeCsv when the source is a file.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>AllowOtherDateTimeFormats</maml:name>
+          <maml:description>
+            <maml:para>Also read text as a date when it matches none of -DateTimeFormats but is an ISO 8601 date or one the culture recognizes.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>As</maml:name>
           <maml:description>
             <maml:para>Output shape: Object, Hashtable, DataTable, DataReader or Document.</maml:para>
@@ -76480,7 +76516,7 @@ Import-OfficeCsv when the source is a file.</maml:para>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>DateTimeFormats</maml:name>
           <maml:description>
-            <maml:para>Additional date/time formats used by typed conversions and validation.</maml:para>
+            <maml:para>Exact date/time formats used by typed conversions and validation. Text that matches none of them is not read as a date, unless -AllowOtherDateTimeFormats is set.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
           <dev:type>
@@ -76795,6 +76831,18 @@ Import-OfficeCsv when the source is a file.</maml:para>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>AllowOtherDateTimeFormats</maml:name>
+        <maml:description>
+          <maml:para>Also read text as a date when it matches none of -DateTimeFormats but is an ISO 8601 date or one the culture recognizes.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>As</maml:name>
         <maml:description>
           <maml:para>Output shape: Object, Hashtable, DataTable, DataReader or Document.</maml:para>
@@ -76868,7 +76916,7 @@ Import-OfficeCsv when the source is a file.</maml:para>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>DateTimeFormats</maml:name>
         <maml:description>
-          <maml:para>Additional date/time formats used by typed conversions and validation.</maml:para>
+          <maml:para>Exact date/time formats used by typed conversions and validation. Text that matches none of them is not read as a date, unless -AllowOtherDateTimeFormats is set.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
         <dev:type>
@@ -127205,6 +127253,18 @@ Select, each document's root is returned.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>AllowOtherDateTimeFormats</maml:name>
+          <maml:description>
+            <maml:para>Also read text as a date when it matches none of -DateTimeFormats but is an ISO 8601 date or one the culture recognizes.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>As</maml:name>
           <maml:description>
             <maml:para>Output shape: Object, Hashtable, DataTable, DataReader or Document.</maml:para>
@@ -127298,7 +127358,7 @@ Select, each document's root is returned.</maml:para>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>DateTimeFormats</maml:name>
           <maml:description>
-            <maml:para>Additional date/time formats used by typed conversions and validation.</maml:para>
+            <maml:para>Exact date/time formats used by typed conversions and validation. Text that matches none of them is not read as a date, unless -AllowOtherDateTimeFormats is set.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
           <dev:type>
@@ -127712,6 +127772,18 @@ whole file into memory default to 256 MiB.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>AllowOtherDateTimeFormats</maml:name>
+          <maml:description>
+            <maml:para>Also read text as a date when it matches none of -DateTimeFormats but is an ISO 8601 date or one the culture recognizes.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>As</maml:name>
           <maml:description>
             <maml:para>Output shape: Object, Hashtable, DataTable, DataReader or Document.</maml:para>
@@ -127805,7 +127877,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>DateTimeFormats</maml:name>
           <maml:description>
-            <maml:para>Additional date/time formats used by typed conversions and validation.</maml:para>
+            <maml:para>Exact date/time formats used by typed conversions and validation. Text that matches none of them is not read as a date, unless -AllowOtherDateTimeFormats is set.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
           <dev:type>
@@ -128185,6 +128257,18 @@ whole file into memory default to 256 MiB.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>AllowOtherDateTimeFormats</maml:name>
+          <maml:description>
+            <maml:para>Also read text as a date when it matches none of -DateTimeFormats but is an ISO 8601 date or one the culture recognizes.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>As</maml:name>
           <maml:description>
             <maml:para>Output shape: Object, Hashtable, DataTable, DataReader or Document.</maml:para>
@@ -128278,7 +128362,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>DateTimeFormats</maml:name>
           <maml:description>
-            <maml:para>Additional date/time formats used by typed conversions and validation.</maml:para>
+            <maml:para>Exact date/time formats used by typed conversions and validation. Text that matches none of them is not read as a date, unless -AllowOtherDateTimeFormats is set.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
           <dev:type>
@@ -128670,6 +128754,18 @@ whole file into memory default to 256 MiB.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>AllowOtherDateTimeFormats</maml:name>
+          <maml:description>
+            <maml:para>Also read text as a date when it matches none of -DateTimeFormats but is an ISO 8601 date or one the culture recognizes.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>As</maml:name>
           <maml:description>
             <maml:para>Output shape: Object, Hashtable, DataTable, DataReader or Document.</maml:para>
@@ -128763,7 +128859,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>DateTimeFormats</maml:name>
           <maml:description>
-            <maml:para>Additional date/time formats used by typed conversions and validation.</maml:para>
+            <maml:para>Exact date/time formats used by typed conversions and validation. Text that matches none of them is not read as a date, unless -AllowOtherDateTimeFormats is set.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
           <dev:type>
@@ -129143,6 +129239,18 @@ whole file into memory default to 256 MiB.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>AllowOtherDateTimeFormats</maml:name>
+          <maml:description>
+            <maml:para>Also read text as a date when it matches none of -DateTimeFormats but is an ISO 8601 date or one the culture recognizes.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>As</maml:name>
           <maml:description>
             <maml:para>Output shape: Object, Hashtable, DataTable, DataReader or Document.</maml:para>
@@ -129236,7 +129344,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>DateTimeFormats</maml:name>
           <maml:description>
-            <maml:para>Additional date/time formats used by typed conversions and validation.</maml:para>
+            <maml:para>Exact date/time formats used by typed conversions and validation. Text that matches none of them is not read as a date, unless -AllowOtherDateTimeFormats is set.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
           <dev:type>
@@ -129616,6 +129724,18 @@ whole file into memory default to 256 MiB.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>AllowOtherDateTimeFormats</maml:name>
+          <maml:description>
+            <maml:para>Also read text as a date when it matches none of -DateTimeFormats but is an ISO 8601 date or one the culture recognizes.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>As</maml:name>
           <maml:description>
             <maml:para>Output shape: Object, Hashtable, DataTable, DataReader or Document.</maml:para>
@@ -129709,7 +129829,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>DateTimeFormats</maml:name>
           <maml:description>
-            <maml:para>Additional date/time formats used by typed conversions and validation.</maml:para>
+            <maml:para>Exact date/time formats used by typed conversions and validation. Text that matches none of them is not read as a date, unless -AllowOtherDateTimeFormats is set.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
           <dev:type>
@@ -130101,6 +130221,18 @@ whole file into memory default to 256 MiB.</maml:para>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>AllowOtherDateTimeFormats</maml:name>
+        <maml:description>
+          <maml:para>Also read text as a date when it matches none of -DateTimeFormats but is an ISO 8601 date or one the culture recognizes.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>As</maml:name>
         <maml:description>
           <maml:para>Output shape: Object, Hashtable, DataTable, DataReader or Document.</maml:para>
@@ -130194,7 +130326,7 @@ whole file into memory default to 256 MiB.</maml:para>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>DateTimeFormats</maml:name>
         <maml:description>
-          <maml:para>Additional date/time formats used by typed conversions and validation.</maml:para>
+          <maml:para>Exact date/time formats used by typed conversions and validation. Text that matches none of them is not read as a date, unless -AllowOtherDateTimeFormats is set.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
         <dev:type>

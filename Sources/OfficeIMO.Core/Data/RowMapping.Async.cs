@@ -60,20 +60,24 @@ public static class DataReaderAsyncMappingExtensions {
             out Func<object, Type, CultureInfo, (bool ok, object? value)>? typeConverter,
             out bool requireAllColumnsMapped,
             out DataMappingErrorValuePolicy errorValuePolicy);
-        AutomaticRowMappingPlan<T> plan = AutomaticRowMappingPlan<T>.Create(
-            DataReaderMappingExtensions.GetHeaders(reader),
-            requireAllColumnsMapped);
+        string[] headers = DataReaderMappingExtensions.GetHeaders(reader);
+        AutomaticRowMappingPlan<T> plan = AutomaticRowMappingPlan<T>.Create(headers, requireAllColumnsMapped);
+        RowMappingErrorCollector? errors = RowMappingErrorCollector.Create(reader, headers, errorValuePolicy);
         bool skipEmptyRows = reader is IDataReaderMappedRowFilter { SkipEmptyMappedRows: true };
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false)) {
+            errors?.NextRow(cancellationToken);
             if (skipEmptyRows && !plan.HasMappedValue(reader)) continue;
-            T row = plan.MapReaderRow(
+            bool isMapped = plan.TryMapReaderRow(
                 reader,
+                plan.Qualify(reader, typeConverter),
                 culture,
                 dateTimeFormats,
                 typeConverter,
-                errorValuePolicy);
+                errorValuePolicy,
+                errors,
+                out T row);
             cancellationToken.ThrowIfCancellationRequested();
-            yield return row;
+            if (isMapped) yield return row;
         }
     }
 
@@ -83,9 +87,8 @@ public static class DataReaderAsyncMappingExtensions {
         [EnumeratorCancellation] CancellationToken cancellationToken) where T : new() {
         if (reader.FieldCount == 0) yield break;
 
-        ExplicitRowMappingPlan<T> plan = ExplicitRowMappingPlan<T>.Create(
-            DataReaderMappingExtensions.GetHeaders(reader),
-            configure);
+        string[] headers = DataReaderMappingExtensions.GetHeaders(reader);
+        ExplicitRowMappingPlan<T> plan = ExplicitRowMappingPlan<T>.Create(headers, configure);
         if (plan.IsEmpty) yield break;
         DataReaderMappingExtensions.GetConversionOptions(
             reader,
@@ -94,15 +97,19 @@ public static class DataReaderAsyncMappingExtensions {
             out Func<object, Type, CultureInfo, (bool ok, object? value)>? typeConverter,
             out _,
             out DataMappingErrorValuePolicy errorValuePolicy);
+        RowMappingErrorCollector? errors = RowMappingErrorCollector.Create(reader, headers, errorValuePolicy);
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false)) {
-            T row = plan.MapReaderRow(
+            errors?.NextRow(cancellationToken);
+            bool isMapped = plan.TryMapReaderRow(
                 reader,
                 culture,
                 dateTimeFormats,
                 typeConverter,
-                errorValuePolicy);
+                errorValuePolicy,
+                errors,
+                out T row);
             cancellationToken.ThrowIfCancellationRequested();
-            yield return row;
+            if (isMapped) yield return row;
         }
     }
 

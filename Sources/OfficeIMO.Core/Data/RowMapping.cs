@@ -181,9 +181,9 @@ public static partial class DataReaderMappingExtensions {
         return EnumerateFactory(reader, factory);
     }
 
-    private static IEnumerable<T> EnumerateAutomatic<
+    internal static IEnumerable<T> EnumerateAutomatic<
         [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicConstructors)] T>(
-        DbDataReader reader) {
+        DbDataReader reader, CancellationToken cancellationToken = default) {
         if (reader.FieldCount == 0) yield break;
 
         GetConversionOptions(
@@ -193,9 +193,11 @@ public static partial class DataReaderMappingExtensions {
             out Func<object, Type, CultureInfo, (bool ok, object? value)>? typeConverter,
             out bool requireAllColumnsMapped,
             out DataMappingErrorValuePolicy errorValuePolicy);
-        AutomaticRowMappingPlan<T> plan = AutomaticRowMappingPlan<T>.Create(GetHeaders(reader), requireAllColumnsMapped);
+        string[] headers = GetHeaders(reader);
+        AutomaticRowMappingPlan<T> plan = AutomaticRowMappingPlan<T>.Create(headers, requireAllColumnsMapped);
+        RowMappingErrorCollector? errors = RowMappingErrorCollector.Create(reader, headers, errorValuePolicy);
         bool skipEmptyRows = reader is IDataReaderMappedRowFilter { SkipEmptyMappedRows: true };
-        Func<DbDataReader, T>? fastMap = plan.GetFastReaderMap(reader, typeConverter);
+        Func<DbDataReader, T>? fastMap = errors is null ? plan.GetFastReaderMap(reader, typeConverter) : null;
         if (fastMap is not null) {
             while (reader.Read()) {
                 if (skipEmptyRows && !plan.HasMappedValue(reader)) continue;
@@ -219,28 +221,32 @@ public static partial class DataReaderMappingExtensions {
         DbDataReader? qualifiedReader = null;
         AutomaticRowMappingPlan<T>.RowReaderQualification qualification = default;
         while (reader.Read()) {
+            errors?.NextRow(cancellationToken);
             if (skipEmptyRows && !plan.HasMappedValue(reader)) continue;
             DbDataReader rowReader = rowSource?.CurrentRowReader ?? reader;
             if (!ReferenceEquals(rowReader, qualifiedReader)) {
                 qualification = plan.Qualify(rowReader, typeConverter);
                 qualifiedReader = rowReader;
             }
-            yield return plan.MapReaderRow(
+            if (plan.TryMapReaderRow(
                 reader,
                 qualification,
                 culture,
                 dateTimeFormats,
                 typeConverter,
-                errorValuePolicy);
+                errorValuePolicy,
+                errors,
+                out T mapped)) yield return mapped;
         }
     }
 
-    private static IEnumerable<T> EnumerateExplicit<T>(
+    internal static IEnumerable<T> EnumerateExplicit<T>(
         DbDataReader reader,
-        Action<RowMapper<T>> configure) where T : new() {
+        Action<RowMapper<T>> configure, CancellationToken cancellationToken = default) where T : new() {
         if (reader.FieldCount == 0) yield break;
 
-        ExplicitRowMappingPlan<T> plan = ExplicitRowMappingPlan<T>.Create(GetHeaders(reader), configure);
+        string[] headers = GetHeaders(reader);
+        ExplicitRowMappingPlan<T> plan = ExplicitRowMappingPlan<T>.Create(headers, configure);
         if (plan.IsEmpty) yield break;
 
         GetConversionOptions(
@@ -250,13 +256,17 @@ public static partial class DataReaderMappingExtensions {
             out Func<object, Type, CultureInfo, (bool ok, object? value)>? typeConverter,
             out _,
             out DataMappingErrorValuePolicy errorValuePolicy);
+        RowMappingErrorCollector? errors = RowMappingErrorCollector.Create(reader, headers, errorValuePolicy);
         while (reader.Read()) {
-            yield return plan.MapReaderRow(
+            errors?.NextRow(cancellationToken);
+            if (plan.TryMapReaderRow(
                 reader,
                 culture,
                 dateTimeFormats,
                 typeConverter,
-                errorValuePolicy);
+                errorValuePolicy,
+                errors,
+                out T mapped)) yield return mapped;
         }
     }
 
@@ -315,6 +325,15 @@ internal interface IRowMappingEntry<T> {
         Func<object, Type, CultureInfo, (bool ok, object? value)>? typeConverter,
         DataMappingErrorValuePolicy errorValuePolicy);
 
+    /// <summary>Converts a value for this column without assigning it.</summary>
+    bool CanConvert(
+        object? rawValue,
+        CultureInfo culture,
+        IReadOnlyList<string>? dateTimeFormats,
+        Func<object, Type, CultureInfo, (bool ok, object? value)>? typeConverter,
+        DataMappingErrorValuePolicy errorValuePolicy,
+        out string? error);
+
     T ApplyReader(
         T instance,
         DbDataReader reader,
@@ -348,11 +367,24 @@ internal sealed class RowMappingEntry<T, TValue> : IRowMappingEntry<T> {
         DataMappingErrorValuePolicy errorValuePolicy) {
         TValue? value = DataValueConverter.ConvertTo<TValue>(rawValue,
             _options?.Culture ?? culture,
-            _options?.DateTimeFormats ?? dateTimeFormats,
+            _options?.EffectiveDateTimeFormats ?? dateTimeFormats,
             _options?.TypeConverter ?? typeConverter,
             errorValuePolicy);
         return _assign(instance, value!);
     }
+
+    public bool CanConvert(
+        object? rawValue,
+        CultureInfo culture,
+        IReadOnlyList<string>? dateTimeFormats,
+        Func<object, Type, CultureInfo, (bool ok, object? value)>? typeConverter,
+        DataMappingErrorValuePolicy errorValuePolicy,
+        out string? error) =>
+        DataValueConverter.TryConvert(rawValue, typeof(TValue),
+            _options?.Culture ?? culture,
+            _options?.EffectiveDateTimeFormats ?? dateTimeFormats,
+            _options?.TypeConverter ?? typeConverter,
+            errorValuePolicy, out _, out error);
 
     public T ApplyReader(
         T instance,
@@ -571,6 +603,19 @@ internal static class DataValueConverter {
         text.Length >= 10 && text[4] == '-' && text[7] == '-' &&
         char.IsDigit(text[0]) && char.IsDigit(text[3]) && char.IsDigit(text[5]) && char.IsDigit(text[9]);
 
+    private static bool IsDate(Type type) => type == typeof(DateTime) || type == typeof(DateTimeOffset)
+#if NET6_0_OR_GREATER
+        || type == typeof(DateOnly)
+#endif
+        ;
+
+    private static bool NoFormatMatches(string text, Type targetType, DataMappingErrorValuePolicy errorValuePolicy, out string? error) {
+        error = errorValuePolicy == DataMappingErrorValuePolicy.Redact
+            ? $"Value cannot be converted to {targetType.Name}."
+            : $"Value '{text}' cannot be converted to {targetType.Name}: it matches none of the listed date/time formats.";
+        return false;
+    }
+
     private static bool TryConvertFromString(
         string text,
         Type targetType,
@@ -594,13 +639,18 @@ internal static class DataValueConverter {
             else if (targetType == typeof(decimal) && decimal.TryParse(text, NumberStyles.Any, culture, out decimal decimalValue)) result = decimalValue;
             else if (targetType == typeof(float) && OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(text, NumberStyles.Any, culture, out float floatValue)) result = floatValue;
             else if (targetType == typeof(DateTime) && dateTimeFormats is { Count: > 0 } &&
-                     DateTime.TryParseExact(text, dateTimeFormats as string[] ?? dateTimeFormats.ToArray(), culture, DateTimeStyles.RoundtripKind, out DateTime formattedDateTime)) result = formattedDateTime;
+                     DateTime.TryParseExact(text, DateTimeFormatList.ToArray(dateTimeFormats), culture, DateTimeStyles.RoundtripKind, out DateTime formattedDateTime)) result = formattedDateTime;
+            else if (targetType == typeof(DateTimeOffset) && dateTimeFormats is { Count: > 0 } &&
+                     DateTimeOffset.TryParseExact(text, DateTimeFormatList.ToArray(dateTimeFormats), culture, DateTimeStyles.None, out DateTimeOffset formattedOffset)) result = formattedOffset;
+#if NET6_0_OR_GREATER
+            else if (targetType == typeof(DateOnly) && dateTimeFormats is { Count: > 0 } &&
+                     DateOnly.TryParseExact(text, DateTimeFormatList.ToArray(dateTimeFormats), culture, DateTimeStyles.None, out DateOnly formattedDateOnly)) result = formattedDateOnly;
+#endif
+            else if (!DateTimeFormatList.AllowsOther(dateTimeFormats) && IsDate(targetType)) return NoFormatMatches(text, targetType, errorValuePolicy, out error);
             // ISO 8601 text is Gregorian whatever the culture's calendar, as the CSV writers emit it.
             else if (targetType == typeof(DateTime) && IsIsoDate(text) &&
                      DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out DateTime isoDateTime)) result = isoDateTime;
             else if (targetType == typeof(DateTime)) result = DateTime.Parse(text, culture, DateTimeStyles.RoundtripKind);
-            else if (targetType == typeof(DateTimeOffset) && dateTimeFormats is { Count: > 0 } &&
-                     DateTimeOffset.TryParseExact(text, dateTimeFormats as string[] ?? dateTimeFormats.ToArray(), culture, DateTimeStyles.None, out DateTimeOffset formattedOffset)) result = formattedOffset;
             else if (targetType == typeof(DateTimeOffset) && IsIsoDate(text) &&
                      DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTimeOffset isoOffset)) result = isoOffset;
             else if (targetType == typeof(DateTimeOffset)) result = DateTimeOffset.Parse(text, culture, DateTimeStyles.None);
@@ -608,13 +658,12 @@ internal static class DataValueConverter {
             else if (targetType == typeof(TimeSpan)) result = TimeSpan.Parse(text, culture);
             else if (targetType == typeof(byte[])) result = OfficeBase64.FromBase64String(text);
 #if NET6_0_OR_GREATER
-            else if (targetType == typeof(DateOnly) && dateTimeFormats is { Count: > 0 } &&
-                     DateOnly.TryParseExact(text, dateTimeFormats as string[] ?? dateTimeFormats.ToArray(), culture, DateTimeStyles.None, out DateOnly formattedDateOnly)) result = formattedDateOnly;
             else if (targetType == typeof(DateOnly) && IsIsoDate(text) &&
                      DateOnly.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly isoDate)) result = isoDate;
             else if (targetType == typeof(DateOnly)) result = DateOnly.Parse(text, culture, DateTimeStyles.None);
             else if (targetType == typeof(TimeOnly) && dateTimeFormats is { Count: > 0 } &&
-                     TimeOnly.TryParseExact(text, dateTimeFormats as string[] ?? dateTimeFormats.ToArray(), culture, DateTimeStyles.None, out TimeOnly formattedTimeOnly)) result = formattedTimeOnly;
+                     TimeOnly.TryParseExact(text, DateTimeFormatList.ToArray(dateTimeFormats), culture, DateTimeStyles.None, out TimeOnly formattedTimeOnly)) result = formattedTimeOnly;
+            else if (targetType == typeof(TimeOnly) && !DateTimeFormatList.AllowsOtherTime(dateTimeFormats)) return NoFormatMatches(text, targetType, errorValuePolicy, out error);
             else if (targetType == typeof(TimeOnly)) result = TimeOnly.Parse(text, culture, DateTimeStyles.None);
 #endif
             else if (targetType == typeof(Guid) && Guid.TryParse(text, out Guid guidValue)) result = guidValue;

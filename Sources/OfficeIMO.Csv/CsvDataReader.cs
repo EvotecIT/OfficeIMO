@@ -14,7 +14,7 @@ namespace OfficeIMO.Csv;
 /// </summary>
 // Not sealed: the internal parallel reader derives from it. Every constructor is internal, so no other assembly can
 // subclass it, and a sealed type wrapped by the parallel reader would add a call on each row.
-public partial class CsvDataReader : DbDataReader, IDataReaderMappingMetadata, IDataReaderMappingErrorMetadata, IDataReaderFastMappingValues, IDataReaderParallelBatchSource, IDataReaderParallelBatchInfo
+public partial class CsvDataReader : DbDataReader, IDataReaderMappingMetadata, IDataReaderMappingErrorMetadata, IDataReaderMappingErrorSource, IDataReaderFastMappingValues, IDataReaderParallelBatchSource, IDataReaderParallelBatchInfo
 {
     private const string IsReadOnlyColumn = "IsReadOnly";
     private const string IsRowVersionColumn = "IsRowVersion";
@@ -40,6 +40,14 @@ public partial class CsvDataReader : DbDataReader, IDataReaderMappingMetadata, I
 
     bool IDataReaderMappingMetadata.RequireAllColumnsMapped => false;
     DataMappingErrorValuePolicy IDataReaderMappingErrorMetadata.MappingErrorValuePolicy => _mappingErrorValuePolicy;
+
+    /// <summary>The caller's collection for cells that cannot be converted while rows are mapped.</summary>
+    internal DataMappingErrorCollection? MappingErrors { get; set; }
+
+    DataMappingErrorCollection? IDataReaderMappingErrorSource.MappingErrors => MappingErrors;
+
+    object? IDataReaderMappingErrorSource.GetStoredValue(int ordinal) => GetRawValue(ordinal);
+
     private readonly IDisposable? _rowOwner;
     private readonly CsvParsingSettings? _stringRowOptions;
     private readonly CancellationToken _processingCancellationToken;
@@ -133,6 +141,7 @@ public partial class CsvDataReader : DbDataReader, IDataReaderMappingMetadata, I
         _culture = culture;
         _dateTimeFormats = dateTimeFormats;
         _mappingErrorValuePolicy = options.MappingErrorValuePolicy;
+        MappingErrors = options.MappingErrors;
         Delimiter = CsvParser.GetDelimiterChar(options);
         DelimiterText = CsvParser.GetDelimiterText(options);
         _rowOwner = rowOwner;
@@ -164,6 +173,7 @@ public partial class CsvDataReader : DbDataReader, IDataReaderMappingMetadata, I
         _culture = culture;
         _dateTimeFormats = dateTimeFormats;
         _mappingErrorValuePolicy = options.MappingErrorValuePolicy;
+        MappingErrors = options.MappingErrors;
         _rowIndex = initialRowIndex;
         _hasBufferedRow = hasBufferedTextRow;
         Delimiter = CsvParser.GetDelimiterChar(options);
@@ -1653,9 +1663,15 @@ public partial class CsvDataReader : DbDataReader, IDataReaderMappingMetadata, I
     private bool TryParseDateTime(string text, out DateTime dateTime)
     {
         if (_dateTimeFormats is { Count: > 0 } &&
-            DateTime.TryParseExact(text, _dateTimeFormats as string[] ?? _dateTimeFormats.ToArray(), _culture, DateTimeStyles.RoundtripKind, out dateTime))
+            DateTime.TryParseExact(text, DateTimeFormatList.ToArray(_dateTimeFormats), _culture, DateTimeStyles.RoundtripKind, out dateTime))
         {
             return true;
+        }
+
+        if (!DateTimeFormatList.AllowsOther(_dateTimeFormats))
+        {
+            dateTime = default;
+            return false;
         }
 
         if (_dateTimeFormats is not { Count: > 0 } &&

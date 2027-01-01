@@ -16,10 +16,18 @@ public sealed class RowMappingColumnOptions {
     public CultureInfo? Culture { get; set; }
 
     /// <summary>
-    /// Gets or sets additional exact date/time formats overriding the reader's format list.
-    /// The shared conversion pipeline tries these before ordinary culture-based parsing.
+    /// Gets or sets the exact date/time formats of this column, overriding the reader's format list.
+    /// Text that matches none of them is a conversion error unless <see cref="AllowOtherDateTimeFormats"/> is set.
     /// </summary>
     public IReadOnlyList<string>? DateTimeFormats { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether text that matches none of <see cref="DateTimeFormats"/> is still parsed as ISO 8601 or by the
+    /// culture's own rules. Default is false.
+    /// </summary>
+    public bool AllowOtherDateTimeFormats { get; set; }
+
+    internal IReadOnlyList<string>? EffectiveDateTimeFormats { get; private set; }
 
     /// <summary>
     /// Gets or sets a converter overriding the reader's converter for this binding.
@@ -31,10 +39,13 @@ public sealed class RowMappingColumnOptions {
     internal RowMappingColumnOptions Snapshot() {
         if (DateTimeFormats is not null && DateTimeFormats.Any(string.IsNullOrWhiteSpace))
             throw new ArgumentException("Date/time formats cannot contain empty values.", nameof(DateTimeFormats));
+        string[]? formats = DateTimeFormats?.ToArray();
         return new RowMappingColumnOptions {
             Optional = Optional,
             Culture = Culture is null ? null : CultureInfo.ReadOnly((CultureInfo)Culture.Clone()),
-            DateTimeFormats = DateTimeFormats?.ToArray(),
+            DateTimeFormats = formats,
+            AllowOtherDateTimeFormats = AllowOtherDateTimeFormats,
+            EffectiveDateTimeFormats = DateTimeFormatList.Create(formats, AllowOtherDateTimeFormats),
             TypeConverter = TypeConverter
         };
     }

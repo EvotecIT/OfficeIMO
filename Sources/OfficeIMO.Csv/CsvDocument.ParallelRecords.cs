@@ -115,7 +115,7 @@ public readonly ref struct CsvRecord
 
     private CultureInfo RecordCulture => _batch?.Culture ?? _detachedBatch?.Culture ?? _source!.Options.Culture;
     private IReadOnlyList<string>? RecordDateTimeFormats => _batch is not null ? _batch.DateTimeFormats
-        : _detachedBatch is not null ? _detachedBatch.DateTimeFormats : _source!.Options.DateTimeFormats;
+        : _detachedBatch is not null ? _detachedBatch.DateTimeFormats : _source!.Options.EffectiveDateTimeFormats;
 
     /// <summary>Gets the number of resolved fields, including configured static columns.</summary>
     public int FieldCount => _batch?.SourceColumnCount ?? _detachedBatch?.FieldCount ?? _source?.SourceColumnCount ?? _reader!.FieldCount;

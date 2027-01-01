@@ -91,13 +91,13 @@ public sealed partial class CsvDocument
                 foreach (var sample in buffered)
                 {
                     var values = BuildParsedObjectValues(sample.Values, header.Count, options);
-                    for (int i = 0; i < columns.Length; i++) columns[i].Observe(values[i], options.Culture, options.DateTimeFormats);
+                    for (int i = 0; i < columns.Length; i++) columns[i].Observe(values[i], options.Culture, options.EffectiveDateTimeFormats);
                 }
                 schema = new CsvSchema(columns.Select(column => column.ToSchemaColumn(buffered.Count)).ToArray());
             }
             source = new CsvIncrementalRowSource(records, options, lifetime, token, loadToken, header.Count, buffered);
             var result = new CsvDataReader(CreateDataReaderColumns(header, schema), source, header.Count,
-                options, options.Culture, options.DateTimeFormats);
+                options, options.Culture, options.EffectiveDateTimeFormats);
             lifetime.Token.ThrowIfCancellationRequested();
             return CsvParallelDataReader.Apply(result, options).WithParseErrors(options.ParseErrors);
         }

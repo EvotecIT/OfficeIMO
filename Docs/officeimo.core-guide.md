@@ -352,8 +352,9 @@ follow the normal conversion and nullability rules. Even when every configured
 column is optional and absent, each source row produces a model.
 
 The mapper snapshots each binding's culture and date-format list when it is
-configured. Per-column date/time formats replace the reader's format list and
-are tried before ordinary culture-based parsing. A per-column `TypeConverter`
+configured. Per-column date/time formats replace the reader's format list. Text
+that matches none of them is a conversion error, unless the column sets
+`AllowOtherDateTimeFormats`. A per-column `TypeConverter`
 replaces the reader's converter for that binding. Returning `(false, null)`
 selects built-in conversion; handled results, including null, take precedence.
 The converter receives the value exposed by the reader before built-in
@@ -363,6 +364,42 @@ converter declines.
 The same controls apply to `RowsAs`, `RowsAsAsync` and `RowsAsParallel`.
 Parallel converters must support concurrent calls. Source-value redaction
 continues to follow the reader's mapping-error policy.
+
+### Report every bad cell
+
+Mapping stops at the first cell that cannot be converted and throws
+`DataMappingException`. Set `MappingErrors` on `CsvLoadOptions` or
+`ExcelReaderOptions` to read on and collect all of them:
+
+```csharp
+var errors = new DataMappingErrorCollection();
+using var reader = CsvDocument.OpenReader("invoices.csv", new CsvLoadOptions {
+    DateTimeFormats = new[] { "yyyy-MM-dd" },
+    MappingErrors = errors
+});
+
+foreach (Invoice invoice in reader.RowsAs<Invoice>()) {
+    Save(invoice);
+}
+foreach (DataMappingError error in errors) {
+    Console.WriteLine($"Row {error.RowNumber}, {error.ColumnName}: {error.Message}");
+}
+```
+
+- A row with a bad cell is left out, and each of its bad cells is reported. All
+  other rows are returned.
+- `RowNumber` counts data rows from 1. The header row is not counted; blank rows
+  that the mapping skips are.
+- Errors arrive while the rows are read, so the list is complete after the last
+  row. It keeps the first 1,000 errors, or the number given to its constructor;
+  `TotalCount` counts them all. Values and messages keep their first 1,024 characters.
+- `Value` holds the stored value or text. It is null when mapping errors are
+  redacted.
+- A row that the model's constructor refuses is one error without a column name.
+  A missing required column, and an exception from your own assignment or
+  factory, still stops the read.
+- Rows are mapped one after another while errors are collected, also by
+  `RowsAsParallel` and with CSV `ParallelProcessing`.
 
 ## UTF-8 field text
 

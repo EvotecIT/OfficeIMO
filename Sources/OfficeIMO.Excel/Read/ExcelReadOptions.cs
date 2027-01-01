@@ -342,6 +342,27 @@ namespace OfficeIMO.Excel {
         public DataMappingErrorValuePolicy MappingErrorValuePolicy { get; set; } = DataMappingErrorValuePolicy.Include;
 
         /// <summary>
+        /// Gets or sets the exact date/time formats of text cells in the whole workbook, used when rows are read into
+        /// objects and by the data reader's date getters. Text that matches none of them is a conversion error unless
+        /// <see cref="AllowOtherDateTimeFormats"/> is set. Date cells and numbers are not affected. A column's own
+        /// <see cref="RowMappingColumnOptions.DateTimeFormats"/> take precedence.
+        /// </summary>
+        public string[]? DateTimeFormats { get; set; }
+
+        /// <summary>
+        /// Gets or sets whether text that matches none of <see cref="DateTimeFormats"/> is still parsed as ISO 8601 or by
+        /// the rules of <see cref="Culture"/>. Default is <c>false</c>.
+        /// </summary>
+        public bool AllowOtherDateTimeFormats { get; set; }
+
+        /// <summary>
+        /// Gets or sets the collection that receives the cells that cannot be converted when rows are read into objects.
+        /// Rows with such a cell are left out and reading goes on. Default is <see langword="null"/>: the first one throws
+        /// <see cref="DataMappingException"/>.
+        /// </summary>
+        public DataMappingErrorCollection? MappingErrors { get; set; }
+
+        /// <summary>
         /// Maximum number of entries loaded from the workbook shared-string table.
         /// This protects readers from malformed workbooks that advertise or contain
         /// unbounded shared-string tables.
@@ -405,6 +426,7 @@ namespace OfficeIMO.Excel {
         public ExcelReaderOptions Clone() {
             var clone = (ExcelReaderOptions)MemberwiseClone();
             clone.Execution = Execution.Clone();
+            clone.DateTimeFormats = (string[]?)DateTimeFormats?.Clone();
             // The immutable singleton can be shared and retains invariant parsing eligibility.
             clone.Culture = ReferenceEquals(Culture, CultureInfo.InvariantCulture)
                 ? CultureInfo.InvariantCulture

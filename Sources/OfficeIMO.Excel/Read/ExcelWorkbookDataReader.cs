@@ -14,7 +14,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Package-owned ADO.NET projection for XLSX, XLSM, XLTX, XLTM, XLAM, XLSB, and BIFF8 XLS workbook worksheets.
     /// </summary>
-    public sealed partial class ExcelWorkbookDataReader : DbDataReader, IDataReaderMappingMetadata, IDataReaderMappingErrorMetadata, IDataReaderFastValueSource {
+    public sealed partial class ExcelWorkbookDataReader : DbDataReader, IDataReaderMappingMetadata, IDataReaderMappingErrorMetadata, IDataReaderMappingErrorSource, IDataReaderFastValueSource {
         private readonly IReadOnlyList<SheetSelection> _sheets;
         private readonly IReadOnlyList<string> _sheetNames;
         private readonly Func<int, CancellationToken, DbDataReader> _openSheet;
@@ -23,10 +23,12 @@ namespace OfficeIMO.Excel {
 
         CultureInfo IDataReaderMappingMetadata.MappingCulture => _culture;
 
-        IReadOnlyList<string>? IDataReaderMappingMetadata.MappingDateTimeFormats => null;
+        IReadOnlyList<string>? IDataReaderMappingMetadata.MappingDateTimeFormats => _dateTimeFormats;
         Func<object, Type, CultureInfo, (bool ok, object? value)>? IDataReaderMappingMetadata.MappingTypeConverter => _typeConverter;
         bool IDataReaderMappingMetadata.RequireAllColumnsMapped => _requireAllColumnsMapped;
         DataMappingErrorValuePolicy IDataReaderMappingErrorMetadata.MappingErrorValuePolicy => _mappingErrorValuePolicy;
+        DataMappingErrorCollection? IDataReaderMappingErrorSource.MappingErrors => _mappingErrors;
+        object? IDataReaderMappingErrorSource.GetStoredValue(int ordinal) => GetValue(ordinal);
         IDataReaderFastValueSource? IDataReaderFastValueSource.FastValueSource =>
             (CurrentReader as IDataReaderFastValueSource)?.FastValueSource;
         bool IDataReaderFastValueSource.TryGetUtf8Value(int ordinal, out ArraySegment<byte> value) {
@@ -69,10 +71,22 @@ namespace OfficeIMO.Excel {
         private readonly bool _requireAllColumnsMapped;
         private readonly bool _skipEmptyMappedRows;
         private readonly DataMappingErrorValuePolicy _mappingErrorValuePolicy;
+        private readonly IReadOnlyList<string>? _dateTimeFormats;
+        private readonly DataMappingErrorCollection? _mappingErrors;
         private readonly CancellationToken _cancellationToken;
         private CancellationTokenSource? _currentSheetCancellationSource;
         private int _resultIndex;
         private bool _closed;
+
+        private ExcelWorkbookDataReader(
+            IReadOnlyList<SheetSelection> sheets,
+            Func<int, CancellationToken, DbDataReader> openSheet,
+            IDisposable owner,
+            ExcelReaderOptions options)
+            : this(sheets, openSheet, owner, options.Culture, options.TypeConverter, options.StrictTypedMapping,
+                options.SkipEmptyMappedRows, options.MappingErrorValuePolicy,
+                DateTimeFormatList.Create(options.DateTimeFormats, options.AllowOtherDateTimeFormats), options.CancellationToken) =>
+            _mappingErrors = options.MappingErrors;
 
         private ExcelWorkbookDataReader(
             IReadOnlyList<SheetSelection> sheets,
@@ -83,6 +97,7 @@ namespace OfficeIMO.Excel {
             bool requireAllColumnsMapped,
             bool skipEmptyMappedRows,
             DataMappingErrorValuePolicy mappingErrorValuePolicy,
+            IReadOnlyList<string>? dateTimeFormats,
             CancellationToken cancellationToken) {
             if (sheets.Count == 0) {
                 owner.Dispose();
@@ -100,8 +115,8 @@ namespace OfficeIMO.Excel {
             _requireAllColumnsMapped = requireAllColumnsMapped;
             _skipEmptyMappedRows = skipEmptyMappedRows;
             _mappingErrorValuePolicy = mappingErrorValuePolicy;
+            _dateTimeFormats = dateTimeFormats;
             _cancellationToken = cancellationToken;
-
         }
 
         internal ExcelWorkbookDataReader OwnLifetime(IDisposable lifetime) {
@@ -379,12 +394,7 @@ namespace OfficeIMO.Excel {
                         options,
                         cancellationToken),
                     lifetime,
-                    options.Culture,
-                    options.TypeConverter,
-                    options.StrictTypedMapping,
-                    options.SkipEmptyMappedRows,
-                    options.MappingErrorValuePolicy,
-                    options.CancellationToken);
+                    options);
             } catch {
                 lifetime.Dispose();
                 throw;
@@ -402,12 +412,7 @@ namespace OfficeIMO.Excel {
                     sheets,
                     (index, cancellationToken) => lifetime.OpenSheet(sheets[index].Name, options, cancellationToken),
                     lifetime,
-                    options.Culture,
-                    options.TypeConverter,
-                    options.StrictTypedMapping,
-                    options.SkipEmptyMappedRows,
-                    options.MappingErrorValuePolicy,
-                    options.CancellationToken);
+                    options);
             } catch {
                 lifetime.Dispose();
                 throw;
@@ -451,12 +456,7 @@ namespace OfficeIMO.Excel {
                         options,
                         cancellationToken),
                     owner,
-                    options.Culture,
-                    options.TypeConverter,
-                    options.StrictTypedMapping,
-                    options.SkipEmptyMappedRows,
-                    options.MappingErrorValuePolicy,
-                    options.CancellationToken);
+                    options);
             } catch {
                 owner.Dispose();
                 throw;
@@ -476,12 +476,7 @@ namespace OfficeIMO.Excel {
                         options,
                         cancellationToken),
                     owner,
-                    options.Culture,
-                    options.TypeConverter,
-                    options.StrictTypedMapping,
-                    options.SkipEmptyMappedRows,
-                    options.MappingErrorValuePolicy,
-                    options.CancellationToken);
+                    options);
             } catch {
                 owner.Dispose();
                 throw;
@@ -751,6 +746,9 @@ namespace OfficeIMO.Excel {
         /// <inheritdoc />
         public override DateTime GetDateTime(int ordinal) {
             DbDataReader reader = CurrentReader;
+            if (_dateTimeFormats is not null && reader.GetValue(ordinal) is string text) {
+                return DataValueConverter.ConvertTo<DateTime>(text, _culture, _dateTimeFormats, errorValuePolicy: _mappingErrorValuePolicy);
+            }
             if (reader is LegacyXlsTabularDataReader xls) return xls.GetDateTime(ordinal);
             if (reader is XlsbTabularDataReader xlsb) return xlsb.GetDateTime(ordinal);
             return reader.GetDateTime(ordinal);
@@ -801,6 +799,7 @@ namespace OfficeIMO.Excel {
                 return DataValueConverter.ConvertTo<T>(
                     sourceValue,
                     _culture,
+                    _dateTimeFormats,
                     errorValuePolicy: _mappingErrorValuePolicy)!;
             }
             if (destinationType == typeof(Guid)) return (T)(object)GetGuid(ordinal);

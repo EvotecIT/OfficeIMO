@@ -187,6 +187,7 @@ public sealed class CsvDataReaderUtf8ScalarTests {
         using var reader = CsvDocument.OpenReader(stream,
             options: new CsvLoadOptions {
             Delimiter = ';', Culture = CultureInfo.GetCultureInfo("fr-FR"), DateTimeFormats = new[] { format },
+            AllowOtherDateTimeFormats = true,
         });
 
         Assert.True(reader.Read());

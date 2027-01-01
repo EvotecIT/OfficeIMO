@@ -11,7 +11,7 @@
 
     <LangVersion>Latest</LangVersion>
     <IsPackable>false</IsPackable>
-    <ExcelReaderBenchmarkVersion>7.6.0</ExcelReaderBenchmarkVersion>
+    <ExcelReaderBenchmarkVersion>7.7.0</ExcelReaderBenchmarkVersion>
     <!-- Opt-in competitor watch: -p:OfficeImoLatestCompetitors=true floats the compared libraries to their newest
          stable NuGet versions. Restore it into its own packages and artifacts folders. -->
     <ExcelReaderBenchmarkVersion Condition="'$(OfficeImoLatestCompetitors)' == 'true'">*</ExcelReaderBenchmarkVersion>

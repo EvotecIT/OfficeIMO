@@ -58,7 +58,7 @@ internal static partial class CsvParser
                     text,
                     sourceColumnCount,
                     options.Culture,
-                    options.DateTimeFormats)
+                    options.EffectiveDateTimeFormats)
                 : null;
             // Ineligible immutable text sources keep the ordinary row path without
             // probing an unused batch on every Read. The container remains available
@@ -160,7 +160,7 @@ internal static partial class CsvParser
                     _text,
                     _visitor.SourceColumnCount,
                     _options.Culture,
-                    _options.DateTimeFormats,
+                    _options.EffectiveDateTimeFormats,
                     requestedRowCapacity);
             }
 
@@ -192,7 +192,7 @@ internal static partial class CsvParser
                 _text,
                 detached.SourceColumnCount,
                 _options.Culture,
-                _options.DateTimeFormats,
+                _options.EffectiveDateTimeFormats,
                 preferredBatchSize);
             rows = detached;
             return true;

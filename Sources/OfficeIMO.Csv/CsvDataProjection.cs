@@ -307,9 +307,15 @@ internal static partial class CsvDataProjectionConverter
     private static bool TryParseDateTime(string text, CultureInfo culture, IReadOnlyList<string>? dateTimeFormats, out DateTime dateTime)
     {
         if (dateTimeFormats is { Count: > 0 } &&
-            DateTime.TryParseExact(text, dateTimeFormats as string[] ?? dateTimeFormats.ToArray(), culture, DateTimeStyles.RoundtripKind, out dateTime))
+            DateTime.TryParseExact(text, DateTimeFormatList.ToArray(dateTimeFormats), culture, DateTimeStyles.RoundtripKind, out dateTime))
         {
             return true;
+        }
+
+        if (!DateTimeFormatList.AllowsOther(dateTimeFormats))
+        {
+            dateTime = default;
+            return false;
         }
 
         if (dateTimeFormats is not { Count: > 0 } &&

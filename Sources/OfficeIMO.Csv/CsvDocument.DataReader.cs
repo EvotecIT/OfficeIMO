@@ -152,7 +152,7 @@ public sealed partial class CsvDocument
                 header.Count - (options.StaticColumns?.Count ?? 0),
                 options,
                 options.Culture,
-                options.DateTimeFormats,
+                options.EffectiveDateTimeFormats,
                 rowOwner), options);
         }
         catch
@@ -338,7 +338,7 @@ public sealed partial class CsvDocument
                 header.Count - (options.StaticColumns?.Count ?? 0),
                 options,
                 options.Culture,
-                options.DateTimeFormats,
+                options.EffectiveDateTimeFormats,
                 rowOwner), options);
         }
         catch
@@ -375,7 +375,7 @@ public sealed partial class CsvDocument
                 header.Count - (options.StaticColumns?.Count ?? 0),
                 options,
                 options.Culture,
-                options.DateTimeFormats,
+                options.EffectiveDateTimeFormats,
                 rowOwner), options);
         }
         catch
@@ -431,6 +431,7 @@ public sealed partial class CsvDocument
             throw new ArgumentOutOfRangeException(nameof(options), "Schema sample size must be greater than zero.");
         }
 
+        options.MappingErrors ??= _mappingErrors;
         // This read starts the source over and reports the records that finding the header skipped.
         if (!ownParseErrors && _mode == CsvLoadMode.Stream) _streamingSource?.Options.ParseErrors?.Clear();
 
@@ -539,7 +540,7 @@ public sealed partial class CsvDocument
             sourceColumnCount,
             options,
             options.Culture,
-            options.DateTimeFormats);
+            options.EffectiveDateTimeFormats);
         return true;
     }
 
@@ -611,10 +612,10 @@ public sealed partial class CsvDocument
                 {
 #if NET8_0_OR_GREATER
                     if (reader.IsDBNull(ordinal)) columns[ordinal].ObserveMissing();
-                    else columns[ordinal].Observe(reader.GetTextSpan(ordinal), options.Culture, options.DateTimeFormats);
+                    else columns[ordinal].Observe(reader.GetTextSpan(ordinal), options.Culture, options.EffectiveDateTimeFormats);
 #else
                     columns[ordinal].Observe(reader.IsDBNull(ordinal) ? null : reader.GetString(ordinal),
-                        options.Culture, options.DateTimeFormats);
+                        options.Culture, options.EffectiveDateTimeFormats);
 #endif
                 }
 
@@ -667,7 +668,7 @@ public sealed partial class CsvDocument
                     explicitHeader.Count,
                     options,
                     options.Culture,
-                    options.DateTimeFormats);
+                    options.EffectiveDateTimeFormats);
                 return true;
             }
 
@@ -691,7 +692,7 @@ public sealed partial class CsvDocument
                     generatedHeader.Count,
                     options,
                     options.Culture,
-                    options.DateTimeFormats,
+                    options.EffectiveDateTimeFormats,
                     hasBufferedTextRow: true);
                 return true;
             }
@@ -721,7 +722,7 @@ public sealed partial class CsvDocument
                 header.Count,
                 options,
                 options.Culture,
-                options.DateTimeFormats);
+                options.EffectiveDateTimeFormats);
             return true;
         }
         catch
@@ -799,7 +800,7 @@ public sealed partial class CsvDocument
     private static CsvDataReader CreateEmptyDataReader(CsvLoadOptions options)
     {
         var columns = CreateDataReaderColumns(Array.Empty<string>(), options);
-        return new CsvDataReader(columns, Array.Empty<IReadOnlyList<string>>(), sourceColumnCount: 0, options, options.Culture, options.DateTimeFormats);
+        return new CsvDataReader(columns, Array.Empty<IReadOnlyList<string>>(), sourceColumnCount: 0, options, options.Culture, options.EffectiveDateTimeFormats);
     }
 
     private static CsvDataColumnProjection[] CreateDataReaderColumns(IReadOnlyList<string> header, CsvLoadOptions options)

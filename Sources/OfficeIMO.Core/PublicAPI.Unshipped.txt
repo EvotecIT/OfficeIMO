@@ -1566,9 +1566,22 @@
 *REMOVED*virtual OfficeIMO.Drawing.OfficeImageExportAsyncConsumer.Invoke(OfficeIMO.Drawing.OfficeImageExportResult! result, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 *REMOVED*virtual OfficeIMO.Drawing.OfficeImageExportConsumer.Invoke(OfficeIMO.Drawing.OfficeImageExportResult! result) -> void
 *REMOVED*virtual OfficeIMO.Drawing.OfficeImageExportOptions.LogicalUnitsPerInch.get -> double
+OfficeIMO.Data.DataMappingError
+OfficeIMO.Data.DataMappingError.ColumnName.get -> string?
+OfficeIMO.Data.DataMappingError.Message.get -> string!
+OfficeIMO.Data.DataMappingError.RowNumber.get -> long
+OfficeIMO.Data.DataMappingError.Value.get -> object?
+OfficeIMO.Data.DataMappingErrorCollection
+OfficeIMO.Data.DataMappingErrorCollection.Count.get -> int
+OfficeIMO.Data.DataMappingErrorCollection.DataMappingErrorCollection(int maximumCount = 1000) -> void
+OfficeIMO.Data.DataMappingErrorCollection.GetEnumerator() -> System.Collections.Generic.IEnumerator<OfficeIMO.Data.DataMappingError!>!
+OfficeIMO.Data.DataMappingErrorCollection.this[int index].get -> OfficeIMO.Data.DataMappingError!
+OfficeIMO.Data.DataMappingErrorCollection.TotalCount.get -> long
 OfficeIMO.Data.ObjectFlattenerOptions.CollectionMapColumns.get -> System.Collections.Generic.IDictionary<string!, OfficeIMO.Data.CollectionColumnMapping!>!
 OfficeIMO.Data.OfficeTable.IncludeHeaderRow.get -> bool
 OfficeIMO.Data.OfficeTable.OfficeTable(string! name, System.Data.Common.DbDataReader! rows, bool includeHeaderRow = true) -> void
+OfficeIMO.Data.RowMappingColumnOptions.AllowOtherDateTimeFormats.get -> bool
+OfficeIMO.Data.RowMappingColumnOptions.AllowOtherDateTimeFormats.set -> void
 OfficeIMO.Diff.OfficeDiffToken
 OfficeIMO.Diff.OfficeDiffToken.Equals(OfficeIMO.Diff.OfficeDiffToken other) -> bool
 OfficeIMO.Diff.OfficeDiffToken.Kind.get -> OfficeIMO.Diff.OfficeTextTokenKind
@@ -3313,6 +3326,7 @@ override OfficeIMO.OfficeSeries.GetHashCode() -> int
 override OfficeIMO.OfficeSeries.ToString() -> string!
 static OfficeIMO.Data.ObjectFlattenerOptions.DefaultMaxCells.get -> long
 static OfficeIMO.Data.ObjectFlattenerOptions.DefaultMaxColumns.get -> int
+static OfficeIMO.Data.RowMappingColumnOptionsFluent.AllowOtherDateTimeFormats(this OfficeIMO.Data.RowMappingColumnOptions! rowMappingColumnOptions, bool value = true) -> OfficeIMO.Data.RowMappingColumnOptions!
 static OfficeIMO.Diff.OfficeChangeSet.FromTextDiff(OfficeIMO.Diff.OfficeDiffResult<OfficeIMO.Diff.OfficeDiffToken>! diff, OfficeIMO.Diff.OfficeChangeSetOptions? options = null) -> OfficeIMO.Diff.OfficeChangeSet!
 static OfficeIMO.Diff.OfficeDiff.CompareCharacters(string? oldText, string? newText, OfficeIMO.Diff.OfficeDiffOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Diff.OfficeDiffResult<OfficeIMO.Diff.OfficeDiffToken>!
 static OfficeIMO.Diff.OfficeDiff.CompareLines(string? oldText, string? newText, OfficeIMO.Diff.OfficeDiffOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Diff.OfficeDiffResult<OfficeIMO.Diff.OfficeDiffToken>!

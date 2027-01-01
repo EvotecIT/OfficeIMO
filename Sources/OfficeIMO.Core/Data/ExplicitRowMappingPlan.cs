@@ -93,6 +93,45 @@ internal sealed class ExplicitRowMappingPlan<T> where T : new() {
         return instance;
     }
 
+    /// <summary>Maps the current row. With a collector, a row with a bad cell adds its bad cells and returns false.</summary>
+    internal bool TryMapReaderRow(
+        DbDataReader reader,
+        CultureInfo culture,
+        IReadOnlyList<string>? dateTimeFormats,
+        Func<object, Type, CultureInfo, (bool ok, object? value)>? typeConverter,
+        DataMappingErrorValuePolicy errorValuePolicy,
+        RowMappingErrorCollector? errors,
+        out T row) {
+        if (errors is null) {
+            row = MapReaderRow(reader, culture, dateTimeFormats, typeConverter, errorValuePolicy);
+            return true;
+        }
+        try {
+            row = MapReaderRow(reader, culture, dateTimeFormats, typeConverter, errorValuePolicy);
+            return true;
+        } catch (Exception exception) when (RowMappingErrorCollector.IsCellFailure(exception)) {
+            // Without a bad cell the failure came from the caller's assignment.
+            if (!AddBadCells(culture, dateTimeFormats, typeConverter, errorValuePolicy, errors)) throw;
+            row = default!;
+            return false;
+        }
+    }
+
+    private bool AddBadCells(
+        CultureInfo culture,
+        IReadOnlyList<string>? dateTimeFormats,
+        Func<object, Type, CultureInfo, (bool ok, object? value)>? typeConverter,
+        DataMappingErrorValuePolicy errorValuePolicy,
+        RowMappingErrorCollector errors) {
+        bool found = false;
+        foreach (MappingBinding binding in _bindings) {
+            if (binding.ColumnIndex < 0) continue;
+            found |= errors.AddIfBad(binding.ColumnIndex, binding.Entry.ValueType, (object? value, out string? error) =>
+                binding.Entry.CanConvert(value, culture, dateTimeFormats, typeConverter, errorValuePolicy, out error));
+        }
+        return found;
+    }
+
     private static int FindColumn(IReadOnlyList<string> headers, IReadOnlyList<string> columnNames, bool optional) {
         for (int nameIndex = 0; nameIndex < columnNames.Count; nameIndex++) {
             int found = -1;

@@ -1,6 +1,15 @@
 #nullable enable
+OfficeIMO.Excel.ExcelReaderOptions.AllowOtherDateTimeFormats.get -> bool
+OfficeIMO.Excel.ExcelReaderOptions.AllowOtherDateTimeFormats.set -> void
+OfficeIMO.Excel.ExcelReaderOptions.DateTimeFormats.get -> string![]?
+OfficeIMO.Excel.ExcelReaderOptions.DateTimeFormats.set -> void
+OfficeIMO.Excel.ExcelReaderOptions.MappingErrors.get -> OfficeIMO.Data.DataMappingErrorCollection?
+OfficeIMO.Excel.ExcelReaderOptions.MappingErrors.set -> void
 OfficeIMO.Excel.ExcelTemplateOptions.RowsPerItem.get -> int
 OfficeIMO.Excel.ExcelTemplateOptions.RowsPerItem.set -> void
+static OfficeIMO.Excel.ExcelReaderOptionsFluent.AllowOtherDateTimeFormats(this OfficeIMO.Excel.ExcelReaderOptions! excelReaderOptions, bool value = true) -> OfficeIMO.Excel.ExcelReaderOptions!
+static OfficeIMO.Excel.ExcelReaderOptionsFluent.DateTimeFormats(this OfficeIMO.Excel.ExcelReaderOptions! excelReaderOptions, string![]? value) -> OfficeIMO.Excel.ExcelReaderOptions!
+static OfficeIMO.Excel.ExcelReaderOptionsFluent.MappingErrors(this OfficeIMO.Excel.ExcelReaderOptions! excelReaderOptions, OfficeIMO.Data.DataMappingErrorCollection? value) -> OfficeIMO.Excel.ExcelReaderOptions!
 static OfficeIMO.Excel.ExcelTemplateOptionsFluent.RowsPerItem(this OfficeIMO.Excel.ExcelTemplateOptions! excelTemplateOptions, int value) -> OfficeIMO.Excel.ExcelTemplateOptions!
 *REMOVED*OfficeIMO.Excel.ExcelExecutionPolicy.UseOpenXmlValidatorInDebug.get -> bool
 *REMOVED*OfficeIMO.Excel.ExcelExecutionPolicy.UseOpenXmlValidatorInDebug.set -> void

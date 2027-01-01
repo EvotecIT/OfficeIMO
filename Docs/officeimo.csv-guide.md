@@ -755,6 +755,12 @@ var document = CsvDocument.Load("input.csv", new CsvLoadOptions {
 DateTime created = document.AsEnumerable().First().AsDateTime("Created");
 ```
 
+Listed formats are the whole rule: text that matches none of them is not a date, so `3.2026` is an error here instead of
+1 March 2026. Set `AllowOtherDateTimeFormats = true` to read such text as ISO 8601 or by the rules of `Culture`. When
+rows are read into objects with `RowsAs`, set `MappingErrors` to collect the cells that fail instead of stopping at the
+first one. It keeps the first 1,000 unless you choose another number, and counts the rest
+([report every bad cell](officeimo.core-guide.md#report-every-bad-cell)).
+
 The parser defaults to lenient quoted-field handling for compatibility with common PowerShell CSV imports. Use strict mode when malformed quotes should fail the import:
 
 ```csharp
