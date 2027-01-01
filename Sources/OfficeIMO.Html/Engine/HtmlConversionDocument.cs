@@ -239,14 +239,15 @@ public sealed partial class HtmlConversionDocument : IOfficeDocument {
     /// </summary>
     internal IHtmlDocument CreateDocumentForRendering() {
         return AnalyzeSource(source => {
-            IHtmlDocument clone = HtmlDocumentParser.CloneDocument(source);
-            // Most long documents are parsed, rendered once and dropped, so the parsed tree is not kept beside
-            // the rendered one. A later reader parses the text again and keeps that tree.
+            // Most long documents are parsed, rendered once and dropped, so the renderer gets the parsed tree itself
+            // instead of a copy. A later reader parses the text again and keeps that tree.
             if (!_releasedSourceDocument && _sourceDocument != null && SourceHtml.Length >= LongSourceCharacters) {
                 _releasedSourceDocument = true;
                 _sourceDocument = null;
+                HtmlDocumentParser.ReleaseSourcePositions(source);
+                return source;
             }
-            return clone;
+            return HtmlDocumentParser.CloneDocument(source);
         });
     }
 

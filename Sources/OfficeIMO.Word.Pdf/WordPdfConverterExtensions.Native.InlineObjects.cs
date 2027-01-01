@@ -16,13 +16,15 @@ namespace OfficeIMO.Word.Pdf {
             if (!supported) return objects;
             // Measuring reads every run of the paragraph.
             var lines = new Lazy<IReadOnlyDictionary<OfficeXmlNode, NativeInlineObjectLine>?>(measureLines);
+            // Word cuts a chart at the top of its paragraph, as it cuts a picture, but draws shapes and groups whole.
+            bool chartsAboveLine = PaintsNativePictureAboveLine(paragraph.Node());
             foreach (WordParagraph run in runs) {
                 if (IsNativeHiddenTextRun(run, paragraph)) continue;
                 foreach (WordChart chart in EnumerateNativeCharts(run)) {
                     OfficeXmlNode drawingNode = chart.DrawingNode();
                     if (drawingNode.Child(Wp, "inline").IsNone || objects.ContainsKey(drawingNode)) continue;
                     if (PrepareNativeChart(chart, options, "body paragraph chart") is { Width: > 0D, Height: > 0D } drawing)
-                        objects[drawingNode] = CreateNativeInlineDrawingRun(drawing, drawingNode, LineOf(drawingNode));
+                        objects[drawingNode] = CreateNativeInlineDrawingRun(drawing, drawingNode, LineOf(drawingNode), aboveLine: chartsAboveLine);
                 }
                 foreach (OfficeXmlNode groupDrawing in EnumerateNativeInlineGroups(run)) {
                     if (objects.ContainsKey(groupDrawing) || IsNativeHiddenShapeGroupDrawing(groupDrawing) ||
@@ -52,7 +54,8 @@ namespace OfficeIMO.Word.Pdf {
                     if (CreateNativeShape(shape) is not { } nativeShape) continue;
                     OfficeDrawing drawing = CreateNativePictureFilledShape(shape, nativeShape, options, ref imageCount) ??
                         new OfficeDrawing(Math.Max(size.Width, MinimumNativeShapeSceneExtent), Math.Max(size.Height, MinimumNativeShapeSceneExtent)).AddShape(nativeShape, 0D, 0D);
-                    objects[key] = CreateNativeInlineDrawingRun(TurnNativeInlineShape(drawing, shape), key, LineOf(key));
+                    objects[key] = CreateNativeInlineDrawingRun(TurnNativeInlineShape(drawing, shape), key, LineOf(key),
+                        hangs: HangsNativeShapeFromLine(shape), outlineRoom: GetNativeVmlOutlineRoom(shape, nativeShape));
                 }
             }
             return objects;
@@ -86,10 +89,11 @@ namespace OfficeIMO.Word.Pdf {
         /// <summary>
         /// Places a drawing in its line of text. Like an inline picture, it stands on its bottom effect extent, raised or lowered
         /// with its run, and the other extents keep the text around it clear. It keeps its size past the end of a line, page or
-        /// cell, and stands out of the top of an exact line that is lower. The part of an outline that lies outside its size takes no room.
+        /// cell, and stands out of the top of an exact line that is lower, unless it is a chart or hangs from the line. The part of an outline that lies outside its size takes no room.
         /// </summary>
         private static PdfCore.PdfTextRun CreateNativeInlineDrawingRun(OfficeDrawing drawing, OfficeXmlNode node, NativeInlineObjectLine line = default,
-            NativeGroupScene? scene = null, PdfCore.PdfCanvasFlowItem? content = null, double outline = 0D) {
+            NativeGroupScene? scene = null, PdfCore.PdfCanvasFlowItem? content = null, double outline = 0D,
+            bool aboveLine = true, bool hangs = false, (double Right, double Bottom) outlineRoom = default) {
             OfficeXmlNode inline = node.Child(Wp, "inline");
             double top = GetNativeInlineEffectExtent(inline, "t"), bottom = GetNativeInlineEffectExtent(inline, "b");
             // The text of a group is laid out with its shapes, in place of a drawing.
@@ -98,11 +102,26 @@ namespace OfficeIMO.Word.Pdf {
             return PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineImage(drawing,
                 global::OfficeIMO.OfficeLength.Points(drawing.Width), global::OfficeIMO.OfficeLength.Points(drawing.Height),
                 null, global::OfficeIMO.OfficeLength.Points(bottom + ReadNativeInlinePosition(node))) {
-                AllowFrameOverflow = true, PaintsAboveExactLine = true, FrameContent = content,
-                SpaceAbove = line.RoomAbove(drawing.Height - 2D * outline + top + bottom), LeadingBelow = line.LeadingBelow, LeadingWhenWrapped = line.WrappedLeading,
+                AllowFrameOverflow = true, PaintsAboveExactLine = aboveLine, HangsFromExactLine = hangs, FrameContent = content,
+                SpaceAbove = line.RoomAbove(drawing.Height - 2D * outline + top + bottom + outlineRoom.Bottom), LeadingBelow = line.LeadingBelow, LeadingWhenWrapped = line.WrappedLeading,
                 Canvas = canvas == null ? null : new PdfCore.PdfCanvasBlock(canvas.Items)
             }
-                .WithFrameMargin(GetNativeInlineEffectExtent(inline, "l") - outline, top - outline, GetNativeInlineEffectExtent(inline, "r") - outline, -outline));
+                .WithFrameMargin(GetNativeInlineEffectExtent(inline, "l") - outline, top - outline, GetNativeInlineEffectExtent(inline, "r") - outline + outlineRoom.Right, outlineRoom.Bottom - outline));
+        }
+
+        /// <summary>Whether a shape hangs from the top of its line, as an old VML shape does unless its anchor is locked.</summary>
+        private static bool HangsNativeShapeFromLine(WordShape shape) =>
+            shape.DrawingNode().IsNone && !shape.VmlShapeNode.Elements().Any(node => node.LocalName == "anchorlock");
+
+        /// <summary>
+        /// The room that the outline of a VML shape takes to the right of the shape and below it: the width of the outline,
+        /// with the whole rounded up to a pixel. The outline of a DrawingML shape takes none.
+        /// </summary>
+        private static (double Right, double Bottom) GetNativeVmlOutlineRoom(WordShape shape, OfficeShape drawn) {
+            if (shape.DrawingNode().Exists || drawn.StrokeColor == null || !(drawn.StrokeWidth > 0D) || !(drawn.Width > 0D) || !(drawn.Height > 0D)) return default;
+            return (Room(drawn.Width), Room(drawn.Height));
+
+            double Room(double size) => Math.Ceiling((size + drawn.StrokeWidth) / .75D - .01D) * .75D - size;
         }
 
         /// <summary>

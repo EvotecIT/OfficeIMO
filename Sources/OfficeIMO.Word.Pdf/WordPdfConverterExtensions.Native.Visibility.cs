@@ -32,6 +32,16 @@ public static partial class WordPdfConverterExtensions {
             (!paragraph.IsNone && GetNativeParagraphHiddenDefault(document.ParagraphView(paragraph)));
     }
 
+    /// <summary>Whether all the text of an equation is hidden. Word draws nothing of it then, and its line takes no room for it.</summary>
+    private static bool IsNativeHiddenEquation(WordDocument document, OfficeXmlNode equation) {
+        bool hasText = false;
+        foreach (OfficeXmlNode run in equation.Descendants(WordXml.M, "r")) {
+            if (!IsNativeHiddenRunContent(document, run)) return false;
+            hasText = true;
+        }
+        return hasText;
+    }
+
     /// <summary>
     /// The table's rows that Word shows. Word leaves out a row marked hidden when nothing in it is visible: all its
     /// paragraph marks and text are hidden, directly or by a style. A row that holds a picture or an

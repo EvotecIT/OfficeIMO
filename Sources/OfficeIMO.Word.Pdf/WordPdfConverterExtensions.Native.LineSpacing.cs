@@ -83,6 +83,10 @@ namespace OfficeIMO.Word.Pdf {
             };
         }
 
+        /// <summary>Whether the lines of a paragraph have an exact height, which the objects in them do not change.</summary>
+        private static bool HasNativeExactLines(WordParagraph paragraph, NativeDocumentDefaults defaults) =>
+            ResolveNativeParagraphLineSpacing(paragraph, GetNativeParagraphStyleDefaults(paragraph), defaults) is { Rule: "exact", Value: > 0D };
+
         private static double? ResolveNativeLineGridPitch(WordParagraph paragraph, NativeParagraphStyleDefaults styleDefaults,
             NativeDocumentDefaults documentDefaults, NativeTableStyleDefaults table) {
             bool snap = ResolveNativeParagraphSpacing(paragraph, styleDefaults, documentDefaults, table).SnapToGrid ?? true;

@@ -171,7 +171,7 @@ namespace OfficeIMO.Word.Pdf {
                 // Only the compatibility branch the renderer selects; an equation in an unused Choice is not written.
                 foreach (OfficeXmlNode element in EnumerateNativeSelectedElements(root)) {
                     if (!element.Is(WordXml.M, "oMath") || IsNestedNativeEquation(element)) continue;
-                    if (!IsNativeContentVisibleInView(document, element)) continue;
+                    if (!IsNativeContentVisibleInView(document, element) || IsNativeHiddenEquation(document, element)) continue;
                     if (nativeFontMap.DrawnEquations.Contains(element) || nativeFontMap.DrawnEquations.Contains(element.Parent)) continue;
                     // An equation without linear text is reported by the unsupported-equation diagnostics.
                     if (string.IsNullOrWhiteSpace(WordConverterNodes.MathText(element))) continue;

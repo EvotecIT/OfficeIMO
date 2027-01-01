@@ -468,7 +468,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (!automaticHeading && !style.BookmarkLevel.HasValue) return;
         int nodeId = GetSemanticNodeId(element);
         int level = style.BookmarkLevel ?? headingLevel;
-        _bookmarkDefinitions[nodeId] = new HtmlRenderBookmarkDefinition(level, style.BookmarkLabel, style.BookmarkState, style.BookmarkSuppressed, GetDocumentOrder(element));
+        _bookmarkDefinitions[nodeId] = new HtmlRenderBookmarkDefinition(level, style.BookmarkLabel, style.BookmarkState, style.BookmarkSuppressed, GetSemanticSourceOrder(element) ?? int.MaxValue);
     }
 
     private static bool TryResolveSemanticGroupRole(string tagName, out HtmlRenderSemanticGroupRole role) {

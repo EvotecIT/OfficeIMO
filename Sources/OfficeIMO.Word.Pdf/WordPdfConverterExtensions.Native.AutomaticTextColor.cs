@@ -45,7 +45,7 @@ namespace OfficeIMO.Word.Pdf {
             // A shape hides the shading of the cell it stands in.
             if (inShape && !node.Ancestor(WordXml.W, "tc").Ancestor(WordXml.W, "txbxContent").Equals(node.Ancestor(WordXml.W, "txbxContent"))) return shapeColor;
             OfficeXmlNode cellShading = paragraph._document == null ? default : paragraph.ContainingTableCellShadingNode();
-            if (cellShading.IsNone && _nativeConfiguredCellFill is { } configured && node.Ancestor(WordXml.W, "tc").Exists)
+            if (cellShading.IsNone && _nativeConfiguredCellFill is { } configured && node.Ancestor(WordXml.W, "tc").Exists && !IsInNativeFilledBoxOfCell(node, configured.Cell))
                 return configured.ColorsText && !declared ? null : ResolveNativeAutomaticTextColor(configured.Fill) ?? shapeColor;
             return !cellShading.IsNone && ParseNativeColor(WordConverterNodes.ResolveShadingFillColorHex(cellShading, paragraph._document!)) is { } fill
                 ? ResolveNativeAutomaticTextColor(fill) : shapeColor;
