@@ -36,6 +36,8 @@ public partial class PdfUnderstandingPipelineTests {
     [InlineData("a community-based plan, a well-known place, long-term goals based on it", "Ask a faith-", "based agency", "Ask a faith-based agency")]
     // Neither part is a word by itself, so that the second can be the rest of one.
     [InlineData("a long-standing plan, a well-known place, long-term goals", "You often misunder-", "standing it", "You often misunderstanding it")]
+    // A soft hyphen only marks where a word can be divided.
+    [InlineData("a task-based plan, a well-known place, long-term goals, the estab\\255lishment", "They are estab-", "lishing it", "They are establishing it")]
     // Other words end the same way, so the second part is the rest of a word.
     [InlineData("a general-purpose plan, a well-known place, long-term goals and an organization", "This is a general-", "ization here", "This is a generalization here")]
     // The same without words that have a hyphen, in a text that divides many words.
@@ -307,7 +309,7 @@ public partial class PdfUnderstandingPipelineTests {
         var objects = new List<string> {
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [" + string.Join(" ", contents.Select(static (_, index) => 5 + index * 2 + " 0 R")) + "] /Count " + contents.Length + " >>",
-            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
             "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>"
         };
         foreach (string content in contents) {

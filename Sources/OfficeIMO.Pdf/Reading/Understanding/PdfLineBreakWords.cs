@@ -19,9 +19,11 @@ internal enum PdfLineJoin {
 /// "well-|known" where "well-known" is one.
 /// </summary>
 internal sealed class PdfLineBreakWords {
-    private const char HyphenKey = '-';
+    private const char HyphenKey = '-', SoftHyphen = '\u00AD';
     // Shorter parts, such as "re" or "up", are syllables just as often.
     private const int PartLength = 4;
+    // Longer runs of letters, such as encoded data, are no words.
+    private const int MaximumWordLength = 100;
     private readonly Dictionary<string, int> _words = new(StringComparer.Ordinal);
     private readonly HashSet<string> _afterOpenHyphen = new(StringComparer.Ordinal);
     // The longer parts of the words written with a hyphen, and those words themselves where both parts are in small letters.
@@ -90,7 +92,7 @@ internal sealed class PdfLineBreakWords {
         if (joined.Count == 0) return;
         foreach (string word in _words.Keys) {
             budget.Consume();
-            if (word.IndexOf(HyphenKey) > 0) continue;
+            if (word.Length > MaximumWordLength || word.IndexOf(HyphenKey) > 0) continue;
             for (int start = 1; start <= word.Length - PartLength; start++) {
                 if (endings.TryGetValue(word.Substring(start), out List<string>? compounds)) _dividedCompounds.ExceptWith(compounds);
             }
@@ -187,9 +189,11 @@ internal sealed class PdfLineBreakWords {
                 bool compound = previous is not null || wordEnd + 1 < text.Length && IsHyphen(text[wordEnd]) && IsWordCharacter(text[wordEnd + 1]);
                 if (previous is not null) {
                     Increment(previous + HyphenKey + word);
-                    if (previous.Length >= PartLength) _firstParts.Add(previous);
-                    if (word.Length >= PartLength) _lastParts.Add(word);
-                    if (previous.Length >= PartLength && word.Length >= PartLength && char.IsLower(text[previousStart]) && char.IsLower(text[index])) _compounds.Add(previous + HyphenKey + word);
+                    // A soft hyphen only marks where a word can be divided.
+                    bool hyphenated = text[index - 1] != SoftHyphen;
+                    if (hyphenated && previous.Length >= PartLength) _firstParts.Add(previous);
+                    if (hyphenated && word.Length >= PartLength) _lastParts.Add(word);
+                    if (hyphenated && previous.Length >= PartLength && word.Length >= PartLength && char.IsLower(text[previousStart]) && char.IsLower(text[index])) _compounds.Add(previous + HyphenKey + word);
                 }
                 if (!compound) Increment(word);
                 previous = word;

@@ -22,7 +22,7 @@ public static partial class PdfPowerPointConverterExtensions {
 
     // Letters can reach a little out of the place that the page has for them.
     private static (double Left, double Top, double Right, double Bottom)? MeasureLetters(OfficeDrawingText text) {
-        double margin = text.Font.Size + (text.RotationDegrees == 0D ? 0D : text.Width + text.Height);
+        double margin = text.Font.Size + (text.OutlineStrokeColor.HasValue ? text.OutlineStrokeWidth : 0D) + (text.RotationDegrees == 0D ? 0D : text.Width + text.Height);
         if (text.GlyphTransform is not { } transform) return (text.X - margin, text.Y - margin, text.X + text.Width + margin, text.Y + text.Height + margin);
         // Slanted letters are painted where the transform moves that place.
         var moved = transform.TransformRectangleBounds(text.X - margin, text.Y - margin, text.Width + 2D * margin, text.Height + 2D * margin);
