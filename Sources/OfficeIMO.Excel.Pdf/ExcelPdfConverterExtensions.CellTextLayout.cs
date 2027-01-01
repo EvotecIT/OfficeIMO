@@ -30,12 +30,12 @@ namespace OfficeIMO.Excel.Pdf {
                     defaultFont?.FamilyName,
                     GetDefaultTableFontSize(options),
                     plan.Sheet?.GetWorkbookFontRowHeight() ?? plan.Geometry.DefaultRowHeight,
-                    defaultFont?.Size ?? 11D,
+                    defaultFont,
                     PdfCore.PdfWriter.EffectiveRichFontSize);
                 plan.TextMeasurer = measurer;
                 if (FitsRowsToText(options)) {
                     plan.Geometry.AutomaticRowHeight = plan.Sheet != null
-                        ? CreateRowHeightFitter(plan.Sheet, plan.Geometry.DefaultRowHeight, column => GetWorksheetColumnWidthPoints(plan.Geometry, column), measurer, options, plan.FormulaValues).GetHeight
+                        ? CreateRowHeightFitter(plan.Sheet, plan.Geometry.DefaultRowHeight, column => GetWorksheetColumnWidthPoints(plan.Geometry, column, printed: false), measurer, options, plan.FormulaValues).GetHeight
                         : CalculateAutomaticRowHeights(plan, measurer, options, document.DateSystem);
                 }
             }
@@ -55,7 +55,7 @@ namespace OfficeIMO.Excel.Pdf {
             OfficeFontInfo? font = sheet.Document.GetWorkbookDefaultFontInfo();
             var canvas = OfficeDrawingTextLayout.CreateMetrics(null);
             var measurer = new ExcelCellTextMeasurer(canvas.MeasureText, font?.FamilyName, GetDefaultTableFontSize(options), sheet.GetWorkbookFontRowHeight(),
-                font?.Size ?? 11D, PdfCore.PdfWriter.EffectiveRichFontSize);
+                font, PdfCore.PdfWriter.EffectiveRichFontSize);
             geometry.AutomaticRowHeight = CreateRowHeightFitter(sheet, geometry.DefaultRowHeightPoints, column => geometry.GetColumnLength(column).ToPoints(), measurer, options, formulaValues).GetHeight;
             return geometry;
         }

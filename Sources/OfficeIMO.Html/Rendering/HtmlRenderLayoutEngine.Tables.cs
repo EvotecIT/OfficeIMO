@@ -12,7 +12,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IElement? continuationTarget = null,
         TableFormattingStructure? formatting = null) {
         using OrdinaryPageSourceScope pageSourceScope = EnterTablePageSource();
-        int legacyBorderWidth = PrepareTableBoxStyleForSizing(table, style, formatting?.Anonymous == true);
+        PrepareTableBoxStyleForSizing(style);
         double availableWidth = Math.Max(1D, containingWidth - style.MarginLeft - style.MarginRight);
         double tableWidth = ResolveBoxWidth(availableWidth, style);
         double contentWidth = Math.Max(1D, tableWidth - style.HorizontalInsets);
@@ -91,7 +91,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         int columnCount = Math.Max(rowColumnCount, DetermineDeclaredColumnCount(table));
         CollapsedTableBorderLayout? sourceBorders = ResolveCollapsedTableBorderLayout(table, style, sizingRows,
-            columnCount, contentWidth, legacyBorderWidth);
+            columnCount, contentWidth);
         if (sourceBorders != null) {
             style.TableCollapsedBorderInsets = sourceBorders.TableInsets;
             tableWidth = ResolveBoxWidth(availableWidth, style);
@@ -101,14 +101,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ? rows.Where((_, index) => index < headerRows.Count || index >= headerRows.Count + skippedBodyRows).ToArray()
             : rows;
         CollapsedTableBorderLayout? fragmentBorders = fragmentRows.SequenceEqual(sizingRows) ? sourceBorders
-            : ResolveCollapsedTableBorderLayout(table, style, fragmentRows, columnCount, contentWidth, legacyBorderWidth);
+            : ResolveCollapsedTableBorderLayout(table, style, fragmentRows, columnCount, contentWidth);
         double horizontalSpacing = style.BorderCollapse == "collapse" ? 0D : style.BorderSpacingX;
         double verticalSpacing = style.BorderCollapse == "collapse" ? 0D : style.BorderSpacingY;
         double trackWidth = Math.Max(0.01D, contentWidth - horizontalSpacing * (columnCount + 1));
         double captionMinimumWidth = Math.Max(0D,
             MeasureTableCaptionMinimumWidth(formatting.Caption, contentWidth, style)
             - style.HorizontalInsets - horizontalSpacing * (columnCount + 1));
-        IReadOnlyList<double> columnWidths = ResolveTableColumnWidths(sizingRows, table, columnCount, trackWidth, captionMinimumWidth, style, depth, legacyBorderWidth, sourceBorders, out double usedTrackWidth);
+        IReadOnlyList<double> columnWidths = ResolveTableColumnWidths(sizingRows, table, columnCount, trackWidth, captionMinimumWidth, style, depth, sourceBorders, out double usedTrackWidth);
         if ((!style.ExplicitWidth.HasValue && style.TableLayout != "fixed") || usedTrackWidth > trackWidth + 0.0001D) {
             contentWidth = usedTrackWidth + horizontalSpacing * (columnCount + 1);
             tableWidth = contentWidth + style.HorizontalInsets;
@@ -122,7 +122,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double[] columnOffsets = CreateColumnOffsets(columnWidths);
         var rowLayouts = new List<TableRowLayout>();
         var occupiedColumns = new int[columnCount];
-        var usedStyles = new UsedTableCellStyles(legacyBorderWidth);
+        var usedStyles = new UsedTableCellStyles();
         bool packsContent = _options.Mode == HtmlRenderMode.Paged && rows.Count >= _options.PackedTableRowThreshold;
         var cellFlows = new TableCellFlows();
         for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++) {
@@ -331,7 +331,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 double cellHeight = GetSpanningHeight(rowLayouts, rowIndex, cell.RowSpan, verticalSpacing);
                 if (continuationTarget == null) RecordTableCellPlacement(table, style, row, rowBox, rowGroupBox, cell, cellX);
                 var cellVisuals = new List<HtmlRenderVisual>();
-                AddBoxPaint(cellVisuals, cell.Style, cellX, rowY, cell.Width, cellHeight, cell.Element, paintSeparateBorders);
+                HtmlRenderBoxStyle boxStyle = cell.Style;
+                if (boxStyle.HidesEmptyCells && style.BorderCollapse != "collapse" && !cell.Anonymous && IsEmptyTableCell(cell)) {
+                    boxStyle = boxStyle.Clone();
+                    boxStyle.PaintVisible = false;
+                }
+                AddBoxPaint(cellVisuals, boxStyle, cellX, rowY, cell.Width, cellHeight, cell.Element, paintSeparateBorders);
                 if (!cell.Anonymous) AddElementNamedDestination(navigationDestinations, cell.Element, cellX, rowY, navigationDestinations.Count);
                 double textX = cellX + cell.Style.BorderLeftWidth + cell.Style.PaddingLeft;
                 double textY = rowY + cell.ContentOffsetY;
@@ -631,39 +636,19 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     /// <summary>Applies table border fallback and removes provisional auto-margin placement before measuring columns.</summary>
-    private static int PrepareTableBoxStyleForSizing(IElement table, HtmlRenderBoxStyle style, bool anonymous) {
+    private static void PrepareTableBoxStyleForSizing(HtmlRenderBoxStyle style) {
         style.TableCollapsedBorderInsets = null;
         if (style.BorderCollapse == "collapse") {
             style.PaddingTop = style.PaddingRight = style.PaddingBottom = style.PaddingLeft = 0D;
         }
-        int legacyBorderWidth = !anonymous && table.LocalName == "table" ? ReadLegacyTableBorderWidth(table) : 0;
-        if (legacyBorderWidth > 0 && !style.BorderDeclared) {
-            style.Borders = HtmlRenderBorderEdges.Uniform(legacyBorderWidth, "solid", OfficeColor.FromRgb(128, 128, 128));
-        }
         // Replace only previously resolved auto-margin space. The remaining
         // margins still carry authored values and float-avoidance offsets.
         RemoveHorizontalAutoMarginShares(style);
-        return legacyBorderWidth;
     }
 
-    private static int ReadLegacyTableBorderWidth(IElement table) {
-        string? value = table.GetAttribute("border");
-        if (value == null) return 0;
-        if (value.Length == 0) return 1;
-        return int.TryParse(value, out int width) && width > 0 ? width : 0;
-    }
-
-    private static void ApplyTableCellFallbackInsets(HtmlRenderBoxStyle cellStyle, int legacyBorderWidth) {
-        if (!cellStyle.HasBorderLayout && !cellStyle.BorderDeclared) {
-            cellStyle.Borders = ResolveTableCellFallbackBorders(cellStyle, legacyBorderWidth);
-        }
-    }
-
-    private static HtmlRenderBorderEdges ResolveTableCellFallbackBorders(HtmlRenderBoxStyle cellStyle, int legacyBorderWidth) =>
-        cellStyle.HasBorderLayout || cellStyle.BorderDeclared ? cellStyle.Borders
-            : legacyBorderWidth > 0
-                ? HtmlRenderBorderEdges.Uniform(1D, "solid", OfficeColor.FromRgb(128, 128, 128))
-                : HtmlRenderBorderEdges.Uniform(0D, "none", cellStyle.Color);
+    /// <summary>Whether a cell shows nothing, generated content included, and holds nothing but collapsible space.</summary>
+    private static bool IsEmptyTableCell(TableCellLayout cell) => cell.Visuals.Count == 0 && cell.Element.ChildNodes.All(node => node.NodeType == NodeType.Comment
+        || cell.Style.WhiteSpaceCollapse == "collapse" && node.NodeType == NodeType.Text && node.TextContent.Trim(' ', '\t', '\r', '\n', '\f').Length == 0);
 
     private int DetermineColumnCount(IReadOnlyList<TableFormattingRow> rows) {
         var occupancy = new List<int>();

@@ -38,15 +38,17 @@ internal static partial class PdfWriter {
     }
 
     /// <summary>Opens the frame of the table on a new page, or omits incoming paint clearance from a neighbour on the preceding page.</summary>
-    private static PdfTableStyle PrepareTableBorderContinuation(TableBlock table, PdfTableStyle prepared, int rowIndex) {
-        if (prepared.BreakBorders != null) {
-            bool repeatsHeader = GetTableRepeatHeaderRowCount(prepared) > 0 && rowIndex >= prepared.HeaderRowCount;
+    private static PdfTableStyle PrepareTableBorderContinuation(TableBlock table, PdfTableStyle prepared, int rowIndex, int startLine) {
+        bool repeatsHeader = GetTableRepeatHeaderRowCount(prepared) > 0 && rowIndex >= prepared.HeaderRowCount;
+        bool splitBelowHeader = repeatsHeader && startLine > 0 && prepared.UsesWord2013TableLayout;
+        if (prepared.BreakBorders != null && !splitBelowHeader) {
             return prepared.WithBreakRow(rowIndex > 0 && rowIndex < table.Rows.Count && !repeatsHeader ? rowIndex : null);
         }
         PdfTableStyle? authored = table.Style;
         if (authored?.CellPaddingFromBorderInterior != true || authored.Position != null || !authored.ConsumesVerticalFlow ||
-            GetTableRepeatHeaderRowCount(authored) > 0 || rowIndex <= 0 || rowIndex >= table.Rows.Count)
+            GetTableRepeatHeaderRowCount(authored) > 0 && !splitBelowHeader || rowIndex <= 0 || rowIndex >= table.Rows.Count)
             return prepared;
+        if (splitBelowHeader) prepared = prepared.WithBreakRow(null);
         PdfTableStyle? result = null;
         foreach (TableCellLayout cell in GetTableCellLayouts(table, rowIndex, GetTableColumnCount(table))) {
             PdfCellBorder? border = null;

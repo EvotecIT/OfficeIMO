@@ -94,8 +94,10 @@ public partial class Excel {
         var imageAfter = Assert.Single(PdfCore.PdfImageExtractor.ExtractImagePlacements(afterBytes));
         var cellBefore = FindDirectionFillBounds(before.GetPage(1), (1D, 0D, 0D));
         var cellAfter = FindDirectionFillBounds(after.GetPage(1), (1D, 0D, 0D));
-        Assert.Equal(cellBefore.Left + 3D, imageBefore.X, precision: 3);
-        Assert.Equal(cellAfter.Right - 3D, imageAfter.X + imageAfter.Width, precision: 3);
+        // A digit of Aptos 11 prints 49 dots of 600 DPI wide instead of 8 pixels, and the offset of the picture shrinks with the columns.
+        const double offset = 3D * 49D * 0.12D / 6D;
+        Assert.Equal(cellBefore.Left + offset, imageBefore.X, precision: 3);
+        Assert.Equal(cellAfter.Right - offset, imageAfter.X + imageAfter.Width, precision: 3);
         Assert.Equal(18D, imageAfter.Width, precision: 3);
         Assert.Equal(12D, imageAfter.Height, precision: 3);
     }

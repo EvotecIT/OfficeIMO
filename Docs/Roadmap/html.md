@@ -25,7 +25,7 @@ OfficeIMO renders HTML, MHTML and site bundles to PDF, images and Office formats
 ## Tables, columns and page breaks
 
 - **Memory of very long tables**: Release the parsed document and its styles in blocks of rows too, which are now most of what a PDF of 100,000 rows holds during layout.
-- **Complex table borders**: Match browser print output for junctions of collapsed borders, three-dimensional border styles and clipped cells, compared at normal reading size.
+- **Fieldset legends**: Draw the legend of a fieldset in its top border, with the two-tone border that browsers use.
 - **Page-margin boxes**: Support vertical writing, functional `fit-content()`, rounded corners, stacking order and more border styles in page headers and footers. Compare sizing under tight limits and tiled images with browsers.
 - **Columns on changing pages**: Keep content in order and in place in columns beside floats and tables, with tall notes and figures, or across pages of different sizes.
 - **Long positioned boxes in columns**: Repeat table headers and follow page breaks in positioned boxes that continue through the columns around them, and continue such boxes in columns with a fixed height.
@@ -53,7 +53,7 @@ OfficeIMO renders HTML, MHTML and site bundles to PDF, images and Office formats
 - **Fixed browser-size components**: Reflow report parts saved at browser viewport size when printing, or handle them as oversized boxes, without losing content.
 - **Report tables and drawings**: Match browsers in header styling, column widths, backgrounds and page placement of tables in complex report sections. Name the source element and the missing feature when an SVG effect is omitted.
 - **Report cost**: Set opt-in time, memory and file-size budgets for first and repeated conversions of complete reports, once all their content is kept.
-- **Page background and system colors**: Correct system-color fallbacks and page backgrounds at the paper edge in reports, and stop needless warnings about zero-width borders.
+- **Page background**: Correct page backgrounds at the paper edge in reports, and stop needless warnings about zero-width borders.
 
 ## Unfamiliar pages
 

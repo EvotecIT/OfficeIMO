@@ -9,9 +9,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // Header, body and edge cells of one table differ in a few combinations; others get their own copy.
         private const int MaximumEntries = 16;
         private readonly List<(HtmlRenderBoxStyle Source, HtmlRenderBorderInsets? Insets, HtmlRenderBoxStyle Used)> _entries = new();
-        private readonly int _legacyBorderWidth;
-
-        internal UsedTableCellStyles(int legacyBorderWidth) => _legacyBorderWidth = legacyBorderWidth;
 
         internal HtmlRenderBoxStyle Get(HtmlRenderBoxStyle source, HtmlRenderBorderInsets? collapsedInsets) {
             foreach ((HtmlRenderBoxStyle entrySource, HtmlRenderBorderInsets? entryInsets, HtmlRenderBoxStyle entryUsed) in _entries) {
@@ -19,7 +16,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
 
             HtmlRenderBoxStyle used = source.Clone();
-            ApplyTableCellFallbackInsets(used, _legacyBorderWidth);
             if (collapsedInsets.HasValue) used.TableCollapsedBorderInsets = collapsedInsets.Value;
             if (_entries.Count < MaximumEntries) _entries.Add((source, collapsedInsets, used));
             return used;

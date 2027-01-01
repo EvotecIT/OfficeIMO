@@ -234,7 +234,7 @@ public partial class Excel {
         Letter first = pdf.GetPage(1).Letters[0], next = pdf.GetPage(1).Letters[1], continued = pdf.GetPage(2).Letters[0];
         Assert.True(next.StartBaseLine.Y > first.StartBaseLine.Y + 1D);
         // The second page shows the same text two rows further down.
-        Assert.Equal(600D, continued.StartBaseLine.Y - first.StartBaseLine.Y, 0);
+        Assert.Equal(600D * PrintedRowScale, continued.StartBaseLine.Y - first.StartBaseLine.Y, 0);
         Assert.Equal(first.StartBaseLine.X, continued.StartBaseLine.X, 0);
         Assert.Contains("Bold", pdf.GetPage(2).Letters.Single(letter => letter.Value == "Z").FontName!, StringComparison.OrdinalIgnoreCase);
     }

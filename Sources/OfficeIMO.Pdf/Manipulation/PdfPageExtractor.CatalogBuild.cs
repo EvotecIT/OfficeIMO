@@ -181,9 +181,10 @@ internal static partial class PdfPageExtractor {
         Dictionary<int, PdfIndirectObject> sourceObjects,
         PdfObject? outlines,
         HashSet<int> copiedPageObjectIds,
+        HashSet<string>? removedDestinationNames,
         CancellationToken cancellationToken = default) {
         return outlines is not null &&
-            OutlineDestinationsReferenceOnlyCopiedPages(sourceObjects, outlines, copiedPageObjectIds, new HashSet<int>(), cancellationToken)
+            OutlineDestinationsReferenceOnlyCopiedPages(sourceObjects, outlines, copiedPageObjectIds, removedDestinationNames, new HashSet<int>(), cancellationToken)
             ? outlines
             : null;
     }

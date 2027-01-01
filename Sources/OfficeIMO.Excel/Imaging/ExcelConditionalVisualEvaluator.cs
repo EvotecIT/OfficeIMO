@@ -60,7 +60,7 @@ namespace OfficeIMO.Excel {
                 (double min, double max) = ExcelConditionalFormatThresholds.ResolveDataBarRange(evaluation.GetRuleNumbers(rule, candidates), rule.DataBarThresholds);
                 foreach ((int index, double value) in candidates) {
                     ExcelVisualCell cell = cells[index];
-                    (double startRatio, double ratio) = ExcelConditionalFormatThresholds.GetDataBarGeometry(value, min, max);
+                    (double startRatio, double ratio) = ExcelConditionalFormatThresholds.GetDataBarGeometry(rule, value, min, max);
                     dataBars.Add(new ExcelVisualConditionalDataBar(
                         cell.Row,
                         cell.Column,

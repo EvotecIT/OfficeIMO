@@ -63,6 +63,10 @@ internal static partial class PdfWriter {
 
             ImageBlock block = inlineImage.Block;
             var margin = inlineImage.FrameMargin;
+            if (inlineImage.Canvas is { } canvas) {
+                page.PaintInlineCanvas?.Invoke(sb, page, canvas, x + margin.Left, bottom + inlineElement.Height.ToPoints() - margin.Top, suppressAccessibility);
+                return;
+            }
             PageImage pageImage = CreatePageImage(
                 block,
                 block.Style ?? new PdfImageStyle(),

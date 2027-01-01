@@ -54,7 +54,7 @@ namespace OfficeIMO.Excel.Utilities {
 
         /// <summary>
         /// Explicit stored widths already include cell padding. Implicit base widths exclude
-        /// five pixels of padding and round upward to the next eight-pixel default-column boundary.
+        /// the padding, a quarter of a digit on both sides and a gridline, and round upward to the next eight-pixel default-column boundary.
         /// </summary>
         internal static int GetWidthPixels(double? columnWidth, double? defaultColumnWidth, uint? baseColumnWidth, double maximumDigitWidth) {
             double? stored = columnWidth > 0D ? columnWidth : defaultColumnWidth;
@@ -63,7 +63,8 @@ namespace OfficeIMO.Excel.Utilities {
                 pixels = Math.Truncate((256D * width + Math.Truncate(128D / maximumDigitWidth)) / 256D * maximumDigitWidth);
             } else {
                 double baseWidth = baseColumnWidth > 0U ? baseColumnWidth.Value : 8D;
-                pixels = Math.Ceiling((baseWidth * maximumDigitWidth + 5D) / 8D) * 8D;
+                double padding = 2D * Math.Ceiling(maximumDigitWidth / 4D) + 1D;
+                pixels = Math.Ceiling((baseWidth * maximumDigitWidth + padding) / 8D) * 8D;
             }
             return Math.Max(1, (int)Math.Min(int.MaxValue, pixels));
         }

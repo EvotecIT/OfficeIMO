@@ -417,9 +417,8 @@ internal static partial class PdfAdvancedUnderstandingStages {
             var result = new List<PdfUnderstandingWord>();
             // Projection evidence depends only on the advance source and baseline angle, so words on the
             // same kind of run can share the immutable collection as well as the evidence it holds.
-            IReadOnlyList<PdfInferenceEvidence>? projectionEvidence = null;
-            bool projectionEvidenceResolved = false;
-            double projectionEvidenceRotation = 0D;
+            // One of each, since a page can change between both sources from run to run.
+            (IReadOnlyList<PdfInferenceEvidence>? Evidence, double Rotation) resolvedEvidence = default, uniformEvidence = default;
             for (int runIndex = 0; runIndex < runs.Count; runIndex++) {
                 context.ConsumeWork();
                 PdfTextSpan run = runs[runIndex];
@@ -495,13 +494,13 @@ internal static partial class PdfAdvancedUnderstandingStages {
             return result.Count == 0 ? Array.Empty<PdfUnderstandingWord>() : result.AsReadOnly();
 
             IReadOnlyList<PdfInferenceEvidence> GetProjectionEvidence(bool resolved, double rotationDegrees) {
-                if (projectionEvidence is not null && projectionEvidenceResolved == resolved &&
-                    BitConverter.DoubleToInt64Bits(projectionEvidenceRotation) == BitConverter.DoubleToInt64Bits(rotationDegrees)) {
-                    return projectionEvidence;
+                ref (IReadOnlyList<PdfInferenceEvidence>? Evidence, double Rotation) known = ref resolved ? ref resolvedEvidence : ref uniformEvidence;
+                if (known.Evidence is not null &&
+                    BitConverter.DoubleToInt64Bits(known.Rotation) == BitConverter.DoubleToInt64Bits(rotationDegrees)) {
+                    return known.Evidence;
                 }
-                projectionEvidenceResolved = resolved;
-                projectionEvidenceRotation = rotationDegrees;
-                return projectionEvidence = PdfInference.SingleEvidence(new PdfInferenceEvidence(
+                known.Rotation = rotationDegrees;
+                return known.Evidence = PdfInference.SingleEvidence(new PdfInferenceEvidence(
                     resolved ? "word-character-advance-projection" : "word-baseline-projection",
                     resolved
                         ? "Word geometry was projected from decoded per-character advances along a " + rotationDegrees.ToString("0.###", CultureInfo.InvariantCulture) + " degree baseline."

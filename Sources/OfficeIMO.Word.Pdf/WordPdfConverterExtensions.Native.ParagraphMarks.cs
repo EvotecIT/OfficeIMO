@@ -26,29 +26,64 @@ namespace OfficeIMO.Word.Pdf {
                 .InlineElement is PdfCore.PdfInlineImage { EquationText: null, EquationSource: null };
 
         /// <summary>
-        /// Adds the metrics of the paragraph mark to every line of pictures that a line break ends. Word spaces such a line
-        /// like the last one of a paragraph: the break's own font does not count.
+        /// Adds the font that sizes a line of pictures to every such line that a line break ends, because the break's own
+        /// descent does not count there. The font is that of the picture's run since Word 2013, that of the break before.
         /// </summary>
-        private static List<PdfCore.PdfTextRun> AddNativePictureLineMarks(List<PdfCore.PdfTextRun> runs, WordParagraph paragraph,
-            NativeTableStyleDefaults table, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap) {
-            if (!runs.Any(run => run.InlineElement is PdfCore.PdfInlineImage) || PictureLineLeavesOutNativeMark(paragraph, table, nativeDefaults)) return runs;
+        private static List<PdfCore.PdfTextRun> AddNativePictureLineMarks(List<PdfCore.PdfTextRun> runs, WordParagraph paragraph, IReadOnlyList<WordParagraph> source,
+            IReadOnlyDictionary<OfficeXmlNode, PdfCore.PdfTextRun>? inlineImages, NativeTableStyleDefaults table, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap) {
+            if (!runs.Any(run => run.InlineElement is PdfCore.PdfInlineImage) ||
+                ResolveNativeParagraphLineSpacing(paragraph, GetNativeParagraphStyleDefaults(paragraph), nativeDefaults, table).GridPitch is > NativeUnspacedLineGridPitch) return runs;
+            bool modern = UsesModernNativeWordLayout(paragraph._document);
             var marked = new List<PdfCore.PdfTextRun>(runs.Count + 1);
-            bool endsWithPicture = false;
+            var pictureRuns = new Lazy<Dictionary<PdfCore.ImageBlock, WordParagraph>>(() => FindNativePictureRuns(source, inlineImages));
+            PdfCore.PdfInlineImage? endingPicture = null;
             foreach (PdfCore.PdfTextRun run in runs) {
-                if (endsWithPicture && run.InlineElement == null && run.Text.StartsWith("\n", StringComparison.Ordinal)) {
-                    PdfCore.PdfTextRun mark = CreateNativeParagraphMarkStrut(paragraph, table, nativeDefaults, nativeFontMap);
+                if (endingPicture != null && run.InlineElement == null && run.Text.StartsWith("\n", StringComparison.Ordinal)) {
+                    PdfCore.PdfTextRun mark = modern ? CreateNativePictureLineStrut(paragraph,
+                        pictureRuns.Value.TryGetValue(endingPicture.Block, out WordParagraph? own) ? new[] { own } : source, table, nativeDefaults, nativeFontMap) : run.WithText(string.Empty);
+                    mark.IsLineBoxStrut = true;
                     mark.ContributesLineBoxDescent = false;
                     marked.Add(mark);
                 }
-                endsWithPicture = run.InlineElement is PdfCore.PdfInlineImage { EquationText: null, EquationSource: null };
+                endingPicture = run.InlineElement is PdfCore.PdfInlineImage { EquationText: null, EquationSource: null } picture ? picture : null;
                 marked.Add(run);
             }
             return marked;
         }
 
-        /// <summary>A line of pictures on a line grid takes the rows the pictures need, whatever the size of the paragraph mark.</summary>
+        /// <summary>Finds the run that each prepared picture stands in.</summary>
+        private static Dictionary<PdfCore.ImageBlock, WordParagraph> FindNativePictureRuns(IReadOnlyList<WordParagraph> source,
+            IReadOnlyDictionary<OfficeXmlNode, PdfCore.PdfTextRun>? inlineImages) {
+            var runs = new Dictionary<PdfCore.ImageBlock, WordParagraph>();
+            if (inlineImages == null) return runs;
+            foreach (WordParagraph run in source)
+                foreach (WordImage image in run.EnumerateImages())
+                    if (inlineImages.TryGetValue(image.OccurrenceNode(), out PdfCore.PdfTextRun? inline) && inline.InlineElement is PdfCore.PdfInlineImage picture)
+                        runs[picture.Block] = run;
+            return runs;
+        }
+
+        /// <summary>
+        /// Whether no font sizes a line of pictures. On a line grid it takes the rows the pictures need, and under a minimum height
+        /// the pictures or that minimum. The room of a line with spacing below single belongs to its pictures.
+        /// </summary>
         private static bool PictureLineLeavesOutNativeMark(WordParagraph paragraph, NativeTableStyleDefaults table, NativeDocumentDefaults nativeDefaults) =>
-            ResolveNativeParagraphLineSpacing(paragraph, GetNativeParagraphStyleDefaults(paragraph), nativeDefaults, table).GridPitch is > NativeUnspacedLineGridPitch;
+            ResolveNativeParagraphLineSpacing(paragraph, GetNativeParagraphStyleDefaults(paragraph), nativeDefaults, table) is
+                { GridPitch: > NativeUnspacedLineGridPitch } or { Rule: "atLeast" } or { Rule: null or "auto", Value: < 240D };
+
+        /// <summary>
+        /// The font that sizes a line on which wrapping leaves a paragraph's last picture alone: that of the picture's run
+        /// since Word 2013, that of the paragraph mark before.
+        /// </summary>
+        private static PdfCore.PdfTextRun CreateNativePictureLineStrut(WordParagraph paragraph, IEnumerable<WordParagraph> runs,
+            NativeTableStyleDefaults table, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap) {
+            WordParagraph? picture = !UsesModernNativeWordLayout(paragraph._document) ? null
+                : runs.LastOrDefault(run => !IsNativeHiddenTextRun(run, paragraph) && run.EnumerateImages().Any());
+            if (picture == null) return CreateNativeParagraphMarkStrut(paragraph, table, nativeDefaults, nativeFontMap);
+            PdfCore.PdfTextRun strut = CreateNativeCellTextRun(string.Empty, picture, table, nativeDefaults, nativeFontMap);
+            strut.IsLineBoxStrut = true;
+            return strut;
+        }
 
         private static PdfCore.PdfTextRun CreateNativeParagraphMarkStrut(WordParagraph paragraph,
             NativeTableStyleDefaults tableStyleDefaults, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap) {

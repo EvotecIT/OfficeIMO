@@ -10,6 +10,10 @@ namespace OfficeIMO.Excel {
         public OfficeLength? DefaultRowHeight => ReadSheetFormat(format =>
             ReadLayoutDouble(format, "defaultRowHeight") is double height ? OfficeLength.Points(height) : (OfficeLength?)null);
 
+        /// <summary>Whether the sheet states a default row height that was chosen by hand.</summary>
+        internal bool HasCustomDefaultRowHeight => ReadSheetFormat(format =>
+            ReadLayoutBoolean(format, "customHeight") && ReadLayoutDouble(format, "defaultRowHeight") > 0D);
+
         /// <summary>
         /// Gets whether empty worksheet rows are hidden by default.
         /// </summary>

@@ -42,8 +42,9 @@ namespace OfficeIMO.Excel.Utilities {
             _sheet = sheet;
             _measurer = measurer;
             _defaultHeight = defaultHeight;
-            // Without a default height on the sheet, Excel sizes rows with cells by the workbook font and leaves empty rows alone.
-            _filledHeight = sheet.DefaultRowHeight?.ToPoints() > 0D ? defaultHeight : measurer.WorkbookLineHeight;
+            // Unless the default height of the sheet was chosen by hand, Excel sizes rows with cells by the workbook font and
+            // leaves empty rows alone.
+            _filledHeight = sheet.HasCustomDefaultRowHeight ? defaultHeight : measurer.WorkbookLineHeight;
             _columnWidth = columnWidth;
             _culture = culture;
             _workbook = ExcelPartRef.Workbook(sheet.Document);

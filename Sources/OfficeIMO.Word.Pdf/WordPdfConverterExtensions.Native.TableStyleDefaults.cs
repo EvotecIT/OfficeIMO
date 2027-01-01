@@ -148,8 +148,8 @@ namespace OfficeIMO.Word.Pdf {
                     cellSpacing = resolvedCellSpacing;
                     separateCellBorders = spacingDeclaration.WAttr("type") == "dxa";
                 }
-                alignment = WordConverterNodes.ReadTableAlignment(style.WChild("trPr").WChild("jc"), rightToLeft) ??
-                    WordConverterNodes.ReadTableAlignment(tableProperties.WChild("jc"), rightToLeft) ?? alignment;
+                alignment = WordConverterNodes.ReadTableAlignment(style.WChild("trPr").WChild("jc"), rightToLeft: false) ??
+                    WordConverterNodes.ReadTableAlignment(tableProperties.WChild("jc"), rightToLeft: false) ?? alignment;
 
                 OfficeXmlNode margins = tableProperties.WChild("tblCellMar");
                 if (margins.Exists) {

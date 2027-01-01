@@ -46,7 +46,7 @@ namespace OfficeIMO.Word.Pdf {
                     GetNativeTablePreferredWidth(tableStyleDefaults.PreferredWidth, contentWidth);
             for (int rowIndex = 0; rowIndex < layout.Rows.Count; rowIndex++) {
                 IReadOnlyList<WordTableCell> row = layout.Rows[rowIndex];
-                PdfCore.PdfCellPadding? rowMargins = ReadNativeTableRowVerticalMarginExceptions(sourceRows[rowIndex]);
+                PdfCore.PdfCellPadding? rowMargins = ReadNativeTableRowMarginExceptions(sourceRows[rowIndex]);
                 var nativeCells = new List<PdfCore.PdfTableCell>();
                 int logicalColumnIndex = GetNativeTableRowStartColumn(layout, rowIndex);
                 AddNativeTableGridBeforePlaceholders(nativeCells, logicalColumnIndex);
@@ -84,8 +84,8 @@ namespace OfficeIMO.Word.Pdf {
                         : CreateNativeCellDrawings(flow, cell, getMarker, footnoteNumbersById, options, nativeDefaults, nativeFontMap);
                     NativeTableCellEmbeddedContent embeddedContent = CreateNativeTableCellEmbeddedContent(cell, options,
                         // As in the body, a line of pictures alone stands on the leading that its text would carry.
-                        paragraph => getMarker?.Invoke(paragraph) != null ? null
-                            : MeasureNativePictureLines(paragraph, GetNativeRuns(paragraph, includeInlineContentControls: true), nativeDefaults, nativeFontMap, cellStyleDefaults),
+                        paragraph => MeasureNativePictureLines(paragraph, GetNativeRuns(paragraph, includeInlineContentControls: true), nativeDefaults, nativeFontMap, cellStyleDefaults,
+                            labelled: getMarker?.Invoke(paragraph) != null),
                         interactiveControls: nativeDefaults.RunningContentContext == null, drawings: drawings, includeNestedTables: !ordersBlocks, nativeFontMap: nativeFontMap);
                     NativeCellText cellText = CreateNativeCellText(
                         cell,
@@ -175,7 +175,8 @@ namespace OfficeIMO.Word.Pdf {
                 }
                 if (supportsPositionedTables || tableNestingDepth > 0) {
                     // Word draws floating tables over each other also where w:tblOverlap forbids it.
-                    style.Position = CreateNativeTablePosition(tablePosition, allowOverlap: true, UsesModernNativeWordLayout(table.Document));
+                    style.Position = CreateNativeTablePosition(tablePosition, allowOverlap: true, UsesModernNativeWordLayout(table.Document),
+                        framedRows: GetNativeTableRowGroup(table)?.Position.Exists == true);
                     // tblpX is a placement coordinate, not a width reservation.
                     style.IndentStart = global::OfficeIMO.OfficeLength.Points(0);
                 }
@@ -254,6 +255,7 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             var block = new PdfCore.TableBlock(rows, MapNativeTableAlignment(ResolveNativeTableAlignment(table, tableStyleDefaults)), style);
+            if (tableStyleDefaults.RightToLeft) block = MirrorNativeTable(block, IsNativeFloatingTablePosition(tablePosition));
             if (block.Style is { Position: { } position, BorderFrame.ReserveCellBorderOutsets: true } positioned) {
                 var (tops, bottoms) = PdfCore.PdfWriter.MeasureTableCellBorderFlowOutsets(block);
                 positioned.Position = position.WithBorderOutsets(tops.FirstOrDefault(), bottoms.LastOrDefault());

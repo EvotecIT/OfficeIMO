@@ -54,7 +54,9 @@ public class ExcelDrawingsInHiddenCellsTests {
 
         ExcelVisualImage picture = Assert.Single(sheet.CreateVisualSnapshot().Images);
         AssertBox((64, y, 128, height), picture.X, picture.Y, picture.Width, picture.Height);
-        Assert.Equal(height * 0.75D, PdfPictureHeights(document).Single(), 0);
+        // Rows print 1.6 % higher than they are shown in this font, and a picture that sizes with them does as well.
+        double printed = placement == ExcelDrawingPlacement.MoveAndSize ? 15.24D / 15D : 1D;
+        Assert.Equal(height * 0.75D * printed, PdfPictureHeights(document).Single(), 1);
     }
 
     [Fact]
@@ -128,11 +130,11 @@ public class ExcelDrawingsInHiddenCellsTests {
         PdfMark[] marks = PdfMarks(document);
         PdfMark[] pictures = marks.Where(mark => mark.Text == "picture").ToArray();
         Assert.Equal(2, pictures.Length);
-        Assert.All(pictures, mark => Assert.Equal(45D, mark.Height, 0));
+        Assert.All(pictures, mark => Assert.Equal(3D * 15.24D, mark.Height, 1));
         PdfMark drawn = pictures.OrderBy(mark => mark.X).First();
         Assert.Contains(marks, mark => mark.Text == "Row7");
         double Bottom(string text) => marks.Single(mark => mark.Text == text).Y;
-        Assert.Equal(60D, Bottom("Row1") - Bottom("Row8"), 0);
+        Assert.Equal(4D * 15.24D, Bottom("Row1") - Bottom("Row8"), 0);
         Assert.InRange(Bottom("Row8") - drawn.Y, 0D, 15D);
     }
 
