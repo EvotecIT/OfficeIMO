@@ -1,0 +1,277 @@
+using System.Data;
+using System.Globalization;
+using OfficeIMO.Legacy;
+
+namespace OfficeIMO.Reporting.Crystal;
+
+/// <summary>One allowance for the tree, including declarations, their references and diagnostic locations.</summary>
+internal sealed class CrystalDefinitionBudget(LegacyImportLimits limits) {
+    internal LegacyImportLimits Limits { get; } = limits;
+    internal int Items = limits.MaxItems;
+    internal int Characters = limits.MaxTextCharacters;
+
+    internal void Claim() {
+        if (Items == 0) throw OfficeInspectionLimit.Exceeded("crystal-report-definition", nameof(Limits.MaxItems), Limits.MaxItems);
+        Items--;
+    }
+
+    internal string Text(CrystalRecordReader record, bool literal = false) =>
+        record.ReadName(Limits.MaxTextCharacters, ref Characters, allowFormulaWhitespace: literal);
+}
+
+/// <summary>Reads declarations from the validated record boundaries. An unknown record cannot displace its successor.</summary>
+internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget budget, CancellationToken token, string prefix) {
+    private const ushort Schema = 0x0700;
+    private readonly List<CrystalDatabaseField> _fields = [];
+    private readonly List<CrystalFormula> _formulas = [];
+    private readonly List<ReportParameter> _parameters = [];
+    private readonly List<CrystalOrder> _groups = [];
+    private readonly List<CrystalOrder> _sorts = [];
+    private readonly List<CrystalTotal> _summaries = [];
+    private readonly List<CrystalTotal> _running = [];
+    private readonly List<CrystalSubreport> _children = [];
+    private readonly List<OfficeDiagnostic> _findings = [];
+    private readonly List<(int Offset, CrystalRecordReader Record)> _prompts = [];
+    private readonly CrystalPageSetup _page = new();
+    private string? _name;
+    private int _major;
+    private bool _missingField;
+    private readonly List<(string Name, string DataType, bool Shared)> _variables = [];
+    private readonly List<(string Name, string Expression)> _expressions = [];
+    private int? _variableCount;
+    private int _variableOffset;
+    private (int Offset, CrystalRecordReader Record)? _promptDirectory;
+    private bool? _saveData;
+
+    internal bool HasSubreports { get; private set; }
+
+    internal void Read(byte[] data, CrystalSubreportInvocation? placement = null) {
+        var records = new CrystalRecordReader(data);
+        while (records.Remaining > 0) {
+            token.ThrowIfCancellationRequested();
+            int offset = records.Position;
+            var record = records.ReadRecord(out ushort tag, out ushort? schema);
+            try {
+                if (schema == Schema || (schema == 0x0701 && tag is 0x0029 or 0x007a)) {
+                    ReadDeclaration(record, tag, schema.Value, offset, records);
+                } else {
+                    Unknown(offset);
+                }
+            } catch (Exception error) when (error is NotSupportedException or ReportException) {
+                if (tag == 0x0073) _missingField = true;
+                Unknown(offset);
+            }
+        }
+        FinishLayout();
+        FinishStructure();
+        if (_variableCount is not null) Unknown(_variableOffset);
+        AttachMeasures();
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var links = placement is { Links.Count: > 0 } ? placement.Links.ToDictionary(link => link.ParameterIdentifier) : null;
+        foreach (var (offset, record) in _prompts) {
+            token.ThrowIfCancellationRequested();
+            try {
+                var parameter = placement is null
+                    ? CrystalParameterReader.ReadInventoryParameter(record, _missingField ? [] : _fields,
+                        budget.Limits, ref budget.Characters, ref budget.Items, _major, names)
+                    : CrystalParameterReader.Read(record, _missingField ? [] : _fields, budget.Limits, ref budget.Characters,
+                        ref budget.Items, links, placement.Site.Band, isChild: true, isVersionFourteen: _major == 14).Parameter;
+                _parameters.Add(parameter);
+            } catch (Exception error) when (error is NotSupportedException or ReportException) {
+                Note("CRYSTAL_PARAMETER_UNSUPPORTED", At(offset), "A parameter declaration could not be fully read.");
+            }
+        }
+    }
+
+    private void ReadDeclaration(CrystalRecordReader record, ushort tag, ushort schema, int offset, CrystalRecordReader records) {
+        switch (tag) {
+            case 0x0064 when offset == 0 && record.Remaining >= 5:
+                int major = record.ReadUInt16();
+                int minor = record.ReadUInt16();
+                if (record.ReadNarrow() == 0 && (minor == 0 || major == 10 && minor == 2)) _major = major;
+                if (record.Remaining >= 2) {
+                    if (record.ReadUInt16() != 0) Unknown(offset);
+                    if (record.Remaining >= 5) _name = budget.Text(record, literal: true);
+                }
+                if (record.Remaining != 0 || _major is not (10 or 11 or 12 or 14)) Unknown(offset);
+                break;
+            case 0x0160:
+                if (_saveData.HasValue || record.Remaining < 9) throw new NotSupportedException();
+                bool saves = record.PeekByte(6) == 1;
+                bool compact = _major == 11 && record.Remaining == 39;
+                var profile = CrystalReportProgram.TabularOnlyOptions(record, compact, _major == 12, _major == 14);
+                if (profile is not null ? record.Matches(profile) : CrystalReportProgram.ReadReportOptions(record, _major == 10, compact))
+                    _saveData = saves;
+                else Unknown(offset);
+                break;
+            case 0x016d:
+                if (_promptDirectory.HasValue) Unknown(offset);
+                else _promptDirectory = (offset, record);
+                break;
+            case 0x0116:
+                if (_variableCount is not null || record.Remaining != 2) throw new NotSupportedException();
+                _variableCount = record.ReadUInt16();
+                _variableOffset = offset;
+                break;
+            case 0x0118 when _variableCount is > 0:
+                budget.Claim();
+                _variableCount--;
+                string name = budget.Text(record);
+                string type = record.ReadNarrow() switch { 1 => "Number", 7 => "String", _ => throw new NotSupportedException() };
+                bool shared = record.ReadNarrow() switch { 0 => true, 1 => false, _ => throw new NotSupportedException() };
+                _variables.Add((name, type, shared));
+                if (record.Remaining != 0) Unknown(offset);
+                break;
+            case 0x0117 when _variableCount.HasValue:
+                if (record.Remaining != 0 || _variableCount != 0) Unknown(offset);
+                _variableCount = null;
+                break;
+            case CrystalSqlExpressionDeclaration.Tag:
+                budget.Claim();
+                var expression = CrystalSqlExpressionDeclaration.Read(record, budget.Limits.MaxTextCharacters,
+                    ref budget.Characters, _fields);
+                if (expression.Name is not null && expression.Source is not null)
+                    _expressions.Add((expression.Name, expression.Source));
+                break;
+            case 0x0073:
+                budget.Claim();
+                var field = CrystalDatabaseField.ReadDeclaration(record, budget.Limits, ref budget.Characters, out bool complete);
+                _fields.Add(field);
+                if (!complete || !Enum.IsDefined(typeof(CrystalSavedFieldType), field.Type)) Unknown(offset);
+                break;
+            case 0x0077:
+                if (CrystalReportProgram.ReadSourceFormula(record, budget.Limits, ref budget.Characters, ref budget.Items,
+                    out bool sourceComplete) is { } formula) {
+                    _formulas.Add(formula);
+                    if (formula.Syntax == "Unknown" || formula.Purpose == "Unknown") sourceComplete = false;
+                }
+                if (!sourceComplete) Unknown(offset);
+                break;
+            case 0x007a when schema == 0x0701:
+                budget.Claim();
+                _prompts.Add((offset, record));
+                break;
+            case 0x00e5:
+            case 0x0029 when schema == 0x0701:
+                bool group = tag == 0x00e5;
+                ReadOrder(record, group, offset, group ? _groups : _sorts);
+                break;
+            case 0x00e6 when record.Remaining == 0:
+                break;
+            case 0x007f:
+            case 0x0080:
+                budget.Claim();
+                var total = CrystalReportProgram.ReadSourceTotal(record, tag == 0x0080, budget.Limits, ref budget.Characters, _major, out var matrix);
+                if (matrix is int id) _matrixTotals.Add((id, offset, total));
+                else (tag == 0x0080 ? _running : _summaries).Add(total);
+                break;
+            case 0x0003:
+            case 0x0005:
+                ReadPrinter(record, records, tag == 0x0003, offset);
+                break;
+            case 0x006c:
+                ReadColumns(record, offset);
+                break;
+            case 0x0066:
+                ReadPageSetup(record, offset);
+                break;
+            case 0x018e:
+                if (_page.WidthTwips.HasValue) Unknown(offset);
+                int width = record.ReadInt32();
+                int height = record.ReadInt32();
+                if (width > 0 && height > 0) {
+                    _page.WidthTwips = width;
+                    _page.HeightTwips = height;
+                } else Unknown(offset);
+                if (record.Remaining > 0) {
+                    for (int i = 0; i < 4; i++) {
+                        if (Reference(record) != (string.Empty, 0, 0xffff)) throw new NotSupportedException();
+                    }
+                    if (record.ReadUInt16() != 1 || record.Remaining is not (0 or 2 or 4) || !record.Matches(new byte[record.Remaining]))
+                        Unknown(offset);
+                }
+                break;
+            default:
+                if (!ReadStructure(record, tag, offset) && !ReadLayout(record, tag, offset, records)) Unknown(offset);
+                break;
+        }
+    }
+
+    private (string Name, int Pool, int Index) Reference(CrystalRecordReader record) =>
+        record.ReadReference(budget.Limits.MaxTextCharacters, ref budget.Characters);
+
+    private void ReadOrder(CrystalRecordReader record, bool group, int offset, List<CrystalOrder> keys, bool crossTab = false) {
+        var reference = Reference(record);
+        int interval = group ? record.ReadNarrow() : 0;
+        int direction = record.ReadNarrow();
+        bool unbound = crossTab && reference == (string.Empty, 0, 0xffff);
+        var key = new CrystalOrder(reference.Name, direction is 0 or 1 ? direction == 1 : null,
+            interval switch { 1 => "Week", 4 => "Month", 5 => "Quarter", 7 => "Year", _ => null });
+        if (!unbound) {
+            budget.Claim();
+            keys.Add(key);
+        }
+        if (!key.Descending.HasValue || (interval != 0 && key.Interval is null)) Unknown(offset);
+        if (!group || record.Remaining == 0) {
+            if (record.Remaining != 0) Unknown(offset);
+            return;
+        }
+
+        if (record.ReadNarrow() != 0) throw new NotSupportedException();
+        budget.Text(record);
+        int top = record.ReadUInt16();
+        int mode = record.ReadUInt16();
+        if (mode == 1 && top > 0) key.TopCount = top;
+        if (mode != 1 && (mode != 0 || top != 0)) Unknown(offset);
+        budget.Text(record);
+        var label = Reference(record);
+        var order = Reference(record);
+        if (unbound && (label != reference || order != reference)) Unknown(offset);
+        if (crossTab && !unbound) {
+            key.Axis = label.Name.StartsWith("Row #", StringComparison.Ordinal) ? "Row"
+                : label.Name.StartsWith("Column #", StringComparison.Ordinal) ? "Column" : null;
+            if (key.Axis is null || label.Pool != 4) Unknown(offset);
+        }
+        CrystalReportProgram.ReadGroupOptions(record, top, record.Remaining == 71, Reference);
+    }
+
+    internal void AddChild(CrystalSubreport child) {
+        budget.Claim();
+        foreach (var _ in child.Links) budget.Claim();
+        _children.Add(child);
+    }
+
+    internal void IncludeFindings(IEnumerable<OfficeDiagnostic> findings) => _findings.AddRange(findings);
+
+    private static string At(int offset) => "Contents@" + offset.ToString(CultureInfo.InvariantCulture);
+
+    private void Unknown(int offset) =>
+        Note("CRYSTAL_DEFINITION_PARTIAL", At(offset), "Some content at this definition offset was not interpreted.");
+
+    internal void Note(string code, string location, string message) {
+        budget.Claim();
+        _findings.Add(new OfficeDiagnostic(code, OfficeDiagnosticSeverity.Warning, message, prefix + location,
+            "Crystal", OfficeConversionLossKind.Unassessed));
+    }
+
+    internal CrystalReportDefinition Finish(DataTable? snapshot = null) => new() {
+        Name = _name,
+        Findings = new ReportReadOnlyList<OfficeDiagnostic>(_findings),
+        Fields = new ReportReadOnlyList<CrystalField>(_fields.Select(field =>
+            new CrystalField(field.Name, Enum.GetName(typeof(CrystalSavedFieldType), field.Type) ?? "Unknown"))),
+        Formulas = new ReportReadOnlyList<CrystalFormula>(_formulas),
+        Variables = new ReportReadOnlyList<(string, string, bool)>(_variables),
+        SqlExpressions = new ReportReadOnlyList<(string, string)>(_expressions),
+        SaveDataWithReport = _saveData,
+        Parameters = new ReportReadOnlyList<ReportParameter>(_parameters),
+        Groups = new ReportReadOnlyList<CrystalOrder>(_groups),
+        Sorts = new ReportReadOnlyList<CrystalOrder>(_sorts),
+        Summaries = new ReportReadOnlyList<CrystalTotal>(_summaries),
+        RunningTotals = new ReportReadOnlyList<CrystalTotal>(_running),
+        Subreports = new ReportReadOnlyList<CrystalSubreport>(_children),
+        PageSetup = _page,
+        Sections = new ReportReadOnlyList<CrystalSection>(_sections),
+        UnplacedObjects = new ReportReadOnlyList<CrystalReportObject>(_unplaced),
+        Snapshot = snapshot
+    };
+}

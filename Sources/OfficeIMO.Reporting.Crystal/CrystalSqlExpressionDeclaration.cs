@@ -6,6 +6,9 @@ namespace OfficeIMO.Reporting.Crystal;
 internal readonly record struct CrystalSqlExpressionDeclaration(string? ProjectedCurrency, CrystalStaticExpression? DayDifference) {
     internal const ushort Tag = 0x0081;
 
+    internal string? Name { get; init; }
+    internal string? Source { get; init; }
+
     internal static CrystalSqlExpressionDeclaration Read(CrystalRecordReader record, int characterLimit,
         ref int remainingCharacters, IReadOnlyList<CrystalDatabaseField>? dateFields = null) {
         var metadata = record.ReadRecord(0x0071, 0x0700);
@@ -27,13 +30,13 @@ internal readonly record struct CrystalSqlExpressionDeclaration(string? Projecte
                     ? (last.Date - first.Date).Days : null;
             }, definition: new ReportExpressionDefinition.DateDayDifference(
                 new ReportExpressionDefinition.FormulaField(left, CalendarDay: true),
-                new ReportExpressionDefinition.FormulaField(right, CalendarDay: true))));
+                new ReportExpressionDefinition.FormulaField(right, CalendarDay: true)))) { Name = name, Source = source };
         }
 
         Require(record.Matches([0, 0, 0, 0]), "SQL expression dependencies");
         if (source.Length == 0) {
             Require(metadata.Matches([11, 0, 255, 0, 0, 0, 1, 0, 0, 1, 255, 254]), "Empty SQL expression metadata");
-            return default;
+            return new() { Name = name, Source = source };
         }
 
         Require(metadata.Matches([7, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]), "SQL expression type metadata");
@@ -43,7 +46,7 @@ internal readonly record struct CrystalSqlExpressionDeclaration(string? Projecte
         Require(source[0] == '`' && tableEnd > 1 && columnStart < last && source[tableEnd + 1] == '.' && source[tableEnd + 2] == '`'
             && source.IndexOf('`', columnStart) == last && source.IndexOf('.', 1, tableEnd - 1) < 0
             && source.IndexOf('.', columnStart, last - columnStart) < 0, "SQL expression projection");
-        return new(source.Substring(1, tableEnd - 1) + "." + source.Substring(columnStart, last - columnStart), null);
+        return new(source.Substring(1, tableEnd - 1) + "." + source.Substring(columnStart, last - columnStart), null) { Name = name, Source = source };
     }
 
     internal static bool ReadDateDependencyHeader(CrystalRecordReader record) => record.Consume([0, 1, 0, 2]);

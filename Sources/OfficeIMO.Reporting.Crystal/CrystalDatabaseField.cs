@@ -49,13 +49,21 @@ internal class CrystalDatabaseField {
             }
             if (tag != 0x0073) continue;
             if (schema != 0x0700) throw new NotSupportedException("The Crystal database field schema is unsupported.");
-            var field = record.ReadRecord(0x0072, 0x0700).ReadRecord(0x0071, 0x0700);
-            string name = field.ReadName(limits.MaxTextCharacters, ref remainingCharacters);
-            var type = (CrystalSavedFieldType)field.ReadNarrow();
-            var (width, requiresBoundary) = type == CrystalSavedFieldType.String ? ReadStringStorage(field) : (0, false);
-            fields.Add(new CrystalDatabaseField(name, type, width, requiresBoundary));
+            fields.Add(ReadDeclaration(record, limits, ref remainingCharacters, out _));
         }
         return fields;
+    }
+
+    internal static CrystalDatabaseField ReadDeclaration(CrystalRecordReader record, LegacyImportLimits limits,
+        ref int remainingCharacters, out bool complete) {
+        var declaration = record.ReadRecord(0x0072, 0x0700);
+        var field = declaration.ReadRecord(0x0071, 0x0700);
+        string name = field.ReadName(limits.MaxTextCharacters, ref remainingCharacters);
+        var type = (CrystalSavedFieldType)field.ReadNarrow();
+        bool hasStorage = field.Remaining != 0;
+        var (width, requiresBoundary) = type == CrystalSavedFieldType.String ? ReadStringStorage(field) : (0, false);
+        complete = record.Remaining == 0 && declaration.Remaining == 0 && (!hasStorage || width > 0);
+        return new CrystalDatabaseField(name, type, width, requiresBoundary);
     }
 
     private static (int Width, bool RequiresBoundary) ReadStringStorage(CrystalRecordReader field) {

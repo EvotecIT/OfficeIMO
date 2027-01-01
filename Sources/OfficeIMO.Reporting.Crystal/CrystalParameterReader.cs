@@ -29,14 +29,19 @@ internal static class CrystalParameterReader {
             Require(schema == 0x0701, "Parameter record schema");
             if (items <= 0) throw OfficeInspectionLimit.Exceeded("crystal-report-parameters", nameof(limits.MaxItems), limits.MaxItems);
             items--;
-            var declaration = ReadDeclaration(record, fields, limits, ref characters, ref items,
-                out _, allowLinkedProfile: false, childBand: null, isChild: false, allowModernOptional: inventoryMajor == 14,
-                lookupByDeclaration: true, inventoryMajor: inventoryMajor);
-            Require(names.Add(declaration.Parameter.Name)
-                && (declaration.RetainedAlias is null || names.Add(declaration.RetainedAlias)), "Duplicate report parameter or caption");
-            parameters.Add(declaration.Parameter);
+            parameters.Add(ReadInventoryParameter(record, fields, limits, ref characters, ref items, inventoryMajor, names));
         }
         return new ReportReadOnlyList<ReportParameter>(parameters);
+    }
+
+    internal static ReportParameter ReadInventoryParameter(CrystalRecordReader record, IReadOnlyList<CrystalDatabaseField> fields,
+        LegacyImportLimits limits, ref int characters, ref int items, int inventoryMajor, HashSet<string> names) {
+        var declaration = ReadDeclaration(record, fields, limits, ref characters, ref items,
+            out _, allowLinkedProfile: false, childBand: null, isChild: false, allowModernOptional: inventoryMajor == 14,
+            lookupByDeclaration: true, inventoryMajor: inventoryMajor);
+        Require(names.Add(declaration.Parameter.Name)
+            && (declaration.RetainedAlias is null || names.Add(declaration.RetainedAlias)), "Duplicate report parameter or caption");
+        return declaration.Parameter;
     }
 
     internal static (ReportParameter Parameter, CrystalParameterBinding Binding) Read(CrystalRecordReader record,

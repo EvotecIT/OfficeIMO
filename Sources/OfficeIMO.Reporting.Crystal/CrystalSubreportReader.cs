@@ -336,7 +336,7 @@ internal sealed partial class CrystalSubreportReader {
         Require(records.ReadRecord(0x0105, Schema).Remaining == 0 && records.ReadRecord(0x00a4, Schema).Remaining == 0,
             "Subreport link and object boundaries");
 
-    private static ReportBandKind ReadBandKind(ushort band) => band switch {
+    internal static ReportBandKind ReadBandKind(ushort band) => band switch {
         0x008d => ReportBandKind.ReportHeader,
         0x008f => ReportBandKind.ReportFooter,
         0x0091 => ReportBandKind.PageHeader,

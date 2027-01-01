@@ -23,6 +23,9 @@ internal sealed class CrystalRecordReader {
     internal int Remaining => _end - _position;
     internal int Position => _position;
 
+    // An independent cursor over this frame. Speculative reads cannot consume the next declaration.
+    internal CrystalRecordReader Fork() => new(_bytes, _position, _end, _mask);
+
     internal CrystalRecordReader ReadRecord(out ushort type, out ushort? schema) {
         if (!CrystalRecordFrame.TryRead(_bytes, _position, Remaining, _mask, out var frame)) {
             throw new InvalidDataException("A Crystal record is truncated or malformed.");
@@ -96,6 +99,9 @@ internal sealed class CrystalRecordReader {
         int first = (int)ReadUnsigned(1);
         return (first & 0x80) == 0 ? first : ((first & 0x7f) << 8) | (int)ReadUnsigned(1);
     }
+
+    internal (string Name, int Pool, int Index) ReadReference(int limit, ref int remaining) =>
+        (ReadName(limit, ref remaining), ReadNarrow(), ReadUInt16());
 
     internal bool TryReadEmbeddedFieldReference(int characterLimit, ref int remainingCharacters,
         out (string Name, int Pool, int Index) field) {

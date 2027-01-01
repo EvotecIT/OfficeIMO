@@ -93,10 +93,17 @@ internal sealed partial class CrystalLayoutReader {
         return alignment;
     }
 
-    private readonly record struct TextBorder(ReportLineStyle Top, ReportLineStyle Bottom, bool Frame, bool Shadow, int? Fill, int? Rgb);
+    internal readonly record struct TextBorder(ReportLineStyle Top, ReportLineStyle Bottom, bool Frame, bool Shadow, int? Fill, int? Rgb);
 
     private TextBorder ReadTextBorder(CrystalRecordReader records, bool chartObject = false) {
         var wrapper = records.ReadRecord(0x00ed, Schema);
+        var border = ReadBorderProperties(wrapper, chartObject);
+        ReadUnsetReferences(wrapper, 11);
+        Require(wrapper.Remaining == 0, "Extra conditional border properties");
+        return border;
+    }
+
+    internal static TextBorder ReadBorderProperties(CrystalRecordReader wrapper, bool chartObject) {
         var border = wrapper.ReadRecord(0x00ec, Schema);
         int left = border.ReadNarrow();
         int right = border.ReadNarrow();
@@ -115,8 +122,6 @@ internal sealed partial class CrystalLayoutReader {
         Require(background == -1 || background is >= 0 and <= 0xffffff, "Object background color");
         Require(border.Matches([0, 0, 0, 20, 1, 0, chartObject ? (byte)0 : (byte)1, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
             "Unqualified border properties");
-        ReadUnsetReferences(wrapper, 11);
-        Require(wrapper.Remaining == 0, "Extra conditional border properties");
         return new TextBorder(frame ? ReportLineStyle.None : (ReportLineStyle)top,
             frame ? ReportLineStyle.None : (ReportLineStyle)bottom, frame, shadow == 1,
             background == -1 ? null : ToRgb(background), hasVisibleBorder && color != 0 ? ToRgb(color) : null);
@@ -172,7 +177,7 @@ internal sealed partial class CrystalLayoutReader {
         return condition;
     }
 
-    private static int ToRgb(int colorRef) => (colorRef & 0x00ff00) | ((colorRef & 0xff) << 16) | (colorRef >> 16);
+    internal static int ToRgb(int colorRef) => (colorRef & 0x00ff00) | ((colorRef & 0xff) << 16) | (colorRef >> 16);
 
     private ReportCurrencyHighlights ReadHighlights(CrystalRecordReader records, int count) {
         Require(count is 1 or 2, "Currency highlight count");
@@ -283,12 +288,9 @@ internal sealed partial class CrystalLayoutReader {
         bool inlineHtml = false;
         var stringWrapper = records.ReadRecord(0x00fb, Schema);
         if (type == CrystalSavedFieldType.String) {
-            var format = stringWrapper.ReadRecord(0x00fa, Schema);
-            Require(format.ReadNarrow() == 1 && format.ReadInt32() == 0 && format.ReadInt32() == 0 && format.ReadInt32() == 0
-                && format.ReadUInt16() == 0, "Styled string fields");
-            int interpretation = format.ReadNarrow();
+            int interpretation = ReadTextInterpretation(stringWrapper, out var format);
             inlineHtml = interpretation == 2 && allowHtmlHeader && _isVersionFourteen && !_subreport && !strictEmbedded;
-            Require((interpretation == 0 || inlineHtml) && format.ReadNarrow() == 0 && format.ReadInt32() == 65536 && format.ReadInt32() == 0 && format.ReadNarrow() == 0, "Styled string fields");
+            Require(interpretation == 0 || inlineHtml, "Styled string fields");
             ReadUnsetReferences(stringWrapper, 7);
             Require(!(strictEmbedded || inlineHtml) || (format.Remaining == 0 && stringWrapper.Remaining == 0),
                 "Additional embedded text options");
@@ -375,6 +377,16 @@ internal sealed partial class CrystalLayoutReader {
         return ("MM'/'dd'/'yyyy", false, false);
     }
 
+    internal static int ReadTextInterpretation(CrystalRecordReader wrapper, out CrystalRecordReader format) {
+        format = wrapper.ReadRecord(0x00fa, Schema);
+        Require(format.ReadNarrow() == 1 && format.ReadInt32() == 0 && format.ReadInt32() == 0 && format.ReadInt32() == 0
+            && format.ReadUInt16() == 0, "Styled string fields");
+        int interpretation = format.ReadNarrow();
+        Require(format.ReadNarrow() == 0 && format.ReadInt32() == 65536 && format.ReadInt32() == 0 && format.ReadNarrow() == 0,
+            "Styled string fields");
+        return interpretation;
+    }
+
     private void ReadGroupPercentageFormat(CrystalRecordReader wrapper) {
         var format = wrapper.ReadRecord(0x00f8, Schema);
         Require(format.Consume([0, 0, 1, 0, 1, 0, 1, 0, 2, 9, 2, 0, 0, 3])
@@ -386,7 +398,14 @@ internal sealed partial class CrystalLayoutReader {
     }
 
     private (string Format, CultureInfo? NumberCulture, bool SuppressZero, bool ClipOverflow) ReadNumberFormat(CrystalRecordReader wrapper,
-        CrystalSavedFieldType type, bool isPageNumber, bool embeddedCalculated, bool allowLegacyClipping, out bool requiresNonNegativeInteger) {
+        CrystalSavedFieldType type, bool isPageNumber, bool embeddedCalculated, bool allowLegacyClipping, out bool requiresNonNegativeInteger) =>
+        ReadNumberProperties(wrapper, type, isPageNumber, embeddedCalculated, allowLegacyClipping,
+            IsIntegerFieldGroup, _isVersionFourteen && HasNestedBands, value => ReadString(value), ReadUnsetReferences, out requiresNonNegativeInteger);
+
+    internal static (string Format, CultureInfo? NumberCulture, bool SuppressZero, bool ClipOverflow) ReadNumberProperties(
+        CrystalRecordReader wrapper, CrystalSavedFieldType type, bool isPageNumber, bool embeddedCalculated, bool allowLegacyClipping,
+        bool integerFieldGroup, bool nestedBands, Func<CrystalRecordReader, string> readString,
+        Action<CrystalRecordReader, int> readUnset, out bool requiresNonNegativeInteger) {
         var format = wrapper.ReadRecord(0x00f8, Schema);
         int zeroStyle = format.ReadUInt16();
         bool suppressZero = zeroStyle == 1 && type == CrystalSavedFieldType.Number && !isPageNumber;
@@ -404,13 +423,13 @@ internal sealed partial class CrystalLayoutReader {
         bool unit = decimals == 0 && rounding == 11;
         // This profile stores empty separators, an empty zero format and no leading digit.
         // Leave the numeric scalar intact and use the run culture for the visible separators.
-        bool nestedAmount = _isVersionFourteen && HasNestedBands && (grouping, decimals, rounding) == (1, 2, 9);
-        if ((IsIntegerFieldGroup || nestedAmount) && type == CrystalSavedFieldType.Number && !embeddedCalculated && !isPageNumber
+        bool nestedAmount = nestedBands && (grouping, decimals, rounding) == (1, 2, 9);
+        if ((integerFieldGroup || nestedAmount) && type == CrystalSavedFieldType.Number && !embeddedCalculated && !isPageNumber
             && !suppressZero && negativeStyle == 1 && leadingZero == 0 && (grouping, decimals, rounding) is (0, 1, 10) or (1, 2, 9)) {
-            Require(format.Consume(new byte[4]) && ReadString(format).Length == 0 && ReadString(format).Length == 0
-                && ReadString(format).Length == 0 && format.Consume(new byte[6]) && ReadString(format).Length == 0
+            Require(format.Consume(new byte[4]) && readString(format).Length == 0 && readString(format).Length == 0
+                && readString(format).Length == 0 && format.Consume(new byte[6]) && readString(format).Length == 0
                 && format.Matches([0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]), "Group number separators or display options");
-            ReadUnsetReferences(wrapper, 14);
+            readUnset(wrapper, 14);
             Require(wrapper.Remaining == 0, "Group number conditions");
             return (grouping == 0 ? "#.0" : "#,###.00", null, false, false);
         }
@@ -423,18 +442,18 @@ internal sealed partial class CrystalLayoutReader {
         Require((unit || (!isPageNumber && decimals <= 8 && rounding == 9))
             && format.ReadNarrow() == 0 && format.ReadUInt16() == 0 && format.ReadNarrow() == 0,
             "Numeric rounding or currency symbol");
-        string groupSeparator = ReadString(format);
-        string decimalSeparator = ReadString(format);
+        string groupSeparator = readString(format);
+        string decimalSeparator = readString(format);
         bool decimalComma = groupSeparator == "." && decimalSeparator == "," && !integral;
         Require(decimalComma || (groupSeparator == "," && decimalSeparator == "."), "Numeric separators");
-        string inactiveSymbol = ReadString(format);
+        string inactiveSymbol = readString(format);
         Require(!isPageNumber || inactiveSymbol.Length == 0, "Page number currency symbol");
         Require(!digitsOnly || inactiveSymbol is "" or "$", "Digits-only currency symbol");
         int clip = format.ReadUInt16();
         bool clipOverflow = clip == 1 && allowLegacyClipping;
         Require((clip == 0 || clipOverflow) && format.ReadUInt16() == 0 && format.ReadUInt16() == 0
-            && ReadString(format) == "<Default Format>", "Clipped, signed, or custom zero values");
-        ReadUnsetReferences(wrapper, 14);
+            && readString(format) == "<Default Format>", "Clipped, signed, or custom zero values");
+        readUnset(wrapper, 14);
         Require(!integral || inactiveSymbol == "$", "Integral field currency symbol");
         Require(!(clipOverflow || isPageNumber || integral || digitsOnly) || (wrapper.Remaining == 0
             && format.Matches([0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0])), "Additional integral field formatting");

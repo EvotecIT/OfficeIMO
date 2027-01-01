@@ -10,7 +10,8 @@ internal static class CrystalChartRecords {
 
     // Locate the end without interpreting the chart source. Inventory and field discovery
     // can still describe a framed chart whose source profile the program cannot execute.
-    internal static void Skip(CrystalRecordReader records, CancellationToken token, Action<CrystalRecordReader>? discoverGridField = null) {
+    internal static void Skip(CrystalRecordReader records, CancellationToken token, Action<CrystalRecordReader>? discoverGridField = null,
+        Action<ushort, ushort?, CrystalRecordReader>? readChild = null) {
         int gridOptions = 0;
         int gridSummaries = 0;
         while (records.Remaining != 0) {
@@ -20,6 +21,7 @@ internal static class CrystalChartRecords {
             if (tag is 0x0001 or 0x0002 or 0x0077 or >= 0x0082 and <= 0x009d
                 or 0x009f or 0x00a3 or 0x00a5 or 0x00aa or 0x00ac or 0x00af
                 or OpeningTag or ClosingTag or CrystalCrossTabRecords.OpeningTag or CrystalCrossTabRecords.ClosingTag) break;
+            readChild?.Invoke(tag, schema, discoverGridField is null ? record : record.Fork());
             if (discoverGridField is null || schema != Schema) continue;
             if (gridSummaries != 0 && tag == 0x007f) {
                 discoverGridField(record);

@@ -5,9 +5,10 @@ namespace OfficeIMO.Reporting.Crystal;
 
 /// <summary>A formula stored in a report. The expression is untrusted report content and is never executed by reading it.</summary>
 public sealed class CrystalFormula {
-    internal CrystalFormula(string name, int kind, string expression, IReadOnlyList<string> dependencies) {
+    internal CrystalFormula(string name, int kind, string expression, IReadOnlyList<string> dependencies, string syntax) {
         Name = name;
         Kind = kind;
+        Syntax = syntax;
         Expression = expression;
         Dependencies = dependencies;
     }
@@ -20,6 +21,15 @@ public sealed class CrystalFormula {
 
     /// <summary>Gets the names of the fields, parameters and formulas the report lists as used by this formula.</summary>
     public IReadOnlyList<string> Dependencies { get; }
+
+    /// <summary>The stored language, Crystal, Basic or Unknown.</summary>
+    public string Syntax { get; }
+
+    /// <summary>What the expression controls, independent of its display name.</summary>
+    public string Purpose => Kind switch {
+        0 => "Calculation", 1 => "RecordSelection", 2 => "GroupSelection", 5 => "GroupOrder",
+        6 => "Formatting", 23 => "SavedDataSelection", _ => "Unknown"
+    };
 
     /// <summary>The stored slot kind. Calculated fields use zero.</summary>
     internal int Kind { get; }
@@ -100,7 +110,7 @@ public static partial class CrystalReport {
 
 internal sealed partial class CrystalReportProgram {
     internal static IReadOnlyList<CrystalFormula> ReadFormulas(byte[] data, LegacyImportLimits limits, CancellationToken token) {
-        var reader = new CrystalReportProgram([], null, limits, null);
+        int characters = limits.MaxTextCharacters;
         var records = new CrystalRecordReader(data);
         var result = new List<CrystalFormula>();
         int remaining = limits.MaxItems;
@@ -109,15 +119,64 @@ internal sealed partial class CrystalReportProgram {
             var wrapper = records.ReadRecord(out ushort tag, out ushort? schema);
             if (tag != 0x0077) continue;
             if (schema != Schema) throw Unsupported("Formula record schema");
-            var header = reader.ReadFormulaHeader(wrapper);
-            if (remaining <= header.Dependencies.Length)
-                throw OfficeInspectionLimit.Exceeded("crystal-formulas", nameof(limits.MaxItems), limits.MaxItems);
-            remaining -= 1 + header.Dependencies.Length;
-            // Every report has system slots that stay empty until they are used.
-            if (header.Source.Length == 0) continue;
-            result.Add(new CrystalFormula(header.Name, header.Kind, header.Source,
-                Array.AsReadOnly(Array.ConvertAll(header.Dependencies, reference => reference.Name))));
+            if (ReadSourceFormula(wrapper, limits, ref characters, ref remaining, out _) is { } formula) result.Add(formula);
         }
-        return result.AsReadOnly();
+        return new ReportReadOnlyList<CrystalFormula>(result);
+    }
+
+    internal static CrystalTotal ReadSourceTotal(CrystalRecordReader wrapper, bool running, LegacyImportLimits limits,
+        ref int characters, int major, out int? crossTab, bool chart = false) {
+        crossTab = null;
+        if (!running) {
+            var summary = ReadSummaryRecord(wrapper, limits.MaxTextCharacters, ref characters);
+            if (summary.Kind == 0 && summary.Level is > 0 and <= byte.MaxValue && !chart) crossTab = summary.Level;
+            else Require(chart ? summary.Kind == 2 && summary.Level == 0 : summary.Kind == 1, "Summary scope");
+            return new CrystalTotal(null, summary.Field.Name, SummaryOperation(summary.Operation, major == 11, major == 14).ToString()) {
+                GroupLevel = chart || crossTab.HasValue ? null : summary.Level, AsPercentage = summary.Percentage
+            };
+        }
+
+        var header = ReadRunningHeader(wrapper, limits.MaxTextCharacters, ref characters);
+        Require(header.Name.Length > 1 && header.Evaluation is 0 or 1, "Running total evaluation");
+        string? change = header.Evaluation == 1 ? wrapper.ReadReference(limits.MaxTextCharacters, ref characters).Name : null;
+        Require(wrapper.ReadUInt16() == 0 && wrapper.Remaining == 0, "Running total reset");
+        return new CrystalTotal(header.Name, header.Field.Name, SummaryOperation(header.Operation, major == 11, major == 14).ToString()) {
+            EvaluateOnChange = change
+        };
+    }
+
+    internal static CrystalFormula? ReadSourceFormula(CrystalRecordReader wrapper, LegacyImportLimits limits,
+        ref int characters, ref int remaining, out bool complete) {
+        var header = ReadFormulaHeader(wrapper, limits.MaxTextCharacters, ref characters);
+        if (remaining <= header.Dependencies.Length)
+            throw OfficeInspectionLimit.Exceeded("crystal-formulas", nameof(limits.MaxItems), limits.MaxItems);
+        remaining -= 1 + header.Dependencies.Length;
+        // Preserve the text even when the expression attributes are not understood. Empty
+        // system slots are also checked, so an unfamiliar operand cannot silently disappear.
+        complete = header.Metadata.Remaining == 12 && header.Formula.Remaining == 19 && wrapper.Matches(new byte[4]);
+        if (complete) {
+            try {
+                ReadDeclarativeType(header.Metadata);
+            } catch (Exception error) when (error is ReportException or InvalidDataException) {
+                complete = false;
+            }
+            for (int i = 0; i < 19; i++) {
+                byte value = header.Formula.PeekByte(i);
+                if (header.Kind == 6 && i == 0) {
+                    if (value is not (1 or 2 or 22 or 23)) complete = false;
+                } else if (i is 2 or 4 or 6 or 8 or 10 or 12 or 14 or 15 or 16) {
+                    if (value > 1) complete = false;
+                } else if (value != 0) complete = false;
+            }
+        }
+        if (header.Source.Length == 0) {
+            complete &= header.Kind is 1 or 2 or 23 && header.Dependencies.Length == 0;
+            return null;
+        }
+        string syntax = header.Formula.Remaining == 19
+            ? header.Formula.PeekByte(15) switch { 0 => "Crystal", 1 => "Basic", _ => "Unknown" }
+            : "Unknown";
+        return new CrystalFormula(header.Name, header.Kind, header.Source,
+            new ReportReadOnlyList<string>(header.Dependencies.Select(reference => reference.Name)), syntax);
     }
 }
