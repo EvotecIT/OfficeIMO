@@ -43,6 +43,9 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
         int emptyCount = 0;
         int attemptedCount = 0;
         long inputBytes = 0;
+        void AddStraighteningLimit(CandidateJob job) => diagnostics.Add(BuildDiagnostic(job.Candidate, job.Asset, engineId, OfficeDiagnosticSeverity.Information,
+            OfficeDocumentDiagnosticCategory.Limit, "ocr-straightening-limit",
+            "The image may still lean or be turned, because a pixel, memory or input limit kept it from being straightened further or read again.", true));
         void Accept(CandidateOutcome outcome) {
             cancellationToken.ThrowIfCancellationRequested();
             inputBytes += outcome.InputBytes;
@@ -50,6 +53,7 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
             if (outcome.FailureDiagnostic != null) {
                 if (outcome.WasAttempted) failedCount++;
                 diagnostics.Add(outcome.FailureDiagnostic);
+                if (outcome.ExceedsStraighteningLimits) AddStraighteningLimit(outcome.Job);
                 return;
             }
 
@@ -74,11 +78,7 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
                 diagnostics.Add(BuildDiagnostic(outcome.Job.Candidate, outcome.Job.Asset, engineId, OfficeDiagnosticSeverity.Information,
                     OfficeDocumentDiagnosticCategory.Ocr, "ocr-image-straightened", straightening, true));
             }
-            if (outcome.Straightened?.ExceedsLimits == true) {
-                diagnostics.Add(BuildDiagnostic(outcome.Job.Candidate, outcome.Job.Asset, engineId, OfficeDiagnosticSeverity.Information,
-                    OfficeDocumentDiagnosticCategory.Limit, "ocr-straightening-limit",
-                    "The image may still lean or be turned, because a pixel, memory or input limit kept it from being straightened further or read again.", true));
-            }
+            if (outcome.ExceedsStraighteningLimits) AddStraighteningLimit(outcome.Job);
             if (string.IsNullOrWhiteSpace(engineResult.Text)) {
                 emptyCount++;
                 diagnostics.Add(BuildDiagnostic(
@@ -196,6 +196,7 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
         TimedOutOcrOperationTracker timedOutOperations,
         string? documentPath, CancellationToken cancellationToken) {
         long inputBytes = 0;
+        OcrStraightening? straightening = null;
         try {
             cancellationToken.ThrowIfCancellationRequested();
             TimeSpan settleTime = budget.RemainingTime < options.CandidateTimeout ? budget.RemainingTime : options.CandidateTimeout;
@@ -230,7 +231,7 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
             bool totalDeadline = false;
             try {
                 if (!options.StraightenScans) return CandidateOutcome.Success(job, await RecognizeAsync(request, cancellationToken).ConfigureAwait(false), inputBytes);
-                var straightening = new OcrStraightening(engineExecution, RecognizeAsync) {
+                straightening = new OcrStraightening(engineExecution, RecognizeAsync) {
                     MaximumPayloadBytes = options.MaxInputBytesPerCandidate,
                     TryReserveBytes = budget.TryReserveInputBytes
                 };
@@ -252,7 +253,7 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
                             : "OCR was not started because the shared engine remained busy through CandidateTimeout (" + options.CandidateTimeout + ").",
                         true);
                     return exception.ProviderCallStarted || inputBytes > 0
-                        ? CandidateOutcome.Failure(job, diagnostic, inputBytes)
+                        ? CandidateOutcome.Failure(job, diagnostic, inputBytes, straightening?.ExceedsLimits == true)
                         : CandidateOutcome.Skipped(job, diagnostic);
                 }
                 throw;
@@ -299,7 +300,7 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
                 "ocr-engine-failed",
                 "OCR engine failed for this candidate. Check the configured provider and its private logs.",
                 true,
-                new Dictionary<string, string>(StringComparer.Ordinal) { ["exceptionType"] = exception.GetType().FullName ?? exception.GetType().Name }), inputBytes);
+                new Dictionary<string, string>(StringComparer.Ordinal) { ["exceptionType"] = exception.GetType().FullName ?? exception.GetType().Name }), inputBytes, straightening?.ExceedsLimits == true);
         }
     }
 
@@ -377,7 +378,8 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
     }
 
     private sealed class CandidateOutcome {
-        private CandidateOutcome(CandidateJob job, OcrResult? result, OfficeDocumentDiagnostic? failureDiagnostic, bool wasAttempted, long inputBytes = 0, OcrStraightenedResult? straightened = null) {
+        private CandidateOutcome(CandidateJob job, OcrResult? result, OfficeDocumentDiagnostic? failureDiagnostic, bool wasAttempted, long inputBytes = 0, OcrStraightenedResult? straightened = null, bool exceedsStraighteningLimits = false) {
+            ExceedsStraighteningLimits = exceedsStraighteningLimits;
             InputBytes = inputBytes;
             Straightened = straightened;
             Job = job;
@@ -392,9 +394,11 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
         internal bool WasAttempted { get; }
         internal long InputBytes { get; }
         internal OcrStraightenedResult? Straightened { get; }
+        internal bool ExceedsStraighteningLimits { get; }
 
-        internal static CandidateOutcome Success(CandidateJob job, OcrResult result, long inputBytes, OcrStraightenedResult? straightened = null) => new CandidateOutcome(job, result, null, true, inputBytes, straightened);
-        internal static CandidateOutcome Failure(CandidateJob job, OfficeDocumentDiagnostic diagnostic, long inputBytes) => new CandidateOutcome(job, null, diagnostic, true, inputBytes);
+        internal static CandidateOutcome Success(CandidateJob job, OcrResult result, long inputBytes, OcrStraightenedResult? straightened = null) => new CandidateOutcome(job, result, null, true, inputBytes, straightened, straightened?.ExceedsLimits == true);
+        internal static CandidateOutcome Failure(CandidateJob job, OfficeDocumentDiagnostic diagnostic, long inputBytes, bool exceedsStraighteningLimits) =>
+            new CandidateOutcome(job, null, diagnostic, true, inputBytes, exceedsStraighteningLimits: exceedsStraighteningLimits);
         internal static CandidateOutcome Skipped(CandidateJob job, OfficeDocumentDiagnostic diagnostic) => new CandidateOutcome(job, null, diagnostic, false);
     }
 

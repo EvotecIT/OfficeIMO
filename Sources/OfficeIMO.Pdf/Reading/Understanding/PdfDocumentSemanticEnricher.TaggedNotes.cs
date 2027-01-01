@@ -240,13 +240,45 @@ internal static partial class PdfDocumentSemanticEnricher {
     }
 }
 
-/// <summary>One tagged footnote and the runs of its mark and body on one page.</summary>
+/// <summary>A mark inside a run of the text, as in "costs*".</summary>
+internal sealed class PdfNoteReferencePart {
+    internal PdfNoteReferencePart(PdfTextSpan run, int start, int length, string label) {
+        Run = run;
+        Start = start;
+        Length = length;
+        Label = label;
+    }
+
+    internal PdfTextSpan Run { get; }
+    internal int Start { get; }
+    internal int Length { get; }
+    /// <summary>The mark as the note prints it before its text.</summary>
+    internal string Label { get; }
+
+    /// <summary>Finds the mark in the text of a line, where the run was found from one position to another and spaces can differ.</summary>
+    internal bool TryLocate(string text, int from, int to, out int start, out int end) {
+        start = end = -1;
+        int target = from;
+        for (int source = 0; source < Start + Length; source++) {
+            if (char.IsWhiteSpace(Run.Text[source])) continue;
+            while (target < to && char.IsWhiteSpace(text[target])) target++;
+            if (target >= to) return false;
+            if (source >= Start && start < 0) start = target;
+            end = ++target;
+        }
+        return start >= 0;
+    }
+}
+
+/// <summary>One footnote and the runs of its mark and body on one page.</summary>
 internal sealed class PdfTaggedNoteSource {
     internal PdfTaggedNoteSource(int objectNumber) => ObjectNumber = objectNumber;
 
     /// <summary>Structure element of the note, the same on every page the note continues on.</summary>
     internal int ObjectNumber { get; }
     internal HashSet<PdfTextSpan> ReferenceRuns { get; } = new();
+    /// <summary>The mark in the text, when it has no run of its own.</summary>
+    internal PdfNoteReferencePart? ReferencePart { get; set; }
     internal HashSet<PdfTextSpan> BodyRuns { get; } = new();
 
     /// <summary>Tells whether most letters of a line are right-to-left; a wrapped line can start with a Latin word.</summary>

@@ -53,14 +53,19 @@ public static partial class PdfLogicalMarkdownExtensions {
                 PdfLogicalPage page = pages[index];
                 if (page.Analysis.TaggedNotes.Count == 0) continue;
                 var owners = new Dictionary<PdfTextSpan, (Note Note, bool IsBody)>();
+                var parts = new List<(Note Note, PdfNoteReferencePart Part)>();
                 foreach (PdfTaggedNoteSource tagged in page.Analysis.TaggedNotes) {
                     if (!notes.TryGetValue(tagged.ObjectNumber, out Note? note)) notes.Add(tagged.ObjectNumber, note = new Note());
                     foreach (PdfTextSpan span in tagged.BodyRuns) owners[span] = (note, true);
                     foreach (PdfTextSpan span in tagged.ReferenceRuns) owners[span] = (note, false);
                     string mark = string.Concat(tagged.ReferenceRuns.OrderBy(static span => span.X).Select(static span => span.Text)).Trim();
                     if (mark.Length > 0) note.Mark = mark;
+                    if (tagged.ReferencePart is { } part) {
+                        note.Mark = part.Label;
+                        parts.Add((note, part));
+                    }
                 }
-                result.Collect(page, index, owners);
+                result.Collect(page, index, owners, parts);
             }
 
             foreach (Note note in notes.Values) {
@@ -82,7 +87,8 @@ public static partial class PdfLogicalMarkdownExtensions {
             return result;
         }
 
-        private void Collect(PdfLogicalPage page, int pageIndex, Dictionary<PdfTextSpan, (Note Note, bool IsBody)> owners) {
+        private void Collect(PdfLogicalPage page, int pageIndex, Dictionary<PdfTextSpan, (Note Note, bool IsBody)> owners,
+            List<(Note Note, PdfNoteReferencePart Part)> parts) {
             foreach (PdfLogicalTextBlock block in page.TextBlocks) {
                 if (!block.IsTableContent && block.Kind != PdfLogicalElementKind.ListItem) continue;
                 foreach (PdfTextSpan span in block.Spans) {
@@ -141,6 +147,13 @@ public static partial class PdfLogicalMarkdownExtensions {
                         group.Key.References.Add((item, positions.Min(), positions.Max() + 1));
                     }
                 }
+            }
+
+            foreach ((Note note, PdfNoteReferencePart part) in parts) {
+                if (text.Find(item => item.Lines.Any(line => line.Spans.Contains(part.Run))) is not { } item) continue;
+                int[] positions = PdfLogicalMarkdownInlineLinks.AlignRuns(item.Text, item.Lines).Where(run => ReferenceEquals(run.Span, part.Run))
+                    .SelectMany(run => run.TextIndexes.Skip(part.Start).Take(part.Length)).ToArray();
+                if (positions.Length == part.Length && Array.TrueForAll(positions, static position => position >= 0)) note.References.Add((item, positions.Min(), positions.Max() + 1));
             }
 
             // A raised mark often reads as a line of its own; it belongs where it stands on the line beside it.

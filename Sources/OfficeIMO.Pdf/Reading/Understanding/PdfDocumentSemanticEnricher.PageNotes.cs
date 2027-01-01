@@ -61,7 +61,7 @@ internal static partial class PdfDocumentSemanticEnricher {
                     group.Add(new NoteParagraph(lines.Select(static line => line.Source), note.Continues is null
                         ? new PdfInferenceEvidence("semantic-page-note", "Smaller text at the foot of the page starts with a mark that is raised in the text above.", 0.4D)
                         : new PdfInferenceEvidence("semantic-page-note-continued", "Smaller text at the foot of the page continues the last note of the page before.", 0.35D)));
-                    if (tagged.IsReference(note.Reference)) note.Reference = null;
+                    if (note.Reference is { } mark && tagged.IsReference(mark.Runs ?? new List<PdfTextSpan> { mark.Part!.Value.Run })) note.Reference = null;
                     if (note.Continues is { } earlier) {
                         // Numbers below zero never name a structure element.
                         note.Number = earlier.Number;
@@ -73,7 +73,8 @@ internal static partial class PdfDocumentSemanticEnricher {
                     }
                     PdfTaggedNoteSource? source = found.Find(known => known.ObjectNumber == note.Number);
                     if (source is null) found.Add(source = new PdfTaggedNoteSource(note.Number));
-                    if (note.Reference is not null) source.ReferenceRuns.UnionWith(note.Reference);
+                    if (note.Reference?.Runs is { } runs) source.ReferenceRuns.UnionWith(runs);
+                    else if (note.Reference?.Part is { } part) source.ReferencePart = new PdfNoteReferencePart(part.Run, part.Start, part.Length, note.Label);
                     foreach (NoteLine line in lines) source.BodyRuns.UnionWith(line.Runs());
                 }
                 groups.Add(group);
@@ -155,14 +156,21 @@ internal static partial class PdfDocumentSemanticEnricher {
 
     /// <summary>A mark in the text of the page.</summary>
     private sealed class NoteReference {
-        internal NoteReference(NoteLine line, List<PdfTextSpan>? runs) {
+        internal NoteReference(NoteLine line, List<PdfTextSpan> runs) {
             Line = line;
             Runs = runs;
+        }
+
+        internal NoteReference(NoteLine line, PdfTextSpan run, int start, int length) {
+            Line = line;
+            Part = (run, start, length);
         }
 
         internal NoteLine Line { get; }
         /// <summary>The runs that hold this mark and nothing else, when there are such runs.</summary>
         internal List<PdfTextSpan>? Runs { get; }
+        /// <summary>The characters of the mark in a run that holds other text too.</summary>
+        internal (PdfTextSpan Run, int Start, int Length)? Part { get; }
     }
 
     private sealed class PageNote {
@@ -170,10 +178,18 @@ internal static partial class PdfDocumentSemanticEnricher {
 
         internal NoteMark? Mark { get; }
         internal List<NoteLine> Lines { get; } = new();
-        internal IReadOnlyList<PdfTextSpan>? Reference;
+        internal NoteReference? Reference;
         /// <summary>The note of the page before that runs on here.</summary>
         internal PageNote? Continues;
         internal int Number;
+
+        /// <summary>The mark as the note prints it, which can be a raised glyph or not.</summary>
+        internal string Label {
+            get {
+                string text = Lines[0].Text.TrimStart('(', '[', ' ');
+                return Mark is null ? string.Empty : text.Substring(0, Math.Min(Mark.Value.Length, text.Length));
+            }
+        }
 
         internal string LastText => Lines[Lines.Count - 1].Text;
     }
@@ -323,7 +339,7 @@ internal static partial class PdfDocumentSemanticEnricher {
                 bool starts = true;
                 for (int index = 0; index < runs.Length; index++) {
                     if (!IsRaised(runs[index], main)) {
-                        AddMarksInText(line, runs[index].Text, starts);
+                        AddMarksInText(line, runs[index], starts);
                         starts = false;
                         continue;
                     }
@@ -349,21 +365,29 @@ internal static partial class PdfDocumentSemanticEnricher {
                 AddReference(single.Value, new NoteReference(line, runs));
                 return;
             }
-            foreach (string part in text.Split(MarkSeparators, StringSplitOptions.RemoveEmptyEntries)) {
-                if (ParseMark(part, allowLetter: true) is { } mark) AddReference(mark.Value, new NoteReference(line, runs: null));
+            int run = 0, runStart = 0;
+            for (int start = 0; start < text.Length;) {
+                int end = text.IndexOfAny(MarkSeparators, start);
+                if (end < 0) end = text.Length;
+                if (end > start && ParseMark(text.Substring(start, end - start), allowLetter: true) is { } mark) {
+                    while (start >= runStart + runs[run].Text.Length) runStart += runs[run++].Text.Length;
+                    AddReference(mark.Value, new NoteReference(line, runs[run], start - runStart, Math.Min(end - runStart, runs[run].Text.Length) - (start - runStart)));
+                }
+                start = end + 1;
             }
         }
 
         // Superscript digits and asterisks are raised by their glyphs.
-        private void AddMarksInText(NoteLine line, string text, bool starts) {
+        private void AddMarksInText(NoteLine line, PdfTextSpan run, bool starts) {
+            string text = run.Text;
             for (int index = 0; index < text.Length; index++) {
                 if (!IsRaisedGlyph(text[index])) continue;
                 int end = index;
                 while (end + 1 < text.Length && IsRaisedGlyph(text[end + 1])) end++;
                 bool label = starts && string.IsNullOrWhiteSpace(text.Substring(0, index));
                 if (!label && ParseMark(text.Substring(index, end - index + 1), allowLetter: false) is { } mark) {
-                    bool alone = text.Trim().Length == end - index + 1;
-                    AddReference(mark.Value, new NoteReference(line, alone ? line.Runs().Where(run => run.Text == text).Take(1).ToList() : null));
+                    int length = end - index + 1;
+                    AddReference(mark.Value, text.Trim().Length == length ? new NoteReference(line, new List<PdfTextSpan> { run }) : new NoteReference(line, run, index, length));
                 }
                 index = end;
             }
@@ -411,7 +435,7 @@ internal static partial class PdfDocumentSemanticEnricher {
                 }
                 if (isStart) {
                     // A mark that comes again, as an asterisk does in every column, belongs to one note.
-                    note = new PageNote(line.Lead) { Reference = reference is null || _claimed.Contains(reference) || block.References.Contains(reference) ? null : reference.Runs };
+                    note = new PageNote(line.Lead) { Reference = reference is null || _claimed.Contains(reference) || block.References.Contains(reference) ? null : reference };
                     if (reference is not null) block.References.Add(reference);
                     block.Notes.Add(note);
                     starts++;
@@ -645,9 +669,10 @@ internal static partial class PdfDocumentSemanticEnricher {
 
         private NoteLine? FindSeparator(PageNoteBlock block) {
             NoteLine first = block.Notes[0].Lines[0];
+            double left = block.Left, right = block.Right;
             for (int index = Array.IndexOf(_lines, first) - 1; index >= 0 && _lines[index].Y - first.Y < first.Size * 4D; index--) {
                 _budget.Consume();
-                if (IsSeparator(_lines[index])) return _lines[index];
+                if (IsSeparator(_lines[index]) && _lines[index].Left < right && _lines[index].Right > left) return _lines[index];
             }
             return null;
         }

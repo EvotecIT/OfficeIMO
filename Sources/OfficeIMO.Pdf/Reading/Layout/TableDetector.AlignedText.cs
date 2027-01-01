@@ -50,6 +50,20 @@ internal static partial class TableDetector {
         }
     }
 
+    // Both lists go from left to right, so a word can only meet what reaches furthest of the other line so far.
+    private static bool Overlap(List<NumberPiece> first, List<NumberPiece> second, PdfUnderstandingPageContext context) {
+        context.ConsumeWork(first.Count + second.Count);
+        double firstReach = double.MinValue, secondReach = double.MinValue;
+        for (int one = 0, other = 0; one < first.Count || other < second.Count;) {
+            bool takesFirst = other == second.Count || one < first.Count && first[one].From <= second[other].From;
+            NumberPiece word = takesFirst ? first[one++] : second[other++];
+            if (word.From < (takesFirst ? secondReach : firstReach) - 0.5D && word.To - word.From > 0.5D) return true;
+            if (takesFirst) firstReach = Math.Max(firstReach, word.To);
+            else secondReach = Math.Max(secondReach, word.To);
+        }
+        return false;
+    }
+
     /// <summary>Cuts the lines of a page into words once; every region of the page takes its part of them.</summary>
     private static List<RegionLine> ReadRegionLines(List<TextLayoutEngine.TextLine> lines, PdfUnderstandingPageContext context) {
         var ordered = new List<TextLayoutEngine.TextLine>(lines.Count);
@@ -72,7 +86,7 @@ internal static partial class TableDetector {
             // Raised and lowered marks stand on baselines of their own, next to the text they belong to.
             RegionLine? above = result.Count > 0 ? result[result.Count - 1] : null;
             if (above is not null && above.Y - line.Y < Math.Max(above.FontSize, fontSize) * 0.5D &&
-                !words.Exists(word => above.Words.Exists(other => other.From < word.To - 0.5D && word.From < other.To - 0.5D))) {
+                !Overlap(above.Words, words, context)) {
                 bool keepsAbove = above.FontSize >= fontSize;
                 words.AddRange(above.Words);
                 words.Sort(static (first, second) => first.From.CompareTo(second.From));

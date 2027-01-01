@@ -161,6 +161,53 @@ public sealed class ReaderOcrStraighteningTests {
     }
 
     [Fact]
+    public async Task ALimitThatKeepsTheOriginalFromARefusingEngineIsReportedWithTheFailure() {
+        byte[] scan = OcrScanFixture.Rotate(OcrScanFixture.CreatePage(), 5D).ToBytes(OfficeImageExportFormat.Png);
+        long straightened = 0L;
+        var engine = new DelegateOcrEngine("fixture", (request, _) => {
+            if (straightened == 0L) straightened = request.Payload.LongLength;
+            throw new InvalidOperationException("The picture is too wide.");
+        });
+        await Read(scan).ApplyOcrAsync(engine);
+
+        OfficeDocumentOcrExecutionResult result = await Read(scan).ApplyOcrAsync(engine,
+            new OfficeDocumentOcrExecutionOptions { MaxTotalInputBytes = Math.Max(straightened, scan.LongLength) });
+
+        Assert.Empty(result.Recognitions);
+        Assert.Contains(result.Diagnostics, static item => item.Code == "ocr-engine-failed");
+        Assert.Contains(result.Diagnostics, static item => item.Code == "ocr-straightening-limit");
+    }
+
+    [Fact]
+    public async Task TheOriginalIsStillReadWhenTheEngineFailsOnTheTurnedScan() {
+        byte[] scan = OcrScanFixture.Rotate(OcrScanFixture.CreatePage(), 5D).ToBytes(OfficeImageExportFormat.Png);
+        int recognitions = 0;
+        var engine = new DelegateOcrEngine("fixture", (request, _) => {
+            if (request.Operation == OcrOperation.DetectOrientation)
+                return Task.FromResult(new OcrResult { Orientation = new OcrOrientationResult { ClockwiseRotationDegrees = 180, Confidence = 0.8D } });
+            recognitions++;
+            if (request.Payload.SequenceEqual(scan)) return Task.FromResult(new OcrResult { Text = "Original", Confidence = 0.9D });
+            return recognitions == 1 ? Task.FromResult(new OcrResult()) : throw new InvalidOperationException("The picture could not be read.");
+        }, new OcrEngineCapabilities { SupportsOrientationDetection = true });
+
+        OfficeDocumentOcrExecutionResult result = await Read(scan).ApplyOcrAsync(engine);
+
+        Assert.Equal(3, recognitions);
+        Assert.Equal("Original", Assert.Single(result.Recognitions).Result.Text);
+    }
+
+    [Fact]
+    public async Task APictureTooLargeToBeMeasuredIsReported() {
+        byte[] scan = new OfficeRasterImage(5_000, 4_100, OfficeColor.White).ToBytes(OfficeImageExportFormat.Png);
+        var reader = new OcrScanFixture { ReadsEverything = true };
+
+        OfficeDocumentOcrExecutionResult result = await Read(scan).ApplyOcrAsync(reader.Engine);
+
+        Assert.Equal(scan, Assert.Single(reader.Requests).Payload);
+        Assert.Contains(result.Diagnostics, static item => item.Code == "ocr-straightening-limit");
+    }
+
+    [Fact]
     public async Task InputLimitsCoverTheStraightenedScan() {
         byte[] scan = OcrScanFixture.Rotate(OcrScanFixture.CreatePage(), 5D).ToBytes(OfficeImageExportFormat.Jpeg, new OfficeRasterEncodingOptions { Jpeg = { Quality = 5 } });
         var reader = new OcrScanFixture { ReadsEverything = true };

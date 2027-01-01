@@ -135,6 +135,51 @@ public sealed class PdfPageNoteTests {
                 .Where(static note => note.Type == null || note.Type.Value == FootnoteEndnoteValues.Normal).Select(static note => note.InnerText.Trim()));
     }
 
+    [Theory]
+    [InlineData("^*")]
+    // Printers raise an asterisk by its glyph, so it can stand in the run of its word.
+    [InlineData("*")]
+    public void AMarkInTheTextBecomesAReferenceWithOrWithoutARunOfItsOwn(string mark) {
+        using PdfDocument document = Load(Body(700, mark) + Lines(50, 100, 8, 10, "*The committee explains the figure here."));
+
+        string markdown = document.ExtractMarkdown();
+        Assert.Contains("the first year[^1] and had", markdown, StringComparison.Ordinal);
+        Assert.Contains("[^1]: The committee explains the figure here.", markdown, StringComparison.Ordinal);
+        using OfficeIMO.Word.WordDocument converted = document.ToWord();
+        using WordprocessingDocument word = WordprocessingDocument.Open(new MemoryStream(converted.ToBytes()), false);
+        Assert.Equal("The committee explains the figure here.", Assert.Single(word.MainDocumentPart!.FootnotesPart!.Footnotes!.Elements<Footnote>()
+            .Where(static note => note.Type == null || note.Type.Value == FootnoteEndnoteValues.Normal)).InnerText.Trim());
+        string text = word.MainDocumentPart.Document!.Body!.InnerText;
+        Assert.Contains("the first year and had", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("explains the figure", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TwoMarksInOneRunLeadToTheirOwnNotes() {
+        using PdfDocument document = Load(Lines(50, 700, 11, 14, "The committee looked at the figures of the last three years and found that",
+                "most of the members had reported them in the same way, although some of")
+            + "BT /F1 11 Tf 50 672 Td (them left out the costs) Tj /F1 6.6 Tf 3.85 Ts (1,2) Tj /F1 11 Tf 0 Ts ( of the first year.) Tj ET\n"
+            + Lines(50, 100, 8, 10, "^1The costs of the offices.", "^2The costs of the members."));
+
+        string markdown = document.ExtractMarkdown();
+
+        Assert.Contains("costs[^1],[^2] of the first year.", markdown, StringComparison.Ordinal);
+        Assert.Contains("[^1]: The costs of the offices.", markdown, StringComparison.Ordinal);
+        Assert.Contains("[^2]: The costs of the members.", markdown, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ADividerInTheNextColumnIsNoSeparatorOfTheNotes() {
+        using PdfDocument document = Load(Lines(50, 700, 10, 12, Enumerable.Repeat("The text of the left column runs down", 40).ToArray()) + Lines(50, 112, 10, 12, "----------")
+            + Lines(320, 700, 10, 12, Enumerable.Repeat("The text of the right column runs down", 40).Append("and refers to its own note.^1").ToArray())
+            + Lines(320, 100, 7, 9, "^1The right column has a note."));
+
+        PdfLogicalPage page = document.Read().Pages[0];
+
+        Assert.Single(page.Footnotes);
+        Assert.Contains(page.Paragraphs, static paragraph => paragraph.Text.Contains("-----", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void NotesCountTowardsTheElementsOfAPage() {
         PdfReadDocument document = PdfReadDocument.Open(ToPdf(RunsOver));

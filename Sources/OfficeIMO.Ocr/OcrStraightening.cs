@@ -20,7 +20,12 @@ internal sealed class OcrStraightenedResult {
     internal OfficeScanProcessingReport? Report { get; }
     internal int ClockwiseTurns { get; }
     /// <summary>A limit kept the picture from being straightened as far as its text asks for, or the original from being read too.</summary>
-    internal bool ExceedsLimits { get; }
+    internal bool ExceedsLimits { get; private set; }
+
+    internal OcrStraightenedResult WithLimits(bool exceedsLimits) {
+        ExceedsLimits = exceedsLimits;
+        return this;
+    }
 
     internal string? Describe() => Report == null ? null : string.Format(System.Globalization.CultureInfo.InvariantCulture,
         "The picture was turned clockwise by {0} degrees for recognition. Positions are those of the original picture.",
@@ -101,12 +106,14 @@ internal sealed class OcrStraightening {
     internal long MaximumPayloadBytes { get; set; } = long.MaxValue;
     /// <summary>Asks whether so many bytes may be sent beyond those of the original picture.</summary>
     internal Func<long, bool> TryReserveBytes { get; set; } = static _ => true;
+    /// <summary>A limit got in the way of the last picture, also when its recognition failed.</summary>
+    internal bool ExceedsLimits { get; private set; }
 
     /// <param name="request">The original picture. It isn't changed.</param>
     /// <param name="knownTurns">Clockwise quarter-turns that make the picture upright, when that was established before.</param>
     /// <param name="cancellationToken">Cancels analysis and recognition.</param>
     internal async Task<OcrStraightenedResult> RecognizeAsync(OcrRequest request, int? knownTurns, CancellationToken cancellationToken) {
-        bool exceedsLimits = false;
+        ExceedsLimits = false;
         (OfficeScanProcessor.TextLineEstimate lines, bool measured) = Measure(request, cancellationToken);
         bool leans = lines.Confidence >= Limits.MinimumDeskewConfidence && Math.Abs(lines.Degrees) >= MinimumDegrees &&
             Math.Abs(lines.Degrees) < Limits.MaximumDeskewAngleDegrees - 0.1D;
@@ -125,43 +132,50 @@ internal sealed class OcrStraightening {
                 // An engine can refuse the changed picture, for instance because it became larger. It gets the one it would have
                 // got without straightening, which for a caller that knows the turns is the turned one.
                 OcrStraightenedPicture? plain = knownTurns > 0 && leans ? Prepare(turns, deskew: false, reservedBytes: 0L) : null;
-                if (plain == null && (knownTurns > 0 || !TryReserveBytes(request.Payload.LongLength))) throw;
+                if (plain == null) {
+                    if (knownTurns > 0) throw;
+                    if (!TryReserveBytes(request.Payload.LongLength)) {
+                        ExceedsLimits = true;
+                        throw;
+                    }
+                }
                 picture = plain;
             }
         }
         result ??= await _recognize(picture?.Request ?? request, cancellationToken).ConfigureAwait(false);
-        if (!IsWeak(result)) return First();
+        OcrStraightenedResult best = picture == null ? new OcrStraightenedResult(result, request, ExceedsLimits) : new OcrStraightenedResult(result, picture, ExceedsLimits);
+        if (!IsWeak(result)) return best;
         if (canTurn && !asked) {
             turns = await DetectTurnsAsync(picture?.Request ?? request).ConfigureAwait(false);
-            if (turns != 0 && Prepare(turns, leans, reservedBytes: 0L) is { } turned) {
-                OcrResult? second = await TryRecognizeAsync(turned.Request, cancellationToken).ConfigureAwait(false);
-                return second != null && GetRecognizedAmount(second) > GetRecognizedAmount(result) 
-                    ? new OcrStraightenedResult(second, turned, exceedsLimits: leans && turned.Report.AppliedDeskewDegrees == 0D) : First();
+            if (turns != 0 && Prepare(turns, leans, reservedBytes: 0L) is { } turned &&
+                await TryRecognizeAsync(turned.Request, cancellationToken).ConfigureAwait(false) is { } second && GetRecognizedAmount(second) > GetRecognizedAmount(result)) {
+                best = new OcrStraightenedResult(second, turned, leans && turned.Report.AppliedDeskewDegrees == 0D);
+                if (!IsWeak(second)) return best;
+            } else {
+                best = best.WithLimits(ExceedsLimits);
             }
         }
         // The engine can fail on a changed picture for reasons of its own, so the original one gets its chance.
-        if (picture == null || knownTurns > 0) return First();
+        if (picture == null || knownTurns > 0) return best;
         if (!TryReserveBytes(request.Payload.LongLength)) {
-            exceedsLimits = true;
-            return First();
+            ExceedsLimits = true;
+            return best.WithLimits(true);
         }
         OcrResult? original = await TryRecognizeAsync(request, cancellationToken).ConfigureAwait(false);
-        return original != null && GetRecognizedAmount(original) > GetRecognizedAmount(result) ? new OcrStraightenedResult(original, request, exceedsLimits) : First();
-
-        OcrStraightenedResult First() => picture == null ? new OcrStraightenedResult(result, request, exceedsLimits) : new OcrStraightenedResult(result, picture, exceedsLimits);
+        return original != null && GetRecognizedAmount(original) > GetRecognizedAmount(best.Result) ? new OcrStraightenedResult(original, request, ExceedsLimits) : best;
 
         // Straightening needs a larger picture than a quarter-turn, so a limit that it exceeds can still allow the turn.
         OcrStraightenedPicture? Prepare(int quarterTurns, bool deskew, long reservedBytes) {
             if (quarterTurns == 0 && !deskew) return null;
             OcrStraightenedPicture? prepared = Straighten(request, quarterTurns, deskew, cancellationToken);
             if (prepared != null && TryReserveBytes(Math.Max(0L, prepared.Request.Payload.LongLength - reservedBytes))) return prepared;
-            exceedsLimits = true;
+            ExceedsLimits = true;
             return deskew ? Prepare(quarterTurns, deskew: false, reservedBytes) : null;
         }
 
         async Task<int> DetectTurnsAsync(OcrRequest upright) {
             if (!TryReserveBytes(upright.Payload.LongLength)) {
-                exceedsLimits = true;
+                ExceedsLimits = true;
                 return 0;
             }
             OcrRequest detection = Copy(upright, upright.Payload);
@@ -177,15 +191,24 @@ internal sealed class OcrStraightening {
         try {
             return (OfficeScanProcessor.EstimateTextLines(image, Limits, token), true);
         } catch (OfficeLimitExceededException) {
+            ExceedsLimits = true;
             return default;
         }
     }
 
     // A file with several pages is recognized as a whole, so it stays as it is.
-    private OfficeRasterImage? Decode(OcrRequest request, CancellationToken token) =>
-        OfficeRasterImage.TryLoad(request.Payload, out OfficeRasterImage? image, new OfficeRasterDecodeOptions {
-            MaxDecodedPixels = Math.Min(Limits.MaxPixels, Limits.MaxWorkingBytes / 4L), ApplyExifOrientation = false, FrameLossPolicy = OfficeRasterFrameLossPolicy.RejectMultipleFrames
-        }, token) ? image : null;
+    private OfficeRasterImage? Decode(OcrRequest request, CancellationToken token) {
+        try {
+            return OfficeRasterImage.Load(request.Payload, new OfficeRasterDecodeOptions {
+                MaxDecodedPixels = Math.Min(Limits.MaxPixels, Limits.MaxWorkingBytes / 4L), ApplyExifOrientation = false, FrameLossPolicy = OfficeRasterFrameLossPolicy.RejectMultipleFrames
+            }, token);
+        } catch (InvalidDataException) {
+            return null;
+        } catch (OfficeLimitExceededException) {
+            ExceedsLimits = true;
+            return null;
+        }
+    }
 
     private OcrStraightenedPicture? Straighten(OcrRequest request, int turns, bool deskew, CancellationToken token) {
         if (Decode(request, token) is not OfficeRasterImage image) return null;
