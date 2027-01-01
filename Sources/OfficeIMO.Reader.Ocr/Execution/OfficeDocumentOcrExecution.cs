@@ -73,10 +73,11 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
             if (outcome.Straightened?.Describe() is string straightening) {
                 diagnostics.Add(BuildDiagnostic(outcome.Job.Candidate, outcome.Job.Asset, engineId, OfficeDiagnosticSeverity.Information,
                     OfficeDocumentDiagnosticCategory.Ocr, "ocr-image-straightened", straightening, true));
-            } else if (outcome.Straightened?.ExceedsLimits == true) {
+            }
+            if (outcome.Straightened?.ExceedsLimits == true) {
                 diagnostics.Add(BuildDiagnostic(outcome.Job.Candidate, outcome.Job.Asset, engineId, OfficeDiagnosticSeverity.Information,
                     OfficeDocumentDiagnosticCategory.Limit, "ocr-straightening-limit",
-                    "The image leans or lies on its side, but it was recognized as it is because straightening it would exceed a pixel, memory or input limit.", true));
+                    "The image may still lean or be turned, because straightening it further would exceed a pixel, memory or input limit.", true));
             }
             if (string.IsNullOrWhiteSpace(engineResult.Text)) {
                 emptyCount++;

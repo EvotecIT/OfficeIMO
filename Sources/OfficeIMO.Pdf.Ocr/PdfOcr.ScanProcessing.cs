@@ -145,8 +145,9 @@ internal static partial class PdfOcr {
                     .Then(report.ProcessedToSource).Then(OfficeTransform.Scale(pointsPerPixelX, pointsPerPixelY));
                 prepared.Diagnostics.Add("ocr-image-straightened: " + straightened.Describe());
                 request = straightened.Request;
-            } else if (straightened.ExceedsLimits) {
-                prepared.Diagnostics.Add("ocr-scan-limit: The page leans or lies on its side, but it was recognized as it is because straightening it would exceed a pixel, memory or size limit.");
+            }
+            if (straightened.ExceedsLimits) {
+                prepared.Diagnostics.Add("ocr-scan-limit: The page may still lean or be turned, because straightening it further would exceed a pixel, memory or size limit.");
             }
         }
         if (prepared.HasGeometryTransform) {

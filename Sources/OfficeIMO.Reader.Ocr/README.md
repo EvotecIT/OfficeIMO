@@ -96,7 +96,7 @@ The defaults allow 10,000 pictures and 24 hours, so an ordinary long scan finish
 
 Images and scanned pages that lean by about 1 to 15 degrees are straightened before recognition when their lines of text show the angle clearly. Those that lie on their side or upside down are turned when the engine detects orientation, as Tesseract does with its `osd` trained data; this takes one or two extra engine calls for that image. Word positions stay in the coordinates of the original image, and an `ocr-image-straightened` diagnostic states the correction. Files with several pages, such as a multi-page TIFF, are sent as they are.
 
-Changed images and extra calls count toward `MaxTotalInputBytes`. When a limit doesn't allow them, the image is recognized as it is with an `ocr-straightening-limit` diagnostic. Set `StraightenScans = false` to send every image unchanged.
+Changed images and extra calls count toward `MaxTotalInputBytes`. When a limit doesn't allow them, the image is only turned or recognized as it is, with an `ocr-straightening-limit` diagnostic. Set `StraightenScans = false` to send every image unchanged.
 
 ## Targets and dependency footprint
 

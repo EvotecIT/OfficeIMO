@@ -4,8 +4,13 @@ namespace OfficeIMO.Ocr;
 
 /// <summary>Recognition of a picture that may lean or lie on its side, and what was done to it.</summary>
 internal sealed class OcrStraightenedResult {
-    internal OcrStraightenedResult(OcrResult result, OcrRequest request, OfficeScanProcessingReport? report, int clockwiseTurns, bool exceedsLimits) {
-        Result = result; Request = request; Report = report; ClockwiseTurns = clockwiseTurns; ExceedsLimits = exceedsLimits;
+    private readonly double _sourceDpiX, _sourceDpiY;
+
+    internal OcrStraightenedResult(OcrResult result, OcrRequest request, bool exceedsLimits) {
+        Result = result; Request = request; ExceedsLimits = exceedsLimits;
+    }
+    internal OcrStraightenedResult(OcrResult result, OcrStraightenedPicture picture, bool exceedsLimits) : this(result, picture.Request, exceedsLimits) {
+        Report = picture.Report; ClockwiseTurns = picture.ClockwiseTurns; _sourceDpiX = picture.SourceDpiX; _sourceDpiY = picture.SourceDpiY;
     }
     /// <summary>What the engine returned. Positions are those of <see cref="Request"/>.</summary>
     internal OcrResult Result { get; }
@@ -14,7 +19,7 @@ internal sealed class OcrStraightenedResult {
     /// <summary>The geometry of the straightened picture, or null when the engine got the picture as it was.</summary>
     internal OfficeScanProcessingReport? Report { get; }
     internal int ClockwiseTurns { get; }
-    /// <summary>The picture leans or lies on its side, but straightening it would exceed a limit.</summary>
+    /// <summary>A limit kept the picture from being straightened, or from being straightened as far as its text asks for.</summary>
     internal bool ExceedsLimits { get; }
 
     internal string? Describe() => Report == null ? null : string.Format(System.Globalization.CultureInfo.InvariantCulture,
@@ -30,10 +35,15 @@ internal sealed class OcrStraightenedResult {
             if (span.CoordinateUnit == OcrCoordinateUnit.Normalized) {
                 (scaleX, scaleY, sourceScaleX, sourceScaleY) = (Report.Width, Report.Height, Report.SourceWidth, Report.SourceHeight);
             } else if (span.CoordinateUnit == OcrCoordinateUnit.Points) {
-                if (Request.Region is not { Width: > 0D, Height: > 0D } area || Request.RegionCoordinateUnit != OcrCoordinateUnit.Points) continue;
-                (left, top) = (area.X, area.Y);
-                scaleX = sourceScaleX = Report.Width / area.Width;
-                scaleY = sourceScaleY = Report.Height / area.Height;
+                if (Request.Region is { Width: > 0D, Height: > 0D } area && Request.RegionCoordinateUnit == OcrCoordinateUnit.Points) {
+                    (left, top) = (area.X, area.Y);
+                    scaleX = sourceScaleX = Report.Width / area.Width;
+                    scaleY = sourceScaleY = Report.Height / area.Height;
+                } else {
+                    // Without a place on a page, points follow from the resolution that the picture was sent with.
+                    (sourceScaleX, sourceScaleY) = (_sourceDpiX / 72D, _sourceDpiY / 72D);
+                    (scaleX, scaleY) = ClockwiseTurns % 2 == 0 ? (sourceScaleX, sourceScaleY) : (sourceScaleY, sourceScaleX);
+                }
             }
             OfficePoint[] corners = new[] { (region.X, region.Y), (region.X + region.Width, region.Y), (region.X + region.Width, region.Y + region.Height), (region.X, region.Y + region.Height) }
                 .Select(corner => Report.ProcessedToSource.TransformPoint(new OfficePoint((corner.Item1 - left) * scaleX, (corner.Item2 - top) * scaleY))).ToArray();
@@ -47,6 +57,19 @@ internal sealed class OcrStraightenedResult {
 
         static double Clamp(double value, double maximum) => Math.Min(maximum, Math.Max(0D, value));
     }
+}
+
+/// <summary>A picture that was turned or straightened for the engine.</summary>
+internal sealed class OcrStraightenedPicture {
+    internal OcrStraightenedPicture(OcrRequest request, OfficeScanProcessingReport report, int clockwiseTurns, double sourceDpiX, double sourceDpiY) {
+        Request = request; Report = report; ClockwiseTurns = clockwiseTurns; SourceDpiX = sourceDpiX; SourceDpiY = sourceDpiY;
+    }
+    internal OcrRequest Request { get; }
+    internal OfficeScanProcessingReport Report { get; }
+    internal int ClockwiseTurns { get; }
+    /// <summary>The resolution of the original picture, which the straightened one was given too.</summary>
+    internal double SourceDpiX { get; }
+    internal double SourceDpiY { get; }
 }
 
 /// <summary>
@@ -72,7 +95,7 @@ internal sealed class OcrStraightening {
     }
 
     internal double MinimumOrientationConfidence { get; set; } = 0.2D;
-    /// <summary>Pixels, memory and work that straightening may take. A picture that needs more is recognized as it is.</summary>
+    /// <summary>Pixels, memory and work that straightening may take. A picture that needs more is only turned or recognized as it is.</summary>
     internal OfficeScanProcessingOptions Limits { get; set; } = new();
     /// <summary>Longest encoded picture that may be sent.</summary>
     internal long MaximumPayloadBytes { get; set; } = long.MaxValue;
@@ -90,47 +113,65 @@ internal sealed class OcrStraightening {
         bool canTurn = measured && knownTurns == null && _canDetectTurns && lines.Confidence >= Limits.MinimumDeskewConfidence;
         int turns = knownTurns ?? 0;
         bool asked = canTurn && lines.SidewaysConfidence >= MinimumSidewaysConfidence;
-        if (asked) turns = await DetectTurnsAsync(request, cancellationToken).ConfigureAwait(false);
+        if (asked) turns = await DetectTurnsAsync(request).ConfigureAwait(false);
 
-        Prepared? prepared = turns != 0 || leans ? Prepare(request, turns, leans, cancellationToken) : null;
-        if (prepared != null && !TryReserveBytes(Math.Max(0L, prepared.Request.Payload.LongLength - request.Payload.LongLength))) {
-            prepared = null;
-            exceedsLimits = true;
+        // The bytes of the original picture are reserved already.
+        OcrStraightenedPicture? picture = Prepare(turns, leans, request.Payload.LongLength);
+        OcrResult? result = null;
+        if (picture != null) {
+            try {
+                result = await _recognize(picture.Request, cancellationToken).ConfigureAwait(false);
+            } catch (Exception exception) when (exception is not (OutOfMemoryException or OcrEngineTimeoutException) && !cancellationToken.IsCancellationRequested) {
+                // An engine can refuse the changed picture, for instance because it became larger. It gets the one it would have
+                // got without straightening, which for a caller that knows the turns is the turned one.
+                OcrStraightenedPicture? plain = knownTurns > 0 && leans ? Prepare(turns, deskew: false, reservedBytes: 0L) : null;
+                if (plain == null && (knownTurns > 0 || !TryReserveBytes(request.Payload.LongLength))) throw;
+                picture = plain;
+            }
         }
-        OcrRequest sent = prepared?.Request ?? request;
-        OcrResult result = await _recognize(sent, cancellationToken).ConfigureAwait(false);
-        var first = new OcrStraightenedResult(result, sent, prepared?.Report, prepared == null ? 0 : turns, exceedsLimits);
-        if (!IsWeak(result)) return first;
-        if (!canTurn || asked) return prepared == null ? first : await UseOriginalIfBetterAsync(first).ConfigureAwait(false);
-
-        turns = await DetectTurnsAsync(sent, cancellationToken).ConfigureAwait(false);
-        Prepared? turned = turns == 0 ? null : Prepare(request, turns, leans, cancellationToken);
-        if (turned != null && TryReserveBytes(turned.Request.Payload.LongLength)) {
-            OcrResult? second = await TryRecognizeAsync(turned.Request, cancellationToken).ConfigureAwait(false);
-            if (second != null && GetRecognizedAmount(second) > GetRecognizedAmount(result))
-                return new OcrStraightenedResult(second, turned.Request, turned.Report, turns, exceedsLimits: false);
+        result ??= await _recognize(picture?.Request ?? request, cancellationToken).ConfigureAwait(false);
+        if (!IsWeak(result)) return First();
+        if (canTurn && !asked) {
+            turns = await DetectTurnsAsync(picture?.Request ?? request).ConfigureAwait(false);
+            if (turns != 0 && Prepare(turns, leans, reservedBytes: 0L) is { } turned) {
+                OcrResult? second = await TryRecognizeAsync(turned.Request, cancellationToken).ConfigureAwait(false);
+                return second != null && GetRecognizedAmount(second) > GetRecognizedAmount(result) 
+                    ? new OcrStraightenedResult(second, turned, exceedsLimits: leans && turned.Report.AppliedDeskewDegrees == 0D) : First();
+            }
         }
-        return prepared == null || turned != null ? first : await UseOriginalIfBetterAsync(first).ConfigureAwait(false);
-
         // The engine can fail on a changed picture for reasons of its own, so the original one gets its chance.
-        async Task<OcrStraightenedResult> UseOriginalIfBetterAsync(OcrStraightenedResult straightened) {
-            if (knownTurns > 0 || !TryReserveBytes(request.Payload.LongLength)) return straightened;
-            OcrResult? original = await TryRecognizeAsync(request, cancellationToken).ConfigureAwait(false);
-            return original != null && GetRecognizedAmount(original) > GetRecognizedAmount(straightened.Result)
-                ? new OcrStraightenedResult(original, request, null, 0, exceedsLimits: false) : straightened;
+        if (picture == null || knownTurns > 0 || !TryReserveBytes(request.Payload.LongLength)) return First();
+        OcrResult? original = await TryRecognizeAsync(request, cancellationToken).ConfigureAwait(false);
+        return original != null && GetRecognizedAmount(original) > GetRecognizedAmount(result) ? new OcrStraightenedResult(original, request, exceedsLimits) : First();
+
+        OcrStraightenedResult First() => picture == null ? new OcrStraightenedResult(result, request, exceedsLimits) : new OcrStraightenedResult(result, picture, exceedsLimits);
+
+        // Straightening needs a larger picture than a quarter-turn, so a limit that it exceeds can still allow the turn.
+        OcrStraightenedPicture? Prepare(int quarterTurns, bool deskew, long reservedBytes) {
+            if (quarterTurns == 0 && !deskew) return null;
+            OcrStraightenedPicture? prepared = Straighten(request, quarterTurns, deskew, cancellationToken);
+            if (prepared != null && TryReserveBytes(Math.Max(0L, prepared.Request.Payload.LongLength - reservedBytes))) return prepared;
+            exceedsLimits = true;
+            return deskew ? Prepare(quarterTurns, deskew: false, reservedBytes) : null;
         }
 
-        Prepared? Prepare(OcrRequest source, int quarterTurns, bool deskew, CancellationToken token) {
-            Prepared? straightened = Straighten(source, quarterTurns, deskew, token);
-            exceedsLimits |= straightened == null;
-            return straightened;
+        async Task<int> DetectTurnsAsync(OcrRequest upright) {
+            if (!TryReserveBytes(upright.Payload.LongLength)) {
+                exceedsLimits = true;
+                return 0;
+            }
+            OcrRequest detection = Copy(upright, upright.Payload);
+            detection.Operation = OcrOperation.DetectOrientation;
+            OcrOrientationResult? orientation = (await TryRecognizeAsync(detection, cancellationToken).ConfigureAwait(false))?.Orientation;
+            return orientation != null && orientation.ClockwiseRotationDegrees is 90 or 180 or 270 &&
+                orientation.Confidence >= MinimumOrientationConfidence && orientation.Confidence <= 1D ? orientation.ClockwiseRotationDegrees / 90 : 0;
         }
     }
 
     private (OfficeScanProcessor.TextLineEstimate Lines, bool Measured) Measure(OcrRequest request, CancellationToken token) {
         if ((!_acceptsPng && !_acceptsJpeg) || Decode(request, token) is not OfficeRasterImage image) return default;
         try {
-            return (OfficeScanProcessor.EstimateTextLines(image, Limits.MaxAnalysisSamples, Limits.MaxAnalysisOperations, token), true);
+            return (OfficeScanProcessor.EstimateTextLines(image, Limits, token), true);
         } catch (OfficeLimitExceededException) {
             return default;
         }
@@ -142,7 +183,7 @@ internal sealed class OcrStraightening {
             MaxDecodedPixels = Math.Min(Limits.MaxPixels, Limits.MaxWorkingBytes / 4L), ApplyExifOrientation = false, FrameLossPolicy = OfficeRasterFrameLossPolicy.RejectMultipleFrames
         }, token) ? image : null;
 
-    private Prepared? Straighten(OcrRequest request, int turns, bool deskew, CancellationToken token) {
+    private OcrStraightenedPicture? Straighten(OcrRequest request, int turns, bool deskew, CancellationToken token) {
         if (Decode(request, token) is not OfficeRasterImage image) return null;
         OfficeScanProcessingOptions options = Limits.Clone();
         options.ClockwiseQuarterTurns = turns;
@@ -154,9 +195,9 @@ internal sealed class OcrStraightening {
             bool jpeg = _acceptsJpeg && (!_acceptsPng || string.Equals(request.MediaType, "image/jpeg", StringComparison.OrdinalIgnoreCase));
             OfficeImageResolution? resolution = image.Metadata?.Resolution;
             double dpiX = resolution?.PhysicalDpiX ?? 96D, dpiY = resolution?.PhysicalDpiY ?? 96D;
-            if (turns % 2 != 0) (dpiX, dpiY) = (dpiY, dpiX);
+            (double sentDpiX, double sentDpiY) = turns % 2 == 0 ? (dpiX, dpiY) : (dpiY, dpiX);
             byte[] payload = OfficeRasterImageEncoder.Encode(processed.Image, jpeg ? OfficeImageExportFormat.Jpeg : OfficeImageExportFormat.Png,
-                new OfficeRasterEncodingOptions { Png = { DpiX = dpiX, DpiY = dpiY }, Jpeg = { DpiX = dpiX, DpiY = dpiY } }, cancellationToken: token);
+                new OfficeRasterEncodingOptions { Png = { DpiX = sentDpiX, DpiY = sentDpiY }, Jpeg = { DpiX = sentDpiX, DpiY = sentDpiY } }, cancellationToken: token);
             if (payload.LongLength > MaximumPayloadBytes) return null;
             OcrRequest copy = Copy(request, payload);
             copy.MediaType = jpeg ? "image/jpeg" : "image/png";
@@ -169,19 +210,10 @@ internal sealed class OcrStraightening {
                     Width = processed.Image.Width * region.Width / image.Width, Height = processed.Image.Height * region.Height / image.Height
                 };
             }
-            return new Prepared(copy, processed.Report);
+            return new OcrStraightenedPicture(copy, processed.Report, turns, dpiX, dpiY);
         } catch (OfficeLimitExceededException) {
             return null;
         }
-    }
-
-    private async Task<int> DetectTurnsAsync(OcrRequest request, CancellationToken token) {
-        if (!TryReserveBytes(request.Payload.LongLength)) return 0;
-        OcrRequest detection = Copy(request, request.Payload);
-        detection.Operation = OcrOperation.DetectOrientation;
-        OcrOrientationResult? orientation = (await TryRecognizeAsync(detection, token).ConfigureAwait(false))?.Orientation;
-        return orientation != null && orientation.ClockwiseRotationDegrees is 90 or 180 or 270 &&
-            orientation.Confidence >= MinimumOrientationConfidence && orientation.Confidence <= 1D ? orientation.ClockwiseRotationDegrees / 90 : 0;
     }
 
     // The picture can be read without this extra call, so its failure isn't that of the recognition.
@@ -222,10 +254,4 @@ internal sealed class OcrStraightening {
         Region = request.Region, RegionCoordinateUnit = request.RegionCoordinateUnit,
         Language = request.Language, ProviderOptions = request.ProviderOptions
     };
-
-    private sealed class Prepared {
-        internal Prepared(OcrRequest request, OfficeScanProcessingReport report) { Request = request; Report = report; }
-        internal OcrRequest Request { get; }
-        internal OfficeScanProcessingReport Report { get; }
-    }
 }

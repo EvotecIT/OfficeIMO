@@ -45,6 +45,26 @@ public sealed class PdfOcrStraighteningTests {
         Assert.Null(result.Pages[0].ScanProcessing);
     }
 
+    /// <summary>Straightening makes the picture larger than the page, and a quarter-turn doesn't.</summary>
+    [Theory]
+    [InlineData(93D, false)]
+    [InlineData(184D, true)]
+    public async Task APageIsStillTurnedWhenItCannotBeStraightened(double turn, bool engineRefuses) {
+        OfficeRasterImage scan = OcrScanFixture.Rotate(OcrScanFixture.CreatePage(), turn);
+        long pixels = (long)scan.Width * scan.Height;
+        var reader = new OcrScanFixture();
+        var options = new PdfOcrMergeOptions { DetectOrientation = true };
+        if (!engineRefuses) options.MaxPixelsPerPage = pixels;
+        var engine = new DelegateOcrEngine("fixture", (request, token) => engineRefuses && (long)request.PixelWidth!.Value * request.PixelHeight!.Value > pixels
+            ? throw new InvalidOperationException("The picture is too large.") : reader.Engine.RecognizeAsync(request, token), reader.Engine.Capabilities);
+
+        PdfOcrPageMergeResult page = (await new PdfImageDocumentSource(scan.ToBytes(OfficeImageExportFormat.Png), "scan.png").ReadWithOcrAsync(engine, options)).Pages[0];
+
+        Assert.Equal("Readable", Assert.Single(page.Words).Text);
+        Assert.Contains(page.Diagnostics, static message => message.StartsWith("ocr-image-straightened:", StringComparison.Ordinal));
+        Assert.Equal(!engineRefuses, page.Diagnostics.Any(static message => message.StartsWith("ocr-scan-limit:", StringComparison.Ordinal)));
+    }
+
     private static PdfDocument CreatePdf(OfficeRasterImage scan) => PdfDocument.Load(PdfDocument.CreateFromImages(new[] {
         new PdfImageDocumentSource(scan.ToBytes(OfficeImageExportFormat.Png, new OfficeRasterEncodingOptions { Png = { DpiX = 200, DpiY = 200 } }), "scan.png")
     }).ToBytes());

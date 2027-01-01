@@ -76,6 +76,70 @@ public sealed class ReaderOcrStraighteningTests {
         Assert.DoesNotContain(result.Diagnostics, static item => item.Code == "ocr-image-straightened");
     }
 
+    /// <summary>An engine can have its own limits, and straightening makes the picture larger.</summary>
+    [Fact]
+    public async Task TheOriginalIsUsedWhenTheEngineRefusesTheStraightenedScan() {
+        OfficeRasterImage page = OcrScanFixture.Rotate(OcrScanFixture.CreatePage(), 5D);
+        byte[] scan = page.ToBytes(OfficeImageExportFormat.Png);
+        long sent = 0L;
+        var engine = new DelegateOcrEngine("fixture", (request, _) => {
+            sent += request.Payload.LongLength;
+            return request.PixelWidth > page.Width ? throw new InvalidOperationException("The picture is too wide.")
+                : Task.FromResult(new OcrResult { Text = "Original", Confidence = 0.9D });
+        });
+
+        OfficeDocumentOcrExecutionResult result = await Read(scan).ApplyOcrAsync(engine);
+
+        Assert.Equal("Original", Assert.Single(result.Recognitions).Result.Text);
+        Assert.DoesNotContain(result.Diagnostics, static item => item.Code is "ocr-engine-failed" or "ocr-image-straightened");
+        Assert.Equal(sent, result.Report.InputBytes);
+        Assert.True(sent > scan.Length);
+    }
+
+    /// <summary>A picture that isn't on a page has no region, so its points follow from its resolution.</summary>
+    [Theory]
+    [InlineData(4D)]
+    [InlineData(90D)]
+    public async Task WordsInPointsStayInPlace(double turn) {
+        OfficeRasterImage scan = OcrScanFixture.Rotate(OcrScanFixture.CreatePage(), turn);
+        var reader = new OcrScanFixture();
+        var engine = new DelegateOcrEngine("fixture", async (request, token) => {
+            OcrResult result = await reader.Engine.RecognizeAsync(request, token);
+            OfficeImageResolution resolution = OfficeRasterImage.Load(request.Payload).Metadata!.Resolution!;
+            double x = 72D / resolution.PhysicalDpiX!.Value, y = 72D / resolution.PhysicalDpiY!.Value;
+            foreach (OcrTextSpan span in result.Spans) {
+                span.CoordinateUnit = OcrCoordinateUnit.Points;
+                span.Region = new OcrRegion { X = span.Region!.X * x, Y = span.Region.Y * y, Width = span.Region.Width * x, Height = span.Region.Height * y };
+            }
+            return result;
+        }, reader.Engine.Capabilities);
+
+        OfficeDocumentOcrExecutionResult result = await Read(scan.ToBytes(OfficeImageExportFormat.Png,
+            new OfficeRasterEncodingOptions { Png = { DpiX = 200D, DpiY = 100D } })).ApplyOcrAsync(engine);
+
+        (double x, double y) = OcrScanFixture.FindMark(scan);
+        OcrRegion word = Assert.Single(Assert.Single(result.Recognitions).Result.Spans).Region!;
+        Assert.InRange((word.X + word.Width / 2D) * 200D / 72D, x - 2D, x + 2D);
+        Assert.InRange((word.Y + word.Height / 2D) * 100D / 72D, y - 2D, y + 2D);
+    }
+
+    [Theory]
+    // No bytes are left to ask for the orientation.
+    [InlineData(90D, true)]
+    // The turned picture is too long, which shows only after the first recognition.
+    [InlineData(180D, false)]
+    public async Task ALimitThatKeepsAScanFromBeingTurnedIsReported(double turn, bool limitTotal) {
+        byte[] scan = OcrScanFixture.Rotate(OcrScanFixture.CreatePage(), turn).ToBytes(OfficeImageExportFormat.Jpeg, new OfficeRasterEncodingOptions { Jpeg = { Quality = 40 } });
+        var reader = new OcrScanFixture();
+        var options = new OfficeDocumentOcrExecutionOptions();
+        if (limitTotal) options.MaxTotalInputBytes = scan.Length; else options.MaxInputBytesPerCandidate = scan.Length;
+
+        OfficeDocumentOcrExecutionResult result = await Read(scan, "scan.jpg").ApplyOcrAsync(reader.Engine, options);
+
+        Assert.Equal("Garbled", Assert.Single(result.Recognitions).Result.Text);
+        Assert.Contains(result.Diagnostics, static item => item.Code == "ocr-straightening-limit");
+    }
+
     [Fact]
     public async Task InputLimitsCoverTheStraightenedScan() {
         byte[] scan = OcrScanFixture.Rotate(OcrScanFixture.CreatePage(), 5D).ToBytes(OfficeImageExportFormat.Jpeg, new OfficeRasterEncodingOptions { Jpeg = { Quality = 5 } });

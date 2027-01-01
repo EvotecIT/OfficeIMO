@@ -34,6 +34,37 @@ public class DrawingScanTextLineTests {
         Assert.True(Estimate(picture).Confidence < new OfficeScanProcessingOptions().MinimumDeskewConfidence);
     }
 
+    [Fact]
+    public void TheLeanOfFaintTextIsFoundAndCorrected() {
+        OfficeRasterImage page = Rotate(CreatePage(ruled: false, OfficeColor.FromRgb(235, 235, 235)), 3D);
+
+        OfficeScanProcessingReport report = OfficeScanProcessor.Process(page, new OfficeScanProcessingOptions { NormalizeBackground = false }).Report;
+
+        Assert.InRange(report.AppliedDeskewDegrees, -3.15D, -2.85D);
+    }
+
+    [Fact]
+    public void GrainyPaperWithoutTextHasNoLean() {
+        var paper = new OfficeRasterImage(700, 900, OfficeColor.FromRgb(240, 240, 240));
+        var random = new Random(5);
+        for (int i = 0; i < 900; i++) {
+            byte shade = (byte)random.Next(220, 240);
+            paper.FillRectangle(random.Next(0, 690), random.Next(0, 890), random.Next(2, 9), random.Next(2, 9), OfficeColor.FromRgb(shade, shade, shade));
+        }
+
+        Assert.True(Estimate(paper).Confidence < new OfficeScanProcessingOptions().MinimumDeskewConfidence);
+    }
+
+    [Fact]
+    public void TheMemoryLimitCoversTheShapesThatTheAnalysisKeeps() {
+        var source = new OfficeRasterImage(1200, 1200, OfficeColor.White);
+        var options = new OfficeScanProcessingOptions { NormalizeBackground = false, MaxWorkingBytes = 24_000_000L };
+
+        Assert.Throws<OfficeLimitExceededException>(() => OfficeScanProcessor.Process(source, options));
+        options.Deskew = false;
+        Assert.InRange(OfficeScanProcessor.Process(source, options).Report.EstimatedPeakWorkingBytes, 1L, options.MaxWorkingBytes);
+    }
+
     /// <summary>White corners beside darker paper look like the only paper to text recognition.</summary>
     [Fact]
     public void TheCornersThatARotationUncoversContinueThePaper() {
@@ -49,16 +80,16 @@ public class DrawingScanTextLineTests {
     }
 
     private static OfficeScanProcessor.TextLineEstimate Estimate(OfficeRasterImage image) =>
-        OfficeScanProcessor.EstimateTextLines(image, 32_000, 10_000_000L, CancellationToken.None);
+        OfficeScanProcessor.EstimateTextLines(image, new OfficeScanProcessingOptions(), CancellationToken.None);
 
-    private static OfficeRasterImage CreatePage(bool ruled) {
+    private static OfficeRasterImage CreatePage(bool ruled, OfficeColor? ink = null) {
         var page = new OfficeRasterImage(700, 900, OfficeColor.White);
         var random = new Random(3);
         for (int y = 120; y < 780; y += 26) {
             int end = random.Next(400, 600);
             for (int x = 110; x < end; x += random.Next(9, 16)) {
                 int height = random.Next(3) == 0 ? 12 : 8;
-                page.FillRectangle(x, y - height, 6, height, OfficeColor.Black);
+                page.FillRectangle(x, y - height, 6, height, ink ?? OfficeColor.Black);
             }
         }
         if (ruled) for (int x = 100; x <= 620; x += 260) page.FillRectangle(x, 100, 2, 700, OfficeColor.Black);
