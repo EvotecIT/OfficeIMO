@@ -1,5 +1,5 @@
 {
-  "kind": "improved",
+  "kind": "performance",
   "packages": [
     "OfficeIMO.Html",
     "OfficeIMO.Html.Pdf"
