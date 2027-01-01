@@ -1,6 +1,8 @@
 using OfficeIMO.Drawing;
 using OfficeIMO.Html;
+using OfficeIMO.Html.Pdf;
 using Xunit;
+using PdfCore = OfficeIMO.Pdf;
 
 namespace OfficeIMO.Tests;
 
@@ -75,5 +77,79 @@ public sealed partial class HtmlRenderingTests {
             """, 120D);
         Assert.Equal(height, FindGridShape(rendered, "div#tile").Height, 3);
         Assert.Equal(20D + innerGap, FindGridShape(rendered, "div#middle").Y, 3);
+    }
+
+    [Theory]
+    [InlineData("mailto:team@example.test", 0)]
+    [InlineData("https://example.test/icon", 1)]
+    public void HtmlInlineSvg_LinksInSharedSymbolsFollowTheLinkPolicy(string uri, int expected) {
+        string html = "<svg style='display:none'><symbol id='icon' viewBox='0 0 24 24'><a href='" + uri + "'><rect width='24' height='24'></rect></a></symbol></svg>"
+            + "<svg width='24' height='24'><use href='#icon'></use></svg>";
+        HtmlConversionDocument document = HtmlConversionDocument.Parse(html, new HtmlLoadOptions { UrlPolicy = HtmlUrlPolicy.CreateWebResourceProfile() });
+        byte[] pdf = document.ToPdf(new HtmlPdfExportOptions { UrlPolicy = HtmlUrlPolicy.CreateWebResourceProfile() }).ToBytes();
+        Assert.Equal(expected, PdfCore.PdfDocumentReadResult.Load(pdf).GetLinksByUri(uri).Count);
+    }
+
+    [Theory]
+    [InlineData("font-size:32px", 32D)]
+    [InlineData("font-size:2em", 20D)]
+    [InlineData("", 10D)]
+    public void HtmlInlineSvg_SharedTextKeepsItsOwnFontSize(string style, double expected) {
+        OfficeDrawingText text = Assert.Single(InlineSvgTextRuns(
+            "<svg style='display:none;font-size:50px'><symbol id='label'><text y='30' style='fill:red;" + style + "'>Shared</text></symbol></svg>"
+            + "<svg width='200' height='40' style='font-size:10px'><use href='#label'></use></svg>"));
+        Assert.Equal(expected, text.Font.Size, 3);
+    }
+
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(400, true)]
+    public void HtmlInlineSvg_EachUseOfASharedSymbolCountsTowardsTheLimit(int uses, bool exceeds) {
+        string html = "<svg style='display:none'><symbol id='icon'><path d='" + string.Concat(Enumerable.Repeat("M0 0L9 9", 10_000)) + "'></path></symbol></svg>"
+            + string.Concat(Enumerable.Repeat("<svg width='9' height='9'><use href='#icon'></use></svg>", uses));
+        var options = new HtmlRenderOptions { MaxLayoutOperations = 50_000 };
+        if (!exceeds) Assert.Single(HtmlRenderTestDriver.Render(html, options).Pages);
+        else Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), Assert.Throws<OfficeLimitExceededException>(() => HtmlRenderTestDriver.Render(html, options)).LimitName);
+    }
+
+    [Fact]
+    public void HtmlInlineSvg_SearchingLongTextForReferencesCountsTowardsTheLimit() {
+        string html = "<svg width='9' height='9' aria-label='" + string.Concat(Enumerable.Repeat("url(", 100_000)) + ")'><rect width='9' height='9'></rect></svg>";
+        Assert.Single(HtmlRenderTestDriver.Render(html).Pages);
+        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), Assert.Throws<OfficeLimitExceededException>(() =>
+            HtmlRenderTestDriver.Render(html, new HtmlRenderOptions { MaxLayoutOperations = 1_000 })).LimitName);
+    }
+
+    [Fact]
+    public void HtmlTable_WithoutRowsKeepsItsPositionedCaption() {
+        const string next = "<p id='next' style='margin:0;background:red'>Next</p>";
+        HtmlRenderDocument rendered = RenderGrid("<table style='position:relative'><caption style='position:absolute'>Visible caption</caption></table>" + next, 300D);
+        Assert.Contains("Visible caption", rendered.Text, StringComparison.Ordinal);
+        Assert.Equal(FindGridShape(RenderGrid("<table></table>" + next, 300D), "p#next").Y, FindGridShape(rendered, "p#next").Y, 3);
+    }
+
+    [Fact]
+    public void HtmlPaged_RootLengthsFollowAViewportFontSizeInTheDefaultMode() {
+        HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(
+            "<style>@page{size:400px 300px;margin:20px}html{font-size:10vw}body{margin:0}div{height:9px;background:red}</style><div id='rem' style='width:1rem'></div><div id='vw' style='width:10vw'></div>",
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
+        Assert.Equal(36D, FindGridShape(rendered, "div#vw").Width, 3);
+        Assert.Equal(36D, FindGridShape(rendered, "div#rem").Width, 3);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("row-gap:12px")]
+    public void HtmlGrid_InheritedRowGapCountsLikeAWrittenOneInNestedSubgrids(string gap) {
+        HtmlRenderDocument rendered = RenderGrid($"""
+            <div style="display:grid;row-gap:12px;width:100px">
+              <div style="display:grid;grid-row:span 3;grid-template-rows:subgrid;{gap}">
+                <div id="inner" style="display:grid;grid-row:span 3;grid-template-rows:subgrid;row-gap:20px;background:#eeeeee">
+                  <div style="height:20px"></div><div style="height:30px"></div><div style="height:10px"></div>
+                </div>
+              </div>
+            </div>
+            """, 120D);
+        Assert.Equal(100D, FindGridShape(rendered, "div#inner").Height, 3);
     }
 }
