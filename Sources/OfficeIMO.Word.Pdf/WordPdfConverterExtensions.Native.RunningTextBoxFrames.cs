@@ -292,6 +292,8 @@ public static partial class WordPdfConverterExtensions {
                 PdfCore.PdfCanvasAnchoredImageItem item = CreateNativeTurnedAnchorItem(box.ContentNode(), items, frame.Width, frame.Height,
                     new PdfCore.PdfAnchoredImagePosition(frame.X, frame.Y, frame.MarginOrigin.HasValue, frame.MarginOrigin ?? 0D,
                         frame.ParagraphRelative, frame.FirstLineRelative, frame.FollowsLine, frame.VerticalMargins, frame.Column), frame.Exclusion, frame.Rotation, paint => new PdfCore.PdfCanvasInFrontOfTextItem(paint, frame.ZOrder));
+                if (defaults.RunningContentContext == null && box.DrawingNode() is { Exists: true } wrappedDrawing)
+                    item.AnchorCharacter = GetNativeAnchorLineCharacter(box.Document, wrappedDrawing);
                 if (growsWithText) item.FittedContent = content.Items.OfType<PdfCore.PdfCanvasFlowItem>().FirstOrDefault();
                 anchored.AddItems(new PdfCore.PdfCanvasItem[] { item });
                 continue;

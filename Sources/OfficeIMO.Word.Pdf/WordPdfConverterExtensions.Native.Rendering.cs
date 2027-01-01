@@ -283,6 +283,7 @@ namespace OfficeIMO.Word.Pdf {
             foreach (KeyValuePair<OfficeXmlNode, PdfCore.PdfTextRun> inlineObject in inlineObjects.Concat(inlineBoxes)) inlineImages[inlineObject.Key] = inlineObject.Value;
             renderedFlowObject |= RenderNativeParagraphImages(pdf, paragraph, runs, objectAlign, options, style, groupedImageCount, objectSpacing, inlineImages,
                 nativeDefaults.RunningContentSection, runningStory);
+            if (nativeDefaults.RunningContentContext == null) SetNativeWrappedAnchorCharacters(paragraph._document, style.AnchoredCanvas);
             needsAnchorLine = style.AnchoredCanvas != null && inlineImages.Count == 0 &&
                 !runs.Any(run => IsNativeRenderableTextRun(run, paragraph) && (!string.IsNullOrWhiteSpace(run.Text) || run.Text.IndexOfAny(new[] { '\n', '\t' }) >= 0)) &&
                 string.IsNullOrWhiteSpace(renderContent) && marker == null && paragraphFootnoteNumbers.Count == 0;

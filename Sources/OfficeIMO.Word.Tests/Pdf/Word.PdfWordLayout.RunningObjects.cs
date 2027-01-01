@@ -157,4 +157,23 @@ public sealed partial class WordPdfWordLayoutTests {
         // The last of the four sides closes the outline.
         Assert.Equal(3, outline.SelectMany(part => part.Commands).OfType<UglyToad.PdfPig.Core.PdfSubpath.Line>().Count(line => line.From.X != line.To.X && line.From.Y != line.To.Y));
     }
+
+    // A picture that text wraps around stands on the page of the line that holds its anchor, measured from the top of the
+    // paragraph there or of the page. Only the lines of that page go around it. A page has 38 lines.
+    [Theory]
+    [InlineData(20, 1)]
+    [InlineData(50, 2)]
+    [InlineData(110, 3)]
+    public void SaveAsPdf_WrappedPictureStandsOnThePageOfItsAnchor(int anchor, int page) {
+        const string wrap = "<wp:wrapSquare wrapText=\"bothSides\"/>";
+        string picture = "<w:r>" + AnchoredPicture(200D, 60D, 0D, 30D, wrap, 0) + "</w:r>";
+        string lines = string.Concat(Enumerable.Range(1, 119).Select(line => $"<w:r><w:t>N{line}</w:t></w:r>" + (line == anchor ? picture : null) + "<w:r><w:br/></w:r>"));
+        using PdfPigDocument pdf = Render(Exact("N120", 20D, "<w:widowControl w:val=\"0\"/>", lines));
+        foreach (Page part in pdf.GetPages()) {
+            double[] beside = part.GetWords().Where(word => word.BoundingBox.Left > 200D).Select(word => Math.Round(part.Height - word.Letters[0].StartBaseLine.Y)).ToArray();
+            Assert.Equal(part.Number == page ? 1 : 0, part.GetImages().Count());
+            Assert.Equal(part.Number == page ? 4 : 0, beside.Length);
+            if (part.Number == page) Assert.Equal(36D + 30D, part.Height - part.GetImages().Single().BoundingBox.Top, 0.5D);
+        }
+    }
 }
