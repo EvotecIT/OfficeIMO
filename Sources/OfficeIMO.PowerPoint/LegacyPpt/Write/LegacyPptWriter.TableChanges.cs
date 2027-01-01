@@ -8,15 +8,24 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
 
         /// <summary>Changed fill, margins, anchor or direction of a cell.</summary>
         internal sealed class TableCellChange {
-            internal TableCellChange(int row, int column, ShapePropertyPatch properties) {
+            internal TableCellChange(int row, int column) {
                 Row = row;
                 Column = column;
-                Properties = properties;
             }
 
             internal int Row { get; }
             internal int Column { get; }
-            internal ShapePropertyPatch Properties { get; }
+            internal ShapePropertyPatch Properties { get; } = new();
+            internal bool ChangesFill { get; set; }
+
+            /// <summary>Gets or sets whether the cell has a fill, which can be one that it does not state itself.</summary>
+            internal bool IsFilled { get; set; }
+
+            /// <summary>Gets or sets the changed left, top, right and bottom margins in EMUs.</summary>
+            internal uint[]? Margins { get; set; }
+
+            internal bool ChangesAnchor { get; set; }
+            internal bool ChangesDirection { get; set; }
         }
 
         /// <summary>A changed border on one side of a place in the grid.</summary>
@@ -102,7 +111,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }
             for (int index = 0; index < oldGrid.Cells.Count; index++) {
                 TableGridCell oldCell = oldGrid.Cells[index], newCell = newGrid.Cells[index];
-                if (!TryCompareTableCells(before, oldCell, after, newCell, out ShapePropertyPatch patch, out string? cellReason)) {
+                if (!TryCompareTableCells(before, oldCell, after, newCell, out TableCellChange change, out string? cellReason)) {
                     reason = $"The cell in row {newCell.Row + 1}, column {newCell.Column + 1} has {cellReason}.";
                     return false;
                 }
@@ -110,7 +119,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     reason = $"A cell covered by the merged cell in row {newCell.Row + 1}, column {newCell.Column + 1} has a border of its own.";
                     return false;
                 }
-                if (!patch.IsEmpty) cells.Add(new TableCellChange(newCell.Row, newCell.Column, patch));
+                if (!change.Properties.IsEmpty) cells.Add(change);
             }
             for (int index = 0; index < oldGrid.Edges.Count; index++) {
                 TableGridEdge oldEdge = oldGrid.Edges[index], newEdge = newGrid.Edges[index];
@@ -156,8 +165,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         }
 
         private static bool TryCompareTableCells(PowerPointTable before, TableGridCell oldCell, PowerPointTable after, TableGridCell newCell,
-            out ShapePropertyPatch patch, out string? reason) {
-            patch = new ShapePropertyPatch();
+            out TableCellChange change, out string? reason) {
+            change = new TableCellChange(newCell.Row, newCell.Column);
+            ShapePropertyPatch patch = change.Properties;
             reason = null;
             OfficeXmlNode oldProperties = oldCell.Cell.Element.Child(A, "tcPr"), newProperties = newCell.Cell.Element.Child(A, "tcPr");
             bool directionChanged = oldProperties.Attribute("vert") != newProperties.Attribute("vert");
@@ -179,10 +189,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     reason = "a fill that a binary table does not have";
                     return false;
                 }
+                change.ChangesFill = true;
+                change.IsFilled = (newValues[0x01BF].Value & 0x10U) != 0U;
                 const uint filled = 0x00100010U;
                 patch.SetFlags(0x01BF, filled, newValues[0x01BF].Value);
                 // A cell without a fill keeps the color it would have.
-                if ((newValues[0x01BF].Value & 0x10U) != 0U) {
+                if (change.IsFilled) {
                     patch.Replace(0x0180, 0x01BE);
                     foreach (LegacyPptWriterFoptProperty property in newValues.Values) {
                         if (property.PropertyId is >= 0x0180 and < 0x01BF) patch.Set(property.PropertyId, property);
@@ -193,16 +205,19 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }
             bool marginsChanged = Enumerable.Range(0x0081, 4).Any(id => oldValues[(ushort)id].Value != newValues[(ushort)id].Value);
             if (marginsChanged) {
+                change.Margins = Enumerable.Range(0x0081, 4).Select(id => newValues[(ushort)id].Value).ToArray();
                 for (ushort id = 0x0081; id <= 0x0084; id++) patch.Set(id, newValues[id]);
                 // The original cell can leave its margins to PowerPoint.
                 patch.SetFlags(0x00BF, TextAutoMarginMasks, TextAutoMarginMasks & 0xFFFF0000U);
             }
-            if (oldValues[0x0087].Value != newValues[0x0087].Value) patch.Set(0x0087, newValues[0x0087]);
+            change.ChangesAnchor = oldValues[0x0087].Value != newValues[0x0087].Value;
+            if (change.ChangesAnchor) patch.Set(0x0087, newValues[0x0087]);
+            change.ChangesDirection = directionChanged;
             if (directionChanged) patch.Set(0x0088, newValues.TryGetValue(0x0088, out LegacyPptWriterFoptProperty? flow) ? flow : null);
             return true;
         }
 
-        private static OfficeXmlNode TableCellFill(OfficeXmlNode properties) {
+        internal static OfficeXmlNode TableCellFill(OfficeXmlNode properties) {
             foreach (OfficeXmlNode child in properties.Children()) {
                 if (child.NamespaceId == A && child.LocalName is "noFill" or "solidFill" or "gradFill" or "blipFill" or "pattFill" or "grpFill") return child;
             }

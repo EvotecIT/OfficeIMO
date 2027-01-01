@@ -1,3 +1,5 @@
+using System.IO.Compression;
+using System.Xml.Linq;
 using OfficeIMO.Drawing.Binary;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
@@ -17,6 +19,7 @@ public class PowerPointLegacyPptEditOfficeFilesTests {
     private const ushort TextBytes = 0x0FA8;
     private const ushort TextSpecialInfo = 0x0FAA;
     private const ushort ShapeProperties = 0xF00B;
+    private const ushort MoreShapeProperties = 0xF122;
     private const ushort Document = 0x03E8;
     private const ushort Slide = 0x03EE;
 
@@ -108,7 +111,7 @@ public class PowerPointLegacyPptEditOfficeFilesTests {
 
         byte[] saved = Save(deck);
 
-        AssertOnlyChanged(source, saved, Slide, ClientAnchor, ChildAnchor);
+        AssertOnlyChanged(source, saved, Slide, ClientAnchor, ChildAnchor, MoreShapeProperties);
         using PowerPointDocument reloaded = Load(saved);
         Assert.Equal(table.Top.ToPoints(), reloaded.Slides[0].Tables.Single().Top.ToPoints(), 0.2);
     }
@@ -128,7 +131,7 @@ public class PowerPointLegacyPptEditOfficeFilesTests {
 
         byte[] saved = Save(deck);
 
-        AssertOnlyChanged(source, saved, Slide, ShapeProperties, TextCharacters, TextBytes, TextStyle, TextSpecialInfo);
+        AssertOnlyChanged(source, saved, Slide, ShapeProperties, MoreShapeProperties, TextCharacters, TextBytes, TextStyle, TextSpecialInfo);
         using PowerPointDocument reloaded = Load(saved);
         PowerPointTable changed = reloaded.Slides[0].Tables.Single();
         PowerPointTableCell result = changed.GetCell(1, 0);
@@ -139,16 +142,72 @@ public class PowerPointLegacyPptEditOfficeFilesTests {
         Assert.Equal(18D, result.PaddingLeft!.Value.ToPoints(), 0.1);
         Assert.Equal(untouched, changed.GetCell(1, 1).Text);
 
-        // Apart from the slide itself, only one shape has other bytes.
+        // Apart from the slide itself, only the cell and the group, which holds a copy of the table, have other bytes.
         byte[][] before = CellShapes(source), after = CellShapes(saved);
         Assert.Equal(before.Length, after.Length);
-        Assert.Single(Enumerable.Range(0, before.Length), index => !before[index].AsSpan().SequenceEqual(after[index]));
+        Assert.Equal(2, Enumerable.Range(0, before.Length).Count(index => !before[index].AsSpan().SequenceEqual(after[index])));
 
         static byte[][] CellShapes(byte[] file) {
             LegacyPptPackage package = LegacyPptDocument.Load(file).Package;
             return package.PersistObjects.Values.Select(item => Parse(item.RecordBytes)).Where(record => record.Type == Slide)
                 .SelectMany(record => record.DescendantsAndSelf()).Where(record => record.Type == 0xF004).Select(record => record.CopyRecordBytes()).ToArray();
         }
+    }
+
+    public static TheoryData<string[]> DecksWithTables => new() { Desktop, Extended };
+
+    [Theory]
+    [MemberData(nameof(DecksWithTables))]
+    public void TheOpenXmlCopyOfATableStatesTheSameAsItsShapes(string[] path) {
+        byte[] source = Read(path);
+        using PowerPointDocument deck = Load(source);
+        PowerPointTable table = deck.Slides[0].Tables.Single();
+        int last = table.RowCount - 1;
+        PowerPointTableCell cell = table.GetCell(last, 0);
+        cell.FillColor = OfficeColor.FromRgb(255, 242, 204);
+        cell.PaddingLeft = OfficeLength.Points(24);
+        cell.VerticalAlignment = OfficeTextVerticalAlignment.Bottom;
+        cell.Text = "Zażółć";
+        cell.Runs[0].Bold = false;
+        cell.Runs[0].Hyperlink = new Uri("https://example.com/guide");
+        cell.SetBorders(PowerPointTableCellBorders.Bottom, OfficeColor.FromRgb(192, 0, 0), OfficeLength.Points(4));
+        table.GetCell(last, 1).HideBorders(PowerPointTableCellBorders.Right);
+        table.Left += OfficeLength.Points(36);
+        table.Width *= 1.5;
+
+        byte[] saved = Save(deck);
+
+        using PowerPointDocument reloaded = Load(saved);
+        PowerPointTable binary = reloaded.Slides[0].Tables.Single();
+        XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+        XElement before = TableCopy(source), after = TableCopy(saved);
+        XElement[][] cells = Cells(after), originals = Cells(before);
+        XElement properties = cells[last][0].Element(a + "tcPr")!;
+        Assert.Equal("FFF2CC", (string?)properties.Element(a + "solidFill")!.Element(a + "srgbClr")!.Attribute("val"));
+        Assert.Equal(binary.GetCell(last, 0).FillColor, OfficeColor.Parse((string)properties.Element(a + "solidFill")!.Element(a + "srgbClr")!.Attribute("val")!));
+        Assert.Equal(binary.GetCell(last, 0).PaddingLeft!.Value.ToEmus(), (long)properties.Attribute("marL")!);
+        Assert.Equal("b", (string?)properties.Attribute("anchor"));
+        Assert.Equal(binary.GetCell(last, 0).VerticalAlignment, cell.VerticalAlignment);
+        Assert.Equal(Border(binary.GetCell(last, 0), "lnB"), (string)properties.Element(a + "lnB")!.Attribute("w")! + " "
+            + (string)properties.Element(a + "lnB")!.Element(a + "solidFill")!.Element(a + "srgbClr")!.Attribute("val")!);
+        Assert.NotNull(cells[last][1].Element(a + "tcPr")!.Element(a + "lnR")!.Element(a + "noFill"));
+        for (int row = 0; row <= last; row++) {
+            for (int column = 0; column < cells[row].Length; column++) {
+                Assert.Equal(binary.GetCell(row, column).Text, string.Concat(cells[row][column].Descendants(a + "t").Select(text => text.Value)));
+                if (row != last) Assert.Equal(originals[row][column].ToString(), cells[row][column].ToString());
+            }
+        }
+        Assert.Equal("0", (string?)cells[last][0].Descendants(a + "rPr").First().Attribute("b"));
+        // A link would need a part that the copy does not have.
+        Assert.Empty(after.Descendants(a + "hlinkClick"));
+        Assert.Equal(before.Descendants(a + "tableStyleId").Single().Value, after.Descendants(a + "tableStyleId").Single().Value);
+        XElement frame = after.Elements().Single(element => element.Name.LocalName == "xfrm");
+        Assert.Equal(binary.Left.ToPoints(), (long)frame.Element(a + "off")!.Attribute("x")! / 12700D, 0.2);
+        Assert.Equal(binary.Width.ToPoints(), (long)frame.Element(a + "ext")!.Attribute("cx")! / 12700D, 0.2);
+        Assert.Equal(binary.Columns.Select(column => Math.Round(column.Width!.Value.ToPoints())),
+            after.Descendants(a + "gridCol").Select(column => Math.Round((long)column.Attribute("w")! / 12700D)));
+
+        XElement[][] Cells(XElement copy) => copy.Descendants(a + "tr").Select(row => row.Elements(a + "tc").ToArray()).ToArray();
     }
 
     [Fact]
@@ -267,6 +326,22 @@ public class PowerPointLegacyPptEditOfficeFilesTests {
             Parse(new byte[] { 0x23, 0, (byte)type, (byte)(type >> 8), (byte)payload.Length, 0, 0, 0 }.Concat(payload).ToArray());
         static IReadOnlyList<OfficeArtProperty> Properties(byte[] record) =>
             OfficeArtPropertyTableReader.Read(record, 8, record.Length - 8, (ushort)((record[0] | record[1] << 8) >> 4));
+    }
+
+    /// <summary>Reads the Open XML copy that PowerPoint keeps with the group of a table.</summary>
+    private static XElement TableCopy(byte[] file) {
+        foreach (LegacyPptRecord table in LegacyPptDocument.Load(file).Package.PersistObjects.Values.Select(item => Parse(item.RecordBytes))
+            .Where(record => record.Type == Slide).SelectMany(record => record.DescendantsAndSelf()).Where(record => record.Type == MoreShapeProperties)) {
+            OfficeArtProperty? copy = OfficeArtPropertyTableReader.Read(table.CopyRecordBytes(), 8, table.PayloadLength, table.Instance)
+                .SingleOrDefault(property => property.PropertyId == 0x03A9);
+            if (copy == null) continue;
+            using var archive = new ZipArchive(new MemoryStream(copy.CopyComplexData()!));
+            if (archive.GetEntry("drs/e2oDoc.xml") is not { } entry) continue;
+            using Stream content = entry.Open();
+            XElement frame = XElement.Load(content);
+            if (frame.Descendants().Any(element => element.Name.LocalName == "tbl")) return frame;
+        }
+        throw new InvalidOperationException("The file has no copy of a table.");
     }
 
     private static PowerPointTextRun FirstRun(PowerPointDocument deck) =>

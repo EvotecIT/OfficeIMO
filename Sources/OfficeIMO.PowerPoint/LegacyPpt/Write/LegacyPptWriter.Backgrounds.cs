@@ -513,6 +513,17 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             return result;
         }
 
+        /// <summary>Gives a property with data of its own new data, or takes the property out when there is none.</summary>
+        internal static byte[] RewriteComplexProperty(LegacyPptRecord record, ushort id, Func<byte[], byte[]?> rewrite) {
+            List<LegacyPptWriterFoptProperty> properties = ReadFoptProperties(record).ToList();
+            int index = properties.FindIndex(property => property.PropertyId == id && property.ComplexData != null);
+            if (index < 0) return record.CopyRecordBytes();
+            byte[]? data = rewrite(properties[index].ComplexData!);
+            if (data == null) properties.RemoveAt(index);
+            else properties[index] = new LegacyPptWriterFoptProperty(properties[index].OperationId, checked((uint)data.Length), data);
+            return BuildFoptRecord(properties, record.Type);
+        }
+
         private static byte[] BuildFoptRecord(
             IReadOnlyList<LegacyPptWriterFoptProperty> source,
             ushort recordType = OfficeArtFopt) {

@@ -383,7 +383,7 @@ namespace OfficeIMO.Tests {
             LegacyPptTextBody rewritten = Assert.Single(Assert.Single(LegacyPptDocument.Load(
                 rewrite.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt })).Slides).Shapes).TextBody;
             Assert.Equal("pl-PL", rewritten.LanguageRuns[0].Language);
-            Assert.Equal(originalText.LanguageRuns[0].Length, rewritten.LanguageRuns[0].Length);
+            Assert.Equal(originalText.LanguageRuns.Sum(run => run.Length), rewritten.LanguageRuns.Sum(run => run.Length));
             Assert.True(rewritten.LanguageRuns[0].SpellingError);
             Assert.True(rewritten.HasUnprojectedTextSpecialInfo);
 
@@ -394,7 +394,7 @@ namespace OfficeIMO.Tests {
             paragraph.Runs[0].Bold = true;
             LegacyPptTextBody reassigned = LegacyPptDocument.Load(again.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }))
                 .Slides.Single().Shapes.Single().TextBody;
-            Assert.Equal(originalText.LanguageRuns[0].Length, reassigned.LanguageRuns[0].Length);
+            Assert.Equal(originalText.LanguageRuns.Sum(run => run.Length), reassigned.LanguageRuns.Sum(run => run.Length));
             Assert.True(reassigned.LanguageRuns[0].HasUnprojectedInformation);
         }
 

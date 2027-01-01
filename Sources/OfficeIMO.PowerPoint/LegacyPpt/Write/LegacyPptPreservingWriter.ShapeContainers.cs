@@ -266,6 +266,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             bytes = BuildRecord(shapeContainer.Version,
                 shapeContainer.Instance, shapeContainer.Type,
                 Concat(children));
+            if (edit.TableCopy != null) bytes = RewriteTableCopy(bytes, edit.TableCopy);
             return true;
         }
 

@@ -140,7 +140,7 @@ Moving or resizing a shape, picture or table, or changing text, its formatting a
 | Text | The new text with the formatting it had. Text that is replaced as a whole takes the formatting of its first character. |
 | Formatting of text | Only the changed character and paragraph settings. The others, including those OfficeIMO does not read, stay with their letters. |
 | Links in text | Added, changed and removed links. A link shows in the link color of the slide, because a PPT file cannot tell it to keep the color of its text. |
-| Table cells | The text, formatting, links, fill, margins, anchor and direction of a cell, in the shape that draws it. |
+| Table cells | The text, formatting, links, fill, margins, anchor and direction of a cell, in the shape that draws it. PowerPoint 2007 and later also keep an Open XML copy of the table and show that one, so the copy gets the same edits, a new position and a new size included. A copy that cannot be changed is left out. |
 | Cell borders | Solid borders. A line that serves several cells is split when only some of them change. |
 | Added or removed rows and columns, row heights, column widths, merged cells, table style options | Refused. |
 | Dashed or double cell borders, diagonal borders, and picture or pattern fills of cells | Refused when they are new, because a binary table stores them only in another form or not at all. |

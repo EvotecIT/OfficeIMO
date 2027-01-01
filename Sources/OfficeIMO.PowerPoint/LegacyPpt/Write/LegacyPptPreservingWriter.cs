@@ -640,6 +640,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
 
             internal bool LineIsHorizontal { get; set; }
 
+            /// <summary>Gets or sets what changed in the Open XML copy of a table, which its group holds.</summary>
+            internal TableCopyEdit? TableCopy { get; set; }
+
             /// <summary>Gets the new shapes that follow this one.</summary>
             internal List<byte[]> FollowingShapes { get; } = new();
 
@@ -648,7 +651,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 || PictureFormatting != null || ShapeTransform != null || ShapeGeometry != null
                 || GroupCoordinate != null || ShapeVisualStyle != null || ShapeVisibility != null
                 || ShapeMetadata != null || TextPatch != null || RulerPatch != null || TextFrame != null
-                || Properties != null || LineParts != null || FollowingShapes.Count > 0;
+                || Properties != null || LineParts != null || TableCopy != null || FollowingShapes.Count > 0;
         }
     }
 }

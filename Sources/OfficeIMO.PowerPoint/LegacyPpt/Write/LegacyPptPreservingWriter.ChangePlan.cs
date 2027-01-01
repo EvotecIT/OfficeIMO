@@ -362,10 +362,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                             }
                             changedPictureFormatting = picture;
                         }
+                        TableCopyEdit? tableCopy = null;
                         if (shape is PowerPointTable && !shapeProjection.TableMatches(projected)) {
                             editedSlide ??= LegacyPptRecordReader.ReadSingle(persistObject.RecordBytes, 0, new LegacyPptImportOptions());
                             if (!TryAddTableEdits(tableContext, slideProjection, editedSlide, shapeProjection, projected,
-                                    editsByOfficeArtId, out string? tableReason)) {
+                                    editsByOfficeArtId, out tableCopy, out string? tableReason)) {
                                 refusal = DescribeRefusal(slideNumber, shape, tableReason!);
                                 return false;
                             }
@@ -470,6 +471,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                                 .PictureFormatting = changedPictureFormatting;
                             editsByOfficeArtId[shapeProjection.OfficeArtShapeId]
                                 .TextReplacement = textReplacement;
+                        }
+                        if (shape is PowerPointTable && (tableCopy != null || changedBounds.HasValue)) {
+                            tableCopy ??= new TableCopyEdit(LegacyPptWriter.TableElementForWrite(projected.Element));
+                            tableCopy.Bounds = changedBounds;
+                            EditOf(editsByOfficeArtId, shapeProjection.OfficeArtShapeId).TableCopy = tableCopy;
                         }
                     }
                     if (editsByOfficeArtId.Count > 0) {

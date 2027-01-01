@@ -33,7 +33,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         /// with a shape for every cell and lines for the borders, which can run along several cells.
         /// </summary>
         private static bool TryAddTableEdits(TableEditContext context, LegacyPptSlideProjection slide, LegacyPptRecord slideRecord,
-            LegacyPptShapeProjection projection, LegacyPptProjectedShape current, IDictionary<uint, ProjectedShapeEdit> edits, out string? reason) {
+            LegacyPptShapeProjection projection, LegacyPptProjectedShape current, IDictionary<uint, ProjectedShapeEdit> edits, out TableCopyEdit? copy, out string? reason) {
+            copy = null;
             LegacyPptShape? shape = context.Original.FindTable(slide.PersistId, projection.OfficeArtShapeId);
             if (shape?.Table == null || context.Original.FindShape(current.Part.Name, projection.OpenXmlShapeId) is not PowerPointTable original) {
                 reason = "its original cells could not be read again";
@@ -47,6 +48,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }
             OfficeXmlNode before = LegacyPptWriter.TableElementForWrite(context.Original.View.Resolve(current.Part.Name, original.XmlElement));
             OfficeXmlNode after = LegacyPptWriter.TableElementForWrite(current.Element);
+            copy = new TableCopyEdit(after);
+            copy.Cells.AddRange(cells);
+            copy.Borders.AddRange(borders);
             foreach (LegacyPptTableCell cell in shape.Table.Cells) {
                 LegacyPptWriter.ShapePropertyPatch? properties = cells.FirstOrDefault(item => item.Row == cell.Row && item.Column == cell.Column)?.Properties;
                 if (!TryCompareCellText(context, cell, before, after, table, out TextPatch? text, out problem)) {
@@ -57,6 +61,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 ProjectedShapeEdit edit = EditOf(edits, cell.SourceShape.ShapeId);
                 edit.Properties = properties;
                 edit.TextPatch = text;
+                if (text != null) copy.Texts.Add((cell.Row, cell.Column));
             }
             if (borders.Count > 0 && !TryAddBorderEdits(context, shape, slideRecord, borders, edits, out reason)) return false;
             reason = null;
