@@ -192,7 +192,8 @@ namespace OfficeIMO.Word {
                     removed ? null : HangingIndentTwips, MarkerFontFamily, MarkerBold, MarkerItalic, MarkerColorHex, MarkerFontSize,
                     Alignment, LevelSuffix, PictureBulletId, MarkerCharacterScale, MarkerCharacterSpacingTwips,
                     removed ? default : LevelTabStops, LegalNumbering, removed ? null : FirstLineIndentTwips, LegacySpacing, revision) {
-                    ParagraphJustification = removed ? null : ParagraphJustification, MarkerUnderline = MarkerUnderline, MarkerStrike = MarkerStrike
+                    ParagraphJustification = removed ? null : ParagraphJustification, MarkerUnderline = MarkerUnderline, MarkerStrike = MarkerStrike,
+                    MarkerCaps = MarkerCaps, MarkerSmallCaps = MarkerSmallCaps
                 };
             }
 
@@ -213,6 +214,8 @@ namespace OfficeIMO.Word {
             /// <summary>Marker underline from the numbering level as the file spells it, when defined.</summary>
             internal string? MarkerUnderline { get; init; }
             internal bool? MarkerStrike { get; init; }
+            internal bool? MarkerCaps { get; init; }
+            internal bool? MarkerSmallCaps { get; init; }
 
             /// <summary>Zero-based nesting level.</summary>
             public int Level { get; }
@@ -337,7 +340,7 @@ namespace OfficeIMO.Word {
             (int Space, int Indent)? legacySpacing = null;
             string? paragraphJustification = null;
             string? markerUnderline = null;
-            bool? markerStrike = null;
+            bool? markerStrike = null, markerCaps = null, markerSmallCaps = null;
 
             ListNumberingDefinition? definition = null;
             definitions.TryGetValue(numbering.NumberId, out definition);
@@ -372,6 +375,8 @@ namespace OfficeIMO.Word {
                 paragraphJustification = levelDefinition.ParagraphJustification;
                 markerUnderline = levelDefinition.MarkerUnderline;
                 markerStrike = levelDefinition.MarkerStrike;
+                markerCaps = levelDefinition.MarkerCaps;
+                markerSmallCaps = levelDefinition.MarkerSmallCaps;
             }
 
             if (levelText?.Length > MaximumListMarkerLength) throw ListMarkerLengthExceeded();
@@ -385,7 +390,8 @@ namespace OfficeIMO.Word {
                     _ => true,
                 };
             return new ListInfo(level, ordered, markerVisible, start, numberFormat, levelText, leftIndentTwips, hangingIndentTwips, markerFontFamily, markerBold, markerItalic, markerColorHex, markerFontSize, levelJustification, levelSuffix, pictureBulletId, markerCharacterScale, markerCharacterSpacingTwips, levelTabStops, legalNumbering, firstLineIndentTwips, legacySpacing) {
-                ParagraphJustification = paragraphJustification, MarkerUnderline = markerUnderline, MarkerStrike = markerStrike
+                ParagraphJustification = paragraphJustification, MarkerUnderline = markerUnderline, MarkerStrike = markerStrike,
+                MarkerCaps = markerCaps, MarkerSmallCaps = markerSmallCaps
             };
         }
 
@@ -538,7 +544,9 @@ namespace OfficeIMO.Word {
                 ParagraphJustification = paragraphProperties.Child(W, "jc").WVal(),
                 MarkerThemeFont = FirstNonWhiteSpace(fonts.WAttr(fontSlot + "Theme")),
                 MarkerUnderline = markerProperties.Child(W, "u").WVal(),
-                MarkerStrike = markerProperties.Child(W, "strike").OnOff()
+                MarkerStrike = markerProperties.Child(W, "strike").OnOff(),
+                MarkerCaps = markerProperties.Child(W, "caps").OnOff(),
+                MarkerSmallCaps = markerProperties.Child(W, "smallCaps").OnOff()
             };
         }
 
@@ -664,6 +672,8 @@ namespace OfficeIMO.Word {
             internal string? MarkerThemeFont { get; init; }
             internal string? MarkerUnderline { get; init; }
             internal bool? MarkerStrike { get; init; }
+            internal bool? MarkerCaps { get; init; }
+            internal bool? MarkerSmallCaps { get; init; }
         }
 
         private static string? ResolveThemeFont(WordDocument document, string? theme) {

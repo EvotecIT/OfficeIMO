@@ -136,6 +136,19 @@ public static partial class PdfPowerPointConverterExtensions {
         return line.NextLine == PdfCore.PdfLineJoin.Space && room > width + line.FontSize * 0.35D;
     }
 
+    /// <summary>Whether the lines of a cell stand in its middle, with more room at both sides than a cell keeps free anyway.</summary>
+    private static bool StandsInMiddle(PdfCore.PdfLogicalPage page, PdfCore.PdfLogicalTextBlock[] lines, EditablePagePlacement placement, double start, double width) {
+        if (lines.Length == 0) return false;
+        double widest = 0D, size = lines[0].FontSize * placement.Scale;
+        foreach (PdfCore.PdfLogicalTextBlock line in lines) {
+            PdfCore.PdfVisualBounds visual = page.TransformBoundsToVisual(line.XStart, line.BaselineY, line.XEnd, line.BaselineY + 1D);
+            double left = placement.MapX(visual.Left) - start, right = start + width - placement.MapX(visual.Right);
+            if (Math.Abs(left - right) > Math.Max(2D, size * 0.3D)) return false;
+            widest = Math.Max(widest, Math.Min(left, right));
+        }
+        return widest > size + EditableCellHorizontalPaddingPoints;
+    }
+
     /// <summary>
     /// Gives the cells the lines, links and mixed styles of the page. The reader joins the lines of a cell to one text
     /// with one style, although an address or a list of dates has a line for each entry.
@@ -145,6 +158,7 @@ public static partial class PdfPowerPointConverterExtensions {
         PdfCore.PdfLogicalPage page,
         PdfCore.PdfLogicalTable table,
         IReadOnlyList<PdfCore.PdfLogicalTextBlock> lines,
+        EditablePagePlacement placement,
         double scale,
         SlideLinks links,
         CancellationToken cancellationToken) {
@@ -153,13 +167,20 @@ public static partial class PdfPowerPointConverterExtensions {
         PdfCore.PdfLogicalTextBlock[] pieces = lines.SelectMany(line => page.SplitAtWideGaps(line, 1D)).ToArray();
         for (int column = 0; column < target.ColumnCount; column++) {
             double right = pieces.Where(piece => FindTableColumn(table, piece) == column).Select(static piece => piece.XEnd).DefaultIfEmpty(0D).Max();
+            PdfCore.PdfLogicalTextBlock[][] cells = Enumerable.Range(0, target.RowCount).Select(row => FindCellLines(table, layout, pieces, row, column)).ToArray();
+            double start = target.Left.ToPoints() + Enumerable.Range(0, column).Sum(index => target.GetColumnWidth(index).ToPoints()), width = target.GetColumnWidth(column).ToPoints();
+            bool[] centred = cells.Select((cell, row) => target.GetCell(row, column).ColumnSpan <= 1 && StandsInMiddle(page, cell, placement, start, width)).ToArray();
+            bool allCentred = cells.Zip(centred, static (cell, middle) => cell.Length == 0 || middle).All(static middle => middle);
             for (int row = 0; row < target.RowCount; row++) {
                 cancellationToken.ThrowIfCancellationRequested();
-                PdfCore.PdfLogicalTextBlock[] source = FindCellLines(table, layout, pieces, row, column);
+                PdfCore.PdfLogicalTextBlock[] source = cells[row];
                 PptCore.PowerPointTableCell cell = target.GetCell(row, column);
                 if (source.Length == 0 || NormalizeCellText(string.Concat(source.Select(static line => line.Text))) != NormalizeCellText(cell.Text)) continue;
+                // Figures stand at the right unless the page centres the whole column.
+                if (centred[row] && (cell.HorizontalAlignment == null || allCentred)) cell.HorizontalAlignment = OfficeAlignment.Center;
+                double free = (width - cell.PaddingLeft.GetValueOrDefault().ToPoints() - cell.PaddingRight.GetValueOrDefault().ToPoints()) / placement.Scale;
                 var breaks = new HashSet<PdfCore.PdfLogicalTextBlock>(Enumerable.Range(1, source.Length - 1)
-                    .Where(index => EndsEarly(source[index - 1], source[index], right)).Select(index => source[index - 1]));
+                    .Where(index => EndsEarly(source[index - 1], source[index], centred[row] ? Math.Min(source[index - 1].XStart, source[index].XStart) + free : right)).Select(index => source[index - 1]));
                 List<PdfCore.PdfLogicalInlineSegment> segments = PdfCore.PdfLogicalInlineText.Segment(source, page.Links, keepsApart: links.DrawnLinesDiffer, getRuns: links.GetRuns);
                 if (breaks.Count == 0 && segments.Count == 1 && segments[0].Link == null && !links.IsDecorated(segments[0].Run)) continue;
                 OfficeAlignment? alignment = cell.HorizontalAlignment;

@@ -49,6 +49,14 @@ internal static class HtmlLegacyAttributes {
         return true;
     }
 
+    /// <summary>Whether a length or percentage such as width="0", "0px" or "0.0%" is zero, which then means no value.</summary>
+    internal static bool IsZero(string value) {
+        string text = value.Trim();
+        int length = 0;
+        while (length < text.Length && text[length] is ('0' or '.')) length++;
+        return text.IndexOf('0', 0, length) >= 0 && (length == text.Length || text[length] is (< '0' or > '9'));
+    }
+
     /// <summary>Maps a font size attribute, absolute or relative to 3, to its CSS keyword.</summary>
     internal static string? FontSizeKeyword(string? value) {
         if (value == null) return null;

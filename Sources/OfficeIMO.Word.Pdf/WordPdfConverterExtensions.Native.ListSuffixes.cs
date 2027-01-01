@@ -34,7 +34,7 @@ namespace OfficeIMO.Word.Pdf {
                 return width;
             NativeResolvedTextStyle textStyle = ResolveNativeListMarkerTextStyle(paragraph, default, nativeDefaults, nativeFontMap);
             PdfCore.PdfTextRun markerRun = CreateNativeListMarkerTextRun(marker, paragraph, textStyle, nativeFontMap, includeSuffix: false);
-            double markerWidth = nativeFontMap.MeasureText(markerRun)
+            double markerWidth = MeasureNativeListMarker(markerRun, paragraph, textStyle, nativeFontMap)
                 ?? EstimateNativeListMarkerWidth(marker, (markerRun.FontSize?.ToPoints()) ?? nativeDefaults.FontSize,
                     ResolveNativeListMarkerTextSpacing(info.Value, textStyle.ListMarkerTextSpacing));
             if (info.Value.LegacySpacing is { } legacy) return ResolveNativeLegacyMarkerWidth(legacy, markerWidth);

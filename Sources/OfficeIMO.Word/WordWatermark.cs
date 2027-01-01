@@ -101,11 +101,14 @@ namespace OfficeIMO.Word {
             set => SetStyle(TextPath, "font-size", value + "pt");
         }
 
-        /// <summary>Gets or sets fill opacity from zero to one.</summary>
+        /// <summary>Gets or sets the opacity from zero to one. A new picture watermark is washed out until this is set.</summary>
         public double? Opacity {
             get => ParseOpacity(Fill.Attribute("opacity"));
             set {
-                if (value.HasValue) SetAttribute(Fill, "opacity", OfficeRoundTripText.FormatPositional(value.Value));
+                if (!value.HasValue) return;
+                // Word ignores the fill opacity of a picture and draws only its changed colors.
+                if (ImageDataNode is { Exists: true } picture) SetPictureOpacity(picture, Math.Max(0D, Math.Min(1D, value.Value)));
+                SetAttribute(Fill, "opacity", OfficeRoundTripText.FormatPositional(value.Value));
             }
         }
 
@@ -338,6 +341,15 @@ namespace OfficeIMO.Word {
             _block = _document.TrackRetainedNode(block);
         }
 
+        // Word turns a channel c into gain * (c - 0.5 + black) + 0.5 + black. These values make that the color over white paper:
+        // opacity * c + 1 - opacity.
+        private static void SetPictureOpacity(OfficeXmlNode picture, double opacity) {
+            picture.SetAttribute("gain", FixedPoint(opacity));
+            picture.SetAttribute("blacklevel", FixedPoint(.5D * (1D - opacity) / (1D + opacity)));
+
+            static string FixedPoint(double value) => ((int)Math.Round(value * 65536D)).ToString(CultureInfo.InvariantCulture) + "f";
+        }
+
         private void SetImage(WordImageLocation image) {
             OfficeXmlNode shape = Shape;
             if (shape.IsNone) return;
@@ -371,6 +383,9 @@ namespace OfficeIMO.Word {
                 CopyLook(Shape, copy.Shape);
                 CopyLook(Fill, copy.Fill);
                 CopyLook(TextPath, copy.TextPath);
+                // Its picture has a relationship of its own in each header.
+                foreach (string name in new[] { "gain", "blacklevel" })
+                    if (ImageDataNode.Attribute(name) is { } value && copy.ImageDataNode.Exists) copy.ImageDataNode.SetAttribute(name, value);
             }
             _document._ownedModel?.MarkChanged();
         }

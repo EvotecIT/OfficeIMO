@@ -1,13 +1,16 @@
+using System.Globalization;
+
 namespace OfficeIMO.Html;
 
 internal sealed partial class HtmlRenderStyleResolver {
     private void CaptureIntrinsicSizes(
         IElement element, HtmlComputedStyle computed, HtmlRenderBoxStyle style, HtmlRenderBoxStyle? parent,
         bool pseudoElement, double reference, double fontSize) {
-        if (pseudoElement || element.LocalName is "html" or "math" or "ruby"
+        if (!pseudoElement && (element.LocalName is "html" or "math" or "ruby")
             || style.ColumnWidth.HasValue) return;
         bool verticalParent = parent != null && HtmlRenderLayoutEngine.IsVerticalWritingMode(parent.WritingMode);
         if (!verticalParent) CaptureIntrinsicWidths(computed, style, reference, fontSize);
+        if (pseudoElement) return;
         // Lines of vertical text run along the height, which then depends on the text and not on its layout.
         if (verticalParent || HtmlRenderLayoutEngine.IsVerticalWritingMode(style.WritingMode)) return;
         style.IntrinsicHeight = IsIntrinsicSize(computed.GetValue("height"));
@@ -38,6 +41,24 @@ internal sealed partial class HtmlRenderStyleResolver {
         _activeCharacterAdvance = previousAdvance;
         return style;
     }
+
+    /// <summary>
+    /// A stretched box fills its containing block with its margins, so the keyword is a percentage less these margins,
+    /// and less the padding and borders of a content box. Like a percentage it is automatic while that block has no size.
+    /// The insets of a positioned box also reduce the space it fills.
+    /// </summary>
+    private static string ResolveStretchSize(string value, HtmlRenderBoxStyle style, bool vertical, double insets = 0D) {
+        if (!IsStretchSize(value)) return value;
+        if (style.Display.StartsWith("table-", StringComparison.Ordinal)) return "auto";
+        double outside = insets + (vertical ? style.MarginTop + style.MarginBottom : style.MarginLeft + style.MarginRight);
+        if (!style.BorderBox) outside += vertical ? style.VerticalInsets : style.HorizontalInsets;
+        return "calc(100% - " + outside.ToString("0.######", CultureInfo.InvariantCulture) + "px)";
+    }
+
+    internal static bool IsStretchSize(string value) =>
+        (value.IndexOf("stretch", StringComparison.OrdinalIgnoreCase) >= 0
+            || value.IndexOf("fill-available", StringComparison.OrdinalIgnoreCase) >= 0)
+        && NormalizeIntrinsicSize(value) is ("stretch" or "-webkit-fill-available");
 
     private static bool IsIntrinsicSize(string value) {
         string normalized = NormalizeIntrinsicSize(value);

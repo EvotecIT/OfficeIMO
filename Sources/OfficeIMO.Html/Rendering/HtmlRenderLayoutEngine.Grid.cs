@@ -97,7 +97,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double columnGap = columnCount > 1
             ? usesColumnSubgrid && !style.ColumnGapWasSpecified ? _activeSubgridColumnGap : style.ColumnGap
             : 0D;
-        List<double> columnSizes = ResolveGridTrackSizes(columnTracks, items, contentWidth, columnGap, columnLineNames, rowLineNames, depth);
+        List<double> columnSizes = ResolveGridTrackSizes(columnTracks, items, contentWidth, columnGap, columnLineNames, rowLineNames, IsRightToLeft(style), depth);
         GridAxisLayout columns = ResolveGridAxisLayout(columnTracks, columnSizes, contentWidth, columnGap, style.JustifyContent, source, "justify-content");
 
         foreach (GridItem item in items) {
@@ -159,6 +159,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ApplyFinalGridItemSize(item, style, cellWidth, cellHeight, stretches: !isNaturalSubgrid);
             item.Block = LayoutGridItem(item, Math.Max(1D, cellWidth), style, depth + 1, columns, columnLineNames, rows, rowLineNames);
             item.OffsetX = ResolveGridHorizontalOffset(item, style, cellWidth);
+            // The first column of a right-to-left grid is at the right edge.
+            if (IsRightToLeft(style)) item.OffsetX += contentWidth - 2D * columns.Positions[item.Column] - cellWidth;
         }
         ResolveGridVerticalOffsets(items, style, rows);
 
@@ -360,12 +362,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var sizes = inheritedSizes.Select(size => Math.Max(0D, size)).ToList();
         if (sizes.Count == 0) return sizes;
 
+        double start = style.BorderLeftWidth + style.PaddingLeft, end = style.BorderRightWidth + style.PaddingRight;
+        if (IsRightToLeft(style)) (start, end) = (end, start);
         if (sizes.Count == 1) {
-            sizes[0] -= style.BorderLeftWidth + style.PaddingLeft + style.BorderRightWidth + style.PaddingRight;
+            sizes[0] -= start + end;
         } else {
             double halfGapDifference = (parentGap - subgridGap) / 2D;
-            sizes[0] += halfGapDifference - style.BorderLeftWidth - style.PaddingLeft;
-            sizes[sizes.Count - 1] += halfGapDifference - style.BorderRightWidth - style.PaddingRight;
+            sizes[0] += halfGapDifference - start;
+            sizes[sizes.Count - 1] += halfGapDifference - end;
             for (int index = 1; index < sizes.Count - 1; index++) sizes[index] += halfGapDifference * 2D;
         }
         for (int index = 0; index < sizes.Count; index++) sizes[index] = Math.Max(0D, sizes[index]);
@@ -453,10 +457,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double previousRowGap = _activeSubgridRowGap;
         try {
             _activeSubgridOwner = item.Item.Element;
-            _activeSubgridColumnSizes = SliceGridTracks(columns.Sizes, item.Column, item.ColumnSpan);
-            _activeSubgridColumnLineNames = columnLineNames
-                .Where(pair => pair.Value >= item.Column && pair.Value <= item.Column + item.ColumnSpan)
-                .ToDictionary(pair => pair.Key, pair => pair.Value - item.Column, StringComparer.Ordinal);
+            double[] inheritedColumns = SliceGridTracks(columns.Sizes, item.Column, item.ColumnSpan);
+            bool opposite = IsRightToLeft(item.Item.Style) != IsRightToLeft(parentStyle);
+            if (opposite) Array.Reverse(inheritedColumns);
+            _activeSubgridColumnSizes = inheritedColumns;
+            _activeSubgridColumnLineNames = InheritSubgridColumnNames(columnLineNames, item, opposite);
             _activeSubgridColumnGap = columns.Between;
             _activeSubgridRowSizes = rows == null ? null : ExtendSubgridRows(item.Item.Element, SliceGridTracks(rows.Sizes, item.Row, item.RowSpan));
             _activeSubgridRowLineNames = rowLineNames == null
@@ -482,6 +487,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
             _activeSubgridRowGap = previousRowGap;
         }
     }
+
+    /// <summary>The column lines of a grid as its subgrid counts them, which is from the other side in the opposite direction.</summary>
+    private static Dictionary<string, int> InheritSubgridColumnNames(IReadOnlyDictionary<string, int> names, GridItem item, bool opposite) =>
+        names.Where(pair => pair.Value >= item.Column && pair.Value <= item.Column + item.ColumnSpan)
+            .ToDictionary(pair => pair.Key, pair => opposite ? item.Column + item.ColumnSpan - pair.Value : pair.Value - item.Column, StringComparer.Ordinal);
 
     private double? ResolveGridDeclaredContentHeight(HtmlRenderBoxStyle style) {
         if (!style.ExplicitHeight.HasValue) return null;
@@ -594,7 +604,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (style.MarginLeftAuto && style.MarginRightAuto) return remaining / 2D;
             return style.MarginLeftAuto ? remaining : 0D;
         }
-        return ResolveGridAlignmentOffset(ResolveGridAlignment(style.JustifySelf, containerStyle.JustifyItems), remaining, item.Item.Source, "justify-self");
+        double offset = ResolveGridAlignmentOffset(ResolveGridAlignment(style.JustifySelf, containerStyle.JustifyItems), remaining, item.Item.Source, "justify-self");
+        return IsRightToLeft(containerStyle) ? cellWidth - outerWidth - offset : offset;
     }
 
     private double ResolveGridVerticalOffset(GridItem item, HtmlRenderBoxStyle containerStyle, double cellHeight) {

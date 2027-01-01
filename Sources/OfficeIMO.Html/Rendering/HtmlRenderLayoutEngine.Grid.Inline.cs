@@ -77,7 +77,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         CollapseEmptyAutoFitColumns(style, items, tracks, ref columnCount);
         EnsureGridTrackCount(tracks, columnCount, style.GridAutoColumns, availableBoxWidth, percentageReferenceIsDefinite: false, style, source, "grid-auto-columns");
         _measuresGridColumns = false;
-        List<GridIntrinsicContribution> contributions = CollectGridIntrinsicContributions(items, availableBoxWidth, style.ColumnGap, columnLineNames, rowLineNames, depth);
+        List<GridIntrinsicContribution> contributions = CollectGridIntrinsicContributions(items, availableBoxWidth, style.ColumnGap, columnLineNames, rowLineNames, IsRightToLeft(style), depth);
         var measured = new Dictionary<FlexItem, (double Minimum, double Maximum)>();
         List<double> maximumSizes = ResolveGridIntrinsicTrackBases(tracks, contributions, availableBoxWidth, style.ColumnGap,
             includeFractionTracks: true, depth: depth, autoTracksUseMaxContent: true, measurements: measured, fractionsTakeSpanningItems: true);

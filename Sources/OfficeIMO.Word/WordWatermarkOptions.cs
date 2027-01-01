@@ -30,7 +30,7 @@ namespace OfficeIMO.Word {
         /// <summary>Gets or sets the clockwise rotation in degrees.</summary>
         public double? Rotation { get; set; }
 
-        /// <summary>Gets or sets the fill opacity from 0 to 1.</summary>
+        /// <summary>Gets or sets the opacity from 0 to 1. Without it a text watermark is half transparent and a picture is washed out.</summary>
         public double? Opacity { get; set; }
 
         /// <summary>Gets or sets the text fill colour.</summary>

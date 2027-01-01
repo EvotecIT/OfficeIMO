@@ -156,7 +156,8 @@ namespace OfficeIMO.Word.Pdf {
             background ??= shading;
             // A painted run highlight or shading is the nearest backdrop for automatic text. A list marker
             // inherits the color but not the run background, so it resolves against the paragraph backdrop.
-            global::OfficeIMO.OfficeColor? paragraphAutomaticColor = color.HasValue ? null : ResolveNativeAutomaticTextColor(paragraph);
+            global::OfficeIMO.OfficeColor? paragraphAutomaticColor = color.HasValue ? null
+                : ResolveNativeAutomaticTextColor(paragraph, declared: colorDeclared || GetHeadingLevel(styleSource) > 0);
             global::OfficeIMO.OfficeColor? markerColor = color ?? paragraphAutomaticColor;
             color ??= backdrop.HasValue ? ResolveNativeAutomaticTextColor(backdrop.Value) : paragraphAutomaticColor;
             // A run that declares the automatic color is drawn black, not in the paragraph's style color, which

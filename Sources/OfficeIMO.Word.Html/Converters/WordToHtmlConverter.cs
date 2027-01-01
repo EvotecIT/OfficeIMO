@@ -2272,16 +2272,18 @@ namespace OfficeIMO.Word.Html {
                 SetOutputAttribute(number, "class", HtmlWordRoundTripMarkers.HeadingNumberClass, "Heading:number");
                 // Word follows the number with a tab or a space unless its level says nothing.
                 string suffix = resolved.Info.LevelSuffix == WordListLevelSuffix.Nothing ? string.Empty : " ";
-                SetOutputText(htmlDoc, number, resolved.Marker + suffix, "Heading:number");
+                WordCapsStyle caps = ResolveListMarkerCaps(para, resolved.Info);
+                AddStyle(number, HeadingNumberCapsCss(para, caps));
+                SetOutputText(htmlDoc, number, (caps == WordCapsStyle.Caps ? resolved.Marker.ToUpperInvariant() : resolved.Marker) + suffix, "Heading:number");
                 heading.AppendChild(number);
             }
 
-            string? GetListStyle(WordDocumentTraversal.ListInfo info, string marker) {
+            string? GetListStyle(WordDocumentTraversal.ListInfo info, string marker, WordCapsStyle caps) {
                 // A string marker has no gap of its own; two no-break spaces keep it off the text unless its level says nothing.
                 string gap = info.LevelSuffix == WordListLevelSuffix.Nothing ? string.Empty : "\\a0\\a0 ";
                 if (!info.MarkerVisible) return "none";
                 var format = info.NumberFormat;
-                if (format == WordNumberFormat.None) return QuoteCssListMarker(marker, gap);
+                if (format == WordNumberFormat.None) return QuoteCssListMarker(caps == WordCapsStyle.None ? marker : marker.ToUpperInvariant(), gap);
                 if (format == WordNumberFormat.Bullet) {
                     return marker switch {
                         "o" or "◦" => "circle",
@@ -2295,7 +2297,7 @@ namespace OfficeIMO.Word.Html {
                         _ => QuoteCssListMarker(marker, gap),
                     };
                 }
-                if (format != null && formatMap.TryGetValue(format.Value.ToOpenXmlToken(), out var map)) {
+                if (format != null && formatMap.TryGetValue(CapitalListFormat(format.Value.ToOpenXmlToken(), caps), out var map)) {
                     return map.Css;
                 }
                 return null;
@@ -2313,7 +2315,7 @@ namespace OfficeIMO.Word.Html {
                 return $"'{escaped}{gap}'";
             }
 
-            string? GetListType(WordDocumentTraversal.ListInfo info, string marker) {
+            string? GetListType(WordDocumentTraversal.ListInfo info, string marker, WordCapsStyle caps) {
                 if (!info.MarkerVisible) return null;
                 var format = info.NumberFormat;
                 if (format == WordNumberFormat.Bullet) {
@@ -2325,13 +2327,14 @@ namespace OfficeIMO.Word.Html {
                         _ => null,
                     };
                 }
-                if (format != null && formatMap.TryGetValue(format.Value.ToOpenXmlToken(), out var map)) {
+                if (format != null && formatMap.TryGetValue(CapitalListFormat(format.Value.ToOpenXmlToken(), caps), out var map)) {
                     return map.Type;
                 }
                 return null;
             }
 
             var listIndices = WordDocumentTraversal.BuildListIndices(document);
+            var listCaps = new Dictionary<IElement, bool>();
 
             void ClearListStacks(Stack<IElement> lists, Stack<IElement> items, Stack<int> numberIds) {
                 lists.Clear();
@@ -2378,6 +2381,7 @@ namespace OfficeIMO.Word.Html {
                 }
 
                 HtmlPictureBullets.SizedPicture? pictureBullet = pictureBullets.Find(paragraph, listInfo);
+                WordCapsStyle caps = ResolveListMarkerCaps(paragraph, listInfo);
                 while (lists.Count < desiredListDepth) {
                     var listEl = CreateOutputElement(htmlDoc, listTag);
                     if (ordered) {
@@ -2387,11 +2391,12 @@ namespace OfficeIMO.Word.Html {
                             SetOutputAttribute(listEl, "start", listInfo.Start.ToString(CultureInfo.InvariantCulture), "List:start");
                         }
                     }
-                    var typeAttr = GetListType(listInfo, marker);
+                    var typeAttr = GetListType(listInfo, marker, caps);
                     if (!string.IsNullOrEmpty(typeAttr)) {
                         SetOutputAttribute(listEl, "type", typeAttr!, "List:type");
                     }
-                    var listStyle = GetListStyle(listInfo, marker);
+                    var listStyle = GetListStyle(listInfo, marker, caps);
+                    listCaps[listEl] = caps != WordCapsStyle.None;
                     if ((options.IncludeListStyles || !listInfo.MarkerVisible) && !string.IsNullOrEmpty(listStyle)) {
                         SetOutputAttribute(listEl, "style", $"list-style-type:{listStyle}", "List:style");
                     }
@@ -2416,6 +2421,14 @@ namespace OfficeIMO.Word.Html {
                     SetOutputAttribute(htmlDoc, li, "style", AutoHyphensCss, "List:hyphenation");
                 } else {
                     ApplyManualHyphens(htmlDoc, li, paragraph);
+                }
+                // An item whose paragraph mark has other capitals than its list's first item.
+                if (listCaps[lists.Peek()] != (caps != WordCapsStyle.None)) {
+                    if (options.IncludeListStyles || options.IncludeListDefinitions) {
+                        if (GetListStyle(listInfo, marker, caps) is { } itemStyle) AddStyle(li, new List<string> { "list-style-type:" + itemStyle });
+                    } else if (GetListType(listInfo, marker, caps) is { } itemType) {
+                        SetOutputAttribute(li, "type", itemType, "List:type");
+                    }
                 }
                 pictureBullets.ApplyToItem(li, lists.Peek(), pictureBullet, ref embeddedImageBytes);
                 lists.Peek().AppendChild(li);

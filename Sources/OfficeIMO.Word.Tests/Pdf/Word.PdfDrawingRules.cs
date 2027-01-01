@@ -160,6 +160,25 @@ public partial class Word {
         Assert.All(expected.Zip(drawn, (word, own) => Math.Abs(word - own)), difference => Assert.InRange(difference, 0, 3));
     }
 
+    // Word ignores the opacity of a picture watermark's fill, .5 by default, and draws its gain and black level.
+    [Theory]
+    [InlineData(null, 205)]
+    [InlineData(.3D, 178)]
+    [InlineData(1D, 0)]
+    public void SaveAsPdf_PictureWatermarkHasTheOpacityThatWordDraws(double? opacity, int blackBecomes) {
+        using WordDocument document = WordDocument.Create();
+        document.AddParagraph();
+        var black = new OfficeRasterImage(20, 20, OfficeColor.Black);
+        document.Sections[0].AddWatermark(new WordWatermarkOptions {
+            ImageBytes = OfficeRasterImageEncoder.Encode(black, OfficeImageExportFormat.Png), Opacity = opacity, Width = OfficeLength.Points(200D), Height = OfficeLength.Points(200D)
+        });
+
+        OfficeRasterImage page = RenderDrawingRulePage(document);
+
+        Assert.InRange(page.GetPixel(page.Width / 2, page.Height / 2).R, blackBecomes - 2, blackBecomes + 2);
+        Assert.Equal(opacity ?? .5D, document.Sections[0].Watermarks.Single().Opacity);
+    }
+
     // An effect sees the gray that a translucent color makes on black, not the color and the black.
     [Theory]
     [InlineData("<a:biLevel thresh=\"50000\"/>", "<rect x=\"30\" width=\"30\" height=\"40\" fill=\"#FFFFFF\" fill-opacity=\"0.75\"/><rect width=\"30\" height=\"40\" fill=\"#FFFFFF\" fill-opacity=\"0.25\"/>", 0, 255)]

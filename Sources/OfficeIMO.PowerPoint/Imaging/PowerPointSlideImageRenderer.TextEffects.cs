@@ -40,9 +40,10 @@ internal static partial class PowerPointSlideImageRenderer {
     /// <param name="width">Width of the frame.</param>
     /// <param name="height">Height of the frame.</param>
     /// <param name="frame">Turn of the text.</param>
+    /// <param name="shapeRotation">How far the shape itself is turned, without the turn of the text inside it.</param>
     /// <param name="context">Surroundings of the shape.</param>
     private static OfficeDrawing AddTextPaint(Func<Func<OfficeRichTextRun, OfficeColor?>?, OfficeImageFrameTransform?, bool, OfficeDrawing> layOut, IReadOnlyList<OfficeRichTextRun> runs, bool hasFonts,
-        PowerPointTextBox textBox, double width, double height, OfficeImageFrameTransform frame, PowerPointShapePaintContext context) {
+        PowerPointTextBox textBox, double width, double height, OfficeImageFrameTransform frame, double shapeRotation, PowerPointShapePaintContext context) {
         List<TextPaint> paints = runs.Where(run => run.Text.Length > 0).Select(run => run.Paint).OfType<TextPaint>().GroupBy(paint => paint.Key).Select(group => group.First()).ToList();
         if (paints.Count > 0 && !hasFonts) {
             AddUnsupportedShapeDiagnostic(context.Diagnostics, textBox, "Rendered PowerPoint text without the outlines, shadows or glows of its letters, because a font of the text is not available.",
@@ -73,7 +74,7 @@ internal static partial class PowerPointSlideImageRenderer {
             } else {
                 body = new OfficeDrawing(width, height).AddDrawingForClippedRendering(letters, 0D, 0D, frame);
             }
-            AddDrawingEffects(letters == null ? below : above, body, null, paint.Effects, paint.Placeholder, textBox, width, height, frame.RotationDegrees, context,
+            AddDrawingEffects(letters == null ? below : above, body, null, paint.Effects, paint.Placeholder, textBox, width, height, shapeRotation, context,
                 letters == null ? PowerPointDrawnPart.EffectsBelow : PowerPointDrawnPart.All);
         }
 
@@ -84,10 +85,7 @@ internal static partial class PowerPointSlideImageRenderer {
 
     /// <summary>A run in another color, or one that takes its place without showing anything.</summary>
     private static OfficeRichTextRun WithTextColor(OfficeRichTextRun run, OfficeColor? color, bool keepsHighlight) =>
-        new(run.FontSizePoints, run.Text, color ?? OfficeColor.Transparent, run.Bold, run.Italic, run.Underline, run.FontFamily, run.Strikethrough,
-            keepsHighlight ? run.BackgroundColor : null, run.UnderlineStyle, run.StrikethroughStyle, run.Baseline, run.ParagraphIndent) {
-            AutomaticPairKerningThreshold = run.AutomaticPairKerningThreshold, LanguageId = run.LanguageId, LinkUri = run.LinkUri, LinkDestinationName = run.LinkDestinationName, DecorationColor = run.DecorationColor
-        };
+        CopyRun(run, run.Text, run.FontSizePoints, color ?? OfficeColor.Transparent, keepsHighlight);
 
     /// <summary>Draws letters as shapes with their color and line. Returns null when a font has no outlines or nothing would show.</summary>
     private static OfficeDrawing? CreateLetterOutlines(OfficeDrawing letters, TextPaint paint, PowerPointTextBox textBox, double width, double height, PowerPointShapePaintContext context) {
