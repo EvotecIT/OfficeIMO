@@ -37,7 +37,9 @@ public partial class Excel {
         // Between A and B only the third row has a line. Between B and C the text and the merge leave that of the second row.
         Assert.Equal(new[] { 1, 1 }, lines.Where(line => line.Width < 1D).OrderBy(line => line.X).Select(line => (int)Math.Round(line.Height / 14.52D)).ToArray());
         // The fill in A2 hides the lines above and below it.
-        Assert.All(lines.Where(line => line.Width >= 1D), line => Assert.Equal(103.2D, line.Width, 0));
+        var horizontal = lines.Where(line => line.Width >= 1D).ToList();
+        Assert.Equal(2, horizontal.Count);
+        Assert.All(horizontal, line => Assert.Equal(103.2D, line.Width, 0));
     }
 
     [Fact]
@@ -82,6 +84,22 @@ public partial class Excel {
         Assert.Contains("A", pages[0]);
         Assert.All(pages.Skip(1), words => Assert.DoesNotContain("A", words));
         Assert.All(pages, words => Assert.Contains("F", words));
+    }
+
+    [Fact]
+    public void BlankCellsNeverMakeARangeTooLargeToRead() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Cell(2, 1).Value("First");
+        sheet.Cell(41, 8).Value("Last");
+        sheet.PageSetup.PrintHeadings = true;
+
+        // A2:H41 has 320 cells, eight times the limit, which is the most that a range can span.
+        byte[] bytes = document.ToPdf(new ExcelPdfExportOptions { IncludeSheetHeadings = false, MaxMaterializedWorksheetCells = 40 }).ToBytes();
+
+        string[] words = Page(bytes).GetWords().Select(word => word.Text).ToArray();
+        Assert.Contains("2", words);
+        Assert.DoesNotContain("1", words);
     }
 
     [Fact]

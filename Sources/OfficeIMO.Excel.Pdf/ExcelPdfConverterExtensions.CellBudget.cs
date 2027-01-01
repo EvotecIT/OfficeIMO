@@ -40,8 +40,8 @@ namespace OfficeIMO.Excel.Pdf {
             /// </summary>
             internal string StartAtFirstCell(string range) {
                 if (!ExcelA1.TryParseRange(range, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) return range;
-                long blank = (long)lastRow * lastColumn - (long)(lastRow - firstRow + 1) * (lastColumn - firstColumn + 1);
-                if (blank > _options.MaxMaterializedWorksheetCells - _blankPositions) return range;
+                long positions = (long)lastRow * lastColumn, blank = positions - (long)(lastRow - firstRow + 1) * (lastColumn - firstColumn + 1);
+                if (positions > _options.MaxWorksheetPositions || blank > _options.MaxMaterializedWorksheetCells - _blankPositions) return range;
                 _blankPositions += blank;
                 return ToA1Range(1, 1, lastRow, lastColumn);
             }
