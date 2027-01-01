@@ -83,6 +83,18 @@ public sealed class WordPdfMissingFontSelectionTests {
         Assert.All(pdf.GetPage(1).Letters, letter => Assert.Contains(expected.Replace(" ", ""), letter.FontName!.Replace(" ", ""), StringComparison.Ordinal));
     }
 
+    // The same holds for the font of the document defaults, which text without a font of its own and empty lines have.
+    [Fact]
+    public void MissingDefaultFontIsDrawnLikeAnyMissingFont() {
+        if (!PdfEmbeddedFontFamily.TryFromSystem("Cambria", out _)) return;
+        using WordDocument document = WordDocument.Create();
+        WordPartXml.EditStyles(document, styles => styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!.RunFonts = new W.RunFonts { Ascii = "Inter", HighAnsi = "Inter" });
+        document.AddParagraph("Sample");
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        Assert.All(pdf.GetPage(1).Letters, letter => Assert.Contains("Cambria", letter.FontName!, StringComparison.Ordinal));
+    }
+
     // Word leaves the Courier and Times that macOS installs aside.
     [Theory]
     [InlineData("Courier", "Courier New", false)]
