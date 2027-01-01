@@ -642,7 +642,7 @@ namespace OfficeIMO.PowerPoint {
             var axisText = ReadText(() => OfficeOpenXmlChartTextReader.ReadUniformNativeText(
                 chart, logicalAxes.Where(axis => axis != ownText), OwnerColorScheme, allowMultiline: true), "axis label");
             var axisTitleText = ReadText(() => OfficeOpenXmlChartTextReader.ReadUniformNativeText(chart,
-                logicalAxes.Select(axis => axis.Child(CNs, "title")).Where(title => title.Exists),
+                logicalAxes.Concat(plotArea.Children(CNs, "serAx").ToList().Where(axis => !IsHiddenAxis(axis))).Select(axis => axis.Child(CNs, "title")).Where(title => title.Exists),
                 OwnerColorScheme, allowMultiline: true), "axis title");
             var layout = new OfficeChartLayout() {
                 LegendFontSize = OfficeChartValues.Points(legendText.Size) ?? OfficeLength.Points(OfficeOpenXmlChartAutomaticFrame.TextSize),

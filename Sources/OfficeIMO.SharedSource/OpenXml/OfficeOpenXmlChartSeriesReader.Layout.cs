@@ -2,6 +2,7 @@ using static OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartTextReader;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
+using static OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartThreeD;
 
 namespace OfficeIMO.OpenXml.Internal {
     internal static partial class OfficeOpenXmlChartSeriesReader {
@@ -22,7 +23,7 @@ namespace OfficeIMO.OpenXml.Internal {
             var legendText = ReadTextOrApproximate(() => ReadNativeText(chart, chart.Child(NsC, "legend"), scheme), "legend");
             var axisText = ReadTextOrApproximate(() => ReadUniformNativeText(chart, LabelAxes(chart), scheme), "axis label");
             var axisTitleText = ReadTextOrApproximate(() => ReadUniformNativeText(chart,
-                TextAxes(chart).Select(axis => axis.Child(NsC, "title")).Where(title => !title.IsNone), scheme), "axis title");
+                AxisTitles(chart), scheme, AllowsTitleLines(chart)), "axis title");
             var legend = chart.Child(NsC, "legend");
             string? position = legend.ChildVal(NsC, "legendPos");
             var sharedPosition = position == "l" ? OfficeChartLegendPosition.Left :
@@ -91,8 +92,8 @@ namespace OfficeIMO.OpenXml.Internal {
                 LegendPosition = sharedPosition,
                 DataLabelFontSize = OfficeChartValues.Points(defaultText.Size) ?? OfficeLength.Points(OfficeOpenXmlChartAutomaticFrame.TextSize),
                 DataLabelFontFamily = defaultText.Family,
-                CategoryAxisTitle = ReadLayoutTitle(categoryAxis),
-                ValueAxisTitle = ReadLayoutTitle(valueAxis),
+                CategoryAxisTitle = ReadAxisTitle(categoryAxis),
+                ValueAxisTitle = ReadAxisTitle(valueAxis),
                 HorizontalAxisNumberFormat = horizontal.IsChart("valAx") ? OfficeOpenXmlChartSecondaryAxis.ReadDrawableNumberFormat(horizontal, cells: source?.VisibleFormats) : null,
                 VerticalAxisNumberFormat = vertical.IsChart("valAx") ? OfficeOpenXmlChartSecondaryAxis.ReadDrawableNumberFormat(vertical, cells: source?.VisibleFormats) : null,
                 FillRadarSeries = plot.Child(NsC, "radarChart").ChildVal(NsC, "radarStyle") == "filled",
@@ -160,13 +161,6 @@ namespace OfficeIMO.OpenXml.Internal {
             }
         }
 
-        private static string? ReadLayoutTitle(OfficeXmlNode axis) {
-            var text = axis.Child(NsC, "title").Child(NsC, "tx");
-            OfficeXmlNode rich = text.Child(NsC, "rich");
-            if (!rich.IsNone) return rich.InnerText;
-            OfficeXmlNode cache = text.Child(NsC, "strRef").Child(NsC, "strCache");
-            return cache.IsNone ? null : cache.InnerText;
-        }
         private static double? ReadLayoutMinimum(OfficeXmlNode axis) => axis.Child(NsC, "scaling").Child(NsC, "min").DoubleVal();
         private static double? ReadLayoutMaximum(OfficeXmlNode axis) => axis.Child(NsC, "scaling").Child(NsC, "max").DoubleVal();
         private static bool IsDeletedAxis(OfficeXmlNode axis) => axis.Child(NsC, "delete") is { IsNone: false } deleted && deleted.BoolVal() != false;
@@ -182,6 +176,10 @@ namespace OfficeIMO.OpenXml.Internal {
             OfficeXmlNode value = OfficeOpenXmlChartSecondaryAxis.ResolveOwnText(chart.Child(NsC, "plotArea"));
             return TextAxes(chart).Where(axis => axis != secondary && axis != value && !OfficeOpenXmlChartSecondaryAxis.IsDeleted(axis));
         }
+        // The titles around a 3-D chart with a series axis may have several lines.
+        private static bool AllowsTitleLines(OfficeXmlNode chart) => !chart.Child(NsC, "plotArea").Child(NsC, "serAx").IsNone;
+        private static IEnumerable<OfficeXmlNode> AxisTitles(OfficeXmlNode chart) =>
+            TextAxes(chart).Concat(chart.Child(NsC, "plotArea").Children(NsC, "serAx").ToList().Where(axis => !IsDeletedAxis(axis))).Select(axis => axis.Child(NsC, "title")).Where(title => !title.IsNone);
         private static IEnumerable<OfficeXmlNode> TextAxes(OfficeXmlNode chart) =>
             chart.Child(NsC, "plotArea").Children().ToList().Where(axis => axis.IsChart("catAx") || axis.IsChart("valAx") || axis.IsChart("dateAx"));
     }

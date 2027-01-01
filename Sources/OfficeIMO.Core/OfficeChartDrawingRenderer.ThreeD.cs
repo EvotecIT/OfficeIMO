@@ -11,9 +11,22 @@ public static partial class OfficeChartDrawingRenderer {
     private const double ThreeDLabelGap = 6D;
     private const double ThreeDTickLength = 4D;
     // Measured in PowerPoint's own output: the least distance of two values along an upright 3-D axis.
-    private const double ThreeDIntervalFontHeights = 1.6D;
+    private const double ThreeDIntervalFontHeights = 1.47D;
+
+    /// <summary>How much farther the titles of the axes stand from a 3-D chart than from a flat one.</summary>
+    private const double ThreeDTitleGap = 6.5D;
+
+    /// <summary>The room left of 3-D bars whose names stand elsewhere, which the first value and the tick marks need.</summary>
+    private const double ThreeDBarInset = 12D;
+
+    /// <summary>How far a title below the names of the series reaches into the room below the chart.</summary>
+    private const double SeriesTitleDrop = 12D;
     private static readonly OfficeChartSpacePoint SurfaceLight = new(0.33D, 0.38D, -0.48D);
     private const double ThreeDTableGap = 30D;
+    // Measured in Word's own output: the widest line of the title of a series axis as a share of the chart, that of all its lines, and its distance from the chart.
+    private const double SeriesTitleShare = 0.194D;
+    private const double SeriesTitleHeightShare = 0.8D;
+    private const double SeriesTitleGap = 8D;
     private const double RibbonEdgeWidth = 1.5D;
 
     /// <summary>The space of a 3-D chart: its size, its view and where its walls stand.</summary>
@@ -26,19 +39,25 @@ public static partial class OfficeChartDrawingRenderer {
             Height = height;
             Depth = depth;
             Rows = Math.Max(1, rows);
-            var corners = new List<OfficeChartSpacePoint>(8);
-            foreach (double x in new[] { 0D, 1D })
-                foreach (double y in new[] { 0D, height })
-                    foreach (double z in new[] { 0D, depth }) corners.Add(new OfficeChartSpacePoint(x, y, z));
-            Camera = new OfficeChartCamera(view, corners, new OfficeChartSpacePoint(0.5D, height / 2D, depth / 2D), left, top, regionWidth, regionHeight);
-            OfficeChartSpacePoint direction = Camera.Direction;
+            OfficeChartSpacePoint direction = OfficeChartCamera.GetDirection(view);
             SideWall = direction.X <= 1E-9D ? 0D : 1D;
             BackWall = direction.Z >= -1E-9D ? depth : 0D;
+            // Walls grow outwards by a share of the height, and have to fit the area as well.
+            double side = height * (horizontal ? view.FloorThickness : view.SideWallThickness), back = height * view.BackWallThickness;
+            OuterSide = SideWall > 0D ? 1D + side : -side;
+            OuterBack = BackWall > 0D ? depth + back : -back;
+            Bottom = -height * (horizontal ? view.SideWallThickness : view.FloorThickness);
+            var corners = new List<OfficeChartSpacePoint>(8);
+            foreach (double x in new[] { OpenSide, OuterSide })
+                foreach (double y in new[] { Bottom, height })
+                    foreach (double z in new[] { Front, OuterBack }) corners.Add(new OfficeChartSpacePoint(x, y, z));
+            Camera = new OfficeChartCamera(view, corners, new OfficeChartSpacePoint(0.5D, height / 2D, depth / 2D), left, top, regionWidth, regionHeight);
             // The light comes from the side of the viewer; at right angles it stays where it is.
             Light = Camera.RightAngles ? ThreeDLight : new OfficeChartSpacePoint(
                 direction.X <= 1E-9D ? ThreeDLight.X : -ThreeDLight.X, ThreeDLight.Y, direction.Z >= -1E-9D ? ThreeDLight.Z : -ThreeDLight.Z);
         }
 
+        internal ThreeDTitle? SeriesTitle { get; set; }
         internal OfficeDrawing Drawing { get; }
         internal OfficeChartThreeD View { get; }
         internal OfficeChartCamera Camera { get; }
@@ -53,6 +72,18 @@ public static partial class OfficeChartDrawingRenderer {
         internal double BackWall { get; }
         internal double OpenSide => 1D - SideWall;
         internal double Front => Depth - BackWall;
+
+        /// <summary>The outsides of thick walls and the underside of a thick floor.</summary>
+        internal double OuterSide { get; }
+        internal double OuterBack { get; }
+        internal double Bottom { get; }
+
+        /// <summary>The corner of the floor that is nearest to the viewer, below the open sides.</summary>
+        internal OfficeChartSpacePoint OpenCorner => new(OpenSide, Bottom, Front);
+
+        /// <summary>The formatting below and beside the plot. Horizontal bars turn the floor upright, as the side of their categories.</summary>
+        internal OfficeChartPointStyle? BottomLook => Horizontal ? View.SideWall : View.Floor;
+        internal OfficeChartPointStyle? SideLook => Horizontal ? View.Floor : View.SideWall;
 
         /// <summary>The point at shares of the category axis and the value axis and at a depth.</summary>
         internal OfficeChartSpacePoint At(double category, double value, double depth) =>
@@ -101,7 +132,7 @@ public static partial class OfficeChartDrawingRenderer {
             Paint(points, normal, color, style, front: false);
         }
 
-        internal void Paint(IReadOnlyList<OfficeChartSpacePoint> points, OfficeChartSpacePoint normal, OfficeColor color, OfficeChartPointStyle? style, bool front) {
+        internal void Paint(IReadOnlyList<OfficeChartSpacePoint> points, OfficeChartSpacePoint normal, OfficeColor color, OfficeChartPointStyle? style, bool front, bool surfaceLight = false) {
             OfficePoint[] projected = points.Select(Project).ToArray();
             // Patterns and gradients stay on the front; the other sides have their colour.
             if (style != null && front && style.HasDrawnFill) {
@@ -109,7 +140,7 @@ public static partial class OfficeChartDrawingRenderer {
                 return;
             }
             (OfficeColor? outline, double width) = GetThreeDOutline(style);
-            OfficeColor? fill = style?.NoFill == true ? null : Shade(style?.FillColor ?? color, normal);
+            OfficeColor? fill = style?.NoFill == true ? null : surfaceLight ? ShadeSurface(style?.FillColor ?? color, normal) : Shade(style?.FillColor ?? color, normal);
             if (fill.HasValue || outline.HasValue)
                 AddPolygonShape(Drawing, projected, fill, outline, width, strokeLineJoin: style?.OutlineJoin ?? OfficeStrokeLineJoin.Round);
         }
@@ -131,10 +162,10 @@ public static partial class OfficeChartDrawingRenderer {
     }
 
     /// <summary>The number of steps that fit the value axis as it is seen.</summary>
-    private static OfficeChartLayout WithThreeDAxisSteps(OfficeChartSnapshot snapshot, OfficeChartLayout layout, OfficeChartThreeD view, bool barChart,
+    private static OfficeChartLayout WithThreeDAxisSteps(OfficeChartSnapshot snapshot, OfficeChartStyle style, OfficeChartLayout layout, OfficeChartThreeD view, bool barChart,
         AxisCrossings crossings, double left, double top, double width, double height) {
         if (barChart || snapshot.Data.Categories.Count == 0 || snapshot.Data.Series.Count == 0) return layout;
-        ThreeDSpace space = CreateThreeDSpace(new OfficeDrawing(1D, 1D), snapshot, layout, view, left, top, width, height);
+        ThreeDSpace space = CreateThreeDSpace(new OfficeDrawing(1D, 1D), snapshot, style, layout, view, left, top, width, height);
         (double side, double at) = GetUprightAxis(space, crossings);
         double length = Distance(space.Project(new OfficeChartSpacePoint(side, 0D, at)), space.Project(new OfficeChartSpacePoint(side, space.Height, at)));
         double fontSize = WithValueAxisText(layout, horizontal: false).AxisLabelFontSize.ToPoints();
@@ -153,8 +184,44 @@ public static partial class OfficeChartDrawingRenderer {
 
     private static double GetCornerDepth(ThreeDSpace space, double side) => side == space.SideWall ? space.Front : space.BackWall;
 
+    /// <summary>The title of the axis along the depth and the middle of its text on the page.</summary>
+    private sealed record ThreeDTitle(IReadOnlyList<string> Lines, double CenterX, double CenterY, double Width, bool Upright);
+
+    /// <summary>Places a chart in the area of its plot, with the title of its series axis outside it.</summary>
+    private static ThreeDSpace CreateThreeDSpace(OfficeDrawing drawing, OfficeChartSnapshot snapshot, OfficeChartStyle style, OfficeChartLayout layout, OfficeChartThreeD view,
+        double left, double top, double width, double height) {
+        ThreeDSpace space = CreateUntitledThreeDSpace(drawing, snapshot, layout, view, left, top, width, height);
+        if (!view.SeriesAlongDepth || view.SeriesAxis?.Title is not { } title) return space;
+        OfficeChartLayout text = WithAxisTitleText(layout, style);
+        double lineHeight = GetAxisTitleFontSize(layout) * AxisTitleLineHeight;
+        string[] plain = GetAxisTitleLines(title);
+        // Beside the chart the title breaks into narrow lines, below it there is room for all of it.
+        bool beside = IsSteep(space.Project(space.OpenCorner), space.Project(space.OpenCorner with { Z = space.OuterBack })), upright = beside && view.SeriesAxis.TitleUpright;
+        IReadOnlyList<string> lines = beside && !upright ? plain.SelectMany(line => WrapLabel(line, snapshot.Width.ToPoints() * SeriesTitleShare, null, item => MeasureAxisLabelWidth(item, text))).ToArray() : plain;
+        int most = Math.Max(1, (int)(snapshot.Height.ToPoints() * SeriesTitleHeightShare / lineHeight));
+        if (beside && !upright && lines.Count > most) lines = lines.Take(most - 1).Append(lines[most - 1] + " \u2026").ToArray();
+        double across = lines.Max(line => MeasureAxisLabelWidth(line, text)), along = lines.Count * lineHeight;
+        if (upright) (across, along) = (along, across);
+        bool onLeft = space.Project(space.OpenCorner).X < space.Project(space.OpenCorner with { X = space.SideWall }).X;
+        double inset = !beside ? 0D : view.RightAngles ? -1D : 0.018D * width;
+        double room = Math.Min(beside ? width / 2D : height / 2D, (beside ? across + inset : along) + SeriesTitleGap + (view.RightAngles ? 3D : 0D));
+        space = CreateUntitledThreeDSpace(drawing, snapshot, layout, view, beside && onLeft ? left + room : left, top, beside ? width - room : width, beside ? height : height - room);
+        OfficePoint near = space.Project(space.OpenCorner), far = space.Project(space.OpenCorner with { Z = space.OuterBack });
+        space.SeriesTitle = new ThreeDTitle(lines, !beside ? (near.X + far.X) / 2D : onLeft ? left + inset + across / 2D : left + width - inset - across / 2D,
+            beside ? (near.Y + far.Y) / 2D : Math.Min(snapshot.Height.ToPoints(), top + height + SeriesTitleDrop) - along / 2D, upright ? along : across, upright);
+        return space;
+    }
+
+    private static OfficeChartLayout WithAxisTitleText(OfficeChartLayout layout, OfficeChartStyle style) => layout with {
+        AxisLabelFontSize = OfficeLength.Points(GetAxisTitleFontSize(layout)),
+        AxisTextFontFamily = new[] { layout.AxisTitleFontFamily, layout.AxisTextFontFamily }.FirstOrDefault(family => !string.IsNullOrWhiteSpace(family)) ?? style.FontFamily,
+        AxisTextFontStyle = layout.AxisTitleFontStyle ?? layout.AxisTextFontStyle
+    };
+
+    private static bool IsSteep(OfficePoint from, OfficePoint to) => Math.Abs(to.Y - from.Y) >= Math.Abs(to.X - from.X) * FlatEdgeSlope;
+
     /// <summary>Works out how high and how deep a chart is in units of its width, and places it in the area of its plot.</summary>
-    private static ThreeDSpace CreateThreeDSpace(OfficeDrawing drawing, OfficeChartSnapshot snapshot, OfficeChartLayout layout, OfficeChartThreeD view,
+    private static ThreeDSpace CreateUntitledThreeDSpace(OfficeDrawing drawing, OfficeChartSnapshot snapshot, OfficeChartLayout layout, OfficeChartThreeD view,
         double left, double top, double width, double height) {
         int categoryCount = snapshot.Data.Categories.Count, seriesCount = snapshot.Data.Series.Count;
         bool horizontal = IsBarChart(snapshot.ChartType), bars = view.Surface == null && IsBarOrColumnChart(snapshot.ChartType), behind = view.SeriesAlongDepth;
@@ -162,32 +229,38 @@ public static partial class OfficeChartDrawingRenderer {
         int intervals = GetCategoryIntervals(snapshot, layout.PlotDetails?.DateSlots == null ? layout : layout with { PlotDetails = layout.PlotDetails with { DateSlots = null } }), rows = behind ? seriesCount : 1;
         IReadOnlyList<string> seriesNames = GetSeriesAxisLabels(snapshot, view);
         double nameWidth = seriesNames.Count == 0 ? 0D : seriesNames.Max(name => MeasureAxisLabelWidth(name, layout));
-        // The names of the series stand beside the open side.
-        double nameRoom = Math.Min(width / 3D, Math.Max(0D, nameWidth - 14D));
-        if (nameRoom > 0D) {
+        // The names of the series stand beside the open side, unless its edge runs across the page and they stand below.
+        double nameRoom = Math.Min(width / 3D, Math.Max(0D, nameWidth - 10D));
+        ThreeDSpace space = Create();
+        if (nameRoom > 0D && IsSteep(space.Project(space.OpenCorner), space.Project(space.OpenCorner with { Z = space.OuterBack }))) {
             double turn = view.Rotation * Math.PI / 180D;
             if (Math.Sin(turn) * (view.RightAngles ? 1D : Math.Cos(turn)) < -1E-9D) left += nameRoom;
             width -= nameRoom;
+            space = Create();
         }
-        double aspect = height / width, gap = rows - Math.Abs(rows - intervals) % 2D;
-        double boxHeight = view.HeightPercent is double percent ? horizontal ? 100D / percent : percent / 100D
-            : behind && !horizontal ? aspect / 2D * (1D + gap / Math.Max(1, categoryCount)) : aspect;
-        // A row is as deep as a column is wide, with its share of the gap; those of lines, areas and surfaces are as deep as a category is wide.
-        double share = bars ? (1D + view.GapDepthPercent / 100D) / (GetThreeDCluster(snapshot, view) + layout.BarGapWidthPercent / 100D) : 1D;
-        double depth = (horizontal ? boxHeight : 1D) / intervals * share * rows * view.DepthPercent / 100D;
-        return new ThreeDSpace(drawing, view, horizontal, Math.Max(1E-3D, Math.Min(100D, boxHeight)), Math.Max(1E-3D, Math.Min(100D, depth)), rows, left, top, width, height);
+        return space;
+
+        ThreeDSpace Create() {
+            double aspect = height / width, gap = rows - Math.Abs(rows - intervals) % 2D;
+            double boxHeight = view.HeightPercent is double percent ? horizontal ? 100D / percent : percent / 100D
+                : behind && !horizontal ? aspect / 2D * (1D + gap / Math.Max(1, categoryCount)) : aspect;
+            // A row is as deep as a column is wide, with its share of the gap; those of lines, areas and surfaces are as deep as a category is wide.
+            double share = bars ? (1D + view.GapDepthPercent / 100D) / (GetThreeDCluster(snapshot, view) + layout.BarGapWidthPercent / 100D) : 1D;
+            double depth = (horizontal ? boxHeight : 1D) / intervals * share * rows * view.DepthPercent / 100D;
+            return new ThreeDSpace(drawing, view, horizontal, Math.Max(1E-3D, Math.Min(100D, boxHeight)), Math.Max(1E-3D, Math.Min(100D, depth)), rows, left, top, width, height);
+        }
     }
 
     /// <summary>The number of columns beside each other in one category.</summary>
     private static int GetThreeDCluster(OfficeChartSnapshot snapshot, OfficeChartThreeD view) =>
         view.SeriesAlongDepth || IsStacked(snapshot.ChartType) ? 1 : Math.Max(1, snapshot.Data.Series.Count);
 
-    /// <summary>Draws the walls, axes, series and labels of a 3-D column, bar, line, area or surface chart, and returns where the front edge of its floor begins and ends across the page.</summary>
-    private static (double Left, double Right) AddThreeDPlot(OfficeDrawing drawing, OfficeChartSnapshot snapshot, OfficeChartStyle style, OfficeChartLayout layout,
+    /// <summary>Draws the walls, axes, series and labels of a 3-D column, bar, line, area or surface chart, and returns its space.</summary>
+    private static ThreeDSpace? AddThreeDPlot(OfficeDrawing drawing, OfficeChartSnapshot snapshot, OfficeChartStyle style, OfficeChartLayout layout,
         OfficeChartThreeD view, ValueRange range, IReadOnlyList<double> majorTicks, IReadOnlyList<double> minorTicks, AxisCrossings crossings, bool percentLabels, bool valueLabelsHigh,
         double left, double top, double width, double height, Action<OfficeChartPointPlacement>? pointRendered) {
-        if (snapshot.Data.Categories.Count == 0 || snapshot.Data.Series.Count == 0) return default;
-        ThreeDSpace space = CreateThreeDSpace(drawing, snapshot, layout, view, left, top, width, height);
+        if (snapshot.Data.Categories.Count == 0 || snapshot.Data.Series.Count == 0) return null;
+        ThreeDSpace space = CreateThreeDSpace(drawing, snapshot, style, layout, view, left, top, width, height);
         AddThreeDWalls(space, style, layout, snapshot, range, majorTicks, minorTicks);
         var labels = new List<Action>();
         if (view.Surface is { } surface) AddThreeDSurface(space, snapshot, layout, surface, range, GetSurfaceLevels(range, majorTicks));
@@ -196,15 +269,9 @@ public static partial class OfficeChartDrawingRenderer {
         else AddThreeDLines(space, snapshot, style, layout, range, labels);
         AddThreeDAxes(space, snapshot, style, layout, range, majorTicks, minorTicks, crossings, percentLabels, valueLabelsHigh, GetSeriesAxisLabels(snapshot, view));
         foreach (Action label in labels) label();
-
-        if (snapshot.Data.Series.Any(item => item.ErrorBars != null || item.Trendline != null))
-            ReportRenderApproximation(snapshot.Name, "Error bars and trendlines are left out of a 3-D chart.");
-        if (layout.PlotDetails?.LineDropLines != null || layout.PlotDetails?.AreaDropLines != null || layout.ShowHighLowLines)
-            ReportRenderApproximation(snapshot.Name, "Drop lines and high-low lines are left out of a 3-D chart.");
-        if (GetCategoryLevels(snapshot, layout) != null && !ReplacesCategoryLabels(snapshot, layout))
-            ReportRenderApproximation(snapshot.Name, "The outer levels of nested category names are left out of a 3-D chart.");
-        double from = space.Project(new OfficeChartSpacePoint(0D, 0D, space.Front)).X, to = space.Project(new OfficeChartSpacePoint(1D, 0D, space.Front)).X;
-        return (Math.Min(from, to), Math.Max(from, to));
+        // Office draws no trendlines and no error bars in a 3-D chart, but the equations of the trendlines.
+        AddTrendlines(drawing, snapshot, range, range, hasSecondaryAxis: false, 0D, 0D, 1D, 1D, style, layout, space);
+        return space;
     }
 
     private static bool IsStacked(OfficeChartType kind) => IsStackedBarOrColumnChart(kind) || IsPercentStackedBarOrColumnChart(kind) ||
@@ -352,6 +419,8 @@ public static partial class OfficeChartDrawingRenderer {
                 }));
             }
             foreach ((_, Action draw) in strips.OrderByDescending(item => item.Farness)) draw();
+            if (layout.PlotDetails?.LineDropLines is { } dropLines)
+                AddThreeDDropLines(space, dropLines, style, layout, range, front, points.Where(item => item.HasValue).Select(item => (item!.Value.Index, item.Value.Category, item.Value.Value)));
             int seriesIndex = s;
             foreach ((int Index, double Category, double Value)? item in points) {
                 // As in a flat chart, a point outside a stored end of an axis has no label.
@@ -360,6 +429,15 @@ public static partial class OfficeChartDrawingRenderer {
                     space.Project(space.At(point.Category, point.Value, front)), seriesIndex, point.Index, snapshot.ChartType, 0D));
             }
         }
+    }
+
+    /// <summary>Joins points on the front of a row with the level at which the category axis crosses.</summary>
+    private static void AddThreeDDropLines(ThreeDSpace space, OfficeChartPointStyle line, OfficeChartStyle style, OfficeChartLayout layout, ValueRange range, double front,
+        IEnumerable<(int Index, double Category, double Value)> points) {
+        double baseline = GetPlotRatio(GetClusteredBarBaseline(layout, space.Horizontal, range), range.Min, range.Max);
+        foreach ((int index, double category, double value) in points)
+            if (IsVisibleCategory(index, layout))
+                space.Line(space.At(category, Math.Max(0D, Math.Min(1D, value)), front), space.At(category, baseline, front), line.OutlineColor ?? style.TextColor, line.OutlineWidth?.ToPoints() ?? 0.75D);
     }
 
     // A value that rounding moves off an end of the axis stays on it; others beyond the ends are cut later.
@@ -469,9 +547,22 @@ public static partial class OfficeChartDrawingRenderer {
                 OfficeChartSpacePoint[] GetStrip(double first, double firstValue, double second, double secondValue) => new[] {
                     space.At(first, firstValue, near), space.At(second, secondValue, near), space.At(second, secondValue, far), space.At(first, firstValue, far) };
             }
-            if (space.Rows > 1) DrawFronts();
+            if (space.Rows == 1) continue;
+            // A nearer row covers the front of a farther one.
+            DrawFronts();
+            if (layout.PlotDetails?.AreaDropLines is { } own) AddThreeDDropLines(space, own, style, layout, range, front, GetTops(new[] { s }));
         }
         DrawFronts();
+        if (space.Rows == 1 && layout.PlotDetails?.AreaDropLines is { } shared)
+            AddThreeDDropLines(space, shared, style, layout, range, space.BackWall > 0D ? space.GetRow(0).Near : space.GetRow(0).Far, GetTops(order));
+
+        // Where the areas of a row end, which share one drop line in each category.
+        IEnumerable<(int Index, double Category, double Value)> GetTops(IReadOnlyList<int> rows) {
+            for (int category = 0; category < categories.Count; category++) {
+                double[] ends = rows.Select(row => values[row][category]).Where(span => span.HasValue).Select(span => GetSpaceRatio(span!.Value.To, range.Min, range.Max)).ToArray();
+                if (ends.Length > 0) yield return (category, LimitRatio(GetThreeDCategory(space, snapshot, layout, category)), ends.Max());
+            }
+        }
 
         void DrawFronts() {
             foreach (Action draw in fronts) draw();

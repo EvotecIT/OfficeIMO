@@ -1,0 +1,10 @@
+{
+  "kind": "added",
+  "pr": 5348,
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Word"
+  ],
+  "description": "3-D charts in images and PDF have thick walls and floors, series axis titles, category names with several levels, drop lines and trendline equations. Axis titles, value axis steps, charts seen from behind and surface legends also follow Office more closely."
+}

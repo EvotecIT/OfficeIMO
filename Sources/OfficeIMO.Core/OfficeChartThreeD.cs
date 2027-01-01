@@ -37,11 +37,21 @@ internal sealed record OfficeChartThreeD {
 
     internal OfficeChartPointStyle? Floor { get; init; }
 
+    /// <summary>How thick the walls and the floor are as shares of the height of the plot; they grow outwards.</summary>
+    internal double BackWallThickness { get; init; }
+    internal double SideWallThickness { get; init; }
+    internal double FloorThickness { get; init; }
+
     internal OfficeChartSurface? Surface { get; init; }
 }
 
 /// <summary>The axis that names the series along the depth of a 3-D chart.</summary>
-internal sealed record OfficeChartSeriesAxis(bool ShowLabels, OfficeChartPointStyle? Line, OfficeChartPointStyle? GridLines, bool Reversed);
+internal sealed record OfficeChartSeriesAxis(bool ShowLabels, OfficeChartPointStyle? Line, OfficeChartPointStyle? GridLines, bool Reversed) {
+    internal string? Title { get; init; }
+
+    /// <summary>Whether the title reads from bottom to top.</summary>
+    internal bool TitleUpright { get; init; }
+}
 
 /// <summary>The bands of a surface chart.</summary>
 /// <param name="Wireframe">Whether only the edges are drawn, in the colours of the bands.</param>
