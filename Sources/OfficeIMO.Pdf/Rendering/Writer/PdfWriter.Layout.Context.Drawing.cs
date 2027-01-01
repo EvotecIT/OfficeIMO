@@ -392,7 +392,7 @@ internal static partial class PdfWriter {
             }
 
             if (recordDrawingEvidence) {
-                currentPage!.Drawings.Add(new PdfGeneratedDrawingAccessibilityEvidence(!string.IsNullOrWhiteSpace(style.AltText), style.Decorative));
+                currentPage!.Drawings.Add(PdfGeneratedDrawingAccessibilityEvidence.For(!string.IsNullOrWhiteSpace(style.AltText), style.Decorative));
             }
 
             if (style.Decorative) {
