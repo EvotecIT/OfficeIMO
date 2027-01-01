@@ -89,6 +89,16 @@ namespace OfficeIMO.Excel.Pdf {
                         if (insets.HasValue) continue;
                         if (text.Length == 0 || text.IndexOf('\n') >= 0) continue;
                         string displayed = formattedTexts[row, column] = FormatCellValue(value, style, options.EmptyCellText, dateSystem, options.Culture);
+                        if (IsCentredAcross(data, row, column)) {
+                            // The text is centred over its own cell and the empty ones after it that ask for the same.
+                            int step = plan.RightToLeft ? -1 : 1, last = column;
+                            while (last + step >= 0 && last + step < columns && IsCentredAcross(data, row, last + step) && IsEmptyForOverflow(data, row, last + step)) last += step;
+                            if (last == column) continue;
+                            double start = columnLeft[Math.Min(column, last)];
+                            result.TextOverrides[(row, column)] = string.Empty;
+                            result.Overflows.Add(new WorksheetTextOverflow(row, column, start, columnLeft[Math.Max(column, last) + 1] - start, OfficeAlignment.Center));
+                            continue;
+                        }
                         double textWidth = measurer.Measure(GetAllCellTextParts(data, row, column, displayed, style)) + GetIndentWidth(style, measurer);
                         if (textWidth <= available) continue;
                         TryAddTextOverflow(result, data, row, column, columns, columnLeft, textWidth - available,
@@ -130,6 +140,9 @@ namespace OfficeIMO.Excel.Pdf {
 
             return result;
         }
+
+        private static bool IsCentredAcross(SheetExportData data, int row, int column) =>
+            string.Equals(data.Styles?[row, column]?.HorizontalAlignmentToken, "centerContinuous", StringComparison.OrdinalIgnoreCase);
 
         private static double GetIndentWidth(ExcelCellStyleInfo? style, ExcelCellTextMeasurer measurer) =>
             style?.Indent is uint indent && indent > 0U ? indent * 3D * measurer.Measure(" ", style) : 0D;
@@ -223,7 +236,7 @@ namespace OfficeIMO.Excel.Pdf {
                 case "center":
                     return global::OfficeIMO.OfficeAlignment.Center;
                 default:
-                    // Fill, justify, distributed and centre-across-selection never spill.
+                    // Fill, justified and distributed text never spills. Text centred across cells has its own rule.
                     return null;
             }
         }

@@ -29,7 +29,8 @@ namespace OfficeIMO.Excel.Pdf {
             if (areas.Count == 0) {
                 string used = NormalizeA1Range(sheet.GetUsedRangeA1());
                 if (workbookSheet != null && string.IsNullOrEmpty(options.EmptyCellText) && !IsBoundedWorksheetRead(options)) used = workbookSheet.TrimBlankEnd(used, options.CancellationToken);
-                return new[] { ExtendUsedRangeToMergedCells(used, workbookSheet, options) };
+                used = ExtendUsedRangeToMergedCells(used, workbookSheet, options);
+                return new[] { PrintsGrid(workbookSheet, options) ? StartAtFirstCell(used, options) : used };
             }
 
             ExcelA1.TryParseRange(NormalizeA1Range(sheet.GetUsedRangeA1()), out _, out _, out int usedLastRow, out int usedLastColumn);
@@ -47,6 +48,19 @@ namespace OfficeIMO.Excel.Pdf {
             }
             return ranges;
         }
+
+        private static bool PrintsGrid(ExcelSheet? sheet, ExcelPdfExportOptions options) =>
+            sheet != null && sheet.Document.SourceLayout == null && options.WorksheetLayout == ExcelPdfWorksheetLayoutMode.WorksheetCanvas
+            && options.Uses(ExcelPdfWorksheetFeatures.PageSetup) && !IsBoundedWorksheetRead(options)
+            && sheet.ReadPrintOptions() is { PrintGridLines: true } or { PrintHeadings: true };
+
+        /// <summary>
+        /// Gridlines and headings start at cell A1, so blank rows and columns before the first value show. A value so far down
+        /// that those cells would exceed the limit keeps its own range.
+        /// </summary>
+        private static string StartAtFirstCell(string range, ExcelPdfExportOptions options) =>
+            ExcelA1.TryParseRange(NormalizeA1Range(range), out _, out _, out int lastRow, out int lastColumn)
+            && (long)lastRow * lastColumn <= options.MaxMaterializedWorksheetCells ? ToA1Range(1, 1, lastRow, lastColumn) : range;
 
         /// <summary>
         /// Excel prints a merged cell whole when its anchor is inside the used range, even
