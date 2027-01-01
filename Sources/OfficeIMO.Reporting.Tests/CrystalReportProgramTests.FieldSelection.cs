@@ -52,6 +52,28 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Fact]
+    public void NumericTextInANestedSelectionCannotChangeMembershipInRdl() {
+        using var source = NativeFieldSelectionReport(
+            "{Items.Other} > 0 And ToText({Items.Code} / {Items.Other}, 2) = '1.01'", false);
+        var report = CrystalReport.LoadReport(source, [], useSavedData: false, 360).Definition;
+        using var rows = report.CreateDataTable("Records");
+        rows.Rows.Add(201, "Included", 200, "Open");
+        rows.Rows.Add(200, "Excluded", 200, "Open");
+        var options = new ReportData {
+            Tables = { ["Records"] = rows },
+            Culture = System.Globalization.CultureInfo.GetCultureInfo("en-US")
+        };
+        options.Parameters.Set("LanguageCode", 9d);
+        var result = report.Compile(ReportOutputs.ExcelData).Prepare(options).Run();
+        Assert.Equal("Included", Assert.Single(Assert.Single(result.Tables).Rows.Cast<DataRow>())["Items.Label"]);
+        using var rdl = new MemoryStream();
+        var error = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(report, rdl, OfficeLossPolicy.Report));
+        Assert.Contains(error.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_FILTER"
+            && item.Location == "Record Selection" && item.LossKind == OfficeConversionLossKind.Failure);
+        Assert.Equal(0, rdl.Length);
+    }
+
+    [Fact]
     public void ParameterizedRowFormulasFilterBeforeLayoutAndFailClosedOnAnUntranslatableFilter() {
         const string expression = "If IsNull({Items.Other}) Then False Else "
             + "Abs({Items.Code} - {?LanguageCode}) = 1 And {Items.Status} Like 'O*' And {Items.Other} > 0";

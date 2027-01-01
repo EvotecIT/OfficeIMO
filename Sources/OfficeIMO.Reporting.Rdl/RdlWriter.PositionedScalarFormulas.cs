@@ -8,7 +8,7 @@ namespace OfficeIMO.Reporting.Rdl;
 internal sealed partial class RdlWriter {
     private string WritePositionedScalarFormula(ReportExpressionDefinition expression, PositionedBinding binding,
         PositionedScope scope, string location, string? visibilityFallback = null, bool datasetSummand = false,
-        string? currentValue = null, string? colorFallbackExpression = null) {
+        string? currentValue = null, string? colorFallbackExpression = null, bool recordFilter = false) {
         int remaining = MaxPositionedScalarNodes;
         int nextVariable = 0;
         bool readsPageRecord = false;
@@ -97,6 +97,10 @@ internal sealed partial class RdlWriter {
             CaptureArguments(text.Terms.Select(WriteText), "System.String.Concat(captured.ToArray())");
 
         string WriteNumberText(ReportExpressionDefinition.DefaultNumberText number) {
+            // An RDL display can disclose a rounding difference. In a predicate it
+            // can change which records are selected, including inside a nested test.
+            if (recordFilter) throw new ReportException("RDL_EXPORT_CRYSTAL_FILTER", location,
+                "RDL numeric text conversion can change the selected records.");
             _positionedCalculatesNumbers = true;
             _positionedFormatsNumbers = true;
             string places = number.DecimalPlaces.ToString(CultureInfo.InvariantCulture);

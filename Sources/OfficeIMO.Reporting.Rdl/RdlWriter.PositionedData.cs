@@ -62,7 +62,7 @@ internal sealed partial class RdlWriter {
                     $"CDbl({field}) >= CDbl({ParameterValue(binding, numeric.Parameter)}))"),
             ReportRecordSelection.TextContainsPatternParameter wildcard => WritePositionedPatternFilter(binding, field, wildcard.Parameter),
             ReportRecordSelection.RowPredicate predicate => WritePositionedScalarFormula(predicate.Test, binding,
-                PositionedScope.Detail, "Record Selection", visibilityFallback: "False"),
+                PositionedScope.Detail, "Record Selection", visibilityFallback: "False", recordFilter: true),
             _ => throw new ReportException("RDL_EXPORT_CRYSTAL_FILTER", selection.Field, "The Crystal filter operation has no RDL translation.")
         };
         return new XElement(_ns + "Filters", new XElement(_ns + "Filter",

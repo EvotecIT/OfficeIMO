@@ -194,8 +194,10 @@ internal sealed partial class CrystalReportProgram {
             case Expr.Comparison(Expr.ConditionalBoolean(
                 Expr.Comparison(Expr.TextParameter(var filter), Expr.Literal(""), ReportComparisonOperator.Equal, ReportComparisonKind.OrdinalText),
                 Expr.BooleanLiteral(true), Expr.TextPattern(Expr.FormulaField(var column, false),
-                    Expr.TextConcatenation([Expr.Literal("*"), Expr.TextParameter(var match), Expr.Literal("*")])), false),
-                Expr.BooleanLiteral(true), ReportComparisonOperator.Equal, ReportComparisonKind.Boolean) when filter == match:
+                    Expr.TextConcatenation(var terms)), false),
+                Expr.BooleanLiteral(true), ReportComparisonOperator.Equal, ReportComparisonKind.Boolean)
+                when terms.Count == 3 && terms[0] is Expr.Literal("*") && terms[2] is Expr.Literal("*")
+                    && terms[1] is Expr.TextParameter(var match) && filter == match:
                 return new ReportRecordSelection.TextContainsPatternParameter(column, filter);
             case null:
                 return new ReportRecordSelection.RuntimePredicate(field.Name);
