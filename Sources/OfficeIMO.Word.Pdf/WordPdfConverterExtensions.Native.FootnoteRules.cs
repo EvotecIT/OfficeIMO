@@ -28,16 +28,20 @@ public static partial class WordPdfConverterExtensions {
             maximumWidth: maximum.HasValue ? global::OfficeIMO.OfficeLength.Points(maximum.Value) : (global::OfficeIMO.OfficeLength?)null,
             baselineOffset: global::OfficeIMO.OfficeLength.Points(doubled ? bottom + band.Thickness : bottom));
         if (doubled) rule = rule.WithAdditionalBand(band.Thickness, color, bottom - band.Thickness);
+        bool drawsUnderline = false;
         if (metricStyle.Underline) {
             string? authored = mark.Parent.WChild("rPr").WChild("u").WVal();
             var bands = authored is null or "single" or "double" or "thick" or "dotted" or "dash" or "wave"
                 ? fonts?.MeasureUnderlineBands(metricStyle, NativeLayoutDevicePointsPerPixel, authored == "thick") : null;
+            drawsUnderline = bands != null;
             if (bands == null) notes?.ReportSeparatorDecorationOmission("The separator's underline pattern or font underline metrics are outside the qualified rule profile.");
             else foreach (var (underline, style) in bands)
                 rule = rule.WithAdditionalBand(underline.Thickness, metricStyle.DecorationColor ?? color, underline.Position - underline.Thickness - metricStyle.BaselineShift, style);
         }
         if (mark.Parent.WChild("rPr").WChild("bdr").WVal() is { } border && border is not ("none" or "nil"))
             notes?.ReportSeparatorDecorationOmission("A border around the separator's run is not painted.");
-        return PdfCore.PdfTextRun.Inline(rule, metricStyle);
+        // The rule holds these lines itself, and the run does not draw them again.
+        PdfCore.PdfTextRun separator = PdfCore.PdfTextRun.Inline(rule, metricStyle).SetStrikethroughStyle(OfficeTextDecorationStyle.None);
+        return drawsUnderline ? separator.SetUnderlineStyle(OfficeTextDecorationStyle.None) : separator;
     }
 }

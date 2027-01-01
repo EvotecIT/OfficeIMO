@@ -89,10 +89,9 @@ public partial class Word {
         } else {
             WordPartXml.EditFootnotes(document, footnotes => Assert.Single(footnotes.Elements<W.Footnote>()).Id = 1L);
             WordPartXml.EditDocument(document, root => Assert.Single(root.Descendants<W.FootnoteReference>()).Id = 1L);
-            // Columns in the layout of Word 2010 select the documented flow fallback rather than
-            // page-footnote definitions; its inline marker still owns a position.
-            document.Sections[0].ColumnCount = 2;
-            document.CompatibilitySettings.CompatibilityMode = WordCompatibilityMode.Word2010;
+            // A field without an end keeps the notes of its section out of the foot of the page.
+            WordPartXml.EditFootnotes(document, notes => notes.Descendants<W.Paragraph>().Last().AppendChild(
+                new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Begin })));
         }
         if (tableCell) {
             document.AddTable(1, 1, WordTableStyle.TableNormal);
