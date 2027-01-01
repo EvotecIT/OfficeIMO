@@ -55,6 +55,7 @@ public static partial class PdfPowerPointConverterExtensions {
         private readonly HashSet<object> _writtenText = new();
         // The painting orders of text that the page shows and that has no text box.
         private readonly HashSet<double> _unwrittenText = new(), _unreadableText = new();
+        private readonly IReadOnlyCollection<double> _unmappedText;
         private OfficeDrawing? _drawing;
         private readonly SlideLinks _links;
         private bool _strict;
@@ -72,6 +73,8 @@ public static partial class PdfPowerPointConverterExtensions {
                 } else if (span.IsVisible && !string.IsNullOrWhiteSpace(span.Text)) _unwrittenText.Add(span.PaintOrder);
             }
             _unwrittenText.ExceptWith(page.TextBlocks.Concat(artifacts).SelectMany(static block => block.Spans).Where(span => span.CanProjectReadableText(page)).Select(static span => span.PaintOrder));
+            _unmappedText = page.UnmappedTextPaintOrders;
+            _unwrittenText.UnionWith(_unmappedText);
         }
 
         internal List<EditableGraphic> Graphics { get; private set; } = new();
@@ -123,7 +126,7 @@ public static partial class PdfPowerPointConverterExtensions {
             if (element.SourcePaintOrder is { } own) order = Math.Max(order, own);
             // Letters drawn as shapes come with the text itself.
             if (element is OfficeDrawingText unwritten && KeepsText(unwritten) && !window.IsEmpty && !_strict) {
-                if (HoldsUnreadableText(unwritten)) _unreadableText.Add(order);
+                if (HoldsUnreadableText(unwritten) || _unmappedText.Contains(order)) _unreadableText.Add(order);
                 return Keep(canvas, element, order, toPage, window, opacity, covers: false);
             }
             if (element is OfficeDrawingText or OfficeDrawingRichText or OfficeDrawingLink || element.SourceTextKey is { } text && _writtenText.Contains(text)) return true;
