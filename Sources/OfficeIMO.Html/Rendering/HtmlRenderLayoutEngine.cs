@@ -205,13 +205,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         _styleResolver.SetViewport(CssViewportWidth, CssViewportHeight);
     }
 
-    // Browser print resolves viewport lengths in the page area. The sheet
+    // Paged media resolves viewport lengths in the page area. The sheet
     // still owns background paint, margin boxes and media query dimensions.
-    private bool UsesPageAreaViewport => _options.Mode == HtmlRenderMode.Paged
-        && (_options.UserAgentStyles == HtmlRenderUserAgentStyleMode.Browser || _options.FlowPlacement != null);
+    private bool UsesPageAreaViewport => _options.Mode == HtmlRenderMode.Paged;
     private double CssViewportWidth => UsesPageAreaViewport ? _activePageGeometry.ContentWidth : ActiveSurfaceWidth;
     private double CssViewportHeight => UsesPageAreaViewport ? PageAreaViewportHeight(_activePageGeometry)
-        : _options.Mode == HtmlRenderMode.Paged ? _activePageGeometry.Height : _options.ViewportHeight ?? 1056D;
+        : _options.ViewportHeight ?? 1056D;
 
     /// <summary>Frames in another document differ in height, for example below a taller header, without being another viewport.</summary>
     private double PageAreaViewportHeight(HtmlCssPageGeometry geometry) => _options.FlowPlacement?.FrameHeight(1) ?? geometry.ContentHeight;

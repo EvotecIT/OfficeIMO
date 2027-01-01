@@ -221,7 +221,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool resolvesLinks = false;
         string source = element.OuterHtml;
         try {
-            XElement svg = XElement.Parse(source, LoadOptions.PreserveWhitespace);
+            XElement svg = ParseInlineSvg(source);
             IReadOnlyList<IElement> htmlElements = new[] { element }
                 .Concat(element.QuerySelectorAll("*").OfType<IElement>())
                 .ToArray();
@@ -269,6 +269,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 string computedSvgStyle = BuildInlineSvgComputedStyle(computed, projectFontSize ? usedFontSize : null);
                 if (computedSvgStyle.Length > 0) svgElements[index].SetAttributeValue("style", computedSvgStyle);
             }
+            AppendReferencedDocumentSvg(element, svg);
             source = svg.ToString(SaveOptions.DisableFormatting);
         } catch (System.Xml.XmlException) {
             // The bounded SVG reader reports malformed XML through its normal parse result.
@@ -282,10 +283,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return true;
     }
 
-    private static string BuildInlineSvgComputedStyle(HtmlComputedStyle computed, double? fontSize) {
+    private static string BuildInlineSvgComputedStyle(HtmlComputedStyle computed, double? fontSize, bool includeInherited = true) {
         var style = new StringBuilder();
         foreach (KeyValuePair<string, string> property in computed.Properties) {
             if (property.Key.Equals("font-size", StringComparison.OrdinalIgnoreCase)) continue;
+            if (!includeInherited && computed.IsInheritedValue(property.Key)) continue;
             if (!property.Key.StartsWith("--", StringComparison.Ordinal)
                 && !IsSvgComputedStyleProperty(property.Key)) continue;
             if (style.Length > 0) style.Append(';');

@@ -1432,8 +1432,8 @@ public sealed partial class HtmlRenderingTests {
             rendered.Pages[0].Visuals.OfType<HtmlRenderText>().Take(1));
         HtmlRenderText secondPageText = Assert.Single(
             rendered.Pages[1].Visuals.OfType<HtmlRenderText>().Take(1));
-        Assert.Equal(12D, firstPageText.Font.Size, 3);
-        Assert.Equal(20D, secondPageText.Font.Size, 3);
+        Assert.Equal(8D, firstPageText.Font.Size, 3);
+        Assert.Equal(16D, secondPageText.Font.Size, 3);
         Assert.DoesNotContain(rendered.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.PagePseudoGeometryPending);
     }
 

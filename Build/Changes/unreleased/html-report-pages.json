@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "pr": 0,
+  "packages": [
+    "OfficeIMO.Html",
+    "OfficeIMO.Html.Pdf"
+  ],
+  "description": "HTML reports saved as PDF keep words whole in medium-weight labels, draw icons from a shared SVG sprite and `background:currentColor` marks, and hide table captions kept only for screen readers. `100vh` is now the page height inside the margins, so full-height pages no longer end with an empty one, and grid rows shared through `subgrid` count different gaps."
+}

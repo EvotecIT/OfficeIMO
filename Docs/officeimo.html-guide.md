@@ -542,6 +542,11 @@ Inline SVG CSS font sizes use the surrounding HTML font context and the SVG
 parent's presentation size when resolving relative units. CSS declarations,
 including `inherit`, `unset`, and `initial`, take precedence over presentation
 attributes. Unsupported SVG syntax remains visible in the conversion diagnostics.
+`use` elements and `url(#id)` references also find symbols, gradients and clip paths
+that another inline drawing of the same document defines, such as an icon sprite.
+
+In paged output, viewport units such as `100vh` refer to the page area inside the
+margins, so a section with `min-height:100vh` fills exactly one page.
 
 Inline SVG without intrinsic dimensions uses its resolved painted object size as the
 vector viewport, including `object-fit` sizing and cropping. The element's CSS

@@ -23,6 +23,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         _tableFormattingKeys.Add(structureKey);
         HtmlRenderSemanticGroupRole tableRole = formatting.SemanticTable ? HtmlRenderSemanticGroupRole.Table : HtmlRenderSemanticGroupRole.Division;
         ReportUnsupportedTableValues(table, style);
+        foreach ((IElement positionedCaption, HtmlRenderBoxStyle captionStyle) in formatting.PositionedCaptions) {
+            HtmlRenderBoxStyle blockStyle = captionStyle.Clone();
+            blockStyle.Display = "block";
+            RegisterOutOfFlowElement(table, positionedCaption, blockStyle, style, depth + 1);
+        }
         IReadOnlyList<TableFormattingRow> sourceRows = formatting.Rows;
         if (sourceRows.Count > _options.MaxTableRows) {
             throw HtmlDomLimit.Exceeded(

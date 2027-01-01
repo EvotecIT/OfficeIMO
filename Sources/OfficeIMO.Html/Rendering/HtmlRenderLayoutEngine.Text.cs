@@ -306,7 +306,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IOfficeFontProgram? font = _fonts.ResolveForText(
             text,
             effectiveFont.FamilyName,
-            effectiveFont.Style,
+            style.FontDescriptor,
             effectiveFont.Size,
             out OfficeFontStyle _);
         if (font == null) {
@@ -448,7 +448,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private double MeasureText(string value, OfficeFontInfo font, OfficeFontFaceDescriptor descriptor) {
         ChargeIntrinsicTextMeasurement(value);
         _fontUsage?.Observe(value, font.FamilyName, descriptor);
-        if (TryMeasureRegisteredText(value, font, out double scopedWidth)) {
+        if (TryMeasureRegisteredText(value, font, descriptor, out double scopedWidth)) {
             return scopedWidth;
         }
 
