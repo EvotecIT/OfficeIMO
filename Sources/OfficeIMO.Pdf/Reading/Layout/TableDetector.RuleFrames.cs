@@ -26,15 +26,15 @@ internal static partial class TableDetector {
             if (lines.Count == 0) return result;
             rules.RemoveAll(rule => Underlines(rule, lines, context));
             if (rules.Count < 2) continue;
-            foreach (List<PdfTableRuling> part in SplitTables(rules, lines, context)) ReadFrames(part);
+            foreach ((List<PdfTableRuling> part, bool startsWithHeading) in SplitTables(rules, lines, context)) ReadFrames(part, startsWithHeading);
         }
         return result;
 
-        void ReadFrames(List<PdfTableRuling> rules) {
+        void ReadFrames(List<PdfTableRuling> rules, bool startsWithHeading) {
             int attempts = 0;
             for (int first = 0; first + 1 < rules.Count;) {
                 int next = first + 1;
-                for (int last = rules.Count - 1; last > first && attempts < MaximumFrameAttempts; last--) {
+                for (int last = rules.Count - 1; last > (startsWithHeading && first == 0 ? 1 : first) && attempts < MaximumFrameAttempts; last--) {
                     attempts++;
                     if (ReadRuleFrame(rules.GetRange(first, last - first + 1), horizontal, vertical, lines!, grids, candidates) is not { } table) continue;
                     result.Add(table);
@@ -71,9 +71,9 @@ internal static partial class TableDetector {
     /// <summary>
     /// Tables below each other can have rules between the same ends. Between them is a gap without text, a paragraph, or a
     /// heading or note that stands alone with more room around it, or in larger letters, than the rows have, or the headings
-    /// of the next table at its foot.
+    /// of the next table at its foot. Each part tells whether nothing but its heading stands between its first two rules.
     /// </summary>
-    private static List<List<PdfTableRuling>> SplitTables(List<PdfTableRuling> rules, List<RegionLine> lines, PdfUnderstandingPageContext context) {
+    private static List<(List<PdfTableRuling> Rules, bool StartsWithHeading)> SplitTables(List<PdfTableRuling> rules, List<RegionLine> lines, PdfUnderstandingPageContext context) {
         double left = rules[0].Left - RowRuleEndTolerance, right = rules[0].Right;
         var gaps = new List<RegionLine>[rules.Count - 1];
         var room = new double[gaps.Length];
@@ -87,27 +87,34 @@ internal static partial class TableDetector {
         }
         List<double> heads = above.Where((_, gap) => gaps[gap].Count > 0).ToList(), rooms = room.Where((_, gap) => gaps[gap].Count > 0).ToList();
         List<double> sizes = gaps.Where(static texts => texts.Count > 0).Select(static texts => texts.Max(static line => line.FontSize)).ToList();
+        double later = Median(heads.Skip(1).ToList()), usual = Median(heads);
         RegionLine? names = FindNamesAbove(lines, rules) ?? gaps[0].Find(static line => line.Phrases.Count > 1);
         context.ConsumeWork(lines.Count);
         // Whether a gap opens a table depends on the gaps after it, so the last one comes first.
         var opens = new bool[gaps.Length + 1];
         for (int gap = gaps.Length - 1; gap > 0; gap--) opens[gap] = OpensTable(gap);
-        var parts = new List<List<PdfTableRuling>>();
+        var parts = new List<(List<PdfTableRuling>, bool)>();
         int first = 0;
         for (int gap = 0; gap <= gaps.Length; gap++) {
             if (gap < gaps.Length && !StandsApart(gap)) continue;
-            if (gap > first) parts.Add(rules.GetRange(first, gap - first + 1));
+            if (gap > first) parts.Add((rules.GetRange(first, gap - first + 1), first > 0 && RepeatsHeading(first)));
             first = opens[gap] ? gap : gap + 1;
         }
         return parts;
 
         // Names that come again between two rules belong to the table they start, with the rule above them.
         // Rows without rules can follow them, up to the rule that ends the table.
-        bool OpensTable(int gap) => names is not null && gaps[gap].Count > 0 && IsNames(gaps[gap][0]) &&
-            (gaps[gap].TrueForAll(IsNames) || gap + 1 == gaps.Length || StandsApart(gap + 1)) && above[gap] <= Math.Max(Median(heads), 1D) * 2D + gaps[gap][0].FontSize;
+        bool OpensTable(int gap) => names is not null && gaps[gap].Count > 0 && (IsNames(gaps[gap][0]) || RepeatsHeading(gap)) &&
+            (RepeatsHeading(gap) || gaps[gap].TrueForAll(IsNames) || gap + 1 == gaps.Length || StandsApart(gap + 1)) && above[gap] <= Math.Max(usual, 1D) * 2D + gaps[gap][0].FontSize;
 
-        bool IsNames(RegionLine line) => line.Phrases.Count == names!.Phrases.Count &&
-            line.Phrases.Zip(names.Phrases, static (one, other) => string.Equals(one.Text, other.Text, StringComparison.Ordinal)).All(static same => same);
+        bool IsNames(RegionLine line) => IsSame(line, names!);
+
+        // A name of two lines stands beside the others, above and below them. The rows follow below the next rule.
+        bool RepeatsHeading(int gap) => gap + 1 < gaps.Length && gaps[gap].Count == gaps[0].Count && gaps[0].Exists(line => ReferenceEquals(line, names)) &&
+            Math.Abs(rules[gap].Top - rules[gap + 1].Top - rules[0].Top + rules[1].Top) <= names!.FontSize && gaps[gap].Zip(gaps[0], IsSame).All(static same => same) && !StandsApart(gap + 1);
+
+        static bool IsSame(RegionLine line, RegionLine expected) => line.Phrases.Count == expected.Phrases.Count &&
+            line.Phrases.Zip(expected.Phrases, static (one, other) => string.Equals(one.Text, other.Text, StringComparison.Ordinal)).All(static same => same);
 
         bool StandsApart(int gap) {
             List<RegionLine> texts = gaps[gap];
@@ -120,9 +127,9 @@ internal static partial class TableDetector {
                 full >= 3 && full * 2 > texts.Count) return true;
             if (gaps.Length < 2) return false;
             // What a table starts with is as close to its rule as its rows are to theirs. A caption stands further down.
-            if (gap == 0 && above[gap] > Math.Max(Median(heads.Skip(1).ToList()), 0D) + size * 0.8D) return true;
+            if (gap == 0 && above[gap] > Math.Max(later, 0D) + size * 0.8D) return true;
             if (gaps.Length < 3) return false;
-            if (above[gap] > Math.Max(Median(heads), 1D) * 2D + size) return true;
+            if (above[gap] > Math.Max(usual, 1D) * 2D + size) return true;
             if (room[gap] <= Math.Max(Median(rooms), 1D) * 1.5D + 2D && size <= Median(sizes) * 1.15D) return false;
             // Columns part the texts of a row, words of one text follow each other closely.
             return texts.TrueForAll(static line => line.Phrases.Count == 1);

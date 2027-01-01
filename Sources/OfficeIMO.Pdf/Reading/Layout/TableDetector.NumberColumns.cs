@@ -162,6 +162,11 @@ internal static partial class TableDetector {
             double gap = previousY - row.Line.Y;
             double pitch = pitches.Count == 0 ? row.FontSize * 1.6D : Median(new List<double>(pitches));
             if (gap > Math.Max(row.FontSize * 2.8D, pitch * 2.4D)) break;
+            // Years with more names than years below them are headings of groups of columns.
+            if (index == start + 1 && row.ValueCount == 0 && rows[start].Pieces.Skip(rows[start].FirstValue).Take(rows[start].ValueCount).All(static piece => IsYear(piece.Text)) &&
+                row.GetPhrases().Count(phrase => phrase.To > rows[start].Pieces[rows[start].FirstValue].From - row.FontSize * 3D) > rows[start].ValueCount) break;
+            // The names of the columns come again for the next table.
+            if (start > 0 && gap > pitch * 1.3D && RepeatsNames(rows[start - 1].Line, row.Line)) break;
             previousY = row.Line.Y;
             if (row.HasOnlyMarks && columns.TryAddMarks(row, index)) {
                 crossing = between = wrapped = 0;
@@ -406,11 +411,15 @@ internal static partial class TableDetector {
         var named = new HashSet<int>();
         int header = start;
         double previousY = rows[start].Line.Y;
+        double[]? limits = null;
         for (int index = start - 1; index >= 0 && start - index <= 6; index--) {
             NumberLine row = rows[index];
             if (previousY - row.Line.Y > 0D || row.Line.Y - previousY > row.FontSize * (index == start - 1 ? 3D : 2.2D)) break;
             // The lines of a text beside the table stand between its own.
             if (row.Pieces.Count > 0 && !row.GetPhrases().Any(phrase => phrase.To > labelFrom - 0.5D && phrase.From < values[values.Count - 1].To)) continue;
+            // The headings of groups of columns are a row of their own above the names.
+            if (named.Count * 2 >= values.Count && labelFrom < values[0].From && FindEqualGroups(row.GetPhrases().Where(phrase =>
+                phrase.To > values[0].From && phrase.From < values[values.Count - 1].To).ToList(), limits ??= GetLimits(), row.FontSize, out _) is not null) break;
             bool fits = false, hasLabel = false;
             int numbers = 0;
             var used = new HashSet<int>();
@@ -442,6 +451,14 @@ internal static partial class TableDetector {
         if (named.Count * 2 < values.Count) return start;
         if (section >= 0) firstRow = section;
         return header;
+
+        double[] GetLimits() {
+            var x = new double[values.Count + 2];
+            x[0] = labelFrom;
+            for (int column = 0; column <= values.Count; column++)
+                x[column + 1] = column == 0 ? values[0].From : column == values.Count ? values[column - 1].To : (values[column - 1].To + values[column].From) / 2D;
+            return x;
+        }
     }
 
     // The value column a header phrase belongs to, -1 for the label column, or -2 when it reaches over several.
