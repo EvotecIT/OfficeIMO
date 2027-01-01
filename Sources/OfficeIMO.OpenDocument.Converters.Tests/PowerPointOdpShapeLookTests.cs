@@ -79,4 +79,25 @@ public sealed class PowerPointOdpShapeLookTests {
         Assert.Contains("custDash", part.ReadToEnd());
         Assert.Empty(again.ValidateDocument());
     }
+
+    [Fact]
+    public void GradientsThatStayUprightAndThinArrowsLookTheSame() {
+        using PowerPointDocument source = PowerPointDocument.Create();
+        PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);
+        PowerPointAutoShape turned = slide.AddRectangle(OfficeLength.Points(10D), OfficeLength.Points(20D), OfficeLength.Points(80D), OfficeLength.Points(40D));
+        turned.Fill = OfficeShapeFill.LinearGradient(0D, new[] { new OfficeGradientStop(0D, OfficeColor.White), new OfficeGradientStop(1D, OfficeColor.Blue) }, rotateWithShape: false);
+        turned.Rotation = 90D;
+        PowerPointAutoShape line = slide.AddLine(OfficeLength.Points(20D), OfficeLength.Points(200D), OfficeLength.Points(120D), OfficeLength.Points(200D));
+        line.StrokeColor = OfficeColor.Blue;
+        line.StrokeWidth = OfficeLength.Points(0.75D);
+        line.EndArrow = OfficeLineMarkerKind.Triangle;
+
+        OdpDocument odp = source.ConvertToOdpWithEvidence().Value;
+        // PowerPoint draws arrowheads as if a line were at least two points wide.
+        Assert.Equal(6D, Assert.Single(odp.Slides[0].Shapes.OfType<OdpLine>()).StrokeEndMarkerWidth!.Value.ToPoints(), 2);
+        using PowerPointDocument again = odp.ConvertToPowerPointWithEvidence().Value;
+        // The gradient turns with the shape in ODP, so it starts a quarter turn back.
+        Assert.Equal(270D, again.Slides[0].Shapes[0].Fill!.GradientAngleDegrees, 2);
+        Assert.Equal(OfficeLineMarkerSize.Medium, again.Slides[0].Shapes[1].EndArrowWidth);
+    }
 }

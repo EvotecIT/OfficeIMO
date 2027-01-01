@@ -5,6 +5,6 @@
     "OfficeIMO.OpenDocument.Odp.Pdf",
     "OfficeIMO.OpenDocument"
   ],
-  "description": "Converting between PowerPoint and ODP keeps animations, transitions, sounds and videos, every shape outline with its gradient, dashes and arrowheads, and text that shrinks to fit, picture bullets, tab stops, right margins, slide numbers and dates. What slides show of their master and layout stays on a shared master page or layout instead of being copied to each slide.",
+  "description": "Converting between PowerPoint and ODP keeps animations, transitions, sounds and videos, shape outlines with their gradient, dashes and arrowheads, and text that shrinks to fit, picture bullets, tab stops, right margins, slide numbers and dates. What slides show of their master and layout stays on a shared master page or layout instead of being copied to each slide.",
   "pr": 5338
 }

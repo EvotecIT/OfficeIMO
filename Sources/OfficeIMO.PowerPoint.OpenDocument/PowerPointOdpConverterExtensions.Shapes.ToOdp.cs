@@ -112,7 +112,7 @@ public static partial class PowerPointOdpConverterExtensions {
     /// <summary>Writes a gradient, picture or pattern that fills a shape. False leaves the shape to its plain color.</summary>
     private static bool TryCopyPowerPointFill(PowerPointShape source, OdpShape target) {
         OfficeXmlNode fill = source.FillForExport(out PowerPointPartRef owner, out _, out OfficeXmlNode placeholder);
-        if (fill.Is(Drawing, "gradFill")) return TryCopyPowerPointGradient(source, fill, target);
+        if (fill.Is(Drawing, "gradFill")) return TryCopyPowerPointGradient(source, fill, placeholder, target);
         try {
             if (fill.Is(Drawing, "blipFill") && fill.Child(Drawing, "blip").Attribute(OfficeXmlNamespaces.Relationships, "embed") is { Length: > 0 } id) {
                 if (!owner.TryGetRelationship(id, out PowerPointRelationship relationship) || relationship.TargetPart.IsNone) return false;
@@ -140,18 +140,23 @@ public static partial class PowerPointOdpConverterExtensions {
     }
 
     /// <summary>Writes a gradient. ODP has two colors, or three that mirror each other, so the first and last stand for any others.</summary>
-    private static bool TryCopyPowerPointGradient(PowerPointShape source, OfficeXmlNode fill, OdpShape target) {
-        OfficeDrawing? painted = PowerPointSlideImageRenderer.CreateFillDrawing(source, 100D, 100D, static _ => null);
-        if (painted?.Elements.OfType<OfficeDrawingShape>().FirstOrDefault()?.Shape is not { } area) return false;
-        IReadOnlyList<OfficeGradientStop>? stops = area.FillRadialGradient?.Stops ?? area.FillGradient?.Stops;
-        if (stops is not { Count: > 1 }) return false;
+    private static bool TryCopyPowerPointGradient(PowerPointShape source, OfficeXmlNode fill, OfficeXmlNode placeholder, OdpShape target) {
+        PowerPointThemeScope scope = PowerPointThemeScope.For(source.OwnerSlide?.PartRef ?? source.OwnerPartRef);
+        if (!PowerPointSlideImageRenderer.TryResolveGradientStops(fill, scope.ColorScheme, placeholder, scope.ColorMap, out IReadOnlyList<OfficeGradientStop>? stops) || stops is not { Count: > 1 }) return false;
         bool even = stops.All(stop => stop.Color.A == stops[0].Color.A);
         OfficeGradientStop[] opaque = stops.Select(static stop => new OfficeGradientStop(stop.Offset, OfficeColor.FromRgb(stop.Color.R, stop.Color.G, stop.Color.B))).ToArray();
-        if (area.FillRadialGradient != null || !fill.Child(Drawing, "path").IsNone) {
+        if (fill.Child(Drawing, "path").Exists) {
             OfficeGradientPathShape shape = fill.Child(Drawing, "path").Attribute("path") == "circle" ? OfficeGradientPathShape.Circle : OfficeGradientPathShape.Rectangle;
             target.Fill = OfficeShapeFill.PathGradient(shape, Ends(opaque));
         } else {
             double angle = (fill.Child(Drawing, "lin").Int32Attribute("ang") ?? 0) / 60000D;
+            // ODP turns the gradient with the shape but doesn't mirror it.
+            if (fill.BooleanAttribute("rotWithShape") == false) angle -= source.Rotation ?? 0D;
+            else {
+                if (source.HorizontalFlip == true) angle = 180D - angle;
+                if (source.VerticalFlip == true) angle = -angle;
+            }
+            angle = (angle % 360D + 360D) % 360D;
             bool mirrored = opaque.Length == 3 && opaque[0].Offset == 0D && Math.Abs(opaque[1].Offset - 0.5D) < 0.001D && opaque[2].Offset == 1D && opaque[0].Color == opaque[2].Color;
             target.Fill = OfficeShapeFill.LinearGradient(angle, mirrored
                 ? new[] { opaque[0], new OfficeGradientStop(0.5D, opaque[1].Color), opaque[2] } : Ends(opaque));
@@ -181,12 +186,12 @@ public static partial class PowerPointOdpConverterExtensions {
 
         OfficeLineMarker? Marker(string name) {
             OfficeXmlNode end = First(name);
-            return end.Attribute("type") is { } type && PowerPointOpenXmlValueTypeExtensions.TryParseOpenXmlValue(type, out OfficeLineMarkerKind kind) && kind != OfficeLineMarkerKind.None
-                ? new OfficeLineMarker(kind, Size(end.Attribute("w")), Size(end.Attribute("len"))) : null;
+            return end.Attribute("type") is { } type && PowerPointOpenXmlValueTypeExtensions.TryParseOpenXmlValue(type, out OfficeLineMarkerKind kind) && kind != OfficeLineMarkerKind.None &&
+                OfficeLineMarker.CreateOfficeLineEnd(kind, Size(end.Attribute("w")), Size(end.Attribute("len")), width) is { } head
+                ? new OfficeLineMarker(kind, head.Width, head.Length) : null;
         }
 
-        // Arrowheads are two, three or five times as large as the line is wide.
-        double Size(string? size) => Math.Max(0.75D, width) * (size switch { "sm" => 2D, "lg" => 5D, _ => 3D });
+        static int Size(string? size) => size switch { "sm" => 0, "lg" => 2, _ => 1 };
     }
 
     private static bool IsMappedPowerPointGradient(OfficeXmlNode fill) {
@@ -198,9 +203,20 @@ public static partial class PowerPointOdpConverterExtensions {
         bool mirrored = places.Length == 3 && places[0] == 0 && places[1] == 50000 && places[2] == 100000 && stops[0].FirstChild.Attribute("val") == stops[2].FirstChild.Attribute("val");
         OfficeXmlNode path = fill.Child(Drawing, "path"), centre = path.Child(Drawing, "fillToRect");
         if (fill.Child(Drawing, "tileRect").HasAttributes) return false;
+        // ODP turns every gradient with its shape. A line can turn back, unless a group turns it too, but not a frame around a middle.
+        if (fill.BooleanAttribute("rotWithShape") == false && (path.Exists && IsTurned(fill.Parent) || IsInTurnedGroup(fill))) return false;
         return path.IsNone ? (two || mirrored) && fill.Child(Drawing, "lin").BooleanAttribute("scaled") != true
             : two && path.Attribute("path") is "circle" or "rect" && new[] { "l", "t", "r", "b" }.All(side => OfficeDrawingColorTransforms.ParsePercentage(centre.Attribute(side)) == 50000);
     }
+
+    private static bool IsInTurnedGroup(OfficeXmlNode node) {
+        for (OfficeXmlNode parent = node.Parent; parent.Exists; parent = parent.Parent)
+            if (parent.Is(Presentation, "grpSp") && IsTurned(parent.Child(Presentation, "grpSpPr"))) return true;
+        return false;
+    }
+
+    private static bool IsTurned(OfficeXmlNode properties) =>
+        properties.Child(Drawing, "xfrm") is var frame && ((frame.Int32Attribute("rot") ?? 0) % 10800000 != 0 || frame.BooleanAttribute("flipH") == true || frame.BooleanAttribute("flipV") == true);
 
     private static bool IsMappedPowerPointPictureFill(OfficeXmlNode fill) => fill.Is(Drawing, "blipFill") && fill.Child(Drawing, "blip").FirstChild.IsNone &&
         !fill.Child(Drawing, "srcRect").HasAttributes && fill.Child(Drawing, "stretch").Exists && !fill.Child(Drawing, "stretch").Child(Drawing, "fillRect").HasAttributes;

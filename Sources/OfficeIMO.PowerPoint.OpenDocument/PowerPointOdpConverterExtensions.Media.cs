@@ -15,7 +15,8 @@ public static partial class PowerPointOdpConverterExtensions {
     /// <summary>Writes a sound or video with its picture, or returns null when its data cannot be read.</summary>
     private static OdpShape? AddOdpMedia(OdpDocument document, PowerPointMedia source, OdpSlide target, OfficeRect bounds, bool includePicture, out bool exactPlayback) {
         PowerPointMediaPlaybackOptions playback = source.GetPlaybackOptions();
-        exactPlayback = (playback.Mute || playback.VolumePercent is 80 or 100) && playback.ShowWhenStopped && !playback.FullScreen && playback.TrimStartMilliseconds is null or 0 && playback.TrimEndMilliseconds is null or 0 &&
+        // PowerPoint inserts sounds and videos at 80 %, which is also what reading them back gives.
+        exactPlayback = (playback.Mute || playback.VolumePercent == 80) && playback.ShowWhenStopped && !playback.FullScreen && playback.TrimStartMilliseconds is null or 0 && playback.TrimEndMilliseconds is null or 0 &&
             playback.FadeInMilliseconds is null or 0 && playback.FadeOutMilliseconds is null or 0;
         string href, type = source.MediaContentType ?? (source.Kind == PowerPointMediaKind.Audio ? "audio/mpeg" : "video/mp4");
         try {
@@ -59,18 +60,18 @@ public static partial class PowerPointOdpConverterExtensions {
             string path = href.StartsWith("./", StringComparison.Ordinal) ? href.Substring(2) : href;
             if (!source.Package.ContainsEntry(path)) {
                 if (!Uri.TryCreate(href, UriKind.Absolute, out Uri? link)) return null;
-                return WithPlayback(audio ? target.AddLinkedAudio(link, bounds.Left, bounds.Top, bounds.Width, bounds.Height) : target.AddLinkedVideo(link, bounds.Left, bounds.Top, bounds.Width, bounds.Height));
+                return Finish(audio ? target.AddLinkedAudio(link, bounds.Left, bounds.Top, bounds.Width, bounds.Height) : target.AddLinkedVideo(link, bounds.Left, bounds.Top, bounds.Width, bounds.Height));
             }
             string extension = Path.GetExtension(path) is { Length: > 1 } own ? own : OdpMediaTypes.FirstOrDefault(entry => entry.ContentType == type).Extension ?? (audio ? ".mp3" : ".mp4");
             using var media = new MemoryStream(source.GetPackageEntryBytes(path), writable: false);
             PowerPointMedia result = audio ? target.AddAudio(media, type, extension, bounds.Left, bounds.Top, bounds.Width, bounds.Height)
                 : target.AddVideo(media, type, extension, bounds.Left, bounds.Top, bounds.Width, bounds.Height);
-            string? picture = (string?)frame.Element(OdfNamespaces.Draw + "image")?.Attribute(OdfNamespaces.XLink + "href");
-            if (picture != null && source.Package.ContainsEntry(picture) && source.GetPackageEntryBytes(picture) is var image && OfficeImageReader.TryIdentifyByContent(image, picture, out _)) result.ReplacePosterImage(image);
-            return WithPlayback(result);
+            return Finish(result);
         } catch (Exception exception) when (exception is InvalidOperationException or NotSupportedException or ArgumentException or InvalidDataException or OfficeLimitExceededException) { return null; }
 
-        PowerPointMedia WithPlayback(PowerPointMedia result) {
+        PowerPointMedia Finish(PowerPointMedia result) {
+            string? picture = (string?)frame.Element(OdfNamespaces.Draw + "image")?.Attribute(OdfNamespaces.XLink + "href");
+            if (picture != null && source.Package.ContainsEntry(picture) && source.GetPackageEntryBytes(picture) is var image && OfficeImageReader.TryIdentifyByContent(image, picture, out _)) result.ReplacePosterImage(image);
             bool loop = IsOn("loop"), mute = IsOn("mute");
             return loop || mute ? result.SetPlaybackOptions(new PowerPointMediaPlaybackOptions { Loop = loop, Mute = mute }) : result;
         }
@@ -82,11 +83,15 @@ public static partial class PowerPointOdpConverterExtensions {
 
     /// <summary>Converts a presentation for pages and pictures, which play no animations, sounds or videos.</summary>
     internal static OdfConversionResult<PowerPointDocument> ConvertToStaticPowerPointWithEvidence(this OdpDocument source, OdpPowerPointExportOptions? options) {
-        OdfConversionResult<PowerPointDocument> result = source.ConvertToPowerPointWithEvidence(options);
+        OdpPowerPointExportOptions reporting = OdpPowerPointExportOptions.CreateEffective(options);
+        OfficeLossPolicy policy = reporting.LossPolicy;
+        // The policy sees everything that is left out, not only what the first step finds.
+        reporting.LossPolicy = OfficeLossPolicy.Report;
+        OdfConversionResult<PowerPointDocument> result = source.ConvertToPowerPointWithEvidence(reporting);
         int animations = Converted("animations"), media = Converted("media");
         AddUnsupported(result.Report, "source-presentation-animations", animations, "Animations do not play in the output. Shapes look as they do without them.");
         AddUnsupported(result.Report, "source-embedded-media", media, "Sounds and videos do not play in the output. Their picture is shown.");
-        return animations + media == 0 ? result : result.ApplyPolicy(options?.LossPolicy ?? OfficeLossPolicy.Report);
+        return result.ApplyPolicy(policy);
 
         int Converted(string feature) => result.Report.Mappings.Where(mapping => mapping.Feature == feature && mapping.Status == OdfConversionMappingStatus.Converted).Sum(static mapping => mapping.Count);
     }

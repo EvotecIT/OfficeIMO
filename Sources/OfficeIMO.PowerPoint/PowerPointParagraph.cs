@@ -710,7 +710,7 @@ namespace OfficeIMO.PowerPoint {
             return wrapper;
         }
 
-        private static readonly string[] BulletElements = { "buFont", "buSzPts", "buSzPct", "buChar", "buAutoNum", "buNone" };
+        private static readonly string[] BulletElements = { "buFont", "buSzPts", "buSzPct", "buChar", "buAutoNum", "buBlip", "buNone" };
 
         private static void ClearBulletInternal(OfficeXmlNode properties) {
             foreach (string name in BulletElements) properties.RemoveChildren(OfficeXmlNamespaces.DrawingML, name);

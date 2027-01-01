@@ -84,7 +84,7 @@ public static partial class PowerPointOdpConverterExtensions {
         int animatedParagraphs = 0, animations = 0, approximatedAnimations = 0, unsupportedAnimations = 0;
         void Finish(PowerPointShape shape, OdpShape converted, bool hidden, bool formatted = true) {
             animationWriter?.Add(shape, converted);
-            if (formatted) CopyShapeAppearance(shape, converted, effective);
+            if (formatted && !CopyShapeAppearance(shape, converted, effective)) unsupportedShapeAppearance++;
             if (converted is not OdpLine && CanTurnOdpShape(shape)) TurnOdpShape(converted, shape.Rotation ?? 0D);
             if (hidden || shape.Hidden) converted.Hidden = true;
             string? description = shape.AltText;
@@ -439,6 +439,7 @@ public static partial class PowerPointOdpConverterExtensions {
         List<OdpShape>[] slideShapes = slides.Select(slide => ReadOdpShapes(source, slide.Element, containers)).ToArray();
         var masterText = new OdpMasterText(source);
         var masterLayouts = new Dictionary<string, PowerPointSlideLayout?>(StringComparer.Ordinal);
+        var shownMasterShapes = new HashSet<XElement>();
         int masterShapes = 0;
         int unsupportedShapeAppearance = slideShapes.Sum(shapes => shapes.Count(shape =>
             HasUnmappedOdpShapeAppearance(source, shape)));
@@ -460,14 +461,14 @@ public static partial class PowerPointOdpConverterExtensions {
         var bulletPictures = new Dictionary<string, string>(StringComparer.Ordinal);
         var fields = new Dictionary<XElement, bool>();
         void CopyParagraphs(IReadOnlyList<OdpParagraph> sourceParagraphs,
-            Func<IEnumerable<string>, IReadOnlyList<PowerPointParagraph>> setParagraphs, Func<string?, string?>? readField = null, OdpShape? owner = null, OdpTableCell? darkCell = null, OdpTableCell? cell = null) =>
+            Func<IEnumerable<string>, IReadOnlyList<PowerPointParagraph>> setParagraphs, Func<string?, string?>? readField = null, OdpShape? owner = null, OdpTableCell? darkCell = null, OdpTableCell? cell = null, XElement? notesElement = null) =>
             CopyOdpParagraphsToPowerPoint(source, sourceParagraphs, setParagraphs, slides,
                 pendingInternalLinks, effective, textCaseCulture, ref paragraphs, ref textRuns, ref hyperlinks,
                 ref externalHyperlinks, ref unsupportedHyperlinks, ref unsupportedHyperlinkBehaviors, ref approximatedRuns,
                 ref skippedBasicFormatting, ref unsupportedWritingModes,
                 ref approximatedParagraphAlignments, ref unsupportedMeasurements,
                 ref approximatedFontFamilyLists, ref unsupportedFontFamilies,
-                readField ?? (name => name == OdpPageNumberField.ToString() ? slideNumber : null), owner, darkCell, cell, bulletPictures, masterText.DateField, fields);
+                readField ?? (name => name == OdpPageNumberField.ToString() ? slideNumber : null), owner, darkCell, cell, bulletPictures, masterText.DateField, fields, notesElement);
 
         bool AddShapeText(PowerPointSlide targetSlide, OdpShape shape, List<OdpParagraph> shapeParagraphs, Func<string?, string?>? readField = null) {
             if (!TryReadOdpTextBox(shape, out OfficeRect bounds)) {
@@ -518,6 +519,7 @@ public static partial class PowerPointOdpConverterExtensions {
                 unsupportedPlaceholderRoles++;
             if (shape.Element.Element(OdfNamespaces.Draw + "plugin") != null && TryToPowerPointBox(shape, out OfficeRect mediaBounds) &&
                 AddPowerPointMedia(source, shape.Element, targetSlide, mediaBounds) is { } media) {
+                PlaceOdpShape(shape, OdgPage.ReadDrawnShape(source, shape.Element), media, ref unsupportedMeasurements, paint: false);
                 media.Name = shape.Name;
                 media.Hidden = shape.Hidden;
                 mediaFrames++;
@@ -672,13 +674,16 @@ public static partial class PowerPointOdpConverterExtensions {
             var ofMaster = masterText.Read(sourceSlide, slideIndex + 1).ToList();
             var shared = ofMaster.Where(static item => item.Shared).ToList();
             if (shared.Count > 0) {
-                string key = string.Join("|", shared.Select(item => item.Shape.Element.ElementsBeforeSelf().Count().ToString(CultureInfo.InvariantCulture))) + "|" + sourceSlide.MasterPageName;
+                string key = string.Join("|", shared.Select(item => string.Join(".", item.Shape.Element.AncestorsAndSelf().TakeWhile(static element => element.Name != OdfNamespaces.Style + "master-page")
+                    .Select(static element => element.ElementsBeforeSelf().Count().ToString(CultureInfo.InvariantCulture))))) + "|" + sourceSlide.MasterPageName;
                 if (!masterLayouts.TryGetValue(key, out PowerPointSlideLayout? layout)) {
                     int shapesBefore = targetSlide.Shapes.Count;
                     shared.ForEach(ConvertMasterShape);
                     if (targetSlide.Shapes.Count > shapesBefore) {
                         masterShapes += targetSlide.Shapes.Count - shapesBefore;
                         layout = targetSlide.MoveShapesToNewLayout(shapesBefore, sourceSlide.MasterPageName ?? "Master");
+                        // The pictures moved with the shapes.
+                        bulletPictures.Clear();
                     }
                     masterLayouts.Add(key, layout);
                 } else if (layout != null) targetSlide.SetLayout(layout);
@@ -687,6 +692,7 @@ public static partial class PowerPointOdpConverterExtensions {
 
             void ConvertMasterShape((OdpShape Shape, List<OdpParagraph> Paragraphs, Func<string?, string?> Field, bool Shared) item) {
                 (OdpShape shape, List<OdpParagraph> shapeParagraphs, Func<string?, string?> readField, bool sharedShape) = item;
+                if (shownMasterShapes.Add(shape.Element) && HasUnmappedOdpShapeAppearance(source, shape)) unsupportedShapeAppearance++;
                 int shapesBefore = targetSlide.Shapes.Count;
                 if (shape is OdpImage or OdpTable || shapeParagraphs.Count == 0) {
                     ConvertShape(targetSlide, shape);
@@ -718,7 +724,7 @@ public static partial class PowerPointOdpConverterExtensions {
             if (effective.IncludeSpeakerNotes && sourceSlide.SpeakerNotes != null) {
                 IReadOnlyList<OdpParagraph> noteParagraphs = sourceSlide.SpeakerNotes.Paragraphs;
                 if (noteParagraphs.Any(paragraph => paragraph.Text.Length > 0)) {
-                    CopyParagraphs(noteParagraphs, paragraphTexts => targetSlide.Notes.SetParagraphs(paragraphTexts));
+                    CopyParagraphs(noteParagraphs, paragraphTexts => targetSlide.Notes.SetParagraphs(paragraphTexts), notesElement: sourceSlide.Element.Element(OdfNamespaces.Presentation + "notes"));
                     notes++;
                 }
             } else if (!effective.IncludeSpeakerNotes && sourceSlide.SpeakerNotes != null &&
@@ -1024,9 +1030,10 @@ public static partial class PowerPointOdpConverterExtensions {
     private static bool HasBasicFormatting(OdpShape shape) =>
         shape.FillColor.HasValue || shape.StrokeColor.HasValue || shape.StrokeWidthValue.HasValue;
 
-    private static void CopyShapeAppearance(PowerPointShape source, OdpShape target, PowerPointOdpSettings options) {
+    /// <summary>Copies fill, outline and text placement. False when a fill that ODP has could not be written.</summary>
+    private static bool CopyShapeAppearance(PowerPointShape source, OdpShape target, PowerPointOdpSettings options) {
         target.Hidden = source.Hidden;
-        if (!options.IncludeBasicFormatting) return;
+        if (!options.IncludeBasicFormatting) return true;
         // Viewers fill and outline a shape that names neither, so a shape without them says so.
         bool drawn = target is not (OdpImage or OdpTable), filled = drawn && target is not OdpLine && TryCopyPowerPointFill(source, target);
         double fillOpacity = source.FillOpacity ?? 1D, strokeOpacity = source.StrokeOpacity ?? 1D;
@@ -1041,6 +1048,7 @@ public static partial class PowerPointOdpConverterExtensions {
         if (drawn && target.StrokeColor != null) CopyPowerPointStroke(source, target);
         else if (source.StrokeWidth.HasValue) target.StrokeWidth = source.StrokeWidth.Value;
         if (source is PowerPointTextBox textBox) CopyTextPlacement(textBox, target);
+        return filled || !drawn || target is OdpLine || source.FillForExport(out _, out _, out _) is var fillNode && !IsMappedPowerPointGradient(fillNode) && !IsMappedPowerPointPictureFill(fillNode);
     }
 
     private static int CopyShapeAppearance(OdpShape source, PowerPointShape target, PowerPointOdpSettings options) {

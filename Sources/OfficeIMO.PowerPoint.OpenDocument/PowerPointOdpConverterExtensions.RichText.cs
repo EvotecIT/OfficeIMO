@@ -205,10 +205,11 @@ public static partial class PowerPointOdpConverterExtensions {
         OdpTableCell? darkCell = null,
         OdpTableCell? cell = null,
         Dictionary<string, string>? bulletPictures = null,
-        string? dateField = null, Dictionary<XElement, bool>? fields = null) {
+        string? dateField = null, Dictionary<XElement, bool>? fields = null, XElement? notes = null) {
         Dictionary<XElement, OdfParagraphPlacement>? placements = !options.IncludeBasicFormatting ? null
             : owner != null ? OdgPage.ReadParagraphPlacements(owner.Document, owner.Element)
-            : cell != null ? OdgPage.ReadParagraphPlacements(cell.Presentation, cell.Element) : null;
+            : cell != null ? OdgPage.ReadParagraphPlacements(cell.Presentation, cell.Element)
+            : notes?.Descendants(OdfNamespaces.Draw + "frame").SelectMany(frame => OdgPage.ReadParagraphPlacements(document, frame)).GroupBy(static pair => pair.Key).ToDictionary(static pair => pair.Key, static pair => pair.First().Value);
         bool placeholder = owner?.Element.Attribute(OdfNamespaces.Presentation + "class") != null;
         var numbering = new Dictionary<int, (long Number, int Start, PowerPointNumberingScheme Scheme)>();
         OdpInlineLeaf[][] sourceInlineNodes = sourceParagraphs
@@ -229,7 +230,7 @@ public static partial class PowerPointOdpConverterExtensions {
                 ref unsupportedWritingModes,
                 ref approximatedParagraphAlignments);
             if (placements != null && placements.TryGetValue(sourceParagraph.Element, out OdfParagraphPlacement? placement))
-                ApplyOdpPlacement(sourceParagraph, placement, targetParagraph, placeholder, numbering, document, bulletPictures ?? new Dictionary<string, string>());
+                unsupportedMeasurements += ApplyOdpPlacement(sourceParagraph, placement, targetParagraph, placeholder, numbering, document, bulletPictures ?? new Dictionary<string, string>());
             if (placeholder) targetParagraph.Alignment ??= OfficeAlignment.Left;
             OdpInlineLeaf[] inlineNodes = sourceInlineNodes[index];
             var convertedLinks = new HashSet<OdpHyperlink>();

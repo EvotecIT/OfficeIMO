@@ -10,6 +10,7 @@ namespace OfficeIMO.Tests;
 
 public sealed class OdpPowerPointTextTests {
     private const string Box = "svg:x=\"2cm\" svg:y=\"3cm\" svg:width=\"8cm\" svg:height=\"2cm\"";
+    private const string NumberBox = "svg:x=\"2cm\" svg:y=\"18cm\" svg:width=\"8cm\" svg:height=\"2cm\"";
 
     [Fact]
     public void AShapeThatEndsAtTheSlideEdgeIsDrawn() {
@@ -85,7 +86,7 @@ public sealed class OdpPowerPointTextTests {
             "<style:style style:name=\"dp2\" style:family=\"drawing-page\"><style:drawing-page-properties presentation:display-footer=\"false\"/></style:style>",
             "<draw:rect " + Box + "><svg:desc>Stamp</svg:desc><text:p>Confidential</text:p></draw:rect>" + footer +
             "<draw:frame presentation:class=\"title\" " + Box + "><draw:text-box><text:p>Click to add a title</text:p></draw:text-box></draw:frame>" +
-            "<draw:frame presentation:class=\"page-number\" " + Box + "><draw:text-box><text:p>Page <text:page-number>&lt;number&gt;</text:page-number></text:p></draw:text-box></draw:frame>",
+            "<draw:frame presentation:class=\"page-number\" " + NumberBox + "><draw:text-box><text:p>Page <text:page-number>&lt;number&gt;</text:page-number></text:p></draw:text-box></draw:frame>",
             string.Empty, out OdfConversionReport report,
             "<presentation:footer-decl presentation:name=\"f\">Quarterly</presentation:footer-decl>",
             "<draw:page draw:style-name=\"dp1\" draw:master-page-name=\"Standard\" presentation:use-footer-name=\"f\"/>" +
@@ -213,10 +214,72 @@ public sealed class OdpPowerPointTextTests {
         Assert.Equal(formatting ? "336699" : null, target.Slides[0].TextBoxes.Single().FillColor?.ToRgbHex());
     }
 
+    [Fact]
+    public void MasterArtworkOverAFooterStaysOnTheSlide() {
+        const string styles = "<style:style style:name=\"dp\" style:family=\"drawing-page\"><style:drawing-page-properties presentation:display-footer=\"true\"/></style:style>" +
+            "<style:style style:name=\"shade\" style:family=\"graphic\"><style:graphic-properties draw:fill=\"solid\" draw:fill-color=\"#ff0000\" draw:shadow=\"visible\"/></style:style>";
+        using PowerPointDocument target = Convert(styles,
+            "<draw:frame presentation:class=\"footer\" " + Box + "><draw:text-box><text:p><presentation:footer/></text:p></draw:text-box></draw:frame>" +
+            "<draw:rect draw:name=\"Cover\" draw:style-name=\"shade\" " + Box + "/><draw:rect draw:name=\"Apart\" " + NumberBox + "/>", string.Empty, out OdfConversionReport report,
+            "<presentation:footer-decl presentation:name=\"f\">Quarterly</presentation:footer-decl>",
+            "<draw:page draw:style-name=\"dp\" draw:master-page-name=\"Standard\" presentation:use-footer-name=\"f\"/>");
+
+        // A layout is behind the slide, where the footer would cover the rectangle.
+        Assert.Equal("Cover", target.Slides[0].Shapes.Last().Name);
+        Assert.Contains(target.Slides[0].Layout!.Shapes, static shape => shape.Name == "Apart");
+        Assert.Contains(report.Mappings, static mapping => mapping.Feature == "shape-appearance" && mapping.Status == OdfConversionMappingStatus.Unsupported);
+    }
+
+    [Theory]
+    [InlineData("PT5S", 5D)]
+    [InlineData("P60D", null)]
+    public void SlidesMoveOnByThemselvesOrTheReportSaysSo(string duration, double? seconds) {
+        using PowerPointDocument target = Convert(
+            "<style:style style:name=\"dp\" style:family=\"drawing-page\"><style:drawing-page-properties presentation:transition-type=\"automatic\" presentation:duration=\"" + duration + "\"/></style:style>",
+            string.Empty, string.Empty, out OdfConversionReport report, pages: "<draw:page draw:style-name=\"dp\" draw:master-page-name=\"Standard\"/>");
+        Assert.Equal(seconds, target.Slides[0].TransitionAdvanceAfterSeconds);
+        Assert.Equal(seconds == null, report.Mappings.Any(static mapping => mapping.Feature.Contains("transition") && mapping.Status == OdfConversionMappingStatus.Unsupported));
+    }
+
+    [Fact]
+    public void NotesKeepTheIndentsOfTheirParagraphs() {
+        using PowerPointDocument target = Convert(
+            "<style:style style:name=\"in\" style:family=\"paragraph\"><style:paragraph-properties fo:margin-left=\"36pt\" fo:text-indent=\"-18pt\"/></style:style>", string.Empty,
+            "<presentation:notes><draw:frame " + Box + "><draw:text-box><text:p text:style-name=\"in\">Remember</text:p></draw:text-box></draw:frame></presentation:notes>", out _);
+        PowerPointParagraph paragraph = Assert.Single(target.Slides[0].Notes.Paragraphs, static item => item.Text == "Remember");
+        Assert.Equal((36D, -18D), (paragraph.IndentStart!.Value.ToPoints(), paragraph.FirstLineIndent!.Value.ToPoints()));
+    }
+
+    [Fact]
+    public void AnimationsBesideASlideTransitionAreReported() {
+        using PowerPointDocument target = Convert(string.Empty, string.Empty, string.Empty, out OdfConversionReport report, pages:
+            "<draw:page draw:id=\"page1\" draw:master-page-name=\"Standard\"><draw:rect xml:id=\"r1\" draw:id=\"r1\" " + Box + "/><anim:par presentation:node-type=\"timing-root\"><anim:par smil:begin=\"page1.begin\">" +
+            "<anim:transitionFilter smil:type=\"fade\" smil:subtype=\"crossfade\"/><anim:set smil:targetElement=\"r1\" smil:attributeName=\"visibility\" smil:to=\"visible\"/></anim:par></anim:par></draw:page>");
+        Assert.Equal(1, Assert.Single(report.Mappings, static mapping => mapping.Feature == "animations" && mapping.Status == OdfConversionMappingStatus.Unsupported).Count);
+        Assert.DoesNotContain(report.Mappings, static mapping => mapping.Feature == "shape-appearance");
+    }
+
+    [Fact]
+    public void LinkedVideosKeepTheirPictureAndAngle() {
+        const string picture = "<draw:image><office:binary-data>iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==</office:binary-data></draw:image>";
+        using PowerPointDocument target = Convert(string.Empty, string.Empty,
+            "<draw:frame svg:width=\"8cm\" svg:height=\"2cm\" draw:transform=\"rotate(-0.5235988) translate(6cm 5cm)\"><draw:plugin xlink:href=\"https://example.com/clip.mp4\" draw:mime-type=\"video/mp4\"/>" + picture + "</draw:frame>", out _);
+        PowerPointMedia media = Assert.Single(target.Slides[0].Shapes.OfType<PowerPointMedia>());
+        Assert.Equal(30D, media.Rotation!.Value, 2);
+        byte[] preview = System.Convert.FromBase64String(picture.Substring(picture.IndexOf("iVB", StringComparison.Ordinal)).Split('<')[0]);
+        using var package = new ZipArchive(new MemoryStream(target.ToBytes()));
+        Assert.Contains(package.Entries.Where(static entry => entry.FullName.StartsWith("ppt/media/", StringComparison.Ordinal)), entry => {
+            using var bytes = new MemoryStream();
+            using Stream part = entry.Open();
+            part.CopyTo(bytes);
+            return bytes.ToArray().SequenceEqual(preview);
+        });
+    }
+
     private static PowerPointDocument Convert(string styles, string master, string page, out OdfConversionReport report, string declarations = "", string? pages = null, string styleDefinitions = "", string masterStyle = "") {
-        string file = "<office:document xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" xmlns:style=\"urn:oasis:names:tc:opendocument:xmlns:style:1.0\" " +
+        string file = "<office:document xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" xmlns:anim=\"urn:oasis:names:tc:opendocument:xmlns:animation:1.0\" xmlns:smil=\"urn:oasis:names:tc:opendocument:xmlns:smil-compatible:1.0\" xmlns:style=\"urn:oasis:names:tc:opendocument:xmlns:style:1.0\" " +
             "xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\" xmlns:draw=\"urn:oasis:names:tc:opendocument:xmlns:drawing:1.0\" xmlns:form=\"urn:oasis:names:tc:opendocument:xmlns:form:1.0\" " +
-            "xmlns:fo=\"urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0\" xmlns:svg=\"urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" " +
+            "xmlns:fo=\"urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0\" xmlns:svg=\"urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" " +
             "xmlns:presentation=\"urn:oasis:names:tc:opendocument:xmlns:presentation:1.0\" xmlns:table=\"urn:oasis:names:tc:opendocument:xmlns:table:1.0\" xmlns:chart=\"urn:oasis:names:tc:opendocument:xmlns:chart:1.0\" xmlns:math=\"http://www.w3.org/1998/Math/MathML\" office:version=\"1.3\" " +
             "office:mimetype=\"application/vnd.oasis.opendocument.presentation\"><office:styles>" + styleDefinitions + "</office:styles><office:automatic-styles>" + styles +
             "<style:page-layout style:name=\"pm1\"><style:page-layout-properties fo:page-width=\"28cm\" fo:page-height=\"21cm\"/></style:page-layout></office:automatic-styles>" +

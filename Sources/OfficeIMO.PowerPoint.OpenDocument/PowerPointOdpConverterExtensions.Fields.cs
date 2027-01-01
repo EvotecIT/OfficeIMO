@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Xml.Linq;
 using OfficeIMO.OpenDocument;
 using OfficeIMO.PowerPoint;
@@ -105,6 +106,20 @@ public static partial class PowerPointOdpConverterExtensions {
             'W' => "day-of-week", 'd' or 'D' => "day", 'm' or 'b' or 'B' => "month", 'y' or 'Y' => "year",
             'H' or 'h' => "hours", 'N' => "minutes", 'S' => "seconds", _ => string.Empty
         }).Where(static name => name.Length > 0);
-        return shown.OrderBy(static name => name, StringComparer.Ordinal).SequenceEqual(written.OrderBy(static name => name, StringComparer.Ordinal));
+        if (!shown.OrderBy(static name => name, StringComparer.Ordinal).SequenceEqual(written.OrderBy(static name => name, StringComparer.Ordinal))) return false;
+        string pattern = DateFieldPatterns[type];
+        XElement? year = style.Element(OdfNamespaces.Number + "year"), month = style.Element(OdfNamespaces.Number + "month");
+        if (year == null) return true;
+        if (IsLong(year) != pattern.Contains('Y') || month != null && pattern.IndexOfAny(new[] { 'b', 'B' }) >= 0 && IsLong(month) != pattern.Contains('B')) return false;
+        if (!pattern.StartsWith("m/d", StringComparison.Ordinal) || OdfBoolean.ReadCompatible((string?)style.Attribute(OdfNamespaces.Number + "automatic-order"), false)) return true;
+        // PowerPoint writes a date in numbers as its language does.
+        string? language = (string?)style.Attribute(OdfNamespaces.Number + "language"), country = (string?)style.Attribute(OdfNamespaces.Number + "country");
+        DateTimeFormatInfo usual = OdfTextCultureResolver.Resolve(language == null ? source.Properties.Language : country == null ? language : language + "-" + country).DateTimeFormat;
+        XElement[] parts = style.Elements().SkipWhile(static part => part.Name.LocalName == "text").TakeWhile(static part => part.Name.LocalName is "day" or "month" or "year" or "text").ToArray();
+        string order = string.Concat(parts.Where(static part => part.Name.LocalName != "text").Select(static part => part.Name.LocalName == "month" ? 'M' : part.Name.LocalName[0]));
+        string[] separators = parts.Take(Array.FindLastIndex(parts, static part => part.Name.LocalName != "text") + 1).Where(static part => part.Name.LocalName == "text").Select(static part => part.Value.Trim()).ToArray();
+        return order == string.Concat(usual.ShortDatePattern.Where(static symbol => symbol is 'd' or 'M' or 'y').Distinct()) && separators.Length == 2 && separators.All(separator => separator == usual.DateSeparator.Trim());
+
+        static bool IsLong(XElement part) => (string?)part.Attribute(OdfNamespaces.Number + "style") == "long";
     }
 }

@@ -134,28 +134,36 @@ public static partial class PowerPointOdpConverterExtensions {
             target.EnsureStyle().SetProperty(OdpParagraphProperties, OdfNamespaces.Style + "tab-stop-distance", distance);
             // The standard only has this distance for the whole document.
             OdfStyle defaults = document.Styles.GetOrCreateDefault(OdfStyleFamily.Paragraph);
-            if (defaults.Element.Element(OdpParagraphProperties)?.Attribute(OdfNamespaces.Style + "tab-stop-distance") == null)
-                defaults.SetProperty(OdpParagraphProperties, OdfNamespaces.Style + "tab-stop-distance", distance);
+            string? standard = (string?)defaults.Element.Element(OdpParagraphProperties)?.Attribute(OdfNamespaces.Style + "tab-stop-distance");
+            if (standard == null) defaults.SetProperty(OdpParagraphProperties, OdfNamespaces.Style + "tab-stop-distance", distance);
+            else if (standard != distance) complete = false;
         }
         return complete;
     }
 
-    private static void ApplyOdpTabStops(OdpParagraph source, double origin, PowerPointParagraph target) {
+    /// <summary>Copies the tab stops of a paragraph and returns how many of them PowerPoint cannot hold.</summary>
+    private static int ApplyOdpTabStops(OdpParagraph source, double origin, PowerPointParagraph target) {
+        const double Farthest = int.MaxValue / 12700D;
+        int lost = 0;
         bool distanceFound = source.Text.IndexOf('\t') < 0, stopsFound = false;
         foreach (OdfStyle style in source.Cascade()) {
             XElement? properties = style.Element.Element(OdpParagraphProperties);
-            if (!distanceFound && OdfLength.ParseOfficeLength((string?)properties?.Attribute(OdfNamespaces.Style + "tab-stop-distance"))?.ToPoints() is > 0D and < 4000D and double distance) {
+            if (!distanceFound && OdfLength.ParseOfficeLength((string?)properties?.Attribute(OdfNamespaces.Style + "tab-stop-distance"))?.ToPoints() is > 0D and double distance) {
                 distanceFound = true;
-                if (Math.Abs(distance - 72D) > 0.01D) target.SetLayoutAttribute("defTabSz", OfficeLength.Points(distance).ToEmus().ToString(System.Globalization.CultureInfo.InvariantCulture));
+                if (distance >= Farthest) lost++;
+                else if (Math.Abs(distance - 72D) > 0.01D) target.SetLayoutAttribute("defTabSz", OfficeLength.Points(distance).ToEmus().ToString(System.Globalization.CultureInfo.InvariantCulture));
             }
             if (!stopsFound && properties?.Element(OdfNamespaces.Style + "tab-stops") is { } container) {
                 stopsFound = true;
-                PowerPointTabStop[] stops = ReadOdpTabStops(container).Where(stop => stop.Position + origin is >= 0D and < 4000D)
-                    .Select(stop => new PowerPointTabStop(OfficeLength.Points(stop.Position + origin), stop.Alignment)).Take(PowerPointParagraph.MaximumTabStops).ToArray();
+                var given = ReadOdpTabStops(container).ToList();
+                var usable = given.Where(stop => stop.Position + origin is >= 0D and < Farthest).ToList();
+                lost += given.Count - usable.Count;
+                PowerPointTabStop[] stops = usable.Select(stop => new PowerPointTabStop(OfficeLength.Points(stop.Position + origin), stop.Alignment)).Take(PowerPointParagraph.MaximumTabStops).ToArray();
                 if (stops.Length > 0) target.SetTabStops(stops);
             }
-            if (distanceFound && stopsFound) return;
+            if (distanceFound && stopsFound) break;
         }
+        return lost;
     }
 
     private static IEnumerable<(double Position, OfficeTabAlignment Alignment)> ReadOdpTabStops(XElement container) {

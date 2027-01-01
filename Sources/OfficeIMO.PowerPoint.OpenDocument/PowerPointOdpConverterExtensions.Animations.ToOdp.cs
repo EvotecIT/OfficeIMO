@@ -42,7 +42,10 @@ public static partial class PowerPointOdpConverterExtensions {
             if (node.LocalName is "par" or "seq" or "excl") WriteContainer(node, parent);
             else if (node.LocalName is "audio" or "video") {
                 // This only says how a sound or video plays, which its frame keeps. Any other is the sound of an effect.
-                if (!_shapes.ContainsKey(node.Child(Presentation, "cMediaNode").Child(Presentation, "tgtEl").Child(Presentation, "spTgt").UInt32Attribute("spid") ?? 0U)) _lost++;
+                OfficeXmlNode media = node.Child(Presentation, "cMediaNode");
+                if (!_shapes.ContainsKey(media.Child(Presentation, "tgtEl").Child(Presentation, "spTgt").UInt32Attribute("spid") ?? 0U)) _lost++;
+                // It usually waits for a click or an animation that plays it. The frame cannot name another start.
+                else if (media.Child(Presentation, "cTn").Child(Presentation, "stCondLst").Children(Presentation, "cond").ToList().Any(static start => start.Attribute("delay") != "indefinite" || start.Attribute("evt") != null)) _approximated++;
             } else WriteAction(node, parent);
         }
 
@@ -91,7 +94,7 @@ public static partial class PowerPointOdpConverterExtensions {
             element.SetAttributeValue(OdfNamespaces.Anim + "iterate-type", iterate.Attribute("type") == "wd" ? "by-word" : "by-letter");
             XElement action = element.Elements().First();
             element.SetAttributeValue(OdfNamespaces.Smil + "targetElement", (string?)action.Attribute(OdfNamespaces.Smil + "targetElement"));
-            element.SetAttributeValue(OdfNamespaces.Anim + "sub-item", "text");
+            element.SetAttributeValue(OdfNamespaces.Anim + "sub-item", (string?)action.Attribute(OdfNamespaces.Anim + "sub-item"));
             long length = element.Elements().Select(static child => TryReadAnimationTime((string?)child.Attribute(OdfNamespaces.Smil + "dur"), out long own) ? own : 0L).Max();
             double? interval = (double?)iterate.Child(Presentation, "tmAbs").Int64Attribute("val") ??
                 (OfficeDrawingColorTransforms.ParsePercentage(iterate.Child(Presentation, "tmPct").Attribute("val")) is { } share ? length * share / 100000D : (double?)null);
@@ -102,11 +105,12 @@ public static partial class PowerPointOdpConverterExtensions {
         private void WriteBegin(OfficeXmlNode time, XElement element) {
             OfficeXmlNode[] conditions = time.Child(Presentation, "stCondLst").Children(Presentation, "cond").ToList().ToArray();
             if (conditions.Length == 0) return;
-            // A group that waits for a click, and also starts with the sequence, starts without the click.
-            OfficeXmlNode start = conditions.FirstOrDefault(static condition => condition.Attribute("evt") == "onBegin" && condition.Child(Presentation, "tn").Exists);
+            // A group that waits for a click, and also starts with the sequence around it, starts without the click.
+            string container = time.Parent.Parent.Parent.Attribute("id") ?? string.Empty;
+            OfficeXmlNode start = conditions.FirstOrDefault(condition => condition.Attribute("evt") == "onBegin" && condition.Child(Presentation, "tn").Attribute("val") == container);
             if (start.IsNone) {
                 start = conditions[0];
-                if (conditions.Length > 1 || start.Attribute("evt") is not null and not "onBegin") _approximated++;
+                if (conditions.Length > 1 || start.Attribute("evt") is not (null or "onBegin") || start.Child(Presentation, "tn").Exists) _approximated++;
             }
             element.SetAttributeValue(OdfNamespaces.Smil + "begin", Time(start.Attribute("delay") ?? "0"));
         }

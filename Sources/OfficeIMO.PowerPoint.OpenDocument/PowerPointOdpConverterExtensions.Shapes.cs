@@ -339,11 +339,11 @@ public static partial class PowerPointOdpConverterExtensions {
             else if (Named("concave") || Named("stealth")) kind = OfficeLineMarkerKind.Stealth;
             else if (Named("open") || Named("line")) kind = OfficeLineMarkerKind.Arrow;
         } catch (Exception exception) when (exception is FormatException or ArgumentException or NotSupportedException or InvalidDataException) { return null; }
-        return (kind, Size(markerWidth.ToPoints()), Size(length));
+        return (kind, Size(markerWidth.ToPoints()), Size(length, along: true));
 
         bool Named(string part) => name.IndexOf(part, StringComparison.OrdinalIgnoreCase) >= 0;
-        // Arrowheads are two, three or five times as large as the line is wide.
-        OfficeLineMarkerSize Size(double points) => (points / Math.Max(0.75D, strokeWidth)) switch { < 2.5D => OfficeLineMarkerSize.Small, < 4D => OfficeLineMarkerSize.Medium, _ => OfficeLineMarkerSize.Large };
+        OfficeLineMarkerSize Size(double points, bool along = false) => new[] { OfficeLineMarkerSize.Small, OfficeLineMarkerSize.Medium, OfficeLineMarkerSize.Large }
+            .OrderBy(size => OfficeLineMarker.CreateOfficeLineEnd(kind, (int)size, (int)size, Math.Max(0.01D, strokeWidth)) is { } end ? Math.Abs((along ? end.Length : end.Width) - points) : 0D).First();
     }
 
     private static OfficeShapeFill ToOdpGradientFill(OdfGradientPattern gradient, double opacity) {
@@ -386,15 +386,15 @@ public static partial class PowerPointOdpConverterExtensions {
         static OfficeLength Inset(OfficeLength? margin, double edge) => OfficeLength.Points(Math.Min(1584D, Math.Max(0D, (margin?.ToPoints() ?? 0D) + edge)));
     }
 
-    /// <summary>Copies indents, spacing and the list label of a paragraph.</summary>
-    private static void ApplyOdpPlacement(OdpParagraph source, OdfParagraphPlacement placement, PowerPointParagraph target, bool placeholder, Dictionary<int, (long Number, int Start, PowerPointNumberingScheme Scheme)> numbering, OdpDocument document, Dictionary<string, string> bulletPictures) {
+    /// <summary>Copies indents, spacing and the list label of a paragraph, and returns how many tab stops PowerPoint cannot hold.</summary>
+    private static int ApplyOdpPlacement(OdpParagraph source, OdfParagraphPlacement placement, PowerPointParagraph target, bool placeholder, Dictionary<int, (long Number, int Start, PowerPointNumberingScheme Scheme)> numbering, OdpDocument document, Dictionary<string, string> bulletPictures) {
         double left = Math.Min(4000D, placement.Left), first = Math.Max(-left, Math.Min(4000D, placement.FirstLine));
         if (placeholder || left > 0D || first != 0D) {
             target.IndentStart = OfficeLength.Points(left);
             target.FirstLineIndent = OfficeLength.Points(first);
         }
         if (placeholder || placement.Right > 0D) target.SetLayoutAttribute("marR", OfficeLength.Points(Math.Min(4000D, placement.Right)).ToEmus().ToString(CultureInfo.InvariantCulture));
-        ApplyOdpTabStops(source, placement.TabOrigin, target);
+        int lost = ApplyOdpTabStops(source, placement.TabOrigin, target);
         if (placeholder || placement.Before > 0D) target.SpacingBefore = OfficeLength.Points(Math.Min(1584D, placement.Before));
         if (placeholder || placement.After > 0D) target.SpacingAfter = OfficeLength.Points(Math.Min(1584D, placement.After));
         XElement? level = placement.ListLevel;
@@ -402,7 +402,7 @@ public static partial class PowerPointOdpConverterExtensions {
             // A paragraph without a label ends a PowerPoint list, so the next item needs its own start value.
             numbering.Clear();
             if (placeholder) target.ClearBullet();
-            return;
+            return lost;
         }
         int depth = int.TryParse((string?)level.Attribute(OdfNamespaces.Text + "level"), out int declared) ? Math.Min(9, Math.Max(1, declared)) : 1;
         if (depth > 1) target.Level = depth - 1;
@@ -411,7 +411,7 @@ public static partial class PowerPointOdpConverterExtensions {
                 ?? (source.FontSizeValue is { } own && own.TryToPoints(out double ownPoints) ? ownPoints : PowerPointTextDefaults.DefaultFontSizePoints);
             if (TryApplyOdpPictureBullet(document, level, textSize, target, bulletPictures)) {
                 numbering.Remove(depth);
-                return;
+                return lost;
             }
         }
         // The round bullet of the symbol font that comes with LibreOffice looks at 45 % like the ordinary one at full size.
@@ -429,7 +429,7 @@ public static partial class PowerPointOdpConverterExtensions {
             target.SetBullet(largeDot ? '•' : square ? '\u25A0' : ((string?)level.Attribute(OdfNamespaces.Text + "bullet-char") ?? "•")[0]);
             numbering.Remove(depth);
         }
-        if (placement.LabelRun is not { } label) return;
+        if (placement.LabelRun is not { } label) return lost;
         XElement? properties = level.Element(OdfNamespaces.Style + "text-properties");
         string? labelSize = (string?)level.Attribute(OdfNamespaces.Text + "bullet-relative-size") ?? (string?)properties?.Attribute(OdfNamespaces.Fo + "font-size");
         double points = 0D;
@@ -442,6 +442,7 @@ public static partial class PowerPointOdpConverterExtensions {
         }
         if (properties?.Attribute(OdfNamespaces.Fo + "font-family") != null || properties?.Attribute(OdfNamespaces.Style + "font-name") != null) target.BulletFontFamily = largeDot || square ? "Arial" : label.FontFamily;
         if (properties?.Attribute(OdfNamespaces.Fo + "color") != null) target.SetBulletColor(label.Color);
+        return lost;
     }
 
     private static PowerPointNumberingScheme ReadOdpNumberingScheme(XElement level) {

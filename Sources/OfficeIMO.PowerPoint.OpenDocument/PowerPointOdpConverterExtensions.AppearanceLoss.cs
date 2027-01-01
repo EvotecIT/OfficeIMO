@@ -49,9 +49,10 @@ public static partial class PowerPointOdpConverterExtensions {
     private static bool IsMappedOdpParagraphProperty(XAttribute attribute, bool isDefault) {
         XName name = attribute.Name;
         if (name == OdfNamespaces.Fo + "text-align" || name == OdfNamespaces.Fo + "line-height" || name == OdfNamespaces.Style + "writing-mode") return !isDefault;
+        if (name == OdfNamespaces.Fo + "text-indent") return OdfLength.ParseOfficeLength(attribute.Value) != null;
         if (name == OdfNamespaces.Fo + "margin" || name == OdfNamespaces.Fo + "margin-left" || name == OdfNamespaces.Fo + "margin-right" ||
-            name == OdfNamespaces.Fo + "margin-top" || name == OdfNamespaces.Fo + "margin-bottom" || name == OdfNamespaces.Fo + "text-indent" ||
-            name == OdfNamespaces.Style + "tab-stop-distance") return OdfLength.ParseOfficeLength(attribute.Value) != null;
+            name == OdfNamespaces.Fo + "margin-top" || name == OdfNamespaces.Fo + "margin-bottom" ||
+            name == OdfNamespaces.Style + "tab-stop-distance") return OdfLength.ParseOfficeLength(attribute.Value)?.ToPoints() is >= 0D;
         // What these say is what PowerPoint does anyway.
         return name == OdfNamespaces.Text + "relative-tab-stop-position" || name == OdfNamespaces.Text + "enable-numbering" ||
             name == OdfNamespaces.Style + "vertical-align" && attribute.Value is "auto" or "baseline" || name == OdfNamespaces.Style + "line-break" && attribute.Value is "strict" ||
@@ -178,10 +179,12 @@ public static partial class PowerPointOdpConverterExtensions {
     private static bool HasUnmappedOdpShapeAppearance(OdpDocument source, OdpShape shape) {
         if (HasUnmappedOdpDirectShapeGeometry(shape)) return true;
         if (OdgPage.ReadDrawnShape(source, shape.Element) is { } drawn && (drawn.HasLosses || HasCrossingOdpOutlines(drawn))) return true;
+        // Shapes of a master page have their styles in another part.
+        string part = source.GetPartPath(shape.Element);
         string? styleName = (string?)shape.Element.Attribute(OdfNamespaces.Draw + "style-name");
         XElement? properties = (string?)shape.Element.Attribute(OdfNamespaces.Presentation + "style-name") is { } presentation
-            ? EffectiveOdfStyleProperties(source, OdfStyleFamily.Presentation, presentation, OdfNamespaces.Style + "graphic-properties")
-            : EffectiveOdfStyleProperties(source, OdfStyleFamily.Graphic, styleName, OdfNamespaces.Style + "graphic-properties");
+            ? EffectiveOdfStyleProperties(source, OdfStyleFamily.Presentation, presentation, OdfNamespaces.Style + "graphic-properties", part)
+            : EffectiveOdfStyleProperties(source, OdfStyleFamily.Graphic, styleName, OdfNamespaces.Style + "graphic-properties", part);
         if (properties == null) return false;
         string? fill = (string?)properties.Attribute(OdfNamespaces.Draw + "fill");
         string? stroke = (string?)properties.Attribute(OdfNamespaces.Draw + "stroke");
@@ -217,6 +220,7 @@ public static partial class PowerPointOdpConverterExtensions {
             (attribute.Name != OdfNamespaces.Presentation + "style-name" || shape.Element.Attribute(OdfNamespaces.Draw + "style-name") != null) &&
             attribute.Name != OdfNamespaces.Presentation + "class" &&
             attribute.Name != XNamespace.Xml + "id" &&
+            attribute.Name != OdfNamespaces.Draw + "id" &&
             attribute.Name != OdfNamespaces.Svg + "x" &&
             attribute.Name != OdfNamespaces.Svg + "y" &&
             attribute.Name != OdfNamespaces.Svg + "width" &&

@@ -180,6 +180,7 @@ public static partial class PowerPointOdpConverterExtensions {
             string? Setting(string name) => (string?)properties?.Attribute(OdfNamespaces.Presentation + name);
             string? footer = Declared("footer"), date = Declared("date-time"), header = Declared("header");
             bool usesFooter = false, usesDate = false;
+            var ownShapes = new List<OdpShape>();
             DateField = _currentDates.TryGetValue("date-time-decl:" + (string?)slide.Element.Attribute(OdfNamespaces.Presentation + "use-date-time-name"), out string? current) ? current : null;
             if (OdfBoolean.ReadCompatible(Setting("background-objects-visible"), true) && slide.MasterPageName is { Length: > 0 } masterName && _source.Package.ContainsEntry("styles.xml")) {
                 if (!_masters.TryGetValue(masterName, out List<OdpShape>? shapes)) {
@@ -203,16 +204,21 @@ public static partial class PowerPointOdpConverterExtensions {
                         showsNumber |= IsSlideNumber(field);
                     }
                     if (!showsFooter && !showsDate && !showsNumber && paragraphs.All(static paragraph => string.IsNullOrWhiteSpace(paragraph.Text))) {
-                        if (role == null) yield return (shape, new List<OdpParagraph>(), static _ => null, IsShared(shape));
+                        if (role != null) continue;
+                        bool stays = IsShared(shape);
+                        if (!stays) ownShapes.Add(shape);
+                        yield return (shape, new List<OdpParagraph>(), static _ => null, stays);
                         continue;
                     }
                     usesFooter |= showsFooter;
                     usesDate |= showsDate;
+                    bool shared = !showsFooter && !showsDate && IsShared(shape);
+                    if (!shared) ownShapes.Add(shape);
                     yield return (shape, paragraphs, name =>
                         name == (OdfNamespaces.Presentation + "footer").ToString() ? footer ?? string.Empty
                         : name == (OdfNamespaces.Presentation + "date-time").ToString() ? date ?? string.Empty
                         : name == (OdfNamespaces.Presentation + "header").ToString() ? header ?? string.Empty
-                        : name == OdpPageNumberField.ToString() ? number.ToString(CultureInfo.InvariantCulture) : null, !showsFooter && !showsDate && IsShared(shape));
+                        : name == OdpPageNumberField.ToString() ? number.ToString(CultureInfo.InvariantCulture) : null, shared);
                 }
             }
             Count(footer, usesFooter);
@@ -222,8 +228,22 @@ public static partial class PowerPointOdpConverterExtensions {
             Count(header, false);
 
             // What links or plays stays on the slide, because its targets belong to slides.
-            static bool IsShared(OdpShape shape) => !shape.Element.AncestorsAndSelf().Concat(shape.Element.Descendants()).Any(static element =>
+            // A layout is behind the slide, so neither does what covers such a shape.
+            bool IsShared(OdpShape shape) => !ownShapes.Any(below => MayOverlap(below, shape)) && !shape.Element.AncestorsAndSelf().Concat(shape.Element.Descendants()).Any(static element =>
                 element.Name.LocalName is "a" or "plugin" or "event-listener" or "date-time");
+
+            static bool MayOverlap(OdpShape below, OdpShape above) {
+                if (OdgPage.ReadDrawnShape(below.Document, below.Element) is not { } first || OdgPage.ReadDrawnShape(above.Document, above.Element) is not { } second) return true;
+                (double left, double top, double right, double bottom) = Area(first);
+                (double otherLeft, double otherTop, double otherRight, double otherBottom) = Area(second);
+                return left < otherRight && otherLeft < right && top < otherBottom && otherTop < bottom;
+            }
+
+            static (double Left, double Top, double Right, double Bottom) Area(OdfDrawnShape shape) {
+                OfficePoint[] corners = new[] { new OfficePoint(shape.Left, shape.Top), new OfficePoint(shape.Left + shape.Width, shape.Top), new OfficePoint(shape.Left, shape.Top + shape.Height), new OfficePoint(shape.Left + shape.Width, shape.Top + shape.Height) }
+                    .Select(shape.Transform.TransformPoint).ToArray();
+                return (corners.Min(static point => point.X), corners.Min(static point => point.Y), corners.Max(static point => point.X), corners.Max(static point => point.Y));
+            }
 
             string? Declared(string kind) {
                 string? name = (string?)slide.Element.Attribute(OdfNamespaces.Presentation + "use-" + kind + "-name");

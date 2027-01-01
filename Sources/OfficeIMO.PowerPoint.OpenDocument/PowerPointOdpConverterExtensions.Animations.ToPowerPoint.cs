@@ -50,8 +50,7 @@ public static partial class PowerPointOdpConverterExtensions {
             foreach (XElement child in roots.SelectMany(static element => element.Name.LocalName == "seq" ? new[] { element } : element.Elements())) {
                 if (child.Name == OdfNamespaces.Anim + "seq") WriteSequence(child, children, media);
                 // The transition of the slide, which its page properties also hold.
-                else if (!child.DescendantsAndSelf().Any(element => (string?)element.Attribute(OdfNamespaces.Smil + "targetElement") is { } id && _elements.TryGetValue(id, out XElement? own) && own == page))
-                    _lost += CountActions(child);
+                else _lost += child.DescendantsAndSelf().Count(element => IsAction(element) && !IsTransition(element));
             }
             if (children.FirstChild.IsNone) timing.Remove();
             else if (_paragraphTargets.Count > 0) {
@@ -65,6 +64,11 @@ public static partial class PowerPointOdpConverterExtensions {
             }
             _target.PartRef.MarkEdited();
             return new AnimationOutcome(_converted, _approximated, _lost);
+
+            bool IsTransition(XElement action) => Smil(action, "targetElement") is { } id ? IsPage(id)
+                : action.Name.LocalName == "transitionFilter" && action.Ancestors().Select(static group => Smil(group, "begin")).Any(static begin => begin?.EndsWith(".begin", StringComparison.Ordinal) == true);
+
+            bool IsPage(string id) => _elements.TryGetValue(id, out XElement? own) && own == page;
         }
 
         private static OfficeXmlNode Append(OfficeXmlNode parent, string name) => parent.Append(parent.CreateElement(Presentation, name));
@@ -93,12 +97,13 @@ public static partial class PowerPointOdpConverterExtensions {
             sequence.SetAttribute("nextAc", "seek");
             OfficeXmlNode time = Time(sequence);
             uint id = _id;
+            WriteTiming(source, time);
             if (trigger == null) {
-                time.SetAttribute("dur", "indefinite");
+                if (time.Attribute("dur") == null) time.SetAttribute("dur", "indefinite");
                 time.SetAttribute("nodeType", "mainSeq");
             } else {
-                time.SetAttribute("restart", "whenNotActive");
-                time.SetAttribute("fill", "hold");
+                if (time.Attribute("restart") == null) time.SetAttribute("restart", "whenNotActive");
+                if (time.Attribute("fill") == null) time.SetAttribute("fill", "hold");
                 time.SetAttribute("evtFilter", "cancelBubble");
                 time.SetAttribute("nodeType", "interactiveSeq");
                 Condition(Append(time, "stCondLst"), "onClick", trigger);
@@ -111,7 +116,9 @@ public static partial class PowerPointOdpConverterExtensions {
             bool first = true;
             foreach (XElement child in source.Elements().Where(static child => child.Name.Namespace == OdfNamespaces.Anim)) {
                 OfficeXmlNode click = Time(Append(clicks, "par"));
-                click.SetAttribute("fill", "hold");
+                // An effect in place of a click states its timing itself.
+                if (!IsEffect(child)) WriteTiming(child, click);
+                if (click.Attribute("fill") == null) click.SetAttribute("fill", "hold");
                 OfficeXmlNode conditions = Append(click, "stCondLst");
                 string? start = (string?)child.Attribute(OdfNamespaces.Smil + "begin");
                 bool waits = start is "indefinite" or "next" || (string?)child.Attribute(NodeType) == "on-click" ||
@@ -159,7 +166,8 @@ public static partial class PowerPointOdpConverterExtensions {
 
         private void WriteGroup(XElement? group, IEnumerable<XElement> effects, OfficeXmlNode parent) {
             OfficeXmlNode time = Time(Append(parent, "par"));
-            time.SetAttribute("fill", "hold");
+            if (group != null) WriteTiming(group, time);
+            if (time.Attribute("fill") == null) time.SetAttribute("fill", "hold");
             Delay(Append(time, "stCondLst"), TryReadAnimationTime((string?)group?.Attribute(OdfNamespaces.Smil + "begin"), out long wait) ? wait : 0L);
             OfficeXmlNode children = Append(time, "childTnLst");
             bool first = parent.FirstChild == time.Parent;
@@ -250,7 +258,7 @@ public static partial class PowerPointOdpConverterExtensions {
                 range.SetInt32Attribute("st", paragraph);
                 range.SetInt32Attribute("end", paragraph);
                 _paragraphTargets.Add(shape);
-            }
+            } else if (part == "text") Append(target, "txEl");
             foreach (string changed in name switch { "animMotion" => new[] { "ppt_x", "ppt_y" }, "animRot" => new[] { "r" }, "set" or "anim" or "animClr" => new[] { property! }, _ => Array.Empty<string>() }) {
                 OfficeXmlNode names = behavior.Child(Presentation, "attrNameLst");
                 Append(names.IsNone ? Append(behavior, "attrNameLst") : names, "attrName").SetInnerText(changed);

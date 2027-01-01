@@ -161,14 +161,15 @@ public static partial class PowerPointOdpConverterExtensions {
         bool automatic = kind is "automatic" or "semi-automatic" && duration != null;
         if (kind is not (null or "manual" or "automatic" or "semi-automatic")) unsupported |= transition == null;
         if (transition is { } mapped) target.Transition = mapped;
-        if (automatic && duration is { } shown && shown >= TimeSpan.Zero && shown.TotalMilliseconds <= uint.MaxValue) {
+        bool advances = automatic && duration is { } shown && shown >= TimeSpan.Zero && shown.TotalMilliseconds <= uint.MaxValue;
+        if (advances) {
             target.EnsureTransitionNode();
-            target.TransitionAdvanceAfterSeconds = shown.TotalSeconds;
-        }
+            target.TransitionAdvanceAfterSeconds = duration!.Value.TotalSeconds;
+        } else if (automatic) timingLost = true;
         if (transition is not (null or PowerPointSlideTransition.Cut)) target.TransitionSpeed = Read("transition-speed") switch {
             "slow" => PowerPointSlideTransitionSpeed.Slow, "fast" => PowerPointSlideTransitionSpeed.Fast, "medium" => PowerPointSlideTransitionSpeed.Medium, _ => null
         };
-        return new TransitionOutcome(transition is not null, approximated, timingLost);
+        return new TransitionOutcome(transition is not null || advances, approximated, timingLost);
 
         static PowerPointSlideTransition? Find(Predicate<(PowerPointSlideTransition Transition, string? Type, string? Subtype, bool Reverse, string? Style)> matches) =>
             Array.FindIndex(OdpTransitions, matches) is >= 0 and int index ? OdpTransitions[index].Transition : null;

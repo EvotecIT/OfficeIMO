@@ -96,6 +96,49 @@ public sealed class PowerPointOdpPlaybackTests {
         slide.AddFadeInAnimation(slide.AddRectangle(OdfTestGeometry.Cm(1, 1, 2, 2)), TimeSpan.FromSeconds(1));
 
         Assert.DoesNotContain(source.ConvertToPowerPointWithEvidence().Report.Mappings, static mapping => mapping.Feature.Contains("animation") && mapping.Status != OdfConversionMappingStatus.Converted);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToStaticPowerPointWithEvidence(new OdpPowerPointExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        // The refusal also names what an accepted conversion would say about the animation.
+        OdfConversionLossException refused = Assert.Throws<OdfConversionLossException>(() => source.ConvertToStaticPowerPointWithEvidence(new OdpPowerPointExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Contains(refused.Report.Mappings, static mapping => mapping.Feature == "source-presentation-animations");
+    }
+
+    [Fact]
+    public void TimingThatOdpCannotStateIsReportedAndRepetitionIsKept() {
+        using PowerPointDocument source = PowerPointDocument.Create();
+        PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);
+        PowerPointTextBox box = slide.AddTextBox("Turn", Box(10D, 10D));
+        slide.AddEmphasisAnimation(box, PowerPointEmphasisEffect.Spin);
+        slide.AddEmphasisAnimation(box, PowerPointEmphasisEffect.GrowShrink);
+        XNamespace p = "http://schemas.openxmlformats.org/presentationml/2006/main";
+
+        using PowerPointDocument repeated = Edit(source, root => Sequence(root).SetAttributeValue("repeatCount", "2000"));
+        OdfConversionResult<OdpDocument> conversion = repeated.ConvertToOdpWithEvidence();
+        Assert.DoesNotContain(conversion.Report.Mappings, static mapping => mapping.Feature == "animation-timing");
+        using PowerPointDocument back = conversion.Value.ConvertToPowerPointWithEvidence().Value;
+        using PowerPointDocument read = Edit(back, root => Assert.Equal("2000", Sequence(root).Attribute("repeatCount")?.Value));
+
+        // The second click starts with an effect of the first one instead.
+        using PowerPointDocument chained = Edit(source, root => {
+            XElement[] clicks = Sequence(root).Element(p + "childTnLst")!.Elements(p + "par").Select(click => click.Element(p + "cTn")!).ToArray();
+            string other = clicks[0].Descendants(p + "cTn").First(static node => node.Attribute("presetClass") != null).Attribute("id")!.Value;
+            clicks[1].Element(p + "stCondLst")!.ReplaceNodes(new XElement(p + "cond", new XAttribute("evt", "onBegin"), new XAttribute("delay", "0"), new XElement(p + "tn", new XAttribute("val", other))));
+        });
+        Assert.Contains(chained.ConvertToOdpWithEvidence().Report.Mappings, static mapping => mapping.Feature == "animation-timing" && mapping.Status == OdfConversionMappingStatus.Approximated);
+
+        XElement Sequence(XElement root) => root.Descendants(p + "cTn").Single(static node => node.Attribute("nodeType")?.Value == "mainSeq");
+    }
+
+    private static PowerPointDocument Edit(PowerPointDocument source, Action<XElement> change) {
+        using var bytes = new MemoryStream();
+        byte[] saved = source.ToBytes();
+        bytes.Write(saved, 0, saved.Length);
+        using (var package = new System.IO.Compression.ZipArchive(bytes, System.IO.Compression.ZipArchiveMode.Update, leaveOpen: true)) {
+            using Stream part = package.GetEntry("ppt/slides/slide1.xml")!.Open();
+            XDocument slide = XDocument.Load(part);
+            change(slide.Root!);
+            part.Position = 0;
+            part.SetLength(0);
+            slide.Save(part);
+        }
+        return PowerPointDocument.Load(new MemoryStream(bytes.ToArray()));
     }
 }
