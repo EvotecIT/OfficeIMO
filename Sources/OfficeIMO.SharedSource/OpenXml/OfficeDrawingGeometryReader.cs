@@ -30,6 +30,8 @@ namespace OfficeIMO.OpenXml.Internal {
             geometry = null;
             var parts = new List<OfficePresetPart>();
             var all = new List<OfficePathCommand>();
+            // A path without a size of its own is in the lengths of the shape before groups stretch it.
+            long ownWidth = Math.Max(1L, (long)Math.Round(width / (OfficeLength.Emus(1L).ToPoints() * scaleX))), ownHeight = Math.Max(1L, (long)Math.Round(height / (OfficeLength.Emus(1L).ToPoints() * scaleY)));
             foreach (OfficeXmlNode path in customGeometry.Child(D, "pathLst").Children(D, "path")) {
                 OfficePresetPartFill fill;
                 switch (path.Attribute("fill")) {
@@ -42,7 +44,7 @@ namespace OfficeIMO.OpenXml.Internal {
                     default: return false;
                 }
                 var commands = new List<OfficePathCommand>();
-                if (!TryAppendCustomGeometryPath(customGeometry, path, width, height, commands)) return false;
+                if (!TryAppendCustomGeometryPath(customGeometry, path, width, height, ownWidth, ownHeight, commands)) return false;
                 try {
                     OfficeShape shape = OfficeShape.Path(width, height, commands);
                     shape.FillRule = OfficeFillRule.NonZero;
@@ -69,9 +71,9 @@ namespace OfficeIMO.OpenXml.Internal {
             return (0D, 0D, width, height);
         }
 
-        private static bool TryAppendCustomGeometryPath(OfficeXmlNode customGeometry, OfficeXmlNode path, double width, double height, List<OfficePathCommand> commands) {
-            long coordinateWidth = path.Int64Attribute("w") ?? 0L;
-            long coordinateHeight = path.Int64Attribute("h") ?? 0L;
+        private static bool TryAppendCustomGeometryPath(OfficeXmlNode customGeometry, OfficeXmlNode path, double width, double height, long ownWidth, long ownHeight, List<OfficePathCommand> commands) {
+            long coordinateWidth = path.Int64Attribute("w") is { } givenWidth and not 0L ? givenWidth : ownWidth;
+            long coordinateHeight = path.Int64Attribute("h") is { } givenHeight and not 0L ? givenHeight : ownHeight;
             if (coordinateWidth <= 0L || coordinateHeight <= 0L) {
                 return false;
             }

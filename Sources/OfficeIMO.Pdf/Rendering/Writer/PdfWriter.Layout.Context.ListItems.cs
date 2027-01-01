@@ -61,7 +61,7 @@ internal static partial class PdfWriter {
             void NewListFrame(bool preserveEmptyPage = false) {
                 if (CanQueueColumnBalanceRemainder(blockList)) {
                     QueueColumnBalanceRemainder(MeasureListColumnBalanceUnits(prepared, itemIndex, lineIndex, lineHeights,
-                        includeSpacingBefore: false), prepared.Block, blockList, blockIndex);
+                        includeSpacingBefore: false, continuingLines: lines), prepared.Block, blockList, blockIndex);
                 }
                 NewPage(preserveEmptyPage: preserveEmptyPage, forcePhysicalPage: splitKeptItemAcrossPages);
                 if (activeColumnFlow != null && Math.Abs(wrappedWidth - width) > 0.001D) {

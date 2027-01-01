@@ -388,10 +388,10 @@ public sealed partial class PdfDocument : IOfficeDocument {
         Guard.NotNull(block, nameof(block));
         foreach (PdfFootnoteDefinition note in PdfFootnoteTraversal.References(block)) {
             if (!ReferenceEquals(note.Owner, this)) throw new ArgumentException("A footnote reference must belong to the same PDF document.", nameof(block));
-            if (block is MultiColumnBlock or RowBlock or PdfCanvasBlock)
-                throw new NotSupportedException("Page-associated footnotes require ordinary single-column flow.");
+            if (block is RowBlock or PdfCanvasBlock)
+                throw new NotSupportedException("Page-associated footnotes are not supported in rows of columns or on a canvas.");
         }
-        if (block is MultiColumnBlock or RowBlock or PdfCanvasBlock)
+        if (block is RowBlock or PdfCanvasBlock)
             foreach (PdfParagraph paragraph in PdfFootnoteTraversal.LiveParagraphs(block)) paragraph.RejectsFootnotes = true;
         block = DirectBlock(block);
         if (block is TableBlock { Style: { BorderFrame: not null, Position: null, ConsumesVerticalFlow: true } } table)

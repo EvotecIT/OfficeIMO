@@ -72,11 +72,11 @@ internal static partial class PdfWriter {
         private const int MaximumColumnTrialPasses = 3;
 
         private double? TryLayOutColumns(ColumnBalanceContent content, List<ColumnBalanceUnit>? prefix, ColumnFlowScope scope, PdfCreateOptions frame, double height,
-            PictureAnchorState pictures, out List<(double Left, double Right, double Bottom)> left) {
+            PictureAnchorState pictures, out List<(double Left, double Right, double Bottom)> left, double? noteHeight = null, ColumnFootnotes? notes = null) {
             left = new List<(double, double, double)>();
             int columns = 1;
             double prefixUsed = 0D;
-            if (prefix != null && !PackColumnBalanceUnits(prefix, height, scope.Widths.Length, 0D, ref columns, ref prefixUsed)) return null;
+            if (prefix != null && !PackColumnBalanceUnits(prefix, height, scope.Widths.Length, 0D, ref columns, ref prefixUsed, notes: notes)) return null;
             using PdfLayoutDiagnosticBuffer diagnostics = documentOptions.BeginLayoutDiagnosticBuffer();
             using var trial = new LayoutContext(scope.ParentOptions, sectionDefinitions, hasResolvedSectionPages ? sectionPageNumbers : null, deferredMaterializations,
                 isRunningContent: isRunningContent, runningAssets: runningAssets, previousRunningPages: previousRunningPages, previousDocumentPages: previousDocumentPages,
@@ -84,6 +84,7 @@ internal static partial class PdfWriter {
                 PushedPictures = PushedPictures
             };
             trial.currentPage = new LayoutResult.Page { Options = scope.ParentOptions, PageGroupId = currentPageGroupId, OperationCancellationToken = cancellationToken };
+            trial.earlierFootnotes = scheduledFootnotes;
             trial.currentVisiblePageNumber = currentVisiblePageNumber;
             trial.currentPageGroupId = currentPageGroupId;
             trial.firstOccurrences = new Dictionary<object, int>(firstOccurrences);
@@ -92,7 +93,7 @@ internal static partial class PdfWriter {
             var blocks = content.Blocks as IList<IPdfBlock> ?? content.Blocks.ToList();
             var columnsScope = new ColumnFlowScope(scope.Options, (IReadOnlyList<IPdfBlock>)blocks, scope.ParentOptions, scope.ParentWidth, scope.ParentYStart, scope.Top,
                 scope.Widths, scope.Gaps, 0, frame, scope.WrappedPictures) {
-                IsRightToLeft = scope.IsRightToLeft, IsTrial = true, TargetHeight = height, ColumnIndex = columns - 1
+                IsRightToLeft = scope.IsRightToLeft, IsTrial = true, TargetHeight = height, ColumnIndex = columns - 1, NoteHeight = noteHeight ?? scope.NoteHeight, TrialFootnotes = notes
             };
             left = columnsScope.LeftColumns;
             trial.activeColumnFlow = columnsScope;

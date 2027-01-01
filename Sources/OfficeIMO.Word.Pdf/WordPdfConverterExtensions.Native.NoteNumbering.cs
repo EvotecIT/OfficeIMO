@@ -7,7 +7,7 @@ public static partial class WordPdfConverterExtensions {
     private enum NativeNoteKind { Footnote, Endnote }
     private readonly record struct NativeNoteKey(NativeNoteKind Kind, long Id);
 
-    private sealed class NativeNoteNumbering {
+    private sealed partial class NativeNoteNumbering {
         private const int MaximumGeneratedLabelCharacters = 100_000;
         private readonly Dictionary<NativeNoteKey, int> tokensById = new();
         private readonly Dictionary<int, string> labelsByToken = new();
@@ -34,7 +34,7 @@ public static partial class WordPdfConverterExtensions {
 
         internal NativeNoteNumbering(WordDocument document, WordPdfExportOptions? options) {
             this.document = document;
-            labels = new WordNoteLabels(document);
+            labels = new WordNoteLabels(document) { StartsPagesAtOne = UsesModernNativeWordLayout(document) };
             this.options = options;
             EndnotesAtDocumentEnd = document.EndnoteSettings.Position == WordEndnotePosition.DocumentEnd;
         }
@@ -44,6 +44,7 @@ public static partial class WordPdfConverterExtensions {
             snapshot.BeginSection(section);
             foreach (var pair in tokensById) snapshot.tokensById.Add(pair.Key, pair.Value);
             foreach (var pair in labelsByToken) snapshot.labelsByToken.Add(pair.Key, pair.Value);
+            snapshot.customMarkTokens.UnionWith(customMarkTokens);
             snapshot.generatedLabelCharacters = generatedLabelCharacters;
             return snapshot;
         }
@@ -67,7 +68,15 @@ public static partial class WordPdfConverterExtensions {
                 "The separator rule is retained, but an additional authored decoration is not painted. " + reason);
         }
 
+        private void ReportPageRestart() {
+            if (pageRestartReported || options == null) return;
+            pageRestartReported = true;
+            AddNativeExportWarning(options, "native-note-page-restart-approximated", "notes",
+                "Page-based note numbering restart is not applied; note labels continue through the section.");
+        }
+
         internal void ReportPlacementFallback(string? reason = null) {
+            if (labels.RestartsFootnotesOnPage) ReportPageRestart();
             if (placementFallbackReported || options == null) return;
             placementFallbackReported = true;
             AddNativeExportWarning(options, "native-footnote-placement-approximated", "footnotes",
@@ -124,6 +133,7 @@ public static partial class WordPdfConverterExtensions {
                 int customToken = tokensById.Count + 1;
                 tokensById.Add(key, customToken);
                 labelsByToken.Add(customToken, string.Empty);
+                customMarkTokens.Add(customToken);
                 return string.Empty;
             }
             if (labels.UsesChicago(endnote)) chicagoLimit ??= ChicagoExpansionLimit();
@@ -131,17 +141,14 @@ public static partial class WordPdfConverterExtensions {
             if (labels.LastUsedUnsupportedFormat && options != null)
                 AddNativeExportWarning(options, "native-note-number-format-unsupported", endnote ? "endnote" : "footnote",
                     "The note format is unsupported or its label would exceed the available space. A decimal label was used.");
-            if (labels.LastUsedPageRestart && !pageRestartReported && options != null) {
-                AddNativeExportWarning(options, "native-note-page-restart-approximated", "notes",
-                    "Page-based note numbering restart is not applied; note labels continue through the section.");
-                pageRestartReported = true;
-            }
+            if (endnote && labels.RestartsEndnotesOnPage) ReportPageRestart();
             if (label.Length > MaximumGeneratedLabelCharacters - generatedLabelCharacters)
                 throw new InvalidDataException("The document's note labels exceed the cumulative character limit.");
             int token = tokensById.Count + 1;
             tokensById.Add(key, token);
             labelsByToken.Add(token, label);
             generatedLabelCharacters += label.Length;
+            if (!endnote && currentSection != null) numberedFootnotes.Add((currentSection, key, token));
             return label;
         }
     }

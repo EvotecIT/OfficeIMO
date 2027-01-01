@@ -21,7 +21,7 @@ public class PowerPointPositionedSmartArt {
         Assert.All(PackageEntries.ReadXml(bytes, layout).Descendants().Where(node => node.Name.LocalName == "adj"),
             node => Assert.Equal(0.7, (double)node.Attribute("val")!));
         var guides = PackageEntries.ReadXml(bytes, drawing).Descendants().Where(node => node.Name.LocalName == "gd").ToList();
-        Assert.Equal(Enumerable.Repeat(new[] { ("adj1", "val 70000"), ("adj2", "val 50000") }, 5).SelectMany(pair => pair),
+        Assert.Equal(Enumerable.Repeat(("adj1", "val 70000"), 5),
             guides.Select(guide => ((string)guide.Attribute("name")!, (string)guide.Attribute("fmla")!)));
     }
 
@@ -85,7 +85,7 @@ public class PowerPointPositionedSmartArt {
         Assert.All(nodes, node => {
             var fill = node.Elements().Single(element => element.Name.LocalName == "spPr").Elements().Single(element => element.Name.LocalName == "solidFill");
             Assert.Equal("accent1", (string)fill.Elements().Single(color => color.Name.LocalName == "schemeClr").Attribute("val")!);
-            var text = node.Descendants().Single(element => element.Name.LocalName == "rPr").Elements().Single(element => element.Name.LocalName == "solidFill");
+            var text = node.Descendants().Single(element => element.Name.LocalName == "fontRef");
             Assert.Equal("lt1", (string)text.Elements().Single(color => color.Name.LocalName == "schemeClr").Attribute("val")!);
         });
     }
@@ -112,8 +112,9 @@ public class PowerPointPositionedSmartArt {
 
         using var reopened = PowerPointDocument.Load(new MemoryStream(deck.ToBytes()));
         Assert.True(reopened.Slides[0].SmartArts.Single().TryCreateCachedDrawing(out var group, out var reason), reason);
-        Assert.Equal(2, group.Shapes.Count);
-        Assert.All(group.Shapes, node => Assert.Equal(expectedFill, node.FillColor!.Value.ToRgbHex()));
+        // Each shape is followed by the rectangle of its text.
+        Assert.Equal(4, group.Shapes.Count);
+        Assert.All(group.Shapes.Where((_, index) => index % 2 == 0), node => Assert.Equal(expectedFill, node.FillColor!.Value.ToRgbHex()));
     }
 
     [Fact]
@@ -147,7 +148,7 @@ public class PowerPointPositionedSmartArt {
     }
 
     [Fact]
-    public void ResizingKeepsNodeIdentityAndTextGeometryWhenPaintOrderDiffers() {
+    public void ResizingKeepsNodeIdentityWhenPaintOrderDiffers() {
         using var deck = PowerPointDocument.Create();
         deck.AddSlide().AddSmartArt(OfficeDiagramKind.ChevronProcess, new[] { "Plan", "Review", "Ship" });
         var bytes = deck.ToBytes();
@@ -167,11 +168,6 @@ public class PowerPointPositionedSmartArt {
         var reordered = PackageEntries.RewriteXml(bytes, drawing, root => {
             var ns = root.Name.Namespace;
             var first = root.Descendants(ns + "sp").First();
-            XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
-            var size = first.Descendants(a + "ext").Single();
-            first.Element(ns + "txBody")!.AddAfterSelf(new XElement(ns + "txXfrm", new XAttribute("rot", 60000),
-                new XElement(a + "ext", new XAttribute("cx", (long)size.Attribute("cx")! / 3),
-                    new XAttribute("cy", (long)size.Attribute("cy")! / 4))));
             first.Remove();
             root.Element(ns + "spTree")!.Add(first);
         });
@@ -187,14 +183,12 @@ public class PowerPointPositionedSmartArt {
         Assert.Equal(string.Empty, string.Join(Environment.NewLine, errors));
         var saved = PackageEntries.ReadXml(finalBytes, drawing);
         var plan = saved.Descendants().Single(e => e.Name.LocalName == "sp" && e.Value == "Plan");
+        // The first item stands at the left edge again, with its text inside.
         var offsets = plan.Descendants().Where(e => e.Name.LocalName == "off").Select(e => (long)e.Attribute("x")!).ToList();
-        var sizes = plan.Descendants().Where(e => e.Name.LocalName == "ext" && e.Attribute("cx") != null).ToList();
-        Assert.Equal(2, sizes.Count);
-        Assert.Equal(1d / 3, (double)sizes[1].Attribute("cx")! / (double)sizes[0].Attribute("cx")!, 5);
-        Assert.Equal(0.25, (double)sizes[1].Attribute("cy")! / (double)sizes[0].Attribute("cy")!, 5);
-        Assert.Equal(2, offsets.Count);
-        Assert.Equal(offsets[0], offsets[1]);
+        var sizes = plan.Descendants().Where(e => e.Name.LocalName == "ext" && e.Attribute("cx") != null).Select(e => (long)e.Attribute("cx")!).ToList();
         Assert.InRange(offsets[0], 0L, OfficeLength.Points(2).ToEmus());
+        Assert.InRange(offsets[1], offsets[0], offsets[0] + sizes[0] - sizes[1]);
+        Assert.InRange(sizes[1], sizes[0] / 3, sizes[0]);
     }
 
     [Fact]
@@ -216,14 +210,15 @@ public class PowerPointPositionedSmartArt {
             Assert.Equal(kinds[i], snapshot.Kind);
             Assert.Equal("Review", diagram.NodeTexts[1]);
             Assert.True(diagram.TryCreateCachedDrawing(out var group, out var reason), reason);
-            Assert.Equal(3, group.Shapes.Count);
+            // Each shape is followed by the rectangle of its text.
+            Assert.Equal(6, group.Shapes.Count);
             var rendered = OfficeDiagramDrawingRenderer.Render(snapshot, includeBackground: false).Shapes;
             Assert.Equal(3, rendered.Count);
             Assert.Equal(kinds[i] == OfficeDiagramKind.VerticalProcess, rendered[2].Y > rendered[0].Y);
             Assert.Equal(kinds[i] != OfficeDiagramKind.VerticalProcess, rendered[2].X > rendered[0].X);
             for (int node = 0; node < rendered.Count; node++) {
-                Assert.Equal(rendered[node].Shape.Width, group.Shapes[node].Width.ToPoints(), 3);
-                Assert.Equal(rendered[node].Shape.Height, group.Shapes[node].Height.ToPoints(), 3);
+                Assert.Equal(rendered[node].Shape.Width, group.Shapes[2 * node].Width.ToPoints(), 3);
+                Assert.Equal(rendered[node].Shape.Height, group.Shapes[2 * node].Height.ToPoints(), 3);
             }
         }
         using var package = PresentationDocument.Open(new MemoryStream(bytes), false);

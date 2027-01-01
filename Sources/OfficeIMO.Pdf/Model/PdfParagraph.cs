@@ -156,6 +156,6 @@ public sealed class PdfParagraph {
 
     private void ValidateFootnote(PdfFootnoteDefinition note, string paramName) {
         if (_owner != null && !ReferenceEquals(note.Owner, _owner)) throw new System.ArgumentException("A footnote reference must belong to the same PDF document.", paramName);
-        if (RejectsFootnotes) throw new System.NotSupportedException("Page-associated footnotes require ordinary single-column flow.");
+        if (RejectsFootnotes) throw new System.NotSupportedException("Page-associated footnotes are not supported in rows of columns or on a canvas.");
     }
 }

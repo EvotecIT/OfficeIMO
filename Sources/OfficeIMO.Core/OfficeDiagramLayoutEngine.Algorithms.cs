@@ -143,6 +143,9 @@ internal sealed partial class OfficeDiagramLayoutEngine {
     private static double Along(State item, bool vertical) =>
         IsItem(item) ? vertical ? item.Height : item.Width : Offset(item, vertical ? "h" : "w");
 
+    // Such a group already has its proportions when a line gets smaller, and keeps them.
+    private static bool HasRatio(State item) => item.Node.Algorithm == "composite" && item.Node.Parameters.ContainsKey("ar");
+
     private bool FitLine(State state) {
         List<State> items = Children(state);
         bool vertical = IsVerticalLine(state);
@@ -164,7 +167,12 @@ internal sealed partial class OfficeDiagramLayoutEngine {
         double along = total > available * (1D + 1E-6D) ? (available - kept) / (total - kept) : 1D, beside = across > breadth * (1D + 1E-6D) ? breadth / across : 1D;
         // Each direction gets smaller by itself. Where that doesn't help, because a height follows a width, both do.
         bool both = state.Node.Parameter("fallback", "2D") != "1D"
-            && (along < 1D && Math.Abs(total - state.LastAlong) < 1E-6D * total || along >= 1D && beside < 1D && Math.Abs(across - state.LastAcross) < 1E-6D * across);
+            && (along < 1D && (Math.Abs(total - state.LastAlong) < 1E-6D * total || items.Where(IsItem).All(HasRatio)) || along >= 1D && beside < 1D && Math.Abs(across - state.LastAcross) < 1E-6D * across);
+        // A single shape whose height follows its width only gets lower.
+        if (both && along >= 1D && !vertical && items.Count == 1 && items[0].HeightLimit > breadth) {
+            items[0].HeightLimit = breadth;
+            return true;
+        }
         // Shapes that are as large as their text needs don't get smaller.
         if (both && state.BothBefore) return false;
         state.BothBefore = both;
@@ -239,8 +247,15 @@ internal sealed partial class OfficeDiagramLayoutEngine {
         List<State> items = grid.Items;
         if (items.Count == 0) return;
         double available = grid.ByColumn ? state.Height : state.Width, breadth = grid.ByColumn ? state.Width : state.Height;
+        double thickness = grid.Thickness, next = grid.Next;
+        if (!grid.ByColumn && items.All(item => item.Node.Parameters.ContainsKey("ar") && item.Node.Algorithm == "composite")) {
+            // Rows are as tall as the shapes in them. A distance that goes by the height of the items goes by the one their ratio leaves.
+            thickness = items.Select(item => BoundsOf(CompositePlaces(item))).Max(bounds => bounds.Bottom - bounds.Top);
+            if (items[0].RoomHeight > items[0].Height && state.Node.Constraints.Any(constraint => (string?)constraint.Attribute("type") == "sp" && (string?)constraint.Attribute("refType") == "h" && (string?)constraint.Attribute("refFor") == "ch"))
+                next *= items[0].Height / items[0].RoomHeight;
+        }
         int perRow = grid.Count, rows = (items.Count + perRow - 1) / perRow;
-        double alongStart = (available - perRow * grid.Length - (perRow - 1) * grid.Between) / 2D, acrossStart = (breadth - rows * grid.Thickness - (rows - 1) * grid.Next) / 2D;
+        double alongStart = (available - perRow * grid.Length - (perRow - 1) * grid.Between) / 2D, acrossStart = (breadth - rows * thickness - (rows - 1) * next) / 2D;
         string grow = state.Node.Parameter("grDir", "tL");
         bool right = grow is "tR" or "bR", bottom = grow is "bL" or "bR", turns = state.Node.Parameter("contDir", "sameDir") == "revDir";
         bool centered = state.Node.Parameter("off", "off") == "ctr";
@@ -249,10 +264,10 @@ internal sealed partial class OfficeDiagramLayoutEngine {
             bool back = turns && row % 2 == 1;
             if (back) column = perRow - 1 - column;
             double shift = centered && inRow < perRow ? (perRow - inRow) * (grid.Length + grid.Between) / 2D * (back ? -1D : 1D) : 0D;
-            double along = alongStart + column * (grid.Length + grid.Between) + shift, across = acrossStart + row * (grid.Thickness + grid.Next);
+            double along = alongStart + column * (grid.Length + grid.Between) + shift, across = acrossStart + row * (thickness + next);
             State item = items[index];
-            double x = grid.ByColumn ? across + (grid.Thickness - item.Width) / 2D : along + (grid.Length - item.Width) / 2D;
-            double y = grid.ByColumn ? along + (grid.Length - item.Height) / 2D : across + (grid.Thickness - item.Height) / 2D;
+            double x = grid.ByColumn ? across + (thickness - item.Width) / 2D : along + (grid.Length - item.Width) / 2D;
+            double y = grid.ByColumn ? along + (grid.Length - item.Height) / 2D : across + (thickness - item.Height) / 2D;
             item.X = state.X + (right ? state.Width - x - item.Width : x);
             item.Y = state.Y + (bottom ? state.Height - y - item.Height : y);
         }
@@ -420,14 +435,15 @@ internal sealed partial class OfficeDiagramLayoutEngine {
         (state.Rotation, state.Path) = (0D, points);
     }
 
-    // The corner stands in the middle, or at a distance from the end that the definition names.
+    // The corner stands in the middle, or at a distance from the end that the definition names. Without a distance it is at the other end.
     private double CornerAt(State state, double first, double last) {
+        string point = state.Node.Parameter("bendPt", "def");
+        if (point is "beg" or "end" && !state.Values.ContainsKey("bendDist")) return point == "beg" ? last : first;
         double distance = Offset(state, "bendDist");
         for (OfficeDiagramLayoutNode? above = state.Node.Parent; above != null; above = above.Parent) {
             _model.Charge(1);
             if (IsHierarchy(above)) distance *= _states[above].ShrinkWidth;
         }
-        string point = state.Node.Parameter("bendPt", "def");
         if (point is not ("beg" or "end") || distance <= 0D || distance >= Math.Abs(last - first)) return (first + last) / 2D;
         return point == "beg" ? first + Math.Sign(last - first) * distance : last - Math.Sign(last - first) * distance;
     }

@@ -18,12 +18,16 @@ public static partial class WordPdfConverterExtensions {
         bool balanceColumns,
         bool preserveSpacingBefore = false,
         double? incomingSpacingAfter = null,
-        Action<double?>? captureOutgoingSpacingAfter = null) {
+        Action<double?>? captureOutgoingSpacingAfter = null,
+        IReadOnlyList<PdfFootnote>? endnotes = null,
+        NativeSpacingCollapseFlow? sectionFlow = null) {
         int count = section.ColumnCount ?? 1;
         if (count <= 1) return false;
         double gap = section.ColumnsSpace is OfficeLength spacing && spacing >= OfficeLength.Zero
             ? spacing.ToPoints() : 36D;
         // Word 2013 layout ignores this legacy option without clearing its stored value.
+        bool modernEndnotes = endnotes?.Count > 0 && UsesModernNativeWordLayout(section._document);
+        balanceColumns |= modernEndnotes;
         bool suppressBalancing = !UsesModernNativeWordLayout(section._document) &&
             section._document.CompatibilitySettings.DoNotBalanceTextColumns;
         var columnOptions = new PdfCore.PdfMultiColumnOptions {
@@ -75,7 +79,21 @@ public static partial class WordPdfConverterExtensions {
             }
             RenderNativeImplicitTerminalBodyBarParagraph(flow, section, options, nativeDefaults, nativeFontMap);
             captureOutgoingSpacingAfter?.Invoke(GetNativeSectionOutgoingSpacingAfter(section, elements, collapseFlow, nativeDefaults, nativeFontMap));
+            // Before Word 2013 layout, the endnotes go on where the text of the columns ends.
+            if (endnotes != null && !modernEndnotes)
+                RenderNativeFootnotes(flow, endnotes, section, footnoteNumbersById, options, nativeDefaults, nativeFontMap);
         }, columnOptions));
+        if (!modernEndnotes || sectionFlow == null) return true;
+        // Word 2013 layout levels the text, and then the endnotes below one line over the first column.
+        var state = sectionFlow.CaptureState();
+        RenderNativeFlowNoteSeparator(sectionFlow, endnotes: true, section, footnoteNumbersById, options,
+            nativeDefaults with { NoteSeparatorWidth = firstColumnWidth }, nativeFontMap);
+        sectionFlow.RestoreState(state);
+        columnOptions.BalanceLastPage = true;
+        columnOptions.FinalColumnSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+        page.Content(content => content.Columns(column => RenderNativeFootnotes(
+            new NativeSpacingCollapseFlow(new NativePdfColumnFlow(page, column, pageSize), nativeDefaults), endnotes!, section,
+            footnoteNumbersById, options, nativeDefaults, nativeFontMap, separators: false), columnOptions));
         return true;
     }
 

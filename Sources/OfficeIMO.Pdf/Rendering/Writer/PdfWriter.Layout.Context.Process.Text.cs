@@ -235,7 +235,7 @@ internal static partial class PdfWriter {
                 if (lineIndex == lines.Count - 1) firstBodyHeight += GetClosingTextPadding(spacingAfter);
                 firstBodyHeight += GetRunningBodyContinuationReservation();
                 bool forcePhysicalPage = SkipColumnsForParagraphOverflow() || AdvancePastPartialColumn(firstBodyHeight);
-                if (activeColumnFlow?.Options.BalanceLastPage == true) {
+                if (CanQueueColumnBalanceRemainder(blockList, forcePhysicalPage)) {
                     PdfParagraphStyle continuationStyle = paragraphStyle?.Clone() ?? new PdfParagraphStyle();
                     if (!firstLogicalLine) { continuationStyle.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D); continuationStyle.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(0D); }
                     var remainingRuns = firstLogicalLine ? rpb.Runs : BuildTextRunsFromWrappedLines(lines, lineIndex, lines.Count - lineIndex);

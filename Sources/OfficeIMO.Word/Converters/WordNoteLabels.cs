@@ -13,13 +13,24 @@ namespace OfficeIMO.Word;
 /// </summary>
 internal sealed class WordNoteLabels {
     private readonly OfficeXmlNode settings;
-    // A continuous section can change the label format while sharing the preceding
-    // counter. A section restart instead gives that section a new counter.
     private sealed class Counter {
-        internal long? Next;
+        internal long Count;
     }
-    private Counter footnotes = new();
-    private Counter endnotes = new();
+
+    // A section always adds its own start number to the notes counted so far. Continuous numbers count every earlier note of
+    // the document, also those of sections that restart. A restart gives the section or page a counter of its own.
+    private sealed class Counters {
+        internal readonly Counter All;
+        internal readonly Counter Section = new();
+        internal Counter? Page;
+
+        internal Counters() { All = new Counter(); }
+
+        // A footer keeps the counters of its section while the next section is numbered.
+        internal Counters(Counters previous) { All = previous.All; Page = previous.Page; }
+    }
+    private Counters footnotes = new();
+    private Counters endnotes = new();
     private int footnoteStart = 1;
     private int endnoteStart = 1;
 
@@ -32,16 +43,25 @@ internal sealed class WordNoteLabels {
 
     private string footnoteFormat = "decimal";
     private string endnoteFormat = "lowerRoman";
-    private bool footnotePageRestart;
-    private bool endnotePageRestart;
+    private string? footnoteRestart;
+    private string? endnoteRestart;
 
     internal WordNoteLabels(WordDocument document) => settings = document.SettingsNode();
 
     /// <summary>The last label is in a number format Word has that this class writes as decimal.</summary>
     internal bool LastUsedUnsupportedFormat { get; private set; }
 
-    /// <summary>The last label is in a section whose notes restart on each page, which is not applied.</summary>
-    internal bool LastUsedPageRestart { get; private set; }
+    /// <summary>Whether the footnotes of the current section restart on each page. They do so once <see cref="StartFootnotePage"/> tells where.</summary>
+    internal bool RestartsFootnotesOnPage => footnoteRestart == "eachPage";
+
+    /// <summary>Whether the endnotes of the current section ask to restart on each page, which is not applied.</summary>
+    internal bool RestartsEndnotesOnPage => endnoteRestart == "eachPage";
+
+    /// <summary>The next footnote is the first one of its page.</summary>
+    internal void StartFootnotePage() => footnotes.Page = new Counter();
+
+    /// <summary>Whether pages that restart the numbers ignore the start number, as the layout of Word 2013 and later does.</summary>
+    internal bool StartsPagesAtOne { get; set; }
 
     internal void BeginSection(WordSection section) {
         OfficeXmlNode foot = section.SectionNode.WChild("footnotePr");
@@ -50,14 +70,12 @@ internal sealed class WordNoteLabels {
         OfficeXmlNode documentEnd = settings.WChild("endnotePr");
         footnoteFormat = foot.ChildVal("numFmt") ?? documentFoot.ChildVal("numFmt") ?? "decimal";
         endnoteFormat = end.ChildVal("numFmt") ?? documentEnd.ChildVal("numFmt") ?? "lowerRoman";
-        string? footRestart = foot.ChildVal("numRestart") ?? documentFoot.ChildVal("numRestart");
-        string? endRestart = end.ChildVal("numRestart") ?? documentEnd.ChildVal("numRestart");
-        if (footRestart == "eachSect") footnotes = new Counter();
-        if (endRestart == "eachSect") endnotes = new Counter();
+        footnoteRestart = foot.ChildVal("numRestart") ?? documentFoot.ChildVal("numRestart");
+        endnoteRestart = end.ChildVal("numRestart") ?? documentEnd.ChildVal("numRestart");
+        footnotes = new Counters(footnotes);
+        endnotes = new Counters(endnotes);
         footnoteStart = WordXml.ParseInt32(foot.ChildVal("numStart")) ?? WordXml.ParseInt32(documentFoot.ChildVal("numStart")) ?? 1;
         endnoteStart = WordXml.ParseInt32(end.ChildVal("numStart")) ?? WordXml.ParseInt32(documentEnd.ChildVal("numStart")) ?? 1;
-        footnotePageRestart = footRestart == "eachPage";
-        endnotePageRestart = endRestart == "eachPage";
     }
 
     internal bool UsesChicago(bool endnote) => (endnote ? endnoteFormat : footnoteFormat) == "chicago";
@@ -106,10 +124,14 @@ internal sealed class WordNoteLabels {
     /// other formats leave that label blank before continuing at 1.
     /// </summary>
     internal string Next(bool endnote, int maxChicagoLength = MaximumChicagoRepeat) {
-        Counter counter = endnote ? endnotes : footnotes;
-        long ordinal = counter.Next ?? (endnote ? endnoteStart : footnoteStart);
-        counter.Next = ordinal + 1;
-        LastUsedPageRestart = endnote ? endnotePageRestart : footnotePageRestart;
+        Counters counters = endnote ? endnotes : footnotes;
+        string? restart = endnote ? endnoteRestart : footnoteRestart;
+        Counter counter = restart == "eachSect" ? counters.Section : restart == "eachPage" && counters.Page != null ? counters.Page : counters.All;
+        int start = endnote ? endnoteStart : restart == "eachPage" && StartsPagesAtOne ? 1 : footnoteStart;
+        long ordinal = (long)start + counter.Count;
+        counters.All.Count++;
+        counters.Section.Count++;
+        if (counters.Page != null) counters.Page.Count++;
         LastUsedUnsupportedFormat = false;
         string format = endnote ? endnoteFormat : footnoteFormat;
         if (ordinal < 0 || ordinal > int.MaxValue) return DecimalFallback(ordinal);

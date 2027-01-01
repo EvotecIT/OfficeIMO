@@ -214,6 +214,14 @@ internal static partial class PdfWriter {
             bool lastPass = pass >= MaxLayoutPasses - 1, contextsMatch = RunningContentContextsMatch(result, runningPages);
             bool runningStable = contextsMatch && (lastPass ||
                 RunningContentMarksMatch(result, pageMarks) && RefreshPageNumberTexts(result, opts.PageNumberTexts, pageMarks, runningPages));
+            // A new number can move its reference to another page and back, so the numbers stay as they are after a few passes.
+            bool keepsNoteNumbers = pass >= MaxNoteNumberUpdates;
+            if (!PdfFootnoteDefinition.UpdateNumbers(context.FootnotePages, keepsNoteNumbers)) {
+                runningStable &= keepsNoteNumbers;
+                if (keepsNoteNumbers) opts.AddLayoutDiagnostic("footnote-numbers-unstable", "footnotes",
+                    "Footnote numbers that restart on every page kept moving their references between pages; the last numbers were used.",
+                    PdfLayoutDiagnosticKind.AdjustedGeometry);
+            }
             if (!lastPass) previousPageMarks = pageMarks;
             else if (!contextsMatch && !RunningContentMarksMatch(result, pageMarks)) passes = MaxLayoutPasses + 1;
             picturesStable = PictureAnchorsEqual(previousPictures, pictures.Observed);
@@ -280,6 +288,7 @@ internal static partial class PdfWriter {
     }
 
     private const int MaxLayoutPasses = 5;
+    private const int MaxNoteNumberUpdates = 3;
 
     private static bool SectionDefinitionsEqual(IReadOnlyList<SectionBlock> left, IReadOnlyList<SectionBlock> right) {
         if (left.Count != right.Count) return false;

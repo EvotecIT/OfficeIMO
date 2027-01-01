@@ -318,13 +318,6 @@ internal static partial class OfficeDiagramDrawingRenderer {
         _ => ProcessFontSize
     };
 
-    /// <summary>The font size of a layout with fixed places, for its stored drawing.</summary>
-    internal static double PositionedTextSize(OfficeDiagramKind kind, IReadOnlyList<string> labels, string fontFamily, double width, double height) {
-        var frame = NodeFrame(kind, 0, labels.Count);
-        NodeBox text = TextArea(kind, frame.Width * width, frame.Height * height, 0);
-        return CommonFontSize(labels, fontFamily, text.Width, text.Height, PositionedFontSize, TextMargin);
-    }
-
     // Lines are set at nine tenths of the usual distance.
     private static double LineHeight(double fontSize) => fontSize * 1.2D * 0.9D;
 

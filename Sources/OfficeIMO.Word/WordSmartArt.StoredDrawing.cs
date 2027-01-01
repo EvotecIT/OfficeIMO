@@ -58,17 +58,17 @@ namespace OfficeIMO.Word {
             OfficeXmlNode theme = dataPart.Root.PackageThemeNode().Child(A, "themeElements"), colors = theme.Child(A, "clrScheme");
             string font = theme.Child(A, "fontScheme").Child(A, "minorFont").Child(A, "latin").Attr("typeface") is { Length: > 0 } typeface ? typeface : "Calibri";
             if (!OfficeSmartArtDrawing.TryCalculate(data, ReadDefinition, (long)Math.Round(width * 12700D), (long)Math.Round(height * 12700D),
-                    font, colors, default, out XDocument drawing, out _)) return default;
+                    font, colors, default, out XDocument drawing, out _, true)) return default;
             OfficeXmlTree tree = OfficeSmartArtDrawing.Parse(drawing.Root!);
-            return CreateGroup(tree, OfficeSmartArtDrawing.FindShapeTree(tree), dataPart, colors, dataPart, width, height, true, ref simplified, out _);
+            return CreateGroup(tree, OfficeSmartArtDrawing.FindShapeTree(tree), dataPart, colors, dataPart, width, height, null, ref simplified, out _);
+        }
 
-            XElement? ReadDefinition(string name) {
-                WordDiagramPartKind kind = name == "lo" ? WordDiagramPartKind.Layout : name == "cs" ? WordDiagramPartKind.Colors : WordDiagramPartKind.Style;
-                if (RelationshipIdsNode() is not { Exists: true } ids || ids.Attribute(R, name) is not { Length: > 0 } id ||
-                    GetDiagramOwner()?.GetDiagramPart(id, kind)?.Root is not { Exists: true } root) return null;
-                using var stream = new MemoryStream(root.OuterXml(), writable: false);
-                return OfficeSmartArtDrawing.ReadDefinition(stream, 0L);
-            }
+        private XElement? ReadDefinition(string name) {
+            WordDiagramPartKind kind = name == "lo" ? WordDiagramPartKind.Layout : name == "cs" ? WordDiagramPartKind.Colors : WordDiagramPartKind.Style;
+            if (RelationshipIdsNode() is not { Exists: true } ids || ids.Attribute(R, name) is not { Length: > 0 } id ||
+                GetDiagramOwner()?.GetDiagramPart(id, kind)?.Root is not { Exists: true } root) return null;
+            using var stream = new MemoryStream(root.OuterXml(), writable: false);
+            return OfficeSmartArtDrawing.ReadDefinition(stream, 0L);
         }
 
         private OfficeXmlNode ReadStoredGroup(XDocument data, WordPartView dataPart, double width, double height, out bool simplified, out bool adapted) {
@@ -87,7 +87,9 @@ namespace OfficeIMO.Word {
                     simplified = adapted = true;
                 }
                 OfficeXmlNode colors = root.PackageThemeNode().Child(A, "themeElements").Child(A, "clrScheme");
-                OfficeXmlNode group = CreateGroup(current, shapes, drawingPart, colors, dataPart, width, height, false, ref simplified, out bool scaled);
+                var textColors = OfficeSmartArtDrawing.ReadTextColors(data, ReadDefinition, colors, default, out bool unreadable);
+                simplified |= unreadable;
+                OfficeXmlNode group = CreateGroup(current, shapes, drawingPart, colors, dataPart, width, height, textColors, ref simplified, out bool scaled);
                 adapted |= scaled;
                 return group;
             } catch (Exception exception) when (IsUnreadable(exception)) {
@@ -97,39 +99,24 @@ namespace OfficeIMO.Word {
 
         /// <summary>Projects a drawing into a group in a tree of its own.</summary>
         private OfficeXmlNode CreateGroup(OfficeXmlTree current, int shapes, WordPartView owner, OfficeXmlNode colors, WordPartView dataPart, double width, double height,
-            bool calculated, ref bool simplified, out bool scaled) {
+            IReadOnlyDictionary<string, OfficeColor>? textColors, ref bool simplified, out bool scaled) {
             scaled = false;
             OfficeXmlTree output = OfficeSmartArtDrawing.CreateWordGroup(current, shapes,
-                new OfficeSmartArtDrawing.Frame(0L, 0L, (long)Math.Round(width * 12700D), (long)Math.Round(height * 12700D)), colors);
+                new OfficeSmartArtDrawing.Frame(0L, 0L, (long)Math.Round(width * 12700D), (long)Math.Round(height * 12700D)), colors, textColors);
             var group = new OfficeXmlNode(output, output.Root);
             WordPackageView.SetProjectionOwner(group, owner);
             if (group.DescendantElements().Any(node => new[] { "cx", "cy", "blurRad", "dist" }.Any(name => node.Int64Attr(name) > MaximumShapeLength))) return default;
             scaled = FitFrame(group, width, height);
             simplified |= scaled;
-            // Every calculated shape already has its own colour of the set.
-            OfficeXmlNode textColors = calculated ? default : ReadTextColors(ref simplified);
             foreach (OfficeXmlNode shape in group.DescendantElements().Where(node => node.Is(WordXml.Wps, "wsp")).ToList()) {
                 OfficeXmlNode text = shape.Child(WordXml.Wps, "txBody");
                 if (text.IsNone) continue;
-                if (!TryProjectText(shape, text, textColors, colors, ref simplified)) return default;
+                if (!TryProjectText(shape, text, colors, ref simplified)) return default;
                 text.Remove();
             }
             AddCanvas(group, dataPart);
             simplified |= ReplacePatterns(group, colors);
             return group;
-        }
-
-        /// <summary>The text colours that the diagram's colour set gives its nodes, or none when it leaves them to the style.</summary>
-        private OfficeXmlNode ReadTextColors(ref bool unreadable) {
-            try {
-                return RelationshipIdsNode() is { Exists: true } ids && ids.Attribute(R, "cs") is { Length: > 0 } id &&
-                    GetDiagramOwner()?.GetDiagramPart(id, WordDiagramPartKind.Colors)?.Root is { } set
-                    ? set.Elements(Dgm, "styleLbl").FirstOrDefault(label => label.Attr("name") == "node1").Child(Dgm, "txFillClrLst") : default;
-            } catch (Exception exception) when (exception is InvalidOperationException or KeyNotFoundException or ArgumentOutOfRangeException or
-                XmlException or InvalidDataException) {
-                unreadable = true;
-                return default;
-            }
         }
 
         // A pattern reads as the colour it has from a distance, so that text over it stays readable.
@@ -185,14 +172,14 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Writes the DrawingML text of a shape as the content of a Word text box, or returns false when it is not in ordinary paragraphs.</summary>
-        private static bool TryProjectText(OfficeXmlNode shape, OfficeXmlNode text, OfficeXmlNode textColors, OfficeXmlNode colors, ref bool simplified) {
+        private static bool TryProjectText(OfficeXmlNode shape, OfficeXmlNode text, OfficeXmlNode colors, ref bool simplified) {
             List<OfficeXmlNode> paragraphs = text.Elements(A, "p").ToList();
             // Only the first text of a run or a field directly in a paragraph is shown.
             if (text.Descendants(A, "t").Any(node => node.Parent.Parent.Parent != text || !node.Parent.Parent.Is(A, "p") || node.Parent.Child(A, "t") != node ||
                 !node.Parent.Is(A, "r") && !node.Parent.Is(A, "fld"))) return false;
             simplified |= WordSmartArtText.LosesFormatting(text);
             OfficeXmlNode source = text.Child(A, "bodyPr"), fit = source.Child(A, "normAutofit");
-            var style = new WordSmartArtText(textColors, shape.Child(WordXml.Wps, "style").Child(A, "fontRef"), colors,
+            var style = new WordSmartArtText(shape.Child(WordXml.Wps, "style").Child(A, "fontRef"), colors,
                 // The scale that Office stored when it fitted the text.
                 Math.Min(1D, WordSmartArtText.ReadPercent(fit.Attr("fontScale")) is > 0D and var scale ? scale : 1D),
                 Math.Max(0D, WordSmartArtText.ReadPercent(fit.Attr("lnSpcReduction")) ?? 0D));

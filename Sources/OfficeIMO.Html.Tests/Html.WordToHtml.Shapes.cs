@@ -203,16 +203,23 @@ namespace OfficeIMO.Tests {
             Assert.Contains("transform:rotate(90deg)", label.GetAttribute("style"), StringComparison.Ordinal);
         }
 
-        // A diagram with a stored drawing is its shapes with text over them. One without is a picture that its labels describe.
+        // A diagram is its shapes with text over them. One without a layout to follow or a stored drawing is a picture that its labels describe.
         [Theory]
-        [InlineData(WordSmartArtType.CustomSmartArt1, true)]
-        [InlineData(WordSmartArtType.BasicProcess, false)]
-        public void Test_WordToHtml_SmartArtIsDrawnWithItsText(object type, bool stored) {
+        [InlineData(WordSmartArtType.BasicProcess, false, null)]
+        [InlineData(WordSmartArtType.CustomSmartArt1, true, "word-smart-art-simplified")]
+        [InlineData(WordSmartArtType.BasicProcess, true, "word-smart-art-layout-approximated")]
+        public void Test_WordToHtml_SmartArtIsDrawnWithItsText(object type, bool unknownLayout, string? reported) {
             using WordDocument document = WordDocument.Create();
             WordSmartArt smartArt = document.AddParagraph("Before ").AddSmartArt((WordSmartArtType)type);
             document.Paragraphs.Single(paragraph => paragraph.IsSmartArt).Alignment = OfficeAlignment.Center;
             string[] labels = Enumerable.Range(0, smartArt.NodeCount).Select(index => "Node" + index).ToArray();
             smartArt.ReplaceTexts(labels);
+            if (unknownLayout) {
+                var layout = Assert.Single(WordPackageXml.Parts(document, "http://schemas.openxmlformats.org/officeDocument/2006/relationships/diagramLayout"));
+                System.Xml.Linq.XDocument definition = WordPackageXml.XDocument(layout);
+                foreach (var algorithm in definition.Descendants().Where(element => element.Name.LocalName == "alg")) algorithm.SetAttributeValue("type", "unknown");
+                WordPackageXml.Replace(layout, System.Text.Encoding.UTF8.GetBytes(definition.ToString(System.Xml.Linq.SaveOptions.DisableFormatting)));
+            }
             var diagnostics = new List<string>();
 
             IElement body = ParseBody(document.ToHtml(new WordHtmlExportOptions {
@@ -221,16 +228,15 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal("Before", body.Children[0].TextContent.Trim());
             IElement image = Assert.Single(body.QuerySelectorAll("img"));
-            if (stored) {
+            if (reported != "word-smart-art-layout-approximated") {
                 IElement diagram = Assert.Single(body.QuerySelectorAll("div.officeimo-shape-group"));
                 Assert.EndsWith("margin:0 auto", diagram.GetAttribute("style"), StringComparison.Ordinal);
                 Assert.Equal(labels, diagram.QuerySelectorAll("div.officeimo-textbox").Select(box => box.TextContent.Trim()));
                 Assert.Contains("<rect", DecodeSvgImage(image), StringComparison.Ordinal);
-                Assert.Contains("word-smart-art-simplified", diagnostics);
             } else {
                 Assert.Equal(string.Join(", ", labels), image.GetAttribute("alt"));
-                Assert.Contains("word-smart-art-layout-approximated", diagnostics);
             }
+            Assert.Equal(reported == null ? Array.Empty<string>() : new[] { reported }, diagnostics.Where(code => code.StartsWith("word-smart-art", StringComparison.Ordinal)).Distinct());
         }
 
         [Fact]

@@ -14,7 +14,7 @@ internal static partial class PdfWriter {
             if (isRunningContent || !KeepsWithNext(blocks[start])) return;
             bool hasReferences = false;
             for (int index = start; index < blocks.Count && index < start + MaxKeepWithNextChainBlocks; index++) {
-                if (PdfFootnoteTraversal.References(blocks[index]).Any(note => !scheduledFootnotes.Contains(note))) { hasReferences = true; break; }
+                if (PdfFootnoteTraversal.References(blocks[index]).Any(note => !IsFootnoteScheduled(note))) { hasReferences = true; break; }
                 if (!IsNonVisualFlowMarker(blocks[index]) && !KeepsWithNext(blocks[index])) break;
             }
             if (!hasReferences) return;

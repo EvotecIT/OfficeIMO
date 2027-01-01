@@ -85,11 +85,11 @@ internal static partial class PdfWriter {
         /// <summary>Leaves the notes of text that takes its whole page to the next one.</summary>
         private void LeaveFootnotesToNextPage(IEnumerable<RichSeg> segments) => DeferFootnotes(segments
             .Select(segment => segment.FootnoteReference).OfType<PdfFootnoteDefinition>().Distinct()
-            .Where(definition => !scheduledFootnotes.Contains(definition)).OrderBy(FootnoteSourceOrdinal).Select(PrepareFootnote).ToList());
+            .Where(definition => !IsFootnoteScheduled(definition)).OrderBy(FootnoteSourceOrdinal).Select(definition => PrepareFootnote(definition)).ToList());
 
         private void DeferFootnotes(IEnumerable<PreparedFootnote> notes) {
             foreach (PreparedFootnote note in notes) {
-                scheduledFootnotes.Add(note.Definition);
+                ScheduleFootnote(note.Definition);
                 continuedFootnotes.Add(new FootnoteCursor(note, 0));
             }
         }

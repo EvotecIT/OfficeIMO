@@ -255,7 +255,8 @@ namespace OfficeIMO.Word.Pdf {
                 BookmarkTargets = CreateNativeBookmarkTargets(document, options, nativeDefaults, nativeFontMap, footnoteNumbersById)
             };
             IReadOnlyList<WordSection> sections = document.Sections;
-            bool[]? continuesNarrower = null;
+            double?[]? narrowFootnoteFrames = null;
+            var heldEndnotes = new List<PdfFootnote>();
             bool canContinueRunningStories = SupportsNativeContinuousRunningStoryDocument(document, sections);
             string? pageFootnoteBodyProfileGap = null;
             bool pageFootnoteBodyProfileChecked = false;
@@ -317,17 +318,29 @@ namespace OfficeIMO.Word.Pdf {
                             pageFootnoteBodyProfileChecked = true;
                         }
                         if (TryPrepareNativePageFootnotes(flow, section, elements, footnoteNumbersById, options, nativeDefaults, nativeFontMap,
-                            pageFootnoteBodyProfileGap ?? ((continuesNarrower ??= FindNativeSectionsContinuingNarrower(sections, options))[currentSectionIndex]
-                                ? "A following continuous section has a smaller usable page width; page-note continuation cannot yet reflow to that width."
-                                : null)))
+                            pageFootnoteBodyProfileGap, (narrowFootnoteFrames ??= FindNativeNarrowFootnoteFrames(sections, options))[currentSectionIndex]))
                             footnotes.RemoveAll(note => !note.IsEndnote);
                         else if (footnotes.Any(note => !note.IsEndnote))
                             footnoteNumbersById.ReportPlacementFallback();
-                        CollectNativeRunningFootnoteFallback(section, footnotes, footnoteNumbersById, options);
+                        CollectNativeRunningFootnoteFallback(section, footnotes, footnoteNumbersById, options, nativeDefaults, nativeFontMap);
                         if (currentSectionIndex + 1 == sections.Count) footnotes.AddRange(documentEndnotes);
+                        footnotes.InsertRange(0, heldEndnotes);
+                        heldEndnotes.Clear();
+                        // A section can leave its endnotes to the next one.
+                        if (currentSectionIndex + 1 < sections.Count && section.SectionNode.WChild("noEndnote").OnOff() == true) {
+                            heldEndnotes.AddRange(footnotes.Where(note => note.IsEndnote));
+                            footnotes.RemoveAll(note => note.IsEndnote);
+                        }
 
+                        // Footnotes that follow the section come before its endnotes.
+                        PdfFootnote[] columnEndnotes = footnotes.All(note => note.IsEndnote) ? footnotes.ToArray() : Array.Empty<PdfFootnote>();
                         if (TryRenderNativeEmptySectionMark(flow, section, elements, nativeDefaults, nativeFontMap, options)) {
                             previousSectionSpacingAfter = collapseFlow.PendingSpacingAfter;
+                            // Endnotes that waited for this section fill its columns.
+                            if (columnEndnotes.Length > 0 && TryRenderNativeSectionColumns(page, section, Array.Empty<WordElement>(), listMarkers, listIndices,
+                                footnoteNumbersById, options, tableOfContentsEntries, headingDestinations, nativeDefaults, nativeFontMap, balanceColumns: true,
+                                endnotes: columnEndnotes, sectionFlow: collapseFlow))
+                                footnotes.Clear();
                             RenderNativeSectionEndNotes(collapseFlow, footnotes, section, footnoteNumbersById, options, nativeDefaults, nativeFontMap);
                             continue;
                         }
@@ -352,7 +365,9 @@ namespace OfficeIMO.Word.Pdf {
                             // frame, but Word collapses its first paragraph with the text above.
                             preserveSpacingBefore: true,
                             incomingSpacingAfter: currentSectionIndex > sectionIndex ? collapseFlow.PendingSpacingAfter : incomingSectionSpacingAfter,
-                            captureOutgoingSpacingAfter: spacingAfter => previousSectionSpacingAfter = spacingAfter)) {
+                            captureOutgoingSpacingAfter: spacingAfter => previousSectionSpacingAfter = spacingAfter,
+                            endnotes: columnEndnotes, sectionFlow: collapseFlow)) {
+                            if (columnEndnotes.Length > 0) footnotes.RemoveAll(note => note.IsEndnote);
                             // The column body used the carried spacing; a continuous section that
                             // follows on this page collapses only with the column text's space after.
                             if (currentSectionIndex == sectionIndex) collapseFlow.ClearPreservedSpacingBefore();
@@ -418,6 +433,8 @@ namespace OfficeIMO.Word.Pdf {
 
                 sectionIndex = sectionGroupEnd;
             }
+
+            footnoteNumbersById.FollowPages(pdf);
 
             // The lookup cache is conversion-scoped. Releasing it here preserves the pre-existing
             // post-conversion behavior and prevents disposed document state from being reused.
