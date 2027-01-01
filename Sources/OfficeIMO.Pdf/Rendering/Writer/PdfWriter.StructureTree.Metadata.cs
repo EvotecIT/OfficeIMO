@@ -109,6 +109,8 @@ internal static partial class PdfWriter {
             var matches = new List<int>();
             var applicable = new List<string>();
             var seen = new HashSet<string>(StringComparer.Ordinal);
+            // The cells of a column name the same single header.
+            var onlyHeader = new string[headers.Length][];
             foreach (var cell in cells) {
                 matches.Clear();
                 foreach (int index in columnHeaders) {
@@ -132,8 +134,13 @@ internal static partial class PdfWriter {
                 foreach (int index in matches) {
                     if (!ReferenceEquals(headers[index].Element, cell.Element) && seen.Add(identifiers[index])) applicable.Add(identifiers[index]);
                 }
-                if (applicable.Count > 0) cell.Element.TableHeaderIds = applicable.ToArray();
+                if (applicable.Count == 0) continue;
+                cell.Element.TableHeaderIds = matches.Count == 1 ? onlyHeader[matches[0]] ??= applicable.ToArray() : applicable.ToArray();
             }
+        }
+        // The tree has its own index of the children.
+        foreach (var page in pages) {
+            foreach (var element in page.StructElements) element.TableChildren = null;
         }
     }
 }
