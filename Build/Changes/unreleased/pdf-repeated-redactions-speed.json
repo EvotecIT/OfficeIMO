@@ -1,5 +1,5 @@
 {
   "kind": "performance",
   "packages": ["OfficeIMO.Pdf"],
-  "description": "Several redactions of one long PDF take about a third less time with reviewed plans and a quarter less with plain areas, because pages that did not change are read once. Every rewritten file is still checked from its own bytes, and the redacted files stay the same."
+  "description": "Redacting one long PDF several times takes 19 to 34 percent less time and allocates 36 to 40 percent less memory, because pages that did not change are read once. Every rewritten file is still checked from its own bytes, and the redacted files stay the same."
 }
