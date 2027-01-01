@@ -18,7 +18,7 @@ public static partial class WordPdfConverterExtensions {
         if (!percent.HasValue) return;
 
         bool legacyFrame = UsesNativeLegacyTableFrame(table, layout, style, defaults);
-        // Before Word 2013 layout the frame takes in the outer cell margins and nothing for the borders.
+        // Before Word 2013 layout the frame takes in the outer cell margins, or half the borders where those are wider.
         var (leftBorder, rightBorder) = legacyFrame ? default : GetNativeTableOuterBorderInsets(layout, style);
         double referenceWidth = contentWidth.Value - leftBorder - rightBorder +
             GetNativeLegacyFrameMargins(table, layout, style, defaults);
@@ -39,14 +39,17 @@ public static partial class WordPdfConverterExtensions {
         !UsesModernNativeWordLayout(table.Document) &&
         !UsesNativeSeparateTableCellBorders(table, style, defaults) && layout.Rows.Count > 0 && layout.Rows[0].Count > 0;
 
-    /// <summary>The outer cell margins that Word lets a table hang into the page margins before Word 2013 layout.</summary>
+    /// <summary>The outer cell margins, or the half of wider borders, that Word lets a table hang into the page margins before Word 2013 layout.</summary>
     private static double GetNativeLegacyFrameMargins(WordTable table, TableLayout layout,
         PdfCore.PdfTableStyle style, NativeTableStyleDefaults defaults) =>
         HangsNativeLegacySpacedTable(table, style, defaults) && layout.Rows.Count > 0 && layout.Rows[0].Count > 0
             ? GetNativeLegacySpacedTableHang(layout, style, right: false) + GetNativeLegacySpacedTableHang(layout, style, right: true)
         : !UsesNativeLegacyTableFrame(table, layout, style, defaults) ? 0D
-            : GetNativeTableCellHorizontalMargin(style, 0, GetNativeTableRowStartColumn(layout, 0), right: false) +
-                GetNativeTableCellHorizontalMargin(style, 0, GetNativeTableLastCellStartColumn(layout, 0), right: true);
+            : GetNativeLegacyFrameMargin(style, GetNativeTableRowStartColumn(layout, 0), right: false) +
+                GetNativeLegacyFrameMargin(style, GetNativeTableLastCellStartColumn(layout, 0), right: true);
+
+    private static double GetNativeLegacyFrameMargin(PdfCore.PdfTableStyle style, int column, bool right) =>
+        Math.Max(GetNativeTableCellHorizontalMargin(style, 0, column, right), GetNativeTableCellBorderInset(style, 0, column, right));
 
     /// <summary>
     /// An unstyled legacy table in a document without Normal Table defaults its text

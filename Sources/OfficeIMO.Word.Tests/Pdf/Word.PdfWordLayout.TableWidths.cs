@@ -162,18 +162,19 @@ public partial class Word {
     }
 
     // Before Word 2013 layout, a table with a percentage width hangs its first cell margin out of the text and takes that room
-    // from both outer margins, whatever its borders are.
+    // from both outer margins. Borders count only where half of one is wider than the margin.
     [Theory]
-    [InlineData(4)]
-    [InlineData(48)]
-    public void SaveAsPdf_OlderPercentageTableHangsItsMarginsOutOfTheText(int border) {
-        const string frame = "<w:tblInd w:w=\"0\" w:type=\"dxa\"/><w:tblCellMar><w:left w:w=\"108\" w:type=\"dxa\"/><w:right w:w=\"108\" w:type=\"dxa\"/></w:tblCellMar>";
+    [InlineData(4, 108, 108)]
+    [InlineData(48, 108, 108)]
+    [InlineData(48, 0, 60)]
+    public void SaveAsPdf_OlderPercentageTableHangsItsMarginsOutOfTheText(int border, int margin, int room) {
+        string frame = "<w:tblInd w:w=\"0\" w:type=\"dxa\"/><w:tblCellMar><w:left w:w=\"" + margin + "\" w:type=\"dxa\"/><w:right w:w=\"" + margin + "\" w:type=\"dxa\"/></w:tblCellMar>";
         string borders = "<w:tblBorders>" + string.Concat(new[] { "top", "left", "bottom", "right", "insideH", "insideV" }.Select(side => "<w:" + side + " w:val=\"single\" w:sz=\"" + border + "\"/>")) + "</w:tblBorders>";
         PdfPigDocument Render(string spacing) => RenderTextFlow(WidthTable("w:w=\"5000\" w:type=\"pct\"", spacing + borders + FixedColumns + frame, new[] { 800, 800 },
             WidthRow("", new[] { 2500, 2500 }, "AB", "pct")), "", compatibilityMode: 14);
         using PdfPigDocument pdf = Render("");
         Assert.Equal(72D, TextFlowWord(pdf, "A").X, 1D);
-        Assert.Equal((9026D + 2D * 108D) / 40D, TextFlowWord(pdf, "B").X - TextFlowWord(pdf, "A").X, 0.5D);
+        Assert.Equal((9026D + 2D * room) / 40D, TextFlowWord(pdf, "B").X - TextFlowWord(pdf, "A").X, 0.5D);
         // Zero cell spacing gives every cell borders of its own but leaves the text at the margin, give or take half a border.
         using PdfPigDocument spaced = Render("<w:tblCellSpacing w:w=\"0\" w:type=\"dxa\"/>");
         Assert.InRange(TextFlowWord(spaced, "A").X, 72D - border / 16D - 1D, 73D);

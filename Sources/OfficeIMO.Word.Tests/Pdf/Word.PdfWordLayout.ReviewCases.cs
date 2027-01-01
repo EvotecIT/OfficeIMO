@@ -90,14 +90,18 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(lines * fromFooter, Place(8, 13).Shape - shortTop, 0.15D);
     }
 
-    // Word draws a horizontal line across the text whatever width the file gives, near the end of the line of text it takes.
+    // Word draws a horizontal line across the text whatever width the file gives, near the end of the line of text it takes,
+    // also when the line is a tracked insertion.
     [Theory]
-    [InlineData("0", 3D)]
-    [InlineData("200pt", 1.5D)]
-    public void SaveAsPdf_HorizontalLineReachesAcrossTheText(string width, double height) {
+    [InlineData("0", 3D, false)]
+    [InlineData("200pt", 1.5D, false)]
+    [InlineData("200pt", 1.5D, true)]
+    public void SaveAsPdf_HorizontalLineReachesAcrossTheText(string width, double height, bool inserted) {
         string line = "<w:pict><v:rect xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:o=\"urn:schemas-microsoft-com:office:office\" " +
             $"style=\"width:{width};height:{height.ToString(CultureInfo.InvariantCulture)}pt\" o:hralign=\"center\" o:hr=\"t\" fillcolor=\"red\" stroked=\"f\"/></w:pict>";
-        using PdfPigDocument pdf = Render(Exact("TOP", 20D) + Paragraph(null, 240, line) + Exact("NEXT", 20D));
+        string paragraph = Paragraph(null, 240, line);
+        if (inserted) paragraph = paragraph.Replace("<w:r>", "<w:ins w:id=\"8\" w:author=\"A\"><w:r>").Replace("</w:r>", "</w:r></w:ins>");
+        using PdfPigDocument pdf = Render(Exact("TOP", 20D) + paragraph + Exact("NEXT", 20D));
         using PdfPigDocument plain = Render(Exact("TOP", 20D) + Paragraph(null, 240) + Exact("NEXT", 20D));
         Assert.Equal(Baseline(plain, "NEXT"), Baseline(pdf, "NEXT"), 0.1D);
         var rule = Assert.Single(pdf.GetPage(1).Paths, path => path.IsStroked && path.StrokeColor?.ToRGBValues() == (1D, 0D, 0D));
