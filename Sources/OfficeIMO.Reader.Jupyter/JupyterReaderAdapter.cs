@@ -246,8 +246,17 @@ internal static class JupyterReaderAdapter {
             if (!string.IsNullOrWhiteSpace(markdownText) || truncated) return new ProjectedOutput(markdownText, true);
         }
         if (output.Data.TryGetValue("text/plain", out JsonElement plain)) {
-            return new ProjectedOutput(JupyterTerminalText.Render(JupyterJson.ReadText(plain, maxCharacters, out truncated)), false);
+            string plainText = JupyterTerminalText.Render(JupyterJson.ReadText(plain, maxCharacters, out truncated));
+            if (!string.IsNullOrWhiteSpace(plainText) || truncated) return new ProjectedOutput(plainText, false);
         }
+        foreach (KeyValuePair<string, JsonElement> alternative in output.Data) {
+            if (!alternative.Key.StartsWith("text/", StringComparison.OrdinalIgnoreCase) || alternative.Key is "text/markdown" or "text/plain") continue;
+            string source = JupyterJson.ReadText(alternative.Value, maxCharacters, out truncated);
+            if (!string.IsNullOrWhiteSpace(source) || truncated) return new ProjectedOutput(source, false);
+        }
+        // A picture or an interactive view has no text, but its place shows that the cell has a result.
+        string[] types = output.Data.Keys.Where(static type => type is not ("text/markdown" or "text/plain")).ToArray();
+        if (types.Length > 0) return new ProjectedOutput("Output without text: " + string.Join(", ", types), true);
         return null;
     }
 

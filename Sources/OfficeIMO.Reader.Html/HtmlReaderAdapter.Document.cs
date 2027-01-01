@@ -16,7 +16,7 @@ internal static partial class HtmlReaderAdapter {
         ReaderSource source = ReaderSource.FromPath(htmlPath, effective.ComputeHashes, cancellationToken);
         using var stream = new FileStream(htmlPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         ReaderHtmlOptions effectiveHtmlOptions = ReaderHtmlOptionsCloner.CloneOrDefault(htmlOptions);
-        string html = ReadAllText(stream, effectiveHtmlOptions.Encoding, cancellationToken);
+        string html = ReadAllText(stream, effectiveHtmlOptions.Encoding, source, cancellationToken);
         return BuildHtmlDocumentResult(html, source, effective, htmlOptions, cancellationToken);
     }
 
@@ -30,7 +30,7 @@ internal static partial class HtmlReaderAdapter {
         try {
             source.Measure(parseStream, effective.ComputeHashes, cancellationToken);
             ReaderHtmlOptions effectiveHtmlOptions = ReaderHtmlOptionsCloner.CloneOrDefault(htmlOptions);
-            string html = ReadAllText(parseStream, effectiveHtmlOptions.Encoding, cancellationToken);
+            string html = ReadAllText(parseStream, effectiveHtmlOptions.Encoding, source, cancellationToken);
             return BuildHtmlDocumentResult(html, source, effective, htmlOptions, cancellationToken);
         } finally {
             if (ownsParseStream) parseStream.Dispose();

@@ -79,6 +79,9 @@ namespace OfficeIMO.Excel {
             while (first <= last && !HoldsContent(row.CompactCellAt(first))) first++;
             while (last > first && !HoldsContent(row.CompactCellAt(last))) last--;
             if (first <= last) content.Add(rowIndex, rowIndex, row.CompactCellAt(first).Column, row.CompactCellAt(last).Column);
+            for (int index = first; index <= last; index++) {
+                if (HoldsContent(row.CompactCellAt(index))) content.NoteColumn(row.CompactCellAt(index).Column);
+            }
 
             static bool HoldsContent(in ExcelStoredCell cell) => cell.HasFormula || cell.Type == ExcelStoredCellType.Error
                 || cell.TryGetNumber(out _) || cell.Value is { Length: > 0 };

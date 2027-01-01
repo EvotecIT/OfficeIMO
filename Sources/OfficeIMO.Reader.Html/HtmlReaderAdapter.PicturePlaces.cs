@@ -5,6 +5,32 @@ internal static partial class HtmlReaderAdapter {
     private const int MaximumSkippedPictures = 64;
 
     /// <summary>
+    /// Leaves only the media type of pictures with much data in their address. The data is no text, would fill many chunks, and is
+    /// in the assets of the document.
+    /// </summary>
+    private static string ShortenPictureData(string markdown) {
+        const string scheme = "data:";
+        if (markdown.IndexOf(scheme, StringComparison.OrdinalIgnoreCase) < 0) return markdown;
+        StringBuilder? result = null;
+        int copied = 0;
+        foreach ((int address, int end) in ReaderMarkdownSyntax.FindPictures(markdown, new List<int>())) {
+            bool enclosed = address < end && markdown[address] == '<';
+            int start = enclosed ? address + 1 : address;
+            if (start < copied || string.Compare(markdown, start, scheme, 0, scheme.Length, StringComparison.OrdinalIgnoreCase) != 0) continue;
+            int dataEnd = start;
+            while (dataEnd < end && (enclosed ? markdown[dataEnd] != '>' : markdown[dataEnd] is not (' ' or ')' or '\n' or '\r'))) dataEnd++;
+            int type = markdown.IndexOfAny(DataTypeEnds, start, dataEnd - start);
+            if (type < 0 || dataEnd - type < MaximumPictureDataInText) continue;
+            (result ??= new StringBuilder(markdown.Length)).Append(markdown, copied, type - copied);
+            copied = dataEnd;
+        }
+        return result == null ? markdown : result.Append(markdown, copied, markdown.Length - copied).ToString();
+    }
+
+    private const int MaximumPictureDataInText = 1024;
+    private static readonly char[] DataTypeEnds = { ';', ',' };
+
+    /// <summary>
     /// Finds the chunk that shows each picture and the end of the picture in it. The Markdown names the pictures in document
     /// order. It can be cut anywhere when a line is longer than a chunk, so the chunks are read as one text. A picture that the
     /// Markdown leaves out follows the chunk that holds the text before it.

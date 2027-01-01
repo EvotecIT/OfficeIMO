@@ -44,7 +44,7 @@ internal static partial class HtmlReaderAdapter {
         try {
             source.Measure(parseStream, effectiveReaderOptions.ComputeHashes, cancellationToken);
             ReaderHtmlOptions effectiveHtmlOptions = ReaderHtmlOptionsCloner.CloneOrDefault(htmlOptions);
-            string html = ReadAllText(parseStream, effectiveHtmlOptions.Encoding, cancellationToken);
+            string html = ReadAllText(parseStream, effectiveHtmlOptions.Encoding, source, cancellationToken);
             foreach (var chunk in ReadContent(html, source, effectiveReaderOptions, htmlOptions, cancellationToken)) {
                 yield return chunk;
             }
@@ -85,6 +85,7 @@ internal static partial class HtmlReaderAdapter {
 
     private static IEnumerable<ReaderChunk> ChunkMarkdown(string markdown, ReaderSource source,
         ReaderOptions effective, ReaderHtmlOptions effectiveHtmlOptions, CancellationToken cancellationToken) {
+        markdown = ShortenPictureData(markdown);
         int maxChars = effective.MaxChars > 0 ? effective.MaxChars : 8_000;
         string logicalSourceName = source.Path;
         if (string.IsNullOrWhiteSpace(markdown)) {
@@ -126,7 +127,7 @@ internal static partial class HtmlReaderAdapter {
                 Markdown = part.Text,
                 ContinuesPreviousChunk = part.Continues,
                 Tables = tables.Count > 0 ? tables : null,
-                Warnings = part.Warnings
+                Warnings = chunkIndex == 0 && source.Warning is { } warning ? new[] { warning }.Concat(part.Warnings ?? Array.Empty<string>()).ToArray() : part.Warnings
             }, effective.ComputeHashes);
 
             chunkIndex++;
@@ -268,11 +269,15 @@ internal static partial class HtmlReaderAdapter {
         return parts;
     }
 
-    private static string ReadAllText(Stream stream, Encoding? explicitEncoding, CancellationToken cancellationToken) {
+    private static string ReadAllText(Stream stream, Encoding? explicitEncoding, ReaderSource source, CancellationToken cancellationToken) {
         var sb = new StringBuilder();
         var buffer = new char[16 * 1024];
         Stream input = HtmlTextEncodingResolver.Default.PrepareHtmlStream(stream, explicitEncoding, out Encoding encoding);
         if (stream.CanSeek) stream.Position = 0;
+        if (explicitEncoding == null && stream.CanSeek && GuessEncoding(stream, cancellationToken) is { } guessed) {
+            encoding = guessed;
+            source.Warning = ReaderTextEncodingGuess.Describe(guessed, "ReaderHtmlOptions.Encoding");
+        }
         using var reader = new StreamReader(input, encoding, detectEncodingFromByteOrderMarks: explicitEncoding == null, bufferSize: 16 * 1024, leaveOpen: true);
 
         while (true) {
@@ -283,6 +288,16 @@ internal static partial class HtmlReaderAdapter {
         }
 
         return sb.ToString();
+    }
+
+    /// <summary>Names the encoding of a page that declares none and is not UTF-8. Browsers read all of them as Windows-1252.</summary>
+    private static Encoding? GuessEncoding(Stream stream, CancellationToken cancellationToken) {
+        var bytes = new byte[(int)Math.Min(ReaderTextEncodingGuess.ProbeBytes, stream.Length)];
+        int count = 0;
+        for (int read; count < bytes.Length && (read = stream.Read(bytes, count, bytes.Length - count)) > 0;) count += read;
+        stream.Position = 0;
+        return HtmlTextEncodingResolver.Default.DeclaresHtmlEncoding(bytes, count) ? null
+            : ReaderTextEncodingGuess.Guess(stream, cancellationToken);
     }
 
     private static ReaderChunk BuildWarningChunk(string sourceName, string id, string warning) {

@@ -82,19 +82,19 @@ internal static partial class EmailArtifactReaderAdapter {
 
     private static OfficeDocumentReadResult ReadContentLines(Stream stream, string sourceName, string extension, ReaderOptions readerOptions, ReaderEmailOptions options, CancellationToken cancellationToken) {
         ContentLineLoadOptions contentOptions = EffectiveContentLineOptions(options, readerOptions, out List<OfficeDiagnostic> problems);
-        string text;
+        IReadOnlyList<EmailContentLineProjection.Line> lines;
         ReaderInputKind kind;
         string capability;
         if (IsVCard(extension)) {
-            text = VCardDocument.Load(stream, contentOptions, cancellationToken).ToVCard();
+            lines = ReadLines(VCardDocument.Load(stream, contentOptions, cancellationToken), cancellationToken);
             kind = ReaderInputKind.VCard;
             capability = OfficeDocumentReaderBuilderEmailExtensions.VCardHandlerId;
         } else {
-            text = IcsDocument.Load(stream, contentOptions, cancellationToken).ToIcs();
+            lines = ReadLines(IcsDocument.Load(stream, contentOptions, cancellationToken), cancellationToken);
             kind = ReaderInputKind.Calendar;
             capability = OfficeDocumentReaderBuilderEmailExtensions.CalendarHandlerId;
         }
-        ReaderChunk[] chunks = ChunkText(text, sourceName, kind, readerOptions.MaxChars).ToArray();
+        ReaderChunk[] chunks = ChunkLines(lines, sourceName, kind, readerOptions.MaxChars).ToArray();
         return WithProblems(DocumentReaderEngine.CreateDocumentResult(chunks, kind, null,
             new[] { capability }), problems, sourceName);
     }
@@ -111,19 +111,49 @@ internal static partial class EmailArtifactReaderAdapter {
         return result;
     }
 
-    private static IEnumerable<ReaderChunk> ChunkText(string text, string sourceName, ReaderInputKind kind, int maxChars) {
+    private static IReadOnlyList<EmailContentLineProjection.Line> ReadLines(VCardDocument document, CancellationToken cancellationToken) =>
+        EmailContentLineProjection.Create(document.Cards, () => document.ToVCard(cancellationToken: cancellationToken), cancellationToken);
+
+    private static IReadOnlyList<EmailContentLineProjection.Line> ReadLines(IcsDocument document, CancellationToken cancellationToken) =>
+        EmailContentLineProjection.Create(document.Calendars, () => document.ToIcs(cancellationToken: cancellationToken), cancellationToken);
+
+    /// <summary>Puts as many whole lines into a chunk as fit, both as text and as Markdown, and cuts only a longer line.</summary>
+    private static List<ReaderChunk> ChunkLines(IReadOnlyList<EmailContentLineProjection.Line> lines, string sourceName, ReaderInputKind kind, int maxChars) {
         int limit = Math.Max(256, maxChars);
-        string normalized = (text ?? string.Empty).Replace("\r\n", "\n").Replace('\r', '\n');
-        IReadOnlyList<string> parts = DocumentReaderEngine.SplitAdapterProjection(normalized, limit);
-        for (int index = 0; index < parts.Count; index++) {
-            yield return new ReaderChunk {
+        var chunks = new List<ReaderChunk>();
+        var text = new StringBuilder();
+        var markdown = new StringBuilder();
+        foreach (EmailContentLineProjection.Line line in lines) {
+            if (text.Length + line.Text.Length > limit || markdown.Length + line.Markdown.Length > limit) Flush();
+            if (line.Text.Length <= limit && line.Markdown.Length <= limit) {
+                text.Append(line.Text);
+                markdown.Append(line.Markdown);
+                continue;
+            }
+            IReadOnlyList<string> textParts = DocumentReaderEngine.SplitAdapterProjection(line.Text, limit);
+            IReadOnlyList<string> markdownParts = DocumentReaderEngine.SplitAdapterProjection(line.Markdown, limit);
+            for (int part = 0; part < Math.Max(textParts.Count, markdownParts.Count); part++) {
+                if (part < textParts.Count) text.Append(textParts[part]);
+                if (part < markdownParts.Count) markdown.Append(markdownParts[part]);
+                Flush();
+            }
+        }
+        Flush();
+        return chunks;
+
+        void Flush() {
+            if (text.Length == 0 && markdown.Length == 0) return;
+            int index = chunks.Count;
+            chunks.Add(new ReaderChunk {
                 Id = $"{(kind == ReaderInputKind.VCard ? "vcard" : "calendar")}:{Path.GetFileName(sourceName)}:{index.ToString("D4", CultureInfo.InvariantCulture)}",
                 Kind = kind,
                 Location = new ReaderLocation { Path = sourceName, BlockIndex = index, SourceBlockIndex = index, SourceBlockKind = kind == ReaderInputKind.VCard ? "vcard" : "icalendar" },
-                Text = parts[index],
-                Markdown = EmailReaderProjection.FencePart("text", parts[index], isLast: index == parts.Count - 1),
+                Text = text.ToString(),
+                Markdown = markdown.ToString(),
                 ContinuesPreviousChunk = index > 0
-            };
+            });
+            text.Clear();
+            markdown.Clear();
         }
     }
 

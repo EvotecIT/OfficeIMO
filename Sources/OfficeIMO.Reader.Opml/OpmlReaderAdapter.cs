@@ -84,7 +84,10 @@ internal static partial class OpmlReaderAdapter {
             IReadOnlyList<string> targetParts = targetMarkdown.Length == 0 || appendTargets
                 ? Array.Empty<string>()
                 : DocumentReaderEngine.SplitAdapterProjection("\n\n" + targetMarkdown, maxChars);
-            int totalParts = parts.Count + targetParts.Count;
+            IReadOnlyList<string> noteParts = BuildNote(outline) is { Length: > 0 } note
+                ? DocumentReaderEngine.SplitAdapterProjection(note, maxChars)
+                : Array.Empty<string>();
+            int totalParts = parts.Count + targetParts.Count + noteParts.Count;
             int emittedPart = 0;
             for (int part = 0; part < parts.Count; part++) {
                 string markdown = parts[part].Markdown;
@@ -108,6 +111,18 @@ internal static partial class OpmlReaderAdapter {
                     ContinuesPreviousChunk = true,
                     Location = new ReaderLocation { Path = sourceName, BlockIndex = emittedIndex++, SourceBlockIndex = currentSource,
                         HeadingPath = headingPath, SourceBlockKind = "outline-target", BlockAnchor = "opml-outline-" + currentSource },
+                    Diagnostics = new ReaderChunkDiagnostics { SourceKind = "opml" }, Warnings = TakeWarnings()
+                };
+                emittedPart++;
+            }
+            foreach (string notePart in noteParts) {
+                yield return new ReaderChunk {
+                    Id = "opml-" + currentSource + "-part-" + (emittedPart + 1),
+                    Kind = ReaderInputKind.Opml, Text = notePart,
+                    Markdown = ReaderMarkdownEscaping.EscapeLiteral(notePart, cancellationToken),
+                    ContinuesPreviousChunk = !ReferenceEquals(notePart, noteParts[0]),
+                    Location = new ReaderLocation { Path = sourceName, BlockIndex = emittedIndex++, SourceBlockIndex = currentSource,
+                        HeadingPath = headingPath, SourceBlockKind = "outline-note", BlockAnchor = "opml-outline-" + currentSource },
                     Diagnostics = new ReaderChunkDiagnostics { SourceKind = "opml" }, Warnings = TakeWarnings()
                 };
                 emittedPart++;
@@ -142,6 +157,11 @@ internal static partial class OpmlReaderAdapter {
         }
         return parts;
     }
+
+    /// <summary>The description of a feed and the note that outliners store with a line.</summary>
+    private static string BuildNote(OpmlOutline outline) => string.Join("\n\n",
+        new[] { outline.Description, outline.GetAttribute("_note") }.Where(static text => !string.IsNullOrWhiteSpace(text))
+            .Select(static text => text!.Replace("\r\n", "\n").Replace('\r', '\n').Trim()).Distinct(StringComparer.Ordinal));
 
     private static string BuildTargetMarkdown(OpmlOutline outline) {
         var targets = new List<string>();

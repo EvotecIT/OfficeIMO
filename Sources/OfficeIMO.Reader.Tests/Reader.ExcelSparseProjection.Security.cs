@@ -7,16 +7,15 @@ namespace OfficeIMO.Reader.Tests;
 
 public sealed class ReaderExcelSparseProjectionSecurityTests {
     [Fact]
-    public void LegacySylkSparseRangeIsRejectedBeforeDenseProjection() {
+    public void LegacySylkValueInADistantColumnIsReadWithoutTheBlankColumns() {
         byte[] source = Encoding.ASCII.GetBytes("ID;PTEST\nC;X1;Y1;K1\nC;X16384;Y101;K2\nE\n");
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
             .AddLegacySpreadsheetHandler().Build();
 
-        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(
-            () => reader.ReadDocument(source, "sparse.slk"));
+        ReaderTable[] tables = reader.ReadDocument(source, "sparse.slk").Tables.ToArray();
 
-        Assert.Equal("excel.MaxProjectedCells", error.LimitName);
-        Assert.Equal(1_000_000, error.Limit);
+        Assert.All(tables, table => Assert.Equal(2, table.Columns.Count));
+        Assert.Contains(tables, table => table.Rows.Any(row => row[1] == "2"));
     }
 
     [Fact]

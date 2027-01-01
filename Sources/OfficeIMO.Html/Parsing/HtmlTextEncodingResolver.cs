@@ -93,6 +93,10 @@ internal sealed partial class HtmlTextEncodingResolver {
         return new PrefixReplayStream(sniffer.Bytes, sniffer.Count, stream);
     }
 
+    /// <summary>Whether the beginning of a document names its encoding, with a byte order mark or a declaration.</summary>
+    internal bool DeclaresHtmlEncoding(byte[] bytes, int count) => ResolveHtmlEncoding(bytes, Math.Min(count, HtmlPrescanLength)) != null
+        || PrescanHtmlEncoding(bytes, Math.Min(count, LateDeclarationLength), skipRawText: true) != null;
+
     internal async Task<(Stream Stream, Encoding Encoding)> PrepareHtmlStreamAsync(
         Stream stream,
         Encoding? explicitEncoding,

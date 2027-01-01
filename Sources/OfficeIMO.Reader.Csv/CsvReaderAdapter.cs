@@ -35,7 +35,12 @@ internal static class CsvReaderAdapter {
         // The warning goes out as soon as a replacement has happened, ahead of the chunk that holds it, so a consumer
         // that stops after the first chunks still sees it.
         bool warned = false;
+        bool guessReported = false;
         foreach (var chunk in ReadCsvRecords(records, source, options, readerOptions.ComputeHashes, cancellationToken)) {
+            if (!guessReported && decoding.GuessWarning is { } guess) {
+                guessReported = true;
+                yield return source.Enrich(BuildWarningChunk(source.Path, "csv-warning-encoding", guess), readerOptions.ComputeHashes);
+            }
             if (!warned && decoding.InvalidSequences > 0) {
                 warned = true;
                 yield return BuildEncodingWarning(source, readerOptions);

@@ -23,6 +23,8 @@ internal class ReaderSource {
     internal string? SourceHash { get; set; }
     internal DateTime? LastWriteUtc { get; set; }
     internal long? Length { get; set; }
+    /// <summary>What the first chunk says about how the content was read, such as a guessed encoding.</summary>
+    internal string? Warning { get; set; }
 
     /// <summary>Describes a file. Its size, time and hash are best effort. <paramref name="reuseHash"/> takes the hash
     /// that this read already computed for the path; <paramref name="open"/> replaces how the file is opened for hashing.</summary>

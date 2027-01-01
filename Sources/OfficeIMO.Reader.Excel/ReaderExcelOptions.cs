@@ -27,12 +27,14 @@ public sealed class ReaderExcelOptions {
     public int ChunkRows { get; set; } = 200;
 
     /// <summary>
-    /// Maximum cell positions projected into table rows across the workbook. Defaults to 1,000,000. Long stretches of blank
-    /// rows are left out and do not count. A worksheet that needs more than is left is not read and reported with a warning,
-    /// or with an <see cref="OfficeLimitExceededException"/> when no worksheet could be read. The workbook tables of the
-    /// worksheets that were read are listed again under their names and may together take as many positions.
+    /// Maximum cell positions projected into table rows across the workbook. Defaults to 5,000,000. Long stretches of blank
+    /// rows and columns are left out and do not count. A worksheet that needs more than is left is cut to its first rows with a
+    /// warning, and later worksheets keep their share. A worksheet without room for a single row below its header is not read and
+    /// reported with a warning, or with an <see cref="OfficeLimitExceededException"/> when no worksheet could be read. The
+    /// workbook tables of the worksheets that were read whole are listed again under their names and may together take as many
+    /// positions.
     /// </summary>
-    public long MaxProjectedCells { get; set; } = 1_000_000;
+    public long MaxProjectedCells { get; set; } = 5_000_000;
 
     /// <summary>Optional low-level Excel read policy.</summary>
     public ExcelReaderOptions? ReadOptions { get; set; }

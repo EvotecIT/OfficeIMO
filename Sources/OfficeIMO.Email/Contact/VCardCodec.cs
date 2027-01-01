@@ -444,6 +444,16 @@ internal static partial class VCardCodec {
     internal static string ReadTextValue(ContentLineProperty source, IList<EmailDiagnostic> diagnostics, string location) =>
         Unescape(ProjectProperty(source, diagnostics, location).Value);
 
+    /// <summary>Writes a quoted-printable value as plain text, so that the property can be read without decoding it.</summary>
+    internal static void DecodeTransferEncoding(ContentLineProperty source, IList<EmailDiagnostic> diagnostics, string location) {
+        VCardProperty property = ProjectProperty(source, diagnostics, location);
+        if (string.Equals(property.Value, source.Value, StringComparison.Ordinal)) return;
+        source.Value = property.Value.Replace("\r\n", "\\n").Replace("\r", "\\n").Replace("\n", "\\n");
+        for (int index = source.Parameters.Count - 1; index >= 0; index--) {
+            if (source.Parameters[index].Name.ToUpperInvariant() is "ENCODING" or "CHARSET" or "QUOTED-PRINTABLE") source.Parameters.RemoveAt(index);
+        }
+    }
+
     private static VCardProperty ProjectProperty(ContentLineProperty source, IList<EmailDiagnostic> diagnostics, string location) {
         var property = new VCardProperty(source.Name.ToUpperInvariant(), source.Value, source.Group);
         foreach (ContentLineParameter parameter in source.Parameters) {
