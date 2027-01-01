@@ -48,7 +48,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             foreach (double offset in piece.BreakOffsets) offsets.Add(height + offset);
             safe.AddRange(piece.SafeBreakRanges.Select(range => range.Translate(height)));
             if (spanner) {
-                lines.AddRange(SliceColumnLineBreakGroups(piece.LineBreakGroups, 0D, piece.Height, height));
+                lines.AddRange(SliceColumnLineBreakGroups(piece, 0D, piece.Height, height));
                 keeps.AddRange(SliceColumnAvoidBreakRanges(piece, 0D, piece.Height, height));
             } else {
                 lines.AddRange(piece.LineBreakGroups.Select(group => group.Translate(height)));

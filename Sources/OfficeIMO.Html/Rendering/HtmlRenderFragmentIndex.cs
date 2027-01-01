@@ -25,7 +25,7 @@ internal sealed class HtmlRenderFragmentIndex {
                 index => (block.AvoidBreakRanges[index].Start, block.AvoidBreakRanges[index].End)))
                 .Select(block.AvoidBreakRanges, start, end);
 
-    /// <summary>The line groups that touch an interval, in no particular order.</summary>
+    /// <summary>The line groups that touch an interval, in source order.</summary>
     internal static IReadOnlyList<HtmlRenderLineBreakGroup> LineBreakGroups(HtmlRenderFlowBlock block, double start, double end) =>
         block.LineBreakGroups.Count < IndexedCount ? block.LineBreakGroups
             : (Of(block)._lineBreakGroups ??= new Spans(block.LineBreakGroups.Count, index => {
@@ -33,7 +33,7 @@ internal sealed class HtmlRenderFragmentIndex {
                 IReadOnlyList<double> offsets = group.Offsets;
                 return offsets.Count == 0 ? (group.Start, group.End)
                     : (Math.Min(group.Start, offsets[0]), Math.Max(group.End, offsets[offsets.Count - 1]));
-            })).Select(block.LineBreakGroups, start, end);
+            })).Select(block.LineBreakGroups, start, end, inSourceOrder: true);
 
     /// <summary>The break records at an offset or with a margin that reaches it, in source order.</summary>
     internal static IReadOnlyList<HtmlInlineBreakProgress> InlineBreakProgress(HtmlRenderFlowBlock block, double offset) =>

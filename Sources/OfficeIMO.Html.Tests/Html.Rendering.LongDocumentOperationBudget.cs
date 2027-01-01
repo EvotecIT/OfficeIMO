@@ -31,4 +31,15 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(HtmlRenderDiagnosticCodes.LayoutOperationLimitExceeded, exception.Code);
         Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), exception.LimitName);
     }
+
+    [Fact]
+    public void HtmlColumns_FindTheStartOfEachPageWithoutReadingTheWholeText() {
+        // One child holds 6000 lines over 300 pages. Reading every line for each page needs 1,800,000 operations.
+        string html = "<style>@page{size:400px 240px;margin:20px}body{margin:0}main{columns:2;font:14px/20px Arial}</style><main><div>"
+            + string.Concat(Enumerable.Range(1, 6000).Select(line => "L" + line + "<br>")) + "</div></main>";
+        HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html,
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, MaxPages = 400, MaxLayoutOperations = 1_000_000 });
+        Assert.Equal(300, rendered.Pages.Count);
+        Assert.Contains("L6000", rendered.Text, StringComparison.Ordinal);
+    }
 }
