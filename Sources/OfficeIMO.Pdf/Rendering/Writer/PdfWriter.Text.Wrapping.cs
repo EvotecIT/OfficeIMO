@@ -795,7 +795,9 @@ internal static partial class PdfWriter {
         bool StartsPastRelativeTab() => lineWidth > RichTextWidthTolerance && ResolveRelativeTabStop(currentTextRun) is { } stop &&
             stop.Position.ToPoints() - CurrentLineOriginOffset() <= lineWidth + RichTextWidthTolerance;
 
-        double? DefaultTabCursor() => defaultTabOrigin.HasValue ? CurrentLineOriginOffset() + lineWidth - defaultTabOrigin.Value : null;
+        // Default stops count from the text margin, also for what goes on beside a floating object.
+        double? DefaultTabCursor() => defaultTabOrigin.HasValue || followsWordLines && rowComposition?.IsPastFirstInterval == true
+            ? CurrentLineOriginOffset() + lineWidth - defaultTabOrigin.GetValueOrDefault() : null;
 
         PdfTabStop? ResolveNextExplicitTabStop() {
             PdfTabStop? stop = TakeNextParagraphTabStop(explicitTabStops, CurrentLineOriginOffset() + lineWidth, ref nextExplicitTabStopIndex);
@@ -1034,7 +1036,9 @@ internal static partial class PdfWriter {
             pendingRelativeTabRun = currentTextRun?.RelativeTabStop.HasValue == true ? currentTextRun : null;
             PdfTabStop? explicitTabStop = ResolveRelativeTabStop(pendingRelativeTabRun) ?? ResolveNextExplicitTabStop();
             bool leavesLine = pendingRelativeTabRun == null && LeavesLine(explicitTabStop, followed);
-            if (leavesLine && lines[lines.Count - 1].Count > 0) {
+            // Beside a floating object the rest of the row comes before the next line, and a part that the tab leaves stays empty.
+            while (leavesLine && (lines[lines.Count - 1].Count > 0 || rowComposition != null &&
+                (rowComposition.HasNextInterval || lines.Skip(rowComposition.RowStart).Any(part => part.Count > 0)))) {
                 StartNewLine();
                 explicitTabStop = ResolveNextExplicitTabStop();
                 leavesLine = LeavesLine(explicitTabStop, followed);

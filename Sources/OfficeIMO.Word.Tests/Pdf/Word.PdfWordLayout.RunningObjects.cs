@@ -80,4 +80,28 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(Places(run), Places(control));
         Assert.Contains(Places(control), place => place.StartsWith("STATUS 300", StringComparison.Ordinal));
     }
+
+    // Tabs beside floating pictures: a tab that another one follows leaves a part of the line where it finds no stop, also an
+    // empty one, for the next part. Only the last tab ends with the part it stands in.
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(2, 1)]
+    [InlineData(3, 2)]
+    [InlineData(4, 3)]
+    public void SaveAsPdf_TabsBesideAPictureGoOnInTheNextPartOfTheLine(int tabs, int lines) {
+        const string stops = "<w:tabs><w:tab w:val=\"center\" w:pos=\"6000\"/><w:tab w:val=\"right\" w:pos=\"11000\"/><w:tab w:val=\"right\" w:pos=\"12000\"/></w:tabs>";
+        string picture = "<w:r>" + AnchoredPicture(80D, 200D, 120D, 0D, "<wp:wrapSquare wrapText=\"bothSides\"/>", 0) + "</w:r>";
+        using PdfPigDocument pdf = Render(Exact("TOP", 20D, content: picture) +
+            "<w:p><w:pPr>" + stops + "<w:spacing w:before=\"0\" w:after=\"0\" w:line=\"400\" w:lineRule=\"exact\"/></w:pPr><w:r>" +
+            string.Concat(Enumerable.Repeat("<w:tab/>", tabs)) + "</w:r></w:p>" + Exact("AFTER", 20D));
+        Assert.Equal(20D * (lines + 1), Baseline(pdf, "TOP") - Baseline(pdf, "AFTER"), 0.1D);
+    }
+
+    // Default tab stops count from the margin on both sides of a picture.
+    [Fact]
+    public void SaveAsPdf_DefaultTabsBesideAPictureCountFromTheMargin() {
+        string picture = "<w:r>" + AnchoredPicture(80D, 200D, 50D, 0D, "<wp:wrapSquare wrapText=\"bothSides\"/>", 0) + "</w:r>";
+        using PdfPigDocument pdf = Render(Exact("TOP", 20D, content: picture) + Exact("WORD", 20D, content: "<w:r><w:tab/><w:tab/><w:tab/><w:tab/><w:tab/></w:r>"));
+        Assert.Equal(0D, (pdf.GetPage(1).GetWords().Single(word => word.Text == "WORD").Letters[0].StartBaseLine.X - 36D) % 36D, 0.1D);
+    }
 }
