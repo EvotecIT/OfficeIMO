@@ -50,7 +50,7 @@ public static partial class CrystalReport {
     }
 
     private static CrystalReportDefinition InspectDefinition(byte[] bytes, CrystalReportLoadOptions options,
-        LegacyImportLimits limits, CancellationToken token) =>
+        LegacyImportLimits limits, CancellationToken token, Action<ReportInventoryInspection>? readiness = null) =>
         ReadFromCompound(bytes, limits, "crystal-report-definition", token, (compound, settings) => {
             var key = options.FormatKey;
             var input = ReadRootDefinition(compound, key, settings, token);
@@ -108,7 +108,23 @@ public static partial class CrystalReport {
                 }
             }
             token.ThrowIfCancellationRequested();
-            return reader.Finish(rows);
+            var definition = reader.Finish(rows);
+            if (readiness is not null) {
+                ReportInventoryInspection inspection;
+                try {
+                    var result = InspectDecoded(bytes, compound, input.Data, inspected, decoded, key, options.MarginTwips, settings, token,
+                        options.SubstitutePrinterFonts, options.PaperTwips, options.ExpandOnDemandSubreports, children);
+                    inspection = new ReportInventoryInspection(Definition: result.Definition, DeclaredDatasets: [], DeclaredParameters: [],
+                        Finding: Blocked(result.DataDiagnostic?.Code), SavedDataFinding: Blocked(result.SavedDataDiagnostic?.Code));
+                } catch (Exception error) when (IsUnsupportedPart(error) || error is InvalidDataException) {
+                    inspection = new ReportInventoryInspection(Finding: Blocked((error as ReportException)?.Code ?? "CRYSTAL_DATA_UNSUPPORTED"));
+                }
+                readiness(inspection);
+            }
+            return definition;
+
+            static ReportInventoryFinding? Blocked(string? code) =>
+                code is null ? null : new ReportInventoryFinding(code, ReportInventoryStatus.Blocked);
 
             byte[] Child(int id) {
                 if (!children.TryGetValue(id, out var data)) {

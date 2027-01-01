@@ -124,7 +124,7 @@ public static partial class CrystalReport {
         LegacyImportLimits settings, CancellationToken cancellationToken, bool usePortablePrinterFonts,
         CrystalSubreportInvocation? invocation = null, ReportDataset? childInput = null, bool embeddedPlacement = false,
         (int Width, int Height)? defaultPaperTwips = null, CrystalPrintResources.PixelBudget? pixels = null,
-        bool expandOnDemandSubreports = false) {
+        bool expandOnDemandSubreports = false, Dictionary<int, byte[]>? decodedChildren = null) {
         string prefix = invocation is null ? string.Empty : ChildStreamPrefix(invocation.Subdocument);
         // A report without saved records cannot be fixed by a key, so the missing data is reported first.
         if (catalog is null && useSavedData) {
@@ -137,7 +137,7 @@ public static partial class CrystalReport {
         IReadOnlyList<CrystalSubreportInvocation>? rootInvocations = null;
         ReportLinkedDataPlan? linkedData = null;
         Func<ReportLinkedDataPlan>? expandLinks = null;
-        var childDefinitions = new Dictionary<int, byte[]>();
+        var childDefinitions = decodedChildren ?? new Dictionary<int, byte[]>();
         Func<IReadOnlyList<CrystalSubreportInvocation>>? loadRootInvocations = invocation is null ? ReadRootInvocations : null;
         IReadOnlyList<CrystalDatabaseField> fields = catalog is null
             ? CrystalDatabaseField.ReadPushedFields(data, settings, cancellationToken, loadRootInvocations)

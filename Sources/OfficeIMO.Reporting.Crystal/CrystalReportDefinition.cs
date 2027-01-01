@@ -5,7 +5,7 @@ namespace OfficeIMO.Reporting.Crystal;
 /// <summary>An inert snapshot of one report. Reading a definition never runs a formula, command or data connection.</summary>
 /// <remarks>Names, text, expressions and optional saved rows are untrusted and may contain private data.
 /// Check <see cref="Findings"/> before relying on an empty list. Execution and print support are separate.</remarks>
-public sealed class CrystalReportDefinition {
+public sealed partial class CrystalReportDefinition {
     internal CrystalReportDefinition() { }
 
     /// <summary>The name stored in the report header, when present.</summary>

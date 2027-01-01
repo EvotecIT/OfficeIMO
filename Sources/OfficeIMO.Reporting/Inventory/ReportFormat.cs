@@ -31,4 +31,8 @@ internal sealed record ReportInventoryInspection(
     IReadOnlyList<string>? DeclaredDatasets = null,
     IReadOnlyList<ReportInventoryParameter>? DeclaredParameters = null,
     ReportInventoryFinding? SavedDataFinding = null,
-    bool? IsEncrypted = null);
+    bool? IsEncrypted = null) {
+    internal IReadOnlyList<ReportReference> References { get; init; } = [];
+    internal IReadOnlyList<string> DefinitionGaps { get; init; } = [];
+    internal bool IncompleteSearch { get; init; }
+}

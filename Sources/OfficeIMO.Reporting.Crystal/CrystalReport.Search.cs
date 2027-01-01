@@ -1,0 +1,159 @@
+using OfficeIMO.Internal;
+using OfficeIMO.Legacy;
+
+namespace OfficeIMO.Reporting.Crystal;
+
+public static partial class CrystalReport {
+    /// <summary>Finds names in the reports in a local directory and lists each report's blockers.</summary>
+    /// <param name="directory">A trusted directory tree. The inventory skips links and reparse points.</param>
+    /// <param name="name">A case-insensitive substring, or null to return all names.</param>
+    /// <param name="recurse">Include child directories.</param>
+    /// <param name="options">Read limits, paper options and an optional caller-supplied format key. The default uses untrusted limits.</param>
+    /// <param name="cancellationToken">Cancels enumeration or inspection.</param>
+    /// <remarks>
+    /// Includes every RPT, even if a file cannot be read or contains no matching name.
+    /// Results contain untrusted names, including table aliases in qualified field bindings. A table alias
+    /// does not identify a physical database table. Search never reads saved rows or opens a connection.
+    /// </remarks>
+    public static IReadOnlyList<ReportSearchResult> Search(string directory, string? name = null, bool recurse = false,
+        CrystalReportLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (name?.Length > 256) throw new ArgumentOutOfRangeException(nameof(name));
+        var settings = options?.Clone() ?? CrystalReportLoadOptions.UntrustedDefaults;
+        settings.Validate();
+        settings.UseSavedData = false;
+        var limits = settings.EffectiveLimits();
+        var query = new ReferenceSearch(name);
+        var format = new ReportFormat(Format.Name, [".rpt"], (source, token) => {
+            byte[] bytes = OfficeLegacyImportBuffer.ReadAll(source, limits, token);
+            ReportInventoryInspection? readiness = null;
+            try {
+                var definition = InspectDefinition(bytes, settings, limits, token, result => readiness = result);
+                return query.Collect(definition, readiness!, token);
+            } catch (NotSupportedException) {
+                return new ReportInventoryInspection(Finding: new ReportInventoryFinding("CRYSTAL_INVENTORY_UNKNOWN_DEFINITION",
+                    ReportInventoryStatus.Unknown));
+            }
+        });
+        var inventory = ReportInventory.Scan(directory, new ReportInventoryOptions {
+            Formats = [format], Recurse = recurse, MaxDegreeOfParallelism = 1, MaxFileBytes = limits.InputByteBudget()
+        }, cancellationToken);
+        var matches = new List<ReportSearchResult>();
+        foreach (var entry in inventory.Entries) {
+            cancellationToken.ThrowIfCancellationRequested();
+            matches.Add(new ReportSearchResult(entry));
+        }
+        return new ReportReadOnlyList<ReportSearchResult>(matches);
+    }
+
+    private sealed class ReferenceSearch(string? search) {
+        // Bound retained results across the entire directory as well as each file.
+        private int _characters = 16_000_000;
+        private int _matches = 100_000;
+
+        internal ReportInventoryInspection Collect(CrystalReportDefinition definition, ReportInventoryInspection inspection,
+            CancellationToken token) {
+            var results = new List<ReportReference>();
+            var reports = new HashSet<CrystalReportDefinition>();
+            bool incomplete = false;
+            Visit("Report", definition);
+            return inspection with {
+                References = new ReportReadOnlyList<ReportReference>(results),
+                IncompleteSearch = incomplete,
+                DefinitionGaps = new ReportReadOnlyList<string>(definition.Findings.Select(f => f.Code).Distinct(StringComparer.Ordinal))
+            };
+
+            void Visit(string scope, CrystalReportDefinition report) {
+                token.ThrowIfCancellationRequested();
+                if (!reports.Add(report)) return;
+                var seen = new HashSet<(string Kind, string Name)>();
+                foreach (var field in report.Fields) {
+                    Add("Field", field.Name);
+                    if (field.Name.IndexOf('.') > 0) Operand(field.Name);
+                }
+                foreach (var parameter in report.Parameters) Add("Parameter", parameter.Name);
+                foreach (var formula in report.Formulas) {
+                    Add("Formula", formula.Name);
+                    foreach (var reference in formula.Operands) {
+                        if (reference.Pool is 0 or 1 or 5) Operand(reference.Name);
+                    }
+                    // Some source references are missing from the dependency directory.
+                    // Tokenize without binding so comments and string literals stay inert.
+                    if (formula.Syntax is not ("Crystal" or "Basic")) {
+                        incomplete = true;
+                        continue;
+                    }
+                    var tokens = new CrystalFormulaTokens(formula.Expression, "Formula", formula.Syntax == "Basic");
+                    try {
+                        while (true) {
+                            token.ThrowIfCancellationRequested();
+                            var part = tokens.Read();
+                            if (part.Kind == CrystalFormulaTokens.TokenKind.End) break;
+                            if (part.Kind == CrystalFormulaTokens.TokenKind.Field) Operand(part.Text);
+                        }
+                    } catch (ReportException) {
+                        incomplete = true;
+                    }
+                }
+                foreach (var field in report.SqlExpressions) Add("Field", field.Name);
+                foreach (var order in report.Groups.Concat(report.Sorts)) Key(order);
+                foreach (var total in report.Summaries.Concat(report.RunningTotals)) Measure(total);
+                foreach (var section in report.Sections) {
+                    token.ThrowIfCancellationRequested();
+                    foreach (var condition in section.Conditions) Operand(condition.Formula);
+                    foreach (var item in section.Objects) Item(item);
+                }
+                foreach (var item in report.UnplacedObjects) Item(item);
+                for (int i = 0; i < report.Subreports.Count; i++) {
+                    var child = report.Subreports[i];
+                    foreach (var link in child.Links) Operand(link.Source);
+                    if (child.Definition is { } nested) Visit(FormattableString.Invariant($"{scope}/Subreports[{i}]"), nested);
+                }
+
+                void Item(CrystalReportObject item) {
+                    token.ThrowIfCancellationRequested();
+                    Operand(item.Field);
+                    Operand(item.HeadingFor);
+                    foreach (var run in item.Runs) Operand(run.Field);
+                    foreach (var condition in item.Conditions) Operand(condition.Formula);
+                    foreach (var order in item.Groups) Key(order);
+                    foreach (var total in item.Measures) Measure(total);
+                }
+
+                void Key(CrystalOrder order) {
+                    Operand(order.Field);
+                    Operand(order.ParentField);
+                    Operand(order.OrderFormula);
+                }
+
+                void Measure(CrystalTotal total) {
+                    Operand(total.Field);
+                    Operand(total.EvaluateOnChange);
+                }
+
+                void Operand(string? field) {
+                    token.ThrowIfCancellationRequested();
+                    if (string.IsNullOrEmpty(field)) return;
+                    if (field![0] is '@' or '?') {
+                        Add(field[0] == '@' ? "Formula" : "Parameter", field.Substring(1));
+                    } else if (field[0] is not ('#' or '%') && field.IndexOf('.') is > 0) {
+                        Add("Field", field);
+                        Add("Table", field.Substring(0, field.LastIndexOf('.')));
+                    }
+                }
+
+                void Add(string kind, string value) {
+                    token.ThrowIfCancellationRequested();
+                    if (value.Length == 0 || search is not null && value.IndexOf(search, StringComparison.OrdinalIgnoreCase) < 0
+                        || !seen.Add((kind, value))) return;
+                    if (_matches == 0 || _characters < value.Length) {
+                        throw ReportLimit.Work(null, "Search", "The matching names exceed the collection limit.");
+                    }
+                    _matches--;
+                    _characters -= value.Length;
+                    results.Add(new ReportReference(scope, kind, value));
+                }
+            }
+        }
+    }
+}

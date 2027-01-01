@@ -34,6 +34,8 @@ public sealed class CrystalFormula {
 
     /// <summary>The stored slot kind. Calculated fields use zero.</summary>
     internal int Kind { get; }
+    internal CrystalSavedFieldType? ResultType { get; init; }
+    internal IReadOnlyList<(string Name, int Pool, int Index)> Operands { get; init; } = [];
 }
 
 public static partial class CrystalReport {
@@ -169,6 +171,7 @@ internal sealed partial class CrystalReportProgram {
         remaining -= 1 + header.Dependencies.Length;
         // Preserve the text even when the expression attributes are not understood. Empty
         // system slots are also checked, so an unfamiliar operand cannot silently disappear.
+        CrystalSavedFieldType? resultType = null;
         complete = header.Metadata.Remaining == 12 && header.Formula.Remaining == 19;
         if (complete) {
             // A shared write carries its own marker. Check the execution site, dependency
@@ -185,7 +188,7 @@ internal sealed partial class CrystalReportProgram {
                 complete = false;
             }
             try {
-                ReadDeclarativeType(header.Metadata);
+                resultType = ReadDeclarativeType(header.Metadata);
             } catch (Exception error) when (error is ReportException or InvalidDataException) {
                 complete = false;
             }
@@ -206,6 +209,8 @@ internal sealed partial class CrystalReportProgram {
             ? header.Formula.PeekByte(15) switch { 0 => "Crystal", 1 => "Basic", _ => "Unknown" }
             : "Unknown";
         return new CrystalFormula(header.Name, header.Kind, header.Source,
-            new ReportReadOnlyList<string>(header.Dependencies.Select(reference => reference.Name)), syntax);
+            new ReportReadOnlyList<string>(header.Dependencies.Select(reference => reference.Name)), syntax) {
+                ResultType = resultType, Operands = Array.AsReadOnly(header.Dependencies)
+            };
     }
 }

@@ -63,3 +63,11 @@ OfficeIMO.Reporting.ReportQuery
 OfficeIMO.Reporting.ReportQuery.CommandText.get -> string!
 OfficeIMO.Reporting.ReportQuery.Dataset.get -> string!
 OfficeIMO.Reporting.ReportQuery.Parameters.get -> System.Collections.Generic.IReadOnlyList<(string! Name, System.Data.DbType Type, object! Value)>!
+OfficeIMO.Reporting.ReportReference
+OfficeIMO.Reporting.ReportReference.Kind.get -> string!
+OfficeIMO.Reporting.ReportReference.Name.get -> string!
+OfficeIMO.Reporting.ReportReference.Scope.get -> string!
+OfficeIMO.Reporting.ReportSearchResult
+OfficeIMO.Reporting.ReportSearchResult.Blockers.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<string!>!>!
+OfficeIMO.Reporting.ReportSearchResult.References.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reporting.ReportReference!>!
+OfficeIMO.Reporting.ReportSearchResult.RelativePath.get -> string!
