@@ -73,7 +73,10 @@ public sealed partial class WordPdfInlineContentControlTests {
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         var mathLead = Assert.Single(pdf.GetPage(mathWidget.PageNumber!.Value).GetWords(), word => word.Text == "MATHLEAD");
         var plainLead = Assert.Single(pdf.GetPage(plainWidget.PageNumber!.Value).GetWords(), word => word.Text == "PLAINLEAD");
-        Assert.True(mathWidget.X1 > mathLead.BoundingBox.Right, "The control beside math should follow its text.");
+        // The equation between them is a letter of its own, beside the lead text or joined to it.
+        var equation = Assert.Single(pdf.GetPage(mathWidget.PageNumber!.Value).Letters, letter =>
+            letter.Value is "x" or "\U0001D465" && Math.Abs(letter.StartBaseLine.Y - mathLead.Letters[0].StartBaseLine.Y) < 6D);
+        Assert.True(mathWidget.X1 >= equation.EndBaseLine.X - .1D, "The control beside math should follow the equation.");
         Assert.InRange(mathLead.BoundingBox.Bottom, mathWidget.Y1, mathWidget.Y2);
         Assert.True(plainWidget.X1 > plainLead.BoundingBox.Right, "The control without math should follow its text.");
         Assert.InRange(plainLead.BoundingBox.Bottom, plainWidget.Y1, plainWidget.Y2);

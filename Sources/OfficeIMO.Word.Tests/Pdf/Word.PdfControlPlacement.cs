@@ -71,6 +71,51 @@ public partial class Word {
         Assert.True(string.IsNullOrEmpty(prompt.Value), prompt.Value);
     }
 
+    /// <summary>A combo box can store the value of its item as the text. That still selects the item.</summary>
+    [Fact]
+    public void SaveAsPdf_AComboBoxThatShowsTheValueOfAnItemSelectsIt() {
+        using WordDocument document = LoadReviewMarkupDocument("<w:p>" + PlacementControl(
+            "<w:comboBox w:lastValue=\"b\"><w:listItem w:displayText=\"Red\" w:value=\"r\"/><w:listItem w:displayText=\"Blue\" w:value=\"b\"/></w:comboBox>",
+            "<w:r><w:t>b</w:t></w:r>") + "</w:p>");
+        Assert.Equal("Blue", Assert.Single(PdfInspector.Inspect(SavePlacementPdf(document)).FormFields).Value);
+    }
+
+    /// <summary>A space before the symbol is text and does not take the place of the check box.</summary>
+    [Fact]
+    public void SaveAsPdf_ASpaceBeforeTheSymbolKeepsTheCheckBox() {
+        const string symbol = "<w:r><w:sym w:font=\"Wingdings\" w:char=\"F0FE\"/></w:r>";
+        static PdfFormWidget Widget(string content) {
+            using WordDocument document = LoadReviewMarkupDocument("<w:p>" + PlacementControl(SymbolCheckBox, content) + "</w:p>");
+            return Assert.Single(Assert.Single(PdfInspector.Inspect(SavePlacementPdf(document)).FormFields).Widgets);
+        }
+        PdfFormWidget alone = Widget(symbol), spaced = Widget("<w:r><w:t xml:space=\"preserve\">  </w:t></w:r>" + symbol);
+        Assert.Equal(alone.X2 - alone.X1, spaced.X2 - spaced.X1, 1);
+        Assert.True(spaced.X1 > alone.X1 + 2D);
+    }
+
+    /// <summary>Beside an equation, a tracked control keeps its text, and a line break in a control starts one line.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAsPdf_AControlBesideAnEquationKeepsItsTrackedTextAndItsLines(bool inTable) {
+        const string date = "<w:date><w:dateFormat w:val=\"d MMMM yyyy\"/></w:date>";
+        string tracked = "<w:p>" + PlacementControl(date, "<w:ins w:id=\"7\" w:author=\"Anna Example\" w:date=\"2026-01-01T00:00:00Z\"><w:r><w:t>TRACKED</w:t></w:r></w:ins>") +
+            "<m:oMath><m:r><m:t>42</m:t></m:r></m:oMath></w:p>";
+        string broken = "<w:p>" + PlacementControl(date, "<w:r><w:t>UPPER</w:t><w:br/><w:t>LOWER</w:t></w:r>") + "<w:r><w:t xml:space=\"preserve\"> TAIL </w:t></w:r>" +
+            "<m:oMath><m:r><m:t>43</m:t></m:r></m:oMath></w:p>";
+        using WordDocument document = LoadReviewMarkupDocument(!inTable ? tracked + broken
+            : "<w:tbl><w:tblPr><w:tblW w:w=\"6000\" w:type=\"dxa\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"6000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w=\"6000\" w:type=\"dxa\"/></w:tcPr>" +
+                tracked + broken + "</w:tc></w:tr></w:tbl><w:p/>");
+        byte[] bytes = SavePlacementPdf(document);
+        using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
+        var words = pdf.GetPage(1).GetWords().ToList();
+        PdfFormField field = Assert.Single(PdfInspector.Inspect(bytes).FormFields);
+        Assert.Equal(2, field.Widgets.Count);
+        double tail = Assert.Single(words, word => word.Text == "TAIL").Letters[0].StartBaseLine.Y;
+        Assert.InRange(tail, field.Widgets.Min(widget => widget.Y1) - .1D, field.Widgets.Min(widget => widget.Y2));
+        Assert.Contains(words, word => word.Text.StartsWith("TRACKED", StringComparison.Ordinal));
+    }
+
     private static string PlacementControl(string properties, string content) =>
         "<w:sdt><w:sdtPr>" + properties + "</w:sdtPr><w:sdtContent>" + content + "</w:sdtContent></w:sdt>";
 

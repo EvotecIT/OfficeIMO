@@ -36,12 +36,10 @@ namespace OfficeIMO.Word.Pdf {
                 if (ancestor.Equals(cell)) return false;
                 if (ancestor.Is(WordXml.Wps, "wsp")) {
                     OfficeXmlNode properties = ancestor.Child(WordXml.Wps, "spPr");
-                    if (properties.Elements().Any(child => child.LocalName is "solidFill" or "gradFill" or "pattFill" or "blipFill") ||
+                    if (properties.Elements().Any(child => child.LocalName is "gradFill" or "pattFill" or "blipFill" ||
+                        child.LocalName == "solidFill" && child.DescendantElements(WordXml.A, "alpha").All(alpha => alpha.Attribute("val") is not ("0" or "0%"))) ||
                         !properties.Child(WordXml.A, "noFill").Exists &&
                         ancestor.Child(WordXml.Wps, "style").Child(WordXml.A, "fillRef").Attribute("idx") is { } index && index != "0") return true;
-                } else if (ancestor.NamespaceId == WordXml.V && ancestor.LocalName is not ("textbox" or "group")) {
-                    // An older shape is white unless it says otherwise.
-                    if (ancestor.Attribute("filled") is not ("f" or "false" or "0")) return true;
                 }
             }
             return false;

@@ -73,4 +73,18 @@ public partial class Word {
         Assert.Equal(2, words.Count);
         Assert.Equal(48D, words["Above"] - words["Below"], 1);
     }
+
+    /// <summary>A turned text box alone in an exact line stays turned.</summary>
+    [Fact]
+    public void SaveAsPdf_ATurnedTextBoxInAnExactLineStaysTurned() {
+        string box = "<w:r><w:drawing><wp:inline xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\">" +
+            "<wp:extent cx=\"1270000\" cy=\"635000\"/><wp:docPr id=\"9\" name=\"Box\"/><a:graphic xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\">" +
+            "<a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><wps:wsp xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\">" +
+            "<wps:cNvSpPr txBox=\"1\"/><wps:spPr><a:xfrm rot=\"1800000\"><a:off x=\"0\" y=\"0\"/><a:ext cx=\"1270000\" cy=\"635000\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></wps:spPr>" +
+            "<wps:txbx><w:txbxContent><w:p><w:r><w:t>TURNED</w:t></w:r></w:p></w:txbxContent></wps:txbx><wps:bodyPr/></wps:wsp></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>";
+        using WordDocument document = LoadReviewMarkupDocument("<w:p><w:r><w:t>Above</w:t></w:r></w:p><w:p>" + ExactLineProperties + box + "</w:p>");
+        using PdfPigDocument pdf = OpenAuditPdf(document);
+        var letter = Assert.Single(pdf.GetPage(1).Letters, item => item.Value == "T");
+        Assert.True(Math.Abs(letter.EndBaseLine.Y - letter.StartBaseLine.Y) > 1D, "The text should stay turned.");
+    }
 }
