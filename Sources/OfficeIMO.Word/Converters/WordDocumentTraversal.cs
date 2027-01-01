@@ -94,6 +94,14 @@ namespace OfficeIMO.Word {
             return scope != null && ReferenceEquals(scope.Document, document) ? scope.Catalog : null;
         }
 
+        /// <summary>Returns the list level whose indents a style keeps although the level numbers another style.</summary>
+        internal static ListLevelDefinition? GetLevelOfStyleWithoutNumber(WordDocument document, string? styleId) {
+            WordListNumberingResolver.StyleCatalog catalog = GetActiveListNumberingCatalog(document) ?? WordListNumberingResolver.GetCachedStyleCatalog(document);
+            return styleId != null && catalog.StylesWithoutLevel.TryGetValue(styleId, out WordListNumberingResolver.ResolvedNumbering numbering) &&
+                catalog.ListDefinitions.TryGetValue(numbering.NumberId, out ListNumberingDefinition? definition) &&
+                definition.Levels.TryGetValue(numbering.Level, out ListLevelDefinition level) ? level : null;
+        }
+
         internal static IDisposable UseResolvedListMarkers(WordDocument document,
             IReadOnlyDictionary<WordParagraph, ResolvedListMarker> markers,
             IReadOnlyDictionary<WordParagraph, (int Level, string Marker)>? renderMarkers = null) {

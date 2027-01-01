@@ -110,7 +110,7 @@ internal static class WordListNumberingResolver {
                 int level = own.Level ?? 0;
                 if (!owners.TryGetValue((definition, level), out string? owner)) owners.Add((definition, level), style);
                 // A linked style is numbered at the level it asks for.
-                else if (owner != style) StylesWithoutLevel.Add(style);
+                else if (owner != style) StylesWithoutLevel.Add(style, new ResolvedNumbering(own.NumberId.Value, level));
             }
         }
 
@@ -129,8 +129,8 @@ internal static class WordListNumberingResolver {
         /// <summary>Paragraph styles by ID. The first definition across styles and styles with effects wins.</summary>
         internal Dictionary<string, ParagraphStyleEntry> ById { get; } = new(StringComparer.Ordinal);
         internal string? DefaultStyleId { get; private set; }
-        /// <summary>The styles that ask for a level of a list that numbers another style.</summary>
-        internal HashSet<string> StylesWithoutLevel { get; } = new(StringComparer.Ordinal);
+        /// <summary>The styles that ask for a level of a list that numbers another style, with that level. They keep its indents without a number.</summary>
+        internal Dictionary<string, ResolvedNumbering> StylesWithoutLevel { get; } = new(StringComparer.Ordinal);
         /// <summary>The numbers whose list has only its first level.</summary>
         internal HashSet<int> SingleLevelNumbers { get; } = new();
         internal IReadOnlyDictionary<int, WordDocumentTraversal.ListNumberingDefinition> ListDefinitions { get; }
@@ -315,7 +315,7 @@ internal static class WordListNumberingResolver {
                 if (!strict) return default;
                 throw new InvalidDataException("Word style inheritance exceeds the supported depth.");
             }
-            if (catalog.StylesWithoutLevel.Contains(currentStyleId!) || !catalog.ById.TryGetValue(currentStyleId!, out ParagraphStyleEntry? style)) {
+            if (catalog.StylesWithoutLevel.ContainsKey(currentStyleId!) || !catalog.ById.TryGetValue(currentStyleId!, out ParagraphStyleEntry? style)) {
                 break;
             }
 

@@ -321,6 +321,20 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(steps * 0.24D, line.Width, 2);
     }
 
+    // Both edges lie exactly between two steps of 4.8 twentieths of a point, 127.5 and 377.5 steps. Half the border moves the table right.
+    [Fact]
+    public void WordForMacRoundsBordersBetweenTwoStepsAwayFromTheMargin() {
+        const string border = "w:val=\"single\" w:sz=\"4\" w:color=\"FF0000\"/>";
+        using PdfPigDocument pdf = RenderOnDeviceGrid("<w:tbl><w:tblPr><w:tblW w:w=\"1200\" w:type=\"dxa\"/><w:tblInd w:w=\"-833\" w:type=\"dxa\"/><w:tblLayout w:type=\"fixed\"/>" +
+            "<w:tblCellMar><w:left w:w=\"0\" w:type=\"dxa\"/><w:right w:w=\"0\" w:type=\"dxa\"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w=\"1200\"/></w:tblGrid>" +
+            $"<w:tr><w:tc><w:tcPr><w:tcW w:w=\"1200\" w:type=\"dxa\"/><w:tcBorders><w:left {border}<w:right {border}</w:tcBorders></w:tcPr><w:p/></w:tc></w:tr></w:tbl>" +
+            GridParagraph(GridText("E", 20)), 1440, WordPdfWordEdition.WordForMac);
+
+        double[] lines = pdf.GetPage(1).Paths.Where(path => path.IsFilled).SelectMany(path => path)
+            .Select(path => path.GetBoundingRectangle()!.Value.Left).OrderBy(left => left).ToArray();
+        Assert.Equal(new[] { 126D, 377D }, lines.Select(left => Math.Round(left / 0.24D)));
+    }
+
     // A 12 point Arial line is 57 whole steps high in Word for Mac. Half of that, the leading of one and a half lines, counts as 28 steps,
     // so the 86 step line leaves 58 for the text, 11 of them below the baseline.
     [Fact]

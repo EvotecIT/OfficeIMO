@@ -19,9 +19,10 @@ internal static partial class PdfWriter {
         private double Y(double row) => Placement.GetY(row, PageHeight);
 
         // A rule across the rows is centred on the column of its position, by whole steps. Word for Mac puts the larger half
-        // of an odd number of steps before the column.
+        // of an odd number of steps before the column. It measures from the left margin,
+        // so a position exactly between two columns goes to the lower one before the margin and to the upper one after it.
         private double RuleColumn(double x, double strokeWidth) =>
-            Placement.WholeAdvances ? Column(x) - Placement.GetGridLine(strokeWidth / 2D) : Column(x) - Math.Ceiling(Steps(strokeWidth) / 2D);
+            Placement.WholeAdvances ? Column(x) - Placement.GetGridLine(strokeWidth / 2D) : (x < OriginX ? Placement.GetEdgeColumn(x) : Column(x)) - Math.Ceiling(Steps(strokeWidth) / 2D);
 
         private double Steps(double strokeWidth) => Math.Round(Placement.SnapLength(strokeWidth) / Placement.Unit);
 
