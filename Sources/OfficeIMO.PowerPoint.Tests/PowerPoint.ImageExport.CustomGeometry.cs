@@ -33,6 +33,11 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(OfficeColor.Parse("0EA5E9"), shape.FillColor);
                 Assert.Equal(OfficeColor.Parse("0C4A6E"), shape.StrokeColor);
                 Assert.Equal(2.25D, shape.StrokeWidth?.ToPoints());
+                // Without a text area, PowerPoint moves text in the shape to its corner.
+                shape.SetCustomGeometry(shape.CustomGeometry!);
+                var stored = PowerPointPackageFixture.ReadShapeMarkup(shape).ShapeProperties!.GetFirstChild<DocumentFormat.OpenXml.Drawing.CustomGeometry>()!;
+                Assert.Equal(("0", "0", "r", "b"), (stored.Rectangle!.Left!.Value, stored.Rectangle.Top!.Value, stored.Rectangle.Right!.Value, stored.Rectangle.Bottom!.Value));
+                Assert.Empty(presentation.ValidateWithSchema());
                 presentation.Save();
             }
 

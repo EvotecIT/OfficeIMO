@@ -108,7 +108,7 @@ internal static partial class PowerPointSlideImageRenderer {
             OfficeTextParagraphLabel? label, double before, double after, bool continues, OfficeRichTextHyphenation? softHyphens) {
             double height = part.Sum(line => line.LineHeight);
             return PowerPointParagraphDrawing.FromRichText(runs, paragraph.Alignment, partIndent, paragraph.LineHeight, height, height + leading,
-                before, after, paragraph.MeasuredWidth, paragraph.Clipped, paragraph.LineSpacing, label, part, continues, softHyphens, paragraph.BaselineRatio, paragraph.WordBreaks, tabStops: paragraph.TabStops, hangsPunctuation: paragraph.HangsPunctuation);
+                before, after, paragraph.MeasuredWidth, paragraph.Clipped, paragraph.LineSpacing, label, part, continues, softHyphens, paragraph.BaselineRatio, paragraph.WordBreaks, tabStops: paragraph.TabStops, hangsPunctuation: paragraph.HangsPunctuation, rightMargin: paragraph.RightMargin);
         }
     }
 

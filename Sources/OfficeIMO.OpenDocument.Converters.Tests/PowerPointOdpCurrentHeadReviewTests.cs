@@ -66,7 +66,7 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
     [Theory]
     [InlineData("bold")]
     [InlineData("alignment")]
-    public void AuthoredNotesBodyTextFormattingIsExplicitLoss(string kind) {
+    public void NotesBodyTextKeepsItsFormatting(string kind) {
         using PowerPointDocument source = CreatePowerPoint();
         source.Slides[0].Notes.Text = "Body note";
         using var fixture = new PowerPointPptxFixture(source);
@@ -83,7 +83,12 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
         }
 
         using PowerPointDocument loaded = fixture.Load();
-        AssertPowerPointLoss(loaded, "notes-slide-appearance");
+        OdfConversionResult<OdpDocument> conversion = loaded.ConvertToOdpWithEvidence();
+        Assert.DoesNotContain(conversion.Report.Mappings, static mapping => mapping.Feature is "notes-slide-appearance" or "paragraph-layout");
+        using PowerPointDocument back = conversion.Value.ToPowerPoint();
+        PowerPointParagraph note = Assert.Single(back.Slides[0].Notes.Paragraphs);
+        if (kind == "bold") Assert.True(note.Runs[0].Bold);
+        else Assert.Equal(OfficeAlignment.Center, note.Alignment);
     }
 
     [Theory]
@@ -566,32 +571,21 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
     }
 
     [Theory]
-    [InlineData("spd", "fast")]
-    [InlineData("dur", "500")]
-    public void TransitionSpeedAndDurationRemainExplicitLoss(string attribute, string value) {
+    [InlineData("spd", "fast", false)]
+    [InlineData("dur", "500", true)]
+    public void TransitionSpeedIsKeptAndAnExactDurationIsApproximated(string attribute, string value, bool approximated) {
         using PowerPointDocument source = CreatePowerPoint();
         using var fixture = new PowerPointPptxFixture(source);
         Slide slide = fixture.Package.PresentationPart!.SlideParts.Single().Slide!;
-        slide.Transition = new Transition();
-        slide.Transition.SetAttribute(new OpenXmlAttribute("", attribute, "", value));
+        slide.Transition = new Transition(new FadeTransition());
+        slide.Transition.SetAttribute(attribute == "dur"
+            ? new OpenXmlAttribute("p14", attribute, "http://schemas.microsoft.com/office/powerpoint/2010/main", value)
+            : new OpenXmlAttribute("", attribute, "", value));
 
         using PowerPointDocument loaded = fixture.Load();
-        AssertPowerPointLoss(loaded, "slide-transition-timing");
-    }
-
-    [Fact]
-    public void TextBodyLevelParagraphDefaultsRemainExplicitLoss() {
-        using PowerPointDocument source = CreatePowerPoint();
-        source.Slides[0].AddTextBox("Level text",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(40));
-        using var fixture = new PowerPointPptxFixture(source);
-        Shape shape = fixture.Package.PresentationPart!.SlideParts.Single().Slide!
-            .Descendants<Shape>().Single();
-        A.ListStyle listStyle = shape.TextBody!.GetFirstChild<A.ListStyle>()
-            ?? shape.TextBody.AppendChild(new A.ListStyle());
-        listStyle.Append(new A.Level1ParagraphProperties { RightMargin = 457200 });
-
-        using PowerPointDocument loaded = fixture.Load();
-        AssertPowerPointLoss(loaded, "paragraph-layout");
+        OdfConversionReport report = loaded.ConvertToOdpWithEvidence().Report;
+        Assert.DoesNotContain(report.Mappings, static mapping => mapping.Feature.StartsWith("slide-transition", StringComparison.Ordinal) && mapping.Status == OdfConversionMappingStatus.Unsupported);
+        Assert.Equal(approximated, report.Mappings.Any(static mapping => mapping.Feature.StartsWith("slide-transition", StringComparison.Ordinal) && mapping.Status == OdfConversionMappingStatus.Approximated));
     }
 
     [Fact]

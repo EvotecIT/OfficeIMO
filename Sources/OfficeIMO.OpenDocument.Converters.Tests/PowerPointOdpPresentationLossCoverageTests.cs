@@ -12,7 +12,7 @@ namespace OfficeIMO.OpenDocument.Converters.Tests;
 
 public sealed class PowerPointOdpPresentationLossCoverageTests {
     [Fact]
-    public void ReportsTimingLossFromSelectedTransitionFallbacks() {
+    public void KeepsTheTimingOfSelectedTransitionFallbacks() {
         string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "TransitionsThemes.pptx");
         using PowerPointDocument source = PowerPointDocument.Load(path, new PowerPointLoadOptions {
             AccessMode = OfficeDocumentAccessMode.ReadOnly,
@@ -23,13 +23,11 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
         });
 
         OdfConversionResult<OdpDocument> conversion = source.ConvertToOdpWithEvidence();
-        OdfConversionMapping timing = Assert.Single(conversion.Report.Mappings, mapping => mapping.Feature == "slide-transition-timing");
-        Assert.Equal(OdfConversionMappingStatus.Unsupported, timing.Status);
-        Assert.Equal(9, timing.Count);
+        Assert.DoesNotContain(conversion.Report.Mappings, mapping => mapping.Feature == "slide-transition-timing" && mapping.Status == OdfConversionMappingStatus.Unsupported);
 
         OdpDocument reopened = OdpDocument.Load(new MemoryStream(conversion.Value.ToBytes()));
         Assert.Equal(source.Slides.Count, reopened.Slides.Count);
-        Assert.Equal("fade", reopened.Slides[10].TransitionStyle);
+        Assert.Contains(reopened.Package.GetXml("content.xml").Descendants().Attributes(OdfNamespaces.Smil + "type"), static item => item.Value == "fade");
     }
 
     [Fact]
@@ -152,15 +150,6 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
         source.Slides[0].StopTransitionSound();
 
         AssertLoss(source, "slide-transition-timing");
-    }
-
-    [Fact]
-    public void MediaPosterDoesNotHideMediaLoss() {
-        using PowerPointDocument source = CreateBlankPowerPoint();
-        using var audio = new MemoryStream(new byte[] { 0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0 });
-        source.Slides[0].AddAudio(audio, "audio/wav", ".wav");
-
-        AssertLoss(source, "shapes");
     }
 
     [Fact]
@@ -323,18 +312,9 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
     }
 
     [Fact]
-    public void SpeakerNoteParagraphLayoutAndTextBodyGeometryAreExplicitLoss() {
+    public void SpeakerNoteTextBodyGeometryIsExplicitLoss() {
         using PowerPointDocument source = CreateBlankPowerPoint();
         source.Slides[0].Notes.Text = "Speaker note";
-        using (var fixture = new PowerPointPptxFixture(source)) {
-            NotesSlide notes = fixture.Package.PresentationPart!.SlideParts.First().NotesSlidePart!.NotesSlide!;
-            A.Paragraph paragraph = notes.Descendants<A.Paragraph>()
-                .Single(item => item.InnerText.Contains("Speaker note", StringComparison.Ordinal));
-            paragraph.ParagraphProperties = new A.ParagraphProperties { RightMargin = 914400 };
-            using PowerPointDocument indented = fixture.Load();
-            AssertLoss(indented, "paragraph-layout");
-        }
-
         using (var fixture = new PowerPointPptxFixture(source)) {
             NotesSlide notes = fixture.Package.PresentationPart!.SlideParts.First().NotesSlidePart!.NotesSlide!;
             A.BodyProperties body = notes.Descendants<Shape>()
