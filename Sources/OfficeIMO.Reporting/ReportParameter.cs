@@ -7,11 +7,9 @@ public sealed class ReportParameter {
 
     internal ReportParameter(string name, Type valueType, double? minimum = null, double? maximum = null,
         int? maxLength = null, IEnumerable<ReportParameterChoice>? choices = null, bool isOptional = false,
-        bool allowsMultipleValues = false, bool allowsRange = false, bool allowsCustomValues = false,
-        Source source = default) {
+        bool allowsMultipleValues = false, bool allowsRange = false, bool allowsCustomValues = false) {
         Name = name;
         ValueType = valueType;
-        Declaration = source;
         Minimum = minimum;
         Maximum = maximum;
         MaxLength = maxLength;
@@ -37,7 +35,7 @@ public sealed class ReportParameter {
 
     internal readonly record struct Source(string? Prompt, (string Field, int Ordinal)? Lookup = null, bool? IsCommandParameter = null);
 
-    internal Source Declaration { get; }
+    internal Source Declaration { get; init; }
 
     /// <summary>Gets the normalized CLR type of an individual value or range endpoint.</summary>
     public Type ValueType { get; }
@@ -68,13 +66,13 @@ public sealed class ReportParameter {
     internal (object Value, bool IsFixed)? SavedValue { get; private init; }
 
     internal ReportParameter WithSavedValue(object value, bool isFixed) =>
-        new(Name, ValueType, Minimum, Maximum, MaxLength, _choices, AllowsNull, AllowsMultipleValues, AllowsRange, AllowsCustomValues, Declaration) {
-            SavedValue = (value, isFixed), IsDateOnly = IsDateOnly, RejectsEmptyText = RejectsEmptyText
+        new(Name, ValueType, Minimum, Maximum, MaxLength, _choices, AllowsNull, AllowsMultipleValues, AllowsRange, AllowsCustomValues) {
+            Declaration = Declaration, SavedValue = (value, isFixed), IsDateOnly = IsDateOnly, RejectsEmptyText = RejectsEmptyText
         };
 
     internal ReportParameter WithNullAllowed() =>
-        new(Name, ValueType, Minimum, Maximum, MaxLength, _choices, isOptional: true, AllowsMultipleValues, AllowsRange, AllowsCustomValues, Declaration) {
-            SavedValue = SavedValue, IsDateOnly = IsDateOnly, RejectsEmptyText = RejectsEmptyText
+        new(Name, ValueType, Minimum, Maximum, MaxLength, _choices, isOptional: true, AllowsMultipleValues, AllowsRange, AllowsCustomValues) {
+            Declaration = Declaration, SavedValue = SavedValue, IsDateOnly = IsDateOnly, RejectsEmptyText = RejectsEmptyText
         };
 
     internal bool AcceptsValue(object value) {

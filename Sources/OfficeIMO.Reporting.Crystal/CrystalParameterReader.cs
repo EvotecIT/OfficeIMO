@@ -250,13 +250,14 @@ internal static class CrystalParameterReader {
         var source = new ReportParameter.Source(promptLabel, lookup.Length == 0 ? null : (lookup, lookupIndex), commandBinding == 2);
         return (identifier, type switch {
             6 => new ReportParameter(name, typeof(double), isOptional: optionalNumber || modernList, minimum: minimum, maximum: maximum,
-                choices: labeledChoices, allowsMultipleValues: xiMultiple || modernList, allowsCustomValues: suggestions, source: source),
-            7 => new ReportParameter(name, typeof(decimal), source: source),
-            9 => new ReportParameter(name, typeof(DateTime), isOptional: optionalDate, allowsRange: optionalDate,
-                source: source) { IsDateOnly = optionalDate || compactXi },
-            15 => new ReportParameter(name, typeof(DateTime), source: source),
+                choices: labeledChoices, allowsMultipleValues: xiMultiple || modernList, allowsCustomValues: suggestions) { Declaration = source },
+            7 => new ReportParameter(name, typeof(decimal)) { Declaration = source },
+            9 => new ReportParameter(name, typeof(DateTime), isOptional: optionalDate, allowsRange: optionalDate) {
+                Declaration = source, IsDateOnly = optionalDate || compactXi
+            },
+            15 => new ReportParameter(name, typeof(DateTime)) { Declaration = source },
             _ => new ReportParameter(name, typeof(string), maxLength: 65534, choices: labeledChoices, isOptional: optionalText,
-                allowsMultipleValues: optionalText || xiMultiple, allowsRange: xiTextRange, allowsCustomValues: optionalText, source: source)
+                allowsMultipleValues: optionalText || xiMultiple, allowsRange: xiTextRange, allowsCustomValues: optionalText) { Declaration = source }
         }, retainedFooterAlias || spacedCaption || rangeCaption ? storedName : null);
     }
 
