@@ -4,6 +4,6 @@
     "OfficeIMO.Word.Pdf",
     "OfficeIMO.Pdf"
   ],
-  "description": "Word to PDF export shows the text of shape groups in headers and footers that also hold a table, and keeps a header or footer frame with a content control in its place. A picture that text wraps around goes on the page of the line that holds its anchor when its paragraph runs over several pages, paragraphs kept with the next one divide at the page end like in Word, and tabs beside a picture go on in the next part of the line. Inserted shapes and charts that stand alone in a paragraph are underlined, and turned text boxes of older documents keep their text upright inside the outline of their shape.",
+  "description": "Word to PDF export shows the text of shape groups in headers and footers that also hold a table, puts a picture that text wraps around on the page of its anchor, and divides paragraphs kept with the next one at the page end like Word. Inserted shapes and charts that stand alone are underlined, tabs beside a picture go on in the next part of the line, and turned text boxes of older documents keep their text upright.",
   "pr": 5316
 }

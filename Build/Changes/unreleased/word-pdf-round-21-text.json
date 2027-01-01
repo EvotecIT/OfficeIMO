@@ -1,6 +1,6 @@
 {
   "kind": "fixed",
   "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf"],
-  "description": "Word to PDF export draws bullets, Wingdings 2 symbols and characters missing from the text font with the fonts Word uses, and takes a font of the same script for a missing one. Thaana vowel signs stand where the font puts them, small capitals keep the baseline of their full size, and wide spaces no longer make a line taller. Numbers in right-to-left text, empty right-to-left lines and lines of substituted Arabic letters have the font and height Word gives them. Columns end level before a section with other margins.",
+  "description": "Word to PDF export draws bullets, Wingdings 2 symbols and characters missing from the text font with the fonts Word uses, and takes a font of the same script for a missing one. Small capitals, wide spaces, Thaana vowel signs, right-to-left numbers and substituted Arabic letters have the position and line height Word gives them, and columns end level before a section with other margins.",
   "pr": 5316
 }
