@@ -202,7 +202,8 @@ internal sealed class OcrStraightening {
             return OfficeRasterImage.Load(request.Payload, new OfficeRasterDecodeOptions {
                 MaxDecodedPixels = Math.Min(Limits.MaxPixels, Limits.MaxWorkingBytes / 4L), ApplyExifOrientation = false, FrameLossPolicy = OfficeRasterFrameLossPolicy.RejectMultipleFrames
             }, token);
-        } catch (InvalidDataException) {
+        } catch (Exception error) when (error is InvalidDataException or OfficeRasterDecodeException) {
+            // The engine can know a format that has no decoder here, such as HEIC.
             return null;
         } catch (OfficeLimitExceededException) {
             ExceedsLimits = true;

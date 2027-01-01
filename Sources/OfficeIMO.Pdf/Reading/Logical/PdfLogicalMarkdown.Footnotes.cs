@@ -150,10 +150,14 @@ public static partial class PdfLogicalMarkdownExtensions {
             }
 
             foreach ((Note note, PdfNoteReferencePart part) in parts) {
-                if (text.Find(item => item.Lines.Any(line => line.Spans.Contains(part.Run))) is not { } item) continue;
-                int[] positions = PdfLogicalMarkdownInlineLinks.AlignRuns(item.Text, item.Lines).Where(run => ReferenceEquals(run.Span, part.Run))
-                    .SelectMany(run => run.TextIndexes.Skip(part.Start).Take(part.Length)).ToArray();
-                if (positions.Length == part.Length && Array.TrueForAll(positions, static position => position >= 0)) note.References.Add((item, positions.Min(), positions.Max() + 1));
+                if (text.Find(item => item.Lines.Any(line => line.Spans.Contains(part.Pieces[0].Run))) is not { } item) continue;
+                List<PdfLogicalMarkdownInlineLinks.AlignedSpan> aligned = PdfLogicalMarkdownInlineLinks.AlignRuns(item.Text, item.Lines);
+                int[] positions = part.Pieces.SelectMany(piece => aligned.Where(run => ReferenceEquals(run.Span, piece.Run))
+                    .SelectMany(run => run.TextIndexes.Skip(piece.Start).Take(piece.Length))).ToArray();
+                // The pieces of a mark follow each other without other text between them.
+                if (positions.Length != part.Pieces.Sum(static piece => piece.Length) || positions.Min() < 0 ||
+                    RemoveSpaces(item.Text.Substring(positions.Min(), positions.Max() + 1 - positions.Min())).Length != positions.Length) continue;
+                note.References.Add((item, positions.Min(), positions.Max() + 1));
             }
 
             // A raised mark often reads as a line of its own; it belongs where it stands on the line beside it.

@@ -154,6 +154,25 @@ public sealed class PdfPageNoteTests {
         Assert.DoesNotContain("explains the figure", text, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("(12,13) Tj")]
+    [InlineData("(1) Tj (2,13) Tj")]
+    public void AMarkWhoseDigitsStandInTwoRunsIsReplacedAsAWhole(string marks) {
+        using PdfDocument document = Load(Lines(50, 700, 11, 14, "The committee looked at the figures of the last three years and found that",
+                "most of the members had reported them in the same way, although some of")
+            + "BT /F1 11 Tf 50 672 Td (them left out the costs) Tj /F1 6.6 Tf 3.85 Ts " + marks + " /F1 11 Tf 0 Ts ( of the first year.) Tj ET\n"
+            + Note(100, "12", "The costs of the offices.") + Note(90, "13", "The costs of the members."));
+
+        Assert.Contains("costs[^1],[^2] of the first year.", document.ExtractMarkdown(), StringComparison.Ordinal);
+        using OfficeIMO.Word.WordDocument converted = document.ToWord();
+        using WordprocessingDocument word = WordprocessingDocument.Open(new MemoryStream(converted.ToBytes()), false);
+        Assert.Contains("the costs, of the first year.", word.MainDocumentPart!.Document!.Body!.InnerText, StringComparison.Ordinal);
+        Assert.Equal(new[] { "The costs of the offices.", "The costs of the members." }, word.MainDocumentPart.FootnotesPart!.Footnotes!.Elements<Footnote>()
+            .Where(static note => note.Type == null || note.Type.Value == FootnoteEndnoteValues.Normal).Select(static note => note.InnerText.Trim()));
+
+        static string Note(int y, string mark, string text) => $"BT 50 {y} Td /F1 4.8 Tf 2.8 Ts ({mark}) Tj /F1 8 Tf 0 Ts ({text}) Tj ET\n";
+    }
+
     [Fact]
     public void TwoMarksInOneRunLeadToTheirOwnNotes() {
         using PdfDocument document = Load(Lines(50, 700, 11, 14, "The committee looked at the figures of the last three years and found that",

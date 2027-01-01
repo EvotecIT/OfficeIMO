@@ -133,6 +133,9 @@ public sealed partial class PdfTextTableBoundaryTests {
     [Theory]
     [InlineData("72 700 m 540 700 l S 72 680 m 540 680 l S 72 600 m 540 600 l S\n")]
     [InlineData("72 600 468 100 re S 72 680 m 540 680 l S\n")]
+    // The outline alone, as one shape or as four lines.
+    [InlineData("72 600 468 100 re S\n")]
+    [InlineData("72 600 m 540 600 l S 540 600 m 540 700 l S 540 700 m 72 700 l S 72 700 m 72 600 l S\n")]
     public void FewLinesAreEnoughForATableOnAPageThatDrawsNothingElse(string lines) {
         var content = new StringBuilder(lines);
         Row(content, 686, "Finding", "What to do first", "Later");
@@ -294,6 +297,41 @@ public sealed partial class PdfTextTableBoundaryTests {
         Text(content, 100, 680, "Change");
 
         Assert.Empty(Assert.Single(Read(content.ToString())).Tables);
+    }
+
+    [Theory]
+    // The third font shows its hyphens as minus signs.
+    [InlineData("/F1")]
+    [InlineData("/F3")]
+    public void ASignForNoValueKeepsItsColumn(string font) {
+        var content = new StringBuilder();
+        foreach (double y in new[] { 700D, 680D, 606D }) Fill(content, 72, y, 260, 0.5);
+        string none = font == "/F3" ? "\u2212" : "-";
+        var rows = new[] { new[] { "Cost", "Old", "New" }, new[] { "Rent", none, "100" }, new[] { "Power", none, "250" }, new[] { "Water", none, "310" }, new[] { "Phone", none, "90" } };
+        for (int row = 0; row < rows.Length; row++) {
+            Text(content, 76, 686 - row * 18, rows[row][0]);
+            Text(content, 220, 686 - row * 18, row == 0 ? rows[row][1] : "-", row == 0 ? "/F1" : font);
+            Text(content, 250, 686 - row * 18, rows[row][2]);
+        }
+
+        Assert.Equal(rows, Assert.Single(Assert.Single(Read(content.ToString())).Tables).Rows.Select(static row => row.ToArray()));
+    }
+
+    [Fact]
+    public void FiguresBelowATextInTheirColumnAreRowsOfTheirOwn() {
+        var content = new StringBuilder();
+        foreach (double y in new[] { 700D, 680D, 600D }) Fill(content, 72, y, 468, 0.5);
+        Row(content, 686, "Name", "Count", "Remark");
+        Row(content, 666, "Alpha", "N/A", "First");
+        Row(content, 658.5, "", "100", "");
+        Row(content, 651, "", "200", "");
+        Row(content, 630, "Beta", "300", "Second");
+        Row(content, 610, "Gamma", "400", "Third");
+
+        PdfLogicalTable table = Assert.Single(Assert.Single(Read(content.ToString())).Tables);
+
+        Assert.DoesNotContain(table.Rows, static row => row[1].Contains("100", StringComparison.Ordinal) && row[1].Contains("200", StringComparison.Ordinal));
+        Assert.Contains(table.Rows, static row => row[1] == "200");
     }
 
     private static void Row(StringBuilder content, double y, params string[] cells) {

@@ -61,7 +61,7 @@ internal static partial class PdfDocumentSemanticEnricher {
                     group.Add(new NoteParagraph(lines.Select(static line => line.Source), note.Continues is null
                         ? new PdfInferenceEvidence("semantic-page-note", "Smaller text at the foot of the page starts with a mark that is raised in the text above.", 0.4D)
                         : new PdfInferenceEvidence("semantic-page-note-continued", "Smaller text at the foot of the page continues the last note of the page before.", 0.35D)));
-                    if (note.Reference is { } mark && tagged.IsReference(mark.Runs ?? new List<PdfTextSpan> { mark.Part!.Value.Run })) note.Reference = null;
+                    if (note.Reference is { } mark && tagged.IsReference(mark.Runs ?? mark.Parts!.ConvertAll(static part => part.Run))) note.Reference = null;
                     if (note.Continues is { } earlier) {
                         // Numbers below zero never name a structure element.
                         note.Number = earlier.Number;
@@ -74,7 +74,7 @@ internal static partial class PdfDocumentSemanticEnricher {
                     PdfTaggedNoteSource? source = found.Find(known => known.ObjectNumber == note.Number);
                     if (source is null) found.Add(source = new PdfTaggedNoteSource(note.Number));
                     if (note.Reference?.Runs is { } runs) source.ReferenceRuns.UnionWith(runs);
-                    else if (note.Reference?.Part is { } part) source.ReferencePart = new PdfNoteReferencePart(part.Run, part.Start, part.Length, note.Label);
+                    else if (note.Reference?.Parts is { } parts) source.ReferencePart = new PdfNoteReferencePart(parts, note.Label);
                     foreach (NoteLine line in lines) source.BodyRuns.UnionWith(line.Runs());
                 }
                 groups.Add(group);
@@ -161,16 +161,16 @@ internal static partial class PdfDocumentSemanticEnricher {
             Runs = runs;
         }
 
-        internal NoteReference(NoteLine line, PdfTextSpan run, int start, int length) {
+        internal NoteReference(NoteLine line, List<(PdfTextSpan Run, int Start, int Length)> parts) {
             Line = line;
-            Part = (run, start, length);
+            Parts = parts;
         }
 
         internal NoteLine Line { get; }
         /// <summary>The runs that hold this mark and nothing else, when there are such runs.</summary>
         internal List<PdfTextSpan>? Runs { get; }
-        /// <summary>The characters of the mark in a run that holds other text too.</summary>
-        internal (PdfTextSpan Run, int Start, int Length)? Part { get; }
+        /// <summary>The characters of the mark in each run it stands in, when one of them holds other text too.</summary>
+        internal List<(PdfTextSpan Run, int Start, int Length)>? Parts { get; }
     }
 
     private sealed class PageNote {
@@ -371,7 +371,12 @@ internal static partial class PdfDocumentSemanticEnricher {
                 if (end < 0) end = text.Length;
                 if (end > start && ParseMark(text.Substring(start, end - start), allowLetter: true) is { } mark) {
                     while (start >= runStart + runs[run].Text.Length) runStart += runs[run++].Text.Length;
-                    AddReference(mark.Value, new NoteReference(line, runs[run], start - runStart, Math.Min(end - runStart, runs[run].Text.Length) - (start - runStart)));
+                    var parts = new List<(PdfTextSpan Run, int Start, int Length)>();
+                    for (int part = run, partStart = runStart; part < runs.Count && partStart < end; partStart += runs[part++].Text.Length) {
+                        int from = Math.Max(start, partStart) - partStart, to = Math.Min(end - partStart, runs[part].Text.Length);
+                        if (to > from) parts.Add((runs[part], from, to - from));
+                    }
+                    AddReference(mark.Value, new NoteReference(line, parts));
                 }
                 start = end + 1;
             }
@@ -387,7 +392,7 @@ internal static partial class PdfDocumentSemanticEnricher {
                 bool label = starts && string.IsNullOrWhiteSpace(text.Substring(0, index));
                 if (!label && ParseMark(text.Substring(index, end - index + 1), allowLetter: false) is { } mark) {
                     int length = end - index + 1;
-                    AddReference(mark.Value, text.Trim().Length == length ? new NoteReference(line, new List<PdfTextSpan> { run }) : new NoteReference(line, run, index, length));
+                    AddReference(mark.Value, text.Trim().Length == length ? new NoteReference(line, new List<PdfTextSpan> { run }) : new NoteReference(line, new List<(PdfTextSpan Run, int Start, int Length)> { (run, index, length) }));
                 }
                 index = end;
             }

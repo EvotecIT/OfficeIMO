@@ -236,7 +236,7 @@ internal static partial class TableDetector {
     }
 
     // Dashes, plus signs and stars alone are values as often as they are bullets.
-    private static bool IsBullet(string text) => text.Length == 1 && !char.IsLetterOrDigit(text[0]) && !char.IsPunctuation(text[0]) && text[0] != '+' ||
+    private static bool IsBullet(string text) => text.Length == 1 && !char.IsLetterOrDigit(text[0]) && !char.IsPunctuation(text[0]) && text[0] is not ('+' or '\u2212') ||
         text is "\u2022" or "\u2023" or "\u00B7" or "\u2043";
 
     private static bool IsListMark(string text) {
@@ -265,11 +265,13 @@ internal static partial class TableDetector {
             bool crosses = line.CrossesAny(columns);
             for (int column = 0; column < columnCount && !crosses; column++) if (cells[column] is { } cell) lefts[column] = Math.Min(lefts[column], cell.From);
             starts[index] = true;
-            if (index > 0 && lines[index - 1].Y - line.Y < line.FontSize * 0.9D && !startsPart(index) && !StacksFigures(groups[groups.Count - 1].First, cells)) {
+            if (index > 0 && lines[index - 1].Y - line.Y < line.FontSize * 0.9D && !startsPart(index) && !StacksFigures(groups[groups.Count - 1].Figures, cells)) {
                 LineGroup group = groups[groups.Count - 1];
                 for (int column = 0; column < columnCount; column++) {
                     group.First[column] ??= cells[column];
-                    if (cells[column] is { } cell) group.Last[column] = cell;
+                    if (cells[column] is not { } cell) continue;
+                    group.Last[column] = cell;
+                    if (IsFigure(cell.Text)) group.Figures[column] = cell;
                 }
                 group.Bottom = line.Y;
                 group.Crosses |= crosses;
@@ -350,6 +352,7 @@ internal static partial class TableDetector {
             Crosses = crosses;
             First = cells;
             Last = (NumberPiece?[])cells.Clone();
+            Figures = Array.ConvertAll(cells, static cell => cell is { } text && IsFigure(text.Text) ? cell : null);
         }
 
         /// <summary>The first line of the group.</summary>
@@ -359,6 +362,8 @@ internal static partial class TableDetector {
         internal bool Crosses { get; set; }
         internal NumberPiece?[] First { get; }
         internal NumberPiece?[] Last { get; }
+        /// <summary>The last figure in each column, which text below it does not hide.</summary>
+        internal NumberPiece?[] Figures { get; }
     }
 
     // Digits with at most a unit, sign or mark beside them.

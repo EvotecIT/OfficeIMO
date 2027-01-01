@@ -124,9 +124,20 @@ namespace OfficeIMO.Pdf.Word {
 
             foreach ((SourceFootnote note, PdfCore.PdfNoteReferencePart part) in parts) {
                 foreach ((ImportItem item, PdfCore.PdfLogicalTextBlock line, int lineStart) in text) {
-                    if (!line.Spans.Contains(part.Run)) continue;
-                    int spanEnd = FindSpanEnd(line, span => ReferenceEquals(span, part.Run), out int spanStart);
-                    if (spanEnd >= 0 && part.TryLocate(line.Text, spanStart, spanEnd, out int start, out int end)) Anchor(note, item, lineStart + start, end - start);
+                    if (!line.Spans.Contains(part.Pieces[0].Run)) continue;
+                    int from = -1, to = -1;
+                    foreach (var piece in part.Pieces) {
+                        int spanEnd = FindSpanEnd(line, span => ReferenceEquals(span, piece.Run), out int spanStart);
+                        // The pieces of a mark follow each other without other text between them.
+                        if (spanEnd < 0 || !PdfCore.PdfNoteReferencePart.TryLocate(piece, line.Text, spanStart, spanEnd, out int start, out int end) ||
+                            to >= 0 && (start < to || !string.IsNullOrWhiteSpace(line.Text.Substring(to, start - to)))) {
+                            from = -1;
+                            break;
+                        }
+                        if (from < 0) from = start;
+                        to = end;
+                    }
+                    if (from >= 0) Anchor(note, item, lineStart + from, to - from);
                     break;
                 }
             }
