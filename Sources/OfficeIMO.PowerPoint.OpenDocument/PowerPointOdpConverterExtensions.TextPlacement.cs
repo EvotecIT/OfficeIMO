@@ -43,13 +43,15 @@ public static partial class PowerPointOdpConverterExtensions {
 
     /// <summary>
     /// Reads how much smaller a box shows its text and its line spacing so that the text fits. ODP has no place for these
-    /// shares, and PowerPoint shows such text at its full size when it opens an ODP file.
+    /// shares, and PowerPoint shows such text at its full size when it opens an ODP file. Text without a stored share has its
+    /// full size in PowerPoint too, unless it was told to fit and the presentation wasn't saved since.
     /// </summary>
     private static (double Text, double LineReduction) ReadShrinking(PowerPointTextBox? textBox) {
         if (textBox == null || PowerPointEffectiveRunStyleResolver.ResolveAutoFit(textBox, out bool inherited) is var fit && !fit.Is(Drawing, "normAutofit")) return (1D, 0D);
         PowerPointTextAutoFitOptions options = PowerPointTextAutoFitOptions.FromOpenXmlValues(fit.Int32Attribute("fontScale"), fit.Int32Attribute("lnSpcReduction"));
         double reduction = (options.LineSpaceReductionPercent ?? 0D) / 100D;
-        double scale = options.FontScalePercent / 100D ?? (inherited ? 1D : PowerPointSlideImageRenderer.MeasureShrinkScale(textBox, reduction));
+        double scale = options.FontScalePercent / 100D ??
+            (inherited || !textBox.FitsTextOnSave ? 1D : PowerPointSlideImageRenderer.MeasureShrinkScale(textBox, reduction, inSteps: true));
         return (scale > 0D ? Math.Min(1D, scale) : 1D, reduction);
     }
 

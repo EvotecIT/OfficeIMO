@@ -28,7 +28,7 @@ namespace OfficeIMO.Word.Pdf {
             OfficeXmlNode textBox = paragraphNode.Ancestor(WordXml.W, "txbxContent");
             bool boxParagraph = textBox.Exists && paragraphNode.Parent == textBox;
             allowFrameOverflow |= boxParagraph;
-            bool paintsAboveExactLine = boxParagraph && textBox.Elements().FirstOrDefault(element => element.IsW("p") || element.IsW("tbl") || element.IsW("sdt")) != paragraphNode;
+            bool paintsAboveExactLine = PaintsNativePictureAboveLine(paragraphNode);
             if (!allowFrameOverflow && !runs.Any(run => IsNativeRenderableTextRun(run, paragraph))) {
                 // A running paragraph with only a picture is a line of text, with the paragraph's line spacing.
                 if (!clipToParagraphFragment) return images;
@@ -57,6 +57,13 @@ namespace OfficeIMO.Word.Pdf {
             }
             return images;
         }
+        /// <summary>Whether a picture or chart in an exact line shows above its paragraph: in a text box, but not in its first paragraph.</summary>
+        private static bool PaintsNativePictureAboveLine(OfficeXmlNode paragraph) {
+            OfficeXmlNode box = paragraph.Ancestor(WordXml.W, "txbxContent");
+            return box.Exists && paragraph.Parent == box &&
+                box.Elements().FirstOrDefault(element => element.IsW("p") || element.IsW("tbl") || element.IsW("sdt")) != paragraph;
+        }
+
         private static bool TryCreateNativeFlowInlineImage(WordImage image, out PdfCore.PdfTextRun? inline, WordPdfExportOptions? options,
             System.Threading.CancellationToken cancellationToken, bool allowFrameOverflow, bool clipToParagraphFragment, bool paintsAboveExactLine, NativeInlineObjectLine line) {
             try {
