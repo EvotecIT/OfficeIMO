@@ -23,10 +23,6 @@ internal static partial class WordFieldUpdater {
         (english || !IsWrittenInWords(parsed.FormatSwitches)) &&
         TryFormatPageReferenceValue(number, parsed.FormatSwitches, parsed.NumericPictureSwitch, out string value, out _, out _) ? value : null;
 
-    /// <summary>Whether a field asks for the number in a form of its own, and not in that of its page.</summary>
-    internal static bool HasNumberFormat(WordFieldInventory.ParsedFieldInstruction parsed) =>
-        !string.IsNullOrWhiteSpace(parsed.NumericPictureSwitch) || GetLastMeaningfulFormat(parsed.FormatSwitches) != null;
-
     private static bool IsWrittenInWords(IReadOnlyList<WordFieldFormat> formats) =>
         GetLastMeaningfulFormat(formats) is WordFieldFormat.Ordinal or WordFieldFormat.CardText or WordFieldFormat.OrdText or WordFieldFormat.DollarText;
 
