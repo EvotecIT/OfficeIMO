@@ -155,35 +155,21 @@ internal sealed partial class CrystalLayoutReader {
                 case 0x0066: // PageSetup
                     pageSetup = value;
                     pageSetupCount++;
-                    int reportKind = value.ReadNarrow();
-                    int pageSetupMode = value.ReadNarrow();
-                    bool mailingLabel = reportKind == 2 && pageSetupMode == 0 && _isVersionEleven && !_subreport;
-                    int paperOption = value.ReadNarrow();
-                    if (paperOption == 9) {
-                        Require(_isVersionFourteen && !_subreport && reportKind == 0 && pageSetupMode == 4, "Special page setup");
+                    var setup = CrystalPageOptions.Read(value);
+                    Require(setup.IsSupported(_isVersionEleven, _isVersionFourteen, _subreport), "Special page setup");
+                    Require(setup.HasValidMargins && defaultMarginTwips >= 0, "Printer margins");
+                    standardPageSetup = setup.IsStandard;
+                    mailingLabelSetup |= setup.IsMailingLabel;
+                    explicitHalfInchMargins = setup.HalfInch;
+                    margins = [setup.Left ?? defaultMarginTwips, setup.Right ?? defaultMarginTwips,
+                        setup.Top ?? defaultMarginTwips, setup.Bottom ?? defaultMarginTwips];
+                    if (setup.Paper == 9) {
                         explicitLetterPaper = true;
-                    } else {
-                        Require((mailingLabel || (reportKind == 0 && pageSetupMode is 0 or 4 or 6))
-                            && paperOption == 0, "Special page setup");
-                    }
-                    standardPageSetup = reportKind == 0 && pageSetupMode == 0 && paperOption == 0;
-                    mailingLabelSetup |= mailingLabel;
-                    margins = new int[4];
-                    bool allMarginsDefault = true;
-                    explicitHalfInchMargins = true;
-                    for (int i = 0; i < margins.Length; i++) {
-                        int margin = value.ReadSignedInt32();
-                        explicitHalfInchMargins &= margin == 720;
-                        allMarginsDefault &= margin == int.MinValue;
-                        margins[i] = margin == int.MinValue ? defaultMarginTwips : margin;
-                        Require(margins[i] >= 0 && (pageSetupMode != 6 || margin == int.MinValue), "Printer margins");
-                    }
-                    if (paperOption == 9) {
-                        Require(allMarginsDefault && value.Remaining > 13 && (value.PeekByte(13) == 0
+                        Require(setup.AllDefault && value.Remaining > 13 && (value.PeekByte(13) == 0
                             ? CrystalPrinterSettings.MatchesDefaultFormSetup(value, _dataset.Execution?.Group?.Child?.IsCalendarWeek == true)
                             : CrystalPrinterSettings.MatchesCompactPaperSetup(value)), "Special paper options");
                     }
-                    if (pageSetupMode == 6) {
+                    if (setup.Mode == 6) {
                         bool compactMatrix = _isVersionEleven && !_subreport && value.Remaining == 93
                             && HasCalendarMatrix;
                         Require(compactMatrix ? CrystalPrinterSettings.MatchesVersionElevenMatrixSetup(value, !_crossTabs[0].Definition.IsSimpleSum)
@@ -191,9 +177,9 @@ internal sealed partial class CrystalLayoutReader {
                         matrixDefaultPaper |= compactMatrix;
                         letterPageRectangleSetup |= !compactMatrix;
                     }
-                    Require(!mailingLabel || CrystalPrinterSettings.MatchesMailingLabelSetup(value), "Mailing label page setup options");
+                    Require(!setup.IsMailingLabel || CrystalPrinterSettings.MatchesMailingLabelSetup(value), "Mailing label page setup options");
                     defaultPrinterPaper = (UsesLegacyPositionedLayout || (_isVersionEleven && !_subreport))
-                        && reportKind == 0 && pageSetupMode == 4 && allMarginsDefault;
+                        && setup.Kind == 0 && setup.Mode == 4 && setup.AllDefault;
                     break;
                 case 0x018e: // PaperRect
                     Require(printer is null || !hasPaperRectangle, "Multiple printer paper rectangles");

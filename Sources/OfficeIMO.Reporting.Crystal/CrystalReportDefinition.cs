@@ -74,6 +74,7 @@ public sealed partial class CrystalReportDefinition {
 /// <summary>Paper rectangle and margins as stored, before printer-specific orientation and fallback rules.</summary>
 public sealed class CrystalPageSetup {
     internal CrystalPageSetup() { }
+    internal (int Kind, int Mode, int Paper, bool Extended)? Options { get; set; }
 
     /// <summary>The stored printer orientation, when specified.</summary>
     public string? Orientation { get; internal set; }

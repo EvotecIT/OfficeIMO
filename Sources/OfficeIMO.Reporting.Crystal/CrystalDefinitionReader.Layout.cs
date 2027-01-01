@@ -54,22 +54,29 @@ internal sealed partial class CrystalDefinitionReader {
     }
 
     private void ReadPageSetup(CrystalRecordReader record, int offset) {
-        int kind = record.ReadNarrow();
-        int mode = record.ReadNarrow();
-        int paper = record.ReadNarrow();
-        _page.LeftTwips = Margin();
-        _page.RightTwips = Margin();
-        _page.TopTwips = Margin();
-        _page.BottomTwips = Margin();
-        if (kind == 2 && mode == 0 && paper == 0 && _major == 11) {
-            if (!CrystalPrinterSettings.MatchesMailingLabelSetup(record)) Unknown(offset);
-        } else if (kind != 0 || mode != 0 || paper != 0 || record.Remaining != 0) Unknown(offset);
+        if (_page.Options.HasValue) {
+            Unknown(offset);
+            return;
+        }
+        var setup = CrystalPageOptions.Read(record);
+        _page.Options = (setup.Kind, setup.Mode, setup.Paper, record.Remaining != 0);
+        if (!setup.HasValidMargins) {
+            Unknown(offset);
+            return;
+        }
+        _page.LeftTwips = setup.Left;
+        _page.RightTwips = setup.Right;
+        _page.TopTwips = setup.Top;
+        _page.BottomTwips = setup.Bottom;
+        if (!setup.IsSupported(_major == 11, _major == 14, prefix.Length != 0) || !UnderstoodOptions()) Unknown(offset);
 
-        int? Margin() {
-            int value = record.ReadSignedInt32();
-            if (value == int.MinValue) return null;
-            if (value < 0) throw new NotSupportedException();
-            return value;
+        bool UnderstoodOptions() {
+            if (setup.IsMailingLabel) return CrystalPrinterSettings.MatchesMailingLabelSetup(record);
+            if (setup.Paper != 0) return false;
+            if (setup.Mode == 6) return CrystalPrinterSettings.MatchesLetterPageRectangleSetup(record);
+            if (record.Remaining == 0) return true;
+            return _major == 11 && prefix.Length == 0 && setup.Mode == 4 && setup.AllDefault
+                && CrystalPrinterSettings.MatchesVersionElevenDefaultPaperSetup(record);
         }
     }
 

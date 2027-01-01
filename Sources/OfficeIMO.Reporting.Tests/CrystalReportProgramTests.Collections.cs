@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Reporting.Crystal;
 
 namespace OfficeIMO.Reporting.Tests;
@@ -25,6 +26,25 @@ public sealed partial class CrystalReportProgramTests {
         var incomplete = CrystalReport.ReadDefinition(unknown);
         Assert.Equal("Unresolved", Assert.Single(incomplete.Compare(incomplete)).Kind);
         Assert.ThrowsAny<OperationCanceledException>(() => original.Compare(incomplete, new CancellationToken(true)));
+    }
+
+    [Fact]
+    public void PageComparisonRetainsTheStoredSetupEvenWhenEveryMarginUsesThePrinterDefault() {
+        static CrystalReportDefinition Read(byte[] setup) {
+            var data = DefinitionStream([.. Record(0x64, Word(11), new byte[3]), .. setup]);
+            using var input = new MemoryStream(OfficeCompoundFileWriter.Write([new OfficeCompoundStream("Contents", data)]));
+            return CrystalReport.ReadDefinition(input);
+        }
+
+        byte[] defaults = Enumerable.Repeat(Dword(int.MinValue), 4).SelectMany(value => value).ToArray();
+        var simple = Read(Record(0x0066, new byte[3], defaults));
+        var printer = Read(Record(0x0066, [0, 4, 0], defaults));
+        var extended = Read(VersionElevenPaperSetup(false));
+        Assert.Null(printer.PageSetup.LeftTwips);
+        Assert.Equal("PageSetup", Assert.Single(simple.Compare(printer)).Property);
+        Assert.Equal("PageSetup", Assert.Single(printer.Compare(extended)).Property);
+        Assert.False(Read(VersionElevenPaperSetup(false, unfamiliarOption: true)).IsComplete);
+        Assert.False(Read([.. VersionElevenPaperSetup(false), .. Record(0x0066, new byte[3], defaults)]).IsComplete);
     }
 
     [Fact]
