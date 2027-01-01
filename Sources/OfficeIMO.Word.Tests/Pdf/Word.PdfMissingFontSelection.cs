@@ -90,6 +90,40 @@ public sealed class WordPdfMissingFontSelectionTests {
         Assert.All(letters, letter => Assert.Contains(expected.Replace(" ", ""), letter.FontName!.Replace(" ", ""), StringComparison.Ordinal));
     }
 
+    // Word for Mac draws emoji that the text font lacks with Apple Color Emoji. They are an em wide and their line is 1.3125 em high,
+    // whatever font stands in for it. Other symbols and other editions have the measures of the font that draws them.
+    [Theory]
+    [InlineData("\u25FB", WordPdfWordEdition.WordForMac, true)]
+    [InlineData("\U0001F517", WordPdfWordEdition.WordForMac, true)]
+    [InlineData("\u2610", WordPdfWordEdition.WordForMac, false)]
+    [InlineData("\u25FB", WordPdfWordEdition.WordForWindows, false)]
+    public void EmojiThatTheTextFontLacksKeepTheirSquareOnAMac(string symbol, WordPdfWordEdition edition, bool square) {
+        int code = char.ConvertToUtf32(symbol, 0);
+        using WordDocument document = WordDocument.Create();
+        foreach (string text in new[] { "A", symbol + symbol + "B", "C" }) {
+            WordParagraph run = document.AddParagraph().AddText(text);
+            run.FontFamily = "Contoso Text";
+            run.FontSize = OfficeLength.Points(20);
+            run.SpacingBefore = run.SpacingAfter = OfficeLength.Points(0);
+            run.LineSpacing = OfficeLineSpacing.Multiple(1);
+        }
+        var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Contoso Text",
+            ManagedTextShapingTestAssets.CreateFontWithLayoutMetrics(1000, 800, -200, 800, 200, "ABC".ToDictionary(letter => (int)letter, _ => (ushort)500))));
+        options.RegisterEmbeddedFontFallbacks(new PdfEmbeddedFontFallbackSet(new[] {
+            new PdfEmbeddedFontFallbackCandidate("Contoso Symbols", ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 700, code)) }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = options, WordEdition = edition })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        var letters = pdf.GetPage(1).Letters;
+        double Y(string value) => letters.Single(letter => letter.Value == value).StartBaseLine.Y;
+        double[] symbols = letters.Where(letter => letter.Value == symbol).Select(letter => letter.StartBaseLine.X).ToArray();
+        double width = square ? 20D : 14D;
+        Assert.Equal(width, symbols[1] - symbols[0], 1);
+        Assert.Equal(width, letters.Single(letter => letter.Value == "B").StartBaseLine.X - symbols[1], 1);
+        Assert.Equal(symbols[0], letters.Single(letter => letter.Value == "A").StartBaseLine.X, 1);
+        if (square) Assert.Equal(20D * (1D + 1.3125D), Y("A") - Y("C"), 1);
+    }
+
     // The same holds for the font of the document defaults, which text without a font of its own and empty lines have.
     [Fact]
     public void MissingDefaultFontIsDrawnLikeAnyMissingFont() {

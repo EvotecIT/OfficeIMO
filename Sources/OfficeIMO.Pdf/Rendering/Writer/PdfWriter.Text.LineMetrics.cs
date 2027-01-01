@@ -264,6 +264,10 @@ internal static partial class PdfWriter {
             ascent = rise + (spacing.FixedFontLeading.HasValue
                 ? spacing.GetFixedFontLineBox(size, IsFixedPitchFont(font, metrics))
                 : size * (metrics?.HorizontalAdvanceRatio ?? natural)) - fontDescent;
+            if (lineBox.LineAbove > 0D) {
+                ascent = rise + lineBox.LineAbove;
+                fontDescent = lineBox.LineBelow;
+            }
             descent = fontDescent - rise + lineBox.EffectBelow;
             ascent += lineBox.EffectAbove;
         } else {

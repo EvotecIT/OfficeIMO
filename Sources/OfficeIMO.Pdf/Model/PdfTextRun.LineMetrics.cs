@@ -90,10 +90,11 @@ internal readonly record struct PdfScriptLineBox(double FontSize, double Rise) {
     /// <summary>How far an effect of the text makes the font's line box reach down.</summary>
     internal double EffectBelow { get; init; }
 
-    /// <summary>The least room of the line above its baseline, for text without a stated line spacing.</summary>
+    /// <summary>The least room of the line above its baseline, for text without a stated line spacing. Word-processor line boxes
+    /// have exactly this room, whatever font stands in for the text's own.</summary>
     internal double LineAbove { get; init; }
 
-    /// <summary>The least room of the line below its baseline, for text without a stated line spacing.</summary>
+    /// <summary>The same for the room below the baseline.</summary>
     internal double LineBelow { get; init; }
 
     /// <summary>Whether the line box leaves out the leading an East Asian font adds.</summary>

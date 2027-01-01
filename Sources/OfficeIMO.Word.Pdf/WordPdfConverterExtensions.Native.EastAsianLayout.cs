@@ -105,18 +105,19 @@ namespace OfficeIMO.Word.Pdf {
         /// <summary>Adds the space of autoSpaceDE (letters) and autoSpaceDN (digits) where East Asian and Latin text meet.</summary>
         private static List<PdfCore.PdfTextRun> ApplyNativeEastAsianSpacing(WordParagraph paragraph, List<PdfCore.PdfTextRun> runs,
             NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap, NativeTableStyleDefaults? table = null) =>
-            WidenNativeSyntheticBold(SpaceNativeEastAsianText(paragraph, runs, nativeDefaults, nativeFontMap, table), nativeFontMap);
+            WidenNativeGlyphs(SpaceNativeEastAsianText(paragraph, runs, nativeDefaults, nativeFontMap, table), nativeFontMap);
 
         /// <summary>
         /// Without a bold face Windows thickens the letters of the regular one, and each becomes a font unit wider. That shows in
-        /// East Asian fonts whose square has only 256 units.
+        /// East Asian fonts whose square has only 256 units. An emoji keeps the width of the font Word draws it with.
         /// </summary>
-        private static List<PdfCore.PdfTextRun> WidenNativeSyntheticBold(List<PdfCore.PdfTextRun> runs, NativeFontMap? fonts) {
+        private static List<PdfCore.PdfTextRun> WidenNativeGlyphs(List<PdfCore.PdfTextRun> runs, NativeFontMap? fonts) {
             if (fonts == null) return runs;
             List<PdfCore.PdfTextRun>? widened = null;
             for (int index = 0; index < runs.Count; index++) {
                 PdfCore.PdfTextRun run = runs[index];
-                if (run.Bold && run.InlineElement == null && !string.IsNullOrEmpty(run.Text) && fonts.WidenSyntheticBold(run) is { } parts) {
+                if (run.InlineElement == null && !string.IsNullOrEmpty(run.Text) &&
+                    ((run.Bold ? fonts.WidenSyntheticBold(run) : null) ?? fonts.SquareMissingEmoji(run)) is { } parts) {
                     widened ??= runs.GetRange(0, index);
                     widened.AddRange(parts);
                 } else widened?.Add(run);

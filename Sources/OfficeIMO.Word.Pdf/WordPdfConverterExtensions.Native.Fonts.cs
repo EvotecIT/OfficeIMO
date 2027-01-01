@@ -25,10 +25,13 @@ namespace OfficeIMO.Word.Pdf {
             /// <summary>The pictures the document's lists show as bullets.</summary>
             public NativePictureBullets? PictureBullets { get; set; }
 
+            private readonly bool _windowsEdition;
+
             public NativeFontMap() : this(null) { }
 
             public NativeFontMap(PdfCore.PdfConversionReport? report, WordDocument? document = null, bool windowsEdition = true) {
                 _report = report;
+                _windowsEdition = windowsEdition;
                 if (document.FontTableNode() is { Exists: true } fonts) {
                     foreach (OfficeXmlNode font in fonts.WElements("font")) {
                         string? primary = font.WAttr("name");
@@ -242,6 +245,13 @@ namespace OfficeIMO.Word.Pdf {
             /// <summary>The parts of a bold run with what each of its characters gains when its font has no bold face, or null when none does.</summary>
             public IReadOnlyList<PdfCore.PdfTextRun>? WidenSyntheticBold(PdfCore.PdfTextRun run) => _resolvedOptions == null
                 ? null : PdfCore.PdfWriter.WidenSyntheticBold(run, _resolvedOptions);
+
+            /// <summary>
+            /// The parts of a run with emoji that its font lacks, or null without one. Word for Mac draws those with Apple Color Emoji,
+            /// whose glyphs are an em wide and whose line reaches 1 em above the baseline and 0.3125 em below it.
+            /// </summary>
+            public IReadOnlyList<PdfCore.PdfTextRun>? SquareMissingEmoji(PdfCore.PdfTextRun run) => _windowsEdition || _resolvedOptions == null
+                ? null : PdfCore.PdfWriter.SquareMissingEmoji(run, 1D, 0.3125D, _resolvedOptions);
 
             /// <summary>The height that blocks take at a width, or null when it is not known before they are laid out.</summary>
             public double? MeasureFlowHeight(IReadOnlyList<PdfCore.IPdfBlock> blocks, double width) => _resolvedOptions == null
