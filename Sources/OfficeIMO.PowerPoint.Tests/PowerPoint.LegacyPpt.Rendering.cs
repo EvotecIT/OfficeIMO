@@ -342,6 +342,32 @@ public sealed class PowerPointLegacyPptRenderingTests {
         Assert.Equal("#7F7F7F", Find(saved.Slides[0].CreateVisualSnapshot(), "Letters").Color?.ToString());
     }
 
+    [Fact]
+    public void ThePictureOfGlowingLettersLeavesOutTheLineOfTheirBoxInASavedPpt() {
+        const int a = OfficeXmlNamespaces.DrawingML;
+        using PowerPointDocument deck = PowerPointDocument.Create();
+        PowerPointTextBox box = deck.AddSlide(PowerPointSlideLayoutType.Blank).AddTextBox("Letters", OfficeLength.Points(50D), OfficeLength.Points(50D),
+            OfficeLength.Points(300D), OfficeLength.Points(60D));
+        box.StrokeColor = OfficeColor.Blue;
+        box.StrokeWidth = OfficeLength.Points(4D);
+        OfficeXmlNode run = box.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "txBody").Child(a, "p").Child(a, "r");
+        run.RemoveChildren(a, "rPr");
+        OfficeXmlNode glow = run.InsertBefore(run.CreateElement(a, "rPr"), run.FirstChild).AppendNew(a, "effectLst").AppendNew(a, "glow");
+        glow.SetAttribute("rad", "63500");
+        glow.AppendNew(a, "srgbClr").SetAttribute("val", "FF0000");
+        box.OwnerPartRef.MarkEdited();
+
+        using PowerPointDocument saved = SaveAsPpt(deck);
+
+        // Without a font there is no picture.
+        foreach (PowerPointImage picture in saved.Slides[0].Shapes.OfType<PowerPointImage>()) {
+            OfficeRasterImage image = OfficeRasterImage.Load(picture.ToBytes())!;
+            for (int y = 0; y < image.Height; y++) {
+                for (int x = 0; x < image.Width; x++) Assert.False(image.GetPixel(x, y) is { A: > 0 } pixel && pixel.B > pixel.R, $"The line is in the picture at {x}, {y}.");
+            }
+        }
+    }
+
     [Theory]
     [InlineData(true, "#800080")]
     [InlineData(false, "#00AA00")]
