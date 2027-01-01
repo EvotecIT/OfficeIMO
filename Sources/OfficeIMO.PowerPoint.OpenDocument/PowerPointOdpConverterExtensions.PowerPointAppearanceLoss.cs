@@ -19,7 +19,7 @@ public static partial class PowerPointOdpConverterExtensions {
         slides.Sum(slide => slide.Root.ContentDescendants(Presentation, "cNvPr")
             .Count(properties => properties.Child(Drawing, name) is { Exists: true } link
                 // The click that plays a sound or video comes with the media.
-                && link.Attribute("action") != "ppaction://media"));
+                && (name != "hlinkClick" || link.Attribute("action") != "ppaction://media")));
 
     private static int CountUnmappedPowerPointShapeAppearance(IReadOnlyList<PowerPointPartRef> slides) {
         int count = 0;

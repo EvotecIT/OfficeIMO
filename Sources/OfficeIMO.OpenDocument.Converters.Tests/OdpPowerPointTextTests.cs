@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Text;
 using System.Xml.Linq;
+using OfficeIMO.Drawing;
 using OfficeIMO.OpenDocument;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.OpenDocument;
@@ -257,6 +258,46 @@ public sealed class OdpPowerPointTextTests {
             "<anim:transitionFilter smil:type=\"fade\" smil:subtype=\"crossfade\"/><anim:set smil:targetElement=\"r1\" smil:attributeName=\"visibility\" smil:to=\"visible\"/></anim:par></anim:par></draw:page>");
         Assert.Equal(1, Assert.Single(report.Mappings, static mapping => mapping.Feature == "animations" && mapping.Status == OdfConversionMappingStatus.Unsupported).Count);
         Assert.DoesNotContain(report.Mappings, static mapping => mapping.Feature == "shape-appearance");
+    }
+
+    [Fact]
+    public void AShapeTransitionInsideAnIterationIsReported() {
+        using PowerPointDocument target = Convert(string.Empty, string.Empty, string.Empty, out OdfConversionReport report, pages:
+            "<draw:page draw:id=\"page1\" draw:master-page-name=\"Standard\"><draw:rect xml:id=\"r1\" draw:id=\"r1\" " + Box + "/><anim:par presentation:node-type=\"timing-root\">" +
+            "<anim:iterate smil:begin=\"r1.begin\" smil:targetElement=\"r1\"><anim:transitionFilter smil:type=\"fade\" smil:subtype=\"crossfade\"/></anim:iterate></anim:par></draw:page>");
+        Assert.Equal(1, Assert.Single(report.Mappings, static mapping => mapping.Feature == "animations" && mapping.Status == OdfConversionMappingStatus.Unsupported).Count);
+    }
+
+    [Fact]
+    public void AVideoStaysWhenItsPictureCannotBeKept() {
+        // The start of a WebP picture, which slides cannot hold.
+        string picture = System.Convert.ToBase64String(new byte[] { 0x52, 0x49, 0x46, 0x46, 0x16, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x58, 0x0A, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 7, 0, 0 });
+        using PowerPointDocument target = Convert(string.Empty, string.Empty,
+            "<draw:frame " + Box + "><draw:plugin xlink:href=\"https://example.com/clip.mp4\" draw:mime-type=\"video/mp4\"><draw:param draw:name=\"Mute\" draw:value=\"true\"/></draw:plugin>" +
+            "<draw:image><office:binary-data>" + picture + "</office:binary-data></draw:image></draw:frame>", out OdfConversionReport report);
+        Assert.True(Assert.Single(target.Slides[0].Shapes.OfType<PowerPointMedia>()).GetPlaybackOptions().Mute);
+        Assert.Contains(report.Mappings, static mapping => mapping.Feature == "images" && mapping.Status == OdfConversionMappingStatus.Unsupported);
+    }
+
+    [Fact]
+    public void ADateKeepsTheLanguageOfItsStyle() {
+        using PowerPointDocument target = Convert(
+            "<number:date-style xmlns:number=\"urn:oasis:names:tc:opendocument:xmlns:datastyle:1.0\" style:name=\"British\" number:language=\"en\" number:country=\"GB\" number:automatic-order=\"true\">" +
+            "<number:day/><number:text>/</number:text><number:month/><number:text>/</number:text><number:year number:style=\"long\"/></number:date-style>", string.Empty,
+            "<draw:frame " + Box + "><draw:text-box><text:p><text:date style:data-style-name=\"British\">31/12/2026</text:date></text:p></draw:text-box></draw:frame>", out _);
+        PowerPointTextRun run = Assert.Single(Assert.Single(target.Slides[0].Shapes.OfType<PowerPointTextBox>()).Paragraphs[0].Runs);
+        Assert.Equal(("31/12/2026", "en-GB"), (run.Text, run.Language));
+    }
+
+    [Fact]
+    public void AGradientBetweenTwoWideBordersKeepsItsHardEdges() {
+        using PowerPointDocument target = Convert(
+            "<style:style style:name=\"band\" style:family=\"graphic\"><style:graphic-properties draw:stroke=\"none\" draw:fill=\"gradient\" draw:fill-gradient-name=\"Band\"/></style:style>", string.Empty,
+            "<draw:rect draw:style-name=\"band\" " + Box + "/>", out _,
+            styleDefinitions: "<draw:gradient draw:name=\"Band\" draw:style=\"axial\" draw:start-color=\"#ffffff\" draw:end-color=\"#0000ff\" draw:start-intensity=\"100%\" draw:end-intensity=\"100%\" draw:border=\"100%\"/>");
+        IReadOnlyList<OfficeGradientStop> stops = Assert.Single(target.Slides[0].Shapes).Fill!.GradientStops;
+        Assert.Equal(new[] { 0D, 0.5D, 0.5D, 0.5D, 1D }, stops.Select(static stop => stop.Offset));
+        Assert.Equal(OfficeColor.Blue, stops[3].Color);
     }
 
     [Fact]

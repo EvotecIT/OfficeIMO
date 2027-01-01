@@ -65,7 +65,7 @@ public static partial class PowerPointOdpConverterExtensions {
             _target.PartRef.MarkEdited();
             return new AnimationOutcome(_converted, _approximated, _lost);
 
-            bool IsTransition(XElement action) => Smil(action, "targetElement") is { } id ? IsPage(id)
+            bool IsTransition(XElement action) => action.AncestorsAndSelf().Select(static group => Smil(group, "targetElement")).FirstOrDefault(static id => id != null) is { } id ? IsPage(id)
                 : action.Name.LocalName == "transitionFilter" && action.Ancestors().Select(static group => Smil(group, "begin")).Any(static begin => begin?.EndsWith(".begin", StringComparison.Ordinal) == true);
 
             bool IsPage(string id) => _elements.TryGetValue(id, out XElement? own) && own == page;

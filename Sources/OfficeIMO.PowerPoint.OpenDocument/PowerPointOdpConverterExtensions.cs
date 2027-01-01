@@ -518,7 +518,8 @@ public static partial class PowerPointOdpConverterExtensions {
                 shape.Element.Attribute(OdfNamespaces.Presentation + "class") != null)
                 unsupportedPlaceholderRoles++;
             if (shape.Element.Element(OdfNamespaces.Draw + "plugin") != null && TryToPowerPointBox(shape, out OfficeRect mediaBounds) &&
-                AddPowerPointMedia(source, shape.Element, targetSlide, mediaBounds) is { } media) {
+                AddPowerPointMedia(source, shape.Element, targetSlide, mediaBounds, out bool lostPicture) is { } media) {
+                if (lostPicture) unsupportedPictures++;
                 PlaceOdpShape(shape, OdgPage.ReadDrawnShape(source, shape.Element), media, ref unsupportedMeasurements, paint: false);
                 media.Name = shape.Name;
                 media.Hidden = shape.Hidden;
@@ -1045,7 +1046,7 @@ public static partial class PowerPointOdpConverterExtensions {
             target.StrokeColor = ParseColor(outline.ToRgbHex());
             if (strokeOpacity < 1D) target.StrokeOpacity = strokeOpacity;
         } else if (drawn) target.StrokeColor = null;
-        if (drawn && target.StrokeColor != null) CopyPowerPointStroke(source, target);
+        if (target is not OdpTable && target.StrokeColor != null) CopyPowerPointStroke(source, target);
         else if (source.StrokeWidth.HasValue) target.StrokeWidth = source.StrokeWidth.Value;
         if (source is PowerPointTextBox textBox) CopyTextPlacement(textBox, target);
         return filled || !drawn || target is OdpLine || source.FillForExport(out _, out _, out _) is var fillNode && !IsMappedPowerPointGradient(fillNode) && !IsMappedPowerPointPictureFill(fillNode);

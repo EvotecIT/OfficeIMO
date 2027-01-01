@@ -40,6 +40,16 @@ namespace OfficeIMO.Tests {
             }
         }
 
+        [Fact]
+        public void LinesEndAtTheRightMarginOfTheirParagraph() {
+            string words = string.Join(" ", Enumerable.Repeat("word", 20));
+            double narrow = Right(box => box.Paragraphs[0].Element.GetOrPrependChild(OfficeXmlNamespaces.DrawingML, "pPr").SetAttribute("marR", "1016000"));
+            Assert.InRange(narrow, TextFrameLeft + 80D, TextFrameLeft + 120.01D);
+            Assert.InRange(Right(_ => { }), TextFrameLeft + 160D, TextFrameLeft + TextFrameWidth + 0.01D);
+
+            double Right(Action<PowerPointTextBox> configure) => ReadTextFrame(words, configure).Max(span => span.X + span.Width);
+        }
+
         private static IReadOnlyList<string> ReadLines(IReadOnlyList<PowerPointTextSpanInfo> spans) => spans.GroupBy(span => Math.Round(span.Y, 2))
             .OrderByDescending(line => line.Key).Select(line => string.Concat(line.OrderBy(span => span.X).Select(span => span.Text)).Trim()).ToList();
 

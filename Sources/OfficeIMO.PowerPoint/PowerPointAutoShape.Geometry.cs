@@ -52,7 +52,8 @@ namespace OfficeIMO.PowerPoint {
                 OfficeXmlNode source = previous.Child(GeometryDrawing, kept);
                 if (source.IsNone) continue;
                 replacement.RemoveChildren(GeometryDrawing, kept);
-                replacement.InsertBefore(source.Clone(preserveMarkup: true), paths);
+                // The text area comes after the other parts.
+                replacement.InsertBefore(source.Clone(preserveMarkup: true), kept == "rect" ? paths : replacement.Child(GeometryDrawing, "rect"));
             }
             properties.RemoveChildren(GeometryDrawing, "prstGeom");
             properties.RemoveChildren(GeometryDrawing, "custGeom");

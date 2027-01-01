@@ -26,17 +26,15 @@ namespace OfficeIMO.OpenXml.Internal {
                 AddShare("textTop", "h", area.Top);
                 AddShare("textRight", "w", area.Right);
                 AddShare("textBottom", "h", area.Bottom);
-                OfficeXmlNode rectangle = AppendChild(custom, "rect");
-                rectangle.SetAttribute("l", "textLeft");
-                rectangle.SetAttribute("t", "textTop");
-                rectangle.SetAttribute("r", "textRight");
-                rectangle.SetAttribute("b", "textBottom");
+                AppendTextRectangle(custom, "textLeft", "textTop", "textRight", "textBottom");
 
                 void AddShare(string name, string size, double share) {
                     OfficeXmlNode guide = AppendChild(guides, "gd");
                     guide.SetAttribute("name", name);
                     guide.SetAttribute("fmla", "*/ " + size + " " + ((long)Math.Round(share * 1000000D)).ToString(CultureInfo.InvariantCulture) + " 1000000");
                 }
+            } else {
+                AppendTextRectangle(custom);
             }
             OfficeXmlNode list = AppendChild(custom, "pathLst");
             foreach ((IReadOnlyList<OfficePathCommand> commands, bool filled, bool stroked) in paths) {
@@ -47,6 +45,18 @@ namespace OfficeIMO.OpenXml.Internal {
             OfficeXmlNode transform = properties.Child(D, "xfrm");
             properties.RemoveChildren(D, "prstGeom");
             properties.InsertBefore(custom, transform.NextSibling);
+        }
+
+        /// <summary>
+        /// States where the text of a freeform goes, the whole frame by default. PowerPoint takes a missing rectangle as empty and
+        /// moves the text to the corner.
+        /// </summary>
+        internal static void AppendTextRectangle(OfficeXmlNode custom, string left = "0", string top = "0", string right = "r", string bottom = "b") {
+            OfficeXmlNode rectangle = AppendChild(custom, "rect");
+            rectangle.SetAttribute("l", left);
+            rectangle.SetAttribute("t", top);
+            rectangle.SetAttribute("r", right);
+            rectangle.SetAttribute("b", bottom);
         }
 
         internal static OfficeXmlNode AppendPath(OfficeXmlNode list, OfficeShape geometry, IReadOnlyList<OfficePathCommand> commands) {

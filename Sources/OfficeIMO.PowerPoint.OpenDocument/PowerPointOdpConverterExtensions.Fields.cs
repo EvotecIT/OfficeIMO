@@ -95,6 +95,15 @@ public static partial class PowerPointOdpConverterExtensions {
         return style.Elements().First(static part => part.Name.LocalName is "day" or "month").Name.LocalName == "month" ? "datetime4" : "datetime3";
     }
 
+    /// <summary>The language that a date style states, or null when it follows the text.</summary>
+    private static string? ReadOdpDateLanguage(OdpDocument source, string? styleName, XElement field) {
+        XElement? style = null;
+        try { style = styleName == null ? null : source.Styles.FindDataStyle(styleName, source.GetPartPath(field))?.Element; }
+        catch (InvalidDataException) { }
+        string? language = (string?)style?.Attribute(OdfNamespaces.Number + "language"), country = (string?)style?.Attribute(OdfNamespaces.Number + "country");
+        return string.IsNullOrEmpty(language) ? null : string.IsNullOrEmpty(country) ? language : language + "-" + country;
+    }
+
     /// <summary>Whether the PowerPoint field shows the date in the same form as the ODP one, apart from what follows the language.</summary>
     private static bool IsSameDateForm(OdpDocument source, XElement field, string type) {
         XElement? style = null;
@@ -113,8 +122,7 @@ public static partial class PowerPointOdpConverterExtensions {
         if (IsLong(year) != pattern.Contains('Y') || month != null && pattern.IndexOfAny(new[] { 'b', 'B' }) >= 0 && IsLong(month) != pattern.Contains('B')) return false;
         if (!pattern.StartsWith("m/d", StringComparison.Ordinal) || OdfBoolean.ReadCompatible((string?)style.Attribute(OdfNamespaces.Number + "automatic-order"), false)) return true;
         // PowerPoint writes a date in numbers as its language does.
-        string? language = (string?)style.Attribute(OdfNamespaces.Number + "language"), country = (string?)style.Attribute(OdfNamespaces.Number + "country");
-        DateTimeFormatInfo usual = OdfTextCultureResolver.Resolve(language == null ? source.Properties.Language : country == null ? language : language + "-" + country).DateTimeFormat;
+        DateTimeFormatInfo usual = OdfTextCultureResolver.Resolve(ReadOdpDateLanguage(source, (string?)field.Attribute(OdfNamespaces.Style + "data-style-name"), field) ?? source.Properties.Language).DateTimeFormat;
         XElement[] parts = style.Elements().SkipWhile(static part => part.Name.LocalName == "text").TakeWhile(static part => part.Name.LocalName is "day" or "month" or "year" or "text").ToArray();
         string order = string.Concat(parts.Where(static part => part.Name.LocalName != "text").Select(static part => part.Name.LocalName == "month" ? 'M' : part.Name.LocalName[0]));
         string[] separators = parts.Take(Array.FindLastIndex(parts, static part => part.Name.LocalName != "text") + 1).Where(static part => part.Name.LocalName == "text").Select(static part => part.Value.Trim()).ToArray();

@@ -54,6 +54,24 @@ public sealed class PowerPointOdpShapeLookTests {
     }
 
     [Fact]
+    public void AGradientKeepsItsMiddleColorAndAPictureItsDashes() {
+        using PowerPointDocument source = PowerPointDocument.Create();
+        PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);
+        slide.AddRectangle(OfficeLength.Points(10D), OfficeLength.Points(20D), OfficeLength.Points(80D), OfficeLength.Points(40D)).Fill = OfficeShapeFill.LinearGradient(0D,
+            new[] { new OfficeGradientStop(0D, OfficeColor.White), new OfficeGradientStop(0.5D, OfficeColor.Blue), new OfficeGradientStop(1D, OfficeColor.White) });
+        byte[] png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==");
+        PowerPointImage image = slide.AddImage(png, OfficeLength.Points(10D), OfficeLength.Points(90D), OfficeLength.Points(80D), OfficeLength.Points(40D));
+        image.StrokeColor = OfficeColor.Blue;
+        image.StrokeWidth = OfficeLength.Points(2D);
+        image.StrokeDashStyle = OfficeStrokeDashStyle.Dash;
+
+        OdpDocument odp = OdpDocument.Load(new MemoryStream(source.ConvertToOdpWithEvidence().Value.ToBytes()));
+        Assert.Equal(OfficeStrokeDashStyle.Dash, Assert.Single(odp.Slides[0].Shapes.OfType<OdpImage>()).StrokeDashStyle);
+        using PowerPointDocument again = odp.ConvertToPowerPointWithEvidence().Value;
+        Assert.Equal(new[] { OfficeColor.White, OfficeColor.Blue, OfficeColor.White }, again.Slides[0].Shapes[0].Fill!.GradientStops.Select(static stop => stop.Color));
+    }
+
+    [Fact]
     public void TextKeepsTheShapeAroundItAndLinesTheirArrowheads() {
         using PowerPointDocument source = PowerPointDocument.Create();
         PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);
@@ -76,7 +94,12 @@ public sealed class PowerPointOdpShapeLookTests {
         // ODP measures dashes, so the line comes back with a pattern of its own.
         using var package = new System.IO.Compression.ZipArchive(new MemoryStream(again.ToBytes()));
         using var part = new StreamReader(package.GetEntry("ppt/slides/slide1.xml")!.Open());
-        Assert.Contains("custDash", part.ReadToEnd());
+        string slideXml = part.ReadToEnd();
+        Assert.Contains("custDash", slideXml);
+        // The margins of the text count from the text area, so PowerPoint moves the words out of the star without one.
+        System.Xml.Linq.XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+        Assert.All(System.Xml.Linq.XDocument.Parse(slideXml).Descendants(a + "custGeom"), geometry =>
+            Assert.Equal(new[] { "0", "0", "r", "b" }, geometry.Element(a + "rect")!.Attributes().Select(static side => side.Value)));
         Assert.Empty(again.ValidateDocument());
     }
 

@@ -361,7 +361,7 @@ public static partial class PowerPointOdpConverterExtensions {
         }
 
         // Without a border, the stops beside it are those at the ends.
-        static OfficeGradientStop[] Stops(params (double Place, OfficeColor Color)[] stops) => stops.Distinct().Select(static stop => new OfficeGradientStop(stop.Place, stop.Color)).ToArray();
+        static OfficeGradientStop[] Stops(params (double Place, OfficeColor Color)[] stops) => stops.Where((stop, index) => index == 0 || stop != stops[index - 1]).Select(static stop => new OfficeGradientStop(stop.Place, stop.Color)).ToArray();
 
         OfficeColor Color(OfficeColor color, double intensity) => OfficeColor.FromRgba((byte)Math.Round(color.R * intensity), (byte)Math.Round(color.G * intensity),
             (byte)Math.Round(color.B * intensity), (byte)Math.Round(255D * opacity));

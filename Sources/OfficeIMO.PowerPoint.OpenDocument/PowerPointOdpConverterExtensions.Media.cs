@@ -49,32 +49,38 @@ public static partial class PowerPointOdpConverterExtensions {
     }
 
     /// <summary>Adds the sound or video of a frame, or returns null when the slide cannot hold it.</summary>
-    private static PowerPointMedia? AddPowerPointMedia(OdpDocument source, XElement frame, PowerPointSlide target, OfficeRect bounds) {
+    private static PowerPointMedia? AddPowerPointMedia(OdpDocument source, XElement frame, PowerPointSlide target, OfficeRect bounds, out bool lostPicture) {
+        lostPicture = false;
         if (frame.Element(OdfNamespaces.Draw + "plugin") is not { } plugin || (string?)plugin.Attribute(OdfNamespaces.XLink + "href") is not { Length: > 0 } href) return null;
         string? type = (string?)plugin.Attribute(OdfNamespaces.Draw + "mime-type");
         // Some programs name every sound and video alike.
         if (type == null || !type.StartsWith("audio/", StringComparison.Ordinal) && !type.StartsWith("video/", StringComparison.Ordinal)) type = TypeOfOdpMedia(href);
         if (type == null) return null;
         bool audio = type.StartsWith("audio/", StringComparison.Ordinal);
+        PowerPointMedia result;
         try {
             string path = href.StartsWith("./", StringComparison.Ordinal) ? href.Substring(2) : href;
             if (!source.Package.ContainsEntry(path)) {
                 if (!Uri.TryCreate(href, UriKind.Absolute, out Uri? link)) return null;
-                return Finish(audio ? target.AddLinkedAudio(link, bounds.Left, bounds.Top, bounds.Width, bounds.Height) : target.AddLinkedVideo(link, bounds.Left, bounds.Top, bounds.Width, bounds.Height));
+                result = audio ? target.AddLinkedAudio(link, bounds.Left, bounds.Top, bounds.Width, bounds.Height) : target.AddLinkedVideo(link, bounds.Left, bounds.Top, bounds.Width, bounds.Height);
+            } else {
+                string extension = Path.GetExtension(path) is { Length: > 1 } own ? own : OdpMediaTypes.FirstOrDefault(entry => entry.ContentType == type).Extension ?? (audio ? ".mp3" : ".mp4");
+                using var media = new MemoryStream(source.GetPackageEntryBytes(path), writable: false);
+                result = audio ? target.AddAudio(media, type, extension, bounds.Left, bounds.Top, bounds.Width, bounds.Height)
+                    : target.AddVideo(media, type, extension, bounds.Left, bounds.Top, bounds.Width, bounds.Height);
             }
-            string extension = Path.GetExtension(path) is { Length: > 1 } own ? own : OdpMediaTypes.FirstOrDefault(entry => entry.ContentType == type).Extension ?? (audio ? ".mp3" : ".mp4");
-            using var media = new MemoryStream(source.GetPackageEntryBytes(path), writable: false);
-            PowerPointMedia result = audio ? target.AddAudio(media, type, extension, bounds.Left, bounds.Top, bounds.Width, bounds.Height)
-                : target.AddVideo(media, type, extension, bounds.Left, bounds.Top, bounds.Width, bounds.Height);
-            return Finish(result);
         } catch (Exception exception) when (exception is InvalidOperationException or NotSupportedException or ArgumentException or InvalidDataException or OfficeLimitExceededException) { return null; }
 
-        PowerPointMedia Finish(PowerPointMedia result) {
-            string? picture = (string?)frame.Element(OdfNamespaces.Draw + "image")?.Attribute(OdfNamespaces.XLink + "href");
-            if (picture != null && source.Package.ContainsEntry(picture) && source.GetPackageEntryBytes(picture) is var image && OfficeImageReader.TryIdentifyByContent(image, picture, out _)) result.ReplacePosterImage(image);
-            bool loop = IsOn("loop"), mute = IsOn("mute");
-            return loop || mute ? result.SetPlaybackOptions(new PowerPointMediaPlaybackOptions { Loop = loop, Mute = mute }) : result;
+        // The sound or video stays when PowerPoint cannot show its picture.
+        if ((string?)frame.Element(OdfNamespaces.Draw + "image")?.Attribute(OdfNamespaces.XLink + "href") is { } picture && source.Package.ContainsEntry(picture)) {
+            try {
+                byte[] image = source.GetPackageEntryBytes(picture);
+                if (OfficeImageReader.TryIdentifyByContent(image, picture, out _)) result.ReplacePosterImage(image);
+                else lostPicture = true;
+            } catch (Exception exception) when (exception is InvalidOperationException or NotSupportedException or ArgumentException or InvalidDataException or OfficeLimitExceededException) { lostPicture = true; }
         }
+        bool loop = IsOn("loop"), mute = IsOn("mute");
+        return loop || mute ? result.SetPlaybackOptions(new PowerPointMediaPlaybackOptions { Loop = loop, Mute = mute }) : result;
 
         bool IsOn(string name) => plugin.Elements(OdfNamespaces.Draw + "param").Any(item =>
             string.Equals((string?)item.Attribute(OdfNamespaces.Draw + "name"), name, StringComparison.OrdinalIgnoreCase) &&

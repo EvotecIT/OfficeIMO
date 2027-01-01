@@ -145,7 +145,7 @@ public static partial class PowerPointOdpConverterExtensions {
     private sealed class OdpMasterText {
         private readonly Dictionary<string, List<OdpShape>> _masters = new(StringComparer.Ordinal);
         private readonly Dictionary<string, string> _declarations = new(StringComparer.Ordinal);
-        private readonly Dictionary<string, string> _currentDates = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, (string Type, string? Language)> _currentDates = new(StringComparer.Ordinal);
         private readonly HashSet<string> _used = new(StringComparer.Ordinal);
         private readonly OdpDocument _source;
 
@@ -160,8 +160,10 @@ public static partial class PowerPointOdpConverterExtensions {
                     continue;
                 }
                 _declarations.Add(name, declaration.Value.Trim());
-                if ((string?)declaration.Attribute(OdfNamespaces.Presentation + "source") == "current-date")
-                    _currentDates.Add(name, ReadOdpDateFieldType(source, (string?)declaration.Attribute(OdfNamespaces.Style + "data-style-name"), declaration));
+                if ((string?)declaration.Attribute(OdfNamespaces.Presentation + "source") == "current-date") {
+                    string? style = (string?)declaration.Attribute(OdfNamespaces.Style + "data-style-name");
+                    _currentDates.Add(name, (ReadOdpDateFieldType(source, style, declaration), ReadOdpDateLanguage(source, style, declaration)));
+                }
             }
         }
 
@@ -170,7 +172,7 @@ public static partial class PowerPointOdpConverterExtensions {
         /// <summary>Dates that show the current day, which are fields in PowerPoint too.</summary>
         internal int CurrentDates { get; private set; }
         /// <summary>The PowerPoint field for the date of the slide that was read last, or null when the date is fixed.</summary>
-        internal string? DateField { get; private set; }
+        internal (string Type, string? Language)? DateField { get; private set; }
         private int NotShown { get; set; }
         internal int Omitted => NotShown + DuplicateDeclarations + _declarations.Keys.Count(name => !_used.Contains(name));
 
@@ -181,7 +183,8 @@ public static partial class PowerPointOdpConverterExtensions {
             string? footer = Declared("footer"), date = Declared("date-time"), header = Declared("header");
             bool usesFooter = false, usesDate = false;
             var ownShapes = new List<OdpShape>();
-            DateField = _currentDates.TryGetValue("date-time-decl:" + (string?)slide.Element.Attribute(OdfNamespaces.Presentation + "use-date-time-name"), out string? current) ? current : null;
+            var areas = new Dictionary<XElement, (double Left, double Top, double Right, double Bottom)?>();
+            DateField = _currentDates.TryGetValue("date-time-decl:" + (string?)slide.Element.Attribute(OdfNamespaces.Presentation + "use-date-time-name"), out (string Type, string? Language) current) ? current : null;
             if (OdfBoolean.ReadCompatible(Setting("background-objects-visible"), true) && slide.MasterPageName is { Length: > 0 } masterName && _source.Package.ContainsEntry("styles.xml")) {
                 if (!_masters.TryGetValue(masterName, out List<OdpShape>? shapes)) {
                     XElement? master = _source.Package.GetXml("styles.xml").Descendants(OdfNamespaces.Style + "master-page")
@@ -229,17 +232,19 @@ public static partial class PowerPointOdpConverterExtensions {
 
             // What links or plays stays on the slide, because its targets belong to slides.
             // A layout is behind the slide, so neither does what covers such a shape.
-            bool IsShared(OdpShape shape) => !ownShapes.Any(below => MayOverlap(below, shape)) && !shape.Element.AncestorsAndSelf().Concat(shape.Element.Descendants()).Any(static element =>
-                element.Name.LocalName is "a" or "plugin" or "event-listener" or "date-time");
+            bool IsShared(OdpShape shape) => !shape.Element.AncestorsAndSelf().Concat(shape.Element.Descendants()).Any(static element =>
+                element.Name.LocalName is "a" or "plugin" or "event-listener" or "date-time") && !ownShapes.Any(below => MayOverlap(below, shape));
 
-            static bool MayOverlap(OdpShape below, OdpShape above) {
-                if (OdgPage.ReadDrawnShape(below.Document, below.Element) is not { } first || OdgPage.ReadDrawnShape(above.Document, above.Element) is not { } second) return true;
-                (double left, double top, double right, double bottom) = Area(first);
-                (double otherLeft, double otherTop, double otherRight, double otherBottom) = Area(second);
-                return left < otherRight && otherLeft < right && top < otherBottom && otherTop < bottom;
+            bool MayOverlap(OdpShape below, OdpShape above) => Area(below) is not { } first || Area(above) is not { } second ||
+                first.Left < second.Right && second.Left < first.Right && first.Top < second.Bottom && second.Top < first.Bottom;
+
+            // Null for a shape whose place cannot be read.
+            (double Left, double Top, double Right, double Bottom)? Area(OdpShape own) {
+                if (areas.TryGetValue(own.Element, out (double Left, double Top, double Right, double Bottom)? known)) return known;
+                return areas[own.Element] = OdgPage.ReadDrawnShape(own.Document, own.Element) is { } shape ? ReadArea(shape) : null;
             }
 
-            static (double Left, double Top, double Right, double Bottom) Area(OdfDrawnShape shape) {
+            static (double Left, double Top, double Right, double Bottom) ReadArea(OdfDrawnShape shape) {
                 OfficePoint[] corners = new[] { new OfficePoint(shape.Left, shape.Top), new OfficePoint(shape.Left + shape.Width, shape.Top), new OfficePoint(shape.Left, shape.Top + shape.Height), new OfficePoint(shape.Left + shape.Width, shape.Top + shape.Height) }
                     .Select(shape.Transform.TransformPoint).ToArray();
                 return (corners.Min(static point => point.X), corners.Min(static point => point.Y), corners.Max(static point => point.X), corners.Max(static point => point.Y));

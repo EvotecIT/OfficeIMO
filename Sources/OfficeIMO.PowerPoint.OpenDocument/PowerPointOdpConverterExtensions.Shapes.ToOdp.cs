@@ -157,9 +157,11 @@ public static partial class PowerPointOdpConverterExtensions {
                 if (source.VerticalFlip == true) angle = -angle;
             }
             angle = (angle % 360D + 360D) % 360D;
-            bool mirrored = opaque.Length == 3 && opaque[0].Offset == 0D && Math.Abs(opaque[1].Offset - 0.5D) < 0.001D && opaque[2].Offset == 1D && opaque[0].Color == opaque[2].Color;
+            // The resolved stops include those between the three that the shape has.
+            OfficeGradientStop? middle = opaque.FirstOrDefault(static stop => Math.Abs(stop.Offset - 0.5D) < 0.001D);
+            bool mirrored = fill.Child(Drawing, "gsLst").Children(Drawing, "gs").Count == 3 && middle != null && opaque[0].Color == opaque[opaque.Length - 1].Color;
             target.Fill = OfficeShapeFill.LinearGradient(angle, mirrored
-                ? new[] { opaque[0], new OfficeGradientStop(0.5D, opaque[1].Color), opaque[2] } : Ends(opaque));
+                ? new[] { opaque[0], new OfficeGradientStop(0.5D, middle!.Color), opaque[opaque.Length - 1] } : Ends(opaque));
         }
         if (even && stops[0].Color.A < 255) target.FillOpacity = stops[0].Color.A / 255D;
         return true;
@@ -177,7 +179,9 @@ public static partial class PowerPointOdpConverterExtensions {
         target.StrokeLineCap = outlines.Select(static outline => outline.Attribute("cap")).FirstOrDefault(static cap => cap != null) switch {
             "rnd" => OfficeStrokeLineCap.Round, "sq" => OfficeStrokeLineCap.Square, _ => null
         };
-        target.StrokeLineJoin = First("bevel").Exists ? OfficeStrokeLineJoin.Bevel : First("miter").Exists ? OfficeStrokeLineJoin.Miter : First("round").Exists ? OfficeStrokeLineJoin.Round : null;
+        target.StrokeLineJoin = outlines.SelectMany(static outline => outline.Children().ToList()).Select(static part => part.LocalName).FirstOrDefault(static name => name is "round" or "bevel" or "miter") switch {
+            "round" => OfficeStrokeLineJoin.Round, "bevel" => OfficeStrokeLineJoin.Bevel, "miter" => OfficeStrokeLineJoin.Miter, _ => null
+        };
         if (!PowerPointSlideImageRenderer.IsLineShape(source) && source.GeometryPropertiesForExport().Child(Drawing, "custGeom").IsNone) return;
         target.StrokeStartMarker = Marker("headEnd");
         target.StrokeEndMarker = Marker("tailEnd");
