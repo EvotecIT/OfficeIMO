@@ -316,7 +316,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         using Stream output = copy.Open();
                         input.CopyTo(output);
                     }
-                    if (links == null && relationships.Root.HasElements) Write(archive.CreateEntry(OfficeCopyFrameRelationships, CompressionLevel.Optimal), relationships);
+                    if (links == null && relationships.Root.HasElements) {
+                        ZipArchiveEntry added = archive.CreateEntry(OfficeCopyFrameRelationships, CompressionLevel.Optimal);
+                        added.LastWriteTime = LegacyPptWriter.DeterministicZipTimestamp;
+                        Write(added, relationships);
+                    }
                 }
                 changed = target.ToArray();
                 return true;
