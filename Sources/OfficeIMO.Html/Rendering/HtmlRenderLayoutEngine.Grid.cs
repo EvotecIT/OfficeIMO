@@ -159,6 +159,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ApplyFinalGridItemSize(item, style, cellWidth, cellHeight, stretches: !isNaturalSubgrid);
             item.Block = LayoutGridItem(item, Math.Max(1D, cellWidth), style, depth + 1, columns, columnLineNames, rows, rowLineNames);
             item.OffsetX = ResolveGridHorizontalOffset(item, style, cellWidth);
+            // The first column of a right-to-left grid is at the right edge.
+            if (IsRightToLeft(style)) item.OffsetX += contentWidth - 2D * columns.Positions[item.Column] - cellWidth;
         }
         ResolveGridVerticalOffsets(items, style, rows);
 
@@ -594,7 +596,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (style.MarginLeftAuto && style.MarginRightAuto) return remaining / 2D;
             return style.MarginLeftAuto ? remaining : 0D;
         }
-        return ResolveGridAlignmentOffset(ResolveGridAlignment(style.JustifySelf, containerStyle.JustifyItems), remaining, item.Item.Source, "justify-self");
+        double offset = ResolveGridAlignmentOffset(ResolveGridAlignment(style.JustifySelf, containerStyle.JustifyItems), remaining, item.Item.Source, "justify-self");
+        return IsRightToLeft(containerStyle) ? cellWidth - outerWidth - offset : offset;
     }
 
     private double ResolveGridVerticalOffset(GridItem item, HtmlRenderBoxStyle containerStyle, double cellHeight) {

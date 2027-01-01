@@ -432,15 +432,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
             parentStyle = ResolveFixedPositionedParentStyle(request);
             style = _styleResolver.Resolve(request.Element, containingWidth, parentStyle);
         }
-        double? percentageWidth = _styleResolver.ResolvePositionedPercentageWidth(request.Element, containingWidth, style.Font.Size);
-        if (percentageWidth.HasValue) style.ExplicitWidth = percentageWidth.Value;
-        double? percentageHeight = _styleResolver.ResolvePositionedPercentageHeight(request.Element, containingHeight, style.Font.Size);
-        if (percentageHeight.HasValue) style.ExplicitHeight = percentageHeight.Value;
         string source = HtmlRenderStyleResolver.DescribeSource(request.Element);
         double? left = ResolveOutOfFlowInset(style.Left, containingWidth, style, source, "left");
         double? right = ResolveOutOfFlowInset(style.Right, containingWidth, style, source, "right");
         double? top = ResolveOutOfFlowInset(style.Top, containingHeight, style, source, "top");
         double? bottom = ResolveOutOfFlowInset(style.Bottom, containingHeight, style, source, "bottom");
+        double? percentageWidth = _styleResolver.ResolvePositionedPercentageWidth(request.Element, containingWidth, style, (left ?? 0D) + (right ?? 0D));
+        if (percentageWidth.HasValue) style.ExplicitWidth = percentageWidth.Value;
+        double? percentageHeight = _styleResolver.ResolvePositionedPercentageHeight(request.Element, containingHeight, style, (top ?? 0D) + (bottom ?? 0D));
+        if (percentageHeight.HasValue) style.ExplicitHeight = percentageHeight.Value;
         style = ResolveIntrinsicWidths(request.Element, _styleResolver.ResolveIntrinsicWidthPercentages(request.Element, style, containingWidth),
             containingWidth - (left ?? 0D) - (right ?? 0D), request.Depth);
         double outerWidth = ResolvePositionedOuterWidth(request.Element, style, containingWidth, left, right, request.Depth);

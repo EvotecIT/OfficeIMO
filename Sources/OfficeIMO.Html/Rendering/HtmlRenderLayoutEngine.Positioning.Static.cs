@@ -36,12 +36,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // its children, while its static position is the initial containing block origin.
         if (IsAbsoluteDocumentRoot(request.Element)) return PositionedPoint.Zero;
         if (_inlineStaticPositions.TryGetValue(request.Element, out InlineStaticPosition? inlinePosition)) {
+            double inlineEdgeOffset = HtmlRenderStyleResolver.IsBlockElement(request.Element, request.Style)
+                ? StaticEdgeOffset(inlinePosition.FormattingContainer, block) : 0D;
             if (_inlineContainingRects.TryGetValue(request.ContainingBlock, out InlineContainingRect? inlineRect)
                 && ReferenceEquals(inlineRect.FormattingContainer, inlinePosition.FormattingContainer)) {
-                return new PositionedPoint(inlinePosition.X - inlineRect.X, inlinePosition.Y - inlineRect.Y);
+                return new PositionedPoint(inlinePosition.X - inlineRect.X - inlineEdgeOffset, inlinePosition.Y - inlineRect.Y);
             }
             if (TryResolveContentOrigin(inlinePosition.FormattingContainer, request.ContainingBlock, out PositionedPoint inlineContainerOrigin, request.IsViewportFixed)) {
-                double inlineX = inlineContainerOrigin.X + inlinePosition.X;
+                double inlineX = inlineContainerOrigin.X + inlinePosition.X - inlineEdgeOffset;
                 double inlineY = inlineContainerOrigin.Y + inlinePosition.Y;
                 if (request.IsViewportFixed && _options.Mode != HtmlRenderMode.Paged) {
                     inlineX += ActiveMargins.Left;
@@ -52,7 +54,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         if (request.StaticAnchor != null
             && TryResolveContentOrigin(request.StaticAnchor.Parent, request.ContainingBlock, out PositionedPoint parentContentOrigin, request.IsViewportFixed)) {
-            double x = parentContentOrigin.X + request.StaticAnchor.X;
+            double x = parentContentOrigin.X + request.StaticAnchor.X - StaticEdgeOffset(request.StaticAnchor.Parent, block);
             double y = parentContentOrigin.Y + request.StaticAnchor.Y;
             if (request.IsViewportFixed && _options.Mode != HtmlRenderMode.Paged) {
                 x += ActiveMargins.Left;
@@ -69,7 +71,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (ReferenceEquals(request.DirectParent, request.ContainingBlock)
             && _layoutStyles.TryGetValue(request.DirectParent, out containerStyle)
             && (containerStyle.Display == "grid" || containerStyle.Display == "inline-grid")) {
-            return ResolveGridStaticPoint(request.Style, block, containingWidth, containingHeight, containerStyle, _positionedContainingRects.ContainsKey(request.Element));
+            return ResolveGridStaticPoint(request.Style, block, containingWidth, containingHeight, containerStyle, _positionedContainingRects.ContainsKey(request.Element),
+                IsRightToLeft(containerStyle));
         }
 
         if (_reportedPositionStaticAnchorFallbacks.Add(request.Element)) {
@@ -83,6 +86,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         return PositionedPoint.Zero;
     }
+
+    private static bool StartsLinesAtRight(HtmlRenderBoxStyle style) => IsRightToLeft(style) && style.WritingMode == "horizontal-tb";
+
+    /// <summary>In a right-to-left block the static position is that of the right edge of the box.</summary>
+    private double StaticEdgeOffset(IElement parent, HtmlRenderFlowBlock block) =>
+        _layoutStyles.TryGetValue(parent, out HtmlRenderBoxStyle? style) && StartsLinesAtRight(style) ? block.Width : 0D;
 
     /// <summary>
     /// Places an absolutely positioned box as the only item of its flex container.

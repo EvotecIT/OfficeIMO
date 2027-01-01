@@ -115,8 +115,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         string source = DescribePseudoSource(element, kind);
         ReportUnsupportedGeneratedLayout(style, content, source);
+        if (style.HasIntrinsicWidths) {
+            var measured = new List<HtmlInlineRun>();
+            AddGeneratedInlineFragments(content, element, style, null, source, containingWidth, 0D, 0D, measured, insideGeneratedBox: true);
+            style = ResolveGeneratedIntrinsicWidths(ApplyScopedFontFallbacks(measured), style, containingWidth);
+        }
         double availableWidth = Math.Max(1D, containingWidth - style.MarginLeft - style.MarginRight);
         double boxWidth = ResolveBoxWidth(availableWidth, style);
+        if (style.MarginLeftAuto || style.MarginRightAuto || style.StartsAtRight) {
+            style = style.Clone();
+            ApplyHorizontalAutoMarginFreeSpace(style, containingWidth - style.MarginLeft - style.MarginRight - boxWidth);
+        }
         double contentWidth = Math.Max(1D, boxWidth - style.HorizontalInsets);
         string? link = string.Equals(element.TagName, "a", StringComparison.OrdinalIgnoreCase)
             ? ResolveSafeLink(element.GetAttribute("href"), element)
@@ -222,7 +231,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double? right = ResolveOutOfFlowInset(style.Right, containingWidth, style, source, "right");
         double? top = ResolveOutOfFlowInset(style.Top, containingHeight, style, source, "top");
         double? bottom = ResolveOutOfFlowInset(style.Bottom, containingHeight, style, source, "bottom");
-        double? percentageHeight = _styleResolver.ResolvePositionedPercentageHeight(element, containingHeight, style.Font.Size, kind);
+        double? percentageHeight = _styleResolver.ResolvePositionedPercentageHeight(element, containingHeight, style, (top ?? 0D) + (bottom ?? 0D), kind);
         if (percentageHeight.HasValue) style.ExplicitHeight = percentageHeight.Value;
         // Opposite insets stretch an automatic size; one inset leaves it to shrink to its content.
         if (!style.ExplicitWidth.HasValue && left.HasValue && right.HasValue)
@@ -420,13 +429,23 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private double MeasureGeneratedShrinkToFitWidth(IEnumerable<HtmlInlineRun> runs, HtmlRenderBoxStyle style, double availableWidth) {
+        (double minimum, double maximum) = MeasureGeneratedContentWidths(runs, style);
+        return Math.Min(maximum, Math.Max(minimum, availableWidth));
+    }
+
+    private HtmlRenderBoxStyle ResolveGeneratedIntrinsicWidths(IEnumerable<HtmlInlineRun> runs, HtmlRenderBoxStyle style, double containingWidth) {
+        (double minimum, double maximum) = MeasureGeneratedContentWidths(runs, style);
+        return ApplyIntrinsicWidthValues(style, minimum, maximum, containingWidth);
+    }
+
+    private (double Minimum, double Maximum) MeasureGeneratedContentWidths(IEnumerable<HtmlInlineRun> runs, HtmlRenderBoxStyle style) {
         var intrinsic = new List<IntrinsicTextRun> { IntrinsicTextRun.ParagraphStart(style) };
         foreach (HtmlInlineRun run in runs) {
             if (run.AtomicBlock != null) intrinsic.Add(IntrinsicTextRun.Replaced(run.AtomicBlock.Width, run.Style));
             else if (run.Text.Length > 0) intrinsic.Add(new IntrinsicTextRun(run.Text, run.Style));
         }
         IReadOnlyList<IntrinsicTextRun> normalized = NormalizeIntrinsicTextRuns(intrinsic);
-        return Math.Min(MeasureMaxContentRuns(normalized), Math.Max(MeasureMinContentRuns(normalized), availableWidth));
+        return (MeasureMinContentRuns(normalized), MeasureMaxContentRuns(normalized));
     }
 
     // start and end follow the writing direction, while flex-start, flex-end and the default follow the flex axis.

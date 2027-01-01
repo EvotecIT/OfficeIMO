@@ -9,6 +9,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (style.FlexBasis != "auto") {
             if (TryResolveLength(style.FlexBasis, availableWidth, style, out double parsed)) {
                 boxBasis = Math.Max(0D, parsed) + (style.BorderBox ? 0D : style.HorizontalInsets);
+            } else if (IsContentFlexBasis(style.FlexBasis)) {
+                // The keywords size the item as the width would, whatever width it has.
+                item.Style = ResolveFlexBasisStyle(style, availableWidth);
+                try {
+                    boxBasis = ResolveFlexAutoBoxBasis(item, availableWidth, intrinsicDepth);
+                } finally {
+                    item.Style = style;
+                }
             } else {
                 ReportUnsupportedFlexValue(item, "flex-basis=" + style.FlexBasis);
                 boxBasis = ResolveFlexAutoBoxBasis(item, availableWidth, intrinsicDepth, resolvedRuns);
@@ -18,6 +26,25 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         return Math.Max(0D, boxBasis + style.MarginLeft + style.MarginRight);
+    }
+
+    private static bool IsContentFlexBasis(string basis) =>
+        basis is "content" or "min-content" or "max-content" or "fit-content" or "stretch" or "-webkit-fill-available";
+
+    private static HtmlRenderBoxStyle ResolveFlexBasisStyle(HtmlRenderBoxStyle style, double availableWidth) {
+        HtmlRenderBoxStyle basis = style.Clone();
+        basis.FlexBasis = "auto";
+        basis.ExplicitWidth = null;
+        basis.ExplicitWidthUsesPercentage = false;
+        basis.IntrinsicWidth = style.FlexBasis switch {
+            "min-content" => new(HtmlRenderIntrinsicWidthKind.MinContent),
+            "max-content" => new(HtmlRenderIntrinsicWidthKind.MaxContent),
+            "fit-content" => new(HtmlRenderIntrinsicWidthKind.FitContent),
+            _ => null
+        };
+        if (style.FlexBasis is "stretch" or "-webkit-fill-available")
+            SetPositionedExplicitWidth(basis, availableWidth);
+        return basis;
     }
 
     private double ResolveFlexAutoBoxBasis(FlexItem item, double availableWidth, int intrinsicDepth, IReadOnlyList<IntrinsicTextRun>? resolvedRuns = null) =>

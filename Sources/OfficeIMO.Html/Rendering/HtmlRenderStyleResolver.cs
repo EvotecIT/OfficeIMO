@@ -136,20 +136,20 @@ internal sealed partial class HtmlRenderStyleResolver {
         internal bool UprightVerticalText { get; }
     }
 
-    internal double? ResolvePositionedPercentageHeight(IElement element, double containingHeight, double fontSize, HtmlPseudoElementKind? kind = null) {
+    internal double? ResolvePositionedPercentageHeight(IElement element, double containingHeight, HtmlRenderBoxStyle style, double insets, HtmlPseudoElementKind? kind = null) {
         if (!(kind.HasValue ? _computedStyles.TryGetPseudoStyle(element, kind.Value, out HtmlComputedStyle? computed)
             : _computedStyles.Elements.TryGetValue(element, out computed)) || computed == null) return null;
-        string height = computed.GetValue("height");
+        string height = ResolveStretchSize(computed.GetValue("height"), style, vertical: true, insets);
         return height.IndexOf('%') >= 0
-            ? ReadVerticalLength(height, null, containingHeight, fontSize)
+            ? ReadVerticalLength(height, null, containingHeight, style.Font.Size)
             : null;
     }
 
-    internal double? ResolvePositionedPercentageWidth(IElement element, double containingWidth, double fontSize) {
+    internal double? ResolvePositionedPercentageWidth(IElement element, double containingWidth, HtmlRenderBoxStyle style, double insets) {
         if (!_computedStyles.Elements.TryGetValue(element, out HtmlComputedStyle? computed)) return null;
-        string width = computed.GetValue("width");
+        string width = ResolveStretchSize(computed.GetValue("width"), style, vertical: false, insets);
         return width.IndexOf('%') >= 0
-            ? ReadLength(width, null, containingWidth, fontSize)
+            ? ReadLength(width, null, containingWidth, style.Font.Size)
             : null;
     }
 
@@ -530,6 +530,9 @@ internal sealed partial class HtmlRenderStyleResolver {
                 if (parent.LegacyBlockAlign is "center" or "left") style.MarginRightAuto = true;
             }
         }
+        style.StartsAtRight = parent is { Direction: "rtl", WritingMode: "horizontal-tb" } && !display.StartsWith("inline", StringComparison.Ordinal)
+            && IsBlockFlowContainer(parent.Display)
+            && style.Position is not ("absolute" or "fixed") && style.FloatSide is "" or "none";
         style.TransformAppliesToBox = IsTransformableBox(element, style, parent, pseudoElement);
         // Positioned layout temporarily uses a static clone; retain applicability here.
         style.Clip = style.Position is "absolute" or "fixed"
@@ -1414,27 +1417,30 @@ internal sealed partial class HtmlRenderStyleResolver {
         HtmlRenderBoxStyle? parent,
         HtmlRenderBoxStyle style,
         bool includeAttributes) {
-        string cssWidth = ResolveTableInternalDimension(computed.GetValue("width"), style);
+        string cssWidth = ResolveTableInternalDimension(ResolveStretchSize(computed.GetValue("width"), style, vertical: false), style);
         IElement dimensionSource = includeAttributes ? ResolveDimensionAttributeSource(element) : element;
         string? attributeWidth = includeAttributes ? dimensionSource.GetAttribute("width") : null;
+        // A table or a cell with the attribute width="0" has an automatic width.
+        if (attributeWidth != null && (dimensionSource.LocalName is "table" or "td" or "th")
+            && HtmlLegacyAttributes.TryPixels(attributeWidth, out double pixels) && pixels <= 0D) attributeWidth = null;
         style.ExplicitWidth = ReadLength(cssWidth, attributeWidth, reference, fontSize);
         style.ExplicitWidthUsesPercentage = (cssWidth?.IndexOf('%') ?? -1) >= 0
             || (attributeWidth?.IndexOf('%') ?? -1) >= 0;
         double? parentContentHeight = ResolveDefiniteContentHeight(parent);
-        string cssHeight = ResolveTableInternalDimension(computed.GetValue("height"), style);
+        string cssHeight = ResolveTableInternalDimension(ResolveStretchSize(computed.GetValue("height"), style, vertical: true), style);
         string? attributeHeight = includeAttributes ? dimensionSource.GetAttribute("height") : null;
         style.ExplicitHeight = ReadVerticalLength(cssHeight, attributeHeight, parentContentHeight, fontSize);
         CaptureTablePercentageHeight(cssHeight, attributeHeight, style);
-        string cssMinWidth = computed.GetValue("min-width");
+        string cssMinWidth = ResolveStretchSize(computed.GetValue("min-width"), style, vertical: false);
         style.MinWidth = ReadLength(cssMinWidth, null, reference, fontSize);
         style.MinWidthWithIndefiniteReference = cssMinWidth.IndexOf('%') >= 0
             ? ReadLength(cssMinWidth, null, 0D, fontSize)
             : null;
-        string cssMaxWidth = computed.GetValue("max-width");
+        string cssMaxWidth = ResolveStretchSize(computed.GetValue("max-width"), style, vertical: false);
         style.MaxWidth = ReadLength(cssMaxWidth, null, reference, fontSize);
         style.MaxWidthUsesPercentage = cssMaxWidth.IndexOf('%') >= 0;
-        style.MinHeight = ReadVerticalLength(computed.GetValue("min-height"), null, parentContentHeight, fontSize);
-        style.MaxHeight = ReadVerticalLength(computed.GetValue("max-height"), null, parentContentHeight, fontSize);
+        style.MinHeight = ReadVerticalLength(ResolveStretchSize(computed.GetValue("min-height"), style, vertical: true), null, parentContentHeight, fontSize);
+        style.MaxHeight = ReadVerticalLength(ResolveStretchSize(computed.GetValue("max-height"), style, vertical: true), null, parentContentHeight, fontSize);
     }
 
     private void ApplyPaint(IElement element, HtmlComputedStyle computed, HtmlRenderBoxStyle style, bool pseudoElement) {

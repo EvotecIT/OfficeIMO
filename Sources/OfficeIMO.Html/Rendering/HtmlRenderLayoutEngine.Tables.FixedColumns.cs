@@ -116,11 +116,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return result;
     }
 
-    /// <summary>Centers the final used border box after column constraints, including continuation reflow.</summary>
+    /// <summary>Places the final used border box after column constraints, including continuation reflow.</summary>
     private void ResolveUsedTableHorizontalAutoMargins(IElement table, HtmlRenderBoxStyle style, double containingWidth,
         double tableWidth, bool anonymous) {
-        if (!style.MarginLeftAuto && !style.MarginRightAuto) return;
-        double freeSpace = Math.Max(0D, containingWidth - style.MarginLeft - style.MarginRight - tableWidth);
+        if (!style.MarginLeftAuto && !style.MarginRightAuto && !style.StartsAtRight) return;
+        double freeSpace = containingWidth - style.MarginLeft - style.MarginRight - tableWidth;
         ApplyHorizontalAutoMarginFreeSpace(style, freeSpace);
         if (!anonymous) _layoutStyles[table] = style.Clone();
     }

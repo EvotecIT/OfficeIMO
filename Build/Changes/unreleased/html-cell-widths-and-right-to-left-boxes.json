@@ -1,0 +1,9 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Html",
+    "OfficeIMO.Html.Pdf"
+  ],
+  "description": "In HTML output, text wraps to the `width` of its table cell and the space left goes to the columns without a width, and in right-to-left text narrow blocks and tables sit at the right edge and grid columns run from right to left, as in browsers. `stretch` and `-webkit-fill-available` work for widths, heights and limits, generated boxes accept `min-content`, `max-content` and `fit-content` widths, and `margin: auto` centers block buttons and form fields.",
+  "pr": 5318
+}
