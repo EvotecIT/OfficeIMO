@@ -21,6 +21,9 @@ public partial class Word {
         "<w:tr>" + (properties.Length > 0 ? "<w:trPr>" + properties + "</w:trPr>" : "") +
         string.Concat(widths.Select((width, cell) => WidthCell("w:w=\"" + width + "\" w:type=\"" + type + "\"", texts[cell].ToString()))) + "</w:tr>";
 
+    private static string HideWidthRow(string row) => row.Replace("<w:tr>", "<w:tr><w:trPr><w:hidden/></w:trPr>")
+        .Replace("<w:p><w:r>", "<w:p><w:pPr><w:rPr><w:vanish/></w:rPr></w:pPr><w:r><w:rPr><w:vanish/></w:rPr>");
+
     private static IReadOnlyList<PdfLetter> WidthLetters(string body) {
         using WordDocument document = LoadReviewMarkupDocument(body);
         using PdfDocument export = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false });
@@ -96,7 +99,7 @@ public partial class Word {
     [InlineData(FixedColumns, false, "pct", 280D)]
     [InlineData("", false, "pct", 280D)]
     public void SaveAsPdf_HiddenRowsSizeTheColumns(string layout, bool ownTable, string type, double step) {
-        string hidden = WidthRow("<w:hidden/>", new[] { 3500, 1500 }, "XY", type).Replace("<w:p><w:r>", "<w:p><w:pPr><w:rPr><w:vanish/></w:rPr></w:pPr><w:r><w:rPr><w:vanish/></w:rPr>")
+        string hidden = HideWidthRow(WidthRow("", new[] { 3500, 1500 }, "XY", type))
             .Replace(">X<", ">X" + new string('m', 40) + "<"), shown = WidthRow("", new[] { 2000, 3000 }, "AB", type);
         string width = type == "pct" ? "w:w=\"8000\" w:type=\"dxa\"" : "w:w=\"0\" w:type=\"auto\"";
         string body = ownTable
@@ -147,7 +150,7 @@ public partial class Word {
             WidthRow("", new[] { 1000, 3000, 4000 }, "ABC")), "ABC"));
     }
 
-    // Columns that every row leaves out do not exist. Ones that a cell of another row uses take the width left out like that of a cell.
+    // Columns that every row leaves out take nothing of the table's width. Ones that a cell of another row uses take the width left out like that of a cell.
     [Fact]
     public void SaveAsPdf_ColumnsThatAllRowsLeaveOutTakeNoRoom() {
         int[] widths = { 1000, 3000, 4000 };
@@ -156,9 +159,57 @@ public partial class Word {
 
         AssertWidthSteps(new[] { 50D, 150D }, WidthSteps(Table(WidthRow(after, widths, "ABC")), "ABC"));
         AssertWidthSteps(new[] { 50D, 150D }, WidthSteps(Table(WidthRow(before, widths, "ABC")), "ABC"));
-        Assert.Equal(WidthLetters(Table(WidthRow("", widths, "ABC")))[0].StartBaseLine.X, WidthLetters(Table(WidthRow(before, widths, "ABC")))[0].StartBaseLine.X, 1);
         AssertWidthSteps(new[] { 64D, 43.3D, 125.8D }, WidthSteps(Table(
             WidthRow("", new[] { 500, 1000, 3000, 4000 }, "ABCD") + WidthRow(before, widths, "xyz")), "ABCD"));
+    }
+
+    // The columns at the start that no row uses move the table in by their stored width, or a quarter of an inch where they have none.
+    // An indent of the table or another alignment takes the place of that.
+    [Theory]
+    [InlineData("", 800, 40D)]
+    [InlineData("", 0, 18D)]
+    [InlineData("<w:tblInd w:w=\"0\" w:type=\"dxa\"/>", 800, 0D)]
+    [InlineData("<w:jc w:val=\"center\"/>", 800, 0D)]
+    public void SaveAsPdf_ColumnsLeftOutAtTheStartMoveTheTableIn(string placement, int stored, double offset) {
+        double Start(string row) => WidthLetters(WidthTable("w:w=\"0\" w:type=\"auto\"", placement + FixedColumns, new[] { stored, 800, 800 }, row))
+            .Single(letter => letter.Value == "A").StartBaseLine.X;
+        int[] widths = { 2000, 2000 };
+        Assert.Equal(offset, Start(WidthRow("<w:gridBefore w:val=\"1\"/><w:wBefore w:w=\"2000\" w:type=\"dxa\"/>", widths, "AB")) - Start(WidthRow("", widths, "AB")), 0.5D);
+    }
+
+    // Fixed tables in a row count the room that their rows leave out, and a width of zero, like a single table does.
+    [Fact]
+    public void SaveAsPdf_FixedTablesInARowShareTheRoomTheyLeaveOut() {
+        string Table(string rows, string width = "w:w=\"0\" w:type=\"auto\"") => WidthTable(width, FixedColumns, new[] { 1000, 1000, 1000 }, rows);
+        string Join(string first, string second) => first.Replace("</w:tbl><w:p/>", "</w:tbl>") + second;
+        string before = "<w:gridBefore w:val=\"1\"/><w:wBefore w:w=\"2000\" w:type=\"dxa\"/>", after = "<w:gridAfter w:val=\"1\"/><w:wAfter w:w=\"2000\" w:type=\"dxa\"/>";
+
+        string leading = Join(Table(WidthRow(before, new[] { 2000, 4000 }, "AB")), Table(WidthRow(before, new[] { 4000, 2000 }, "CD")));
+        AssertWidthSteps(new[] { 200D, -200D, 200D }, WidthSteps(leading, "ABCD"));
+        string used = Join(Table(WidthRow("", new[] { 1500, 2000, 4000 }, "ABE")), Table(WidthRow(before, new[] { 4000, 2000 }, "CD")));
+        AssertWidthSteps(new[] { 100D, 200D, -200D, 200D }, WidthSteps(used, "ABECD"));
+
+        string trailing = Join(Table(WidthRow(after, new[] { 1000, 1000 }, "AB"), "w:w=\"8000\" w:type=\"dxa\""), Table(WidthRow("", new[] { 1000, 1000, 1000 }, "CDE")));
+        AssertWidthSteps(new[] { 100D, 100D }, WidthSteps(trailing, "CDE"));
+
+        string zero = WidthRow("", new[] { 2000, 0, 2000 }, "ABC"), other = WidthRow("", new[] { 2000, 0, 2000 }, "DEF");
+        AssertWidthSteps(new[] { 100D, 11.8D }, WidthSteps(Table(zero), "ABC"));
+        AssertWidthSteps(new[] { 100D, 11.8D }, WidthSteps(Join(Table(zero), Table(other)), "ABC"));
+        // A cell without a width counts with its stored column.
+        AssertWidthSteps(new[] { 100D, 50D }, WidthSteps(Join(Table(zero), Table(other.Replace("w:w=\"0\" w:type=\"dxa\"", "w:w=\"0\" w:type=\"auto\""))), "ABC"));
+    }
+
+    // Percentages and absolute widths side by side: hidden rows count there too, and a merged cell gives what it asks for
+    // beyond its columns to the last of them.
+    [Theory]
+    [InlineData(2, 3500, 280D)]
+    [InlineData(3, 4000, 320D)]
+    public void SaveAsPdf_HiddenPercentagesCountBesideAbsoluteWidths(int columns, int share, double lastStart) {
+        string row = "<w:tr>" + WidthCell("w:w=\"" + share + "\" w:type=\"pct\"/>" +
+            "<w:gridSpan w:val=\"" + (columns - 1) + "\"", "X") + WidthCell("w:w=\"1000\" w:type=\"dxa\"", "Y") + "</w:tr>";
+        string shown = columns == 3 ? WidthRow("", new[] { 1250, 1250, 2500 }, "ABC", "pct") : WidthRow("", new[] { 1250, 3750 }, "AC", "pct");
+        foreach (string other in new[] { row, HideWidthRow(row) })
+            AssertWidthSteps(new[] { lastStart }, WidthSteps(WidthTable("w:w=\"8000\" w:type=\"dxa\"", FixedColumns, Enumerable.Repeat(2000, columns).ToArray(), shown + other), "AC"));
     }
 
     // The column edges of a fixed table settle from left to right, each at the widest cell that ends there. An edge that
@@ -193,6 +244,10 @@ public partial class Word {
     public void SaveAsPdf_FixedColumnsEndAtTheWidestPage() {
         AssertWidthSteps(new[] { 1000D, 572.2D }, WidthSteps(WidthTable("w:w=\"0\" w:type=\"auto\"", FixedColumns, new[] { 800, 800, 800 },
             WidthRow("", new[] { 20000, 15000, 2000 }, "ABC")), "ABC"));
+        // The margins and text of a cell whose column has no width count too, also in tables that share their columns.
+        string Table(string texts) => WidthTable("w:w=\"0\" w:type=\"auto\"", FixedColumns, new[] { 0, 10, 700 },
+            WidthRow("", new[] { 0, 31444, 236 }, texts).Replace("w:w=\"0\" w:type=\"dxa\"", "w:w=\"0\" w:type=\"auto\""));
+        AssertWidthSteps(new[] { 1572.2D }, WidthSteps(Table("ABC").Replace("</w:tbl><w:p/>", "</w:tbl>") + Table("DEF"), "AC"));
     }
 
     // Long words widen an automatic table up to the end of the text. A table whose own width already passes it grows without that limit.

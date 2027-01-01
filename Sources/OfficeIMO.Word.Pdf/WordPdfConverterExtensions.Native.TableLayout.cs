@@ -49,7 +49,7 @@ namespace OfficeIMO.Word.Pdf {
             if (style.AutoFitColumns || style.ImportedColumnWidthFractions == null) return;
             var absolute = new bool[layout.ColumnWidths.Length];
             var cached = new bool[layout.ColumnWidths.Length];
-            foreach (var cell in EnumerateNativeTableCells(layout)) {
+            foreach (var cell in EnumerateNativeSizingCells(layout)) {
                 bool hasAbsoluteWidth = WordTableWidthNative.AbsoluteCellPoints(cell.Cell).HasValue;
                 bool hasCachedWidth = !GetNativeTableCellPreferredWidthPercent(cell.Cell).HasValue;
                 for (int column = cell.Column; column < cell.Column + cell.ColumnSpan && column < cached.Length; column++) {
@@ -83,8 +83,8 @@ namespace OfficeIMO.Word.Pdf {
             if (!style.AutoFitColumns && style.ImportedColumnWidthFractions == null && !style.MaxWidth.HasValue &&
                 layout.ColumnWidths.Length > 0 && layout.ColumnWidths.All(width => width >= 0F)) {
                 double gapWidth = Math.Max(0, layout.ColumnWidths.Length - 1) * style.CellSpacing.ToPoints();
-                style.MaxWidth = global::OfficeIMO.OfficeLength.Points(Math.Max(layout.ColumnWidths.Sum(width => (double)width),
-                    style.ColumnMinWidths?.Select(static length => length?.ToPoints()).ToList()?.Sum(width => width ?? 0D) ?? 0D) + gapWidth);
+                style.MaxWidth = OfficeLength.Points(layout.ColumnWidths.Select((width, column) => Math.Max(width,
+                    style.ColumnMinWidths != null && column < style.ColumnMinWidths.Count ? style.ColumnMinWidths[column]?.ToPoints() ?? 0D : 0D)).Sum() + gapWidth);
                 style.PreserveWidth = true;
                 style.AllowWidthBeyondFrame = true;
             }
@@ -192,7 +192,7 @@ namespace OfficeIMO.Word.Pdf {
                 // the columns before it keeps a share too small to see.
                 const float scale = 1000F, smallestShare = .00001F;
                 var cells = new List<TableLayoutCache.FixedCellWidth>();
-                var sources = EnumerateNativeTableCells(layout).Concat(layout.HiddenCells).ToList();
+                var sources = EnumerateNativeSizingCells(layout).ToList();
                 foreach (var cell in sources)
                     if (GetNativeTableCellPreferredWidthPercent(cell.Cell) is { } share)
                         cells.Add(new TableLayoutCache.FixedCellWidth(cell.Column, cell.ColumnSpan, (float)share * scale, IsAuthored: true));
@@ -205,7 +205,7 @@ namespace OfficeIMO.Word.Pdf {
             var weights = new double[columnCount];
             var hasPercentWidth = new bool[columnCount];
             bool hasAnyPercentWidth = false;
-            foreach ((WordTableCell Cell, int Column, int ColumnSpan) cell in EnumerateNativeTableCells(layout).OrderBy(cell => cell.ColumnSpan)) {
+            foreach ((WordTableCell Cell, int Column, int ColumnSpan) cell in EnumerateNativeSizingCells(layout).OrderBy(cell => cell.ColumnSpan)) {
                 double? percent = GetNativeTableCellPreferredWidthPercent(cell.Cell);
                 if (!percent.HasValue) {
                     continue;
@@ -221,7 +221,11 @@ namespace OfficeIMO.Word.Pdf {
                         if (hasPercentWidth[column]) assigned += weights[column];
                         else missing++;
                     }
-                    if (missing == 0) continue;
+                    if (missing == 0) {
+                        // What it asks for beyond its columns goes to the last one.
+                        if (percent.Value > assigned) weights[Math.Min(weights.Length, cell.Column + cell.ColumnSpan) - 1] += percent.Value - assigned;
+                        continue;
+                    }
                     if (percent.Value > assigned) columnWeight = (percent.Value - assigned) / missing;
                 }
                 for (int columnIndex = cell.Column; columnIndex < cell.Column + cell.ColumnSpan && columnIndex < weights.Length; columnIndex++) {
@@ -318,7 +322,7 @@ namespace OfficeIMO.Word.Pdf {
             }
             if (!style.AutoFitColumns && style.ImportedColumnWidthFractions != null) {
                 style.AutoFitColumnPreferredWidthPoints = CreateNativeAutoFitColumnPreferences(layout);
-                foreach (var cell in EnumerateNativeTableCells(layout))
+                foreach (var cell in EnumerateNativeSizingCells(layout))
                     if (!GetNativeTableCellPreferredWidthPercent(cell.Cell).HasValue)
                         for (int column = cell.Column; column < cell.Column + cell.ColumnSpan &&
                             column < style.AutoFitColumnPreferredWidthPoints.Count; column++)

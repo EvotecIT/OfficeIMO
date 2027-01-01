@@ -243,7 +243,7 @@ namespace OfficeIMO.Word.Pdf {
             ApplyNativeCellMarginMinimumWidths(layout, style);
             ApplyNativeJoinedTableColumns(table, layout, style, nativeDefaults, tableStyleDefaults, contentWidth);
             ShrinkNativeFixedColumns(style);
-            if (tableNestingDepth == 0) LimitNativeFixedTableExtent(table, style, tableStyleDefaults);
+            if (tableNestingDepth == 0) LimitNativeFixedTableExtent(table, layout, style, tableStyleDefaults);
             SettleNativeFixedCellWidths(layout, style);
             ApplyNativeAutomaticColumnFit(table, layout, style, contentWidth, tableStyleDefaults,
                 // A table with a style of its own in the document takes nothing from the caller's.

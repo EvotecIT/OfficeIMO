@@ -33,7 +33,7 @@ public static partial class WordPdfConverterExtensions {
     /// A fixed table that reaches further than Word can lay out keeps its columns in order up to that edge. The column
     /// that crosses it gets the room that is left, and the ones behind it shrink to their cell margins.
     /// </summary>
-    private static void LimitNativeFixedTableExtent(WordTable table, PdfCore.PdfTableStyle style, NativeTableStyleDefaults defaults) {
+    private static void LimitNativeFixedTableExtent(WordTable table, TableLayout layout, PdfCore.PdfTableStyle style, NativeTableStyleDefaults defaults) {
         if (style.AutoFitColumns || style.Position != null || style.ColumnWidths is not { Count: > 0 } widths ||
             widths.Any(width => !width.HasValue) ||
             MapNativeTableAlignment(ResolveNativeTableAlignment(table, defaults)) != global::OfficeIMO.OfficeAlignment.Left) return;
@@ -41,13 +41,15 @@ public static partial class WordPdfConverterExtensions {
         double limit = NativeWidestTableExtent - style.IndentStart.ToPoints() - style.HorizontalOffset.ToPoints() - gaps;
         double total = widths.Sum(width => width!.Value.ToPoints());
         double scale = style.MaxWidth is { } authored && total > 0D ? Math.Max(0D, authored.ToPoints() - gaps) / total : 1D;
-        if (limit <= 0D || total * scale <= limit + .01D) return;
-        double[] minimums = GetNativeFixedColumnMinimums(style, widths);
+        // What the cells need beyond their columns counts as well.
+        double[] wanted = WidenNativeCellsToMinimums(layout, style, widths.Select(width => width!.Value.ToPoints() * scale).ToArray());
+        if (limit <= 0D || wanted.Sum() <= limit + .01D) return;
+        double[] minimums = WidenNativeCellsToMinimums(layout, style, GetNativeFixedColumnMinimums(style, widths));
         double reserved = minimums.Sum(), left = limit;
         var limited = new List<OfficeLength?>(widths.Count);
         for (int column = 0; column < widths.Count; column++) {
             reserved -= minimums[column];
-            double width = Math.Max(minimums[column], Math.Min(widths[column]!.Value.ToPoints() * scale, left - reserved));
+            double width = Math.Max(minimums[column], Math.Min(wanted[column], left - reserved));
             limited.Add(OfficeLength.Points(width));
             left -= width;
         }
@@ -74,9 +76,21 @@ public static partial class WordPdfConverterExtensions {
     /// </summary>
     private static void SettleNativeFixedCellWidths(TableLayout layout, PdfCore.PdfTableStyle style) {
         if (style.AutoFitColumns || style.ColumnWidths is not { Count: > 0 } authored || authored.Any(width => !width.HasValue)) return;
-        double[] widths = authored.Select(width => width!.Value.ToPoints()).ToArray();
+        double[] current = authored.Select(width => width!.Value.ToPoints()).ToArray(), widths = WidenNativeCellsToMinimums(layout, style, current);
+        if (!widths.SequenceEqual(current)) {
+            style.ColumnWidths = widths.Select(width => (OfficeLength?)OfficeLength.Points(width)).ToList();
+            double total = widths.Sum() + (widths.Length - 1) * style.CellSpacing.ToPoints();
+            if (style.MaxWidth is { } maximum && maximum.ToPoints() < total) style.MaxWidth = OfficeLength.Points(total);
+        }
+        if (style.ColumnMinWidths is { } minimums)
+            style.ColumnMinWidths = minimums.Select((minimum, column) => minimum is { } length && column < widths.Length && length.ToPoints() > widths[column]
+                ? OfficeLength.Points(widths[column]) : minimum).ToList();
+    }
+
+    /// <summary>The widths with every cell that has less than its margins and a point of text widened at its last column.</summary>
+    private static double[] WidenNativeCellsToMinimums(TableLayout layout, PdfCore.PdfTableStyle style, double[] columns) {
+        double[] widths = columns.ToArray();
         double gap = style.CellSpacing.ToPoints();
-        bool raised = false;
         foreach (var cell in EnumerateNativeTableCellPositions(layout).OrderBy(cell => cell.Column + cell.ColumnSpan)) {
             int end = Math.Min(widths.Length, cell.Column + cell.ColumnSpan);
             if (cell.Column < 0 || end <= cell.Column) continue;
@@ -86,15 +100,7 @@ public static partial class WordPdfConverterExtensions {
             for (int column = cell.Column; column < end; column++) missing -= widths[column];
             if (missing <= .001D) continue;
             widths[end - 1] += missing;
-            raised = true;
         }
-        if (raised) {
-            style.ColumnWidths = widths.Select(width => (OfficeLength?)OfficeLength.Points(width)).ToList();
-            double total = widths.Sum() + (widths.Length - 1) * gap;
-            if (style.MaxWidth is { } maximum && maximum.ToPoints() < total) style.MaxWidth = OfficeLength.Points(total);
-        }
-        if (style.ColumnMinWidths is { } minimums)
-            style.ColumnMinWidths = minimums.Select((minimum, column) => minimum is { } length && column < widths.Length && length.ToPoints() > widths[column]
-                ? OfficeLength.Points(widths[column]) : minimum).ToList();
+        return widths;
     }
 }

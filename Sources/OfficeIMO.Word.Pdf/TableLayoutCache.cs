@@ -76,7 +76,9 @@ namespace OfficeIMO.Word.Pdf {
                     }
 
                     if (isFixed) {
-                        fixedCells.Add(new FixedCellWidth(logicalColumn, columnSpan, width, hasExplicitCellWidth));
+                        // A percentage is a share of the whole table and settles by itself.
+                        if (WordTableWidthNative.ResolveCellType(cell.PropertiesNode().WChild("tcW")) != "pct")
+                            fixedCells.Add(new FixedCellWidth(logicalColumn, columnSpan, width, hasExplicitCellWidth));
                         logicalColumn += columnSpan;
                         continue;
                     }
@@ -185,7 +187,7 @@ namespace OfficeIMO.Word.Pdf {
         /// <summary>
         /// Settles the column edges of a fixed table from left to right. At each edge the widest cell that ends there counts,
         /// less the columns it already covers; an earlier column that no cell ends at takes nothing of its own.
-        /// The stored grid only stands in where no cell that ends at the edge names a width.
+        /// A cell without a width of its own counts with that of its columns in the stored grid.
         /// </summary>
         internal static float[] ResolveFixedColumns(List<FixedCellWidth> cells, float[] gridWidths) {
             var widths = new float[gridWidths.Length];
@@ -198,10 +200,8 @@ namespace OfficeIMO.Word.Pdf {
                     widths[column] = covered[column] ? 0F : gridWidths[column];
                     continue;
                 }
-                bool authored = ends[column].Any(cell => cell.IsAuthored);
                 foreach (FixedCellWidth cell in ends[column]) {
-                    if (authored && !cell.IsAuthored) continue;
-                    float width = authored ? cell.Width : Math.Max(cell.Width, gridWidths.Skip(cell.Column).Take(cell.Span).Sum());
+                    float width = cell.IsAuthored ? cell.Width : Math.Max(cell.Width, gridWidths.Skip(cell.Column).Take(cell.Span).Sum());
                     widths[column] = Math.Max(widths[column], width - widths.Skip(cell.Column).Take(column - cell.Column).Sum());
                 }
             }

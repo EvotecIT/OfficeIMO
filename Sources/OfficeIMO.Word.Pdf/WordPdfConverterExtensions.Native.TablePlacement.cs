@@ -9,6 +9,9 @@ public static partial class WordPdfConverterExtensions {
     private static void ApplyNativeInlineTablePlacement(WordTable table, TableLayout layout,
         PdfCore.PdfTableStyle style, NativeTableStyleDefaults defaults, bool containedTable = false) {
         if (layout.Rows.Count == 0 || layout.Rows[0].Count == 0) return;
+        if (layout.SkippedColumns > 0)
+            style.HorizontalOffset += OfficeLength.Points(GetNativeSkippedStart(table,
+                ReadNativeGridEdges(table.Node()) is var grid && layout.SkippedColumns < grid.Length && grid[layout.SkippedColumns] > 0 ? grid[layout.SkippedColumns] / 20D : 18D, defaults));
         if (IsNativeFloatingTablePosition(GetNativeTablePosition(table))) {
             ApplyNativeLegacyFloatingTableHang(table, layout, style, containedTable);
             KeepNativeCellTextInsideBorders(layout, style);
@@ -46,6 +49,14 @@ public static partial class WordPdfConverterExtensions {
 
         KeepNativeCellTextInsideBorders(layout, style);
     }
+
+    /// <summary>
+    /// How far a table moves in for the columns at its start that no row uses: by their stored width, or a quarter of an inch
+    /// where the grid gives them none. An indent of the table itself and any other placement take the place of that.
+    /// </summary>
+    private static double GetNativeSkippedStart(WordTable table, double stored, NativeTableStyleDefaults defaults) =>
+        GetNativeTableLeftIndent(table.PropertiesNode().WChild("tblInd")).HasValue || IsNativeFloatingTablePosition(GetNativeTablePosition(table)) ||
+        MapNativeTableAlignment(ResolveNativeTableAlignment(table, defaults)) != OfficeAlignment.Left ? 0D : stored;
 
     // Cell layout keeps zero/small margins inside the border paint.
     // Preserve larger authored margins rather than adding border width to them.
