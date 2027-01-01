@@ -36,7 +36,9 @@ internal static partial class PdfRedactionApplier {
         PdfLoadOptions? readOptions,
         out PdfGeneratedOutputGrowth generatedGrowth,
         out IReadOnlyList<PdfRedactionMatch> appliedImageMatches,
-        bool plannedWithSameOptions = false) {
+        bool plannedWithSameOptions = false,
+        PdfRedactionReadPages? sourcePages = null,
+        PdfRedactionReadPages? outputPages = null) {
         Guard.NotNull(pdf, nameof(pdf)); Guard.NotNull(plan, nameof(plan));
         PdfRedactionApplyOptions effectiveOptions = applyOptions ?? new PdfRedactionApplyOptions();
         effectiveOptions.CancellationToken.ThrowIfCancellationRequested();
@@ -83,7 +85,8 @@ internal static partial class PdfRedactionApplier {
             generatedGrowth: out generatedGrowth,
             appliedImageMatches: out appliedImageMatches,
             // Removing form fields rewrites the file, so its plan has to be made again.
-            currentPlan: plannedWithSameOptions && ReferenceEquals(working, pdf) ? plan : null);
+            currentPlan: plannedWithSameOptions && ReferenceEquals(working, pdf) ? plan : null,
+            sourcePages: ReferenceEquals(working, pdf) ? sourcePages : null);
         VerifySearchedTextRemoved(output, pdf, plan, layoutOptions, readOptions, generatedGrowth, effectiveOptions.CancellationToken);
         ThrowIfContentOutsidePages(output, plan, PdfLoadOptions.ForGeneratedOutput(readOptions, pdf, output, generatedGrowth), effectiveOptions.CancellationToken);
         if (plan.Areas.Any(static area => area.RequiresGlyphRewrite)) {
@@ -93,7 +96,7 @@ internal static partial class PdfRedactionApplier {
                 RequireCompleteStreamInspection = plan.Areas.Any(static area => area.RequiresGlyphRewrite && area.GlyphSelection!.IsCompleteBlock != true),
                 FailOnUndecodablePdfStreams = plan.Areas.Any(static area => area.RequiresGlyphRewrite && area.GlyphSelection!.IsCompleteBlock != true),
                 CancellationToken = effectiveOptions.CancellationToken
-            }, PdfLoadOptions.ForGeneratedOutput(readOptions, pdf, output, generatedGrowth), appliedImageMatches).ThrowIfFailed();
+            }, PdfLoadOptions.ForGeneratedOutput(readOptions, pdf, output, generatedGrowth), appliedImageMatches, readPages: outputPages).ThrowIfFailed();
         }
         else {
             IReadOnlyList<PdfRedactionVerificationIssue> savedResidue = FindSearchResidue(output, plan,
@@ -111,18 +114,19 @@ internal static partial class PdfRedactionApplier {
         IEnumerable<PdfRedactionArea> areas,
         PdfRedactionApplyOptions? applyOptions = null,
         PdfTextLayoutOptions? layoutOptions = null,
-        PdfLoadOptions? readOptions = null, System.Threading.CancellationToken cancellationToken = default) {
+        PdfLoadOptions? readOptions = null, PdfRedactionReadPages? sourcePages = null,
+        PdfRedactionReadPages? outputPages = null, System.Threading.CancellationToken cancellationToken = default) {
         applyOptions = PdfOperationCancellation.Bind(applyOptions, createWhenNull: true, cancellationToken);
         Guard.NotNull(areas, nameof(areas));
         PdfRedactionArea[] areaArray = areas.ToArray();
         if (areaArray.Any(static area => area.SearchCriteria is not null || area.RequiresGlyphRewrite)) {
             // Search areas need the plan route, which proves the outcome before returning.
-            return Apply(pdf, PdfRedactionPlanner.Plan(pdf, areaArray, layoutOptions, readOptions, applyOptions?.CancellationToken ?? default),
-                applyOptions, layoutOptions, readOptions, out _, out _, plannedWithSameOptions: true);
+            return Apply(pdf, PdfRedactionPlanner.Plan(pdf, areaArray, layoutOptions, readOptions, sourcePages, applyOptions?.CancellationToken ?? default),
+                applyOptions, layoutOptions, readOptions, out _, out _, plannedWithSameOptions: true, sourcePages, outputPages);
         }
 
         cancellationToken = applyOptions?.CancellationToken ?? default;
-        PdfRedactionPlan plan = PdfRedactionPlanner.Plan(pdf, areaArray, layoutOptions, readOptions, cancellationToken);
+        PdfRedactionPlan plan = PdfRedactionPlanner.PlanRemoval(pdf, areaArray, layoutOptions, readOptions, sourcePages, cancellationToken);
         byte[] output = ApplyCore(
             pdf,
             plan.IsReviewable ? plan.Areas : areaArray,
@@ -142,7 +146,7 @@ internal static partial class PdfRedactionApplier {
         bool keepsImages = applyOptions?.AllowImagePlacementOverlays == true || applyOptions?.UnsupportedImagePolicy == PdfRedactionUnsupportedImagePolicy.VisualOverlay;
         bool keepsPaths = applyOptions?.RemoveIntersectingPaths == false;
         PdfRedactionVerificationIssue[] issues = PdfRedactionVerification.VerifyAppliedPlan(output, plan, new PdfRedactionVerificationOptions { CancellationToken = cancellationToken },
-            PdfLoadOptions.ForGeneratedOutput(readOptions, pdf, output, generatedGrowth), appliedImageMatches, allowWiderRemoval: true).Issues
+            PdfLoadOptions.ForGeneratedOutput(readOptions, pdf, output, generatedGrowth), appliedImageMatches, allowWiderRemoval: true, outputPages).Issues
             .Where(issue => !(issue.Feature == "RedactionPlanResidual" && (keepsImages && issue.Marker.StartsWith("ImagePlacement@", StringComparison.Ordinal) || keepsPaths && issue.Marker.StartsWith("VectorPath@", StringComparison.Ordinal))))
             .ToArray();
         if (issues.Length > 0) throw new InvalidOperationException("The redaction could not be verified, so no result was returned. " + string.Join(" ", issues.Select(static issue => issue.Message)));
@@ -272,7 +276,8 @@ internal static partial class PdfRedactionApplier {
         IReadOnlyList<PdfImagePlacement>? imageTargets,
         out PdfGeneratedOutputGrowth generatedGrowth,
         out IReadOnlyList<PdfRedactionMatch> appliedImageMatches,
-        PdfRedactionPlan? currentPlan = null) {
+        PdfRedactionPlan? currentPlan = null,
+        PdfRedactionReadPages? sourcePages = null) {
         Guard.NotNull(pdf, nameof(pdf));
         Guard.NotNull(areas, nameof(areas));
         PdfRedactionApplyOptions effectiveOptions = applyOptions ?? new PdfRedactionApplyOptions();
@@ -306,7 +311,7 @@ internal static partial class PdfRedactionApplier {
         // The caller passes a plan only when it was just made from these bytes, areas and options.
         PdfRedactionPlan plan = currentPlan ?? (mutationScope == RedactionMutationScope.Text
             ? PdfRedactionPlanner.PlanTextRemoval(pdf, areaArray, layoutOptions, readOptions, preflight, effectiveOptions.CancellationToken)
-            : PdfRedactionPlanner.Plan(pdf, areaArray, layoutOptions, readOptions, effectiveOptions.CancellationToken));
+            : PdfRedactionPlanner.PlanRemoval(pdf, areaArray, layoutOptions, readOptions, sourcePages, effectiveOptions.CancellationToken));
         effectiveOptions.CancellationToken.ThrowIfCancellationRequested();
         if (!plan.Preflight.CanReadLogicalObjects) {
             throw new InvalidOperationException("PDF redaction cannot be applied because logical content cannot be read. " + string.Join(" ", plan.Preflight.GetCapabilityDiagnostics(PdfPreflightCapability.ReadLogicalObjects)));
