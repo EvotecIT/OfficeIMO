@@ -6,5 +6,5 @@
     "OfficeIMO.PowerPoint.OpenDocument"
   ],
   "description": "PDF pages converted to PowerPoint or ODP keep text set out with spaces, such as ASCII tables and diagrams, in its columns, show notes in the page margin and words whose font doesn't tell the characters, and keep the hyphen of a compound divided at the end of a line. Slides converted to ODP keep the full size of text without a stored scale, as PowerPoint shows it.",
-  "pr": 0
+  "pr": 5324
 }
