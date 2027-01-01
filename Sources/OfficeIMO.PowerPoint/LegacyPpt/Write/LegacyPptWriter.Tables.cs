@@ -245,11 +245,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         }
 
         // The a:tbl of a table's p:graphicFrame, or none.
-        private static OfficeXmlNode TableElementForWrite(OfficeXmlNode frame) =>
+        internal static OfficeXmlNode TableElementForWrite(OfficeXmlNode frame) =>
             frame.Child(A, "graphic").Path(A, "graphicData", "tbl");
 
         // The cell at a row and column of a:tbl, counted as the table wrapper counts them, or none.
-        private static OfficeXmlNode TableCellForWrite(OfficeXmlNode tableElement,
+        internal static OfficeXmlNode TableCellForWrite(OfficeXmlNode tableElement,
             int row, int column) {
             OfficeXmlNode rowElement = NthChildForWrite(tableElement, "tr", row);
             return NthChildForWrite(rowElement, "tc", column);
@@ -272,7 +272,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 OfficeArtFsp, payload);
         }
 
-        private static byte[] BuildTableCellFoptRecord(
+        private static byte[] BuildTableCellFoptRecord(PowerPointTable table, TableGridCell cell, uint shapeId) =>
+            BuildFoptRecord(ReadTableCellProperties(table, cell, shapeId));
+
+        private static List<LegacyPptWriterFoptProperty> ReadTableCellProperties(
             PowerPointTable table, TableGridCell cell, uint shapeId) {
             OfficeXmlNode cellProperties = cell.Cell.Element.Child(A, "tcPr");
             var properties = new List<LegacyPptWriterFoptProperty> {
@@ -302,14 +305,26 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             properties.AddRange(fill);
             properties.Add(new(0x01D6, 1U));
             properties.Add(new(0x01FF, 0x00090000U));
-            return BuildFoptRecord(properties);
+            return properties;
         }
 
         private static uint CellMargin(OfficeXmlNode cellProperties, string name, int defaultEmus) =>
             (uint)Math.Max(0, cellProperties.Int(name) ?? defaultEmus);
 
-        private static byte[] BuildTableGridLineRecord(uint shapeId, TableGridEdge edge) {
-            OfficeBorderSide side = edge.Shared
+        private static byte[] BuildTableGridLineRecord(uint shapeId, TableGridEdge edge) =>
+            BuildTableGridLineRecord(shapeId, edge.Shared, edge.Left, edge.Top,
+                edge.IsHorizontal ? edge.Length : 0, edge.IsHorizontal ? 0 : edge.Length);
+
+        internal static byte[] BuildTableGridLineRecord(uint shapeId, OfficeBorderSide? border, int left, int top, int width, int height) =>
+            BuildContainer(OfficeArtSpContainer, instance: 0,
+                new[] {
+                    BuildTableLineFsp(shapeId),
+                    BuildFoptRecord(ReadTableLineProperties(border)),
+                    BuildTableCellAnchor(left, top, width, height)
+                });
+
+        private static List<LegacyPptWriterFoptProperty> ReadTableLineProperties(OfficeBorderSide? border) {
+            OfficeBorderSide side = border
                 ?? new OfficeBorderSide(OfficeColor.Black, OfficeLength.Points(0D));
             bool isDouble = side.LineKind == OfficeBorderLineKind.Double;
             var properties = new List<LegacyPptWriterFoptProperty> {
@@ -335,12 +350,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 : 0x00080000U));
             properties.Add(new(0x023F, 0x00020000U));
             properties.Add(new(0x02BF, 0x00080000U));
-            return BuildContainer(OfficeArtSpContainer, instance: 0,
-                new[] {
-                    BuildTableLineFsp(shapeId),
-                    BuildFoptRecord(properties),
-                    BuildTableCellAnchor(edge.Left, edge.Top, edge.IsHorizontal ? edge.Length : 0, edge.IsHorizontal ? 0 : edge.Length)
-                });
+            return properties;
         }
 
         private static bool CanWriteTableBorder(OfficeBorderSide? border) =>

@@ -20,7 +20,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         TableGridCell? above = row == 0 ? null : places[row - 1, column];
                         TableGridCell? below = row == rows ? null : places[row, column];
                         if (ReferenceEquals(above, below)) continue;
-                        edges.Add(new TableGridEdge(true, ColumnLefts[column], RowTops[row], columnWidths[column],
+                        edges.Add(new TableGridEdge(true, row, column, ColumnLefts[column], RowTops[row], columnWidths[column],
                             above == null ? below!.Borders.Top : above.Borders.Bottom,
                             below == null ? above!.Borders.Bottom : below.Borders.Top));
                     }
@@ -30,7 +30,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         TableGridCell? before = column == 0 ? null : places[row, column - 1];
                         TableGridCell? after = column == columns ? null : places[row, column];
                         if (ReferenceEquals(before, after)) continue;
-                        edges.Add(new TableGridEdge(false, ColumnLefts[column], RowTops[row], rowHeights[row],
+                        edges.Add(new TableGridEdge(false, column, row, ColumnLefts[column], RowTops[row], rowHeights[row],
                             before == null ? after!.Borders.Left : before.Borders.Right,
                             after == null ? before!.Borders.Right : after.Borders.Left));
                     }
@@ -77,8 +77,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
 
         /// <summary>One side of a grid place, with the borders the cells on its two sides give it.</summary>
         private readonly struct TableGridEdge {
-            internal TableGridEdge(bool isHorizontal, int left, int top, int length, OfficeBorderSide? first, OfficeBorderSide? second) {
+            internal TableGridEdge(bool isHorizontal, int boundary, int place, int left, int top, int length, OfficeBorderSide? first, OfficeBorderSide? second) {
                 IsHorizontal = isHorizontal;
+                Boundary = boundary;
+                Place = place;
                 Left = left;
                 Top = top;
                 Length = length;
@@ -87,6 +89,13 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }
 
             internal bool IsHorizontal { get; }
+
+            /// <summary>The row or column the edge lies in front of.</summary>
+            internal int Boundary { get; }
+
+            /// <summary>The column or row the edge runs along.</summary>
+            internal int Place { get; }
+
             internal int Left { get; }
             internal int Top { get; }
             internal int Length { get; }

@@ -154,10 +154,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Model {
         // One line often serves a whole row or column, and a merged cell can have one for each column or row it spans, so the
         // border is the last line that covers the start of the side.
         private static LegacyPptTableBorder? FindBorder(IEnumerable<LegacyPptShape> lines, int start, bool vertical) {
-            LegacyPptShape? line = lines.LastOrDefault(candidate => {
-                int from = vertical ? candidate.Bounds.Top : candidate.Bounds.Left;
-                return from <= start && start < from + (vertical ? candidate.Bounds.Height : candidate.Bounds.Width);
-            });
+            LegacyPptShape? line = FindLine(lines, start, vertical);
             if (line == null) return null;
             if (line.Style.LineEnabled == false
                 || line.Style.LineWidthEmus is <= 0) {
@@ -171,6 +168,17 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Model {
                     : 0.75D,
                 line.Style);
         }
+
+        private static LegacyPptShape? FindLine(IEnumerable<LegacyPptShape> lines, int start, bool vertical) => lines.LastOrDefault(candidate => {
+            int from = vertical ? candidate.Bounds.Top : candidate.Bounds.Left;
+            return from <= start && start < from + (vertical ? candidate.Bounds.Height : candidate.Bounds.Width);
+        });
+
+        /// <summary>Finds the shape that draws the border at a place among the shapes of the table.</summary>
+        internal static LegacyPptShape? FindLine(IEnumerable<LegacyPptShape> shapes, bool isHorizontal, int position, int start) =>
+            FindLine(shapes.Where(shape => IsGridLineCandidate(shape)
+                && (isHorizontal ? shape.Bounds.Height == 0 && shape.Bounds.Top == position
+                    : shape.Bounds.Width == 0 && shape.Bounds.Left == position)), start, vertical: !isHorizontal);
 
         private static bool HasStyleFlag(byte? flags, int bit) =>
             flags.HasValue && (flags.Value & (1 << bit)) != 0;

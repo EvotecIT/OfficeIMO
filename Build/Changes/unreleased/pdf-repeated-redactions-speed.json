@@ -1,5 +1,6 @@
 {
   "kind": "performance",
+  "pr": 5337,
   "packages": ["OfficeIMO.Pdf"],
   "description": "Redacting one long PDF several times takes 16 to 28 percent less time and allocates 36 to 40 percent less memory, because pages that did not change are read once. Every rewritten file is still checked from its own bytes, and the redacted files stay the same."
 }

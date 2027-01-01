@@ -18,7 +18,9 @@ public sealed class PdfLogicalMarkdownOptions {
 
     /// <summary>
     /// How images are written. The default embeds each image as a base64 data URI; <see cref="PdfLogicalMarkdownImageExportMode.File"/>
-    /// writes image files to <see cref="ImageDirectory"/> and references them by file name.
+    /// writes image files to <see cref="ImageDirectory"/> and references them by file name. When several pages are written
+    /// together, an embedded logo, side banner or background without alternative text that repeats in the same place is
+    /// embedded only where it first appears; image files are written for every page.
     /// </summary>
     public PdfLogicalMarkdownImageExportMode ImageExportMode { get; set; } = PdfLogicalMarkdownImageExportMode.Base64;
 
@@ -107,12 +109,13 @@ public static partial class PdfLogicalMarkdownExtensions {
 
         var output = new MarkdownOutput();
         MarkdownFootnotes? footnotes = MarkdownFootnotes.Create(pages, pageLabels: false);
+        var pagePictures = new MarkdownPagePictures();
         for (int i = 0; i < pages.Count; i++) {
             if (i > 0 && options.IncludePageSeparators) {
                 output.AppendBlock(options.PageSeparator);
             }
 
-            AppendPage(output, pages[i], i, options, footnotes);
+            AppendPage(output, pages[i], i, options, footnotes, pagePictures);
             pageEnds?.Add((int)Math.Min(int.MaxValue, output.Length));
         }
 
@@ -131,8 +134,8 @@ public static partial class PdfLogicalMarkdownExtensions {
         return output.ToString();
     }
 
-    private static void AppendPage(MarkdownOutput output, PdfLogicalPage page, int pageIndex, PdfLogicalMarkdownOptions options, MarkdownFootnotes? footnotes) {
-        List<MarkdownItem> items = BuildPageItems(page, pageIndex, options, footnotes);
+    private static void AppendPage(MarkdownOutput output, PdfLogicalPage page, int pageIndex, PdfLogicalMarkdownOptions options, MarkdownFootnotes? footnotes, MarkdownPagePictures? pagePictures = null) {
+        List<MarkdownItem> items = BuildPageItems(page, pageIndex, options, footnotes, pagePictures);
         items.Sort(CompareMarkdownItems);
 
         for (int i = 0; i < items.Count; i++) {
@@ -143,7 +146,7 @@ public static partial class PdfLogicalMarkdownExtensions {
         footnotes?.AppendDefinitions(output, pageIndex);
     }
 
-    private static List<MarkdownItem> BuildPageItems(PdfLogicalPage page, int pageIndex, PdfLogicalMarkdownOptions options, MarkdownFootnotes? footnotes) {
+    private static List<MarkdownItem> BuildPageItems(PdfLogicalPage page, int pageIndex, PdfLogicalMarkdownOptions options, MarkdownFootnotes? footnotes, MarkdownPagePictures? pagePictures = null) {
         var items = new List<MarkdownItem>();
         int sequence = 0;
         bool writeImages = options.ImageExportMode != PdfLogicalMarkdownImageExportMode.None || options.IncludeImagePlaceholders;
@@ -189,7 +192,7 @@ public static partial class PdfLogicalMarkdownExtensions {
                 case PdfLogicalReadingOrderKind.Image when writeImages &&
                     item.HasGeometry && !item.IsClipped && item.PlacementIndex >= 0:
                     PdfLogicalImage image = page.Images[item.SourceIndex];
-                    markdown = FormatImage(page, item.SourceIndex, image.Placements[item.PlacementIndex], options, ref emittedCrops,
+                    markdown = FormatImage(page, item.SourceIndex, image.Placements[item.PlacementIndex], options, pagePictures, ref emittedCrops,
                         allowPlaceholder: emittedImages?.Contains(item.SourceIndex) != true, out embeddedImage);
                     if (markdown.Length > 0) (emittedImages ??= new HashSet<int>()).Add(item.SourceIndex);
                     break;
@@ -218,7 +221,7 @@ public static partial class PdfLogicalMarkdownExtensions {
                 PdfLogicalImage image = page.Images[i];
                 bool emitted = emittedImages?.Contains(i) == true;
                 for (int placementIndex = 0; placementIndex < image.Placements.Count; placementIndex++) {
-                    string markdown = FormatImage(page, i, image.Placements[placementIndex], options, ref emittedCrops, allowPlaceholder: false,
+                    string markdown = FormatImage(page, i, image.Placements[placementIndex], options, pagePictures, ref emittedCrops, allowPlaceholder: false,
                         out byte[]? embeddedImage);
                     if (markdown.Length == 0) continue;
                     items.Add(new MarkdownItem(null, 0, sequence++, markdown, embeddedImage: embeddedImage));
@@ -307,6 +310,7 @@ public static partial class PdfLogicalMarkdownExtensions {
         int imageIndex,
         PdfImagePlacement placement,
         PdfLogicalMarkdownOptions options,
+        MarkdownPagePictures? pagePictures,
         ref HashSet<(int Image, int Left, int Top, int Right, int Bottom)>? emittedCrops,
         bool allowPlaceholder,
         out byte[]? embeddedImage) {
@@ -325,10 +329,13 @@ public static partial class PdfLogicalMarkdownExtensions {
             PdfImagePlacementImportPolicy.TryGetVisibleImagePayload(image, assessment, out byte[] bytes, out string mimeType, out string extension, copy: false) &&
             OfficeIMO.OfficeImageInfo.IsBrowserPreviewSafeContentType(mimeType)) {
             bool writesFile = options.ImageExportMode == PdfLogicalMarkdownImageExportMode.File;
-            if (writesFile || bytes.LongLength <= options.MaxEmbeddedImageBytes) {
+            string alternativeText = PdfImagePlacementImportPolicy.GetAlternativeText(image, placement);
+            bool repeated = !writesFile && alternativeText.Length == 0 && bytes.LongLength <= options.MaxEmbeddedImageBytes &&
+                pagePictures?.IsRepeated(page, image, placement, bytes) == true;
+            if (!repeated && (writesFile || bytes.LongLength <= options.MaxEmbeddedImageBytes)) {
                 string? fileName = writesFile ? WriteImageFile(image, imageIndex, placement, bytes, extension, options) : null;
                 (emittedCrops ??= new HashSet<(int Image, int Left, int Top, int Right, int Bottom)>()).Add(cropKey);
-                string start = "![" + EscapeInline(PdfImagePlacementImportPolicy.GetAlternativeText(image, placement)) + "](";
+                string start = "![" + EscapeInline(alternativeText) + "](";
                 if (fileName != null) return start + fileName + ")";
                 embeddedImage = bytes;
                 return start + "data:" + mimeType + ";base64,";
