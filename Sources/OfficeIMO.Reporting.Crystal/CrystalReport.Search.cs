@@ -132,13 +132,13 @@ public static partial class CrystalReport {
 
                 void Key(CrystalOrder order) {
                     Bound(order.Field, order.Binding);
-                    Operand(order.ParentField);
+                    if (order.Parent is { } parent) Bound(parent.Name, (parent.Pool, parent.Index));
                     Operand(order.OrderFormula);
                 }
 
                 void Measure(CrystalTotal total) {
                     Bound(total.Field, total.Binding);
-                    Operand(total.EvaluateOnChange);
+                    if (total.Change is { } change) Bound(change.Name, (change.Pool, change.Index));
                 }
 
                 // A displayed summary or group caption can contain a qualified

@@ -424,9 +424,9 @@ internal sealed partial class CrystalReportProgram {
 
     private string? ReadGroupOptions(CrystalRecordReader record, int topGroupCount = 0, bool compactAxis = false,
         CrystalDatabaseField? instance = null) =>
-        ReadGroupOptions(record, topGroupCount, compactAxis, ReadReference, instance, Resolve);
+        ReadGroupOptions(record, topGroupCount, compactAxis, ReadReference, instance, Resolve)?.Name;
 
-    internal static string? ReadGroupOptions(CrystalRecordReader record, int topGroupCount, bool compactAxis,
+    internal static (string Name, int Pool, int Index)? ReadGroupOptions(CrystalRecordReader record, int topGroupCount, bool compactAxis,
         Func<CrystalRecordReader, (string Name, int Pool, int Index)> readReference,
         CrystalDatabaseField? instance = null, Func<(string Name, int Pool, int Index), CrystalDatabaseField>? resolve = null) {
         void ReadUnset(CrystalRecordReader source) =>
@@ -435,13 +435,14 @@ internal sealed partial class CrystalReportProgram {
         Require(record.ReadUInt16() == 0xffff && record.ReadUInt16() == 0, "Alternative group order");
         for (int i = 0; i < 4; i++) Require(record.ReadUInt16() == 0, "Suppressed or custom group values");
         ReadUnset(record);
-        string? parent = null;
+        (string Name, int Pool, int Index)? parent = null;
         int hierarchy = record.ReadUInt16();
         if (hierarchy == 1 && instance is not null && resolve is not null) {
-            var parentId = resolve(readReference(record));
+            var reference = readReference(record);
+            var parentId = resolve(reference);
             Require(parentId.Type == CrystalSavedFieldType.Int32 && parentId != instance
                 && resolve(readReference(record)) == instance, "Hierarchy parent and instance IDs");
-            parent = parentId.Name;
+            parent = reference;
         } else {
             Require(hierarchy == 0, "Hierarchical groups");
             ReadUnset(record);

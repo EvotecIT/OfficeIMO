@@ -43,6 +43,22 @@ public sealed partial class CrystalReportProgramTests {
                 .. Record(0x64, Word(11), new byte[3]), .. Field("Area.Code", CrystalSavedFieldType.String),
                 .. InventoryInput("Territories", 0, 11, multiple: true, lookup: alias + ".Area.Code", prompt: prompt)
             ]);
+            static MemoryStream Running(int slot) => BlankSectionReport([
+                .. Record(0x64, Word(14), new byte[3]),
+                .. Record(0x016d, Dword(0), Dword(8), Dword(8), Dword(8), new byte[8], Dword(16), Dword(0)),
+                .. Field("Amount", CrystalSavedFieldType.Currency),
+                .. Record(0x0080, Record(0x007e, Record(0x0071, Name("Balance"), [7, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]),
+                    new byte[4], Reference("Accounts.Amount", 0, 0), Reference(string.Empty, 0, 0xffff), new byte[4]),
+                    Word(1), Reference("#Jobs.Group.Id", 0, slot), Word(0)),
+                .. Field("Group.Id", CrystalSavedFieldType.Int32), .. Field("Group.Id", CrystalSavedFieldType.Int32)
+            ]);
+            using var running = Running(1);
+            using var rebound = Running(2);
+            using var missing = Running(3);
+            var prior = CrystalReport.ReadDefinition(running);
+            Assert.True(prior.IsComplete);
+            Assert.False(CrystalReport.ReadDefinition(missing).IsComplete);
+            Assert.Equal("EvaluateOnChange", Assert.Single(prior.Compare(CrystalReport.ReadDefinition(rebound))).Property);
             using var choices = Prompt("Regions", "={Ghost.Hidden}");
             using var revised = Prompt("Locations", "Choose an area");
             var changes = CrystalReport.ReadDefinition(choices).Compare(CrystalReport.ReadDefinition(revised));
@@ -54,6 +70,7 @@ public sealed partial class CrystalReportProgramTests {
                 .. SqlExpressionDeclaration("Balance", "`Accounts`.`Amount`")
             ]);
             using var linked = LinkedDetailReport(linkTable: "All.Rows", linkField: "Line.Amount").Report;
+            File.WriteAllBytes(Path.Combine(folder, "Running.rpt"), running.ToArray());
             File.WriteAllBytes(Path.Combine(folder, "Binding.rpt"), linked.ToArray());
             File.WriteAllBytes(Path.Combine(folder, "Sql.rpt"), operands.ToArray());
             File.WriteAllBytes(Path.Combine(folder, "Choices.rpt"), choices.ToArray());
@@ -75,12 +92,15 @@ public sealed partial class CrystalReportProgramTests {
             Assert.NotEmpty(all.Single(item => item.RelativePath == "Bad.rpt").Blockers["Load"]);
 
             var filtered = CrystalReport.Search(directory, "liNES.", recurse: true);
-            Assert.Equal(8, filtered.Count);
+            Assert.Equal(9, filtered.Count);
             var matching = Assert.Single(filtered, item => item.References.Count > 0);
             Assert.Equal("Linked.RPT", Path.GetFileName(matching.RelativePath));
             Assert.Contains(matching.References, item => item.Scope == "Report/Subreports[0]" && item.Name == "Lines.Amount");
             Assert.All(CrystalReport.Search(directory, "Hidden", recurse: true), item => Assert.Empty(item.References));
             var nested = CrystalReport.Search(directory, recurse: true);
+            var triggers = nested.Single(item => Path.GetFileName(item.RelativePath) == "Running.rpt");
+            Assert.Equal(new[] { "#Jobs", "Accounts" }, triggers.References.Where(r => r.Kind == "Table")
+                .Select(r => r.Name).OrderBy(n => n, StringComparer.Ordinal));
             var binding = nested.Single(item => Path.GetFileName(item.RelativePath) == "Binding.rpt");
             Assert.Equal(new[] { "All.Rows", "Items" }, binding.References.Where(r => r.Kind == "Table")
                 .Select(r => r.Name).OrderBy(n => n, StringComparer.Ordinal));

@@ -207,6 +207,7 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
                 var total = CrystalReportProgram.ReadSourceTotal(record, tag == 0x0080, budget.Limits, ref budget.Characters, _major,
                     out var matrix, out bool understood);
                 if (!understood) Unknown(offset);
+                else if (total.Change is { } trigger) _fieldBindings.Add((offset, trigger));
                 if (matrix is int id) _matrixTotals.Add((id, offset, total));
                 else (tag == 0x0080 ? _running : _summaries).Add(total);
                 break;
@@ -262,7 +263,7 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
             || reference.Pool is not (0 or 1) && (group || reference.Pool != 2)
             || !unbound && (reference.Name.Length == 0 || reference.Index == 0xffff)) Unknown(offset);
         if (!group || record.Remaining == 0) {
-            if (!unbound && reference.Pool == 0) _orderFields.Add((offset, reference));
+            if (!unbound && reference.Pool == 0) _fieldBindings.Add((offset, reference));
             if (record.Remaining != 0) Unknown(offset);
             return;
         }

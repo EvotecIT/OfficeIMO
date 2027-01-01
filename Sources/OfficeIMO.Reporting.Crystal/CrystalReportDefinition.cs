@@ -113,6 +113,7 @@ public sealed class CrystalField {
 /// <summary>A group or sort key, independent of whether the engine can compare its values.</summary>
 public sealed class CrystalOrder {
     internal (int Pool, int Index) Binding { get; init; }
+    internal (string Name, int Pool, int Index)? Parent { get; set; }
 
     internal CrystalOrder(string field, bool? descending, string? interval) =>
         (Field, Descending, Interval) = (field, descending, interval);
@@ -130,7 +131,7 @@ public sealed class CrystalOrder {
     /// <summary>Referenced sorting formula for a group or grid axis, including its leading @.</summary>
     public string? OrderFormula { get; internal set; }
     /// <summary>Parent identifier field when the group follows a hierarchy.</summary>
-    public string? ParentField { get; internal set; }
+    public string? ParentField => Parent?.Name;
     /// <summary>The requested number of leading groups, when a group limit is present.</summary>
     public int? TopCount { get; internal set; }
 }
@@ -138,6 +139,7 @@ public sealed class CrystalOrder {
 /// <summary>An aggregate declaration, before record or group selection.</summary>
 public sealed class CrystalTotal {
     internal (int Pool, int Index) Binding { get; init; }
+    internal (string Name, int Pool, int Index)? Change { get; init; }
 
     internal CrystalTotal(string? name, string field, string operation) => (Name, Field, Operation) = (name, field, operation);
 
@@ -152,7 +154,7 @@ public sealed class CrystalTotal {
     /// <summary>Whether a summary is displayed as a percentage.</summary>
     public bool AsPercentage { get; internal init; }
     /// <summary>Field whose change triggers evaluation of a running total, if applicable.</summary>
-    public string? EvaluateOnChange { get; internal init; }
+    public string? EvaluateOnChange => Change?.Name;
 }
 
 /// <summary>One embedded subreport invocation and its parent-to-child bindings.</summary>

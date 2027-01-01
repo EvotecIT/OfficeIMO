@@ -12,14 +12,14 @@ internal sealed partial class CrystalDefinitionReader {
     private readonly Dictionary<int, (int Offset, int Scope, int Level, int Length, bool Deferred)> _labels = [];
     private readonly Dictionary<int, CrystalFormula> _orderFormulas = [];
     private readonly List<GroupBinding> _groupBindings = [];
-    private readonly List<(int Offset, (string Name, int Pool, int Index) Field)> _orderFields = [];
+    private readonly List<(int Offset, (string Name, int Pool, int Index) Field)> _fieldBindings = [];
 
     private void BindGroupNames() {
         var bound = new HashSet<int>();
         var qualified = new Dictionary<int, CrystalDatabaseField>();
-        // The group area can precede its database field. Resolve every key
-        // against the final field directory, including sorts without labels.
-        foreach (var item in _orderFields) {
+        // Group keys, independent sorts and running total triggers can
+        // precede the database fields they reference.
+        foreach (var item in _fieldBindings) {
             token.ThrowIfCancellationRequested();
             try {
                 Resolve(item.Field);
@@ -38,7 +38,7 @@ internal sealed partial class CrystalDefinitionReader {
                 var field = binding.Field.Pool == 0 ? Resolve(binding.Field) : null;
                 var instance = field?.Type == CrystalSavedFieldType.Int32 && binding.ReportLevel == 0
                     && _major == 14 && binding.Top == 0 && binding.Options.Remaining != 71 ? field : null;
-                binding.Key.ParentField = CrystalReportProgram.ReadGroupOptions(binding.Options, binding.Top,
+                binding.Key.Parent = CrystalReportProgram.ReadGroupOptions(binding.Options, binding.Top,
                     binding.Options.Remaining == 71, Reference, instance, Resolve);
                 if (unresolved) Unknown(binding.Offset);
             } catch (Exception error) when (error is NotSupportedException or ReportException) {

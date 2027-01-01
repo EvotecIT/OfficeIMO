@@ -152,16 +152,16 @@ internal sealed partial class CrystalReportProgram {
         var header = ReadRunningHeader(wrapper, limits.MaxTextCharacters, ref characters);
         Require(header.Name.Length > 1 && header.Evaluation is 0 or 1, "Running total evaluation");
         complete = Known(header.Field) && MatchesRunningType(header.Metadata, header.Type, major == 14);
-        string? change = null;
+        (string Name, int Pool, int Index)? change = null;
         if (header.Evaluation == 1) {
             var reference = wrapper.ReadReference(limits.MaxTextCharacters, ref characters);
             complete &= reference.Pool == 0 && Known(reference);
-            change = reference.Name;
+            change = reference;
         }
         Require(wrapper.ReadUInt16() == 0 && wrapper.Remaining == 0, "Running total reset");
         return new CrystalTotal(header.Name, header.Field.Name, SummaryOperation(header.Operation, major == 11, major == 14).ToString()) {
             Binding = (header.Field.Pool, header.Field.Index),
-            EvaluateOnChange = change
+            Change = change
         };
     }
 

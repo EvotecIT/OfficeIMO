@@ -136,7 +136,7 @@ public sealed partial class CrystalReportDefinition {
             Check(path, "Axis", a.Axis, b.Axis);
             Check(path, "Name", a.Name, b.Name);
             Check(path, "OrderFormula", a.OrderFormula, b.OrderFormula);
-            Check(path, "ParentField", a.ParentField, b.ParentField);
+            Check(path, "ParentField", a.Parent, b.Parent);
             Check(path, "TopCount", a.TopCount, b.TopCount);
         }
 
@@ -147,7 +147,7 @@ public sealed partial class CrystalReportDefinition {
             Check(path, "Operation", a.Operation, b.Operation);
             Check(path, "GroupLevel", a.GroupLevel, b.GroupLevel);
             Check(path, "AsPercentage", a.AsPercentage, b.AsPercentage);
-            Check(path, "EvaluateOnChange", a.EvaluateOnChange, b.EvaluateOnChange);
+            Check(path, "EvaluateOnChange", a.Change, b.Change);
         }
 
         private void Section(string path, CrystalSection a, CrystalSection b) {
