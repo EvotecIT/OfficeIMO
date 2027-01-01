@@ -330,7 +330,7 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
             NotesSlide notes = fixture.Package.PresentationPart!.SlideParts.First().NotesSlidePart!.NotesSlide!;
             A.Paragraph paragraph = notes.Descendants<A.Paragraph>()
                 .Single(item => item.InnerText.Contains("Speaker note", StringComparison.Ordinal));
-            paragraph.ParagraphProperties = new A.ParagraphProperties { LeftMargin = 914400 };
+            paragraph.ParagraphProperties = new A.ParagraphProperties { RightMargin = 914400 };
             using PowerPointDocument indented = fixture.Load();
             AssertLoss(indented, "paragraph-layout");
         }

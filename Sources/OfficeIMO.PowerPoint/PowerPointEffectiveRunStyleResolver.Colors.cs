@@ -24,6 +24,13 @@ namespace OfficeIMO.PowerPoint {
             return ResolveTextSourceColors(sources, scope, fontReference);
         }
 
+        /// <summary>The theme's link color, which PowerPoint gives a link that doesn't say to keep the color of its text.</summary>
+        internal static OfficeColor? ResolveLinkColor(PowerPointTextRun run, PowerPointPartRef slide) {
+            if (run.Hyperlink == null || run.HyperlinkUsesTextColor) return null;
+            PowerPointThemeScope scope = PowerPointThemeScope.For(slide);
+            return OfficeOpenXmlThemeColorResolver.ResolveSchemeColor(scope.ColorScheme, OfficeOpenXmlThemeColorResolver.MapSchemeColor("hlink", scope.ColorMap));
+        }
+
         /// <summary>The color text is drawn in: without a stored one PowerPoint takes the text color of the slide.</summary>
         internal static OfficeColor ResolveShownTextColor(PowerPointTextRun? run, PowerPointParagraph? paragraph, PowerPointTextBox textBox) {
             if (ResolveTextColorForExport(run, paragraph, textBox) is OfficeColor color) return color;

@@ -10,6 +10,9 @@ internal sealed class PowerPointParagraphNumberingState {
     internal string? CreateMarker(PowerPointEffectiveParagraphStyle style) => CreateMarker(style.BulletCharacter,
         style.IsNumbered, style.Level, style.NumberingStartAt, style.NumberingScheme);
 
+    /// <summary>The number of the last item at a level.</summary>
+    internal int LastNumber(int level) => _numbers.TryGetValue(level, out var last) ? last.Number : 0;
+
     private string? CreateMarker(string? bullet, bool numbered, int level, int? startAt, PowerPointNumberingScheme? scheme) {
         if (!string.IsNullOrEmpty(bullet) || !numbered) {
             // The same start value after another paragraph starts the list again.

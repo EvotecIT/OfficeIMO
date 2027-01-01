@@ -308,10 +308,6 @@ public static partial class PowerPointOdpConverterExtensions {
              element.Name == OdfNamespaces.Table + "table-column") &&
             (string?)element.Attribute(OdfNamespaces.Table + "visibility") is "collapse" or "filter");
 
-    private static bool HasUnmappedOdpTableLists(OdpTable table) =>
-        table.Element.Descendants(OdfNamespaces.Table + "table-cell").Any(cell =>
-            cell.Descendants(OdfNamespaces.Text + "list").Any());
-
     private static int CountUnmappedOdpEmbeddedFonts(OdpDocument source) =>
         new[] { "content.xml", "styles.xml" }.Where(source.Package.ContainsEntry).Sum(part => source.Package.GetXml(part)
             .Descendants(OdfNamespaces.Style + "font-face")
