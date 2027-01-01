@@ -51,6 +51,29 @@ public partial class PdfRedactionApplierTests {
         Assert.True(result.Evidence.IsVerified);
     }
 
+    [Fact]
+    public void FormThatBorrowsPageResourcesDoesNotStandInForARemovedSection() {
+        // Page 1 paints the form first and has no property list, so the form is counted without alternate text.
+        byte[] input = BuildPdf(new[] {
+            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj",
+            "2 0 obj\n<< /Type /Pages /Count 2 /Kids [3 0 R 4 0 R] /MediaBox [0 0 612 792] >>\nendobj",
+            "3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 5 0 R /Resources << /Font << /F1 8 0 R >> /XObject << /Fm0 7 0 R >> >> >>\nendobj",
+            "4 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 6 0 R /Resources << /Font << /F1 8 0 R >> /Properties << /P1 9 0 R >> /XObject << /Fm0 7 0 R >> >> >>\nendobj",
+            BuildStreamObject(5, Encoding.ASCII.GetBytes("/Fm0 Do")),
+            BuildStreamObject(6, Encoding.ASCII.GetBytes("/Span /P1 BDC BT /F1 12 Tf 72 700 Td (visible) Tj ET EMC /Fm0 Do")),
+            BuildStreamObject(7, Encoding.ASCII.GetBytes("/Span /P1 BDC BT /F1 12 Tf 72 300 Td (kept) Tj ET EMC"), "/Type /XObject /Subtype /Form /BBox [0 0 612 792]"),
+            "8 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj",
+            "9 0 obj\n<< /Alt (TOPSECRET) >>\nendobj"
+        }, rootObjectNumber: 1);
+        PdfDocument source = PdfDocument.Load(input);
+
+        PdfRedactionApplyResult result = source.Redactions.Apply(source.Redactions.Plan(new[] { new PdfRedactionArea(2, 60, 690, 250, 30) }));
+
+        Assert.DoesNotContain(ResidueHolderQuery, Encoding.GetEncoding("ISO-8859-1").GetString(result.Pdf), StringComparison.Ordinal);
+        Assert.Contains("kept", PdfDocument.Load(result.Pdf).ExtractText(), StringComparison.Ordinal);
+        Assert.True(result.Evidence.IsVerified);
+    }
+
     [Theory]
     [InlineData("MATCHME note")]
     [InlineData("TOPSECRET")]

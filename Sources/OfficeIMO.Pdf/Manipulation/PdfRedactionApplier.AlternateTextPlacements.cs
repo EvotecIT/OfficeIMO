@@ -85,9 +85,11 @@ internal static partial class PdfRedactionApplier {
         var result = new Dictionary<int, Dictionary<string, int>>();
         for (int index = 0; index < pages.Length; index++) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (includesPage?.Invoke(index + 1) == false) continue;
             if (!objects.TryGetValue(pages[index], out PdfIndirectObject? item) || item.Value is not PdfDictionary page || !page.Items.TryGetValue("Contents", out PdfObject? contents)) continue;
-            result[index + 1] = Count(ReadPageContent(objects, contents, limits), GetInheritedDictionary(objects, page, "Resources"), pages[index]);
+            PdfDictionary? resources = GetInheritedDictionary(objects, page, "Resources");
+            // A form without resources is counted with those of the first page that paints it, so pages with forms are never left out.
+            if (includesPage?.Invoke(index + 1) == false && GetForms(resources) is null) continue;
+            result[index + 1] = Count(ReadPageContent(objects, contents, limits), resources, pages[index]);
         }
         return result;
 
@@ -99,8 +101,7 @@ internal static partial class PdfRedactionApplier {
                     if (counts(scope.GetFingerprint(value))) Add(total, FingerprintAlternateText(value), 1);
                 }
             }
-            PdfDictionary? xObjects = resources is null ? null : ResolveDictionary(objects, resources.Items.TryGetValue("XObject", out PdfObject? listed) ? listed : null);
-            if (xObjects is null || !xObjects.Items.Values.Any(entry => FindForm(entry) is not null)) return total;
+            if (GetForms(resources) is not PdfDictionary xObjects) return total;
             PdfContentStreamInterpreter.Interpret(content, limits.MaxContentOperations, operation => {
                 if (operation.Name != "Do" || operation.Operands.Count == 0 || operation.Operands[operation.Operands.Count - 1] is not string name ||
                     !xObjects.Items.TryGetValue(name, out PdfObject? entry) || FindForm(entry) is not PdfStream form) return;
@@ -117,6 +118,11 @@ internal static partial class PdfRedactionApplier {
             open.Remove(form);
             return forms[form] = total;
         }
+
+        // The XObjects of a resource dictionary when at least one of them is a form.
+        PdfDictionary? GetForms(PdfDictionary? resources) =>
+            resources is not null && ResolveDictionary(objects, resources.Items.TryGetValue("XObject", out PdfObject? listed) ? listed : null) is PdfDictionary xObjects &&
+            xObjects.Items.Values.Any(entry => FindForm(entry) is not null) ? xObjects : null;
 
         PdfStream? FindForm(PdfObject entry) =>
             PdfObjectLookup.Resolve(objects, entry) is PdfStream form && form.Dictionary.Get<PdfName>("Subtype")?.Name == "Form" ? form : null;
