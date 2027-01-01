@@ -262,7 +262,13 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
         CrystalReportProgram.ReadGroupOptions(record, top, record.Remaining == 71, Reference);
     }
 
-    internal void AddChild(CrystalSubreport child) {
+    internal void AddChild(CrystalSubreportInvocation invocation, CrystalReportDefinition? definition) {
+        var child = new CrystalSubreport(invocation, definition);
+        var (offset, length) = invocation.RecordSpan;
+        if (_embedded.TryGetValue(offset, out var item) && length == item.Length
+            && item.Id == invocation.Subdocument && item.Name == child.ObjectName
+            && item.Count == child.Links.Count && item.OnDemand == child.OnDemand)
+            _embedded.Remove(offset);
         budget.Claim();
         budget.Charge(child.Name);
         budget.Charge(child.ObjectName);
@@ -287,7 +293,12 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
             "Crystal", OfficeConversionLossKind.Unassessed));
     }
 
-    internal CrystalReportDefinition Finish(DataTable? snapshot = null) => new() {
+    internal CrystalReportDefinition Finish(DataTable? snapshot = null) {
+        foreach (var offset in _embedded.Keys) Unknown(offset);
+        return Snapshot(snapshot);
+    }
+
+    private CrystalReportDefinition Snapshot(DataTable? snapshot) => new() {
         Name = _name,
         Findings = new ReportReadOnlyList<OfficeDiagnostic>(_findings),
         Fields = new ReportReadOnlyList<CrystalField>(_fields.Select(field =>

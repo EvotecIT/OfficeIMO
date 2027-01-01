@@ -13,27 +13,13 @@ internal sealed partial class CrystalReportProgram {
     private bool TryReadSharedNumber(int ordinal, string name, string source,
         (string Name, int Pool, int Index)[] references, CrystalRecordReader metadata,
         CrystalRecordReader formula, CrystalRecordReader wrapper) {
-        if (formula.Remaining != 19 || formula.PeekByte(6) != 1) return false;
-        bool basic = formula.PeekByte(15) == 1;
-        var tokens = new CrystalFormulaTokens(source, name, basic);
-        if (!IsWord(tokens.Read(), "WhilePrintingRecords")) return false;
-        var separator = tokens.Read();
-        if (basic ? separator.Kind != TokenKind.Separator : separator is not { Kind: TokenKind.Symbol, Text: ";" }) return false;
-        var first = tokens.Read();
-        while (basic && first.Kind == TokenKind.Separator) first = tokens.Read();
-        if (!IsWord(first, "Shared")) return false;
-
+        if (!IsSharedProgram(formula, name, source, out bool basic)) return false;
         const string feature = "Shared number formula";
         Require(_declaredVariables is null && name.Length > 0 && _computedNames.Add(name), feature);
         bool reset = !_isChild && metadata.Remaining == 12 && metadata.PeekByte(0) == (byte)CrystalSavedFieldType.String;
         var role = reset ? SharedNumberRole.Reset : _isChild ? SharedNumberRole.Update : SharedNumberRole.Total;
         var type = reset ? CrystalSavedFieldType.String : CrystalSavedFieldType.Number;
-        Require(reset ? metadata.Matches([11, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2])
-            : metadata.Matches([6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]), feature);
-        byte writes = role == SharedNumberRole.Total ? (byte)0 : (byte)1;
-        Require(formula.Matches([0, 0, _isChild ? (byte)1 : (byte)0, 0, 0, 0, 1, .. new byte[5],
-                writes, 0, 0, basic ? (byte)1 : (byte)0, 0, 0, 0])
-            && wrapper.Matches([0, 0, 0, writes]), feature);
+        Require(SharedAttributes(metadata, formula, wrapper, role, basic), feature);
         Require(_isChild ? references.Length > 0 : references.Length == 0, feature);
         var inputs = new Dictionary<string, CrystalDeclarativeFormula.Operand>(StringComparer.Ordinal);
         foreach (var reference in references) {
@@ -56,6 +42,29 @@ internal sealed partial class CrystalReportProgram {
         }
         _computedFields.Add(ordinal, new CrystalComputedField(name, type, program));
         return true;
+    }
+
+    private static bool IsSharedProgram(CrystalRecordReader formula, string name, string source, out bool basic) {
+        basic = false;
+        if (formula.Remaining != 19 || formula.PeekByte(6) != 1) return false;
+        basic = formula.PeekByte(15) == 1;
+        var tokens = new CrystalFormulaTokens(source, name, basic);
+        if (!IsWord(tokens.Read(), "WhilePrintingRecords")) return false;
+        var separator = tokens.Read();
+        if (basic ? separator.Kind != TokenKind.Separator : separator is not { Kind: TokenKind.Symbol, Text: ";" }) return false;
+        var first = tokens.Read();
+        while (basic && first.Kind == TokenKind.Separator) first = tokens.Read();
+        return IsWord(first, "Shared");
+    }
+
+    private static bool SharedAttributes(CrystalRecordReader metadata, CrystalRecordReader formula, CrystalRecordReader wrapper,
+        SharedNumberRole role, bool basic) {
+        byte writes = role == SharedNumberRole.Total ? (byte)0 : (byte)1;
+        return (role == SharedNumberRole.Reset ? metadata.Matches([11, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2])
+                : metadata.Matches([6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]))
+            && formula.Matches([0, 0, role == SharedNumberRole.Update ? (byte)1 : (byte)0, 0, 0, 0, 1, .. new byte[5],
+                writes, 0, 0, basic ? (byte)1 : (byte)0, 0, 0, 0])
+            && wrapper.Matches([0, 0, 0, writes]);
     }
 
     private void ValidateSharedNumber(Dictionary<int, CrystalSubreportInvocation>? invocations) {

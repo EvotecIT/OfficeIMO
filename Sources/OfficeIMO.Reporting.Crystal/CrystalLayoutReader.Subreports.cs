@@ -48,7 +48,7 @@ internal sealed partial class CrystalLayoutReader {
             "Linked object geometry");
         Require(geometry.ReadSignedInt32() == -1 && geometry.ReadRecord(0x0151, Schema).Remaining == 0
             && geometry.ReadRecord(0x0165, Schema).Remaining == 0 && ReadString(geometry).Length == 0
-            && geometry.Matches(legacyPageHeader ? [.. new byte[11], 1, 0] : [.. new byte[11], 1, 0, .. Enumerable.Repeat(byte.MaxValue, 8)]),
+            && CrystalSubreportReader.MatchesChildBounds(geometry, legacyPageHeader),
             "Linked object bounds and embedded metadata");
         Require(source.ReadInt32() == invocation.Subdocument, "Linked subdocument identifier");
 

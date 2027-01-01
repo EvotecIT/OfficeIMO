@@ -286,9 +286,7 @@ internal sealed partial class CrystalSubreportReader {
         string objectName = ReadName(geometry);
         int subdocument = record.ReadInt32();
         Require(objectName.Length != 0 && subdocument > 0, "Subreport invocation identity");
-        int onDemand = record.Remaining == 22 ? record.PeekByte(3) : -1;
-        bool known = onDemand is 0 or 1 && record.Consume([0, 1, 0, (byte)onDemand]) && record.Matches([
-            0, 0, 0, 1, 0, 0, 255, 255, 0, 0, 0, 1, 0, 0, 255, 255, 0, 0]);
+        bool known = ReadInvocationSettings(record, out bool onDemand);
         Require(known || inspecting, "Subreport invocation settings");
         records.ReadRecord(0x00be, Schema);
         var objectFormat = records.ReadRecord(0x00fd, Schema);
@@ -297,11 +295,26 @@ internal sealed partial class CrystalSubreportReader {
         records.ReadRecord(0x0008, Schema);
         Require(records.ReadRecord(0x0102, Schema).Remaining == 0, "Subreport font boundary");
 
+        int count = ReadLinkCount(records);
+        return new SubreportFrame(objectName, subdocument, count, onDemand, objectFormat, objectBorder, known);
+    }
+
+    internal static bool ReadInvocationSettings(CrystalRecordReader record, out bool onDemand) {
+        int flag = record.Remaining == 22 ? record.PeekByte(3) : -1;
+        onDemand = flag == 1;
+        return flag is 0 or 1 && record.Consume([0, 1, 0, (byte)flag]) && record.Matches([
+            0, 0, 0, 1, 0, 0, 255, 255, 0, 0, 0, 1, 0, 0, 255, 255, 0, 0]);
+    }
+
+    internal static bool MatchesChildBounds(CrystalRecordReader geometry, bool legacy) =>
+        geometry.Matches(legacy ? [.. new byte[11], 1, 0] : [.. new byte[11], 1, 0, .. Enumerable.Repeat(byte.MaxValue, 8)]);
+
+    internal static int ReadLinkCount(CrystalRecordReader records) {
         var collection = records.ReadRecord(0x0104, Schema);
         var countRecord = collection.ReadRecord(0x0103, Schema);
         int count = countRecord.ReadUInt16();
         Require(collection.Remaining == 0 && countRecord.Remaining == 0, "Subreport link count");
-        return new SubreportFrame(objectName, subdocument, count, onDemand == 1, objectFormat, objectBorder, known);
+        return count;
     }
 
     private CrystalSubreportInvocation ReadInvocation(SubreportFrame frame, ReportSubreportSite site, CrystalRecordReader records,
@@ -361,7 +374,7 @@ internal sealed partial class CrystalSubreportReader {
         return new CrystalSubreportInvocation(site, frame.Subdocument, child.Name, links.AsReadOnly()) { IsOnDemand = frame.IsOnDemand };
     }
 
-    private static void ReadInvocationBoundary(CrystalRecordReader records) =>
+    internal static void ReadInvocationBoundary(CrystalRecordReader records) =>
         Require(records.ReadRecord(0x0105, Schema).Remaining == 0 && records.ReadRecord(0x00a4, Schema).Remaining == 0,
             "Subreport link and object boundaries");
 

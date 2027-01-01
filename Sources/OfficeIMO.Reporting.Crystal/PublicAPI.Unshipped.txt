@@ -68,6 +68,7 @@ OfficeIMO.Reporting.Crystal.CrystalReportDefinition.Variables.get -> System.Coll
 OfficeIMO.Reporting.Crystal.CrystalReportObject
 OfficeIMO.Reporting.Crystal.CrystalReportObject.Alignment.get -> string?
 OfficeIMO.Reporting.Crystal.CrystalReportObject.BackgroundRgb.get -> int?
+OfficeIMO.Reporting.Crystal.CrystalReportObject.Border.get -> (string! Top, string! Bottom, bool Frame, bool Shadow, int ColorRgb)?
 OfficeIMO.Reporting.Crystal.CrystalReportObject.CanGrow.get -> bool?
 OfficeIMO.Reporting.Crystal.CrystalReportObject.Conditions.get -> System.Collections.Generic.IReadOnlyList<(string! Property, string! Formula)>!
 OfficeIMO.Reporting.Crystal.CrystalReportObject.Field.get -> string?

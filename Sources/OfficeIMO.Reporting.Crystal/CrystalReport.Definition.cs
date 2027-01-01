@@ -93,7 +93,7 @@ public static partial class CrystalReport {
                         reader.Note((error as ReportException)?.Code ?? "CRYSTAL_SUBREPORT_UNSUPPORTED", prefix + "Contents",
                             "The embedded report could not be read.");
                     }
-                    reader.AddChild(new CrystalSubreport(invocation, child));
+                    reader.AddChild(invocation, child);
                 }
             }
 

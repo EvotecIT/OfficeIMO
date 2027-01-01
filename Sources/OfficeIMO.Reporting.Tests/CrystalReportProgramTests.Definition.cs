@@ -58,7 +58,14 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains(child.Definition.Fields, field => field.Name == "Amount");
         Assert.DoesNotContain(root.Fields, field => field.Name == "Amount");
         Assert.Contains(root.Formulas, formula => formula.Purpose == "RecordSelection" && formula.Expression == "{Items.Id} <= 10");
-        Assert.Contains(root.Sections, section => section.Objects.Any(item => item.Kind == "Subreport" && item.Name == child.ObjectName));
+        var placement = Assert.Single(root.Sections.SelectMany(section => section.Objects), item => item.Kind == "Subreport");
+        Assert.Equal(child.ObjectName, placement.Name);
+        Assert.Equal(2700, placement.LeftTwips);
+        Assert.Equal(5500, placement.WidthTwips);
+        Assert.True(placement.CanGrow);
+        Assert.True(placement.Border?.Frame);
+        Assert.True(child.Definition.IsComplete);
+        Assert.True(root.IsComplete);
     }
 
     [Fact]

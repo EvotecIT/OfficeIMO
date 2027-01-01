@@ -167,6 +167,11 @@ internal sealed partial class CrystalDefinitionReader {
         };
         var geometry = parent.ReadRecord(0x009e, Schema);
         ReadGeometry(_item, geometry);
+        if (tag == 0x00a3) {
+            ReadEmbeddedObject(_item, geometry, record, records, offset);
+            EndItem();
+            return;
+        }
         if (tag == 0x009f) {
             bool consistent = record.TryReadFieldObjectReference(budget.Limits.MaxTextCharacters,
                 ref budget.Characters, out var reference, out int highlights);
@@ -190,7 +195,10 @@ internal sealed partial class CrystalDefinitionReader {
         item.Name = budget.Text(geometry);
         if (extended) Unknown(_objectOffset);
         if (geometry.Remaining == 0) return;
-        if (geometry.Remaining < 21 || geometry.ReadSignedInt32() != -1) return;
+        if (geometry.Remaining < 21 || geometry.ReadSignedInt32() != -1) {
+            if (item.Kind == "Subreport") Unknown(_objectOffset);
+            return;
+        }
         if (geometry.ReadRecord(0x0151, Schema).Remaining != 0 || geometry.ReadRecord(0x0165, Schema).Remaining != 0 ||
             budget.Text(geometry).Length != 0) Unknown(_objectOffset);
     }
@@ -226,7 +234,9 @@ internal sealed partial class CrystalDefinitionReader {
                 var border = CrystalLayoutReader.ReadBorderProperties(record, item.Kind == "Chart");
                 item.BackgroundRgb = border.Fill;
                 ReadConditions(record, 11, _objectConditions, static _ => null);
-                return !border.Frame && !border.Shadow && border.Top == 0 && border.Bottom == 0;
+                if (border.Frame || border.Top != 0 || border.Bottom != 0)
+                    item.Border = (border.Top.ToString(), border.Bottom.ToString(), border.Frame, border.Shadow, border.Rgb ?? 0);
+                return true;
             case 0x00f1 when record.Remaining > 0:
                 var common = record.ReadRecord(0x00f0, Schema);
                 if (common.ReadUInt16() != 0) return false;

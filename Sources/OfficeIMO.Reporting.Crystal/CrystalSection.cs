@@ -65,6 +65,8 @@ public sealed class CrystalReportObject {
     public IReadOnlyList<(string Property, string Formula)> Conditions { get; internal set; } = [];
     /// <summary>The object's background, when set.</summary>
     public int? BackgroundRgb { get; internal set; }
+    /// <summary>Horizontal rules or a full frame, including shadow and line color, when present.</summary>
+    public (string Top, string Bottom, bool Frame, bool Shadow, int ColorRgb)? Border { get; internal set; }
     /// <summary>The declared text interpretation, when set.</summary>
     public string? TextInterpretation { get; internal set; }
     /// <summary>The equivalent .NET number format for a recognized numeric style.</summary>

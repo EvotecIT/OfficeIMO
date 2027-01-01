@@ -257,7 +257,7 @@ internal sealed partial class CrystalLayoutReader {
             Require(format.Consume([0, 1, 0, 0, 0, 0, 0, 0]) && ReadString(format).Length == 0
                 && format.Matches([0, 0, 0, 0, 0, 0]), "Legacy band properties");
         } else if (group) {
-            Require(format.Matches([0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+            Require(CrystalSectionProperties.MatchesExtendedStyle(format),
                 "Extended group band properties");
         } else {
             format.Skip(8);
