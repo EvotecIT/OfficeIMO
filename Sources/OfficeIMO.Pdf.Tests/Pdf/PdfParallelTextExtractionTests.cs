@@ -74,7 +74,7 @@ public class PdfParallelTextExtractionTests {
     [InlineData(4)]
     public void ALongReadStoresEqualDataOnceAndKeepsEveryPageAsReadAlone(int maxDegreeOfParallelism) {
         // The same words in styles that differ in one property each: color, scale, character spacing, mode and font.
-        string[] styles = { "", "1 0 0 rg ", "90 Tz ", "2 Tc ", "1 Tr ", "/F2 12 Tf " };
+        string[] styles = { "", "1 0 0 rg ", "90 Tz ", "2 Tc ", "3 Tr ", "/F2 12 Tf " };
         byte[] pdf = BuildPdf(24, page => "q BT /F1 12 Tf " + styles[page % styles.Length] + "72 600 Td (Repeated words) Tj ET Q ");
         using PdfDocument document = PdfDocument.Load(pdf);
 
