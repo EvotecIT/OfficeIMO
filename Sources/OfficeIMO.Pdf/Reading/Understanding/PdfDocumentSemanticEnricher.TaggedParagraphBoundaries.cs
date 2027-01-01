@@ -113,12 +113,15 @@ internal static partial class PdfDocumentSemanticEnricher {
     private static bool StartsTaggedParagraph(PdfUnderstandingRegion region, TaggedLineMatch previous, TaggedLineMatch next) {
         if (!previous.ParagraphOwner.HasValue || !next.ParagraphOwner.HasValue ||
             previous.ParagraphOwner == next.ParagraphOwner) return false;
-        string before = previous.Line.Text.TrimEnd();
-        string after = next.Line.Text.TrimStart();
-        bool runsOn = before.Length > 0 && after.Length > 0 && char.IsLower(after[0]) &&
+        return !RunsOn(previous.Line, next.Line, region.XStart, region.XEnd);
+    }
+
+    private static bool RunsOn(PdfUnderstandingLine previous, PdfUnderstandingLine next, double left, double right) {
+        string before = previous.Text.TrimEnd();
+        string after = next.Text.TrimStart();
+        return before.Length > 0 && after.Length > 0 && char.IsLower(after[0]) &&
             (char.IsLetterOrDigit(before[before.Length - 1]) || before[before.Length - 1] is ',' or '-') &&
-            previous.Line.XEnd - region.XStart >= (region.XEnd - region.XStart) * 0.85D;
-        return !runsOn;
+            previous.XEnd - left >= (right - left) * 0.85D;
     }
 
     // Footnotes are set smaller than the text above them. On a page they mostly fill, ordinary body lines look large

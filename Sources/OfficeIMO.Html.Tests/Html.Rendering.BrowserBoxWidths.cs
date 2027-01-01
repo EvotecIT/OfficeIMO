@@ -72,6 +72,7 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("<div style='display:flex;flex-direction:column;height:90px'><textarea id=b style='flex:1 1 0px;min-height:0'></textarea></div>", 300D, 90D)]
     [InlineData("<div style='display:flex;flex-direction:column;height:90px'><textarea id=b style='flex:1 1 0px;min-height:0;height:stretch;width:stretch'></textarea></div>", 300D, 90D)]
     [InlineData("<div style='display:flex;flex-direction:column;height:120px'><textarea id=b style='flex:0 0 80px;min-height:0'></textarea></div>", 300D, 90D)]
+    [InlineData("<div style='display:flex'><textarea id=b style='box-sizing:content-box;flex:1 1 0px;min-width:stretch;height:40px'></textarea></div>", 300D, 50D)]
     [InlineData("<div style='display:flex;flex-direction:column;height:120px'><textarea id=b style='flex:1;max-height:60px'></textarea></div>", 300D, 70D)]
     [InlineData("<div style='display:flex'><textarea id=b style='flex:0 0 100px;min-width:0'></textarea><div style='height:90px;width:20px'></div></div>", 114D, 90D)]
     public void HtmlBoxSize_StretchesOrFollowsItsContent(string content, double width, double height) {

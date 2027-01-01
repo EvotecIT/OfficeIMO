@@ -36,11 +36,11 @@ public sealed class OfficeScanProcessingReport {
     public OfficeTransform SourceToProcessed { get; }
     /// <summary>Maps processed pixel-edge coordinates, including OCR geometry, back to the source.</summary>
     public OfficeTransform ProcessedToSource { get; }
-    /// <summary>Detected clockwise line skew after explicit quarter-turns, before confidence filtering.</summary>
+    /// <summary>Detected clockwise line skew, before confidence filtering. Explicit quarter-turns do not change it.</summary>
     public double DetectedSkewDegrees { get; }
     /// <summary>Clockwise correction actually applied; zero when deskew was skipped.</summary>
     public double AppliedDeskewDegrees { get; }
-    /// <summary>Relative separation of the selected projection score from competing angles.</summary>
+    /// <summary>How much better the characters line up at the detected angle than at any other, from zero through one.</summary>
     public double DeskewConfidence { get; }
     /// <summary>Fraction of processed samples below the measured foreground threshold.</summary>
     public double ForegroundFraction { get; }

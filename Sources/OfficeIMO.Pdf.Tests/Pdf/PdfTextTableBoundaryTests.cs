@@ -6,7 +6,7 @@ using Xunit;
 namespace OfficeIMO.Pdf.Tests;
 
 /// <summary>Aligned text that is a table, and aligned text around it that is not.</summary>
-public sealed class PdfTextTableBoundaryTests {
+public sealed partial class PdfTextTableBoundaryTests {
     private static readonly string[] Body = {
         "The office received the request and checked it against the terms that both", "sides agreed on before the work began. It then passed the figures on to the",
         "people who had asked for them, and kept a copy of every page for its records.", "Nothing else was changed during this time, and no further questions were left."
@@ -370,7 +370,7 @@ public sealed class PdfTextTableBoundaryTests {
             "<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold" + widths
         };
         foreach (string page in pages) {
-            objects.Add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents " + (objects.Count + 2) + " 0 R >>");
+            objects.Add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 << /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding << /Type /Encoding /Differences [45 /minus] >>" + widths + " >> >> /Contents " + (objects.Count + 2) + " 0 R >>");
             objects.Add("<< /Length " + page.Length + " >>\nstream\n" + page + "endstream");
         }
         var pdf = new StringBuilder("%PDF-1.7\n");

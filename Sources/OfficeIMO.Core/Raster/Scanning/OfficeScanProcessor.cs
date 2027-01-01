@@ -14,14 +14,14 @@ public static partial class OfficeScanProcessor {
         cancellationToken.ThrowIfCancellationRequested();
         long sourcePixels = (long)source.Width * source.Height;
         CheckPixels(sourcePixels, effective);
-        long analysisBytes = sourcePixels * (effective.Deskew && effective.NormalizeBackground ? 6L : 1L) +
+        long analysisBytes = sourcePixels +
             (long)effective.MaxAnalysisSamples * 16L + 64_000L;
         CheckMemory(sourcePixels * 4L + analysisBytes, effective);
         var steps = new List<OfficeScanProcessingStep>();
         double quarterRotation = effective.ClockwiseQuarterTurns * 90D;
         steps.Add(new OfficeScanProcessingStep("orientation", effective.ClockwiseQuarterTurns != 0,
             "Explicit clockwise quarter-turns: " + effective.ClockwiseQuarterTurns.ToString(CultureInfo.InvariantCulture) + "."));
-        SkewEstimate skew = effective.Deskew ? EstimateSkew(source, effective, cancellationToken) : default;
+        TextLineEstimate skew = effective.Deskew ? EstimateTextLines(source, effective, cancellationToken) : default;
         bool correctSkew = effective.Deskew && skew.Confidence >= effective.MinimumDeskewConfidence &&
             Math.Abs(skew.Degrees) >= 0.1D && Math.Abs(skew.Degrees) < effective.MaximumDeskewAngleDegrees - 0.1D;
         double correction = correctSkew ? -skew.Degrees : 0D;
@@ -37,10 +37,11 @@ public static partial class OfficeScanProcessor {
         CheckPixels((long)width * height, effective);
         OfficeTransform transform = rotation.Then(OfficeTransform.Translate(-bounds.Left, -bounds.Top));
         // Includes retained source, transformation/output buffers, local background buffers, and analysis scratch.
-        long workingBytes = sourcePixels * 4L + (long)width * height * 11L + analysisBytes;
+        long workingBytes = Math.Max(sourcePixels * 4L + (long)width * height * 11L + analysisBytes,
+            effective.Deskew ? GetTextLineWorkingBytes(source, effective) : 0L);
         CheckMemory(workingBytes, effective);
         OfficeRasterImage output = OfficeRasterResampler.Transform(source, transform, width, height,
-            OfficeColor.White, cancellationToken);
+            FindEdgeColor(source), cancellationToken);
         ApplyPhotometricCorrections(output, effective, steps, cancellationToken);
         if (effective.MaxDimension.HasValue && Math.Max(width, height) > effective.MaxDimension.Value) {
             double ratio = effective.MaxDimension.Value / (double)Math.Max(width, height);
@@ -70,6 +71,30 @@ public static partial class OfficeScanProcessor {
             skew.Degrees, correction, skew.Confidence, foreground, blank, workingBytes, steps);
         if (effective.ColorMode != OfficeScanColorMode.Bilevel) source.WithColorProfile(output);
         return new OfficeScanProcessingResult(output, report);
+    }
+
+    /// <summary>
+    /// Finds the most common color at the edges of a scan. The corners that a rotation uncovers continue in it. White corners
+    /// beside darker paper look like the only paper to text recognition, which then takes the page for a picture.
+    /// </summary>
+    private static OfficeColor FindEdgeColor(OfficeRasterImage image) {
+        const int shades = 16;
+        var counts = new int[shades];
+        var sums = new long[shades, 3];
+        byte[] pixels = image.PixelBuffer;
+        for (int x = 0; x < image.Width; x++) { Add(x, 0); Add(x, image.Height - 1); }
+        for (int y = 0; y < image.Height; y++) { Add(0, y); Add(image.Width - 1, y); }
+        int common = shades - 1;
+        for (int shade = shades - 1; shade >= 0; shade--) if (counts[shade] > counts[common]) common = shade;
+        return OfficeColor.FromRgb(Average(0), Average(1), Average(2));
+
+        byte Average(int channel) => (byte)(sums[common, channel] / counts[common]);
+
+        void Add(int x, int y) {
+            int offset = (y * image.Width + x) * 4, shade = Luminance(pixels, offset) * shades / 256;
+            counts[shade]++;
+            for (int channel = 0; channel < 3; channel++) sums[shade, channel] += CompositeWhite(pixels[offset + channel], pixels[offset + 3]);
+        }
     }
 
     private static void CheckPixels(long pixels, OfficeScanProcessingOptions options) {
