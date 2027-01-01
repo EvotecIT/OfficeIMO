@@ -252,7 +252,7 @@ internal sealed partial class AutomaticRowMappingPlan<
             return true;
         } catch (Exception exception) when (RowMappingErrorCollector.IsCellFailure(exception)) {
             if (!AddBadCells(culture, dateTimeFormats, typeConverter, errorValuePolicy, errors)
-                && !errors.AddRejectedRow(exception)) throw;
+                && (_constructor is null || !errors.AddRejectedRow(exception))) throw;
             row = default!;
             return false;
         }

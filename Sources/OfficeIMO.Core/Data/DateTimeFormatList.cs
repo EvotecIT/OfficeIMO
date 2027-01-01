@@ -40,11 +40,22 @@ internal sealed class DateTimeFormatList : IReadOnlyList<string> {
     internal static bool AllowsOtherTime(IReadOnlyList<string>? formats) {
         if (AllowsOther(formats)) return true;
         for (int index = 0; index < formats!.Count; index++) {
-            string format = formats[index];
-            if (format.Length == 1 ? format is "t" or "T" : format.IndexOfAny(DateSpecifiers) < 0) return false;
+            if (CanDescribeTime(formats[index])) return false;
         }
         return true;
     }
 
-    private static readonly char[] DateSpecifiers = { 'd', 'M', 'y' };
+    /// <summary>Whether a time of day alone can have the format, as <c>TimeOnly</c> decides it.</summary>
+    private static bool CanDescribeTime(string format) {
+        if (format.Length == 1) return format is "t" or "T" or "o" or "O" or "r" or "R";
+        char quote = '\0';
+        for (int index = 0; index < format.Length; index++) {
+            char value = format[index];
+            if (value == '\\') index++;
+            else if (quote != '\0') quote = value == quote ? '\0' : quote;
+            else if (value is '\'' or '"') quote = value;
+            else if (value is 'd' or 'M' or 'y') return false;
+        }
+        return true;
+    }
 }

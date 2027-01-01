@@ -65,7 +65,7 @@ public static class DataReaderAsyncMappingExtensions {
         RowMappingErrorCollector? errors = RowMappingErrorCollector.Create(reader, headers, errorValuePolicy);
         bool skipEmptyRows = reader is IDataReaderMappedRowFilter { SkipEmptyMappedRows: true };
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false)) {
-            if (errors is not null) errors.RowNumber++;
+            errors?.NextRow(cancellationToken);
             if (skipEmptyRows && !plan.HasMappedValue(reader)) continue;
             bool isMapped = plan.TryMapReaderRow(
                 reader,
@@ -99,7 +99,7 @@ public static class DataReaderAsyncMappingExtensions {
             out DataMappingErrorValuePolicy errorValuePolicy);
         RowMappingErrorCollector? errors = RowMappingErrorCollector.Create(reader, headers, errorValuePolicy);
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false)) {
-            if (errors is not null) errors.RowNumber++;
+            errors?.NextRow(cancellationToken);
             bool isMapped = plan.TryMapReaderRow(
                 reader,
                 culture,

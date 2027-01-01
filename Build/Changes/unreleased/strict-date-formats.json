@@ -7,5 +7,8 @@
     "PSWriteOffice"
   ],
   "description": "When `DateTimeFormats` lists date formats, text that matches none of them is an error instead of being guessed, so `3.2026` no longer becomes 1 March 2026. Set `AllowOtherDateTimeFormats`, or `-AllowOtherDateTimeFormats` on `Import-OfficeCsv` and `ConvertFrom-OfficeCsv`, to read other dates as before.",
+  "breaking": [
+    "csv/csv-strict-date-formats"
+  ],
   "pr": 5354
 }

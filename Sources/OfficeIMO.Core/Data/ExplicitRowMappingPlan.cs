@@ -110,8 +110,8 @@ internal sealed class ExplicitRowMappingPlan<T> where T : new() {
             row = MapReaderRow(reader, culture, dateTimeFormats, typeConverter, errorValuePolicy);
             return true;
         } catch (Exception exception) when (RowMappingErrorCollector.IsCellFailure(exception)) {
-            if (!AddBadCells(culture, dateTimeFormats, typeConverter, errorValuePolicy, errors)
-                && !errors.AddRejectedRow(exception)) throw;
+            // Without a bad cell the failure came from the caller's assignment.
+            if (!AddBadCells(culture, dateTimeFormats, typeConverter, errorValuePolicy, errors)) throw;
             row = default!;
             return false;
         }

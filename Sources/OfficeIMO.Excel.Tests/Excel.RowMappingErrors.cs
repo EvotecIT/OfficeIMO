@@ -119,6 +119,29 @@ public sealed class ExcelRowMappingErrorTests : IDisposable {
         Assert.DoesNotContain(errors, error => error.Message.Contains("3.2026") || error.Message.Contains("abc"));
     }
 
+    [Fact]
+    public void TheCallersOwnExceptionsAndCancellationStillStopTheRead() {
+        var errors = new DataMappingErrorCollection();
+        using (DbDataReader reader = Open("csv", Rows, errors: errors)) {
+            Assert.Throws<DataMappingException>(() => reader.RowsAs<Item>(map => map
+                .FromColumn<string>("When", (item, value) => throw new DataMappingException("Not today."))).ToList());
+        }
+        Assert.Empty(errors);
+
+        using var stop = new CancellationTokenSource();
+        string[][] rows = new[] { new[] { "Id", "Amount" }, new[] { "1", "1" }, new[] { "x", "1" }, new[] { "y", "1" } };
+        using DbDataReader bad = Open("csv", rows, errors: errors);
+        // The converter cancels while the first bad row is read; the next one must not be.
+        using IEnumerator<Item> items = bad.RowsAsParallel<Item>(map => map.FromColumn<int>("Id", (item, value) => item,
+            new RowMappingColumnOptions { TypeConverter = (value, _, _) => {
+                if (Equals(value, "x")) stop.Cancel();
+                return (false, null);
+            } }), cancellationToken: stop.Token).GetEnumerator();
+        Assert.True(items.MoveNext());
+        Assert.ThrowsAny<OperationCanceledException>(() => items.MoveNext());
+        Assert.Equal("x", Assert.Single(errors).Value);
+    }
+
     [Theory]
     [InlineData("csv")]
     [InlineData("xlsx")]
@@ -207,8 +230,10 @@ public sealed class ExcelRowMappingErrorTests : IDisposable {
             Shift shift = Assert.Single(reader.RowsAs<Shift>());
             Assert.Equal((new DateOnly(2026, 3, 5), new TimeOnly(8, 15)), (shift.Day, shift.Start));
         }
-        using DbDataReader withTimes = Open(kind, rows, new[] { "dd.MM.yyyy", "HH.mm" });
-        Assert.Throws<DataMappingException>(() => withTimes.RowsAs<Shift>().ToList());
+        foreach (string time in new[] { "HH.mm", "O", "HH.mm 'day'" }) {
+            using DbDataReader withTimes = Open(kind, rows, new[] { "dd.MM.yyyy", time });
+            Assert.Throws<DataMappingException>(() => withTimes.RowsAs<Shift>().ToList());
+        }
     }
 #endif
 }

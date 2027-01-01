@@ -11,7 +11,7 @@ Update every OfficeIMO package reference to 4.2 together and rebuild. Behaviour 
 | Area | Packages |
 | --- | --- |
 | [OfficeIMO.Archives](archives.md) | `OfficeIMO.Archives` |
-| [OfficeIMO.Csv](csv.md) | `OfficeIMO.Csv` |
+| [OfficeIMO.Csv](csv.md) | `OfficeIMO.Csv`, `PSWriteOffice` |
 | [OfficeIMO.Email](email.md) | `OfficeIMO.Email`, `OfficeIMO.Reader.Email` |
 | [OfficeIMO.Excel](excel.md) | `OfficeIMO.Excel`, `PSWriteOffice` |
 | [OfficeIMO.Pdf](pdf.md) | `OfficeIMO.Pdf`, `OfficeIMO.Pdf.Ocr`, `OfficeIMO.Reader.Pdf` |

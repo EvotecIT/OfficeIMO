@@ -181,9 +181,9 @@ public static partial class DataReaderMappingExtensions {
         return EnumerateFactory(reader, factory);
     }
 
-    private static IEnumerable<T> EnumerateAutomatic<
+    internal static IEnumerable<T> EnumerateAutomatic<
         [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicConstructors)] T>(
-        DbDataReader reader) {
+        DbDataReader reader, CancellationToken cancellationToken = default) {
         if (reader.FieldCount == 0) yield break;
 
         GetConversionOptions(
@@ -221,7 +221,7 @@ public static partial class DataReaderMappingExtensions {
         DbDataReader? qualifiedReader = null;
         AutomaticRowMappingPlan<T>.RowReaderQualification qualification = default;
         while (reader.Read()) {
-            if (errors is not null) errors.RowNumber++;
+            errors?.NextRow(cancellationToken);
             if (skipEmptyRows && !plan.HasMappedValue(reader)) continue;
             DbDataReader rowReader = rowSource?.CurrentRowReader ?? reader;
             if (!ReferenceEquals(rowReader, qualifiedReader)) {
@@ -240,9 +240,9 @@ public static partial class DataReaderMappingExtensions {
         }
     }
 
-    private static IEnumerable<T> EnumerateExplicit<T>(
+    internal static IEnumerable<T> EnumerateExplicit<T>(
         DbDataReader reader,
-        Action<RowMapper<T>> configure) where T : new() {
+        Action<RowMapper<T>> configure, CancellationToken cancellationToken = default) where T : new() {
         if (reader.FieldCount == 0) yield break;
 
         string[] headers = GetHeaders(reader);
@@ -258,7 +258,7 @@ public static partial class DataReaderMappingExtensions {
             out DataMappingErrorValuePolicy errorValuePolicy);
         RowMappingErrorCollector? errors = RowMappingErrorCollector.Create(reader, headers, errorValuePolicy);
         while (reader.Read()) {
-            if (errors is not null) errors.RowNumber++;
+            errors?.NextRow(cancellationToken);
             if (plan.TryMapReaderRow(
                 reader,
                 culture,

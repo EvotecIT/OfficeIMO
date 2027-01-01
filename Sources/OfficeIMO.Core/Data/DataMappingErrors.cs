@@ -102,7 +102,13 @@ internal sealed class RowMappingErrorCollector {
         _redact = errorValuePolicy == DataMappingErrorValuePolicy.Redact;
     }
 
-    internal long RowNumber { get; set; }
+    internal long RowNumber { get; private set; }
+
+    /// <summary>Moves on to the row just read. Rows left out reach no caller that could check for cancellation.</summary>
+    internal void NextRow(CancellationToken cancellationToken) {
+        cancellationToken.ThrowIfCancellationRequested();
+        RowNumber++;
+    }
 
     internal static bool IsRequested(DbDataReader reader) =>
         reader is IDataReaderMappingErrorSource { MappingErrors: not null };

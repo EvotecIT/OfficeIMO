@@ -32,7 +32,7 @@ namespace OfficeIMO.Excel {
             RowMappingErrorCollector? errors = RowMappingErrorCollector.Create(reader, layout.Columns, errorPolicy);
             while (reader.Read()) {
                 token.ThrowIfCancellationRequested();
-                if (errors is not null) errors.RowNumber++;
+                errors?.NextRow(token);
                 if (effective.SkipEmptyMappedRows && !plan.HasMappedValue(reader)) continue;
                 bool isMapped = plan.TryMapReaderRow(reader, plan.Qualify(reader, converter), culture, dateFormats, converter,
                     errorPolicy, errors, out T row);

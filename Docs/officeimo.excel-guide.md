@@ -113,7 +113,8 @@ and factory mapping, with `ExcelReaderOptions` and cancellation. Their
 
 Dates stored as text follow `ExcelReaderOptions.DateTimeFormats` for the whole workbook, or a column's own formats.
 Listed formats are the whole rule unless `AllowOtherDateTimeFormats` is set; real date cells are not affected.
-`ExcelReaderOptions.MappingErrors` reports every cell that cannot be converted instead of stopping at the first one
+`ExcelReaderOptions.MappingErrors` collects the cells that `RowsAs` cannot convert instead of stopping at the first one.
+It keeps the first 1,000 unless you choose another number, and counts the rest
 ([details](officeimo.core-guide.md#report-every-bad-cell)).
 
 On .NET 8 and later, XLSX worksheets of 1 MB or more that declare their dimension are checked
