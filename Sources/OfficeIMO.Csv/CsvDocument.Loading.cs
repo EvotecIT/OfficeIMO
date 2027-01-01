@@ -389,8 +389,9 @@ public sealed partial class CsvDocument
             options.Culture,
             encoding,
             options.ColumnCountMismatchPolicy,
-            options.DateTimeFormats,
+            options.EffectiveDateTimeFormats,
             options.MappingErrorValuePolicy);
+            document._mappingErrors = options.MappingErrors;
             document._delimiterText = CsvParser.GetDelimiterText(options);
             document._unquotedEscapeMode = options.QuotesAreData ? options.EscapeMode : null;
             if (options.ParseErrors is { } parseErrors) document.ParseErrors = parseErrors.AsReadOnly();

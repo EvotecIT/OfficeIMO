@@ -84,6 +84,11 @@ internal sealed partial class AutomaticRowMappingPlan<T> {
         internal bool Contains(AutomaticPropertySetter property) =>
             _arguments.Any(argument => argument.HasValue && ReferenceEquals(argument.Value.Property, property));
 
+        internal Type? GetParameterType(AutomaticPropertySetter property) {
+            int index = Array.FindIndex(_arguments, argument => argument.HasValue && ReferenceEquals(argument.Value.Property, property));
+            return index < 0 ? null : _parameters[index].ParameterType;
+        }
+
         internal T Create(
             Func<MappingBinding, object?> getValue,
             CultureInfo culture,

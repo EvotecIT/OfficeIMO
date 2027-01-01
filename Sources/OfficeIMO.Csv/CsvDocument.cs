@@ -31,7 +31,8 @@ public sealed partial class CsvDocument : IOfficeDocument
     private CultureInfo _culture;
     private Encoding _encoding;
     private CsvColumnCountMismatchPolicy _columnCountMismatchPolicy;
-    private string[]? _dateTimeFormats;
+    private IReadOnlyList<string>? _dateTimeFormats;
+    private DataMappingErrorCollection? _mappingErrors;
     private DataMappingErrorValuePolicy _mappingErrorValuePolicy;
     private CsvSchema? _schema;
     private bool _rowsAreParsedStringsOnly;
@@ -54,7 +55,7 @@ public sealed partial class CsvDocument : IOfficeDocument
         CultureInfo culture,
         Encoding encoding,
         CsvColumnCountMismatchPolicy columnCountMismatchPolicy,
-        string[]? dateTimeFormats = null,
+        IReadOnlyList<string>? dateTimeFormats = null,
         DataMappingErrorValuePolicy mappingErrorValuePolicy = DataMappingErrorValuePolicy.Include)
     {
         _mode = mode;
@@ -426,7 +427,7 @@ public sealed partial class CsvDocument : IOfficeDocument
         return this;
     }
 
-    /// <summary>Sets additional date/time formats used by typed row conversion and schema validation.</summary>
+    /// <summary>Sets the exact date/time formats of typed row conversion and schema validation.</summary>
     [PowerForge.Fluent.FluentMutator]
     internal CsvDocument SetDateTimeFormats(params string[] formats)
     {

@@ -29,12 +29,15 @@ namespace OfficeIMO.Excel {
             DataReaderMappingExtensions.GetConversionOptions(reader, out var culture, out var dateFormats,
                 out var converter, out bool strict, out var errorPolicy);
             AutomaticRowMappingPlan<T> plan = AutomaticRowMappingPlan<T>.Create(layout.Columns, strict);
+            RowMappingErrorCollector? errors = RowMappingErrorCollector.Create(reader, layout.Columns, errorPolicy);
             while (reader.Read()) {
                 token.ThrowIfCancellationRequested();
+                if (errors is not null) errors.RowNumber++;
                 if (effective.SkipEmptyMappedRows && !plan.HasMappedValue(reader)) continue;
-                T row = plan.MapReaderRow(reader, culture, dateFormats, converter, errorPolicy);
+                bool isMapped = plan.TryMapReaderRow(reader, plan.Qualify(reader, converter), culture, dateFormats, converter,
+                    errorPolicy, errors, out T row);
                 token.ThrowIfCancellationRequested();
-                yield return row;
+                if (isMapped) yield return row;
             }
         }
     }

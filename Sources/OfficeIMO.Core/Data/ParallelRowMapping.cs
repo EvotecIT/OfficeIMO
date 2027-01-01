@@ -177,7 +177,7 @@ public static partial class ParallelRowMappingExtensions {
         using var linkedCancellation = CreateMappingCancellationToken(reader, cancellationToken, out cancellationToken);
         options ??= new ParallelRowMappingOptions();
         int degreeOfParallelism = options.GetDegreeOfParallelism();
-        if (degreeOfParallelism == 1) {
+        if (degreeOfParallelism == 1 || RowMappingErrorCollector.IsRequested(reader)) {
             foreach (T row in EnumerateSequential(reader.RowsAs<T>(), cancellationToken)) {
                 yield return row;
             }
@@ -256,7 +256,7 @@ public static partial class ParallelRowMappingExtensions {
         using var linkedCancellation = CreateMappingCancellationToken(reader, cancellationToken, out cancellationToken);
         options ??= new ParallelRowMappingOptions();
         int degreeOfParallelism = options.GetDegreeOfParallelism();
-        if (degreeOfParallelism == 1) {
+        if (degreeOfParallelism == 1 || RowMappingErrorCollector.IsRequested(reader)) {
             foreach (T row in EnumerateSequential(reader.RowsAs(configure), cancellationToken)) {
                 yield return row;
             }

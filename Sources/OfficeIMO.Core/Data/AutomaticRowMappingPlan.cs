@@ -233,6 +233,46 @@ internal sealed partial class AutomaticRowMappingPlan<
         return MapReaderRowSlow(reader, culture, dateTimeFormats, typeConverter, errorValuePolicy);
     }
 
+    /// <summary>Maps the current row. With a collector, a row with a bad cell adds its bad cells and returns false.</summary>
+    internal bool TryMapReaderRow(
+        DbDataReader reader,
+        in RowReaderQualification qualification,
+        CultureInfo culture,
+        IReadOnlyList<string>? dateTimeFormats,
+        Func<object, Type, CultureInfo, (bool ok, object? value)>? typeConverter,
+        DataMappingErrorValuePolicy errorValuePolicy,
+        RowMappingErrorCollector? errors,
+        out T row) {
+        if (errors is null) {
+            row = MapReaderRow(reader, qualification, culture, dateTimeFormats, typeConverter, errorValuePolicy);
+            return true;
+        }
+        try {
+            row = MapReaderRow(reader, qualification, culture, dateTimeFormats, typeConverter, errorValuePolicy);
+            return true;
+        } catch (Exception exception) when (RowMappingErrorCollector.IsCellFailure(exception)) {
+            if (!AddBadCells(culture, dateTimeFormats, typeConverter, errorValuePolicy, errors)
+                && !errors.AddRejectedRow(exception)) throw;
+            row = default!;
+            return false;
+        }
+    }
+
+    private bool AddBadCells(
+        CultureInfo culture,
+        IReadOnlyList<string>? dateTimeFormats,
+        Func<object, Type, CultureInfo, (bool ok, object? value)>? typeConverter,
+        DataMappingErrorValuePolicy errorValuePolicy,
+        RowMappingErrorCollector errors) {
+        bool found = false;
+        foreach (MappingBinding binding in _bindings) {
+            Type target = _constructor?.GetParameterType(binding.Property) ?? binding.Property.ValueType;
+            found |= errors.AddIfBad(binding.ColumnIndex, target, (object? value, out string? error) =>
+                DataValueConverter.TryConvert(value, target, culture, dateTimeFormats, typeConverter, errorValuePolicy, out _, out error));
+        }
+        return found;
+    }
+
     internal readonly struct RowReaderQualification {
         internal RowReaderQualification(DbDataReader reader, bool usesFastMap,
             IDataReaderTypedMappingCompatibility? compatibility,

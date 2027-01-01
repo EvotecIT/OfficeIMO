@@ -69,6 +69,7 @@ internal sealed class CsvParallelDataReader : CsvDataReader,
 
     internal static CsvDataReader Apply(CsvDataReader source, CsvLoadOptions options)
     {
+        source.MappingErrors ??= options.MappingErrors;
         CsvDataReaderParallelOptions? parallel = options.ParallelProcessing;
         if (parallel is null)
         {
@@ -87,7 +88,8 @@ internal sealed class CsvParallelDataReader : CsvDataReader,
             throw;
         }
 
-        if (degreeOfParallelism == 1 || !source.CanBenefitFromParallelProcessing)
+        // Workers convert whole batches, which cannot leave out a single bad row.
+        if (degreeOfParallelism == 1 || source.MappingErrors is not null || !source.CanBenefitFromParallelProcessing)
         {
             return source;
         }

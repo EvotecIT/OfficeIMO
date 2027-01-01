@@ -363,9 +363,14 @@ public sealed partial class CsvDocument
         private static bool TryParseDateTime(string text, CultureInfo culture, IReadOnlyList<string>? dateTimeFormats)
         {
             if (dateTimeFormats is { Count: > 0 } &&
-                DateTime.TryParseExact(text, dateTimeFormats as string[] ?? dateTimeFormats.ToArray(), culture, DateTimeStyles.None, out _))
+                DateTime.TryParseExact(text, DateTimeFormatList.ToArray(dateTimeFormats), culture, DateTimeStyles.None, out _))
             {
                 return true;
+            }
+
+            if (!DateTimeFormatList.AllowsOther(dateTimeFormats))
+            {
+                return false;
             }
 
             return DateTime.TryParse(text, culture, DateTimeStyles.None, out _);
@@ -374,9 +379,14 @@ public sealed partial class CsvDocument
         private static bool TryParseDateTime(ReadOnlySpan<char> text, CultureInfo culture, IReadOnlyList<string>? dateTimeFormats)
         {
             if (dateTimeFormats is { Count: > 0 } &&
-                DateTime.TryParseExact(text, dateTimeFormats as string[] ?? dateTimeFormats.ToArray(), culture, DateTimeStyles.None, out _))
+                DateTime.TryParseExact(text, DateTimeFormatList.ToArray(dateTimeFormats), culture, DateTimeStyles.None, out _))
             {
                 return true;
+            }
+
+            if (!DateTimeFormatList.AllowsOther(dateTimeFormats))
+            {
+                return false;
             }
 
             return CsvDataProjectionConverter.TryParsePlainDateTime(text, culture, dateTimeFormats, out _) ||

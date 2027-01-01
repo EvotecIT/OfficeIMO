@@ -1,0 +1,7 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "`ExcelReaderOptions.DateTimeFormats` sets the formats of dates stored as text for a whole workbook. Real date cells are not affected, and a column's own formats take precedence."
+}

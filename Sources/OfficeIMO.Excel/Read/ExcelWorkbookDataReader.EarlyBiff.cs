@@ -47,8 +47,7 @@ namespace OfficeIMO.Excel {
                 IReadOnlyList<SheetSelection> sheets = SelectSheets(names, options);
                 return new ExcelWorkbookDataReader(sheets,
                     (index, cancellationToken) => owner.OpenSheet(sheets[index].WorkbookIndex, options, cancellationToken),
-                    owner, options.Culture, options.TypeConverter, options.StrictTypedMapping,
-                    options.SkipEmptyMappedRows, options.MappingErrorValuePolicy, options.CancellationToken);
+                    owner, options);
             } catch {
                 owner.Dispose();
                 throw;

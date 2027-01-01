@@ -123,7 +123,7 @@ internal static partial class CsvParser
             text,
             sourceColumnCount,
             options.Culture,
-            options.DateTimeFormats,
+            options.EffectiveDateTimeFormats,
             preferredRowCapacity: 512,
             rejectExtraFields: true,
             enforceColumnCountMismatchPolicy: false);

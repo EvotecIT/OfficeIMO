@@ -82,6 +82,18 @@ internal sealed class CsvParsingSettings
     /// </summary>
     public string[]? DateTimeFormats { get; set; }
 
+    /// <summary>Gets or sets whether text that matches none of <see cref="DateTimeFormats"/> is still parsed.</summary>
+    public bool AllowOtherDateTimeFormats { get; set; }
+
+    private DateTimeFormatList? _formatsAllowingOther;
+
+    /// <summary>The listed formats with the rule for text that matches none of them.</summary>
+    internal IReadOnlyList<string>? EffectiveDateTimeFormats =>
+        DateTimeFormatList.Create(DateTimeFormats, AllowOtherDateTimeFormats, ref _formatsAllowingOther);
+
+    /// <summary>Gets or sets the collection that receives cells that cannot be converted while rows are mapped.</summary>
+    public DataMappingErrorCollection? MappingErrors { get; set; }
+
     /// <summary>
     /// Gets or sets whether schema and row-mapping failures may include source values.
     /// Defaults to <see cref="DataMappingErrorValuePolicy.Include"/> for compatibility.

@@ -116,15 +116,32 @@ public sealed partial class CsvLoadOptions
     public string? NullValue { get => Parsing.NullValue; set => Parsing.NullValue = value; }
 
     /// <summary>
-    /// Gets or sets additional date/time formats used by typed row conversion and schema validation.
+    /// Gets or sets the exact date/time formats of typed row conversion and schema validation. Text that matches none of
+    /// them is a conversion error unless <see cref="AllowOtherDateTimeFormats"/> is set. A column's own
+    /// <see cref="RowMappingColumnOptions.DateTimeFormats"/> take precedence.
     /// </summary>
     public string[]? DateTimeFormats { get => Parsing.DateTimeFormats; set => Parsing.DateTimeFormats = value; }
+
+    /// <summary>
+    /// Gets or sets whether text that matches none of <see cref="DateTimeFormats"/> is still parsed as ISO 8601 or by the
+    /// rules of <see cref="Culture"/>. Default is <c>false</c>.
+    /// </summary>
+    public bool AllowOtherDateTimeFormats { get => Parsing.AllowOtherDateTimeFormats; set => Parsing.AllowOtherDateTimeFormats = value; }
+
+    internal IReadOnlyList<string>? EffectiveDateTimeFormats => Parsing.EffectiveDateTimeFormats;
 
     /// <summary>
     /// Gets or sets whether schema and row-mapping failures may include source values.
     /// Defaults to <see cref="DataMappingErrorValuePolicy.Include"/> for compatibility.
     /// </summary>
     public DataMappingErrorValuePolicy MappingErrorValuePolicy { get => Parsing.MappingErrorValuePolicy; set => Parsing.MappingErrorValuePolicy = value; }
+
+    /// <summary>
+    /// Gets or sets the collection that receives the cells that cannot be converted when rows are read into objects. Rows
+    /// with such a cell are left out and reading goes on. Default is <see langword="null"/>: the first one throws
+    /// <see cref="DataMappingException"/>. <see cref="ParallelProcessing"/> is not used while errors are collected.
+    /// </summary>
+    public DataMappingErrorCollection? MappingErrors { get => Parsing.MappingErrors; set => Parsing.MappingErrors = value; }
 
     /// <summary>
     /// Gets or sets how malformed quoted fields are handled. Default is <see cref="CsvQuoteParsingMode.Lenient"/>
