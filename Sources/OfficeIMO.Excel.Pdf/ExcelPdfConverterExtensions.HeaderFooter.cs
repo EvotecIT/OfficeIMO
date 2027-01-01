@@ -33,7 +33,7 @@ namespace OfficeIMO.Excel.Pdf {
                 ? ConvertHeaderFooterZones(headerFooter.EvenHeaderLeft, headerFooter.EvenHeaderCenter, headerFooter.EvenHeaderRight, sheetName, workbookPath, options, "even-page header")
                 : null;
             double headerExtent = PlaceSections(ref headerZones, ref firstHeaderZones, ref evenHeaderZones, header: true, textScale, options,
-                pageMargins.Top.ToPoints() - headerMarginPoints - HeaderTextGap);
+                pageMargins.Top.ToPoints() - headerMarginPoints);
             bool hasFirstHeaderVariant = options.Uses(ExcelPdfWorksheetFeatures.HeadersAndFooters) && headerFooter.DifferentFirstPage;
             bool hasEvenHeaderVariant = options.Uses(ExcelPdfWorksheetFeatures.HeadersAndFooters) && headerFooter.DifferentOddAndEvenPages;
             if (HasAnyText(headerZones) || hasFirstHeaderVariant || hasEvenHeaderVariant || preparedImages.HasHeaderImages) {
@@ -81,7 +81,8 @@ namespace OfficeIMO.Excel.Pdf {
             var evenFooterZones = options.Uses(ExcelPdfWorksheetFeatures.HeadersAndFooters) && headerFooter.DifferentOddAndEvenPages
                 ? ConvertHeaderFooterZones(headerFooter.EvenFooterLeft, headerFooter.EvenFooterCenter, headerFooter.EvenFooterRight, sheetName, workbookPath, options, "even-page footer")
                 : null;
-            double footerExtent = PlaceSections(ref footerZones, ref firstFooterZones, ref evenFooterZones, header: false, textScale, options);
+            double footerExtent = PlaceSections(ref footerZones, ref firstFooterZones, ref evenFooterZones, header: false, textScale, options,
+                pageMargins.Bottom.ToPoints() - GetHeaderFooterMarginPoints(pageSetup, header: false));
             bool hasFirstFooterVariant = options.Uses(ExcelPdfWorksheetFeatures.HeadersAndFooters) && headerFooter.DifferentFirstPage;
             bool hasEvenFooterVariant = options.Uses(ExcelPdfWorksheetFeatures.HeadersAndFooters) && headerFooter.DifferentOddAndEvenPages;
             if (HasAnyText(footerZones) || hasFirstFooterVariant || hasEvenFooterVariant || preparedImages.HasFooterImages) {
@@ -604,11 +605,11 @@ namespace OfficeIMO.Excel.Pdf {
 
         /// <summary>
         /// Gives the sections their printed size and places their lines as Excel does: header text starts, and footer text ends, at
-        /// the same height in all three sections, and each line is as high as its own text. Returns the distance from the header
-        /// or footer margin to the shared baseline.
+        /// the same height in all three sections, and each line is as high as its own text. <paramref name="room"/> is the distance
+        /// from the header or footer margin to the sheet. Returns the distance from that margin to the shared baseline.
         /// </summary>
         private static double PlaceSections(ref HeaderFooterZones? zones, ref HeaderFooterZones? firstZones, ref HeaderFooterZones? evenZones,
-            bool header, double scale, ExcelPdfExportOptions options, double room = double.MaxValue) {
+            bool header, double scale, ExcelPdfExportOptions options, double room) {
             double defaultSize = GetDefaultLineSize(header, options);
             double Size(HeaderFooterTextStyle style) => (WithBodyFont(style, options).FontSize ?? defaultSize) * scale;
 
@@ -626,19 +627,23 @@ namespace OfficeIMO.Excel.Pdf {
                 return lines;
             }
 
+            // A section of one line stands a little farther from the margin than one of several.
+            double Reach(List<HeaderFooterLine> lines) => header
+                ? lines[0].Ascent + (lines.Count == 1 ? SingleHeaderLineGap : 0D)
+                : lines[lines.Count - 1].Descent + (lines.Count == 1 ? SingleFooterLineGap : FooterTextGap);
             double Extent(HeaderFooterZones item) => new[] { item.Left, item.Center, item.Right }.Where(runs => runs.Count > 0).Select(Lines)
-                .Select(lines => header ? lines[0].Ascent : lines[lines.Count - 1].Descent).DefaultIfEmpty(0D).Max();
+                .Select(Reach).DefaultIfEmpty(0D).Max();
             double tallest = new[] { zones, firstZones, evenZones }.Where(HasAnyText).Select(item => Extent(item!)).DefaultIfEmpty(0D).Max();
             if (tallest <= 0D) tallest = (header ? 0.95D : 0.27D) * (options.RunningLineFontSize ?? defaultSize) * scale;
-            // The shared baseline cannot lie below the edge of the sheet. Large text is lowered from there, as in Excel. A page whose
-            // header margin leaves no room above the sheet keeps the text over the cells instead of on them.
-            if (room > 0D) tallest = Math.Min(tallest, room);
+            // The shared baseline cannot lie beyond the edge of the sheet. Text that reaches farther, because it is large or because
+            // its margin is, is moved from there over the cells, as in Excel.
+            tallest = Math.Min(tallest, room);
 
             IReadOnlyList<HeaderFooterRun> Place(IReadOnlyList<HeaderFooterRun> runs) {
                 if (runs.Count == 0) return runs;
                 List<HeaderFooterLine> lines = Lines(runs);
                 // The PDF sets the first header line and the last footer line of every section on one baseline, and the other lines from there.
-                double rise = header ? tallest - lines[0].Ascent : lines[lines.Count - 1].Descent - tallest;
+                double rise = header ? tallest - Reach(lines) : Reach(lines) - tallest;
                 if (Math.Abs(rise) < 0.05D) rise = 0D;
                 return rise == 0D && scale == 1D ? runs : runs.Select(run => new HeaderFooterRun(run.Kind, run.Text, run.Style with {
                     FontSize = scale == 1D ? run.Style.FontSize : Size(run.Style),
@@ -649,7 +654,7 @@ namespace OfficeIMO.Excel.Pdf {
             HeaderFooterZones? PlaceAll(HeaderFooterZones? item) => HasAnyText(item) ? new HeaderFooterZones(Place(item!.Left), Place(item.Center), Place(item.Right)) : item;
 
             (zones, firstZones, evenZones) = (PlaceAll(zones), PlaceAll(firstZones), PlaceAll(evenZones));
-            return tallest + (header ? HeaderTextGap : FooterTextGap);
+            return tallest;
         }
 
         /// <summary>One line of a header or footer section. A line without visible text is as high as its formatting.</summary>
@@ -671,11 +676,14 @@ namespace OfficeIMO.Excel.Pdf {
         /// <summary>The space Excel leaves between two lines of a header or footer, in points.</summary>
         private const double LineGap = 1.05D;
 
-        /// <summary>The space Excel leaves between the header margin and the header text, in points at every scale.</summary>
-        private const double HeaderTextGap = 0.95D;
+        /// <summary>The space Excel leaves between the header margin and a section of one line, in points at every scale. It leaves none above several lines.</summary>
+        private const double SingleHeaderLineGap = 0.95D;
 
-        /// <summary>The space Excel leaves between the footer text and the footer margin, in points at every scale.</summary>
-        private const double FooterTextGap = 2.45D;
+        /// <summary>The space Excel leaves between a section of one line and the footer margin, in points at every scale.</summary>
+        private const double SingleFooterLineGap = 1.85D;
+
+        /// <summary>The space Excel leaves between a section of several lines and the footer margin, in points at every scale.</summary>
+        private const double FooterTextGap = 0.85D;
 
         /// <summary>
         /// The distance from the body edge to the footer baseline. A picture that needs more room than the text keeps its larger offset.

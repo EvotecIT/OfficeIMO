@@ -68,6 +68,8 @@ namespace OfficeIMO.Excel {
             if (reference.EndsWith("[]", StringComparison.Ordinal)) reference = reference.Substring(0, reference.Length - 2);
             if (TryResolveFormulaRangeReferenceWithError(reference, out ExcelSheet sheet, out int top, out int left,
                 out int bottom, out int right, out error)) {
+                // Like the criteria functions, these read open workbooks only.
+                if (sheet._linkedSheet != null) return false;
                 int logicalBottom = bottom;
                 bottom = GetStoredRangeBottom(sheet, top, left, bottom, right);
                 if (!TryGetFormulaRangeCellCount(top, left, bottom, right, out _)) return false;

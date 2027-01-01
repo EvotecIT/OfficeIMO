@@ -50,7 +50,7 @@ namespace OfficeIMO.Excel.Pdf {
                 if (lastText[row] == 0) return false;
                 int source = lastText[row] - 1;
                 ExcelCellStyleInfo? style = data.Styles?[row, source];
-                return style?.WrapText != true && data.Values[row, source]!.ToString()!.Length * (style?.FontSize?.ToPoints() ?? 11D) * 0.75D
+                return style?.WrapsLines != true && data.Values[row, source]!.ToString()!.Length * (style?.FontSize?.ToPoints() ?? 11D) * 0.75D
                     > offsets[startColumn] - offsets[source];
             }
 

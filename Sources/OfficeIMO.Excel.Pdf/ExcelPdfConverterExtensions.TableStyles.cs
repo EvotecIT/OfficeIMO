@@ -468,6 +468,15 @@ namespace OfficeIMO.Excel.Pdf {
                                 Bottom = tableVisual.BorderBottom,
                                 Left = tableVisual.BorderLeft
                             };
+                        } else if (tableVisual is { } lines && (lines.TopEdge ?? lines.RightEdge ?? lines.BottomEdge ?? lines.LeftEdge) != null) {
+                            borders ??= new Dictionary<(int Row, int Column), PdfCore.PdfCellBorder>();
+                            borders[(localRow, column - columnOffset)] = new PdfCore.PdfCellBorder {
+                                Top = lines.TopEdge != null, Right = lines.RightEdge != null, Bottom = lines.BottomEdge != null, Left = lines.LeftEdge != null,
+                                TopBorder = ToPdfBorderSide(lines.TopEdge),
+                                RightBorder = ToPdfBorderSide(lines.RightEdge),
+                                BottomBorder = ToPdfBorderSide(lines.BottomEdge),
+                                LeftBorder = ToPdfBorderSide(lines.LeftEdge)
+                            };
                         }
                     }
                 }
@@ -493,6 +502,9 @@ namespace OfficeIMO.Excel.Pdf {
 
             return borders;
         }
+
+        private static PdfCore.PdfCellBorderSide? ToPdfBorderSide(ExcelTableEdge? edge) =>
+            ToPdfColor(edge?.Color) is { } color ? new PdfCore.PdfCellBorderSide { Color = color, Width = OfficeLength.Points(edge!.Width) } : null;
 
         private static int FindLocalRowIndex(IReadOnlyList<int> rowIndexes, int row) {
             for (int index = 0; index < rowIndexes.Count; index++) {
@@ -528,9 +540,12 @@ namespace OfficeIMO.Excel.Pdf {
             }
 
             switch (alignment!.Trim().ToLowerInvariant()) {
+                // Several lines are spread over the height of the cell, and a single line stands where it does here.
                 case "top":
+                case "justify":
                     return global::OfficeIMO.OfficeTextVerticalAlignment.Top;
                 case "center":
+                case "distributed":
                     return global::OfficeIMO.OfficeTextVerticalAlignment.Center;
                 case "bottom":
                     return global::OfficeIMO.OfficeTextVerticalAlignment.Bottom;

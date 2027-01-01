@@ -396,7 +396,8 @@ namespace OfficeIMO.Excel {
         private bool TryEvaluateCountBlank(string args, out double result) {
             result = 0;
             var tokens = SplitFormulaArguments(args);
-            if (tokens.Count != 1 || !TryResolveFormulaRange(tokens[0], out var values)
+            int remainingCellBudget = MaxResolvedFormulaRangeCells;
+            if (tokens.Count != 1 || !TryResolveOwnCells(tokens[0], out var values, ref remainingCellBudget)
                 || ContainsUnresolvedFormula(values)) {
                 return false;
             }
@@ -451,6 +452,7 @@ namespace OfficeIMO.Excel {
                     && TryResolveFormulaRangeReferenceWithError(tokens[2], out sheet, out top, out left, out bottom, out right, out _);
                 bool sameShape = !references || bottom - top == testedBottom - testedTop && right - left == testedRight - testedLeft;
                 if (references) {
+                    if (sheet._linkedSheet != null) return false;
                     bottom = top + testedBottom - testedTop;
                     right = left + testedRight - testedLeft;
                     if (bottom > ExcelA1.MaxRows || right > ExcelA1.MaxColumns) return false;

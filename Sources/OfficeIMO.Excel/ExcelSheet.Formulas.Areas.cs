@@ -207,7 +207,11 @@ namespace OfficeIMO.Excel {
                 return scope.TrySelectBranch(function!, out string branch) && TryResolveFormulaAreas(branch, scope, depth + 1, areas, ref budget, out error);
             if (call && GetArrayFunctionName(function!.Name) is "INDIRECT" or "INDEX") return false;
             if (TryParseFormulaErrorLiteral(token, out string code)) error = FormulaArgumentValue.Error(code);
-            else if (ExcelReference.TryParse(token, out _)) error = FormulaArgumentValue.Error("#REF!");
+            else if (ExcelReference.TryParse(token, out ExcelReference? missing)) {
+                // A link that does not store the cells leaves them unknown, not missing.
+                if (missing!.Qualifier?.IndexOf('[') >= 0) return false;
+                error = FormulaArgumentValue.Error("#REF!");
+            }
             else if (scope.TryResolveFormulaArgument(token, out FormulaArgumentValue value) && !value.IsUnresolvedFormula)
                 error = value.IsError ? value : FormulaArgumentValue.Error("#VALUE!");
             else if (TryParseStructuredTableReference(token, out _, out _))
@@ -237,6 +241,8 @@ namespace OfficeIMO.Excel {
                 bounds = new FormulaArea(bounds.Sheet, Math.Min(bounds.Top, area.Top), Math.Min(bounds.Left, area.Left),
                     Math.Max(bounds.Bottom, area.Bottom), Math.Max(bounds.Right, area.Right));
             }
+            // A link may store both ends and leave a cell between them unknown.
+            if (!bounds.Sheet.CanReadCells(bounds.Top, bounds.Left, bounds.Bottom, bounds.Right)) return false;
             areas.Add(bounds);
             return true;
         }

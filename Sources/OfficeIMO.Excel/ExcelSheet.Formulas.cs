@@ -37,6 +37,7 @@ namespace OfficeIMO.Excel {
                 frame.MaximumChildDepth = 0;
                 frame.DependencyGuardBlocked = false;
                 frame.UsedUnevaluatedFormulaCache = false;
+                frame.LinkedReads = 0;
                 return frame;
             }
 
@@ -49,6 +50,8 @@ namespace OfficeIMO.Excel {
             internal int MaximumChildDepth { get; private set; }
             internal bool DependencyGuardBlocked { get; private set; }
             internal bool UsedUnevaluatedFormulaCache { get; private set; }
+            /// <summary>How often the formula itself read values stored with a link, not through other cells.</summary>
+            internal int LinkedReads { get; set; }
             internal DirectFormulaIteration? DirectIteration { get; set; }
 
             internal void IncludeChild(int depth) {
@@ -521,7 +524,7 @@ namespace OfficeIMO.Excel {
                             return TryEvaluateFormulaValueCore(formula, out result, takesFirst: true);
                         }
                     }
-                    if (HasUnsettledArrayArgument(function, args)) return false;
+                    if (HasUnsettledArrayArgument(function, args) || NeedsOpenWorkbook(function, args)) return false;
                     if (functionCall.IsNumericCoreCall) goto NumericCore;
                     if (function == "IF") {
                         if (t_formulaArrayMode != FormulaArrayMode.ArrayArgument
@@ -706,6 +709,7 @@ namespace OfficeIMO.Excel {
             if (functionCall != null) {
                     string function = functionCall.UpperName;
                     string args = functionCall.Arguments;
+                    if (NeedsOpenWorkbook(function, args)) return false;
                     if (IsRangeAggregateFunction(function)) {
                         bool aggregated = TryEvaluateRangeAggregate(function, args, out result, out error, out bool handled);
                         if (handled) return aggregated;

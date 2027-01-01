@@ -9,7 +9,7 @@ namespace OfficeIMO.Excel {
         private const string ExternalLinkPathRelationship = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/externalLinkPath";
 
         /// <summary>The largest range whose cells a new link lists for <see cref="ExcelExternalLink.UpdateCachedValues"/>.</summary>
-        private const int MaximumListedExternalCells = 10000;
+        internal const int MaximumListedExternalCells = 10000;
 
         /// <summary>Whether a formula used an external link, so the save drops links no formula uses any more.</summary>
         private bool _authoredExternalLinks;

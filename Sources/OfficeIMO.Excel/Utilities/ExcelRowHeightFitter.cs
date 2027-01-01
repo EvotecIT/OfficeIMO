@@ -135,7 +135,7 @@ namespace OfficeIMO.Excel.Utilities {
         private StyleSize GetStyle(uint index) {
             if (!_styles.TryGetValue(index, out StyleSize? size)) {
                 ExcelCellStyleInfo style = ExcelSheet.ReadCellStyleSnapshot(index, _workbook, _stylesheet);
-                _styles.Add(index, size = new StyleSize(style, _measurer.GetLineHeight(style), style.WrapText || style.TextRotation is int rotation && rotation != 0));
+                _styles.Add(index, size = new StyleSize(style, _measurer.GetLineHeight(style), style.WrapsLines || style.TextRotation is int rotation && rotation != 0));
             }
             return size;
         }

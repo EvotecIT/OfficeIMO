@@ -87,39 +87,17 @@ namespace OfficeIMO.Excel.Pdf {
             return scopes.Count == 0 ? null : scopes;
         }
 
-        /// <summary>
-        /// A pivot table prints with its pivot style: a coloured header row and a bold grand total
-        /// row with a rule above it. The built-in pivot styles share their palettes with the table
-        /// style of the same family and number, so the pivot area is drawn with that palette.
-        /// </summary>
+        /// <summary>A pivot table prints with its pivot style, and its row labels are indented by their level.</summary>
         private static void AddPivotTableVisuals(WorkbookTableSource source, string sheetName, List<ExcelTableVisual> visuals) {
             foreach (ExcelPivotTableInfo pivot in source.PivotTables) {
-                if (!string.Equals(pivot.SheetName, sheetName, StringComparison.OrdinalIgnoreCase) ||
-                    string.IsNullOrWhiteSpace(pivot.PivotStyle) ||
-                    !pivot.PivotStyle!.StartsWith("PivotStyle", StringComparison.OrdinalIgnoreCase) ||
+                if (!string.Equals(pivot.SheetName, sheetName, StringComparison.OrdinalIgnoreCase) || pivot.Parts == null ||
                     !ExcelA1.TryParseRange(pivot.Location ?? string.Empty, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn) ||
                     lastRow <= firstRow) {
                     continue;
                 }
 
-                string tableStyle = "TableStyle" + pivot.PivotStyle.Substring("PivotStyle".Length);
-                if (!ExcelBuiltInTableStylePaletteResolver.TryCreate(source.Document, tableStyle, out ExcelBuiltInTableStylePalette? palette)) {
-                    continue;
-                }
-
-                bool hasGrandTotal = pivot.RowGrandTotals != false && pivot.RowFields.Count > 0;
-                visuals.Add(new ExcelTableVisual(
-                    firstRow,
-                    firstColumn,
-                    lastRow,
-                    lastColumn,
-                    hasHeader: true,
-                    hasTotals: hasGrandTotal,
-                    showFirstColumn: false,
-                    showLastColumn: false,
-                    showRowStripes: false,
-                    showColumnStripes: false,
-                    palette!));
+                visuals.Add(new ExcelTableVisual(firstRow, firstColumn, lastRow, lastColumn, new ExcelPivotTableVisual(
+                    firstRow, firstColumn, lastRow, lastColumn, pivot.Parts, ExcelPivotStyleLook.Create(source.Document, pivot.PivotStyle))));
             }
         }
 

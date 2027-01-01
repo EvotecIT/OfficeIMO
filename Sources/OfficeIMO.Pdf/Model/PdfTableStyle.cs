@@ -93,6 +93,8 @@ public sealed partial class PdfTableStyle {
     internal System.Collections.Generic.IReadOnlyList<bool>? RowKeepWithNext { get; set; }
     /// <summary>Document adapters center the complete line boxes, including their line spacing, as the source application does.</summary>
     internal bool CentersCompleteLineBoxes { get; set; }
+    /// <summary>Where the lines of single cells of a canvas table stand, for spreadsheets.</summary>
+    internal System.Collections.Generic.IReadOnlyDictionary<(int Row, int Column), PdfCellLinePlacement>? CellLinePlacements { get; set; }
     /// <summary>
     /// Document adapters can measure cell margins from the inner edge of the border
     /// paint and retain clearance from neighboring cell borders.
@@ -829,6 +831,7 @@ public sealed partial class PdfTableStyle {
             BorderFrame = BorderFrame?.Clone(),
             CellSpacing = CellSpacing,
             CentersCompleteLineBoxes = CentersCompleteLineBoxes,
+            CellLinePlacements = CellLinePlacements,
             MinRowHeight = MinRowHeight,
             RowMinHeights = RowMinHeights,
             FixedRowHeights = FixedRowHeights,
