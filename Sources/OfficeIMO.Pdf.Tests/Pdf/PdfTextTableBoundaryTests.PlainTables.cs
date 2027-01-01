@@ -159,6 +159,39 @@ public sealed partial class PdfTextTableBoundaryTests {
         Assert.Equal(rows.Select(static row => row.Numbers.Split(' ').Append(string.Join(" ", row.Text)).ToArray()), Rows(content));
     }
 
+    [Fact]
+    public void YearsThatGoOnInTheTextBehindTheNumbersStayInTheirCell() {
+        string[] lines = { "Roses     12     43     74     Planted beside the wall", "Herbs     19     50     81     Counted by the school in", "", "Ferns     26     57     88     Moved to the old garden", "Maples    33     64     95     Cut in the spring" };
+        var content = new StringBuilder();
+        for (int line = 0; line < lines.Length; line++) Text(content, 76, 700 - line * 11, lines[line]);
+        content.Append(NarrowSpaces);
+        Text(content, 76 + 31 * 5.4, 678, "2021 2022 2023");
+
+        Assert.Contains(Rows(content), static row => row[0] == "Herbs" && row[row.Count - 1].EndsWith("Counted by the school in 2021 2022 2023", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ColumnsWithFewValuesFarBesideTheOthersStayColumns() {
+        string[] lines = { "Roses     12     43     74", "Herbs     19     50     81                 105     238", "Ferns     26     57     88", "Maples    33     64     95                 117     246", "Lilies    40     71     99" };
+        var content = new StringBuilder();
+        for (int line = 0; line < lines.Length; line++) Text(content, 76, 700 - line * 14, lines[line]);
+
+        IReadOnlyList<string>[] rows = Rows(content);
+
+        Assert.Equal(new[] { "Herbs", "19", "50", "81", "105", "238" }, rows[1]);
+        Assert.All(rows, static row => Assert.Equal(6, row.Count));
+    }
+
+    [Theory]
+    [InlineData("Roses     12     43     74", "Herbs     19     50     81        Barn     105     238", "Ferns     26     57     88", "Maples    33     64     95        Hall     117     246", "Lilies    40     71     99")]
+    [InlineData("Roses     12     43     74", "Herbs     19     50     81                 105     238", "Ferns     26     57     88        Barn", "Maples    33     64     95                 117     246", "Lilies    40     71     99")]
+    public void ValuesWithLabelsOfTheirOwnBesideATableAreNoColumnsOfIt(params string[] lines) {
+        var content = new StringBuilder();
+        for (int line = 0; line < lines.Length; line++) Text(content, 76, 700 - line * 14, lines[line]);
+
+        Assert.DoesNotContain(Assert.Single(Read(content.ToString())).Tables, static table => table.Rows.Any(static row => row.Contains("Herbs") && row.Contains("105")));
+    }
+
     [Theory]
     [InlineData("Signal|State|Notes", "Gate|Open|after the bell", "Lamp|Dark|until the evening", "Bell|Loud|at noon")]
     [InlineData("Name|Qty", "Roses|12", "Herbs|7", "Ferns|31")]

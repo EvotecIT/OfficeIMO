@@ -45,7 +45,7 @@ internal static partial class TableDetector {
                 continue;
             }
             int end = CollectNumberRows(rows, index, out NumberColumnSet columns, consumeWork);
-            columns.RemoveValuesBeside();
+            columns.RemoveValuesBeside(rows);
             if (columns.LineCount >= MinimumNumberRows && columns.AreAligned()) {
                 // Rows of marks only show what they are once the columns below them are known.
                 int start = index;
@@ -239,8 +239,8 @@ internal static partial class TableDetector {
         double openY = 0D, noteFrom = 0D, noteY = 0D;
         for (int index = firstRow; index < rows.Length; index++) {
             NumberLine row = rows[index];
-            // A text behind the values goes on below its first line, also in the last row. Several values are a row of another table.
-            if (!columns.HasLine(index) && row.ValueCount < MinimumNumberColumns && trailing.Count > 0 && trailing[trailing.Count - 1].Length > 0 && row.Pieces.Count > 0 &&
+            // A text behind the values goes on below its first line, also in the last row. Values apart from each other are a row of another table.
+            if (!columns.HasLine(index) && (row.ValueCount < MinimumNumberColumns || row.GetPhrases().Count() < 2) && trailing.Count > 0 && trailing[trailing.Count - 1].Length > 0 && row.Pieces.Count > 0 &&
                 Math.Abs(row.Pieces[0].From - noteFrom) <= row.FontSize * 0.1D && noteY - row.Line.Y <= row.FontSize * MaximumParagraphLeading) {
                 AddRuns(row, row.Pieces[0].From, row.Pieces[row.Pieces.Count - 1].To);
                 trailing[trailing.Count - 1] += " " + string.Join(" ", row.Pieces.Select(static piece => piece.Text));
@@ -847,10 +847,15 @@ internal static partial class TableDetector {
         /// Leaves out the marks of a chart and other numbers far beside the table: after columns with a value in most lines
         /// and a wide gap they stand in few of the lines.
         /// </summary>
-        internal void RemoveValuesBeside() {
+        internal void RemoveValuesBeside(NumberLine[] rows) {
             int end = _columns.Count;
             while (end > MinimumNumberColumns && _columns[end - 1].Lines.Count * 2 < _lines.Count) end--;
             if (end == _columns.Count || _columns[end].From - _columns[end - 1].To < _fontSize * 5D || _columns.Take(end).Any(column => column.Lines.Count * 2 < _lines.Count)) return;
+            // Several columns with values in the same lines belong to the table, however few lines those are. Another table
+            // beside it has labels of its own before its values, if only in other lines.
+            double from = _columns[end - 1].To, to = _columns[end].From;
+            if (_columns.Count - end > 1 && _columns[end].Lines.Count > 1 && _columns.Skip(end + 1).All(column => column.Lines.SetEquals(_columns[end].Lines)) &&
+                !_lines.Any(line => rows[line].Pieces.Exists(piece => piece.From >= from && piece.To <= to))) return;
             _columns.RemoveRange(end, _columns.Count - end);
         }
 
