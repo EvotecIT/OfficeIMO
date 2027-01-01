@@ -40,6 +40,19 @@ public sealed class PowerPointOdpShapeLookTests {
         Assert.Equal(0.4D, triangle.FillOpacity!.Value, 2);
     }
 
+    [Theory]
+    [InlineData(OfficeGradientPathShape.Circle)]
+    [InlineData(OfficeGradientPathShape.Rectangle)]
+    public void GradientsAroundAMiddleKeepTheirShapeAndColors(OfficeGradientPathShape path) {
+        using PowerPointDocument source = PowerPointDocument.Create();
+        source.AddSlide(PowerPointSlideLayoutType.Blank).AddRectangle(OfficeLength.Points(10D), OfficeLength.Points(20D), OfficeLength.Points(80D), OfficeLength.Points(40D))
+            .Fill = OfficeShapeFill.PathGradient(path, new[] { new OfficeGradientStop(0D, OfficeColor.White), new OfficeGradientStop(1D, OfficeColor.Blue) });
+        using PowerPointDocument again = OdpDocument.Load(new MemoryStream(source.ConvertToOdpWithEvidence().Value.ToBytes())).ConvertToPowerPointWithEvidence().Value;
+        OfficeShapeFill fill = Assert.Single(again.Slides[0].Shapes).Fill!;
+        Assert.Equal(path, fill.GradientPath);
+        Assert.Equal(new[] { (0D, OfficeColor.White), (1D, OfficeColor.Blue) }, fill.GradientStops.Select(static stop => (stop.Offset, stop.Color)));
+    }
+
     [Fact]
     public void TextKeepsTheShapeAroundItAndLinesTheirArrowheads() {
         using PowerPointDocument source = PowerPointDocument.Create();

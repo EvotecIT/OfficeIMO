@@ -56,7 +56,7 @@ public sealed class PowerPointOdpPlaybackTests {
         media.PlaybackOptions(new PowerPointMediaPlaybackOptions { Loop = true });
 
         OdfConversionResult<OdpDocument> conversion = source.ConvertToOdpWithEvidence();
-        Assert.DoesNotContain(conversion.Report.Mappings, static mapping => mapping.Feature == "media-playback");
+        Assert.DoesNotContain(conversion.Report.Mappings, static mapping => mapping.Feature is "media-playback" or "shape-hyperlinks");
         using PowerPointDocument back = OdpDocument.Load(new MemoryStream(conversion.Value.ToBytes())).ConvertToPowerPointWithEvidence().Value;
         PowerPointMedia again = Assert.Single(back.Slides[0].Shapes.OfType<PowerPointMedia>());
         Assert.Equal(PowerPointMediaKind.Audio, again.Kind);

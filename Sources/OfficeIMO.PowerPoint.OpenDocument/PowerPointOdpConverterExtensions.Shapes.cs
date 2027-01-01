@@ -352,15 +352,16 @@ public static partial class PowerPointOdpConverterExtensions {
         switch (gradient.Style) {
             case OdfGradientStyle.Linear:
                 // ODF counts from top to bottom, PowerPoint from left to right.
-                return OfficeShapeFill.LinearGradient(90D - gradient.AngleDegrees, border == 0D ? new[] { new OfficeGradientStop(0D, start), new OfficeGradientStop(1D, end) } : new[] { new OfficeGradientStop(0D, start), new OfficeGradientStop(border, start), new OfficeGradientStop(1D, end) });
+                return OfficeShapeFill.LinearGradient(90D - gradient.AngleDegrees, Stops((0D, start), (border, start), (1D, end)));
             case OdfGradientStyle.Axial:
-                return OfficeShapeFill.LinearGradient(90D - gradient.AngleDegrees, new[] {
-                    new OfficeGradientStop(0D, end), new OfficeGradientStop(border / 2D, end), new OfficeGradientStop(0.5D, start),
-                    new OfficeGradientStop(1D - border / 2D, end), new OfficeGradientStop(1D, end)
-                });
+                return OfficeShapeFill.LinearGradient(90D - gradient.AngleDegrees, Stops((0D, end), (border / 2D, end), (0.5D, start), (1D - border / 2D, end), (1D, end)));
             default:
-                return OfficeShapeFill.PathGradient(OfficeGradientPathShape.Circle, new[] { new OfficeGradientStop(0D, end), new OfficeGradientStop(1D - border, start), new OfficeGradientStop(1D, start) });
+                return OfficeShapeFill.PathGradient(gradient.Style is OdfGradientStyle.Square or OdfGradientStyle.Rectangular ? OfficeGradientPathShape.Rectangle : OfficeGradientPathShape.Circle,
+                    Stops((0D, end), (1D - border, start), (1D, start)));
         }
+
+        // Without a border, the stops beside it are those at the ends.
+        static OfficeGradientStop[] Stops(params (double Place, OfficeColor Color)[] stops) => stops.Distinct().Select(static stop => new OfficeGradientStop(stop.Place, stop.Color)).ToArray();
 
         OfficeColor Color(OfficeColor color, double intensity) => OfficeColor.FromRgba((byte)Math.Round(color.R * intensity), (byte)Math.Round(color.G * intensity),
             (byte)Math.Round(color.B * intensity), (byte)Math.Round(255D * opacity));
