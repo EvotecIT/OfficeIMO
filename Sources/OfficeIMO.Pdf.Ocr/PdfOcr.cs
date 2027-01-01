@@ -260,9 +260,13 @@ internal static partial class PdfOcr {
         int uncheckedWords = 0;
         string? exceededLimit = null;
         var nativeText = new PdfOcrNativeTextIndex(nativeTextBounds);
+        int[]? turns = PdfOcrTextTurns.Find(result.Words, static word => word.Text,
+            static word => word.RecognitionBounds ?? new PdfLogicalVisualBounds(word.X, word.Y, word.X + word.Width, word.Y + word.Height),
+            static word => word.Sequence, static word => (word.BlockId, word.ParagraphId, word.LineId), cancellationToken);
         for (int index = 0; index < result.Words.Count; index++) {
             cancellationToken.ThrowIfCancellationRequested();
             ProjectedOcrWord word = result.Words[index];
+            int turn = turns?[index] ?? 0;
             var normalized = new PdfRecognizedWord(
                 word.Text,
                 word.X,
@@ -273,7 +277,10 @@ internal static partial class PdfOcr {
                 word.Sequence,
                 word.BlockId,
                 word.ParagraphId,
-                word.LineId, word.Geometry, word.RecognitionBounds);
+                word.LineId, turn == 0 ? word.Geometry : PdfOcrTextTurns.Turn(word.Geometry ?? new PdfSelectionQuad(
+                    new PdfSelectionPoint(word.X, word.Y), new PdfSelectionPoint(word.X + word.Width, word.Y),
+                    new PdfSelectionPoint(word.X + word.Width, word.Y + word.Height), new PdfSelectionPoint(word.X, word.Y + word.Height)), turn),
+                word.RecognitionBounds) { Turn = turn };
             if (word.Confidence < options.MinConfidence) {
                 lowConfidence++;
                 evidence.Add(new PdfOcrWordEvidence(normalized, PdfOcrWordDisposition.LowConfidence));

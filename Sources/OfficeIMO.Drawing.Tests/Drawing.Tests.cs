@@ -2631,6 +2631,16 @@ public partial class DrawingTests {
         Assert.Equal(0, raster.GetPixel(18, 52).A);
     }
 
+    // The corners of the hexagon's text area, as PowerPoint places a label.
+    [Theory]
+    [InlineData(160D, 130D, 25000, 24.166667D, 19.635417D)]
+    [InlineData(200D, 110D, 25000, 25.833333D, 14.208333D)]
+    [InlineData(100D, 200D, 50000, 29.166667D, 58.333333D)]
+    public void AHexagonKeepsItsTextInsideItsTips(double width, double height, long tip, double left, double top) {
+        Assert.True(OfficeShapePresets.TryCreateGeometry("hexagon", width, height, new Dictionary<string, long> { ["adj"] = tip }, out OfficePresetGeometry? geometry));
+        Assert.Equal((left, top), (Math.Round(geometry!.TextArea.X, 6), Math.Round(geometry.TextArea.Y, 6)));
+    }
+
     [Theory]
     [InlineData("quadArrow")]
     [InlineData("leftUpArrow")]

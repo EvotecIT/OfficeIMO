@@ -41,6 +41,8 @@ namespace OfficeIMO.PowerPoint {
                 // PowerPoint shows no marker, and advances no counter, for a paragraph without text.
                 string? marker = paragraph.ShownInlineNodes.All(node => node.Text.Length == 0) ? null : numberingState.CreateMarker(style);
                 OfficeTextParagraphIndent indent = CreateParagraphIndent(style, mapping);
+                double rightMargin = wrap && !style.RightToLeft ? Math.Min(Math.Max(0D, mapping.MapHorizontalLength(style.RightMarginPoints)), Math.Max(0D, textWidth - 1D)) : 0D;
+                double lineWidth = textWidth - rightMargin;
                 OfficeAlignment alignment = MapTextAlignment(style.Alignment);
                 OfficeRichTextRun? markerRun = marker == null ? null
                     : CreateMarkerRun(marker, textBox, paragraph, style, colorScheme, mapping, defaultFontFamily);
@@ -87,26 +89,26 @@ namespace OfficeIMO.PowerPoint {
                     bool hangs = HangsPunctuation(textBox, paragraph);
                     var natural = OfficeDrawingTextLayout.CreateParagraphs(
                         new[] { CreateRenderedParagraph(richRuns, label, OfficeAlignment.Left, lineSpacing, indent, softHyphens, baselineRatio, wordBreaks, tabStops, hangs) },
-                        wrap ? textWidth : double.MaxValue, double.MaxValue, measure, wrap: wrap, cancellationToken: cancellationToken);
+                        wrap ? lineWidth : double.MaxValue, double.MaxValue, measure, wrap: wrap, cancellationToken: cancellationToken);
                     results.Add(PowerPointParagraphDrawing.FromRichText(richRuns, alignment, indent,
                         lineHeight, Math.Max(lineHeight, natural.Height),
                         // The letters of close lines reach above the first one, as in PowerPoint, and that takes no room in the frame.
                         baselineRatio is null || wideLines ? OfficeDrawingTextLayout.PaintedHeight(natural) : OfficeDrawingTextLayout.PaintedBounds(natural, null).Bottom,
-                        spaceBefore, spaceAfter, natural.Width, natural.Clipped, lineSpacing, label, natural.Lines, softHyphens: softHyphens, baselineRatio: baselineRatio, wordBreaks: wordBreaks, tabStops: tabStops, hangsPunctuation: hangs,
+                        spaceBefore, spaceAfter, natural.Width, natural.Clipped, lineSpacing, label, natural.Lines, softHyphens: softHyphens, baselineRatio: baselineRatio, wordBreaks: wordBreaks, tabStops: tabStops, hangsPunctuation: hangs, rightMargin: rightMargin,
                         unusedBelow: wideLines && ResolveVerticalText(textBox) is null && baselineRatio is { } ratio ? Math.Max(0D, lineHeight * (1D - ratio) - maxFontSize * LettersBelowBaseline) : 0D));
 
                     continue;
                 }
                 if (ShouldRenderParagraphRichText(richRuns, marker)) {
-                    height = EstimateParagraphRichTextHeight(richRuns, maxFontSize, lineHeight, textWidth, indent, out paintedHeight, out measuredWidth, out clipped, measure, cancellationToken);
-                    results.Add(PowerPointParagraphDrawing.FromRichText(richRuns, alignment, indent, lineHeight, height, paintedHeight, spaceBefore, spaceAfter, measuredWidth, clipped));
+                    height = EstimateParagraphRichTextHeight(richRuns, maxFontSize, lineHeight, lineWidth, indent, out paintedHeight, out measuredWidth, out clipped, measure, cancellationToken);
+                    results.Add(PowerPointParagraphDrawing.FromRichText(richRuns, alignment, indent, lineHeight, height, paintedHeight, spaceBefore, spaceAfter, measuredWidth, clipped, rightMargin: rightMargin));
                 } else {
                     string text = richRuns.Count == 1 ? richRuns[0].Text : CreateParagraphPlainText(paragraph, marker);
                     OfficeFontInfo font = richRuns.Count == 1 ? new OfficeFontInfo(richRuns[0].FontFamily, richRuns[0].FontSize.ToPoints(), richRuns[0].FontStyle) : ResolveParagraphFont(textBox, paragraph, mapping, defaultFontFamily);
                     if (richRuns.Count != 1 && fontScale != 1D) font = new OfficeFontInfo(font.FamilyName, ScaledFontSize(font.Size, fontScale), font.Style);
-                    height = EstimateParagraphTextHeight(text, font, lineHeight, textWidth, indent, out paintedHeight, out measuredWidth, out clipped, measure, cancellationToken);
+                    height = EstimateParagraphTextHeight(text, font, lineHeight, lineWidth, indent, out paintedHeight, out measuredWidth, out clipped, measure, cancellationToken);
                     OfficeColor color = richRuns.Count == 1 ? richRuns[0].Color : ResolveParagraphTextColor(textBox, paragraph, colorScheme);
-                    results.Add(PowerPointParagraphDrawing.FromText(text, font, color, alignment, indent, lineHeight, height, paintedHeight, spaceBefore, spaceAfter, measuredWidth, clipped));
+                    results.Add(PowerPointParagraphDrawing.FromText(text, font, color, alignment, indent, lineHeight, height, paintedHeight, spaceBefore, spaceAfter, measuredWidth, clipped, rightMargin));
                 }
             }
 
@@ -312,7 +314,7 @@ namespace OfficeIMO.PowerPoint {
                 bool continues = false,
                 OfficeRichTextHyphenation? softHyphens = null,
                 double? baselineRatio = null,
-                Func<string, CancellationToken, IReadOnlyList<int>>? wordBreaks = null, double unusedBelow = 0D, OfficeTextTabStops? tabStops = null, bool hangsPunctuation = false) {
+                Func<string, CancellationToken, IReadOnlyList<int>>? wordBreaks = null, double unusedBelow = 0D, OfficeTextTabStops? tabStops = null, bool hangsPunctuation = false, double rightMargin = 0D) {
                 Text = text;
                 RichRuns = richRuns;
                 Font = font;
@@ -337,6 +339,7 @@ namespace OfficeIMO.PowerPoint {
                 UnusedBelow = unusedBelow;
                 TabStops = tabStops;
                 HangsPunctuation = hangsPunctuation;
+                RightMargin = rightMargin;
             }
 
             internal string Text { get; }
@@ -391,6 +394,9 @@ namespace OfficeIMO.PowerPoint {
             /// <summary>Whether a comma or full stop may reach over the end of a line.</summary>
             internal bool HangsPunctuation { get; }
 
+            /// <summary>How far before the edge of the text its lines end.</summary>
+            internal double RightMargin { get; }
+
             internal double MeasuredWidth { get; }
 
             internal bool Clipped { get; }
@@ -410,7 +416,7 @@ namespace OfficeIMO.PowerPoint {
                 double lineHeight,
                 double height,
                 double paintedHeight,
-                double spaceBefore, double spaceAfter, double measuredWidth, bool clipped) =>
+                double spaceBefore, double spaceAfter, double measuredWidth, bool clipped, double rightMargin) =>
                 new PowerPointParagraphDrawing(
                     text,
                     Array.Empty<OfficeRichTextRun>(),
@@ -424,7 +430,7 @@ namespace OfficeIMO.PowerPoint {
                     spaceBefore,
                     spaceAfter,
                     measuredWidth,
-                    clipped);
+                    clipped, rightMargin: rightMargin);
 
             internal static PowerPointParagraphDrawing FromRichText(
                 IReadOnlyList<OfficeRichTextRun> richRuns,
@@ -437,7 +443,7 @@ namespace OfficeIMO.PowerPoint {
                 OfficeLineSpacing? lineSpacing = null, OfficeTextParagraphLabel? label = null,
                 IReadOnlyList<OfficeRichTextLine>? lines = null, bool continues = false, OfficeRichTextHyphenation? softHyphens = null,
                 double? baselineRatio = null, Func<string, CancellationToken, IReadOnlyList<int>>? wordBreaks = null,
-                double unusedBelow = 0D, OfficeTextTabStops? tabStops = null, bool hangsPunctuation = false) =>
+                double unusedBelow = 0D, OfficeTextTabStops? tabStops = null, bool hangsPunctuation = false, double rightMargin = 0D) =>
                 new PowerPointParagraphDrawing(
                     string.Empty,
                     richRuns,
@@ -459,7 +465,7 @@ namespace OfficeIMO.PowerPoint {
                     softHyphens: softHyphens,
                     baselineRatio: baselineRatio,
                     wordBreaks: wordBreaks,
-                    unusedBelow: unusedBelow, tabStops: tabStops, hangsPunctuation: hangsPunctuation);
+                    unusedBelow: unusedBelow, tabStops: tabStops, hangsPunctuation: hangsPunctuation, rightMargin: rightMargin);
         }
     }
 }

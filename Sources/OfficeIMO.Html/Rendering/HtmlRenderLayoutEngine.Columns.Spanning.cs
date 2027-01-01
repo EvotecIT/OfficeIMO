@@ -288,8 +288,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         double minimumExtent = pageBands?.MinimumBoxExtent(plan.ColumnCount) ?? 0D;
         IReadOnlyList<double> pageBreaks = Array.Empty<double>();
-        HtmlInlineBreakProgress[] pageProgress = ResolveColumnPageProgress(plan, pageBands, children, includesStart: true)
-            .Select(item => item.InColumnPart(part)).ToArray();
+        HtmlInlineBreakProgress[] pageProgress = ResolveColumnPageProgress(plan, pageBands, children, includesStart: true, part: part).ToArray();
         double? declaredHeight = ResolveDeclaredColumnContentHeight(style);
         bool shortDefiniteColumns = declaredHeight.HasValue && pageBands == null
             && declaredHeight.Value < _activePageGeometry.ContentHeight - 0.0001D;

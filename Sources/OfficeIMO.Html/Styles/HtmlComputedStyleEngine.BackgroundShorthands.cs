@@ -40,7 +40,16 @@ public static partial class HtmlComputedStyleEngine {
                 longhands = Array.Empty<KeyValuePair<string, string>>();
                 return false;
             }
-            string layer = PreserveManagedGradientFunctions(layers[index], preserveBackgroundImages: true);
+            string authored = layers[index];
+            bool usesCurrentColor = false;
+            if (index == layers.Count - 1 && authored.IndexOf("currentcolor", StringComparison.OrdinalIgnoreCase) >= 0) {
+                // The provider declines this colour keyword. Ask it about the other components.
+                IReadOnlyList<string> parts = HtmlRenderCssValues.SplitWhitespace(authored);
+                string[] others = parts.Where(part => !part.Equals("currentcolor", StringComparison.OrdinalIgnoreCase)).ToArray();
+                usesCurrentColor = others.Length == parts.Count - 1;
+                if (usesCurrentColor) authored = others.Length == 0 ? "none" : string.Join(" ", others);
+            }
+            string layer = PreserveManagedGradientFunctions(authored, preserveBackgroundImages: true);
             layer = PreserveProviderLengths(layer, out IReadOnlyDictionary<string, string> originalLengths);
             var parsed = HtmlCssProviderParsers.ParseDeclaration("background:" + layer);
             if (parsed == null || parsed.Length == 0) {
@@ -48,7 +57,8 @@ public static partial class HtmlComputedStyleEngine {
                 // component before asking the retained background grammar again.
                 IReadOnlyList<string> tokens = HtmlRenderCssValues.SplitWhitespace(layer);
                 string normalized = string.Join(" ", tokens.Select(token =>
-                    token.IndexOf('(') >= 0 && OfficeIMO.OfficeColor.TryParse(token, OfficeColorSyntax.Css, out OfficeIMO.OfficeColor color)
+                    (token.IndexOf('(') >= 0 && OfficeIMO.OfficeColor.TryParse(token, OfficeColorSyntax.Css, out OfficeIMO.OfficeColor color)
+                        || HtmlSystemColors.TryGet(token, out color))
                         ? FormatComputedColor(color, color.A / 255D) : token));
                 if (normalized != layer) parsed = HtmlCssProviderParsers.ParseDeclaration("background:" + normalized);
             }
@@ -64,6 +74,14 @@ public static partial class HtmlComputedStyleEngine {
                         longhands = Array.Empty<KeyValuePair<string, string>>();
                         return false;
                     }
+                    continue;
+                }
+                if (name == "background-color" && usesCurrentColor) {
+                    if (!string.IsNullOrWhiteSpace(component) && !string.Equals(component, "initial", StringComparison.OrdinalIgnoreCase)) {
+                        longhands = Array.Empty<KeyValuePair<string, string>>();
+                        return false;
+                    }
+                    components[name].Add("currentcolor");
                     continue;
                 }
                 if (name == "background-clip" && string.Equals(component, "initial", StringComparison.OrdinalIgnoreCase)) {

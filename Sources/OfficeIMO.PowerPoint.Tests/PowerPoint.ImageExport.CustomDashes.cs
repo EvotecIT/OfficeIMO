@@ -7,6 +7,21 @@ using A = DocumentFormat.OpenXml.Drawing;
 
 namespace OfficeIMO.Tests {
     public partial class PowerPointImageExportTests {
+        [Fact]
+        public void DashesOfALineWithoutStatedEndsAreAsLongAsInPowerPoint() {
+            using var presentation = PowerPointDocument.Create();
+            var line = presentation.AddSlide().AddLine(OfficeLength.Points(20), OfficeLength.Points(40), OfficeLength.Points(300), OfficeLength.Points(40));
+            line.StrokeColor = OfficeColor.Parse("111111");
+            line.StrokeWidth = OfficeLength.Points(4);
+            line.StrokeDashStyle = OfficeStrokeDashStyle.Dash;
+
+            OfficeShape paint = Assert.Single(PowerPointPackageFixture.DrawShape(line, 280, 0, new List<OfficeDiagnostic>()).Shapes).Shape;
+
+            // Round ends would add the width of the line to each dash.
+            Assert.Equal(OfficeStrokeLineCap.Butt, paint.StrokeLineCap);
+            Assert.Equal(new[] { 16D, 12D }, paint.StrokeDashArray);
+        }
+
         [Theory]
         [InlineData("Local")]
         [InlineData("Theme")]

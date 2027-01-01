@@ -100,11 +100,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
         List<double> columnSizes = ResolveGridTrackSizes(columnTracks, items, contentWidth, columnGap, columnLineNames, rowLineNames, IsRightToLeft(style), depth);
         GridAxisLayout columns = ResolveGridAxisLayout(columnTracks, columnSizes, contentWidth, columnGap, style.JustifyContent, source, "justify-content");
 
+        // A subgrid without a gap of its own has the one around it, also while its rows are still measured.
+        double usedRowGap = isRowSubgridOwner && !style.RowGapWasSpecified ? _activeSubgridRowGap : style.RowGap;
         foreach (GridItem item in items) {
             CheckCancellation();
             double cellWidth = columns.SpanSize(item.Column, item.ColumnSpan);
             ApplyInitialGridItemWidth(item, style, cellWidth, depth + 1);
-            item.Block = LayoutGridItem(item, Math.Max(1D, cellWidth), style, depth + 1, columns, columnLineNames, rowLineNames: rowLineNames);
+            item.Block = LayoutGridItem(item, Math.Max(1D, cellWidth), style, depth + 1, columns, columnLineNames, rowLineNames: rowLineNames, measuredRowGap: usedRowGap);
         }
 
         EnsureGridTrackCount(
@@ -116,9 +118,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             style,
             source,
             "grid-auto-rows");
-        double rowGap = rowCount > 1
-            ? usesRowSubgrid && !style.RowGapWasSpecified ? _activeSubgridRowGap : style.RowGap
-            : 0D;
+        double rowGap = rowCount > 1 ? usedRowGap : 0D;
         List<double> rowSizes = ResolveGridRowsWithSubgridContributions(rowTracks, items, rowGap, declaredContentHeight);
         List<double>? intrinsicRowSizes = null;
         if (!declaredContentHeight.HasValue && rowTracks.Any(track => track.Kind == GridTrackKind.Fraction)) {
@@ -446,7 +446,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         GridAxisLayout columns,
         IReadOnlyDictionary<string, int> columnLineNames,
         GridAxisLayout? rows = null,
-        IReadOnlyDictionary<string, int>? rowLineNames = null) {
+        IReadOnlyDictionary<string, int>? rowLineNames = null,
+        double measuredRowGap = 0D) {
         IElement? previousOwner = _activeSubgridOwner;
         IReadOnlyList<double>? previousSizes = _activeSubgridColumnSizes;
         IReadOnlyDictionary<string, int>? previousLineNames = _activeSubgridColumnLineNames;
@@ -469,7 +470,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 : rowLineNames.Where(pair => pair.Value >= item.Row && pair.Value <= item.Row + item.RowSpan)
                     .ToDictionary(pair => pair.Key, pair => pair.Value - item.Row, StringComparer.Ordinal);
             _activeSubgridRowLineCount = item.RowSpan + 1;
-            _activeSubgridRowGap = rows?.Between ?? 0D;
+            _activeSubgridRowGap = rows?.Between ?? measuredRowGap;
             // A subgrid also takes its tracks from this grid and reports its rows back.
             bool subgrid = item.Item.Style.Display is "grid" or "inline-grid"
                 && (IsSubgridTrackList(item.Item.Style.GridTemplateColumns) || IsSubgridTrackList(item.Item.Style.GridTemplateRows));

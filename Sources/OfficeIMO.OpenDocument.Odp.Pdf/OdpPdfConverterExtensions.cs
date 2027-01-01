@@ -12,7 +12,7 @@ public static partial class OdpPdfConverterExtensions {
     private static PdfCore.PdfDocumentConversionResult ConvertToPdfCore(this OdpDocument source, OdpPowerPointExportOptions? conversionOptions = null, PowerPointPdf.PowerPointPdfExportOptions? pdfOptions = null, System.Threading.CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(source);
-        OdfConversionResult<OfficeIMO.PowerPoint.PowerPointDocument> conversion = source.ConvertToPowerPointWithEvidence(conversionOptions);
+        OdfConversionResult<OfficeIMO.PowerPoint.PowerPointDocument> conversion = source.ConvertToStaticPowerPointWithEvidence(conversionOptions);
         using (conversion.Value) {
             PdfCore.PdfDocumentConversionResult result = PowerPointPdf.PowerPointPdfConverterExtensions.ConvertToPdfWithEvidence(conversion.Value, pdfOptions, cancellationToken);
             return result.WithSourceConversionReport(conversion.Report);

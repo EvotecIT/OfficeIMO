@@ -342,6 +342,8 @@ public sealed class PdfUnderstandingRegion {
         Confidence = PdfInference.Clamp(confidence ?? lineConfidence.Average);
         Evidence = PdfInference.SharedSnapshot(evidence);
     }
+    /// <summary>The turned text block the region is a part of. Its regions are ordered along the block and stay together on the page.</summary>
+    internal object? TurnedBlock { get; set; }
     /// <summary>Lines in local region order.</summary>
     public IReadOnlyList<PdfUnderstandingLine> Lines { get; }
     /// <summary>Normalized region text.</summary>

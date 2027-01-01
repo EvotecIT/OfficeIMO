@@ -470,20 +470,6 @@ public sealed class OpenDocumentConversionLossReportTests {
     }
 
     [Fact]
-    public void OdpAnimationsAreReportedWhenConvertingToPowerPoint() {
-        OdpDocument source = OdpDocument.Create();
-        OdpSlide slide = source.AddSlide("Animated");
-        OdpRectangle shape = slide.AddRectangle(OdfTestGeometry.Cm(1, 1, 2, 2));
-        slide.AddFadeInAnimation(shape, TimeSpan.FromSeconds(1));
-
-        OdfConversionResult<PowerPointDocument> conversion = source.ConvertToPowerPointWithEvidence();
-        using PowerPointDocument target = conversion.Value;
-
-        Assert.True(conversion.Report.HasLoss);
-        Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "source-presentation-animations" && mapping.Status == OdfConversionMappingStatus.Unsupported);
-    }
-
-    [Fact]
     public void OdsExpansionLimitStillCreatesEveryWorksheetAndReportsTruncation() {
         OdsDocument source = OdsDocument.Create();
         OdsSheet hidden = source.AddSheet("Hidden");

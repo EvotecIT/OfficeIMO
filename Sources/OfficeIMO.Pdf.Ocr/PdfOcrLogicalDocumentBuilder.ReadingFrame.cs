@@ -13,6 +13,15 @@ internal static partial class PdfOcrLogicalDocumentBuilder {
         foreach (PdfRecognizedWord word in merge.Words) {
             token.ThrowIfCancellationRequested();
             PdfLogicalVisualBounds bounds = word.ReadingBounds;
+            if (word.Turn != 0) {
+                // The baseline is the left edge of text that runs down and the right edge of text that runs up.
+                double baseline = word.Turn == 1 ? bounds.Left : bounds.Right;
+                normalizedBySequence.Add(word.ProviderSequence, new PdfUnderstandingWord(
+                    word.Text, baseline, baseline, height - (word.Turn == 1 ? bounds.Top : bounds.Bottom), Math.Max(1D, bounds.Width),
+                    word.Turn == 1 ? -90D : 90D, Array.Empty<PdfTextSpan>(), word.Confidence, advance: bounds.Height,
+                    visualBounds: bounds, sourceSequence: word.ProviderSequence));
+                continue;
+            }
             normalizedBySequence.Add(word.ProviderSequence, new PdfUnderstandingWord(
                 word.Text, bounds.Left, bounds.Right, height - bounds.Bottom, Math.Max(1D, bounds.Height),
                 0, Array.Empty<PdfTextSpan>(), word.Confidence, advance: bounds.Width,

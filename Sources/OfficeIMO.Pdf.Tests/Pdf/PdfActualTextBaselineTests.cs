@@ -160,7 +160,6 @@ public sealed class PdfActualTextBaselineTests {
     [InlineData("mixed-transform")]
     [InlineData("mixed-clip")]
     [InlineData("backward")]
-    [InlineData("unmapped")]
     [InlineData("nested")]
     [InlineData("unclosed")]
     [InlineData("no-base")]
@@ -171,7 +170,6 @@ public sealed class PdfActualTextBaselineTests {
             "mixed-transform" => "0 Ts 2 0 0 1 20 100 Tm (a) Tj",
             "mixed-clip" => "0 Ts q 0 0 200 200 re W n (a) Tj Q",
             "backward" => "0 Ts (a) Tj 1 0 0 1 15 100 Tm (b) Tj",
-            "unmapped" => "0 Ts (z) Tj",
             "nested" => "0 Ts /Span << /ActualText (a) >> BDC (a) Tj EMC",
             "no-base" => string.Empty,
             _ => "0 Ts (a) Tj"
@@ -184,6 +182,15 @@ public sealed class PdfActualTextBaselineTests {
         Assert.Equal(replacement.X, replacement.LogicalLayoutX, 6);
         Assert.Equal(replacement.Y, replacement.LogicalLayoutY, 6);
         if (kind != "unclosed") Assert.Equal(2, TextLayoutEngine.BuildLines(spans).Count);
+    }
+
+    [Fact]
+    public void MarkBeforeALetterWithoutAMappingTakesThePlaceOfTheLetter() {
+        // Browsers leave shaped letters out of ToUnicode; the replacement text names them.
+        PdfTextSpan replacement = Parse(Replacement("6 Ts (m) Tj 0 Ts (z) Tj") + Tail)[0];
+
+        Assert.Equal(106D, replacement.Y, 6);
+        Assert.Equal(100D, replacement.LogicalLayoutY, 6);
     }
 
     [Fact]

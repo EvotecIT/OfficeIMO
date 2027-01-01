@@ -420,7 +420,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "line-breaks"
             && mapping.Status == OdfConversionMappingStatus.Converted && mapping.Count == 3);
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "paragraph-fields"
-            && mapping.Status == OdfConversionMappingStatus.Approximated && mapping.Count == 3);
+            && mapping.Status == OdfConversionMappingStatus.Converted && mapping.Count == 3);
         foreach (OdpParagraph paragraph in new[] {
             Assert.IsType<OdpTextBox>(convertedSlide.Shapes[0]).Paragraphs.Single(),
             Assert.IsType<OdpTable>(convertedSlide.Shapes[1]).Cell(0, 0).Paragraphs.Single(),
@@ -449,7 +449,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
             Assert.Equal(new[] {
                 PowerPointParagraphInlineKind.Run,
                 PowerPointParagraphInlineKind.LineBreak,
-                PowerPointParagraphInlineKind.Run,
+                PowerPointParagraphInlineKind.Field,
                 PowerPointParagraphInlineKind.Run
             }, paragraph.InlineNodes.Select(node => node.Kind));
             Assert.Equal("Before\n1After", paragraph.Text.Replace("\r\n", "\n"));

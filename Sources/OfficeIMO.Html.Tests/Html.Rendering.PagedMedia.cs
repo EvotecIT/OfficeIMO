@@ -791,7 +791,7 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Fact]
-    public void HtmlPagedMedia_RelayoutsViewportUnitsWhenPageWidthsDifferButContentWidthsMatch() {
+    public void HtmlPagedMedia_ViewportUnitsFollowThePageAreaWhenOnlyPageWidthsDiffer() {
         const string html = """
             <style>
               @page { size:300px 180px; margin:50px; }
@@ -809,7 +809,7 @@ public sealed partial class HtmlRenderingTests {
             shape => shape.Source == "section#report" && shape.Shape.FillColor.HasValue);
 
         Assert.Equal(400D, reportPage.Width);
-        Assert.Equal(200D, report.Width, 3);
+        Assert.Equal(100D, report.Width, 3);
     }
 
     [Fact]

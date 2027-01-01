@@ -63,7 +63,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             .Any(run => run.Box != null && ResolveColumnFlowBreaks(new[] { run.Box }).HasPageBreaks));
 
     // The height of containing blocks above the content that starts a page, and the content that the layout starts with.
-    private readonly Dictionary<(IElement ContainingBlock, IElement Content, int Characters), double> _containingHeightsBeforePages = new();
+    private readonly Dictionary<(IElement ContainingBlock, IElement Content, int Characters, int ColumnPart), double> _containingHeightsBeforePages = new();
     private (IElement Content, int Characters, int ColumnPart)? _resumedContent;
 
     /// <summary>Records how much of the containing blocks inside a column child lies above the content that starts a page.</summary>
@@ -74,7 +74,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ChargeLayoutOperation("continued containing blocks");
             if (_localPositionedElements.ContainsKey(element) && _layoutStyles.TryGetValue(element, out HtmlRenderBoxStyle? style)
                 && TryResolveContentOrigin(element, outer, out PositionedPoint origin)) {
-                _containingHeightsBeforePages[(element, start.OwnerElement!, start.LogicalCharacters)] =
+                _containingHeightsBeforePages[(element, start.OwnerElement!, start.LogicalCharacters, start.ColumnPart)] =
                     Math.Max(0D, cut - top - origin.Y + style.PaddingTop) + ResumedContainingHeight(element);
             }
             if (ReferenceEquals(element, outer)) break;
@@ -82,7 +82,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private double ResumedContainingHeight(IElement containingBlock) => _resumedContent is { } resumed
-        && _containingHeightsBeforePages.TryGetValue((containingBlock, resumed.Content, resumed.Characters), out double height) ? height : 0D;
+        && _containingHeightsBeforePages.TryGetValue((containingBlock, resumed.Content, resumed.Characters, resumed.ColumnPart), out double height) ? height : 0D;
 
     // Whether positioned boxes continue below the columns of pages, so that what follows the columns overlaps them.
     private bool _columnBoxesContinue;

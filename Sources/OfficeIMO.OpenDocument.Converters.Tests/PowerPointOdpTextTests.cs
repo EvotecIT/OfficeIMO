@@ -507,8 +507,11 @@ public sealed class PowerPointOdpTextTests {
             new P.TextBody(new A.BodyProperties(), new A.Paragraph(new A.Run(new A.Text("Confidential"))))));
 
         using PowerPointDocument loaded = fixture.Load();
-        OdpTextBox[] boxes = loaded.ToOdp().Slides[0].Shapes.OfType<OdpTextBox>().ToArray();
-        Assert.Equal("10pt", (string?)Assert.Single(boxes, box => box.Element.Value == "Confidential").Element.Attribute(Svg + "x"));
+        OdpDocument converted = loaded.ToOdp();
+        OdpTextBox[] boxes = converted.Slides[0].Shapes.OfType<OdpTextBox>().ToArray();
+        // The text of the layout is on the master page that the slide uses.
+        XElement shown = Assert.Single(converted.MasterPages, page => page.Name == converted.Slides[0].MasterPageName).Element;
+        Assert.Equal("10pt", (string?)Assert.Single(shown.Elements(), static item => item.Value == "Confidential").Attribute(Svg + "x"));
         Assert.True(Assert.Single(boxes, box => box.Element.Value == "Results").Bounds.Width > OfficeLength.Points(100));
     }
 

@@ -148,6 +148,15 @@ public sealed class HtmlVariableFontWeightTests {
         AssertFirstText(css + "p::before{content:'Hello';font-weight:850}", "<p></p>", weight, stretch);
     }
 
+    [Theory]
+    [InlineData(500)]
+    [InlineData(850)]
+    public void ContentWidthUsesTheWeightThatIsDrawn(int weight) {
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(CreateRangeDocument("font-weight:100 1000",
+            "<p style='display:flex;overflow-wrap:anywhere;font-weight:" + weight + "'><span>Budget</span></p><p>Regular</p><p style='font-weight:700'>Bold</p>"));
+        Assert.Contains(rendered.Pages[0].Visuals.OfType<HtmlRenderText>(), text => text.Text == "Budget");
+    }
+
     private static void AssertFirstText(string css, string body, int weight, double stretch) {
         HtmlRenderDocument rendered = HtmlRenderEngine.Render(CreateRangeDocument("font-weight:100 1000;font-stretch:75% 125%",
             "<style>" + css + "</style>" + body));

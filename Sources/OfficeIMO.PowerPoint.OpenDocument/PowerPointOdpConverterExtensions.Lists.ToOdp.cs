@@ -9,15 +9,15 @@ namespace OfficeIMO.PowerPoint.OpenDocument;
 public static partial class PowerPointOdpConverterExtensions {
     /// <summary>The label of a list paragraph, as a list style describes it.</summary>
     private sealed record OdpListLabel(int Level, string? Format, string? Prefix, string? Suffix, string? Character,
-        string? FontFamily, int SizePercent, OfficeColor? Color, double Width);
+        string? FontFamily, int SizePercent, OfficeColor? Color, double Width, OdpListPicture? Picture = null);
 
     /// <summary>Puts the list paragraphs of one text into lists. A PowerPoint paragraph only knows its level and label.</summary>
     private sealed class OdpListWriter {
         private readonly OdpDocument _document;
-        private readonly Dictionary<(OdpListLabel Label, int Start), string> _styles;
+        private readonly Dictionary<(string Part, OdpListLabel Label, int Start), string> _styles;
         private readonly List<(XElement List, OdpListLabel? Label, int Number)> _open = new();
 
-        internal OdpListWriter(OdpDocument document, Dictionary<(OdpListLabel, int), string> styles) {
+        internal OdpListWriter(OdpDocument document, Dictionary<(string, OdpListLabel, int), string> styles) {
             _document = document;
             _styles = styles;
         }
@@ -36,7 +36,7 @@ public static partial class PowerPointOdpConverterExtensions {
                 }
                 _open.RemoveAt(_open.Count - 1);
             }
-            string style = GetStyle(label, label.Format == null ? 1 : number);
+            string style = GetStyle(_document.GetPartPath(paragraph), label, label.Format == null ? 1 : number);
             while (_open.Count < label.Level) {
                 var list = new XElement(OdfNamespaces.Text + "list", new XAttribute(OdfNamespaces.Text + "style-name", style));
                 if (_open.Count == 0) paragraph.AddBeforeSelf(list);
@@ -53,13 +53,14 @@ public static partial class PowerPointOdpConverterExtensions {
             _open[_open.Count - 1] = (target, label, number);
         }
 
-        private string GetStyle(OdpListLabel label, int start) {
-            if (_styles.TryGetValue((label, start), out string? name)) return name;
-            return _styles[(label, start)] = OdfListStyleStore.Add(_document, "content.xml",
+        private string GetStyle(string part, OdpListLabel label, int start) {
+            if (_styles.TryGetValue((part, label, start), out string? name)) return name;
+            return _styles[(part, label, start)] = OdfListStyleStore.Add(_document, part,
                 Enumerable.Range(1, label.Level).Select(level => CreateLevel(label, level, start)).ToArray());
         }
 
         private static XElement CreateLevel(OdpListLabel label, int level, int start) {
+            if (label.Picture is { } picture) return CreateOdpPictureLevel(picture, level, label.Width);
             var result = new XElement(OdfNamespaces.Text + (label.Format == null ? "list-level-style-bullet" : "list-level-style-number"),
                 new XAttribute(OdfNamespaces.Text + "level", level));
             if (label.Format == null) result.Add(new XAttribute(OdfNamespaces.Text + "bullet-char", label.Character!));
@@ -91,6 +92,7 @@ public static partial class PowerPointOdpConverterExtensions {
         // A placeholder that says nothing takes the values of the program's own outline styles.
         if (placeholder || left != 0D) target.EnsureStyle().IndentStart = OfficeLength.Points(left);
         if (placeholder || first != 0D) target.EnsureStyle().FirstLineIndent = OfficeLength.Points(first);
+        if (placeholder || source.RightMarginPoints != 0D) target.EnsureStyle().IndentEnd = OfficeLength.Points(source.RightMarginPoints);
         if (placeholder || before != 0D) target.EnsureStyle().SpacingBefore = OfficeLength.Points(before);
         if (placeholder || after != 0D) target.EnsureStyle().SpacingAfter = OfficeLength.Points(after);
     }
@@ -100,7 +102,7 @@ public static partial class PowerPointOdpConverterExtensions {
         int percent = (int)Math.Round(style.BulletFontSize(fontSize) / fontSize * 100D);
         double width = Math.Max(0D, -style.FirstLineIndentPoints);
         approximated = false;
-        if (!style.IsNumbered) return new OdpListLabel(level, null, null, null, style.BulletCharacter, family, percent, color, width);
+        if (!style.IsNumbered) return new OdpListLabel(level, null, null, null, style.BulletCharacter ?? "•", family, percent, color, width);
         string format = "1";
         string? prefix = null, suffix = ".";
         switch (style.NumberingScheme) {

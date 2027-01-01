@@ -1,0 +1,10 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Excel"
+  ],
+  "description": "Text in hexagons sits where PowerPoint puts it, instead of a few points too far up and left.",
+  "pr": 5338
+}

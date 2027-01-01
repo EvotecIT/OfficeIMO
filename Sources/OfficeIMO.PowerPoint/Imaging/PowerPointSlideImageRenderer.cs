@@ -102,6 +102,8 @@ namespace OfficeIMO.PowerPoint {
                 target.StrokeLineCap ??= MapLineCap(outline.Attribute("cap"));
                 target.StrokeLineJoin ??= MapLineJoin(outline);
             }
+            // A line that states no ends has flat ones in PowerPoint.
+            target.StrokeLineCap ??= OfficeStrokeLineCap.Butt;
             target.StrokeLineJoin ??= OfficeStrokeLineJoin.Round;
         }
 
