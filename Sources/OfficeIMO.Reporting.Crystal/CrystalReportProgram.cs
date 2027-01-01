@@ -801,19 +801,28 @@ internal sealed partial class CrystalReportProgram {
             ReadRunningHeader(wrapper, _limits.MaxTextCharacters, ref _remainingCharacters);
         bool text = isVersionFourteen && type == CrystalSavedFieldType.String;
         Require(name.Length > 1 && MatchesRunningType(metadata, type, isVersionFourteen), "Running sum type metadata");
-        bool maximum = isVersionFourteen && operation == 4 && (text || type == CrystalSavedFieldType.Number);
-        Require(!text && operation == 0 || maximum, "Running total operation");
-        string? changeField = null;
-        if (maximum) {
-            Require(evaluationMode == 0 && Resolve(value).Type == type,
-                "Running maximum evaluation mode or operand");
+        var aggregate = SummaryOperation(operation, isVersionEleven: false, isVersionFourteen);
+        if (text) {
+            Require(aggregate == ReportSummaryOperation.Maximum && evaluationMode == 0 && Resolve(value).Type == type,
+                "Running text maximum");
         } else if (type == CrystalSavedFieldType.Currency) {
-            Require(evaluationMode == 1 && Resolve(value).Type == type, "Currency running sum evaluation mode or operand");
+            Require(aggregate == ReportSummaryOperation.Sum && evaluationMode == 1 && Resolve(value).Type == type,
+                "Currency running sum evaluation mode or operand");
+        } else {
+            Require(evaluationMode == 0 || (isVersionFourteen && evaluationMode == 1), "Running total evaluation mode");
+            if (value.Pool == 1) {
+                Require(aggregate != ReportSummaryOperation.DistinctCount, "Calculated running distinct count");
+            } else {
+                var operand = Resolve(value);
+                Require(isVersionFourteen && operand.Type == (aggregate == ReportSummaryOperation.DistinctCount
+                    ? CrystalSavedFieldType.Int32 : CrystalSavedFieldType.Number), "Running total field type");
+            }
+        }
+        string? changeField = null;
+        if (evaluationMode == 1) {
             var change = Resolve(ReadReference(wrapper));
             Require(change.Type == CrystalSavedFieldType.Int32, "Running sum change field");
             changeField = change.Name;
-        } else {
-            Require(evaluationMode == 0 && value.Pool == 1, "Calculated running sum evaluation mode or operand");
         }
         Require(wrapper.ReadUInt16() == 0 && wrapper.Remaining == 0, "Running sum reset mode");
         Require(_runningSumNames.Add(name), "Duplicate running sum name");
@@ -823,12 +832,12 @@ internal sealed partial class CrystalReportProgram {
             Require(!_hasProcedureMaximum && value.Index == 0, "Procedure group maximum source");
             _hasProcedureMaximum = true;
         } else {
-            _runningSumSources.Add(new RunningSumSource(name, type, value, changeField, maximum));
+            _runningSumSources.Add(new RunningSumSource(name, type, value, changeField, aggregate));
         }
     }
 
     private sealed record RunningSumSource(string Name, CrystalSavedFieldType Type,
-        (string Name, int Pool, int Index) Value, string? ChangeField, bool Maximum);
+        (string Name, int Pool, int Index) Value, string? ChangeField, ReportSummaryOperation Operation);
 
     private CrystalDatabaseField Resolve((string Name, int Pool, int Index) reference) {
         Require(reference.Pool == 0 && (uint)reference.Index < (uint)_fields.Count

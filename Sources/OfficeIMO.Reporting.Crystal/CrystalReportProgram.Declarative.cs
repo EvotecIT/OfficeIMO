@@ -373,15 +373,17 @@ internal sealed partial class CrystalReportProgram {
             var source = _runningSumSources[index];
             ReportExpression expression;
             int depth = 1;
-            if (source.Maximum) {
-                expression = ReportRunningSum.MaximumNumber(source.Name, CrystalLayoutReader.DatasetName, source.Value.Name);
-            } else if (source.ChangeField is { } changeField) {
-                expression = ReportRunningSum.OnIntegerChange(source.Name, CrystalLayoutReader.DatasetName, source.Value.Name, changeField);
+            if (source.Type == CrystalSavedFieldType.Currency) {
+                expression = ReportRunningSum.OnIntegerChange(source.Name, CrystalLayoutReader.DatasetName, source.Value.Name, source.ChangeField!);
             } else {
-                var input = BindSummableFormula(source.Value.Name, source.Value.Index, "Unresolved or ordered running sum operand").Expression!;
-                depth += input is CrystalDeclarativeFormula formula ? formula.Depth : 1;
-                Require(depth <= CrystalDeclarativeFormula.MaximumEvaluationDepth, "Running sum evaluation depth");
-                expression = ReportRunningSum.ForEachNumber(source.Name, CrystalLayoutReader.DatasetName, input);
+                ReportExpression? input = null;
+                if (source.Value.Pool == 1) {
+                    input = BindSummableFormula(source.Value.Name, source.Value.Index, "Unresolved or ordered running total operand").Expression!;
+                    depth += input is CrystalDeclarativeFormula formula ? formula.Depth : 1;
+                    Require(depth <= CrystalDeclarativeFormula.MaximumEvaluationDepth, "Running sum evaluation depth");
+                }
+                expression = ReportRunningSum.ForNumber(source.Name, CrystalLayoutReader.DatasetName, source.Operation,
+                    source.Value.Name, input, source.ChangeField);
             }
             var result = new CrystalRunningSum(source.Type, expression, depth);
             runningSums.Add(index, result);

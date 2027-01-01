@@ -8,10 +8,7 @@ internal static class ReportRunningSum {
         new OrderedSum<decimal>(name, dataset, 0m, (_, _) => {
             int? previous = null;
             return (row, total) => {
-                if (ReportScope.Field(row, changeField) is not int key) {
-                    throw new ReportException("REPORT_RUNNING_SUM_VALUE", changeField, "A running sum requires a non-null integer change key.");
-                }
-                if (previous == key) return total;
+                if (!KeyChanged(row, changeField, ref previous)) return total;
                 if (ReportScope.Field(row, valueField) is not decimal value) {
                     throw new ReportException("REPORT_RUNNING_SUM_VALUE", valueField, "A running sum requires a non-null currency value when its key changes.");
                 }
@@ -24,34 +21,56 @@ internal static class ReportRunningSum {
                 if (!ReportNumericSum.IsCurrency(next)) {
                     throw new ReportException("REPORT_RUNNING_SUM_RANGE", name, "The running sum exceeds the four-place Currency range.");
                 }
-                previous = key;
                 return next;
             };
         });
 
-    internal static ReportExpression ForEachNumber(string name, string dataset, ReportExpression operand) =>
-        new OrderedSum<double?>(name, dataset, null, (scope, token) => (row, total) => {
-            object? value = operand.Evaluate(scope.Child(null, [row]), token);
-            if (value is null) return total;
-            if (value is not double number) {
-                throw new ReportException("REPORT_RUNNING_SUM_VALUE", name, "The running sum expression must return a Number.");
-            }
-            double next = total.GetValueOrDefault() + number;
-            if (double.IsInfinity(next) || double.IsNaN(next)) {
-                throw new ReportException("REPORT_RUNNING_SUM_RANGE", name, "The running sum must remain finite.");
-            }
-            return next;
-        });
+    internal static ReportExpression ForNumber(string name, string dataset, ReportSummaryOperation operation,
+        string field, ReportExpression? calculation, string? changeField) =>
+        new OrderedSum<double?>(name, dataset, operation is ReportSummaryOperation.Count or ReportSummaryOperation.DistinctCount ? 0 : null,
+            (scope, token) => {
+                var numbers = new ReportRecordAggregates.NumberSummary();
+                HashSet<int>? identifiers = operation == ReportSummaryOperation.DistinctCount ? new() : null;
+                int? previous = null;
+                return (row, total) => {
+                    if (changeField is not null && !KeyChanged(row, changeField, ref previous)) return total;
+                    object? value = calculation is null ? ReportScope.Field(row, field)
+                        : calculation.Evaluate(scope.WithRecord(row), token);
+                    if (value is null) return total;
+                    if (identifiers is not null) {
+                        if (value is not int identifier) {
+                            throw new ReportException("REPORT_RUNNING_SUM_VALUE", name, "A running distinct count requires an Int32 field.");
+                        }
+                        identifiers.Add(identifier);
+                        return identifiers.Count;
+                    }
+                    if (value is not double number || double.IsInfinity(number) || double.IsNaN(number)) {
+                        throw new ReportException("REPORT_RUNNING_SUM_VALUE", name, "A running total requires finite Number values.");
+                    }
 
-    internal static ReportExpression MaximumNumber(string name, string dataset, string field) =>
-        new OrderedSum<double?>(name, dataset, null, (_, _) => (row, maximum) => {
-            var value = ReportScope.Field(row, field);
-            if (value is null) return maximum;
-            if (value is not double number || double.IsInfinity(number) || double.IsNaN(number)) {
-                throw new ReportException("REPORT_RUNNING_SUM_VALUE", name, "The running maximum requires finite Number values.");
-            }
-            return maximum is double previous ? Math.Max(number, previous) : number;
-        });
+                    double next;
+                    if (operation == ReportSummaryOperation.Sum) next = total.GetValueOrDefault() + number;
+                    else if (operation == ReportSummaryOperation.Count) next = total.GetValueOrDefault() + 1;
+                    else {
+                        numbers.Add(number, operation);
+                        if (operation == ReportSummaryOperation.SampleStandardDeviation && numbers.Count == 1) return null;
+                        next = numbers.Value(operation);
+                    }
+                    if (double.IsInfinity(next) || double.IsNaN(next)) {
+                        throw new ReportException("REPORT_RUNNING_SUM_RANGE", name, "The running total must remain finite.");
+                    }
+                    return next;
+                };
+            });
+
+    private static bool KeyChanged(DataRow row, string changeField, ref int? previous) {
+        if (ReportScope.Field(row, changeField) is not int key) {
+            throw new ReportException("REPORT_RUNNING_SUM_VALUE", changeField, "A running total requires a non-null integer change key.");
+        }
+        if (previous == key) return false;
+        previous = key;
+        return true;
+    }
 
     private sealed class OrderedSum<T>(string name, string dataset, T initialValue,
         Func<ReportScope, CancellationToken, Func<DataRow, T, T>> createStep) : ReportExpression(name) {
