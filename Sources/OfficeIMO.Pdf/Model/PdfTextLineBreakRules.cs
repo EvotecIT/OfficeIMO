@@ -25,7 +25,10 @@ internal sealed class PdfTextLineBreakRules {
     /// <summary>Whether the Unicode line-break rules decide which of the dashes end a line.</summary>
     internal bool UsesContext { get; private set; }
 
-    /// <summary>Whether nothing but the dashes ends a line, also in text that does not follow Microsoft Word's line layout.</summary>
+    /// <summary>
+    /// Whether nothing but the dashes ends a line, also in text that does not follow Microsoft Word's line layout. The dash can
+    /// stand past the end of the line, so the text in front of it decides whether it fits.
+    /// </summary>
     internal bool OnlyDashes { get; private set; }
 
     /// <summary>The dashes a line can end with.</summary>

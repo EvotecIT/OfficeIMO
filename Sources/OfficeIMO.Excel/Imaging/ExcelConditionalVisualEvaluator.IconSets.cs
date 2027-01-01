@@ -6,7 +6,7 @@ namespace OfficeIMO.Excel {
             var icons = new List<ExcelVisualConditionalIcon>();
             var resolvedCells = new HashSet<int>();
             foreach (ExcelConditionalFormat rule in evaluation.OrderedRules) {
-                if (rule.Type != ExcelConditionalFormatType.IconSet || !TryGetIconCount(rule, out int iconCount) || !TryResolveIconSetFamily(rule, iconCount, out _)) {
+                if (rule.Type != ExcelConditionalFormatType.IconSet || !CanRenderIconSet(rule)) {
                     continue;
                 }
 

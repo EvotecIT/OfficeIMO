@@ -356,7 +356,7 @@ namespace OfficeIMO.Excel.Pdf {
                 icons ??= new Dictionary<(int Row, int Column), PdfCore.PdfCellIcon>();
                 icons[(localRow, conditionalIcon.Key.Column - columnOffset)] = new PdfCore.PdfCellIcon {
                     Kind = GetLegacyConditionalIconShape(conditionalIcon.Value.Kind),
-                    Color = GetLegacyConditionalIconColor(conditionalIcon.Value.Kind),
+                    Color = GetLegacyConditionalIconColor(conditionalIcon.Value.Icon),
                     Size = global::OfficeIMO.OfficeLength.Points(8D),
                     HorizontalAlignment = global::OfficeIMO.OfficeHorizontalAlignment.Left
                 };

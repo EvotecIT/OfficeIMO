@@ -74,7 +74,10 @@ namespace OfficeIMO.Excel.Pdf {
             _ => PdfCore.PdfCellIconKind.Circle
         };
 
-        private static global::OfficeIMO.OfficeColor GetLegacyConditionalIconColor(OfficeConditionalIconKind kind) => kind switch {
+        private static global::OfficeIMO.OfficeColor GetLegacyConditionalIconColor(OfficeConditionalIcon icon) => icon.Kind switch {
+            // Black lights and gray arrows are none of the other colors.
+            _ when icon is { Shape: <= OfficeConditionalIconShape.DownArrow, Color: OfficeConditionalIconColor.Gray or OfficeConditionalIconColor.LightGray or OfficeConditionalIconColor.Charcoal } =>
+                icon.Color == OfficeConditionalIconColor.Charcoal ? global::OfficeIMO.OfficeColor.FromRgb(80, 80, 80) : global::OfficeIMO.OfficeColor.FromRgb(160, 160, 160),
             OfficeConditionalIconKind.GreenCheck or OfficeConditionalIconKind.GreenCircle or OfficeConditionalIconKind.GreenUpArrow or OfficeConditionalIconKind.GreenFlag or OfficeConditionalIconKind.RatingFive or OfficeConditionalIconKind.QuarterFull => global::OfficeIMO.OfficeColor.FromRgb(99, 155, 71),
             OfficeConditionalIconKind.RedCross or OfficeConditionalIconKind.RedCircle or OfficeConditionalIconKind.RedDownArrow or OfficeConditionalIconKind.RedFlag or OfficeConditionalIconKind.RatingOne or OfficeConditionalIconKind.QuarterEmpty => global::OfficeIMO.OfficeColor.FromRgb(192, 80, 77),
             _ => global::OfficeIMO.OfficeColor.FromRgb(255, 192, 0)

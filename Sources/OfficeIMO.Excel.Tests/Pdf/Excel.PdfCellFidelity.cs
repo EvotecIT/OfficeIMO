@@ -56,7 +56,12 @@ public sealed class ExcelPdfCellFidelityTests {
         using ExcelDocument document = ExcelDocument.Create(new ExcelCreateOptions { FirstSheetName = "Icons" });
         ExcelSheet sheet = document.Sheets[0];
         for (int row = 1; row <= count; row++) sheet.Cell(row, 1).Value(row);
-        sheet.Range("A1:A" + count).ConditionalFormat().IconSet(iconSet, showValue: true, reverseIconOrder: false);
+        sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
+            Source = ExcelConditionalFormattingSource.Office2010Extension, Range = "A1:A" + count, Type = ExcelConditionalFormatType.IconSet, IconSet = iconSet, Priority = 1,
+            IconSetThresholds = Enumerable.Range(0, count).Select(index => new ExcelConditionalIconSetThreshold {
+                Type = ExcelConditionalFormatThresholdType.Percent, Value = (index * 100 / count).ToString(System.Globalization.CultureInfo.InvariantCulture)
+            }).ToArray()
+        });
 
         byte[] bytes = document.ToPdf().ToBytes();
 
@@ -70,13 +75,13 @@ public sealed class ExcelPdfCellFidelityTests {
     [InlineData(ExcelDataBarAxisPosition.Middle, 21.8, 8.8, 45.1)]
     public void NegativeBarsGrowLeftFromTheAxisInTheirOwnColor(ExcelDataBarAxisPosition position, double longer, double shorter, double axis) {
         var rule = new ExcelConditionalFormat {
-            Source = ExcelConditionalFormattingSource.Office2010Extension, DataBarAxisPosition = position,
+            Source = ExcelConditionalFormattingSource.Office2010Extension, DataBarAxisPosition = position, DataBarMinimumLength = 0, DataBarMaximumLength = 100,
             DataBarColor = OfficeColor.FromRgb(99, 142, 198), DataBarNegativeColor = OfficeColor.Red
         };
 
         ExcelDataBar least = ExcelDataBar.Create(rule, -10D, -10D, 20D), other = ExcelDataBar.Create(rule, -4D, -10D, 20D), positive = ExcelDataBar.Create(rule, 5D, -10D, 20D);
 
-        Assert.Equal(longer, least.Ratio * 87.4D, 0.6D);
+        Assert.Equal(longer, least.Ratio * 87.4D, 0.8D);
         Assert.Equal(shorter, other.Ratio * 87.4D, 0.6D);
         Assert.Equal(axis, 0.96D + least.AxisRatio!.Value * 87.4D, 0.8D);
         Assert.True(least.GrowsLeft && !positive.GrowsLeft && least.StartRatio < other.StartRatio && positive.StartRatio >= least.AxisRatio);

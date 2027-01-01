@@ -32,7 +32,8 @@ namespace OfficeIMO.Excel.Pdf {
             var evenHeaderZones = options.Uses(ExcelPdfWorksheetFeatures.HeadersAndFooters) && headerFooter.DifferentOddAndEvenPages
                 ? ConvertHeaderFooterZones(headerFooter.EvenHeaderLeft, headerFooter.EvenHeaderCenter, headerFooter.EvenHeaderRight, sheetName, workbookPath, options, "even-page header")
                 : null;
-            double headerExtent = PlaceSections(ref headerZones, ref firstHeaderZones, ref evenHeaderZones, header: true, textScale, options);
+            double headerExtent = PlaceSections(ref headerZones, ref firstHeaderZones, ref evenHeaderZones, header: true, textScale, options,
+                pageMargins.Top.ToPoints() - headerMarginPoints - HeaderTextGap);
             bool hasFirstHeaderVariant = options.Uses(ExcelPdfWorksheetFeatures.HeadersAndFooters) && headerFooter.DifferentFirstPage;
             bool hasEvenHeaderVariant = options.Uses(ExcelPdfWorksheetFeatures.HeadersAndFooters) && headerFooter.DifferentOddAndEvenPages;
             if (HasAnyText(headerZones) || hasFirstHeaderVariant || hasEvenHeaderVariant || preparedImages.HasHeaderImages) {
@@ -607,7 +608,7 @@ namespace OfficeIMO.Excel.Pdf {
         /// or footer margin to the shared baseline.
         /// </summary>
         private static double PlaceSections(ref HeaderFooterZones? zones, ref HeaderFooterZones? firstZones, ref HeaderFooterZones? evenZones,
-            bool header, double scale, ExcelPdfExportOptions options) {
+            bool header, double scale, ExcelPdfExportOptions options, double room = double.MaxValue) {
             double defaultSize = GetDefaultLineSize(header, options);
             double Size(HeaderFooterTextStyle style) => (WithBodyFont(style, options).FontSize ?? defaultSize) * scale;
 
@@ -629,6 +630,8 @@ namespace OfficeIMO.Excel.Pdf {
                 .Select(lines => header ? lines[0].Ascent : lines[lines.Count - 1].Descent).DefaultIfEmpty(0D).Max();
             double tallest = new[] { zones, firstZones, evenZones }.Where(HasAnyText).Select(item => Extent(item!)).DefaultIfEmpty(0D).Max();
             if (tallest <= 0D) tallest = (header ? 0.95D : 0.27D) * (options.RunningLineFontSize ?? defaultSize) * scale;
+            // The shared baseline cannot lie below the edge of the sheet. Large text is lowered from there.
+            tallest = Math.Min(tallest, room);
 
             IReadOnlyList<HeaderFooterRun> Place(IReadOnlyList<HeaderFooterRun> runs) {
                 if (runs.Count == 0) return runs;

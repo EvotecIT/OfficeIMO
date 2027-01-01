@@ -253,16 +253,19 @@ namespace OfficeIMO.Excel.Utilities {
             try {
                 OfficeXmlNode outer = ExcelDrawingAnchorGeometry.TransformOf(groups.Peek());
                 AnchorPosition position = GetAnchorPosition(anchor, outer, drawingPart, geometry, leavesOutHidden, defaultRowsHidden, out ExcelVisibleDrawingAnchor? cells);
-                var box = ExcelDrawingAnchorGeometry.SwapForQuarterTurn(GetOutline(anchor, outer, drawingPart, geometry, cells), outer);
+                var outline = GetOutline(anchor, outer, drawingPart, geometry, cells);
+                var box = ExcelDrawingAnchorGeometry.SwapForQuarterTurn(outline, outer);
                 OfficeTransform map = OfficeTransform.Identity;
                 foreach (OfficeXmlNode group in groups) {
                     OfficeXmlNode transform = ExcelDrawingAnchorGeometry.TransformOf(group);
                     map = MapGroup(transform, group == groups.Peek() ? box : FrameBox(transform), map);
                     if (!IsInCoordinateRange(map)) return false;
                 }
-                if (!TryPlaceMember(frame.Child(Xdr, "xfrm"), map, geometry, position.Absolute.HasValue, out AnchorPosition at, out _, out _)) return false;
+                if (!TryPlaceMember(frame.Child(Xdr, "xfrm"), map, geometry, position.Absolute.HasValue, out AnchorPosition at, out _, out var member)) return false;
                 place = new ExcelGroupedFramePlace(at.Row, at.Column, at.OffsetXPixels, at.OffsetYPixels, at.WidthPixels, at.HeightPixels,
-                    at.Absolute, cells is { IsHidden: true });
+                    at.Absolute, cells is { IsHidden: true }, anchor.Is(Xdr, "oneCellAnchor")
+                        ? (position.Row, position.Column, position.OffsetXPixels, position.OffsetYPixels, (member.X - outline.X) / EmusPerPixel, (member.Y - outline.Y) / EmusPerPixel)
+                        : null);
                 return true;
             } finally {
                 geometry.HidesUndefinedRows = shownRows;
@@ -1140,9 +1143,12 @@ namespace OfficeIMO.Excel.Utilities {
         }
     }
 
-    /// <summary>Where a group shows the frame of a chart: the cell and offset it starts at, and its size, in pixels.</summary>
+    /// <summary>
+    /// Where a group shows the frame of a chart: the cell and offset it starts at, and its size, in pixels. Where one cell anchors
+    /// the group, also that cell and the distance of the frame from the corner of the group.
+    /// </summary>
     internal readonly record struct ExcelGroupedFramePlace(int Row, int Column, int OffsetX, int OffsetY, int Width, int Height,
-        (int X, int Y)? Absolute, bool IsHidden);
+        (int X, int Y)? Absolute, bool IsHidden, (int Row, int Column, int OffsetX, int OffsetY, double X, double Y)? GroupAnchor);
 
     internal sealed class ExcelWorksheetDrawingObjectInfo {
         internal ExcelWorksheetDrawingObjectInfo(

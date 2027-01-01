@@ -1744,6 +1744,9 @@ internal static partial class PdfWriter {
                             while (pos + take < token.Length && PdfTextLineBreakRules.IsWideSpace(token[pos + take]) &&
                                 (emergencyBoundaries == null || emergencyBoundaries[emergencyIndex + 1] == pos + take + 1)) { take++; emergencyIndex++; }
 
+                        // The dash itself can stand past the end of a spreadsheet's line.
+                        if (currentRunBreakRules?.OnlyDashes == true && take > 0 && pos + take + 1 < token.Length && token[pos + take] == '-') { take++; emergencyIndex++; }
+
                         // Imported text ends the line at the last dash that fits, and between any characters only without one.
                         if (breaksAtDashesOnly && take > 0 && DashInside(pos, take) is > 0 and var dashed) {
                             take = dashed;

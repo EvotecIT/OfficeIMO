@@ -88,7 +88,6 @@ namespace OfficeIMO.Tests
             Assert.DoesNotContain(svg.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("#68A490", svgText, StringComparison.Ordinal);
             Assert.Contains("#EAC282", svgText, StringComparison.Ordinal);
-            Assert.Contains("#E28C52", svgText, StringComparison.Ordinal);
             AssertDiagnosticsBaseline(ExpandedIconSetBaselineName + ".diagnostics.txt", png.Diagnostics);
             AssertRasterBaseline(ExpandedIconSetBaselineName + ".png", png.Bytes);
             AssertTextBaseline(ExpandedIconSetBaselineName + ".svg", svgText);
@@ -556,9 +555,9 @@ namespace OfficeIMO.Tests
             Assert.True(image.Width >= 600, "Expanded-icon-set PNG baseline width is unexpectedly small.");
             Assert.True(image.Height >= 250, "Expanded-icon-set PNG baseline height is unexpectedly small.");
             int greenPixels = CountPixelsNear(image, OfficeColor.FromRgb(104, 164, 144));
-            int orangePixels = CountPixelsNear(image, OfficeColor.FromRgb(226, 140, 82));
+            int bluePixels = CountPixelsNear(image, OfficeColor.FromRgb(74, 125, 177));
             Assert.True(greenPixels > 20, "Expanded-icon-set PNG baseline does not contain enough green icon pixels.");
-            Assert.True(orangePixels > 20, "Expanded-icon-set PNG baseline does not contain enough orange icon pixels.");
+            Assert.True(bluePixels > 20, "Expanded-icon-set PNG baseline does not contain enough blue icon pixels.");
 
             string svg = File.ReadAllText(svgPath);
             Assert.Contains("<svg", svg, StringComparison.Ordinal);

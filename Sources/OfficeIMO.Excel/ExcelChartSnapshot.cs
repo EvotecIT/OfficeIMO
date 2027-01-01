@@ -51,15 +51,21 @@ namespace OfficeIMO.Excel {
         internal ExcelChartInfo At(in Utilities.ExcelGroupedFramePlace place) => new(Name, Title, ChartType, SourceData, place.Row, place.Column,
             OfficeLength.Pixels(place.OffsetX), OfficeLength.Pixels(place.OffsetY), OfficeLength.Pixels(Math.Max(1, place.Width)),
             OfficeLength.Pixels(Math.Max(1, place.Height)), Style, Layout, Diagnostics, RadialLayout, BubbleScalePercent,
-            BubbleSizeMode, ShowNegativeBubbles) { Absolute = place.Absolute };
+            BubbleSizeMode, ShowNegativeBubbles) { Absolute = place.Absolute, GroupAnchor = place.GroupAnchor };
 
         /// <summary>The same chart counted from another cell. Its place on the sheet stays.</summary>
         internal ExcelChartInfo AtCell(int row, int column) => new(Name, Title, ChartType, SourceData, row, column, OffsetX, OffsetY, Width, Height,
-            Style, Layout, Diagnostics, RadialLayout, BubbleScalePercent, BubbleSizeMode, ShowNegativeBubbles) { Absolute = Absolute };
+            Style, Layout, Diagnostics, RadialLayout, BubbleScalePercent, BubbleSizeMode, ShowNegativeBubbles) { Absolute = Absolute, GroupAnchor = GroupAnchor };
 
         /// <summary>The same chart on a sheet whose cells are stretched by these factors. The sheet scales the place of an absolute chart.</summary>
         internal ExcelChartInfo Print(double horizontal, double vertical, bool sizesWithCells) {
             var chart = (ExcelChartInfo)MemberwiseClone();
+            if (GroupAnchor is { Row: > 0, Column: > 0 } group) {
+                // The group keeps its size, and so does the place of the chart in it.
+                (chart.RowIndex, chart.ColumnIndex) = (group.Row, group.Column);
+                (chart.OffsetX, chart.OffsetY) = (OfficeLength.Pixels(group.OffsetX * horizontal + group.X), OfficeLength.Pixels(group.OffsetY * vertical + group.Y));
+                return chart;
+            }
             (chart.OffsetX, chart.OffsetY) = (OfficeLength.Points(OffsetX.ToPoints() * horizontal), OfficeLength.Points(OffsetY.ToPoints() * vertical));
             if (sizesWithCells) (chart.Width, chart.Height) = (OfficeLength.Points(Width.ToPoints() * horizontal), OfficeLength.Points(Height.ToPoints() * vertical));
             return chart;
@@ -67,6 +73,9 @@ namespace OfficeIMO.Excel {
 
         /// <summary>The place on the sheet in pixels, for a chart in a group that is not anchored to cells.</summary>
         internal (int X, int Y)? Absolute { get; private set; }
+
+        /// <summary>The cell and offset that anchor the group around the chart, and the distance from the group's corner, in pixels.</summary>
+        internal (int Row, int Column, int OffsetX, int OffsetY, double X, double Y)? GroupAnchor { get; private set; }
 
         /// <summary>Chart drawing name.</summary>
         public string Name { get; }
@@ -87,10 +96,10 @@ namespace OfficeIMO.Excel {
         internal ExcelChartData SourceData { get; }
 
         /// <summary>One-based worksheet row where the chart is anchored when known.</summary>
-        public int RowIndex { get; }
+        public int RowIndex { get; private set; }
 
         /// <summary>One-based worksheet column where the chart is anchored when known.</summary>
-        public int ColumnIndex { get; }
+        public int ColumnIndex { get; private set; }
 
         /// <summary>Horizontal offset from the anchor column.</summary>
         public OfficeLength OffsetX { get; private set; }

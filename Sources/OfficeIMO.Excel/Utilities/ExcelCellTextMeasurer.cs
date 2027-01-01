@@ -124,13 +124,13 @@ namespace OfficeIMO.Excel.Utilities {
             source.Select(part => new ExcelCellTextPart(part.Text.Replace("\r\n", "\n").Replace('\r', '\n'), part.Style)).ToArray();
 
         /// <summary>Where a line of a long word ends: after as many characters as fit, and at least one.</summary>
-        private int GetBrokenLineEnd(IReadOnlyList<ExcelCellTextPart> parts, int[] starts, string text, int start, int wordEnd, double width, out double used) {
+        private int GetBrokenLineEnd(IReadOnlyList<ExcelCellTextPart> parts, int[] starts, string text, int start, int wordEnd, double width, double hanging, out double used) {
             used = 0D;
             int end = start;
             while (end < wordEnd) {
                 int next = end + (char.IsHighSurrogate(text[end]) && end + 1 < wordEnd ? 2 : 1);
                 double character = Measure(parts, starts, end, next);
-                if (used + character > width && end > start) break;
+                if (used + character - (next == wordEnd ? hanging : 0D) > width && end > start) break;
                 used += character;
                 end = next;
             }
@@ -161,11 +161,13 @@ namespace OfficeIMO.Excel.Utilities {
                     // The rest of a word follows its hyphen without a space.
                     int spaces = word > paragraph && text[word - 1] == ' ' ? 1 : 0;
                     double wordWidth = Measure(parts, starts, word, wordEnd);
+                    // The hyphen can stand past the end of its line.
+                    double hanging = breaksAfterHyphens && wordEnd < paragraphEnd && text[wordEnd] != ' ' ? Measure(parts, starts, wordEnd - 1, wordEnd) : 0D;
                     if (word == lineStart) {
                         lineWidth = wordWidth;
                     } else {
                         double space = spaces > 0 ? Measure(parts, starts, word - 1, word) : 0D;
-                        if (lineWidth + space + wordWidth <= width) {
+                        if (lineWidth + space + wordWidth - hanging <= width) {
                             lineWidth += space + wordWidth;
                         } else {
                             height += GetLineHeight(parts, starts, lineStart, word - spaces);
@@ -175,9 +177,9 @@ namespace OfficeIMO.Excel.Utilities {
                     }
 
                     // A word longer than the cell starts its own line and breaks between characters.
-                    if (lineWidth > width && width > 0D && lineStart >= word) {
+                    if (lineWidth - hanging > width && width > 0D && lineStart >= word) {
                         int lineEnd;
-                        while ((lineEnd = GetBrokenLineEnd(parts, starts, text, lineStart, wordEnd, width, out lineWidth)) < wordEnd) {
+                        while ((lineEnd = GetBrokenLineEnd(parts, starts, text, lineStart, wordEnd, width, hanging, out lineWidth)) < wordEnd) {
                             height += GetLineHeight(parts, starts, lineStart, lineEnd);
                             lineStart = lineEnd;
                         }

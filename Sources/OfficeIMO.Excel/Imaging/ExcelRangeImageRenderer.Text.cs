@@ -1,4 +1,5 @@
 using System.Text;
+using OfficeIMO.Excel.Utilities;
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Excel {
