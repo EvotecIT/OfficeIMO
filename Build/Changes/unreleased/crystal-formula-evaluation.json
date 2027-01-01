@@ -1,5 +1,5 @@
 {
   "kind": "added",
   "packages": ["OfficeIMO.Reporting.Crystal", "OfficeIMO.Reporting"],
-  "description": "Evaluate Crystal and Basic report formulas with local variables, bounded loops, arrays, ranges, parameter labels and financial and calendar functions. Follow ordered numeric updates in supported records and linked subreports."
+  "description": "Evaluate Crystal and Basic formulas with bounded loops, variables, arrays, ranges and financial and calendar functions. Filter rows with parameters, calculate group percentages and follow numeric updates through sorted details and linked subreports."
 }

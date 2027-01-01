@@ -103,6 +103,8 @@ An encrypted root still requires the caller's format key. An unrecognized query 
 
 For example, `If HasValue({?LanguageCode}) Then GetValueDescriptions({?LanguageCode}) Else 'unset'` can display the selected label without reading a missing optional value. Set the parameter to its typed value, such as a number, even when the displayed label is text. A formula can still require a record, a group or the final page count at its placement.
 
+A selection such as `{Orders.Amount} >= {?Minimum} and {Orders.Status} like 'Open*'` runs before grouping. Only rows that evaluate to true are included. A group footer can use `PercentOfSum({Orders.Amount}, {Orders.Region})` when the report declares both sums. The same parameter bindings and selected records feed the table and page outputs.
+
 ## Read parameters, formulas and stored rows
 
 `ReadParameters` lists the inputs a report declares, with their types, limits and choices, even when the report itself can't run. Bind by the declared name, not the prompt caption. `RestrictsToChoices` tells you whether a value has to come from `Choices` or the list only suggests values.
