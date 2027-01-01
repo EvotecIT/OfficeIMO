@@ -42,7 +42,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         internal HtmlRenderBoxStyle Style { get; set; }
         internal IElement? GroupElement { get; }
         internal HtmlRenderBoxStyle? GroupStyle { get; set; }
-        internal IReadOnlyList<TableCellLayout> Cells { get; }
+        internal IReadOnlyList<TableCellLayout> Cells { get; private set; }
         internal double Height { get; set; }
         internal double Baseline { get; set; }
         internal bool IsHeader { get; }
@@ -78,10 +78,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (_packedContent != null) foreach (TableCellLayout cell in Cells) cell.ReleaseVisuals();
         }
 
-        /// <summary>Drops the content once the row is painted, so a long table does not hold its cells twice.</summary>
+        /// <summary>Drops the cells once the row is painted, so a long table does not hold them twice. Only its height is read after that.</summary>
         internal void ReleaseContent() {
             _packedContent = null;
-            foreach (TableCellLayout cell in Cells) cell.ReleaseContent();
+            Cells = Array.Empty<TableCellLayout>();
         }
     }
 
@@ -156,13 +156,5 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         internal void ReleaseVisuals() => _visuals = null;
-
-        internal void ReleaseContent() {
-            Inline = Released;
-            _visuals = null;
-            _packedCount = 0;
-        }
-
-        private static readonly HtmlInlineLayout Released = new(Array.Empty<HtmlRenderVisual>(), 0D);
     }
 }
