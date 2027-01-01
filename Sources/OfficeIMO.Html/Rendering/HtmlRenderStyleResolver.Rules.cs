@@ -27,12 +27,12 @@ internal sealed partial class HtmlRenderStyleResolver {
                 ResolveDefaultBorderSide(computed, "border-right", style.Borders.Right, 1D, RuleBoxColor, "inset"),
                 ResolveDefaultBorderSide(computed, "border-bottom", style.Borders.Bottom, 1D, RuleBoxColor, "inset"),
                 ResolveDefaultBorderSide(computed, "border-left", style.Borders.Left, 1D, RuleBoxColor, "inset"));
-            if (!HasAuthoredValue(computed, "height")) style.ExplicitHeight = Math.Min(size, 100D) - (style.BorderBox ? 0D : 2D);
+            if (!HasAuthoredValue(computed, "height") && style.AspectRatio == null) style.ExplicitHeight = Math.Min(size, 100D) - (style.BorderBox ? 0D : 2D);
             style.BorderDeclared = true;
             AlignRule(element, computed, style);
             return;
         }
-        double lineWidth = sized || plain && !styled && !HasAuthoredValue(computed, "color")
+        double lineWidth = sized || plain && !styled && !filled && !HasAuthoredValue(computed, "color")
             ? Math.Max(1D, Math.Min(size, 100D)) : filled ? 0D : 1D;
         OfficeColor lineColor = HasAuthoredValue(computed, "color") ? style.Color
             : HtmlLegacyAttributes.TryColor(element.GetAttribute("color"), out OfficeColor legacy) ? legacy

@@ -332,7 +332,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 if (continuationTarget == null) RecordTableCellPlacement(table, style, row, rowBox, rowGroupBox, cell, cellX);
                 var cellVisuals = new List<HtmlRenderVisual>();
                 HtmlRenderBoxStyle boxStyle = cell.Style;
-                if (boxStyle.HidesEmptyCells && style.BorderCollapse != "collapse" && !cell.Anonymous && IsEmptyTableCell(cell.Element)) {
+                if (boxStyle.HidesEmptyCells && style.BorderCollapse != "collapse" && !cell.Anonymous && IsEmptyTableCell(cell)) {
                     boxStyle = boxStyle.Clone();
                     boxStyle.PaintVisible = false;
                 }
@@ -646,9 +646,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         RemoveHorizontalAutoMarginShares(style);
     }
 
-    /// <summary>Whether a cell holds nothing but collapsible space, which empty-cells can hide.</summary>
-    private static bool IsEmptyTableCell(IElement cell) => cell.ChildNodes.All(node => node.NodeType == NodeType.Comment
-        || node.NodeType == NodeType.Text && node.TextContent.Trim(' ', '\t', '\r', '\n', '\f').Length == 0);
+    /// <summary>Whether a cell shows nothing, generated content included, and holds nothing but collapsible space.</summary>
+    private static bool IsEmptyTableCell(TableCellLayout cell) => cell.Visuals.Count == 0 && cell.Element.ChildNodes.All(node => node.NodeType == NodeType.Comment
+        || cell.Style.WhiteSpaceCollapse == "collapse" && node.NodeType == NodeType.Text && node.TextContent.Trim(' ', '\t', '\r', '\n', '\f').Length == 0);
 
     private int DetermineColumnCount(IReadOnlyList<TableFormattingRow> rows) {
         var occupancy = new List<int>();

@@ -32,7 +32,7 @@ internal sealed partial class HtmlRenderStyleResolver {
         switch (tag) {
             case "table":
                 switch (legacy.Frame) {
-                    case "": Apply(legacy.Width > 0D ? legacy.Color.HasValue ? "solid" : "outset" : legacy.Rules.Length > 0 ? "hidden" : "none", legacy.Width); break;
+                    case "": Apply(legacy.Width > 0D ? legacy.Color.HasValue ? "solid" : "outset" : legacy.Rules.Length > 0 ? "hidden" : "none", legacy.HasWidth ? legacy.Width : 3D); break;
                     default: ApplyFrame(legacy.Frame); break;
                 }
                 break;
@@ -71,13 +71,30 @@ internal sealed partial class HtmlRenderStyleResolver {
         }
 
         HtmlRenderBorderSide Side(string side, HtmlRenderBorderSide current, string line, double width) =>
-            ResolveDefaultBorderSide(computed, side, current, line is "none" or "hidden" ? 0D : width, current.Color, line);
+            ResolveDefaultBorderSide(computed, side, current, width, current.Color, line);
 
         HtmlRenderBorderSide InheritColor(string side, HtmlRenderBorderSide own, HtmlRenderBorderSide above) =>
-            IsColorAuthored(side) || above.Color == parent!.Color ? own : own.WithColor(above.Color);
+            own.Color == above.Color || IsColorAuthored(side) || above.Color == parent!.Color && !NamesBorderColor(element, legacy, side)
+                ? own : own.WithColor(above.Color);
 
         bool IsColorAuthored(string side) => HasAuthoredValue(computed, "border") || HasAuthoredValue(computed, "border-color")
             || HasAuthoredValue(computed, side) || HasAuthoredValue(computed, side + "-color");
+    }
+
+    /// <summary>Whether the nearest row, row group or table that sets a border color names one, and not just uses its text color.</summary>
+    private bool NamesBorderColor(IElement element, LegacyTableBorders legacy, string side) {
+        for (IElement? part = element.ParentElement; part != null; part = part.ParentElement) {
+            if (_computedStyles.Elements.TryGetValue(part, out HtmlComputedStyle? computed)) {
+                foreach (string property in new[] { side + "-color", "border-color", side, "border" }) {
+                    if (!HasAuthoredValue(computed, property)) continue;
+                    string color = computed.GetValue(property);
+                    if (!property.EndsWith("-color", StringComparison.Ordinal)) HtmlCssBoxStrokeParser.TryParseBorderComponents(color, out _, out _, out color);
+                    return color.Length > 0 && !color.Trim().Equals("currentcolor", StringComparison.OrdinalIgnoreCase);
+                }
+            }
+            if (part.LocalName == "table") return legacy.Color.HasValue;
+        }
+        return false;
     }
 
     private LegacyTableBorders? FindLegacyTableBorders(IElement element) {
@@ -95,6 +112,7 @@ internal sealed partial class HtmlRenderStyleResolver {
     /// <summary>The border attributes of one table.</summary>
     private sealed class LegacyTableBorders {
         internal LegacyTableBorders(IElement table) {
+            HasWidth = table.GetAttribute("border") != null;
             if (table.GetAttribute("border") is string border)
                 Width = HtmlLegacyAttributes.TryPixels(border, out double width) ? width : 1D;
             Rules = Keyword(table.GetAttribute("rules"), "none", "groups", "rows", "cols", "all");
@@ -102,6 +120,7 @@ internal sealed partial class HtmlRenderStyleResolver {
             if (HtmlLegacyAttributes.TryColor(table.GetAttribute("bordercolor"), out OfficeColor color)) Color = color;
         }
 
+        internal bool HasWidth { get; }
         internal double Width { get; }
         internal string Rules { get; }
         internal string Frame { get; }

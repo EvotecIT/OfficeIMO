@@ -90,6 +90,39 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Theory]
+    // Authored lines keep their usual width when no border attribute sets one.
+    [InlineData("bordercolor='#ff0000' style='border-style:solid'", "", 3D, 0xFF0000, false)]
+    [InlineData("border='0' bordercolor='#ff0000' style='border-style:solid'", "", 0D, 0, false)]
+    // The color of the table reaches cells with another text color, also when it is the text color of the table.
+    [InlineData("border='1' bordercolor='black'", "color:#ff0000", 1D, 0x000000, true)]
+    [InlineData("border='1' style='border:1px solid black'", "color:#ffffff", 1D, 0x000000, true)]
+    public void LegacyTableBorder_CombinesWithAuthoredStyles(string table, string cell, double width, int color, bool sunken) {
+        HtmlRenderDocument rendered = RenderFlex("<table id='t' " + table + "><tr><td id='c' style='" + cell + "'>Text</td></tr></table>", 200D);
+
+        (double Width, OfficeColor Color)? side = DrawnBorderSide(rendered.Pages[0], "table#t", "top");
+        if (width == 0D) Assert.Null(side);
+        else Assert.Equal((width, OfficeColor.FromRgb((byte)(color >> 16), (byte)(color >> 8), (byte)color)), side);
+        if (sunken) Assert.InRange(DrawnBorderSide(rendered.Pages[0], "td#c", "top")!.Value.Color.R, 0, 100);
+    }
+
+    [Fact]
+    public void HalfTransparentDashes_DoNotDarkenTheCorners() {
+        OfficeRasterImage raster = RasterizeBorders("<div style='width:60px;height:40px;border:6px dashed rgba(0,0,0,.5)'></div>");
+
+        Assert.InRange(raster.GetPixel(4, 1).R, 120, 135);
+        Assert.InRange(raster.GetPixel(1, 4).R, 120, 135);
+    }
+
+    [Theory]
+    [InlineData("noshade style='margin:0;height:3px;background:#f00'", 3D)]
+    [InlineData("style='margin:0;width:100px;aspect-ratio:2'", 52D)]
+    public void HorizontalRule_KeepsTheHeightItsStylesGiveIt(string attributes, double height) {
+        HtmlRenderDocument rendered = RenderFlex("<!DOCTYPE html><style>body{margin:0}</style><hr " + attributes + "><div id='next' style='background:#00f'>next</div>", 200D);
+
+        Assert.Equal(height, FindFlexShape(rendered, "div#next").Y, 2);
+    }
+
+    [Theory]
     [InlineData("", 2D)]
     [InlineData(" cellspacing='5'", 5D)]
     [InlineData(" cellspacing='5' style='border-spacing:0'", 0D)]
@@ -169,8 +202,13 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("separate", " \n<!-- note -->", 1)]
     [InlineData("separate", "&nbsp;", 2)]
     [InlineData("collapse", "", 2)]
-    public void EmptyCells_AreHiddenOnlyWithSeparateBordersAndNoContent(string collapse, string content, int painted) {
-        HtmlRenderDocument rendered = RenderFlex("<style>table{border-collapse:" + collapse + ";empty-cells:hide}td{background:#ffcc00;width:30px;height:20px}</style><table><tr><td>A</td><td>"
+    [InlineData("separate", "", 2, ".second::before{content:'X'}")]
+    [InlineData("separate", " ", 2, "td{white-space:pre}")]
+    [InlineData("separate", "", 2, ".second{empty-cells:show}")]
+    [InlineData("separate", "", 1, "", "empty-cells:hide;empty-cells:bogus")]
+    [InlineData("separate", "", 1, "", "empty-cells:var(--missing)")]
+    public void EmptyCells_AreHiddenOnlyWithSeparateBordersAndNoContent(string collapse, string content, int painted, string css = "", string style = "") {
+        HtmlRenderDocument rendered = RenderFlex("<style>table{border-collapse:" + collapse + ";empty-cells:hide}td{background:#ffcc00;width:30px;height:20px}" + css + "</style><table><tr><td>A</td><td class='second' style='" + style + "'>"
             + content + "</td></tr></table>", 200D);
 
         Assert.Equal(painted, EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderShape>()

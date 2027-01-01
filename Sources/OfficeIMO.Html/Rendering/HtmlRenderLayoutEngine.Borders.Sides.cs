@@ -107,7 +107,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             shape.StrokeWidth = side.Width;
             HtmlRenderBorderStrokes.ApplyDashes(shape, MapStrokeDashStyle(side.Style), horizontal ? width : height);
             HtmlRenderBorderSide before = sides[(index + 3) % 4], after = sides[(index + 1) % 4];
-            if (before.ParticipatesInLayout && !before.Equals(side) || after.ParticipatesInLayout && !after.Equals(side))
+            // Sides that let the background through may not cover a corner twice.
+            if (side.Color.A < byte.MaxValue || before.ParticipatesInLayout && !before.Equals(side) || after.ParticipatesInLayout && !after.Equals(side))
                 shape.ClipPath = OfficeClipPath.Path(width, height, Polygon(
                     Corner(index, 0D), Corner((index + 1) % 4, 0D), Corner((index + 1) % 4, 1D), Corner(index, 1D)));
             return shape;
