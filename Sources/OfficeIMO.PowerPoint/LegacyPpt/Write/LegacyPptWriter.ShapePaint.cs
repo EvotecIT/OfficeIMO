@@ -182,13 +182,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             } else if (shape is PowerPointTextBox or PowerPointAutoShape && TryReadGradientFill(shape, out IReadOnlyList<LegacyPptWriterFoptProperty> gradient)) {
                 Replace(0x0180, 0x01BF, gradient);
             }
-            // Nothing stored means the default of the application that opens the file, which can be a white fill and a black line.
-            if (properties.All(property => property.PropertyId != 0x01BF) && shape.FillForExport(out _, out _, out _) is var fill && (fill.IsNone || fill.Is(LegacyPptXml.A, "noFill"))) {
-                properties.Add(new LegacyPptWriterFoptProperty(0x01BF, 0x00100000U));
-            }
-            if (properties.All(property => property.PropertyId != 0x01FF) && shape.OutlinePaintForExport(out _) is var line && (line.IsNone || !line.Child(LegacyPptXml.A, "noFill").IsNone)) {
-                properties.Add(new LegacyPptWriterFoptProperty(0x01FF, 0x00080000U));
-            }
+            AddMissingPaint(properties, shape);
             // Soft edges take the line with them, so it is part of the picture.
             if (catalog?.FindFill(shape)?.HoldsLine == true) Replace(0x01C0, 0x01FF, new[] { new LegacyPptWriterFoptProperty(0x01FF, 0x00080000U) });
             if (catalog?.FindEffect(shape) != null) Replace(0x0200, 0x023F, Array.Empty<LegacyPptWriterFoptProperty>());
@@ -197,6 +191,17 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             void Replace(ushort first, ushort last, IReadOnlyList<LegacyPptWriterFoptProperty> values) {
                 properties.RemoveAll(property => property.PropertyId >= first && property.PropertyId <= last);
                 properties.AddRange(values);
+            }
+        }
+
+        /// <summary>States that a shape has no fill or line. Without that, PowerPoint gives it a white fill and a black line.</summary>
+        private static void AddMissingPaint(List<LegacyPptWriterFoptProperty> properties, PowerPointShape shape) {
+            if (shape is PowerPointGroupShape) return;
+            if (properties.All(property => property.PropertyId != 0x01BF) && shape.FillForExport(out _, out _, out _) is var fill && (fill.IsNone || fill.Is(LegacyPptXml.A, "noFill"))) {
+                properties.Add(new LegacyPptWriterFoptProperty(0x01BF, 0x00100000U));
+            }
+            if (properties.All(property => property.PropertyId != 0x01FF) && shape.OutlinePaintForExport(out _) is var line && (line.IsNone || !line.Child(LegacyPptXml.A, "noFill").IsNone)) {
+                properties.Add(new LegacyPptWriterFoptProperty(0x01FF, 0x00080000U));
             }
         }
 

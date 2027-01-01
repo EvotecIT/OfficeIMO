@@ -59,8 +59,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     return false;
                 }
                 LegacyPptPartView slidePart = view.Part(slide.PartRef.Name);
-                // The ids of a slide end at 1,024, and each effect picture takes one.
-                HashSet<uint>? animated = omitUnsupported && shapes.Count <= 500 ? ReadAnimatedShapeIds(slide) : null;
+                // The ids of a slide end at 1,024, and a shape can need two for its effects.
+                HashSet<uint>? animated = omitUnsupported && shapes.Count <= 340 ? ReadAnimatedShapeIds(slide) : null;
                 foreach (PowerPointShape shape in shapes) {
                     if (catalog.IsReplaced(shape)) continue;
                     if (animated != null) AddEffectPicture(catalog, shape, animated);
@@ -649,11 +649,13 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
 
             private readonly Dictionary<object, LegacyPptWriterEffectPicture> _effects = new();
 
-            /// <summary>Stores the image of what lies below a shape, such as its glow.</summary>
-            internal bool TryAddEffect(PowerPointShape shape, byte[] imageBytes, OfficeRect bounds, bool replacesShape, bool holdsPaint) {
-                object key = (ShapeKey(shape), "effect");
+            private readonly Dictionary<object, LegacyPptWriterEffectPicture> _letters = new();
+
+            /// <summary>Stores the image of what lies below a shape, such as its glow, or of letters that lie in front of it.</summary>
+            internal bool TryAddEffect(PowerPointShape shape, byte[] imageBytes, OfficeRect bounds, bool replacesShape, bool holdsPaint, bool liesInFront) {
+                object key = (ShapeKey(shape), liesInFront ? "letters" : "effect");
                 if (!TryAdd(key, imageBytes, "image/png", out _)) return false;
-                _effects[ShapeKey(shape)] = new LegacyPptWriterEffectPicture(Get(key).OneBasedStoreIndex, bounds, replacesShape, holdsPaint);
+                (liesInFront ? _letters : _effects)[ShapeKey(shape)] = new LegacyPptWriterEffectPicture(Get(key).OneBasedStoreIndex, bounds, replacesShape, holdsPaint);
                 return true;
             }
 
@@ -672,6 +674,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
 
             internal LegacyPptWriterEffectPicture? FindEffect(object key) =>
                 _effects.TryGetValue(key, out LegacyPptWriterEffectPicture? effect) ? effect : null;
+
+            /// <summary>The image of the letters with an outline that lies in front of a shape, or null.</summary>
+            internal LegacyPptWriterEffectPicture? FindLetters(PowerPointShape shape) =>
+                _letters.TryGetValue(ShapeKey(shape), out LegacyPptWriterEffectPicture? letters) ? letters : null;
 
             private readonly HashSet<object> _omitted = new();
 

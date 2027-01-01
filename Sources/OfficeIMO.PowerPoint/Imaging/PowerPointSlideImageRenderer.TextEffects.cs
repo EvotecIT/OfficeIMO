@@ -50,9 +50,10 @@ internal static partial class PowerPointSlideImageRenderer {
                 OfficeConversionLossKind.Approximation, "powerpoint-text-effects-approximated");
             paints.Clear();
         }
+        PowerPointDrawnPart part = context.DrawnLetters;
         // Letters without a fill get the color of their outline there, which would hide what lies below them.
-        if (context.DrawsOnlyBelowLetters) paints.RemoveAll(static paint => paint.Fill.Is(D, "noFill"));
-        if (paints.Count == 0) return context.DrawsOnlyBelowLetters ? new OfficeDrawing(width, height) : layOut(null, frame, false);
+        if (part != PowerPointDrawnPart.All) paints.RemoveAll(static paint => paint.Fill.Is(D, "noFill"));
+        if (paints.Count == 0) return part != PowerPointDrawnPart.All ? new OfficeDrawing(width, height) : layOut(null, frame, false);
 
         var below = new OfficeDrawing(width, height);
         var above = new OfficeDrawing(width, height);
@@ -71,16 +72,17 @@ internal static partial class PowerPointSlideImageRenderer {
                     OfficeConversionLossKind.Approximation, "powerpoint-text-effects-approximated");
             OfficeDrawing body;
             if (letters == null) {
-                if (paint.Effects.IsNone || paint.Effects.FirstChild.IsNone) continue;
+                if (paint.Effects.IsNone || paint.Effects.FirstChild.IsNone || part == PowerPointDrawnPart.OutlinedLetters) continue;
                 body = layOut(run => Has(run) ? run.Color : null, frame, true);
             } else {
                 body = new OfficeDrawing(width, height).AddDrawingForClippedRendering(letters, 0D, 0D, frame);
             }
+            if (part == PowerPointDrawnPart.EffectsBelow && (paint.Effects.IsNone || paint.Effects.FirstChild.IsNone)) continue;
             AddDrawingEffects(letters == null ? below : above, body, null, paint.Effects, paint.Placeholder, textBox, width, height, shapeRotation, context,
-                letters == null ? PowerPointDrawnPart.EffectsBelow : PowerPointDrawnPart.All);
+                letters == null ? PowerPointDrawnPart.EffectsBelow : part == PowerPointDrawnPart.OutlinedLetters ? PowerPointDrawnPart.Body : part);
         }
 
-        if (context.DrawsOnlyBelowLetters) return below.AddDrawingForClippedRendering(above, 0D, 0D, null);
+        if (part != PowerPointDrawnPart.All) return below.AddDrawingForClippedRendering(above, 0D, 0D, null);
         OfficeDrawing text = outlined.Count == 0 ? layOut(null, frame, false)
             : layOut(run => run.Paint is TextPaint paint && outlined.Contains(paint.Key) ? OfficeColor.Transparent : run.Color, frame, false);
         return below.AddDrawingForClippedRendering(text, 0D, 0D, null).AddDrawingForClippedRendering(above, 0D, 0D, null);
@@ -102,7 +104,8 @@ internal static partial class PowerPointSlideImageRenderer {
         OfficeShape shape = OfficeShape.Path(outline.Commands);
         shape.FillRule = OfficeFillRule.NonZero;
         shape.StrokeWidth = 0D;
-        if (!paint.Fill.Is(D, "noFill")) shape.FillColor = paint.Color;
+        // The text below already has the color that a transparent fill shows there.
+        if (!paint.Fill.Is(D, "noFill") && (context.DrawnLetters != PowerPointDrawnPart.OutlinedLetters || paint.Color.A == byte.MaxValue)) shape.FillColor = paint.Color;
         if (paint.HasLine) ApplyLetterLine(shape, paint, textBox, context);
         if (!shape.FillColor.HasValue && !HasLine(shape)) return null;
         return new OfficeDrawing(width, height).AddDrawingForClippedRendering(new OfficeDrawing(Math.Max(0.01D, right - left), Math.Max(0.01D, bottom - top)).AddShapeForRendering(shape), left, top, null);

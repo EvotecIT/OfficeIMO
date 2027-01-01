@@ -92,6 +92,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             int count = 0;
             foreach (PowerPointShape shape in shapes) {
                 if (pictureCatalog?.FindEffect(shape) != null) count = checked(count + 1);
+                if (pictureCatalog?.FindLetters(shape) != null) count = checked(count + 1);
                 if (pictureCatalog?.IsReplaced(shape) == true) continue;
                 if (shape is PowerPointGroupShape group) {
                     if (depth >= MaximumGroupNestingDepth) {
@@ -171,6 +172,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         interactionCatalog, animationCatalog, shapeContext,
                         mediaCatalog, oleCatalog, pictureCatalog, fonts,
                         pictureBullets));
+                AddEffectPictureRecord(children, child, ref nextShapeId, pictureCatalog, inFront: true);
             }
             return BuildContainer(OfficeArtSpgrContainer, instance: 0,
                 children);

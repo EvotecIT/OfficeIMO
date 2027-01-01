@@ -34,17 +34,24 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
 
             OfficeRect bounds = shape.GetInheritedBounds();
             (double width, double height, double scaleX, double scaleY) = FrameOnSlide(shape);
-            if (PowerPointSlideImageRenderer.CreatePartDrawing(shape, width, height, softGroup || gradientLine ? PowerPointDrawnPart.All : PowerPointDrawnPart.EffectsBelow, MaximumPictureBytes) is not { Elements.Count: > 0 } drawing) return;
             // Room for the largest the effect can be. What stays empty is cut off again.
             double reach = Math.Max(1D, Math.Max(Math.Abs(ShadowShare(shadow, "sx")), Math.Abs(ShadowShare(shadow, "sy")))) + Slope("kx") + Slope("ky");
             double margin = (letters || gradientLine ? WideMargin : 10D) + glow * 2D * scaleX + ((shadow.Long("dist") ?? 0L) + (shadow.Long("blurRad") ?? 0L) * 2D) / 12700D * scaleX + Math.Max(width, height) * Math.Min(4D, reach) / 2D;
-            var canvas = new OfficeDrawing(width + margin * 2D, height + margin * 2D).AddDrawingForClippedRendering(drawing, margin, margin, null);
-            if (!TryRasterizeStaticVisual(canvas, "shape effect", out byte[] png, out _) || OfficeRasterImage.Load(png) is not { } image
-                || CropToPaint(image, out int left, out int top) is not { } cropped) return;
-            double perPixel = canvas.Width / image.Width;
-            catalog.TryAddEffect(shape, cropped.ToBytes(OfficeImageExportFormat.Png), new OfficeRect(
-                OfficeLength.Points(bounds.Left.ToPoints() + (left * perPixel - margin) / scaleX), OfficeLength.Points(bounds.Top.ToPoints() + (top * perPixel - margin) / scaleY),
-                OfficeLength.Points(cropped.Width * perPixel / scaleX), OfficeLength.Points(cropped.Height * perPixel / scaleY)), replacesShape: softGroup, holdsPaint: gradientLine);
+            Store(softGroup || gradientLine ? PowerPointDrawnPart.All : PowerPointDrawnPart.EffectsBelow);
+            // The text of the format would cover the inner half of these outlines.
+            if (letters) Store(PowerPointDrawnPart.OutlinedLetters);
+
+            void Store(PowerPointDrawnPart part) {
+                if (PowerPointSlideImageRenderer.CreatePartDrawing(shape, width, height, part, MaximumPictureBytes) is not { Elements.Count: > 0 } drawing) return;
+                var canvas = new OfficeDrawing(width + margin * 2D, height + margin * 2D).AddDrawingForClippedRendering(drawing, margin, margin, null);
+                if (!TryRasterizeStaticVisual(canvas, "shape effect", out byte[] png, out _) || OfficeRasterImage.Load(png) is not { } image
+                    || CropToPaint(image, out int left, out int top) is not { } cropped) return;
+                double perPixel = canvas.Width / image.Width;
+                catalog.TryAddEffect(shape, cropped.ToBytes(OfficeImageExportFormat.Png), new OfficeRect(
+                    OfficeLength.Points(bounds.Left.ToPoints() + (left * perPixel - margin) / scaleX), OfficeLength.Points(bounds.Top.ToPoints() + (top * perPixel - margin) / scaleY),
+                    OfficeLength.Points(cropped.Width * perPixel / scaleX), OfficeLength.Points(cropped.Height * perPixel / scaleY)),
+                    replacesShape: softGroup, holdsPaint: gradientLine, liesInFront: part == PowerPointDrawnPart.OutlinedLetters);
+            }
 
             double Slope(string name) => Math.Abs(Math.Tan((shadow.Int(name) ?? 0) / 60000D * Math.PI / 180D));
         }
@@ -66,7 +73,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             && !shape.XmlElement.Descendants(LegacyPptXml.A, "hlinkMouseOver").Any()
             && !shape.XmlElement.Descendants(LegacyPptXml.A, "videoFile").Any() && !shape.XmlElement.Descendants(LegacyPptXml.A, "audioFile").Any();
 
-        // Binary letters have one color and no effects. Without a fill in between, a picture below them shows their outlines, shadows and glows.
+        // Binary letters have one color and no effects. Without a fill in between, a picture below them shows their shadows and glows, and one in front their outlines.
         private static bool HasLetterEffects(PowerPointShape shape) =>
             shape is PowerPointTextBox textBox && !IsLayoutPrompt(textBox)
             && shape.FillForExport(out _, out _, out _) is var fill && (fill.IsNone || fill.Is(LegacyPptXml.A, "noFill"))
@@ -139,8 +146,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 && (shape is PowerPointImage || shape.FillForExport(out _, out _, out _) is { IsNone: false } fill && !fill.Is(LegacyPptXml.A, "noFill"));
         }
 
-        private static void AddEffectPictureRecord(List<byte[]> records, PowerPointShape shape, ref uint nextShapeId, LegacyPptWriterPictureCatalog? catalog) {
-            if (catalog?.FindEffect(shape) is not { } effect) return;
+        private static void AddEffectPictureRecord(List<byte[]> records, PowerPointShape shape, ref uint nextShapeId, LegacyPptWriterPictureCatalog? catalog, bool inFront = false) {
+            if ((inFront ? catalog?.FindLetters(shape) : catalog?.FindEffect(shape)) is not { } effect) return;
             bool isGroupChild = IsGroupChild(shape);
             var properties = new List<LegacyPptWriterFoptProperty> { new(0x4104, effect.StoreIndex), new(0x01BF, 0x00100000U), new(0x01FF, 0x00080000U) };
             if (effect.ReplacesShape && TryReadShapeMetadataForWrite(title: null, decorative: false, shape.Name, shape.AltText, out IReadOnlyList<LegacyPptWriterFoptProperty> metadata, out _)) {
@@ -156,7 +163,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }));
         }
 
-        /// <summary>An image that lies below a shape, with its place among the shapes around it.</summary>
+        /// <summary>An image that lies below or in front of a shape, with its place among the shapes around it.</summary>
         internal sealed class LegacyPptWriterEffectPicture {
             internal LegacyPptWriterEffectPicture(uint storeIndex, OfficeRect bounds, bool replacesShape, bool holdsPaint) {
                 ReplacesShape = replacesShape;

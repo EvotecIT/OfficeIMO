@@ -616,6 +616,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 OfficeArtPictureProperties.Decode(style.Properties);
             OfficeArtShapeTransform transform = OfficeArtShapeTransform.Decode(shapeFlags,
                 style.Properties);
+            bounds = bounds.ExchangeSides(OfficeArtShapeTransform.IsQuarterTurn(transform.RotationDegrees ?? 0D));
             int? pictureStoreIndex = ReadPictureStoreIndex(style);
             OfficeArtBlipStoreEntry? picture = ResolvePicture(pictureStoreIndex);
             ReadShapeExternalObject(shapeContainer, options,
@@ -795,6 +796,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             OfficeArtShapeStyle style = ReadShapeStyle(fopt, tertiaryFopt);
             OfficeArtShapeTransform transform = OfficeArtShapeTransform.Decode(fsp.ReadUInt32(4),
                 style.Properties);
+            bounds = bounds.ExchangeSides(OfficeArtShapeTransform.IsQuarterTurn(transform.RotationDegrees ?? 0D));
             return new LegacyPptShape(LegacyPptShapeKind.Group, fsp.Instance, fsp.ReadUInt32(0),
                 groupContainer.Offset, bounds, string.Empty, placeholder: null,
                 style, ResolveShapeColor(style.FillColor, colorScheme),

@@ -4,6 +4,7 @@ using OfficeIMO.Drawing.Binary;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
+using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
 using OfficeIMO.PowerPoint.OpenXml;
 using Xunit;
@@ -207,6 +208,97 @@ public sealed class PowerPointLegacyPptRenderingTests {
         byte[] bytes = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt, LossPolicy = OfficeLossPolicy.Report });
         LegacyPptShape saved = Assert.Single(Assert.Single(LegacyPptDocument.Load(new MemoryStream(bytes)).Slides).Shapes);
         Assert.Equal(((ushort)2, (int?)5400), (saved.OfficeArtShapeType, saved.Geometry.AdjustmentValues[0]));
+    }
+
+    [Theory]
+    [InlineData(60D, false, false, true)]
+    [InlineData(30D, false, false, false)]
+    [InlineData(300D, false, true, true)]
+    [InlineData(30D, false, true, false)]
+    [InlineData(90D, true, true, true)]
+    public void TurnedShapesKeepTheirPlaceAndHaveAnAnchorOnItsSideInAPpt(double rotation, bool flipH, bool flipV, bool exchanged) {
+        using PowerPointDocument deck = PowerPointDocument.Create();
+        PowerPointAutoShape shape = deck.AddSlide(PowerPointSlideLayoutType.Blank).AddShape(OfficePresetShapeType.RightArrow,
+            OfficeLength.Points(200D), OfficeLength.Points(100D), OfficeLength.Points(160D), OfficeLength.Points(40D));
+        shape.Rotation = rotation;
+        shape.HorizontalFlip = flipH;
+        shape.VerticalFlip = flipV;
+        Check(deck);
+
+        // Turning a shape that has been loaded also turns its anchor.
+        using PowerPointDocument loaded = PowerPointDocument.Load(new MemoryStream(Ppt(deck)));
+        loaded.Slides[0].Shapes[0].Rotation = 0D;
+        Assert.Equal((1600, 800, 2880, 1120), Anchor(Ppt(loaded)));
+        loaded.Slides[0].Shapes[0].Rotation = rotation;
+        Check(loaded);
+
+        void Check(PowerPointDocument document) {
+            byte[] bytes = Ppt(document);
+            // The sides are exchanged around the same middle.
+            Assert.Equal(exchanged ? (2080, 320, 2400, 1600) : (1600, 800, 2880, 1120), Anchor(bytes));
+            using PowerPointDocument saved = PowerPointDocument.Load(new MemoryStream(bytes));
+            PowerPointShape copy = Assert.Single(saved.Slides[0].Shapes);
+            Assert.Equal((200D, 100D, 160D, 40D), (copy.Left.ToPoints(), copy.Top.ToPoints(), copy.Width.ToPoints(), copy.Height.ToPoints()));
+            Assert.Equal((rotation, flipH, flipV), (copy.Rotation ?? 0D, copy.HorizontalFlip == true, copy.VerticalFlip == true));
+        }
+
+        static byte[] Ppt(PowerPointDocument document) => document.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
+
+        static (int Left, int Top, int Right, int Bottom) Anchor(byte[] bytes) {
+            LegacyPptDocument document = LegacyPptDocument.Load(bytes);
+            LegacyPptRecord anchor = LegacyPptRecordReader.ReadSingle(document.Package.PersistObjects[Assert.Single(document.Slides).PersistId].RecordBytes, 0, new LegacyPptImportOptions())
+                .DescendantsAndSelf().First(static record => record.Type == 0xF010);
+            return (anchor.ReadInt16(2), anchor.ReadInt16(0), anchor.ReadInt16(4), anchor.ReadInt16(6));
+        }
+    }
+
+    [Fact]
+    public void AShapeWithoutALineStatesThatInASavedPpt() {
+        using PowerPointDocument deck = PowerPointDocument.Create();
+        deck.AddSlide(PowerPointSlideLayoutType.Blank).AddTextBox("Label", OfficeLength.Points(50D), OfficeLength.Points(50D), OfficeLength.Points(300D), OfficeLength.Points(60D));
+        byte[] bytes = deck.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
+        LegacyPptShape saved = Assert.Single(Assert.Single(LegacyPptDocument.Load(new MemoryStream(bytes)).Slides).Shapes);
+        Assert.Equal((false, false), (saved.Style.FillEnabled, saved.Style.LineEnabled));
+    }
+
+    [Fact]
+    public void ContentPlaceholdersUseTheBodyStyleInASavedPpt() {
+        using PowerPointDocument deck = PowerPointDocument.Load(Path.Combine(RepositoryTestPaths.Find(), "Assets",
+            "PowerPointTemplates", "PowerPointWithTablesAndCharts.pptx"));
+        // A content placeholder names its place in the layout and no type.
+        PowerPointSlide slide = deck.Slides[1];
+        PowerPointTextBox content = slide.TextBoxes.First(box => box.PlaceholderType == PowerPointPlaceholderType.Title);
+        OfficeXmlNode placeholder = content.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "nvSpPr").Child(OfficeXmlNamespaces.PresentationML, "nvPr").Child(OfficeXmlNamespaces.PresentationML, "ph");
+        placeholder.RemoveAttribute("type");
+        placeholder.SetAttribute("idx", "1");
+        content.Text = "Content";
+        byte[] bytes = deck.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt, LossPolicy = OfficeLossPolicy.Report });
+        LegacyPptShape saved = LegacyPptDocument.Load(new MemoryStream(bytes)).Slides[1].Shapes.First(shape => shape.Text == "Content");
+        Assert.Equal(LegacyPptTextType.Body, saved.TextBody.TextType);
+    }
+
+    [Fact]
+    public void OutlinedLettersLieInFrontOfTheirTextInASavedPpt() {
+        const int a = OfficeXmlNamespaces.DrawingML;
+        using PowerPointDocument deck = PowerPointDocument.Create();
+        PowerPointTextBox box = deck.AddSlide(PowerPointSlideLayoutType.Blank).AddTextBox("Letters", OfficeLength.Points(50D), OfficeLength.Points(50D),
+            OfficeLength.Points(300D), OfficeLength.Points(60D));
+        OfficeXmlNode run = box.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "txBody").Child(a, "p").Child(a, "r");
+        run.RemoveChildren(a, "rPr");
+        OfficeXmlNode properties = run.InsertBefore(run.CreateElement(a, "rPr"), run.FirstChild);
+        OfficeXmlNode line = properties.AppendNew(a, "ln");
+        line.SetAttribute("w", "25400");
+        line.AppendNew(a, "solidFill").AppendNew(a, "srgbClr").SetAttribute("val", "FF0000");
+        // A color that lets half of the white slide through.
+        OfficeXmlNode color = properties.AppendNew(a, "solidFill").AppendNew(a, "srgbClr");
+        color.SetAttribute("val", "000000");
+        color.AppendNew(a, "alpha").SetAttribute("val", "50000");
+        box.OwnerPartRef.MarkEdited();
+        deck.Slides[0].BackgroundColor = OfficeColor.White;
+        using PowerPointDocument saved = SaveAsPpt(deck);
+        // Without a font there is no picture, and the text keeps its color.
+        if (saved.Slides[0].Shapes.Count > 1) Assert.Equal(new[] { typeof(PowerPointTextBox), typeof(PowerPointImage) }, saved.Slides[0].Shapes.Select(shape => shape.GetType()));
+        Assert.Equal("#7F7F7F", Find(saved.Slides[0].CreateVisualSnapshot(), "Letters").Color?.ToString());
     }
 
     [Theory]

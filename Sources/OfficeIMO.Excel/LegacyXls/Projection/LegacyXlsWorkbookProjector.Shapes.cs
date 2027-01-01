@@ -376,7 +376,8 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                     isPicture = true;
                     return OfficeShapeFill.Picture(image.EmbeddedBlipPayloadBytes, image.EmbeddedBlipContentType, style.FillType == 2U, style.FillOpacity is < 1D and >= 0D and double opacity ? opacity : null);
                 case >= 4U and <= 8U:
-                    double first = style.FillOpacity ?? 1D, last = style.FillBackOpacity ?? first;
+                    // With a list of colors, the two opacities change places.
+                    double last = style.FillOpacity ?? 1D, first = style.FillBackOpacity ?? last;
                     List<OfficeGradientStop> stops = style.FillGradientStops.Count >= 2
                         ? style.FillGradientStops.Select(stop => new OfficeGradientStop(Math.Max(0D, Math.Min(1D, stop.Position)),
                             ResolveShapeColor(workbook, stop.Color, OfficeColor.White, first + (last - first) * stop.Position)!.Value)).ToList()

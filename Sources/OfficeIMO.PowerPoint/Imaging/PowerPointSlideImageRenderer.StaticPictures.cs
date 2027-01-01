@@ -9,7 +9,9 @@ internal enum PowerPointDrawnPart {
     /// <summary>Only the shadow and glow, which lie below the shape.</summary>
     EffectsBelow,
     /// <summary>The shape with its soft edges and inner shadow, without what lies below it and without a line that soft edges do not fade.</summary>
-    Body
+    Body,
+    /// <summary>Only the letters with an outline, without their shadow and glow.</summary>
+    OutlinedLetters
 }
 
 // Drawings for formats that store a picture where they have no such object or effect.
@@ -43,10 +45,14 @@ internal static partial class PowerPointSlideImageRenderer {
                 OfficeDrawing? Text() => shape is PowerPointTextBox box && !string.IsNullOrEmpty(ResolvePowerPointDisplayText(box))
                     ? CreateFittedTextBoxDrawing(box, width, height, context.Diagnostics, box.OwnerSlide == null ? default : GetSlideColorScheme(box.OwnerSlide),
                         OfficeDrawingTextLayout.CreateMetrics((OfficeFontFaceCollection?)null).MeasureText, null, default, context.ScaleX, context.ScaleY, context) : null;
+                if (part == PowerPointDrawnPart.OutlinedLetters) {
+                    context.DrawnLetters = part;
+                    return Text();
+                }
                 OfficeDrawing? text = part == PowerPointDrawnPart.EffectsBelow ? Text() : null;
                 OfficeDrawing? drawing = CreateShapeDrawing(shape, width, height, context, out _, text: text, drawn: part);
                 if (part == PowerPointDrawnPart.Body || !(shape.FillForExport(out _, out _, out _) is var fill && (fill.IsNone || fill.Is(D, "noFill")))) return drawing;
-                context.DrawsOnlyBelowLetters = true;
+                if (part == PowerPointDrawnPart.EffectsBelow) context.DrawnLetters = part;
                 if (Text() is not { Elements.Count: > 0 } below) return drawing;
                 return drawing == null ? below : new OfficeDrawing(width, height).AddDrawingForClippedRendering(drawing, 0D, 0D, null).AddDrawingForClippedRendering(below, 0D, 0D, null);
             }

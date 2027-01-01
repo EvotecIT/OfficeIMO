@@ -427,7 +427,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
                         ? LegacyPptTextLayout.Create(projected)
                         : null,
                     projectedShape.GetInheritedBounds(),
-                    LegacyPptShapeProjection.CreatePlaceholderFingerprint(projected)));
+                    LegacyPptShapeProjection.CreatePlaceholderFingerprint(projected),
+                    OfficeIMO.Drawing.Binary.OfficeArtShapeTransform.IsQuarterTurn(sourceShape.Transform.RotationDegrees ?? 0D)));
                 if (sourceShape.Kind != LegacyPptShapeKind.Group) continue;
                 if (projectedShape is not PowerPointGroupShape group) {
                     throw new InvalidDataException(

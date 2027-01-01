@@ -104,6 +104,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 unchecked((uint)text.Length), text));
         }
 
+        private static double StoredRotation(PowerPointShape shape) =>
+            OfficeArtShapeTransform.ConvertRotation((shape.Rotation ?? 0D) % 360D, shape.HorizontalFlip == true, shape.VerticalFlip == true);
+
+        /// <summary>Whether the anchor of the shape has the width and height of its frame exchanged.</summary>
+        internal static bool HasTurnedAnchor(PowerPointShape shape) => OfficeArtShapeTransform.IsQuarterTurn(StoredRotation(shape));
+
         internal static bool TryReadShapeTransform(PowerPointShape shape,
             out LegacyPptWriterShapeFormatting formatting,
             out string? reason) {
@@ -113,7 +119,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             if (shape.HorizontalFlip == true) fspFlags |= 1U << 6;
             if (shape.VerticalFlip == true) fspFlags |= 1U << 7;
             if (shape.Rotation.HasValue) {
-                double normalized = shape.Rotation.Value % 360D;
+                double normalized = StoredRotation(shape);
                 if (double.IsNaN(normalized)
                     || double.IsInfinity(normalized)) {
                     formatting = LegacyPptWriterShapeFormatting.Empty;
@@ -362,10 +368,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         private static bool TryReadOutline(OfficeXmlNode outline,
             ICollection<LegacyPptWriterFoptProperty> properties,
             out string? reason) {
-            if (HasAttributeOtherThan(outline, "w", "cap")) {
+            uint? compound = OfficeArtPaintWriter.CompoundNumber(outline.Attribute("cmpd") ?? "sng");
+            if (HasAttributeOtherThan(outline, "w", "cap", "cmpd") || compound == null) {
                 reason = "Binary PowerPoint does not support the requested compound or aligned outline.";
                 return false;
             }
+            if (compound > 0U) properties.Add(new LegacyPptWriterFoptProperty(0x01CD, compound.Value));
             List<OfficeXmlNode> fills = FillChildren(outline);
             if (fills.Count > 1) {
                 reason = "The shape outline contains multiple explicit fills.";
@@ -646,10 +654,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 // What the layout and master placeholders, the group or a picture fill add is resolved the same way.
                 formatting = ReadShapeFormattingOmittingLoss(shape, pictureCatalog);
             }
-            foreach (LegacyPptWriterFoptProperty property in
-                     formatting.Properties) {
-                properties.Add(property);
-            }
+            List<LegacyPptWriterFoptProperty> shown = formatting.Properties.ToList();
+            AddMissingPaint(shown, shape);
+            foreach (LegacyPptWriterFoptProperty property in shown) properties.Add(property);
         }
 
         // Every formatting family that maps, for a save that accepted losing the rest.

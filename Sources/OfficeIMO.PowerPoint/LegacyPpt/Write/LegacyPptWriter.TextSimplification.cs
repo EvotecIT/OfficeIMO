@@ -156,8 +156,24 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             SimplifyBodyProperties(bodyProperties);
 
             SimplifyParagraphs(paragraphs, textBox, fonts, color =>
-                PowerPointEffectiveRunStyleResolver.ResolveTextColorElementForExport(color, textBox));
+                PowerPointEffectiveRunStyleResolver.ResolveTextColorElementForExport(color, textBox) is OfficeColor own ? ShowOpaque(own, textBox) : null);
             return shape;
+        }
+
+        // Binary text has no transparency, so transparent letters get the color they show over the fill of their shape or the slide.
+        private static OfficeColor ShowOpaque(OfficeColor color, PowerPointTextBox textBox) {
+            if (color.A == byte.MaxValue || Backdrop() is not OfficeColor behind) return color;
+            double share = color.A / 255D;
+            return OfficeColor.FromRgb(Mix(color.R, behind.R), Mix(color.G, behind.G), Mix(color.B, behind.B));
+
+            byte Mix(byte own, byte other) => (byte)Math.Round(own * share + other * (1D - share));
+
+            OfficeColor? Backdrop() {
+                if (textBox.FillForExport(out _, out _, out _) is { IsNone: false } fill && !fill.Is(A, "noFill")) {
+                    return textBox.ResolveFillColorForExport() is OfficeColor solid && (textBox.FillOpacity ?? 1D) >= 1D ? solid : null;
+                }
+                return textBox.OwnerSlide?.GetBackground() is { Kind: PowerPointSlideBackgroundKind.SolidColor } background ? background.Color : null;
+            }
         }
 
         // The paragraph mark sets the height of an empty line, so it needs the defaults as much as a run does.

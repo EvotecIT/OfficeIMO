@@ -222,6 +222,7 @@ internal static class OfficeArtPresetShapes {
             new(0, "adj1", 1350, -20833, OfficeArtAdjustmentMeasure.AfterMiddle), new(1, "adj2", 25920, 62500, OfficeArtAdjustmentMeasure.AfterMiddle)
         },
         64 => Wave(2809, 12500),
+        65 => One(18900, 16667, OfficeArtAdjustmentMeasure.FromEnd),
         66 => Arrow(5400, OfficeArtAdjustmentMeasure.FromLeft),
         67 => Arrow(16200, OfficeArtAdjustmentMeasure.FromBottom),
         68 => Arrow(5400, OfficeArtAdjustmentMeasure.FromTop),
@@ -254,6 +255,8 @@ internal static class OfficeArtPresetShapes {
         }
         foreach (OfficeArtPresetAdjustment item in known.OrderBy(static item => item.Slot)) {
             long? own = adjustments.Where(pair => IsNamed(item, pair.Key)).Select(static pair => (long?)pair.Value).FirstOrDefault();
+            // PowerPoint bends a connector that states nothing at its start.
+            if (own == null && IsConnector(shapeType)) own = item.DrawingDefault;
             if (item.FromDrawing(own, width, height) is int value) result.Add((item.Slot, value));
         }
         return true;
@@ -296,6 +299,8 @@ internal static class OfficeArtPresetShapes {
 internal enum OfficeArtAdjustmentMeasure {
     /// <summary>A share of the shape, which DrawingML measures from the same point.</summary>
     Share,
+    /// <summary>A share of the shape, which DrawingML measures from the other end.</summary>
+    FromEnd,
     /// <summary>The place after the middle.</summary>
     AfterMiddle,
     /// <summary>The place before the middle.</summary>
@@ -327,6 +332,7 @@ internal readonly record struct OfficeArtPresetAdjustment(int Slot, string Name,
     internal long? ToDrawing(int? value, double width, double height) {
         double place = (value ?? Default) / Grid, sides = Sides(width, height);
         long result = (long)Math.Round(Shares * (Measure switch {
+            OfficeArtAdjustmentMeasure.FromEnd => 1D - place,
             OfficeArtAdjustmentMeasure.AfterMiddle => place - 0.5D,
             OfficeArtAdjustmentMeasure.BeforeMiddle => 0.5D - place,
             OfficeArtAdjustmentMeasure.AroundMiddle => Math.Abs(1D - 2D * place),
@@ -341,6 +347,7 @@ internal readonly record struct OfficeArtPresetAdjustment(int Slot, string Name,
     internal int? FromDrawing(long? value, double width, double height) {
         double share = (value ?? DrawingDefault) / Shares, sides = Sides(width, height);
         double result = Math.Round(Measure switch {
+            OfficeArtAdjustmentMeasure.FromEnd => Grid - share * Grid,
             OfficeArtAdjustmentMeasure.AfterMiddle => Middle + share * Grid,
             OfficeArtAdjustmentMeasure.BeforeMiddle => Middle - share * Grid,
             OfficeArtAdjustmentMeasure.AroundMiddle => Middle - share * Middle,

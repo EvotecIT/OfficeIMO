@@ -771,9 +771,15 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>Writes the binary rotation and flips onto <c>a:xfrm</c> of a shape or group.</summary>
         internal static void ApplyLegacyShapeTransform(OfficeXmlNode transform, LegacyPptShape source) {
-            transform.Set("rot", ToOpenXmlRotation(source.Transform.RotationDegrees));
+            transform.Set("rot", ToOpenXmlRotation(ReadShownRotation(source.Transform)));
             transform.Set("flipH", source.Transform.FlipHorizontal ? true : null);
             transform.Set("flipV", source.Transform.FlipVertical ? true : null);
+        }
+
+        private static double? ReadShownRotation(OfficeIMO.Drawing.Binary.OfficeArtShapeTransform transform) {
+            if (transform.RotationDegrees is not double stored || transform.FlipHorizontal == transform.FlipVertical) return transform.RotationDegrees;
+            double shown = OfficeIMO.Drawing.Binary.OfficeArtShapeTransform.ConvertRotation(stored, transform.FlipHorizontal, transform.FlipVertical) % 360D;
+            return shown < 0D ? shown + 360D : shown;
         }
 
         private static int? ToOpenXmlRotation(double? degrees) {
@@ -819,6 +825,7 @@ namespace OfficeIMO.PowerPoint {
             ApplyLegacyLineDash(outline, style.LineDashing);
             ApplyLegacyLineJoin(outline, style.LineJoinStyle);
             outline.Set("cap", MapLegacyLineCap(style.LineEndCapStyle));
+            if (style.LineStyle is > 0U) outline.Set("cmpd", OfficeArtPaintWriter.CompoundName(style.LineStyle));
             ApplyLegacyLineEnd(outline, isHead: true, style.LineStartArrowhead,
                 style.LineStartArrowWidth, style.LineStartArrowLength);
             ApplyLegacyLineEnd(outline, isHead: false, style.LineEndArrowhead,

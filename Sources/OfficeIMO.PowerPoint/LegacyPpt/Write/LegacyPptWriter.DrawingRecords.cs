@@ -62,6 +62,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         interactionCatalog, animationCatalog, shapeContext,
                         mediaCatalog, oleCatalog, pictureCatalog, fonts,
                         pictureBullets));
+                AddEffectPictureRecord(spgrChildren, shape, ref nextShapeId, pictureCatalog, inFront: true);
             }
 
             byte[] backgroundShape = PatchShapeId(background == null
@@ -335,13 +336,14 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             return BuildRecord(version: 2, shapeType, OfficeArtFsp, payload);
         }
 
-        private static byte[] BuildAnchor(PowerPointShape shape) => BuildAnchor(shape.GetInheritedBounds(), IsGroupChild(shape));
+        private static byte[] BuildAnchor(PowerPointShape shape) => BuildAnchor(shape.GetInheritedBounds(), IsGroupChild(shape), HasTurnedAnchor(shape));
 
-        private static byte[] BuildAnchor(OfficeRect bounds, bool isGroupChild) {
-            int left = ToMasterUnits(bounds.Left.ToEmus());
-            int top = ToMasterUnits(bounds.Top.ToEmus());
-            int right = checked(left + ToMasterUnits(bounds.Width.ToEmus()));
-            int bottom = checked(top + ToMasterUnits(bounds.Height.ToEmus()));
+        private static byte[] BuildAnchor(OfficeRect frame, bool isGroupChild, bool isQuarterTurned = false) {
+            LegacyPptBounds bounds = new LegacyPptBounds(ToMasterUnits(frame.Left.ToEmus()), ToMasterUnits(frame.Top.ToEmus()),
+                ToMasterUnits(frame.Width.ToEmus()), ToMasterUnits(frame.Height.ToEmus())).ExchangeSides(isQuarterTurned);
+            int left = bounds.Left, top = bounds.Top;
+            int right = checked(left + bounds.Width);
+            int bottom = checked(top + bounds.Height);
             if (isGroupChild) {
                 var childPayload = new byte[16];
                 WriteInt32(childPayload, 0, left);
@@ -595,8 +597,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             return shape.ShapePlaceholderType switch {
                 PowerPointPlaceholderType.Title => (uint)LegacyPptTextType.Title,
                 PowerPointPlaceholderType.CenteredTitle => (uint)LegacyPptTextType.CenterTitle,
-                PowerPointPlaceholderType.Body => (uint)LegacyPptTextType.Body,
-                _ => (uint)LegacyPptTextType.Other
+                PowerPointPlaceholderType.DateAndTime or PowerPointPlaceholderType.SlideNumber or PowerPointPlaceholderType.Footer
+                    or PowerPointPlaceholderType.Header => (uint)LegacyPptTextType.Other,
+                // All other placeholders show the body style of the master, also those that don't name their type.
+                _ => shape.HasPlaceholderShape && TryReadPlaceholderForWrite(shape, shapeContext, out LegacyPptWriterPlaceholder? placeholder, out _) && placeholder != null
+                    ? (uint)LegacyPptTextType.Body : (uint)LegacyPptTextType.Other
             };
         }
 

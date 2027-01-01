@@ -46,10 +46,20 @@ internal sealed class OfficeArtShapeTransform {
     }
 
     /// <summary>
-    /// Converts a rotation between DrawingML and the one Excel stores in OfficeArt records, which runs the other way for a shape with one flip.
+    /// Converts a rotation between DrawingML and the one Office stores in OfficeArt records, which runs the other way for a shape with one flip.
     /// </summary>
     internal static double ConvertRotation(double degrees, bool flipHorizontal, bool flipVertical) =>
         flipHorizontal != flipVertical ? -degrees : degrees;
+
+    /// <summary>
+    /// Whether a stored rotation turns the shape by about a quarter turn. The anchor of such a shape lies around its middle with
+    /// the width and height of its frame exchanged.
+    /// </summary>
+    internal static bool IsQuarterTurn(double storedDegrees) {
+        double turned = storedDegrees % 180D;
+        if (turned < 0D) turned += 180D;
+        return turned >= 45D && turned < 135D;
+    }
 
     /// <summary>Gets clockwise rotation in degrees, or null when no rotation property is present.</summary>
     public double? RotationDegrees { get; }
