@@ -234,8 +234,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double gap,
         IReadOnlyDictionary<string, int> columnLineNames,
         IReadOnlyDictionary<string, int> rowLineNames,
+        bool rightToLeft,
         int depth) {
-        List<GridIntrinsicContribution> contributions = CollectGridIntrinsicContributions(items, availableSize, gap, columnLineNames, rowLineNames, depth);
+        List<GridIntrinsicContribution> contributions = CollectGridIntrinsicContributions(items, availableSize, gap, columnLineNames, rowLineNames, rightToLeft, depth);
         var measurements = new Dictionary<FlexItem, (double Minimum, double Maximum)>();
         List<double> sizes = ResolveGridIntrinsicTrackBases(tracks, contributions, availableSize, gap, includeFractionTracks: false, depth: depth, measurements: measurements, fractionsTakeSpanningItems: true);
         double trackSpace = Math.Max(0D, availableSize - gap * CountGridBaseGaps(tracks));

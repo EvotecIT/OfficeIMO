@@ -206,6 +206,16 @@ public sealed class PdfPowerPointPageLayoutTests {
         Assert.Single(slide.Shapes.OfType<PowerPointAutoShape>());
     }
 
+    [Fact]
+    public void WordsKeepTheirSizeWhenOnlyTextThatIsCutOffWouldNeedMoreRoom() {
+        string font = "<< /Type /Font /Subtype /Type1 /BaseFont /Unknown /FirstChar 87 /LastChar 87 /Widths [300] /Encoding /WinAnsiEncoding >>";
+        byte[] pdf = Build("0 g q 200 165 6 20 re W n BT /F3 10 Tf 200 170 Td (WWWWWWWWWWWWWWWW) Tj ET Q BT /F1 10 Tf 254 170 Td (Shown) Tj ET", string.Empty, font);
+        using PowerPointDocument deck = Convert(Encoding.ASCII.GetBytes(Encoding.ASCII.GetString(pdf).Replace("/Font <<", "/Font << /F3 5 0 R")));
+        using PowerPointDocument alone = Convert(Build("0 g BT /F1 10 Tf 254 170 Td (Shown) Tj ET", string.Empty));
+
+        Assert.Equal(alone.Slides[0].TextBoxes.Single().Paragraphs[0].Runs[0].FontSize, deck.Slides[0].TextBoxes.Single().Paragraphs[0].Runs[0].FontSize);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData(">> /UserUnit 2 /PieceInfo <<")]
@@ -228,10 +238,12 @@ public sealed class PdfPowerPointPageLayoutTests {
         foreach (int y in new[] { 60, 90, 120, 150 }) content.Append($"20 {y} m 260 {y} l S ");
         foreach (int x in new[] { 20, 140, 260 }) content.Append($"{x} 60 m {x} 150 l S ");
         for (int cell = 0; cell < 6; cell++) content.Append($"BT /F1 10 Tf {30 + cell % 2 * 120} {132 - cell / 2 * 30} Td (Cell {cell}) Tj ET ");
-        using PowerPointDocument deck = Convert(Build(content + "1.9 w 30 130.3 m 55.5 130.3 l S", string.Empty));
+        using PowerPointDocument deck = Convert(Build(content + "1.9 w 30 130.3 m 55.5 130.3 l S /Half gs 30 100.3 25.5 0.6 re f", "/ExtGState << /Half << /ca 0.5 >> >>"));
         PowerPointTable table = Assert.Single(Assert.Single(deck.Slides).Tables);
         Assert.All(table.GetCell(0, 0).Runs, static run => Assert.True(run.Underline));
         Assert.All(table.GetCell(0, 1).Runs, static run => Assert.False(run.Underline));
+        Assert.Equal("Cell 2", table.GetCell(1, 0).Text);
+        Assert.All(table.GetCell(1, 0).Runs, static run => Assert.True(run.Underline));
     }
 
     [Fact]
@@ -370,6 +382,66 @@ public sealed class PdfPowerPointPageLayoutTests {
                 "q 100 0 0 60 50 50 cm /Im1 Do Q q 100 0 0 60 80 70 cm /Im1 Do Q")));
 
         Assert.IsType<PowerPointImage>(Assert.Single(Assert.Single(deck.Slides).Shapes));
+    }
+
+    [Fact]
+    public void CentredCellsKeepTheirAlignmentAndLinesAndARuleBetweenColumnsPartsTheirWords() {
+        // Lines around six cells, with centred text in the second column and a longer line below a short one.
+        var grid = new StringBuilder("0 g 0 G 0.5 w ");
+        foreach (int y in new[] { 60, 90, 120, 150 }) grid.Append($"20 {y} m 280 {y} l S ");
+        foreach (int x in new[] { 20, 100, 280 }) grid.Append($"{x} 60 m {x} 150 l S ");
+        string[] texts = { "22 138 (Name)", "173.5 138 (Address)", "22 108 (First)", "180.5 108 (Mail:)", "161 96 (one@example)", "22 78 (Second)", "180.5 78 (Mail:)", "161.5 66 (two@example)" };
+        foreach (string text in texts) grid.Append("BT /F1 9 Tf " + text.Replace(" (", " Td (") + " Tj ET ");
+        using PowerPointDocument deck = Convert(Build(grid.ToString(), string.Empty));
+        PowerPointTable table = Assert.Single(Assert.Single(deck.Slides).Tables);
+        Assert.Equal(OfficeAlignment.Center, table.GetCell(1, 1).HorizontalAlignment);
+        Assert.NotEqual(OfficeAlignment.Center, table.GetCell(1, 0).HorizontalAlignment);
+        Assert.Equal(new[] { "Mail:", "one@example" }, table.GetCell(1, 1).Text.Split(new[] { '\n', '\v' }, StringSplitOptions.RemoveEmptyEntries).Select(static line => line.Trim()));
+
+        using PowerPointDocument parted = Convert(Build("0 g 0 G 0.5 w BT /F1 9 Tf 20 100 Td (hardware) Tj ET BT /F1 9 Tf 61 100 Td (official) Tj ET 58.5 80 m 58.5 130 l S", string.Empty));
+        Assert.Equal(new[] { "hardware", "official" }, Assert.Single(parted.Slides).TextBoxes.Select(static box => box.Text.Trim()).OrderBy(static text => text, StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void ALineInAWiderFontStaysOnTheSlideAndKeepsItsSizeWhereItHasRoom() {
+        // The page squeezes the letters of a font that no slide has to half their width.
+        string font = "<< /Type /Font /Subtype /Type1 /BaseFont /Narrowest /Encoding /WinAnsiEncoding /FirstChar 32 /LastChar 126 /Widths [" + string.Join(" ", Enumerable.Repeat("300", 95)) + "] >>";
+        const string heading = "Heading beside an edge";
+        PowerPointDocument ConvertWith(string drawing) => Convert(Encoding.ASCII.GetBytes(Encoding.ASCII.GetString(Build(
+            "0 g BT /F3 20 Tf 150 150 Td (" + heading + ") Tj ET BT /F3 20 Tf 10 60 Td (Short text) Tj ET " + drawing, string.Empty, font)).Replace("/Font <<", "/Font << /F3 5 0 R")));
+        PowerPointTextBox Find(PowerPointDocument deck, string text) => Assert.Single(Assert.Single(deck.Slides).TextBoxes, box => box.Text.Trim() == text);
+        double SizeOf(PowerPointTextBox box) => box.Paragraphs[0].Runs[0].FontSize!.Value.ToPoints();
+        using PowerPointDocument deck = ConvertWith(string.Empty);
+
+        double scale = deck.SlideSize.Width.ToPoints() / 300D;
+        PowerPointTextBox fitted = Find(deck, heading);
+        Assert.InRange(fitted.Left.ToPoints() + PowerPointTextMeasure.Width(heading, SizeOf(fitted), fitted.Paragraphs[0].Runs[0].FontFamily!, false), 285D * scale, 300D * scale);
+        Assert.Equal(20D * scale, SizeOf(Find(deck, "Short text")), 0);
+
+        // The frame around the last word stays where it is, and so must the word.
+        using PowerPointDocument framed = ConvertWith("0 0 1 RG 1 w 257 146 26 18 re S");
+        Assert.Equal(20D * scale, SizeOf(Find(framed, heading)), 0);
+    }
+
+    [Fact]
+    public void AWordDividedByAHyphenThatIsMarkedAsDecorationIsOneWord() {
+        string content = "0 g BT /F1 10 Tf 20 170 Td (Rules for govern) Tj ET /Artifact <</Type /Page>> BDC BT /Span <</ActualText <feff00ad>>> BDC /F1 10 Tf 90 170 Td (-) Tj EMC ET EMC " +
+            "BT /F1 10 Tf 20 158 Td (ment agencies) Tj ET";
+        using PowerPointDocument deck = Convert(Build(content, string.Empty));
+
+        Assert.Equal("Rules for government agencies", Assert.Single(Assert.Single(deck.Slides).TextBoxes).Text);
+    }
+
+    [Fact]
+    public void TheSignOfARootStandsBeforeItsContentOnTheSameLine() {
+        string font = "<< /Type /Font /Subtype /Type1 /BaseFont /Formula /FirstChar 112 /LastChar 112 /Widths [600] /Encoding << /Differences [112 /radicalbig] >> >>";
+        byte[] pdf = Build("0 g 0 G 0.4 w BT /F1 10 Tf 20 100 Td (set to 1/) Tj ET BT /F3 10 Tf 64 108 Td (p) Tj ET BT /F1 10 Tf 70 100 Td (max where) Tj ET 70 108 m 90 108 l S", string.Empty, font);
+        using PowerPointDocument deck = Convert(Encoding.ASCII.GetBytes(Encoding.ASCII.GetString(pdf).Replace("/Font <<", "/Font << /F3 5 0 R")));
+
+        PowerPointSlide slide = Assert.Single(deck.Slides);
+        PowerPointTextBox sign = Assert.Single(slide.TextBoxes, static box => box.Text == "\u221A"), content = Assert.Single(slide.TextBoxes, static box => box.Text == "max where");
+        Assert.Equal(content.Top.ToPoints(), sign.Top.ToPoints(), 1);
+        Assert.Equal(content.Left.ToPoints(), sign.Left.ToPoints() + sign.Width.ToPoints(), 0);
     }
 
     private static string Image => Stream("/Type /XObject /Subtype /Image /Width 2 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /ASCIIHexDecode", "40C0>");

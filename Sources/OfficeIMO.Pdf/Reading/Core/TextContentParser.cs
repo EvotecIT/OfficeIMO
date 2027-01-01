@@ -188,6 +188,8 @@ internal static partial class TextContentParser {
         private readonly ActualTextValue? _actualText;
         public bool HasActualText { get; }
         public bool IsArtifact { get; }
+        /// <summary>Whether the content stands for the hyphen that divides a word at the end of a line.</summary>
+        internal bool IsSoftHyphen { get; }
         public bool IsHidden { get; }
         public int? Mcid { get; }
         public bool HasMcid => Mcid.HasValue;
@@ -198,6 +200,7 @@ internal static partial class TextContentParser {
             bool preserveAnchorGeometry = false, bool allowExactGlyphMapping = false) {
             _actualText = actualText;
             HasActualText = actualText.HasValue;
+            IsSoftHyphen = actualText?.DecodeUpTo(1) == "\u00AD";
             _allowExactGlyphMapping = allowExactGlyphMapping;
             IsArtifact = isArtifact;
             IsHidden = isHidden;
@@ -1917,7 +1920,9 @@ internal static partial class TextContentParser {
                     restampFontSize,
                     paintedText,
                     Math.Abs(charSpacing) <= 0.000001D && Math.Abs(wordSpacing) <= 0.000001D,
-                    GetActiveMcid(),
+                    // A hyphen that divides a word belongs to the content of that word.
+                    GetActiveMcid() ?? (actualTextState is { IsSoftHyphen: true } && spans.Count > 0 && spans[spans.Count - 1].ContentStreamObjectNumber == CurrentContentStreamObjectNumber()
+                        ? spans[spans.Count - 1].MarkedContentId : null),
                     CurrentContentStreamObjectNumber(),
                     currentTextObjectOrderKey,
                     Matrix2D.Multiply(ctm, spanTextMatrix),
@@ -2092,6 +2097,8 @@ internal static partial class TextContentParser {
         }
 
         bool HasActiveArtifact() {
+            // InDesign marks the hyphens it adds at line ends as artifacts. Without them the halves of a word look like two words.
+            if (markedContentStack.Count > 1 && !ignoreActualText && GetActiveActualTextState() is { IsSoftHyphen: true }) return false;
             foreach (var state in markedContentStack) {
                 if (state.IsArtifact) {
                     return true;

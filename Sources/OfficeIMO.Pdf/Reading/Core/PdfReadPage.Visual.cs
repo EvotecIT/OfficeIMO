@@ -3040,6 +3040,13 @@ public sealed partial class PdfReadPage {
             return copy;
         }
 
+        /// <summary>The paint flags of a page that draws no object, with the color spaces it visibly uses.</summary>
+        internal PdfPageInvokedResourceNames WithColorSpaces(HashSet<string> names) {
+            PdfPageInvokedResourceNames copy = WithoutObjectPaint();
+            copy.ColorSpaces.UnionWith(names);
+            return copy;
+        }
+
         internal void ObserveOperator(string op) {
             if (op == "re") StraightSegments = Math.Min(MinimumGridSegments, StraightSegments + 4);
             // A closing operator may draw the last side (m l l l h is a frame of four).

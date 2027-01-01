@@ -566,7 +566,8 @@ namespace OfficeIMO.Word.Pdf {
                 return null;
             }
 
-            // A washed-out watermark says so in its picture effects. Without them Word draws the picture in full strength.
+            // A washed-out watermark says so in its picture effects. Without them Word draws the picture in full strength,
+            // whatever opacity its shape or fill has.
             preparedBytes = ApplyNativePictureEffects(preparedBytes, default, watermark.ImageDataNode, options, source, options?.CancellationToken ?? default);
             double width = watermark.Width?.ToPoints() is double widthPoints && widthPoints > 0D ? widthPoints : 144D;
             double height = watermark.Height?.ToPoints() is double heightPoints && heightPoints > 0D ? heightPoints : 144D;
@@ -580,11 +581,6 @@ namespace OfficeIMO.Word.Pdf {
             };
             if (watermark.RotationDegrees is double rotation) {
                 pdfWatermark.Rotation = rotation;
-            }
-
-            double? opacity = watermark.Opacity;
-            if (opacity.HasValue) {
-                pdfWatermark.Opacity = opacity.Value;
             }
 
             return pdfWatermark;

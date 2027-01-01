@@ -60,11 +60,12 @@ public static partial class PowerPointOdpConverterExtensions {
         bool placeholder = false) {
         var lists = new OdpListWriter(state.Document, state.ListStyles);
         var numbering = new PowerPointParagraphNumberingState();
+        (double scale, double lineReduction) = ReadShrinking(textBox);
         foreach (PowerPointParagraph sourceParagraph in sourceParagraphs) {
             OdpParagraph targetParagraph = addParagraph();
             PowerPointEffectiveParagraphStyle layout = textBox != null ? PowerPointEffectiveRunStyleResolver.ResolveParagraphFormatting(sourceParagraph, textBox)
                 : new PowerPointEffectiveParagraphStyle(new[] { sourceParagraph.PropertiesElement });
-            if (ApplyPowerPointParagraphLayout(sourceParagraph, layout, targetParagraph)) {
+            if (ApplyPowerPointParagraphLayout(sourceParagraph, layout, targetParagraph, lineReduction)) {
                 state.ApproximatedAlignments++;
             }
             OfficeXmlNode listStyle = textBox == null ? default : PowerPointEffectiveRunStyleResolver.TextBoxListStyle(textBox);
@@ -113,9 +114,12 @@ public static partial class PowerPointOdpConverterExtensions {
                     if (hyperlink != null) {
                         OdpHyperlink link = targetParagraph.AddHyperlink(run.Text, MapPowerPointSlideHref(hyperlink, state.SlideNames));
                         ApplyPowerPointRun(run, link, options, PowerPointEffectiveRunStyleResolver.ResolveLinkColor(run, state.Slide) ?? color, inheritsBold, inherited);
+                        if (scale < 1D && link.FontSize is { } linkSize) link.FontSize = Shrink(linkSize, scale);
                         if (!string.IsNullOrWhiteSpace(run.HyperlinkTooltip)) state.UnsupportedHyperlinkTooltips++;
                     } else {
-                        ApplyPowerPointRun(run, targetParagraph.AddRun(run.Text), options, color, inheritsBold, inherited);
+                        OdpRun words = targetParagraph.AddRun(run.Text);
+                        ApplyPowerPointRun(run, words, options, color, inheritsBold, inherited);
+                        if (scale < 1D && words.FontSize is { } size) words.FontSize = Shrink(size, scale);
                     }
                     if (inlineNode.Kind != PowerPointParagraphInlineKind.Field) state.TextRuns++;
                 }
@@ -124,10 +128,10 @@ public static partial class PowerPointOdpConverterExtensions {
                 (textBox != null ? PowerPointEffectiveRunStyleResolver.ResolveParagraph(sourceParagraph, listStyle, masterStyle).FontSizePoints
                     : sourceParagraph.Element.Child(OfficeXmlNamespaces.DrawingML, "endParaRPr").Int32Attribute("sz") / 100D) is double markSize) {
                 // The paragraph itself gives an empty line its height: spans without text don't count.
-                targetParagraph.FontSize = OfficeLength.Points(markSize);
+                targetParagraph.FontSize = Shrink(OfficeLength.Points(markSize), scale);
             }
             (double labelledSize, double fontSize) = ReadFontSizes(sourceParagraph, textBox);
-            ApplyPowerPointParagraphSpacing(layout, fontSize, targetParagraph, placeholder);
+            ApplyPowerPointParagraphSpacing(layout, Shrink(OfficeLength.Points(fontSize), scale).ToPoints(), targetParagraph, placeholder);
             // PowerPoint shows no label, and counts no number, for a paragraph without text.
             if (inlineNodes.Any(static node => node.Text.Length > 0)) {
                 if (numbering.CreateMarker(layout) == null) lists.End();

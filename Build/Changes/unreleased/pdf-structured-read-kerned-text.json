@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "pr": 5319,
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Structured reads of long PDF files keep 7 to 14 percent less memory, most on files with kerned text, and pages that draw no objects are read in fewer passes. Text, tables and reading order stay the same."
+}

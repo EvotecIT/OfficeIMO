@@ -44,6 +44,17 @@ namespace OfficeIMO.Word.Pdf {
             double? fixedTableWidth = usesAutoFitLayout ? null
                 : GetNativeTablePreferredWidth(table.PropertiesNode().WChild("tblW"), contentWidth) ??
                     GetNativeTablePreferredWidth(tableStyleDefaults.PreferredWidth, contentWidth);
+            // The fills of a configured style decide the color of the text built below.
+            PdfCore.PdfTableStyle style = CreateNativeTableStyle(
+                table,
+                layout.Rows.Count,
+                options,
+                contentWidth,
+                nativeDefaults,
+                tableStyleDefaults,
+                layout,
+                nativeFontMap);
+            bool usesConfiguredStyle = hasExplicitDefaultTableStyle && ResolveNativeWordTableStyle(table, hasExplicitDefaultTableStyle) == null;
             for (int rowIndex = 0; rowIndex < layout.Rows.Count; rowIndex++) {
                 IReadOnlyList<WordTableCell> row = layout.Rows[rowIndex];
                 PdfCore.PdfCellPadding? rowMargins = ReadNativeTableRowMarginExceptions(sourceRows[rowIndex]);
@@ -69,6 +80,8 @@ namespace OfficeIMO.Word.Pdf {
                         continue;
                     }
 
+                    using NativeConfiguredCellFillScope cellFill = EnterNativeConfiguredCellFill(cell, style, usesConfiguredStyle,
+                        rowIndex, layout.Rows.Count, logicalColumnIndex, options?.PdfOptions.Theme);
                     NativeTableStyleDefaults cellStyleDefaults = GetNativeTableCellStyleDefaults(
                         table,
                         tableStyleDefaults,
@@ -154,15 +167,6 @@ namespace OfficeIMO.Word.Pdf {
                 return null;
             }
 
-            PdfCore.PdfTableStyle style = CreateNativeTableStyle(
-                table,
-                rows.Count,
-                options,
-                contentWidth,
-                nativeDefaults,
-                tableStyleDefaults,
-                layout,
-                nativeFontMap);
             OfficeXmlNode tablePosition = GetNativeTablePosition(table);
             if (IsNativeFloatingTablePosition(tablePosition)) {
                 // A nested table floats in its cell.
@@ -224,7 +228,7 @@ namespace OfficeIMO.Word.Pdf {
                 cellsSetBorders: directCellBorders.Count > 0 || HasNativeConditionalCellBorders(table, tableStyleDefaults));
             // An explicit PDF table style retains its presentation placement.
             // Source compatibility geometry applies to the Word-owned style path.
-            if (!hasExplicitDefaultTableStyle || ResolveNativeWordTableStyle(table, hasExplicitDefaultTableStyle) != null)
+            if (!usesConfiguredStyle)
                 ApplyNativeInlineTablePlacement(table, layout, style, tableStyleDefaults, containedTable: tableNestingDepth > 0);
             if (tableNestingDepth > 0) {
                 // The containing cell is already a physical frame. Retain its
@@ -242,7 +246,7 @@ namespace OfficeIMO.Word.Pdf {
             ApplyNativeCellMarginMinimumWidths(layout, style);
             ApplyNativeAutomaticColumnFit(table, layout, style, contentWidth, tableStyleDefaults,
                 // A table with a style of its own in the document takes nothing from the caller's.
-                hasExplicitDefaultTableStyle && ResolveNativeWordTableStyle(table, hasExplicitDefaultTableStyle) == null
+                usesConfiguredStyle
                     ? options!.PdfOptions!.DefaultTableStyle : null, containedTable: tableNestingDepth > 0);
             style = CreateNativeNoteTableStyle(table, style, nativeDefaults);
 

@@ -111,6 +111,29 @@ internal readonly struct PdfContentSource {
         return -1;
     }
 
+    /// <summary>
+    /// False when the content cannot hold this operator of letters. An operator ends at a delimiter, so the same letters
+    /// inside a longer word or at the start of a literal string are none. A damaged number can end in the letter e, and the
+    /// operator after it is still read. True can also mean letters inside other text.
+    /// </summary>
+    internal bool MayHoldOperator(string name) => Text is string text
+        ? MayHoldOperator(new PdfStringContentText(text), name)
+        : MayHoldOperator(new PdfByteContentText(Bytes!), name);
+
+    private bool MayHoldOperator<TText>(TText text, string name) where TText : struct, IPdfContentText {
+        for (int start = 0; start <= Length - name.Length;) {
+            int found = text.IndexOf(name, start, Length - start);
+            if (found < 0) return false;
+            int end = found + name.Length;
+            if ((found == 0 || !IsAsciiLetter(text[found - 1]) && text[found - 1] != '(' || text[found - 1] is 'e' or 'E') &&
+                (end == Length || !IsAsciiLetter(text[end]))) return true;
+            start = found + 1;
+        }
+        return false;
+
+        static bool IsAsciiLetter(char value) => (uint)((value | 0x20) - 'a') <= 'z' - 'a';
+    }
+
     /// <summary>Returns the Latin-1 string form, building it only for byte content.</summary>
     public override string ToString() => Text ?? PdfEncoding.Latin1GetString(Bytes!, 0, Length);
 }

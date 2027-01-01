@@ -331,7 +331,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private double ResolveColumnFlexBasis(FlexItem item, double heightReference, bool hasDefiniteHeight) {
         string basis = item.Style.FlexBasis;
         double measuredHeight = item.Block!.UnfragmentedHeight ?? item.Block.Height;
-        if (basis == "auto" || !hasDefiniteHeight && basis.IndexOf('%') >= 0) return measuredHeight;
+        if (basis is "stretch" or "-webkit-fill-available") return hasDefiniteHeight ? heightReference : measuredHeight;
+        if (basis == "auto" || !hasDefiniteHeight && basis.IndexOf('%') >= 0
+            || IsContentFlexBasis(basis) && !HasAuthoredHeight(item.Style)) return measuredHeight;
         if (TryResolveLength(basis, heightReference, item.Style, out double resolved)) {
             double boxBasis = Math.Max(0D, resolved) + (item.Style.BorderBox ? 0D : item.Style.VerticalInsets);
             return boxBasis + item.Style.MarginTop + item.Style.MarginBottom;
