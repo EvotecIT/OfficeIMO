@@ -501,6 +501,26 @@ public sealed partial class CrystalReportProgramTests {
             Compile(Input(expression.Replace("'0' + digits", "digits"), "Digits"), promptLength: 16)).Code);
     }
 
+    [Fact]
+    public void ParameterLabelsAreGuardedAndExplicitDependenciesCannotBeSkipped() {
+        var label = Calculated("Choice", "If HasValue({?LanguageCode}) Then GetValueDescriptions({?LanguageCode}) Else 'unset'",
+            CrystalSavedFieldType.String, false, false, [Reference("?LanguageCode", 5, 0)]);
+        var prior = Calculated("Earlier", "1 / {Items.Code}", CrystalSavedFieldType.Number, false, true, [Reference("Items.Code", 0, 0)]);
+        var later = Calculated("Later", "EvaluateAfter({@Earlier}); {@Choice}", CrystalSavedFieldType.String, true, false,
+            [Reference("@Earlier", 1, 8), Reference("@Choice", 1, 7)]);
+        var program = Compile(DeclarativeDefinition(extraFormulas: [.. label, .. prior, .. later]), promptLength: 16);
+        var absent = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 1000);
+        Assert.Equal("unset", program.ComputedFields[7].Expression!.Evaluate(absent, default));
+        var filled = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 1000,
+            parameters: new Dictionary<string, object> { ["LanguageCode"] = 9d });
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(short));
+        var after = program.ComputedFields[9].Expression!;
+        Assert.Equal("German", after.Evaluate(filled.WithRecord(rows.Rows.Add((short)2)), default));
+        Assert.Equal("CRYSTAL_FORMULA_DIVIDE_BY_ZERO", Assert.Throws<ReportException>(() =>
+            after.Evaluate(filled.WithRecord(rows.Rows.Add((short)0)), default)).Code);
+    }
+
     private static byte[] DeclarativeDefinition(bool includeDependencies = true, int languageOrdinal = 1,
         bool cycle = false, string counterName = "Sequence", int aliasDepth = 0, byte[]? additionalParameter = null,
         byte[]? extraFormulas = null, bool memoLabel = false, CrystalSavedFieldType codeType = CrystalSavedFieldType.Int16,

@@ -52,7 +52,8 @@ internal sealed partial class CrystalReportProgram {
         }
         bool declarativeValue = first.Kind == TokenKind.Word &&
             (CrystalFormulaTokens.IsScalarFunction(first.Text) || IsWord(first, "Local") || IsWord(first, "Option")
-                || IsWord(first, "BeforeReadingRecords") || IsWord(first, "WhileReadingRecords"));
+                || IsWord(first, "BeforeReadingRecords") || IsWord(first, "WhileReadingRecords") || IsWord(first, "EvaluateAfter")
+                || IsWord(first, "WhilePrintingRecords") && formula.Remaining == 19 && formula.PeekByte(12) == 0);
         if (first.Kind == TokenKind.String && references.Length == 0) {
             var next = tokens.Read();
             if (next.Kind == TokenKind.End) {
@@ -675,13 +676,13 @@ internal sealed partial class CrystalReportProgram {
                 if (parameter.ValueType == typeof(DateTime)) {
                     return new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Date, false,
                         (scope, _) => scope.Parameter<DateTime>(parameter.Name).Date,
-                        Definition: new ReportExpressionDefinition.DateParameter(parameter.Name));
+                        Definition: new ReportExpressionDefinition.DateParameter(parameter.Name), Parameter: parameter);
                 }
                 return parameter.ValueType == typeof(double)
                     ? new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Number, false, (scope, _) => scope.Parameter<double>(parameter.Name),
-                        Definition: new ReportExpressionDefinition.NumberParameter(parameter.Name))
+                        Definition: new ReportExpressionDefinition.NumberParameter(parameter.Name), Parameter: parameter)
                     : new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.String, false, (scope, _) => scope.Parameter<string>(parameter.Name),
-                        Definition: new ReportExpressionDefinition.TextParameter(parameter.Name));
+                        Definition: new ReportExpressionDefinition.TextParameter(parameter.Name), Parameter: parameter);
             default:
                 throw Unsupported("Declarative formula reference pool");
         }

@@ -75,7 +75,20 @@ internal sealed partial class CrystalDeclarativeFormula {
             bool early = Take(TokenKind.Word, "BeforeReadingRecords");
             bool reading = early || Take(TokenKind.Word, "WhileReadingRecords");
             Require(!reading || OrderedGlobals is null || IsReadPass && !early, "A formula can have only one evaluation time.");
-            if (reading) EndStatement();
+            bool printing = OrderedGlobals is null && !reading && Take(TokenKind.Word, "WhilePrintingRecords");
+            if (printing) _programPrint |= PrintFields.ExplicitPrint;
+            if (reading || printing) EndStatement();
+
+            var predecessors = new List<Operand>();
+            while (Take(TokenKind.Word, "EvaluateAfter")) {
+                Expect(TokenKind.Symbol, "(");
+                string dependency = Read(TokenKind.Field);
+                Require(dependency.Length > 1 && dependency[0] == '@' && OrderedGlobals is null,
+                    "EvaluateAfter needs a formula in the same report.");
+                predecessors.Add(Track(ResolveReference(dependency)));
+                Expect(TokenKind.Symbol, ")");
+                EndStatement();
+            }
             if (Take(TokenKind.Word, "Option")) {
                 Expect(TokenKind.Word, "Loop");
                 int requested = ReadInteger();
@@ -104,7 +117,7 @@ internal sealed partial class CrystalDeclarativeFormula {
                 }
                 Ordered = new OrderedProgram(globals.Length, Run);
             }
-            var definition = ordinal ? new ReportExpressionDefinition.DetailRecordNumber()
+            var definition = predecessors.Count > 0 || printing ? null : ordinal ? new ReportExpressionDefinition.DetailRecordNumber()
                 : output is null && type == FieldType.Number && _textBinding is not null
                     ? CrystalCharacterCountExport.Match(_lookahead, _textBinding)
                     : body.Projection is { } result && result.Target == output ? result.Source.Definition : null;
@@ -113,6 +126,11 @@ internal sealed partial class CrystalDeclarativeFormula {
                 _programDepth + 1, _programPrint, Definition: definition);
 
             object? Run(ReportScope scope, double[] state, CancellationToken token) {
+                foreach (var predecessor in predecessors) {
+                    token.ThrowIfCancellationRequested();
+                    scope.SpendWork(1);
+                    predecessor.Value(scope, token);
+                }
                 var frame = new Invocation(name, scope, token, slots, limit);
                 if (output is not null) frame.Values[output.Slot] = InitialValue(output);
                 for (int i = 0; i < globals.Length; i++) frame.Values[globals[i]] = state[i];

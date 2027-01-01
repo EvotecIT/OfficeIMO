@@ -17,14 +17,14 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             : value;
 
     [Flags]
-    internal enum PrintFields { None = 0, PageNumber = 1, PageCount = 2, AdjacentRecord = 4, NumberCapture = 8, GroupSummary = 16, ReportSummary = 32, PrintDate = 64, DataRefresh = 128 }
+    internal enum PrintFields { None = 0, PageNumber = 1, PageCount = 2, AdjacentRecord = 4, NumberCapture = 8, GroupSummary = 16, ReportSummary = 32, PrintDate = 64, DataRefresh = 128, ExplicitPrint = 256 }
     private const PrintFields PaginationFields = PrintFields.PageNumber | PrintFields.PageCount;
     internal enum ReferenceKind { Field, Counter, ReportSummary, GroupName }
 
     internal sealed record Operand(CrystalSavedFieldType Type, bool RequiresDetailRows,
         Func<ReportScope, CancellationToken, object?> Value, int Depth = 1, PrintFields PrintUsage = PrintFields.None,
         bool IsInteger = false, ReportExpressionDefinition? Definition = null, bool IsDatabaseField = false,
-        bool IsUnboundDatabaseField = false, int? IncrementedSlot = null);
+        bool IsUnboundDatabaseField = false, int? IncrementedSlot = null, ReportParameter? Parameter = null);
 
     internal bool RequiresDetailRows => result.RequiresDetailRows;
     internal int Depth => result.Depth;
@@ -112,7 +112,8 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
         internal Operand Compile(CrystalSavedFieldType type, bool declaresCurrentDate) {
             _expectsNumber = type == CrystalSavedFieldType.Number && !_basicSyntax && _printProperty is null;
             Operand value;
-            if (OrderedGlobals is not null || _basicSyntax || AtWord("Local") || AtWord("Option") || AtWord("WhileReadingRecords") || AtWord("BeforeReadingRecords")) {
+            if (OrderedGlobals is not null || _basicSyntax || AtWord("Local") || AtWord("Option") || AtWord("EvaluateAfter")
+                || AtWord("WhileReadingRecords") || AtWord("BeforeReadingRecords") || AtWord("WhilePrintingRecords")) {
                 value = ReadProgram(type);
             } else {
                 value = type == CrystalSavedFieldType.Boolean ? ReadBoolean() : ReadValue(0);
@@ -214,6 +215,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             if (_current.Kind == TokenKind.Calendar) return DateLiteral();
             if (Take(TokenKind.Word, "True")) return Constant(CrystalSavedFieldType.Boolean, true);
             if (Take(TokenKind.Word, "False")) return Constant(CrystalSavedFieldType.Boolean, false);
+            if (AtWord("HasValue") || AtWord("GetValueDescriptions")) return ReadParameterFunction();
             if (Take(TokenKind.Word, "IsNull")) return ReadNullCheck();
             if (Take(TokenKind.Word, _basicSyntax ? "PreviousValue" : "Previous")) return ReadAdjacentRecord(-1, checkNull: false);
             if (Take(TokenKind.Word, _basicSyntax ? "NextValue" : "Next")) return ReadAdjacentRecord(1, checkNull: false);

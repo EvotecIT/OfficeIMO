@@ -143,6 +143,18 @@ internal sealed class ReportScope {
     internal ReportScope ForPage(int number, int? count = null, int horizontal = 1) =>
         new(_state, Rows, _name, _parent, _recordGroup, number, count, horizontal);
 
+    // State belongs to the execution. A prepared report is reusable and may run
+    // concurrently with different parameters and different random sequences.
+    internal double RandomSample(double seed) {
+        if (seed < 0) {
+            long bits = BitConverter.DoubleToInt64Bits(seed);
+            _state.Sequence = new Random(unchecked((int)(bits ^ (bits >> 32))));
+        }
+        if (seed != 0 || _state.LastSample is null)
+            _state.LastSample = (_state.Sequence ??= new Random()).NextDouble();
+        return _state.LastSample.Value;
+    }
+
     internal T Parameter<T>(string name) {
         if (ParameterValue(name) is T typed) return typed;
         throw new ReportException("REPORT_PARAMETER_TYPE", name, "The prepared parameter is absent or has an incompatible type.");
@@ -313,6 +325,8 @@ internal sealed class ReportScope {
         internal long PictureBytes { get; set; }
         internal long PicturePixels { get; set; }
         internal int RemainingWork { get; set; }
+        internal Random? Sequence { get; set; }
+        internal double? LastSample { get; set; }
         internal IReadOnlyDictionary<string, ReportEvaluatedRecords>? Evaluated { get; }
         internal Dictionary<DataTable, ReportReadPassValues>? ReadPassValues { get; set; }
         internal ConditionalWeakTable<IReadOnlyList<DataRow>, Dictionary<ReportExpression, object?>> Aggregates { get; } = new();
