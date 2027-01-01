@@ -15,8 +15,6 @@ public partial class Word {
     [InlineData(false)]
     public void SaveAsPdf_FallbackNoteStoriesKeepOneSeparatorAndSourceOrderWithinEachKind(bool sectionEnd) {
         using WordDocument source = CreateFootnoteDiagnosticDocument();
-        source.Sections[0].ColumnCount = 2;
-        source.CompatibilitySettings.CompatibilityMode = WordCompatibilityMode.Word2010;
         source.AddEndnoteProperties(position: sectionEnd ? WordEndnotePosition.SectionEnd : WordEndnotePosition.DocumentEnd);
 
         source.AddParagraph("REFALPHA").AddFootnote("FOOTFIRST");
@@ -25,10 +23,13 @@ public partial class Word {
         source.AddParagraph("REFDELTA").AddEndnote("ENDSECOND");
         source.AddParagraph("BODYTAIL");
         ConfigureMixedNoteFlowSeparators(source);
+        // A field without an end keeps the notes of its section out of the foot of the page.
+        WordPartXml.EditFootnotes(source, notes => notes.Descendants<W.Paragraph>().Last().AppendChild(
+            new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Begin })));
         Assert.Empty(source.ValidateDocument());
 
         // Import the saved DOCX through the ordinary conversion boundary; the
-        // two-column fallback must remain explicit rather than become a native
+        // flow fallback must remain explicit rather than become a native
         // page-placement fidelity assertion.
         byte[] input = source.ToBytes();
         using WordDocument document = WordDocument.Load(new MemoryStream(input));

@@ -113,6 +113,26 @@ public sealed class DrawingFontSnapshotTemplateTests {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public void ImmutableFontIsParsedOnceAndRegisteredAsAnyOtherFace(bool cff) {
+        byte[] data = FontData(cff);
+        IOfficeFontProgram? program = null;
+        foreach (OfficeFontStyle style in new[] { OfficeFontStyle.Regular, OfficeFontStyle.Bold }) {
+            var expected = new OfficeFontFaceCollection();
+            Assert.True(expected.TryAdd("Shared", data, OfficeFontFaceDescriptor.FromStyle(style)));
+            var actual = new OfficeFontFaceCollection();
+            Assert.True(actual.TryAddImmutable("Shared", data, style));
+            Assert.True(actual.TryAddImmutable("Shared", data, style));
+
+            OfficeFontFace face = Assert.Single(actual.Faces);
+            AssertEquivalentFontUse(Assert.Single(expected.Faces), face, "AB");
+            Assert.Same(program ??= face.Program, face.Program);
+        }
+        Assert.False(new OfficeFontFaceCollection().TryAddImmutable("Broken", new byte[] { 0, 1, 0, 0, 9 }, OfficeFontStyle.Regular));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public void ImmutableSnapshotTemplatesDoNotExtendSourceOrProgramLifetime(bool cff) {
         (WeakReference Source, WeakReference Program) references = CreateCollectibleSnapshotTemplate(cff);
         GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true, compacting: true);

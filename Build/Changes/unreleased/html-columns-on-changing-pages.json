@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "pr": 5335,
+  "packages": [
+    "OfficeIMO.Html",
+    "OfficeIMO.Html.Pdf"
+  ],
+  "description": "Columns in HTML documents keep their content in order and use the size of each page when pages differ, and the rest of a long float or positioned box is no longer lost on a page of another width. Positioned boxes that continue through columns repeat their table headers and follow column and page breaks, also in columns with a fixed height."
+}

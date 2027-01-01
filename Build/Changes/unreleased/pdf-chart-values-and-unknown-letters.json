@@ -1,0 +1,12 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Pdf.PowerPoint",
+    "OfficeIMO.Pdf.Word",
+    "OfficeIMO.Pdf.Excel",
+    "OfficeIMO.OpenDocument.Ods.Pdf"
+  ],
+  "description": "Reading a PDF no longer takes the values over the bars of a chart for a table, and keeps a form line that ends in leader dots apart from the next one. Letters of old fonts that only number their glyphs are no longer read as wrong Western letters: slides show them as pictures, and the reports of the Word, Excel and ODS conversions name the pages where such text was left out.",
+  "pr": 5343
+}

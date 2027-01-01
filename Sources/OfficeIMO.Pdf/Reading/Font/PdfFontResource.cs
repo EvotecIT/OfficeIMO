@@ -9,6 +9,7 @@ namespace OfficeIMO.Pdf;
 internal sealed partial class PdfFontResource {
     // Shared immutable decoding evidence for runs without unmapped bytes, indexed by source.
     internal PdfTextDecodingEvidence?[]? DecodingEvidenceBySource;
+    internal bool? NumbersItsGlyphs;
     public string ResourceName { get; }
     public string BaseFont { get; }
     public string Encoding { get; }

@@ -30,11 +30,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// subtract the preceding sets twice.
     /// </summary>
     private ColumnPageBands? ResolveSpanningColumnPageBands(IElement owner, double width,
-        HtmlRenderBoxStyle style, int count, double sourceHeight, double precedingHeight,
+        HtmlRenderBoxStyle style, int count, double precedingHeight,
         HtmlRenderFlowBlock? prefix, ColumnPaginationContext? precedingOrigin, double precedingOriginHeight,
         out ColumnPaginationContext? ownerContext) {
         ColumnPageBands? ownerBands = ResolveColumnPageBands(owner, width,
-            ResolveDeclaredColumnContentHeight(style), count, sourceHeight);
+            ResolveDeclaredColumnContentHeight(style), count);
         ownerContext = ownerBands?.Context;
         if (ownerContext == null) return null;
         if (prefix != null) {
@@ -47,25 +47,28 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 return null;
             }
             double? declaredExtent = ResolveDeclaredColumnContentHeight(style);
-            return new ColumnPageBands(this, terminal, count, sourceHeight, HtmlRenderStyleResolver.DescribeSource(owner),
+            return new ColumnPageBands(this, terminal, count,
                 declaredExtent.HasValue && !style.IntrinsicColumnHeightAllocation && !_columnPageBreakRegions.Contains(owner)
                     ? Math.Max(0.01D, declaredExtent.Value - precedingHeight) : null);
         }
         double remaining = ownerBands!.FirstHeight - precedingHeight;
-        int pageAdvance = 0;
-        if (remaining <= 0.0001D) {
-            double pages = 1D + Math.Floor(Math.Max(0D, -remaining) / ownerContext.PageHeight);
-            if (pages > _options.MaxPages - ownerContext.PageNumber)
+        int page = ownerContext.PageNumber;
+        double pageHeight = ownerContext.PageHeight;
+        while (remaining <= 0.0001D) {
+            CheckCancellation();
+            ChargeLayoutOperation("spanner physical page advance");
+            if (page >= _options.MaxPages)
                 throw new OfficeLimitExceededException(OfficeLimitOwners.Html, "MaxPages", _options.MaxPages, message: "HTML rendering exceeded the configured maximum page count.");
-            pageAdvance = (int)pages;
-            remaining += pageAdvance * ownerContext.PageHeight;
+            pageHeight = ColumnPageHeight(++page, ownerContext.PageName);
+            remaining += Math.Max(0.01D, pageHeight);
         }
         var context = ownerContext with {
-            Boundary = new PagedFloatBoundary(remaining, ownerContext.PageHeight),
-            PageNumber = ownerContext.PageNumber + pageAdvance
+            Boundary = new PagedFloatBoundary(remaining, pageHeight),
+            PageHeight = pageHeight,
+            PageNumber = page
         };
         double? declared = ResolveDeclaredColumnContentHeight(style);
-        return new ColumnPageBands(this, context, count, sourceHeight, HtmlRenderStyleResolver.DescribeSource(owner),
+        return new ColumnPageBands(this, context, count,
             declared.HasValue && !style.IntrinsicColumnHeightAllocation && !_columnPageBreakRegions.Contains(owner)
                 ? Math.Max(0.01D, declared.Value - precedingHeight) : null);
     }

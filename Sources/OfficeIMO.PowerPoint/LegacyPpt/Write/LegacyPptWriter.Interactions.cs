@@ -39,9 +39,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         internal static bool TryReadInteractions(LegacyPptPackageView view,
             IEnumerable<PowerPointSlide> slides,
             LegacyPptWriterSoundCatalog soundCatalog,
-            out LegacyPptWriterInteractionCatalog catalog, out string? reason) {
+            out LegacyPptWriterInteractionCatalog catalog, out string? reason, bool ignoreLinkColor = false) {
             ArgumentNullException.ThrowIfNull(view);
-            catalog = new LegacyPptWriterInteractionCatalog(soundCatalog);
+            catalog = new LegacyPptWriterInteractionCatalog(soundCatalog) { IgnoresLinkColor = ignoreLinkColor };
             reason = null;
             foreach (PowerPointSlide slide in slides) {
                 LegacyPptPartView slidePart = view.Part(slide.PartRef.Name);
@@ -232,6 +232,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             "id", "action", "tooltip", "highlightClick", "endSnd"
         };
 
+        private static bool HasUnsupportedHyperlinkChild(OfficeXmlNode hyperlink, bool ignoreLinkColor) =>
+            hyperlink.Children().ToList().Any(child => !child.Is(LegacyPptXml.A, "snd")
+                && !(ignoreLinkColor && PowerPointTextHyperlinkColor.IsOnlyColorChoice(child)));
+
         private static bool TryReadHyperlink(LegacyPptPackageView view,
             LegacyPptPartView slidePart,
             OfficeXmlNode hyperlink, LegacyPptInteractionTrigger trigger,
@@ -241,7 +245,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             reason = null;
             if (hyperlink.IsNone) return true;
             if (hyperlink.Children(LegacyPptXml.A, "snd").Count > 1
-                || AnyChildOtherThan(hyperlink, LegacyPptXml.A, "snd")
+                || HasUnsupportedHyperlinkChild(hyperlink, catalog.IgnoresLinkColor)
                 || HasAttributeOtherThan(hyperlink, HyperlinkAttributes)) {
                 reason = "Hyperlink target frames, history, duplicate sound children, and extension data are not encoded.";
                 return false;
@@ -262,7 +266,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 if (!TryValidateCustomShowHyperlink(slidePart,
                         hyperlink, catalog.Sounds,
                         out uint customShowId, out bool returnsToSlide,
-                        out LegacyPptWriterSound? customShowSound, out reason)
+                        out LegacyPptWriterSound? customShowSound, out reason, catalog.IgnoresLinkColor)
                     || !TryResolveCustomShowName(view, customShowId,
                         out string? customShowName)) {
                     reason ??= "Custom-show actions require a valid show id.";
@@ -446,12 +450,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             LegacyPptPartView ownerPart, OfficeXmlNode hyperlink,
             LegacyPptWriterSoundCatalog soundCatalog,
             out uint customShowId, out bool returnsToSlide,
-            out LegacyPptWriterSound? sound, out string? reason) {
+            out LegacyPptWriterSound? sound, out string? reason, bool ignoreLinkColor = false) {
             if (ownerPart.IsNone) throw new ArgumentNullException(nameof(ownerPart));
             ArgumentNullException.ThrowIfNull(soundCatalog);
             sound = null;
             if (!TryValidateSupportedCustomShowHyperlink(
-                    hyperlink, out customShowId, out returnsToSlide,
+                    hyperlink, ignoreLinkColor, out customShowId, out returnsToSlide,
                     out reason)) {
                 return false;
             }
@@ -460,7 +464,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         }
 
         private static bool TryValidateSupportedCustomShowHyperlink(
-            OfficeXmlNode hyperlink, out uint customShowId,
+            OfficeXmlNode hyperlink, bool ignoreLinkColor, out uint customShowId,
             out bool returnsToSlide, out string? reason) {
             if (hyperlink.IsNone) throw new ArgumentNullException(nameof(hyperlink));
             reason = null;
@@ -476,7 +480,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 return false;
             }
             if (hyperlink.Children(LegacyPptXml.A, "snd").Count > 1
-                || AnyChildOtherThan(hyperlink, LegacyPptXml.A, "snd")
+                || HasUnsupportedHyperlinkChild(hyperlink, ignoreLinkColor)
                 || HasAttributeOtherThan(hyperlink, HyperlinkAttributes)) {
                 reason = "Custom-show actions contain unsupported hyperlink attributes or child markup.";
                 return false;
@@ -677,6 +681,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }
 
             internal LegacyPptWriterSoundCatalog Sounds { get; }
+
+            /// <summary>Gets whether links are read without the choice to keep the color of their text, which a binary file has no place for.</summary>
+            internal bool IgnoresLinkColor { get; init; }
 
             internal IReadOnlyList<LegacyPptWriterHyperlink> Hyperlinks =>
                 new ReadOnlyCollection<LegacyPptWriterHyperlink>(_hyperlinks);

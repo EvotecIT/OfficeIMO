@@ -29,8 +29,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             int row = pageBands?.BandForColumn(fragment.Column) ?? fragment.Column / requestedCount;
             int column = pageBands?.ColumnInBand(fragment.Column) ?? fragment.Column % requestedCount;
             double y = (pageBands?.Start(row) ?? row * columnHeight) + fragment.Y;
-            fragments.Add(new MultiColumnFragment(fragment.Block, fragment.Start, fragment.End,
-                column, y, fragment.CarriesSourceFlow, fragment.BackgroundWindowEnd, fragment.RepeatsEdges) { Repeats = fragment.Repeats });
+            fragments.Add(fragment.MoveTo(column, y));
             if (pageBands != null) {
                 if (!occupiedColumns.TryGetValue(row, out HashSet<int>? occupied))
                     occupiedColumns.Add(row, occupied = new HashSet<int>());
@@ -47,8 +46,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 int row = pageBands?.BandForColumn(fragment.Column) ?? fragment.Column / requestedCount;
                 int column = pageBands?.ColumnInBand(fragment.Column) ?? fragment.Column % requestedCount;
                 double y = (pageBands?.Start(row) ?? row * columnHeight) + fragment.Y;
-                paintFragments.Add(new MultiColumnFragment(fragment.Block, fragment.Start, fragment.End, column, y,
-                    fragment.CarriesSourceFlow, fragment.BackgroundWindowEnd, fragment.RepeatsEdges) { Repeats = fragment.Repeats });
+                paintFragments.Add(fragment.MoveTo(column, y));
                 if (pageBands != null) {
                     if (!occupiedColumns.TryGetValue(row, out HashSet<int>? occupied))
                         occupiedColumns.Add(row, occupied = new HashSet<int>());
