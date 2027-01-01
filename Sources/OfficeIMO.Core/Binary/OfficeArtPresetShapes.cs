@@ -216,6 +216,7 @@ internal static class OfficeArtPresetShapes {
         34 or 38 => Connector(1),
         35 or 39 => Connector(2),
         36 or 40 => Connector(3),
+        43 or 46 or 49 or 52 => ThreePartCallout,
         58 => One(2538, 37500, OfficeArtAdjustmentMeasure.BeforeMiddle),
         59 or 60 or 92 => One(2700, 37500, OfficeArtAdjustmentMeasure.BeforeMiddle),
         61 or 62 or 63 or 106 => new OfficeArtPresetAdjustment[] {
@@ -282,6 +283,14 @@ internal static class OfficeArtPresetShapes {
     private static OfficeArtPresetAdjustment[] One(int value, long drawingValue, OfficeArtAdjustmentMeasure measure) =>
         new OfficeArtPresetAdjustment[] { new(0, "adj", value, drawingValue, measure) };
 
+    // OfficeArt has the line of these callouts on the right and DrawingML has it on the left. The points count from the tip, each with its place across and down.
+    private static readonly OfficeArtPresetAdjustment[] ThreePartCallout = {
+        new(0, "adj8", 23400, -8333, OfficeArtAdjustmentMeasure.Share), new(1, "adj7", 24400, 112963, OfficeArtAdjustmentMeasure.Share),
+        new(2, "adj6", 25200, -16667, OfficeArtAdjustmentMeasure.Share), new(3, "adj5", 21600, 100000, OfficeArtAdjustmentMeasure.Share),
+        new(4, "adj4", 25200, -16667, OfficeArtAdjustmentMeasure.Share), new(5, "adj3", 4050, 18750, OfficeArtAdjustmentMeasure.Share),
+        new(6, "adj2", 23400, -8333, OfficeArtAdjustmentMeasure.Share), new(7, "adj1", 4050, 18750, OfficeArtAdjustmentMeasure.Share)
+    };
+
     // The length of the head, and the thickness of the shaft.
     private static OfficeArtPresetAdjustment[] Arrow(int head, OfficeArtAdjustmentMeasure measure, int headSlot = 0) =>
         new OfficeArtPresetAdjustment[] { new(headSlot, "adj2", head, 50000, measure), new(1 - headSlot, "adj1", 5400, 50000, OfficeArtAdjustmentMeasure.AroundMiddle) };
@@ -305,7 +314,7 @@ internal enum OfficeArtAdjustmentMeasure {
     AfterMiddle,
     /// <summary>The place before the middle.</summary>
     BeforeMiddle,
-    /// <summary>An edge of a band around the middle, of which DrawingML has the thickness.</summary>
+    /// <summary>An edge of a band around the middle, of which DrawingML has the thickness. Past the middle there is no band.</summary>
     AroundMiddle,
     /// <summary>A place on the width, of which DrawingML has the distance from the left as a share of the shorter side.</summary>
     FromLeft,
@@ -335,7 +344,7 @@ internal readonly record struct OfficeArtPresetAdjustment(int Slot, string Name,
             OfficeArtAdjustmentMeasure.FromEnd => 1D - place,
             OfficeArtAdjustmentMeasure.AfterMiddle => place - 0.5D,
             OfficeArtAdjustmentMeasure.BeforeMiddle => 0.5D - place,
-            OfficeArtAdjustmentMeasure.AroundMiddle => Math.Abs(1D - 2D * place),
+            OfficeArtAdjustmentMeasure.AroundMiddle => Math.Max(0D, 1D - 2D * place),
             OfficeArtAdjustmentMeasure.FromLeft or OfficeArtAdjustmentMeasure.FromTop => place * sides,
             OfficeArtAdjustmentMeasure.FromRight or OfficeArtAdjustmentMeasure.FromBottom => (1D - place) * sides,
             _ => place
@@ -350,7 +359,6 @@ internal readonly record struct OfficeArtPresetAdjustment(int Slot, string Name,
             OfficeArtAdjustmentMeasure.FromEnd => Grid - share * Grid,
             OfficeArtAdjustmentMeasure.AfterMiddle => Middle + share * Grid,
             OfficeArtAdjustmentMeasure.BeforeMiddle => Middle - share * Grid,
-            // DrawingML draws no band for a thickness below 0, while crossed edges have one between them.
             OfficeArtAdjustmentMeasure.AroundMiddle => Middle - Math.Max(0D, share) * Middle,
             OfficeArtAdjustmentMeasure.FromLeft or OfficeArtAdjustmentMeasure.FromTop => Math.Max(0D, Math.Min(Grid, share / sides * Grid)),
             OfficeArtAdjustmentMeasure.FromRight or OfficeArtAdjustmentMeasure.FromBottom => Math.Max(0D, Math.Min(Grid, Grid - share / sides * Grid)),

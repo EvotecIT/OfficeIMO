@@ -138,6 +138,7 @@ public sealed class PowerPointLegacyPptRenderingTests {
     [InlineData("hexagon", null, 0L, 9, 2700)]
     [InlineData("can", "adj", 40000L, 22, 8640)]
     [InlineData("rightArrow", "adj2", 30000L, 13, 18360)]
+    [InlineData("borderCallout3", null, 0L, 49, -1800)]
     public void AdjustedPresetsStayPresetsInASavedPpt(string preset, string? name, long value, int shapeType, int stored) {
         using PowerPointDocument deck = PowerPointDocument.Create();
         PowerPointAutoShape shape = deck.AddSlide(PowerPointSlideLayoutType.Blank).AddShape(PowerPointOpenXmlValueTypeExtensions.TryParseOpenXmlValue(preset, out OfficePresetShapeType type)
@@ -261,8 +262,11 @@ public sealed class PowerPointLegacyPptRenderingTests {
         Assert.Equal((false, false), (saved.Style.FillEnabled, saved.Style.LineEnabled));
     }
 
-    [Fact]
-    public void ContentPlaceholdersUseTheBodyStyleInASavedPpt() {
+    [Theory]
+    [InlineData(null, false, true)]
+    [InlineData("body", true, true)]
+    [InlineData("pic", false, false)]
+    public void PlaceholdersUseTheirMasterStyleInASavedPpt(string? type, bool customPrompt, bool body) {
         using PowerPointDocument deck = PowerPointDocument.Load(Path.Combine(RepositoryTestPaths.Find(), "Assets",
             "PowerPointTemplates", "PowerPointWithTablesAndCharts.pptx"));
         // A content placeholder names its place in the layout and no type.
@@ -270,11 +274,48 @@ public sealed class PowerPointLegacyPptRenderingTests {
         PowerPointTextBox content = slide.TextBoxes.First(box => box.PlaceholderType == PowerPointPlaceholderType.Title);
         OfficeXmlNode placeholder = content.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "nvSpPr").Child(OfficeXmlNamespaces.PresentationML, "nvPr").Child(OfficeXmlNamespaces.PresentationML, "ph");
         placeholder.RemoveAttribute("type");
+        if (type != null) placeholder.SetAttribute("type", type);
+        if (customPrompt) placeholder.SetAttribute("hasCustomPrompt", "1");
         placeholder.SetAttribute("idx", "1");
         content.Text = "Content";
         byte[] bytes = deck.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt, LossPolicy = OfficeLossPolicy.Report });
         LegacyPptShape saved = LegacyPptDocument.Load(new MemoryStream(bytes)).Slides[1].Shapes.First(shape => shape.Text == "Content");
-        Assert.Equal(LegacyPptTextType.Body, saved.TextBody.TextType);
+        Assert.Equal(body ? LegacyPptTextType.Body : LegacyPptTextType.Other, saved.TextBody.TextType);
+    }
+
+    [Fact]
+    public void ThePictureOfAGradientLineDoesNotShowTheTextInASavedPpt() {
+        Assert.Equal(Picture("Words"), Picture(string.Empty));
+
+        static byte[] Picture(string text) {
+            const int a = OfficeXmlNamespaces.DrawingML;
+            using PowerPointDocument deck = PowerPointDocument.Create();
+            PowerPointTextBox box = deck.AddSlide(PowerPointSlideLayoutType.Blank).AddTextBox(text, OfficeLength.Points(50D), OfficeLength.Points(50D), OfficeLength.Points(300D), OfficeLength.Points(60D));
+            OfficeXmlNode line = box.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "spPr").AppendNew(a, "ln");
+            line.SetAttribute("w", "76200");
+            OfficeXmlNode stops = line.AppendNew(a, "gradFill").AppendNew(a, "gsLst");
+            foreach ((string position, string color) in new[] { ("0", "FF0000"), ("100000", "0000FF") }) {
+                OfficeXmlNode stop = stops.AppendNew(a, "gs");
+                stop.SetAttribute("pos", position);
+                stop.AppendNew(a, "srgbClr").SetAttribute("val", color);
+            }
+            box.OwnerPartRef.MarkEdited();
+            using PowerPointDocument saved = SaveAsPpt(deck);
+            return Assert.Single(saved.Slides[0].Shapes.OfType<PowerPointImage>()).ToBytes();
+        }
+    }
+
+    [Fact]
+    public void ADoubleLineInAGroupStaysDoubleInASavedPpt() {
+        using PowerPointDocument deck = PowerPointDocument.Create();
+        PowerPointSlide slide = deck.AddSlide(PowerPointSlideLayoutType.Blank);
+        PowerPointShape box = AddBox(slide, 100D, 80D);
+        box.StrokeColor = OfficeColor.Blue;
+        box.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "spPr").Child(OfficeXmlNamespaces.DrawingML, "ln").SetAttribute("cmpd", "dbl");
+        slide.GroupShapes(new[] { box, AddBox(slide, 300D, 80D) });
+        LegacyPptShape group = Assert.Single(Assert.Single(LegacyPptDocument.Load(
+            deck.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt, LossPolicy = OfficeLossPolicy.Report })).Slides).Shapes);
+        Assert.Equal(1U, Assert.Single(group.Children[0].Style.Properties, static property => property.PropertyId == 0x01CD).Value);
     }
 
     [Fact]

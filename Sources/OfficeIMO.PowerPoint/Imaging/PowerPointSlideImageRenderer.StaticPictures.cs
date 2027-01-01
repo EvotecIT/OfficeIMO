@@ -6,6 +6,8 @@ namespace OfficeIMO.PowerPoint;
 internal enum PowerPointDrawnPart {
     /// <summary>Everything the shape shows.</summary>
     All,
+    /// <summary>Everything but the text, which only shows its shadow and glow.</summary>
+    AllButText,
     /// <summary>Only the shadow and glow, which lie below the shape.</summary>
     EffectsBelow,
     /// <summary>The shape with its soft edges and inner shadow, without what lies below it and without a line that soft edges do not fade.</summary>
@@ -50,9 +52,9 @@ internal static partial class PowerPointSlideImageRenderer {
                     return Text();
                 }
                 OfficeDrawing? text = part == PowerPointDrawnPart.EffectsBelow ? Text() : null;
-                OfficeDrawing? drawing = CreateShapeDrawing(shape, width, height, context, out _, text: text, drawn: part);
+                OfficeDrawing? drawing = CreateShapeDrawing(shape, width, height, context, out _, text: text, drawn: part == PowerPointDrawnPart.AllButText ? PowerPointDrawnPart.All : part);
                 if (part == PowerPointDrawnPart.Body || !(shape.FillForExport(out _, out _, out _) is var fill && (fill.IsNone || fill.Is(D, "noFill")))) return drawing;
-                if (part == PowerPointDrawnPart.EffectsBelow) context.DrawnLetters = part;
+                if (part != PowerPointDrawnPart.All) context.DrawnLetters = PowerPointDrawnPart.EffectsBelow;
                 if (Text() is not { Elements.Count: > 0 } below) return drawing;
                 return drawing == null ? below : new OfficeDrawing(width, height).AddDrawingForClippedRendering(drawing, 0D, 0D, null).AddDrawingForClippedRendering(below, 0D, 0D, null);
             }

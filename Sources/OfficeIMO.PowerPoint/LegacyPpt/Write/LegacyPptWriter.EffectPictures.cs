@@ -37,7 +37,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             // Room for the largest the effect can be. What stays empty is cut off again.
             double reach = Math.Max(1D, Math.Max(Math.Abs(ShadowShare(shadow, "sx")), Math.Abs(ShadowShare(shadow, "sy")))) + Slope("kx") + Slope("ky");
             double margin = (letters || gradientLine ? WideMargin : 10D) + glow * 2D * scaleX + ((shadow.Long("dist") ?? 0L) + (shadow.Long("blurRad") ?? 0L) * 2D) / 12700D * scaleX + Math.Max(width, height) * Math.Min(4D, reach) / 2D;
-            Store(softGroup || gradientLine ? PowerPointDrawnPart.All : PowerPointDrawnPart.EffectsBelow);
+            Store(softGroup ? PowerPointDrawnPart.All : gradientLine ? PowerPointDrawnPart.AllButText : PowerPointDrawnPart.EffectsBelow);
             // The text of the format would cover the inner half of these outlines.
             if (letters) Store(PowerPointDrawnPart.OutlinedLetters);
 
@@ -86,6 +86,16 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             (double width, double height) = FrameInPoints(shape);
             PowerPointShapePaintContext context = PowerPointSlideImageRenderer.CreatePaintContext(shape, 0D, 0D, new List<OfficeDiagnostic>(), _ => null, default);
             return (width * context.ScaleX, height * context.ScaleY, context.ScaleX, context.ScaleY);
+        }
+
+        // The ids of a slide end at 1,024, and a shape can need two more for its effects. A table needs one for each cell and border.
+        private static bool HasIdsForEffects(IReadOnlyList<PowerPointShape> shapes) {
+            int count = 2;
+            foreach (PowerPointShape shape in shapes) {
+                count += shape is PowerPointTable table && TryReadTableGrid(table, out TableGrid? grid, out _) ? 1 + grid!.Cells.Count + grid.Edges.Count : 3;
+                if (count > 1024) return false;
+            }
+            return true;
         }
 
         private static bool IsAnimated(PowerPointShape shape, HashSet<uint> animated) {

@@ -105,7 +105,10 @@ internal static partial class PowerPointSlideImageRenderer {
         shape.FillRule = OfficeFillRule.NonZero;
         shape.StrokeWidth = 0D;
         // The text below already has the color that a transparent fill shows there.
-        if (!paint.Fill.Is(D, "noFill") && (context.DrawnLetters != PowerPointDrawnPart.OutlinedLetters || paint.Color.A == byte.MaxValue)) shape.FillColor = paint.Color;
+        bool overText = context.DrawnLetters == PowerPointDrawnPart.OutlinedLetters;
+        OfficeColor color = overText && paint.Fill.Is(D, "gradFill")
+            ? LegacyPpt.Write.LegacyPptWriter.ReadAverageColor(paint.Fill, stop => ResolveEffectColor(stop, paint.Placeholder, textBox)) ?? paint.Color : paint.Color;
+        if (!paint.Fill.Is(D, "noFill") && (!overText || color.A == byte.MaxValue)) shape.FillColor = color;
         if (paint.HasLine) ApplyLetterLine(shape, paint, textBox, context);
         if (!shape.FillColor.HasValue && !HasLine(shape)) return null;
         return new OfficeDrawing(width, height).AddDrawingForClippedRendering(new OfficeDrawing(Math.Max(0.01D, right - left), Math.Max(0.01D, bottom - top)).AddShapeForRendering(shape), left, top, null);

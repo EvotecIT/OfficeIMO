@@ -59,8 +59,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     return false;
                 }
                 LegacyPptPartView slidePart = view.Part(slide.PartRef.Name);
-                // The ids of a slide end at 1,024, and a shape can need two for its effects.
-                HashSet<uint>? animated = omitUnsupported && shapes.Count <= 340 ? ReadAnimatedShapeIds(slide) : null;
+                HashSet<uint>? animated = omitUnsupported && HasIdsForEffects(shapes) ? ReadAnimatedShapeIds(slide) : null;
                 foreach (PowerPointShape shape in shapes) {
                     if (catalog.IsReplaced(shape)) continue;
                     if (animated != null) AddEffectPicture(catalog, shape, animated);

@@ -398,6 +398,7 @@ namespace OfficeIMO.Tests {
             foreach (string name in "rightArrow leftArrow upArrow downArrow leftRightArrow upDownArrow stripedRightArrow notchedRightArrow wedgeRectCallout wedgeEllipseCallout cloudCallout wave doubleWave leftBrace rightBrace".Split(' ')) complete.Add(name, "adj1 adj2");
             complete.Add("hexagon", "adj vf");
             complete.Add("wedgeRoundRectCallout", "adj1 adj2 adj3");
+            foreach (string name in "callout3 accentCallout3 borderCallout3 accentBorderCallout3".Split(' ')) complete.Add(name, "adj1 adj2 adj3 adj4 adj5 adj6 adj7 adj8");
 
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");

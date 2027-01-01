@@ -170,7 +170,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
 
             OfficeColor? Backdrop() {
                 if (textBox.FillForExport(out _, out _, out _) is { IsNone: false } fill && !fill.Is(A, "noFill")) {
-                    return textBox.ResolveFillColorForExport() is OfficeColor solid && (textBox.FillOpacity ?? 1D) >= 1D ? solid : null;
+                    return textBox.ResolveFillColorForExport() is OfficeColor { A: byte.MaxValue } solid && (textBox.FillOpacity ?? 1D) >= 1D ? solid : null;
                 }
                 return textBox.OwnerSlide?.GetBackground() is { Kind: PowerPointSlideBackgroundKind.SolidColor } background ? background.Color : null;
             }

@@ -597,11 +597,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             return shape.ShapePlaceholderType switch {
                 PowerPointPlaceholderType.Title => (uint)LegacyPptTextType.Title,
                 PowerPointPlaceholderType.CenteredTitle => (uint)LegacyPptTextType.CenterTitle,
-                PowerPointPlaceholderType.DateAndTime or PowerPointPlaceholderType.SlideNumber or PowerPointPlaceholderType.Footer
-                    or PowerPointPlaceholderType.Header => (uint)LegacyPptTextType.Other,
-                // All other placeholders show the body style of the master, also those that don't name their type.
-                _ => shape.HasPlaceholderShape && TryReadPlaceholderForWrite(shape, shapeContext, out LegacyPptWriterPlaceholder? placeholder, out _) && placeholder != null
-                    ? (uint)LegacyPptTextType.Body : (uint)LegacyPptTextType.Other
+                // Placeholders that don't name their type show the body style of the master too.
+                null or PowerPointPlaceholderType.Body or PowerPointPlaceholderType.Object or PowerPointPlaceholderType.SubTitle when shape.HasPlaceholderShape
+                    && TryReadPlaceholderForWrite(shape, shapeContext, out LegacyPptWriterPlaceholder? placeholder, out _, omitPrompt: OmitsLoss) && placeholder != null
+                    => (uint)LegacyPptTextType.Body,
+                _ => (uint)LegacyPptTextType.Other
             };
         }
 

@@ -698,7 +698,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             List<OfficeXmlNode> outlines = shape.OutlinesForExport().ToList();
             properties.RemoveChildren(LegacyPptXml.A, "ln");
             OfficeXmlNode outline = properties.AppendNew(LegacyPptXml.A, "ln");
-            foreach (string name in new[] { "w", "cap" }) {
+            foreach (string name in new[] { "w", "cap", "cmpd" }) {
                 if (outlines.Select(item => item.Attribute(name)).FirstOrDefault(value => value != null) is string value) outline.SetAttribute(name, value);
             }
             AppendRgbFill(outline, line);

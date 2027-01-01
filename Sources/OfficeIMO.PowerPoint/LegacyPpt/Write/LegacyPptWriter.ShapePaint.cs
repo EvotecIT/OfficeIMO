@@ -136,7 +136,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             return ReadAverageColor(gradient, stop => shape.ResolveExportColor(stop, placeholder));
         }
 
-        private static OfficeColor? ReadAverageColor(OfficeXmlNode gradient, Func<OfficeXmlNode, OfficeColor?> resolveColor) {
+        internal static OfficeColor? ReadAverageColor(OfficeXmlNode gradient, Func<OfficeXmlNode, OfficeColor?> resolveColor) {
             var stops = new List<(double Position, OfficeColor Color)>();
             foreach (OfficeXmlNode stop in gradient.Child(LegacyPptXml.A, "gsLst").Children(LegacyPptXml.A, "gs")) {
                 if (resolveColor(stop) is OfficeColor color) {
