@@ -32,48 +32,6 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Theory]
-    [InlineData("width")]
-    [InlineData("min-width")]
-    [InlineData("max-width")]
-    [InlineData("height")]
-    [InlineData("min-height")]
-    [InlineData("max-height")]
-    public void HtmlTableGeometry_InlineReplacedIntrinsicDimensionsRetainLoss(string property) {
-        const string pixel = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=";
-        string html = TableGeometrySource("<img style='display:inline;" + property + ":max-content' src='data:image/png;base64," + pixel + "'>");
-        HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, TableGeometryOptions());
-
-        HtmlDiagnostic diagnostic = Assert.Single(rendered.NativeDiagnostics, item => item.Code == HtmlRenderDiagnosticCodes.IntrinsicSizeUnsupported);
-        Assert.Contains(property + "=max-content", diagnostic.Detail);
-        Assert.Throws<HtmlConversionException>(() => rendered.ThrowIfLoss());
-    }
-
-    [Theory]
-    [InlineData("position:absolute", "block")]
-    [InlineData("float:left", "block")]
-    [InlineData("", "flex")]
-    [InlineData("", "grid")]
-    public void HtmlTableGeometry_BlockifiedInlineIntrinsicDimensionsRetainLoss(string inlineStyle, string parentDisplay) {
-        string html = TableGeometrySource("<div style='display:" + parentDisplay + "'><span style='width:max-content;"
-            + inlineStyle + "'>Text</span></div>");
-        HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, TableGeometryOptions());
-
-        Assert.Single(rendered.Diagnostics, item => item.Code == HtmlRenderDiagnosticCodes.IntrinsicSizeUnsupported);
-        Assert.Throws<HtmlConversionException>(() => rendered.ThrowIfLoss());
-    }
-
-    [Theory]
-    [InlineData("flex")]
-    [InlineData("grid")]
-    public void HtmlTableGeometry_ContentsDescendantsRetainIntrinsicLossWhenBlockified(string parentDisplay) {
-        string html = TableGeometrySource("<div style='display:" + parentDisplay
-            + "'><span style='display:contents'><span style='width:max-content'>Text</span></span></div>");
-        HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, TableGeometryOptions());
-
-        Assert.Single(rendered.Diagnostics, item => item.Code == HtmlRenderDiagnosticCodes.IntrinsicSizeUnsupported);
-    }
-
-    [Theory]
     [InlineData("flex", "before")]
     [InlineData("flex", "after")]
     [InlineData("grid", "before")]
@@ -114,53 +72,24 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Theory]
-    [InlineData("height")]
-    [InlineData("min-height")]
-    [InlineData("max-height")]
-    public void HtmlTableGeometry_StylesheetIntrinsicDimensionsRetainApplicableLoss(string property) {
-        string html = TableGeometrySource("<style>#sized{" + property + ":max-content}</style><div id='sized'>Text</div>");
-        HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, TableGeometryOptions());
-
-        HtmlDiagnostic diagnostic = Assert.Single(rendered.NativeDiagnostics, item => item.Code == HtmlRenderDiagnosticCodes.IntrinsicSizeUnsupported);
-        Assert.Contains(property + "=max-content", diagnostic.Detail);
-        Assert.Throws<HtmlConversionException>(() => rendered.ThrowIfLoss());
-    }
-
-    [Theory]
-    [InlineData("width:max-content;width:100px", false, 100D)]
-    [InlineData("width:100px;width:max-content", false, 90D)]
-    [InlineData("width:100px!important;width:max-content", false, 100D)]
-    [InlineData("width:max-content!important;width:100px", false, 90D)]
-    [InlineData("width:100px;width:bogus", false, 100D)]
-    [InlineData("width:100px;width:-10px", false, 100D)]
-    [InlineData("width:100px;width:fit-content(auto)", false, 100D)]
-    [InlineData("width:100px;width:fit-content()", false, 100D)]
-    [InlineData("width:100px;width:fit-content(120px)", false, 90D)]
-    [InlineData("width:100px;width:fit-content(calc(50px + 10%))", true, 600D)]
-    [InlineData("width:100px;width:var(--size);--size:max-content", false, 90D)]
-    [InlineData("width:100px;width:initial", false, 600D)]
-    public void HtmlTableGeometry_StylesheetDimensionsPreserveCascadeAndRejectInvalidLaterValues(string declarations, bool loss, double width) {
+    [InlineData("width:max-content;width:100px", 100D)]
+    [InlineData("width:100px;width:max-content", 90D)]
+    [InlineData("width:100px!important;width:max-content", 100D)]
+    [InlineData("width:max-content!important;width:100px", 90D)]
+    [InlineData("width:100px;width:bogus", 100D)]
+    [InlineData("width:100px;width:-10px", 100D)]
+    [InlineData("width:100px;width:fit-content(auto)", 100D)]
+    [InlineData("width:100px;width:fit-content()", 100D)]
+    [InlineData("width:100px;width:fit-content(120px)", 90D)]
+    [InlineData("width:100px;width:fit-content(calc(50px + 10%))", 90D)]
+    [InlineData("width:100px;width:var(--size);--size:max-content", 90D)]
+    [InlineData("width:100px;width:initial", 600D)]
+    public void HtmlTableGeometry_StylesheetDimensionsPreserveCascadeAndRejectInvalidLaterValues(string declarations, double width) {
         string html = TableGeometrySource("<style>#sized{" + declarations + ";background:white}</style><div id='sized'>" + IntrinsicWidthAtoms + "</div>");
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, TableGeometryOptions());
 
         Assert.Equal(width, TableGeometryShape(rendered, "div#sized").Width, 3);
-        Assert.Equal(loss, rendered.HasLoss);
-        if (loss) {
-            Assert.Single(rendered.Diagnostics, item => item.Code == HtmlRenderDiagnosticCodes.IntrinsicSizeUnsupported);
-            Assert.Throws<HtmlConversionException>(() => rendered.ThrowIfLoss());
-        } else {
-            Assert.DoesNotContain(rendered.Diagnostics, item => item.Code == HtmlRenderDiagnosticCodes.IntrinsicSizeUnsupported);
-            rendered.ThrowIfLoss();
-        }
-    }
-
-    [Theory]
-    [InlineData("<svg style='display:inline;width:max-content' width='10' height='10'><rect width='10' height='10'/></svg>")]
-    [InlineData("<input style='display:inline;width:max-content' value='Text'>")]
-    public void HtmlTableGeometry_InlineSvgAndControlBoxDimensionsRetainLoss(string body) {
-        HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(TableGeometrySource(body), TableGeometryOptions());
-
-        Assert.Single(rendered.Diagnostics, item => item.Code == HtmlRenderDiagnosticCodes.IntrinsicSizeUnsupported);
+        rendered.ThrowIfLoss();
     }
 
     [Theory]

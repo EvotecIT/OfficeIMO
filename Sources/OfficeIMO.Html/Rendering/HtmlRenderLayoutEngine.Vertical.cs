@@ -4,7 +4,7 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Html;
 
 internal sealed partial class HtmlRenderLayoutEngine {
-    private static bool IsVerticalWritingMode(string writingMode) =>
+    internal static bool IsVerticalWritingMode(string writingMode) =>
         writingMode == "vertical-rl" || writingMode == "vertical-lr"
         || writingMode == "sideways-rl" || writingMode == "sideways-lr";
 

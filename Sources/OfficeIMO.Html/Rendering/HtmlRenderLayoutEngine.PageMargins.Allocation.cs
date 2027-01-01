@@ -84,16 +84,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
             double? ContentExtent(double? value) => value.HasValue
                 ? Math.Max(0D, value.Value - borderBoxInsets) : null;
             double? authored = vertical && style != null
-                ? style.PageMarginIntrinsicHeight ? size.Maximum + borderBoxInsets : style.ExplicitHeight
+                ? style.IntrinsicHeight ? size.Maximum + borderBoxInsets : style.ExplicitHeight
                 : style?.ExplicitWidth;
             double? width = Generated ? ContentExtent(authored) : 0D;
             OuterExtent = width.HasValue ? width.Value + Insets + Margins : null;
             OuterMinimum = (width ?? size.Minimum) + Insets + Margins;
             OuterMaximum = (width ?? size.Maximum) + Insets + Margins;
             MinimumConstraint = Generated ? ContentExtent(vertical && style != null
-                ? style.PageMarginIntrinsicMinHeight ? size.Minimum + borderBoxInsets : style.MinHeight : style?.MinWidth) : null;
+                ? style.IntrinsicMinHeight ? size.Minimum + borderBoxInsets : style.MinHeight : style?.MinWidth) : null;
             MaximumConstraint = Generated ? ContentExtent(vertical && style != null
-                ? style.PageMarginIntrinsicMaxHeight ? size.Maximum + borderBoxInsets : style.MaxHeight : style?.MaxWidth) : null;
+                ? style.IntrinsicMaxHeight ? size.Maximum + borderBoxInsets : style.MaxHeight : style?.MaxWidth) : null;
         }
 
         internal PageMarginAxisState(bool generated, double minimum, double maximum, double? width, double outerEdges) {

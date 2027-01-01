@@ -563,7 +563,7 @@ internal sealed partial class HtmlRenderStyleResolver {
         ApplyPdfSemanticTag(computed.GetValue("-officeimo-pdf-tag-type"), style);
         ApplyBookmark(computed, style);
         style.StringSet = computed.GetValue("string-set").Trim();
-        CaptureIntrinsicWidths(element, physicalComputed, style, parent, pseudoElement, containingWidth, fontSize);
+        CaptureIntrinsicSizes(element, physicalComputed, style, parent, pseudoElement, containingWidth, fontSize);
         ResolveTextDecorationGeometry(element, computed, style, parent, ownsUnderline);
         ReportUnsupportedIntrinsicDimensions(element, physicalComputed, style, parent, pseudoElement);
         ShareValuesOfSameDeclarations(computed, style);
@@ -1396,6 +1396,11 @@ internal sealed partial class HtmlRenderStyleResolver {
         style.MarginRightAuto = OverrideAutoMargin(computed.GetValue("margin-right"), style.MarginRightAuto);
         style.MarginBottomAuto = OverrideAutoMargin(computed.GetValue("margin-bottom"), style.MarginBottomAuto);
         style.MarginLeftAuto = OverrideAutoMargin(computed.GetValue("margin-left"), style.MarginLeftAuto);
+        // An automatic margin also replaces the default margin of the element.
+        if (style.MarginTopAuto) style.MarginTop = 0D;
+        if (style.MarginRightAuto) style.MarginRight = 0D;
+        if (style.MarginBottomAuto) style.MarginBottom = 0D;
+        if (style.MarginLeftAuto) style.MarginLeft = 0D;
     }
 
     private static bool OverrideAutoMargin(string value, bool current) =>

@@ -163,6 +163,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     HtmlRenderStyleResolver.DescribeSource(element)));
             }
             ResolvePositionPaintOffset(style, width, containingHeight, HtmlRenderStyleResolver.DescribeSource(element), out double controlOffsetX, out double controlOffsetY);
+            style = ResolveIntrinsicWidths(element, style, width, depth);
             double outerWidth = ResolveFormControlOuterWidth(element, style, width);
             HtmlRenderFlowBlock control = LayoutFormControl(element, outerWidth, style);
             double? controlBaseline = ResolveFormControlBaseline(element, style, control);

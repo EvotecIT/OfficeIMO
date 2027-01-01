@@ -126,23 +126,15 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Theory]
-    [InlineData("position:absolute", "")]
-    [InlineData("float:left", "")]
-    [InlineData("display:flex", "")]
-    [InlineData("writing-mode:vertical-rl", "")]
-    [InlineData("", "<table><tr><td>Cell</td></tr></table>")]
-    [InlineData("", "<div style='display:grid'>Grid</div>")]
-    [InlineData("", "<svg width='10' height='10'><rect width='10' height='10'/></svg>")]
-    [InlineData("", "<input value='Text'>")]
-    [InlineData("width:fit-content(50%)", "")]
-    public void HtmlIntrinsicWidth_UnqualifiedContextsRetainPropertySpecificLoss(string declarations, string content) {
-        string html = TableGeometrySource("<div id='sized' style='width:max-content;" + declarations + "'>"
-            + (content.Length == 0 ? IntrinsicWidthAtoms : content) + "</div>");
+    [InlineData("column-width:40px", "width")]
+    [InlineData("width:auto;height:100px;max-height:max-content;writing-mode:vertical-rl", "max-height")]
+    public void HtmlIntrinsicWidth_UnsupportedContextsRetainPropertySpecificLoss(string declarations, string property) {
+        string html = TableGeometrySource("<div id='sized' style='width:max-content;" + declarations + "'>" + IntrinsicWidthAtoms + "</div>");
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, TableGeometryOptions());
         HtmlDiagnostic diagnostic = Assert.Single(rendered.NativeDiagnostics,
             item => item.Code == HtmlRenderDiagnosticCodes.IntrinsicSizeUnsupported && item.Source == "div#sized");
 
-        Assert.Contains("width=", diagnostic.Detail);
+        Assert.StartsWith(property + "=", diagnostic.Detail);
         Assert.Throws<HtmlConversionException>(() => rendered.ThrowIfLoss());
     }
 
@@ -211,22 +203,20 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Theory]
-    [InlineData("max-content", "margin-right:calc(-10px + 10%)")]
-    [InlineData("min-content", "margin-inline-end:calc(-10px + 10%)")]
-    [InlineData("max-content", "padding-inline-end:10%")]
-    public void HtmlIntrinsicWidth_UnqualifiedInlineEdgeLayoutRetainsLoss(string width, string declarations) {
+    [InlineData("max-content", "margin-right:calc(-10px + 10%)", 80D)]
+    [InlineData("min-content", "margin-inline-end:calc(-10px + 10%)", 40D)]
+    [InlineData("max-content", "padding-inline-end:10%", 90D)]
+    public void HtmlIntrinsicWidth_TrailingInlineEdgesKeepTheirDefinitePart(string width, string declarations, double expected) {
         string html = TableGeometrySource("<div style='width:300px'><div id='sized' style='width:" + width
             + ";background:lime'><span style='" + declarations + "'>" + IntrinsicWidthAtoms + "</span></div></div>");
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, TableGeometryOptions());
-        HtmlDiagnostic diagnostic = Assert.Single(rendered.NativeDiagnostics,
-            item => item.Code == HtmlRenderDiagnosticCodes.IntrinsicSizeUnsupported && item.Source == "div#sized");
 
-        Assert.Contains("width=" + width, diagnostic.Detail);
-        Assert.Throws<HtmlConversionException>(() => rendered.ThrowIfLoss());
+        Assert.Equal(expected, TableGeometryShape(rendered, "div#sized").Width, 3);
+        rendered.ThrowIfLoss();
     }
 
     private static HtmlRenderDocument RenderIntrinsicWidth(string declarations, double parentWidth) {
-        string html = TableGeometrySource("<div style='width:" + parentWidth.ToString(System.Globalization.CultureInfo.InvariantCulture)
+        string html = TableGeometrySource("<div style='position:relative;width:" + parentWidth.ToString(System.Globalization.CultureInfo.InvariantCulture)
             + "px'><div id='sized' style='background:lime;" + declarations + "'>" + IntrinsicWidthAtoms + "</div></div>");
         return HtmlRenderTestDriver.Render(html, TableGeometryOptions());
     }

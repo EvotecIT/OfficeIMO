@@ -537,7 +537,7 @@ internal sealed class HtmlCssPageMarginTemplate {
             or HtmlCssPageMarginPosition.BottomLeftCorner or HtmlCssPageMarginPosition.BottomRightCorner
             or HtmlCssPageMarginPosition.LeftTop or HtmlCssPageMarginPosition.LeftMiddle or HtmlCssPageMarginPosition.LeftBottom
             or HtmlCssPageMarginPosition.RightTop or HtmlCssPageMarginPosition.RightMiddle or HtmlCssPageMarginPosition.RightBottom)
-        || Typography.BackgroundColor is { A: > 0 } || Typography.HasDeclaredBackgroundImage || Typography.HasIntrinsicWidths || Typography.HasPageMarginIntrinsicHeights
+        || Typography.BackgroundColor is { A: > 0 } || Typography.HasDeclaredBackgroundImage || Typography.HasIntrinsicWidths || Typography.HasIntrinsicHeights
         || Typography.ExplicitWidth.HasValue || Typography.MinWidth.HasValue
         || Typography.MaxWidth.HasValue || Typography.ExplicitHeight.HasValue || Typography.MinHeight.HasValue || Typography.MaxHeight.HasValue
         || Typography.MarginTop != 0D || Typography.MarginRight != 0D || Typography.MarginBottom != 0D || Typography.MarginLeft != 0D

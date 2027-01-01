@@ -55,7 +55,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 continue;
             }
 
-            childStyle = ResolveOrdinaryIntrinsicWidths(child, childStyle, sourceWidth, depth + 1);
+            childStyle = ResolveIntrinsicWidths(child, childStyle, sourceWidth, depth + 1);
             double childWidth = sourceWidth;
             if (childStyle.Display is not ("inline" or "contents")) {
                 double boxWidth = ResolveBoxWidth(Math.Max(1D,

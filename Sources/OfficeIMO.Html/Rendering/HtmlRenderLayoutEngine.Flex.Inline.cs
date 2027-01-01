@@ -14,7 +14,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double inheritedPaintOffsetY,
         ICollection<HtmlInlineRun> runs) {
         using var pageBoundaries = new DescendantPageBoundaryScope(this, retainsPageBoundaries: false);
-        HtmlRenderBoxStyle flexStyle = BlockifyFlexItemStyle(inlineStyle);
+        HtmlRenderBoxStyle flexStyle = BlockifyFlexItemStyle(ResolveIntrinsicWidths(element, inlineStyle, availableWidth, depth));
         double outerWidth = ResolveInlineFlexWidth(element, availableWidth, flexStyle, depth + 1);
         if (!flexStyle.ExplicitWidth.HasValue) {
             flexStyle = flexStyle.Clone();
@@ -40,7 +40,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double availableOuterWidth = Math.Max(1D, availableWidth);
         double availableBoxWidth = Math.Max(1D, availableOuterWidth - style.MarginLeft - style.MarginRight);
         if (style.ExplicitWidth.HasValue) {
-            return Math.Min(availableOuterWidth, style.MarginLeft + ResolveBoxWidth(availableBoxWidth, style) + style.MarginRight);
+            double definite = style.MarginLeft + ResolveBoxWidth(availableBoxWidth, style) + style.MarginRight;
+            return style.HasIntrinsicWidths ? definite : Math.Min(availableOuterWidth, definite);
         }
 
         if (!TryCollectFlexItems(element, availableOuterWidth, style, depth, captureRunningElements: false,
