@@ -16,7 +16,7 @@ internal static partial class HtmlReaderAdapter {
         ReaderSource source = ReaderSource.FromPath(htmlPath, effective.ComputeHashes, cancellationToken);
         using var stream = new FileStream(htmlPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         ReaderHtmlOptions effectiveHtmlOptions = ReaderHtmlOptionsCloner.CloneOrDefault(htmlOptions);
-        string html = ReadAllText(stream, effectiveHtmlOptions.Encoding, cancellationToken);
+        string html = ReadAllText(stream, effectiveHtmlOptions.Encoding, source, cancellationToken);
         return BuildHtmlDocumentResult(html, source, effective, htmlOptions, cancellationToken);
     }
 
@@ -30,7 +30,7 @@ internal static partial class HtmlReaderAdapter {
         try {
             source.Measure(parseStream, effective.ComputeHashes, cancellationToken);
             ReaderHtmlOptions effectiveHtmlOptions = ReaderHtmlOptionsCloner.CloneOrDefault(htmlOptions);
-            string html = ReadAllText(parseStream, effectiveHtmlOptions.Encoding, cancellationToken);
+            string html = ReadAllText(parseStream, effectiveHtmlOptions.Encoding, source, cancellationToken);
             return BuildHtmlDocumentResult(html, source, effective, htmlOptions, cancellationToken);
         } finally {
             if (ownsParseStream) parseStream.Dispose();
@@ -83,8 +83,8 @@ internal static partial class HtmlReaderAdapter {
             cancellationToken);
         sourceNodeCount = countSourceNodes ? conversionDocument.CountSourceNodes(cancellationToken) : 0;
         var filtered = HtmlToMarkdownConverter.PrepareDocument(
-            conversionDocument.CreateNativeDocumentForConversion(HtmlCssMediaContext.Screen, cancellationToken),
-            projectionOptions, cancellationToken);
+            conversionDocument.CreateNativeDocumentForConversion(HtmlCssMediaContext.Screen, cancellationToken, keep: false),
+            projectionOptions, cancellationToken, owns: true);
         HtmlLogicalDocument logical = HtmlLogicalDocumentBuilder.FromDocument(filtered, useBodyContentsOnly: false, cancellationToken);
         if (hasProjectionFilters) {
             projectedHtml = filtered.DocumentElement?.OuterHtml ?? html;
@@ -95,23 +95,24 @@ internal static partial class HtmlReaderAdapter {
         // Raw-source Markdown resolves its authored base against the source fallback.
         // Rich references instead use the base already normalized in the projected DOM.
         projectionOptions.BaseUri = HtmlDocumentParser.ResolveEffectiveBaseUri(filtered, projectionOptions.BaseUri);
-        ReaderChunk[] chunks = ChunkMarkdown(markdown, source, readerOptions, effectiveHtmlOptions, cancellationToken).ToArray();
         HtmlProjection projection = ProjectHtml(logical, source.Path, readerOptions.MaxTableRows, projectionOptions, cancellationToken);
+        ReaderChunk[] chunks = ChunkMarkdown(ShortenPictureData(markdown, projection.Assets), source, readerOptions, effectiveHtmlOptions, cancellationToken).ToArray();
         ShareHtmlTables(chunks, projection.Tables);
         PlacePictures(chunks, projection.Assets, projection.Blocks);
         if (projection.Warnings.Count > 0 && chunks.Length > 0) {
             chunks[0].Warnings = (chunks[0].Warnings ?? Array.Empty<string>()).Concat(projection.Warnings).ToArray();
         }
+        List<HtmlLogicalNode> metadata = CollectHtmlMetadata(logical.Root);
         var documentSource = new OfficeDocumentSource {
             Path = source.Path,
             SourceId = source.SourceId,
             SourceHash = source.SourceHash,
             LastWriteUtc = source.LastWriteUtc,
             Length = source.Length,
-            Title = FindHtmlMetadata(logical.Root, "title", null),
-            Author = FindHtmlMetadata(logical.Root, "meta", "author"),
-            Subject = FindHtmlMetadata(logical.Root, "meta", "description"),
-            Keywords = FindHtmlMetadata(logical.Root, "meta", "keywords")
+            Title = FindHtmlMetadata(metadata, "title", null),
+            Author = FindHtmlMetadata(metadata, "meta", "author"),
+            Subject = FindHtmlMetadata(metadata, "meta", "description"),
+            Keywords = FindHtmlMetadata(metadata, "meta", "keywords")
         };
         OfficeDocumentReadResult result = DocumentReaderEngine.CreateDocumentResult(
             chunks,
@@ -496,14 +497,20 @@ internal static partial class HtmlReaderAdapter {
         Id = id, Category = "html.summary", Name = name, Value = count.ToString(CultureInfo.InvariantCulture), ValueType = "count"
     };
 
-    private static string? FindHtmlMetadata(HtmlLogicalNode node, string elementName, string? metaName) {
-        if (node.Kind == HtmlLogicalNodeKind.Metadata && string.Equals(node.Name, elementName, StringComparison.OrdinalIgnoreCase)) {
-            if (metaName == null) return node.Text;
-            if (node.Attributes.TryGetValue("name", out string? name) && string.Equals(name, metaName, StringComparison.OrdinalIgnoreCase)
-                && node.Attributes.TryGetValue("content", out string? content)) return content;
-        }
-        foreach (HtmlLogicalNode child in node.Children) {
-            string? value = FindHtmlMetadata(child, elementName, metaName);
+    /// <summary>Lists the title and meta elements in document order.</summary>
+    private static List<HtmlLogicalNode> CollectHtmlMetadata(HtmlLogicalNode node, List<HtmlLogicalNode>? found = null) {
+        found ??= new List<HtmlLogicalNode>();
+        if (node.Kind == HtmlLogicalNodeKind.Metadata) found.Add(node);
+        foreach (HtmlLogicalNode child in node.Children) CollectHtmlMetadata(child, found);
+        return found;
+    }
+
+    private static string? FindHtmlMetadata(List<HtmlLogicalNode> metadata, string elementName, string? metaName) {
+        foreach (HtmlLogicalNode node in metadata) {
+            if (!string.Equals(node.Name, elementName, StringComparison.OrdinalIgnoreCase)) continue;
+            string? value = metaName == null ? node.Text
+                : node.Attributes.TryGetValue("name", out string? name) && string.Equals(name, metaName, StringComparison.OrdinalIgnoreCase)
+                    && node.Attributes.TryGetValue("content", out string? content) ? content : null;
             if (!string.IsNullOrWhiteSpace(value)) return value;
         }
         return null;

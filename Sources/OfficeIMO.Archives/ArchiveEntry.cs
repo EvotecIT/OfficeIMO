@@ -52,6 +52,8 @@ public sealed class ArchiveEntry {
     /// In some formats, such as ZIP, a folder's path ends in a slash; <see cref="IsDirectory"/> tells folders apart in all of them.
     /// The path is not validated: extraction and traversal reject unsafe paths.</summary>
     public string Path { get; }
+    /// <summary>Whether the ZIP name has an unknown encoding and is shown in code page 437.</summary>
+    internal bool HasProvisionalName { get; init; }
     /// <summary>Kind of the authored member.</summary>
     public ArchiveEntryKind Kind { get; }
     /// <summary>Whether the record declares a directory.</summary>

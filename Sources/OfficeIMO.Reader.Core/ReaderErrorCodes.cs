@@ -71,8 +71,9 @@ internal static partial class DocumentReaderEngine {
                 if (!string.IsNullOrWhiteSpace(code)) return code!;
             }
         }
-        // A password does not help with a protected member of an archive, because the read options only open the file itself.
-        if (chain.OfType<OfficePasswordException>().FirstOrDefault(static current => current.Owner != OfficeLimitOwners.Archives) is { } password) {
+        // A password does not help with a protected member of a package, because the read options only open the file itself.
+        if (chain.OfType<OfficePasswordException>().FirstOrDefault(static current =>
+                current.Owner != OfficeLimitOwners.Archives || current.Data.Contains(ProtectedArchiveDataKey)) is { } password) {
             return password.Reason == OfficePasswordFailureReason.Required ? ReaderErrorCodes.PasswordRequired : ReaderErrorCodes.InvalidPassword;
         }
         if (chain.Any(static current => current.Data.Contains(UnsupportedEncryptionDataKey))) {
@@ -97,6 +98,9 @@ internal static partial class DocumentReaderEngine {
     /// method they cannot open, such as encrypted ZIP entries in a package. Without it that failure reads as damaged content.
     /// </summary>
     internal const string UnsupportedEncryptionDataKey = "OfficeIMO.UnsupportedEncryption";
+
+    /// <summary><see cref="Exception.Data"/> key the archive handler sets when the archive itself needs a password to be listed.</summary>
+    internal const string ProtectedArchiveDataKey = "OfficeIMO.ProtectedArchive";
 
     /// <summary>
     /// Classifies a failed file read. A general load failure of an encrypted Office or legacy Office file read without

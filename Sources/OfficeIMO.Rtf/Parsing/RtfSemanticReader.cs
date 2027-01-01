@@ -174,6 +174,9 @@ internal static partial class RtfSemanticReader {
             if (destination == "object") {
                 if (!_options.ReadEmbeddedObjects) {
                     _diagnostics.Add(new RtfDiagnostic(OfficeDiagnosticSeverity.Warning, "RTF105", "Embedded object was blocked by the configured read policy.", group.Position));
+                    // What the document shows in place of the object is ordinary content.
+                    foreach (RtfGroup shown in group.Children.OfType<RtfGroup>().Where(static child => child.Destination == "result"))
+                        WalkGroup(shown, state.Clone(), depth + 1, allowDestinationSkip: false);
                     return;
                 }
 
@@ -254,7 +257,8 @@ internal static partial class RtfSemanticReader {
                 }
             }
 
-            bool isIgnorableDestination = RtfDestinationRegistry.IsIgnorableDestinationGroup(group);
+            // A character style marked as ignorable formats the text of its group and holds no data of its own.
+            bool isIgnorableDestination = destination != "cs" && RtfDestinationRegistry.IsIgnorableDestinationGroup(group);
             if (allowDestinationSkip && (RtfDestinationRegistry.ShouldSkipSemanticBinding(destination) || isIgnorableDestination)) {
                 if (RtfDestinationRegistry.IsUnsupportedSemanticDestination(destination) ||
                     (isIgnorableDestination && !RtfDestinationRegistry.IsKnown(destination))) {

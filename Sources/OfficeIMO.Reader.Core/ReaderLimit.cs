@@ -26,6 +26,27 @@ internal static class ReaderLimit {
     internal static OfficeLimitExceededException NotAdmitted(string limitName, long? limit, long? actual, Exception innerException, string? detail = null) =>
         new(OfficeLimitOwners.ReaderAdmission, limitName, limit, actual, $"Reader admission exceeds {limitName}.", innerException, detail: detail);
 
+    /// <summary>The message of a limit for a warning, which always names the setting to raise.</summary>
+    internal static string Describe(OfficeLimitExceededException exception) =>
+        exception.Message.Contains(exception.LimitName, StringComparison.Ordinal) ? exception.Message
+            : exception.Message.TrimEnd() + " Raise " + exception.LimitName + " to read it.";
+
+    /// <summary>A nested document over a limit of its own costs only that document, so the container records it and reads on.
+    /// The budgets of the whole read stay terminal: nested depth, documents and bytes, emitted chunks and inspection records,
+    /// and the shared budget of related archives.</summary>
+    internal static Exception ForNestedDocument(OfficeLimitExceededException exception) =>
+        IsTerminal(exception) && !IsReadBudget(exception.LimitName)
+            ? new OfficeLimitExceededException(exception.Owner, exception.LimitName, exception.Limit, exception.Actual, exception.Message,
+                exception, DocumentCode, exception.Detail, exception.Position)
+            : exception;
+
+    internal static bool IsReadBudget(string limitName) =>
+        limitName is nameof(ReaderResourceLimits.MaxChunks) or nameof(ReaderResourceLimits.MaxChunkCharacters)
+            or nameof(ReaderResourceLimits.MaxBlocks) or nameof(ReaderResourceLimits.MaxAssets) or nameof(ReaderResourceLimits.MaxAssetBytes)
+            or nameof(ReaderResourceLimits.MaxNestedInputBytes) or nameof(ReaderResourceLimits.MaxNestedDocuments)
+            or nameof(ReaderResourceLimits.MaxNestedDepth)
+        || limitName.StartsWith("Inspection.", StringComparison.Ordinal) || limitName.StartsWith("Operation.", StringComparison.Ordinal);
+
     /// <summary>The reader itself reported the limit, so an adapter must not translate it again.</summary>
     internal static bool IsReported(Exception exception) =>
         exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Reader or OfficeLimitOwners.ReaderAdmission };

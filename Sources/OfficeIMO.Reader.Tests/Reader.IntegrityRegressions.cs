@@ -116,7 +116,7 @@ public sealed class ReaderIntegrityRegressionsTests {
     [InlineData("depth")]
     [InlineData("nodes")]
     [InlineData("scalar")]
-    public void XmlRejectsStructuralLimitsBeforeProjection(string limit) {
+    public void XmlBeyondAStructuralLimitKeepsItsText(string limit) {
         string xml = limit == "depth" ? string.Concat(Enumerable.Repeat("<r>", 64)) + string.Concat(Enumerable.Repeat("</r>", 64))
             : limit == "nodes" ? "<r>" + string.Concat(Enumerable.Repeat("<x/>", 100)) + "</r>"
             : "<r>" + new string('x', 5000) + "</r>";
@@ -126,9 +126,11 @@ public sealed class ReaderIntegrityRegressionsTests {
             MaxScalarLength = limit == "scalar" ? 8 : 1_048_576
         };
         var reader = new OfficeDocumentReaderBuilder().AddXmlHandler(options).Build();
-        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
-            reader.ReadDocument(Encoding.UTF8.GetBytes(xml), "bounded.xml", new ReaderOptions { ComputeHashes = false }));
-        Assert.Equal(limit == "depth" ? "MaxDepth" : limit == "nodes" ? "MaxNodes" : "MaxScalarLength", error.LimitName);
+        OfficeDocumentReadResult result = reader.ReadDocument(Encoding.UTF8.GetBytes(xml), "bounded.xml", new ReaderOptions { ComputeHashes = false });
+        Assert.Empty(result.Tables);
+        Assert.Contains(xml, result.Chunks.Select(chunk => chunk.Text));
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Message.Contains(
+            "Raise " + (limit == "depth" ? "MaxDepth" : limit == "nodes" ? "MaxNodes" : "MaxScalarLength")));
     }
 
     [Theory]

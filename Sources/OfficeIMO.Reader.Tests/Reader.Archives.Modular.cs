@@ -273,7 +273,7 @@ public sealed class ReaderArchivesModularTests {
     }
 
     [Fact]
-    public void ArchiveMembersWithoutExtensionsFollowExplicitContentDetection() {
+    public void ArchiveMembersWithoutExtensionsAreRecognizedByContent() {
         using var source = new MemoryStream();
         using (var archive = new ZipArchive(source, ZipArchiveMode.Create, leaveOpen: true)) {
             WriteTextEntry(archive, "notes", "# Archived handover\n\nCheck the isolation relay.");
@@ -283,17 +283,18 @@ public sealed class ReaderArchivesModularTests {
 
         OfficeDocumentReader reader = CreateMarkdownZipReader();
         source.Position = 0;
-        ReaderChunk enumerated = Assert.Single(reader.Enumerate(source, "handover.zip"));
-        Assert.Equal("handover.zip::readme.md", enumerated.Location.Path);
+        ReaderChunk[] enumerated = reader.Enumerate(source, "handover.zip").ToArray();
+        Assert.Equal(new[] { "handover.zip::notes", "handover.zip::readme.md" }, enumerated.Where(chunk => chunk.Warnings == null).Select(chunk => chunk.Location.Path));
+        // A read of chunks has no diagnostics, so its last chunk names what was left out.
+        Assert.Contains("handover.zip::report", Assert.Single(enumerated[enumerated.Length - 1].Warnings!));
 
         source.Position = 0;
         OfficeDocumentReadResult byName = reader.ReadDocument(source, "handover.zip");
-        Assert.Equal(enumerated.Location.Path, Assert.Single(byName.Chunks).Location.Path);
-        Assert.Contains(byName.Diagnostics, diagnostic => diagnostic.Code == "unsupported-content" &&
-            diagnostic.Location?.Path == "handover.zip::notes");
-        Assert.DoesNotContain("Check the isolation relay.", byName.Markdown ?? string.Empty, StringComparison.Ordinal);
-        Assert.DoesNotContain("unsupported", byName.Markdown ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Check the isolation relay.", byName.Markdown ?? string.Empty, StringComparison.Ordinal);
         Assert.Contains("Known member", byName.Markdown ?? string.Empty, StringComparison.Ordinal);
+        Assert.DoesNotContain("unsupported", byName.Markdown ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+        Assert.Single(byName.Diagnostics, diagnostic => diagnostic.Code == "unsupported-content" &&
+            diagnostic.Location?.Path == "handover.zip::report");
 
         source.Position = 0;
         OfficeDocumentReadResult byContent = reader.ReadDocument(source, "handover.zip",

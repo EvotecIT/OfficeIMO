@@ -31,6 +31,8 @@ namespace OfficeIMO.Word {
         internal WordComplexFieldRunVisibility(FieldState? state = null) => _state = state;
 
         internal FieldState? CurrentState => _state;
+        /// <summary>The fields open where the visible content of the last run begins. A run can also hold markers before it.</summary>
+        internal FieldState? ContentState { get; private set; }
         internal bool IsVisible => (_state?.HiddenCount ?? 0) == 0;
         internal bool HasOpenField => _state != null;
 
@@ -342,6 +344,7 @@ namespace OfficeIMO.Word {
 
         internal OfficeXmlNode GetVisibleRun(OfficeXmlNode source, out IReadOnlyList<OfficeXmlNode>? visibleSourceChildren) {
             visibleSourceChildren = null;
+            ContentState = _state;
             if (source.Child(W, "fldChar").IsNone) return IsVisible ? source : default;
 
             OfficeXmlNode factory = OfficeXmlNode.None;
@@ -357,6 +360,7 @@ namespace OfficeIMO.Word {
                 } else if (IsVisible && !child.Is(W, "instrText")) {
                     visible.Append(child.Clone());
                     sources.Add(child);
+                    if (!hasContent) ContentState = _state;
                     hasContent = true;
                 }
             }

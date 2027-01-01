@@ -188,6 +188,7 @@ namespace OfficeIMO.Excel {
                                 int column = bounds.CellColumn;
                                 if (firstContentColumn == 0 || column < firstContentColumn) firstContentColumn = column;
                                 if (column > lastContentColumn) lastContentColumn = column;
+                                content.NoteColumn(column);
                             }
                             continue;
                         }

@@ -103,7 +103,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             }
 
             List<LegacyPptRecord>? children = null;
-            if (version == 0x0F && payloadLength > 0) {
+            if (version == 0x0F && payloadLength > 0 && !HoldsPackage(source, payloadOffset, payloadLength)) {
                 children = ReadSequence(source, payloadOffset, endOffset, options,
                         checked(depth + 1), budget)
                     .ToList();
@@ -128,6 +128,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             }
             return records;
         }
+
+        /// <summary>Whether a record marked as a container holds a ZIP package, such as a theme that newer versions stored for themselves, instead of records.</summary>
+        private static bool HoldsPackage(byte[] source, int offset, int length) => length >= 4
+            && source[offset] == 'P' && source[offset + 1] == 'K' && source[offset + 2] == 3 && source[offset + 3] == 4;
 
         private static ushort ReadUInt16(byte[] bytes, int offset) => unchecked((ushort)(bytes[offset]
             | (bytes[offset + 1] << 8)));

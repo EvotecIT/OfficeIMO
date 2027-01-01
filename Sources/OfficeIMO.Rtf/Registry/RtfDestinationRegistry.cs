@@ -166,7 +166,9 @@ public static class RtfDestinationRegistry {
     /// Returns whether the group is marked with the ignorable destination control symbol.
     /// </summary>
     public static bool IsIgnorableDestinationGroup(RtfGroup group) =>
-        group != null && group.Children.OfType<RtfControlSymbol>().Any(symbol => symbol.Symbol == '*');
+        // The symbol marks a destination only at the start of its group. Older programs also write it before a style in running text.
+        group != null && group.Children.FirstOrDefault(static child => child is not RtfText text || !string.IsNullOrWhiteSpace(text.Text))
+            is RtfControlSymbol { Symbol: '*' };
 
     internal static bool IsHeaderControlBeforeInfo(string controlWord) => HeaderControlsBeforeInfo.Contains(controlWord);
 }

@@ -64,7 +64,7 @@ namespace OfficeIMO.Excel {
 
         private static void AddEntry(Dictionary<string, PartEntry> entries, PartEntry entry, bool isDirectory, bool ignoreWhitespaceNames) {
             if (isDirectory || (ignoreWhitespaceNames && string.IsNullOrWhiteSpace(entry.FullName))) return;
-            string normalized = NormalizePartName(entry.FullName);
+            string normalized = NormalizePartName(entry.FullName.Replace('\\', '/'));
             if (entries.ContainsKey(normalized)) {
                 throw new OpenXmlPackagePartIndexException(
                     $"The Open XML package contains ambiguous part name '{FormatPartNameForDisplay(normalized)}'.");

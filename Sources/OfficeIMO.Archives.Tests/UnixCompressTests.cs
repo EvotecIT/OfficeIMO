@@ -93,7 +93,7 @@ public sealed class UnixCompressTests {
         string path = Fixture("native-ustar.tar.Z");
         var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddArchiveHandler().Build();
 
-        var chunk = Assert.Single(reader.Enumerate(path, new() { ComputeHashes = false }));
+        var chunk = Assert.Single(reader.Enumerate(path, new() { ComputeHashes = false }), item => item.Warnings == null);
 
         Assert.EndsWith("native-ustar.tar.Z::intro.txt", chunk.Location.Path, StringComparison.Ordinal);
         Assert.Equal("Unix compress TAR fixture\n", chunk.Text);

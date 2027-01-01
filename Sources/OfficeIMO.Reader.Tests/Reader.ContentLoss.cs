@@ -105,8 +105,9 @@ public sealed class ReaderContentLossTests {
     [InlineData(null)]
     public void JsonNodeLimitCoversAllRecords(string? name) {
         var reader = new OfficeDocumentReaderBuilder().AddJsonHandler(new ReaderJsonOptions { MaxNodes = 5 }).Build();
-        var error = Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(Encoding.UTF8.GetBytes("{\"a\":1}\n{\"a\":2}\n{\"a\":3}"), name));
-        Assert.Equal(nameof(ReaderJsonOptions.MaxNodes), error.LimitName);
+        OfficeDocumentReadResult result = reader.ReadDocument(Encoding.UTF8.GetBytes("{\"a\":1}\n{\"a\":2}\n{\"a\":3}"), name);
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Message.Contains(nameof(ReaderJsonOptions.MaxNodes)));
+        Assert.Contains("{\"a\":1}\n{\"a\":2}\n{\"a\":3}", result.Chunks.Select(chunk => chunk.Text));
     }
 
     [Fact]

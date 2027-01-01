@@ -38,8 +38,10 @@ internal static class MarkdownReaderAdapter {
             cancellationToken,
             out bool ownsParseStream);
         try {
-            string text = ReadText(parseStream);
-            return Project(text, string.IsNullOrWhiteSpace(sourceName) ? "document.md" : sourceName!, readerOptions, options, cancellationToken);
+            string text = ReadText(parseStream, readerOptions.TextEncoding, cancellationToken, out string? encodingWarning);
+            ReaderChunk[] chunks = Project(text, string.IsNullOrWhiteSpace(sourceName) ? "document.md" : sourceName!, readerOptions, options, cancellationToken);
+            if (encodingWarning != null && chunks.Length > 0) chunks[0].Warnings = new[] { encodingWarning }.Concat(chunks[0].Warnings ?? Array.Empty<string>()).ToArray();
+            return chunks;
         } finally {
             if (ownsParseStream) parseStream.Dispose();
         }
@@ -48,7 +50,13 @@ internal static class MarkdownReaderAdapter {
     // The text is decoded straight from an owned Reader snapshot when there is one; the bytes are
     // only read, never kept. Input with a UTF-16 or UTF-32 byte order mark takes the stream reader,
     // which detects those encodings.
-    private static string ReadText(Stream parseStream) {
+    private static string ReadText(Stream parseStream, Encoding? encoding, CancellationToken cancellationToken, out string? warning) {
+        warning = null;
+        encoding ??= GuessEncoding(parseStream, cancellationToken, out warning);
+        if (encoding != null) {
+            using var decoded = new StreamReader(parseStream, encoding, true, 4096, leaveOpen: true);
+            return decoded.ReadToEnd();
+        }
         if (ReaderInputLimits.TryGetOwnedSnapshotMemory(parseStream, out ReadOnlyMemory<byte> snapshot)
             && parseStream.Position <= snapshot.Length) {
             ReadOnlyMemory<byte> payload = snapshot.Slice((int)parseStream.Position);
@@ -65,6 +73,16 @@ internal static class MarkdownReaderAdapter {
 
         using var reader = new StreamReader(parseStream, Encoding.UTF8, true, 4096, leaveOpen: true);
         return reader.ReadToEnd();
+    }
+
+    private static Encoding? GuessEncoding(Stream stream, CancellationToken cancellationToken, out string? warning) {
+        long start = stream.Position;
+        var prefix = new byte[4];
+        int count = stream.Read(prefix, 0, prefix.Length);
+        stream.Position = start;
+        Encoding? guessed = StartsWithNonUtf8ByteOrderMark(prefix.AsSpan(0, count)) ? null : ReaderTextEncodingGuess.Guess(stream, cancellationToken);
+        warning = guessed == null ? null : ReaderTextEncodingGuess.Describe(guessed, "ReaderOptions.TextEncoding");
+        return guessed;
     }
 
     private static bool StartsWithNonUtf8ByteOrderMark(ReadOnlySpan<byte> bytes) =>
@@ -97,6 +115,15 @@ internal static class MarkdownReaderAdapter {
         var headingStack = new List<HeadingState>();
         var headingSlugs = new Dictionary<string, int>(StringComparer.Ordinal);
         int tableIndex = 0;
+        if (document.DocumentHeader is { RawText: { } frontMatter } header && !string.IsNullOrWhiteSpace(frontMatter)) {
+            // As a code block it keeps its meaning wherever the chunk is placed.
+            string content = Normalize(frontMatter).TrimEnd();
+            int longest = 0, run = 0;
+            foreach (char character in content) longest = Math.Max(longest, run = character == '`' ? run + 1 : 0);
+            string fence = new string('`', Math.Max(3, longest + 1));
+            projected.Add(new ProjectedBlock(0, fence + (header.Format == MarkdownFrontMatterFormat.Toml ? "toml" : "yaml") + "\n" + content + "\n" + fence,
+                null, null, null, "front-matter", "front-matter", header.SourceSpan, null, Array.Empty<ReaderTable>(), Array.Empty<ReaderVisual>(), warnings: null));
+        }
 
         for (int blockIndex = 0; blockIndex < document.Blocks.Count; blockIndex++) {
             cancellationToken.ThrowIfCancellationRequested();

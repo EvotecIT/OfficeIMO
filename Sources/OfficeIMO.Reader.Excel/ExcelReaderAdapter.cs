@@ -227,7 +227,7 @@ internal static partial class ExcelReaderAdapter {
         var spans = new List<(int Row, int Column, int RowSpan, int ColumnSpan)>();
         if (headerRows > 0) AddSpans(table.HeaderRow, table.HeaderRow + 1, 0, joined: table.FirstRow == table.HeaderRow + 1);
         AddSpans(table.FirstRow, table.FirstRow + table.Rows.Count, headerRows, joined: true);
-        return ReaderTableMergedCells.Create(spans, headerRows, table.Columns, table.Rows);
+        return ReaderTableMergedCells.Create(spans, headerRows, table.Columns, table.Rows, column => !table.HasHeaderValue[column]);
 
         void AddSpans(int firstRow, int endRow, int tableRow, bool joined) {
             int low = 0, high = merges.Length;
@@ -238,8 +238,14 @@ internal static partial class ExcelReaderAdapter {
             }
             for (; low < merges.Length && merges[low].StartRow < endRow; low++) {
                 ExcelMergedRangeInfo merge = merges[low];
-                spans.Add((merge.StartRow - firstRow + tableRow, merge.StartColumn - table.FirstColumn,
-                    joined ? merge.EndRow - merge.StartRow + 1 : 1, merge.EndColumn - merge.StartColumn + 1));
+                int column = merge.StartColumn - table.FirstColumn, columnSpan = merge.EndColumn - merge.StartColumn + 1;
+                if (table.ColumnNumbers is { } numbers) {
+                    // Blank columns that were left out take the merged columns among them along.
+                    column = numbers.Count(number => number < merge.StartColumn);
+                    columnSpan = numbers.Count(number => number >= merge.StartColumn && number <= merge.EndColumn);
+                    if (columnSpan == 0) continue;
+                }
+                spans.Add((merge.StartRow - firstRow + tableRow, column, joined ? merge.EndRow - merge.StartRow + 1 : 1, columnSpan));
             }
         }
     }
@@ -283,7 +289,11 @@ internal static partial class ExcelReaderAdapter {
         };
         OfficeLimitExceededException? unread = null;
         bool anyRead = false;
-        foreach (string sheet in sheets) {
+        for (int sheetIndex = 0; sheetIndex < sheets.Count; sheetIndex++) {
+            string sheet = sheets[sheetIndex];
+            int nextSheet = sheetIndex + 1;
+            chunking.ShareCells = available => ShareCells(available, sheets.Skip(nextSheet).Where(name =>
+                !chartSheets.Any(chart => string.Equals(chart.Name, name, StringComparison.OrdinalIgnoreCase))), reader, options, cancellationToken);
             if (chartSheets.FirstOrDefault(candidate => string.Equals(candidate.Name, sheet, StringComparison.OrdinalIgnoreCase)) is { } chartSheet) {
                 if (cellsOnly) continue;
                 foreach (ReaderChunk chunk in ExtractChartSheet(chartSheet, sourceName, readerOptions, firstChunk ? legacyWarnings : null, cancellationToken)) {
@@ -310,11 +320,13 @@ internal static partial class ExcelReaderAdapter {
                          chunking,
                          sourceName,
                          cancellationToken).GetEnumerator();
-            // The limit is checked before the first row, so a worksheet is read whole or not at all.
+            // The limit is checked before the first row, which also decides how many rows of the worksheet fit.
             bool hasRows = false;
             try {
                 hasRows = rows.MoveNext();
                 anyRead = true;
+                // The workbook tables of a cut worksheet would bring back the rows that did not fit.
+                if (chunking.RowsCut) unreadSheets?.Add(sheet);
             } catch (OfficeLimitExceededException exception) when (exception.LimitName == nameof(ExcelExtractChunkingOptions.MaxProjectedCells)) {
                 unread ??= exception;
                 unreadSheets?.Add(sheet);
@@ -370,6 +382,21 @@ internal static partial class ExcelReaderAdapter {
             }
         }
         if (unread != null && !anyRead) throw unread;
+    }
+
+    /// <summary>What a worksheet may take of the cells that are left, when it needs more. Smaller worksheets after it are still read
+    /// whole, and larger ones share the rest evenly.</summary>
+    private static long ShareCells(long available, IEnumerable<string> laterSheets, ExcelDocumentReader reader, ReaderExcelOptions options,
+        CancellationToken cancellationToken) {
+        if (available <= 0) return 0;
+        var needs = laterSheets.Select(name => reader.CountCells(name, options.A1Range, options.HasHeaderRow, available, cancellationToken)).ToList();
+        needs.Sort();
+        for (int index = 0; index < needs.Count; index++) {
+            long share = available / (needs.Count - index + 1);
+            if (needs[index] > share) return share;
+            available -= needs[index];
+        }
+        return available;
     }
 
     internal static IReadOnlyList<string>? BuildSourceWarnings(ExcelDocument document) {

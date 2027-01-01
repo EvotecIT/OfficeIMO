@@ -52,7 +52,7 @@ Rows are emitted in document order, `ChunkRows` per chunk, with plain-text and M
 
 Limits start from `LoadOptions`, or from `TomlLoadOptions.UntrustedDefaults` when it is `null`; the defaults in brackets come from there. `MaxDepth`, `MaxNodes` and `MaxScalarLength` replace the matching base value when set, so `new ReaderTomlOptions { LoadOptions = custom, MaxNodes = 500_000 }` keeps the other values of `custom`. `ReaderOptions.MaxInputBytes` applies as well and wins when it is lower. Values below 1 throw `ArgumentOutOfRangeException`.
 
-Exceeding a limit throws `OfficeLimitExceededException` whose `LimitName` is the `ReaderTomlOptions` property (`MaxDepth`, `MaxNodes`, `MaxScalarLength`) or `MaxInputBytes`, with the engine's `OfficeLimitExceededException`, including its position, as `InnerException`. Raise the limit for trusted larger files. Invalid TOML produces a single warning chunk with the error code, line and column instead of throwing.
+Input over `MaxDepth`, `MaxNodes` or `MaxScalarLength` produces a warning chunk that names the limit, and invalid TOML one with the error code, line and column. The source text follows in `toml-text-*` chunks. Raise the limit for trusted larger files.
 
 ## Targets and dependencies
 

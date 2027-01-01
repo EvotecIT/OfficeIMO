@@ -207,9 +207,8 @@ internal static class WordStreamedBodyText {
                     if (!WriteSection(final, context)) return false;
                     break;
                 case "altChunk":
-                    // The inspection snapshot keeps only paragraphs and tables of a section.
-                    if (!SkipBlockWithoutFields(reader, context)) return false;
-                    break;
+                    // The file it names is read by the handler of its own format.
+                    return context.Decline("embedded document");
                 case "sdt": case "sdtContent": case "customXml":
                     // Their blocks belong to the section; the loop reads them as it descends.
                     break;

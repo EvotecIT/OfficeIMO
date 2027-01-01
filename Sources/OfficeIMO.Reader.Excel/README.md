@@ -147,18 +147,21 @@ includes the selected range's first row when `HasHeaderRow` is enabled.
 Repeated header text in later chunks comes from that first row.
 
 Without an `A1Range`, Reader reads the cells that hold a value or a formula. Cells that
-only carry a style do not extend a sheet, and more than 100 blank rows in a row are left
-out with a warning, so a value far down a sheet is read without the rows before it.
+only carry a style do not extend a sheet, and more than 100 blank rows or columns in a row
+are left out with a warning, so a value far down or far to the right is read without the
+blank cells before it.
 
 Table extraction admits at most `ReaderExcelOptions.MaxProjectedCells` cell positions
-across the selected sheets and ranges, 1,000,000 by default. Each block of rows takes the
-sheet's full width. A sheet that needs more than is left is not read and named in a
-warning, and the other sheets are still read. When no sheet can be read, the read fails
-with `OfficeLimitExceededException` (`excel.MaxProjectedCells`). Raise the option for
-larger workbooks you trust, or select a smaller `ReaderExcelOptions.A1Range`.
+across the selected sheets and ranges, 5,000,000 by default. Each block of rows takes the
+sheet's width without those blank columns. A sheet that needs more than is left is cut to
+the rows that fit, with a warning that says how many were read. Smaller sheets after it are
+still read whole, and larger ones share what is left. Raise the option for larger workbooks
+you trust, or select a smaller `ReaderExcelOptions.A1Range`. When the limit has no room for
+a single row below the header of any sheet, the read fails with
+`OfficeLimitExceededException` (`excel.MaxProjectedCells`).
 
 The workbook's own tables are listed under their names and may together take as many cell
-positions again. They leave out the same long stretches of blank rows, with a warning. A
+positions again. The tables of a sheet that was cut are not listed again. They leave out the same long stretches of blank rows, with a warning. A
 table that does not fit is named in a warning, and its rows stay in the worksheet's table.
 
 Links come from cell hyperlinks, also on cells without content, and from `HYPERLINK`

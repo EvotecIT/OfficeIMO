@@ -29,7 +29,7 @@ internal static class SubtitleReaderAdapter {
         ReaderOptions readerOptions,
         ReaderSubtitleOptions subtitleOptions,
         CancellationToken cancellationToken) {
-        string content = DecodeText(input.Bytes);
+        string content = ReaderTextDecoding.ReadToEnd(input.Bytes, readerOptions, cancellationToken, out string? encodingWarning);
         SubtitleParseResult parsed = SubtitleParser.Parse(content, input.Source.Path, subtitleOptions, cancellationToken);
         var chunks = new List<ReaderChunk>(parsed.Cues.Count);
         for (int index = 0; index < parsed.Cues.Count; index++) {
@@ -43,6 +43,7 @@ internal static class SubtitleReaderAdapter {
             IReadOnlyList<SubtitleProjectionPart> cueParts = SplitCueProjection(
                 cue.Text, readerOptions.MaxChars, markdownPrefix.Length);
             string[]? warnings = BuildCueWarnings(cue.Truncated, cueParts.Count > 1);
+            if (index == 0 && encodingWarning != null) warnings = new[] { encodingWarning }.Concat(warnings ?? Array.Empty<string>()).ToArray();
             for (int partIndex = 0; partIndex < cueParts.Count; partIndex++) {
                 string anchor = partIndex == 0
                     ? baseAnchor
@@ -203,12 +204,6 @@ internal static class SubtitleReaderAdapter {
                 }
             };
         }
-    }
-
-    private static string DecodeText(byte[] bytes) {
-        using var stream = new MemoryStream(bytes, writable: false);
-        using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
-        return reader.ReadToEnd();
     }
 
     private readonly struct SubtitleProjectionPart {

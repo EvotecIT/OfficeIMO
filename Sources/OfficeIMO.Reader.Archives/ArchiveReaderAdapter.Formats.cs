@@ -24,6 +24,9 @@ internal static partial class ArchiveReaderAdapter {
                 : ArchiveReader.Open(source, options, context.Token);
         } catch (OfficeLimitExceededException error) {
             throw LimitExceeded(error, nestedDepth);
+        } catch (OfficePasswordException error) when (nestedDepth == 0) {
+            error.Data[DocumentReaderEngine.ProtectedArchiveDataKey] = true;
+            throw;
         }
         bool legacySolid = inspection.Kind == ArchiveFormatKind.RarLegacy && inspection.HasRarGroupedReads;
         int? SolidGroup(ArchiveEntry entry) => legacySolid
@@ -32,6 +35,8 @@ internal static partial class ArchiveReaderAdapter {
 
         using (inspection) {
             try {
+                context.SelectUnknownMembers(archivePath, inspection.Entries.Where(entry => entry.Kind == ArchiveEntryKind.File && !entry.IsAssociatedFile),
+                    entry => MemberName(entry, inspection.Kind), budget);
                 members = SelectMembers(inspection.Entries.Where(entry => !entry.IsDirectory && !entry.IsAssociatedFile),
                     entry => MemberName(entry, inspection.Kind), archivePath, warnings, context,
                     singleStream: StreamCodecs.Of(format) is var codec && codec != StreamCodec.None && StreamCodecs.FileFormat(codec) == format);

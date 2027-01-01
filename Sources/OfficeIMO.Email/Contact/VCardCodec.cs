@@ -444,6 +444,24 @@ internal static partial class VCardCodec {
     internal static string ReadTextValue(ContentLineProperty source, IList<EmailDiagnostic> diagnostics, string location) =>
         Unescape(ProjectProperty(source, diagnostics, location).Value);
 
+    /// <summary>Writes a quoted-printable value as plain text, so that the property can be read without decoding it. Returns the value
+    /// with the escapes of newer versions, which differ from those of vCard 2.1.</summary>
+    internal static string DecodeTransferEncoding(ContentLineProperty source, IList<EmailDiagnostic> diagnostics, string location, bool isLegacy) {
+        VCardProperty property = ProjectProperty(source, diagnostics, location);
+        if (string.Equals(property.Value, source.Value, StringComparison.Ordinal)) return isLegacy ? EscapeLegacyBackslashes(source.Value) : source.Value;
+        // A line cannot hold other control characters, and the text around one is still worth reading.
+        string value = property.Value.Any(IsProhibited)
+            ? new string(property.Value.Select(static character => IsProhibited(character) ? '\uFFFD' : character).ToArray()) : property.Value;
+        source.Value = EscapeLines(value);
+        for (int index = source.Parameters.Count - 1; index >= 0; index--) {
+            if (source.Parameters[index].Name.ToUpperInvariant() is "ENCODING" or "CHARSET" or "QUOTED-PRINTABLE") source.Parameters.RemoveAt(index);
+        }
+        return isLegacy ? EscapeLines(EscapeLegacyBackslashes(value)) : source.Value;
+
+        static bool IsProhibited(char character) => character < ' ' && character is not ('\t' or '\r' or '\n') || character == '\u007F';
+        static string EscapeLines(string text) => text.Replace("\r\n", "\\n").Replace("\r", "\\n").Replace("\n", "\\n");
+    }
+
     private static VCardProperty ProjectProperty(ContentLineProperty source, IList<EmailDiagnostic> diagnostics, string location) {
         var property = new VCardProperty(source.Name.ToUpperInvariant(), source.Value, source.Group);
         foreach (ContentLineParameter parameter in source.Parameters) {

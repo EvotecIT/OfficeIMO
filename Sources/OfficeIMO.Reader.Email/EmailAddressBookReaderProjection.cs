@@ -146,7 +146,7 @@ internal static class EmailAddressBookReaderProjection {
         return builder.ToString();
     }
 
-    private static string EscapeMarkdown(string value) => value
+    internal static string EscapeMarkdown(string value) => value
         .Replace("\\", "\\\\")
         .Replace("*", "\\*")
         .Replace("_", "\\_")

@@ -1622,7 +1622,7 @@ public sealed class ReaderDocumentReaderTests {
         var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".doc");
 
         try {
-            File.WriteAllText(path, "legacy-binary-placeholder");
+            File.WriteAllBytes(path, Enumerable.Range(0, 64).Select(static value => (byte)(value % 8)).ToArray());
 
             var result = OfficeIMO.Reader.Tests.ReaderTestReaders.All.ReadPathDocumentsDetailed(
                 path,

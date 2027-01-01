@@ -100,6 +100,11 @@ internal sealed class ExcelExtractTable {
     public int FirstColumn { get; set; }
 
     /// <summary>
+    /// One-based worksheet columns of <see cref="Columns"/> when blank columns between them were left out, otherwise null.
+    /// </summary>
+    internal IReadOnlyList<int>? ColumnNumbers { get; set; }
+
+    /// <summary>
     /// Total row count before any truncation.
     /// </summary>
     public int TotalRowCount { get; set; }
@@ -116,11 +121,18 @@ internal sealed class ExcelExtractTable {
 internal sealed class ExcelExtractChunkingOptions {
     /// <summary>
     /// Maximum dense cell positions projected across all sheets in one Reader result.
-    /// Source cells expand to rectangular rows during extraction; only long stretches of blank rows are left out.
+    /// Source cells expand to rectangular rows during extraction; only long stretches of blank rows and columns are left out.
     /// </summary>
-    public long MaxProjectedCells { get; set; } = 1_000_000;
+    public long MaxProjectedCells { get; set; } = 5_000_000;
 
     internal long ProjectedCells { get; set; }
+
+    /// <summary>Asked when a sheet needs more cells than are left. Receives what is left, and returns what the sheet
+    /// may take, so that later sheets keep a part.</summary>
+    internal Func<long, long>? ShareCells { get; set; }
+
+    /// <summary>Whether the last sheet was cut to the rows that fit.</summary>
+    internal bool RowsCut { get; set; }
 
     /// <summary>
     /// Maximum characters per emitted chunk (best-effort).

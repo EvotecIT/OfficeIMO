@@ -75,7 +75,8 @@ namespace OfficeIMO.Archives.Tests {
             var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddArchiveHandler().Build();
             archive.Position = 0;
             var chunks = reader.Enumerate(archive, name, new() { ComputeHashes = false }).ToArray();
-            var chunk = Assert.Single(chunks);
+            Assert.Contains(chunks, item => item.Warnings?.Any(warning => warning.Contains(name + "::docs/skip.bin")) == true);
+            var chunk = Assert.Single(chunks, item => item.Warnings == null);
             Assert.Contains("hello from tar", chunk.Text);
             Assert.Equal(name + "::docs/readme.txt", chunk.Location.Path);
         }

@@ -40,9 +40,9 @@ namespace OfficeIMO.Archives {
             };
             return new ArchiveEntry(ordinal, name, null, name, record.UncompressedSize,
                 null, null, null, compression, record.CompressionMethod, null, null, null, null, null,
-                unnamed ?? diagnostic, directory, record.CompressedSize, ArchiveTimestamp.ReadZip(record.DosDate, record.DosTime, record.CentralExtra).Value,
+                (limits.ReadProvisionalZipNames ? null : unnamed) ?? diagnostic, directory, record.CompressedSize, ArchiveTimestamp.ReadZip(record.DosDate, record.DosTime, record.CentralExtra).Value,
                 kind: ZipArchiveContent.IsSymbolicLink(record) ? ArchiveEntryKind.SymbolicLink : ArchiveEntryKind.File,
-                unixMode: ZipArchiveContent.UnixMode(record));
+                unixMode: ZipArchiveContent.UnixMode(record)) { HasProvisionalName = unnamed != null };
         }
 
         private Stream OpenZipMember(int ordinal, CancellationToken token, ArchiveMemberRanges? ranges = null) {

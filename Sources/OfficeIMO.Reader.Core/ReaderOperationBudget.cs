@@ -45,6 +45,17 @@ internal sealed class ReaderOperationBudget {
     internal long? RemainingNestedBytes { get { lock (_gate) return _limits.MaxNestedInputBytes.HasValue
         ? Math.Max(0, _limits.MaxNestedInputBytes.Value - _nestedBytes) : null; } }
 
+    /// <summary>Whether the caller limits nested content or the result. What the content that was asked for needs is only known
+    /// once it is read, so optional content is then left out.</summary>
+    internal bool LimitsContent => _limits.MaxNestedInputBytes.HasValue || _limits.MaxNestedDocuments.HasValue
+        || _limits.MaxChunks.HasValue || _limits.MaxChunkCharacters.HasValue || _limits.MaxBlocks.HasValue
+        || _limits.MaxAssets.HasValue || _limits.MaxAssetBytes.HasValue || _limits.MaxNestedDepth.HasValue;
+
+    /// <summary>Whether another chunk with this many characters stays within the limits.</summary>
+    internal bool HasRoomForChunk(long characters) {
+        lock (_gate) return !(_limits.MaxChunks <= _chunks) && !(_limits.MaxChunkCharacters - _characters < characters);
+    }
+
     internal int? NestedDepthMaximum => _limits.MaxNestedDepth;
     internal long? NestedDocumentsMaximum => _limits.MaxNestedDocuments;
 

@@ -85,13 +85,16 @@ public sealed class ReaderOdfAdmissionClassificationTests {
             async Task Read() {
                 if (route == "direct") reader.ReadDocument(bytes, "source.odt", options);
                 else if (route == "lazy") reader.Enumerate(bytes, "source.odt", options).ToArray();
-                else if (route.Contains("zip")) reader.ReadDocument(route == "zip" ? Wrap(bytes, "source.odt") : Wrap(Wrap(bytes, "source.odt"), "nested.zip"), "source.zip", options);
                 else {
                     string path = Path.Combine(directory, "source.odt"); File.WriteAllBytes(path, bytes);
                     await reader.ReadAndThrowAsync(path, options);
                 }
             }
-            if (kind == "integer") {
+            if (route.Contains("zip")) {
+                // A limit of one archive member leaves the others readable.
+                OfficeDocumentReadResult result = reader.ReadDocument(route == "zip" ? Wrap(bytes, "source.odt") : Wrap(Wrap(bytes, "source.odt"), "nested.zip"), "source.zip", options);
+                Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Message.Contains(kind == "integer" ? "MaximumDecodedCharacters" : "MaxCompressionRatio"));
+            } else if (kind == "integer") {
                 OfficeLimitExceededException error = await Assert.ThrowsAsync<OfficeLimitExceededException>(Read);
                 Assert.Equal("opendocument.MaximumDecodedCharacters", error.LimitName);
                 Assert.Equal(16 * 1024 * 1024, error.Limit); Assert.IsType<OfficeLimitExceededException>(error.InnerException);

@@ -63,17 +63,29 @@ internal static class ExcelExtractionExtensions {
         var sheet = reader.GetSheet(sheetName);
         long available = chunking.MaxProjectedCells - chunking.ProjectedCells;
         ExtractRange selected = SelectRows(sheet, a1Range, extract.HasHeaderRow, available, cancellationToken);
+        long allRows = selected.CountRows();
+        if (selected.CountCells() > available && chunking.ShareCells != null) available = chunking.ShareCells(available);
+        selected = selected.Take(Math.Min(available / selected.ColumnCount, MaxSourceCells / selected.SourceWidth));
+        long keptRows = selected.CountRows();
+        chunking.RowsCut = keptRows < allRows;
+        // A header without a row below it says nothing about the sheet.
+        if (keptRows == 0 || chunking.RowsCut && extract.HasHeaderRow && keptRows == 1)
+            throw OfficeInspectionLimit.Exceeded("excel", nameof(chunking.MaxProjectedCells), chunking.MaxProjectedCells);
         // Headers come from the first row in the overall range.
         (int r1, int c1, int r2, int c2) = (selected.Runs[0].FirstRow, selected.FirstColumn, selected.Runs[selected.Runs.Count - 1].LastRow, selected.LastColumn);
         string range = FormatChunkRange(r1, r2, c1, c2);
-        int width = c2 - c1 + 1;
-        long projectedCells = selected.CountCells();
-        if (projectedCells > available)
-            throw OfficeInspectionLimit.Exceeded("excel", nameof(chunking.MaxProjectedCells), chunking.MaxProjectedCells);
-        chunking.ProjectedCells += projectedCells;
-        long blankRows = (long)r2 - r1 + 1 - selected.CountRows();
+        int width = selected.ColumnCount;
+        chunking.ProjectedCells += selected.CountCells();
+        int[]? columnNumbers = selected.Columns;
+        long blankRows = (long)r2 - r1 + 1 - keptRows;
         string? blankRowsWarning = blankRows == 0 ? null
             : blankRows.ToString("N0", CultureInfo.InvariantCulture) + " rows in long blank stretches of the sheet were left out.";
+        string? blankColumnsWarning = columnNumbers == null ? null
+            : (selected.SourceWidth - width).ToString("N0", CultureInfo.InvariantCulture) + " columns in long blank stretches of the sheet were left out.";
+        string? cutWarning = !chunking.RowsCut ? null
+            : "Only the first " + keptRows.ToString("N0", CultureInfo.InvariantCulture) + " of " + allRows.ToString("N0", CultureInfo.InvariantCulture)
+                + " rows of worksheet '" + sheetName + "' were read, because its cells need more positions than excel.MaxProjectedCells ("
+                + chunking.MaxProjectedCells.ToString("N0", CultureInfo.InvariantCulture) + ") leaves for this workbook. Raise it in the reader options, or select a smaller range.";
         var headers = new List<string>(width);
         var hasHeaderValue = new bool[width];
         bool headersResolved = false;
@@ -95,13 +107,14 @@ internal static class ExcelExtractionExtensions {
                     headers.Clear();
                     headerRow = r1;
                     var hdrRow = chunk.Rows[0];
-                    for (int c = 0; c < chunk.ColCount; c++) {
-                        headers.Add(ToCellString(hdrRow[c], $"Column{c + 1}", extract.DisplayProvider));
-                        hasHeaderValue[c] = hdrRow[c] != null;
+                    for (int c = 0; c < width; c++) {
+                        int source = SourceIndex(c);
+                        headers.Add(ToCellString(hdrRow[source], $"Column{source + 1}", extract.DisplayProvider));
+                        hasHeaderValue[c] = hdrRow[source] != null;
                     }
                 } else {
                     headers.Clear();
-                    for (int c = 0; c < chunk.ColCount; c++) headers.Add($"Column{c + 1}");
+                    for (int c = 0; c < width; c++) headers.Add($"Column{SourceIndex(c) + 1}");
                 }
             }
 
@@ -110,8 +123,8 @@ internal static class ExcelExtractionExtensions {
             var rowList = new List<IReadOnlyList<string>>(capacity: Math.Max(0, chunk.RowCount - startRowOffset));
             for (int r = startRowOffset; r < chunk.RowCount; r++) {
                 var row = chunk.Rows[r];
-                var cells = new string[chunk.ColCount];
-                for (int c = 0; c < chunk.ColCount; c++) cells[c] = ToCellString(row[c], string.Empty, extract.DisplayProvider);
+                var cells = new string[width];
+                for (int c = 0; c < width; c++) cells[c] = ToCellString(row[SourceIndex(c)], string.Empty, extract.DisplayProvider);
                 rowList.Add(cells);
             }
 
@@ -125,9 +138,11 @@ internal static class ExcelExtractionExtensions {
 
             string title = $"{sheetName} {range}";
             string[] columns = headers.ToArray();
-            var warnings = new List<string>(3);
+            var warnings = new List<string>(4);
+            if (cutWarning != null) warnings.Add(cutWarning);
             if (blankRowsWarning != null) warnings.Add(blankRowsWarning);
-            blankRowsWarning = null;
+            if (blankColumnsWarning != null) warnings.Add(blankColumnsWarning);
+            cutWarning = blankRowsWarning = blankColumnsWarning = null;
             string? truncationWarning = truncated ? "Table rows truncated to MaxTableRows." : null;
             if (!extract.EmitMarkdownTable) {
                 var table = new ExcelExtractTable {
@@ -138,6 +153,7 @@ internal static class ExcelExtractionExtensions {
                     HeaderRow = headerRow,
                     HasHeaderValue = hasHeaderValue,
                     FirstColumn = c1,
+                    ColumnNumbers = columnNumbers,
                     TotalRowCount = totalRows,
                     Truncated = truncated
                 };
@@ -168,6 +184,7 @@ internal static class ExcelExtractionExtensions {
                     HeaderRow = headerRow,
                     HasHeaderValue = hasHeaderValue,
                     FirstColumn = c1,
+                    ColumnNumbers = columnNumbers,
                     // The last part also accounts for rows MaxTableRows dropped from the block.
                     TotalRowCount = lastPart ? partRows.Count + (totalRows - rowList.Count) : partRows.Count,
                     Truncated = truncated && lastPart
@@ -185,11 +202,21 @@ internal static class ExcelExtractionExtensions {
                 partStart = partEnd;
             }
         }
+
+        int SourceIndex(int index) => columnNumbers == null ? index : columnNumbers[index] - c1;
     }
 
+    // Reading a row takes memory for every column up to the last, also for blank ones that are left out afterwards.
+    private const long MaxSourceCells = 1_000_000_000;
+
+    /// <summary>The cell positions a sheet needs, without reading its values.</summary>
+    internal static long CountCells(this ExcelDocumentReader reader, string sheetName, string? a1Range, bool hasHeaderRow, long available,
+        CancellationToken cancellationToken) =>
+        SelectRows(reader.GetSheet(sheetName), a1Range, hasHeaderRow, available, cancellationToken).CountCells();
+
     /// <summary>
-    /// Chooses the rows to read. Without a range these are the cells that hold something, without the long blank stretches
-    /// between them. A range is read as given; when that takes too many cells, blank rows and columns are left out of it too.
+    /// Chooses the rows and columns to read. Without a range these are the cells that hold something, without the long blank
+    /// stretches between them. A range is read as given; when that takes too many cells, blank rows and columns are left out of it too.
     /// </summary>
     private static ExtractRange SelectRows(ExcelSheetReader sheet, string? a1Range, bool hasHeaderRow, long available, CancellationToken cancellationToken) {
         ExtractRange? requested = null;
@@ -202,7 +229,8 @@ internal static class ExcelExtractionExtensions {
         ExcelContentRows content = sheet.FindContentRows(cancellationToken);
         if (requested is not ExtractRange range) {
             return content.IsEmpty ? new ExtractRange(1, 1, new[] { new ExcelContentRows.Run(1, 1) })
-                : new ExtractRange(content.FirstColumn, content.LastColumn, content.Runs, content.StoredInOrder);
+                : new ExtractRange(content.FirstColumn, content.LastColumn, content.Runs, content.StoredInOrder,
+                    content.SelectColumns(content.FirstColumn, content.LastColumn));
         }
 
         int firstRow = range.Runs[0].FirstRow, lastRow = range.Runs[0].LastRow, column = range.FirstColumn;
@@ -214,12 +242,14 @@ internal static class ExcelExtractionExtensions {
             kept.Add(Math.Max(run.FirstRow, firstRow), Math.Min(run.LastRow, lastRow), column, column);
         }
         if (kept.IsEmpty) kept.Add(firstRow, firstRow, column, column);
-        return new ExtractRange(column, Math.Max(column, Math.Min(range.LastColumn, content.LastColumn)),
-            kept.Runs, content.StoredInOrder);
+        int lastColumn = Math.Max(column, Math.Min(range.LastColumn, content.LastColumn));
+        return new ExtractRange(column, lastColumn, kept.Runs, content.StoredInOrder, content.SelectColumns(column, lastColumn));
     }
 
     private readonly struct ExtractRange {
-        internal ExtractRange(int firstColumn, int lastColumn, IReadOnlyList<ExcelContentRows.Run> runs, bool storedInOrder = true) {
+        internal ExtractRange(int firstColumn, int lastColumn, IReadOnlyList<ExcelContentRows.Run> runs, bool storedInOrder = true,
+            int[]? columns = null) {
+            Columns = columns;
             FirstColumn = firstColumn;
             LastColumn = lastColumn;
             Runs = runs;
@@ -228,10 +258,27 @@ internal static class ExcelExtractionExtensions {
 
         internal int FirstColumn { get; }
         internal int LastColumn { get; }
+        /// <summary>The columns that stay when blank ones are left out, otherwise null.</summary>
+        internal int[]? Columns { get; }
+        internal int SourceWidth => LastColumn - FirstColumn + 1;
+        internal int ColumnCount => Columns?.Length ?? SourceWidth;
         internal IReadOnlyList<ExcelContentRows.Run> Runs { get; }
         internal bool StoredInOrder { get; }
         internal long CountRows() => Runs.Sum(static run => (long)run.Count);
-        internal long CountCells() => CountRows() * (LastColumn - FirstColumn + 1);
+        internal long CountCells() => CountRows() * ColumnCount;
+
+        /// <summary>The first rows of the range.</summary>
+        internal ExtractRange Take(long rows) {
+            if (CountRows() <= rows) return this;
+            var runs = new List<ExcelContentRows.Run>();
+            foreach (ExcelContentRows.Run run in Runs) {
+                if (rows <= 0) break;
+                int count = (int)Math.Min(rows, run.Count);
+                runs.Add(new ExcelContentRows.Run(run.FirstRow, run.FirstRow + count - 1));
+                rows -= count;
+            }
+            return new ExtractRange(FirstColumn, LastColumn, runs, StoredInOrder, Columns);
+        }
     }
 
     private static string FormatChunkRange(int startRow, int endRow, int startColumn, int endColumn) =>

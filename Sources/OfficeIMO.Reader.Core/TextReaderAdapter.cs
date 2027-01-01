@@ -38,6 +38,7 @@ internal static class TextReaderAdapter {
         int line = 1;
         bool afterCr = false;
         int observedInvalidSequences = 0;
+        bool guessReported = false;
         while (true) {
             cancellationToken.ThrowIfCancellationRequested();
             int value = reader.Read();
@@ -50,18 +51,22 @@ internal static class TextReaderAdapter {
             string part = text.ToString(0, length);
             text.Remove(0, length);
             ReaderChunk chunk = CreateChunk(part, sourceName, kind, index++, line);
-            AddDecodingWarning(chunk, decoding, ref observedInvalidSequences);
+            AddDecodingWarning(chunk, decoding, ref observedInvalidSequences, ref guessReported);
             yield return chunk;
             line += part.Count(static character => character == '\n');
         }
         if (text.Length > 0 || index == 0) {
             ReaderChunk chunk = CreateChunk(text.ToString(), sourceName, kind, index, line);
-            AddDecodingWarning(chunk, decoding, ref observedInvalidSequences);
+            AddDecodingWarning(chunk, decoding, ref observedInvalidSequences, ref guessReported);
             yield return chunk;
         }
     }
 
-    private static void AddDecodingWarning(ReaderChunk chunk, ReaderTextDecoding decoding, ref int observed) {
+    private static void AddDecodingWarning(ReaderChunk chunk, ReaderTextDecoding decoding, ref int observed, ref bool guessReported) {
+        if (!guessReported && decoding.GuessWarning is { } guess) {
+            guessReported = true;
+            chunk.Warnings = (chunk.Warnings ?? Array.Empty<string>()).Append(guess).ToArray();
+        }
         if (decoding.InvalidSequences <= observed) return;
         chunk.Warnings = (chunk.Warnings ?? Array.Empty<string>()).Concat(new[] {
             "Plain-text input contained invalid byte sequences; they were replaced with U+FFFD."

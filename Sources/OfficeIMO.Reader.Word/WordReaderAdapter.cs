@@ -147,6 +147,7 @@ internal static class WordReaderAdapter {
         int richBlockIndex = 0;
         int richTableIndex = 0;
         var headings = new WordHeadingHierarchy();
+        var headersAndFooters = new HashSet<string>(StringComparer.Ordinal);
         foreach (WordSectionInfo section in snapshot.Sections) {
             foreach (WordBlockInfo block in section.Elements) {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -221,6 +222,32 @@ internal static class WordReaderAdapter {
                         foreach (WordParagraphInfo cellParagraph in WordRichMapping.EnumerateWordParagraphs(new[] { table }))
                             places.AddParagraph(cellParagraph, chunks[chunks.Count - 1], richBlockIndex);
                     }
+                } else if (block is WordEmbeddedDocumentInfo embedded) {
+                    int first = chunks.Count;
+                    foreach (ReaderChunk chunk in ReadEmbeddedDocument(embedded, sourceName, readerOptions, cancellationToken)) {
+                        chunks.Add(new ReaderChunk {
+                            Id = DocumentReaderEngine.BuildNumberedId(blockIdPrefix, blockIndex),
+                            Kind = ReaderInputKind.Word,
+                            Location = new ReaderLocation {
+                                Path = sourceName,
+                                BlockIndex = blockIndex,
+                                SourceBlockIndex = block.Order,
+                                SourceBlockKind = block.Kind,
+                                HeadingPath = headings.Path
+                            },
+                            Text = chunk.Text,
+                            Markdown = lean ? null : chunk.Markdown,
+                            ContinuesPreviousChunk = chunk.ContinuesPreviousChunk,
+                            Warnings = Combine(blockIndex == 0 ? legacyWarnings : null, chunk.Warnings)
+                        });
+                        blockIndex++;
+                    }
+                    var embeddedText = new StringBuilder();
+                    foreach (ReaderChunk chunk in chunks.Skip(first).Where(static chunk => !string.IsNullOrEmpty(chunk.Text))) {
+                        if (embeddedText.Length > 0 && !chunk.ContinuesPreviousChunk) embeddedText.Append(Environment.NewLine);
+                        embeddedText.Append(chunk.Text);
+                    }
+                    embedded.Text = embeddedText.ToString();
                 }
                 richBlockIndex++;
             }
@@ -232,6 +259,26 @@ internal static class WordReaderAdapter {
                 richBlockIndex += headerFooter.Elements.Count;
                 foreach (WordBlockInfo element in headerFooter.Elements) {
                     if (element is WordTableInfo) richTableIndex++;
+                }
+                // Sections usually repeat the header and footer of the section before them.
+                (string text, string markdown) = RenderHeaderFooter(headerFooter, lean, readerOptions.MaxTableRows);
+                if (string.IsNullOrWhiteSpace(text) || !headersAndFooters.Add(headerFooter.Kind + "\n" + text)) continue;
+                int limit = Math.Max(256, readerOptions.MaxChars);
+                bool whole = text.Length <= limit && markdown.Length <= limit;
+                for (int offset = 0; offset < text.Length;) {
+                    int length = whole ? text.Length : GetUnicodeSafeLength(text, offset, Math.Min(limit, text.Length - offset));
+                    string part = text.Substring(offset, length);
+                    chunks.Add(new ReaderChunk {
+                        Id = DocumentReaderEngine.BuildNumberedId(blockIdPrefix, blockIndex),
+                        Kind = ReaderInputKind.Word,
+                        Location = new ReaderLocation { Path = sourceName, BlockIndex = blockIndex, SourceBlockKind = headerFooter.Kind },
+                        Text = part,
+                        Markdown = lean ? null : whole ? markdown : part,
+                        ContinuesPreviousChunk = offset > 0,
+                        Warnings = blockIndex == 0 ? legacyWarnings : null
+                    });
+                    blockIndex++;
+                    offset += length;
                 }
             }
         }
@@ -250,6 +297,98 @@ internal static class WordReaderAdapter {
         result = WordRichMapping.Apply(snapshot, pageSnapshots, readerOptions, options, result);
         result = WordInspectionProjection.Apply(document, readerOptions, result, cancellationToken);
         return images?.Report(result) ?? result;
+    }
+
+    /// <summary>Reads a file embedded in the body with the handler of its format. A file that cannot be read leaves a warning.</summary>
+    private static IReadOnlyList<ReaderChunk> ReadEmbeddedDocument(WordEmbeddedDocumentInfo embedded, string sourceName, ReaderOptions readerOptions,
+        CancellationToken cancellationToken) {
+        string description = "An embedded document";
+        try {
+            WordEmbeddedDocument document = embedded.Open();
+            description += " (" + document.ContentType + ")";
+            string? extension = EmbeddedExtension(document.ContentType);
+            if (extension == null || !ReaderNestedContent.CanRead("embedded" + extension))
+                return Warn(description + " was not read, because no handler for its format is registered.");
+            string name = Path.GetFileName(sourceName) + "!/embedded-" + (embedded.Order + 1).ToString(CultureInfo.InvariantCulture) + extension;
+            using var content = new MemoryStream(document.ToBytes(), writable: false);
+            ReaderOptions nestedOptions = DocumentReaderEngine.NormalizeOptions(readerOptions);
+            nestedOptions.Projection = ReaderProjection.Full;
+            nestedOptions.TextOnly = false;
+            nestedOptions.ComputeHashes = false;
+            OfficeDocumentReadResult nested = ReaderNestedContent.ReadDocumentInContainer(content, name, name, nestedOptions, cancellationToken, record: false);
+            // Chunk warnings are among the diagnostics.
+            string[] warnings = nested.Diagnostics.Where(static item => item.Severity != OfficeDiagnosticSeverity.Information)
+                .Select(static item => item.Message).Distinct(StringComparer.Ordinal).ToArray();
+            var chunks = nested.Chunks.Where(static chunk => !string.IsNullOrEmpty(chunk.Text) || !string.IsNullOrEmpty(chunk.Markdown)).ToList();
+            if (chunks.Count == 0) return warnings.Length == 0 ? Array.Empty<ReaderChunk>() : Warn(warnings);
+            for (int index = 0; index < chunks.Count; index++) {
+                chunks[index].Warnings = index == 0 && warnings.Length > 0 ? warnings : null;
+                AddTableHeader(chunks[index]);
+            }
+            return chunks;
+        } catch (Exception error) when (ReaderLimit.IsReported(error) ? !ReaderLimit.IsTerminal(error) : error is not (OperationCanceledException or OfficeLimitExceededException)) {
+            return Warn(description + " was not read: " + error.Message);
+        }
+
+        static IReadOnlyList<ReaderChunk> Warn(params string[] warnings) => new[] { new ReaderChunk { Text = string.Empty, Warnings = warnings } };
+    }
+
+    /// <summary>The text of a Word table leaves its header to the structured table, which the document around it does not keep.</summary>
+    private static void AddTableHeader(ReaderChunk chunk) {
+        if (chunk.Tables is { Count: 1 } tables && chunk.Text == TableText(tables[0], withHeader: false)) chunk.Text = TableText(tables[0], withHeader: true);
+    }
+
+    private static string TableText(ReaderTable table, bool withHeader) {
+        IEnumerable<IReadOnlyList<string>> rows = table.Rows;
+        if (withHeader && !Enumerable.Range(0, table.Columns.Count).All(table.HasGeneratedName)) rows = rows.Prepend(table.Columns);
+        return string.Join(Environment.NewLine, rows.Select(static row => string.Join("\t", row)));
+    }
+
+    private static string? EmbeddedExtension(string contentType) {
+        int parameters = contentType.IndexOf(';');
+        return (parameters < 0 ? contentType : contentType.Substring(0, parameters)).Trim().ToLowerInvariant() switch {
+            "text/html" => ".html",
+            "application/xhtml+xml" => ".xhtml",
+            "application/rtf" or "text/rtf" => ".rtf",
+            "text/plain" => ".txt",
+            "application/xml" or "text/xml" => ".xml",
+            "message/rfc822" or "multipart/related" => ".mht",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document" or
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml" => ".docx",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.template" or
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.template.main+xml" => ".dotx",
+            "application/vnd.ms-word.document.macroenabled.12" or "application/vnd.ms-word.document.macroenabled.main+xml" => ".docm",
+            "application/vnd.ms-word.template.macroenabled.12" or "application/vnd.ms-word.template.macroenabledtemplate.main+xml" => ".dotm",
+            _ => null
+        };
+    }
+
+    private static (string Text, string Markdown) RenderHeaderFooter(WordHeaderFooterInfo headerFooter, bool lean, int maxTableRows) {
+        var text = new List<string>();
+        var markdown = new List<string>();
+        foreach (WordBlockInfo element in headerFooter.Elements) {
+            if (element is WordParagraphInfo { Text: { } line } && !string.IsNullOrWhiteSpace(line)) {
+                text.Add(line);
+                markdown.Add(line);
+            } else if (element is WordTableInfo table) {
+                ReaderTable mapped = WordTableProjection.Map(table, new ReaderLocation(), 0, maxTableRows);
+                string rows = TableText(mapped, withHeader: true);
+                if (string.IsNullOrWhiteSpace(rows)) continue;
+                text.Add(rows);
+                if (!lean) markdown.Add(RenderTable(mapped).Trim());
+            }
+        }
+        return (string.Join(Environment.NewLine, text), lean ? string.Empty : string.Join(Environment.NewLine + Environment.NewLine, markdown));
+    }
+
+    /// <summary>The Markdown marker of an ordered list item. Markdown numbers the items of a list again, so a number it can't
+    /// show, such as "Art. 5" or "2.1.", is written as text.</summary>
+    private static string OrderedPrefix(string? marker) {
+        string shown = (marker ?? string.Empty).Trim();
+        int digits = 0;
+        while (digits < shown.Length && shown[digits] is >= '0' and <= '9') digits++;
+        bool plain = shown.Length == 0 || digits == shown.Length || digits > 0 && digits == shown.Length - 1 && shown[digits] is '.' or ')';
+        return plain ? "1. " : shown + " ";
     }
 
     private static void BuildPlainParagraphRepresentations(WordParagraphInfo paragraph, int maxChars, List<ParagraphRepresentation> result) {
@@ -280,7 +419,7 @@ internal static class WordReaderAdapter {
         string prefix = string.Empty;
         int textLength = 0;
         if (paragraph.AuthoredHeadingLevel is int level) prefix = new string('#', Math.Min(level, 6)) + " ";
-        else if (paragraph.IsListItem) prefix = paragraph.IsOrderedList == true ? "1. " : "- ";
+        else if (paragraph.IsListItem) prefix = paragraph.IsOrderedList == true ? OrderedPrefix(paragraph.ListMarker) : "- ";
 
         foreach (WordRunInfo run in paragraph.RunsWithFieldResults) {
             int firstRunFragmentIndex = fragments.Count;

@@ -71,7 +71,8 @@ public sealed class ReaderOptions {
 
     /// <summary>
     /// Default encoding for plain-text input without a Unicode byte-order mark.
-    /// Null selects UTF-8. A BOM takes precedence. Encoding settings are snapshotted per read.
+    /// Null selects UTF-8, or for text that is not UTF-8 the encoding that clearly fits its beginning, which a warning names.
+    /// A BOM takes precedence. Encoding settings are snapshotted per read.
     /// </summary>
     public System.Text.Encoding? TextEncoding { get; set; }
 

@@ -193,7 +193,8 @@ public sealed partial class ArchiveReader {
             MaxMetadataBytes = requested.MaxMetadataBytes, MaxTableRows = requested.MaxTableRows,
             MaxStringPoolEntries = requested.MaxStringPoolEntries, MaxPathDepth = requested.MaxPathDepth,
             MaxPathLength = requested.MaxPathLength, MaxTemporaryBytes = requested.MaxTemporaryBytes,
-            OpenPackagesAsInstalledFiles = requested.OpenPackagesAsInstalledFiles
+            OpenPackagesAsInstalledFiles = requested.OpenPackagesAsInstalledFiles,
+            ReadProvisionalZipNames = requested.ReadProvisionalZipNames
         });
         if (requested.MaxDirectoryRecords < 1) throw new ArgumentOutOfRangeException(nameof(requested.MaxDirectoryRecords));
         return limits;

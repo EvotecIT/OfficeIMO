@@ -467,10 +467,11 @@ code and continue.
 Reader preserves their complete content. Use `ResourceLimits.MaxChunkCharacters` for a terminal operation limit.
 Folder and detailed path reads run the same configured processors as single-document reads.
 
-Plain-text handlers recognize UTF-8, UTF-16 and UTF-32 BOMs. Without a BOM they use UTF-8 or the supplied
-`TextEncoding`. Replacement decoding emits a warning; `ThrowOnInvalidTextBytes` rejects malformed bytes.
-BOMs override `TextEncoding`. These options apply to the plain-text and source-code handlers; other formats use their own
-codec policies. Chunk boundaries preserve Unicode surrogate pairs, and line breaks normalize to LF.
+Text, source code, Markdown, CSV and subtitle handlers recognize UTF-8, UTF-16 and UTF-32 BOMs. Without a BOM they use
+the supplied `TextEncoding`, or UTF-8. Text that is clearly not UTF-8 is read as UTF-16, windows-1250, windows-1251,
+windows-1252 or Shift-JIS when one of them clearly fits, also in HTML that declares no encoding, and a warning names the
+encoding and the setting that overrides it. Otherwise replacement decoding emits a warning; `ThrowOnInvalidTextBytes`
+rejects malformed bytes. BOMs override `TextEncoding`. Other formats use their own codec policies. Chunk boundaries preserve Unicode surrogate pairs, and line breaks normalize to LF.
 
 ## Text and metadata projection
 

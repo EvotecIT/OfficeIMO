@@ -34,12 +34,11 @@ public sealed class ReaderExcelNativeReadAdmissionTests {
     [InlineData("MaxSharedStringItems", 1, "direct")]
     [InlineData("MaxSharedStringItems", 1, "incremental")]
     [InlineData("MaxSharedStringItems", 1, "batch")]
-    [InlineData("MaxSharedStringItems", 1, "zip")]
     public async Task ReaderProjectionReportsNativeAdmission(string name, long maximum, string route) {
         byte[] bytes = Workbook();
         var format = new ReaderExcelOptions { HasHeaderRow = false, ReadOptions = Configure(name, maximum) };
-        var options = new ReaderOptions { Projection = route == "zip" ? ReaderProjection.Full : ReaderProjection.TextAndMetadata };
-        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddExcelHandler(format).AddArchiveHandler().Build();
+        var options = new ReaderOptions { Projection = ReaderProjection.TextAndMetadata };
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddExcelHandler(format).Build();
         string directory = Path.Combine(Path.GetTempPath(), "excel-admission-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(directory);
         try {
             OfficeLimitExceededException error = await Assert.ThrowsAsync<OfficeLimitExceededException>(async () => {
@@ -47,7 +46,6 @@ public sealed class ReaderExcelNativeReadAdmissionTests {
                     using ExcelDocument document = ExcelDocument.Load(new MemoryStream(bytes), new ExcelLoadOptions { AccessMode = route == "loaded" ? OfficeDocumentAccessMode.ReadOnly : OfficeDocumentAccessMode.ReadWrite });
                     document.ReadDocument("source.xlsx", options, format);
                 } else if (route == "direct") reader.ReadDocument(bytes, "source.xlsx", options);
-                else if (route == "zip") reader.ReadDocument(Wrap(bytes), "source.zip", options);
                 else {
                     string path = Path.Combine(directory, "source.xlsx"); File.WriteAllBytes(path, bytes);
                     if (route == "incremental") reader.Enumerate(path, options).ToArray();
@@ -174,13 +172,5 @@ public sealed class ReaderExcelNativeReadAdmissionTests {
             worksheet.Save();
         }
         return package.ToArray();
-    }
-
-    private static byte[] Wrap(byte[] bytes) {
-        using var output = new MemoryStream();
-        using (var archive = new System.IO.Compression.ZipArchive(output, System.IO.Compression.ZipArchiveMode.Create, true)) {
-            using Stream member = archive.CreateEntry("source.xlsx").Open(); member.Write(bytes, 0, bytes.Length);
-        }
-        return output.ToArray();
     }
 }

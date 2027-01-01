@@ -46,7 +46,7 @@ internal static partial class XmlReaderAdapter {
                 }
                 NamespaceScope? namespaces = declarations == null ? parent?.Namespaces
                     : new NamespaceScope(parent?.Namespaces, declarations);
-                if (parent != null) parent.FollowsElement = true;
+                if (parent != null) parent.InText = false;
                 string path = (parent == null ? string.Empty : parent.Path + "/") + QualifiedName(reader, name, namespaces)
                     + "[" + sibling.ToString(CultureInfo.InvariantCulture) + "]";
                 var frame = new ElementFrame(path, rows.Count, namespaces);
@@ -57,14 +57,26 @@ internal static partial class XmlReaderAdapter {
                 if (!empty) stack.Push(frame);
             } else if (reader.NodeType == XmlNodeType.EndElement) {
                 ElementFrame frame = stack.Pop();
-                rows[frame.RowIndex] = new StructuredRow(frame.Path, "element", NormalizeText(frame.Text.ToString()));
+                rows[frame.RowIndex] = frame.ToRow();
             } else if (stack.Count > 0 && (reader.NodeType == XmlNodeType.Text || reader.NodeType == XmlNodeType.CDATA
                        || reader.NodeType == XmlNodeType.Whitespace || reader.NodeType == XmlNodeType.SignificantWhitespace)) {
                 ElementFrame frame = stack.Peek();
+                // Text, CDATA and text around a comment are one value. Text after a child element gets a row of its own there,
+                // so the rows keep the reading order of mixed content.
+                if (!frame.InText) {
+                    frame.InText = true;
+                    frame.TextNodes++;
+                    frame.AfterElement = frame.Siblings.HasAny;
+                    if (frame.AfterElement) frame.Characters = 0;
+                }
                 string value = ReadScalar(reader, buffer, options.MaxScalarLength - frame.Characters, options.MaxScalarLength, token);
-                // Text, CDATA and text around a comment are one value. Only the text of two sides of an element is kept apart.
-                if (frame.FollowsElement && frame.Characters > 0 && value.Length > 0) frame.Text.Append(' ');
-                if (value.Length > 0) frame.FollowsElement = false;
+                if (frame.AfterElement) {
+                    if (string.IsNullOrWhiteSpace(value)) continue;
+                    rows[frame.RowIndex] = frame.ToRow();
+                    frame.StartText(rows.Count);
+                    rows.Add(frame.ToRow());
+                    frame.AfterElement = false;
+                }
                 frame.Characters += value.Length;
                 frame.Text.Append(value);
             }
@@ -108,18 +120,33 @@ internal static partial class XmlReaderAdapter {
 
     private sealed class ElementFrame {
         internal readonly string Path;
-        internal readonly int RowIndex;
+        /// <summary>The row that <see cref="Text"/> belongs to.</summary>
+        internal int RowIndex;
         internal readonly StringBuilder Text = new StringBuilder();
-        /// <summary>Characters of <see cref="Text"/> that are from the source.</summary>
+        /// <summary>Characters of the current text that are from the source.</summary>
         internal int Characters;
-        /// <summary>Whether a child element has ended since the last text.</summary>
-        internal bool FollowsElement;
+        /// <summary>Whether no child element has started since the last text.</summary>
+        internal bool InText;
+        /// <summary>Whether the current text stands after a child element and has no row yet.</summary>
+        internal bool AfterElement;
+        internal int TextNodes;
+        private int _ownText;
         internal readonly NamespaceScope? Namespaces;
         internal SiblingNameCounter Siblings;
         internal ElementFrame(string path, int rowIndex, NamespaceScope? namespaces) {
             Path = path;
             RowIndex = rowIndex;
             Namespaces = namespaces;
+        }
+
+        internal StructuredRow ToRow() => new StructuredRow(
+            _ownText > 0 ? Path + "/text()[" + _ownText.ToString(CultureInfo.InvariantCulture) + "]" : Path,
+            _ownText > 0 ? "text" : "element", NormalizeText(Text.ToString()));
+
+        internal void StartText(int rowIndex) {
+            RowIndex = rowIndex;
+            _ownText = TextNodes;
+            Text.Clear();
         }
     }
 }

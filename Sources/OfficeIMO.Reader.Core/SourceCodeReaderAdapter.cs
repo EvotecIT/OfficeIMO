@@ -71,8 +71,12 @@ internal static class SourceCodeReaderAdapter {
                 Markdown = emitMarkdown ? Fence(part, language?.Id) : null,
                 ContinuesPreviousChunk = index > 0
             };
-            if (index == 0 && decoding.InvalidSequences > 0) {
-                chunk.Warnings = new[] { "Source input contained invalid byte sequences; they were replaced with U+FFFD." };
+            if (index == 0) {
+                string[] warnings = new[] {
+                    decoding.GuessWarning,
+                    decoding.InvalidSequences > 0 ? "Source input contained invalid byte sequences; they were replaced with U+FFFD." : null
+                }.OfType<string>().ToArray();
+                if (warnings.Length > 0) chunk.Warnings = warnings;
             }
             DocumentReaderEngine.ApplyAdapterSource(chunk, input, options.ComputeHashes);
             chunks.Add(chunk);

@@ -30,7 +30,7 @@ internal static class ExcelRichMapping {
             .ToArray();
         ExcelRangeSelection? selectedRange = ParseExcelRangeSelection(options.A1Range);
         OfficeDocumentLink[] links = BuildExcelLinks(worksheets, result.Source.Path, selectedRange).ToArray();
-        // The rows of a worksheet over the cell limit stay out, also those of its tables.
+        // The rows that the cell limit cut from a worksheet stay out, also those of its tables.
         ExcelWorksheetInfo[] readSheets = unreadSheets is { Count: > 0 } ? worksheets.Where(sheet => !unreadSheets.Contains(sheet.Name)).ToArray() : worksheets;
         var tableWarnings = new List<string>();
         var unlistedTables = new List<(string Sheet, ExcelRangeSelection Range)>();

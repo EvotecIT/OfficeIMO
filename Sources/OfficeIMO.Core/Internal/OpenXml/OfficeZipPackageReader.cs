@@ -332,7 +332,10 @@ internal sealed class OfficeZipPackageReader : IDisposable {
         }
     }
 
-    private static string DecodeName(byte[] bytes) {
+    // Some Windows tools store member names with backslashes, which Office reads as slashes.
+    private static string DecodeName(byte[] bytes) => DecodeCharacters(bytes).Replace('\\', '/');
+
+    private static string DecodeCharacters(byte[] bytes) {
         for (int index = 0; index < bytes.Length; index++) {
             if (bytes[index] >= 0x80) {
                 // OPC writers percent-encode non-ASCII part names; names that still carry raw bytes are read as UTF-8

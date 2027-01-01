@@ -313,6 +313,9 @@ internal static class WordRichMapping {
                         }
                     }
                 }
+            } else if (element is WordEmbeddedDocumentInfo embedded && embedded.Text.Length > 0) {
+                location.HeadingPath = headings.Path;
+                blocks.Add(new OfficeDocumentBlock { Id = anchor, Kind = element.Kind, Text = embedded.Text, Location = location });
             }
             sourceBlockIndex++;
         }

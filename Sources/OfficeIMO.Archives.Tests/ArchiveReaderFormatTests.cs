@@ -14,10 +14,10 @@ public sealed class ArchiveReaderFormatTests {
     }
 
     [Theory]
-    [InlineData("mixed-lzma2.7z", 1, 0)]
+    [InlineData("mixed-lzma2.7z", 1, 274000)]
     [InlineData("solid-lzma2.7z", 6, 2765504)]
     public void SevenZipWorkIsChargedOnceToTheSharedBudget(string fixture, int entries, long selected) {
-        // The first archive holds no document, so it is only listed; the listing still uses the caller's budget.
+        // The member of the first archive has no known extension, so its content is read to recognize it.
         byte[] archive = SevenZip(fixture);
         var budget = new ArchiveOperationBudget();
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers()
@@ -53,7 +53,7 @@ public sealed class ArchiveReaderFormatTests {
             ArchiveWriteEntry.File("note.txt", Encoding.UTF8.GetBytes("within the selected-output limit"))
         });
         var limits = new ArchiveTraversalOptions { MaxExpandedBytes = 64 };
-        var result = Assert.Single(ReadWith(limits, archive, "documents.tar"));
+        var result = Assert.Single(ReadWith(limits, archive, "documents.tar"), chunk => chunk.Warnings == null);
         Assert.Contains("within the selected-output limit", result.Text);
 
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers()
@@ -62,6 +62,103 @@ public sealed class ArchiveReaderFormatTests {
         Assert.Equal(result.Text, Assert.Single(document.Chunks).Text);
         Assert.Contains(document.Diagnostics, diagnostic => diagnostic.Code == "unsupported-content" &&
             diagnostic.Location?.Path == "documents.tar::unrecognized.bin");
+    }
+
+    [Theory]
+    [InlineData(1, long.MaxValue, false)]
+    [InlineData(2, long.MaxValue, true)]
+    // What a document needs is not known before it is read, so a lower limit is left to the documents.
+    [InlineData(2, 100, false)]
+    public void MembersWithUnknownNamesOnlyUseWhatTheDocumentsLeaveOfALimit(int entries, long selectedBytes, bool readsBoth) {
+        byte[] archive = TarArchiveTests.Write(new[] {
+            ArchiveWriteEntry.File("README", Encoding.UTF8.GetBytes("unnamed")),
+            ArchiveWriteEntry.File("note.txt", Encoding.UTF8.GetBytes("named document"))
+        });
+        ReaderChunk[] chunks = ReadWith(new ArchiveTraversalOptions { MaxSelectedEntryCount = entries }, archive, "documents.tar",
+            options: new ReaderArchiveOptions {
+                OperationBudget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxSelectedBytes = selectedBytes })
+            });
+
+        Assert.Contains(chunks, chunk => chunk.Text == "named document");
+        Assert.Equal(readsBoth, chunks.Any(chunk => chunk.Text == "unnamed"));
+    }
+
+    [Theory]
+    [InlineData(false, "named document")]
+    [InlineData(true, "named document", "second")]
+    public void MembersWithUnknownNamesShareOneNameAndTheFilter(bool filtered, params string[] expected) {
+        // Two members are called A. Both count, and a member that the filter leaves out does not.
+        using var archive = new MemoryStream();
+        using (var zip = new System.IO.Compression.ZipArchive(archive, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true)) {
+            foreach ((string name, string text) in new[] { ("A", "one"), ("A", "two"), ("README", "second"), ("z.txt", "named document") }) {
+                if (name == "README" && !filtered) continue;
+                using var writer = new StreamWriter(zip.CreateEntry(name).Open());
+                writer.Write(text);
+            }
+        }
+        var asked = new List<string>();
+        ReaderChunk[] chunks = ReadWith(new ArchiveTraversalOptions {
+            MaxSelectedEntryCount = 2, IncludeFile = name => { asked.Add(name); return !filtered || name != "A"; }
+        }, archive.ToArray(), "documents.zip");
+
+        Assert.Equal(expected, chunks.Where(chunk => chunk.Warnings == null).Select(chunk => chunk.Text).OrderBy(text => text, StringComparer.Ordinal));
+        Assert.Equal(filtered ? 1 : 0, asked.Count(static name => name == "README"));
+    }
+
+    [Fact]
+    public void DocumentsThatTheFilterLeavesOutTakeNoPlaceFromMembersWithUnknownNames() {
+        byte[] archive = TarArchiveTests.Write(new[] {
+            ArchiveWriteEntry.File("README", Encoding.UTF8.GetBytes("unnamed")),
+            ArchiveWriteEntry.File("z.txt", Encoding.UTF8.GetBytes("named document"))
+        });
+        var asked = new List<string>();
+
+        ReaderChunk[] chunks = ReadWith(new ArchiveTraversalOptions {
+            MaxSelectedEntryCount = 1, IncludeFile = name => { asked.Add(name); return name != "z.txt"; }
+        }, archive, "documents.tar");
+
+        Assert.Equal("unnamed", Assert.Single(chunks, static chunk => chunk.Warnings == null).Text);
+        Assert.Equal(new[] { "README", "z.txt" }, asked.OrderBy(static name => name, StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void AMemberWithAnUnknownNameTakesNoChunksFromTheDocuments() {
+        byte[] archive = TarArchiveTests.Write(new[] {
+            ArchiveWriteEntry.File("README", Encoding.UTF8.GetBytes("unnamed")),
+            ArchiveWriteEntry.File("z.txt", Encoding.UTF8.GetBytes("named document"))
+        });
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddArchiveHandler().Build();
+
+        OfficeDocumentReadResult result = reader.ReadDocument(archive, "documents.tar", new ReaderOptions { ResourceLimits = new ReaderResourceLimits { MaxChunks = 2 } });
+
+        Assert.Equal("named document", Assert.Single(result.Chunks).Text);
+        Assert.Contains(result.Diagnostics, static item => item.Location?.Path == "documents.tar::README");
+        // The notice about README takes no chunk from the documents either.
+        ReaderChunk[] chunks = reader.Enumerate(archive, "documents.tar", new ReaderOptions { ResourceLimits = new ReaderResourceLimits { MaxChunks = 2 } }).ToArray();
+        Assert.Equal("named document", Assert.Single(chunks).Text);
+    }
+
+    [Fact]
+    public void TheNoticeAboutSkippedMembersStaysWhereItJustFits() {
+        byte[] archive = TarArchiveTests.Write(new[] { ArchiveWriteEntry.File("README", Encoding.UTF8.GetBytes("unnamed")) });
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddArchiveHandler().Build();
+        ReaderChunk[] Read(int characters) => reader.Enumerate(archive, "documents.tar",
+            new ReaderOptions { ResourceLimits = new ReaderResourceLimits { MaxChunkCharacters = characters } }).ToArray();
+        string notice = Assert.Single(Read(1000)).Text;
+
+        Assert.Equal(notice, Assert.Single(Read(notice.Length)).Text);
+        Assert.Empty(Read(notice.Length - 1));
+    }
+
+    [Fact]
+    public void AMemberWithAnUnknownNameIsNotOpenedDeeperThanTheLimit() {
+        byte[] inner = TarArchiveTests.Write(new[] { ArchiveWriteEntry.File("b.txt", Encoding.UTF8.GetBytes("inner")) });
+        byte[] archive = TarArchiveTests.Write(new[] { ArchiveWriteEntry.File("A", inner), ArchiveWriteEntry.File("z.txt", Encoding.UTF8.GetBytes("named document")) });
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddArchiveHandler().Build();
+
+        OfficeDocumentReadResult result = reader.ReadDocument(archive, "documents.tar", new ReaderOptions { ResourceLimits = new ReaderResourceLimits { MaxNestedDepth = 1 } });
+
+        Assert.Equal("named document", Assert.Single(result.Chunks).Text);
     }
 
     [Fact]
@@ -157,13 +254,13 @@ public sealed class ArchiveReaderFormatTests {
     }
 
     [Fact]
-    public void AZipMemberWithAnUndeclaredNameIsSkippedWithAWarning() {
-        byte[] zip = ArchiveZipInspectionTests.Zip(("a.txt", "lost"), ("b.txt", "read"));
+    public void AZipMemberWithAnUndeclaredNameIsReadWithAWarning() {
+        byte[] zip = ArchiveZipInspectionTests.Zip(("a.txt", "kept"), ("b.txt", "read"));
         zip[30] = zip[ArchiveZipInspectionTests.Central(zip) + 46] = 0xa3; // "Ł" in code page 1250, not valid UTF-8
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddArchiveHandler().Build();
         ReaderChunk[] chunks = reader.Enumerate(new MemoryStream(zip), "names.zip").ToArray();
         Assert.Contains(chunks, chunk => chunk.Text == "read");
-        Assert.DoesNotContain(chunks, chunk => chunk.Text == "lost");
+        Assert.Contains(chunks, chunk => chunk.Text == "kept" && chunk.Location.Path == "names.zip::\u00fa.txt");
         Assert.Contains(chunks, chunk => chunk.Warnings?.Any(warning => warning.Contains("ZipLegacyCodePage")) == true);
     }
 

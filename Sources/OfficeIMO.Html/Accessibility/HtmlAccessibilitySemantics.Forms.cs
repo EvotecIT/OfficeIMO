@@ -3,7 +3,7 @@ using AngleSharp.Dom;
 namespace OfficeIMO.Html;
 
 internal static partial class HtmlAccessibilitySemantics {
-    private static string ResolveFormLabel(IElement element, ISet<IElement> resolutionPath, HtmlAccessibleNameContext context, int depth) {
+    private static string ResolveFormLabel(IElement element, ResolutionPath resolutionPath, HtmlAccessibleNameContext context, int depth) {
         if (!IsLabelable(element) || element.Owner == null) return string.Empty;
         var names = new List<string>();
         foreach (IElement label in context.GetFormLabels(element)) {

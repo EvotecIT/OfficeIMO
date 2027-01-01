@@ -49,7 +49,9 @@ internal static partial class XmlReaderAdapter {
             string? parseError = null;
             try {
                 rows = ReadRows(parseStream, options, cancellationToken);
-            } catch (Exception ex) when (ex is not OperationCanceledException && !ReaderLimit.IsTerminal(ex)) {
+            } catch (OfficeLimitExceededException ex) {
+                parseError = "The XML was read as plain text. " + ex.Message;
+            } catch (Exception ex) when (ex is not OperationCanceledException) {
                 parseError = "XML parse error: " + ex.GetType().Name + ".";
             }
             if (parseError != null) {
@@ -172,6 +174,9 @@ internal static partial class XmlReaderAdapter {
         private int _count3;
         private int _count4;
         private Dictionary<XName, int>? _overflow;
+
+        /// <summary>Whether any name has been counted.</summary>
+        internal readonly bool HasAny => _name1 != null;
 
         public int Next(XName name) {
             if (_name1 == name) return ++_count1;

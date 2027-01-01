@@ -32,7 +32,7 @@ internal static partial class ArchiveReaderAdapter {
                 continue;
             }
             // The same order as ZIP traversal: the caller's filter runs before members count toward the selection limit.
-            if (context.Traversal.IncludeFile is { } include && !include(path)) continue;
+            if (!context.Includes(archivePath, path)) continue;
             // A compressed file without a name gives its only member none either, so content decides what it is.
             if (!(singleStream && Path.GetExtension(path).Length == 0) && !SelectMember(archivePath, path, context)) continue;
             if (selected.Count >= limit) {
@@ -50,7 +50,7 @@ internal static partial class ArchiveReaderAdapter {
     }
 
     private static bool SelectMember(string archivePath, string path, ReadContext context) {
-        if (IsNamedNestedArchive(path, context.Archive) || ShouldAttemptRead(path)
+        if (IsNamedNestedArchive(path, context.Archive) || ShouldAttemptRead(path) || context.IsSelectedUnknownMember(archivePath, path)
             || context.ReaderOptions.DetectionMode == ReaderDetectionMode.PreferContent) return true;
         context.ReportSkippedMember(archivePath, path, "Skipped archive entry because its name is unsupported by the configured Reader.");
         return false;

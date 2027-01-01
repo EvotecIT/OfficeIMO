@@ -122,6 +122,9 @@ namespace OfficeIMO.Word {
                         var tableSnapshot = BuildTableSnapshot(new WordTable(this, block), expansionContext);
                         tableSnapshot.Order = order++;
                         sectionSnapshot.AddElement(tableSnapshot);
+                    } else if (expansionContext.ReaderStyles.HasValue && block.Is(W, "altChunk")) {
+                        OfficeXmlNode altChunk = block;
+                        sectionSnapshot.AddElement(new WordEmbeddedDocumentInfo(() => new WordEmbeddedDocument(this, altChunk)) { Order = order++ });
                     }
                 }
 
@@ -353,13 +356,15 @@ namespace OfficeIMO.Word {
                 var nonTextBreaks = readerText == null ? run.GetNonTextBreakPositions() : null;
                 run.SetInlineHyperlink(item.Ancestor(W, "hyperlink"));
                 var hyperlink = run.Hyperlink;
+                (string? Uri, string? Anchor)? fieldLink = hyperlink == null && expansionContext.ReaderStyles.HasValue
+                    ? expansionContext.FieldLinkFor(item, item.Is(W, "r") ? fieldVisibility.ContentState : fieldVisibility.CurrentState) : null;
                 if (expansionContext.TextStructureOnly) {
                     return Track(new WordRunInfo {
                         Text = runText,
                         NonTextBreaks = nonTextBreaks,
-                        IsHyperlink = hyperlink != null,
-                        HyperlinkUri = hyperlink?.UriText,
-                        HyperlinkAnchor = hyperlink?.Anchor,
+                        IsHyperlink = hyperlink != null || fieldLink != null,
+                        HyperlinkUri = hyperlink?.UriText ?? fieldLink?.Uri,
+                        HyperlinkAnchor = hyperlink?.Anchor ?? fieldLink?.Anchor,
                         Footnote = BuildFootnoteSnapshot(run.Footnote, expansionContext),
                         Endnote = BuildEndnoteSnapshot(run.Endnote, expansionContext),
                     });
@@ -387,9 +392,9 @@ namespace OfficeIMO.Word {
                     RunShadingPattern = ReadInspectionShading(hyperlink?.PropertiesNode ?? run.DirectRunPropertiesNode),
                     Baseline = run.Baseline,
                     Capitalization = WordTextFormattingMaps.ToOffice(expansionContext.CapsStyleFor(run)),
-                    IsHyperlink = hyperlink != null,
-                    HyperlinkUri = hyperlink?.UriText,
-                    HyperlinkAnchor = hyperlink?.Anchor,
+                    IsHyperlink = hyperlink != null || fieldLink != null,
+                    HyperlinkUri = hyperlink?.UriText ?? fieldLink?.Uri,
+                    HyperlinkAnchor = hyperlink?.Anchor ?? fieldLink?.Anchor,
                     Footnote = BuildFootnoteSnapshot(run.Footnote, expansionContext),
                     Endnote = BuildEndnoteSnapshot(run.Endnote, expansionContext),
                     InlineImage = images.FirstOrDefault()?.Image,

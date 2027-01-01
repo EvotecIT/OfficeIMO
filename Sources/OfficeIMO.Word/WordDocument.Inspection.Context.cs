@@ -43,6 +43,26 @@ namespace OfficeIMO.Word {
                 return level;
             }
 
+            private Dictionary<OfficeXmlNode, (string? Uri, string? Anchor)?> FieldLinks { get; } = new();
+
+            /// <summary>The target of the HYPERLINK field whose result shows the run, or null. Word writes most links it
+            /// adds to older documents, and links with tracked changes, as fields.</summary>
+            internal (string? Uri, string? Anchor)? FieldLinkFor(OfficeXmlNode run, WordComplexFieldRunVisibility.FieldState? fields) {
+                for (OfficeXmlNode simple = run.Exists ? run.Ancestor(WordXml.W, "fldSimple") : default; simple.Exists;
+                     simple = simple.Ancestor(WordXml.W, "fldSimple"))
+                    if (WordHyperlinkField.ReadTarget(simple.WAttr("instr")) is { } link) return link;
+                for (; fields != null; fields = fields.Parent) {
+                    if (!fields.IsResult || fields.BeginMarker.IsNone) continue;
+                    if (!FieldLinks.TryGetValue(fields.BeginMarker, out (string? Uri, string? Anchor)? link)) {
+                        OfficeXmlNode paragraph = fields.BeginMarker.Ancestor(WordXml.W, "p");
+                        if (paragraph.Exists) WordHyperlinkField.ReadTargets(paragraph, FieldLinks);
+                        if (!FieldLinks.TryGetValue(fields.BeginMarker, out link)) FieldLinks.Add(fields.BeginMarker, null);
+                    }
+                    if (link != null) return link;
+                }
+                return null;
+            }
+
             private static int? HeadingLevel(ThemeTextRole? role) =>
                 role >= ThemeTextRole.Heading1 && role <= ThemeTextRole.Heading9 ? (int)role.Value : null;
 

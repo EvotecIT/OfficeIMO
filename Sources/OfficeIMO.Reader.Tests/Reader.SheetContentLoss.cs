@@ -77,13 +77,26 @@ public sealed class ReaderSheetContentLossTests {
         OfficeDocumentReader Reader(long limit, string? sheet = null) => new OfficeDocumentReaderBuilder()
             .AddExcelHandler(new ReaderExcelOptions { MaxProjectedCells = limit, SheetName = sheet }).Build();
 
+        // The small sheet keeps the cells it needs, and the big one gets the rest.
         OfficeDocumentReadResult limited = Reader(5).ReadDocument(workbook, "limited.xlsx");
-        Assert.Equal("Sheet2", Assert.Single(limited.Tables).Location!.Sheet);
-        Assert.Contains(limited.Diagnostics, item => item.Message.Contains("'Sheet1'") && item.Message.Contains("excel.MaxProjectedCells"));
+        Assert.Equal(new[] { "Sheet1: 2 3", "Sheet2: First" }, limited.Tables.Select(table => table.Location!.Sheet + ": " + string.Join(" ", table.Rows.Select(row => row[0]))));
+        Assert.Contains(limited.Diagnostics, item => item.Message.Contains("first 3 of 6 rows of worksheet 'Sheet1'") && item.Message.Contains("excel.MaxProjectedCells"));
 
-        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => Reader(5, "Sheet1").ReadDocument(workbook, "limited.xlsx"));
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => Reader(1, "Sheet1").ReadDocument(workbook, "limited.xlsx"));
         Assert.Equal("excel.MaxProjectedCells", error.LimitName);
         Assert.Equal(new[] { "Sheet1", "Sheet2" }, Reader(8).ReadDocument(workbook, "limited.xlsx").Tables.Select(table => table.Location!.Sheet));
+    }
+
+    [Fact]
+    public void BlankColumnsDoNotCountAndKeepTheNamesOfTheOthers() {
+        string rows = string.Concat(Enumerable.Range(1, 200).Select(row => $"<row r=\"{row}\"><c r=\"A{row}\"><v>{row}</v></c><c r=\"XFD{row}\"><v>{row * 1000}</v></c></row>"));
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddExcelHandler(new ReaderExcelOptions { HasHeaderRow = false, MaxProjectedCells = 400 }).Build();
+
+        OfficeDocumentReadResult result = reader.ReadDocument(Workbook(rows), "wide.xlsx");
+
+        Assert.All(result.Tables, table => Assert.Equal(new[] { "Column1", "Column16384" }, table.Columns));
+        Assert.Equal(new[] { "200", "200000" }, result.Tables.SelectMany(table => table.Rows).Last());
+        Assert.Contains(result.Chunks[0].Warnings!, warning => warning.StartsWith("16", StringComparison.Ordinal) && warning.EndsWith("columns in long blank stretches of the sheet were left out.", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -96,6 +109,28 @@ public sealed class ReaderSheetContentLossTests {
         OfficeDocumentReadResult result = reader.ReadDocument(Workbook(rows), "order.xlsx");
 
         Assert.Equal(new[] { "1", "2", "3", "900" }, result.Tables.SelectMany(table => table.Rows).Select(row => Assert.Single(row)));
+    }
+
+    [Fact]
+    public void RowsOutOfOrderKeepTheirValuesInEveryChunk() {
+        string rows = string.Concat(Enumerable.Range(1, 500).Reverse().Select(row => $"<row r=\"{row}\"><c r=\"A{row}\"><v>{row}</v></c><c r=\"XFD{row}\"><v>{row * 1000}</v></c></row>"));
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddExcelHandler(new ReaderExcelOptions { HasHeaderRow = false }).Build();
+
+        OfficeDocumentReadResult result = reader.ReadDocument(Workbook(rows), "order.xlsx");
+
+        Assert.Equal(Enumerable.Range(1, 500).Select(row => $"{row}|{row * 1000}"), result.Tables.SelectMany(table => table.Rows).Select(row => string.Join("|", row)));
+    }
+
+    [Fact]
+    public void AMergedHeaderBesideLeftOutColumnsKeepsItsSpan() {
+        const string rows = "<row r=\"1\"><c r=\"A1\" t=\"str\"><v>Anchor</v></c><c r=\"XFC1\" t=\"str\"><v>Group</v></c></row><row r=\"2\"><c r=\"XFD2\" t=\"str\"><v>Value</v></c></row>";
+
+        OfficeDocumentReadResult result = ReaderTestReaders.Excel().ReadDocument(Workbook(new[] { rows }, "<mergeCells count=\"1\"><mergeCell ref=\"XFC1:XFD1\"/></mergeCells>"), "merged.xlsx");
+
+        ReaderTable table = Assert.Single(result.Tables);
+        Assert.Equal(new[] { "Anchor", "Group", "Column16384" }, table.Columns);
+        ReaderTableMergedCell merged = Assert.Single(table.MergedCells);
+        Assert.Equal((-1, 1, 2), (merged.RowIndex, merged.ColumnIndex, merged.ColumnSpan));
     }
 
     [Theory]
@@ -111,7 +146,7 @@ public sealed class ReaderSheetContentLossTests {
     }
 
     [Fact]
-    public void WorkbookTableOfASheetOverTheCellLimitIsLeftOutToo() {
+    public void WorkbookTableDoesNotBringBackTheRowsOverTheCellLimit() {
         using var document = ExcelDocument.Create();
         ExcelSheet big = document.AddSheet("Big");
         for (int row = 1; row <= 6; row++) big.Cell(row, 1).Value("Big " + row);
@@ -120,13 +155,15 @@ public sealed class ReaderSheetContentLossTests {
         small.Cell(1, 1).Value("Name");
         small.Cell(2, 1).Value("First");
         small.AddTable("A1:A2", name: "Little");
-        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddExcelHandler(new ReaderExcelOptions { MaxProjectedCells = 3 }).Build();
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddExcelHandler(new ReaderExcelOptions { MaxProjectedCells = 5 }).Build();
 
         OfficeDocumentReadResult result = reader.ReadDocument(document.ToBytes(), "tables.xlsx");
 
-        Assert.Contains(result.Diagnostics, item => item.Message.Contains("'Big' were not read"));
-        Assert.Equal("Little", Assert.Single(result.Tables).Title);
-        Assert.DoesNotContain("Big 2", result.GetText());
+        Assert.Contains(result.Diagnostics, item => item.Message.Contains("first 3 of 6 rows of worksheet 'Big'"));
+        Assert.Contains(result.Tables, table => table.Title == "Little");
+        Assert.DoesNotContain(result.Tables, table => table.Title == "Large");
+        Assert.Contains("Big 3", result.GetText());
+        Assert.DoesNotContain("Big 4", result.GetText());
     }
 
     [Fact]

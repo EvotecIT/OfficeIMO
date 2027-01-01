@@ -56,7 +56,9 @@ internal static class JsonReaderAdapter {
             try {
                 ReadOnlyMemory<byte> json = ReadUtf8Payload(parseStream, cancellationToken);
                 rows = ReadRows(json, sourcePath, options, warnings, cancellationToken);
-            } catch (Exception ex) when (ex is not OperationCanceledException && !ReaderLimit.IsTerminal(ex)) {
+            } catch (OfficeLimitExceededException ex) {
+                parseError = "The JSON was read as plain text. " + ex.Message;
+            } catch (Exception ex) when (ex is not OperationCanceledException) {
                 parseError = "JSON parse error: " + ex.GetType().Name + ".";
             }
 

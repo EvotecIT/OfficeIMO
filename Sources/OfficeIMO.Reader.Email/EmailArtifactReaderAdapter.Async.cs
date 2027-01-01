@@ -48,11 +48,11 @@ internal static partial class EmailArtifactReaderAdapter {
             selectedKind == null && (IsCalendar(extension) || IsVCard(extension))) {
             ContentLineLoadOptions contentOptions = EffectiveContentLineOptions(options, readerOptions, out List<OfficeDiagnostic> problems);
             bool vcard = selectedKind.HasValue ? selectedKind == ReaderInputKind.VCard : IsVCard(extension);
-            string text = vcard
-                ? (await VCardDocument.LoadAsync(stream, contentOptions, cancellationToken).ConfigureAwait(false)).ToVCard()
-                : (await IcsDocument.LoadAsync(stream, contentOptions, cancellationToken).ConfigureAwait(false)).ToIcs();
+            IReadOnlyList<EmailContentLineProjection.Line> lines = vcard
+                ? ReadLines(await VCardDocument.LoadAsync(stream, contentOptions, cancellationToken).ConfigureAwait(false), cancellationToken)
+                : ReadLines(await IcsDocument.LoadAsync(stream, contentOptions, cancellationToken).ConfigureAwait(false), cancellationToken);
             ReaderInputKind kind = vcard ? ReaderInputKind.VCard : ReaderInputKind.Calendar;
-            result = WithProblems(DocumentReaderEngine.CreateDocumentResult(ChunkText(text, logicalName, kind, readerOptions.MaxChars).ToArray(), kind, null,
+            result = WithProblems(DocumentReaderEngine.CreateDocumentResult(ChunkLines(lines, logicalName, kind, readerOptions.MaxChars).ToArray(), kind, null,
                 new[] { vcard ? OfficeDocumentReaderBuilderEmailExtensions.VCardHandlerId : OfficeDocumentReaderBuilderEmailExtensions.CalendarHandlerId }), problems, logicalName);
         } else if (selectedKind == ReaderInputKind.Email || IsMailbox(extension)) {
             EmailMailboxLoadOptions mailboxOptions = EffectiveMailboxOptions(options, readerOptions);
