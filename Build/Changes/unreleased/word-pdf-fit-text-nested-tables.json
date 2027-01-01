@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf"],
+  "description": "Word to PDF fits the text of table cells with Fit Text also when the cell holds a nested table."
+}

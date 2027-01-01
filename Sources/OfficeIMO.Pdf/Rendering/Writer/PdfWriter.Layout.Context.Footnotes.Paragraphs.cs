@@ -9,12 +9,14 @@ internal static partial class PdfWriter {
             var frame = GetParagraphTextFrame(style, frameX, frameWidth);
             // The lines of a cell that does not wrap are still placed in the width of the cell.
             var wrapFrame = orderedCellNoWrapWidth is { } noWrapWidth ? GetParagraphTextFrame(style, frameX, noWrapWidth) : frame;
+            IReadOnlyList<PdfTextRun> runs = style?.FitsCellWidth == true
+                ? FitTableCellParagraphText(paragraph.Runs, frame.FirstLineWidth, frame.Width, ChooseNormal(currentOpts.DefaultFont), size, currentOpts) : paragraph.Runs;
             double lineDepth = 0D, drawingRise = 0D;
             if (orderedCellFloats is { } floats) {
                 lineDepth = floats.MeasureDepth(units) + GetParagraphSpacingBefore(style);
                 drawingRise = floats.Exclusions.Add(style?.AnchoredCanvas, GetParagraphSpacingBefore(style), floats.Index++, lineDepth);
             }
-            var wrapped = WrapRichRunsCoreWithFirstLineOrigin(paragraph.Runs, wrapFrame.Width, size, ChooseNormal(currentOpts.DefaultFont), leading,
+            var wrapped = WrapRichRunsCoreWithFirstLineOrigin(runs, wrapFrame.Width, size, ChooseNormal(currentOpts.DefaultFont), leading,
                 wrapFrame.FirstLineWidth, wrapFrame.Width - wrapFrame.FirstLineWidth, GetParagraphTabStopWidth(style), currentOpts,
                 GetParagraphTabStops(style, frameWidth), rowLayout: orderedCellNoWrapWidth.HasValue ? null : orderedCellFloats?.Exclusions.CreateRowLayout(frame, lineDepth), lineSpacing: style?.LayoutLineSpacing, textWhitespaceMode: style?.TextWhitespaceMode,
                 inlineRuleWidth: frame.Width, firstLineInlineRuleWidth: frame.FirstLineWidth, wordJustificationMode: style?.WordCompressionMode(paragraph.Alignment), cancellationToken: cancellationToken);
@@ -23,7 +25,7 @@ internal static partial class PdfWriter {
                 wrapped.Lines.Add(new List<RichSeg>());
                 wrapped.LineHeights.Add(0D);
             }
-            var captured = new RichParagraphBlock(paragraph.Runs, paragraph, style);
+            var captured = new RichParagraphBlock(runs, paragraph, style);
             // Resolved for the whole paragraph so a fragment continued on the next page keeps its direction.
             BidiParagraphLine?[] bidiLevels = ResolveRichParagraphBidiLevels(wrapped.Lines, captured.ExplicitBidiLevel);
             for (int index = 0; index < wrapped.Lines.Count; index++) {
