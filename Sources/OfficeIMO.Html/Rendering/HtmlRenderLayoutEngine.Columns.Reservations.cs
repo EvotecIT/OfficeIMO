@@ -6,7 +6,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private IElement? _activeColumnOwner;
 
     private IReadOnlyList<HtmlRenderFlowBlock> BuildColumnChildren(
-        IElement element, double width, HtmlRenderBoxStyle style, int depth) {
+        IElement element, double width, HtmlRenderBoxStyle style, int depth,
+        IElement? continuationTarget = null, int continuationLogicalCharacters = 0) {
         IElement? previous = _activeColumnOwner;
         double previousWidth = _activeColumnWidth;
         double previousHeight = _activeColumnHeight;
@@ -16,7 +17,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         _activeColumnWidth = width;
         _activeColumnHeight = Math.Min(ResolveDeclaredColumnContentHeight(style) ?? _activePageGeometry.ContentHeight, _activePageGeometry.ContentHeight);
         try {
-            return BuildMultiColumnChildBlocks(element, element.ChildNodes, width, style, depth);
+            return BuildMultiColumnChildBlocks(element, element.ChildNodes, width, style, depth,
+                continuationTarget: continuationTarget, continuationLogicalCharacters: continuationLogicalCharacters);
         } finally {
             _activeColumnOwner = previous;
             _columnFlowOwner = previousFlow;

@@ -104,7 +104,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             gridBlock = ApplyElementSemantics(gridBlock, element, style);
             return StampViewport(AttachElementMargins(ApplyElementPositioning(ApplyOverflowToSpecializedBlock(gridBlock, style, element, containingWidth), style, containingWidth, containingHeight, element), style, element));
         }
-        if (TryLayoutMultiColumnContainer(element, containingWidth, style, depth, out HtmlRenderFlowBlock columnsBlock)) {
+        if (TryLayoutMultiColumnContainer(element, containingWidth, style, depth, out HtmlRenderFlowBlock columnsBlock,
+            continuationTarget, continuationLogicalCharacters)) {
             columnsBlock = ApplyElementSemantics(columnsBlock, element, style);
             return StampViewport(AttachElementMargins(ApplyElementPositioning(ApplyOverflowToSpecializedBlock(columnsBlock, style, element, containingWidth), style, containingWidth, containingHeight, element), style, element));
         }

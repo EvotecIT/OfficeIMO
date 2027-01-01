@@ -100,6 +100,35 @@ internal sealed partial class HtmlRenderLayoutEngine {
         _columnRegionInputs[element] = (containingWidth, style.Clone(), depth);
     }
 
+    /// <summary>Whether a page of another height divides columns that already have the heights of their pages.</summary>
+    private bool KeepsColumnsOnPage(HtmlRenderFlowBlock block, HtmlCssPageGeometry geometry, IElement? start) =>
+        Math.Abs(block.Width - geometry.ContentWidth) <= 0.0001D && PagedColumnsInside(block.OwnerElement).Any(columns =>
+            _pagedColumnContexts.ContainsKey(columns) && (start == null || ContainsElementOrSelf(columns, start)));
+
+    /// <summary>
+    /// Prepares the columns of a block for a page that continues the block with new lines. Columns above this place are
+    /// finished, and the others are divided again from it on.
+    /// </summary>
+    private void ReopenColumnRegionsFrom(IElement? owner, IElement? start) {
+        if (start == null || PagedColumnsInside(owner).Count == 0) return;
+        int order = GetDocumentOrder(start);
+        foreach (IElement columns in PagedColumnsInside(owner)) {
+            ChargeLayoutOperation("continued column regions");
+            _pagedColumnContexts.Remove(columns);
+            _plannedColumnRegions.Remove(columns);
+            if (!ContainsElementOrSelf(columns, start) && GetDocumentOrder(columns) < order) {
+                _retainedSourceColumnRegions.Add(columns);
+                continue;
+            }
+            _retainedSourceColumnRegions.Remove(columns);
+            _columnPageBreakRegions.Remove(columns);
+            AddPendingColumnRegion(columns);
+        }
+        _deferredColumnWrappers.Clear();
+        ForgetColumnSiblings();
+        ClearNestedMeasurements();
+    }
+
     private void AddPendingColumnRegion(IElement element) {
         IElement holder = ColumnRegionHolder(element);
         if (!_pendingColumnRegions.TryGetValue(holder, out List<IElement>? pending)) _pendingColumnRegions.Add(holder, pending = new());
@@ -183,11 +212,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         PagedFloatBoundary columnBoundary = boundary.Shift(targetContentStart);
         int columnPageNumber = pageNumber;
         if (TryDeferLeadingColumnWrapper(target, owner, offset, columnBoundary, pageNumber, geometry,
-                block.PageName, out double freshContentHeight)) {
-            columnBoundary = new PagedFloatBoundary(freshContentHeight, pageHeight);
+                block.PageName, out double freshContentHeight, out double freshPageHeight)) {
+            columnBoundary = new PagedFloatBoundary(freshContentHeight, freshPageHeight);
             columnPageNumber++;
-        }
-        var attempt = new ColumnPaginationAttempt(target, columnPageNumber, geometry, pageHeight,
+        } else freshPageHeight = pageHeight;
+        var attempt = new ColumnPaginationAttempt(target, columnPageNumber, geometry, freshPageHeight,
             block.PageName, columnBoundary, unfragmentedHeight);
         _columnPaginationAttempt = attempt;
         _columnRelayoutOwner = owner;
@@ -222,8 +251,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// </summary>
     private bool TryDeferLeadingColumnWrapper(IElement target, IElement owner, double consumed,
         PagedFloatBoundary boundary, int pageNumber, HtmlCssPageGeometry geometry, string? pageName,
-        out double freshContentHeight) {
+        out double freshContentHeight, out double freshPageHeight) {
         freshContentHeight = 0D;
+        freshPageHeight = boundary.PageHeight;
         if (!_normalFlowPlacements.TryGetValue(target, out NormalFlowPlacement? placement)
             || Math.Abs(placement.Y) > 0.0001D
             || !_layoutStyles.TryGetValue(target, out HtmlRenderBoxStyle? targetStyle)
@@ -237,15 +267,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
             || !TryResolveColumnContentOrigin(placement.Parent, owner, out PositionedPoint origin)) return false;
         double inset = wrapper.BorderTopWidth + wrapper.PaddingTop;
         double start = origin.Y - wrapper.MarginTop - inset;
-        freshContentHeight = boundary.PageHeight - inset;
+        HtmlCssPageGeometry next = _pageRules.ResolveGeometry(pageNumber + 1, pageName, _options);
+        freshPageHeight = ResolvePageBodyContentHeight(pageNumber + 1, next);
+        freshContentHeight = freshPageHeight - inset;
         if (start < consumed - 0.0001D || inset <= 0.0001D && Math.Abs(wrapper.MarginTop) <= 0.0001D
             || freshContentHeight <= 0.0001D
             || !_pagedColumnRegions.TryGetValue(target, out HtmlRenderFlowBlock? source)
             || FindFragmentEnd(source, 0D, boundary.RemainingHeight, fullPageHeight: boundary.PageHeight) > 0.0001D
-            || FindFragmentEnd(source, 0D, freshContentHeight, fullPageHeight: boundary.PageHeight) <= 0.0001D) return false;
-        HtmlCssPageGeometry next = _pageRules.ResolveGeometry(pageNumber + 1, pageName, _options);
-        if (!SameParallelPages(geometry, next)
-            || Math.Abs(ResolvePageBodyContentHeight(pageNumber + 1, next) - boundary.PageHeight) > 0.0001D) return false;
+            || FindFragmentEnd(source, 0D, freshContentHeight, fullPageHeight: freshPageHeight) <= 0.0001D
+            || !SameParallelPages(geometry, next)) return false;
         _deferredColumnWrappers.Add(placement.Parent);
         return true;
     }
@@ -256,8 +286,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         internal bool KeepsWidth { get; init; }
     }
 
-    private bool ContinuesColumnsOnPage(ColumnPaginationContext context, HtmlCssPageGeometry geometry) =>
-        context.KeepsWidth || SameParallelPages(context.Geometry, geometry);
+    /// <summary>Whether the columns keep their lines on a page. The columns of each page have a height of their own.</summary>
+    private static bool ContinuesColumnsOnPage(ColumnPaginationContext context, HtmlCssPageGeometry geometry) =>
+        context.KeepsWidth || Math.Abs(context.Geometry.ContentWidth - geometry.ContentWidth) <= 0.0001D;
 
     private sealed class ColumnPaginationAttempt {
         internal ColumnPaginationAttempt(IElement element, int pageNumber, HtmlCssPageGeometry geometry,

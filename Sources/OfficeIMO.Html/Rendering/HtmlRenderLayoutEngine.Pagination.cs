@@ -1,6 +1,23 @@
 namespace OfficeIMO.Html;
 
 internal sealed partial class HtmlRenderLayoutEngine {
+    /// <summary>Whether a float goes on below an offset. Only the text beside it could start there with new lines.</summary>
+    private bool CutsFloat(HtmlRenderFlowBlock block, double offset) {
+        if (!MayHaveFloatingElements()) return false;
+        var pending = new Stack<HtmlRenderVisual>(block.Visuals);
+        while (pending.Count > 0) {
+            CheckCancellation();
+            ChargeLayoutOperation("floats at a page end");
+            HtmlRenderVisual visual = pending.Pop();
+            if (visual.LayoutY >= offset - 0.0001D && visual.PaintChildren == null) continue;
+            if ((visual.PaintPhase == HtmlRenderPaintPhase.Float || visual.AtomicSourcePaintPhase == HtmlRenderPaintPhase.Float)
+                && visual.LayoutY < offset - 0.0001D && visual.LayoutY + visual.LayoutHeight > offset + 0.0001D) return true;
+            if (visual.PaintChildren is not { } children) continue;
+            foreach (HtmlRenderVisual child in children) pending.Push(child);
+        }
+        return false;
+    }
+
     private HtmlRenderDocument RenderPaged(IReadOnlyList<HtmlRenderFlowBlock> blocks) {
         _runningStringValues.Clear();
         _rootFlowFragments.Clear();
@@ -293,7 +310,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
                             pageHeight = pageGeometry.Height;
                             contentHeight = ResolvePageBodyContentHeight(pages.Count + 1, pageGeometry);
                         }
-                        if (RequiresPageRelayout(block, pageGeometry)) {
+                        if (continuationProgress.HasValue && CutsFloat(block, blockOffset)) continuationProgress = null;
+                        if (RequiresPageRelayout(block, pageGeometry) && !KeepsColumnsOnPage(block, pageGeometry, continuationProgress?.OwnerElement)) {
+                            if (continuationProgress.HasValue) ReopenColumnRegionsFrom(block.OwnerElement, continuationProgress.Value.OwnerElement);
                             if (continuationProgress.HasValue
                                 && TryRelayoutInlineContinuation(block, pageGeometry, continuationProgress.Value, consumedHeight + blockOffset, out HtmlRenderFlowBlock reflowed)) {
                                 _pageContinuation = (block.OwnerElement, pageGeometry, continuationProgress.Value, consumedHeight + blockOffset);

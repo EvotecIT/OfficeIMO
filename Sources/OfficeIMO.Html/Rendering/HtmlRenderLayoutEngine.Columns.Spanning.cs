@@ -14,6 +14,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double gap,
         int requestedCount,
         string source,
+        IElement? continuationTarget,
+        int continuationLogicalCharacters,
         out HtmlRenderFlowBlock block) {
         block = null!;
         IReadOnlyList<MultiColumnSpanPartition> partitions = ResolveMultiColumnSpanPartitions(element, contentWidth, style, columnWidth, depth);
@@ -33,16 +35,27 @@ internal sealed partial class HtmlRenderLayoutEngine {
         int originPiece = 0;
         double originHeight = 0D;
         double contentHeight = 0D;
-        for (int index = 0; index < partitions.Count; index++) {
+        int firstIndex = 0;
+        bool resumesInSpanner = false;
+        if (continuationTarget != null && !ReferenceEquals(element, continuationTarget)) {
+            firstIndex = Enumerable.Range(0, partitions.Count)
+                .FirstOrDefault(index => ContainsElementOrSelf(partitions[index].Spanner!, continuationTarget) || HoldsColumnSource(partitions[index], partitions[index].Nodes, continuationTarget));
+            resumesInSpanner = partitions[firstIndex].Spanner is { } started && ContainsElementOrSelf(started, continuationTarget);
+        }
+        for (int index = firstIndex; index < partitions.Count; index++) {
             CheckCancellation();
             ChargeLayoutOperation("spanning column partition");
             MultiColumnSpanPartition partition = partitions[index];
+            bool resumes = continuationTarget != null && index == firstIndex;
             IReadOnlyList<HtmlRenderFlowBlock> children;
-            using (EnterColumnSourcePartition(partition, requestedCount)) {
+            if (resumes && resumesInSpanner) children = Array.Empty<HtmlRenderFlowBlock>();
+            else using (EnterColumnSourcePartition(partition, requestedCount)) {
                 children = BuildMultiColumnChildBlocks(
                     element, partition.Nodes, columnWidth, style, depth,
                     includeGeneratedBefore: index == 0,
-                    includeGeneratedAfter: index == partitions.Count - 1);
+                    includeGeneratedAfter: index == partitions.Count - 1,
+                    continuationTarget: resumes ? continuationTarget : null,
+                    continuationLogicalCharacters: resumes ? continuationLogicalCharacters : 0);
             }
             RegisterColumnPageBreaks(element, ResolveColumnFlowBreaks(children), pagedColumnRegion);
             HtmlRenderFlowBlock? prefix = pagedColumnRegion && hasPrecedingSpanner && children.Count > 0
@@ -65,6 +78,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 prefix,
                 origin,
                 originHeight,
+                resumes,
                 out ColumnPaginationContext? partitionContext,
                 out ColumnPaginationContext? partitionOrigin);
             columnContext ??= partitionContext;
@@ -82,7 +96,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             RegisterColumnSpannerContainingOwner(partition.Spanner, element);
             RecordNormalFlowPlacement(partition.Spanner, element, 0D, contentHeight, partition.SpannerStyle);
             HtmlRenderFlowBlock spanner = LayoutColumnSpanner(partition.Spanner, contentWidth,
-                partition.SpannerStyle, style, partition.SpannerDepth);
+                partition.SpannerStyle, style, partition.SpannerDepth,
+                resumes && resumesInSpanner ? continuationTarget : null, continuationLogicalCharacters);
             spanner = ApplyColumnSpannerAncestorSemantics(spanner, partition.SpannerAncestors);
             hasPrecedingSpanner = true;
             if (!directSpanners && (spanner.ForcedBreaks.Any(item => IsForcedPageBreak(item.Target))
@@ -141,6 +156,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             style.AvoidBreakInside,
             source,
             breakOffsets,
+            inlineBreakProgress: content.InlineBreakProgress.Select(item => item.Translate(contentY)),
+            supportsInlineContinuationReflow: content.SupportsInlineContinuationReflow,
             lineBreakGroups: contentLineBreakGroups.Select(group => group.Translate(contentY)),
             pageName: style.PageName,
             pagedPaintExtent: pagedPaintExtent,
@@ -160,9 +177,20 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return true;
     }
 
+    /// <summary>Whether the content before a spanner holds an element, also as a part of a box that the spanner divides.</summary>
+    private static bool HoldsColumnSource(MultiColumnSpanPartition partition, IEnumerable<INode> nodes, IElement target) {
+        foreach (INode node in nodes) {
+            if (node is not IElement element || !ContainsElementOrSelf(element, target)) continue;
+            if (!partition.Selection.TryGetValue(element, out ColumnSourceFragment? fragment)) return true;
+            if (ReferenceEquals(element, target) ? fragment.FirstFragment : HoldsColumnSource(partition, fragment.Nodes, target)) return true;
+        }
+        return false;
+    }
+
     /// <summary>Retains loss reporting for column controls inside full-width spanners.</summary>
     private HtmlRenderFlowBlock LayoutColumnSpanner(IElement element, double width,
-        HtmlRenderBoxStyle style, HtmlRenderBoxStyle parentStyle, int depth) {
+        HtmlRenderBoxStyle style, HtmlRenderBoxStyle parentStyle, int depth,
+        IElement? continuationTarget = null, int continuationLogicalCharacters = 0) {
         // The spanner is outside its own column flow. A column-only control
         // would target an outer multicol context, which is absent here.
         if (_columnContentDepth == 0) {
@@ -179,7 +207,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         int outerSpannerDepth = _columnSpannerDepth;
         _columnSpannerDepth = _columnContentDepth;
         try {
-            return LayoutElement(element, width, style, parentStyle, depth);
+            return LayoutElement(element, width, style, parentStyle, depth, continuationTarget, continuationTarget == null ? 0 : continuationLogicalCharacters);
         } finally {
             _columnSpannerDepth = outerSpannerDepth;
             _columnBreakFallbackDepth--;
@@ -203,6 +231,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlRenderFlowBlock? prefix,
         ColumnPaginationContext? precedingOrigin,
         double precedingOriginHeight,
+        bool resumes,
         out ColumnPaginationContext? columnContext,
         out ColumnPaginationContext? origin) {
         columnContext = origin = null;
@@ -223,7 +252,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         double targetHeight = ResolveSpanningColumnHeight(children, requestedCount, style, offsetY, finalPartition);
         ColumnPageBands? pageBands = pagedColumnRegion
-            ? ResolveSpanningColumnPageBands(owner, contentWidth, style, requestedCount, targetHeight, offsetY, prefix,
+            ? ResolveSpanningColumnPageBands(owner, contentWidth, style, requestedCount, offsetY, prefix,
                 precedingOrigin, precedingOriginHeight, out columnContext)
             : null;
         origin = pageBands?.Context;
@@ -235,17 +264,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         bool hadPhysicalColumnBands = pageBands != null;
         MultiColumnPlan BuildPlan() => BuildMultiColumnPlan(children, targetHeight, _options.MaxColumns,
-            throwOnLimit: true, pageBands: pageBands, balanceVisibleOverflow: balanced);
+            throwOnLimit: true, pageBands: pageBands, balanceVisibleOverflow: balanced,
+            resumesAfterCut: resumes && ResolveColumnFlowBreaks(children).PageBreakBefore == HtmlPageBreakTarget.None);
         MultiColumnPlan plan = BuildPlan();
         if (pageBands != null && balanced) plan = BalanceLastColumnBand(children, plan, pageBands, requestedCount, BuildPlan);
         if (pageBands != null)
             plan = ProjectMultiColumnPaintOverflow(plan, targetHeight, pageBands);
-        if (pageBands is { Supported: false }) {
-            pageBands = null;
-            columnContext = null;
-            origin = null;
-            plan = BuildPlan();
-        }
         if (pageBands == null && (hadPhysicalColumnBands || ResolveDeclaredColumnContentHeight(style).HasValue
             || balanced))
             plan = ProjectMultiColumnPaintOverflow(plan, targetHeight, pageBands);
@@ -257,10 +281,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         double minimumExtent = pageBands?.MinimumBoxExtent(plan.ColumnCount) ?? 0D;
         IReadOnlyList<double> pageBreaks = Array.Empty<double>();
+        HtmlInlineBreakProgress[] pageProgress = ResolveColumnPageProgress(plan, pageBands, children, includesStart: true).ToArray();
         double? declaredHeight = ResolveDeclaredColumnContentHeight(style);
         bool shortDefiniteColumns = declaredHeight.HasValue && pageBands == null
             && declaredHeight.Value < _activePageGeometry.ContentHeight - 0.0001D;
-        if ((finalPartition || pageBands != null) && style.OverflowX == "visible" && style.OverflowY == "visible" && !shortDefiniteColumns)
+        if (pageBands != null || finalPartition && style.OverflowX == "visible" && style.OverflowY == "visible" && !shortDefiniteColumns)
             plan = ResolvePagedColumnOverflow(plan, requestedCount, targetHeight, out pageBreaks, pageBands);
         foreach (double offset in pageBreaks) forcedBreaks.Add(new HtmlRenderForcedBreak(offset, HtmlPageBreakTarget.Page));
         double partitionHeight = Math.Max(minimumExtent, Math.Max(targetHeight, plan.UsedHeight));
@@ -299,8 +324,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
             runningStringAssignments.Add(assignment);
         }
         return new HtmlRenderFlowBlock(contentWidth, partitionHeight, visuals,
-            ResolveColumnFlowBreaks(children).PageBreakBefore, ResolveColumnFlowBreaks(children).PageBreakAfter, false, source, breakOffsets,
+            resumes ? HtmlPageBreakTarget.None : ResolveColumnFlowBreaks(children).PageBreakBefore, ResolveColumnFlowBreaks(children).PageBreakAfter, false, source, breakOffsets,
             lineBreakGroups: lineBreakGroups, forcedBreaks: forcedBreaks,
+            inlineBreakProgress: pageProgress, supportsInlineContinuationReflow: pageProgress.Length > 0,
             avoidBreakRanges: avoidBreakRanges, safeBreakRanges: safeBreakRanges,
             runningStringAssignments: runningStringAssignments,
             pagedPaintExtent: Math.Max(partitionHeight, plan.PaintExtent));

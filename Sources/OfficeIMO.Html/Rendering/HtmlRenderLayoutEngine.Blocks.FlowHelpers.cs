@@ -181,7 +181,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         && (!style.MinHeight.HasValue || style.MinHeight.Value <= 0D);
 
     private double FlushInlineNodes(ICollection<HtmlRenderFlowBlock> blocks, List<INode> nodes, double width, HtmlRenderBoxStyle style, IElement sourceElement, int depth, out bool hasInFlowLineBoxes, PagedFloatBoundary? pageBoundary = null, HtmlFloatExclusionHistory? activeFloats = null, ICollection<HtmlFloatExclusion>? emittedFloats = null, double flowOffset = 0D, InlineFloatContext? floatContext = null,
-        bool includeGeneratedBefore = false, bool includeGeneratedAfter = false) {
+        bool includeGeneratedBefore = false, bool includeGeneratedAfter = false, int skipLogicalCharacters = 0) {
         hasInFlowLineBoxes = false;
         if (nodes.Count == 0) return 0D;
         INode sourceEntry = nodes[0];
@@ -191,9 +191,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlListMarker? marker = blocks.Count == 0 ? TakeLeadingDisclosureMarker(sourceElement, sourceEntry, style, width) : null;
         HtmlInlineLayout inline = LayoutInlineNodes(nodes, width, style, depth + 1, marker,
             includeGeneratedBefore || includeGeneratedAfter ? sourceElement : null,
-            pageBoundary: pageBoundary?.Shift(entryGap),
+            skipLogicalCharacters, pageBoundary?.Shift(entryGap),
             inheritedFloats: activeFloats?.Count > 0 ? new HtmlFloatExclusionHistory(activeFloats, 0D, -physicalFlowOffset) : null,
-            applyTextIndent: blocks.Count == 0, floatContext: physicalFloats,
+            applyTextIndent: blocks.Count == 0 && skipLogicalCharacters == 0, floatContext: physicalFloats,
             includeGeneratedBefore: includeGeneratedBefore, includeGeneratedAfter: includeGeneratedAfter);
         if (activeFloats != null) {
             foreach (HtmlFloatExclusion exclusion in inline.FloatExclusions) {
@@ -246,7 +246,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
             layoutViewportHeight: CssViewportHeight,
             pagedPaintExtent: inline.PagedPaintExtent,
             avoidBreakRanges: inline.AvoidBreakRanges,
-            safeBreakRanges: inline.SafeBreakRanges);
+            safeBreakRanges: inline.SafeBreakRanges,
+            // Lines directly in columns can go on in the columns of a page of another width.
+            inlineBreakProgress: blocks.Count == 0 && HasMultiColumnLayout(style) ? inline.BreakProgress : null);
         block.HasZeroHeightOrdinaryContent = flowHeight == 0D && inline.HasInFlowLineBoxes == true;
         block.SourceEntryNode = sourceEntry;
         block = ApplyConstrainedScheduledEntryGap(block, entryGap);

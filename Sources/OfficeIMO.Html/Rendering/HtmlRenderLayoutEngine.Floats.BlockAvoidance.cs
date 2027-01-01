@@ -22,14 +22,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (style.MaxWidth.HasValue) requiredWidth = Math.Min(requiredWidth, style.MaxWidth.Value);
         if (style.MinWidth.HasValue) requiredWidth = Math.Max(requiredWidth, style.MinWidth.Value);
         if (!style.BorderBox) requiredWidth += style.HorizontalInsets;
-        requiredWidth += style.MarginLeft + style.MarginRight;
-        requiredWidth = Math.Max(requiredWidth, minimumOuterWidth ?? 0D);
+        requiredWidth = Math.Max(requiredWidth, (minimumOuterWidth ?? 0D) - style.MarginLeft - style.MarginRight);
         double extent = measuredHeight ?? (style.ExplicitHeight.HasValue
                 ? Math.Max(0.01D, Math.Max(style.ExplicitHeight.Value, style.MinHeight ?? 0D) + style.VerticalInsets)
                 : Math.Max(0.01D, (style.MinHeight ?? 0D) + style.VerticalInsets));
         for (int attempt = 0; attempt <= activeFloats.Count; attempt++) {
-            double left = 0D;
-            double right = containingWidth;
+            double left = double.NegativeInfinity;
+            double right = double.PositiveInfinity;
             double nextTop = double.PositiveInfinity;
             bool intersectsFloat = false;
             foreach (HtmlFloatExclusion exclusion in activeFloats.Between(top, top + extent,
@@ -42,14 +41,18 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 nextTop = Math.Min(nextTop, exclusion.Bottom);
             }
 
+            // Floats can stand in the margins of the box, which only its border box avoids.
+            double marginLeft = Math.Max(style.MarginLeft, left);
+            double marginRight = Math.Max(style.MarginRight, containingWidth - right);
+            double available = containingWidth - marginLeft - marginRight;
             // An over-wide box still belongs below the float once no float
             // intersects it; it may then overflow the containing width.
-            if (!intersectsFloat || right - left >= requiredWidth - 0.0001D && right - left > 1D) {
-                if (top == originalTop && left <= 0D && right >= containingWidth) return style;
+            if (!intersectsFloat || available >= requiredWidth - 0.0001D && available > 1D) {
+                if (top == originalTop && marginLeft == style.MarginLeft && marginRight == style.MarginRight) return style;
                 HtmlRenderBoxStyle adjusted = style.Clone();
                 adjusted.MarginTop += top - originalTop;
-                adjusted.MarginLeft += left;
-                adjusted.MarginRight += containingWidth - right;
+                adjusted.MarginLeft = marginLeft;
+                adjusted.MarginRight = marginRight;
                 return adjusted;
             }
 

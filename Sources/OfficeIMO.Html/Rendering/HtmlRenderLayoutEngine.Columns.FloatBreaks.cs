@@ -3,11 +3,11 @@ using AngleSharp.Dom;
 namespace OfficeIMO.Html;
 
 /// <summary>
-/// A float with a column break inside goes on at the top of the next column, while the text beside it stays in its column.
+/// A float with a column break inside, or without room in its column, goes on at the top of the next column, while the text beside it stays in its column.
 /// The columns around it act as the pages of the float: its parts lie as far apart as the columns end.
 /// </summary>
 internal sealed partial class HtmlRenderLayoutEngine {
-    // The heights between the column breaks of each float that columns divide.
+    // The heights between the column breaks of each float that columns can divide.
     private readonly Dictionary<IElement, double[]> _columnFloatParts = new();
     private readonly Dictionary<IElement, ColumnFloatBands> _columnFloatBands = new();
     // The top of each of these floats below the top of the column content.
@@ -39,12 +39,28 @@ internal sealed partial class HtmlRenderLayoutEngine {
         Func<HtmlRenderBoxStyle, PagedFloatBoundary?, HtmlRenderFlowBlock> layout, out IReadOnlyList<HtmlRenderBreakRange>? gaps) {
         gaps = null;
         // A page break inside belongs to the pages around the columns.
-        if (_undividedColumnFloats.Contains(element) || !block.ForcedBreaks.Any(IsInteriorColumnBreak)
+        bool hasBreaks = block.ForcedBreaks.Any(IsInteriorColumnBreak);
+        if (_undividedColumnFloats.Contains(element)
+            || !hasBreaks && !block.BreakOffsets.Any(offset => offset > 0.0001D && offset < block.Height - 0.0001D)
             || block.ForcedBreaks.Any(cut => cut.Edge == HtmlRenderBreakEdge.Interior && cut.Target != HtmlPageBreakTarget.Column)
             || !RegisterColumnFloat(element, style)) return block;
         double[] cuts = block.ForcedBreaks.Where(IsInteriorColumnBreak).Select(cut => cut.Offset).Distinct().OrderBy(offset => offset).ToArray();
         _columnFloatParts[element] = cuts.Append(block.Height).Zip(cuts.Prepend(0D), (end, start) => Math.Max(0D, end - start)).ToArray();
-        if (!_columnFloatBands.TryGetValue(element, out ColumnFloatBands? bands)) {
+        _columnFloatBands.TryGetValue(element, out ColumnFloatBands? bands);
+        if (!hasBreaks) {
+            if (block.Height <= bands?.First + 0.0001D) return block;
+            if (bands == null || bands.First < bands.Height(1) - 0.0001D
+                && FindFragmentEnd(block, 0D, bands.First, fullPageHeight: bands.Height(1), fragmentationScope: HtmlFragmentationScope.Column) <= 0.0001D) {
+                // The columns can end at any place that suits the text and the float, until the float knows its column.
+                gaps = cuts.Concat(block.BreakOffsets.Where(offset => offset > 0.0001D && offset < block.Height)).Append(block.Height).Distinct()
+                    .Aggregate((Start: 0D, Ranges: new List<HtmlRenderBreakRange>()), (known, end) => {
+                        known.Ranges.Add(new HtmlRenderBreakRange(known.Start, end));
+                        return (end, known.Ranges);
+                    }).Ranges;
+                return block;
+            }
+        }
+        if (bands == null) {
             double first = Math.Max(0.01D, cuts[0]);
             return ParallelItemBlock(block, SliceBlockVisuals(block, 0D, first), first, first, Array.Empty<HtmlCssRunningStringAssignment>());
         }
@@ -107,7 +123,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// <summary>The columns that floats with column breaks take beyond the one with the text beside them, and the height that their later parts need.</summary>
     private (int Columns, double Height) ColumnFloatNeeds(IElement owner) {
         if (!_nestedColumnRegions.TryGetValue(owner, out List<IElement>? regions)) return (0, 0D);
-        double[][] floats = regions.Where(_columnFloatParts.ContainsKey).Select(region => _columnFloatParts[region]).ToArray();
+        double[][] floats = regions.Where(_columnFloatParts.ContainsKey).Select(region => _columnFloatParts[region])
+            .Where(parts => parts.Length > 1).ToArray();
         return floats.Length == 0 ? (0, 0D) : (floats.Max(parts => parts.Length - 1), floats.Max(parts => parts.Skip(1).Max()));
     }
 
@@ -115,7 +132,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private bool UpdateColumnFloat(IElement element, int column, double available, MultiColumnFragment[] fragments,
         IReadOnlyDictionary<HtmlRenderFlowBlock, double> starts, int columnCount, Func<int, double> columnHeight) {
         if (available <= 0.0001D) return false;
-        int count = Math.Max(columnCount, column + _columnFloatParts[element].Length) + 1;
+        double[] parts = _columnFloatParts[element];
+        int count = Math.Max(columnCount, column + parts.Length) + 1;
+        if (parts.Length == 1) {
+            // A float can reach more columns than the text beside it.
+            int reached = column + 1;
+            for (double rest = parts[0] - available; rest > 0.0001D && reached < column + _options.MaxPages; reached++) {
+                ChargeLayoutOperation("columns of a float");
+                rest -= Math.Max(0.01D, columnHeight(reached));
+            }
+            count = Math.Max(count, reached + 1);
+        }
         double[] limits = Enumerable.Range(0, count).Select(columnHeight).ToArray();
         double[] heights = limits.ToArray();
         ColumnFloatBands? known = _columnFloatBands.TryGetValue(element, out ColumnFloatBands? bands) && bands.Column == column ? bands : null;
@@ -137,6 +164,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
             changed |= index >= known?.Heights.Length || known != null && Math.Abs(heights[index] - known.Heights[index]) > 0.001D;
         }
         double first = available - (limits[column] - heights[column]);
+        // A float that its column holds is in place already.
+        if (known == null && parts.Length == 1 && parts[0] <= first + 0.0001D) {
+            _columnFloatBands[element] = new ColumnFloatBands(column, first, heights, limits);
+            return false;
+        }
         if (!changed && Math.Abs(first - known!.First) <= 0.001D) return false;
         _columnFloatBands[element] = new ColumnFloatBands(column, Math.Max(0.01D, first), heights, limits);
         return true;

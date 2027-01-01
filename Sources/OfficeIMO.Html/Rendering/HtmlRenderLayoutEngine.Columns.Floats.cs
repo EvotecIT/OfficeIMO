@@ -14,14 +14,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
         int depth,
         bool includeGeneratedBefore = true,
         bool includeGeneratedAfter = true,
-        bool ordinaryColumnBreaks = true) {
+        bool ordinaryColumnBreaks = true,
+        IElement? continuationTarget = null,
+        int continuationLogicalCharacters = 0) {
         bool hasFloats = ContainsFloats(element, width, style, depth);
         bool fallback = !ordinaryColumnBreaks || hasFloats;
         _columnContentDepth++;
         if (fallback) _columnBreakFallbackDepth++;
         try {
             return BuildMultiColumnChildBlocksCore(element, nodes, width, style, depth,
-                includeGeneratedBefore, includeGeneratedAfter, hasFloats);
+                includeGeneratedBefore, includeGeneratedAfter, hasFloats, continuationTarget, continuationLogicalCharacters);
         } finally {
             if (fallback) _columnBreakFallbackDepth--;
             _columnContentDepth--;
@@ -30,10 +32,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private IReadOnlyList<HtmlRenderFlowBlock> BuildMultiColumnChildBlocksCore(
         IElement element, IEnumerable<INode> nodes, double width, HtmlRenderBoxStyle style, int depth,
-        bool includeGeneratedBefore, bool includeGeneratedAfter, bool hasFloats) {
+        bool includeGeneratedBefore, bool includeGeneratedAfter, bool hasFloats, IElement? continuationTarget, int continuationLogicalCharacters) {
         if (!hasFloats) {
             IReadOnlyList<HtmlRenderFlowBlock> ordinary = BuildChildBlocks(element, nodes, width, style, depth,
-                includeGeneratedBefore, includeGeneratedAfter);
+                includeGeneratedBefore, includeGeneratedAfter, continuationTarget, continuationLogicalCharacters);
             return HasSignedFlowAllocation(ordinary)
                 ? new[] { BuildNormalFlowSurface(ordinary, width, element) } : ordinary;
         }
@@ -44,7 +46,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var exclusions = new List<HtmlFloatExclusion>();
         IReadOnlyList<HtmlRenderFlowBlock> children = BuildChildBlocks(
             element, nodes, width, style, depth, includeGeneratedBefore, includeGeneratedAfter,
-            emittedFloats: exclusions);
+            continuationTarget, continuationLogicalCharacters, emittedFloats: exclusions);
         if (exclusions.Count == 0) return HasSignedFlowAllocation(children)
             ? new[] { BuildNormalFlowSurface(children, width, element) } : children;
 
@@ -86,6 +88,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 keeps.Add(new HtmlRenderAvoidBreakRange(height, height + child.Height, Scope: child.AvoidBreakInsideScope));
             keeps.AddRange(child.AvoidBreakRanges.Select(range => range.Translate(height)));
             runningStrings.AddRange(child.RunningStringAssignments.Select(item => item.Translate(height)));
+            if (index > 0 && child.OwnerElement != null) progress.Add(new HtmlInlineBreakProgress(height, 0, child.OwnerElement, isBlockEntry: true,
+                pageStartDiscardableMargin: child.HasCollapsibleMargins ? Math.Max(0D, child.CollapsibleMarginTop - child.LeadingFlowAdjustment) : 0D));
             progress.AddRange(child.InlineBreakProgress.Select(item => new HtmlInlineBreakProgress(
                 height + item.Offset, item.LogicalCharacters, item.OwnerElement,
                 item.IsBlockEntry, item.PageStartDiscardableMargin, item.IsBlockExit, item.IsFlexGap)));
@@ -103,6 +107,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 if (exclusion.Y + gap.End >= contentEnd - 0.0001D) offsets.Add(exclusion.Y + gap.End);
         height = Math.Max(height, exclusions.Max(item => item.Bottom));
         RemoveColumnBreaksInsideFloats(offsets, exclusions);
+        // The rest of a float would be lost where only the text beside it starts again.
+        progress.RemoveAll(item => exclusions.Any(exclusion => exclusion.Y < item.Offset - 0.0001D && exclusion.Bottom > item.Offset + 0.0001D));
         return new[] { new HtmlRenderFlowBlock(
             width, height, visuals, HtmlPageBreakTarget.None, HtmlPageBreakTarget.None,
             false, HtmlRenderStyleResolver.DescribeSource(element), offsets,
