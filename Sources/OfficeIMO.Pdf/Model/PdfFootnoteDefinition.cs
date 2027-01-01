@@ -20,6 +20,7 @@ public sealed class PdfFootnoteDefinition {
         ContinuationNotice = continuationNotice;
         ReserveContinuationNoticeSpaceOnFinalPage = options.ReserveContinuationNoticeSpaceOnFinalPage;
         SharesPageAfterBreak = options.SharesPageAfterBreak;
+        SharesPageAfterAnyBreak = options.SharesPageAfterAnyBreak;
     }
 
     /// <summary>
@@ -36,6 +37,7 @@ public sealed class PdfFootnoteDefinition {
     internal IReadOnlyList<IPdfBlock> ContinuationNotice { get; }
     internal bool ReserveContinuationNoticeSpaceOnFinalPage { get; }
     internal bool SharesPageAfterBreak { get; }
+    internal bool SharesPageAfterAnyBreak { get; }
     /// <summary>Placement selected when this definition was composed.</summary>
     public PdfFootnotePlacement Placement { get; }
 }
@@ -58,8 +60,11 @@ public sealed class PdfFootnoteOptions {
     internal IReadOnlyList<IPdfBlock>? SharedContinuationSeparator { get; private set; }
     internal IReadOnlyList<IPdfBlock>? SharedContinuationNotice { get; private set; }
 
-    /// <summary>Whether text after an authored page break starts above the last part of a continued note, instead of on a page after it.</summary>
+    /// <summary>Whether text after a page break that keeps an empty page starts above the last part of a continued note, instead of on a page after it.</summary>
     internal bool SharesPageAfterBreak { get; set; }
+
+    /// <summary>The same for a page break that adds no empty page, such as the one before a paragraph that starts a page.</summary>
+    internal bool SharesPageAfterAnyBreak { get; set; }
 
     internal void ReuseDecorations(PdfFootnoteDefinition definition) {
         SharedDecorationOwner = definition.Owner;

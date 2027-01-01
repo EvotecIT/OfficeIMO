@@ -9,7 +9,9 @@ public sealed partial class PdfDocument {
         // Capture the option values before callbacks run. Retained builders are detached below.
         var snapshot = new PdfFootnoteOptions {
             Placement = options.Placement,
-            ReserveContinuationNoticeSpaceOnFinalPage = options.ReserveContinuationNoticeSpaceOnFinalPage
+            ReserveContinuationNoticeSpaceOnFinalPage = options.ReserveContinuationNoticeSpaceOnFinalPage,
+            SharesPageAfterBreak = options.SharesPageAfterBreak,
+            SharesPageAfterAnyBreak = options.SharesPageAfterAnyBreak
         };
         Action<PdfContentBuilder>? separator = options.Separator;
         Action<PdfContentBuilder>? continuationSeparator = options.ContinuationSeparator;

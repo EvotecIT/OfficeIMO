@@ -170,7 +170,8 @@ public class HtmlWordToHtmlNoteMarks {
 
     [Theory]
     [InlineData(WordSectionBreakType.NextPage, "C", "vii")]
-    [InlineData(WordSectionBreakType.Continuous, "vii", "C")]
+    // Continuous numbers count the earlier notes of sections that restart.
+    [InlineData(WordSectionBreakType.Continuous, "vii", "D")]
     public void FooterEndnoteUsesTheSectionItCloses(WordSectionBreakType sectionBreak, string firstLabel, string secondLabel) {
         using var document = WordDocument.Create();
         WordSection first = document.Sections[0];

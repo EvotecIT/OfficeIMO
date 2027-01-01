@@ -1,7 +1,6 @@
 using System.Text.RegularExpressions;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
-using UglyToad.PdfPig.Content;
 using Xunit;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
 using W = DocumentFormat.OpenXml.Wordprocessing;
@@ -50,18 +49,37 @@ public sealed class WordPdfNoteLayoutTests {
         foreach (string mark in new[] { "FIRST1", "SECOND2", "THIRD1", "FOURTH4" }) Assert.Contains(mark, text);
     }
 
-    [Fact]
-    public void TextAfterAPageBreakStartsAboveTheRestOfALongNote() {
+    [Theory]
+    [InlineData(true, WordCompatibilityMode.Word2013, true)]
+    [InlineData(false, WordCompatibilityMode.Word2013, false)]
+    [InlineData(false, WordCompatibilityMode.Word2010, true)]
+    public void TextAfterAPageBreakStartsAboveTheRestOfALongNoteAsInWord(bool typed, WordCompatibilityMode mode, bool shares) {
         using WordDocument source = WordDocument.Create();
-        for (int line = 0; line < 30; line++) source.AddParagraph("FILLER");
-        source.AddParagraph("REFERENCE").AddFootnote(string.Join(" ", Enumerable.Repeat("continued note text", 260)) + " NOTEEND");
-        source.AddPageBreak();
-        source.AddParagraph("AFTERBREAK");
+        source.CompatibilitySettings.CompatibilityMode = mode;
+        for (int line = 0; line < 15; line++) source.AddParagraph("FILLER");
+        source.AddParagraph("REFERENCE").AddFootnote(string.Join(" ", Enumerable.Repeat("continued note text", 220)) + " NOTEEND");
+        if (typed) source.AddPageBreak();
+        source.AddParagraph("AFTERBREAK").PageBreakBefore = !typed;
 
         ConvertNotes(source, out string[] pages);
-        Assert.Equal(2, pages.Length);
-        Assert.Contains("AFTERBREAK", pages[1]);
-        Assert.True(pages[1].IndexOf("AFTERBREAK", StringComparison.Ordinal) < pages[1].IndexOf("NOTEEND", StringComparison.Ordinal));
+        Assert.Equal(shares ? 2 : 3, pages.Length);
+        Assert.Contains("NOTEEND", pages[1]);
+        Assert.Contains("AFTERBREAK", pages[pages.Length - 1]);
+        if (shares) Assert.True(pages[1].IndexOf("AFTERBREAK", StringComparison.Ordinal) < pages[1].IndexOf("NOTEEND", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AReferenceInAFrameKeepsItsNoteAtTheFootOfThePage() {
+        using WordDocument source = WordDocument.Create();
+        WordParagraph framed = source.AddParagraph("FRAMED");
+        framed.AddFootnote("FRAMENOTE");
+        framed.Edit(xml => (xml.ParagraphProperties ??= new W.ParagraphProperties()).AddChild(new W.FrameProperties { Width = "2200", Wrap = W.TextWrappingValues.Around,
+            VerticalPosition = W.VerticalAnchorValues.Text, HorizontalPosition = W.HorizontalAnchorValues.Margin, XAlign = W.HorizontalAlignmentValues.Right, Y = "200" }, true));
+        source.AddParagraph("BODY");
+
+        using PdfPigDocument pdf = ConvertNotes(source, out string[] pages, "native-footnote-placement-approximated", "native-paragraph-frame-flattened");
+        Assert.Contains("FRAMED1", Assert.Single(pages));
+        Assert.InRange(pdf.GetPage(1).GetWords().Single(word => word.Text.Contains("FRAMENOTE")).BoundingBox.Bottom, 60D, 110D);
     }
 
     [Fact]
@@ -78,9 +96,9 @@ public sealed class WordPdfNoteLayoutTests {
             new W.EndnotePosition { Val = W.EndnotePositionValues.SectionEnd }), true));
 
         using PdfPigDocument pdf = ConvertNotes(source, out string[] pages);
-        Word[] words = pdf.GetPage(1).GetWords().ToArray();
+        UglyToad.PdfPig.Content.Word[] words = pdf.GetPage(1).GetWords().ToArray();
         double middle = pdf.GetPage(1).Width / 2D;
-        Word[] notes = words.Where(word => word.Text.Contains("ENDNOTE")).ToArray();
+        UglyToad.PdfPig.Content.Word[] notes = words.Where(word => word.Text.Contains("ENDNOTE")).ToArray();
         Assert.Equal(4, notes.Length);
         Assert.Equal(2, notes.Count(word => word.BoundingBox.Left < middle));
         Assert.All(words.Where(word => word.Text.Contains("COLUMN")), body =>

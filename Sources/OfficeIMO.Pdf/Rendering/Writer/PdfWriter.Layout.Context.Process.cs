@@ -125,7 +125,7 @@ internal static partial class PdfWriter {
                         activeColumnFlow != null && activeColumnFlow.LowestY < activeColumnFlow.Top - .001D);
                     QueueFootnotesAfterBreak(blockList, blockIndex, forcePhysicalPage: true);
                     if (activeColumnFlow != null) AdvanceColumnFrame(forcePhysicalPage: true, preservePage);
-                    else NewPageAfterFootnoteContinuations(preservePage);
+                    else NewPageAfterFootnoteContinuations(preservePage, pageBreak);
                     continue;
                 }
                 if (block is BookmarkBlock bookmark) {
@@ -149,6 +149,7 @@ internal static partial class PdfWriter {
                 if (block is SpacerBlock spacer) {
                     double spaceTop = y;
                     var spaceFrame = (currentPage, activeColumnFlow?.ColumnIndex);
+                    if (HangsBreakLineOverFootnotes(spacer, blockList, blockIndex)) continue;
                     if (spacer.IsEmptyLine) ConsumeEmptyLine(spacer);
                     else if (spacer.PrecedesParagraph && y >= GetCurrentFramePageStartY() - .001D) continue;
                     else if (!IsSpaceUnderRunningPicture(spacer.Height)) ConsumeSpacer(spacer.ClipsAtFrameEnd ? Math.Min(spacer.Height, Math.Max(0D, y - FootnoteBodyBottom)) : spacer.Height);

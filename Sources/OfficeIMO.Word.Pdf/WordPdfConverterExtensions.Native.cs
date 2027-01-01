@@ -322,7 +322,7 @@ namespace OfficeIMO.Word.Pdf {
                             footnotes.RemoveAll(note => !note.IsEndnote);
                         else if (footnotes.Any(note => !note.IsEndnote))
                             footnoteNumbersById.ReportPlacementFallback();
-                        CollectNativeRunningFootnoteFallback(section, footnotes, footnoteNumbersById, options);
+                        CollectNativeRunningFootnoteFallback(section, footnotes, footnoteNumbersById, options, nativeDefaults, nativeFontMap);
                         if (currentSectionIndex + 1 == sections.Count) footnotes.AddRange(documentEndnotes);
                         footnotes.InsertRange(0, heldEndnotes);
                         heldEndnotes.Clear();
@@ -338,6 +338,8 @@ namespace OfficeIMO.Word.Pdf {
                             continue;
                         }
 
+                        // Footnotes that follow the section come before its endnotes.
+                        PdfFootnote[] columnEndnotes = footnotes.All(note => note.IsEndnote) ? footnotes.ToArray() : Array.Empty<PdfFootnote>();
                         if (TryRenderNativeSectionColumns(
                             page,
                             section,
@@ -359,8 +361,8 @@ namespace OfficeIMO.Word.Pdf {
                             preserveSpacingBefore: true,
                             incomingSpacingAfter: currentSectionIndex > sectionIndex ? collapseFlow.PendingSpacingAfter : incomingSectionSpacingAfter,
                             captureOutgoingSpacingAfter: spacingAfter => previousSectionSpacingAfter = spacingAfter,
-                            endnotes: footnotes.Where(note => note.IsEndnote).ToArray(), sectionFlow: collapseFlow)) {
-                            footnotes.RemoveAll(note => note.IsEndnote);
+                            endnotes: columnEndnotes, sectionFlow: collapseFlow)) {
+                            if (columnEndnotes.Length > 0) footnotes.RemoveAll(note => note.IsEndnote);
                             // The column body used the carried spacing; a continuous section that
                             // follows on this page collapses only with the column text's space after.
                             if (currentSectionIndex == sectionIndex) collapseFlow.ClearPreservedSpacingBefore();

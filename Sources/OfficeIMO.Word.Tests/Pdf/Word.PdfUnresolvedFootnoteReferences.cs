@@ -60,7 +60,10 @@ public partial class Word {
     public void SaveAsPdf_UnresolvedBodyFootnoteDoesNotSuppressLaterOrdinaryZero(bool columnFallback, bool tableCell) {
         string path = Path.Combine(_directoryWithFiles, $"UnresolvedBeforeOrdinaryZero-{columnFallback}-{tableCell}.docx");
         using (WordDocument source = CreateOrdinaryZeroNoteDocument(endnote: false, explicitNormal: false)) {
-            if (columnFallback) source.Sections[0].ColumnCount = 2;
+            if (columnFallback) {
+                source.Sections[0].ColumnCount = 2;
+                source.CompatibilitySettings.CompatibilityMode = WordCompatibilityMode.Word2010;
+            }
             if (tableCell) {
                 source.AddTable(1, 1, WordTableStyle.TableNormal);
                 WordPartXml.EditBody(source, body => {

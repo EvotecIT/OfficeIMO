@@ -1,5 +1,4 @@
 using OfficeIMO.Pdf;
-using UglyToad.PdfPig.Content;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
 using Xunit;
 
@@ -22,9 +21,9 @@ public partial class PdfPageFootnoteTests {
         }, new PdfMultiColumnOptions { ColumnCount = 2, BalanceLastPage = false });
 
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToBytes());
-        Word[] words = pdf.GetPage(1).GetWords().ToArray();
-        Word separator = Assert.Single(words, word => word.Text == "Separator");
-        Word[] noteWords = words.Where(word => word.Text.StartsWith("Note", StringComparison.Ordinal)).ToArray();
+        UglyToad.PdfPig.Content.Word[] words = pdf.GetPage(1).GetWords().ToArray();
+        UglyToad.PdfPig.Content.Word separator = Assert.Single(words, word => word.Text == "Separator");
+        UglyToad.PdfPig.Content.Word[] noteWords = words.Where(word => word.Text.StartsWith("Note", StringComparison.Ordinal)).ToArray();
         Assert.Equal(4, noteWords.Length);
         Assert.Equal(2, noteWords.Count(word => word.BoundingBox.Left < 130D));
         Assert.All(noteWords, word => Assert.True(word.BoundingBox.Top < separator.BoundingBox.Bottom + 1D));
@@ -46,7 +45,7 @@ public partial class PdfPageFootnoteTests {
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToBytes());
         Assert.Equal(text.Split(' '), pdf.GetPages().SelectMany(page => page.GetWords()).Select(word => word.Text)
             .Where(word => word.Length == 4 && word[0] == 'w').OrderBy(word => word, StringComparer.Ordinal));
-        Word[] continued = pdf.GetPage(2).GetWords().Where(word => word.Text[0] == 'w').ToArray();
+        UglyToad.PdfPig.Content.Word[] continued = pdf.GetPage(2).GetWords().Where(word => word.Text[0] == 'w').ToArray();
         Assert.NotEmpty(continued);
         Assert.DoesNotContain(continued, word => word.BoundingBox.Left < 130D && word.BoundingBox.Right > 130D);
     }

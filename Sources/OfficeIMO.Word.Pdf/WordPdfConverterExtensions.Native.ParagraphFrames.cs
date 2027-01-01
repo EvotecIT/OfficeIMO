@@ -173,7 +173,7 @@ public static partial class WordPdfConverterExtensions {
                 element.Is(WordXml.M, "oMath") || element.Is(WordXml.M, "oMathPara"))
                 return true;
             if (element.Is(WordXml.W, "pict") || element.Is(WordXml.W, "object") || element.Is(WordXml.W, "txbxContent") ||
-                element.Is(WordXml.W, "footnoteReference") || element.Is(WordXml.W, "endnoteReference"))
+                !inBody && IsNativeNoteReference(element))
                 return true;
             if (element.Is(WordXml.A, "graphicData") && element.Attr("uri") != NativeFramePictureGraphicUri)
                 return true;

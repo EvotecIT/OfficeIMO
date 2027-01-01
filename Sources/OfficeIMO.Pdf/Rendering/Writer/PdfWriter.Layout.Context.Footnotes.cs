@@ -261,12 +261,21 @@ internal static partial class PdfWriter {
         }
 
         // An authored page boundary follows all fragments associated with the
-        // preceding body, unless the notes let the body resume above their last part,
-        // as automatic pagination does. Use NewPage so active containers retain
+        // preceding body, unless the notes let the body after such a break resume above
+        // their last part, as automatic pagination does. Use NewPage so active containers retain
         // their normal fragment preparation and resumption.
-        private void NewPageAfterFootnoteContinuations(bool preserveEmptyPage = false) {
+        private void NewPageAfterFootnoteContinuations(bool preserveEmptyPage = false, PageBreakBlock? pageBreak = null) {
             NewPage(preserveEmptyPage);
-            while (pageFootnotes.Any(note => !note.Note.Definition.SharesPageAfterBreak)) NewPage();
+            while (pageFootnotes.Any(note => pageBreak == null || !(pageBreak.PreserveEmptyPage ? note.Note.Definition.SharesPageAfterBreak : note.Note.Definition.SharesPageAfterAnyBreak))) NewPage();
+        }
+
+        // The empty line of a page break, with the space below it, stays on its page where only the notes leave no room for it.
+        private bool HangsBreakLineOverFootnotes(SpacerBlock line, IList<IPdfBlock> blocks, int index) {
+            double height = line.IsEmptyLine ? line.FitHeight : line.Height;
+            if (activeColumnFlow != null || line.LayoutAnchor != null || !pageFootnotes.Any(note => note.Note.Definition.SharesPageAfterBreak) ||
+                y - height >= FootnoteBodyBottom - .001D || y - height < currentOpts.MarginBottom.ToPoints() - .001D) return false;
+            while (++index < blocks.Count && blocks[index] is SpacerBlock { IsEmptyLine: false }) { }
+            return index < blocks.Count && blocks[index] is PageBreakBlock { PreserveEmptyPage: true };
         }
 
         private void FinishFootnoteContinuations() {

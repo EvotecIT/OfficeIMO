@@ -89,9 +89,10 @@ public partial class Word {
         } else {
             WordPartXml.EditFootnotes(document, footnotes => Assert.Single(footnotes.Elements<W.Footnote>()).Id = 1L);
             WordPartXml.EditDocument(document, root => Assert.Single(root.Descendants<W.FootnoteReference>()).Id = 1L);
-            // Multiple columns select the documented flow fallback rather than
+            // Columns in the layout of Word 2010 select the documented flow fallback rather than
             // page-footnote definitions; its inline marker still owns a position.
             document.Sections[0].ColumnCount = 2;
+            document.CompatibilitySettings.CompatibilityMode = WordCompatibilityMode.Word2010;
         }
         if (tableCell) {
             document.AddTable(1, 1, WordTableStyle.TableNormal);

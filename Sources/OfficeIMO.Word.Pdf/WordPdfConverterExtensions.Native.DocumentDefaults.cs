@@ -1,4 +1,5 @@
 using System.Globalization;
+using PdfCore = OfficeIMO.Pdf;
 
 namespace OfficeIMO.Word.Pdf {
 

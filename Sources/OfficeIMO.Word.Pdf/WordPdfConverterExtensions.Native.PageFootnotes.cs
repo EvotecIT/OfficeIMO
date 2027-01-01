@@ -77,7 +77,7 @@ public static partial class WordPdfConverterExtensions {
     }
 
     private static void CollectNativeRunningFootnoteFallback(WordSection section, List<PdfFootnote> fallback,
-        NativeNoteNumbering notes, WordPdfExportOptions? options) {
+        NativeNoteNumbering notes, WordPdfExportOptions? options, NativeDocumentDefaults defaults, NativeFontMap fonts) {
         var seen = new HashSet<OfficeXmlNode>();
         foreach (WordHeaderFooter story in EnumerateNativeActiveRunningStories(section)) {
             foreach (OfficeXmlNode reference in EnumerateNativeRunningFootnoteReferences(story)) {
@@ -85,7 +85,8 @@ public static partial class WordPdfConverterExtensions {
                 OfficeXmlNode source = section._document.FindFootnoteNode(id);
                 if (source.IsNone) continue;
                 AddNativeFootnote(section._document, id, fallback, notes);
-                ReportNativeFootnoteFallbackContent(source, options);
+                if (!CanProjectNativePageNote(source, section, defaults, fonts, options, recordDiagnostics: false))
+                    ReportNativeFootnoteFallbackContent(source, options);
                 notes.ReportPlacementFallback();
             }
         }
@@ -120,7 +121,7 @@ public static partial class WordPdfConverterExtensions {
         if (sources.Count == 0) return true;
         if (!qualified) {
             notes.ReportPlacementFallback(bodyProfileGap);
-            foreach (var source in sources) ReportNativeFootnoteFallbackContent(source.Source, options);
+            ReportPlainTextNotes();
             return false;
         }
         var pendingSources = sources.Where(item => !notes.TryGetPageFootnote(item.Key, out _) &&
@@ -144,7 +145,7 @@ public static partial class WordPdfConverterExtensions {
             !CanProjectNativePageNote(continuation, section, defaults, fonts, options) ||
             notice.Exists && !CanProjectNativePageNote(notice, section, defaults, fonts, options)) {
             notes.ReportPlacementFallback();
-            foreach (var source in sources) ReportNativeFootnoteFallbackContent(source.Source, options);
+            ReportPlainTextNotes();
             ReportNativeFootnoteFallbackContent(separator, options);
             ReportNativeFootnoteFallbackContent(continuation, options);
             if (notice.Exists) ReportNativeFootnoteFallbackContent(notice, options);
@@ -152,6 +153,7 @@ public static partial class WordPdfConverterExtensions {
         }
         var noteOptions = new PdfCore.PdfFootnoteOptions {
             SharesPageAfterBreak = true,
+            SharesPageAfterAnyBreak = !UsesModernNativeWordLayout(section._document),
             Placement = section.FootnoteSettings.Position == WordFootnotePosition.BeneathText
                 ? PdfCore.PdfFootnotePlacement.BeneathText : PdfCore.PdfFootnotePlacement.BottomOfPage,
             ReserveContinuationNoticeSpaceOnFinalPage = notice.Exists && !UsesModernNativeWordLayout(section._document),
@@ -175,6 +177,13 @@ public static partial class WordPdfConverterExtensions {
             notes.SetPageFootnote(new NativePageFootnoteSource(item.Key, section, paragraphs, definition));
         }
         return true;
+
+        // The section flow draws a supported note whole and only the others as plain text.
+        void ReportPlainTextNotes() {
+            foreach (var item in sources)
+                if (!CanProjectNativePageNote(item.Source, section, defaults, fonts, options, recordDiagnostics: false))
+                    ReportNativeFootnoteFallbackContent(item.Source, options);
+        }
     }
 
     private static IEnumerable<WordParagraph> EnumerateNativeNoteParagraphs(IReadOnlyList<WordElement> elements,
