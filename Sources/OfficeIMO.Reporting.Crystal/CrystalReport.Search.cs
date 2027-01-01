@@ -55,11 +55,23 @@ public static partial class CrystalReport {
             CancellationToken token) {
             var results = new List<ReportReference>();
             var reports = new HashSet<CrystalReportDefinition>();
+            int available = _characters;
             bool incomplete = false;
+            bool overflow = false;
             Visit("Report", definition);
+
+            // Charge only the names we retain. Rejecting a large result must
+            // leave room for later files and keep this file's other findings.
+            var gaps = new List<string>();
+            if (incomplete) gaps.Add("CRYSTAL_SEARCH_EXPRESSION_UNSUPPORTED");
+            if (overflow) gaps.Add("REPORT_INVENTORY_INSPECTION_LIMIT");
+            else {
+                _characters = available;
+                _matches -= results.Count;
+            }
             return inspection with {
-                References = new ReportReadOnlyList<ReportReference>(results),
-                IncompleteSearch = incomplete,
+                References = overflow ? [] : new ReportReadOnlyList<ReportReference>(results),
+                SearchGaps = new ReportReadOnlyList<string>(gaps),
                 DefinitionGaps = new ReportReadOnlyList<string>(definition.Findings.Select(f => f.Code).Distinct(StringComparer.Ordinal))
             };
 
@@ -172,13 +184,13 @@ public static partial class CrystalReport {
 
                 void Add(string kind, string value) {
                     token.ThrowIfCancellationRequested();
-                    if (value.Length == 0 || search is not null && value.IndexOf(search, StringComparison.OrdinalIgnoreCase) < 0
+                    if (overflow || value.Length == 0 || search is not null && value.IndexOf(search, StringComparison.OrdinalIgnoreCase) < 0
                         || !seen.Add((kind, value))) return;
-                    if (_matches == 0 || _characters < value.Length) {
-                        throw ReportLimit.Work(null, "Search", "The matching names exceed the collection limit.");
+                    if (results.Count == _matches || available < value.Length) {
+                        overflow = true;
+                        return;
                     }
-                    _matches--;
-                    _characters -= value.Length;
+                    available -= value.Length;
                     results.Add(new ReportReference(scope, kind, value));
                 }
             }

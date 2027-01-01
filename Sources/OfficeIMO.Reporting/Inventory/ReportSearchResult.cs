@@ -23,7 +23,7 @@ public sealed class ReportSearchResult {
         References = entry.References;
         var blockers = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
         if (entry.DefinitionGaps.Count != 0) blockers.Add("Definition", entry.DefinitionGaps);
-        if (entry.IncompleteSearch) blockers.Add("Search", new ReportReadOnlyList<string>(["CRYSTAL_SEARCH_EXPRESSION_UNSUPPORTED"]));
+        if (entry.SearchGaps.Count != 0) blockers.Add("Search", entry.SearchGaps);
         if (entry.Finding is { } problem) blockers.Add("Load", new ReportReadOnlyList<string>([problem.Code]));
         else {
             foreach (var readiness in entry.Readiness) {
@@ -38,7 +38,7 @@ public sealed class ReportSearchResult {
     /// <summary>Gets the file path relative to the selected directory.</summary>
     public string RelativePath { get; }
 
-    /// <summary>Gets the matching names. A definition or load blocker can leave this list incomplete.</summary>
+    /// <summary>Gets the matching names. A search, definition or load blocker can leave this list incomplete.</summary>
     public IReadOnlyList<ReportReference> References { get; }
 
     /// <summary>Gets diagnostic codes by operation, including output approximations. A clear check still requires data at run time.</summary>

@@ -54,7 +54,7 @@ public sealed class ReportInventoryEntry {
         RelativePath = relativePath;
         References = inspection.References;
         DefinitionGaps = inspection.DefinitionGaps;
-        IncompleteSearch = inspection.IncompleteSearch;
+        SearchGaps = inspection.SearchGaps;
         Format = format;
         SourceSha256 = sourceSha256;
         Profile = inspection.Profile ?? inspection.Definition?.Profile;
@@ -82,7 +82,7 @@ public sealed class ReportInventoryEntry {
 
     internal IReadOnlyList<ReportReference> References { get; }
     internal IReadOnlyList<string> DefinitionGaps { get; }
-    internal bool IncompleteSearch { get; }
+    internal IReadOnlyList<string> SearchGaps { get; }
 
     /// <summary>Gets the registered input format for the file.</summary>
     public string Format { get; }
