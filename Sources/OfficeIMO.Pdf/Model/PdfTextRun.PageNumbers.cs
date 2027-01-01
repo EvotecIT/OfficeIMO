@@ -15,6 +15,16 @@ internal sealed class PdfPageNumberText {
         _text = text;
     }
 
+    /// <summary>A number that depends on the page in a way its owner works out, such as one of notes that restart on every page.</summary>
+    internal PdfPageNumberText(string text) : this(-1, null, text) { }
+
+    /// <summary>Shows another text; false when it is the same.</summary>
+    internal bool Change(string text, bool keep) {
+        if (text == _text) return false;
+        if (!keep) _text = text;
+        return true;
+    }
+
     /// <summary>The number as it is written without the capitals of its run.</summary>
     internal string PlainText => _text;
 

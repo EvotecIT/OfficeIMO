@@ -3,7 +3,7 @@ namespace OfficeIMO.Pdf;
 internal static partial class PdfWriter {
     private sealed partial class LayoutContext {
         private bool HasUnscheduledFootnote(IEnumerable<RichSeg> segments) =>
-            segments.Any(segment => segment.FootnoteReference != null && !scheduledFootnotes.Contains(segment.FootnoteReference));
+            segments.Any(segment => segment.FootnoteReference != null && !IsFootnoteScheduled(segment.FootnoteReference));
 
         // Paragraph after-space can overflow the ordinary physical frame, but it
         // must not enter an accepted or newly introduced page-note region. Keep

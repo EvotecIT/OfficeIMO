@@ -16,6 +16,7 @@ public partial class Word {
     public void SaveAsPdf_FallbackNoteStoriesKeepOneSeparatorAndSourceOrderWithinEachKind(bool sectionEnd) {
         using WordDocument source = CreateFootnoteDiagnosticDocument();
         source.Sections[0].ColumnCount = 2;
+        source.CompatibilitySettings.CompatibilityMode = WordCompatibilityMode.Word2010;
         source.AddEndnoteProperties(position: sectionEnd ? WordEndnotePosition.SectionEnd : WordEndnotePosition.DocumentEnd);
 
         source.AddParagraph("REFALPHA").AddFootnote("FOOTFIRST");

@@ -2,7 +2,8 @@ namespace OfficeIMO.Pdf;
 
 /// <summary>An immutable, document-owned footnote composed with the ordinary PDF flow API.</summary>
 /// <remarks>Reference the definition from a styled <see cref="PdfTextRun"/>. Pagination and continuation state belong to each serialization.
-/// A continued note keeps the line breaks of the page it starts on; finish the note before reducing the usable page width.</remarks>
+/// Notes of a page that starts with text columns fill columns of the same width. A note that continues in another width wraps again;
+/// tables, lists and panels keep the lines they started with, so finish such a note before reducing the usable width.</remarks>
 public sealed class PdfFootnoteDefinition {
     // Set once any definition exists in the process; until then no block can hold a footnote reference.
     internal static volatile bool AnyCreated;
@@ -18,7 +19,16 @@ public sealed class PdfFootnoteDefinition {
         ContinuationSeparator = continuationSeparator;
         ContinuationNotice = continuationNotice;
         ReserveContinuationNoticeSpaceOnFinalPage = options.ReserveContinuationNoticeSpaceOnFinalPage;
+        SharesPageAfterBreak = options.SharesPageAfterBreak;
+        SharesPageAfterAnyBreak = options.SharesPageAfterAnyBreak;
     }
+
+    /// <summary>
+    /// Brings numbers that depend on the page of their reference up to date; false when one is different. With
+    /// <paramref name="keep"/> they are only compared.
+    /// </summary>
+    internal static bool UpdateNumbers(IReadOnlyDictionary<PdfFootnoteDefinition, int> pages, bool keep) =>
+        pages.Count == 0 || pages.Keys.First().Owner.UpdateFootnoteNumbers?.Invoke(pages, keep) != false;
 
     internal PdfDocument Owner { get; }
     internal IReadOnlyList<IPdfBlock> Blocks { get; }
@@ -26,6 +36,8 @@ public sealed class PdfFootnoteDefinition {
     internal IReadOnlyList<IPdfBlock> ContinuationSeparator { get; }
     internal IReadOnlyList<IPdfBlock> ContinuationNotice { get; }
     internal bool ReserveContinuationNoticeSpaceOnFinalPage { get; }
+    internal bool SharesPageAfterBreak { get; }
+    internal bool SharesPageAfterAnyBreak { get; }
     /// <summary>Placement selected when this definition was composed.</summary>
     public PdfFootnotePlacement Placement { get; }
 }
@@ -47,6 +59,12 @@ public sealed class PdfFootnoteOptions {
     internal IReadOnlyList<IPdfBlock>? SharedSeparator { get; private set; }
     internal IReadOnlyList<IPdfBlock>? SharedContinuationSeparator { get; private set; }
     internal IReadOnlyList<IPdfBlock>? SharedContinuationNotice { get; private set; }
+
+    /// <summary>Whether text after a page break that keeps an empty page starts above the last part of a continued note, instead of on a page after it.</summary>
+    internal bool SharesPageAfterBreak { get; set; }
+
+    /// <summary>The same for a page break that adds no empty page, such as the one before a paragraph that starts a page.</summary>
+    internal bool SharesPageAfterAnyBreak { get; set; }
 
     internal void ReuseDecorations(PdfFootnoteDefinition definition) {
         SharedDecorationOwner = definition.Owner;

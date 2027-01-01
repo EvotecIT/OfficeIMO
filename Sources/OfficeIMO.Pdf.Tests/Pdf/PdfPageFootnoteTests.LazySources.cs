@@ -98,19 +98,21 @@ public partial class PdfPageFootnoteTests {
     }
 
     [Fact]
-    public void LazyFootnoteReplayableBodyCannotIntroduceColumnsBesideAStaticNote() {
+    public void LazyFootnoteReplayableBodyCanIntroduceColumnsBesideAStaticNote() {
         PdfDocument document = PdfDocument.Create(Options());
         AddLazyFootnoteStaticReference(document);
         bool materialized = false;
         document.Content.Deferred(_ => body => {
             materialized = true;
-            body.Columns(column => column.Paragraph("UnsupportedDynamicBody", style: Style()), new PdfMultiColumnOptions {
+            body.Columns(column => column.Paragraph("DynamicBody", style: Style()), new PdfMultiColumnOptions {
                 ColumnCount = 2, BalanceLastPage = false
             });
         });
         Assert.False(materialized);
 
-        Assert.Throws<NotSupportedException>(() => document.ToBytes());
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToBytes());
+        Assert.Contains("DynamicBody", pdf.GetPage(1).Text);
+        Assert.Contains("OutsideNote", pdf.GetPage(1).Text);
 
         Assert.True(materialized);
     }
