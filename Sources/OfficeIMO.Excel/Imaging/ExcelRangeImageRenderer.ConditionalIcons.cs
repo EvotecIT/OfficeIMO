@@ -25,53 +25,22 @@ namespace OfficeIMO.Excel {
 
         private static void DrawConditionalIcon(OfficeRasterCanvas canvas, ExcelVisualConditionalIcon icon, double scale) {
             IconBounds bounds = GetConditionalIconBounds(icon, scale);
-            OfficeConditionalIconRenderer.DrawRaster(canvas, bounds.X, bounds.Y, bounds.Size, MapConditionalIconKind(icon.Kind), scale);
+            OfficeConditionalIconRenderer.DrawRaster(canvas, bounds.X, bounds.Y, bounds.Size, icon.Icon);
         }
 
         private static void AppendSvgConditionalIcon(StringBuilder builder, ExcelVisualConditionalIcon icon, double scale) {
             IconBounds bounds = GetConditionalIconBounds(icon, scale);
-            OfficeConditionalIconRenderer.AppendSvg(builder, bounds.X, bounds.Y, bounds.Size, MapConditionalIconKind(icon.Kind), scale);
+            OfficeConditionalIconRenderer.AppendSvg(builder, bounds.X, bounds.Y, bounds.Size, icon.Icon);
         }
 
         private static IconBounds GetConditionalIconBounds(ExcelVisualConditionalIcon icon, double scale) {
             if (icon.Kind == OfficeConditionalIconKind.None) return new IconBounds(icon.X * scale, icon.Y * scale, 0D);
             double cellX = icon.X * scale;
             double cellY = icon.Y * scale;
-            var bounds = OfficeConditionalIconRenderer.GetCellBounds(icon.Width, icon.Height, scale);
+            var bounds = OfficeConditionalIconRenderer.GetCellBounds(icon.Width, icon.Height, scale,
+                ExcelConditionalVisualEvaluator.GetIconFontSize(icon.Style), ExcelConditionalVisualEvaluator.GetIconAlignment(icon.Style));
             return new IconBounds(cellX + bounds.X, cellY + bounds.Y, bounds.Size);
         }
-
-        private static OfficeConditionalIconKind MapConditionalIconKind(OfficeConditionalIconKind kind) =>
-            kind switch {
-                OfficeConditionalIconKind.None => OfficeConditionalIconKind.None,
-                OfficeConditionalIconKind.GreenUpArrow => OfficeConditionalIconKind.GreenUpArrow,
-                OfficeConditionalIconKind.YellowUpArrow => OfficeConditionalIconKind.YellowUpArrow,
-                OfficeConditionalIconKind.YellowSideArrow => OfficeConditionalIconKind.YellowSideArrow,
-                OfficeConditionalIconKind.YellowDownArrow => OfficeConditionalIconKind.YellowDownArrow,
-                OfficeConditionalIconKind.RedDownArrow => OfficeConditionalIconKind.RedDownArrow,
-                OfficeConditionalIconKind.GreenCheck => OfficeConditionalIconKind.GreenCheck,
-                OfficeConditionalIconKind.YellowExclamation => OfficeConditionalIconKind.YellowExclamation,
-                OfficeConditionalIconKind.RedCross => OfficeConditionalIconKind.RedCross,
-                OfficeConditionalIconKind.GreenCircle => OfficeConditionalIconKind.GreenCircle,
-                OfficeConditionalIconKind.LightGreenCircle => OfficeConditionalIconKind.LightGreenCircle,
-                OfficeConditionalIconKind.YellowCircle => OfficeConditionalIconKind.YellowCircle,
-                OfficeConditionalIconKind.OrangeCircle => OfficeConditionalIconKind.OrangeCircle,
-                OfficeConditionalIconKind.RedCircle => OfficeConditionalIconKind.RedCircle,
-                OfficeConditionalIconKind.RatingOne => OfficeConditionalIconKind.RatingOne,
-                OfficeConditionalIconKind.RatingTwo => OfficeConditionalIconKind.RatingTwo,
-                OfficeConditionalIconKind.RatingThree => OfficeConditionalIconKind.RatingThree,
-                OfficeConditionalIconKind.RatingFour => OfficeConditionalIconKind.RatingFour,
-                OfficeConditionalIconKind.RatingFive => OfficeConditionalIconKind.RatingFive,
-                OfficeConditionalIconKind.QuarterEmpty => OfficeConditionalIconKind.QuarterEmpty,
-                OfficeConditionalIconKind.QuarterOne => OfficeConditionalIconKind.QuarterOne,
-                OfficeConditionalIconKind.QuarterTwo => OfficeConditionalIconKind.QuarterTwo,
-                OfficeConditionalIconKind.QuarterThree => OfficeConditionalIconKind.QuarterThree,
-                OfficeConditionalIconKind.QuarterFull => OfficeConditionalIconKind.QuarterFull,
-                OfficeConditionalIconKind.GreenFlag => OfficeConditionalIconKind.GreenFlag,
-                OfficeConditionalIconKind.YellowFlag => OfficeConditionalIconKind.YellowFlag,
-                OfficeConditionalIconKind.RedFlag => OfficeConditionalIconKind.RedFlag,
-                _ => OfficeConditionalIconKind.RedCross
-            };
 
         private readonly struct IconBounds {
             internal IconBounds(double x, double y, double size) {
