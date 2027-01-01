@@ -106,6 +106,23 @@ public partial class DrawingTests {
         Assert.Equal(expected, string.Join("|", shapes.Select(shape => FormattableString.Invariant($"{Math.Round(shape.X, 1) + 0D},{Math.Round(shape.Y, 1) + 0D},{Math.Round(shape.Width, 1)},{Math.Round(shape.Height, 1)}") + string.Concat((shape.Adjustments ?? new Dictionary<string, double>()).Values.Select(value => " " + value)))));
     }
 
+    // The shapes stand in a composite inside the one that is made smaller. The line bends below the first shape.
+    [Theory]
+    [InlineData("0.1", 10D)]
+    [InlineData("0.2", 20D)]
+    public void DiagramLayout_BendsALineNearerToItsShapeWhenTheirFrameIsMadeSmaller(string share, double expected) {
+        static string Box(string name) => $"<dgm:layoutNode name=\"{name}\"><dgm:alg type=\"tx\"/><dgm:shape type=\"rect\"/><dgm:presOf/></dgm:layoutNode>";
+        static string Place(string name, string type, string reference, string factor) => $"<dgm:constr type=\"{type}\" for=\"ch\" forName=\"{name}\" refType=\"{reference}\" fact=\"{factor}\"/>";
+        XElement definition = XElement.Parse($"<dgm:layoutDef {DiagramNamespaces}><dgm:layoutNode name=\"root\"><dgm:alg type=\"composite\"/><dgm:shape/><dgm:presOf/><dgm:constrLst>" + Place("inner", "w", "w", "1") + Place("inner", "h", "h", "2")
+            + "</dgm:constrLst><dgm:layoutNode name=\"inner\"><dgm:alg type=\"composite\"/><dgm:shape/><dgm:presOf/><dgm:constrLst>"
+            + Place("a", "w", "w", "0.2") + Place("a", "h", "h", "0.2") + Place("b", "l", "w", "0.8") + Place("b", "t", "h", "0.8") + Place("b", "w", "w", "0.2") + Place("b", "h", "h", "0.2") + Place("line", "bendDist", "h", share)
+            + "</dgm:constrLst>" + Box("a") + Box("b") + "<dgm:layoutNode name=\"line\"><dgm:alg type=\"conn\"><dgm:param type=\"srcNode\" val=\"a\"/><dgm:param type=\"dstNode\" val=\"b\"/><dgm:param type=\"dim\" val=\"1D\"/>"
+            + "<dgm:param type=\"connRout\" val=\"bend\"/><dgm:param type=\"bendPt\" val=\"beg\"/><dgm:param type=\"begPts\" val=\"bCtr\"/><dgm:param type=\"endPts\" val=\"tCtr\"/></dgm:alg><dgm:shape type=\"conn\"/><dgm:presOf/></dgm:layoutNode></dgm:layoutNode></dgm:layoutNode></dgm:layoutDef>");
+
+        OfficeDiagramLayoutShape line = Assert.Single(LayOut(definition, new[] { "One" }, 100D, 100D), shape => shape.Path != null);
+        Assert.Equal(expected, Math.Round(line.Path![1].Y, 1));
+    }
+
     [Fact]
     public void DiagramLayout_GivesTextTheLargestSizeThatFitsAllItsShapes() {
         const string Constraints = "<dgm:constr type=\"w\" for=\"ch\" forName=\"item\" refType=\"w\"/><dgm:constr type=\"h\" for=\"ch\" forName=\"item\" refType=\"h\"/><dgm:constr type=\"primFontSz\" for=\"ch\" forName=\"item\" op=\"equ\" val=\"40\"/>";

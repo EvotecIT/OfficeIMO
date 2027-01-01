@@ -101,27 +101,35 @@ internal sealed partial class OfficeDiagramLayoutEngine {
         if (state.Node.Parameters.ContainsKey("ar")) wide = high = Math.Min(wide, high);
         double x = state.X + Align(state.Width - (right - left) * wide, state.Node.Parameter("horzAlign", "ctr")) - left * wide;
         double y = state.Y + Align(state.Height - (bottom - top) * high, state.Node.Parameter("vertAlign", "mid")) - top * high;
+        if (wide < 1D - 1E-6D || high < 1D - 1E-6D)
+            foreach (State child in Children(state)) ScaleSizes(child, wide, high);
         foreach (var place in places) {
-            if (wide < 1D - 1E-6D || high < 1D - 1E-6D) ScaleSizes(place.Item, wide, high);
             (place.Item.PlacedWidth, place.Item.PlacedHeight) = (place.Width * wide, place.Height * high);
             (place.Item.X, place.Item.Y) = (x + place.X * wide, y + place.Y * high);
         }
     }
 
+    // Every length in a part gets smaller with it. Shares, margins and text sizes stay.
     private void ScaleSizes(State state, double wide, double high) {
-        foreach (string type in new[] { "sp", "sibSp", "secSibSp", "diam" })
-            if (state.Values.TryGetValue(type, out double distance)) state.Values[type] = distance * Math.Min(wide, high);
-        foreach (State child in Children(state)) {
-            _model.Charge(1);
-            foreach (string type in child.Values.Keys.ToList()) child.Values[type] *= IsHorizontal(type) ? wide : IsVertical(type) ? high : 1D;
-            // The slope of a pyramid is a share of the shorter side, which can be another one afterwards.
-            double shorter = Math.Min(child.PlacedWidth, child.PlacedHeight), scaled = Math.Min(child.PlacedWidth * wide, child.PlacedHeight * high);
-            if (child.Adjustments != null && scaled > 0D)
-                foreach (string name in child.Adjustments.Keys.ToList()) child.Adjustments[name] = Math.Round(child.Adjustments[name] * wide * shorter / scaled);
-            (child.AsideX, child.AsideY) = (child.AsideX * wide, child.AsideY * high);
-            (child.PlacedWidth, child.PlacedHeight) = (child.PlacedWidth * wide, child.PlacedHeight * high);
-            ScaleSizes(child, wide, high);
-        }
+        _model.Charge(1);
+        double both = Math.Min(wide, high);
+        string begin = state.Node.Parameter("begPts", "auto");
+        // The distances in a hierarchy keep one scale, and its lines bend between them.
+        double bend = IsHierarchy(state.Node.Parent) ? both : begin.StartsWith("mid", StringComparison.Ordinal) ? wide : begin is "tCtr" or "bCtr" ? high : both;
+        foreach (string type in state.Values.Keys.ToList())
+            state.Values[type] *= IsHorizontal(type) ? wide : IsVertical(type) ? high : type switch {
+                "sp" or "sibSp" or "secSibSp" or "diam" or "begPad" or "endPad" or "wArH" or "hArH" or "stemThick" => both,
+                "bendDist" => bend,
+                _ => 1D
+            };
+        // The slope of a pyramid is a share of the shorter side, which can be another one afterwards.
+        double shorter = Math.Min(state.PlacedWidth, state.PlacedHeight), scaled = Math.Min(state.PlacedWidth * wide, state.PlacedHeight * high);
+        if (state.Adjustments != null && scaled > 0D)
+            foreach (string name in state.Adjustments.Keys.ToList()) state.Adjustments[name] = Math.Round(state.Adjustments[name] * wide * shorter / scaled);
+        (state.AsideX, state.AsideY) = (state.AsideX * wide, state.AsideY * high);
+        (state.RoomWidth, state.RoomHeight) = (state.RoomWidth * wide, state.RoomHeight * high);
+        (state.PlacedWidth, state.PlacedHeight) = (state.PlacedWidth * wide, state.PlacedHeight * high);
+        foreach (State child in Children(state)) ScaleSizes(child, wide, high);
     }
 
     private List<State> Children(State state) => state.Node.Children.Select(child => _states[child]).ToList();
