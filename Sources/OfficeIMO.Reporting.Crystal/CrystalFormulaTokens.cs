@@ -4,7 +4,7 @@ namespace OfficeIMO.Reporting.Crystal;
 
 /// <summary>Tokenizes Crystal report formulas and preserves statement boundaries in Basic syntax.</summary>
 internal sealed class CrystalFormulaTokens(string source, string name, bool basicSyntax = false) {
-    internal enum TokenKind { End, Word, Integer, Decimal, Field, String, Symbol, Separator }
+    internal enum TokenKind { End, Word, Integer, Decimal, Field, String, Calendar, Symbol, Separator }
     internal readonly record struct Token(TokenKind Kind, string Text, int Offset);
 
     private const int MaxTokens = 2048;
@@ -13,7 +13,7 @@ internal sealed class CrystalFormulaTokens(string source, string name, bool basi
     private static readonly HashSet<string> ReservedVariableWords = new(StringComparer.OrdinalIgnoreCase) {
         "Local", "Global", "Shared", "NumberVar", "CurrencyVar", "StringVar", "BooleanVar", "DateVar", "TimeVar", "DateTimeVar",
         "If", "Then", "Else", "Select", "In", "Range", "Redim", "Preserve", "Option", "MakeArray", "Filter", "Split", "Case", "Default", "For", "To", "Step", "Do", "While", "Until", "Repeat", "Exit",
-        "And", "Or", "Not", "Xor", "Mod", "True", "False",
+        "And", "Or", "Not", "Xor", "Eqv", "Imp", "Like", "Mod", "True", "False",
         "Length", "Sin", "IIf", "Switch", "Chr", "ToText", "CDbl", "ToNumber", "Abs", "Truncate", "DateDiff", "Date", "DateTime", "CurrentDate", "IsNull", "Previous", "Next",
         "PreviousIsNull", "NextIsNull", "PageNumber", "TotalPageCount", "RecordNumber", "Sum", "Count", "Color",
         "BeforeReadingRecords", "WhileReadingRecords", "WhilePrintingRecords", "EvaluateAfter"
@@ -80,6 +80,15 @@ internal sealed class CrystalFormulaTokens(string source, string name, bool basi
         }
         if (IsDigit(ch) || (ch == '.' && AtDigit())) return ReadNumber(ch, start);
         if (ch == '"' || (!basicSyntax && ch == '\'')) return ReadStringLiteral(ch, start);
+        if (ch == '#') {
+            int finish = source.IndexOf('#', _position);
+            if (finish < 0 || finish - _position > 256)
+                throw Unsupported(start, "The calendar literal is incomplete or too long.");
+            string literal = source.Substring(_position, finish - _position);
+            if (literal.IndexOfAny(['\r', '\n']) >= 0) throw Unsupported(start, "The calendar literal crosses a line break.");
+            _position = finish + 1;
+            return new Token(TokenKind.Calendar, literal, start);
+        }
         if (ch == '{') {
             int finish = source.IndexOf('}', _position);
             if (finish < 0) throw Unsupported(start, "A field reference is incomplete.");
@@ -97,7 +106,7 @@ internal sealed class CrystalFormulaTokens(string source, string name, bool basi
             _position++;
             return FromSource(TokenKind.Symbol, start);
         }
-        if (ch is '(' or ')' or '[' or ']' or ';' or ',' or '+' or '-' or '*' or '/' or '&' or '=' or '<' or '>' || (!basicSyntax && ch is '$' or ':')) {
+        if (ch is '(' or ')' or '[' or ']' or ';' or ',' or '+' or '-' or '*' or '/' or '^' or '\\' or '&' or '=' or '<' or '>' || (!basicSyntax && ch is '$' or ':' or '%')) {
             return FromSource(TokenKind.Symbol, start);
         }
         throw Unsupported(start, "The formula contains an unsupported token.");

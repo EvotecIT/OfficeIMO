@@ -15,7 +15,7 @@ internal sealed partial class CrystalDeclarativeFormula {
         private bool AtWord(string value) =>
             _current.Kind == TokenKind.Word && _current.Text.Equals(value, StringComparison.OrdinalIgnoreCase);
 
-        private CollectionValue ReadRange(int depth) {
+        private CollectionValue ReadRange(int depth, bool allowText = false) {
             Require(depth < MaximumSyntaxDepth, "The range exceeds the formula nesting limit.");
             if (IsCollection(Shape.Range)) return ReadCollectionVariable();
             if (_current.Kind == TokenKind.Word && CrystalFormulaTokens.IsDateRange(_current.Text)) {
@@ -45,7 +45,9 @@ internal sealed partial class CrystalDeclarativeFormula {
                 first = ReadValue(depth + 1);
             } else {
                 first = ReadValue(depth + 1);
-                Require(AtWord("To") || AtWord("_To") || AtWord("To_") || AtWord("_To_"), "A range operator is required.");
+                bool range = AtWord("To") || AtWord("_To") || AtWord("To_") || AtWord("_To_");
+                if (!range && allowText && first.Type == FieldType.String) return new CollectionValue(Shape.Scalar, first);
+                Require(range, "A range operator is required.");
                 includeLower = AtWord("To") || AtWord("To_");
                 includeUpper = AtWord("To") || AtWord("_To");
                 Advance();
@@ -59,7 +61,8 @@ internal sealed partial class CrystalDeclarativeFormula {
         }
 
         private Condition ReadMembership(Operand value, int depth) {
-            var set = StartsArray() ? ReadArray(depth) : ReadRange(depth);
+            var set = StartsArray() ? ReadArray(depth) : ReadRange(depth, allowText: value.Type == FieldType.String);
+            if (set.Shape == Shape.Scalar) return StringPattern(value, set.Expression, like: false);
             Require(set.Element == value.Type, "The tested value and its collection have different types.");
             var expression = set.Expression;
             return new Condition(value.RequiresDetailRows || expression.RequiresDetailRows, Contains,

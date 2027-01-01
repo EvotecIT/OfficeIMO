@@ -62,7 +62,8 @@ internal sealed partial class CrystalReportProgram {
                 _computedFields.Add(ordinal, new CrystalComputedField(name, CrystalSavedFieldType.String, new CrystalStaticExpression(first.Text)));
                 return true;
             }
-            Require(next is { Kind: TokenKind.Symbol, Text: "+" or "&" }, "Constant text formula");
+            Require(next is { Kind: TokenKind.Symbol, Text: "+" or "&" or "=" or "<>" or "<" or ">" or "<=" or ">=" }
+                || IsWord(next, "In") || IsWord(next, "Like"), "Constant text formula");
         }
 
         bool alias = false;
@@ -73,12 +74,13 @@ internal sealed partial class CrystalReportProgram {
             fieldProduct = !isVersionFourteen && metadata.PeekByte(0) == (byte)CrystalSavedFieldType.Number
                 && following is { Kind: TokenKind.Symbol, Text: "*" };
             declarativeValue = following is { Kind: TokenKind.Symbol, Text: "+" or "-" or "&" or "=" or "<>" or "<" or "<=" or ">" or ">=" }
-                || following is { Kind: TokenKind.Symbol, Text: "/" or "*" }
+                || following is { Kind: TokenKind.Symbol, Text: "/" or "*" or "%" or "^" or "\\" }
+                || following.Kind == TokenKind.Word && following.Text.ToUpperInvariant() is "MOD" or "LIKE" or "XOR" or "IMP" or "EQV"
                 || IsWord(following, "And") || IsWord(following, "Or") || IsWord(following, "In");
         }
         bool adjacentNullProbe = IsWord(first, "PreviousIsNull") || IsWord(first, "NextIsNull");
-        declarativeValue |= first.Kind is TokenKind.String or TokenKind.Integer or TokenKind.Decimal
-            || first is { Kind: TokenKind.Symbol, Text: "(" or "+" or "-" }
+        declarativeValue |= first.Kind is TokenKind.String or TokenKind.Integer or TokenKind.Decimal or TokenKind.Calendar
+            || first is { Kind: TokenKind.Symbol, Text: "(" or "+" or "-" or "$" }
             || IsWord(first, "If") || IsWord(first, "IIf") || IsWord(first, "Select") || IsWord(first, "Switch") || IsWord(first, "Chr") || IsWord(first, "ToText")
             || IsWord(first, "CDbl") || IsWord(first, "ToNumber") || IsWord(first, "Abs") || IsWord(first, "Truncate")
             || IsWord(first, "DateDiff") || IsWord(first, "Date") || IsWord(first, "DateTime") || IsWord(first, "CurrentDate")

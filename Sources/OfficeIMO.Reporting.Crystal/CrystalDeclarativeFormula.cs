@@ -128,12 +128,22 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
 
         private Operand ReadValue(int depth) {
             Require(depth < MaximumSyntaxDepth, "The formula exceeds the conditional nesting limit.");
-            return ReadAdditive(ReadMultiplicative(depth), depth);
+            return ReadArithmetic(depth);
+        }
+
+        private Operand ReadArithmetic(int depth) {
+            var value = ReadAdditive(ReadIntegerProduct(depth, modulo: true), depth);
+            if (!Take(TokenKind.Symbol, "&")) return value;
+            var parts = new List<Operand> { AsText(value) };
+            do {
+                parts.Add(AsText(ReadAdditive(ReadIntegerProduct(depth, modulo: true), depth)));
+            } while (Take(TokenKind.Symbol, "&"));
+            return Concatenated(parts);
         }
 
         private Operand ReadAdditive(Operand first, int depth) {
             bool text = first.Type == CrystalSavedFieldType.String;
-            if (!TakeAdditiveOperator(text, out bool subtract)) return first;
+            if (!TakeAdditiveOperator(out bool subtract)) return first;
             Require(depth < MaximumSyntaxDepth, "The formula exceeds the conditional nesting limit.");
             if (first.Type == CrystalSavedFieldType.Date && subtract) {
                 var difference = SubtractCalendarDates(first, ReadPrimary(depth));
@@ -141,8 +151,8 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             }
             var terms = new List<(Operand Value, bool Subtract)> { (first, false) };
             do {
-                terms.Add((ReadMultiplicative(depth), subtract));
-            } while (TakeAdditiveOperator(text, out subtract));
+                terms.Add((ReadIntegerProduct(depth, modulo: true), subtract));
+            } while (TakeAdditiveOperator(out subtract));
             if (first.Type == CrystalSavedFieldType.Currency) {
                 Require(terms.All(item => item.Value.Type == CrystalSavedFieldType.Currency), "Currency sums require Currency operands.");
                 return CurrencyArithmetic(terms, product: false);
@@ -150,32 +160,15 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             Require(first.Type == CrystalSavedFieldType.Number || text, "Addition and subtraction require Number operands or text concatenation.");
             Require(terms.All(term => term.Value.Type == first.Type && (!text || !term.Subtract)),
                 "Addition requires matching scalar operands and subtraction requires Number operands.");
+            if (text) return Concatenated(terms.Select(term => term.Value).ToList());
             string name = _name;
-            ReportExpressionDefinition? definition = null;
-            if (terms.All(term => term.Value.Definition is not null)) {
-                definition = text
-                    ? new ReportExpressionDefinition.TextConcatenation(terms.Select(term => term.Value.Definition!).ToArray())
-                    : new ReportExpressionDefinition.NumberArithmetic(terms.Select(term => (term.Value.Definition!, term.Subtract)).ToArray());
-            }
-            return new Operand(first.Type, terms.Any(term => term.Value.RequiresDetailRows), text ? Concatenate : AddNumbers,
+            var definition = terms.All(term => term.Value.Definition is not null)
+                ? new ReportExpressionDefinition.NumberArithmetic(terms.Select(term => (term.Value.Definition!, term.Subtract)).ToArray()) : null;
+            return new Operand(first.Type, terms.Any(term => term.Value.RequiresDetailRows), AddNumbers,
                 1 + terms.Max(term => term.Value.Depth), terms.Aggregate(PrintFields.None, (usage, term) => usage | term.Value.PrintUsage),
                 Definition: definition, IncrementedSlot: terms.Count == 2 && !terms[1].Subtract
                     && terms[1].Value.Definition is ReportExpressionDefinition.IntegerLiteral { Value: 1 }
                     ? _variables.Values.FirstOrDefault(variable => variable.Global && ReferenceEquals(variable.Load, first))?.Slot : null);
-
-            string? Concatenate(ReportScope scope, CancellationToken token) {
-                var result = new StringBuilder();
-                foreach (var (operand, _) in terms) {
-                    token.ThrowIfCancellationRequested();
-                    if (operand.Value(scope, token) is not string value) return null;
-                    if (value.Length > CrystalFormulaTokens.MaximumStringCharacters - result.Length) {
-                        throw StringTooLong(name);
-                    }
-                    scope.SpendWork(value.Length + 1L);
-                    result.Append(value);
-                }
-                return result.ToString();
-            }
 
             object? AddNumbers(ReportScope scope, CancellationToken token) {
                 if (first.Value(scope, token) is not double result) return null;
@@ -193,12 +186,32 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             }
         }
 
-        private bool TakeAdditiveOperator(bool text, out bool subtract) {
+        private Operand Concatenated(List<Operand> parts) {
+            string name = _name;
+            var definition = parts.All(part => part.Definition is not null)
+                ? new ReportExpressionDefinition.TextConcatenation(parts.Select(part => part.Definition!).ToArray()) : null;
+            return new Operand(CrystalSavedFieldType.String, parts.Any(part => part.RequiresDetailRows), (scope, token) => {
+                var result = new StringBuilder();
+                foreach (var part in parts) {
+                    token.ThrowIfCancellationRequested();
+                    if (part.Value(scope, token) is not string value) return null;
+                    if (value.Length > CrystalFormulaTokens.MaximumStringCharacters - result.Length) throw StringTooLong(name);
+                    scope.SpendWork(value.Length + 1L);
+                    result.Append(value);
+                }
+                return result.ToString();
+            }, 1 + parts.Max(part => part.Depth), parts.Aggregate(PrintFields.None, (usage, part) => usage | part.PrintUsage),
+                Definition: definition);
+        }
+
+        private bool TakeAdditiveOperator(out bool subtract) {
             subtract = Take(TokenKind.Symbol, "-");
-            return subtract || Take(TokenKind.Symbol, "+") || (text && Take(TokenKind.Symbol, "&"));
+            return subtract || Take(TokenKind.Symbol, "+");
         }
 
         private Operand ReadScalar(int depth) {
+            if (Take(TokenKind.Symbol, "$")) return CurrencyLiteral();
+            if (_current.Kind == TokenKind.Calendar) return DateLiteral();
             if (Take(TokenKind.Word, "True")) return Constant(CrystalSavedFieldType.Boolean, true);
             if (Take(TokenKind.Word, "False")) return Constant(CrystalSavedFieldType.Boolean, false);
             if (Take(TokenKind.Word, "IsNull")) return ReadNullCheck();
@@ -350,14 +363,11 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             Require(depth < MaximumSyntaxDepth, "The formula exceeds the conditional nesting limit.");
             Expect(TokenKind.Symbol, "(");
             var input = IsWord("PageNumber") || IsWord("TotalPageCount")
-                ? ReadPageCounter() : ReadAdditive(ReadMultiplicative(depth + 1), depth + 1);
+                ? ReadPageCounter() : BooleanArgument() ? ReadBoolean(depth + 1) : ReadArithmetic(depth + 1);
             if (input.Type == CrystalSavedFieldType.Currency) input = CurrencyNumber(input);
             if (Take(TokenKind.Symbol, ")")) {
-                if (input.Type is CrystalSavedFieldType.Time or CrystalSavedFieldType.DateTime)
-                    return Call(CrystalSavedFieldType.String, [input], (values, scope, _) =>
-                        ((DateTime)values[0]).ToString(input.Type == CrystalSavedFieldType.Time ? "T" : "G", scope.GregorianCulture));
-                if (input.Type == CrystalSavedFieldType.Boolean)
-                    return Call(CrystalSavedFieldType.String, [input], (values, _, _) => (bool)values[0] ? "True" : "False");
+                if (input.Type is CrystalSavedFieldType.Time or CrystalSavedFieldType.DateTime or CrystalSavedFieldType.Boolean)
+                    return AsText(input, explicitConversion: true);
                 if (input.Type == CrystalSavedFieldType.Date) {
                     string location = _name;
                     return new Operand(CrystalSavedFieldType.String, input.RequiresDetailRows,
@@ -499,7 +509,9 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             }
         }
 
-        private Condition ReadCondition(int depth) {
+        private Condition ReadCondition(int depth) => ReadLogical(depth, 0);
+
+        private Condition ReadDisjunction(int depth) {
             var first = ReadConjunction(depth);
             if (!Take(TokenKind.Word, "Or")) return first;
             var terms = new List<Condition> { first };
@@ -556,6 +568,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             }
             var left = ReadValue(depth);
             if (Take(TokenKind.Word, "In")) return ReadMembership(left, depth);
+            if (Take(TokenKind.Word, "Like")) return StringPattern(left, ReadValue(depth + 1), like: true);
             if (left.Type == CrystalSavedFieldType.Boolean && (_current.Kind != TokenKind.Symbol || _current.Text is ")" or "," or ";")) {
                 var test = left.Definition switch {
                     ReportExpressionDefinition.Comparison or ReportExpressionDefinition.LogicalCondition
@@ -610,7 +623,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             Require(type is CrystalSavedFieldType.String or CrystalSavedFieldType.Number or CrystalSavedFieldType.Boolean
                 or CrystalSavedFieldType.Currency || IsDateType(type),
                 "A comparison requires a text, numeric, Boolean or date operand.");
-            Require(operation is "=" or "<>" || (type is not (CrystalSavedFieldType.String or CrystalSavedFieldType.Boolean)
+            Require(operation is "=" or "<>" || (type != CrystalSavedFieldType.Boolean
                 && operation is ("<" or "<=" or ">" or ">=")),
                 "The comparison operator is unsupported for this operand type.");
             return operation switch {
@@ -639,8 +652,8 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                 if (token is { Kind: TokenKind.Symbol, Text: "(" }) level++;
                 if (token is { Kind: TokenKind.Symbol, Text: ")" } && --level == 0) {
                     var next = TokenAt(index + 1);
-                    return next.Kind == TokenKind.Word && next.Text.Equals("In", StringComparison.OrdinalIgnoreCase)
-                        || next is { Kind: TokenKind.Symbol, Text: "=" or "<>" or "<" or "<=" or ">" or ">=" or "+" or "-" or "*" or "/" or "&" };
+                    return next.Kind == TokenKind.Word && next.Text.ToUpperInvariant() is "IN" or "LIKE" or "MOD"
+                        || next is { Kind: TokenKind.Symbol, Text: "=" or "<>" or "<" or "<=" or ">" or ">=" or "+" or "-" or "*" or "/" or "&" or "\\" or "^" or "%" };
                 }
             }
         }
@@ -749,13 +762,16 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
         return Compare(left, right, operation);
     }
 
+    private static int Order(object left, object right) =>
+        left is string text ? string.CompareOrdinal(text, (string)right) : ((IComparable)left).CompareTo(right);
+
     private static bool Compare(object left, object right, ReportComparisonOperator operation) => operation switch {
         ReportComparisonOperator.Equal => Equals(left, right),
         ReportComparisonOperator.NotEqual => !Equals(left, right),
-        ReportComparisonOperator.LessThan => ((IComparable)left).CompareTo(right) < 0,
-        ReportComparisonOperator.LessThanOrEqual => ((IComparable)left).CompareTo(right) <= 0,
-        ReportComparisonOperator.GreaterThan => ((IComparable)left).CompareTo(right) > 0,
-        ReportComparisonOperator.GreaterThanOrEqual => ((IComparable)left).CompareTo(right) >= 0,
+        ReportComparisonOperator.LessThan => Order(left, right) < 0,
+        ReportComparisonOperator.LessThanOrEqual => Order(left, right) <= 0,
+        ReportComparisonOperator.GreaterThan => Order(left, right) > 0,
+        ReportComparisonOperator.GreaterThanOrEqual => Order(left, right) >= 0,
         _ => throw new InvalidOperationException("The compiled Crystal comparison has an unknown operator.")
     };
 }

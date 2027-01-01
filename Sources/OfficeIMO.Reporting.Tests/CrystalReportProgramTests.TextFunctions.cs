@@ -129,6 +129,23 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(code, FailureCode(Xunit.Record.Exception(() => expression.Evaluate(scope, default))));
     }
 
+    [Theory]
+    [InlineData("ToText(-Length({Items.Label}) ^ 2,0)", "-9")]
+    [InlineData("ToText(20 \\ Length({Items.Label}) * 2 Mod 2,0)", "1")]
+    [InlineData("CStr(Length({Items.Label}) = 3 Xor False)", "True")]
+    [InlineData("CStr({Items.Label} Like 'ab*d')", "False")]
+    [InlineData("CStr({Items.Label} Like 'A?C')", "True")]
+    [InlineData("CStr('bc' In {Items.Label})", "True")]
+    [InlineData("ToText(Month(#3/4/2024#) + Length({Items.Label}),0)", "6")]
+    public void OperatorsPreservePrecedenceAndUseAnExplicitLiteralCulture(string source, string expected) {
+        var formula = ReadLabelFunction(source);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Label", typeof(string));
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.GetCultureInfo("en-GB"), 10000);
+        Assert.Equal(expected, formula.Evaluate(scope.WithRecord(rows.Rows.Add("abc")), default));
+        Assert.Null(formula.Evaluate(scope.WithRecord(rows.Rows.Add(DBNull.Value)), default));
+    }
+
     [Fact]
     public void NumericTextChecksTheSameLocalizedConversionAndPropagatesNull() {
         var formula = ReadLabelFunction("If NumericText({Items.Label}) Then CStr(CDbl(CCur({Items.Label})), 4) Else 'invalid'");

@@ -18,12 +18,19 @@ internal sealed partial class CrystalDeclarativeFormula {
         }
 
         private Operand ReadMultiplicative(int depth) {
-            var first = ReadPrimary(depth);
-            if (!ReadOperator(out bool divide)) return first;
+            var first = ReadPower(depth);
+            if (!ReadOperator(out bool divide, out bool percent)) return first;
             var factors = new List<(Operand Value, bool Divide)> { (first, false) };
             do {
-                factors.Add((ReadPrimary(depth), divide));
-            } while (ReadOperator(out divide));
+                var factor = ReadPower(depth);
+                if (percent && factors.Count == 1 && first.Type == CrystalSavedFieldType.Currency) {
+                    first = CurrencyNumber(first);
+                    factors[0] = (first, false);
+                }
+                if (percent && factor.Type == CrystalSavedFieldType.Currency) factor = CurrencyNumber(factor);
+                factors.Add((factor, divide));
+                if (percent) factors.Add((IntegerConstant(100), false));
+            } while (ReadOperator(out divide, out percent));
             if (_expectsNumber && factors.Count == 2 && first.Type == CrystalSavedFieldType.Currency
                 && factors[1] is { Divide: true, Value.Type: CrystalSavedFieldType.Number }) {
                 // A Number quotient uses the same checked conversion as a Number field alias.
@@ -60,8 +67,9 @@ internal sealed partial class CrystalDeclarativeFormula {
                 _ => null
             };
 
-            bool ReadOperator(out bool divide) {
-                divide = Take(TokenKind.Symbol, "/");
+            bool ReadOperator(out bool divide, out bool percent) {
+                percent = !_basicSyntax && Take(TokenKind.Symbol, "%");
+                divide = percent || Take(TokenKind.Symbol, "/");
                 return divide || Take(TokenKind.Symbol, "*");
             }
 
