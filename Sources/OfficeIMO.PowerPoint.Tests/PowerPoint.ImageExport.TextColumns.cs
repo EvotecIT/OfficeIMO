@@ -156,6 +156,65 @@ namespace OfficeIMO.Tests {
             Assert.True(down ? spans[spans.Count - 1].X < start.X : spans[spans.Count - 1].X > start.X);
         }
 
+        // PowerPoint puts a tab on the next stop of the paragraph, or on the next multiple of 72 points behind the last one.
+        [Theory]
+        [InlineData("A\tB", OfficeTabAlignment.Left, 72D)]
+        [InlineData("A\tB", OfficeTabAlignment.Left, 50D, 50D)]
+        [InlineData("A\tB", OfficeTabAlignment.Right, 50D, 50D)]
+        [InlineData("A\t\tB", OfficeTabAlignment.Left, 72D, 50D)]
+        public void PowerPointSlide_PlacesTabsAtTheStopsOfTheParagraph(string text, OfficeTabAlignment alignment, double expected, double? stop = null) {
+            PowerPointTextSpanInfo end = ReadTextFrame(text, box => {
+                if (stop is { } position) box.Paragraphs[0].SetTabStops(new[] { new PowerPointTabStop(OfficeLength.Points(position), alignment) });
+            }).Single(span => span.Text.Trim() == "B");
+
+            Assert.Equal(expected, end.X - TextFrameLeft + (alignment == OfficeTabAlignment.Right ? end.Advance : 0D), 1);
+        }
+
+        [Fact]
+        public void PowerPointSlide_MovesATabThatDoesNotFitToTheNextLineWithItsWord() {
+            IReadOnlyList<PowerPointTextSpanInfo> spans = ReadTextFrame("A\tBBBBBB", box => box.Width = OfficeLength.Points(90D));
+
+            PowerPointTextSpanInfo first = spans.Single(span => span.Text.Trim() == "A"), moved = spans.Single(span => span.Text.Contains("BB"));
+            Assert.True(moved.Y < first.Y - 5D);
+        }
+
+        // Measured in PowerPoint. Stacked letters take the same step each, and East Asian letters in vertical text their own size.
+        [Theory]
+        [InlineData(OfficeDrawingTextDirection.EastAsianVertical, "\u65E5\u672C", 11D, false)]
+        [InlineData(OfficeDrawingTextDirection.MongolianVertical, "\u65E5\u672C", 11D, true)]
+        [InlineData(OfficeDrawingTextDirection.WordArtVertical, "AB", 14.3D, true)]
+        [InlineData(OfficeDrawingTextDirection.WordArtVerticalRightToLeft, "AB", 14.3D, false)]
+        public void PowerPointSlide_SetsUprightLettersBelowEachOther(OfficeDrawingTextDirection direction, string text, double step, bool leftToRight) {
+            IReadOnlyList<PowerPointTextSpanInfo> spans = ReadTextFrame(text, box => {
+                box.TextDirection = direction;
+                box.AddParagraph(text.Substring(0, 1)).Runs[0].FontSize = OfficeLength.Points(11D);
+            });
+
+            Assert.Equal(3, spans.Count);
+            Assert.All(spans, span => Assert.Equal(0D, span.RotationDegrees, 3));
+            Assert.Equal(step, spans[0].Y - spans[1].Y, 1);
+            Assert.Equal(spans[0].X + spans[0].Advance / 2D, spans[1].X + spans[1].Advance / 2D, 1);
+            Assert.Equal(spans[0].Y, spans[2].Y, 1);
+            Assert.Equal(leftToRight, spans[2].X > spans[0].X);
+            Assert.InRange(spans[0].X, leftToRight ? TextFrameLeft : TextFrameLeft + TextFrameWidth - 20D, leftToRight ? TextFrameLeft + 20D : TextFrameLeft + TextFrameWidth);
+        }
+
+        [Theory]
+        [InlineData(null, true)]
+        [InlineData("0", false)]
+        public void PowerPointSlide_HangsAJapaneseCommaOverTheEndOfALineUnlessTurnedOff(string? hangingPunctuation, bool hangs) {
+            // The widths of the letters depend on the fonts at hand, so the frame is made for the letters before the comma.
+            double letters = Read(200D).Max(span => span.X + span.Advance) - TextFrameLeft, width = letters * 4.5D / 5D;
+
+            Assert.Equal(hangs ? 1 : 2, ReadLines(Read(width)).Count);
+
+            IReadOnlyList<PowerPointTextSpanInfo> Read(double frame) => ReadTextFrame("\u65E5\u672C\u8A9E\u6587\u3001", box => {
+                box.Width = OfficeLength.Points(frame);
+                box.Paragraphs[0].Runs[0].Language = "ja-JP";
+                if (hangingPunctuation != null) box.Paragraphs[0].Element.GetOrPrependChild(OfficeXmlNamespaces.DrawingML, "pPr").SetAttribute("hangingPunct", hangingPunctuation);
+            });
+        }
+
         private const double SlideHeight = 160D;
 
         private static IReadOnlyList<PowerPointTextSpanInfo> ReadTextFrame(string text, Action<PowerPointTextBox> configure) {

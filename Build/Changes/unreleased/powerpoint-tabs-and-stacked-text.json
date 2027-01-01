@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.PowerPoint.Pdf"
+  ],
+  "description": "Slide images and PDF files place tabs in PowerPoint text boxes at their tab stops, draw stacked letters and upright East Asian letters in vertical text, and hang Japanese and Chinese commas and full stops over the end of a line. Spaces where a line wraps no longer shift centered, right-aligned and justified text."
+}
