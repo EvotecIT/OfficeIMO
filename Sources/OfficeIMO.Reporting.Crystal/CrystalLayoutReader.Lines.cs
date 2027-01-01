@@ -31,8 +31,9 @@ internal sealed partial class CrystalLayoutReader {
                 && (placement == 0 || headerRule) && options == 1, "Spanning or extended drawing line");
             RegisterInBandDrawing(bandType, bandIndex, endSection, right);
         }
-        Require(ReadObjectFormat(records, out bool canGrow, vertical ? AnchoredObjectFormatTail : null,
-            conditionCount: vertical && !footerRule ? 11 : 14, allowLegacyProperties: !vertical) == 0 && !canGrow, "Drawing line options");
+        Require(ReadObjectFormatProperties(records.ReadRecord(0x00fd, Schema), out bool canGrow, out _, supportsVisibility: false,
+            expectedTail: vertical ? AnchoredObjectFormatTail : null, conditionCount: vertical && !footerRule ? 11 : 14,
+            allowLegacyProperties: !vertical, horizontalLine: !vertical) == 0 && !canGrow, "Drawing line options");
         var wrapper = records.ReadRecord(0x00ed, Schema);
         var border = wrapper.ReadRecord(0x00ec, Schema);
         var (rgb, stroke, dotted) = ReadLineStroke(border, vertical, footerRule, _isVersionFourteen);

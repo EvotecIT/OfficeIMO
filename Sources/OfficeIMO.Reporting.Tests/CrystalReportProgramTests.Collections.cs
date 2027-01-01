@@ -30,11 +30,15 @@ public sealed partial class CrystalReportProgramTests {
 
     [Fact]
     public void DrawingComparisonResolvesAuthoredEndpointsColorsAndStrokeStyles() {
-        static CrystalReportDefinition Read(byte[] shape) {
+        static MemoryStream Create(byte[] shape) {
             byte[] content = [.. Record(0x64, Word(14), new byte[5]), .. DeclarativeDefinition(),
                 .. RecordScopedPageLayout(includeReportFooter: false, includePageHeader: false, pageHeight: 4200,
                     reportHeaderBands: [(500, shape, false)])];
-            using var input = BlankSectionReport(content);
+            return BlankSectionReport(content);
+        }
+
+        static CrystalReportDefinition Read(byte[] shape) {
+            using var input = Create(shape);
             return CrystalReport.ReadDefinition(input);
         }
 
@@ -46,6 +50,14 @@ public sealed partial class CrystalReportProgramTests {
         var dotted = Read(NativeHorizontalRuleRecord(0, 120, 1600, 0x123456, style: 4));
         Assert.Equal("Drawing", Assert.Single(rule.Compare(dotted)).Property);
         Assert.False(Read(NativeHorizontalRuleRecord(0, 120, 1600, style: 2)).IsComplete);
+
+        using var malformed = Create(NativeHorizontalRuleRecord(0, 120, 1600, 0x123456, sizing: [127]));
+        var incomplete = CrystalReport.ReadDefinition(malformed);
+        Assert.False(incomplete.IsComplete);
+        Assert.Contains(rule.Compare(incomplete), change => change.Kind == "Unresolved");
+        malformed.Position = 0;
+        var error = Assert.Throws<ReportException>(() => CrystalReport.Load(malformed).Compile(ReportOutputs.Pdf));
+        Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", error.Code);
 
         var filled = Read(PageHeaderBox(section: 0));
         Assert.True(filled.IsComplete);

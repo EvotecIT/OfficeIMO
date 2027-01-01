@@ -300,11 +300,7 @@ internal sealed partial class CrystalDefinitionReader {
         item.Name = budget.Text(geometry);
         if (extended) Unknown(_objectOffset);
         if (geometry.Remaining == 0) return;
-        if (geometry.Remaining < 21 || geometry.ReadSignedInt32() != -1) {
-            if (item.Kind == "Subreport") Unknown(_objectOffset);
-            return;
-        }
-        if (geometry.ReadRecord(0x0151, Schema).Remaining != 0 || geometry.ReadRecord(0x0165, Schema).Remaining != 0 ||
+        if (CrystalLayoutReader.ReadGeometryDefinition(geometry).Remaining != 0 ||
             budget.Text(geometry).Length != 0) Unknown(_objectOffset);
     }
 
@@ -325,6 +321,7 @@ internal sealed partial class CrystalDefinitionReader {
         int reserved = format.ReadUInt16();
         item.CanGrow = Flag(format);
         if (item.Alignment is null || secondary != 6 || sizing != 1 || reserved != 0) Unknown(offset);
+        if (_drawing.HasValue && format.Remaining == 0) throw new NotSupportedException();
         if (format.Remaining > 0 && (budget.Text(format).Length != 0 || budget.Text(format).Length != 0 ||
             format.ReadUInt16() != 0 || budget.Text(format).Length != 0)) {
             Unknown(offset);

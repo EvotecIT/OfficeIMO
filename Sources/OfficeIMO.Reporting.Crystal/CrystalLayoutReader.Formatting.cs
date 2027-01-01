@@ -29,7 +29,8 @@ internal sealed partial class CrystalLayoutReader {
     private int ReadObjectFormatProperties(CrystalRecordReader wrapper, out bool canGrow, out ObjectVisibility visibility,
         bool supportsVisibility, byte[]? expectedTail, int conditionCount = 14, bool allowZeroExtension = false,
         bool validateGrowthOptions = false, bool supportsDisplayString = false, bool allowLegacyProperties = false,
-        bool supportsToolTip = false, bool repositorySnapshot = false, int sizingOption = 1, bool allowAlternateAlignment = false, bool hierarchyHeader = false) {
+        bool supportsToolTip = false, bool repositorySnapshot = false, int sizingOption = 1, bool allowAlternateAlignment = false,
+        bool hierarchyHeader = false, bool horizontalLine = false) {
         var format = wrapper.ReadRecord(0x00fc, Schema);
         int visible = format.ReadUInt16();
         Require(visible == 1 || (supportsVisibility && visible == 0), "Suppressed object");
@@ -59,6 +60,7 @@ internal sealed partial class CrystalLayoutReader {
             visibility = default;
             return alignment;
         }
+        if (horizontalLine && format.Remaining > 0) ReadDrawingSizeOptions(format, box: false);
         bool fixedFooterParagraph = false;
         if (canGrow && validateGrowthOptions) {
             fixedFooterParagraph = repositorySnapshot && visible == 1 && alignment == 1

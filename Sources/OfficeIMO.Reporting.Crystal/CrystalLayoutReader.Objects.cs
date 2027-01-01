@@ -502,18 +502,17 @@ internal sealed partial class CrystalLayoutReader {
         return Math.Abs(points - original * scale / 1000) <= 0.025 + original / 2000;
     }
 
-    private (double Width, double Height) ReadObjectSize(CrystalRecordReader geometry, bool signedHeight = false) =>
-        ReadObjectSize(geometry, out _, signedHeight: signedHeight);
+    private (double Width, double Height) ReadObjectSize(CrystalRecordReader geometry, bool drawing = false) =>
+        ReadObjectSize(geometry, out _, drawing: drawing);
 
     private (double Width, double Height) ReadObjectSize(CrystalRecordReader geometry, out bool repositorySnapshot,
-        RepositoryReferenceKind repositoryKind = RepositoryReferenceKind.None, bool signedHeight = false) {
+        RepositoryReferenceKind repositoryKind = RepositoryReferenceKind.None, bool drawing = false) {
         double width = Points(geometry.ReadInt32());
-        double height = Points(signedHeight ? geometry.ReadSignedInt32() : geometry.ReadInt32());
+        double height = Points(drawing ? geometry.ReadSignedInt32() : geometry.ReadInt32());
         for (int i = 0; i < 4; i++) Require(geometry.ReadWideNarrow() == 0, "Extended object bounds");
         ReadString(geometry);
-        Require(geometry.ReadSignedInt32() == -1, "Linked object metadata");
-        Require(geometry.ReadRecord(0x0151, Schema).Remaining == 0, "Embedded object definition");
-        var definition = geometry.ReadRecord(0x0165, Schema);
+        var definition = ReadGeometryDefinition(geometry);
+        Require(!drawing || definition.Remaining == 0, "Embedded drawing definition");
         string repository = ReadString(geometry);
         repositorySnapshot = repository.Length != 0;
         if (repositorySnapshot) {
@@ -521,6 +520,12 @@ internal sealed partial class CrystalLayoutReader {
                 "Repository-linked object");
         }
         return (width, height);
+    }
+
+    internal static CrystalRecordReader ReadGeometryDefinition(CrystalRecordReader geometry) {
+        Require(geometry.ReadSignedInt32() == -1, "Linked object metadata");
+        Require(geometry.ReadRecord(0x0151, Schema).Remaining == 0, "Embedded object definition");
+        return geometry.ReadRecord(0x0165, Schema);
     }
 
     private static (double Left, double Top) ReadObjectPosition(CrystalRecordReader records) {
@@ -537,7 +542,7 @@ internal sealed partial class CrystalLayoutReader {
         ReadDrawingSize(geometry, allowLegacyShortGeometry, out _);
 
     private (double Width, double Height) ReadDrawingSize(CrystalRecordReader geometry, bool allowLegacyShortGeometry, out bool legacyShortGeometry) {
-        var size = ReadObjectSize(geometry, signedHeight: true);
+        var size = ReadObjectSize(geometry, drawing: true);
         legacyShortGeometry = allowLegacyShortGeometry && size.Width > 0 && geometry.Remaining == 13;
         bool shortGeometry = (size is (0, > 0) && geometry.Remaining == 13) || legacyShortGeometry;
         ReadDrawingTail(geometry, shortGeometry);
