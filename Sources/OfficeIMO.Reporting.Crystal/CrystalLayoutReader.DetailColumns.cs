@@ -22,12 +22,16 @@ internal sealed partial class CrystalLayoutReader {
         Require(!_hasGroupBands && _positionedSubreports is null && _spanningBoxes.Count == 0 && _pageVerticalLines.Count == 0
             && _placedPrintCounter is null && !_requiresPageHeaderRecord && !_requiresPageFooterRecord && !Bands(0x008d).Any(band => band.UnderlaysFollowing),
             "Mailing label band placement");
-        Require(HasOneAuthoredBand(0x0095) && details.Count == 1 && details[0] is {
-            Rectangle.Height: > 0, PageBreakBefore: ReportPageBreak.None, HasSectionSuppression: false,
-            SuppressesIfBlank: false, RestartPageNumberAfter: false, Background: null, BackgroundRgb: null
-        } && details[0].Items.All(item => item is ReportTextItem), "Mailing label detail section");
-        Require(details[0].Items.Cast<ReportTextItem>().All(item =>
-            item.Rectangle.Left + item.Rectangle.Width + item.Appearance.ShadowOffset <= columns.Width + .001),
-            "Mailing label textbox width");
+        Require(details.Count > 0 && _authoredBandCounts.TryGetValue(0x0095, out int authored) && authored == details.Count,
+            "Mailing label detail count");
+        foreach (var detail in details) {
+            _token.ThrowIfCancellationRequested();
+            Require(detail is { Rectangle.Height: > 0, PageBreakBefore: ReportPageBreak.None, HasSectionSuppression: false,
+                SuppressesIfBlank: false, RestartPageNumberAfter: false, Background: null, BackgroundRgb: null }
+                && detail.Items.All(item => item is ReportTextItem), "Mailing label detail section");
+            Require(detail.Items.Cast<ReportTextItem>().All(item =>
+                item.Rectangle.Left + item.Rectangle.Width + item.Appearance.ShadowOffset <= columns.Width + .001),
+                "Mailing label textbox width");
+        }
     }
 }

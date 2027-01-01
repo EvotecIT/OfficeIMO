@@ -248,7 +248,8 @@ internal sealed partial class CrystalLayoutReader {
         } else if (explicitFormat == GroupPercentageFormat) {
             ReadGroupPercentageFormat(numeric);
             numberCulture = CultureInfo.GetCultureInfo("en-US");
-        } else if (type is CrystalSavedFieldType.Number or CrystalSavedFieldType.Int32) {
+        } else if (type is CrystalSavedFieldType.Number or CrystalSavedFieldType.Int32
+            || (type == CrystalSavedFieldType.Int16 && numeric.Remaining != 0)) {
             (numberFormat, numberCulture, suppressZero, clipOverflow) = ReadNumberFormat(numeric, type, isPageNumber,
                 embedded == EmbeddedFieldKind.Calculated, allowLegacyClipping, out requiresNonNegativeInteger);
         }

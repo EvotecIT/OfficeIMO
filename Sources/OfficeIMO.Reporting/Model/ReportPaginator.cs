@@ -223,16 +223,28 @@ internal static partial class ReportPaginator {
             int column = 0;
             double rowHeight = 0;
             double gap = 0;
+            double labelHeight = 0;
+            DataRow? record = null;
             foreach (var detail in details.Measure(scope, width, measuringHeight, cancellationToken)) {
+                // All the sections for a record share a column. A blank
+                // section still reserves its authored space within the label.
+                if (column == 0 || !ReferenceEquals(detail.Record, record)) {
+                    if (column == columnsPerRow) PlaceRow();
+                    record = detail.Record;
+                    labelHeight = 0;
+                    column++;
+                }
                 flowSection?.Add(detail, scope, cancellationToken);
                 scope.SpendWork(1L + detail.Items.Count);
-                double left = column * columns.Pitch;
+                double left = (column - 1) * columns.Pitch;
                 foreach (var item in detail.Items) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    rowItems.Add(item with { Rectangle = item.Rectangle with { Left = item.Rectangle.Left + left } });
+                    rowItems.Add(item with { Rectangle = item.Rectangle with {
+                        Left = item.Rectangle.Left + left, Top = item.Rectangle.Top + labelHeight
+                    } });
                 }
-                rowHeight = Math.Max(rowHeight, detail.Height);
-                if (++column == columnsPerRow) PlaceRow();
+                labelHeight += detail.Height;
+                rowHeight = Math.Max(rowHeight, labelHeight);
             }
             if (column != 0) PlaceRow();
 
