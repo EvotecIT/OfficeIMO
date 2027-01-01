@@ -68,23 +68,25 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             internal void Replace(ushort first, ushort last) => _replaced = (first, last);
 
             /// <summary>Applies the changes to a property table of the shape and returns no bytes when nothing is left in it.</summary>
-            internal byte[] Apply(LegacyPptRecord record) {
-                List<LegacyPptWriterFoptProperty> properties = ReadFoptProperties(record).ToList();
-                int count = properties.Count;
-                // Later versions state colors once more in the other table, where they would hide the new ones.
-                if (_replaced is { } range) properties.RemoveAll(property => property.PropertyId >= range.First && property.PropertyId <= range.Last);
-                if (record.Type != OfficeArtFopt) {
-                    return properties.Count == count ? record.CopyRecordBytes()
-                        : properties.Count == 0 ? Array.Empty<byte>() : BuildFoptRecord(properties, record.Type);
-                }
-                properties.RemoveAll(property => _values.ContainsKey(property.PropertyId));
-                properties.AddRange(_values.Values.OfType<LegacyPptWriterFoptProperty>());
+            /// <param name="record">The original table, or null for a shape that has no first one.</param>
+            internal byte[] Apply(LegacyPptRecord? record) {
+                List<LegacyPptWriterFoptProperty> properties = record == null ? new() : ReadFoptProperties(record).ToList();
+                bool isFirst = record == null || record.Type == OfficeArtFopt;
+                bool changes = properties.RemoveAll(property => _values.ContainsKey(property.PropertyId)
+                    || _replaced is { } range && property.PropertyId >= range.First && property.PropertyId <= range.Last) > 0;
+                if (isFirst) properties.AddRange(_values.Values.OfType<LegacyPptWriterFoptProperty>());
                 foreach (KeyValuePair<ushort, (uint Mask, uint Value)> flag in _flags) {
                     uint original = properties.LastOrDefault(property => property.PropertyId == flag.Key)?.Value ?? 0U;
+                    // What the other table states goes over the first one, so it must not repeat anything that changed.
+                    if (!isFirst && (original & flag.Value.Mask) == 0U) continue;
                     properties.RemoveAll(property => property.PropertyId == flag.Key);
-                    properties.Add(new LegacyPptWriterFoptProperty(flag.Key, original & ~flag.Value.Mask | flag.Value.Value));
+                    uint value = original & ~flag.Value.Mask | (isFirst ? flag.Value.Value : 0U);
+                    if (isFirst || value != 0U) properties.Add(new LegacyPptWriterFoptProperty(flag.Key, value));
+                    changes = true;
                 }
-                return BuildFoptRecord(properties);
+                if (isFirst) return BuildFoptRecord(properties);
+                return !changes ? record!.CopyRecordBytes()
+                    : properties.Count == 0 ? Array.Empty<byte>() : BuildFoptRecord(properties, record!.Type);
             }
         }
 

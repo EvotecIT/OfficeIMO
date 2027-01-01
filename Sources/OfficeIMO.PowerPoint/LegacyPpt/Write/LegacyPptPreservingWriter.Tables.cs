@@ -144,8 +144,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 Dictionary<int, int> anchors = isHorizontal ? horizontal : vertical;
                 int start = isHorizontal ? line.Bounds.Left : line.Bounds.Top;
                 int end = checked(start + (isHorizontal ? line.Bounds.Width : line.Bounds.Height));
-                if (!records.TryGetValue(line.ShapeId, out LegacyPptRecord? record) || FindChildAnchor(record) == null
-                    || !record.Children.Any(child => child.Type == OfficeArtFopt)) return false;
+                if (!records.TryGetValue(line.ShapeId, out LegacyPptRecord? record) || FindChildAnchor(record) == null) return false;
                 // The line is split where a changed border meets one that stays.
                 var parts = new List<LinePart>();
                 string? previous = null;
@@ -215,6 +214,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 byte[] bytes = child.CopyRecordBytes();
                 if (child.Type == OfficeArtFsp) {
                     WriteUInt32(bytes, 8, part.ShapeId);
+                    if (part.Properties != null && !line.Children.Any(other => other.Type == OfficeArtFopt)) {
+                        bytes = Concat(new[] { bytes, part.Properties.Apply(null) });
+                    }
                 } else if (child.Type == OfficeArtChildAnchor) {
                     WriteInt32(bytes, edit.LineIsHorizontal ? 8 : 12, part.Start);
                     WriteInt32(bytes, edit.LineIsHorizontal ? 16 : 20, part.End);
@@ -243,6 +245,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             private const uint ClusterSize = 1024;
             private readonly List<KeyValuePair<uint, uint>> _clusters;
             private readonly Dictionary<uint, (uint Count, uint Last)> _added = new();
+            private uint _highest;
 
             internal ShapeIdAllocator(LegacyPptPackage package) {
                 LegacyPptRecord document = LegacyPptRecordReader.ReadSingle(package.PersistObjects[package.DocumentPersistId].RecordBytes, 0,
@@ -265,6 +268,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 }
                 if (next >= ClusterSize) return false;
                 shapeId = start + next;
+                _highest = Math.Max(_highest, shapeId);
                 _clusters[index] = new KeyValuePair<uint, uint>(drawingId.Value, next + 1U);
                 _added.TryGetValue(drawingId.Value, out (uint Count, uint Last) added);
                 _added[drawingId.Value] = (added.Count + 1U, shapeId);
@@ -288,7 +292,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 LegacyPptRecord? group = document.DescendantsAndSelf().FirstOrDefault(record => record.Type == OfficeArtDgg);
                 if (group == null) return false;
                 byte[] updated = group.CopyRecordBytes();
-                WriteUInt32(updated, 8, Math.Max(group.ReadUInt32(0), _added.Values.Max(added => added.Last) + 1U));
+                WriteUInt32(updated, 8, Math.Max(group.ReadUInt32(0), _highest + 1U));
                 WriteUInt32(updated, 16, checked(group.ReadUInt32(8) + (uint)_added.Values.Sum(added => (long)added.Count)));
                 for (int index = 0; index < _clusters.Count; index++) WriteUInt32(updated, 28 + index * 8, _clusters[index].Value);
                 return TryReplaceDescendant(document, group.Offset, updated, out bytes);

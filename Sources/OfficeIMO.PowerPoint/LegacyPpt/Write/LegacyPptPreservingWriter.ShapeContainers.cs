@@ -41,6 +41,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             bool sawClientData = false;
             bool patchedProperties = edit.Properties == null;
             foreach (LegacyPptRecord child in shapeContainer.Children) {
+                if (!patchedProperties && !hasPrimaryFopt && child.Type == OfficeArtFsp) {
+                    children.Add(child.CopyRecordBytes());
+                    children.Add(edit.Properties!.Apply(null));
+                    patchedProperties = true;
+                    continue;
+                }
                 if (edit.Properties != null && child.Type is OfficeArtFopt or OfficeArtTertiaryFopt) {
                     children.Add(edit.Properties.Apply(child));
                     patchedProperties |= child.Type == OfficeArtFopt;

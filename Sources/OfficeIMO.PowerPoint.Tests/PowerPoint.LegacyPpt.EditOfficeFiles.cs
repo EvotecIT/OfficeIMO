@@ -1,6 +1,8 @@
+using OfficeIMO.Drawing.Binary;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
+using OfficeIMO.PowerPoint.LegacyPpt.Write;
 using Xunit;
 
 namespace OfficeIMO.Tests;
@@ -209,6 +211,39 @@ public class PowerPointLegacyPptEditOfficeFilesTests {
 
         Assert.Contains("lide 1", exception.Message);
         Assert.Contains(table.Name!, exception.Message);
+    }
+
+    [Fact]
+    public void LettersKeepTheirPlaceWhenBothEndsOfALongParagraphChange() {
+        string middle = string.Concat(Enumerable.Repeat("Quarterly results ", 300));
+        var map = new LegacyPptTextCorrespondence("A" + middle + "Z\rLast", "New " + middle + "end\rLast");
+        Assert.True(map.IsComplete);
+        for (int index = 0; index < middle.Length; index++) Assert.Equal((1 + index, true), (map.Source(4 + index), map.IsKept(4 + index)));
+        Assert.False(new LegacyPptTextCorrespondence(new string('a', 20000), new string('b', 20000)).IsComplete);
+    }
+
+    [Fact]
+    public void ChangedCellPropertiesAreNotHiddenAndKeepTheOthers() {
+        // A gradient whose stated length leaves out the six bytes of its header, and a width that the other table states again.
+        byte[] stops = { 2, 0, 2, 0, 8, 0, 1, 2, 3, 0, 0, 0, 0, 0, 4, 5, 6, 0, 0, 0, 1, 0 };
+        byte[] first = new byte[] { 0x97, 0x81, 16, 0, 0, 0, 0xCB, 0x01, 0x35, 0x25, 0, 0 }.Concat(stops).ToArray();
+        byte[] second = { 0xCB, 0x01, 0x35, 0x25, 0, 0, 0xFF, 0x01, 0x18, 0, 0x18, 0 };
+        var patch = new LegacyPptWriter.ShapePropertyPatch();
+        patch.Set(0x01CB, new LegacyPptWriter.LegacyPptWriterFoptProperty(0x01CB, 50800U));
+        patch.SetFlags(0x01FF, 0x00080008U, 0x00080000U);
+
+        IReadOnlyList<OfficeArtProperty> changed = Properties(patch.Apply(Table(0xF00B, first)));
+        Assert.Equal(stops, changed.Single(property => property.PropertyId == 0x0197).CopyComplexData());
+        Assert.Equal(50800U, changed.Single(property => property.PropertyId == 0x01CB).Value);
+        OfficeArtProperty rest = Assert.Single(Properties(patch.Apply(Table(0xF122, second))));
+        Assert.Equal((0x01FF, 0x00100010U), ((int)rest.PropertyId, rest.Value));
+        Assert.Equal(new[] { (0x01CB, 50800U), (0x01FF, 0x00080000U) },
+            Properties(patch.Apply(null)).Select(property => ((int)property.PropertyId, property.Value)));
+
+        static LegacyPptRecord Table(ushort type, byte[] payload) =>
+            Parse(new byte[] { 0x23, 0, (byte)type, (byte)(type >> 8), (byte)payload.Length, 0, 0, 0 }.Concat(payload).ToArray());
+        static IReadOnlyList<OfficeArtProperty> Properties(byte[] record) =>
+            OfficeArtPropertyTableReader.Read(record, 8, record.Length - 8, (ushort)((record[0] | record[1] << 8) >> 4));
     }
 
     private static PowerPointTextRun FirstRun(PowerPointDocument deck) =>

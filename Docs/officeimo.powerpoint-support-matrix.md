@@ -132,7 +132,7 @@ A `.ppt` file loads into the same model as a `.pptx` file and is drawn by the sa
 
 ## Editing a PPT file that PowerPoint wrote
 
-Moving or resizing a shape, picture or table, or changing text, its formatting and links, or a table cell, adds the changed records to the end of the file. Everything else stays byte for byte as PowerPoint stored it, including content OfficeIMO does not read.
+Moving or resizing a shape, picture or table, or changing text, its formatting and links, or a table cell, adds the changed records to the end of the presentation stream and updates the record that points to the latest save. The other records stay byte for byte as PowerPoint stored them, including content OfficeIMO does not read.
 
 | Edit | What is saved |
 | --- | --- |

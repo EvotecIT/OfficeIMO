@@ -49,9 +49,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 LegacyPptRecord? specialInfo = Single(records, RecordTextSpecialInfoAtomForPreservation, out bool repeatsSpecialInfo);
                 if (texts.Length > 1 || texts.Length == 0 && header == null || repeatsStyle || repeatsSpecialInfo) return false;
                 LegacyPptRecord? text = texts.FirstOrDefault();
-                string raw = text == null ? string.Empty
+                // The place of too many letters is unknown, and what the document model does not show about them would be lost.
+                if (!_map.IsComplete) return false;
+                string stored = text == null ? string.Empty
                     : text.Type == RecordTextChars ? text.ReadUtf16Text() : text.ReadLowByteUnicodeText();
                 // The document model shows some characters in another form, but each of them is still one character.
+                string raw = stored.TrimEnd('\0'), padding = stored.Substring(raw.Length);
                 if (raw.Length != _before.Text.Length || raw.IndexOf('\0') >= 0) return false;
                 for (int index = 0; index < raw.Length; index++) {
                     if ((raw[index] is '\r' or '\n') != (_before.Text[index] == '\r')) return false;
@@ -62,7 +65,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 byte[]? specialInfoRecord = BuildSpecialInfo(specialInfo);
                 byte[]? textRecord = text != null && string.Equals(_before.Text, _after.Text, StringComparison.Ordinal)
                     ? text.CopyRecordBytes()
-                    : text == null && _after.Text.Length == 0 ? null : BuildTextRecord(text, BuildText(raw));
+                    : text == null && _after.Text.Length == 0 ? null : BuildTextRecord(text, BuildText(raw) + padding);
                 LegacyPptRecord textPlace = text ?? header!;
                 foreach (LegacyPptRecord record in records) {
                     if (ReferenceEquals(record, textPlace)) {

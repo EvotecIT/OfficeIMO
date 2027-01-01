@@ -5,7 +5,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
     /// return, and the mark of the last paragraph counts as the character behind the text.
     /// </summary>
     internal sealed class LegacyPptTextCorrespondence {
-        private const long MaximumComparisons = 1_000_000L;
+        private const int MaximumChanges = 3000;
         private readonly int[] _sources;
         private readonly bool[] _kept;
         private readonly int[] _targets;
@@ -20,17 +20,16 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             int[] beforeStarts = Starts(before), afterStarts = Starts(after);
             int[] matches = Match(before.Length, after.Length, (left, right) =>
                 string.Equals(before[left], after[right], StringComparison.Ordinal));
+            // Changed paragraphs between two that stayed correspond in their order; the rest are new.
+            var limits = new int[after.Length];
+            for (int index = after.Length - 1, limit = before.Length; index >= 0; index--) {
+                if (matches[index] >= 0) limit = matches[index];
+                limits[index] = limit;
+            }
             int next = 0;
             for (int index = 0; index < after.Length; index++) {
-                // Changed paragraphs between two that stayed correspond in their order; the rest are new.
-                int limit = before.Length;
-                for (int following = index; following < after.Length; following++) {
-                    if (matches[following] < 0) continue;
-                    limit = matches[following];
-                    break;
-                }
                 if (matches[index] >= 0) next = matches[index];
-                bool isNew = matches[index] < 0 && next >= limit;
+                bool isNew = matches[index] < 0 && next >= limits[index];
                 int source = isNew ? Math.Max(0, next - 1) : next++;
                 AddParagraph(before[source], beforeStarts[source], after[index], afterStarts[index], isNew);
             }
@@ -43,6 +42,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
         internal string Original { get; }
 
         internal string Current { get; }
+
+        /// <summary>Gets whether the two texts are alike enough to tell which characters stayed.</summary>
+        internal bool IsComplete { get; private set; } = true;
 
         /// <summary>Gets the original character whose properties the current character at this place starts from.</summary>
         internal int Source(int index) => _sources[index];
@@ -78,6 +80,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
         private void AddParagraph(string before, int beforeStart, string after, int afterStart, bool isNew) {
             int[] matches = isNew ? Array.Empty<int>()
                 : Match(before.Length, after.Length, (left, right) => before[left] == after[right]);
+            var stays = new bool[before.Length];
+            foreach (int match in matches) {
+                if (match >= 0) stays[match] = true;
+            }
             int previous = -1;
             for (int index = 0; index < after.Length; index++) {
                 bool kept = !isNew && matches[index] >= 0;
@@ -89,7 +95,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
                 } else {
                     // New text takes the place of what was removed here, or else follows the character before it.
                     int replaced = previous + 1;
-                    bool takesPlace = replaced < before.Length && Array.IndexOf(matches, replaced) < 0;
+                    bool takesPlace = replaced < before.Length && !stays[replaced];
                     source = takesPlace ? replaced : Math.Max(0, previous);
                 }
                 _sources[afterStart + index] = beforeStart + source;
@@ -106,7 +112,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
         }
 
         /// <summary>Finds for every item on the right the one on the left it equals, keeping the order, or -1.</summary>
-        private static int[] Match(int left, int right, Func<int, int, bool> equal) {
+        private int[] Match(int left, int right, Func<int, int, bool> equal) {
             var result = new int[right];
             for (int index = 0; index < right; index++) result[index] = -1;
             int start = 0;
@@ -117,25 +123,35 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             int leftEnd = left, rightEnd = right;
             while (leftEnd > start && rightEnd > start && equal(leftEnd - 1, rightEnd - 1)) result[--rightEnd] = --leftEnd;
             int rows = leftEnd - start, columns = rightEnd - start;
-            if (rows == 0 || columns == 0 || (long)rows * columns > MaximumComparisons) return result;
-            var lengths = new int[rows + 1, columns + 1];
-            for (int row = rows - 1; row >= 0; row--) {
-                for (int column = columns - 1; column >= 0; column--) {
-                    lengths[row, column] = equal(start + row, start + column)
-                        ? lengths[row + 1, column + 1] + 1
-                        : Math.Max(lengths[row + 1, column], lengths[row, column + 1]);
+            if (rows == 0 || columns == 0) return result;
+            // The fewest removed and added items, found by how far each number of changes gets on every diagonal.
+            var reached = new List<int[]>();
+            for (int changes = 0; changes <= MaximumChanges; changes++) {
+                var current = new int[changes + 1];
+                for (int place = 0; place <= changes; place++) {
+                    int diagonal = place * 2 - changes;
+                    int row = changes == 0 ? 0 : IsAdded(reached[changes - 1], place) ? reached[changes - 1][place] : reached[changes - 1][place - 1] + 1;
+                    while (row < rows && row - diagonal < columns && equal(start + row, start + row - diagonal)) row++;
+                    current[place] = row;
+                    if (row != rows || row - diagonal != columns) continue;
+                    reached.Add(current);
+                    for (int step = changes; step >= 0; step--) {
+                        place = (diagonal + step) / 2;
+                        bool added = step > 0 && IsAdded(reached[step - 1], place);
+                        int from = step == 0 ? 0 : added ? reached[step - 1][place] : reached[step - 1][place - 1] + 1;
+                        for (int match = reached[step][place] - 1; match >= from; match--) result[start + match - diagonal] = start + match;
+                        diagonal += added ? 1 : -1;
+                    }
+                    return result;
                 }
+                reached.Add(current);
             }
-            for (int row = 0, column = 0; row < rows && column < columns;) {
-                if (equal(start + row, start + column)) {
-                    result[start + column++] = start + row++;
-                } else if (lengths[row + 1, column] >= lengths[row, column + 1]) {
-                    row++;
-                } else {
-                    column++;
-                }
-            }
+            IsComplete = false;
             return result;
         }
+
+        /// <summary>Gets whether the farthest way to a diagonal adds an item instead of removing one.</summary>
+        private static bool IsAdded(int[] previous, int place) =>
+            place == 0 || place < previous.Length && previous[place - 1] < previous[place];
     }
 }
