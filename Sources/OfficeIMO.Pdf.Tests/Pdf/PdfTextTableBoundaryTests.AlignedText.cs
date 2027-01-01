@@ -35,7 +35,7 @@ public sealed partial class PdfTextTableBoundaryTests {
     }
 
     [Theory]
-    [InlineData("Quarterly report", 20, 710)]
+    [InlineData("Report", 20, 710)]
     [InlineData("Amounts in euros", 9, 698)]
     public void TextAboveTheNamesLeavesThemInATableRuledOnlyBelowItsRows(string text, int size, int y) {
         var content = new StringBuilder(FormattableString.Invariant($"BT /F1 {size} Tf 72 {y} Td ({text}) Tj ET\n"));
