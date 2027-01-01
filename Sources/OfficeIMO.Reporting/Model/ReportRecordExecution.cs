@@ -28,6 +28,7 @@ internal abstract record ReportRecordSelection(string Field) {
     internal sealed record TextSet(string Name, IReadOnlyList<string> Values, string? AmountField, decimal Minimum)
         : ReportRecordSelection(Name);
     internal sealed record RowPredicate(string Name, ReportExpressionDefinition Test) : ReportRecordSelection(Name);
+    internal sealed record RuntimePredicate(string Name) : ReportRecordSelection(Name);
     internal sealed record OptionalConjunction(IReadOnlyList<OptionalMembership> Clauses) : ReportRecordSelection(Clauses[0].Field);
     internal sealed record OptionalMembership(string Field, string Parameter, bool IsCalendarDate);
 }

@@ -134,7 +134,8 @@ internal sealed partial class CrystalDeclarativeFormula {
         private Condition StringPattern(Operand left, Operand right, bool like) {
             Require(left.Type == FieldType.String && right.Type == FieldType.String, "A string match requires two strings.");
             return new Condition(left.RequiresDetailRows || right.RequiresDetailRows, Evaluate, 1 + Math.Max(left.Depth, right.Depth),
-                left.PrintUsage | right.PrintUsage);
+                left.PrintUsage | right.PrintUsage, like && left.Definition is { } input && right.Definition is { } mask
+                    ? new ReportExpressionDefinition.TextPattern(input, mask) : null);
 
             bool? Evaluate(ReportScope scope, CancellationToken token) {
                 if (left.Value(scope, token) is not string value || right.Value(scope, token) is not string pattern) return null;

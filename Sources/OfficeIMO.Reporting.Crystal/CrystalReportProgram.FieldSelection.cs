@@ -1,5 +1,6 @@
 using System.Globalization;
 using OfficeIMO.Reporting.Model;
+using Expr = OfficeIMO.Reporting.Model.ReportExpressionDefinition;
 using TokenKind = OfficeIMO.Reporting.Crystal.CrystalFormulaTokens.TokenKind;
 
 namespace OfficeIMO.Reporting.Crystal;
@@ -120,31 +121,107 @@ internal sealed partial class CrystalReportProgram {
         }
     }
 
-    private void ReadFieldSelection(string source, IReadOnlyList<(string Name, int Pool, int Index)> references, bool isVersionFourteen) {
-        Require(_include is null, "Duplicate record selection");
-        var fields = new Dictionary<string, CrystalDeclarativeFormula.Operand>(StringComparer.OrdinalIgnoreCase);
+    // The direction record permits one field dependency. Prove the same ascending
+    // direction for both null states from the parsed expression. No row is read.
+    private static bool IsAscendingNullGuard(string source, string operand) {
+        var order = CrystalDeclarativeFormula.Compile("Group order", source, CrystalSavedFieldType.Number,
+            (name, kind) => {
+                Require(kind == CrystalDeclarativeFormula.ReferenceKind.Field
+                    && string.Equals(name, operand, StringComparison.OrdinalIgnoreCase), "Group direction operand");
+                return new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Number, true,
+                    (_, _) => throw Unsupported("Dynamic group direction"), IsDatabaseField: true,
+                    Definition: new Expr.Field(operand));
+            });
+        return order.Definition is Expr.ConditionalNumber(
+            Expr.Comparison(Expr.IsNull(Expr.Field), Expr.BooleanLiteral(true), ReportComparisonOperator.Equal, ReportComparisonKind.Boolean),
+            Expr.IntegerLiteral(2), Expr.IntegerLiteral(2), false);
+    }
+
+    private void ReadFieldSelection(string source, IReadOnlyList<(string Name, int Pool, int Index)> references,
+        bool modern, bool integerSelection, bool requiresDateGuard) {
+        Require(_include is null && references.Count > 0, "Record selection dependencies");
+        if (!modern && references.Count >= 2) {
+            Require(references.Count == 2 && references.Count(item => item.Pool == 5) == 1, "Unresolved selection parameter");
+        }
+        var inputs = new Dictionary<string, CrystalDeclarativeFormula.Operand>(StringComparer.OrdinalIgnoreCase);
+        int first = -1;
+        bool parameterized = false;
         foreach (var reference in references) {
-            var field = Resolve(reference);
-            Require(field.Type is CrystalSavedFieldType.Int16 or CrystalSavedFieldType.Int32 or CrystalSavedFieldType.String
-                || (isVersionFourteen && field.Type == CrystalSavedFieldType.Date), "Record selection field type");
-            Require(!fields.ContainsKey(field.Name), "Duplicate record selection field");
-            fields.Add(field.Name, DeclarativeOperand(reference, _ => throw Unsupported("Record selection calculated field")));
-        }
-
-        var used = new HashSet<string>(fields.Comparer);
-        var predicate = CrystalDeclarativeFormula.Compile("Record Selection", source, CrystalSavedFieldType.Boolean, (name, kind) => {
-            if (kind != CrystalDeclarativeFormula.ReferenceKind.Field || !fields.TryGetValue(name, out var field)) {
-                throw Unsupported("Unlisted record selection field");
+            if (reference.Pool == 5) {
+                Require((uint)reference.Index < (uint)_parameters.Count, "Unresolved selection parameter");
+                var parameter = _parameters[reference.Index];
+                Require(reference.Name == "?" + parameter.Name && !parameter.AllowsNull
+                    && !parameter.AllowsRange && !parameter.AllowsMultipleValues
+                    && (parameter.ValueType == typeof(double) || parameter.ValueType == typeof(string)
+                        || parameter.ValueType == typeof(DateTime)), "Conflicting selection parameter");
+                parameterized = true;
+            } else {
+                var field = Resolve(reference);
+                Require(field.Type is CrystalSavedFieldType.Int16 or CrystalSavedFieldType.Int32 or CrystalSavedFieldType.String
+                    or CrystalSavedFieldType.Number || modern && field.Type is CrystalSavedFieldType.Currency
+                        or CrystalSavedFieldType.Date or CrystalSavedFieldType.DateTime, "Record selection field type");
+                if (first < 0) first = reference.Index;
             }
-            used.Add(name);
-            return field;
-        });
-        Require(used.Count == fields.Count, "Unused record selection field");
-        if (predicate.RequiresPrintPass || predicate.Definition is not { } expression) {
-            throw Unsupported("Record selection evaluation scope");
+            Require(!inputs.ContainsKey(reference.Name), "Duplicate record selection field");
+            var operand = DeclarativeOperand(reference, _ => throw Unsupported("Record selection calculated field"));
+            inputs.Add(reference.Name, reference.Pool == 0 && operand.Type == CrystalSavedFieldType.Number && !operand.IsInteger
+                ? operand with { Value = (scope, token) => operand.Value(scope, token) is double value
+                    ? CrystalDeclarativeFormula.Finite(value, reference.Name) : null }
+                : operand);
         }
-
+        Require(first >= 0, "Record selection without a field");
+        var used = new HashSet<string>(inputs.Comparer);
+        var predicate = CrystalDeclarativeFormula.Compile("Record Selection", source, CrystalSavedFieldType.Boolean, (name, kind) => {
+            if (kind != CrystalDeclarativeFormula.ReferenceKind.Field || !inputs.TryGetValue(name, out var input))
+                throw Unsupported("Unlisted record selection field");
+            used.Add(name);
+            return input;
+        }, allowVersionFourteenFunctions: modern);
+        Require(used.Count == inputs.Count, "Unused record selection field");
+        Require(!predicate.RequiresPrintPass && predicate.RequiresDetailRows, "Record selection evaluation scope");
+        var projection = ProjectSelection(first, predicate.Definition);
+        Require(!requiresDateGuard || projection is ReportRecordSelection.NotNull, "Date selection attributes");
+        Require(modern || integerSelection || projection is ReportRecordSelection.TextEquals or ReportRecordSelection.TextEqualsParameter
+            or ReportRecordSelection.NumberAtLeastParameter or ReportRecordSelection.TextContainsPatternParameter
+            or ReportRecordSelection.LinkedIntegerEquals, "Record selection producer");
         _include = (row, scope, token) => predicate.Evaluate(scope.WithRecord(row), token) is true;
-        _selection = new ReportRecordSelection.RowPredicate(references[0].Name, expression);
+        _selection = projection;
+        _recordSelectionUsesParameters = parameterized;
+    }
+
+    // Keep the compact operations consumed by the saved-data, link and RDL writers.
+    // Every selected row is evaluated by the same typed formula, including these cases.
+    private ReportRecordSelection ProjectSelection(int fieldIndex, Expr? expression) {
+        var field = _fields[fieldIndex];
+        switch (expression) {
+            case Expr.Comparison(Expr.Field(var linked), Expr.NumberParameter(var key),
+                ReportComparisonOperator.Equal, ReportComparisonKind.Number)
+                when _sharedProgram is { Role: SharedNumberRole.Update } && _parameterLinks is { Count: 1 }
+                    && _parameterLinks.Values.Single().SelectionField == fieldIndex
+                    && linked == field.Name && field.Type == CrystalSavedFieldType.Int32:
+                return new ReportRecordSelection.LinkedIntegerEquals(linked, key);
+            case Expr.Comparison(Expr.FormulaNumberField(var number), Expr.NumberParameter(var minimum),
+                ReportComparisonOperator.GreaterThanOrEqual, ReportComparisonKind.Number):
+                return new ReportRecordSelection.NumberAtLeastParameter(number, minimum);
+            case Expr.Comparison(Expr.FormulaField(var name, false), Expr.TextParameter(var parameter),
+                ReportComparisonOperator.Equal, ReportComparisonKind.OrdinalText):
+                return new ReportRecordSelection.TextEqualsParameter(name, parameter);
+            case Expr.Comparison(Expr.FormulaField(var name, false), Expr.Literal(var text),
+                ReportComparisonOperator.Equal, ReportComparisonKind.OrdinalText):
+                return new ReportRecordSelection.TextEquals(name, text);
+            case Expr.LogicalNegation(Expr.Comparison(Expr.IsNull(Expr.FormulaField(var date, true)), Expr.BooleanLiteral(true),
+                ReportComparisonOperator.Equal, ReportComparisonKind.Boolean)):
+                return new ReportRecordSelection.NotNull(date);
+            case Expr.Comparison(Expr.ConditionalBoolean(
+                Expr.Comparison(Expr.TextParameter(var filter), Expr.Literal(""), ReportComparisonOperator.Equal, ReportComparisonKind.OrdinalText),
+                Expr.BooleanLiteral(true), Expr.TextPattern(Expr.FormulaField(var column, false),
+                    Expr.TextConcatenation([Expr.Literal("*"), Expr.TextParameter(var match), Expr.Literal("*")])), false),
+                Expr.BooleanLiteral(true), ReportComparisonOperator.Equal, ReportComparisonKind.Boolean) when filter == match:
+                return new ReportRecordSelection.TextContainsPatternParameter(column, filter);
+            case null:
+                return new ReportRecordSelection.RuntimePredicate(field.Name);
+            default:
+                return new ReportRecordSelection.RowPredicate(field.Name, expression);
+        }
     }
 }

@@ -1,6 +1,5 @@
 using System.Data;
 using System.Globalization;
-using System.Text.RegularExpressions;
 using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Model;
 
@@ -565,13 +564,12 @@ internal sealed partial class CrystalReportProgram {
             false => formula.Matches(new byte[8])
         };
         int expectedSelectionFlag = kind == 1 && (linkedEmptySelection || hasSource != 0) ? 1 : 0;
-        bool selectsPresentDate = isVersionFourteen && kind == 1 && references == 1 && dependencies[0].Pool == 0
-            && Resolve(dependencies[0]) is { Type: CrystalSavedFieldType.Date } date
-            && SelectionMatches(source, @"not\s+IsNull\s*\(\s*" + Regex.Escape("{" + date.Name + "}") + @"\s*\)");
+        bool dateSelection = isVersionFourteen && kind == 1 && references == 1 && dependencies[0].Pool == 0
+            && Resolve(dependencies[0]).Type == CrystalSavedFieldType.Date;
         bool integerSelection = (isVersionEleven || isVersionFourteen) && !_isChild && kind == 1 && references == 1 && dependencies[0].Pool == 0
             && Resolve(dependencies[0]).Type == CrystalSavedFieldType.Int32 && selectionFlag == 0;
         Require((integerSelection || selectionFlag == expectedSelectionFlag || (kind == 1 && references == 2 && selectionFlag == 0)
-                || (selectsPresentDate && selectionFlag == 0))
+                || (dateSelection && selectionFlag == 0))
             && validTail
             && wrapper.Matches([0, 0, 0, 0]), "Formula attributes");
         if (source.Length == 0) {
@@ -586,12 +584,8 @@ internal sealed partial class CrystalReportProgram {
         if (kind == 1 && isVersionEleven && !_isChild && references is 1 or 2 && dependencies.All(item => item.Pool == 0)
             && Resolve(dependencies[0]).Type == CrystalSavedFieldType.String && TryReadTextSet(source, dependencies)) return;
         _modernIntegerSelection |= integerSelection && isVersionFourteen;
-        if (integerSelection || (kind == 1 && isVersionFourteen && dependencies.Length >= 2 && dependencies.All(reference => reference.Pool == 0))) {
-            ReadFieldSelection(source, dependencies, isVersionFourteen);
-            return;
-        }
-        if (kind == 1 && references == 2) {
-            ReadParameterizedSelection(source, dependencies[0], dependencies[1]);
+        if (kind == 1) {
+            ReadFieldSelection(source, dependencies, isVersionFourteen, integerSelection, dateSelection && selectionFlag == 0);
             return;
         }
 
@@ -620,12 +614,6 @@ internal sealed partial class CrystalReportProgram {
             return;
         }
         var field = Resolve(operand);
-        if (selectsPresentDate) {
-            Require(_include is null, "Duplicate record selection");
-            _include = (row, _, _) => row[field.Name] is DateTime;
-            _selection = new ReportRecordSelection.NotNull(field.Name);
-            return;
-        }
         if (kind == 5) {
             if (!crossTabOrder && field.Type == CrystalSavedFieldType.Currency) {
                 _namedGroupOrder = source;
@@ -640,77 +628,13 @@ internal sealed partial class CrystalReportProgram {
             }
             return;
         }
-        Require(kind == 1 && field.Type == CrystalSavedFieldType.String && _include is null, "Selection formula");
-        string prefix = "{" + field.Name + "}";
-        Require(source.StartsWith(prefix, StringComparison.Ordinal), "Selection field reference");
-        string operation = source.Substring(prefix.Length).TrimStart();
-        Require(operation.StartsWith("=", StringComparison.Ordinal), "Selection comparison operator");
-        string literal = operation.Substring(1).Trim();
-        Require(literal.Length >= 2 && literal[0] == '"' && literal[literal.Length - 1] == '"'
-            && literal.IndexOf('"', 1) == literal.Length - 1 && literal.IndexOf('\\') < 0, "Selection string literal");
-        string value = literal.Substring(1, literal.Length - 2);
-        _include = (row, scope, _) => row[field.Name] is string text && SelectionTextEquals(text, value, scope);
-        _selection = new ReportRecordSelection.TextEquals(field.Name, value);
-    }
-
-    private static bool IsAscendingNullGuard(string source, string operand) =>
-        source == "if IsNull ({" + operand + "})\r\nthen 2\r\nelse 2";
-
-    private void ReadParameterizedSelection(string source, (string Name, int Pool, int Index) first,
-        (string Name, int Pool, int Index) second) {
-        var (fieldReference, parameterReference) = first.Pool == 0 ? (first, second) : (second, first);
-        var field = Resolve(fieldReference);
-        Require(parameterReference.Pool == 5 && (uint)parameterReference.Index < (uint)_parameters.Count, "Unresolved selection parameter");
-        var parameter = _parameters[parameterReference.Index];
-        Require(parameterReference.Name == "?" + parameter.Name && _include is null, "Conflicting selection parameter");
-        string fieldToken = Regex.Escape("{" + field.Name + "}");
-        string parameterToken = Regex.Escape("{?" + parameter.Name + "}");
-        if (_sharedProgram is { Role: SharedNumberRole.Update } && _parameterLinks is { Count: 1 }
-            && _parameterLinks.Values.Single().SelectionField == fieldReference.Index
-            && field.Type == CrystalSavedFieldType.Int32 && parameter.ValueType == typeof(double)
-            && SelectionMatches(source, fieldToken + @"\s*=\s*" + parameterToken)) {
-            _include = (row, scope, _) => row[field.Name] is int key && key == scope.Parameter<double>(parameter.Name);
-            _selection = new ReportRecordSelection.LinkedIntegerEquals(field.Name, parameter.Name);
-        } else if (field.Type == CrystalSavedFieldType.Number && parameter.ValueType == typeof(double)
-            && SelectionMatches(source, fieldToken + @"\s*>=\s*" + parameterToken)) {
-            _include = (row, scope, _) => row[field.Name] is double number
-                && CrystalDeclarativeFormula.Finite(number, field.Name) >= scope.Parameter<double>(parameter.Name);
-            _selection = new ReportRecordSelection.NumberAtLeastParameter(field.Name, parameter.Name);
-        } else if (field.Type == CrystalSavedFieldType.String && parameter.ValueType == typeof(string)
-            && SelectionMatches(source, fieldToken + @"\s*=\s*" + parameterToken)) {
-            _include = (row, scope, _) => row[field.Name] is string text
-                && SelectionTextEquals(text, scope.Parameter<string>(parameter.Name), scope);
-            _selection = new ReportRecordSelection.TextEqualsParameter(field.Name, parameter.Name);
-        } else if (field.Type == CrystalSavedFieldType.String && parameter.ValueType == typeof(string)
-            && SelectionMatches(source, $@"if\s+{parameterToken}\s*=\s*""""\s+then\s+true\s+else\s+"
-                + $@"{fieldToken}\s+like\s+""\*""\s*\+\s*{parameterToken}\s*\+\s*""\*""")) {
-            _include = (row, scope, token) => {
-                string pattern = scope.Parameter<string>(parameter.Name);
-                return pattern.Length == 0 || (row[field.Name] is string text && CrystalLike.ContainsMatch(text, pattern, scope, token));
-            };
-            _selection = new ReportRecordSelection.TextContainsPatternParameter(field.Name, parameter.Name);
-        } else {
-            throw Unsupported("Parameterized selection formula");
-        }
-        _recordSelectionUsesParameters = true;
+        throw Unsupported("Formula role");
     }
 
     private static bool SelectionTextEquals(string value, string expected, ReportScope scope) {
         if (value.Length != expected.Length) return false;
         scope.SpendWork(value.Length);
         return string.Equals(value, expected, StringComparison.Ordinal);
-    }
-
-    private static readonly TimeSpan SelectionMatchTimeout = TimeSpan.FromSeconds(1);
-
-    private static bool SelectionMatches(string source, string expression) {
-        try {
-            return Regex.IsMatch(source, @"\A" + expression + @"\z", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase,
-                SelectionMatchTimeout);
-        } catch (RegexMatchTimeoutException exception) {
-            throw new ReportException("CRYSTAL_SELECTION_TIMEOUT", "Record Selection",
-                "The record selection formula is too complex to recognise within the time limit.", exception);
-        }
     }
 
     private void ReadCalculatedField(int ordinal, string name, string originalSource,
