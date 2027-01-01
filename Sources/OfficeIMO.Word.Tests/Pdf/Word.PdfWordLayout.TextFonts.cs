@@ -22,6 +22,17 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.StartsWith(font, FontOf(pdf, shown), StringComparison.Ordinal);
     }
 
+    // A space with a character style is a text of that style, which the field shows as nothing.
+    [Fact]
+    public void SaveAsPdf_HeaderFieldShowsNothingForMarkedSpaces() {
+        const string style = "<w:style w:type=\"character\" w:customStyle=\"1\" w:styleId=\"Mark\"><w:name w:val=\"Mark\"/></w:style>";
+        static string Marked(string text) => "<w:p><w:r><w:rPr><w:rStyle w:val=\"Mark\"/></w:rPr><w:t xml:space=\"preserve\">" + text + "</w:t></w:r></w:p>";
+        using WordDocument document = Load(Marked(" ") + Line("<w:pageBreakBefore/>", "TEXT") + Line("<w:pageBreakBefore/>", "TEXT") + Marked("SHOWN"),
+            "<w:p>" + FieldRuns("STYLEREF Mark", "STORED") + "<w:r><w:t>/</w:t></w:r></w:p>", styles: style);
+        using PdfPigDocument pdf = Export(document);
+        Assert.Equal(new[] { "/", "/", "SHOWN/" }, ReadHeaders(pdf));
+    }
+
     // Columns end level before a section that goes on along the page, whatever margins it has.
     [Theory]
     [InlineData(720)]
