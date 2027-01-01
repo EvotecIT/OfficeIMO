@@ -6,12 +6,11 @@ namespace OfficeIMO.Word.Pdf;
 public static partial class WordPdfConverterExtensions {
     /// <summary>
     /// Hands the authored widths of an automatic table to layout. Word fits such a table again from its cells
-    /// whenever it lays it out, so the stored column grid has no say, apart from the one that a tracked change leaves in a table outside other tables.
+    /// whenever it lays it out, so the stored column grid has no say.
     /// </summary>
     private static void ApplyNativeAutomaticColumnFit(WordTable table, TableLayout layout, PdfCore.PdfTableStyle style,
         double? contentWidth, NativeTableStyleDefaults defaults, PdfCore.PdfTableStyle? callerStyle, bool containedTable) {
-        if (!style.AutoFitColumns || style.BorderFrame?.Border != null || style.CellSpacing.ToPoints() > 0D ||
-            layout.StoredWidthsAreFinal && !containedTable && !SetsNativeColumns(callerStyle)) return;
+        if (!style.AutoFitColumns || style.BorderFrame?.Border != null || style.CellSpacing.ToPoints() > 0D) return;
         // Only the widths that the caller's own style asks for limit the fit; the converted style also carries ones derived from the document.
         var fit = new PdfCore.PdfAutomaticColumnFit {
             Cells = GetNativeAutomaticCellWidths(table, layout), MaximumWidth = callerStyle?.MaxWidth?.ToPoints(),
@@ -46,11 +45,6 @@ public static partial class WordPdfConverterExtensions {
         style.AutoFitWidthUsesContentMinimum = true;
         style.AllowWidthBeyondFrame = true;
     }
-
-    // Widths the caller asks for replace the stored ones, and the other columns are fitted around them.
-    private static bool SetsNativeColumns(PdfCore.PdfTableStyle? callerStyle) =>
-        callerStyle is { MaxWidth: not null } or { ColumnWidths: not null } or { ColumnWidthWeights: not null } or
-            { ColumnMinWidths: not null } or { ColumnMaxWidths: not null };
 
     private static List<PdfCore.PdfAutomaticColumnFit.CellWidth> GetNativeAutomaticCellWidths(WordTable table, TableLayout layout) {
         var cells = new List<PdfCore.PdfAutomaticColumnFit.CellWidth>();

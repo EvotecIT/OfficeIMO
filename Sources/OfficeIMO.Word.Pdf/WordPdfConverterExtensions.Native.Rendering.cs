@@ -805,7 +805,7 @@ namespace OfficeIMO.Word.Pdf {
             // A picture inside a text box is anchored to a paragraph of that box, not of the cell.
             OfficeXmlNode paragraph = GetNativeDrawingOwner(drawing, "p");
             OfficeXmlNode anchor = drawing.Child(WordXml.Wp, "anchor");
-            if (anchor.IsNone || anchor.Attr("layoutInCell") is "0" or "false" || GetNativeCellTextRotation(cell.TextDirection) != 0 ||
+            if (anchor.IsNone || anchor.Attr("layoutInCell") is "0" or "false" || GetNativeCellTextRotation(cell) != 0 ||
                 paragraph.IsNone || paragraph != cell.Node().Elements().FirstOrDefault(element => element.IsW("p") || element.IsW("tbl") || element.IsW("sdt")) ||
                 !WordConverterNodes.TryReadDrawingLayout(drawing, out WordDrawingLayoutInfo layout) ||
                 layout.WrapKind != WordDrawingWrapKind.None || layout.HorizontalRelativeFrom != "column" || layout.VerticalRelativeFrom != "paragraph" ||

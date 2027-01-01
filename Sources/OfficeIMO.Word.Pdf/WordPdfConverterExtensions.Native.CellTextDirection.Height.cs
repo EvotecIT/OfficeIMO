@@ -9,7 +9,7 @@ public static partial class WordPdfConverterExtensions {
     private static double? GetNativeOrientedCellMarkHeight(WordTableCell cell, IReadOnlyList<PdfCore.PdfTextRun> runs,
         NativeTableCellEmbeddedContent embedded, NativeDocumentDefaults defaults, NativeTableStyleDefaults tableStyle,
         NativeFontMap fontMap) {
-        if (GetNativeCellTextRotation(cell.TextDirection) == 0 || cell.HideMark == true ||
+        if (GetNativeCellTextRotation(cell) == 0 || cell.HideMark == true ||
             runs.Any(run => run.InlineElement != null) || embedded.Images.Count > 0 ||
             embedded.CheckBoxes.Count > 0 || embedded.FormFields.Count > 0) return null;
         WordParagraph? paragraph = EnumerateNativeTableCellElements(cell).OfType<WordParagraph>().FirstOrDefault();

@@ -103,7 +103,7 @@ public static partial class WordPdfConverterExtensions {
     }
 
     private static bool HangsNativeLegacySpacedTable(WordTable table, PdfCore.PdfTableStyle style, NativeTableStyleDefaults defaults) =>
-        style.Position == null && style.BorderFrame?.Border != null && style.CellSpacing.ToPoints() > 0D &&
+        style.Position == null && style.BorderFrame?.Border != null &&
         !UsesModernNativeWordLayout(table.Document) &&
         MapNativeTableAlignment(ResolveNativeTableAlignment(table, defaults)) == global::OfficeIMO.OfficeAlignment.Left;
 

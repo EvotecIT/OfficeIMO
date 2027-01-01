@@ -15,7 +15,7 @@ public static partial class WordPdfConverterExtensions {
         Func<WordParagraph, (int Level, string Marker)?>? getMarker, NativeNoteNumbering? notes, WordPdfExportOptions? options,
         NativeDocumentDefaults defaults, NativeFontMap fontMap) {
         var result = new Dictionary<OfficeXmlNode, NativeCellDrawings>();
-        if (GetNativeCellTextRotation(cell.TextDirection) != 0 || !HasDrawing(cell.Node())) return result;
+        if (GetNativeCellTextRotation(cell) != 0 || !HasDrawing(cell.Node())) return result;
         foreach (WordParagraph paragraph in EnumerateNativeTableCellElements(cell).OfType<WordParagraph>()) {
             options?.CancellationToken.ThrowIfCancellationRequested();
             OfficeXmlNode node = paragraph.Node();

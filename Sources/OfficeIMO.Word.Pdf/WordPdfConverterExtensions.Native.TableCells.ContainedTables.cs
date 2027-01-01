@@ -25,7 +25,7 @@ public static partial class WordPdfConverterExtensions {
                 if (IsNativeVerticalMergeContinuation(cell) || !IsNativeContainedFlowCell(cell)) continue;
                 options?.CancellationToken.ThrowIfCancellationRequested();
                 // Turned cells lay out text alone.
-                if (GetNativeCellTextRotation(cell.TextDirection) != 0) return false;
+                if (GetNativeCellTextRotation(cell) != 0) return false;
                 foreach (WordTable nested in EnumerateNativeTableCellElements(cell).OfType<WordTable>())
                     if (!CanProjectNativeContainedTable(nested, options, defaults, fonts, depth + 1)) return false;
             }

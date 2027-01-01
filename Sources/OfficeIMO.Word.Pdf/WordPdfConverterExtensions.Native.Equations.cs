@@ -233,7 +233,7 @@ namespace OfficeIMO.Word.Pdf {
         private static double? ResolveNativeCellEquationWidth(WordTable table, TableLayout layout, WordTableCell cell, int column, int columnSpan,
             PdfCore.PdfCellPadding? padding, NativeTableStyleDefaults cellStyleDefaults, double? fixedTableWidth, double? contentWidth) {
             // The lines of rotated text follow the height of the row, which is not known yet.
-            if (GetNativeCellTextRotation(cell.TextDirection) != 0) return null;
+            if (GetNativeCellTextRotation(cell) != 0) return null;
             double? width = WordTableWidthNative.AbsoluteCellPoints(cell);
             if (width is not > 0D) width = layout.ColumnWidths.Skip(column).Take(columnSpan).Sum(value => (double)value);
             // A fixed table scales its columns to its own width.

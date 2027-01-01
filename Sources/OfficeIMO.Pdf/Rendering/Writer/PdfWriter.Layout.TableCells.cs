@@ -746,7 +746,8 @@ internal static partial class PdfWriter {
                 double cellWidth = GetTableCellWidth(columnWidths, cell.Column, cell.ColumnSpan, columnGap);
                 double padLeft = GetTableCellPaddingLeft(style, rowIndex, cell.Column);
                 double padRight = GetTableCellPaddingRight(style, rowIndex, cell.Column);
-                if (cellWidth - padLeft - padRight <= 0.001 && style.DropPaddingInNarrowColumns) {
+                // Left-out grid columns hold no text, so they can have any width.
+                if (cellWidth - padLeft - padRight <= 0.001 && (style.DropPaddingInNarrowColumns || cell.IsGridFiller)) {
                     var paddings = style.EditableCellPaddings;
                     if (!paddings.TryGetValue((rowIndex, cell.Column), out PdfCellPadding? padding)) padding = new PdfCellPadding();
                     padding.Left = global::OfficeIMO.OfficeLength.Zero;
@@ -759,7 +760,7 @@ internal static partial class PdfWriter {
                         padLeft = padRight = 0D;
                     }
                 }
-                if (cellWidth - padLeft - padRight <= 0.001) {
+                if (cellWidth - padLeft - padRight <= 0.001 && !cell.IsGridFiller) {
                     throw new ArgumentException("Table horizontal cell padding must leave a positive text width.");
                 }
             }

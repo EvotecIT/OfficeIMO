@@ -35,25 +35,27 @@ internal static partial class PdfWriter {
         PdfAutomaticColumnFit fit, int columnCount, double frameWidth, double fontSize, int headerRowCount, int footerStartRowIndex) {
         AutomaticFitColumn[] columns = MeasureAutomaticFitColumns(table, options, style, fit, columnCount, fontSize, headerRowCount, footerStartRowIndex);
         double available = Math.Max(1D, ((fit.AvailableWidth ?? frameWidth) + fit.AvailableWidthAdjustment) * AutomaticFitUnitsPerPoint);
-        double width;
+        // The room from the table's start to the end of the text.
+        double room = Math.Max(1D, available - fit.AutomaticIndent * AutomaticFitUnitsPerPoint), width;
         if (fit.TableWidth.HasValue) {
             width = fit.TableWidth.Value * AutomaticFitUnitsPerPoint;
         } else if (fit.TableWidthFraction.HasValue) {
             width = available * fit.TableWidthFraction.Value;
         } else {
-            available = Math.Max(1D, available - fit.AutomaticIndent * AutomaticFitUnitsPerPoint);
-            width = Math.Min(available, ResolveAutomaticFitContentWidth(columns));
+            width = Math.Min(room, ResolveAutomaticFitContentWidth(columns));
         }
 
+        // An authored width that already passes the text lets go of its end: the table then grows as far as its words need.
+        if (width > room + .5D) room = double.PositiveInfinity;
         if (fit.MaximumWidth.HasValue) {
             // The limit caps the table's growth to its content but does not make an authored width one.
-            available = Math.Min(available, fit.MaximumWidth.Value * AutomaticFitUnitsPerPoint);
+            room = Math.Min(room, fit.MaximumWidth.Value * AutomaticFitUnitsPerPoint);
             width = Math.Min(width, fit.MaximumWidth.Value * AutomaticFitUnitsPerPoint);
         }
 
         double minimum = columns.Sum(column => column.Minimum);
-        // Content can push the table past its authored width, but not past the page.
-        if (minimum > width) width = Math.Min(minimum, Math.Max(width, available));
+        // Content can push a table that fits the text past its authored width, but not past the text.
+        if (minimum > width) width = Math.Min(minimum, Math.Max(width, room));
         if (minimum > width + .001D) CompressAutomaticFitMinimums(columns, width, minimum);
         else DistributeAutomaticFitWidth(columns, width);
         LimitAutomaticFitWidths(columns);
@@ -101,8 +103,6 @@ internal static partial class PdfWriter {
         double gaps = Math.Max(0, columnCount - 1) * GetTableCellSpacing(style), width;
         if (style.ColumnWidths != null && style.ColumnWidths.Count == columnCount && style.ColumnWidths.All(value => value.HasValue)) {
             width = Math.Min(style.ColumnWidths.Sum(value => value!.Value.ToPoints()) + gaps, style.MaxWidth?.ToPoints() ?? double.MaxValue);
-        } else if (style.StoredColumnWidthsAreFinal && style.StoredColumnWidths?.Count == columnCount) {
-            width = style.StoredColumnWidths.Sum() + gaps;
         } else if (style.AutoFitColumns) {
             AutoFitTableMeasurements content = MeasureAutoFitTableColumns(table, options, style, fontSize, headerRowCount, footerStartRowIndex);
             double minimum = content.MinimumWidths.Sum() + gaps;
