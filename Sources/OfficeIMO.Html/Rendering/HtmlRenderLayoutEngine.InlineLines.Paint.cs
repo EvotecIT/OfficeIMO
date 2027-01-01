@@ -53,12 +53,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 }
                 AppendFloatFragmentationMetadata(block, placement, forcedBreaks!, lineBreakGroups!, continuationGroups!, trailingGroups!);
                 if (run.Style.PaintVisible) {
+                    FloatPaint? identity = _options.Mode == HtmlRenderMode.Paged && block.Visuals.Count > 1 ? new FloatPaint() : null;
                     foreach (HtmlRenderVisual visual in block.Visuals) {
                         HtmlRenderVisual floated = visual.Translate(placement.X, placement.Y, visuals.Count);
                         if (run.PaintOffsetX != 0D || run.PaintOffsetY != 0D) {
                             floated = floated.TranslateRelativePaint(run.PaintOffsetX, run.PaintOffsetY, visuals.Count);
                         }
                         floated.PaintPhase = HtmlRenderPaintPhase.Float;
+                        if (identity != null && floated.PaintProjectionIdentity == null) floated = floated.IdentifyPaintProjection(identity);
                         AddInlineOwnedVisual(
                             visuals,
                             ownedVisuals,

@@ -14,14 +14,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
         int depth,
         bool includeGeneratedBefore = true,
         bool includeGeneratedAfter = true,
-        bool ordinaryColumnBreaks = true) {
+        bool ordinaryColumnBreaks = true,
+        IElement? continuationTarget = null,
+        int continuationLogicalCharacters = 0) {
         bool hasFloats = ContainsFloats(element, width, style, depth);
         bool fallback = !ordinaryColumnBreaks || hasFloats;
         _columnContentDepth++;
         if (fallback) _columnBreakFallbackDepth++;
         try {
             return BuildMultiColumnChildBlocksCore(element, nodes, width, style, depth,
-                includeGeneratedBefore, includeGeneratedAfter, hasFloats);
+                includeGeneratedBefore, includeGeneratedAfter, hasFloats, continuationTarget, continuationLogicalCharacters);
         } finally {
             if (fallback) _columnBreakFallbackDepth--;
             _columnContentDepth--;
@@ -30,10 +32,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private IReadOnlyList<HtmlRenderFlowBlock> BuildMultiColumnChildBlocksCore(
         IElement element, IEnumerable<INode> nodes, double width, HtmlRenderBoxStyle style, int depth,
-        bool includeGeneratedBefore, bool includeGeneratedAfter, bool hasFloats) {
+        bool includeGeneratedBefore, bool includeGeneratedAfter, bool hasFloats, IElement? continuationTarget, int continuationLogicalCharacters) {
         if (!hasFloats) {
             IReadOnlyList<HtmlRenderFlowBlock> ordinary = BuildChildBlocks(element, nodes, width, style, depth,
-                includeGeneratedBefore, includeGeneratedAfter);
+                includeGeneratedBefore, includeGeneratedAfter, continuationTarget, continuationLogicalCharacters);
             return HasSignedFlowAllocation(ordinary)
                 ? new[] { BuildNormalFlowSurface(ordinary, width, element) } : ordinary;
         }
@@ -44,7 +46,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var exclusions = new List<HtmlFloatExclusion>();
         IReadOnlyList<HtmlRenderFlowBlock> children = BuildChildBlocks(
             element, nodes, width, style, depth, includeGeneratedBefore, includeGeneratedAfter,
-            emittedFloats: exclusions);
+            continuationTarget, continuationLogicalCharacters, emittedFloats: exclusions);
         if (exclusions.Count == 0) return HasSignedFlowAllocation(children)
             ? new[] { BuildNormalFlowSurface(children, width, element) } : children;
 
@@ -86,9 +88,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 keeps.Add(new HtmlRenderAvoidBreakRange(height, height + child.Height, Scope: child.AvoidBreakInsideScope));
             keeps.AddRange(child.AvoidBreakRanges.Select(range => range.Translate(height)));
             runningStrings.AddRange(child.RunningStringAssignments.Select(item => item.Translate(height)));
-            progress.AddRange(child.InlineBreakProgress.Select(item => new HtmlInlineBreakProgress(
-                height + item.Offset, item.LogicalCharacters, item.OwnerElement,
-                item.IsBlockEntry, item.PageStartDiscardableMargin, item.IsBlockExit, item.IsFlexGap)));
+            if (index > 0 && child.OwnerElement != null) progress.Add(new HtmlInlineBreakProgress(height, 0, child.OwnerElement, isBlockEntry: true,
+                pageStartDiscardableMargin: child.HasCollapsibleMargins ? Math.Max(0D, child.CollapsibleMarginTop - child.LeadingFlowAdjustment) : 0D));
+            progress.AddRange(child.InlineBreakProgress.Select(item => item.Translate(height)));
             AppendChildForcedBreaks(children, index, height, forcedBreaks, childBoundaries);
             continuationGroups.AddRange(child.ContinuationGroups.Select(group => group.Translate(0D, height)));
             trailingGroups.AddRange(child.TrailingGroups.Select(group => group.Translate(0D, height)));
@@ -103,6 +105,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 if (exclusion.Y + gap.End >= contentEnd - 0.0001D) offsets.Add(exclusion.Y + gap.End);
         height = Math.Max(height, exclusions.Max(item => item.Bottom));
         RemoveColumnBreaksInsideFloats(offsets, exclusions);
+        // The rest of a float would be lost where only the text beside it starts again.
+        IReadOnlyList<(double Start, double End)> floats = MergeFloatIntervals(exclusions.Select(item => new HtmlRenderBreakRange(item.Y, item.Bottom)));
+        int passed = 0;
+        progress = progress.OrderBy(item => item.Offset).Where(item => !IsInsideFloat(floats, item.Offset, ref passed)).ToList();
         return new[] { new HtmlRenderFlowBlock(
             width, height, visuals, HtmlPageBreakTarget.None, HtmlPageBreakTarget.None,
             false, HtmlRenderStyleResolver.DescribeSource(element), offsets,
@@ -117,25 +123,32 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // A float edge is not itself a legal text break. Filter the existing
         // content cuts with a merged interval sweep instead of scanning every
         // historical float for each cut.
-        CheckCancellation();
+        IReadOnlyList<(double Start, double End)> intervals = MergeFloatIntervals(exclusions.SelectMany(item => item.ContentRanges()));
+        int interval = 0;
+        foreach (double offset in offsets.ToArray()) if (IsInsideFloat(intervals, offset, ref interval)) offsets.Remove(offset);
+    }
+
+    /// <summary>Joins overlapping floats. Floats that only touch stay apart, as content can be divided between them.</summary>
+    private IReadOnlyList<(double Start, double End)> MergeFloatIntervals(IEnumerable<HtmlRenderBreakRange> floats) {
         var intervals = new List<(double Start, double End)>();
-        foreach (HtmlRenderBreakRange exclusion in exclusions.SelectMany(item => item.ContentRanges()).OrderBy(item => item.Start)) {
+        foreach (HtmlRenderBreakRange range in floats.OrderBy(item => item.Start)) {
             CheckCancellation();
             ChargeLayoutOperation("column float interval");
-            if (intervals.Count > 0 && exclusion.Start < intervals[intervals.Count - 1].End - 0.0001D) {
+            if (intervals.Count > 0 && range.Start < intervals[intervals.Count - 1].End - 0.0001D) {
                 var previous = intervals[intervals.Count - 1];
-                intervals[intervals.Count - 1] = (previous.Start, Math.Max(previous.End, exclusion.End));
+                intervals[intervals.Count - 1] = (previous.Start, Math.Max(previous.End, range.End));
             } else {
-                intervals.Add((exclusion.Start, exclusion.End));
+                intervals.Add((range.Start, range.End));
             }
         }
-        int interval = 0;
-        foreach (double offset in offsets.ToArray()) {
-            CheckCancellation();
-            ChargeLayoutOperation("column float break filtering");
-            while (interval < intervals.Count && intervals[interval].End <= offset + 0.0001D) interval++;
-            if (interval < intervals.Count && offset > intervals[interval].Start + 0.0001D
-                && offset < intervals[interval].End - 0.0001D) offsets.Remove(offset);
-        }
+        return intervals;
+    }
+
+    /// <summary>Whether an offset lies between the edges of a float. The offsets have to come in ascending order.</summary>
+    private bool IsInsideFloat(IReadOnlyList<(double Start, double End)> intervals, double offset, ref int interval) {
+        CheckCancellation();
+        ChargeLayoutOperation("column float break filtering");
+        while (interval < intervals.Count && intervals[interval].End <= offset + 0.0001D) interval++;
+        return interval < intervals.Count && offset > intervals[interval].Start + 0.0001D && offset < intervals[interval].End - 0.0001D;
     }
 }

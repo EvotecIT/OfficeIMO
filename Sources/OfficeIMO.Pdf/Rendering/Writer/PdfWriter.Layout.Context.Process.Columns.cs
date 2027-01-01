@@ -9,6 +9,9 @@ internal static partial class PdfWriter {
             if (activeColumnFlow != null) throw new NotSupportedException("Columns blocks cannot be nested inside another Columns block.");
             ValidateSequentialColumnBlocks(columns.Blocks);
             if (HasFloatingTables) AvoidFloatingBlock(Math.Max(1D, y - currentOpts.MarginBottom.ToPoints()));
+            PdfFootnoteDefinition[] footnotes = PdfFootnoteDefinition.AnyCreated ? columns.Blocks.SelectMany(PdfFootnoteTraversal.References).Distinct().ToArray() : Array.Empty<PdfFootnoteDefinition>();
+            bool ownsFootnotes = footnotes.Any(note => note.StaysInTextColumn);
+            while (EndsSectionPage || ownsFootnotes && pageFootnotes.Count > 0) NewPage();
             if (y - FootnoteBodyBottom <= 0.5D && !StartsPage()) NewPage();
             PdfMultiColumnOptions options = columns.Options;
             double[] gaps = Enumerable.Range(0, options.ColumnCount - 1)
@@ -20,9 +23,8 @@ internal static partial class PdfWriter {
                 sizing.AddColumn(new RowColumn(options.ColumnDefinitions.Count > 0 ? options.ColumnDefinitions[index].Width : PdfColumnWidth.Relative()));
             double[] widths = ResolveRowColumnWidths(sizing, columnArea);
             var scope = new ColumnFlowScope(options, columns.Blocks, currentOpts, width, yStart, y, widths, gaps, activeContainerScopes.Count) {
-                IsRightToLeft = columns.IsRightToLeft || options.RightToLeft
+                IsRightToLeft = columns.IsRightToLeft || options.RightToLeft, OwnsFootnotes = ownsFootnotes, Footnotes = footnotes
             };
-            if (PdfFootnoteDefinition.AnyCreated) scope.Footnotes = columns.Blocks.SelectMany(PdfFootnoteTraversal.References).Distinct().ToArray();
             PlanColumnFootnotes(scope, new ColumnBalanceContent(columns.Blocks), StartsPage());
             scope.TargetHeight = ResolveBalancedColumnHeight(columns.Blocks, scope);
             activeColumnFlow = scope;
@@ -33,13 +35,19 @@ internal static partial class PdfWriter {
                 if (y >= scope.Top - 0.001D) y = scope.LastOccupiedColumnBottom;
                 y -= Math.Min(options.FinalColumnSpacingAfter.ToPoints(), Math.Max(0D, y - GetColumnPageBottom(scope)));
                 FinishColumnFrame(scope);
+                // What is left of a column's notes goes on without text.
+                while (scope.OwnsFootnotes && continuedFootnotes.Count > 0) {
+                    AdvanceColumnFrame(forcePhysicalPage: false);
+                    FinishColumnFrame(scope);
+                }
                 DrawColumnFlowSeparators(scope);
             } finally {
                 scope.ParentOptions.MergeFontProgramUsageFrom(scope.FrameOptions);
                 currentOpts = scope.ParentOptions;
                 width = scope.ParentWidth;
                 yStart = scope.ParentYStart;
-                y = scope.LowestY;
+                // Text after columns with notes of their own starts a new page.
+                y = pageHasColumnFootnotes ? currentOpts.MarginBottom.ToPoints() : scope.LowestY;
                 activeColumnFlow = null;
             }
 
@@ -74,11 +82,16 @@ internal static partial class PdfWriter {
             width = scope.Widths[scope.ColumnIndex];
             yStart = scope.Top;
             y = scope.Top;
+            if (scope.OwnsFootnotes) EnterColumnFootnotes(scope);
         }
 
         private void FinishColumnFrame(ColumnFlowScope scope) {
             if (y < scope.Top - 0.001D) scope.LastOccupiedColumnBottom = y;
             scope.LowestY = Math.Min(scope.LowestY, y);
+            if (scope.OwnsFootnotes && pageFootnotes.Count > 0) {
+                pageHasColumnFootnotes = true;
+                FlushPageFootnotes();
+            }
             scope.ParentOptions.MergeFontProgramUsageFrom(scope.FrameOptions);
         }
 
@@ -145,6 +158,8 @@ internal static partial class PdfWriter {
             public bool IsRightToLeft { get; init; }
             /// <summary>Whether the columns are only laid out to find their height.</summary>
             public bool IsTrial { get; init; }
+            /// <summary>Whether each column has the notes of its own references below its text, as on a page of its own.</summary>
+            public bool OwnsFootnotes { get; init; }
             /// <summary>In a trial, the columns that content went on from, with the lowest place it reached in them.</summary>
             public List<(double Left, double Right, double Bottom)> LeftColumns { get; } = new();
             public IReadOnlyList<IPdfBlock> Blocks { get; }
