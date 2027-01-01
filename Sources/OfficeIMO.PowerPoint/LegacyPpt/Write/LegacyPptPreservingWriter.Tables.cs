@@ -144,7 +144,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 Dictionary<int, int> anchors = isHorizontal ? horizontal : vertical;
                 int start = isHorizontal ? line.Bounds.Left : line.Bounds.Top;
                 int end = checked(start + (isHorizontal ? line.Bounds.Width : line.Bounds.Height));
-                if (!records.TryGetValue(line.ShapeId, out LegacyPptRecord? record) || FindChildAnchor(record) == null) return false;
+                if (!records.TryGetValue(line.ShapeId, out LegacyPptRecord? record) || FindChildAnchor(record) == null
+                    || !record.Children.Any(child => child.Type == OfficeArtFopt)) return false;
                 // The line is split where a changed border meets one that stays.
                 var parts = new List<LinePart>();
                 string? previous = null;
