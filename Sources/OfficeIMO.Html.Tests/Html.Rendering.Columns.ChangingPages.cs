@@ -107,6 +107,55 @@ public sealed partial class HtmlRenderingTests {
         Assert.Contains(rendered.Diagnostics, item => item.Code == HtmlRenderDiagnosticCodes.MultiColumnValueUnsupported);
     }
 
+    [Theory]
+    // Text right in the columns, and text of a box that the heading divides.
+    [InlineData("", "")]
+    [InlineData("<div>", "</div>")]
+    public void HtmlColumns_GoOnBelowASpanningHeadingOnce(string start, string end) {
+        IReadOnlyList<(int Page, double X, double Y, string Value)> text = ChangingPageText(RenderChangingPages(NarrowFirst,
+            "<main style='columns:2;column-gap:10px;column-fill:auto'>" + start + "Before<h2 style='column-span:all;margin:0;font:10px/20px Arial'>Heading</h2>"
+            + string.Join("<br>", Enumerable.Range(1, 60).Select(line => "L" + line)) + end + "</main>"));
+
+        Assert.True(text.Max(item => item.Page) > 0);
+        Assert.Equal(new[] { "Before", "Heading" }.Concat(Enumerable.Range(1, 60).Select(line => "L" + line)), text.Select(item => item.Value.Trim()));
+    }
+
+    /// <summary>A figure at the top of a column appears once, also when its text stands on the page before.</summary>
+    [Theory]
+    [InlineData(1, 20)]
+    [InlineData(16, 20)]
+    [InlineData(12, 100)]
+    public void HtmlColumns_KeepFiguresWhenThePageWidthChanges(int line, int height) {
+        IReadOnlyList<(int Page, double X, double Y, string Value)> text = ChangingPageText(RenderChangingPages(NarrowFirst,
+            "<main style='columns:2;column-gap:10px;column-fill:auto'>" + string.Concat(Enumerable.Range(1, 30)
+                .Select(index => "<p style='margin-top:20px'>L" + index + (index == line ? "<div style='float:top;float-reference:column;height:" + height + "px'>Fig</div>" : "") + "</p>")) + "</main>"));
+
+        Assert.Single(text, item => item.Value.StartsWith("Fig"));
+        Assert.Equal(Enumerable.Range(1, 30).Select(index => "L" + index), text.Where(item => item.Value.StartsWith("L")).Select(item => item.Value.Trim()));
+        // The margin above the first box of a page is cut off, also where a figure takes the top of the column.
+        if (line == 16) Assert.Equal(40D, text.First(item => item.Page == 1 && item.Value.StartsWith("L")).Y, 3);
+    }
+
+    [Fact]
+    public void HtmlColumns_UseTheirHeightOnceBelowASpanningHeading() {
+        IReadOnlyList<(int Page, double X, double Y, string Value)> Text(string height) => ChangingPageText(RenderChangingPages(NarrowFirst,
+            "<main style='columns:2;column-gap:10px;column-fill:auto;" + height + "'><h2 style='column-span:all;margin:0;font:10px/20px Arial'>Heading</h2>"
+            + string.Concat(Enumerable.Range(1, 30).Select(line => "<p>L" + line + "</p>")) + "</main><p>After</p>"));
+
+        Assert.Equal(Text("").Last(), Text("min-height:200px").Last());
+    }
+
+    [Fact]
+    public void HtmlColumns_KeepTheChildrenOfAFloatTogether() {
+        string child = "<div style='break-inside:avoid-column'>K<br>K</div>";
+        IReadOnlyList<(int Page, double X, double Y, string Value)> text = ChangingPageText(RenderChangingPages("@page{size:240px 140px}",
+            "<main style='columns:2;column-gap:10px;column-fill:auto'><p>A<br>A<br>A<br>A</p><div style='float:right;width:40px'>" + child + child
+            + "</div><p>B<br>B<br>B<br>B<br>B<br>B</p></main>"));
+
+        Assert.Equal(new[] { 2, 2 }, text.Where(item => item.Value.Trim() == "K").Select((item, index) => (item, index))
+            .GroupBy(pair => pair.index / 2).Select(pair => pair.Count(entry => entry.item.X == pair.First().item.X && entry.item.Page == pair.First().item.Page)));
+    }
+
     private static HtmlRenderDocument RenderChangingPages(string pages, string body) => HtmlRenderTestDriver.Render(
         "<!DOCTYPE html><style>@page{margin:20px}" + pages + "body,p{margin:0;font:10px/20px Arial;orphans:1;widows:1}table{border-spacing:0}td,th{padding:0;height:20px;text-align:left}</style>"
         + body, new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });

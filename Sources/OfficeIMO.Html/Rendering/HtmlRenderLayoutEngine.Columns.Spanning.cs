@@ -16,6 +16,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         string source,
         IElement? continuationTarget,
         int continuationLogicalCharacters,
+        double consumedHeight,
         out HtmlRenderFlowBlock block) {
         block = null!;
         IReadOnlyList<MultiColumnSpanPartition> partitions = ResolveMultiColumnSpanPartitions(element, contentWidth, style, columnWidth, depth);
@@ -37,11 +38,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double contentHeight = 0D;
         int firstIndex = 0;
         bool resumesInSpanner = false;
-        if (continuationTarget != null && !ReferenceEquals(element, continuationTarget)) {
+        if (continuationTarget != null && _columnContentDepth == 0 && _resumedContent is { ColumnPart: > 0 } resumed
+            && ReferenceEquals(resumed.Content, continuationTarget) && resumed.ColumnPart < partitions.Count) {
+            firstIndex = resumed.ColumnPart;
+        } else if (continuationTarget != null && !ReferenceEquals(element, continuationTarget)) {
             firstIndex = Enumerable.Range(0, partitions.Count)
                 .FirstOrDefault(index => ContainsElementOrSelf(partitions[index].Spanner!, continuationTarget) || HoldsColumnSource(partitions[index], partitions[index].Nodes, continuationTarget));
-            resumesInSpanner = partitions[firstIndex].Spanner is { } started && ContainsElementOrSelf(started, continuationTarget);
         }
+        if (continuationTarget != null) resumesInSpanner = partitions[firstIndex].Spanner is { } started && ContainsElementOrSelf(started, continuationTarget);
         for (int index = firstIndex; index < partitions.Count; index++) {
             CheckCancellation();
             ChargeLayoutOperation("spanning column partition");
@@ -79,6 +83,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 origin,
                 originHeight,
                 resumes,
+                index,
                 out ColumnPaginationContext? partitionContext,
                 out ColumnPaginationContext? partitionOrigin);
             columnContext ??= partitionContext;
@@ -115,6 +120,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         HtmlRenderFlowBlock content = ApplyColumnSourceOpacity(
             ApplyDividedClipPaths(BuildSpanningFlowBlock(pieces, contentWidth, source, directSpanners), partitions), partitions);
+        if (pagedColumnRegion) RecordColumnPageStarts(element, style, content.InlineBreakProgress, consumedHeight);
         IReadOnlyList<HtmlRenderVisual> contentVisuals = content.Visuals;
         IReadOnlyList<double> contentBreakOffsets = content.BreakOffsets;
         var contentSafeBreakRanges = new List<HtmlRenderBreakRange>(content.SafeBreakRanges);
@@ -232,6 +238,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         ColumnPaginationContext? precedingOrigin,
         double precedingOriginHeight,
         bool resumes,
+        int part,
         out ColumnPaginationContext? columnContext,
         out ColumnPaginationContext? origin) {
         columnContext = origin = null;
@@ -281,7 +288,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         double minimumExtent = pageBands?.MinimumBoxExtent(plan.ColumnCount) ?? 0D;
         IReadOnlyList<double> pageBreaks = Array.Empty<double>();
-        HtmlInlineBreakProgress[] pageProgress = ResolveColumnPageProgress(plan, pageBands, children, includesStart: true).ToArray();
+        HtmlInlineBreakProgress[] pageProgress = ResolveColumnPageProgress(plan, pageBands, children, includesStart: true)
+            .Select(item => item.InColumnPart(part)).ToArray();
         double? declaredHeight = ResolveDeclaredColumnContentHeight(style);
         bool shortDefiniteColumns = declaredHeight.HasValue && pageBands == null
             && declaredHeight.Value < _activePageGeometry.ContentHeight - 0.0001D;

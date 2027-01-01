@@ -41,6 +41,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 source,
                 continuationTarget,
                 continuationLogicalCharacters,
+                consumedHeight,
                 out block);
         } finally {
             _columnFlowOwner = outerFlow;
@@ -101,7 +102,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool resumesAfterCut = continuationTarget != null && flowBreaks.PageBreakBefore == HtmlPageBreakTarget.None;
         MultiColumnPlan BuildPlan() => ResolveColumnReservedLayout(element, children,
             BuildMultiColumnPlan(children, targetHeight, _options.MaxColumns, throwOnLimit: true, pageBands: pageBands,
-                balanceVisibleOverflow: style.ColumnFill != "auto", resumesAfterCut: resumesAfterCut), columnWidth, targetHeight, pageBands);
+                balanceVisibleOverflow: style.ColumnFill != "auto", resumesAfterCut: resumesAfterCut), columnWidth, targetHeight, pageBands, resumesAfterCut);
         MultiColumnPlan plan = BuildPlan();
         if (pageBands != null && pageBands.StartsBelowPageTop
             && plan.Fragments.FirstOrDefault(fragment => fragment.End > fragment.Start + 0.0001D) is { } first
@@ -231,9 +232,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
             int band = pageBands.BandForColumn(fragment.Column);
             if (band <= last || fragment.End <= fragment.Start + 0.0001D || !content.Contains(fragment.Block)) continue;
             last = band;
+            if (ContinuesColumnFigures(plan, pageBands, band)) continue;
             if (FindColumnProgress(fragment.Block, fragment.Start) is { } progress) {
                 RecordContainingHeights(fragment.Block, fragment.Start, progress);
-                yield return new HtmlInlineBreakProgress(pageBands.Start(band), progress.LogicalCharacters, progress.OwnerElement, progress.IsBlockEntry);
+                yield return new HtmlInlineBreakProgress(pageBands.Start(band), progress.LogicalCharacters, progress.OwnerElement, progress.IsBlockEntry, columnPart: progress.ColumnPart);
             }
         }
     }
@@ -276,7 +278,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private double ResolveBalancedColumnHeight(IReadOnlyList<HtmlRenderFlowBlock> blocks, int requestedCount,
         IElement? owner = null, double width = 0D) {
-        ColumnEdgeFloatEntry[] floats = _columnEdgeFloatEntries.Values.Where(e => ReferenceEquals(e.Owner, owner)).ToArray();
+        ColumnEdgeFloatEntry[] floats = ResolveColumnEdgeFloatEntries(owner, blocks);
         double totalHeight = blocks.Sum(block => block.Height) + floats.Sum(e => e.Body.Height);
         double upper = Math.Max(0.01D, ResolveNaturalColumnRunHeight(blocks) + floats.Sum(entry => entry.Body.Height));
         double overflow = 0D;

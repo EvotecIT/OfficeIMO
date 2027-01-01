@@ -331,8 +331,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
                             pageHeight = pageGeometry.Height;
                             contentHeight = ResolvePageBodyContentHeight(pages.Count + 1, pageGeometry);
                         }
-                        if (continuationProgress.HasValue && CutsBoxBesideText(block, blockOffset)) continuationProgress = null;
-                        if (RequiresPageRelayout(block, pageGeometry) && !KeepsColumnsOnPage(block, pageGeometry, continuationProgress?.OwnerElement)) {
+                        bool needsRelayout = RequiresPageRelayout(block, pageGeometry);
+                        if (needsRelayout && continuationProgress.HasValue && CutsBoxBesideText(block, blockOffset)) continuationProgress = null;
+                        if (needsRelayout && !KeepsColumnsOnPage(block, pageGeometry, continuationProgress?.OwnerElement)) {
                             if (continuationProgress.HasValue) ReopenColumnRegionsFrom(block.OwnerElement, continuationProgress.Value.OwnerElement);
                             if (continuationProgress.HasValue
                                 && TryRelayoutInlineContinuation(block, pageGeometry, continuationProgress.Value, consumedHeight + blockOffset, out HtmlRenderFlowBlock reflowed)) {

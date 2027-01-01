@@ -52,11 +52,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (bands == null || bands.First < bands.Height(1) - 0.0001D
                 && FindFragmentEnd(block, 0D, bands.First, fullPageHeight: bands.Height(1), fragmentationScope: HtmlFragmentationScope.Column) <= 0.0001D) {
                 // The columns can end at any place that suits the text and the float, until the float knows its column.
-                gaps = cuts.Concat(block.BreakOffsets.Where(offset => offset > 0.0001D && offset < block.Height)).Append(block.Height).Distinct()
-                    .Aggregate((Start: 0D, Ranges: new List<HtmlRenderBreakRange>()), (known, end) => {
-                        known.Ranges.Add(new HtmlRenderBreakRange(known.Start, end));
-                        return (end, known.Ranges);
-                    }).Ranges;
+                gaps = ResolveOpenFloatGaps(block, cuts, bands?.Height(1) ?? _activePageGeometry.ContentHeight);
                 return block;
             }
         }
@@ -82,6 +78,24 @@ internal sealed partial class HtmlRenderLayoutEngine {
             runningStringAssignments: divided.Block.RunningStringAssignments, layoutViewportWidth: block.LayoutViewportWidth, layoutViewportHeight: block.LayoutViewportHeight,
             pagedPaintExtent: divided.Block.PagedPaintExtent, safeBreakRanges: gaps,
             forcedBreaks: starts.Where((_, index) => bands.EndsEarly(index)).Select(start => new HtmlRenderForcedBreak(start, HtmlPageBreakTarget.Column)));
+    }
+
+    /// <summary>The places of a float where a column can end, apart from content that stays together and fits a column.</summary>
+    private IReadOnlyList<HtmlRenderBreakRange> ResolveOpenFloatGaps(HtmlRenderFlowBlock block, IEnumerable<double> cuts, double columnHeight) {
+        IReadOnlyList<(double Start, double End)> kept = MergeFloatIntervals(block.AvoidBreakRanges
+            .Where(keep => !keep.Soft && (keep.Scope & HtmlFragmentationScope.Column) != 0 && keep.End - keep.Start <= columnHeight + 0.0001D)
+            .Select(keep => new HtmlRenderBreakRange(keep.Start, keep.End)));
+        var gaps = new List<HtmlRenderBreakRange>();
+        double start = 0D;
+        int next = 0;
+        foreach (double end in cuts.Concat(block.BreakOffsets.Where(offset => offset > 0.0001D && offset < block.Height)).Append(block.Height).Distinct().OrderBy(offset => offset)) {
+            if (IsInsideFloat(kept, end, ref next)) continue;
+            // An empty gap after kept content lets a column end below it, but not beside it.
+            bool holdsKept = kept.Any(keep => keep.End > start + 0.0001D && keep.Start < end - 0.0001D);
+            gaps.Add(new HtmlRenderBreakRange(holdsKept ? end : start, end));
+            start = end;
+        }
+        return gaps;
     }
 
     private static HtmlRenderFlowBlock WithColumnBreaksAsPages(HtmlRenderFlowBlock block) =>

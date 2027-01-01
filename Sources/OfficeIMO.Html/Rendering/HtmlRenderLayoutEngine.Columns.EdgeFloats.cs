@@ -64,6 +64,26 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return true;
     }
 
+    /// <summary>The figures of columns. Columns that go on with new lines leave out the figures of the pages before.</summary>
+    private ColumnEdgeFloatEntry[] ResolveColumnEdgeFloatEntries(IElement? owner, IReadOnlyList<HtmlRenderFlowBlock> blocks) {
+        ColumnEdgeFloatEntry[] entries = _columnEdgeFloatEntries.Values.Where(entry => ReferenceEquals(entry.Owner, owner)).ToArray();
+        if (entries.Length == 0 || owner == null || _resumedContent is not { } resumed || !ContainsElementOrSelf(owner, resumed.Content)) return entries;
+        var anchors = new HashSet<string>(StringComparer.Ordinal);
+        foreach (HtmlRenderFlowBlock block in blocks) {
+            CheckCancellation();
+            foreach (HtmlRenderVisual visual in EnumeratePageFloatVisuals(block.Visuals)) {
+                ChargeLayoutOperation("column float anchor lookup");
+                if (visual is HtmlRenderLogicalTextGroup { IsFlowAnchor: true, Source: { } source }) anchors.Add(source);
+            }
+        }
+        return entries.Where(entry => anchors.Contains(entry.Anchor)).ToArray();
+    }
+
+    /// <summary>Whether a page shows a figure from the text of the page before, which new lines from its first text on would lose.</summary>
+    private static bool ContinuesColumnFigures(MultiColumnPlan plan, ColumnPageBands pageBands, int band) =>
+        plan.Floats is { } floats && floats.Placements.Values.Any(item =>
+            pageBands.BandForColumn(item.AnchorColumn) < band && pageBands.BandForColumn(item.Column) >= band);
+
     /// <summary>Reserves only the anchor's column; monotonically defers figures when that column cannot contain them.</summary>
     private ColumnEdgeFloatPlan PlanColumnEdgeFloats(MultiColumnPlan body, IReadOnlyList<ColumnEdgeFloatEntry> entries,
         double height, ColumnEdgeFloatPlan? previous, ColumnNotePlan? notes, ColumnPageBands? pageBands = null) {
@@ -88,7 +108,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 }
                 column++;
             }
-            placements.Add(entry.Anchor, new ColumnEdgeFloatPlacement(entry, column));
+            placements.Add(entry.Anchor, new ColumnEdgeFloatPlacement(entry, column, anchorColumn));
         }
         return new ColumnEdgeFloatPlan(placements);
     }
@@ -136,7 +156,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private sealed record ColumnEdgeFloatEntry(IElement Element, IElement Owner, string Side, HtmlRenderFlowBlock Body, string Anchor);
-    private sealed record ColumnEdgeFloatPlacement(ColumnEdgeFloatEntry Entry, int Column);
+    private sealed record ColumnEdgeFloatPlacement(ColumnEdgeFloatEntry Entry, int Column, int AnchorColumn);
 
     private sealed class ColumnEdgeFloatPlan {
         private readonly Dictionary<int, double> _top = new();

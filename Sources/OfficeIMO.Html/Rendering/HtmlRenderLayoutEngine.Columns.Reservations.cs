@@ -50,10 +50,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// </summary>
     private MultiColumnPlan ResolveColumnReservedLayout(
         IElement owner, IReadOnlyList<HtmlRenderFlowBlock> children, MultiColumnPlan body,
-        double width, double height, ColumnPageBands? pageBands = null) {
+        double width, double height, ColumnPageBands? pageBands = null, bool resumesAfterCut = false) {
         HtmlFootnoteEntry[] entries = _footnoteEntries.Values.Where(e => ReferenceEquals(e.ColumnOwner, owner))
             .OrderBy(e => e.Number).ToArray();
-        ColumnEdgeFloatEntry[] floatEntries = _columnEdgeFloatEntries.Values.Where(e => ReferenceEquals(e.Owner, owner))
+        ColumnEdgeFloatEntry[] floatEntries = ResolveColumnEdgeFloatEntries(owner, children)
             .OrderBy(e => GetDocumentOrder(e.Element)).ToArray();
         if (entries.Length == 0 && floatEntries.Length == 0) return body;
         ColumnEdgeFloatPlan floats = PlanColumnEdgeFloats(body, floatEntries, height, null, null, pageBands);
@@ -61,7 +61,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         int maximumPasses = Math.Min(64, Math.Max(8, entries.Length + floatEntries.Length + 4));
         for (int pass = 0; pass < maximumPasses; pass++) {
             CheckCancellation();
-            body = BuildMultiColumnPlan(children, height, _options.MaxColumns, throwOnLimit: true, notes, floats, pageBands);
+            body = BuildMultiColumnPlan(children, height, _options.MaxColumns, throwOnLimit: true, notes, floats, pageBands, resumesAfterCut: resumesAfterCut);
             ColumnEdgeFloatPlan nextFloats = PlanColumnEdgeFloats(body, floatEntries, height, floats, notes, pageBands);
             ColumnNotePlan nextNotes = PlanColumnNotes(body, entries, width, height, notes, nextFloats, pageBands);
             if (nextNotes.EquivalentTo(notes) && nextFloats.EquivalentTo(floats)) {

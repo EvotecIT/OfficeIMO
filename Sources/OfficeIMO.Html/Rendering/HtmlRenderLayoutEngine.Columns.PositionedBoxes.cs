@@ -64,7 +64,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     // The height of containing blocks above the content that starts a page, and the content that the layout starts with.
     private readonly Dictionary<(IElement ContainingBlock, IElement Content, int Characters), double> _containingHeightsBeforePages = new();
-    private (IElement Content, int Characters)? _resumedContent;
+    private (IElement Content, int Characters, int ColumnPart)? _resumedContent;
 
     /// <summary>Records how much of the containing blocks inside a column child lies above the content that starts a page.</summary>
     private void RecordContainingHeights(HtmlRenderFlowBlock child, double cut, HtmlInlineBreakProgress start) {
@@ -118,7 +118,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool IsOutside(HtmlRenderVisual visual, double width) {
             ChargeLayoutOperation("columns outside the page");
             return visual.PaintProjectionIdentity is ColumnBoxPart part ? part.IsBesideColumns && visual.X + visual.Width > width + 0.0001D
-                : visual.InvariantPaintChildren is { } children && children.Any(child => IsOutside(child, width));
+                : visual.PaintChildren is { } children && children.Any(child => IsOutside(child, width));
         }
     }
 

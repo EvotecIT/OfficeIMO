@@ -972,7 +972,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         out HtmlRenderFlowBlock reflowed) {
         reflowed = source;
         if (source.OwnerElement == null || continuation.OwnerElement == null) return false;
-        _resumedContent = (continuation.OwnerElement, continuation.LogicalCharacters);
+        _resumedContent = (continuation.OwnerElement, continuation.LogicalCharacters, continuation.ColumnPart);
         if (ReferenceEquals(source.OwnerElement, _document.DocumentElement) && _registeredAbsoluteElements.Contains(source.OwnerElement)
             && ContainsElementOrSelf(source.OwnerElement, continuation.OwnerElement)) {
             reflowed = LayoutAbsoluteDocumentRoot(source.OwnerElement, ResolveRootStyle(source.OwnerElement, geometry.ContentWidth),
