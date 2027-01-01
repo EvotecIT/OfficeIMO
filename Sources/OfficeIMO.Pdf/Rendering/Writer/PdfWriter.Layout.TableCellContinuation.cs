@@ -19,19 +19,7 @@ internal static partial class PdfWriter {
                 int start = Math.Max(consumedLines, range.StartLine);
                 // Fit Text refits the remaining authored lines to the continuation width, replacing the width
                 // and spacing the wrapped runs carry from the previous frame.
-                var runs = continued ? BuildTextRunsFromWrappedLines(previous.Lines, start, end - start) : paragraph.Runs;
-                paragraphs.Add(new PdfTableCellParagraph(runs, paragraph.SpacingAfter, paragraph.Alignment,
-                    global::OfficeIMO.OfficeLength.Points(continued ? 0D : paragraph.SpacingBefore.ToPoints()), paragraph.LeftIndent, paragraph.RightIndent,
-                    global::OfficeIMO.OfficeLength.Points(continued ? 0D : paragraph.FirstLineIndent.ToPoints()), paragraph.LineHeight, paragraph.DefaultTabStopWidth,
-                    paragraph.TabStops, paragraph.FontSize, paragraph.LineSpacing,
-                    paragraph.WidowControl, paragraph.KeepTogether, paragraph.KeepWithNext,
-                    paragraph.JustificationMode, paragraph.JustifyExplicitLineBreaks, paragraph.JustifyLastLine, paragraph.UseWordJustificationSpacing,
-                    fitText: paragraph.FitText) { AlignJustifiedRemainderRight = paragraph.AlignJustifiedRemainderRight, IndentsFromRight = paragraph.IndentsFromRight, CompressJustifiedWordSpaces = paragraph.CompressJustifiedWordSpaces,
-                    // A paragraph that has begun has painted its drawings already.
-                    AnchoredCanvas = continued ? null : paragraph.AnchoredCanvas,
-                    // Its shading and borders still start where the first line did; the top border is painted above that line.
-                    Frame = continued && paragraph.Frame is { } frame
-                        ? frame with { Top = null, JoinsPrevious = false, Hanging = frame.Hanging - Math.Min(0D, paragraph.FirstLineIndent.ToPoints()) } : paragraph.Frame });
+                paragraphs.Add(continued ? paragraph.Continue(BuildTextRunsFromWrappedLines(previous.Lines, start, end - start)) : paragraph);
             }
             remainder = CreateTableCellTextLayout(CreateContinuationCell(cell,
                 paragraphs.SelectMany(paragraph => paragraph.Runs).ToArray(), paragraphs),

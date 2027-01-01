@@ -30,6 +30,8 @@ internal static partial class PdfWriter {
             double nextHeight = MeasureCurrentFrameKeepNextHeight(blocks, blockIndex + 1, currentOpts.MarginLeft.ToPoints(),
                 width, currentOpts.DefaultFontSize.ToPoints(), heightSum + spacingAfter);
             int tail = Math.Min(take, Math.Max(1, minimumTailLines));
+            // Text at the top of a column has nowhere better to go.
+            if (tail == take && y >= GetCurrentFramePageStartY() - .001D) return;
             double tailHeight = lineHeights.Skip(lineCount - tail).Sum();
             double groupHeight = tailHeight + spacingAfter + nextHeight;
             if (nextHeight <= .001D || heightSum + spacingAfter + nextHeight <= available + .001D ||
