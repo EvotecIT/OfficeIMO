@@ -988,7 +988,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }
             OfficePresetShapeType? preset = shape switch {
                 PowerPointConnector connector => connector.ShapeType,
-                PowerPointAutoShape autoShape => autoShape.ShapeType,
+                PowerPointAutoShape autoShape => autoShape.ShapeType ?? (OmitsLoss ? ReadShownPreset(autoShape) : null),
                 _ => ReadPresetGeometry(ShapeXml(shape))
             };
             // PowerPoint stores a plain straight connector as a line; the binary format has a connector type for it.

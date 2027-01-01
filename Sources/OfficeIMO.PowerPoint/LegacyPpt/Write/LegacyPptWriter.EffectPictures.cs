@@ -58,10 +58,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             && shape.OutlinePaintForExport(out _).Child(LegacyPptXml.A, "gradFill").Exists
             && shape.OutlinesForExport().Select(static outline => outline.Long("w")).FirstOrDefault(static width => width.HasValue) is >= 3L * 12700L and <= 144L * 12700L;
 
-        // The soft edges of a group fade all its shapes together, so the group becomes a picture. Objects with content of their own stay.
+        // The soft edges of a group fade all its shapes together, so the group becomes a picture. Objects with content of their own and links stay.
         private static bool IsSoftGroup(PowerPointShape shape, OfficeXmlNode effects) =>
             shape is PowerPointGroupShape && (effects.Child(LegacyPptXml.A, "softEdge").Long("rad") ?? 0L) > 0L
             && !shape.XmlElement.Descendants(LegacyPptXml.P, "graphicFrame").Any()
+            && !shape.XmlElement.Descendants(LegacyPptXml.A, "hlinkClick").Any() && !shape.XmlElement.Descendants(LegacyPptXml.A, "hlinkHover").Any()
+            && !shape.XmlElement.Descendants(LegacyPptXml.A, "hlinkMouseOver").Any()
             && !shape.XmlElement.Descendants(LegacyPptXml.A, "videoFile").Any() && !shape.XmlElement.Descendants(LegacyPptXml.A, "audioFile").Any();
 
         // Binary letters have one color and no effects. Without a fill in between, a picture below them shows their outlines, shadows and glows.

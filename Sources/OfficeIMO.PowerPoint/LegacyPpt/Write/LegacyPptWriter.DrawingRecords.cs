@@ -378,9 +378,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 ? type : TextBoxShapeType;
 
         // A placeholder can take its outline from its layout.
-        private static OfficePresetShapeType? ReadShownPreset(PowerPointTextBox textBox) =>
-            !OmitsLoss ? ReadPresetGeometry(ShapeXml(textBox))
-            : PowerPointOpenXmlValueTypeExtensions.TryParseOpenXmlValue(textBox.GeometryPropertiesForExport().Child(LegacyPptXml.A, "prstGeom").Attribute("prst"),
+        private static OfficePresetShapeType? ReadShownPreset(PowerPointShape shape) =>
+            !OmitsLoss ? ReadPresetGeometry(ShapeXml(shape))
+            : PowerPointOpenXmlValueTypeExtensions.TryParseOpenXmlValue(shape.GeometryPropertiesForExport().Child(LegacyPptXml.A, "prstGeom").Attribute("prst"),
                 out OfficePresetShapeType preset) ? preset : null;
 
         // Whether the shape sits in a group shape's tree.

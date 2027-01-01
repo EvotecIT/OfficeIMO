@@ -52,10 +52,12 @@ internal static partial class PowerPointSlideImageRenderer {
             ? new PowerPointShapeBoundsMapping(child.OffsetX * width / child.Width, child.OffsetY * height / child.Height,
                 child.ScaleX * width / child.Width, child.ScaleY * height / child.Height, turn.HasTransform || context.HasTransformedAncestor, context.X, context.Y)
             : PowerPointShapeBoundsMapping.Identity;
-        // The content reports its own gaps when it is drawn.
+        // The content reports its own gaps when it is drawn, but a picture that takes the place of the group must not have any.
+        var gaps = new List<OfficeDiagnostic>();
         var content = new OfficeDrawing(width, height);
-        AddSlideContent(group.OwnerSlide.GetGroupChildren(group, shown: true), content, new List<OfficeDiagnostic>(), mapping,
+        AddSlideContent(group.OwnerSlide.GetGroupChildren(group, shown: true), content, gaps, mapping,
             GetSlideColorScheme(group.OwnerSlide), options, imageBudget, groupDepth + 1, context.CancellationToken);
+        if (drawn == PowerPointDrawnPart.All && gaps.Any(static gap => gap.LossKind == OfficeConversionLossKind.Omission)) return null;
         var turned = new OfficeDrawing(width, height).AddDrawingForClippedRendering(content, 0D, 0D, turn);
         var result = new OfficeDrawing(width, height);
         AddDrawingEffects(result, turned, null, effects, default, group, width, height, turn.RotationDegrees, context, drawn);

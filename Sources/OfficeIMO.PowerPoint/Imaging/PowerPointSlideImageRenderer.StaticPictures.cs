@@ -36,7 +36,8 @@ internal static partial class PowerPointSlideImageRenderer {
         var budget = new PowerPointEmbeddedImageReadBudget(maximumImageBytes, maximumImageBytes);
         PowerPointShapePaintContext context = CreatePaintContext(shape, 0D, 0D, new List<OfficeDiagnostic>(), budget.Read, default, budget.Recolor);
         try {
-            if (shape is PowerPointGroupShape group) return CreateGroupEffectsDrawing(group, width, height, context, new PowerPointImageExportOptions(), budget, 0, part);
+            if (shape is PowerPointGroupShape group) return CreateGroupEffectsDrawing(group, width, height, context,
+                new PowerPointImageExportOptions { MaxGroupShapeDepth = LegacyPpt.Write.LegacyPptWriter.MaximumGroupNestingDepth }, budget, 0, part);
             if (shape is not PowerPointImage picture) {
                 // The letters cast effects too when the fill lets them through.
                 OfficeDrawing? Text() => shape is PowerPointTextBox box && !string.IsNullOrEmpty(ResolvePowerPointDisplayText(box))

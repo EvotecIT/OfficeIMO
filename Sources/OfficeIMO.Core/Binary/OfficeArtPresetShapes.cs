@@ -300,7 +300,7 @@ internal enum OfficeArtAdjustmentMeasure {
     AfterMiddle,
     /// <summary>The place before the middle.</summary>
     BeforeMiddle,
-    /// <summary>The upper edge of a band around the middle, of which DrawingML has the thickness.</summary>
+    /// <summary>An edge of a band around the middle, of which DrawingML has the thickness.</summary>
     AroundMiddle,
     /// <summary>A place on the width, of which DrawingML has the distance from the left as a share of the shorter side.</summary>
     FromLeft,
@@ -329,7 +329,7 @@ internal readonly record struct OfficeArtPresetAdjustment(int Slot, string Name,
         long result = (long)Math.Round(Shares * (Measure switch {
             OfficeArtAdjustmentMeasure.AfterMiddle => place - 0.5D,
             OfficeArtAdjustmentMeasure.BeforeMiddle => 0.5D - place,
-            OfficeArtAdjustmentMeasure.AroundMiddle => Math.Max(0D, 1D - 2D * place),
+            OfficeArtAdjustmentMeasure.AroundMiddle => Math.Abs(1D - 2D * place),
             OfficeArtAdjustmentMeasure.FromLeft or OfficeArtAdjustmentMeasure.FromTop => place * sides,
             OfficeArtAdjustmentMeasure.FromRight or OfficeArtAdjustmentMeasure.FromBottom => (1D - place) * sides,
             _ => place
