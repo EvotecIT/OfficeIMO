@@ -40,6 +40,19 @@ Describe 'Report readiness' {
         (Get-ChildItem -LiteralPath $folder).Name | Should -Be 'first.pdf', 'second.pdf'
     }
 
+    It 'keeps unreadable Crystal reports in a recursive name search' {
+        $folder = New-Item -ItemType Directory -Path (Join-Path $TestDrive '[reports]')
+        $nested = New-Item -ItemType Directory -Path (Join-Path $folder.FullName 'Nested')
+        [IO.File]::WriteAllBytes((Join-Path $nested.FullName 'Invalid.rpt'), [byte[]](1, 2, 3))
+        Set-Content -LiteralPath (Join-Path $nested.FullName 'Other.rdl') -Value '<Report/>'
+        @(Get-OfficeReportInfo -Directory $folder.FullName -Find 'Items' -ErrorAction Stop).Count | Should -Be 0
+        $reports = @(Get-OfficeReportInfo -Directory $folder.FullName -Find 'Items' -Recurse -ErrorAction Stop)
+        $reports.Count | Should -Be 1
+        [IO.Path]::GetFileName($reports[0].RelativePath) | Should -Be 'Invalid.rpt'
+        $reports[0].References.Count | Should -Be 0
+        $reports[0].Blockers['Load'].Count | Should -BeGreaterThan 0
+    }
+
     It 'keeps output codes paired with each literal input in a mixed batch' {
         $source = Join-Path $PSScriptRoot '../../../Sources/OfficeIMO.Reporting.Tests/Fixtures/RegionalSales.rdlc'
         $good = Join-Path $TestDrive '[sales].rdlc'
