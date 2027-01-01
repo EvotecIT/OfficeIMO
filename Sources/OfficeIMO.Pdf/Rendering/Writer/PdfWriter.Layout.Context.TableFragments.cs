@@ -96,7 +96,9 @@ internal static partial class PdfWriter {
             for (int header = 0; header < repeated; header++)
                 repeatedHeight += rows.Heights[header] + GetTableRowGapAfter(header, table.Rows.Count, gap);
             // As in tables of plain text, the headers stay out where the row could not go on below them under its paragraph rules.
-            if (repeated > 0 && !tail && !geometry.CellFlows.ContainsKey(row) && rows.LineCounts[row] - line > 1 && GetTableRowAllowBreakAcrossPages(style, row) &&
+            // A row of an exact height can be shorter than its first line and still fit whole.
+            if (repeated > 0 && !tail && !geometry.CellFlows.ContainsKey(row) && rows.LineCounts[row] - line > 1 &&
+                (line > 0 || rows.Heights[row] > available - repeatedHeight + .001D) && GetTableRowAllowBreakAcrossPages(style, row) &&
                 GetPreparedTableRowSegmentLineCountThatFits(table, style, rows, columns, prepared.Widths, gap, row, line, available - repeatedHeight,
                     fullHeight, canMoveToNextFrame: true) == 0) {
                 repeated = 0;
