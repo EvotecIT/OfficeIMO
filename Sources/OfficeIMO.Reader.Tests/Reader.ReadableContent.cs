@@ -23,8 +23,10 @@ public sealed class ReaderReadableContentTests {
     [InlineData("notes.txt", "Le café est déjà prêt à être servi.", 1252, "windows-1252")]
     [InlineData("notes.txt", "Plain words in two bytes each.", 1200, "utf-16")]
     [InlineData("marks.csv", "A\n1\n2\n3\n", 1200, "utf-16")]
+    [InlineData("notes.txt", "\U00020001\U00020002\U00020003\U00020004", 12000, "utf-32")]
+    [InlineData("notes.txt", "\U00020001\U00020002\U00020003\U00020004", 12001, "utf-32BE")]
     public void TextWithoutADeclaredEncodingIsReadInTheOneThatFitsIt(string name, string text, int codePage, string expected) {
-        Encoding encoding = codePage == 1200 ? new UnicodeEncoding(false, false) : OfficeCodePages.GetEncoding(codePage);
+        Encoding encoding = codePage == 1200 ? new UnicodeEncoding(false, false) : codePage >= 12000 ? new UTF32Encoding(codePage == 12001, false) : OfficeCodePages.GetEncoding(codePage);
         string line = text.Split('\n').Last(part => part.Length > 0 && part != "print(1)").Replace("<p>", "").Replace("</p>", "").Split(',')[0];
 
         OfficeDocumentReadResult result = All.ReadDocument(encoding.GetBytes(text), name);

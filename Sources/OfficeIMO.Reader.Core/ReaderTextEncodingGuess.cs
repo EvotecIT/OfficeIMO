@@ -64,7 +64,9 @@ internal static class ReaderTextEncodingGuess {
     /// <param name="count">How many of the bytes are filled.</param>
     /// <param name="complete">Whether the text ends with these bytes.</param>
     internal static Encoding? Guess(byte[] bytes, int count, bool complete) {
-        if ((GuessUtf16(bytes, count) ?? GuessUtf32(bytes, count)) is { } wide) return wide;
+        Encoding? utf16 = GuessUtf16(bytes, count), utf32 = GuessUtf32(bytes, count);
+        if (utf16 is not null && (utf32 is null || !HoldsControlCharacters(bytes, count, utf16.CodePage == 1201))) return utf16;
+        if (utf32 is not null) return utf32;
         int high = 0;
         for (int index = 0; index < count; index++) {
             if (bytes[index] == 0) return null;
@@ -77,7 +79,7 @@ internal static class ReaderTextEncodingGuess {
     }
 
     /// <summary>Every character in UTF-32 starts with a zero byte and a number below 17, which hardly any text in another encoding does. Lines of one
-    /// letter in UTF-16 do, and are found before this.</summary>
+    /// letter in UTF-16 do.</summary>
     private static Encoding? GuessUtf32(byte[] bytes, int count) {
         if (count < 8) return null;
         bool littleEndian = true, bigEndian = true;
@@ -100,6 +102,15 @@ internal static class ReaderTextEncodingGuess {
         if (oddZeros * 10 >= pairs * 7 && evenZeros == 0) return new UnicodeEncoding(bigEndian: false, byteOrderMark: false);
         if (evenZeros * 10 >= pairs * 7 && oddZeros == 0) return new UnicodeEncoding(bigEndian: true, byteOrderMark: false);
         return null;
+    }
+
+    // The number of a rare ideograph in UTF-32 reads as a control character in UTF-16.
+    private static bool HoldsControlCharacters(byte[] bytes, int count, bool bigEndian) {
+        for (int index = 0; index + 1 < count; index += 2) {
+            int value = bigEndian ? bytes[index] << 8 | bytes[index + 1] : bytes[index + 1] << 8 | bytes[index];
+            if (value < 0x20 && value is not ('\t' or '\n' or '\f' or '\r')) return true;
+        }
+        return false;
     }
 
     // Damaged UTF-8 still holds more intact characters than broken ones.

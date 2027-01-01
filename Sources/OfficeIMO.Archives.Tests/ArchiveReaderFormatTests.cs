@@ -123,6 +123,18 @@ public sealed class ArchiveReaderFormatTests {
     }
 
     [Fact]
+    public void TheNoticeAboutSkippedMembersStaysWhereItJustFits() {
+        byte[] archive = TarArchiveTests.Write(new[] { ArchiveWriteEntry.File("README", Encoding.UTF8.GetBytes("unnamed")) });
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddArchiveHandler().Build();
+        ReaderChunk[] Read(int characters) => reader.Enumerate(archive, "documents.tar",
+            new ReaderOptions { ResourceLimits = new ReaderResourceLimits { MaxChunkCharacters = characters } }).ToArray();
+        string notice = Assert.Single(Read(1000)).Text;
+
+        Assert.Equal(notice, Assert.Single(Read(notice.Length)).Text);
+        Assert.Empty(Read(notice.Length - 1));
+    }
+
+    [Fact]
     public void AMemberWithAnUnknownNameIsNotOpenedDeeperThanTheLimit() {
         byte[] inner = TarArchiveTests.Write(new[] { ArchiveWriteEntry.File("b.txt", Encoding.UTF8.GetBytes("inner")) });
         byte[] archive = TarArchiveTests.Write(new[] { ArchiveWriteEntry.File("A", inner), ArchiveWriteEntry.File("z.txt", Encoding.UTF8.GetBytes("named document")) });

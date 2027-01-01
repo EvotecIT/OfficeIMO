@@ -538,7 +538,7 @@ internal static partial class ArchiveReaderAdapter {
             string warning = $"Skipped {_uncapturedSkips.ToString(CultureInfo.InvariantCulture)} archive {(_uncapturedSkips == 1 ? "entry" : "entries")} "
                 + $"in a format the configured Reader does not read, such as {_firstUncapturedSkip}.";
             // The notice must not end a read whose content fits the limits.
-            if (ReaderReadScope.Current?.Budget?.HasRoomForChunk(2L * warning.Length) == false) return null;
+            if (ReaderReadScope.Current?.Budget?.HasRoomForChunk(warning.Length) == false) return null;
             return BuildWarningChunk(Source, Source.Path, string.Empty, Warnings.Next(), warning, ReaderOptions.ComputeHashes);
         }
 
