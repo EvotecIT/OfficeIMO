@@ -385,7 +385,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return repeating;
     }
 
-    private static void ResolveFlexMainSizes(IReadOnlyList<FlexItem> items, double availableForItems, bool vertical) {
+    private void ResolveFlexMainSizes(IReadOnlyList<FlexItem> items, double availableForItems, bool vertical) {
         if (items.Count == 0) return;
         // Minimum and maximum sizes count here: an item that they keep wider takes the room from the others.
         double free = availableForItems - items.Sum(item => ClampFlexMainSize(item, item.Basis, vertical));
@@ -438,15 +438,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ? item.Style.MarginTop + item.Style.MarginBottom
             : item.Style.MarginLeft + item.Style.MarginRight));
 
-    private static double ClampFlexMainSize(FlexItem item, double value, bool vertical) {
+    private double ClampFlexMainSize(FlexItem item, double value, bool vertical) {
         HtmlRenderBoxStyle style = item.Style;
-        double insets = vertical ? style.VerticalInsets : style.HorizontalInsets;
+        HtmlRenderBoxStyle insetStyle = ResolveFlexItemInsetStyle(item, style);
+        double insets = vertical ? insetStyle.VerticalInsets : insetStyle.HorizontalInsets;
         double margins = vertical
             ? style.MarginTop + style.MarginBottom
             : style.MarginLeft + style.MarginRight;
         double nonContent = (style.BorderBox ? 0D : insets) + margins;
-        double? declaredMinimum = vertical ? style.MinHeight : style.MinWidth;
-        double? declaredMaximum = vertical ? style.MaxHeight : style.MaxWidth;
+        // The limits of a form control that stretch already leave room for the padding and borders that it adds.
+        double? declaredMinimum = vertical ? insetStyle.MinHeight : insetStyle.MinWidth;
+        double? declaredMaximum = vertical ? insetStyle.MaxHeight : insetStyle.MaxWidth;
         double minimum = declaredMinimum.HasValue ? declaredMinimum.Value + nonContent
             : item.AutomaticMinimumMainSize;
         double maximum = declaredMaximum.HasValue ? declaredMaximum.Value + nonContent : double.PositiveInfinity;
@@ -513,7 +515,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 && Math.Abs(crossSize - (item.Block!.UnfragmentedHeight ?? item.Block.Height)) <= 0.0001D;
             stretchedStyle.ExplicitHeight = stretchedStyle.BorderBox
                 ? targetBoxHeight
-                : Math.Max(0.01D, targetBoxHeight - stretchedStyle.VerticalInsets);
+                : Math.Max(0.01D, targetBoxHeight - ResolveFlexItemInsetStyle(item, stretchedStyle).VerticalInsets);
             item.Style = stretchedStyle;
             item.Block = LayoutFlexItem(item, Math.Max(1D, item.MainSize), containerStyle, depth + 1);
         }
@@ -533,7 +535,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 && Math.Abs(crossSize - (item.Block!.UnfragmentedHeight ?? item.Block.Height)) <= 0.0001D;
             stretchedStyle.ExplicitHeight = stretchedStyle.BorderBox
                 ? targetBoxHeight
-                : Math.Max(0.01D, targetBoxHeight - stretchedStyle.VerticalInsets);
+                : Math.Max(0.01D, targetBoxHeight - ResolveFlexItemInsetStyle(item, stretchedStyle).VerticalInsets);
             item.Style = stretchedStyle;
             PagedFloatBoundary? siblingBoundary = ContainsFloatingDescendant(item.Element, item.MainSize,
                 item.Style, depth + 1) ? lineBoundary.Shift(item.CrossOffset) : null;

@@ -370,7 +370,7 @@ public sealed partial class PdfTextTableBoundaryTests {
             "<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold" + widths
         };
         foreach (string page in pages) {
-            objects.Add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents " + (objects.Count + 2) + " 0 R >>");
+            objects.Add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 << /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding << /Type /Encoding /Differences [45 /minus] >>" + widths + " >> >> /Contents " + (objects.Count + 2) + " 0 R >>");
             objects.Add("<< /Length " + page.Length + " >>\nstream\n" + page + "endstream");
         }
         var pdf = new StringBuilder("%PDF-1.7\n");

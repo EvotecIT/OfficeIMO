@@ -535,14 +535,11 @@ public partial class Excel {
         string rawPdf = PdfOperatorSearchText.From(bytes);
         MatchCollection barRects = Regex.Matches(rawPdf, DataBarPattern);
 
-        Assert.Equal(2, barRects.Count);
-        double firstX = double.Parse(barRects[0].Groups["x"].Value, CultureInfo.InvariantCulture);
-        double secondX = double.Parse(barRects[1].Groups["x"].Value, CultureInfo.InvariantCulture);
-        double firstWidth = double.Parse(barRects[0].Groups["width"].Value, CultureInfo.InvariantCulture);
-        double secondWidth = double.Parse(barRects[1].Groups["width"].Value, CultureInfo.InvariantCulture);
-
-        Assert.True(firstX < secondX);
-        Assert.InRange(Math.Abs(firstWidth - secondWidth), 0D, 1D);
+        // A rule without the extension of Excel 2010 has no axis: every bar starts at the left and the least value has the shortest one.
+        var bars = barRects.Cast<Match>().Select(bar => (X: double.Parse(bar.Groups["x"].Value, CultureInfo.InvariantCulture), Width: double.Parse(bar.Groups["width"].Value, CultureInfo.InvariantCulture))).ToArray();
+        Assert.Equal(3, bars.Length);
+        Assert.All(bars, bar => Assert.Equal(bars[0].X, bar.X, 1));
+        Assert.Equal(new[] { 1D, 5D, 9D }, bars.Select(bar => Math.Round(bar.Width / bars[0].Width, 1)));
     }
 
     [Fact]
@@ -588,7 +585,7 @@ public partial class Excel {
             OfficeColor actual = lights[index].FillColor!.Value;
             Assert.Equal(expected[index], actual);
             Assert.InRange(Math.Abs(lights[index].Width - lights[index].Height), 0D, 0.01D);
-            Assert.InRange(lights[index].Width, 11.9D, 12.1D);
+            Assert.InRange(lights[index].Width, 10.4D, 10.6D);
         }
     }
 

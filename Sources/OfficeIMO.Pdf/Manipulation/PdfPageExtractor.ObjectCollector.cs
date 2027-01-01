@@ -6,6 +6,14 @@ using System.Globalization;
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfPageExtractor {
+    /// <summary>The objects that all pages of a document reach, in the order they were found.</summary>
+    internal sealed class PageObjectWalk(int[] pageObjectNumbers, int[] objectIds,
+        Dictionary<int, Dictionary<string, PdfObject>> materializedPageValues) {
+        internal int[] PageObjectNumbers { get; } = pageObjectNumbers;
+        internal int[] ObjectIds { get; } = objectIds;
+        internal Dictionary<int, Dictionary<string, PdfObject>> MaterializedPageValues { get; } = materializedPageValues;
+    }
+
     internal sealed class ObjectCollector {
         private static readonly string[] InheritablePageKeys = { "Resources", "MediaBox", "CropBox", "Rotate" };
         private readonly Dictionary<int, PdfIndirectObject> _sourceObjects;
@@ -57,6 +65,26 @@ internal static partial class PdfPageExtractor {
             CollectObject(objectNumber, isPageObject: true);
         }
     
+        /// <summary>Takes what the pages collected so far reached. Call it before anything else is collected.</summary>
+        internal PageObjectWalk CapturePages(int[] pageObjectNumbers) =>
+            new(pageObjectNumbers, _objectIds.ToArray(), MaterializedPageValues);
+
+        /// <summary>
+        /// Starts this empty collector with pages that another collector walked without page overrides in the same,
+        /// unchanged objects. Returns false when the walk covered other pages.
+        /// </summary>
+        internal bool TryStartWithPages(PageObjectWalk walk, int[] pageObjectNumbers) {
+            if (_pageOverrides.Count != 0 || !walk.PageObjectNumbers.AsSpan().SequenceEqual(pageObjectNumbers)) return false;
+            _cancellationToken.ThrowIfCancellationRequested();
+            _objectIds.AddRange(walk.ObjectIds);
+            _visited.UnionWith(walk.ObjectIds);
+            PageObjectIds.UnionWith(walk.PageObjectNumbers);
+            foreach (KeyValuePair<int, Dictionary<string, PdfObject>> page in walk.MaterializedPageValues) {
+                MaterializedPageValues.Add(page.Key, page.Value);
+            }
+            return true;
+        }
+
         private void CollectObject(int objectNumber, bool isPageObject) {
             QueueObject(objectNumber, isPageObject, ref _pending);
             TraversePending(ref _pending);

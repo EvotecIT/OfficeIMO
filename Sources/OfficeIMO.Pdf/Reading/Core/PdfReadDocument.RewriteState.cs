@@ -4,6 +4,7 @@ internal sealed partial class PdfReadDocument {
     private PdfPageExtractor.CatalogRewriteState? _catalogRewriteState;
     private HashSet<int>? _pageActionOwners;
     private RewriteGraphValidation? _rewriteGraphValidation;
+    private PdfPageExtractor.PageObjectWalk? _validatedPageWalk;
 
     /// <summary>
     /// Returns the catalog rewrite state shared by every page-transfer operation on this parse.
@@ -60,6 +61,12 @@ internal sealed partial class PdfReadDocument {
         }
 
         return validation.Failure;
+    }
+
+    /// <summary>What the pages reached during graph validation, or null when the graph was not validated.</summary>
+    internal PdfPageExtractor.PageObjectWalk? ValidatedPageWalk {
+        get => Volatile.Read(ref _validatedPageWalk);
+        set => Volatile.Write(ref _validatedPageWalk, value);
     }
 
     private sealed class RewriteGraphValidation {

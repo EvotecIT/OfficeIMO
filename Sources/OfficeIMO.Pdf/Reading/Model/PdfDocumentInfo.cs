@@ -104,9 +104,10 @@ public sealed partial class PdfDocumentInfo {
 
             var annotations = new List<PdfAnnotation>();
             for (int i = 0; i < Pages.Count; i++) {
-                for (int j = 0; j < Pages[i].Annotations.Count; j++) {
-                    var annotation = Pages[i].Annotations[j];
-                    annotations.Add(annotation.PageNumber.HasValue ? annotation : annotation.WithPageNumber(Pages[i].PageNumber));
+                PdfPageInfo page = Pages[i];
+                for (int j = 0; j < page.Annotations.Count; j++) {
+                    var annotation = page.Annotations[j];
+                    annotations.Add(annotation.PageNumber.HasValue ? annotation : annotation.WithPageNumber(page.PageNumber));
                 }
             }
 
@@ -239,9 +240,10 @@ public sealed partial class PdfDocumentInfo {
 
             var links = new List<PdfLinkAnnotation>();
             for (int i = 0; i < Pages.Count; i++) {
-                for (int j = 0; j < Pages[i].LinkAnnotations.Count; j++) {
-                    var link = Pages[i].LinkAnnotations[j];
-                    links.Add(link.PageNumber.HasValue ? link : link.WithPageNumber(Pages[i].PageNumber));
+                PdfPageInfo page = Pages[i];
+                for (int j = 0; j < page.LinkAnnotations.Count; j++) {
+                    var link = page.LinkAnnotations[j];
+                    links.Add(link.PageNumber.HasValue ? link : link.WithPageNumber(page.PageNumber));
                 }
             }
 

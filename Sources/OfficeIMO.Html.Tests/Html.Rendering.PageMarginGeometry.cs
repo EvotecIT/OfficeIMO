@@ -197,14 +197,23 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Theory]
-    [InlineData("width:fit-content(80px)", HtmlRenderDiagnosticCodes.IntrinsicSizeUnsupported)]
-    [InlineData("border:2px dashed red", HtmlRenderDiagnosticCodes.BorderPaintValueUnsupported)]
-    public void HtmlPageMarginGeometry_UnsupportedDimensionsAndBorderProfilesRetainTypedLoss(
-        string declaration, string code) {
-        HtmlRenderDocument rendered = RenderMarginSizing(300D, "@top-center{content:'A';" + declaration + "}");
-        Assert.Contains(rendered.NativeDiagnostics, diagnostic => diagnostic.Source == "@page @top-center"
-            && diagnostic.Code == code && diagnostic.LossKind != OfficeConversionLossKind.None);
-        Assert.ThrowsAny<InvalidOperationException>(() => rendered.ThrowIfLoss());
+    [InlineData("border:9px double red", false)]
+    [InlineData("border:9px dashed red", true)]
+    [InlineData("border:9px solid red;border-radius:20px", true)]
+    public void HtmlPageMarginGeometry_BordersAndCornersPaintLikeOrdinaryBoxes(string declaration, bool middle) {
+        HtmlRenderDocument rendered = RenderMarginSizing(300D,
+            "@top-center{content:'';width:100px;height:42px;background:blue;" + declaration + "}");
+        HtmlRenderSemanticGroup box = PageMarginGeometryBox(Assert.Single(rendered.Pages), "top-center");
+        OfficeRasterImage pixels = OfficeDrawingRasterRenderer.Render(rendered.Pages[0].CreateDrawing());
+        int left = (int)box.X, top = (int)box.Y;
+
+        Assert.Equal(118D, box.Width, 6);
+        // The middle of the left border: the two lines of a double border have a gap there.
+        Assert.Equal(middle, pixels.GetPixel(left + 4, top + 30) == OfficeColor.Red);
+        bool rounded = declaration.Contains("radius", StringComparison.Ordinal);
+        Assert.Equal(rounded, pixels.GetPixel(left + 1, top + 1) == OfficeColor.White);
+        Assert.Equal(OfficeColor.Blue, pixels.GetPixel(left + 50, top + 30));
+        rendered.ThrowIfLoss();
     }
 
     [Fact]

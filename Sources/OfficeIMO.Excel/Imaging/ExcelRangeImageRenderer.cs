@@ -341,31 +341,35 @@ namespace OfficeIMO.Excel {
         }
 
         private static void DrawDataBar(OfficeRasterCanvas canvas, ExcelVisualConditionalDataBar dataBar, double scale) {
-            OfficeColor color = ResolveArgb(dataBar.ColorArgb) ?? OfficeColor.FromRgb(91, 155, 213);
             OfficeDataBarRenderer.DrawRaster(
-                canvas,
-                dataBar.X * scale,
-                dataBar.Y * scale,
-                dataBar.Width * scale,
-                dataBar.Height * scale,
-                dataBar.StartRatio,
-                dataBar.Ratio,
-                color,
-                2D * scale);
+                canvas, dataBar.X * scale, dataBar.Y * scale, dataBar.Width * scale, dataBar.Height * scale,
+                dataBar.StartRatio, dataBar.Ratio, dataBar.Bar.Color, 2D * scale);
+            foreach ((double x, double y, double width, double height, OfficeColor color) in GetDataBarLines(dataBar, scale))
+                canvas.FillRectangle(x, y, width, height, color);
         }
 
         private static void AppendSvgDataBar(StringBuilder builder, ExcelVisualConditionalDataBar dataBar, double scale) {
-            OfficeColor color = ResolveArgb(dataBar.ColorArgb) ?? OfficeColor.FromRgb(91, 155, 213);
             OfficeDataBarRenderer.AppendSvg(
-                builder,
-                dataBar.X * scale,
-                dataBar.Y * scale,
-                dataBar.Width * scale,
-                dataBar.Height * scale,
-                dataBar.StartRatio,
-                dataBar.Ratio,
-                color,
-                2D * scale);
+                builder, dataBar.X * scale, dataBar.Y * scale, dataBar.Width * scale, dataBar.Height * scale,
+                dataBar.StartRatio, dataBar.Ratio, dataBar.Bar.Color, 2D * scale);
+            foreach ((double x, double y, double width, double height, OfficeColor color) in GetDataBarLines(dataBar, scale))
+                builder.AppendRectElement(x, y, width, height, new StringBuilder().AppendPaintAttribute("fill", color).ToString());
+        }
+
+        /// <summary>The border of a bar and the dashes of its axis, each one pixel wide.</summary>
+        private static IEnumerable<(double X, double Y, double Width, double Height, OfficeColor Color)> GetDataBarLines(ExcelVisualConditionalDataBar dataBar, double scale) {
+            ExcelDataBar bar = dataBar.Bar;
+            double left = (dataBar.X + dataBar.Width * bar.StartRatio) * scale, top = (dataBar.Y + 2D) * scale;
+            double width = dataBar.Width * bar.Ratio * scale, height = (dataBar.Height - 4D) * scale;
+            if (bar.BorderColor is { } border && width > scale * 2D && height > scale * 2D) {
+                yield return (left, top, width, scale, border);
+                yield return (left, top + height - scale, width, scale, border);
+                yield return (left, top + scale, scale, height - scale * 2D, border);
+                yield return (left + width - scale, top + scale, scale, height - scale * 2D, border);
+            }
+            if (bar.AxisRatio is not double axis) yield break;
+            for (double y = 0D; y < dataBar.Height; y += 4D)
+                yield return ((dataBar.X + dataBar.Width * axis - 0.5D) * scale, (dataBar.Y + y) * scale, scale, Math.Min(3D, dataBar.Height - y) * scale, bar.AxisColor);
         }
 
         private static Dictionary<string, ExcelVisualConditionalDataBar> BuildDataBarMap(IReadOnlyList<ExcelVisualConditionalDataBar> dataBars) {

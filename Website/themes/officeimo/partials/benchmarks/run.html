@@ -17,7 +17,7 @@
     </span>
     {{~ end ~}}
     {{~ if r.environment.processor != "" ~}}
-    <span class="imo-bm-run__processor">Measured on {{ r.environment.processor | html.escape }}</span>
+    <span class="imo-bm-run__processor">Measured on {{ r.environment.processor | html.escape }}{{ if data.benchmark_wording.processors[r.resultPath] }} ({{ data.benchmark_wording.processors[r.resultPath] | html.escape }}){{ end }}</span>
     {{~ end ~}}
   </summary>
   {{~ if s.variants.size > 1 ~}}

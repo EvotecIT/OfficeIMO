@@ -13,6 +13,8 @@ public sealed class OfficeRichTextLine {
     // Content extent controls fitting/alignment; LineHeight remains the advance.
     internal double? ContentHeight { get; set; }
     internal double? BaselineOffset { get; set; }
+    // How far a comma or full stop at the end reaches over the edge the line was wrapped at.
+    internal double HangingAdvance { get; set; }
     // Native broken-word admission can retain a lookahead pair that is absent
     // from the final painted line. Bounds precede paragraph alignment.
     internal (double Left, double Right)? FittingBounds { get; set; }
@@ -23,6 +25,7 @@ public sealed class OfficeRichTextLine {
             SourceTextEnd = SourceTextEnd, CompletesSource = CompletesSource, EndsWithGeneratedHyphen = EndsWithGeneratedHyphen,
             ContentHeight = ContentHeight, BaselineOffset = BaselineOffset,
             FittingBounds = FittingBounds,
+            HangingAdvance = HangingAdvance,
             NativeTabs = NativeTabs,
             RenderTokens = ReferenceEquals(segments, Segments) ? RenderTokens : null
         };

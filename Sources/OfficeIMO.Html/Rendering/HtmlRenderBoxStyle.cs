@@ -4,23 +4,23 @@ namespace OfficeIMO.Html;
 
 internal sealed class HtmlRenderBoxStyle {
     internal bool HasIntrinsicWidths => IntrinsicWidth.HasValue || IntrinsicMinWidth.HasValue || IntrinsicMaxWidth.HasValue;
-    internal string Display = "block";
-    internal bool DisplayWasSpecified;
-    internal bool PaintVisible = true;
-    internal string BorderCollapse = "separate";
-    internal bool HidesEmptyCells;
-    internal double BorderSpacingX;
-    internal double BorderSpacingY;
-    internal double? ContainerUnitWidth;
-    internal double? ContainerUnitHeight;
-    internal double MarginTop;
-    internal double MarginRight;
-    internal double MarginBottom;
-    internal double MarginLeft;
-    internal double PaddingTop;
-    internal double PaddingRight;
-    internal double PaddingBottom;
-    internal double PaddingLeft;
+    internal string Display { get => _line.Display; set { if (!(string.Equals(_line.Display, value, StringComparison.Ordinal))) MutableLine().Display = value; } }
+    internal bool DisplayWasSpecified { get => _line.DisplayWasSpecified; set { if (!(_line.DisplayWasSpecified == value)) MutableLine().DisplayWasSpecified = value; } }
+    internal bool PaintVisible { get => _line.PaintVisible; set { if (!(_line.PaintVisible == value)) MutableLine().PaintVisible = value; } }
+    internal string BorderCollapse { get => _line.BorderCollapse; set { if (!(string.Equals(_line.BorderCollapse, value, StringComparison.Ordinal))) MutableLine().BorderCollapse = value; } }
+    internal bool HidesEmptyCells { get => _line.HidesEmptyCells; set { if (!(_line.HidesEmptyCells == value)) MutableLine().HidesEmptyCells = value; } }
+    internal double BorderSpacingX { get => _line.BorderSpacingX; set { if (!(SameValue(_line.BorderSpacingX, value))) MutableLine().BorderSpacingX = value; } }
+    internal double BorderSpacingY { get => _line.BorderSpacingY; set { if (!(SameValue(_line.BorderSpacingY, value))) MutableLine().BorderSpacingY = value; } }
+    internal double? ContainerUnitWidth { get => _box.ContainerUnitWidth; set { if (!(SameValue(_box.ContainerUnitWidth, value))) MutableBox().ContainerUnitWidth = value; } }
+    internal double? ContainerUnitHeight { get => _box.ContainerUnitHeight; set { if (!(SameValue(_box.ContainerUnitHeight, value))) MutableBox().ContainerUnitHeight = value; } }
+    internal double MarginTop { get => _box.MarginTop; set { if (!(SameValue(_box.MarginTop, value))) MutableBox().MarginTop = value; } }
+    internal double MarginRight { get => _box.MarginRight; set { if (!(SameValue(_box.MarginRight, value))) MutableBox().MarginRight = value; } }
+    internal double MarginBottom { get => _box.MarginBottom; set { if (!(SameValue(_box.MarginBottom, value))) MutableBox().MarginBottom = value; } }
+    internal double MarginLeft { get => _box.MarginLeft; set { if (!(SameValue(_box.MarginLeft, value))) MutableBox().MarginLeft = value; } }
+    internal double PaddingTop { get => _box.PaddingTop; set { if (!(SameValue(_box.PaddingTop, value))) MutableBox().PaddingTop = value; } }
+    internal double PaddingRight { get => _box.PaddingRight; set { if (!(SameValue(_box.PaddingRight, value))) MutableBox().PaddingRight = value; } }
+    internal double PaddingBottom { get => _box.PaddingBottom; set { if (!(SameValue(_box.PaddingBottom, value))) MutableBox().PaddingBottom = value; } }
+    internal double PaddingLeft { get => _box.PaddingLeft; set { if (!(SameValue(_box.PaddingLeft, value))) MutableBox().PaddingLeft = value; } }
     internal double BorderWidth {
         get => Borders.MaximumLayoutWidth;
         set => Borders = Borders.WithUniformWidth(value);
@@ -34,70 +34,74 @@ internal sealed class HtmlRenderBoxStyle {
         set => Borders = Borders.WithUniformStyle(value);
     }
     /// <summary>Used half-width winning edges for collapsed tables; authored borders remain available for conflict resolution.</summary>
-    internal HtmlRenderBorderInsets? TableCollapsedBorderInsets;
+    internal HtmlRenderBorderInsets? TableCollapsedBorderInsets { get => _box.TableCollapsedBorderInsets; set { if (!(_box.TableCollapsedBorderInsets.Equals(value))) MutableBox().TableCollapsedBorderInsets = value; } }
     internal double BorderTopWidth => BorderInsets.Top;
     internal double BorderRightWidth => BorderInsets.Right;
     internal double BorderBottomWidth => BorderInsets.Bottom;
     internal double BorderLeftWidth => BorderInsets.Left;
     internal bool HasBorderLayout => BorderInsets.Horizontal > 0D || BorderInsets.Vertical > 0D;
     internal HtmlRenderBorderInsets BorderInsets => TableCollapsedBorderInsets ?? Borders.Insets;
-    internal OfficeFontInfo Font;
-    internal OfficeFontFaceDescriptor FontDescriptor = OfficeFontFaceDescriptor.Regular;
-    internal OfficeColor DecorationColor = OfficeColor.Black;
-    internal OfficeColor Color = OfficeColor.Black;
-    internal OfficeAlignment Alignment;
+    internal OfficeFontInfo Font { get => _line.Font; set { if (!(_line.Font.Equals(value))) MutableLine().Font = value; } }
+    internal OfficeFontFaceDescriptor FontDescriptor { get => _line.FontDescriptor; set { if (!(_line.FontDescriptor.Equals(value))) MutableLine().FontDescriptor = value; } }
+    internal OfficeColor DecorationColor { get => _line.DecorationColor; set { if (!(_line.DecorationColor.Equals(value))) MutableLine().DecorationColor = value; } }
+    internal OfficeColor Color { get => _line.Color; set { if (!(_line.Color.Equals(value))) MutableLine().Color = value; } }
+    internal OfficeAlignment Alignment { get => _line.Alignment; set { if (!(_line.Alignment == value)) MutableLine().Alignment = value; } }
     // text-align: justify keeps the start alignment above for lines that are not
     // justified. TextAlignLast is null for auto (justified lines end at start).
-    internal bool JustifyText;
+    internal bool JustifyText { get => _line.JustifyText; set { if (!(_line.JustifyText == value)) MutableLine().JustifyText = value; } }
     // The computed text-align is justify or justify-all, before text-justify applies.
-    internal bool TextAlignJustify;
+    internal bool TextAlignJustify { get => _line.TextAlignJustify; set { if (!(_line.TextAlignJustify == value)) MutableLine().TextAlignJustify = value; } }
     // text-justify: none on this element; its word separators are not stretched.
-    internal bool TextJustifyNone;
+    internal bool TextJustifyNone { get => _line.TextJustifyNone; set { if (!(_line.TextJustifyNone == value)) MutableLine().TextJustifyNone = value; } }
     // text-align-last as computed, before text-justify: none turns a justified last line off.
-    internal OfficeAlignment? ComputedTextAlignLast;
+    internal OfficeAlignment? ComputedTextAlignLast { get => _line.ComputedTextAlignLast; set { if (!(_line.ComputedTextAlignLast == value)) MutableLine().ComputedTextAlignLast = value; } }
     // left, center or right from a -webkit- text-align keyword, which also aligns child blocks.
-    internal string LegacyBlockAlign = string.Empty;
-    internal OfficeAlignment? TextAlignLast;
+    internal string LegacyBlockAlign { get => _line.LegacyBlockAlign; set { if (!(string.Equals(_line.LegacyBlockAlign, value, StringComparison.Ordinal))) MutableLine().LegacyBlockAlign = value; } }
+    internal OfficeAlignment? TextAlignLast { get => _line.TextAlignLast; set { if (!(_line.TextAlignLast == value)) MutableLine().TextAlignLast = value; } }
     // auto, inter-word or inter-character; none clears JustifyText instead.
-    internal string TextJustifyMode = "auto";
-    internal double LineHeight;
-    internal bool UsesNaturalLineHeight;
+    internal string TextJustifyMode { get => _line.TextJustifyMode; set { if (!(string.Equals(_line.TextJustifyMode, value, StringComparison.Ordinal))) MutableLine().TextJustifyMode = value; } }
+    internal double LineHeight { get => _line.LineHeight; set { if (!(SameValue(_line.LineHeight, value))) MutableLine().LineHeight = value; } }
+    internal bool UsesNaturalLineHeight { get => _line.UsesNaturalLineHeight; set { if (!(_line.UsesNaturalLineHeight == value)) MutableLine().UsesNaturalLineHeight = value; } }
     // Keep the used alignment height separate from ordinary text paint and the
     // computed CSS value. Cloned styles retain the originating length's units.
-    internal double? InlineAlignmentLineHeight;
-    internal double? ExplicitWidth;
-    internal bool ExplicitWidthUsesPercentage;
-    internal double? ExplicitHeight;
+    internal double? InlineAlignmentLineHeight { get => _line.InlineAlignmentLineHeight; set { if (!(SameValue(_line.InlineAlignmentLineHeight, value))) MutableLine().InlineAlignmentLineHeight = value; } }
+    internal double? ExplicitWidth { get => _box.ExplicitWidth; set { if (!(SameValue(_box.ExplicitWidth, value))) MutableBox().ExplicitWidth = value; } }
+    internal bool ExplicitWidthUsesPercentage { get => _box.ExplicitWidthUsesPercentage; set { if (!(_box.ExplicitWidthUsesPercentage == value)) MutableBox().ExplicitWidthUsesPercentage = value; } }
+    internal double? ExplicitHeight { get => _box.ExplicitHeight; set { if (!(SameValue(_box.ExplicitHeight, value))) MutableBox().ExplicitHeight = value; } }
+    /// <summary>The legend in the top border of a fieldset, once the box has made room for it.</summary>
+    internal HtmlRenderFieldsetLegend? Legend { get => _box.Legend; set { if (!ReferenceEquals(_box.Legend, value)) MutableBox().Legend = value; } }
+    // Flex layout assigned this height and already left room for the insets of a form control.
+    internal bool ExplicitHeightIsAssigned { get => _box.ExplicitHeightIsAssigned; set { if (!(_box.ExplicitHeightIsAssigned == value)) MutableBox().ExplicitHeightIsAssigned = value; } }
     // Non-replaced inline/contents boxes carry their enclosing basis without
     // turning it into an authored dimension used by decoration or box layout.
-    internal bool HasForwardedContainingHeight;
-    internal double? ForwardedContainingHeight;
+    internal bool HasForwardedContainingHeight { get => _box.HasForwardedContainingHeight; set { if (!(_box.HasForwardedContainingHeight == value)) MutableBox().HasForwardedContainingHeight = value; } }
+    internal double? ForwardedContainingHeight { get => _box.ForwardedContainingHeight; set { if (!(SameValue(_box.ForwardedContainingHeight, value))) MutableBox().ForwardedContainingHeight = value; } }
     internal double? DefiniteContentHeight => HasForwardedContainingHeight
         ? ForwardedContainingHeight
         : ExplicitHeight.HasValue
             ? BorderBox ? Math.Max(0D, ExplicitHeight.Value - VerticalInsets) : ExplicitHeight.Value
             : null;
     // Flex/grid stretching supplies a used height without changing the authored auto-height contract.
-    internal bool AutoHeightLayoutStretch;
+    internal bool AutoHeightLayoutStretch { get => _box.AutoHeightLayoutStretch; set { if (!(_box.AutoHeightLayoutStretch == value)) MutableBox().AutoHeightLayoutStretch = value; } }
     internal bool HasIntrinsicHeights => IntrinsicHeight
         || IntrinsicMinHeight || IntrinsicMaxHeight;
-    internal bool BorderBox;
-    internal bool PreserveWhitespace;
+    internal bool BorderBox { get => _box.BorderBox; set { if (!(_box.BorderBox == value)) MutableBox().BorderBox = value; } }
+    internal bool PreserveWhitespace { get => _line.PreserveWhitespace; set { if (!(_line.PreserveWhitespace == value)) MutableLine().PreserveWhitespace = value; } }
     // white-space: pre-line keeps segment breaks while other white space collapses.
-    internal bool PreserveLineBreaks;
+    internal bool PreserveLineBreaks { get => _line.PreserveLineBreaks; set { if (!(_line.PreserveLineBreaks == value)) MutableLine().PreserveLineBreaks = value; } }
     // white-space-collapse: preserve-spaces keeps spaces and turns segment breaks into spaces.
-    internal bool CollapseSegmentBreaks;
+    internal bool CollapseSegmentBreaks { get => _line.CollapseSegmentBreaks; set { if (!(_line.CollapseSegmentBreaks == value)) MutableLine().CollapseSegmentBreaks = value; } }
     // The resolved white-space-collapse keyword, which descendants inherit.
-    internal string WhiteSpaceCollapse = "collapse";
+    internal string WhiteSpaceCollapse { get => _line.WhiteSpaceCollapse; set { if (!(string.Equals(_line.WhiteSpaceCollapse, value, StringComparison.Ordinal))) MutableLine().WhiteSpaceCollapse = value; } }
     // text-wrap-style: auto, balance, stable or pretty.
-    internal string TextWrapStyle = "auto";
-    internal bool PreventTextWrapping;
-    internal string Language = string.Empty;
+    internal string TextWrapStyle { get => _line.TextWrapStyle; set { if (!(string.Equals(_line.TextWrapStyle, value, StringComparison.Ordinal))) MutableLine().TextWrapStyle = value; } }
+    internal bool PreventTextWrapping { get => _line.PreventTextWrapping; set { if (!(_line.PreventTextWrapping == value)) MutableLine().PreventTextWrapping = value; } }
+    internal string Language { get => _line.Language; set { if (!(string.Equals(_line.Language, value, StringComparison.Ordinal))) MutableLine().Language = value; } }
     // Resolved box applicability survives positioning/float clones that reset
     // their original boxifying fields. Synthetic styles carry no declarations.
     internal string UsedTransform => TransformAppliesToBox ? Transform : "none";
     internal string UsedIndividualScale => TransformAppliesToBox ? IndividualScale : "none";
-    internal string SemanticRole = "block";
+    internal string SemanticRole { get => _line.SemanticRole; set { if (!(string.Equals(_line.SemanticRole, value, StringComparison.Ordinal))) MutableLine().SemanticRole = value; } }
     // What this style was resolved from, so ::first-line and ::first-letter can resolve it again under another parent.
     // Not a computed value, so HasSameValues leaves it out. Null for styles built without a declaration.
     internal HtmlRenderStyleOrigin? Origin;
@@ -112,18 +116,34 @@ internal sealed class HtmlRenderBoxStyle {
 
     /// <summary>Uses the value groups of <paramref name="other"/> where they are equal, so that styles of repeated boxes keep one copy.</summary>
     internal void ShareEqualValues(HtmlRenderBoxStyle other) {
+        if (!ReferenceEquals(_box, other._box) && SameGroup(_box, other._box)) { _box = other._box; MarkShared(8192); }
+        if (!ReferenceEquals(_line, other._line) && SameGroup(_line, other._line)) { _line = other._line; MarkShared(16384); }
+        if (!ReferenceEquals(_boxPaint, other._boxPaint) && SameGroup(_boxPaint, other._boxPaint)) { _boxPaint = other._boxPaint; MarkShared(4096); }
         if (!ReferenceEquals(_position, other._position) && _position.Equals(other._position)) { _position = other._position; MarkShared(256); }
         if (!ReferenceEquals(_sizing, other._sizing) && _sizing.Equals(other._sizing)) { _sizing = other._sizing; MarkShared(1024); }
         if (!ReferenceEquals(_text, other._text) && _text.Equals(other._text)) { _text = other._text; MarkShared(2048); }
+        if (!ReferenceEquals(_table, other._table) && _table.Equals(other._table)) { _table = other._table; MarkShared(512); }
         if (!ReferenceEquals(_typography, other._typography) && _typography.Equals(other._typography)) { _typography = other._typography; MarkShared(1); }
-        if (!ReferenceEquals(_boxPaint, other._boxPaint) && BorderDeclared == other.BorderDeclared
-            && Nullable.Equals(BackgroundColor, other.BackgroundColor) && SameValue(Borders, other.Borders)) { _boxPaint = other._boxPaint; MarkShared(4096); }
+        if (!ReferenceEquals(_flex, other._flex) && _flex.Equals(other._flex)) { _flex = other._flex; MarkShared(2); }
+        if (!ReferenceEquals(_grid, other._grid) && _grid.Equals(other._grid)) { _grid = other._grid; MarkShared(4); }
+        if (!ReferenceEquals(_columns, other._columns) && _columns.Equals(other._columns)) { _columns = other._columns; MarkShared(8); }
+        if (!ReferenceEquals(_fragmentation, other._fragmentation) && _fragmentation.Equals(other._fragmentation)) { _fragmentation = other._fragmentation; MarkShared(16); }
+        if (!ReferenceEquals(_outline, other._outline) && _outline.Equals(other._outline)) { _outline = other._outline; MarkShared(32); }
+        if (!ReferenceEquals(_effects, other._effects) && _effects.Equals(other._effects)) { _effects = other._effects; MarkShared(64); }
+        if (!ReferenceEquals(_diagnostics, other._diagnostics) && _diagnostics.Equals(other._diagnostics)) { _diagnostics = other._diagnostics; MarkShared(128); }
 
         void MarkShared(int group) {
             _shared |= group;
             other._shared |= group;
         }
     }
+
+    private static bool SameGroup(BoxValues left, BoxValues right) => ReferenceEquals(left, right) || left.HasSameValues(right);
+
+    private static bool SameGroup(LineValues left, LineValues right) => ReferenceEquals(left, right) || left.HasSameValues(right);
+
+    private static bool SameGroup(BoxPaintValues left, BoxPaintValues right) => ReferenceEquals(left, right)
+        || left.BorderDeclared == right.BorderDeclared && Nullable.Equals(left.BackgroundColor, right.BackgroundColor) && SameValue(left.Borders, right.Borders);
 
     /// <summary>
     /// Compares every computed value, so measurements of one box can be reused between equal styles.
@@ -132,36 +152,7 @@ internal sealed class HtmlRenderBoxStyle {
     internal bool HasSameValues(HtmlRenderBoxStyle? other) {
         if (ReferenceEquals(this, other)) return true;
         return other != null
-            && Display == other.Display && DisplayWasSpecified == other.DisplayWasSpecified
-            && PaintVisible == other.PaintVisible && BorderCollapse == other.BorderCollapse && HidesEmptyCells == other.HidesEmptyCells
-            && SameValue(BorderSpacingX, other.BorderSpacingX) && SameValue(BorderSpacingY, other.BorderSpacingY)
-            && SameValue(ContainerUnitWidth, other.ContainerUnitWidth)
-            && SameValue(ContainerUnitHeight, other.ContainerUnitHeight) && SameValue(MarginTop, other.MarginTop)
-            && SameValue(MarginRight, other.MarginRight) && SameValue(MarginBottom, other.MarginBottom)
-            && SameValue(MarginLeft, other.MarginLeft) && SameValue(PaddingTop, other.PaddingTop)
-            && SameValue(PaddingRight, other.PaddingRight) && SameValue(PaddingBottom, other.PaddingBottom)
-            && SameValue(PaddingLeft, other.PaddingLeft)
-            && TableCollapsedBorderInsets.Equals(other.TableCollapsedBorderInsets) && Font.Equals(other.Font)
-            && FontDescriptor.Equals(other.FontDescriptor) && DecorationColor.Equals(other.DecorationColor)
-            && Color.Equals(other.Color) && Alignment == other.Alignment && JustifyText == other.JustifyText
-            && TextAlignJustify == other.TextAlignJustify && TextJustifyNone == other.TextJustifyNone
-            && ComputedTextAlignLast == other.ComputedTextAlignLast && LegacyBlockAlign == other.LegacyBlockAlign
-            && TextAlignLast == other.TextAlignLast && TextJustifyMode == other.TextJustifyMode
-            && SameValue(LineHeight, other.LineHeight) && UsesNaturalLineHeight == other.UsesNaturalLineHeight
-            && SameValue(InlineAlignmentLineHeight, other.InlineAlignmentLineHeight)
-            && SameValue(ExplicitWidth, other.ExplicitWidth)
-            && ExplicitWidthUsesPercentage == other.ExplicitWidthUsesPercentage
-            && SameValue(ExplicitHeight, other.ExplicitHeight)
-            && HasForwardedContainingHeight == other.HasForwardedContainingHeight
-            && SameValue(ForwardedContainingHeight, other.ForwardedContainingHeight)
-            && AutoHeightLayoutStretch == other.AutoHeightLayoutStretch && BorderBox == other.BorderBox
-            && PreserveWhitespace == other.PreserveWhitespace && PreserveLineBreaks == other.PreserveLineBreaks
-            && CollapseSegmentBreaks == other.CollapseSegmentBreaks && WhiteSpaceCollapse == other.WhiteSpaceCollapse
-            && TextWrapStyle == other.TextWrapStyle && PreventTextWrapping == other.PreventTextWrapping
-            && Language == other.Language && SemanticRole == other.SemanticRole
-            && SameValue(ImageResolutionDpi, other.ImageResolutionDpi)
-            && TransformAppliesToBox == other.TransformAppliesToBox
-            && SameValue(Borders, other.Borders) && BorderDeclared == other.BorderDeclared && BackgroundColor.Equals(other.BackgroundColor)
+            && SameGroup(_box, other._box) && SameGroup(_line, other._line) && SameGroup(_boxPaint, other._boxPaint)
             && _position.Equals(other._position) && _sizing.Equals(other._sizing) && _text.Equals(other._text) && _table.Equals(other._table)
             && _typography.Equals(other._typography) && _flex.Equals(other._flex) && _grid.Equals(other._grid) && _columns.Equals(other._columns)
             && _fragmentation.Equals(other._fragmentation) && _outline.Equals(other._outline) && _effects.Equals(other._effects) && _diagnostics.Equals(other._diagnostics);
@@ -189,9 +180,21 @@ internal sealed class HtmlRenderBoxStyle {
             && left.Value.SoleGenericMonospace == right.Value.SoleGenericMonospace
         : !right.HasValue;
 
-    // Rarely set computed values live in groups that copies share until one of them writes.
+    // The computed values live in groups that copies share until one of them writes.
     // A bit in _shared means the group may be referenced by another style and is copied on write.
     private int _shared = -1;
+    private BoxValues _box = BoxValues.Default;
+    private BoxValues MutableBox() {
+        if ((_shared & 8192) == 0) return _box;
+        _shared &= ~8192;
+        return _box = _box.Copy();
+    }
+    private LineValues _line = LineValues.Default;
+    private LineValues MutableLine() {
+        if ((_shared & 16384) == 0) return _line;
+        _shared &= ~16384;
+        return _line = _line.Copy();
+    }
     private PositionValues _position = PositionValues.Default;
     private PositionValues MutablePosition() {
         if ((_shared & 256) == 0) return _position;
@@ -440,14 +443,14 @@ internal sealed class HtmlRenderBoxStyle {
     internal string ObjectFit { get => _effects.ObjectFit; set { if (!(string.Equals(_effects.ObjectFit, value, StringComparison.Ordinal))) MutableEffects().ObjectFit = value; } }
     internal string ObjectPosition { get => _effects.ObjectPosition; set { if (!(string.Equals(_effects.ObjectPosition, value, StringComparison.Ordinal))) MutableEffects().ObjectPosition = value; } }
     internal bool ApplyEmbeddedImageOrientation { get => _effects.ApplyEmbeddedImageOrientation; set { if (!(_effects.ApplyEmbeddedImageOrientation == value)) MutableEffects().ApplyEmbeddedImageOrientation = value; } }
-    internal double? ImageResolutionDpi { get; set; }
+    internal double? ImageResolutionDpi { get => _line.ImageResolutionDpi; set { if (!(SameValue(_line.ImageResolutionDpi, value))) MutableLine().ImageResolutionDpi = value; } }
     internal double? AspectRatio { get => _effects.AspectRatio; set { if (!(SameValue(_effects.AspectRatio, value))) MutableEffects().AspectRatio = value; } }
     internal bool AspectRatioPrefersIntrinsic { get => _effects.AspectRatioPrefersIntrinsic; set { if (!(_effects.AspectRatioPrefersIntrinsic == value)) MutableEffects().AspectRatioPrefersIntrinsic = value; } }
     internal string OverflowClipMarginBox { get => _effects.OverflowClipMarginBox; set { if (!(string.Equals(_effects.OverflowClipMarginBox, value, StringComparison.Ordinal))) MutableEffects().OverflowClipMarginBox = value; } }
     internal double OverflowClipMargin { get => _effects.OverflowClipMargin; set { if (!(SameValue(_effects.OverflowClipMargin, value))) MutableEffects().OverflowClipMargin = value; } }
     internal string Transform { get => _effects.Transform; set { if (!(string.Equals(_effects.Transform, value, StringComparison.Ordinal))) MutableEffects().Transform = value; } }
     internal string IndividualScale { get => _effects.IndividualScale; set { if (!(string.Equals(_effects.IndividualScale, value, StringComparison.Ordinal))) MutableEffects().IndividualScale = value; } }
-    internal bool TransformAppliesToBox { get; set; }
+    internal bool TransformAppliesToBox { get => _line.TransformAppliesToBox; set { if (!(_line.TransformAppliesToBox == value)) MutableLine().TransformAppliesToBox = value; } }
     /// <summary>Blending, masking, filtering and 3D of the box; null for an ordinary box.</summary>
     /// <summary>Whether the box is a stacking context because of a filter, mask, blend mode, isolation or 3D space.</summary>
     internal bool HasGroupEffects => BoxEffects is { } effects && (effects.GroupsPaint || TransformAppliesToBox && (effects.Perspective.HasValue || effects.Preserve3D));
@@ -501,6 +504,96 @@ internal sealed class HtmlRenderBoxStyle {
     internal string UnsupportedColumnBreaks { get => _diagnostics.UnsupportedColumnBreaks; set { if (!(string.Equals(_diagnostics.UnsupportedColumnBreaks, value, StringComparison.Ordinal))) MutableDiagnostics().UnsupportedColumnBreaks = value; } }
     internal string UnsupportedSemanticTag { get => _diagnostics.UnsupportedSemanticTag; set { if (!(string.Equals(_diagnostics.UnsupportedSemanticTag, value, StringComparison.Ordinal))) MutableDiagnostics().UnsupportedSemanticTag = value; } }
     internal string UnsupportedBookmark { get => _diagnostics.UnsupportedBookmark; set { if (!(string.Equals(_diagnostics.UnsupportedBookmark, value, StringComparison.Ordinal))) MutableDiagnostics().UnsupportedBookmark = value; } }
+
+    private sealed class BoxValues {
+        internal static readonly BoxValues Default = new BoxValues();
+        internal double? ContainerUnitWidth;
+        internal double? ContainerUnitHeight;
+        internal double MarginTop;
+        internal double MarginRight;
+        internal double MarginBottom;
+        internal double MarginLeft;
+        internal double PaddingTop;
+        internal double PaddingRight;
+        internal double PaddingBottom;
+        internal double PaddingLeft;
+        internal HtmlRenderBorderInsets? TableCollapsedBorderInsets;
+        internal double? ExplicitWidth;
+        internal bool ExplicitWidthUsesPercentage;
+        internal double? ExplicitHeight;
+        internal HtmlRenderFieldsetLegend? Legend;
+        internal bool ExplicitHeightIsAssigned;
+        internal bool HasForwardedContainingHeight;
+        internal double? ForwardedContainingHeight;
+        internal bool AutoHeightLayoutStretch;
+        internal bool BorderBox;
+        internal BoxValues Copy() => (BoxValues)MemberwiseClone();
+        internal bool HasSameValues(BoxValues other) => SameValue(ContainerUnitWidth, other.ContainerUnitWidth)
+            && SameValue(ContainerUnitHeight, other.ContainerUnitHeight) && SameValue(MarginTop, other.MarginTop)
+            && SameValue(MarginRight, other.MarginRight) && SameValue(MarginBottom, other.MarginBottom)
+            && SameValue(MarginLeft, other.MarginLeft) && SameValue(PaddingTop, other.PaddingTop)
+            && SameValue(PaddingRight, other.PaddingRight) && SameValue(PaddingBottom, other.PaddingBottom)
+            && SameValue(PaddingLeft, other.PaddingLeft) && TableCollapsedBorderInsets.Equals(other.TableCollapsedBorderInsets)
+            && SameValue(ExplicitWidth, other.ExplicitWidth) && ExplicitWidthUsesPercentage == other.ExplicitWidthUsesPercentage
+            && SameValue(ExplicitHeight, other.ExplicitHeight) && ExplicitHeightIsAssigned == other.ExplicitHeightIsAssigned
+            && ReferenceEquals(Legend, other.Legend)
+            && HasForwardedContainingHeight == other.HasForwardedContainingHeight
+            && SameValue(ForwardedContainingHeight, other.ForwardedContainingHeight)
+            && AutoHeightLayoutStretch == other.AutoHeightLayoutStretch && BorderBox == other.BorderBox;
+    }
+
+    private sealed class LineValues {
+        internal static readonly LineValues Default = new LineValues();
+        internal string Display = "block";
+        internal bool DisplayWasSpecified;
+        internal bool PaintVisible = true;
+        internal string BorderCollapse = "separate";
+        internal bool HidesEmptyCells;
+        internal double BorderSpacingX;
+        internal double BorderSpacingY;
+        internal OfficeFontInfo Font;
+        internal OfficeFontFaceDescriptor FontDescriptor = OfficeFontFaceDescriptor.Regular;
+        internal OfficeColor DecorationColor = OfficeColor.Black;
+        internal OfficeColor Color = OfficeColor.Black;
+        internal OfficeAlignment Alignment;
+        internal bool JustifyText;
+        internal bool TextAlignJustify;
+        internal bool TextJustifyNone;
+        internal OfficeAlignment? ComputedTextAlignLast;
+        internal string LegacyBlockAlign = string.Empty;
+        internal OfficeAlignment? TextAlignLast;
+        internal string TextJustifyMode = "auto";
+        internal double LineHeight;
+        internal bool UsesNaturalLineHeight;
+        internal double? InlineAlignmentLineHeight;
+        internal bool PreserveWhitespace;
+        internal bool PreserveLineBreaks;
+        internal bool CollapseSegmentBreaks;
+        internal string WhiteSpaceCollapse = "collapse";
+        internal string TextWrapStyle = "auto";
+        internal bool PreventTextWrapping;
+        internal string Language = string.Empty;
+        internal string SemanticRole = "block";
+        internal double? ImageResolutionDpi;
+        internal bool TransformAppliesToBox;
+        internal LineValues Copy() => (LineValues)MemberwiseClone();
+        internal bool HasSameValues(LineValues other) => Display == other.Display && DisplayWasSpecified == other.DisplayWasSpecified && PaintVisible == other.PaintVisible
+            && BorderCollapse == other.BorderCollapse && HidesEmptyCells == other.HidesEmptyCells
+            && SameValue(BorderSpacingX, other.BorderSpacingX) && SameValue(BorderSpacingY, other.BorderSpacingY)
+            && Font.Equals(other.Font) && FontDescriptor.Equals(other.FontDescriptor)
+            && DecorationColor.Equals(other.DecorationColor) && Color.Equals(other.Color) && Alignment == other.Alignment
+            && JustifyText == other.JustifyText && TextAlignJustify == other.TextAlignJustify
+            && TextJustifyNone == other.TextJustifyNone && ComputedTextAlignLast == other.ComputedTextAlignLast
+            && LegacyBlockAlign == other.LegacyBlockAlign && TextAlignLast == other.TextAlignLast
+            && TextJustifyMode == other.TextJustifyMode && SameValue(LineHeight, other.LineHeight)
+            && UsesNaturalLineHeight == other.UsesNaturalLineHeight
+            && SameValue(InlineAlignmentLineHeight, other.InlineAlignmentLineHeight)
+            && PreserveWhitespace == other.PreserveWhitespace && PreserveLineBreaks == other.PreserveLineBreaks
+            && CollapseSegmentBreaks == other.CollapseSegmentBreaks && WhiteSpaceCollapse == other.WhiteSpaceCollapse
+            && TextWrapStyle == other.TextWrapStyle && PreventTextWrapping == other.PreventTextWrapping
+            && Language == other.Language && SemanticRole == other.SemanticRole
+            && SameValue(ImageResolutionDpi, other.ImageResolutionDpi) && TransformAppliesToBox == other.TransformAppliesToBox;
+    }
 
     private sealed record PositionValues {
         internal static readonly PositionValues Default = new PositionValues();

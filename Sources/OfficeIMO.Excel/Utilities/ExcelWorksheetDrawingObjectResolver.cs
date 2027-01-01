@@ -68,10 +68,19 @@ namespace OfficeIMO.Excel.Utilities {
                         var box = GetOutline(anchor, transform, drawingPart, geometry, cells);
                         int member = 0;
                         AddGroupMembers(objects, element, ExcelDrawingAnchorGeometry.SwapForQuarterTurn(box, transform), position, order, workbookPart, drawingPart, geometry, OfficeTransform.Identity, ref member);
+                        if (anchor.Is(Xdr, "oneCellAnchor")) {
+                            for (int index = firstOfAnchor; index < objects.Count; index++) {
+                                if (objects[index].GroupFrame is { } frame) {
+                                    objects[index].GroupAnchor = (position.Row, position.Column, position.OffsetXPixels, position.OffsetYPixels,
+                                        frame.X - box.X / EmusPerPixel, frame.Y - box.Y / EmusPerPixel);
+                                }
+                            }
+                        }
                     } else if (IsUnsupportedDrawingElement(element)) {
                         objects.Add(drawsSmartArt ? CreateSmartArtInfo(element, position, order, workbookPart, drawingPart, geometry)
                             : CreateUnsupportedInfo(element, position, order, null));
                     }
+                    for (int index = firstOfAnchor; index < objects.Count; index++) objects[index].HasTwoCellAnchor = anchor.Is(Xdr, "twoCellAnchor");
                     // A shape needs a starting cell; one whose anchor names none can't be placed either.
                     if (ExcelDrawingAnchorGeometry.IsBroken(anchor, ExcelDrawingAnchorGeometry.TransformOf(element), drawingPart)
                         || !element.Is(Xdr, "grpSp") && !position.Absolute.HasValue && (position.Row <= 0 || position.Column <= 0)) {
@@ -244,16 +253,19 @@ namespace OfficeIMO.Excel.Utilities {
             try {
                 OfficeXmlNode outer = ExcelDrawingAnchorGeometry.TransformOf(groups.Peek());
                 AnchorPosition position = GetAnchorPosition(anchor, outer, drawingPart, geometry, leavesOutHidden, defaultRowsHidden, out ExcelVisibleDrawingAnchor? cells);
-                var box = ExcelDrawingAnchorGeometry.SwapForQuarterTurn(GetOutline(anchor, outer, drawingPart, geometry, cells), outer);
+                var outline = GetOutline(anchor, outer, drawingPart, geometry, cells);
+                var box = ExcelDrawingAnchorGeometry.SwapForQuarterTurn(outline, outer);
                 OfficeTransform map = OfficeTransform.Identity;
                 foreach (OfficeXmlNode group in groups) {
                     OfficeXmlNode transform = ExcelDrawingAnchorGeometry.TransformOf(group);
                     map = MapGroup(transform, group == groups.Peek() ? box : FrameBox(transform), map);
                     if (!IsInCoordinateRange(map)) return false;
                 }
-                if (!TryPlaceMember(frame.Child(Xdr, "xfrm"), map, geometry, position.Absolute.HasValue, out AnchorPosition at, out _, out _)) return false;
+                if (!TryPlaceMember(frame.Child(Xdr, "xfrm"), map, geometry, position.Absolute.HasValue, out AnchorPosition at, out _, out var member)) return false;
                 place = new ExcelGroupedFramePlace(at.Row, at.Column, at.OffsetXPixels, at.OffsetYPixels, at.WidthPixels, at.HeightPixels,
-                    at.Absolute, cells is { IsHidden: true });
+                    at.Absolute, cells is { IsHidden: true }, anchor.Is(Xdr, "oneCellAnchor")
+                        ? (position.Row, position.Column, position.OffsetXPixels, position.OffsetYPixels, (member.X - outline.X) / EmusPerPixel, (member.Y - outline.Y) / EmusPerPixel)
+                        : null);
                 return true;
             } finally {
                 geometry.HidesUndefinedRows = shownRows;
@@ -1131,9 +1143,12 @@ namespace OfficeIMO.Excel.Utilities {
         }
     }
 
-    /// <summary>Where a group shows the frame of a chart: the cell and offset it starts at, and its size, in pixels.</summary>
+    /// <summary>
+    /// Where a group shows the frame of a chart: the cell and offset it starts at, and its size, in pixels. Where one cell anchors
+    /// the group, also that cell and the distance of the frame from the corner of the group.
+    /// </summary>
     internal readonly record struct ExcelGroupedFramePlace(int Row, int Column, int OffsetX, int OffsetY, int Width, int Height,
-        (int X, int Y)? Absolute, bool IsHidden);
+        (int X, int Y)? Absolute, bool IsHidden, (int Row, int Column, int OffsetX, int OffsetY, double X, double Y)? GroupAnchor);
 
     internal sealed class ExcelWorksheetDrawingObjectInfo {
         internal ExcelWorksheetDrawingObjectInfo(
@@ -1267,11 +1282,20 @@ namespace OfficeIMO.Excel.Utilities {
             (Row, Column, OffsetXPixels, OffsetYPixels, WidthPixels, HeightPixels) =
                 (place.Row, place.Column, place.OffsetXPixels, place.OffsetYPixels, place.WidthPixels, place.HeightPixels);
             (ToRow, ToColumn, ToOffsetXPixels, ToOffsetYPixels) = (place.ToRow, place.ToColumn, place.ToOffsetXPixels, place.ToOffsetYPixels);
-            (CellOutline, GroupFrame) = (place.CellOutline, place.GroupFrame);
+            (CellOutline, GroupFrame, GroupAnchor) = (place.CellOutline, place.GroupFrame, place.GroupAnchor);
         }
 
         /// <summary>The frame of a grouped drawing on the sheet before it is turned, in pixels and not rounded.</summary>
         internal (double X, double Y, double Width, double Height)? GroupFrame { get; set; }
+
+        /// <summary>
+        /// The cell and offsets of a group that has one cell for an anchor, and the place of this member from there, in pixels.
+        /// Excel prints such a group in its own size, where all others are printed as large as the cells under them.
+        /// </summary>
+        internal (int Row, int Column, int OffsetX, int OffsetY, double X, double Y)? GroupAnchor { get; set; }
+
+        /// <summary>Whether the drawing ends in a cell as well, also when it only moves with its cells.</summary>
+        internal bool HasTwoCellAnchor { get; set; }
 
         /// <summary>The place among the members of the outermost group, counted from one, or zero outside a group.</summary>
         internal int GroupMember { get; set; }

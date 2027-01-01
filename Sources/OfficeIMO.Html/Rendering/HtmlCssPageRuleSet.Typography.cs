@@ -18,9 +18,10 @@ internal sealed partial class HtmlCssPageRuleSet {
         foreach (var context in contexts) {
             string source = "@page @" + HtmlCssPageSettingsResolver.GetMarginBoxName(context.Position);
             HtmlRenderBoxStyle margin = styleResolver.ResolvePageTypography(context.Margin, page, width, height, source);
+            HtmlPageMarginIntrinsicHeights intrinsicHeights = default;
             if (!context.Content.IsEmpty) {
                 (double containingWidth, double containingHeight) = ResolveMarginContainingDimensions(context.Position, geometry);
-                styleResolver.ResolvePageMarginGeometry(context.Margin, margin, width, height,
+                intrinsicHeights = styleResolver.ResolvePageMarginGeometry(context.Margin, margin, width, height,
                     containingWidth, containingHeight, source);
             }
             // The paged-media UA stylesheet sets positional alignment on each
@@ -29,8 +30,8 @@ internal sealed partial class HtmlCssPageRuleSet {
                 ? string.Empty : context.Margin.GetValue("text-align");
             if (context.Margin.IsResetValue("text-align")
                 || alignment.Length == 0 && context.Margin.IsInheritedValue("text-align") && !context.Margin.IsImplicitlyInheritedValue("text-align")
-                || alignment.Equals("start", StringComparison.OrdinalIgnoreCase)) alignment = "left";
-            else if (alignment.Equals("end", StringComparison.OrdinalIgnoreCase)) alignment = "right";
+                || alignment.Equals("start", StringComparison.OrdinalIgnoreCase)) alignment = margin.Direction == "rtl" ? "right" : "left";
+            else if (alignment.Equals("end", StringComparison.OrdinalIgnoreCase)) alignment = margin.Direction == "rtl" ? "left" : "right";
             // Unlike text-align, vertical-align is not implicitly inherited. Its
             // positional UA default applies until this generated context has a value.
             bool hasVerticalAlignment = context.Margin.HasCascadeState("vertical-align")
@@ -44,7 +45,7 @@ internal sealed partial class HtmlCssPageRuleSet {
                 context.Position, verticalAlignment, out string unsupportedVerticalAlignment);
             resolved[context.Position] = new HtmlCssPageMarginTemplate(context.Position, context.Content, margin,
                 HtmlCssPageSettingsResolver.ResolveMarginAlignment(context.Position, alignment), usedVerticalAlignment,
-                hasVerticalAlignment, unsupportedVerticalAlignment);
+                hasVerticalAlignment, unsupportedVerticalAlignment, intrinsicHeights);
         }
         return resolved;
     }

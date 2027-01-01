@@ -671,8 +671,8 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        /// <summary>How the chart, or the group around it, follows the cells under it.</summary>
-        internal ExcelDrawingPlacement Placement => ExcelDrawingAnchorGeometry.GetPlacement(FrameNode.Ancestor(Xdr, "twoCellAnchor"));
+        /// <summary>Whether the chart, or the group around it, starts and ends in a cell.</summary>
+        internal bool HasTwoCellAnchor => FrameNode.Ancestor(Xdr, "twoCellAnchor").Exists;
 
         /// <summary>The same chart over cells with the sizes of an output, which are known after the chart was read.</summary>
         internal ExcelChartInfo PlaceOver(ExcelWorksheetGeometryIndex cellSizes, bool leavesOutHidden, bool defaultRowsHidden, ExcelChartInfo snapshot) {

@@ -590,11 +590,15 @@ public sealed partial class PdfDocument : IOfficeDocument {
         Guard.NotNull(input, nameof(input));
         Guard.NotNull(pdf, nameof(pdf));
         cancellationToken.ThrowIfCancellationRequested();
+        if (validatedReadDocument is not null) {
+            PdfArtifactInfo validated = PdfArtifactInfo.CaptureOwnedKnownPageCount(pdf, validatedReadDocument.Pages.Count);
+            cancellationToken.ThrowIfCancellationRequested();
+            return WithBytes(inputBytes, input, pdf, validated,
+                AdoptOutput(readOptions ?? ReadOptions, inputBytes, pdf, validatedReadDocument), operationName, diagnostics);
+        }
+
         PdfLoadOptions effectiveReadOptions = ForGeneratedOutput(readOptions ?? ReadOptions, inputBytes, pdf);
-        PdfReadDocument? readDocument = validatedReadDocument;
-        PdfArtifactInfo output = readDocument is null
-            ? PdfArtifactInfo.CaptureOwned(pdf, effectiveReadOptions, out readDocument, cancellationToken)
-            : PdfArtifactInfo.CaptureOwnedKnownPageCount(pdf, readDocument.Pages.Count);
+        PdfArtifactInfo output = PdfArtifactInfo.CaptureOwned(pdf, effectiveReadOptions, out PdfReadDocument? readDocument, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         PdfDocumentSource source = readDocument is null
             ? PdfDocumentSource.FromOwnedBytes(pdf, effectiveReadOptions)
@@ -621,7 +625,7 @@ public sealed partial class PdfDocument : IOfficeDocument {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentOutOfRangeException.ThrowIfNegative(outputPageCount);
 
-        PdfDocumentSource adopted = AdoptRewrittenOutput(readOptions ?? ReadOptions, inputBytes, pdf);
+        PdfDocumentSource adopted = AdoptOutput(readOptions ?? ReadOptions, inputBytes, pdf, validatedReadDocument: null);
         PdfArtifactInfo output = PdfArtifactInfo.CaptureOwnedKnownPageCount(pdf, outputPageCount);
         cancellationToken.ThrowIfCancellationRequested();
         return WithBytes(
@@ -635,19 +639,26 @@ public sealed partial class PdfDocument : IOfficeDocument {
     }
 
     /// <summary>
-    /// Leaves sizing the read limits of a rewritten output until something reads it: many outputs are only saved.
+    /// Leaves sizing the read limits of an output until something reads it: many outputs are only saved. Without a
+    /// validated reading, the output comes from the canonical rewriter and is parsed on first use.
     /// The source is measured now, so its outputs do not keep it alive.
     /// </summary>
-    private PdfDocumentSource AdoptRewrittenOutput(PdfLoadOptions sourceOptions, byte[] inputBytes, byte[] pdf) {
+    private PdfDocumentSource AdoptOutput(PdfLoadOptions sourceOptions, byte[] inputBytes, byte[] pdf, PdfReadDocument? validatedReadDocument) {
         PdfDocumentSource? source = _source;
         if (source is null || !source.Memory.Equals((ReadOnlyMemory<byte>)inputBytes)) {
-            return PdfDocumentSource.FromOwnedRewrittenBytes(pdf, PdfLoadOptions.ForGeneratedOutput(sourceOptions, inputBytes, pdf));
+            PdfLoadOptions sized = PdfLoadOptions.ForGeneratedOutput(sourceOptions, inputBytes, pdf);
+            return validatedReadDocument is null
+                ? PdfDocumentSource.FromOwnedRewrittenBytes(pdf, sized)
+                : PdfDocumentSource.FromOwnedBytes(pdf, sized, validatedReadDocument);
         }
 
         // A caller can change its own options later; the ones captured by the source stay as they are.
         PdfLoadOptions captured = ReferenceEquals(sourceOptions, source.Options) ? sourceOptions : PdfLoadOptions.Resolve(sourceOptions).Clone();
         PdfStructuralMarkerCounts markers = source.GetStructuralMarkers(captured.Limits);
-        return PdfDocumentSource.FromOwnedRewrittenBytes(pdf, () => PdfLoadOptions.ForGeneratedOutput(captured, markers, pdf));
+        PdfLoadOptions CreateOptions() => PdfLoadOptions.ForGeneratedOutput(captured, markers, pdf);
+        return validatedReadDocument is null
+            ? PdfDocumentSource.FromOwnedRewrittenBytes(pdf, CreateOptions)
+            : PdfDocumentSource.FromOwnedBytes(pdf, CreateOptions, validatedReadDocument);
     }
 
     /// <summary>Sizes output read limits, reusing this source's marker scan when the input is its own bytes.</summary>

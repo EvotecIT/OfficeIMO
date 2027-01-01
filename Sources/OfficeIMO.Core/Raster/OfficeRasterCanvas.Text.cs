@@ -268,6 +268,10 @@ internal sealed partial class OfficeRasterCanvas {
             baselineFontSize);
     }
 
+    /// <summary>How far below the top of its line the underline of a text is drawn.</summary>
+    internal double ResolveUnderlineTop(string? fontFamily, OfficeFontStyle style, double size) =>
+        (ResolveTextFont(" ", fontFamily, style, size)?.LineHeight(size) ?? size * 1.2D) * 0.86D;
+
     private void DrawTextRunLine(double x, double y, double width, OfficeColor color, double fontSize) {
         double thickness = Math.Max(1D, fontSize / 16D);
         if (!CaptureDecorationLine(new OfficePoint(x, y), new OfficePoint(x + width, y), color, thickness))

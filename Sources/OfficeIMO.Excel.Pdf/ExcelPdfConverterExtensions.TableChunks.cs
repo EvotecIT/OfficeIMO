@@ -291,6 +291,15 @@ namespace OfficeIMO.Excel.Pdf {
                 : parts.Select(part => CreatePdfRun(part.Text, part.Style, tableVisual, defaultFontFamily, fontScale, formatColor)).ToArray();
 
             bool wraps = style?.WrapText == true;
+            bool shrinks = style?.ShrinkToFit == true && !wraps;
+            PdfCore.PdfTextLineBreakRules? breaks = wraps && ExcelCellLineBreaks.HasOwnBreaks(text) ? PdfCore.PdfTextLineBreakRules.Hyphens : null;
+            for (int index = 0; index < runs.Count; index++) {
+                if (breaks != null) runs[index].LineBreakRules = breaks;
+                ExcelCellStyleInfo? runStyle = parts == null ? style : parts[index].Style;
+                if (shrinks || fontScale <= 0D || runs[index].FontSize is not global::OfficeIMO.OfficeLength size) continue;
+                (double above, double below) = ExcelDefaultCellSizes.GetPrintedLine(runStyle?.FontFamily, size.ToPoints() / fontScale);
+                if (above > 0D) runs[index].ScriptLineBox = new PdfCore.PdfScriptLineBox(0D, 0D) { LineAbove = above * fontScale, LineBelow = below * fontScale };
+            }
             return new PdfCore.PdfTableCell(
                 runs,
                 paragraphs: null,
@@ -303,7 +312,7 @@ namespace OfficeIMO.Excel.Pdf {
                 namedDestinationName: cellDestinationName,
                 noWrap: preserveWorksheetNoWrap && !wraps,
                 viewport: span?.Viewport,
-                shrinkTextToFit: style?.ShrinkToFit == true && !wraps);
+                shrinkTextToFit: shrinks);
         }
 
         private static string? GetNumericFormatColor(object? value, ExcelCellStyleInfo? style) =>

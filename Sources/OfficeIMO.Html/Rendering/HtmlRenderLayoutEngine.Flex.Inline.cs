@@ -55,6 +55,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 + style.ColumnGap * Math.Max(0, ordered.Count - 1);
         }
 
+        intrinsicContentWidth = IncludeLegendWidth(element, style, availableBoxWidth, depth, 0D, intrinsicContentWidth).Maximum;
         double intrinsicBoxWidth = intrinsicContentWidth + style.HorizontalInsets;
         var intrinsicStyle = style.Clone();
         intrinsicStyle.ExplicitWidth = intrinsicStyle.BorderBox ? intrinsicBoxWidth : intrinsicContentWidth;

@@ -137,6 +137,16 @@ public class PdfAttachmentEditorTests {
     }
 
     [Fact]
+    public void PreservationReportComparesWithTheSourceAsItWasBeforeTheEdit() {
+        byte[] source = PdfAssociatedFileTestSupport.BuildFileAttachmentAnnotationPdf();
+
+        PdfRewritePreservationReport report = PdfAttachmentEditor.Remove(source, "page.txt").PreservationReport;
+
+        Assert.Equal(1, report.Original.AnnotationCount);
+        Assert.Equal(0, report.Rewritten.AnnotationCount);
+    }
+
+    [Fact]
     public void Edit_RetainsStandaloneFileAttachmentAnnotationWhenAddingAnotherAttachment() {
         byte[] source = PdfAssociatedFileTestSupport.BuildStandaloneFileAttachmentAnnotationPdf();
         Assert.Single(PdfAttachmentExtractor.ExtractAttachmentsByFileName(source, "page.txt"));

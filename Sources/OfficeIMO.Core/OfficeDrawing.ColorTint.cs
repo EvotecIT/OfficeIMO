@@ -124,7 +124,7 @@ public sealed partial class OfficeDrawing {
                 leader.Width, leader.WidthFontFraction, WithTint(color, tint));
             stops.Add(stop.WithLineLeader(leader).WithLeaderStyle(stop.LeaderStyle?.Tint(tint.Color)));
         }
-        return new OfficeTextTabStops(stops, tabs.DefaultInterval, tabs.Origin).WithParagraphAlignment(tabs.AlignWithParagraph);
+        return tabs.WithStops(stops);
     }
 
     private static OfficeRichTextRun TintRichTextRun(OfficeRichTextRun run, PaintTint tint) => new OfficeRichTextRun(

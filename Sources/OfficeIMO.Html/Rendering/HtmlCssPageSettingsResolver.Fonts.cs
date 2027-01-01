@@ -26,6 +26,8 @@ internal static partial class HtmlCssPageSettingsResolver {
                 || name.Equals("line-height", StringComparison.OrdinalIgnoreCase) || name.Equals("color", StringComparison.OrdinalIgnoreCase)
                 || name.Equals("text-align", StringComparison.OrdinalIgnoreCase)
                 || name.Equals("vertical-align", StringComparison.OrdinalIgnoreCase)
+                || name.Equals("writing-mode", StringComparison.OrdinalIgnoreCase)
+                || name.Equals("text-orientation", StringComparison.OrdinalIgnoreCase) || IsMarginTextDeclaration(name)
                 || IsMarginGeometryDeclaration(name) || IsMarginBackgroundDeclaration(name)) {
                 string value = ReadContextDeclarationValue(declaration, cancellationToken);
                 if (value.Length > 0) result.Add(new HtmlGeneratedStyleDeclaration(name, value,
@@ -40,6 +42,10 @@ internal static partial class HtmlCssPageSettingsResolver {
         HtmlComputedStyleEngine.StripCssCommentsOutsideStrings(
             HtmlCssPropertyParser.Parse(declaration, ContextValueOptions, cancellationToken).AuthoredValue).Trim();
 
+    private static bool IsMarginTextDeclaration(string name) =>
+        name.ToLowerInvariant() is "letter-spacing" or "word-spacing" or "text-transform" or "direction"
+            or "white-space" or "white-space-collapse" or "text-wrap" or "text-wrap-mode" or "text-wrap-style";
+
     internal static bool IsMarginBackgroundDeclaration(string name) =>
         name.ToLowerInvariant() is "background" or "background-color" or "background-clip" or "background-image"
             or "background-position" or "background-repeat" or "background-size" or "background-origin" or "background-attachment";
@@ -52,5 +58,7 @@ internal static partial class HtmlCssPageSettingsResolver {
             or "border-top" or "border-right" or "border-bottom" or "border-left"
             or "border-top-width" or "border-right-width" or "border-bottom-width" or "border-left-width"
             or "border-top-style" or "border-right-style" or "border-bottom-style" or "border-left-style"
-            or "border-top-color" or "border-right-color" or "border-bottom-color" or "border-left-color";
+            or "border-top-color" or "border-right-color" or "border-bottom-color" or "border-left-color"
+            or "border-radius" or "border-top-left-radius" or "border-top-right-radius"
+            or "border-bottom-right-radius" or "border-bottom-left-radius" or "z-index";
 }

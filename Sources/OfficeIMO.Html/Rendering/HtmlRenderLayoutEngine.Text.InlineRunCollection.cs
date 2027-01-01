@@ -54,7 +54,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             return;
         }
 
-        if (!(node is IElement element) || ShouldSkipElement(element)) return;
+        if (!(node is IElement element) || IsOutsideContentFlow(element)) return;
         string tag = element.TagName.ToLowerInvariant();
         HtmlRenderBoxStyle style = ResolveCheckedChildStyle(element, width, inheritedStyle, out _);
         style = ForwardContainingHeightBasis(element, style, inheritedStyle);

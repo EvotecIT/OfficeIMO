@@ -240,30 +240,27 @@ internal static partial class PdfDocumentSemanticEnricher {
     }
 }
 
-/// <summary>A mark inside a run of the text, as in "costs*".</summary>
+/// <summary>A mark inside a run of the text, as in "costs*", or with digits in several runs that hold other marks too.</summary>
 internal sealed class PdfNoteReferencePart {
-    internal PdfNoteReferencePart(PdfTextSpan run, int start, int length, string label) {
-        Run = run;
-        Start = start;
-        Length = length;
+    internal PdfNoteReferencePart(IReadOnlyList<(PdfTextSpan Run, int Start, int Length)> pieces, string label) {
+        Pieces = pieces;
         Label = label;
     }
 
-    internal PdfTextSpan Run { get; }
-    internal int Start { get; }
-    internal int Length { get; }
+    /// <summary>The characters of the mark in each run it stands in, in reading order.</summary>
+    internal IReadOnlyList<(PdfTextSpan Run, int Start, int Length)> Pieces { get; }
     /// <summary>The mark as the note prints it before its text.</summary>
     internal string Label { get; }
 
-    /// <summary>Finds the mark in the text of a line, where the run was found from one position to another and spaces can differ.</summary>
-    internal bool TryLocate(string text, int from, int to, out int start, out int end) {
+    /// <summary>Finds one piece of the mark in the text of a line, where its run was found from one position to another and spaces can differ.</summary>
+    internal static bool TryLocate((PdfTextSpan Run, int Start, int Length) piece, string text, int from, int to, out int start, out int end) {
         start = end = -1;
         int target = from;
-        for (int source = 0; source < Start + Length; source++) {
-            if (char.IsWhiteSpace(Run.Text[source])) continue;
+        for (int source = 0; source < piece.Start + piece.Length; source++) {
+            if (char.IsWhiteSpace(piece.Run.Text[source])) continue;
             while (target < to && char.IsWhiteSpace(text[target])) target++;
             if (target >= to) return false;
-            if (source >= Start && start < 0) start = target;
+            if (source >= piece.Start && start < 0) start = target;
             end = ++target;
         }
         return start >= 0;

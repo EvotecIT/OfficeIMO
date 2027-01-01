@@ -733,8 +733,8 @@ namespace OfficeIMO.Word.Pdf {
 
             if (properties.Child(WordXml.W14, "checkbox").Exists ||
                 properties.WChild("date").Exists ||
-                properties.WChild("dropDownList").Exists ||
-                properties.WChild("comboBox").Exists ||
+                // A list without items offers nothing to choose, so it shows its text like a text control.
+                GetNativeChoiceFieldOptions(sdtRun).Count > 0 ||
                 properties.WChild("picture").Exists ||
                 properties.Child(WordXml.W15, "repeatingSection").Exists) {
                 return false;
@@ -790,8 +790,7 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static bool IsNativeCheckBoxChecked(OfficeXmlNode sdtRun) =>
-            string.Equals(sdtRun.WChild("sdtPr").Child(WordXml.W14, "checkbox").Child(WordXml.W14, "checked")
-                .Attr(WordXml.W14, "val"), "1", StringComparison.Ordinal);
+            WordXml.ParseOnOff(sdtRun.WChild("sdtPr").Child(WordXml.W14, "checkbox").Child(WordXml.W14, "checked").Attr(WordXml.W14, "val")) == true;
 
         private static string GetNativeCheckBoxFieldName(OfficeXmlNode sdtRun, int index, string fallbackPrefix = "WordCheckBox") {
             return GetNativeContentControlFieldName(sdtRun, index, fallbackPrefix);
@@ -911,7 +910,6 @@ namespace OfficeIMO.Word.Pdf {
             internal Dictionary<OfficeXmlNode, string> ByControl { get; } = new();
             internal HashSet<string> Taken { get; } = new(StringComparer.Ordinal);
             internal Dictionary<string, int> LastNumber { get; } = new(StringComparer.Ordinal);
-            internal Dictionary<OfficeXmlNode, bool> MathParagraphs { get; } = new();
             /// <summary>
             /// The fields of the controls in headers and footers, which are one field on all pages that show them. Null for tagged files and
             /// those made for a compliance profile: headers and footers are outside the tagged content, where a field is not allowed.

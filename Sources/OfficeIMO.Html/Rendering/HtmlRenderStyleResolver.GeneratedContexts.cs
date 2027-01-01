@@ -7,13 +7,22 @@ internal sealed partial class HtmlRenderStyleResolver {
     internal (HtmlComputedStyle Computed, HtmlRenderBoxStyle Used) ResolvePageStyleParent() {
         foreach (var pair in _computedStyles.Elements) {
             if (pair.Key.LocalName.Equals("html", StringComparison.OrdinalIgnoreCase))
-                return (pair.Value, Resolve(pair.Key, _viewportWidth));
+                return (pair.Value, KeepGeneratedWhitespace(pair.Value, Resolve(pair.Key, _viewportWidth)));
         }
         return (new HtmlComputedStyle(new Dictionary<string, string>()), new HtmlRenderBoxStyle {
             Font = new OfficeFontInfo(_options.DefaultFontFamily, _options.DefaultFontSize),
             LineHeight = _options.DefaultFontSize * _options.DefaultLineHeight,
-            Color = OfficeColor.Black
+            Color = OfficeColor.Black,
+            WhiteSpaceCollapse = "preserve"
         });
+    }
+
+    /// <summary>Generated margin text keeps its spaces and line breaks until the stylesheet sets white-space for the page or its root.</summary>
+    private static HtmlRenderBoxStyle KeepGeneratedWhitespace(HtmlComputedStyle computed, HtmlRenderBoxStyle root) {
+        if (computed.HasCascadeState("white-space") || computed.HasCascadeState("white-space-collapse")) return root;
+        root = root.Clone();
+        root.WhiteSpaceCollapse = "preserve";
+        return root;
     }
 
     internal HtmlComputedStyleSet PageComputedStyles => _computedStyles;
@@ -29,7 +38,9 @@ internal sealed partial class HtmlRenderStyleResolver {
         try {
             _viewportWidth = _activeContainerWidth = viewportWidth;
             _viewportHeight = _activeContainerHeight = viewportHeight;
-            _activeUprightVerticalText = false;
+            string writingMode = ResolveWritingMode(computed.GetValue("writing-mode"), parent.WritingMode);
+            string textOrientation = ResolveTextOrientation(computed.GetValue("text-orientation"), parent.TextOrientation);
+            _activeUprightVerticalText = textOrientation == "upright" && writingMode is "vertical-rl" or "vertical-lr";
             _activeCharacterAdvance = ContainsCharacterUnit(computed.GetValue("font-size"))
                 ? _measureCharacterAdvance(parent) : double.NaN;
             string family = ResolveFontFamily(string.Empty, computed, parent.Font.FamilyName, _options.DefaultFontFamily);
@@ -49,9 +60,32 @@ internal sealed partial class HtmlRenderStyleResolver {
             if (colorValue.Length > 0 && !colorValue.Trim().Equals("currentcolor", StringComparison.OrdinalIgnoreCase)
                 && !supportedColor)
                 ReportUnsupportedGeneratedColor(source, "color", colorValue);
+            _activeCharacterAdvance = ContainsCharacterUnit(computed.GetValue("letter-spacing")) || ContainsCharacterUnit(computed.GetValue("word-spacing"))
+                ? _measureCharacterAdvance(new HtmlRenderBoxStyle {
+                    Font = font, FontDescriptor = descriptor, WritingMode = writingMode, TextOrientation = textOrientation
+                }) : double.NaN;
+            double letterSpacing = ResolveInheritableTextSpacing(computed, "letter-spacing", size, parent.LetterSpacing,
+                parent.LetterSpacingFontBasis, out double letterSpacingBasis);
+            double wordSpacing = ResolveInheritableTextSpacing(computed, "word-spacing", size, parent.WordSpacing,
+                parent.WordSpacingFontBasis, out double wordSpacingBasis);
+            ResolveWhiteSpace(computed, parent, out string whiteSpaceCollapse, out string textWrapMode, out string textWrapStyle);
             return new HtmlRenderBoxStyle {
+                LetterSpacing = letterSpacing, LetterSpacingFontBasis = letterSpacingBasis,
+                WordSpacing = wordSpacing, WordSpacingFontBasis = wordSpacingBasis,
+                TextTransform = ResolveInheritedTextTransform(computed, parent.TextTransform),
+                Direction = computed.IsResetValue("direction") ? "ltr" : ResolveDirection(computed.GetValue("direction"), parent.Direction),
+                Language = parent.Language,
+                WhiteSpaceCollapse = whiteSpaceCollapse,
+                PreserveWhitespace = whiteSpaceCollapse is "preserve" or "break-spaces" or "preserve-spaces",
+                PreserveLineBreaks = whiteSpaceCollapse == "preserve-breaks",
+                CollapseSegmentBreaks = whiteSpaceCollapse == "preserve-spaces",
+                BreakSpaces = whiteSpaceCollapse == "break-spaces",
+                PreventTextWrapping = textWrapMode == "nowrap",
+                TextWrapStyle = textWrapStyle,
                 Font = font, FontDescriptor = descriptor, FontSizeContext = context, Color = color,
-                LineHeight = leading, InlineAlignmentLineHeight = alignment, UsesNaturalLineHeight = natural
+                LineHeight = leading, InlineAlignmentLineHeight = alignment, UsesNaturalLineHeight = natural,
+                WritingMode = writingMode,
+                TextOrientation = textOrientation
             };
         } finally {
             _viewportWidth = previousViewportWidth;

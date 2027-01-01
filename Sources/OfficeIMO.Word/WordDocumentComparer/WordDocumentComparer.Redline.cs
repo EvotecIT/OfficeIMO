@@ -407,6 +407,7 @@ namespace OfficeIMO.Word {
             CarryStyles(source, target);
             KeepSourceBaseFormatting(source, target, editedStyleIds, options);
             FinishCarryingNumbering(target);
+            WordContentParts.Separate(target);
 
             document.Save(outputPath,
                 new WordSaveOptions { SignatureMutationPolicy = OfficeSignatureMutationPolicy.PreserveSignatureMarkup });

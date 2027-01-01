@@ -122,15 +122,22 @@ internal sealed partial class HtmlRenderStyleResolver {
     /// <summary>Frames a fieldset that author CSS leaves alone, as every browser does.</summary>
     private static void ApplyFieldsetDefaults(HtmlComputedStyle computed, double fontSize, HtmlRenderBoxStyle style) {
         style.Borders = new HtmlRenderBorderEdges(
-            ResolveDefaultBorderSide(computed, "border-top", style.Borders.Top, 1D, FieldsetBorderColor),
-            ResolveDefaultBorderSide(computed, "border-right", style.Borders.Right, 1D, FieldsetBorderColor),
-            ResolveDefaultBorderSide(computed, "border-bottom", style.Borders.Bottom, 1D, FieldsetBorderColor),
-            ResolveDefaultBorderSide(computed, "border-left", style.Borders.Left, 1D, FieldsetBorderColor));
+            ResolveDefaultBorderSide(computed, "border-top", style.Borders.Top, 2D, FieldsetBorderColor, "groove"),
+            ResolveDefaultBorderSide(computed, "border-right", style.Borders.Right, 2D, FieldsetBorderColor, "groove"),
+            ResolveDefaultBorderSide(computed, "border-bottom", style.Borders.Bottom, 2D, FieldsetBorderColor, "groove"),
+            ResolveDefaultBorderSide(computed, "border-left", style.Borders.Left, 2D, FieldsetBorderColor, "groove"));
         style.BorderDeclared = true;
         if (!HasAuthoredValue(computed, "padding-top")) style.PaddingTop = fontSize * 0.35D;
         if (!HasAuthoredValue(computed, "padding-right")) style.PaddingRight = fontSize * 0.75D;
         if (!HasAuthoredValue(computed, "padding-bottom")) style.PaddingBottom = fontSize * 0.625D;
         if (!HasAuthoredValue(computed, "padding-left")) style.PaddingLeft = fontSize * 0.75D;
+        if (!HasAuthoredValue(computed, "margin-left")) style.MarginLeft = 2D;
+        if (!HasAuthoredValue(computed, "margin-right")) style.MarginRight = 2D;
+    }
+
+    private static void ApplyLegendDefaults(HtmlComputedStyle computed, HtmlRenderBoxStyle style) {
+        if (!HasAuthoredValue(computed, "padding-left")) style.PaddingLeft = 2D;
+        if (!HasAuthoredValue(computed, "padding-right")) style.PaddingRight = 2D;
     }
 
     /// <summary>
