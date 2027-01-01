@@ -16,6 +16,7 @@ namespace OfficeIMO.PowerPoint {
             Alignment = PowerPointTextValueMaps.ReadAlignment(First(sources, "algn"));
             LeftMarginPoints = Points(sources, "marL");
             FirstLineIndentPoints = Points(sources, "indent");
+            RightMarginPoints = Points(sources, "marR");
             DefaultTabPoints = Points(sources, "defTabSz") is > 0D and double tab ? tab : 72D;
             RightToLeft = First(sources, "rtl") is "1" or "true";
             Level = sources.Count == 0 ? 0 : sources[0].Int32Attribute("lvl") ?? 0;
@@ -38,6 +39,7 @@ namespace OfficeIMO.PowerPoint {
         internal OfficeAlignment? Alignment { get; }
         internal double LeftMarginPoints { get; }
         internal double FirstLineIndentPoints { get; }
+        internal double RightMarginPoints { get; }
         internal int Level { get; }
         internal bool RightToLeft { get; }
 
@@ -65,6 +67,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Whether any source chooses a marker, also when the choice is to show none.</summary>
         internal bool StatesBullet => _bullet.Exists;
         internal bool IsPictureBullet => _bullet.Is(Ns.DrawingML, "buBlip");
+        /// <summary>The picture of a picture bullet, in the part that chose it.</summary>
+        internal OfficeXmlNode PictureBullet => IsPictureBullet ? _bullet.Child(Ns.DrawingML, "blip") : default;
         internal string? BulletCharacter => _bullet.Is(Ns.DrawingML, "buChar") ? _bullet.Attribute("char") : null;
         internal bool IsNumbered => _bullet.Is(Ns.DrawingML, "buAutoNum");
         internal int? NumberingStartAt => IsNumbered ? _bullet.Int32Attribute("startAt") : null;

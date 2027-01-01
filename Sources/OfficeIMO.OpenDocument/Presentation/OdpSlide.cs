@@ -60,6 +60,7 @@ public sealed class OdpSlide {
             style.SetProperty(OdfNamespaces.Style + "drawing-page-properties", OdfNamespaces.Draw + "fill-color", OdfColor.Format(value));
         }
     }
+    internal void WritePageProperty(XName name, string? value) => EnsureDrawingPageStyle().SetProperty(OdfNamespaces.Style + "drawing-page-properties", name, value);
     internal void SuppressInheritedBackground() {
         OdfStyle style = EnsureDrawingPageStyle();
         style.SetProperty(OdfNamespaces.Style + "drawing-page-properties", OdfNamespaces.Presentation + "background-visible", "false");

@@ -10,7 +10,7 @@ public static partial class OdpImageExportExtensions {
     private static void ExportEach(OdpDocument source, OfficeImageExportFormat format, PowerPointImageExportOptions effective,
         OdpPowerPointExportOptions? conversionOptions, OfficeImageExportConsumer consumer, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        OdfConversionResult<PowerPointDocument> conversion = source.ConvertToPowerPointWithEvidence(conversionOptions);
+        OdfConversionResult<PowerPointDocument> conversion = source.ConvertToStaticPowerPointWithEvidence(conversionOptions);
         using (conversion.Value) {
             PowerPointPageImageExport.RenderPages(conversion.Value, format, effective, result => consumer(effective.EnsureAccepted(OdfImageExportDiagnostics.Attach(result, conversion.Report))), cancellationToken);
         }

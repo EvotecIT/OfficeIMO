@@ -42,7 +42,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 style.AvoidBreakInside,
                 source);
             runs.Add(new HtmlInlineRun(box, style, link, source,
-                inheritedPaintOffsetX + offsetX, inheritedPaintOffsetY + offsetY, element));
+                inheritedPaintOffsetX + offsetX, inheritedPaintOffsetY + offsetY, element) {
+                HasEmptyInlineBlockBaseline = style.Display == "inline-block" && !IsVerticalWritingMode(style.WritingMode)
+                    && style.MarginTop == 0D && style.MarginBottom == 0D
+            });
             return;
         }
         if (style.Display is "inline-block" or "inline-flex" or "inline-grid") {

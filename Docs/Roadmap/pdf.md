@@ -20,8 +20,8 @@ Creating, reading, converting, editing, checking and rendering PDF files. [PDF c
 ## Reading and extraction
 
 - **Faster structured reading**: Reduce further the memory and repeated content passes of structured reads. Keep a 70-page CCITT scan with dense recognized text within the default work limit.
-- **Right-to-left text**: Improve word boundaries on justified lines, order on mixed-direction lines that start or end with Latin text in brackets, column order on right-to-left pages and marks placed as separate runs. Check copying from written files with MuPDF, pdf.js and Acrobat, including letters with marks and brackets.
-- **Rotated, vertical and OCR text**: Use OCR baselines, arbitrary quadrilaterals, paragraph direction and vertical writing when reading. Prefer tags and the OCR provider's order, with geometry as the fallback.
+- **Copying right-to-left text**: Check copying from written files with MuPDF, pdf.js and Acrobat, including letters with marks and brackets.
+- **Baselines from OCR providers**: Let a provider report the corners and the baseline of slanted words, and use them instead of the upright boxes. Check vertical and turned text with real OCR engines.
 - **Tagged tables**: Check spanning cells, multi-row headers and tables across pages against independently written cell positions in exported DOCX.
 - **Hyphenated words**: Check how words are joined at soft hyphens and hard line breaks against native Publisher text, including compounds whose hyphen belongs to the source.
 - **Table header rows**: Keep header rows in the table they belong to when they mix years with other headings, or when headings over unequal groups of columns stand above the table without lines.

@@ -41,13 +41,25 @@ public static partial class PowerPointOdpConverterExtensions {
             OdfNamespaces.Style + "paragraph-properties");
         XElement? authored = EffectiveOdfStyleProperties(source, OdfStyleFamily.Paragraph, styleName,
             OdfNamespaces.Style + "paragraph-properties", includeDefault: false);
-        if (paragraph?.Attributes().Any(attribute => authored?.Attribute(attribute.Name) == null) == true)
-            return true;
-        if (paragraph != null && (paragraph.HasElements || paragraph.Attributes().Any(attribute =>
-            attribute.Name != OdfNamespaces.Fo + "text-align" &&
-            attribute.Name != OdfNamespaces.Fo + "line-height" &&
-            attribute.Name != OdfNamespaces.Style + "writing-mode"))) return true;
+        if (paragraph != null && (paragraph.Elements().Any(static child => child.Name != OdfNamespaces.Style + "tab-stops" ? child.HasAttributes || child.HasElements : !IsMappedOdpTabStops(child)) ||
+            paragraph.Attributes().Any(attribute => !IsMappedOdpParagraphProperty(attribute, authored?.Attribute(attribute.Name) == null)))) return true;
         return HasUnmappedOdpCharacterSpacing(source, OdfStyleFamily.Paragraph, styleName);
+    }
+
+    private static bool IsMappedOdpParagraphProperty(XAttribute attribute, bool isDefault) {
+        XName name = attribute.Name;
+        if (name == OdfNamespaces.Fo + "text-align" || name == OdfNamespaces.Fo + "line-height" || name == OdfNamespaces.Style + "writing-mode") return !isDefault;
+        if (name == OdfNamespaces.Fo + "text-indent") return OdfLength.ParseOfficeLength(attribute.Value) != null;
+        if (name == OdfNamespaces.Fo + "margin" || name == OdfNamespaces.Fo + "margin-left" || name == OdfNamespaces.Fo + "margin-right" ||
+            name == OdfNamespaces.Fo + "margin-top" || name == OdfNamespaces.Fo + "margin-bottom" ||
+            name == OdfNamespaces.Style + "tab-stop-distance") return OdfLength.ParseOfficeLength(attribute.Value)?.ToPoints() is >= 0D;
+        // What these say is what PowerPoint does anyway.
+        return name == OdfNamespaces.Text + "relative-tab-stop-position" || name == OdfNamespaces.Text + "enable-numbering" ||
+            name == OdfNamespaces.Style + "vertical-align" && attribute.Value is "auto" or "baseline" || name == OdfNamespaces.Style + "line-break" && attribute.Value is "strict" ||
+            name == OdfNamespaces.Style + "punctuation-wrap" || name == OdfNamespaces.Style + "text-autospace" ||
+            name == OdfNamespaces.Style + "font-independent-line-spacing" && attribute.Value is "false" or "0" ||
+            name == OdfNamespaces.Style + "auto-text-indent" && attribute.Value is "false" or "0" ||
+            name == OdfNamespaces.Fo + "hyphenation-ladder-count" && attribute.Value == "no-limit";
     }
 
     private static bool HasUnmappedOdpCharacterSpacing(OdpDocument source, OdfStyleFamily family,
@@ -167,10 +179,12 @@ public static partial class PowerPointOdpConverterExtensions {
     private static bool HasUnmappedOdpShapeAppearance(OdpDocument source, OdpShape shape) {
         if (HasUnmappedOdpDirectShapeGeometry(shape)) return true;
         if (OdgPage.ReadDrawnShape(source, shape.Element) is { } drawn && (drawn.HasLosses || HasCrossingOdpOutlines(drawn))) return true;
+        // Shapes of a master page have their styles in another part.
+        string part = source.GetPartPath(shape.Element);
         string? styleName = (string?)shape.Element.Attribute(OdfNamespaces.Draw + "style-name");
         XElement? properties = (string?)shape.Element.Attribute(OdfNamespaces.Presentation + "style-name") is { } presentation
-            ? EffectiveOdfStyleProperties(source, OdfStyleFamily.Presentation, presentation, OdfNamespaces.Style + "graphic-properties")
-            : EffectiveOdfStyleProperties(source, OdfStyleFamily.Graphic, styleName, OdfNamespaces.Style + "graphic-properties");
+            ? EffectiveOdfStyleProperties(source, OdfStyleFamily.Presentation, presentation, OdfNamespaces.Style + "graphic-properties", part)
+            : EffectiveOdfStyleProperties(source, OdfStyleFamily.Graphic, styleName, OdfNamespaces.Style + "graphic-properties", part);
         if (properties == null) return false;
         string? fill = (string?)properties.Attribute(OdfNamespaces.Draw + "fill");
         string? stroke = (string?)properties.Attribute(OdfNamespaces.Draw + "stroke");
@@ -206,6 +220,7 @@ public static partial class PowerPointOdpConverterExtensions {
             (attribute.Name != OdfNamespaces.Presentation + "style-name" || shape.Element.Attribute(OdfNamespaces.Draw + "style-name") != null) &&
             attribute.Name != OdfNamespaces.Presentation + "class" &&
             attribute.Name != XNamespace.Xml + "id" &&
+            attribute.Name != OdfNamespaces.Draw + "id" &&
             attribute.Name != OdfNamespaces.Svg + "x" &&
             attribute.Name != OdfNamespaces.Svg + "y" &&
             attribute.Name != OdfNamespaces.Svg + "width" &&
@@ -226,7 +241,6 @@ public static partial class PowerPointOdpConverterExtensions {
                     (properties.HasAttributes || properties.HasElements));
         return notes.HasAttributes || defaultFrameAppearance || notes.Descendants().Any(element =>
             element.Name == OdfNamespaces.Text + "h" ||
-            element.Name == OdfNamespaces.Text + "list" ||
             element.Name.Namespace == OdfNamespaces.Table ||
             element.Name.Namespace == OdfNamespaces.Draw &&
             element.Name != OdfNamespaces.Draw + "frame" &&
@@ -245,9 +259,7 @@ public static partial class PowerPointOdpConverterExtensions {
         return properties?.Element(OdfNamespaces.Presentation + "sound") != null ||
             slide.Element.Element(OdfNamespaces.Presentation + "sound") != null ||
             properties?.Attribute(OdfNamespaces.Presentation + "transition-change") != null ||
-            properties?.Attribute(OdfNamespaces.Presentation + "duration") != null ||
-            slide.Element.Attribute(OdfNamespaces.Presentation + "transition-change") != null ||
-            slide.Element.Attribute(OdfNamespaces.Presentation + "duration") != null;
+            slide.Element.Attribute(OdfNamespaces.Presentation + "transition-change") != null;
     }
 
     private static bool HasUnmappedOdpTableAppearance(OdpTable table) {

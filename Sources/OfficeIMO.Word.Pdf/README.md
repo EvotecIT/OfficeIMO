@@ -180,7 +180,7 @@ Table borders follow the Word style and direct cell settings: `nil` suppresses a
 
 Collapsed borders and authored cell margins contribute to row spacing and page or column fitting. Ordinary flow tables clear their leading and trailing border paint; continued rows use the border clearance at their new frame, and repeated headers retain their source spacing. The text of a vertically merged cell fills the cell's part of each page or column and goes on beside the rows of the next one, also in tables that hold other tables. Short centered or bottom-aligned text stays together on the page where the cell starts.
 
-In Word 2013 and later layout, a table with repeated header rows keeps those rows with the first fragment of the following row that can legally start a page. A long row splits instead of moving to the next page as a whole, and the header is never left alone at the bottom of a page. The same applies to tables that hold nested tables or other blocks. In earlier compatibility modes and native DOC, plain tables keep the header with the whole first row, and tables that hold other blocks can leave the header at the end of a page, as Word does, and repeat it on the next. The header rows of a nested table are not repeated when the nested table is split. When a row is too tall for one page, the header is repeated above each part of it; Word leaves out the header or some of the text there.
+In Word 2013 and later layout, a table with repeated header rows keeps those rows with the first fragment of the following row that can legally start a page. A long row splits instead of moving to the next page as a whole, and the header is never left alone at the bottom of a page. The same applies to tables that hold nested tables or other blocks. In earlier compatibility modes and native DOC, plain tables keep the header with the whole first row, and tables that hold other blocks can leave the header at the end of a page, as Word does, and repeat it on the next. The header rows of a nested table are not repeated when the nested table is split. When a row is too tall for one page, the header is repeated above each part of it. A page without room for the header and a part that follows the paragraph rules of the row shows the part alone, as in Word. On a page too short for all rules, a cell paragraph is separated from the next one before a single line is left behind.
 
 Shaded headings paint their paragraph fill behind the heading lines, between the paragraph indents, and keep their outline entry, tag, links and keep-with-next behaviour.
 
@@ -232,8 +232,8 @@ character width and spacing on those lines. Lines ending in Hebrew, Arabic or an
 connected script are widened with character width scaling so their letters stay joined,
 and so is a line with a single visible character.
 Each visible paragraph in the cell fits on its own. Lines containing tabs or inline
-objects keep their authored layout, and cells that also hold a nested table keep
-their existing layout.
+objects keep their authored layout. Text beside a nested table fits the same way,
+while the nested cells follow their own setting.
 
 Run kerning (`w:kern`) inherits through document, paragraph, character, and table styles. A positive minimum font size enables kerning at that size and above; zero disables it. Compatible Latin text runs retain pair kerning across color and link changes in paragraphs, table cells, headers, and footers. Font or size changes, disabled kerning, and text separators end that boundary. Numbering labels retain their unkerned advances, including labels with a numbering-level or paragraph-mark kerning setting. Their measurement and rendering use the same feature settings.
 

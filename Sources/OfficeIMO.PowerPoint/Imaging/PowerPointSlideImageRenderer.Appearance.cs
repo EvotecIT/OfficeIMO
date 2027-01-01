@@ -119,8 +119,8 @@ namespace OfficeIMO.PowerPoint {
             shape.StrokeWidth > 0D && (shape.StrokeColor.HasValue || shape.StrokeGradient != null || shape.StrokeRadialGradient != null);
 
         /// <summary>The outline a shape shows in a frame of the given size in points, or false when it can't be drawn.</summary>
-        internal static bool TryCreateShapeGeometry(PowerPointShape shape, double width, double height, out OfficePresetGeometry? geometry) =>
-            TryCreateShapeGeometry(shape, width, height, new PowerPointShapePaintContext(new List<OfficeDiagnostic>(), _ => null), out geometry, out _);
+        internal static bool TryCreateShapeGeometry(PowerPointShape shape, double width, double height, out OfficePresetGeometry? geometry, double scaleX = 1D, double scaleY = 1D) =>
+            TryCreateShapeGeometry(shape, width, height, new PowerPointShapePaintContext(new List<OfficeDiagnostic>(), _ => null) { ScaleX = scaleX, ScaleY = scaleY }, out geometry, out _);
 
         /// <summary>Draws the fill of a shape, or a picture, over its whole frame, without its outline, or returns null when it shows none.</summary>
         internal static OfficeDrawing? CreateFillDrawing(PowerPointShape shape, double width, double height, Func<PowerPointPartRef, byte[]?> readImage) {

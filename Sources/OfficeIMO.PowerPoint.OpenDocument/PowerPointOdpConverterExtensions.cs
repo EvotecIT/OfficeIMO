@@ -30,10 +30,10 @@ public static partial class PowerPointOdpConverterExtensions {
         int transformedShapes = 0, skippedBasicFormatting = 0, skippedNotes = 0;
         int unsupportedImageCrop = 0;
         int simplifiedComments = 0;
-        int groups = 0, diagrams = 0, charts = 0, graphicTexts = 0, inheritedTexts = 0, comments = 0, approximatedComments = 0;
+        int mediaFrames = 0, mediaPlayback = 0, groups = 0, diagrams = 0, charts = 0, graphicTexts = 0, inheritedShapes = 0, comments = 0, approximatedComments = 0;
         int mappedPlaceholderRoles = 0, unsupportedPlaceholderRoles = 0;
         int mappedMasters = 0, mappedLayouts = 0, mappedMasterBackgrounds = 0, approximatedMasterLayouts = 0;
-        var masterNames = new Dictionary<PowerPointPartRef, string>();
+        var masterNames = new Dictionary<(PowerPointPartRef Master, string Shapes), string>();
         var layoutNames = new Dictionary<PowerPointPartRef, string>();
         var solidMasters = new HashSet<PowerPointPartRef>();
         var usedSlideNames = new HashSet<string>(StringComparer.Ordinal);
@@ -53,7 +53,7 @@ public static partial class PowerPointOdpConverterExtensions {
         int unsupportedTableAppearance = CountUnmappedPowerPointTableAppearance(slideParts);
         int unsupportedTextGeometry = CountUnmappedPowerPointTextGeometry(slideParts);
         int unsupportedParagraphLayout = CountUnmappedPowerPointParagraphLayout(slideParts);
-        int unsupportedTransitionTiming = CountUnmappedPowerPointTransitionTiming(source.Slides);
+        int approximatedTransitions = 0, unsupportedTransitionTiming = 0;
         var targetSlideNames = new string[source.Slides.Count];
         // The solid color behind the slide that is being written, its own or that of its master.
         OfficeColor? shownBackground = null;
@@ -77,10 +77,15 @@ public static partial class PowerPointOdpConverterExtensions {
             }
             targetSlideNames[slideIndex] = targetSlideName;
         }
-        var textState = new PowerPointToOdpTextConversionState { Document = target, SlideNames = targetSlideNames };
+        var textState = new PowerPointToOdpTextConversionState {
+            Document = target, SlideNames = targetSlideNames, FirstSlideNumber = source.PresentationPartRef.Root.Int32Attribute("firstSlideNum") ?? 1
+        };
+        OdpAnimationWriter? animationWriter = null;
+        int animatedParagraphs = 0, animations = 0, approximatedAnimations = 0, unsupportedAnimations = 0;
         void Finish(PowerPointShape shape, OdpShape converted, bool hidden, bool formatted = true) {
-            if (formatted) CopyShapeAppearance(shape, converted, effective);
-            if (CanTurnOdpShape(shape)) TurnOdpShape(converted, shape.Rotation ?? 0D);
+            animationWriter?.Add(shape, converted);
+            if (formatted && !CopyShapeAppearance(shape, converted, effective)) unsupportedShapeAppearance++;
+            if (converted is not OdpLine && CanTurnOdpShape(shape)) TurnOdpShape(converted, shape.Rotation ?? 0D);
             if (hidden || shape.Hidden) converted.Hidden = true;
             string? description = shape.AltText;
             if (shape is PowerPointChart && converted is OdpImage) {
@@ -131,20 +136,23 @@ public static partial class PowerPointOdpConverterExtensions {
                     Finish(shape, converted, hidden, formatted: false);
                     graphicTexts++;
                 } else if (shape is PowerPointTextBox textBox) {
-                    OdpTextBox converted = targetSlide.AddTextBox(bounds, null, textBox.Name);
                     string? presentationClass = GetOdpPresentationClass(sourceSlide, textBox);
+                    // Only a frame can be a placeholder.
+                    bool exact = true;
+                    OdpShape converted = (presentationClass == null ? AddOdpOutline(textBox, targetSlide, bounds, out exact) : null) ?? targetSlide.AddTextBox(bounds, null, textBox.Name);
+                    if (!exact) transformedShapes++;
                     if (presentationClass != null) {
-                        converted.PresentationClass = presentationClass;
+                        ((OdpTextBox)converted).PresentationClass = presentationClass;
                         mappedPlaceholderRoles++;
                     } else if (textBox.IsPlaceholder) {
                         unsupportedPlaceholderRoles++;
                     }
                     Finish(textBox, converted, hidden);
                     CopyPowerPointParagraphsToOdp(textBox.Paragraphs,
-                        () => converted.AddParagraph(), effective, textState,
+                        () => AddOdpShapeParagraph(converted), effective, textState,
                         // Light text needs the fill or background that it was written for.
                         (run, paragraph) => PowerPointEffectiveRunStyleResolver.ResolveTextColorForExport(run, paragraph, textBox) is { } color &&
-                            (!IsLight(color) || converted.FillColor != null || shownBackground is { } background && !IsLight(background)) ? color : null,
+                            (!IsLight(color) || HasOdpFill(converted) || shownBackground is { } background && !IsLight(background)) ? color : null,
                         textBox: textBox, placeholder: presentationClass != null);
                     textBoxes++;
                 } else if (shape is PowerPointImage picture) {
@@ -158,6 +166,8 @@ public static partial class PowerPointOdpConverterExtensions {
                         }
                         OdpImage converted = targetSlide.AddImage(imageBytes, bounds, new OdfImageOptions { FileName = storedFileName, Name = picture.Name });
                         Finish(picture, converted, hidden);
+                        if (picture.HorizontalFlip == true || picture.VerticalFlip == true)
+                            converted.WriteImageMirror((picture.HorizontalFlip == true ? OdfImageMirror.Horizontal : 0) | (picture.VerticalFlip == true ? OdfImageMirror.Vertical : 0));
                         unsupportedImageCrop += ApplyPowerPointCrop(picture, imageBytes, storedFileName, converted);
                         pictures++;
                     } catch (Exception exception) when (exception is InvalidOperationException || exception is NotSupportedException) {
@@ -207,27 +217,25 @@ public static partial class PowerPointOdpConverterExtensions {
                     }
                     foreach (var merge in merges) converted.MergeCells(merge.Row, merge.Column, merge.RowSpan, merge.ColumnSpan);
                     tables++;
-                } else if (shape is PowerPointAutoShape autoShape) {
-                    OdpShape converted;
-                    if (autoShape.ShapeType == OfficePresetShapeType.Ellipse) converted = targetSlide.AddEllipse(bounds, autoShape.Name);
-                    else if (autoShape.ShapeType == OfficePresetShapeType.Line) {
-                        converted = targetSlide.AddLine(bounds.Left, bounds.Top, bounds.Right, bounds.Bottom, autoShape.Name);
-                    } else {
-                        converted = targetSlide.AddRectangle(bounds, autoShape.Name);
-                        if (!TryWriteOdpPath(autoShape, converted) && autoShape.ShapeType != OfficePresetShapeType.Rectangle) transformedShapes++;
-                    }
-                    Finish(autoShape, converted, hidden);
+                } else if (shape is PowerPointAutoShape or PowerPointConnector) {
+                    OdpShape converted = AddOdpOutline(shape, targetSlide, bounds, out bool exact) ?? targetSlide.AddRectangle(bounds, shape.Name);
+                    Finish(shape, converted, hidden);
                     autoShapes++;
-                } else if (shape is PowerPointConnector connection) {
-                    OdpLine converted = targetSlide.AddLine(bounds.Left, bounds.Top, bounds.Right, bounds.Bottom, connection.Name);
-                    Finish(connection, converted, hidden);
-                    autoShapes++;
-                    transformedShapes++;
+                    // A connector keeps its route, but it no longer follows the shapes it joins.
+                    if (!exact || shape is PowerPointConnector && shape.XmlElement.Child(Presentation, "nvCxnSpPr").Child(Presentation, "cNvCxnSpPr") is var ends &&
+                        (ends.Child(Drawing, "stCxn").Exists || ends.Child(Drawing, "endCxn").Exists)) transformedShapes++;
+                } else if (shape is PowerPointMedia media) {
+                    if (AddOdpMedia(target, media, targetSlide, bounds, effective.IncludeImages, out bool exactPlayback, out bool lostPicture) is not { } converted) { unsupportedShapes++; continue; }
+                    Finish(media, converted, hidden, formatted: false);
+                    mediaFrames++;
+                    if (!exactPlayback) mediaPlayback++;
+                    if (lostPicture) unsupportedPictures++;
                 } else {
                     unsupportedShapes++;
                 }
                 if (!effective.IncludeBasicFormatting && HasBasicFormatting(shape)) skippedBasicFormatting++;
-                if (shape.Rotation is not (null or 0D) && !CanTurnOdpShape(shape) || shape.HorizontalFlip == true || shape.VerticalFlip == true) transformedShapes++;
+                if (shape.Rotation is not (null or 0D) && !CanTurnOdpShape(shape) ||
+                    shape is not (PowerPointTextBox or PowerPointAutoShape or PowerPointConnector or PowerPointImage) && (shape.HorizontalFlip == true || shape.VerticalFlip == true)) transformedShapes++;
             }
         }
 
@@ -235,11 +243,12 @@ public static partial class PowerPointOdpConverterExtensions {
             PowerPointSlide sourceSlide = source.Slides[slideIndex];
             OdpSlide targetSlide = target.AddSlide(targetSlideNames[slideIndex]);
             targetSlide.Hidden = sourceSlide.Hidden;
-            bool inheritsMasterBackground = MapPowerPointMasterAndLayout(slideParts[slideIndex],
+            (OdpMasterPage Page, PowerPointShape[] Shapes)? inherited = null;
+            bool inheritsMasterBackground = MapPowerPointMasterAndLayout(sourceSlide, slideParts[slideIndex],
                 target, targetSlide,
                 masterNames, layoutNames, solidMasters,
                 ref mappedMasters, ref mappedLayouts, ref mappedMasterBackgrounds, ref approximatedMasterLayouts,
-                out bool suppressInheritedBackground);
+                out bool suppressInheritedBackground, shapes => inherited = shapes);
             if (!inheritsMasterBackground) MapBackground(sourceSlide, targetSlide, ref backgrounds, ref unsupportedBackgrounds);
             if (HasPowerPointDynamicSlideBackground(slideParts[slideIndex]))
                 unsupportedBackgrounds++;
@@ -247,14 +256,24 @@ public static partial class PowerPointOdpConverterExtensions {
                 targetSlide.SuppressInheritedBackground();
             textState.Slide = sourceSlide.PartRef;
             shownBackground = inheritsMasterBackground ? sourceSlide.GetBackgroundColors().Color : targetSlide.BackgroundColor;
-            if (MapTransition(sourceSlide.Transition, targetSlide)) transitions++;
+            TransitionOutcome transition = MapTransition(sourceSlide, targetSlide);
+            if (transition.Approximated) approximatedTransitions++;
+            else if (transition.Mapped) transitions++;
+            if (transition.TimingLost) unsupportedTransitionTiming++;
 
-            // The slide shows the words of its layout and master under its own shapes. ODP has no layouts with content.
-            PowerPointTextBox[] inherited = sourceSlide.EnumerateShownInheritedShapes().OfType<PowerPointTextBox>()
-                .Where(static shape => !string.IsNullOrWhiteSpace(shape.Text)).ToArray();
-            ConvertShapes(sourceSlide, targetSlide, inherited, inGroup: true);
-            inheritedTexts += inherited.Length;
+            // What slides show of their layout and master is on the master page. Slides that show other parts of them have one of their own.
+            if (inherited is { } artwork) {
+                int shapesBefore = artwork.Page.Element.Elements().Count();
+                ConvertShapes(sourceSlide, new OdpSlide(target, artwork.Page.Element), artwork.Shapes, inGroup: true);
+                inheritedShapes += artwork.Page.Element.Elements().Count() - shapesBefore;
+                target.MarkPartDirty("styles.xml");
+            }
+            animationWriter = new OdpAnimationWriter(target, targetSlide, () => "animatedParagraph" + (++animatedParagraphs).ToString(CultureInfo.InvariantCulture));
             ConvertShapes(sourceSlide, targetSlide, sourceSlide.ShownTopLevelShapes);
+            AnimationOutcome animated = animationWriter.Write(sourceSlide);
+            animations += animated.Converted;
+            approximatedAnimations += animated.Approximated;
+            unsupportedAnimations += animated.Lost;
             comments += WriteOdpComments(sourceSlide, targetSlide, ref approximatedComments, () => simplifiedComments++);
 
             if (effective.IncludeSpeakerNotes && sourceSlide.HasSpeakerNotes) {
@@ -273,7 +292,7 @@ public static partial class PowerPointOdpConverterExtensions {
         }
 
         approximatedMasterLayouts += CountUnmappedUnusedPowerPointMastersAndLayouts(
-            sourcePresentation, masterNames, layoutNames);
+            sourcePresentation, new HashSet<PowerPointPartRef>(masterNames.Keys.Select(static key => key.Master)), layoutNames);
 
         AddConverted(report, "slides", source.Slides.Count);
         AddConverted(report, "text-boxes", textBoxes);
@@ -282,6 +301,11 @@ public static partial class PowerPointOdpConverterExtensions {
         AddConverted(report, "line-breaks", textState.LineBreaks);
         AddConverted(report, "images", pictures);
         AddConverted(report, "tables", tables);
+        AddConverted(report, "media", mediaFrames);
+        AddUnsupported(report, "media-playback", mediaPlayback, "ODP stores no volume, trimming, fading, full screen or hiding for sounds and videos.");
+        AddConverted(report, "animations", animations);
+        AddApproximated(report, "animation-timing", approximatedAnimations, "Animations that start with or after an event other than a click, or end early, run at another time in ODP.");
+        AddUnsupported(report, "animations", unsupportedAnimations, "Sounds and after-effects of animations, and animations that ODP has no name for, were not transferred.");
         AddConverted(report, "basic-shapes", autoShapes);
         AddConverted(report, "speaker-notes", notes);
         AddConverted(report, "master-associations", mappedMasters);
@@ -294,14 +318,14 @@ public static partial class PowerPointOdpConverterExtensions {
             "PowerPoint text placeholder index, size, orientation, custom prompt, and extension metadata were not transferred to ODP.");
         AddConverted(report, "solid-backgrounds", backgrounds);
         AddUnsupported(report, "slide-backgrounds", unsupportedBackgrounds, "Image, gradient, theme, and unsupported backgrounds are not translated.");
-        if (transitions > 0) report.Add("slide-transitions", OdfConversionMappingStatus.Approximated, transitions,
-            "Common transition families are mapped without PowerPoint-specific speed and timing metadata.");
+        AddConverted(report, "slide-transitions", transitions);
+        AddApproximated(report, "slide-transitions", approximatedTransitions, "Transitions without an ODP counterpart became a similar one, and an exact length became slow, medium or fast.");
         AddUnsupported(report, "slide-transition-timing", unsupportedTransitionTiming,
-            "PowerPoint slide advance timing, click behavior, and transition sound actions are not transferred to ODP.");
+            "Slides that do not advance on a click, and sounds of transitions, have no form in ODP that is written.");
         AddConverted(report, "text-lists", textState.ListParagraphs);
         AddApproximated(report, "text-lists", textState.ApproximatedLists, "Numbering schemes without an ODF form became ordinary numbers.");
-        if (textState.Fields > 0) report.Add("paragraph-fields", OdfConversionMappingStatus.Approximated,
-            textState.Fields, "PowerPoint dynamic fields retain their displayed text but not their update semantics.");
+        AddConverted(report, "paragraph-fields", textState.KeptFields);
+        AddApproximated(report, "paragraph-fields", textState.Fields, "PowerPoint fields without an ODP counterpart, and slide numbers that do not start at one, keep their text but are no longer updated.");
         if (textState.Equations > 0) report.Add("equations", OdfConversionMappingStatus.Approximated,
             textState.Equations, "Equations are written as text on one line.");
         if (textState.ApproximatedAlignments > 0) report.Add("paragraph-alignments",
@@ -315,7 +339,7 @@ public static partial class PowerPointOdpConverterExtensions {
             "Common text, fill, and outline formatting was omitted because IncludeBasicFormatting is disabled.");
         if (skippedNotes > 0) report.Add("speaker-notes", OdfConversionMappingStatus.Skipped, skippedNotes,
             "Speaker notes were omitted because IncludeSpeakerNotes is disabled.");
-        AddUnsupported(report, "shape-transforms", transformedShapes, "Complex geometry, rotation, flips, and connector semantics are approximated or omitted.");
+        AddUnsupported(report, "shape-transforms", transformedShapes, "Shapes that could not keep their outline, lighter and darker parts of a fill, words turned over, and the attachment of connectors were simplified.");
         AddUnsupported(report, "hyperlink-tooltips", textState.UnsupportedHyperlinkTooltips,
             "PowerPoint hyperlink tooltips have no equivalent in the current ODP hyperlink surface and were omitted.");
         AddUnsupported(report, "shape-hyperlinks", unsupportedShapeHyperlinks,
@@ -331,7 +355,7 @@ public static partial class PowerPointOdpConverterExtensions {
         AddApproximated(report, "charts", charts, "Charts are written as pictures, with their words in the description.");
         AddApproximated(report, "smartart", diagrams, "SmartArt diagrams are written as groups of ordinary shapes.");
         AddApproximated(report, "shape-text", graphicTexts, "Charts and SmartArt diagrams that cannot be drawn are written as text boxes with their words.");
-        AddApproximated(report, "master-text", inheritedTexts, "Text of masters and layouts is written on each slide that shows it.");
+        AddConverted(report, "master-shapes", inheritedShapes);
         AddApproximated(report, "annotation-paragraphs", simplifiedComments, "Excess line breaks in long comments were replaced with spaces.");
         AddConverted(report, "annotations", comments - approximatedComments);
         AddApproximated(report, "annotations", approximatedComments, "Replies to PowerPoint comments are written as separate ODP comments, and whether a comment is resolved is not written.");
@@ -352,8 +376,8 @@ public static partial class PowerPointOdpConverterExtensions {
             "Decorative markers, and titles and descriptions on notes pages, were not carried into ODP.");
         AddUnsupported(report, "shape-geometry", unsupportedTextGeometry,
             "Text-bearing nonrectangular or custom PowerPoint geometry was flattened to an ODP text frame.");
-        AddUnsupported(report, "paragraph-layout", unsupportedParagraphLayout,
-            "PowerPoint right margins, tab stops, line breaking rules, text defaults of a level, or picture bullets were not transferred to ODP.");
+        AddUnsupported(report, "paragraph-layout", unsupportedParagraphLayout + textState.UnsupportedParagraphLayout,
+            "PowerPoint line breaking and vertical letter alignment rules, text defaults of a level, tab stops in front of a hanging paragraph, or unreadable picture bullets were not transferred to ODP.");
         AddUnsupported(report, "table-appearance", unsupportedTableAppearance,
             "Table style, cell fill, borders, margins, alignment, or custom row and column sizing was not translated.");
         if (approximatedMasterLayouts > 0) report.Add("masters-layouts", OdfConversionMappingStatus.Approximated,
@@ -404,6 +428,7 @@ public static partial class PowerPointOdpConverterExtensions {
         }
 
         int textBoxes = 0, paragraphs = 0, textRuns = 0, hyperlinks = 0, externalHyperlinks = 0, pictures = 0, tables = 0, basicShapes = 0;
+        int mediaFrames = 0, mediaPlayback = 0, approximatedTransitions = 0, animations = 0, approximatedAnimations = 0, unsupportedAnimations = 0;
         int notes = 0, transitions = 0, unsupportedTransitions = 0, unsupportedShapes = 0, unsupportedPictures = 0, transformedShapes = 0;
         int listParagraphs = 0, approximatedRuns = 0, unsupportedHyperlinks = 0, unsupportedHyperlinkBehaviors = 0;
         int skippedBasicFormatting = 0, skippedNotes = 0, noteContainers = 0, unsupportedNoteContent = 0;
@@ -414,6 +439,9 @@ public static partial class PowerPointOdpConverterExtensions {
         IReadOnlyList<OdpSlide> slides = source.Slides;
         List<OdpShape>[] slideShapes = slides.Select(slide => ReadOdpShapes(source, slide.Element, containers)).ToArray();
         var masterText = new OdpMasterText(source);
+        var masterLayouts = new Dictionary<string, PowerPointSlideLayout?>(StringComparer.Ordinal);
+        var shownMasterShapes = new HashSet<XElement>();
+        int masterShapes = 0;
         int unsupportedShapeAppearance = slideShapes.Sum(shapes => shapes.Count(shape =>
             HasUnmappedOdpShapeAppearance(source, shape)));
         int unsupportedImageCrop = 0;
@@ -431,15 +459,17 @@ public static partial class PowerPointOdpConverterExtensions {
         var pendingInternalLinks = new List<(PowerPointTextRun Run, int SlideIndex)>();
 
         string slideNumber = string.Empty;
+        var bulletPictures = new Dictionary<string, string>(StringComparer.Ordinal);
+        var fields = new Dictionary<XElement, bool>();
         void CopyParagraphs(IReadOnlyList<OdpParagraph> sourceParagraphs,
-            Func<IEnumerable<string>, IReadOnlyList<PowerPointParagraph>> setParagraphs, Func<string?, string?>? readField = null, OdpShape? owner = null, OdpTableCell? darkCell = null, OdpTableCell? cell = null) =>
-            CopyOdpParagraphsToPowerPoint(sourceParagraphs, setParagraphs, slides,
+            Func<IEnumerable<string>, IReadOnlyList<PowerPointParagraph>> setParagraphs, Func<string?, string?>? readField = null, OdpShape? owner = null, OdpTableCell? darkCell = null, OdpTableCell? cell = null, XElement? notesElement = null) =>
+            CopyOdpParagraphsToPowerPoint(source, sourceParagraphs, setParagraphs, slides,
                 pendingInternalLinks, effective, textCaseCulture, ref paragraphs, ref textRuns, ref hyperlinks,
                 ref externalHyperlinks, ref unsupportedHyperlinks, ref unsupportedHyperlinkBehaviors, ref approximatedRuns,
                 ref skippedBasicFormatting, ref unsupportedWritingModes,
                 ref approximatedParagraphAlignments, ref unsupportedMeasurements,
                 ref approximatedFontFamilyLists, ref unsupportedFontFamilies,
-                readField ?? (name => name == OdpPageNumberField.ToString() ? slideNumber : null), owner, darkCell, cell);
+                readField ?? (name => name == OdpPageNumberField.ToString() ? slideNumber : null), owner, darkCell, cell, bulletPictures, masterText.DateField, fields, notesElement);
 
         bool AddShapeText(PowerPointSlide targetSlide, OdpShape shape, List<OdpParagraph> shapeParagraphs, Func<string?, string?>? readField = null) {
             if (!TryReadOdpTextBox(shape, out OfficeRect bounds)) {
@@ -488,7 +518,17 @@ public static partial class PowerPointOdpConverterExtensions {
             if (shape is not OdpTextBox &&
                 shape.Element.Attribute(OdfNamespaces.Presentation + "class") != null)
                 unsupportedPlaceholderRoles++;
-            if (shape is OdpTextBox textBox) {
+            if (shape.Element.Element(OdfNamespaces.Draw + "plugin") != null && TryToPowerPointBox(shape, out OfficeRect mediaBounds) &&
+                AddPowerPointMedia(source, shape.Element, targetSlide, mediaBounds, effective.IncludeImages, out bool lostPicture, out bool lostVolume) is { } media) {
+                if (lostPicture) unsupportedPictures++;
+                if (lostVolume) mediaPlayback++;
+                PlaceOdpShape(shape, OdgPage.ReadDrawnShape(source, shape.Element), media, ref unsupportedMeasurements, paint: false);
+                media.Name = shape.Name;
+                media.Hidden = shape.Hidden;
+                mediaFrames++;
+                // The picture of a sound or video is part of it.
+                hasText = false;
+            } else if (shape is OdpTextBox textBox) {
                 if (!TryToPowerPointBox(textBox, out OfficeRect textBoxBounds)) {
                     unsupportedMeasurements++;
                     unsupportedShapes++;
@@ -627,27 +667,63 @@ public static partial class PowerPointOdpConverterExtensions {
             targetSlide.Hidden = sourceSlide.Hidden;
             var slideBackground = ReadOdpSlideBackground(source, sourceSlide);
             if (!ApplyOdpSlideBackground(source, sourceSlide, slideBackground, targetSlide, pageWidth, pageHeight)) unsupportedSlideBackgrounds++;
-            if (MapTransition(sourceSlide, targetSlide)) transitions++;
-            else if (!string.IsNullOrWhiteSpace(sourceSlide.TransitionStyle) || !string.IsNullOrWhiteSpace(sourceSlide.TransitionType)) unsupportedTransitions++;
-            if (HasUnmappedOdpTransitionTiming(source, sourceSlide)) unsupportedTransitions++;
+            TransitionOutcome transition = MapTransition(source, sourceSlide, targetSlide, out bool unsupportedTransition);
+            if (transition.Approximated) approximatedTransitions++;
+            else if (transition.Mapped) transitions++;
+            if (unsupportedTransition || transition.TimingLost || HasUnmappedOdpTransitionTiming(source, sourceSlide)) unsupportedTransitions++;
             if (slideShapes[slideIndex].Any(shape => shape.Element.Attribute(OdfNamespaces.Draw + "z-index") != null))
                 unsupportedShapes++;
 
-            foreach ((OdpShape shape, List<OdpParagraph> shapeParagraphs, Func<string?, string?> readField) in masterText.Read(sourceSlide, slideIndex + 1)) {
+            // A shape that paints the background stays behind the shapes of the master, so it moves to the layout with them.
+            int painted = targetSlide.Shapes.Count;
+            var ofMaster = masterText.Read(sourceSlide, slideIndex + 1).ToList();
+            var shared = ofMaster.Where(static item => item.Shared).ToList();
+            if (shared.Count > 0) {
+                string key = string.Join("|", shared.Select(item => string.Join(".", item.Shape.Element.AncestorsAndSelf().TakeWhile(static element => element.Name != OdfNamespaces.Style + "master-page")
+                    .Select(static element => element.ElementsBeforeSelf().Count().ToString(CultureInfo.InvariantCulture))))) + "|" + sourceSlide.MasterPageName +
+                    (painted > 0 && slideBackground.Loss ? "|" + (string?)sourceSlide.Element.Attribute(OdfNamespaces.Draw + "style-name") : string.Empty);
+                if (!masterLayouts.TryGetValue(key, out PowerPointSlideLayout? layout)) {
+                    shared.ForEach(ConvertMasterShape);
+                    if (targetSlide.Shapes.Count > painted) {
+                        masterShapes += targetSlide.Shapes.Count - painted;
+                        layout = targetSlide.MoveShapesToNewLayout(0, sourceSlide.MasterPageName ?? "Master");
+                        // The pictures moved with the shapes.
+                        bulletPictures.Clear();
+                    }
+                    masterLayouts.Add(key, layout);
+                } else if (layout != null) {
+                    targetSlide.Shapes.Take(painted).ToList().ForEach(static shape => shape.Remove());
+                    targetSlide.SetLayout(layout);
+                }
+            }
+            ofMaster.Where(static item => !item.Shared).ToList().ForEach(ConvertMasterShape);
+
+            void ConvertMasterShape((OdpShape Shape, List<OdpParagraph> Paragraphs, Func<string?, string?> Field, bool Shared) item) {
+                (OdpShape shape, List<OdpParagraph> shapeParagraphs, Func<string?, string?> readField, bool sharedShape) = item;
+                if (shownMasterShapes.Add(shape.Element) && HasUnmappedOdpShapeAppearance(source, shape)) unsupportedShapeAppearance++;
                 int shapesBefore = targetSlide.Shapes.Count;
                 if (shape is OdpImage or OdpTable || shapeParagraphs.Count == 0) {
                     ConvertShape(targetSlide, shape);
-                    masterArtwork += targetSlide.Shapes.Count - shapesBefore;
-                    continue;
+                    if (!sharedShape) masterArtwork += targetSlide.Shapes.Count - shapesBefore;
+                    return;
                 }
-                if (!AddShapeText(targetSlide, shape, shapeParagraphs, readField)) continue;
+                if (!AddShapeText(targetSlide, shape, shapeParagraphs, readField)) return;
                 CopyOdpDescription(source, shape, targetSlide.Shapes[targetSlide.Shapes.Count - 1]);
-                masterTexts++;
+                if (!sharedShape) masterTexts++;
                 HideOdpGroupMembers(shape, targetSlide, shapesBefore);
             }
             comments += CopyOdpComments(sourceSlide, targetSlide, ref shortenedComments);
 
-            foreach (OdpShape shape in slideShapes[slideIndex]) ConvertShape(targetSlide, shape);
+            var animationWriter = new PowerPointAnimationWriter(source, targetSlide);
+            foreach (OdpShape shape in slideShapes[slideIndex]) {
+                int shapesBefore = targetSlide.Shapes.Count;
+                ConvertShape(targetSlide, shape);
+                if (targetSlide.Shapes.Count > shapesBefore) animationWriter.Add(shape.Element, targetSlide.Shapes[shapesBefore]);
+            }
+            AnimationOutcome animated = animationWriter.Write(slides[slideIndex].Element);
+            animations += animated.Converted;
+            approximatedAnimations += animated.Approximated;
+            unsupportedAnimations += animated.Lost;
 
             if (sourceSlide.SpeakerNotes != null) {
                 noteContainers++;
@@ -656,7 +732,7 @@ public static partial class PowerPointOdpConverterExtensions {
             if (effective.IncludeSpeakerNotes && sourceSlide.SpeakerNotes != null) {
                 IReadOnlyList<OdpParagraph> noteParagraphs = sourceSlide.SpeakerNotes.Paragraphs;
                 if (noteParagraphs.Any(paragraph => paragraph.Text.Length > 0)) {
-                    CopyParagraphs(noteParagraphs, paragraphTexts => targetSlide.Notes.SetParagraphs(paragraphTexts));
+                    CopyParagraphs(noteParagraphs, paragraphTexts => targetSlide.Notes.SetParagraphs(paragraphTexts), notesElement: sourceSlide.Element.Element(OdfNamespaces.Presentation + "notes"));
                     notes++;
                 }
             } else if (!effective.IncludeSpeakerNotes && sourceSlide.SpeakerNotes != null &&
@@ -669,19 +745,27 @@ public static partial class PowerPointOdpConverterExtensions {
             run.Hyperlink(target.Slides[slideIndex]);
         }
 
+        foreach (PowerPointSlideLayout? layout in masterLayouts.Values) if (layout != null) PowerPointSlide.RemoveUnusedPlaceholders(layout);
+
         AddConverted(report, "slides", source.Slides.Count);
         AddConverted(report, "text-boxes", textBoxes);
         AddConverted(report, "paragraphs", paragraphs);
         AddConverted(report, "text-runs", textRuns);
         AddConverted(report, "images", pictures);
         AddConverted(report, "tables", tables);
+        AddConverted(report, "paragraph-fields", fields.Values.Count(static kept => kept));
+        AddUnsupported(report, "media-playback", mediaPlayback, "The volume of sounds and videos was not transferred to PowerPoint.");
+        AddConverted(report, "media", mediaFrames);
+        AddConverted(report, "animations", animations);
+        AddApproximated(report, "animation-timing", approximatedAnimations, "Animations that end early or start after another one, change color in steps, pass through more than two colors or use an effect that PowerPoint cannot play in reverse were simplified.");
+        AddUnsupported(report, "animations", unsupportedAnimations, "Sounds of animations, and animations that PowerPoint has no name for, were not transferred.");
         AddConverted(report, "basic-shapes", basicShapes);
         AddConverted(report, "speaker-notes", notes);
         AddConverted(report, "placeholder-roles", mappedPlaceholderRoles);
         AddUnsupported(report, "placeholder-roles", unsupportedPlaceholderRoles,
             "This ODP presentation class has no matching PowerPoint shape placeholder role.");
-        if (transitions > 0) report.Add("slide-transitions", OdfConversionMappingStatus.Approximated, transitions,
-            "Common ODF transition styles are mapped to PowerPoint transition families.");
+        AddConverted(report, "slide-transitions", transitions);
+        AddApproximated(report, "slide-transitions", approximatedTransitions, "ODP transitions without a PowerPoint counterpart became a similar one.");
         if (listParagraphs > 0) report.Add("text-lists", OdfConversionMappingStatus.Approximated, listParagraphs,
             "ODP bullets and numbers became the closest PowerPoint bullet or numbering scheme.");
         if (approximatedRuns > 0) report.Add("inline-formatting", OdfConversionMappingStatus.Approximated, approximatedRuns,
@@ -705,7 +789,7 @@ public static partial class PowerPointOdpConverterExtensions {
             "Common text, fill, and outline formatting was omitted because IncludeBasicFormatting is disabled.");
         if (skippedNotes > 0) report.Add("speaker-notes", OdfConversionMappingStatus.Skipped, skippedNotes,
             "Speaker notes were omitted because IncludeSpeakerNotes is disabled.");
-        AddUnsupported(report, "slide-transitions", unsupportedTransitions, "The ODF transition family is not supported by the PowerPoint adapter.");
+        AddUnsupported(report, "slide-transitions", unsupportedTransitions, "An unknown ODP transition, its sound or timing that cannot be read was omitted.");
         AddUnsupported(report, "speaker-notes", unsupportedNoteContent,
             "ODP speaker-note drawings, frame geometry and style, images, and tables outside plain text paragraphs were omitted.");
         AddUnsupported(report, "images", unsupportedPictures, "Images disabled by options or using an unsupported PowerPoint image format were skipped.");
@@ -722,10 +806,12 @@ public static partial class PowerPointOdpConverterExtensions {
             "Authored ODP text-box sizing and layout attributes were not transferred to PowerPoint.");
         AddApproximated(report, "slide-headers-footers", masterText.Shown,
             "ODP slide footers and dates became ordinary text boxes on each slide.");
-        AddApproximated(report, "slide-headers-footers", masterText.SavedCurrentDates,
-            "Dates that show the current day in ODP keep the text they were saved with in PowerPoint.");
+        AddConverted(report, "slide-headers-footers", masterText.CurrentDates);
+        AddApproximated(report, "slide-headers-footers", masterText.OtherDates,
+            "ODP dates that show the current day became the PowerPoint date that is most like them. They take its form once PowerPoint updates them.");
         AddUnsupported(report, "slide-headers-footers", masterText.Omitted,
             "ODP headers, unused declarations, and footers or dates the slide has no place for or that show the current time were not transferred to PowerPoint.");
+        AddConverted(report, "master-shapes", masterShapes);
         AddApproximated(report, "master-text", masterTexts, "Text of ODP master pages was copied to each slide that shows it.");
         AddApproximated(report, "master-artwork", masterArtwork, "Pictures and shapes of ODP master pages were copied to each slide that shows them.");
         AddApproximated(report, "shape-text", shapeTexts,
@@ -753,7 +839,7 @@ public static partial class PowerPointOdpConverterExtensions {
         AddUnsupported(report, "embedded-fonts", unsupportedEmbeddedFonts,
             "Embedded ODF font faces were not transferred to PowerPoint.");
         AddUnsupported(report, "paragraph-layout", unsupportedOdpTextLayout,
-            "ODP paragraph margins, indent, spacing, tab stops, and character spacing outside the mapped subset were not transferred to PowerPoint.");
+            "ODP character spacing, tab leaders, default alignment, borders and other paragraph settings without a PowerPoint counterpart were not transferred.");
         AddUnsupported(report, "text-effects", unsupportedOdpTextEffects,
             "ODP text effects and properties outside the mapped formatting subset were not transferred to PowerPoint.");
         AddUnsupported(report, "text-headings", CountUnmappedOdpHeadings(source),
@@ -764,14 +850,17 @@ public static partial class PowerPointOdpConverterExtensions {
         AddUnsupported(report, "shape-transforms", transformedShapes, "Raw ODF transform expressions are not translated.");
         AddUnsupported(report, "relative-measurements", unsupportedMeasurements,
             "Relative or unsupported ODF text measurements could not be projected to fixed PowerPoint point sizes and were omitted.");
-        int approximatedOdpMasterLayouts = CountUnmappedOdpMasterLayouts(source);
+        int approximatedOdpMasterLayouts = CountUnmappedOdpMasterLayouts(source, shownMasterShapes);
         if (approximatedOdpMasterLayouts > 0) report.Add("masters-layouts", OdfConversionMappingStatus.Approximated,
             approximatedOdpMasterLayouts,
             "Effective solid backgrounds and common placeholder roles are retained, but distinct ODP masters, layouts, drawing content, and placeholder geometry are not reconstructed.");
         AddUnsupported(report, "handout-master", CountUnmappedOdpHandoutMasters(source),
             "ODP handout master layout and drawing content were not transferred to PowerPoint.");
         AddUnmappedOdfFindings(source.InspectFeatures(), report, externalHyperlinks, noteContainers,
-            source.MasterPages.Count, transitions + unsupportedTransitions, comments);
+            source.MasterPages.Count, transitions + approximatedTransitions + unsupportedTransitions, comments, mediaFrames,
+            // Fields of master pages that no slide shows belong to the placeholders of its layout.
+            fields.Keys.Concat(source.MasterPages.SelectMany(static page => page.Element.Descendants())
+                .Where(static item => !item.Ancestors(OdfNamespaces.Presentation + "notes").Any())).Distinct().Count(static item => OdtField.TryGetKind(item.Name, out _)));
         AddUnsupported(report, "custom-shows", CountUnmappedOdpCustomShows(source),
             "ODP named custom slide shows were not transferred to PowerPoint.");
         AddUnsupported(report, "slide-show-settings", CountUnmappedOdpSlideShowSettings(source),
@@ -812,7 +901,9 @@ public static partial class PowerPointOdpConverterExtensions {
         int notes,
         int masterPages,
         int transitions,
-        int comments) {
+        int comments,
+        int media,
+        int fields) {
         foreach (OdfFeatureDiagnostic diagnostic in features.Diagnostics) {
             report.Add("source-inspection", OdfConversionMappingStatus.Unsupported, 1,
                 diagnostic.Code + " in " + diagnostic.PartPath + ": " + diagnostic.Message);
@@ -826,6 +917,10 @@ public static partial class PowerPointOdpConverterExtensions {
             else if (finding.Name == "master-pages") handled = Consume(ref remainingMasterPages, finding.Count);
             else if (finding.Name == "presentation-transitions") handled = Consume(ref remainingTransitions, finding.Count);
             else if (finding.Name == "annotations") handled = Consume(ref comments, finding.Count);
+            else if (finding.Name == "text-fields") handled = Consume(ref fields, finding.Count);
+            else if (finding.Name == "embedded-media") handled = Consume(ref media, finding.Count);
+            // The animations say themselves what was not transferred. Files before ODF 1.2 have animations of another kind.
+            else if (finding.Name == "presentation-animations" && finding.Support == OdfFeatureSupport.Editable) handled = finding.Count;
             int remaining = Math.Max(0, finding.Count - handled);
             if (remaining > 0) report.Add("source-" + finding.Name, OdfConversionMappingStatus.Unsupported, remaining,
                 "The source ODP feature cannot be transferred to PPTX by this adapter.");
@@ -948,13 +1043,14 @@ public static partial class PowerPointOdpConverterExtensions {
     private static bool HasBasicFormatting(OdpShape shape) =>
         shape.FillColor.HasValue || shape.StrokeColor.HasValue || shape.StrokeWidthValue.HasValue;
 
-    private static void CopyShapeAppearance(PowerPointShape source, OdpShape target, PowerPointOdpSettings options) {
+    /// <summary>Copies fill, outline and text placement. False when a fill that ODP has could not be written.</summary>
+    private static bool CopyShapeAppearance(PowerPointShape source, OdpShape target, PowerPointOdpSettings options) {
         target.Hidden = source.Hidden;
-        if (!options.IncludeBasicFormatting) return;
+        if (!options.IncludeBasicFormatting) return true;
         // Viewers fill and outline a shape that names neither, so a shape without them says so.
-        bool drawn = target is not (OdpImage or OdpTable);
+        bool exact = true, drawn = target is not (OdpImage or OdpTable), filled = drawn && target is not OdpLine && TryCopyPowerPointFill(source, target, out exact);
         double fillOpacity = source.FillOpacity ?? 1D, strokeOpacity = source.StrokeOpacity ?? 1D;
-        if (fillOpacity > 0D && (source.ResolveFillColorForExport() ?? source.ResolveGradientFillColorForExport()) is { } fill) {
+        if (filled) { } else if (fillOpacity > 0D && (source.ResolveFillColorForExport() ?? source.ResolveGradientFillColorForExport()) is { } fill) {
             target.FillColor = ParseColor(fill.ToRgbHex());
             if (fillOpacity < 1D) target.FillOpacity = fillOpacity;
         } else if (drawn && target is not OdpLine) target.FillColor = null;
@@ -962,8 +1058,11 @@ public static partial class PowerPointOdpConverterExtensions {
             target.StrokeColor = ParseColor(outline.ToRgbHex());
             if (strokeOpacity < 1D) target.StrokeOpacity = strokeOpacity;
         } else if (drawn) target.StrokeColor = null;
-        if (source.StrokeWidth.HasValue) target.StrokeWidth = source.StrokeWidth.Value;
+        if (target is not OdpTable && target.StrokeColor != null) CopyPowerPointStroke(source, target);
+        else if (source.StrokeWidth.HasValue) target.StrokeWidth = source.StrokeWidth.Value;
         if (source is PowerPointTextBox textBox) CopyTextPlacement(textBox, target);
+        if (filled) return exact;
+        return !drawn || target is OdpLine || source.FillForExport(out _, out _, out _) is var fillNode && !IsMappedPowerPointGradient(fillNode) && !IsMappedPowerPointPictureFill(fillNode);
     }
 
     private static int CopyShapeAppearance(OdpShape source, PowerPointShape target, PowerPointOdpSettings options) {
@@ -998,28 +1097,6 @@ public static partial class PowerPointOdpConverterExtensions {
                 converted++;
             }
         } else if (background.Kind != PowerPointSlideBackgroundKind.None) unsupported++;
-    }
-
-    private static bool MapTransition(PowerPointSlideTransition transition, OdpSlide target) {
-        if (transition == PowerPointSlideTransition.None) return false;
-        target.TransitionType = "automatic";
-        switch (transition) {
-            case PowerPointSlideTransition.Fade: target.TransitionStyle = "fade"; break;
-            case PowerPointSlideTransition.Wipe: target.TransitionStyle = "wipe"; break;
-            case PowerPointSlideTransition.Cut: target.TransitionStyle = "none"; break;
-            default: target.TransitionStyle = transition.ToString().ToLowerInvariant(); break;
-        }
-        return true;
-    }
-
-    private static bool MapTransition(OdpSlide source, PowerPointSlide target) {
-        string value = (source.TransitionStyle ?? source.TransitionType ?? string.Empty).ToLowerInvariant();
-        if (value.Length == 0) return false;
-        if (value.Contains("fade")) target.Transition = PowerPointSlideTransition.Fade;
-        else if (value.Contains("wipe")) target.Transition = PowerPointSlideTransition.Wipe;
-        else if (value.Contains("cut") || value == "none") target.Transition = PowerPointSlideTransition.Cut;
-        else return false;
-        return true;
     }
 
     private static bool TryToPowerPointBox(OdpShape shape, out OfficeRect box) {
@@ -1065,12 +1142,14 @@ public static partial class PowerPointOdpConverterExtensions {
 
     private static void AddAdvancedPowerPointFindings(PowerPointFeatureReport source, OdfConversionReport target) {
         foreach (PowerPointFeatureFinding finding in source.PreservedFeatures.Concat(source.UnsupportedFeatures).Where(item => item.Count > 0)) {
+            // The animations of slides say themselves what was not transferred.
+            if (finding.Name == "Animations and timing" && !finding.Details.Any(static detail => detail.Contains(" layout:") || detail.Contains(" master:"))) continue;
             target.Add("source-" + Slug(finding.Name), OdfConversionMappingStatus.Unsupported, finding.Count, finding.Note);
         }
         // Editability in the PowerPoint package is not evidence that this
         // converter has an ODP representation for the same feature.
         var droppedEditableFeatures = new HashSet<string>(StringComparer.Ordinal) {
-            "Custom shows", "Classic animations", "Typed timeline actions",
+            "Custom shows",
             "VBA macros", "Transition and action sounds",
             "Embedded OLE objects"
         };

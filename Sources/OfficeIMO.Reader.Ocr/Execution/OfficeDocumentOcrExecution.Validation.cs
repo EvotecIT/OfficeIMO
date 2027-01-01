@@ -131,12 +131,14 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
         return jobs;
     }
 
-    /// <summary>Reports where text was found in the pixels of the stored image instead of the prepared one.</summary>
-    private static void MapSpansToSource(OcrResult result, ReaderRecognitionImage prepared) {
+    /// <summary>Reports where text was found in the stored image instead of the prepared one. Points of a picture with a place on a
+    /// page are those of the page, which shows the prepared picture there.</summary>
+    private static void MapSpansToSource(OcrResult result, ReaderRecognitionImage prepared, bool hasPlaceOnPage) {
         foreach (OcrTextSpan span in result.Spans ?? Array.Empty<OcrTextSpan>()) {
-            if (span.Region is not OcrRegion region || span.CoordinateUnit is not (OcrCoordinateUnit.Pixels or OcrCoordinateUnit.Normalized)) continue;
-            (double x, double y, double width, double height) = prepared.ToSource(region.X, region.Y, region.Width, region.Height,
-                span.CoordinateUnit == OcrCoordinateUnit.Normalized);
+            if (span.Region is not OcrRegion region || span.CoordinateUnit == OcrCoordinateUnit.Points && hasPlaceOnPage) continue;
+            (double x, double y, double width, double height) = span.CoordinateUnit == OcrCoordinateUnit.Points
+                ? prepared.PointsToSource(region.X, region.Y, region.Width, region.Height)
+                : prepared.ToSource(region.X, region.Y, region.Width, region.Height, span.CoordinateUnit == OcrCoordinateUnit.Normalized);
             span.Region = new OcrRegion { X = x, Y = y, Width = width, Height = height };
         }
     }

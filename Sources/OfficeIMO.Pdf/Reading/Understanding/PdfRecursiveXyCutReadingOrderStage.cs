@@ -20,7 +20,8 @@ internal sealed class PdfRecursiveXyCutReadingOrderStage : IPdfReadingOrderStage
         PdfUnderstandingPageContext context,
         IReadOnlyList<PdfUnderstandingRegion> regions,
         double visualPageWidth,
-        double visualPageHeight) {
+        double visualPageHeight,
+        bool inOwnFrame = false) {
         Guard.NotNull(context, nameof(context));
         Guard.NotNull(regions, nameof(regions));
         if (regions.Count <= 1) {
@@ -35,10 +36,27 @@ internal sealed class PdfRecursiveXyCutReadingOrderStage : IPdfReadingOrderStage
                 .ToArray();
         }
 
-        var boxes = new RegionBox[regions.Count];
-        for (int index = 0; index < regions.Count; index++) {
+        Dictionary<object, List<PdfUnderstandingRegion>>? blocks = null;
+        var boxes = new List<RegionBox>(regions.Count);
+        foreach (PdfUnderstandingRegion region in regions) {
             context.ConsumeWork();
-            boxes[index] = RegionBox.From(context, regions[index], visualPageHeight);
+            if (region.TurnedBlock is { } block) {
+                // The first region of a turned block takes the place of all of them.
+                if ((blocks ??= new Dictionary<object, List<PdfUnderstandingRegion>>()).TryGetValue(block, out List<PdfUnderstandingRegion>? members)) {
+                    members.Add(region);
+                    continue;
+                }
+                blocks.Add(block, new List<PdfUnderstandingRegion> { region });
+            }
+            boxes.Add(RegionBox.From(context, region, visualPageHeight, inOwnFrame));
+        }
+        if (blocks is not null) {
+            for (int index = 0; index < boxes.Count; index++) {
+                if (boxes[index].Region.TurnedBlock is not { } block) continue;
+                foreach (PdfUnderstandingRegion member in blocks[block].Skip(1)) {
+                    boxes[index] = boxes[index].Including(RegionBox.From(context, member, visualPageHeight, inOwnFrame));
+                }
+            }
         }
         double medianFontSize = Median(boxes.Select(static box => box.FontSize));
         double minimumHorizontalGap = Math.Max(6D, medianFontSize * 0.8D);
@@ -64,9 +82,35 @@ internal sealed class PdfRecursiveXyCutReadingOrderStage : IPdfReadingOrderStage
             rightToLeft,
             depth: 0);
 
+        if (!inOwnFrame && context.ReadingFrame is { Angle: 270 }) PutHeadingBeforeVerticalWriting(ordered, boxes);
         PreserveOcrProviderRegionOrder(context, ordered);
+        if (blocks is not null) {
+            ordered = ordered.SelectMany(region => region.TurnedBlock is { } block
+                ? blocks[block] : (IEnumerable<PdfUnderstandingRegion>)new[] { region }).ToList();
+        }
 
         return ordered.ToArray();
+    }
+
+    // A page of vertical writing is read in the frame of its columns, where a horizontal heading above them stands on its side
+    // and, when it starts at the left edge of the page, below all of them.
+    private static void PutHeadingBeforeVerticalWriting(List<PdfUnderstandingRegion> ordered, List<RegionBox> boxes) {
+        List<RegionBox> columns = boxes.FindAll(static box => box.Region.TurnedBlock is null && box.Region.Lines.All(static line => Math.Abs(line.RotationDegrees) <= 2D));
+        if (columns.Count == 0 || columns.Count == boxes.Count) return;
+        int letters = 0, ideographs = 0;
+        foreach (char character in columns.SelectMany(static box => box.Region.Lines).SelectMany(static line => line.Text)) {
+            if (!char.IsLetter(character)) continue;
+            letters++;
+            if (PdfVerticalText.IsUprightCharacter(character)) ideographs++;
+        }
+        if (ideographs * 2 < letters || letters == 0) return;
+        double start = columns.Min(static box => box.Left);
+        var headings = new HashSet<PdfUnderstandingRegion>(boxes.Where(box => box.Right <= start && box.Region.Lines.All(static line =>
+            Math.Abs(line.RotationDegrees - 90D) <= 2D)).Select(static box => box.Region));
+        if (headings.Count == 0) return;
+        PdfUnderstandingRegion[] first = ordered.Where(headings.Contains).ToArray();
+        ordered.RemoveAll(headings.Contains);
+        ordered.InsertRange(0, first);
     }
 
     private static void PreserveOcrProviderRegionOrder(
@@ -549,10 +593,26 @@ internal sealed class PdfRecursiveXyCutReadingOrderStage : IPdfReadingOrderStage
         internal int ProseLines { get; }
         internal bool HasProse => ProseLines > 0;
 
+        internal RegionBox Including(RegionBox other) => new RegionBox(Region, Math.Min(Left, other.Left), Math.Max(Right, other.Right),
+            Math.Min(Bottom, other.Bottom), Math.Max(Top, other.Top), Math.Max(FontSize, other.FontSize),
+            TextLength + other.TextLength, ProseLines + other.ProseLines);
+
+        private RegionBox(PdfUnderstandingRegion region, double left, double right, double bottom, double top, double fontSize, int textLength, int proseLines) {
+            Region = region;
+            Left = left;
+            Right = right;
+            Bottom = bottom;
+            Top = top;
+            FontSize = fontSize;
+            TextLength = textLength;
+            ProseLines = proseLines;
+        }
+
         internal static RegionBox From(
             PdfUnderstandingPageContext context,
             PdfUnderstandingRegion region,
-            double visualPageHeight) {
+            double visualPageHeight,
+            bool inOwnFrame) {
             PdfLogicalVisualBounds[] directBounds = region.Lines
                 .Select(static line => line.VisualBounds)
                 .Where(static bounds => bounds is not null)
@@ -572,6 +632,7 @@ internal sealed class PdfRecursiveXyCutReadingOrderStage : IPdfReadingOrderStage
                     Math.Max(1D, region.Lines.Max(static line => line.FontSize)));
             }
             (double left, double right, double bottom, double top, double fontSize) = GetSourceBounds(region);
+            if (inOwnFrame) return new RegionBox(region, left, right, bottom, top, fontSize);
             PdfVisualBounds visual = context.ToVisualBounds(left, bottom, right, top);
             return new RegionBox(
                 region,

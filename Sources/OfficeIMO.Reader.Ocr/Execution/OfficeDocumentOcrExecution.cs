@@ -61,7 +61,7 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
             int diagnosticStart = diagnostics.Count;
             NormalizeEngineResult(engineResult, engineId, effective, budget, outcome.Job.Candidate, diagnostics, cancellationToken);
             outcome.Straightened?.MapSpansToSource();
-            if (outcome.Job.Prepared != null) MapSpansToSource(engineResult, outcome.Job.Prepared);
+            if (outcome.Job.Prepared != null) MapSpansToSource(engineResult, outcome.Job.Prepared, outcome.Job.Candidate.Region is { Width: > 0D, Height: > 0D });
             bool normalizationLoss = diagnostics.Skip(diagnosticStart).Any(item => item.Severity != OfficeDiagnosticSeverity.Information);
             budget.Consume(engineResult);
             recognitions.Add(new OfficeDocumentOcrRecognition {

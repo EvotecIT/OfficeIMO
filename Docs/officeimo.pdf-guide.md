@@ -718,7 +718,9 @@ Right-to-left text is painted in visual order, with a separate text-show operati
 - on a letter painted together with its combining marks;
 - on positioned lines whose painted order fits more than one text, such as a number after a Hebrew word in a left-to-right line.
 
-In tagged files, positioned right-to-left text keeps its reading order as `ActualText` of its structure element. Poppler and PDFium turn the letters of a right-to-left `ActualText` around, so they return a marked letter after its marks. Poppler also doesn't mirror brackets in right-to-left text.
+In tagged files, positioned right-to-left text keeps its reading order as `ActualText` of its structure element. Poppler and PDFium turn the letters of a right-to-left `ActualText` around, so they return a marked letter after its marks. Poppler, MuPDF and pdf.js also don't mirror brackets in right-to-left text.
+
+Without tags, a line of right-to-left words and punctuation is painted from its left end, which is how pdf.js finds the spaces between words. MuPDF then moves a full stop that ends the first line of a block to its start. Lines with numbers or left-to-right words, and every line of a tagged file, are painted in reading order, where pdf.js can leave out spaces.
 
 Pair kerning is on by default for embedded fonts (OpenType GPOS or `kern` pairs) and for the standard Helvetica and Times fonts (Adobe AFM pairs). Set `PdfCreateOptions.TextKerning = false` for nominal advances; runs with explicit feature settings keep their own `kern` value.
 

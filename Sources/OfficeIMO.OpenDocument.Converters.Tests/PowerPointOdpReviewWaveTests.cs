@@ -67,7 +67,7 @@ public sealed class PowerPointOdpReviewWaveTests {
     }
 
     [Fact]
-    public void ThemeBackgroundAndAdvanceOnlyTransitionRemainExplicitLoss() {
+    public void ThemeBackgroundRemainsExplicitLossAndAdvanceOnlyTransitionIsKept() {
         using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream(), new PowerPointCreateOptions());
         source.AddSlide(PowerPointSlideLayoutType.Blank);
         using var fixture = new PowerPointPptxFixture(source);
@@ -79,7 +79,8 @@ public sealed class PowerPointOdpReviewWaveTests {
         using PowerPointDocument loaded = fixture.Load();
         OdfConversionResult<OdpDocument> conversion = loaded.ConvertToOdpWithEvidence();
         AssertLoss(conversion.Report, "slide-backgrounds");
-        AssertLoss(conversion.Report, "slide-transition-timing");
+        Assert.DoesNotContain(conversion.Report.Mappings, mapping => mapping.Feature == "slide-transition-timing");
+        Assert.Contains(conversion.Value.Package.GetXml("content.xml").Descendants().Attributes(OdfNamespaces.Presentation + "duration"), static item => item.Value is "PT5S" or "PT00H00M05S");
         Assert.Throws<OdfConversionLossException>(() => loaded.ConvertToOdpWithEvidence(
             new PowerPointOdpExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
@@ -98,39 +99,6 @@ public sealed class PowerPointOdpReviewWaveTests {
         AssertLoss(conversion.Report, "slide-backgrounds");
         Assert.Throws<OdfConversionLossException>(() => loaded.ConvertToOdpWithEvidence(
             new PowerPointOdpExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
-    }
-
-    [Fact]
-    public void AuthoredPowerPointParagraphLayoutRemainsExplicitLoss() {
-        using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream(), new PowerPointCreateOptions());
-        PowerPointTextBox box = source.AddSlide(PowerPointSlideLayoutType.Blank)
-            .AddTextBox("Indented",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(40));
-        PowerPointParagraph paragraph = box.Paragraphs.Single();
-        paragraph.IndentStart = global::OfficeIMO.OfficeLength.Points(24);
-        paragraph.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(-12);
-        paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Points(8);
-        using var fixture = new PowerPointPptxFixture(source);
-        fixture.Package.PresentationPart!.SlideParts.Single().Slide!
-            .Descendants<A.ParagraphProperties>().First().DefaultTabSize = 914400;
-
-        using PowerPointDocument loaded = fixture.Load();
-        OdfConversionResult<OdpDocument> conversion = loaded.ConvertToOdpWithEvidence();
-        AssertLoss(conversion.Report, "paragraph-layout");
-    }
-
-    [Fact]
-    public void PowerPointDefaultTabIntervalAloneRemainsExplicitLoss() {
-        using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream(), new PowerPointCreateOptions());
-        source.AddSlide(PowerPointSlideLayoutType.Blank).AddTextBox("A\tB",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(40));
-        using var fixture = new PowerPointPptxFixture(source);
-        A.Paragraph paragraph = fixture.Package.PresentationPart!.SlideParts.Single().Slide!
-            .Descendants<A.Paragraph>().Single();
-        paragraph.ParagraphProperties ??= new A.ParagraphProperties();
-        paragraph.ParagraphProperties.DefaultTabSize = 914400;
-
-        using PowerPointDocument loaded = fixture.Load();
-        OdfConversionResult<OdpDocument> conversion = loaded.ConvertToOdpWithEvidence();
-        AssertLoss(conversion.Report, "paragraph-layout");
     }
 
     private static void AssertLoss(OdfConversionReport report, string feature) =>

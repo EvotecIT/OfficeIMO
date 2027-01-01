@@ -43,11 +43,7 @@ internal sealed partial class HtmlRenderStyleResolver {
                 _rootFontSize = rootContext.Pixels;
                 break;
             }
-            if (!entry.Value.IsImplicitlyInheritedValue("font-size")
-                && !entry.Value.IsInheritedValue("font-size")) {
-                _rootFontSize = ResolveFontSize(entry.Value.GetValue("font-size"),
-                    options.DefaultFontSize, options.DefaultFontSize);
-            }
+            ResolveSpecifiedRootFontSize(entry.Value);
             break;
         }
     }
@@ -58,10 +54,18 @@ internal sealed partial class HtmlRenderStyleResolver {
         if (_viewportWidth == width && _viewportHeight == height) return;
         _viewportWidth = width;
         _viewportHeight = height;
-        if (_rootStyle != null && _fontDefaults.HasValue && _options.Mode == HtmlRenderMode.Paged) {
+        if (_rootStyle == null || _options.Mode != HtmlRenderMode.Paged) return;
+        if (!_fontDefaults.HasValue) {
+            ResolveSpecifiedRootFontSize(_rootStyle);
+        } else {
             string family = ResolveElementFontFamily("html", _rootStyle, _options.DefaultFontFamily, _options);
             _rootFontSize = ResolveBrowserFontSize("html", _rootStyle, family, null, false, string.Empty, viewportRoot: true).Pixels;
         }
+    }
+
+    private void ResolveSpecifiedRootFontSize(HtmlComputedStyle root) {
+        if (root.IsImplicitlyInheritedValue("font-size") || root.IsInheritedValue("font-size")) return;
+        _rootFontSize = ResolveFontSize(root.GetValue("font-size"), _options.DefaultFontSize, _options.DefaultFontSize);
     }
 
     internal HtmlRenderBoxStyle Resolve(IElement element, double containingWidth, HtmlRenderBoxStyle? parent = null) {

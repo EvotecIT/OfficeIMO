@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 5344,
+  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf"],
+  "description": "Word to PDF breaks long table rows on short pages where Word does: a repeated header row is left out where the text below it would leave a single line."
+}

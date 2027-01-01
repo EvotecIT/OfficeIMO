@@ -145,7 +145,7 @@ public static partial class PowerPointOdpConverterExtensions {
     private sealed class OdpMasterText {
         private readonly Dictionary<string, List<OdpShape>> _masters = new(StringComparer.Ordinal);
         private readonly Dictionary<string, string> _declarations = new(StringComparer.Ordinal);
-        private readonly HashSet<string> _currentDates = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, (string Type, string? Language, bool Exact)> _currentDates = new(StringComparer.Ordinal);
         private readonly HashSet<string> _used = new(StringComparer.Ordinal);
         private readonly OdpDocument _source;
 
@@ -160,23 +160,34 @@ public static partial class PowerPointOdpConverterExtensions {
                     continue;
                 }
                 _declarations.Add(name, declaration.Value.Trim());
-                if ((string?)declaration.Attribute(OdfNamespaces.Presentation + "source") == "current-date") _currentDates.Add(name);
+                if ((string?)declaration.Attribute(OdfNamespaces.Presentation + "source") == "current-date") {
+                    string? style = (string?)declaration.Attribute(OdfNamespaces.Style + "data-style-name");
+                    string type = ReadOdpDateFieldType(source, style, declaration);
+                    _currentDates.Add(name, (type, ReadOdpDateLanguage(source, style, declaration), IsSameDateForm(source, declaration, type)));
+                }
             }
         }
 
         private int DuplicateDeclarations { get; set; }
         internal int Shown { get; private set; }
-        /// <summary>Dates that ODP shows as the current day, copied as the text they were saved with.</summary>
-        internal int SavedCurrentDates { get; private set; }
+        /// <summary>Dates that show the current day, which are fields in PowerPoint too.</summary>
+        internal int CurrentDates { get; private set; }
+        /// <summary>Dates that show the current day in another form than PowerPoint's fields have.</summary>
+        internal int OtherDates { get; private set; }
+        /// <summary>The PowerPoint field for the date of the slide that was read last, or null when the date is fixed.</summary>
+        internal (string Type, string? Language, bool Exact)? DateField { get; private set; }
         private int NotShown { get; set; }
         internal int Omitted => NotShown + DuplicateDeclarations + _declarations.Keys.Count(name => !_used.Contains(name));
 
-        internal IEnumerable<(OdpShape Shape, List<OdpParagraph> Paragraphs, Func<string?, string?> Field)> Read(OdpSlide slide, int number) {
+        internal IEnumerable<(OdpShape Shape, List<OdpParagraph> Paragraphs, Func<string?, string?> Field, bool Shared)> Read(OdpSlide slide, int number) {
             XElement? properties = EffectiveOdfStyleProperties(_source, OdfStyleFamily.DrawingPage,
                 (string?)slide.Element.Attribute(OdfNamespaces.Draw + "style-name"), OdfNamespaces.Style + "drawing-page-properties");
             string? Setting(string name) => (string?)properties?.Attribute(OdfNamespaces.Presentation + name);
             string? footer = Declared("footer"), date = Declared("date-time"), header = Declared("header");
             bool usesFooter = false, usesDate = false;
+            var ownShapes = new List<OdpShape>();
+            var areas = new Dictionary<XElement, (double Left, double Top, double Right, double Bottom)?>();
+            DateField = _currentDates.TryGetValue("date-time-decl:" + (string?)slide.Element.Attribute(OdfNamespaces.Presentation + "use-date-time-name"), out (string Type, string? Language, bool Exact) current) ? current : null;
             if (OdfBoolean.ReadCompatible(Setting("background-objects-visible"), true) && slide.MasterPageName is { Length: > 0 } masterName && _source.Package.ContainsEntry("styles.xml")) {
                 if (!_masters.TryGetValue(masterName, out List<OdpShape>? shapes)) {
                     XElement? master = _source.Package.GetXml("styles.xml").Descendants(OdfNamespaces.Style + "master-page")
@@ -199,23 +210,51 @@ public static partial class PowerPointOdpConverterExtensions {
                         showsNumber |= IsSlideNumber(field);
                     }
                     if (!showsFooter && !showsDate && !showsNumber && paragraphs.All(static paragraph => string.IsNullOrWhiteSpace(paragraph.Text))) {
-                        if (role == null) yield return (shape, new List<OdpParagraph>(), static _ => null);
+                        if (role != null) continue;
+                        bool stays = IsShared(shape);
+                        if (!stays) ownShapes.Add(shape);
+                        yield return (shape, new List<OdpParagraph>(), static _ => null, stays);
                         continue;
                     }
                     usesFooter |= showsFooter;
                     usesDate |= showsDate;
+                    // Each slide saves the number it shows, which pictures and pages take.
+                    bool shared = !showsFooter && !showsDate && !showsNumber && IsShared(shape);
+                    if (!shared) ownShapes.Add(shape);
                     yield return (shape, paragraphs, name =>
                         name == (OdfNamespaces.Presentation + "footer").ToString() ? footer ?? string.Empty
                         : name == (OdfNamespaces.Presentation + "date-time").ToString() ? date ?? string.Empty
                         : name == (OdfNamespaces.Presentation + "header").ToString() ? header ?? string.Empty
-                        : name == OdpPageNumberField.ToString() ? number.ToString(CultureInfo.InvariantCulture) : null);
+                        : name == OdpPageNumberField.ToString() ? number.ToString(CultureInfo.InvariantCulture) : null, shared);
                 }
             }
             Count(footer, usesFooter);
-            if (usesDate && _currentDates.Contains("date-time-decl:" + (string?)slide.Element.Attribute(OdfNamespaces.Presentation + "use-date-time-name"))) SavedCurrentDates++;
+            if (usesDate && DateField is { } shownDate) {
+                if (shownDate.Exact) CurrentDates++; else OtherDates++;
+            }
             else Count(date, usesDate);
             // PowerPoint slides have no header.
             Count(header, false);
+
+            // What links or plays stays on the slide, because its targets belong to slides.
+            // A layout is behind the slide, so neither does what covers such a shape.
+            bool IsShared(OdpShape shape) => !shape.Element.AncestorsAndSelf().Concat(shape.Element.Descendants()).Any(static element =>
+                element.Name.LocalName is "a" or "plugin" or "event-listener" or "date-time") && !ownShapes.Any(below => MayOverlap(below, shape));
+
+            bool MayOverlap(OdpShape below, OdpShape above) => Area(below) is not { } first || Area(above) is not { } second ||
+                first.Left < second.Right && second.Left < first.Right && first.Top < second.Bottom && second.Top < first.Bottom;
+
+            // Null for a shape whose place cannot be read.
+            (double Left, double Top, double Right, double Bottom)? Area(OdpShape own) {
+                if (areas.TryGetValue(own.Element, out (double Left, double Top, double Right, double Bottom)? known)) return known;
+                return areas[own.Element] = OdgPage.ReadDrawnShape(own.Document, own.Element) is { } shape ? ReadArea(shape) : null;
+            }
+
+            static (double Left, double Top, double Right, double Bottom) ReadArea(OdfDrawnShape shape) {
+                OfficePoint[] corners = new[] { new OfficePoint(shape.Left, shape.Top), new OfficePoint(shape.Left + shape.Width, shape.Top), new OfficePoint(shape.Left, shape.Top + shape.Height), new OfficePoint(shape.Left + shape.Width, shape.Top + shape.Height) }
+                    .Select(shape.Transform.TransformPoint).ToArray();
+                return (corners.Min(static point => point.X), corners.Min(static point => point.Y), corners.Max(static point => point.X), corners.Max(static point => point.Y));
+            }
 
             string? Declared(string kind) {
                 string? name = (string?)slide.Element.Attribute(OdfNamespaces.Presentation + "use-" + kind + "-name");

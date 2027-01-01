@@ -152,13 +152,14 @@ public sealed partial class PdfReadPage {
     private string LayOutPlainText(List<PdfTextSpan> spans, System.Threading.CancellationToken cancellationToken) {
         var opts = new TextLayoutEngine.Options { ForceSingleColumn = true };
         var lines = TextLayoutEngine.BuildLines(
-            spans,
+            PdfVerticalText.Turn(PdfSeparateMarks.Attach(spans)),
             opts,
             consumeWork: null,
             cancellationCheck: cancellationToken.ThrowIfCancellationRequested);
         cancellationToken.ThrowIfCancellationRequested();
         // Text drawn at a quarter turn is read in its own frame; page-space Y would reverse or scramble the lines.
         List<TextLayoutEngine.TextLine> rotated = TextLayoutEngine.OrderByDominantQuarterTurn(lines);
+        if (ReferenceEquals(rotated, lines)) rotated = TextLayoutEngine.OrderTurnedBlocks(lines);
         if (!ReferenceEquals(rotated, lines)) return TextLayoutEngine.EmitOrderedText(rotated);
         return TextLayoutEngine.EmitText(lines, TextLayoutEngine.DetectColumns(lines, GetTextPageSize().Width, opts), null);
     }

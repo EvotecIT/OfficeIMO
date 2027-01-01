@@ -131,6 +131,43 @@ public sealed class WordPdfNoteColumnsTests {
         Assert.True(Find(page, "ROW8A").Bottom < Find(page, "ROW1A").Bottom);
     }
 
+    [Theory]
+    [InlineData(1440, false)]
+    [InlineData(3960, true)]
+    public void NoteColumnsOfALaterSectionDivideTheMarginsOfTheSectionThatStartsThePage(int margin, bool approximated) {
+        using WordDocument source = WordDocument.Create();
+        source.AddParagraph("TEXT").AddFootnote("NOTE");
+        source.AddPageBreak();
+        WordSection section = source.AddSection(WordSectionBreakType.Continuous);
+        section.AddParagraph("TEXT").AddFootnote("NOTE");
+
+        using WordDocument columns = Reload(source, "word/document.xml", document => {
+            XElement[] sections = document.Descendants(Ns + "sectPr").ToArray();
+            foreach (string side in new[] { "left", "right" }) sections[0].Element(Ns + "pgMar")!.SetAttributeValue(Ns + side, margin);
+            for (int index = 0; index < 2; index++) sections[index].Add(new XElement(Ns15 + "footnoteColumns", new XAttribute(Ns + "val", index + 1)));
+        });
+        using PdfPigDocument pdf = Convert(Reload(columns, "word/footnotes.xml", notes => notes.Descendants(Ns + "p").Last().AddBeforeSelf(NoteTable(1500, 3000))), out string[] warnings);
+        Assert.Equal(approximated, warnings.Contains(PlacementWarning));
+        Assert.Contains("ROW8A", string.Concat(pdf.GetPages().Select(page => page.Text)));
+    }
+
+    // The second section asks for two columns but has no note that could use them.
+    [Fact]
+    public void NoteColumnsOfASectionWithoutNotesDoNotLimitANoteTable() {
+        using WordDocument source = WordDocument.Create();
+        source.AddParagraph("TEXT").AddFootnote("NOTE");
+        source.AddSection(WordSectionBreakType.Continuous).AddParagraph("TEXT");
+
+        using WordDocument columns = Reload(source, "word/document.xml", document => {
+            XElement[] sections = document.Descendants(Ns + "sectPr").ToArray();
+            foreach (string side in new[] { "left", "right" }) sections[0].Element(Ns + "pgMar")!.SetAttributeValue(Ns + side, 3960);
+            for (int index = 0; index < 2; index++) sections[index].Add(new XElement(Ns15 + "footnoteColumns", new XAttribute(Ns + "val", index + 1)));
+        });
+        using PdfPigDocument pdf = Convert(Reload(columns, "word/footnotes.xml", notes => notes.Descendants(Ns + "p").Last().AddBeforeSelf(NoteTable(1500, 1500))), out string[] warnings);
+        Assert.DoesNotContain(PlacementWarning, warnings);
+        Assert.Contains("ROW8A", string.Concat(pdf.GetPages().Select(page => page.Text)));
+    }
+
     [Fact]
     public void AnEarlierSectionOfAnotherPageSizeDoesNotLimitANoteTable() {
         using WordDocument source = WordDocument.Create();

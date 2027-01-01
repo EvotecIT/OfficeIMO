@@ -63,6 +63,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             lines: lines);
         try {
         bool secondLineStarted = false;
+        bool skippedLastBreak = false;
         for (int runIndex = 0; runIndex < runs.Count; runIndex++) {
             HtmlInlineRun run = runs[runIndex];
             if (ProcessInlineEdgeBoundary(run, line)) continue;
@@ -137,6 +138,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 run.InlineTokenEndsRun = tokenIndex == tokens.Count - 1;
                 string logicalToken = SliceLogicalToken(run, token, ref logicalOffset);
                 if (token == "\u2028" || preserveWhitespace && (token == "\n" || token == "\r\n")) {
+                    // A break that ended a line on an earlier page does not start an empty one here.
+                    if (canonicalProgress < skipLogicalCharacters || canonicalProgress == skipLogicalCharacters && !skippedLastBreak && skipLogicalCharacters > 0) {
+                        skippedLastBreak = canonicalProgress == skipLogicalCharacters;
+                        MarkSkippedInlineEdges(run);
+                        continue;
+                    }
                     // A collapsible space before a forced break, possibly from an earlier
                     // text node, is removed from the line as at any other line end.
                     if (token == "\u2028" && !preserveWhitespace) TrimCollapsibleTrailingWhitespace(line);
