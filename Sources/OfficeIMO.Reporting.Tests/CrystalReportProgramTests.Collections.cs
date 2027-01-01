@@ -45,6 +45,15 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal("PageSetup", Assert.Single(printer.Compare(extended)).Property);
         Assert.False(Read(VersionElevenPaperSetup(false, unfamiliarOption: true)).IsComplete);
         Assert.False(Read([.. VersionElevenPaperSetup(false), .. Record(0x0066, new byte[3], defaults)]).IsComplete);
+
+        static byte[] Device(int dpi) => [.. Record(5, Word(1)), .. Record(7, Dword(0x403), Word(1), Word(9), Word(dpi)), .. Record(6)];
+        byte[] sheet = Record(0x66, new byte[3], defaults, CompactPortraitPageSetup(2));
+        var low = Read([.. sheet, .. Device(300)]);
+        var high = Read([.. sheet, .. Device(600)]);
+        Assert.True(low.IsComplete && high.IsComplete);
+        Assert.Equal("Paper", Assert.Single(low.Compare(high)).Property);
+        Assert.Empty(low.Compare(Read([.. Device(300), .. Record(0x66, new byte[3], defaults, CompactPortraitPageSetup(0))])));
+        Assert.False(Read([.. sheet, .. Device(300), .. Device(600)]).IsComplete);
     }
 
     [Fact]

@@ -117,7 +117,7 @@ internal sealed partial class CrystalLayoutReader {
         (int Width, int Height)? defaultPaperTwips) {
         var reader = new CrystalRecordReader(data);
         var margins = Array.Empty<int>();
-        CrystalRecordReader? pageSetup = null;
+        CrystalPageExtension pageSetup = default;
         int pageSetupCount = 0;
         bool mailingLabelSetup = false;
         bool letterPageRectangleSetup = false;
@@ -153,9 +153,9 @@ internal sealed partial class CrystalLayoutReader {
                     Require(!_substitutesDeviceFonts || usePortablePrinterFonts, "Printer device font substitution");
                     break;
                 case 0x0066: // PageSetup
-                    pageSetup = value;
                     pageSetupCount++;
                     var setup = CrystalPageOptions.Read(value);
+                    pageSetup = CrystalPageExtension.Read(value);
                     Require(setup.IsSupported(_isVersionEleven, _isVersionFourteen, _subreport), "Special page setup");
                     Require(setup.HasValidMargins && defaultMarginTwips >= 0, "Printer margins");
                     standardPageSetup = setup.IsStandard;
@@ -165,19 +165,20 @@ internal sealed partial class CrystalLayoutReader {
                         setup.Top ?? defaultMarginTwips, setup.Bottom ?? defaultMarginTwips];
                     if (setup.Paper == 9) {
                         explicitLetterPaper = true;
-                        Require(setup.AllDefault && value.Remaining > 13 && (value.PeekByte(13) == 0
-                            ? CrystalPrinterSettings.MatchesDefaultFormSetup(value, _dataset.Execution?.Group?.Child?.IsCalendarWeek == true)
-                            : CrystalPrinterSettings.MatchesCompactPaperSetup(value)), "Special paper options");
+                        Require(setup.AllDefault && (pageSetup.Is(CrystalPaperStyle.DefaultForm) ||
+                            pageSetup.Length == 103 && pageSetup.Is(CrystalPaperStyle.Compact) ||
+                            pageSetup.Is(CrystalPaperStyle.Weekly) && _dataset.Execution?.Group?.Child?.IsCalendarWeek == true),
+                            "Special paper options");
                     }
                     if (setup.Mode == 6) {
-                        bool compactMatrix = _isVersionEleven && !_subreport && value.Remaining == 93
-                            && HasCalendarMatrix;
-                        Require(compactMatrix ? CrystalPrinterSettings.MatchesVersionElevenMatrixSetup(value, !_crossTabs[0].Definition.IsSimpleSum)
-                            : CrystalPrinterSettings.MatchesLetterPageRectangleSetup(value), "Letter page-rectangle setup options");
+                        bool compactMatrix = _isVersionEleven && !_subreport && pageSetup.Length == 93 && HasCalendarMatrix;
+                        var expected = !compactMatrix ? CrystalPaperStyle.LetterRectangle
+                            : _crossTabs[0].Definition.IsSimpleSum ? CrystalPaperStyle.Matrix : CrystalPaperStyle.GroupedMatrix;
+                        Require(pageSetup.Is(expected), "Letter page-rectangle setup options");
                         matrixDefaultPaper |= compactMatrix;
                         letterPageRectangleSetup |= !compactMatrix;
                     }
-                    Require(!setup.IsMailingLabel || CrystalPrinterSettings.MatchesMailingLabelSetup(value), "Mailing label page setup options");
+                    Require(!setup.IsMailingLabel || pageSetup.Is(CrystalPaperStyle.Labels), "Mailing label page setup options");
                     defaultPrinterPaper = (UsesLegacyPositionedLayout || (_isVersionEleven && !_subreport))
                         && setup.Kind == 0 && setup.Mode == 4 && setup.AllDefault;
                     break;
@@ -280,8 +281,9 @@ internal sealed partial class CrystalLayoutReader {
         }
         if (defaultPrinterPaper && pageSetupCount == 1 && !hasPaperRectangle && printer is null
             && defaultPaperTwips is { } printerPaper) {
-            bool matchesSetup = _isVersionEleven ? CrystalPrinterSettings.MatchesVersionElevenDefaultPaperSetup(pageSetup!)
-                : CrystalPrinterSettings.MatchesLegacyDefaultPaperSetup(pageSetup!, _embeddedBand == ReportBandKind.PageHeader);
+            bool matchesSetup = _isVersionEleven ? pageSetup.Is(CrystalPaperStyle.Eleven)
+                : _embeddedBand == ReportBandKind.PageHeader ? pageSetup.Is(CrystalPaperStyle.LegacyEmbedded)
+                : pageSetup.Style is CrystalPaperStyle.Legacy or CrystalPaperStyle.LegacyAlternate;
             Require(matchesSetup, "Legacy default-printer page setup options");
             (paperWidth, paperHeight) = printerPaper;
         }
@@ -298,7 +300,7 @@ internal sealed partial class CrystalLayoutReader {
                 && paperRectangleCount == 1 && explicitHalfInchMargins && HasNestedBands && _groupAreaCount == 7
                 && device.IsPhysicalLandscapeA4(paperWidth, paperHeight)
                 && HasLandscapeRules(Points((long)paperHeight - margins[0] - margins[1]))
-                && CrystalPrinterSettings.MatchesNestedLandscapeSetup(pageSetup!), "Device-specific printer layout");
+                && pageSetup.Is(CrystalPaperStyle.NestedLandscape), "Device-specific printer layout");
             physicalLandscape = true;
             (paperWidth, paperHeight) = (paperHeight, paperWidth);
         }
@@ -317,11 +319,11 @@ internal sealed partial class CrystalLayoutReader {
                     Bands(0x008d).SelectMany(band => band.Items).Any(item =>
                         item is ReportGroupedChartItem { ChartType: OfficeChartType.Pie or OfficeChartType.Doughnut }));
             unassessedPrinterOption = standardPageSetup && !_subreport && _crossTabs.Count == 0
-                && paperRectangleCount == 1 && recordedPrinter.HasUnassessedCompactOption(pageSetup!, _isVersionTwelve, _isVersionFourteen);
+                && paperRectangleCount == 1 && recordedPrinter.HasUnassessedCompactOption(pageSetup, _isVersionTwelve, _isVersionFourteen);
             bool ungroupedForm = _isVersionFourteen && !_subreport && standardPageSetup && paperRectangleCount == 1
                 && _dataset.Execution?.Group is null && !_hasGroupBands && _crossTabs.Count == 0
                 && _chartGrids.Count == 0 && (_positionedSubreports is null || _sharedNumber) && detailColumns is null;
-            Require(physicalLandscape || unassessedPrinterOption || recordedPrinter.MatchesPageSetupTail(pageSetup!, allowAlternateDefaultForm, ungroupedForm),
+            Require(physicalLandscape || unassessedPrinterOption || recordedPrinter.MatchesPageSetupTail(pageSetup, allowAlternateDefaultForm, ungroupedForm),
                 "Printer page setup options");
         }
         Require(margins.Length == 4 && width > Points((long)margins[0] + margins[1])
@@ -329,9 +331,9 @@ internal sealed partial class CrystalLayoutReader {
         // The default printer may round the paper rectangle inward from the authored content edge.
         bool standaloneA4 = _isVersionFourteen && !_subreport && !printerDirectory && standardPageSetup
             && pageSetupCount == 1 && paperRectangleCount == 1 && CrystalPrinterSettings.MatchesPortraitA4(paperWidth, paperHeight);
-        Require(!standaloneA4Extension || (standaloneA4 && CrystalPrinterSettings.MatchesCompactPaperSetup(pageSetup!)), "Paper options");
+        Require(!standaloneA4Extension || (standaloneA4 && pageSetup.Length == 103 && pageSetup.Is(CrystalPaperStyle.Compact)), "Paper options");
         bool roundedDefaultForm = standaloneA4 && !standalonePaperExtension
-            && CrystalPrinterSettings.MatchesDefaultFormSetup(pageSetup!);
+            && pageSetup.Is(CrystalPaperStyle.DefaultForm);
         int allowance = roundedDefaultForm ? CrystalPrinterSettings.RoundingToleranceTwips : printer?.RightMarginOverlapTwips ?? 0;
         double rightMarginOverlap = Points(Math.Min(margins[1], allowance));
         double measurementWidth = width - Points((long)margins[0] + margins[1]) + rightMarginOverlap;

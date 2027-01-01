@@ -24,13 +24,19 @@ internal sealed partial class CrystalDefinitionReader {
     private ushort _sectionEnd;
     private ushort _objectEnd;
 
+    private bool _printerSeen;
+    private (int Offset, CrystalPageOptions Header, CrystalPageExtension Extension)? _paper;
+
     private void ReadPrinter(CrystalRecordReader record, CrystalRecordReader records, bool named, int offset) {
+        if (_printerSeen) Unknown(offset);
+        _printerSeen = true;
         var next = records.Fork();
         var printer = CrystalPrinterSettings.Read(record, next, static (supported, _) => {
             if (!supported) throw new NotSupportedException();
         }, value => budget.Text(value), named);
         records.Skip(next.Position - records.Position);
         if (printer is not { } settings) return;
+        _page.Printer = settings;
         _page.Orientation = settings.Orientation switch { 1 => "Portrait", 2 => "Landscape", _ => null };
         _page.PaperForm = settings.FormName.Length > 0 ? settings.FormName
             : settings.PaperSize switch { 1 => "Letter", 9 => "A4", 10 => "A4Small", _ => null };
@@ -59,7 +65,8 @@ internal sealed partial class CrystalDefinitionReader {
             return;
         }
         var setup = CrystalPageOptions.Read(record);
-        _page.Options = (setup.Kind, setup.Mode, setup.Paper, record.Remaining != 0);
+        var extension = CrystalPageExtension.Read(record);
+        _page.Options = (setup.Kind, setup.Mode, setup.Paper, extension.Style, extension.Option);
         if (!setup.HasValidMargins) {
             Unknown(offset);
             return;
@@ -68,15 +75,35 @@ internal sealed partial class CrystalDefinitionReader {
         _page.RightTwips = setup.Right;
         _page.TopTwips = setup.Top;
         _page.BottomTwips = setup.Bottom;
-        if (!setup.IsSupported(_major == 11, _major == 14, prefix.Length != 0) || !UnderstoodOptions()) Unknown(offset);
+        _paper = (offset, setup, extension);
+    }
 
-        bool UnderstoodOptions() {
-            if (setup.IsMailingLabel) return CrystalPrinterSettings.MatchesMailingLabelSetup(record);
-            if (setup.Paper != 0) return false;
-            if (setup.Mode == 6) return CrystalPrinterSettings.MatchesLetterPageRectangleSetup(record);
-            if (record.Remaining == 0) return true;
-            return _major == 11 && prefix.Length == 0 && setup.Mode == 4 && setup.AllDefault
-                && CrystalPrinterSettings.MatchesVersionElevenDefaultPaperSetup(record);
+    private void FinishPageSetup() {
+        if (_paper is not { } paper) return;
+        var (offset, setup, extension) = paper;
+        if (!setup.IsSupported(_major == 11, _major == 14, prefix.Length != 0) || !Understood()) Unknown(offset);
+
+        bool Understood() {
+            if (setup.IsMailingLabel) return extension.Is(CrystalPaperStyle.Labels);
+            if (setup.Paper == 9) return setup.AllDefault && (extension.Is(CrystalPaperStyle.DefaultForm) ||
+                extension.Is(CrystalPaperStyle.Weekly) || extension.Length == 103 && extension.Is(CrystalPaperStyle.Compact));
+            if (setup.Mode == 6) return extension.Is(CrystalPaperStyle.LetterRectangle) ||
+                _major == 11 && prefix.Length == 0 && extension.Style is CrystalPaperStyle.Matrix or CrystalPaperStyle.GroupedMatrix;
+            if (extension.Style == CrystalPaperStyle.Absent) return true;
+            if (_page.Printer is { } printer) {
+                if (printer.IsPhysicalLandscapeA4(_page.WidthTwips ?? 0, _page.HeightTwips ?? 0)
+                    && setup.HalfInch && extension.Is(CrystalPaperStyle.NestedLandscape)) return true;
+                return printer.MatchesPageSetupTail(extension, allowAlternateDefaultForm: _major == 14,
+                    allowUngroupedDefaultForm: _major == 14);
+            }
+            if (setup.Mode == 4 && setup.AllDefault) {
+                if (_major == 11 && prefix.Length == 0) return extension.Is(CrystalPaperStyle.Eleven);
+                if (_major == 10) return extension.Style is CrystalPaperStyle.Legacy or CrystalPaperStyle.LegacyAlternate or
+                    CrystalPaperStyle.LegacyEmbedded;
+            }
+            return setup.IsStandard && _major == 14 && prefix.Length == 0 && !_printerSeen &&
+                CrystalPrinterSettings.MatchesPortraitA4(_page.WidthTwips ?? 0, _page.HeightTwips ?? 0)
+                && extension.Length == 103 && (extension.Is(CrystalPaperStyle.Compact) || extension.Is(CrystalPaperStyle.DefaultForm));
         }
     }
 

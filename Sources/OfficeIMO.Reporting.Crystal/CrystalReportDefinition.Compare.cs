@@ -53,8 +53,8 @@ public sealed partial class CrystalReportDefinition {
             var p = a.PageSetup;
             var q = b.PageSetup;
             Check(path, "PageSetup", p.Options, q.Options);
-            Check(path, "Paper", (p.Orientation, p.PaperForm, p.WidthTwips, p.HeightTwips),
-                (q.Orientation, q.PaperForm, q.WidthTwips, q.HeightTwips));
+            Check(path, "Paper", (p.Orientation, p.PaperForm, p.WidthTwips, p.HeightTwips, p.Printer?.ActiveOptions),
+                (q.Orientation, q.PaperForm, q.WidthTwips, q.HeightTwips, q.Printer?.ActiveOptions));
             Check(path, "Margins", (p.LeftTwips, p.RightTwips, p.TopTwips, p.BottomTwips),
                 (q.LeftTwips, q.RightTwips, q.TopTwips, q.BottomTwips));
             Check(path, "Columns", (p.ColumnWidthTwips, p.ColumnGapTwips, p.RowGapTwips),

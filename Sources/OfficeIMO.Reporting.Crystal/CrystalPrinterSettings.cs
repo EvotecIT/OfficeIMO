@@ -30,14 +30,10 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
     internal const int RoundingToleranceTwips = 8;
     internal int RightMarginOverlapTwips => FormName == DefaultFormName ? RoundingToleranceTwips : 0;
 
-    internal static bool MatchesDefaultFormSetup(CrystalRecordReader setup, bool weekly = false) =>
-        setup.Matches(weekly && setup.Remaining == WeeklyPageSetupTail.Length && setup.PeekByte(23) == 5 ? WeeklyPageSetupTail : DefaultFormPageSetupTail);
+    internal (int Fields, int Size, int Source, int Quality, int YResolution, int Fonts, int Collate) ActiveOptions { get; init; }
 
     internal bool IsPhysicalLandscapeA4(int width, int height) =>
         Orientation == 2 && PaperSize == A4 && FormName == DefaultFormName && MatchesPaperRectangle(height, width);
-
-    internal static bool MatchesNestedLandscapeSetup(CrystalRecordReader setup) =>
-        setup.Matches(NestedLandscapePageSetupTail);
 
     internal static bool MatchesPortraitA4(int width, int height) =>
         MatchesRectangle(width, height, 11906, 16838);
@@ -62,7 +58,7 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
         require(fields != 0 && (fields & ~(ShortFields | FormNameField)) == 0, "Printer settings fields");
         int orientation = 0;
         int paperSize = 0;
-        int source = 0;
+        int source = 0, quality = 0, resolution = 0, fonts = 0, collate = 0;
         bool defaultDuplex = false;
         bool compatible = true;
         bool usesDeviceFonts = false;
@@ -79,7 +75,13 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
             } else {
                 compatible &= IsCompatibleDeviceOption(field, value);
                 usesDeviceFonts |= field == TrueTypeField && value == SubstituteDeviceFonts;
-                if (field == SourceField) source = value;
+                switch (field) {
+                    case SourceField: source = value; break;
+                    case QualityField: quality = value; break;
+                    case YResolutionField: resolution = value; break;
+                    case TrueTypeField: fonts = value; break;
+                    case CollateField: collate = value; break;
+                }
             }
         }
 
@@ -93,156 +95,37 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
             compatible &= defaultDuplex && form == DefaultFormName && fields == DefaultFormFields && source == 15;
         }
         require(settings.Remaining == 0 && records.ReadRecord(namedPrinter ? (ushort)0x0004 : (ushort)0x0006, Schema).Remaining == 0, "Printer settings boundary");
-        return new CrystalPrinterSettings(orientation, paperSize, form, compatible, usesDeviceFonts);
+        return new CrystalPrinterSettings(orientation, paperSize, form, compatible, usesDeviceFonts) {
+            ActiveOptions = (fields, paperSize, source, quality, resolution, fonts, collate)
+        };
     }
 
     // The compact A4 setup can carry a non-default value in the four-byte field
     // after the 0165 marker. Its effect is unknown. A matching paper rectangle and
     // driver settings are still required, and the caller must accept the loss.
-    internal bool HasUnassessedCompactOption(CrystalRecordReader setup, bool versionTwelve, bool versionFourteen) {
-        if (FormName.Length != 0 || !HasCompatibleDeviceOptions || UsesDeviceFonts ||
-            !(Orientation == 1 && PaperSize == A4 || Orientation == 2 && PaperSize is A4 or A4Small)) return false;
-        int length = setup.Remaining;
-        if (!(versionFourteen && length == 103 || versionTwelve && length == 101 && Orientation == 1)) return false;
-        const int option = 83;
-        if (setup.PeekByte(option) is 0 or 100) return false;
-        for (int i = 0; i < length; i++) {
-            if (i != option && setup.PeekByte(i) != CompactPageSetupTail[i]) return false;
-        }
-        return true;
-    }
+    internal bool HasUnassessedCompactOption(CrystalPageExtension setup, bool versionTwelve, bool versionFourteen) =>
+        setup.Style == CrystalPaperStyle.Compact && setup.Option is > 0 and <= 255 and not 100
+        && FormName.Length == 0 && HasCompatibleDeviceOptions && !UsesDeviceFonts
+        && (Orientation == 1 && PaperSize == A4 || Orientation == 2 && PaperSize is A4 or A4Small)
+        && (versionFourteen && setup.Length == 103 || versionTwelve && setup.Length == 101 && Orientation == 1);
 
-    internal bool MatchesPageSetupTail(CrystalRecordReader setup, bool allowAlternateDefaultForm = false,
+    internal bool MatchesPageSetupTail(CrystalPageExtension setup, bool allowAlternateDefaultForm = false,
         bool allowUngroupedDefaultForm = false) {
         if (FormName == DefaultFormName) {
-            if (allowUngroupedDefaultForm && Orientation == 1 && PaperSize == A4
-                && setup.Remaining == UngroupedPageSetupTail.Length && setup.PeekByte(23) == 3)
-                return setup.Matches(UngroupedPageSetupTail);
-            bool alternateForm = allowAlternateDefaultForm && Orientation == 1 && PaperSize == A4
-                && setup.Remaining == DefaultFormPageSetupTail.Length && setup.PeekByte(19) == 1;
-            return setup.Matches(alternateForm ? AlternateDefaultFormPageSetupTail : DefaultFormPageSetupTail);
+            return setup.Is(CrystalPaperStyle.DefaultForm) || Orientation == 1 && PaperSize == A4 &&
+                (allowUngroupedDefaultForm && setup.Is(CrystalPaperStyle.UngroupedForm)
+                || allowAlternateDefaultForm && setup.Is(CrystalPaperStyle.AlternateForm));
         }
-        if (setup.Remaining == 0) return true;
+        if (setup.Style == CrystalPaperStyle.Absent || setup.Is(CrystalPaperStyle.Standard)) return true;
 
-        // The observed portrait A4 record also occurs without its final zero word.
-        var (alternate, shortLength) = (Orientation, PaperSize, FormName) switch {
-            (1, A4, "") => (CompactPageSetupTail, 101),
-            (2, A4Small, "") => (CompactPageSetupTail, 0),
-            (2, Letter, "") when setup.Remaining == 101 => (LandscapePageSetupTail, 101),
-            (2, A4, "A4") => (CompactPageSetupTail, 0),
-            (2, A4, NamedA4Form) => (LandscapePageSetupTail, 0),
-            _ => ((byte[]?)null, 0)
+        // Only portrait A4 and landscape Letter use the shorter form with these settings.
+        return (Orientation, PaperSize, FormName) switch {
+            (1, A4, "") => setup.Is(CrystalPaperStyle.Compact),
+            (2, A4Small, "") or (2, A4, "A4") => setup.Length == 103 && setup.Is(CrystalPaperStyle.Compact),
+            (2, Letter, "") => setup.Length == 101 && setup.Is(CrystalPaperStyle.Landscape),
+            (2, A4, NamedA4Form) => setup.Length == 103 && setup.Is(CrystalPaperStyle.Landscape),
+            _ => false
         };
-        if (alternate is null) return setup.Matches(PageSetupTail);
-        int length = setup.Remaining;
-        if (length != PageSetupTail.Length && length != shortLength) return false;
-        var tail = setup.ReadBytes(length);
-        return tail.SequenceEqual(PageSetupTail) || tail.SequenceEqual(alternate.Take(length));
-    }
-
-    internal static bool MatchesCompactPaperSetup(CrystalRecordReader setup) => setup.Matches(CompactPageSetupTail);
-
-    internal static bool MatchesLetterPageRectangleSetup(CrystalRecordReader setup) {
-        const int length = 101;
-        if (setup.Remaining != length) return false;
-        byte[] tail = setup.ReadBytes(length);
-        for (int i = 0; i < tail.Length; i++) {
-            byte expected = i switch {
-                13 or 19 => 0,
-                79 => 1,
-                _ => PageSetupTail[i]
-            };
-            if (tail[i] != expected) return false;
-        }
-        return true;
-    }
-
-    internal static bool MatchesMailingLabelSetup(CrystalRecordReader setup) =>
-        setup.Consume(MailingLabelPrefix) && ConsumeCompactSetupMarkers(setup)
-        && setup.Matches([0, 0, 0, 0, 0, 1, 0, 0, 0, 100, 0, 0, 0, 1, 0, 0, 0, 0, 0]);
-
-    internal static bool MatchesVersionElevenDefaultPaperSetup(CrystalRecordReader setup) =>
-        setup.Remaining == 93 && setup.Consume(VersionElevenDefaultPaperPrefix) && ConsumeCompactSetupMarkers(setup)
-        && setup.Matches([0, 0, 0, 0, 0, 1, 0, 0, 0, 100, 0, 0, 0, 1, 0, 0, 1, 0, 0]);
-
-    internal static bool MatchesVersionElevenMatrixSetup(CrystalRecordReader setup, bool grouped) {
-        if (setup.Remaining != 93) return false;
-        var prefix = PageSetupTail.Take(52).ToArray();
-        prefix[13] = prefix[19] = 0;
-        return setup.Consume(prefix) && ConsumeCompactSetupMarkers(setup)
-            && setup.Matches([0, 0, 0, 0, 0, grouped ? (byte)0 : (byte)1, 0, 0, 0, 100, 0, 0, 0, 1, 0, 0, 1, 0, 0]);
-    }
-
-    internal static bool MatchesLegacyDefaultPaperSetup(CrystalRecordReader setup, bool embedded) {
-        if (setup.Remaining != 80) return false;
-        byte[] prefix = setup.ReadBytes(MailingLabelPrefix.Length);
-        if (!embedded) {
-            if (prefix[13] is not (0 or 1)) return false;
-            prefix[13] = 1;
-        }
-        return prefix.SequenceEqual(embedded ? LegacyEmbeddedPaperPrefix : MailingLabelPrefix) && ConsumeCompactSetupMarkers(setup)
-            && setup.Matches([0, 0, 0, 0, 0, 0]);
-    }
-
-    private static bool ConsumeCompactSetupMarkers(CrystalRecordReader setup) =>
-        setup.ReadRecord(0x0151, Schema).Remaining == 0
-        && setup.Consume([0, 0, 0, 0, 1, 0, 0, 0, 0, 0])
-        && setup.ReadRecord(0x0165, Schema).Remaining == 0;
-
-    // The known extended PageSetup payload follows the four margins.
-    private static readonly byte[] PageSetupTail = [
-            0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0,
-            0, 1, 0, 1, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 1, 0, 0, 0, 0, 0, 100, 0, 0, 0, 0, 0, 1, 0, 1,
-            0, 0, 0, 0, 0x39, 0x51, 7, 0, 0, 0, 0, 0, 1, 0, 0, 0,
-            0, 0, 0xf9, 0x65, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 100, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0,
-            1, 0, 1, 0, 0, 0, 0
-        ];
-
-    private static readonly byte[] UngroupedPageSetupTail = CreateDefaultFormPageSetupTail(option: 3);
-    private static readonly byte[] NestedLandscapePageSetupTail = CreateDefaultFormPageSetupTail(alternate: true, option: 10);
-    private static readonly byte[] WeeklyPageSetupTail = CreateDefaultFormPageSetupTail(option: 5);
-    private static readonly byte[] DefaultFormPageSetupTail = CreateDefaultFormPageSetupTail();
-    private static readonly byte[] AlternateDefaultFormPageSetupTail = CreateDefaultFormPageSetupTail(alternate: true);
-    private static readonly byte[] MailingLabelPrefix = CreateMailingLabelPrefix();
-    private static readonly byte[] VersionElevenDefaultPaperPrefix = CreateVersionElevenDefaultPaperPrefix();
-    private static readonly byte[] LegacyEmbeddedPaperPrefix = CreateLegacyEmbeddedPaperPrefix();
-    private static readonly byte[] CompactPageSetupTail = CreateCompactPageSetupTail(landscape: false);
-    private static readonly byte[] LandscapePageSetupTail = CreateCompactPageSetupTail(landscape: true);
-
-    private static byte[] CreateCompactPageSetupTail(bool landscape) {
-        var tail = (byte[])PageSetupTail.Clone();
-        tail[19] = 0;
-        tail[79] = landscape ? (byte)1 : (byte)0;
-        return tail;
-    }
-
-    private static byte[] CreateDefaultFormPageSetupTail(bool alternate = false, byte option = 4) {
-        var tail = (byte[])PageSetupTail.Clone();
-        tail[13] = 0;
-        tail[19] = alternate ? (byte)1 : (byte)0;
-        tail[23] = option;
-        return tail;
-    }
-
-    private static byte[] CreateMailingLabelPrefix() {
-        var prefix = PageSetupTail.Take(52).ToArray();
-        prefix[19] = 0;
-        return prefix;
-    }
-
-    private static byte[] CreateVersionElevenDefaultPaperPrefix() {
-        var prefix = PageSetupTail.Take(52).ToArray();
-        prefix[23] = 4;
-        return prefix;
-    }
-
-    private static byte[] CreateLegacyEmbeddedPaperPrefix() {
-        var prefix = (byte[])MailingLabelPrefix.Clone();
-        prefix[3] = 0;
-        prefix[23] = 2;
-        return prefix;
     }
 
     /// <summary>Checks that the recorded device selection agrees with the authored paper geometry.</summary>

@@ -84,6 +84,7 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
                 Unknown(offset);
             }
         }
+        FinishPageSetup();
         FinishLayout();
         FinishStructure();
         if (_variableCount is not null) Unknown(_variableOffset);

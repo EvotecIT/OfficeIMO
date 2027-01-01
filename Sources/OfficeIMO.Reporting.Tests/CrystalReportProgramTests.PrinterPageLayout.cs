@@ -14,11 +14,11 @@ public sealed partial class CrystalReportProgramTests {
         var printer = new CrystalPrinterSettings(1, 9, "crPaperSizeDefault", HasCompatibleDeviceOptions: true, UsesDeviceFonts: false);
         byte[] setup = CompactPortraitPageSetup(2);
         setup[13] = 0;
-        Assert.False(printer.MatchesPageSetupTail(new CrystalRecordReader(setup)));
-        Assert.True(printer.MatchesPageSetupTail(new CrystalRecordReader(setup), allowUngroupedDefaultForm: true));
-        Assert.False((printer with { Orientation = 2 }).MatchesPageSetupTail(new CrystalRecordReader(setup), allowUngroupedDefaultForm: true));
+        Assert.False(printer.MatchesPageSetupTail(CrystalPageExtension.Read(new CrystalRecordReader(setup))));
+        Assert.True(printer.MatchesPageSetupTail(CrystalPageExtension.Read(new CrystalRecordReader(setup)), allowUngroupedDefaultForm: true));
+        Assert.False((printer with { Orientation = 2 }).MatchesPageSetupTail(CrystalPageExtension.Read(new CrystalRecordReader(setup)), allowUngroupedDefaultForm: true));
         setup[19] = 1;
-        Assert.False(printer.MatchesPageSetupTail(new CrystalRecordReader(setup), allowUngroupedDefaultForm: true));
+        Assert.False(printer.MatchesPageSetupTail(CrystalPageExtension.Read(new CrystalRecordReader(setup)), allowUngroupedDefaultForm: true));
     }
 
     [Fact]
@@ -26,19 +26,19 @@ public sealed partial class CrystalReportProgramTests {
         var printer = new CrystalPrinterSettings(1, 9, "crPaperSizeDefault", HasCompatibleDeviceOptions: true, UsesDeviceFonts: false);
         byte[] normal = CompactPortraitPageSetup(2);
         var landscape = printer with { Orientation = 2, FormName = "A4" };
-        Assert.True(landscape.MatchesPageSetupTail(new CrystalRecordReader(normal)));
-        Assert.False(landscape.MatchesPageSetupTail(new CrystalRecordReader(normal.Take(101).ToArray())));
+        Assert.True(landscape.MatchesPageSetupTail(CrystalPageExtension.Read(new CrystalRecordReader(normal))));
+        Assert.False(landscape.MatchesPageSetupTail(CrystalPageExtension.Read(new CrystalRecordReader(normal.Take(101).ToArray()))));
         normal[13] = 0;
         normal[23] = 4;
         byte[] calendar = (byte[])normal.Clone();
         calendar[19] = 1;
 
-        Assert.True(printer.MatchesPageSetupTail(new CrystalRecordReader(normal), allowAlternateDefaultForm: true));
-        Assert.True(printer.MatchesPageSetupTail(new CrystalRecordReader(calendar), allowAlternateDefaultForm: true));
-        Assert.False(printer.MatchesPageSetupTail(new CrystalRecordReader(calendar)));
-        Assert.False((printer with { Orientation = 2 }).MatchesPageSetupTail(new CrystalRecordReader(calendar), allowAlternateDefaultForm: true));
+        Assert.True(printer.MatchesPageSetupTail(CrystalPageExtension.Read(new CrystalRecordReader(normal)), allowAlternateDefaultForm: true));
+        Assert.True(printer.MatchesPageSetupTail(CrystalPageExtension.Read(new CrystalRecordReader(calendar)), allowAlternateDefaultForm: true));
+        Assert.False(printer.MatchesPageSetupTail(CrystalPageExtension.Read(new CrystalRecordReader(calendar))));
+        Assert.False((printer with { Orientation = 2 }).MatchesPageSetupTail(CrystalPageExtension.Read(new CrystalRecordReader(calendar)), allowAlternateDefaultForm: true));
         calendar[21] = 1;
-        Assert.False(printer.MatchesPageSetupTail(new CrystalRecordReader(calendar), allowAlternateDefaultForm: true));
+        Assert.False(printer.MatchesPageSetupTail(CrystalPageExtension.Read(new CrystalRecordReader(calendar)), allowAlternateDefaultForm: true));
     }
 
     [Fact]
