@@ -60,6 +60,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     style,
                     source,
                     "grid-template-rows");
+        bool isNaturalSubgrid = usesRowSubgrid && ReferenceEquals(_naturalSubgrid, element);
+        if (isNaturalSubgrid) rowTracks[rowTracks.Count - 1] = GridTrack.Auto("subgrid");
         IReadOnlyDictionary<string, GridAreaDefinition> areas = ParseGridTemplateAreas(style.GridTemplateAreas, source, out int areaRowCount, out int areaColumnCount);
         IReadOnlyDictionary<string, int> columnLineNames = ParseGridLineNames(
             style.GridTemplateColumns,
@@ -154,13 +156,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
             CheckCancellation();
             double cellWidth = columns.SpanSize(item.Column, item.ColumnSpan);
             double cellHeight = rows.SpanSize(item.Row, item.RowSpan);
-            ApplyFinalGridItemSize(item, style, cellWidth, cellHeight);
+            ApplyFinalGridItemSize(item, style, cellWidth, cellHeight, stretches: !isNaturalSubgrid);
             item.Block = LayoutGridItem(item, Math.Max(1D, cellWidth), style, depth + 1, columns, columnLineNames, rows, rowLineNames);
             item.OffsetX = ResolveGridHorizontalOffset(item, style, cellWidth);
         }
         ResolveGridVerticalOffsets(items, style, rows);
 
         // The rows of a subgrid are those of the grid around it.
+        if (usesRowSubgrid) _subgridRowTops[element] = rows.Positions.Select(position => style.MarginTop + style.BorderTopWidth + style.PaddingTop + position).ToArray();
         bool independentItems = !usesRowSubgrid && !isRowSubgridOwner && RegisterParallelRegion(element, style,
             style.MarginTop + style.BorderTopWidth + style.PaddingTop, containingWidth,
             rows.Sizes.Select((size, row) => new ParallelRow(rows.Positions[row], size, rowTracks[row].Kind == GridTrackKind.Fixed)).ToArray(),
@@ -175,7 +178,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             double below = Math.Max(0D, contentHeight - rows.Positions[rowCount - 1] - rows.Sizes[rowCount - 1]);
             rows = new GridAxisLayout(divided.RowStarts, divided.RowEnds, rows.Between);
             if (!HasBoundedHeight(style)) {
-                contentHeight = Math.Max(contentHeight, divided.RowEnds[rowCount - 1] + below);
+                contentHeight = Math.Max(divided.Shrinks ? 0D : contentHeight, divided.RowEnds[rowCount - 1] + below);
                 boxHeight = contentHeight + style.VerticalInsets;
             }
             naturalContentHeight = contentHeight;
@@ -270,7 +273,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (divided == null) itemKeepRanges = itemKeepRanges.Concat(ResolveParallelRowKeepRanges(rowItems, rowBounds, forcedBreaks));
         // An item alone in its row can repeat its table header and footer without moving a neighbor.
         var repeatingItems = new HashSet<GridItem>(items.Where(item => (item.Block!.ContinuationGroups.Count > 0 || item.Block.TrailingGroups.Count > 0)
-            && item.RowSpan == 1 && item.OffsetY + item.Block.Height >= rows.Sizes[item.Row] - 0.0001D
+            && item.RowSpan == 1 && (isNaturalSubgrid || item.OffsetY + item.Block.Height >= rows.Sizes[item.Row] - 0.0001D)
             && itemsInRow[item.Row] == 1));
         var repeatingBlocks = new HashSet<HtmlRenderFlowBlock>(repeatingItems.Select(item => item.Block!));
         RecordRowFragmentation(element, ignoredBreak && !independentItems, items.All(item => repeatingItems.Contains(item)
@@ -286,6 +289,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             .Where(layer => (layer.Block.ContinuationGroups.Count > 0 || layer.Block.TrailingGroups.Count > 0)
                 && !repeatingBlocks.Contains(layer.Block))
             .Select(layer => new HtmlRenderBreakRange(layer.Y, layer.Y + layer.Block.PagedPaintExtent)));
+        if (isNaturalSubgrid) safeBreakRanges = HtmlRenderBreakRange.Normalize(safeBreakRanges.Concat(EmptySubgridRowEnds(element, rowItems, rowBounds)), outerHeight);
+        else if (usesRowSubgrid) safeBreakRanges = HtmlRenderBreakRange.Normalize(safeBreakRanges.Concat(EmptySubgridEnd(rowItems, outerHeight)), outerHeight);
         safeBreakRanges = ConstrainParallelPaintBreakRanges(safeBreakRanges, visuals);
         block = new HtmlRenderFlowBlock(
             containingWidth,
@@ -297,7 +302,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             source,
             breakOffsets,
             lineBreakGroups: lineBreakGroups,
-            continuationGroups: repeatingItems.SelectMany(item => item.Block!.ContinuationGroups.Select(group => group.Translate(
+            continuationGroups: repeatingItems.SelectMany(item => (isNaturalSubgrid ? HeadersAbovePaint(item.Block!) : item.Block!.ContinuationGroups).Select(group => group.Translate(
                 contentX + columns.Positions[item.Column] + item.OffsetX, contentY + rows.Positions[item.Row] + item.OffsetY))),
             trailingGroups: repeatingItems.SelectMany(item => item.Block!.TrailingGroups.Select(group => group.Translate(
                 contentX + columns.Positions[item.Column] + item.OffsetX, contentY + rows.Positions[item.Row] + item.OffsetY))),
@@ -409,6 +414,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         double targetTrackHeight = Math.Max(0D, contentHeight - subgridGap * Math.Max(0, sizes.Count - 1));
         double adjustment = targetTrackHeight - sizes.Sum();
+        if (adjustment > 0.000001D && style.AutoHeightLayoutStretch) {
+            // A subgrid that grows with its row keeps the places of the rows inside.
+            sizes[sizes.Count - 1] += adjustment;
+            return sizes;
+        }
         if (adjustment > 0.000001D) {
             sizes[0] += adjustment / 2D;
             sizes[sizes.Count - 1] += adjustment - adjustment / 2D;
@@ -448,7 +458,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 .Where(pair => pair.Value >= item.Column && pair.Value <= item.Column + item.ColumnSpan)
                 .ToDictionary(pair => pair.Key, pair => pair.Value - item.Column, StringComparer.Ordinal);
             _activeSubgridColumnGap = columns.Between;
-            _activeSubgridRowSizes = rows == null ? null : SliceGridTracks(rows.Sizes, item.Row, item.RowSpan);
+            _activeSubgridRowSizes = rows == null ? null : ExtendSubgridRows(item.Item.Element, SliceGridTracks(rows.Sizes, item.Row, item.RowSpan));
             _activeSubgridRowLineNames = rowLineNames == null
                 ? null
                 : rowLineNames.Where(pair => pair.Value >= item.Row && pair.Value <= item.Row + item.RowSpan)
@@ -544,7 +554,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         (self == "auto" ? container : self) == "normal" && IsReplacedImageElementTag(item.Item.TagName)
             ? "start" : ResolveGridAlignment(self, container);
 
-    private void ApplyFinalGridItemSize(GridItem item, HtmlRenderBoxStyle containerStyle, double cellWidth, double cellHeight) {
+    private void ApplyFinalGridItemSize(GridItem item, HtmlRenderBoxStyle containerStyle, double cellWidth, double cellHeight, bool stretches) {
         HtmlRenderBoxStyle style = item.Item.Style.Clone();
         string horizontal = ResolveGridItemAlignment(item, style.JustifySelf, containerStyle.JustifyItems);
         string vertical = ResolveGridItemAlignment(item, style.AlignSelf, containerStyle.AlignItems);
@@ -552,7 +562,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             double targetBoxWidth = Math.Max(0.01D, cellWidth - style.MarginLeft - style.MarginRight);
             style.ExplicitWidth = style.BorderBox ? targetBoxWidth : Math.Max(0.01D, targetBoxWidth - style.HorizontalInsets);
         }
-        if (vertical == "stretch" && !item.HasExplicitHeight && !HasVerticalAutoMargin(style)) {
+        if (stretches && vertical == "stretch" && !item.HasExplicitHeight && !HasVerticalAutoMargin(style)) {
             double targetBoxHeight = Math.Max(0.01D, cellHeight - style.MarginTop - style.MarginBottom);
             style.AutoHeightLayoutStretch = true;
             double naturalBoxHeight = (item.Block!.UnfragmentedHeight ?? item.Block.Height)

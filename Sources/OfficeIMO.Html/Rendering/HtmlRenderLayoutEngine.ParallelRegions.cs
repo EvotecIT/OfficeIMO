@@ -27,12 +27,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
         _parallelRegions.Clear();
         _parallelRegionsInside.Clear();
         _parallelRegionContexts.Clear();
+        _subgridRowTops.Clear();
+        _subgridRowContentEnds.Clear();
+        _subgridRowExtras.Clear();
         _projectedParallelRegions.Clear();
         _sourceParallelRegions.Clear();
         _knownParallelRegions.Clear();
         _movedParallelRegions.Clear();
         ResetColumnRows();
         _placedParallelRegions = null;
+        _pageContinuation = null;
         _hasTransforms = null;
         _parallelRelayoutTarget = _parallelRelayoutOwner = _pagedRowItem = null;
     }
@@ -53,7 +57,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
         }
         _parallelRegions[element] = new ParallelRegion(contentY, width, rows, items, keeps, dropsGapsAtPageTop) {
-            HasPageBreaks = items.Any(item => HasInteriorPageBreak(item.Block))
+            HasPageBreaks = items.Any(item => HasInteriorPageBreak(item.Block)) || PagedColumnsInside(element).Any(_columnPageBreakRegions.Contains)
         };
         return !_sourceParallelRegions.Contains(element);
     }
@@ -77,8 +81,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (_layoutStyles.TryGetValue(parent, out HtmlRenderBoxStyle? ancestor) && (ancestor.WritingMode != "horizontal-tb"
                 || hasPageBreaks && ancestor.OverflowY != "visible" && HasBoundedHeight(ancestor))) return false;
         }
-        // Columns in an item end where their pages end and pass that on as breaks of the whole row.
-        return !_pagedColumnRegions.Keys.Any(columns => ContainsElementOrSelf(element, columns));
+        // Columns that were divided without the row pass the ends of their pages on as breaks of the whole row.
+        return _projectedParallelRegions.ContainsKey(element) || _parallelRegionContexts.ContainsKey(element) || TakesPagesFromRow(element)
+            || PagedColumnsInside(element).All(IsOpenColumnRegion);
     }
 
     private static bool HasBoundedHeight(HtmlRenderBoxStyle style) =>
@@ -119,27 +124,70 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (block.OwnerElement is not { } owner || available <= 0.0001D || !_parallelRegionsInside.ContainsKey(owner)) return false;
         if (!TryFindParallelRegion(PlaceParallelRegions(block, owner), block, offset, available, pageNumber,
             pageHeight, out IElement? target, out double contentStart)) return false;
-        if (_parallelRegionContexts.Any(entry => ContainsElementOrSelf(owner, entry.Key) && !SameParallelPages(entry.Value.Geometry, geometry))
-            || HasTooManyParallelLayouts(owner)) return false;
-        bool absoluteRoot = IsAbsoluteDocumentRoot(owner);
-        IElement root = absoluteRoot ? owner : _document.Body ?? _document.DocumentElement ?? owner;
-        bool isRoot = ReferenceEquals(owner, root);
-        if (!isRoot && !ReferenceEquals(owner.ParentElement, root)) return false;
-        HtmlRenderBoxStyle rootStyle = ResolveRootStyle(root, geometry.ContentWidth);
-        HtmlRenderBoxStyle style = isRoot ? rootStyle : ResolveTopLevelBlockStyle(owner, geometry.ContentWidth, rootStyle);
-        double leading = isRoot ? 0D : block.LeadingFlowAdjustment;
-        var boundary = new PagedFloatBoundary(offset + available + leading, pageHeight, offset + leading);
+        if (HasTooManyParallelLayouts(owner) || FindLayoutGeometry(block, pageNumber, geometry) is not { } layoutGeometry) return false;
+        if (!IsLaidOutAlone(owner)) return false;
         var context = new ParallelRegionContext(offset + available - contentStart, pageNumber, geometry, block.PageName,
             CanMove: contentStart - LeadingEdges(target!) > offset + 0.0001D || available < pageHeight - 0.0001D);
         _parallelRelayoutOwner = owner;
-        HtmlRenderFlowBlock candidate = DivideParallelRegion(target!, context, () => absoluteRoot
-                ? LayoutAbsoluteDocumentRoot(owner, rootStyle, geometry.ContentWidth)
-                : isRoot
-                ? LayoutRootElement(root, geometry.ContentWidth, rootStyle, pageBoundary: boundary)
-                : LayoutElement(owner, geometry.ContentWidth, style, rootStyle, 1, pageBoundary: boundary).AdjustLeadingFlowSpace(leading));
+        SetActivePageGeometry(layoutGeometry);
+        HtmlRenderFlowBlock candidate = DivideParallelRegion(target!, context, () => LayoutPagedBlockAgain(block, owner, layoutGeometry, offset, available, pageHeight));
+        SetActivePageGeometry(geometry);
         if (!_projectedParallelRegions.ContainsKey(target!)) return false;
         reflowed = candidate;
         return true;
+    }
+
+    /// <summary>Whether a block is the root or one of its children, which pages can lay out again.</summary>
+    private bool IsLaidOutAlone(IElement owner) => IsAbsoluteDocumentRoot(owner) || PaginationLayoutRoot(owner) is var root
+        && (ReferenceEquals(owner, root) || ReferenceEquals(owner.ParentElement, root));
+
+    private IElement PaginationLayoutRoot(IElement owner) => IsAbsoluteDocumentRoot(owner) ? owner : _document.Body ?? _document.DocumentElement ?? owner;
+
+    // The block that continues on a page of another width with new lines, and where these start.
+    private (IElement? Owner, HtmlCssPageGeometry Geometry, HtmlInlineBreakProgress Progress, double Consumed)? _pageContinuation;
+
+    /// <summary>Lays out a top-level block again for a page that starts at an offset in it.</summary>
+    private HtmlRenderFlowBlock LayoutPagedBlockAgain(HtmlRenderFlowBlock block, IElement owner, HtmlCssPageGeometry geometry,
+        double offset, double available, double pageHeight) {
+        if (_pageContinuation is { } continuation && ReferenceEquals(continuation.Owner, owner)
+            && TryRelayoutInlineContinuation(block, continuation.Geometry, continuation.Progress, continuation.Consumed, out HtmlRenderFlowBlock continued)) return continued;
+        IElement root = PaginationLayoutRoot(owner);
+        HtmlRenderBoxStyle rootStyle = ResolveRootStyle(root, geometry.ContentWidth);
+        if (IsAbsoluteDocumentRoot(owner)) return LayoutAbsoluteDocumentRoot(owner, rootStyle, geometry.ContentWidth);
+        double leading = ReferenceEquals(owner, root) ? 0D : block.LeadingFlowAdjustment;
+        var boundary = new PagedFloatBoundary(offset + available + leading, pageHeight, offset + leading);
+        return ReferenceEquals(owner, root) ? LayoutRootElement(root, geometry.ContentWidth, rootStyle, pageBoundary: boundary)
+            : LayoutElement(owner, geometry.ContentWidth, ResolveTopLevelBlockStyle(owner, geometry.ContentWidth, rootStyle), rootStyle, 1, pageBoundary: boundary)
+                .AdjustLeadingFlowSpace(leading);
+    }
+
+    /// <summary>Whether the first row of flex or grid items can start on the rest of the page, although the unbroken rows have no common place for a break.</summary>
+    private bool StartsWithParallelRegion(HtmlRenderFlowBlock block, double available, double pageHeight, int pageNumber) =>
+        block.OwnerElement is { } owner && _parallelRegionsInside.ContainsKey(owner) && IsLaidOutAlone(owner)
+        && TryFindParallelRegion(PlaceParallelRegions(block, owner), block, 0D, available, pageNumber, pageHeight, out _, out _);
+
+    /// <summary>The room above the first rows that start on the next page.</summary>
+    private double RoomAboveMovedRegion(HtmlRenderFlowBlock block, double offset, double available, int pageNumber) {
+        if (_placedParallelRegions is not { } placed || !ReferenceEquals(placed.Block, block)) return available;
+        foreach ((double start, IElement element) in placed.Regions) {
+            if (start >= offset + available + LeadingEdges(element) - 0.0001D) break;
+            ChargeLayoutOperation("moved parallel regions");
+            double top = start - LeadingEdges(element);
+            if (top >= offset - 0.0001D && IsOpenParallelRegion(element) && _movedParallelRegions.TryGetValue(element, out int moved) && moved == pageNumber)
+                return Math.Max(0D, Math.Min(available, top - offset));
+        }
+        return available;
+    }
+
+    /// <summary>The page whose width the block has. A block keeps it on later pages of another width.</summary>
+    private HtmlCssPageGeometry? FindLayoutGeometry(HtmlRenderFlowBlock block, int pageNumber, HtmlCssPageGeometry geometry) {
+        for (int number = pageNumber; ; number--) {
+            if (!RequiresPageRelayout(block, geometry)) return geometry;
+            if (number <= 1) return null;
+            CheckCancellation();
+            ChargeLayoutOperation("page of a parallel region");
+            geometry = _pageRules.ResolveGeometry(number - 1, block.PageName, _options);
+        }
     }
 
     private double LeadingEdges(IElement region) => _layoutStyles.TryGetValue(region, out HtmlRenderBoxStyle? style)
@@ -282,6 +330,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
             shared = end;
         }
         if (shared.HasValue && reached > shared.Value + 0.0001D) return true;
+        if (PagedColumnsInside(element).Any(columns => IsOpenColumnRegion(columns) && TryResolveParallelContentStart(columns, element, out double start)
+            && start - region.ContentY < remaining
+            && start - LeadingEdges(columns) - region.ContentY + _pagedColumnRegions[columns].PagedPaintExtent > remaining)) return true;
         return _parallelRegionsInside[element].Any(nested => !ReferenceEquals(nested, element) && IsOpenParallelRegion(nested)
             && TryResolveParallelContentStart(nested, element, out double start)
             && start - region.ContentY < remaining && start - region.ContentY + _parallelRegions[nested].Extent > remaining

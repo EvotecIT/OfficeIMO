@@ -58,10 +58,6 @@ namespace OfficeIMO.Word.Pdf {
             out List<PdfCore.PdfTextRun?> runs) {
             runs = new List<PdfCore.PdfTextRun?>();
             if (segment.Equation is not { } equation || nativeFontMap?.MathFonts is not { } fonts || segment.EquationElement.IsNone) return false;
-            // Headers and footers, their tables included, are laid out while the PDF is written, after equations left as text are reported.
-            if (nativeDefaults.RunningContentContext != null) return false;
-            // A link needs text to click.
-            if (sourceRun.IsHyperlink) return false;
             NativeEquationRevision revision = default;
             // An equation changed only in part stays text.
             if (ShowsNativeRevisionMarkup && !TryGetNativeEquationRevision(segment.EquationElement, out revision)) return false;
@@ -87,7 +83,7 @@ namespace OfficeIMO.Word.Pdf {
                 Fonts = fonts
             };
             var layout = new NativeEquationLayout(renderOptions, nativeFontMap, new PdfCore.PdfInlineEquation(text), revision,
-                Math.Max(0D, ResolveNativeEquationLineShare(paragraph, nativeDefaults) - 1D), nativeFontMap.CancellationToken);
+                Math.Max(0D, ResolveNativeEquationLineShare(paragraph, nativeDefaults) - 1D), ResolveNativeEquationLink(sourceRun, nativeDefaults), nativeFontMap.CancellationToken);
             // Text that does not split along the layout stays whole on the first piece.
             bool readable = string.Equals(string.Concat(pieces.Select(piece => piece.Text)), text, StringComparison.Ordinal);
             string? PieceText(IEnumerable<WordEquationLayoutPiece> line, bool first) =>
@@ -115,6 +111,7 @@ namespace OfficeIMO.Word.Pdf {
                 if (!layout.TryDraw(whole, text, free / 2D, column, display: true, out PdfCore.PdfTextRun? run)) return false;
                 runs.Add(run);
             } else {
+                if (ResolveNativeEquationWidth(paragraph, nativeDefaults, nativeFontMap) is { } line) pieces = BreakWidePieces(pieces, layout, line);
                 for (int index = 0; index < pieces.Count; index++) {
                     WordEquationLayoutPiece piece = pieces[index];
                     if (index > 0 && piece.StartsLine) runs.Add(null);
@@ -128,7 +125,8 @@ namespace OfficeIMO.Word.Pdf {
             if (!runs.Any(run => run != null)) return false;
             if (CurrentNativeReviewMarkup is { } markup && (revision.Color.HasValue || markup.IsInRevision(segment.EquationElement)))
                 for (int index = 0; index < runs.Count; index++) runs[index] = runs[index]?.WithLayoutAnchor(markup.GetRevisedLineAnchor(segment.EquationElement));
-            nativeFontMap.DrawnEquations.Add(segment.EquationElement);
+            // Headers, footers and notes were recorded before the PDF is written; writing them changes nothing here.
+            if (!nativeFontMap.DrawnEquations.Contains(segment.EquationElement)) nativeFontMap.DrawnEquations.Add(segment.EquationElement);
             return true;
 
             // The lines and fences of a structure have the color of its control properties, or that of plain text in the paragraph.
@@ -136,6 +134,40 @@ namespace OfficeIMO.Word.Pdf {
                 if (!node.Is(WordXml.M, "r") && node.Child(WordXml.M, node.LocalName + "Pr").Child(WordXml.M, "ctrlPr") is { Exists: true } control) node = control;
                 return ResolveNativeEquationStyle(node, sourceRun, paragraph, tableRunStyle, nativeDefaults, nativeFontMap).Color ?? OfficeColor.Black;
             }
+        }
+
+        private static (string? Uri, string? DestinationName, string? Contents) ResolveNativeEquationLink(WordParagraph sourceRun, NativeDocumentDefaults nativeDefaults) {
+            if (!sourceRun.IsHyperlink || sourceRun.Hyperlink is not { } hyperlink) return default;
+            (string? uri, _, string? destination) = ResolveNativeHyperlinkTarget(hyperlink, nativeDefaults.BookmarkTargets);
+            return uri == null && destination == null ? default : (uri, destination, GetNativeHyperlinkContents(hyperlink));
+        }
+
+        /// <summary>
+        /// Sets the equations of a header, a footer or a note once in advance: such a story is laid out while the PDF is written,
+        /// after the equations left as text are reported.
+        /// </summary>
+        private static void RecordNativeDeferredEquations(WordDocument document, IEnumerable<OfficeXmlNode> paragraphs, WordSection section, WordPdfExportOptions? options,
+            NativeDocumentDefaults nativeDefaults, NativeFontMap nativeFontMap) {
+            if (nativeFontMap.MathFonts == null) return;
+            foreach (OfficeXmlNode source in paragraphs) {
+                if (!source.HasDescendant(WordXml.M, "oMath")) continue;
+                WordParagraph paragraph = document.ParagraphView(source);
+                if (WritesNativeEquationsAsText(paragraph, section, options)) continue;
+                foreach (WordEquationContentSegment segment in GetNativeVisibleEquationContentSegments(paragraph)) {
+                    if (segment.EquationElement.IsNone || nativeFontMap.DrawnEquations.Contains(segment.EquationElement)) continue;
+                    TryCreateNativeEquationRuns(segment, CreateNativeEquationSegmentRun(segment, paragraph), paragraph, NativeTableRunStyleDefaults.Empty,
+                        nativeDefaults, nativeFontMap, out _);
+                }
+            }
+        }
+
+        // A paragraph with text boxes between its words writes its equations as text, except in a table cell and beside groups that are drawn whole.
+        private static bool WritesNativeEquationsAsText(WordParagraph paragraph, WordSection section, WordPdfExportOptions? options) {
+            OfficeXmlNode source = paragraph.Node();
+            if (!source.HasDescendant(WordXml.W, "txbxContent")) return false;
+            OfficeXmlNode owner = source.Ancestors().FirstOrDefault(node => node.IsW("tc") || node.IsW("txbxContent"));
+            return !owner.IsW("tc") && GetNativeVisibleTextBoxes(paragraph, GetNativeRuns(paragraph)).Count > 0 &&
+                (owner.IsW("txbxContent") || !DrawsNativeRunningGroupTextBoxes(GetNativePageSize(section, options), paragraph, section, options));
         }
 
         private readonly record struct NativeEquationLine(IReadOnlyList<WordEquationLayoutPiece> Pieces, OfficeMathExpression Expression, double Width, double FitWidth, double Indent) {
@@ -152,9 +184,20 @@ namespace OfficeIMO.Word.Pdf {
             }
         }
 
+        // In a line of text a bracket wider than the line gives way to its parts, which wrap like the other pieces.
+        private static List<WordEquationLayoutPiece> BreakWidePieces(IReadOnlyList<WordEquationLayoutPiece> pieces, NativeEquationLayout layout, double available) {
+            var fitting = new List<WordEquationLayoutPiece>();
+            foreach (WordEquationLayoutPiece piece in pieces) {
+                IReadOnlyList<WordEquationLayoutPiece> parts = layout.MeasureWidth(piece.Expression) > available + 0.01D ? piece.GetParts() : Array.Empty<WordEquationLayoutPiece>();
+                if (parts.Count == 0) fitting.Add(piece);
+                else fitting.AddRange(BreakWidePieces(parts, layout, available));
+            }
+            return fitting;
+        }
+
         /// <summary>
         /// Fills the lines of a display equation as Word does: at the last relation that fits, otherwise at the last operator,
-        /// with every continuation line indented.
+        /// with every continuation line indented. A bracket wider than its line breaks at the operators inside it.
         /// </summary>
         private static List<NativeEquationLine> BreakNativeDisplayEquation(IReadOnlyList<WordEquationLayoutPiece> pieces, NativeEquationLayout layout,
             double? available, double wrapIndent) {
@@ -175,46 +218,59 @@ namespace OfficeIMO.Word.Pdf {
                     lines.Add(point == last ? whole : whole with { AlignmentPoint = point == first ? 0D : Measure(first, point, 0D).Width });
                     continue;
                 }
+                // Pieces that hold a bracket wider than its line give way to the parts of the bracket.
+                List<WordEquationLayoutPiece> rest = whole.Pieces.ToList();
                 bool continues = false;
-                for (int start = first; start < last;) {
-                    int end = start + 1;
-                    while (end < last && !pieces[end].HasManualBreak) end++;
+                for (int start = 0; start < rest.Count;) {
                     double indent = continues && TooWide(whole) ? wrapIndent : 0D;
+                    bool Fits(NativeEquationLine measured) => available is not { } limit || indent + measured.FitWidth <= limit + 0.01D;
+                    while (!Fits(MeasureParts(rest, start, start + 1, indent)) && TakeApart(rest, start)) { }
                     int fits = start + 1, relation = -1;
-                    NativeEquationLine line = Measure(start, end, indent);
-                    if (available is { } limit && indent + line.FitWidth > limit + 0.01D) {
-                        line = Measure(start, fits, indent);
-                        for (int next = start + 2; next < end; next++) {
-                            NativeEquationLine longer = Measure(start, next, indent);
-                            if (indent + longer.FitWidth > limit + 0.01D) break;
-                            // A relation close to the start, as in "y = ...", leaves the next line no better aligned.
-                            if (pieces[next].StartsRelation && longer.Width > wrapIndent) relation = next;
-                            line = longer;
-                            fits = next;
+                    NativeEquationLine line = MeasureParts(rest, start, fits, indent);
+                    while (fits < rest.Count && !rest[fits].HasManualBreak) {
+                        NativeEquationLine longer = MeasureParts(rest, start, fits + 1, indent);
+                        if (!Fits(longer)) {
+                            // A line that has hardly begun goes on into the bracket; any other leaves the bracket to the next line.
+                            if (indent + line.Width <= wrapIndent && TakeApart(rest, fits)) continue;
+                            break;
                         }
-                        if (start + 1 < end && pieces[start + 1].StartsRelation && fits == start + 1 && line.Width > wrapIndent) relation = fits;
-                        if (relation > 0 && relation != fits) {
-                            fits = relation;
-                            line = Measure(start, fits, indent);
-                        }
-                    } else {
-                        fits = end;
+                        fits++;
+                        line = longer;
+                        // A relation close to the start, as in "y = ...", leaves the next line no better aligned.
+                        if (fits < rest.Count && rest[fits].StartsRelation && indent + line.Width > wrapIndent) relation = fits;
+                    }
+                    if (relation > 0 && relation != fits && fits < rest.Count && !rest[fits].HasManualBreak) {
+                        fits = relation;
+                        line = MeasureParts(rest, start, fits, indent);
                     }
                     lines.Add(line);
                     start = fits;
                     continues = true;
                 }
+
+                NativeEquationLine MeasureParts(List<WordEquationLayoutPiece> parts, int from, int to, double indent) =>
+                    MeasureLine(parts.GetRange(from, to - from), opens: from == 0 && first == 0, indent);
             }
             return lines;
 
-            NativeEquationLine Measure(int from, int to, double indent) {
-                WordEquationLayoutPiece[] part = pieces.Skip(from).Take(to - from).ToArray();
-                OfficeMathExpression[] row = part.Select((piece, index) => index == 0 && from > 0 ? piece.LineStart : piece.Expression).ToArray();
+            static bool TakeApart(List<WordEquationLayoutPiece> parts, int index) {
+                IReadOnlyList<WordEquationLayoutPiece> inner = parts[index].GetParts();
+                if (inner.Count == 0) return false;
+                parts.RemoveAt(index);
+                parts.InsertRange(index, inner);
+                return true;
+            }
+
+            NativeEquationLine Measure(int from, int to, double indent) => MeasureLine(pieces.Skip(from).Take(to - from).ToArray(), from == 0, indent);
+
+            NativeEquationLine MeasureLine(IReadOnlyList<WordEquationLayoutPiece> part, bool opens, double indent) {
+                OfficeMathExpression[] row = part.Select((piece, index) => index == 0 && !opens ? piece.LineStart : piece.Expression).ToArray();
                 OfficeMathExpression expression = row.Length == 1 ? row[0] : global::OfficeIMO.Drawing.OfficeMath.Row(row);
                 double width = layout.MeasureWidth(expression);
                 // Word fills the line as if the operator that opens it still had its space, unless the break before it is manual.
-                double space = from > 0 && !part[0].HasManualBreak ? layout.MeasureWidth(part[0].Expression) - layout.MeasureWidth(part[0].LineStart) : 0D;
-                return new NativeEquationLine(part, expression, width, width + space, indent);
+                double space = !opens && !part[0].HasManualBreak ? layout.MeasureWidth(part[0].Expression) - layout.MeasureWidth(part[0].LineStart) : 0D;
+                double closing = part[part.Count - 1].ClosingBracket is { } bracket ? layout.MeasureWidth(bracket) : 0D;
+                return new NativeEquationLine(part, expression, width, Math.Max(width, width + space - closing), indent);
             }
         }
 
@@ -240,11 +296,11 @@ namespace OfficeIMO.Word.Pdf {
             double grid = layout.ColumnWidths.Sum(value => (double)value);
             if (fixedTableWidth > 0D && grid > 0D) width *= fixedTableWidth / grid;
             if (width is not > 0D) width = contentWidth;
-            const double DefaultMargin = 5.4D;
+            double defaultMargin = ResolveNativeUndefinedCellMargin(table);
             (_, _, double? left, double? right) = ReadNativeTableCellMarginDefault(table.PropertiesNode().WChild("tblCellMar"));
             double available = (width ?? 0D)
-                - (padding?.Left?.ToPoints() ?? left ?? cellStyleDefaults.CellPadding?.Left?.ToPoints() ?? DefaultMargin)
-                - (padding?.Right?.ToPoints() ?? right ?? cellStyleDefaults.CellPadding?.Right?.ToPoints() ?? DefaultMargin);
+                - (padding?.Left?.ToPoints() ?? left ?? cellStyleDefaults.CellPadding?.Left?.ToPoints() ?? defaultMargin)
+                - (padding?.Right?.ToPoints() ?? right ?? cellStyleDefaults.CellPadding?.Right?.ToPoints() ?? defaultMargin);
             return available > 0D ? available : null;
         }
 
@@ -263,10 +319,12 @@ namespace OfficeIMO.Word.Pdf {
             private readonly PdfCore.PdfInlineEquation _source;
             private readonly NativeEquationRevision _revision;
             private readonly CancellationToken _cancellationToken;
+            private readonly (string? Uri, string? DestinationName, string? Contents) _link;
             private readonly double _leading, _ascent, _descent, _extra;
 
             internal NativeEquationLayout(OfficeMathRenderOptions options, NativeFontMap fonts, PdfCore.PdfInlineEquation source, NativeEquationRevision revision,
-                double lineShare, CancellationToken cancellationToken) {
+                double lineShare, (string? Uri, string? DestinationName, string? Contents) link, CancellationToken cancellationToken) {
+                _link = link;
                 _options = options;
                 _source = source;
                 _revision = revision;
@@ -316,6 +374,7 @@ namespace OfficeIMO.Word.Pdf {
                     readable, OfficeLength.Points(Math.Min(0D, top - drawing.Height + bottom - descent))) {
                     EquationText = readable,
                     EquationSource = _source,
+                    Link = _link,
                     HangingSpace = display ? 0D : MeasureTrailingSpace(drawing, metrics.Width)
                 }.WithFrameMargin(0D, ascent - top, 0D, descent - bottom));
                 return true;

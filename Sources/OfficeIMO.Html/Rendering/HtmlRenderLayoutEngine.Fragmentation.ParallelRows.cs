@@ -15,7 +15,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         int rowCount, double height) {
         bool body = ReferenceEquals(element, _document.Body ?? _document.DocumentElement);
         bool lost = body && ignoredBreak || (body || rowCount == 1)
-            && !(projectsTables ? HasConstantPageWidth() : repeatsEveryTable)
+            && !projectsTables && !repeatsEveryTable
             && height > ResolvePageBodyContentHeight(1, _pageRules.ResolveGeometry(1, null, _options)) + 0.0001D;
         if (lost) _rowsWithLostFragmentation.Add(element); else _rowsWithLostFragmentation.Remove(element);
         if (ignoredBreak && _suppressedPageBoundaryDepth == 0) _rowsIgnoringBreaks.Add(element); else _rowsIgnoringBreaks.Remove(element);
@@ -25,11 +25,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private bool HasConstantPageGeometry() =>
         SamePageGeometry(_pageRules.ResolveGeometry(1, null, _options), _pageRules.ResolveGeometry(2, null, _options))
         && SamePageGeometry(_pageRules.ResolveGeometry(2, null, _options), _pageRules.ResolveGeometry(3, null, _options));
-
-    /// <summary>Whether the first page and the left and right pages after it have the same width.</summary>
-    private bool HasConstantPageWidth() =>
-        SameParallelPages(_pageRules.ResolveGeometry(1, null, _options), _pageRules.ResolveGeometry(2, null, _options))
-        && SameParallelPages(_pageRules.ResolveGeometry(2, null, _options), _pageRules.ResolveGeometry(3, null, _options));
 
     /// <summary>
     /// Resolves the breaks of grid items and row flex items. A break before or after an item moves the

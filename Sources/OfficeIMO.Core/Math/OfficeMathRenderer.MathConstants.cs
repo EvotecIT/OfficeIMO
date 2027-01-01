@@ -27,7 +27,8 @@ public static partial class OfficeMathRenderer {
             double baseline = Math.Max(0D, Math.Max(numeratorShift + numerator.Baseline, axis + thickness / 2D));
             double descent = Math.Max(0D, Math.Max(denominatorShift + denominator.Height - denominator.Baseline,
                 thickness / 2D - axis));
-            double inset = Math.Max(FontSize(scale) / 20D, thickness / 2D);
+            // Word draws the bar of a display fraction exactly as wide as the wider part.
+            double inset = WordLayout ? _options.DisplayStyle ? 0D : FontSize(scale) / 24D : Math.Max(FontSize(scale) / 20D, thickness / 2D);
             double width = Math.Max(numerator.Width, denominator.Width) + inset * 2D;
             var box = new LayoutBox(width, baseline + descent, baseline);
             box.Add(numerator, (width - numerator.Width) / 2D, baseline - (numeratorShift + numerator.Baseline));

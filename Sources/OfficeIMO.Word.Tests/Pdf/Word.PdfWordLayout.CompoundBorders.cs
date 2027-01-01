@@ -116,6 +116,7 @@ public sealed partial class WordPdfWordLayoutTests {
     [InlineData("single", new[] { 3D })]
     [InlineData("double", new[] { 3D, 3D, 3D })]
     [InlineData("thinThickMediumGap", new[] { 3D, 1.5D, 1.5D })]
+    [InlineData("thinThickThinLargeGap", new[] { .75D, 3D, 1.5D, 3D, .75D })]
     public void SaveAsPdf_PageBorderHasFullCorners(string style, double[] strokes) {
         string border = Borders("pgBorders w:offsetFrom=\"page\"", style, 24).Replace("w:space=\"0\"", "w:space=\"24\"").Replace("</w:pgBorders w:offsetFrom=\"page\">", "</w:pgBorders>");
         OfficeRasterImage page = DrawPage("<w:p><w:pPr><w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/>" + border + "</w:sectPr></w:pPr></w:p>" + Exact("NEXT", 20D));
@@ -127,6 +128,54 @@ public sealed partial class WordPdfWordLayoutTests {
             int corner = Enumerable.Range(0, 200).First(step => (across ? page.GetPixel(step, 102) : page.GetPixel(102, step)).R < 128);
             Assert.InRange(corner / 4D, 23.7D, 24.3D);
         }
+    }
+
+    private static OfficeRasterImage DrawPageWithBorder(string style, int size, string attributes = "", string color = "000000") =>
+        DrawPage("<w:p><w:pPr><w:sectPr><w:pgSz w:w=\"12000\" w:h=\"16000\"/><w:pgBorders w:offsetFrom=\"page\">" + string.Concat(new[] { "top", "left", "bottom", "right" }
+            .Select(side => $"<w:{side} w:val=\"{style}\" w:sz=\"{size}\" w:space=\"24\" w:color=\"{color}\"{attributes}/>")) +
+            "</w:pgBorders></w:sectPr></w:pPr></w:p>" + Exact("NEXT", 20D));
+
+    // The border moves in by its own thickness, 4.5 points here, and its thick line stands outside on every side.
+    [Fact]
+    public void SaveAsPdf_PageBorderShadowLiesBelowAndToTheRight() {
+        OfficeRasterImage page = DrawPageWithBorder("thinThickSmallGap", 24, " w:shadow=\"1\"");
+        foreach (bool across in new[] { true, false }) {
+            double end = across ? 599D : 799D;
+            Assert.Equal(new[] { 3D, .75D, .75D }, Strokes(page, across, 300D, 0D, 60D).Select(Quarters));
+            Assert.Equal(new[] { .75D, .75D, 7.5D }, Strokes(page, across, 300D, end - 60D, end).Select(Quarters));
+            Assert.True((across ? page.GetPixel((int)(28D * 4D), 1200) : page.GetPixel(1200, (int)(28D * 4D))).R > 128, "The border starts after the width of its shadow.");
+        }
+
+        static double Quarters(double width) => width is > 2.7D and < 3.3D ? 3D : width is > 7.2D and < 7.8D ? 7.5D : width is > .4D and < 1.1D ? .75D : width;
+    }
+
+    // A raised border is light at the top left and dark at the bottom right, in shades of its color without gaps.
+    [Fact]
+    public void SaveAsPdf_RaisedPageBorderIsShaded() {
+        OfficeRasterImage page = DrawPageWithBorder("threeDEmboss", 48, color: "FF0000");
+        int Red(double x) => page.GetPixel((int)(x * 4D), 1200).R;
+        Assert.Equal(255, Red(24.7D));
+        Assert.InRange(Red(28.5D), 100, 115);
+        Assert.InRange(Red(32.2D), 80, 90);
+        Assert.InRange(Red(575.3D), 80, 90);
+        Assert.Equal(255, Red(567.8D));
+        for (double x = 24.5D; x < 32.5D; x += .25D) Assert.Equal(0, page.GetPixel((int)(x * 4D), 1200).G);
+    }
+
+    // The sides are 552 points long. Between two corners as long as the border is wide, a whole number of repeats is
+    // stretched to fit. The checkers end with a white square and the line around them, and a wave crosses its middle twice in each repeat.
+    [Theory]
+    [InlineData("basicBlackSquares", 12, 6D, 46)]
+    [InlineData("basicBlackDots", 12, 6D, 46)]
+    [InlineData("checkered", 12, 3D, 47)]
+    [InlineData("basicBlackDashes", 12, 3D, 19)]
+    [InlineData("wave", 24, 1.5D, 184)]
+    public void SaveAsPdf_PatternOfAPageBorderRepeatsAWholeNumberOfTimes(string style, int size, double depth, int count) {
+        OfficeRasterImage page = DrawPageWithBorder(style, size);
+        double[] top = Strokes(page, across: true, 24D + depth, 0D, 599D), bottom = Strokes(page, across: true, 776D - depth, 0D, 599D);
+        Assert.Equal(count, (top.Length + 1) / 2);
+        Assert.InRange(bottom.Length, top.Length - 2, top.Length + 2);
+        Assert.True(Strokes(page, across: false, 24D + depth, 0D, 799D).Length > top.Length);
     }
 
     // Where a table goes on at the next page, its frame ends like at the end of the table: the outer lines meet there, and so do the inner ones.

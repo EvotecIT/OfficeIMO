@@ -132,7 +132,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         int count = Math.Max(body.ColumnCount, floats.Placements.Values.Max(p => p.Column) + 1);
         return new MultiColumnPlan(fragments, count, Math.Max(body.UsedHeight,
-            pageBands == null ? height : fragments.Select(fragment => fragment.Y + fragment.Height).DefaultIfEmpty(0D).Max()));
+            pageBands == null ? height : fragments.Select(fragment => fragment.Bottom).DefaultIfEmpty(0D).Max()));
     }
 
     private sealed record ColumnEdgeFloatEntry(IElement Element, IElement Owner, string Side, HtmlRenderFlowBlock Body, string Anchor);

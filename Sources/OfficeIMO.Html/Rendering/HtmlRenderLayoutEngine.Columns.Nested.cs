@@ -127,7 +127,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 int first = holder.Column;
                 if (low > 1 && Math.Abs(starts[holder.Block] + holder.Start - offset + LeadingEdges(region)) <= 0.0001D && fragments[low - 2] is var previous && previous.Column < holder.Column) {
                     first = previous.Column;
-                    before = ColumnHeight(first) - previous.Y - previous.Height - LeadingEdges(region);
+                    before = ColumnHeight(first) - previous.Bottom - LeadingEdges(region);
                 }
                 if (!UpdateColumnRows(region, owner, holder.Column, available, first, before, plan.ColumnCount, ColumnHeight)) continue;
                 // The places of the content below and the columns of the floats follow from this one.
