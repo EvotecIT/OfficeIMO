@@ -53,6 +53,7 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("href='#icon'")]
     [InlineData("xlink:href='#icon'")]
     [InlineData("href='#nested'")]
+    [InlineData("href=' #%69con '")]
     public void HtmlInlineSvg_UsesSymbolsOfAnotherDrawing(string reference) {
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(
             "<style>.sprite{display:none;color:#00ff00}.icon{width:24px;height:24px;color:#0000ff;fill:currentColor}</style>"
@@ -88,6 +89,28 @@ public sealed partial class HtmlRenderingTests {
         HtmlConversionDocument document = HtmlConversionDocument.Parse(html, new HtmlLoadOptions { UrlPolicy = HtmlUrlPolicy.CreateWebResourceProfile() });
         byte[] pdf = document.ToPdf(new HtmlPdfExportOptions { UrlPolicy = HtmlUrlPolicy.CreateWebResourceProfile() }).ToBytes();
         Assert.Equal(expected, PdfCore.PdfDocumentReadResult.Load(pdf).GetLinksByUri(uri).Count);
+    }
+
+    [Fact]
+    public void HtmlInlineSvg_FindsSharedGradientsByEncodedReferences() {
+        HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(
+            "<svg style='display:none'><linearGradient id='ink'><stop stop-color='red'></stop><stop offset='1' stop-color='blue'></stop></linearGradient></svg>"
+            + "<svg width='24' height='24'><rect width='24' height='24' fill='url( \"#%69nk\" )'></rect></svg>");
+        OfficeDrawingShape shape = Assert.Single(EnumerateRenderVisuals(rendered.Pages.SelectMany(page => page.Visuals))
+            .OfType<HtmlRenderDrawing>().SelectMany(visual => DrawingTestTraversal.Elements(visual.Drawing)).OfType<OfficeDrawingShape>());
+        Assert.NotNull(shape.Shape.FillGradient);
+    }
+
+    [Fact]
+    public void HtmlInlineSvg_SharedSymbolThatIsNotXmlLeavesTheLinkPolicyInPlace() {
+        const string html = "<svg style='display:none'><symbol id='icon' q:tag='x'><rect width='9' height='9'></rect></symbol></svg>"
+            + "<svg width='24' height='24'><a href='mailto:team@example.test'><rect width='9' height='9'></rect></a>"
+            + "<a href='https://example.test/icon'><rect y='12' width='9' height='9'></rect></a><use href='#icon'></use></svg>";
+        HtmlConversionDocument document = HtmlConversionDocument.Parse(html, new HtmlLoadOptions { UrlPolicy = HtmlUrlPolicy.CreateWebResourceProfile() });
+        PdfCore.PdfDocumentReadResult pdf = PdfCore.PdfDocumentReadResult.Load(
+            document.ToPdf(new HtmlPdfExportOptions { UrlPolicy = HtmlUrlPolicy.CreateWebResourceProfile() }).ToBytes());
+        Assert.Empty(pdf.GetLinksByUri("mailto:team@example.test"));
+        Assert.Single(pdf.GetLinksByUri("https://example.test/icon"));
     }
 
     [Theory]

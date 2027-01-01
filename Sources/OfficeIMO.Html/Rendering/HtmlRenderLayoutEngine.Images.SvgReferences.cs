@@ -23,7 +23,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
         while (pending.Count > 0) {
             string id = pending.Dequeue();
             if (!known.Add(id) || !DocumentSvgTargets().TryGetValue(id, out IElement? target) || ContainsElementOrSelf(target, element)) continue;
-            SharedSvgContent shared = ReadSharedSvgContent(target);
+            SharedSvgContent shared;
+            try {
+                shared = ReadSharedSvgContent(target);
+            } catch (XmlException) {
+                // The drawing is still painted, with its links resolved, without a part that is not well-formed XML.
+                continue;
+            }
             // Every use adds the whole part to its drawing.
             ChargeLayoutOperations(shared.Work, SharedSvgWork);
             resolvesLinks |= shared.ResolvesLinks;
@@ -105,7 +111,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             foreach (XAttribute attribute in item.Attributes()) {
                 string value = attribute.Value;
                 if (attribute.Name.LocalName == "href") {
-                    if (item.Name.LocalName != "a" && value.Length > 1 && value[0] == '#') yield return value.Substring(1);
+                    if (item.Name.LocalName != "a" && OfficeSvgDrawingReader.TryReadLocalElementReference(value, out string id)) yield return id;
                     continue;
                 }
                 ChargeLayoutOperations(value.Length / SvgCharactersPerOperation, SharedSvgWork);
@@ -113,8 +119,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 while ((start = value.IndexOf("url(", start, StringComparison.OrdinalIgnoreCase)) >= 0) {
                     int end = value.IndexOf(')', start);
                     if (end < 0) break;
-                    string target = value.Substring(start + 4, end - start - 4).Trim().Trim('"', '\'');
-                    if (target.Length > 1 && target[0] == '#') yield return target.Substring(1);
+                    if (OfficeSvgDrawingReader.TryReadLocalUrlReference(value.Substring(start, end - start + 1), out string target)) yield return target;
                     start = end + 1;
                 }
             }
