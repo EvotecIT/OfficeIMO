@@ -403,8 +403,10 @@ namespace OfficeIMO.Word.Pdf {
             // Only the numbering level underlines a number; the underline of its paragraph's text leaves it out.
             OfficeTextDecorationStyle underline = revision?.Deleted == false ? revision.Value.Style
                 : MapNativeUnderlineStyle(info.Value.MarkerUnderline) ?? OfficeTextDecorationStyle.None;
+            string suffix = includeSuffix ? ResolveNativeInlineListMarkerSuffix(info.Value.LevelSuffix) : string.Empty;
+            (string Code, string Family)? symbol = suffix == " " ? null : GetNativeListMarkerSymbol(info.Value, marker, nativeFontMap);
             return ApplyNativePictureBullet(ResolveNativeListMarkerTextSpacing(info.Value, textStyle.ListMarkerTextSpacing).ApplyTo(new PdfCore.PdfTextRun(
-                marker + (includeSuffix ? ResolveNativeInlineListMarkerSuffix(info.Value.LevelSuffix) : string.Empty),
+                (symbol?.Code ?? marker) + suffix,
                 bold: info.Value.MarkerBold ?? textStyle.Bold,
                 underline: revision?.Deleted == false || underline != OfficeTextDecorationStyle.None,
                 color: revision?.Color ?? ParseNativeColor(info.Value.MarkerColorHex) ?? textStyle.MarkerColor,
@@ -412,10 +414,23 @@ namespace OfficeIMO.Word.Pdf {
                 strikethrough: struck,
                 fontSize: ((double?)(info.Value.MarkerFontSize ?? textStyle.EffectiveFontSize) is double physicalLength2 ? global::OfficeIMO.OfficeLength.Points(physicalLength2) : (global::OfficeIMO.OfficeLength?)null),
                 standardFont: ResolveNativeListMarkerFont(info.Value, marker, textStyle, nativeFontMap),
-                fontFamily: nativeFontMap != null
+                fontFamily: symbol?.Family ?? (nativeFontMap != null
                     ? ResolveNativeListMarkerFontFamily(info.Value, marker, textStyle, nativeFontMap)
-                    : textStyle.FontFamily, strikethroughStyle: revision?.Deleted == true ? revision.Value.Style : struck ? textStyle.StrikeStyle : OfficeTextDecorationStyle.None,
+                    : textStyle.FontFamily), strikethroughStyle: revision?.Deleted == true ? revision.Value.Style : struck ? textStyle.StrikeStyle : OfficeTextDecorationStyle.None,
                 underlineStyle: underline) { ContributesLineBoxDescent = false }, textStyle.EffectiveFontSize), info.Value, nativeFontMap);
+        }
+
+        /// <summary>
+        /// The code of a symbol font's bullet and the family that draws it, as in Word, when that font is available; otherwise null,
+        /// and the text font draws the character the bullet stands for.
+        /// </summary>
+        private static (string Code, string Family)? GetNativeListMarkerSymbol(WordDocumentTraversal.ListInfo info, string marker, NativeFontMap? nativeFontMap) {
+            if (nativeFontMap == null || info.Ordered || info.PictureBulletId.HasValue || info.LevelText?.Trim() is not { Length: 1 } text ||
+                text[0] is not (>= '\u0021' and <= '\u00FF' or >= '\uF021' and <= '\uF0FF') ||
+                !WordDocumentTraversal.ShouldUseTextFontForMarker(info, marker) ||
+                !nativeFontMap.TryGetNamedFontFamily(info.MarkerFontFamily, out string? family)) return null;
+            char code = (char)(0xF000 | text[0]);
+            return nativeFontMap.DrawsSymbolCode(family!, code) ? (code.ToString(), family!) : null;
         }
 
         /// <summary>The gap a tab leaves between a list label and its text, ruled like a label whose change covers it.</summary>
