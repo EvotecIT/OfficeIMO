@@ -797,6 +797,8 @@ public static partial class PowerPointOdpConverterExtensions {
         AddApproximated(report, "slide-headers-footers", masterText.Shown,
             "ODP slide footers and dates became ordinary text boxes on each slide.");
         AddConverted(report, "slide-headers-footers", masterText.CurrentDates);
+        AddApproximated(report, "slide-headers-footers", masterText.OtherDates,
+            "ODP dates that show the current day became the PowerPoint date that is most like them. They take its form once PowerPoint updates them.");
         AddUnsupported(report, "slide-headers-footers", masterText.Omitted,
             "ODP headers, unused declarations, and footers or dates the slide has no place for or that show the current time were not transferred to PowerPoint.");
         AddConverted(report, "master-shapes", masterShapes);
@@ -1036,7 +1038,7 @@ public static partial class PowerPointOdpConverterExtensions {
         target.Hidden = source.Hidden;
         if (!options.IncludeBasicFormatting) return true;
         // Viewers fill and outline a shape that names neither, so a shape without them says so.
-        bool drawn = target is not (OdpImage or OdpTable), filled = drawn && target is not OdpLine && TryCopyPowerPointFill(source, target);
+        bool exact = true, drawn = target is not (OdpImage or OdpTable), filled = drawn && target is not OdpLine && TryCopyPowerPointFill(source, target, out exact);
         double fillOpacity = source.FillOpacity ?? 1D, strokeOpacity = source.StrokeOpacity ?? 1D;
         if (filled) { } else if (fillOpacity > 0D && (source.ResolveFillColorForExport() ?? source.ResolveGradientFillColorForExport()) is { } fill) {
             target.FillColor = ParseColor(fill.ToRgbHex());
@@ -1049,7 +1051,8 @@ public static partial class PowerPointOdpConverterExtensions {
         if (target is not OdpTable && target.StrokeColor != null) CopyPowerPointStroke(source, target);
         else if (source.StrokeWidth.HasValue) target.StrokeWidth = source.StrokeWidth.Value;
         if (source is PowerPointTextBox textBox) CopyTextPlacement(textBox, target);
-        return filled || !drawn || target is OdpLine || source.FillForExport(out _, out _, out _) is var fillNode && !IsMappedPowerPointGradient(fillNode) && !IsMappedPowerPointPictureFill(fillNode);
+        if (filled) return exact;
+        return !drawn || target is OdpLine || source.FillForExport(out _, out _, out _) is var fillNode && !IsMappedPowerPointGradient(fillNode) && !IsMappedPowerPointPictureFill(fillNode);
     }
 
     private static int CopyShapeAppearance(OdpShape source, PowerPointShape target, PowerPointOdpSettings options) {

@@ -64,6 +64,13 @@ public sealed class PowerPointOdpPlaybackTests {
         Assert.True(again.GetPlaybackOptions().Loop);
         Assert.Equal(20D, again.Left.ToPoints(), 1);
 
+        // Other programs write the same references relative to the document and escaped.
+        using (PowerPointDocument relative = OdpDocument.Load(new MemoryStream(Rename(conversion.Value.ToBytes()))).ConvertToPowerPointWithEvidence().Value) {
+            PowerPointMedia moved = Assert.Single(relative.Slides[0].Shapes.OfType<PowerPointMedia>());
+            Assert.Equal(data, moved.ToBytes());
+            Assert.Equal(MediaParts(back), MediaParts(relative));
+        }
+
         // ODP has no place for a cut recording.
         media.PlaybackOptions(new PowerPointMediaPlaybackOptions { TrimStartMilliseconds = 100U });
         Assert.Contains(source.ConvertToOdpWithEvidence().Report.Mappings, static mapping => mapping.Feature == "media-playback" && mapping.Status == OdfConversionMappingStatus.Unsupported);
@@ -125,6 +132,39 @@ public sealed class PowerPointOdpPlaybackTests {
         Assert.Contains(chained.ConvertToOdpWithEvidence().Report.Mappings, static mapping => mapping.Feature == "animation-timing" && mapping.Status == OdfConversionMappingStatus.Approximated);
 
         XElement Sequence(XElement root) => root.Descendants(p + "cTn").Single(static node => node.Attribute("nodeType")?.Value == "mainSeq");
+    }
+
+    /// <summary>Puts a space into the name of each picture and sound, and refers to them as <c>./my%20name</c>.</summary>
+    private static byte[] Rename(byte[] odp) {
+        using var result = new MemoryStream();
+        using (var source = new System.IO.Compression.ZipArchive(new MemoryStream(odp)))
+        using (var target = new System.IO.Compression.ZipArchive(result, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true)) {
+            string[] names = source.Entries.Select(static entry => entry.FullName).Where(static name => name.StartsWith("Media/", StringComparison.Ordinal) || name.StartsWith("Pictures/", StringComparison.Ordinal)).ToArray();
+            Assert.Equal(2, names.Length);
+            foreach (System.IO.Compression.ZipArchiveEntry entry in source.Entries) {
+                using var bytes = new MemoryStream();
+                using (Stream part = entry.Open()) part.CopyTo(bytes);
+                byte[] content = bytes.ToArray();
+                if (entry.FullName is "content.xml" or "META-INF/manifest.xml") {
+                    string text = System.Text.Encoding.UTF8.GetString(content);
+                    foreach (string name in names) text = text.Replace("\"" + name + "\"", entry.FullName == "content.xml" ? "\"./" + name.Replace("/", "/my%20") + "\"" : "\"" + name.Replace("/", "/my ") + "\"");
+                    content = System.Text.Encoding.UTF8.GetBytes(text);
+                }
+                using Stream written = target.CreateEntry(names.Contains(entry.FullName) ? entry.FullName.Replace("/", "/my ") : entry.FullName, entry.FullName == "mimetype" ? System.IO.Compression.CompressionLevel.NoCompression : System.IO.Compression.CompressionLevel.Fastest).Open();
+                written.Write(content, 0, content.Length);
+            }
+        }
+        return result.ToArray();
+    }
+
+    private static string[] MediaParts(PowerPointDocument document) {
+        using var package = new System.IO.Compression.ZipArchive(new MemoryStream(document.ToBytes()));
+        return package.Entries.Where(static entry => entry.FullName.StartsWith("ppt/media/", StringComparison.Ordinal)).Select(static entry => {
+            using var bytes = new MemoryStream();
+            using Stream part = entry.Open();
+            part.CopyTo(bytes);
+            return System.Convert.ToBase64String(bytes.ToArray());
+        }).OrderBy(static content => content, StringComparer.Ordinal).ToArray();
     }
 
     private static PowerPointDocument Edit(PowerPointDocument source, Action<XElement> change) {

@@ -205,7 +205,7 @@ public static partial class PowerPointOdpConverterExtensions {
         OdpTableCell? darkCell = null,
         OdpTableCell? cell = null,
         Dictionary<string, string>? bulletPictures = null,
-        (string Type, string? Language)? dateField = null, Dictionary<XElement, bool>? fields = null, XElement? notes = null) {
+        (string Type, string? Language, bool Exact)? dateField = null, Dictionary<XElement, bool>? fields = null, XElement? notes = null) {
         Dictionary<XElement, OdfParagraphPlacement>? placements = !options.IncludeBasicFormatting ? null
             : owner != null ? OdgPage.ReadParagraphPlacements(owner.Document, owner.Element)
             : cell != null ? OdgPage.ReadParagraphPlacements(cell.Presentation, cell.Element)
@@ -328,8 +328,8 @@ public static partial class PowerPointOdpConverterExtensions {
                     string text = (isPageNumber && !isSlideNumber ? null : readField?.Invoke(node.QualifiedName)) ?? node.Text;
                     string? fieldType = isSlideNumber ? "slidenum" : node.Element == null ? null
                         : node.Element.Name == OdfNamespaces.Presentation + "date-time" ? dateField?.Type : ReadOdpDateField(document, node.Element);
-                    bool keepsField = fieldType != null && (isSlideNumber || node.Element!.Name == OdfNamespaces.Presentation + "date-time" ||
-                        IsSameDateForm(document, node.Element, fieldType));
+                    bool keepsField = fieldType != null && (isSlideNumber || (node.Element!.Name == OdfNamespaces.Presentation + "date-time" ? dateField is { Exact: true } :
+                        IsSameDateForm(document, node.Element, fieldType)));
                     if (fields != null && node.Element != null && (fieldType != null || IsOdpField(node.Element))) fields[node.Element] = keepsField;
                     IReadOnlyList<PowerPointTextRun> targetRuns;
                     if (fieldType != null) {

@@ -109,8 +109,9 @@ public static partial class PowerPointOdpConverterExtensions {
         return new OdpParagraph(shape.Presentation, paragraph);
     }
 
-    /// <summary>Writes a gradient, picture or pattern that fills a shape. False leaves the shape to its plain color.</summary>
-    private static bool TryCopyPowerPointFill(PowerPointShape source, OdpShape target) {
+    /// <summary>Writes a gradient, picture or pattern that fills a shape. False leaves the shape to its plain color, and <paramref name="exact"/> tells whether the fill looks the same.</summary>
+    private static bool TryCopyPowerPointFill(PowerPointShape source, OdpShape target, out bool exact) {
+        exact = true;
         OfficeXmlNode fill = source.FillForExport(out PowerPointPartRef owner, out _, out OfficeXmlNode placeholder);
         if (fill.Is(Drawing, "gradFill")) return TryCopyPowerPointGradient(source, fill, placeholder, target);
         try {
@@ -118,6 +119,11 @@ public static partial class PowerPointOdpConverterExtensions {
                 if (!owner.TryGetRelationship(id, out PowerPointRelationship relationship) || relationship.TargetPart.IsNone) return false;
                 byte[] bytes = relationship.TargetPart.ReadBytes();
                 if (!target.Document.ImageChecks.TryResolveFileName(bytes, FileNameForContentType(relationship.TargetPart.ContentType), out string name)) return false;
+                // ODP doesn't mirror the picture with its shape.
+                if (fill.BooleanAttribute("rotWithShape") != false && (source.HorizontalFlip == true || source.VerticalFlip == true)) {
+                    exact = TryMirrorPicture(bytes, source.HorizontalFlip == true, source.VerticalFlip == true, out byte[] mirrored);
+                    if (exact) (bytes, name) = (mirrored, "fill.png");
+                }
                 WriteOdpFillImage(target, bytes, name, fill.Child(Drawing, "tile").Exists ? "repeat" : "stretch");
                 if (OfficeDrawingColorTransforms.ParsePercentage(fill.Child(Drawing, "blip").Child(Drawing, "alphaModFix").Attribute("amt")) is { } amount and < 100000) target.FillOpacity = amount / 100000D;
                 return true;
@@ -128,6 +134,18 @@ public static partial class PowerPointOdpConverterExtensions {
             }
         } catch (Exception exception) when (exception is InvalidOperationException or NotSupportedException or ArgumentException or InvalidDataException) { }
         return false;
+    }
+
+    private static bool TryMirrorPicture(byte[] bytes, bool sideways, bool upsideDown, out byte[] mirrored) {
+        mirrored = bytes;
+        try {
+            OfficeRasterImage picture = OfficeRasterImage.Load(bytes), result = new(picture.Width, picture.Height);
+            for (int y = 0; y < picture.Height; y++) {
+                for (int x = 0; x < picture.Width; x++) result.SetPixel(sideways ? picture.Width - 1 - x : x, upsideDown ? picture.Height - 1 - y : y, picture.GetPixel(x, y));
+            }
+            mirrored = result.ToBytes(OfficeImageExportFormat.Png);
+            return true;
+        } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or ArgumentException or OfficeRasterDecodeException or OfficeLimitExceededException) { return false; }
     }
 
     private static void WriteOdpFillImage(OdpShape target, byte[] bytes, string fileName, string repeat) {

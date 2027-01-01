@@ -25,7 +25,9 @@ public static partial class PowerPointOdpConverterExtensions {
 
         internal AnimationOutcome Write(XElement page) {
             XElement[] roots = page.Elements().Where(static element => element.Name == OdfNamespaces.Anim + "par" || element.Name == OdfNamespaces.Anim + "seq").ToArray();
-            if (roots.Length == 0) return default;
+            // Actions on the page itself belong to no sequence.
+            _lost += page.Elements().Where(static element => element.Name.Namespace == OdfNamespaces.Anim).Except(roots).Sum(CountActions);
+            if (roots.Length == 0) return new AnimationOutcome(0, 0, _lost);
             foreach (XElement element in page.DescendantsAndSelf()) {
                 if (element.Name.Namespace == OdfNamespaces.Anim) continue;
                 foreach (XName name in new[] { XNamespace.Xml + "id", OdfNamespaces.Draw + "id", OdfNamespaces.Text + "id" })
@@ -127,7 +129,8 @@ public static partial class PowerPointOdpConverterExtensions {
                 else {
                     Delay(conditions, null);
                     if (!waits) {
-                        OfficeXmlNode automatic = Delay(conditions, TryReadAnimationTime(start, out long wait) ? wait : 0L);
+                        // An effect in place of a click waits itself.
+                        OfficeXmlNode automatic = Delay(conditions, !IsEffect(child) && TryReadAnimationTime(start, out long wait) ? wait : 0L);
                         automatic.SetAttribute("evt", "onBegin");
                         Append(automatic, "tn").SetUInt32Attribute("val", id);
                     }
@@ -283,7 +286,7 @@ public static partial class PowerPointOdpConverterExtensions {
                         if (Smil(source, "to") is { } to) values = new[] { Smil(source, "from") ?? Current(property!), to };
                         else if (Smil(source, "by") is { } by) { action.SetAttribute("by", PowerPointValue(by, property!)); return true; }
                         else return false;
-                        action.SetAttribute("calcmode", "lin");
+                        if (Smil(source, "calcMode") != "discrete") action.SetAttribute("calcmode", "lin");
                     }
                     OfficeXmlNode steps = Append(action, "tavLst");
                     for (int index = 0; index < values.Length; index++) {
@@ -304,7 +307,7 @@ public static partial class PowerPointOdpConverterExtensions {
                     bool any = false;
                     foreach ((string part, string? value) in new[] { ("by", Smil(source, "by")), ("from", Smil(source, "from") ?? (values.Length > 1 ? values[0] : null)), ("to", Smil(source, "to") ?? values.LastOrDefault()) }) {
                         if (value == null) continue;
-                        if (!WriteColor(Append(action, part), value.Trim())) return false;
+                        if (!WriteColor(Append(action, part), value.Trim(), change: part == "by")) return false;
                         any = true;
                     }
                     return any;
@@ -369,15 +372,24 @@ public static partial class PowerPointOdpConverterExtensions {
         };
 
         private static bool WriteValue(OfficeXmlNode holder, string value, string property) {
-            if (property is "ppt_c" or "style.color" or "fillcolor" or "stroke.color") return WriteColor(Append(holder, "clrVal"), value);
+            if (property is "ppt_c" or "style.color" or "fillcolor" or "stroke.color") return WriteColor(Append(holder, "clrVal"), value, change: false);
             Append(holder, "strVal").SetAttribute("val", PowerPointValue(value, property));
             return true;
         }
 
-        private static bool WriteColor(OfficeXmlNode holder, string value) {
+        /// <summary>Writes a color, or how far a color changes.</summary>
+        private static bool WriteColor(OfficeXmlNode holder, string value, bool change) {
             if (value.StartsWith("hsl(", StringComparison.Ordinal)) {
                 string[] parts = value.Substring(4).TrimEnd(')').Split(',');
                 if (parts.Length != 3 || !TryReadAnimationNumber(parts[0], out double h) || !TryReadAnimationNumber(parts[1].TrimEnd('%'), out double s) || !TryReadAnimationNumber(parts[2].TrimEnd('%'), out double l) || Math.Abs(h) > 3600D || Math.Abs(s) > 1000D || Math.Abs(l) > 1000D) return false;
+                if (!change) {
+                    if (s is < 0D or > 100D || l is < 0D or > 100D) return false;
+                    OfficeXmlNode own = holder.Append(holder.CreateElement(Drawing, "hslClr"));
+                    own.SetInt32Attribute("hue", (int)Math.Round((h % 360D + 360D) * 60000D) % 21600000);
+                    own.SetInt32Attribute("sat", (int)Math.Round(s * 1000D));
+                    own.SetInt32Attribute("lum", (int)Math.Round(l * 1000D));
+                    return true;
+                }
                 OfficeXmlNode shift = Append(holder, "hsl");
                 shift.SetInt32Attribute("h", (int)Math.Round(h * 60000D));
                 shift.SetInt32Attribute("s", (int)Math.Round(s * 1000D));
@@ -386,6 +398,11 @@ public static partial class PowerPointOdpConverterExtensions {
             }
             if (!OdfColor.TryParse(value, out OdfColor parsed)) return false;
             OfficeColor color = parsed;
+            if (change) {
+                OfficeXmlNode parts = Append(holder, "rgb");
+                foreach ((string name, byte part) in new[] { ("r", color.R), ("g", color.G), ("b", color.B) }) parts.SetInt32Attribute(name, (int)Math.Round(part / 255D * 100000D));
+                return true;
+            }
             holder.Append(holder.CreateElement(Drawing, "srgbClr")).SetAttribute("val", color.R.ToString("X2", CultureInfo.InvariantCulture) + color.G.ToString("X2", CultureInfo.InvariantCulture) + color.B.ToString("X2", CultureInfo.InvariantCulture));
             return true;
         }

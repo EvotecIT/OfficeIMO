@@ -67,7 +67,7 @@ internal static partial class OfficeShapePresets {
                 return p.Polygon((left, 0D), (w - right, 0D), (w, h), (0D, h)).Text(left * 2D / 3D, h * 2D * Math.Max(left, right) / (3D * w), w - right * 2D / 3D, h);
             }
             case "hexagon": {
-                double tip = Math.Min(w / 2D, s * p.Share("adj", 0.25D)), inset = 1D / 12D + tip / (3D * w) / 2D;
+                double tip = Math.Min(w / 2D, s * p.Share("adj", 0.25D)), lean = tip / w, inset = lean > 0.25D ? (1D + 12D * lean) / 24D : (1D + 4D * lean) / 12D;
                 double top = h / 2D * (1D - p.Share("vf", 2D / Math.Sqrt(3D)) * Math.Sqrt(3D) / 2D);
                 return p.Polygon((tip, top), (w - tip, top), (w, h / 2D), (w - tip, h - top), (tip, h - top), (0D, h / 2D)).TextShares(inset, inset, 1D - inset, 1D - inset);
             }

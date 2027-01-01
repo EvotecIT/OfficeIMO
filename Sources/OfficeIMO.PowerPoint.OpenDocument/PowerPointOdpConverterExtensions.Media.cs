@@ -59,7 +59,7 @@ public static partial class PowerPointOdpConverterExtensions {
         bool audio = type.StartsWith("audio/", StringComparison.Ordinal);
         PowerPointMedia result;
         try {
-            string path = href.StartsWith("./", StringComparison.Ordinal) ? href.Substring(2) : href;
+            string path = OdfPackagePath.NormalizeHref(href);
             if (!source.Package.ContainsEntry(path)) {
                 if (!Uri.TryCreate(href, UriKind.Absolute, out Uri? link)) return null;
                 result = audio ? target.AddLinkedAudio(link, bounds.Left, bounds.Top, bounds.Width, bounds.Height) : target.AddLinkedVideo(link, bounds.Left, bounds.Top, bounds.Width, bounds.Height);
@@ -72,7 +72,8 @@ public static partial class PowerPointOdpConverterExtensions {
         } catch (Exception exception) when (exception is InvalidOperationException or NotSupportedException or ArgumentException or InvalidDataException or OfficeLimitExceededException) { return null; }
 
         // The sound or video stays when PowerPoint cannot show its picture.
-        if ((string?)frame.Element(OdfNamespaces.Draw + "image")?.Attribute(OdfNamespaces.XLink + "href") is { } picture && source.Package.ContainsEntry(picture)) {
+        if ((string?)frame.Element(OdfNamespaces.Draw + "image")?.Attribute(OdfNamespaces.XLink + "href") is { Length: > 0 } reference) {
+            string picture = OdfPackagePath.NormalizeHref(reference);
             try {
                 byte[] image = source.GetPackageEntryBytes(picture);
                 if (OfficeImageReader.TryIdentifyByContent(image, picture, out _)) result.ReplacePosterImage(image);

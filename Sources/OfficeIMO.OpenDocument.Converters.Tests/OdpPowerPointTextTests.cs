@@ -84,7 +84,7 @@ public sealed class OdpPowerPointTextTests {
         const string footer = "<draw:frame presentation:class=\"footer\" " + Box + "><draw:text-box><text:p><presentation:footer/></text:p></draw:text-box></draw:frame>";
         using PowerPointDocument target = Convert(
             "<style:style style:name=\"dp1\" style:family=\"drawing-page\"><style:drawing-page-properties presentation:display-footer=\"true\" presentation:display-page-number=\"true\"/></style:style>" +
-            "<style:style style:name=\"dp2\" style:family=\"drawing-page\"><style:drawing-page-properties presentation:display-footer=\"false\"/></style:style>",
+            "<style:style style:name=\"dp2\" style:family=\"drawing-page\"><style:drawing-page-properties presentation:display-footer=\"false\" presentation:display-page-number=\"true\"/></style:style>",
             "<draw:rect " + Box + "><svg:desc>Stamp</svg:desc><text:p>Confidential</text:p></draw:rect>" + footer +
             "<draw:frame presentation:class=\"title\" " + Box + "><draw:text-box><text:p>Click to add a title</text:p></draw:text-box></draw:frame>" +
             "<draw:frame presentation:class=\"page-number\" " + NumberBox + "><draw:text-box><text:p>Page <text:page-number>&lt;number&gt;</text:page-number></text:p></draw:text-box></draw:frame>",
@@ -93,14 +93,13 @@ public sealed class OdpPowerPointTextTests {
             "<draw:page draw:style-name=\"dp1\" draw:master-page-name=\"Standard\" presentation:use-footer-name=\"f\"/>" +
             "<draw:page draw:style-name=\"dp2\" draw:master-page-name=\"Standard\" presentation:use-footer-name=\"f\"/>");
 
-        // Both slides take the text of the master page from their layout. The first slide has its own layout with the number.
+        // Both slides take the text of the master page from their layout. Each slide saves its own number.
         PowerPointTextBox stamp = Assert.Single(target.Slides[0].Layout!.Shapes.OfType<PowerPointTextBox>(), static box => box.Text == "Confidential");
         Assert.Equal("Stamp", stamp.AltText);
-        Assert.Equal(new[] { "Quarterly" }, target.Slides[0].TextBoxes.Select(box => box.Text));
-        Assert.Empty(target.Slides[1].TextBoxes);
-        Assert.Equal(PowerPointParagraphInlineKind.Field, Assert.Single(target.Slides[0].Layout!.Shapes.OfType<PowerPointTextBox>(), static box => box.Text == "Page 1").Paragraphs[0].InlineNodes[1].Kind);
+        Assert.Equal(new[] { "Quarterly", "Page 1" }, target.Slides[0].TextBoxes.Select(box => box.Text));
+        PowerPointTextBox number = Assert.Single(target.Slides[1].TextBoxes);
+        Assert.Equal(("Page 2", PowerPointParagraphInlineKind.Field), (number.Text, number.Paragraphs[0].InlineNodes[1].Kind));
         Assert.Single(target.Slides[1].Layout!.Shapes.OfType<PowerPointTextBox>(), static box => box.Text == "Confidential");
-        Assert.DoesNotContain(target.Slides[1].Layout!.Shapes.OfType<PowerPointTextBox>(), static box => box.Text == "Page 1");
         Assert.Contains(report.Mappings, mapping => mapping.Feature == "slide-headers-footers" && mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
     }
 
@@ -162,6 +161,24 @@ public sealed class OdpPowerPointTextTests {
         XElement geometry = Assert.Single(XDocument.Load(part).Descendants(a + "custGeom"));
         Assert.Single(geometry.Parent!.Elements(a + "blipFill"));
         Assert.Null(Assert.Single(geometry.Descendants(a + "path")).Attribute("fill"));
+    }
+
+    [Fact]
+    public void APictureThatFillsAMirroredShapeIsMirrored() {
+        var halves = new OfficeRasterImage(2, 1);
+        halves.SetPixel(0, 0, OfficeColor.Red);
+        halves.SetPixel(1, 0, OfficeColor.Blue);
+        using PowerPointDocument source = Convert("<style:style style:name=\"picture\" style:family=\"graphic\"><style:graphic-properties draw:fill=\"bitmap\" draw:fill-image-name=\"Halves\"/></style:style>", string.Empty,
+            "<draw:rect draw:style-name=\"picture\" " + Box + "/>", out _,
+            styleDefinitions: "<draw:fill-image draw:name=\"Halves\"><office:binary-data>" + System.Convert.ToBase64String(halves.ToBytes(OfficeImageExportFormat.Png)) + "</office:binary-data></draw:fill-image>");
+        source.Slides[0].Shapes[0].HorizontalFlip = true;
+
+        using var package = new ZipArchive(new MemoryStream(source.ConvertToOdpWithEvidence().Value.ToBytes()));
+        using Stream picture = Assert.Single(package.Entries, static entry => entry.FullName.StartsWith("Pictures/", StringComparison.Ordinal)).Open();
+        using var bytes = new MemoryStream();
+        picture.CopyTo(bytes);
+        OfficeRasterImage mirrored = OfficeRasterImage.Load(bytes.ToArray());
+        Assert.Equal((OfficeColor.Blue, OfficeColor.Red), (mirrored.GetPixel(0, 0), mirrored.GetPixel(1, 0)));
     }
 
     [Theory]
@@ -318,6 +335,42 @@ public sealed class OdpPowerPointTextTests {
             part.CopyTo(bytes);
             return bytes.ToArray().SequenceEqual(preview);
         });
+    }
+
+    [Theory]
+    [InlineData("<number:month/><number:text>/</number:text><number:day/><number:text>/</number:text><number:year number:style=\"long\"/>", OdfConversionMappingStatus.Converted)]
+    [InlineData("<number:year number:style=\"long\"/>", OdfConversionMappingStatus.Approximated)]
+    public void ACurrentDateInAnotherFormIsReported(string form, OdfConversionMappingStatus status) {
+        using PowerPointDocument target = Convert(
+            "<style:style style:name=\"dp\" style:family=\"drawing-page\"><style:drawing-page-properties presentation:display-date-time=\"true\"/></style:style>" +
+            "<number:date-style xmlns:number=\"urn:oasis:names:tc:opendocument:xmlns:datastyle:1.0\" style:name=\"D\" number:language=\"en\" number:country=\"US\">" + form + "</number:date-style>",
+            "<draw:frame presentation:class=\"date-time\" " + Box + "><draw:text-box><text:p><presentation:date-time/></text:p></draw:text-box></draw:frame>", string.Empty, out OdfConversionReport report,
+            "<presentation:date-time-decl presentation:name=\"d\" presentation:source=\"current-date\" style:data-style-name=\"D\">2026</presentation:date-time-decl>",
+            "<draw:page draw:style-name=\"dp\" draw:master-page-name=\"Standard\" presentation:use-date-time-name=\"d\"/>");
+        Assert.Equal("2026", Assert.Single(target.Slides[0].TextBoxes).Text);
+        Assert.Equal(status, Assert.Single(report.Mappings, static mapping => mapping.Feature == "slide-headers-footers").Status);
+    }
+
+    [Fact]
+    public void AnimationsKeepOneDelayTheirStepsAndColorsAndLooseOnesAreReported() {
+        const string effect = "<anim:par smil:begin=\"1s\" presentation:node-type=\"after-previous\" presentation:preset-class=\"emphasis\" presentation:preset-id=\"ooo-emphasis-fill-color\">";
+        using PowerPointDocument target = Convert(string.Empty, string.Empty, string.Empty, out OdfConversionReport report, pages:
+            "<draw:page draw:id=\"page1\" draw:master-page-name=\"Standard\"><draw:rect xml:id=\"r1\" draw:id=\"r1\" " + Box + "/><anim:par presentation:node-type=\"timing-root\"><anim:seq presentation:node-type=\"main-sequence\">" +
+            effect + "<anim:animateColor smil:dur=\"1s\" smil:targetElement=\"r1\" smil:attributeName=\"fill-color\" smil:from=\"hsl(-90,50%,40%)\" smil:to=\"#336699\"/>" +
+            "<anim:animateColor smil:dur=\"1s\" smil:targetElement=\"r1\" smil:attributeName=\"fill-color\" smil:by=\"hsl(-90,0%,-10%)\"/>" +
+            "<anim:animate smil:dur=\"1s\" smil:targetElement=\"r1\" smil:attributeName=\"x\" smil:calcMode=\"discrete\" smil:from=\"x\" smil:to=\"x+0.1\"/></anim:par>" +
+            "</anim:seq></anim:par><anim:animate smil:dur=\"1s\" smil:targetElement=\"r1\" smil:attributeName=\"x\" smil:from=\"x\" smil:to=\"x+0.1\"/></draw:page>");
+        Assert.Equal(1, Assert.Single(report.Mappings, static mapping => mapping.Feature == "animations" && mapping.Status == OdfConversionMappingStatus.Unsupported).Count);
+        Assert.Empty(target.ValidateDocument());
+
+        using var package = new ZipArchive(new MemoryStream(target.ToBytes()));
+        using Stream part = package.GetEntry("ppt/slides/slide1.xml")!.Open();
+        XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main", p = "http://schemas.openxmlformats.org/presentationml/2006/main";
+        XElement timing = Assert.Single(XDocument.Load(part).Descendants(p + "timing"));
+        Assert.Single(timing.Descendants(p + "cond"), static condition => (string?)condition.Attribute("delay") == "1000");
+        Assert.Equal("discrete", (string?)Assert.Single(timing.Descendants(p + "anim")).Attribute("calcmode"));
+        Assert.Equal(new[] { "16200000", "50000", "40000" }, Assert.Single(timing.Descendants(a + "hslClr")).Attributes().Select(static item => item.Value));
+        Assert.Equal(new[] { "-5400000", "0", "-10000" }, Assert.Single(timing.Descendants(p + "hsl")).Attributes().Select(static item => item.Value));
     }
 
     private static PowerPointDocument Convert(string styles, string master, string page, out OdfConversionReport report, string declarations = "", string? pages = null, string styleDefinitions = "", string masterStyle = "") {
