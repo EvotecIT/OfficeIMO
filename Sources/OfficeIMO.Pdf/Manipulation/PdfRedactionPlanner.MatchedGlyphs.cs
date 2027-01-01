@@ -4,7 +4,7 @@ namespace OfficeIMO.Pdf;
 
 internal static partial class PdfRedactionPlanner {
     private static PdfRedactionPlan SearchMatchedGlyphs(byte[] pdf, PdfRedactionSearchReading reading,
-        PdfRedactionSearchOptions search, Regex[] expressions, PdfTextLayoutOptions? layoutOptions, PdfLoadOptions? readOptions) {
+        PdfRedactionSearchOptions search, Regex[] expressions, PdfTextLayoutOptions? layoutOptions, PdfLoadOptions? readOptions, PdfRedactionReadPages? readPages) {
         PdfReadDocument readDocument = reading.Document;
         var budget = new PdfRedactionSearchWorkBudget("matched-glyph search planning", readDocument.Pages.Count);
         IReadOnlyList<PdfRedactionArea> textAreas = PdfTextEditor.FindRedactionAreas(pdf, reading, search, expressions, readOptions, budget,
@@ -33,7 +33,7 @@ internal static partial class PdfRedactionPlanner {
                 Array.Empty<PdfRedactionMatch>(), findings, DescribeCriteria(search), PdfRedactionPlan.ComputeSourceSha256(pdf),
                 PdfRedactionPlan.CapturePageIdentities(readDocument, areas), searchMatchCase: search.MatchCase, searchRegexOptions: search.RegexOptions, searchRegexTimeout: search.RegexTimeout, searchPageNumbers: search.SearchedPages.ToArray(), entitySearch: search.EntitySearch);
         }
-        PdfRedactionPlan planned = PlanSearched(pdf, areas, layoutOptions, readOptions, reading, search.CancellationToken);
+        PdfRedactionPlan planned = PlanSearched(pdf, areas, layoutOptions, readOptions, reading, readPages, search.CancellationToken);
         search.CancellationToken.ThrowIfCancellationRequested();
         return new PdfRedactionPlan(planned.Preflight, planned.Areas, planned.Matches,
             planned.Findings.Concat(selectionFindings).ToArray(), DescribeCriteria(search), planned.SourceSha256,

@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.PowerPoint"
+  ],
+  "description": "Outlines, shadows and glows of letters saved as `.ppt` use the fonts embedded in the presentation, so they also show when the font is not installed.",
+  "pr": 5331
+}

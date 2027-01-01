@@ -258,8 +258,6 @@ namespace OfficeIMO.Word.Pdf {
             double?[]? narrowFootnoteFrames = null;
             var heldEndnotes = new List<PdfFootnote>();
             bool canContinueRunningStories = SupportsNativeContinuousRunningStoryDocument(document, sections);
-            string? pageFootnoteBodyProfileGap = null;
-            bool pageFootnoteBodyProfileChecked = false;
             var documentEndnotes = new List<PdfFootnote>();
             double? previousSectionSpacingAfter = null;
             for (int sectionIndex = 0; sectionIndex < sections.Count;) {
@@ -313,12 +311,8 @@ namespace OfficeIMO.Word.Pdf {
                         }
                         IReadOnlyList<WordElement> elements = CollapseNativeParagraphElements(section.Elements);
                         List<PdfFootnote> footnotes = CollectNativeFootnotes(elements, footnoteNumbersById, documentEndnotes);
-                        if (!pageFootnoteBodyProfileChecked && footnotes.Any(note => !note.IsEndnote)) {
-                            pageFootnoteBodyProfileGap = GetNativePageFootnoteBodyProfileGap(sections);
-                            pageFootnoteBodyProfileChecked = true;
-                        }
                         if (TryPrepareNativePageFootnotes(flow, section, elements, footnoteNumbersById, options, nativeDefaults, nativeFontMap,
-                            pageFootnoteBodyProfileGap, (narrowFootnoteFrames ??= FindNativeNarrowFootnoteFrames(sections, options))[currentSectionIndex]))
+                            (narrowFootnoteFrames ??= FindNativeNarrowFootnoteFrames(sections, options))[currentSectionIndex]))
                             footnotes.RemoveAll(note => !note.IsEndnote);
                         else if (footnotes.Any(note => !note.IsEndnote))
                             footnoteNumbersById.ReportPlacementFallback();
@@ -467,6 +461,12 @@ namespace OfficeIMO.Word.Pdf {
 
         private static bool CanMergeNativeContinuousSection(WordSection previous, WordSection current, WordPdfExportOptions? options, IReadOnlyDictionary<WordParagraph, (int Level, string Marker)> listMarkers, bool canContinueRunningStories) {
             if (current.BreakType != WordSectionBreakType.Continuous) {
+                return false;
+            }
+
+            // In the layout of Word 2010 or earlier, a page ends with the section whose notes it holds.
+            if (!UsesModernNativeWordLayout(previous._document) && previous.FootnoteSettings.Position != WordFootnotePosition.BeneathText &&
+                EnumerateNativeNoteParagraphs(previous.Elements).SelectMany(paragraph => EnumerateNativeVisibleNoteReferences(paragraph)).Any(reference => reference.IsW("footnoteReference"))) {
                 return false;
             }
 

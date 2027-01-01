@@ -17,7 +17,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         int band = pageBands.BandForColumn(plan.ColumnCount - 1);
         int firstColumn = band * count;
         int columns = firstColumn + count;
-        if (count <= 1 || !pageBands.Supported || plan.ColumnCount > columns) return plan;
+        if (count <= 1 || plan.ColumnCount > columns) return plan;
         MultiColumnFragment[] last = plan.Fragments.Where(fragment => fragment.Column >= firstColumn).ToArray();
         double full = pageBands.Height(firstColumn);
         double smallest = Math.Min(full, last.Sum(fragment => fragment.Height) / count);
@@ -54,6 +54,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 else lower = candidate;
             }
             pageBands.BalanceBand(band, upper);
+            MultiColumnPlan found = rebuild();
+            // The search ends near the height of the content. What follows needs the exact one to fill its own page.
+            double exact = found.Fragments.Where(fragment => fragment.Column >= firstColumn)
+                .Select(fragment => fragment.Y + ColumnFragmentExtent(fragment)).DefaultIfEmpty(0D).Max();
+            if (exact == upper || Math.Abs(exact - upper) > 0.001D) return found;
+            pageBands.BalanceBand(band, exact);
             return rebuild();
         }
         bool Fits(MultiColumnPlan candidate, double height) => candidate.ColumnCount <= columns
@@ -74,13 +80,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private bool CanUseOuterColumnPageFlow(IElement element, HtmlRenderBoxStyle style, bool reportsMovingAlignment = true) {
         if (_options.Mode != HtmlRenderMode.Paged || _activeColumnOwner != null
             || style.WritingMode != "horizontal-tb"
-            || style.OverflowX != "visible" || style.OverflowY != "visible"
+            || (style.OverflowX != "visible" || style.OverflowY != "visible") && HasBoundedHeight(style)
             || EstablishesTransformedContainingBlock(style)) return false;
         HtmlRenderBoxStyle childStyle = style;
         bool moves = false;
         for (IElement? parent = element.ParentElement; parent != null; parent = parent.ParentElement) {
             if (!_layoutStyles.TryGetValue(parent, out HtmlRenderBoxStyle? ancestor)) continue;
-            if (ancestor.WritingMode != "horizontal-tb" || ancestor.OverflowY != "visible"
+            if (ancestor.WritingMode != "horizontal-tb" || ancestor.OverflowY != "visible" && HasBoundedHeight(ancestor)
                 || EstablishesTransformedContainingBlock(ancestor)) return false;
             bool columnFlex = (ancestor.Display == "flex" || ancestor.Display == "inline-flex")
                 && (ancestor.FlexDirection == "column" || ancestor.FlexDirection == "column-reverse");
@@ -108,7 +114,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return true;
     }
 
-    private ColumnPageBands? ResolveColumnPageBands(IElement element, double width, double? declaredHeight, int requestedCount, double sourceHeight) {
+    private ColumnPageBands? ResolveColumnPageBands(IElement element, double width, double? declaredHeight, int requestedCount) {
         ColumnPaginationContext? context;
         if (!_pagedColumnContexts.TryGetValue(element, out context)) {
             ColumnPaginationAttempt? attempt = _columnPaginationAttempt;
@@ -129,8 +135,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             && entry.Body.Height >= context.PageHeight - 0.0001D)) return null;
         bool reservations = _footnoteEntries.Values.Any(entry => ReferenceEquals(entry.ColumnOwner, element))
             || _columnEdgeFloatEntries.Values.Any(entry => ReferenceEquals(entry.Owner, element));
-        return new ColumnPageBands(this, context, requestedCount, sourceHeight,
-            HtmlRenderStyleResolver.DescribeSource(element),
+        return new ColumnPageBands(this, context, requestedCount,
             !intrinsicAllocation && !reservations && !pageBreaks ? declaredHeight : null,
             pageBreaks && !intrinsicAllocation ? declaredHeight : null);
     }
@@ -142,8 +147,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private sealed class ColumnPageBands {
         private readonly HtmlRenderLayoutEngine _engine;
         private readonly int _count;
-        private readonly double _sourceHeight;
-        private readonly string _source;
         private readonly double? _declaredExtent;
         private readonly double _maximumHeight;
         private readonly HashSet<int> _validated = new();
@@ -151,44 +154,44 @@ internal sealed partial class HtmlRenderLayoutEngine {
         private double _balancedHeight;
 
         internal ColumnPageBands(HtmlRenderLayoutEngine engine, ColumnPaginationContext context, int count,
-            double sourceHeight, string source, double? declaredExtent = null, double? maximumHeight = null) {
+            double? declaredExtent = null, double? maximumHeight = null) {
             _engine = engine;
             Context = context;
             _count = count;
-            _sourceHeight = sourceHeight;
-            _source = source;
             _declaredExtent = declaredExtent;
             _maximumHeight = maximumHeight ?? double.PositiveInfinity;
             FirstHeight = Math.Min(context.PageHeight, context.Boundary.RemainingHeight);
         }
 
         /// <summary>The bands of columns inside other columns, which end where the columns around them end.</summary>
-        internal ColumnPageBands(HtmlRenderLayoutEngine engine, NestedColumnFlow nested, int count, double sourceHeight, string source) {
+        internal ColumnPageBands(HtmlRenderLayoutEngine engine, NestedColumnFlow nested, int count) {
             _engine = engine;
             Context = null!;
             Nested = nested;
             _count = count;
-            _sourceHeight = sourceHeight;
-            _source = source;
             _maximumHeight = double.PositiveInfinity;
             FirstHeight = nested.FirstHeight;
         }
 
-        // Where each band of nested columns starts.
-        private readonly List<double> _nestedStarts = new() { 0D };
+        // Where each band starts, and the heights of the pages after the first one.
+        private readonly List<double> _starts = new() { 0D };
+        private readonly Dictionary<int, double> _pageHeights = new();
         internal NestedColumnFlow? Nested { get; }
         internal ColumnPaginationContext Context { get; }
         internal double FirstHeight { get; private set; }
-        internal double FreshHeight => Nested?.Height(1) ?? Context.PageHeight;
+        internal double FreshHeight => Nested?.Height(1) ?? BandHeight(1);
+        /// <summary>Whether the first columns have less room than their page.</summary>
+        internal bool StartsBelowPageTop => FirstHeight < (Nested?.Height(1) ?? Context.PageHeight) - 0.0001D;
         internal bool DeferredFirstBand { get; private set; }
-        internal bool Supported { get; private set; } = true;
         /// <summary>Whether pages after the balanced one are left alone while its height is searched.</summary>
         internal bool IgnoresLaterPages { get; set; }
 
         internal void DeferFirstBand() {
-            DeferredFirstBand = true;
             FirstHeight = FreshHeight;
-            _nestedStarts.RemoveRange(1, _nestedStarts.Count - 1);
+            DeferredFirstBand = true;
+            _starts.RemoveRange(1, _starts.Count - 1);
+            _pageHeights.Clear();
+            _lastBand = null;
             _validated.Clear();
         }
 
@@ -200,7 +203,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         /// <summary>Gives the balanced page more height while it is below the height of the page.</summary>
         internal bool GrowBalancedBand(double factor) {
-            if (_balancedBand < 0 || _balancedHeight * factor >= (_balancedBand == 0 ? FirstHeight : FreshHeight) - 0.0001D) return false;
+            if (_balancedBand < 0 || _balancedHeight * factor >= BandHeight(_balancedBand) - 0.0001D) return false;
             _balancedHeight *= factor;
             return true;
         }
@@ -213,15 +216,38 @@ internal sealed partial class HtmlRenderLayoutEngine {
         /// <summary>The height of a column that the content may not reach, so that its page does not have to exist.</summary>
         internal double PlannedHeight(int column) {
             int band = BandForColumn(column);
-            double physical = Math.Min(_maximumHeight, band == 0 ? FirstHeight : Nested != null ? NestedHeight(band) : FreshHeight);
+            double physical = Math.Min(_maximumHeight, BandHeight(band));
             if (band == _balancedBand) physical = Math.Min(physical, _balancedHeight);
-            return !Supported ? _sourceHeight : _declaredExtent.HasValue
+            return _declaredExtent.HasValue
                 ? Math.Max(0.01D, Math.Min(physical, _declaredExtent.Value - Start(band))) : physical;
         }
 
-        private double LastBand => _declaredExtent.HasValue
-            ? Math.Max(0D, Math.Ceiling((_declaredExtent.Value - FirstHeight - 0.0001D) / FreshHeight))
-            : double.PositiveInfinity;
+        /// <summary>The height of a band on its page, whatever its content needs.</summary>
+        private double BandHeight(int band) {
+            if (band == 0) return FirstHeight;
+            if (Nested != null) return Nested.Height(band + (DeferredFirstBand ? 1 : 0));
+            if (_pageHeights.TryGetValue(band, out double height)) return height;
+            // Pages behind the limit are never reached.
+            int page = PageNumber(band);
+            height = page > _engine._options.MaxPages ? Context.PageHeight : _engine.ColumnPageHeight(page, Context.PageName);
+            _pageHeights.Add(band, height);
+            return height;
+        }
+
+        private int PageNumber(int band) => Context.PageNumber + band + (DeferredFirstBand ? 1 : 0);
+
+        private double? _lastBand;
+        private double LastBand => _lastBand ??= _declaredExtent.HasValue ? BandAt(_declaredExtent.Value) : double.PositiveInfinity;
+
+        /// <summary>The band that a height from the top of the columns ends in.</summary>
+        private int BandAt(double height) {
+            int band = 0;
+            for (double end = FirstHeight; end < height - 0.0001D && band < _engine._options.MaxPages; end += BandHeight(band)) {
+                _engine.ChargeLayoutOperation("column page bands");
+                band++;
+            }
+            return band;
+        }
 
         internal int BandForColumn(int column) => (int)Math.Min(column / _count, LastBand);
         internal int NextPageColumn(int column) => (BandForColumn(column) + 1) * _count;
@@ -240,34 +266,30 @@ internal sealed partial class HtmlRenderLayoutEngine {
         internal bool MovesToNextPage(int column, bool hasContentAbove, double available, double height) {
             int band = BandForColumn(column);
             if (band >= LastBand || ColumnInBand(column) == 0 && !hasContentAbove
-                && (band > 0 || FirstHeight >= FreshHeight - 0.0001D)) return false;
+                && (band > 0 || !StartsBelowPageTop)) return false;
             double rest = available + (_count - 1 - ColumnInBand(column)) * Height(column);
-            return height > rest + 0.0001D && height <= _count * FreshHeight + 0.0001D;
+            return height > rest + 0.0001D && height <= _count * BandHeight(band + 1) + 0.0001D;
         }
 
         internal bool EndsPage(int column) => ColumnInBand(column) == _count - 1 && (Nested == null || Nested.EndsPage(BandForColumn(column)));
 
-        private double NestedHeight(int band) => Nested!.Height(band + (DeferredFirstBand ? 1 : 0));
         internal int ColumnInBand(int column) => column - BandForColumn(column) * _count;
 
         internal double Start(int band) {
             band = (int)Math.Min(band, LastBand);
-            if (Nested != null) {
-                if (band == 0) return 0D;
-                while (_nestedStarts.Count <= band)
-                    _nestedStarts.Add(_nestedStarts[_nestedStarts.Count - 1] + (_nestedStarts.Count == 1 ? FirstHeight : NestedHeight(_nestedStarts.Count - 1)));
-                return _nestedStarts[band];
-            }
-            return band == 0 ? 0D : FirstHeight + (band - 1D) * FreshHeight;
+            while (_starts.Count <= band) _starts.Add(_starts[_starts.Count - 1] + BandHeight(_starts.Count - 1));
+            return _starts[band];
         }
 
         // A finite final fragment has no later full-height column to defer to.
         // Oversized atomic content must still make progress in that fragment.
         internal double FreshHeightForColumn(int column) {
-            if (!_declaredExtent.HasValue) return FreshHeight;
             int band = BandForColumn(column);
+            // Content that starts a whole page has nothing above it that could stay there without it.
+            double fresh = Nested != null ? FreshHeight : BandHeight(band == 0 && StartsBelowPageTop ? 1 : band);
+            if (!_declaredExtent.HasValue) return fresh;
             double later = band < LastBand
-                ? Math.Min(FreshHeight, _declaredExtent.Value - Start(band + 1)) : 0D;
+                ? Math.Min(BandHeight(band + 1), _declaredExtent.Value - Start(band + 1)) : 0D;
             return Math.Max(Height(column), later);
         }
 
@@ -278,9 +300,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ? Start(BandForColumn(columns - 1)) + Height(columns - 1) : 0D;
 
         internal void ValidateExtent(double height) {
-            int bands = (int)Math.Min(_engine._options.MaxPages,
-                Math.Max(1D, 1D + Math.Ceiling(Math.Max(0D, height - FirstHeight) / FreshHeight)));
-            for (int band = 0; band < bands; band++) ValidateBand(band);
+            int last = BandAt(height);
+            for (int band = 0; band <= last; band++) ValidateBand(band);
         }
 
         private void ValidateBand(int band) {
@@ -288,17 +309,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
             _engine.CheckCancellation();
             _engine.ChargeLayoutOperation("column physical page geometry");
             if (Nested != null) return;
-            int pageNumber = Context.PageNumber + band + (DeferredFirstBand ? 1 : 0);
-            if (pageNumber > _engine._options.MaxPages)
+            if (PageNumber(band) > _engine._options.MaxPages)
                 throw new OfficeLimitExceededException(OfficeLimitOwners.Html, "MaxPages", _engine._options.MaxPages, message: "HTML rendering exceeded the configured maximum page count.");
-            HtmlCssPageGeometry geometry = _engine._pageRules.ResolveGeometry(pageNumber, Context.PageName, _engine._options);
-            if (Supported && (!_engine.ContinuesColumnsOnPage(Context, geometry)
-                || Math.Abs(FreshHeight - _engine.ResolvePageBodyContentHeight(pageNumber, geometry)) > 0.0001D)) {
-                Supported = false;
-                _engine._diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.PagePseudoGeometryPending,
-                    "Multi-column pagination retains its source layout because subsequent page geometry or reserved body space differs.",
-                    OfficeDiagnosticSeverity.Warning, _source);
-            }
         }
     }
+
+    /// <summary>The room that the body has on a page.</summary>
+    private double ColumnPageHeight(int pageNumber, string? pageName) =>
+        ResolvePageBodyContentHeight(pageNumber, _pageRules.ResolveGeometry(pageNumber, pageName, _options));
 }

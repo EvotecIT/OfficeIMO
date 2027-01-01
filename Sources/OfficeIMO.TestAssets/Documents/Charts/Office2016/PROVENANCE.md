@@ -14,9 +14,10 @@ writer and chart style of the `AutomaticColors` fixtures.
 | 67-75 | Small automatic widths, point fills, labels inside columns, and a funnel of two series |
 | 76-79 | Limits at the smallest and largest value, and a mean beyond the whiskers |
 | 80-84 | Several series: labelled boxes, histograms of bins and of names, and a Pareto chart |
+| 85-87 | Numbers of the labels of a box chart, and series with bin settings of their own |
 
 Microsoft PowerPoint 16.118 on macOS 27.2 exported slides 1-79 as PDF. Microsoft Word 16.118 exported a document with the
-charts of slides 39, 75 and 80-84. The exports are not stored. They show that:
+charts of slides 39, 75 and 80-87, and 90 more box, histogram and Pareto charts. The exports are not stored. They show that:
 
 - **Funnel**: The bars are centred and the largest value fills the plot. A zero, missing or negative value keeps its place
   without a bar. Labels always stand in the middle and are left out where they are wider than the bar.
@@ -30,12 +31,17 @@ charts of slides 39, 75 and 80-84. The exports are not stored. They show that:
 - **Box and whisker**: Quartiles leave out the median, or include it when the chart says so. Whiskers reach the last values
   within one and a half times the height of the box, and the values beyond them are outliers. Without an outline of its own,
   a box has the line for data lines of the chart style in the colour of its series. Fills of single points have no effect.
-  The value axis holds a shown mean beyond the whiskers. The names of the first series group the values of all series.
+  The value axis holds a shown mean beyond the whiskers and ends at least a twentieth of the distance between the lowest and the
+  highest value beyond them, also when it starts at zero: values from 2 to 47.7 end at 50, and from 2 to 48 at 60. The names of the first series group the values of all series.
 - **Labels of a box**: The ends of the whiskers, both quartiles, the median, a shown mean and every shown point have a label, at the right
   unless the chart says otherwise. It touches what it labels, and labels may cover each other.
+- **Settings of one label of a box**: The labels of a series are numbered box by box. Each box takes a number for every value, from the
+  lowest to the highest, and then for the lower quartile, the median, the upper quartile and the mean, also for what is not shown. The
+  whiskers have the numbers of the lowest and the highest value that are no outliers.
 - **Several series**: Funnels lie over each other, each as wide as its own largest value, with all labels on top. Histograms and Pareto
   charts stand beside each other by position: every series has bins, sums and an order of its own under the names of the first, and a bin
-  that the first does not have is named by its number. Each Pareto series has its own line. The automatic colours count the lines too.
+  that the first does not have is named by its number. Each series counts with its own bin settings, or adds up names. Each Pareto series has
+  its own line, above its columns and below those of the next series. The automatic colours count the lines too.
 - The outline for data points of the chart style applies to all these charts and to waterfall charts.
 
 ## Long and nested names
@@ -59,8 +65,6 @@ does: `val="10.0"` came back as `val="10"`.
 
 Not drawn as in the export:
 
-- Settings of single labels in a box and whisker chart, and series whose bin settings differ from those of the first. Both are reported.
-- The line of a Pareto series lies below the columns of the series after it. All lines are drawn above the columns.
 - PowerPoint shows the labels of a Pareto chart without a number format as percentages, such as 6200% for 62. They are drawn as numbers.
 - The plot is slightly lower than in PowerPoint.
 

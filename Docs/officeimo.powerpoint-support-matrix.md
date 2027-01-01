@@ -122,9 +122,12 @@ A `.ppt` file loads into the same model as a `.pptx` file and is drawn by the sa
 | Charts and SmartArt | A picture, or an embedded object with a preview picture. |
 | Different borders on the two sides of one cell edge, dashed and double cell borders | The table stays editable with the closest border, and the wider of two different ones is kept. A table with diagonal borders is a picture. |
 | Shrink text on overflow | The text gets the reduced size it shows, in whole points, and does not shrink further when it is edited. Text is not made smaller than a quarter of its size, and text that no smaller size makes fit keeps its full size. |
-| Glows, soft edges, inner shadows and scaled or slanted shadows | Pictures below the shape or in its fill. An outline covers the inner shadow that falls on it. Glows and scaled or slanted shadows of animated shapes, soft edges and inner shadows of groups, and reflections are not stored. |
-| Custom geometry and shapes newer than PowerPoint 2003 | Stored as freeform shapes. |
-| Warped text | Stored as ordinary text. |
+| Glows, soft edges, inner shadows and scaled or slanted shadows | Pictures below the shape or in its fill. An outline covers the inner shadow that falls on it. A group with soft edges becomes one picture, unless it holds tables, charts, diagrams, objects, media or links, or shapes that reach beyond its frame. Glows and scaled or slanted shadows of animated shapes, soft edges of animated groups, inner shadows of groups, bevels and reflections are not stored. |
+| Gradient outlines | The average color of the gradient. An outline of 3 to 144 points on a shape that is not animated, but not a line or connector, is a picture below the shape, which keeps its text. |
+| Letters with outlines, gradients, patterns or effects | The text stays editable in one color: the average of a gradient, the foreground of a pattern, or the outline color of letters without a fill. In a shape without a fill, a picture below the text shows the shadows and glows of its letters, and one in front of it their outlines. Neither follows later edits of the text. Transparent letters get the color they show over the fill of their shape or a slide of one color. |
+| Custom geometry and shapes newer than PowerPoint 2003 | Stored as freeform shapes, also for shapes whose adjustments the format does not have. Lighter and darker parts of such a shape are in the picture that fills it. |
+| Warped text (WordArt curves) | Stored as ordinary text. |
+| Pattern fills | Keep their pattern and colors. PowerPoint draws the patterns of `.ppt` files at another size. |
 | Tiled, cropped or recolored background pictures and pattern backgrounds | Only solid, gradient and stretched picture backgrounds are stored. |
 | Embedded video | Only links to video files are stored. |
 | Sections, threaded comments and custom XML | Not stored. |
@@ -132,14 +135,18 @@ A `.ppt` file loads into the same model as a `.pptx` file and is drawn by the sa
 
 ## Editing a PPT file that PowerPoint wrote
 
-Moving or resizing a shape, picture or table, or changing the text of a title, body or text box, adds the changed records to the end of the file. Everything else stays byte for byte as PowerPoint stored it, including content OfficeIMO does not read.
+Moving or resizing a shape, picture or table, or changing text, its formatting and links, or a table cell, adds the changed records to the end of the presentation stream and updates the record that points to the latest save. The other records stay byte for byte as PowerPoint stored them, including content OfficeIMO does not read.
 
 | Edit | What is saved |
 | --- | --- |
-| Position and size | Only the anchor of the shape. A connector attached to a moved shape follows it. |
+| Position and size | Only the anchor of the shape. A connector attached to a moved shape follows it. For SmartArt this is the area its shapes cover with their outlines, which can be a few points larger than the frame PowerPoint shows. |
 | Text | The new text with the formatting it had. Text that is replaced as a whole takes the formatting of its first character. |
-| Table cells, rows, columns and cell formatting | Refused, because the original table records would be lost. |
-| Formatting or links of titles and body text that PowerPoint keeps in the outline | Refused. The text itself can be changed. |
+| Formatting of text | Only the changed character and paragraph settings. The others, including those OfficeIMO does not read, stay with their letters. |
+| Links in text | Added, changed and removed links. A link shows in the link color of the slide, because a PPT file cannot tell it to keep the color of its text. |
+| Table cells | The text, formatting, links, fill, margins, anchor and direction of a cell, in the shape that draws it. PowerPoint 2007 and later also keep an Open XML copy of the table and show that one, so the copy gets the same edits, a new position and a new size included. Rows get higher when their new text needs it. A new or changed text with a picture bullet or a sound, or with a link to a slide when the first slide has another number than 1, cannot be stated in the copy, which is then left out: PowerPoint shows the cells as they are, without the table style. |
+| Cell borders | Solid borders. A line that serves several cells is split when only some of them change. |
+| Added or removed rows and columns, row heights, column widths, merged cells, table style options | Refused. |
+| Dashed or double cell borders, diagonal borders, and picture or pattern fills of cells | Refused when they are new, because a binary table stores them only in another form or not at all. |
 
 A refused save names the slide and shape and the reason. Embedded objects stay in the file and can be moved. Changing the data or display settings of one, or saving a file that has linked objects, ActiveX controls, macros, linked media or external links, needs `LossPolicy = OfficeLossPolicy.Report`.
 

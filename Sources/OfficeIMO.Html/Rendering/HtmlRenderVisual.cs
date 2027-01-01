@@ -119,7 +119,7 @@ public abstract partial class HtmlRenderVisual {
     internal object? PaintProjectionIdentity { get; private set; }
 
     // Called only for a freshly reconstructed paint envelope.
-    internal HtmlRenderVisual IdentifyPaintProjection(object identity) {
+    internal HtmlRenderVisual IdentifyPaintProjection(object? identity) {
         PaintProjectionIdentity = identity;
         return this;
     }

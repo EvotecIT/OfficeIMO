@@ -80,7 +80,8 @@ def columns(name, items, layout, names=True, gap='0', line=False):
     third = '<cx:axis id="2"><cx:valScaling max="1" min="0"/><cx:units unit="percentage"/><cx:tickLabels/></cx:axis>' if line else ''
     plot = ''
     for i in range(len(items)):
-        plot += series('clusteredColumn', i, w.labels('outEnd', '<cx:numFmt formatCode="0" sourceLinked="0"/>'), layout, axis='<cx:axisId val="1"/>' if line else '')
+        own = layout if isinstance(layout, str) else layout[i]
+        plot += series('clusteredColumn', i, w.labels('outEnd', '<cx:numFmt formatCode="0" sourceLinked="0"/>'), own, axis='<cx:axisId val="1"/>' if line else '')
         if line:
             plot += ('<cx:series layoutId="paretoLine" ownerIdx="%d" uniqueId="{00000000-0000-4000-8000-00000000009%d}"><cx:axisId val="2"/></cx:series>' % (2 * i, i))
     add(name, ''.join(data(i, item, names) for i, item in enumerate(items)), plot, axes(gap, third), legend='t')
@@ -184,6 +185,16 @@ def charts():
     columns('Histogram: more bins in the second series', [points(lower), points(MARKS)], bins, names=False)
     columns('Histogram: names of three series, gap', [CAUSES, [(name, 70 - value) for name, value in CAUSES], CAUSES], sums, gap='0.5')
     columns('Pareto: two series', [CAUSES, [(name, 70 - value) for name, value in CAUSES]], sums, line=True)
+
+    # Every label shows its own number, and two are hidden.
+    shown = '<cx:visibility seriesName="0" categoryName="0" value="1"/>'
+    numbered = ''.join('<cx:dataLabel idx="%d" pos="r"><cx:numFmt formatCode="&quot;%d: &quot;0.0" sourceLinked="0"/>%s</cx:dataLabel>' % (i, i, shown)
+                       for i in range(26) if i not in (10, 21)) + '<cx:dataLabelHidden idx="10"/><cx:dataLabelHidden idx="21"/>'
+    marks = [('A', value) for value in (12, 48, 15, 17, 18, 20, 21, 23, 26)] + [('B', value) for value in (30, 31, 35, 36, 40, 44, 47, 52, 2)]
+    box('numbers of the labels', [marks], before=w.labels('r').replace('</cx:dataLabels>', numbered + '</cx:dataLabels>'))
+    four = bins.replace('<cx:binSize val="10"/>', '<cx:binCount val="4"/>')
+    columns('Histogram: bin width 10 and four bins', [points(MARKS), points(lower)], [bins, four], names=False)
+    columns('Pareto: names and bins', [CAUSES, CAUSES], [sums, bins], line=True)
 
 
 def frame(position='<a:off x="914400" y="800100"/><a:ext cx="7315200" cy="4114800"/>', numbers=iter(range(1000))):

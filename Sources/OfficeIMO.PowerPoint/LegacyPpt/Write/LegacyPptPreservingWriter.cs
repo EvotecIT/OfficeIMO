@@ -104,8 +104,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 if (fsp != null && fsp.PayloadLength >= 4
                     && editsByOfficeArtId.TryGetValue(fsp.ReadUInt32(0), out ProjectedShapeEdit? edit)
                     && edit != null) {
+                    if (edit.LineParts != null) {
+                        return new RecordRewrite(Concat(new[] { BuildLineParts(record, edit) }.Concat(edit.FollowingShapes)),
+                            changed: true, patchedShapeCount: 1);
+                    }
                     return TryRewriteShapeContainer(record, edit, anchorsUseEmus, out byte[] rewrittenShape)
-                        ? new RecordRewrite(rewrittenShape, changed: true, patchedShapeCount: 1)
+                        ? new RecordRewrite(Concat(new[] { rewrittenShape }.Concat(edit.FollowingShapes)), changed: true, patchedShapeCount: 1)
                         : new RecordRewrite(record.CopyRecordBytes(), changed: false, patchedShapeCount: 0);
                 }
             }
@@ -401,12 +405,14 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             return new LegacyPptBounds(left, top, width, height);
         }
 
-        /// <summary>Gets the bounds of a shape that was moved or resized since it was loaded.</summary>
+        /// <summary>Gets the anchor of a shape that was moved, resized or turned on its side since it was loaded.</summary>
         private static LegacyPptBounds? GetChangedBounds(PowerPointShape shape, LegacyPptShapeProjection projection) {
             // An anchor outside the range the document model can hold is only read approximately, so an unedited one stays.
-            if (projection.ProjectedBounds.Equals(shape.GetInheritedBounds())) return null;
-            LegacyPptBounds bounds = GetBounds(shape);
-            return BoundsEqual(bounds, projection.Bounds) ? null : bounds;
+            bool isTurned = LegacyPptWriter.HasTurnedAnchor(shape);
+            bool moved = !projection.ProjectedBounds.Equals(shape.GetInheritedBounds());
+            if (!moved && isTurned == projection.HasTurnedAnchor) return null;
+            LegacyPptBounds bounds = (moved ? GetBounds(shape) : projection.Bounds).ExchangeSides(isTurned);
+            return BoundsEqual(bounds, projection.Bounds.ExchangeSides(projection.HasTurnedAnchor)) ? null : bounds;
         }
 
         private static bool IsGroupDescriptor(LegacyPptRecord record) => record.Type == OfficeArtSpContainer
@@ -574,15 +580,13 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         }
 
         private sealed class ProjectedShapeEdit {
-            internal ProjectedShapeEdit(LegacyPptBounds? bounds, string originalText,
-                string? text, ProjectedInteractionEdit? interactions,
+            internal ProjectedShapeEdit(LegacyPptBounds? bounds,
+                IReadOnlyList<LegacyPptWriter.LegacyPptWriterInteraction>? interactions,
                 bool rewriteAnimation,
                 LegacyPptWriter.LegacyPptWriterAnimation? animation,
                 bool rewritePlaceholder,
                 LegacyPptWriter.LegacyPptWriterPlaceholder? placeholder) {
                 Bounds = bounds;
-                OriginalText = originalText ?? string.Empty;
-                Text = text;
                 Interactions = interactions;
                 RewriteAnimation = rewriteAnimation;
                 Animation = animation;
@@ -592,11 +596,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
 
             internal LegacyPptBounds? Bounds { get; }
 
-            internal string OriginalText { get; }
-
-            internal string? Text { get; }
-
-            internal ProjectedInteractionEdit? Interactions { get; }
+            /// <summary>Gets the changed links and actions of the shape itself; those of its text go with the text.</summary>
+            internal IReadOnlyList<LegacyPptWriter.LegacyPptWriterInteraction>? Interactions { get; }
 
             internal bool RewriteAnimation { get; }
 
@@ -622,29 +623,37 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
 
             internal PowerPointShape? ShapeMetadata { get; set; }
 
-            internal PowerPointTextBox? TextFormatting { get; set; }
-
             internal PowerPointTextBox? TextFrame { get; set; }
-
-            internal LegacyPptWriter.LegacyPptWriterFontCatalog? TextFonts {
-                get;
-                set;
-            }
-
-            internal LegacyPptWriter
-                .LegacyPptWriterPictureBulletCatalog? PictureBullets {
-                get;
-                set;
-            }
 
             /// <summary>Gets or sets the changed text when its original records can carry it.</summary>
             internal LegacyPptTextReplacement? TextReplacement { get; set; }
 
-            internal bool HasChanges => Bounds.HasValue || Text != null || TextReplacement != null
+            /// <summary>Gets or sets what changed about the text when that goes beyond the characters.</summary>
+            internal TextPatch? TextPatch { get; set; }
+
+            /// <summary>Gets or sets the change of outline text whose ruler the shape still holds.</summary>
+            internal TextPatch? RulerPatch { get; set; }
+
+            /// <summary>Gets or sets the changed properties of a table cell's shape.</summary>
+            internal LegacyPptWriter.ShapePropertyPatch? Properties { get; set; }
+
+            /// <summary>Gets or sets what a border line of a table becomes.</summary>
+            internal IReadOnlyList<LinePart>? LineParts { get; set; }
+
+            internal bool LineIsHorizontal { get; set; }
+
+            /// <summary>Gets or sets what changed in the Open XML copy of a table, which its group holds.</summary>
+            internal TableCopyEdit? TableCopy { get; set; }
+
+            /// <summary>Gets the new shapes that follow this one.</summary>
+            internal List<byte[]> FollowingShapes { get; } = new();
+
+            internal bool HasChanges => Bounds.HasValue || TextReplacement != null
                 || Interactions != null || RewriteAnimation || RewritePlaceholder
                 || PictureFormatting != null || ShapeTransform != null || ShapeGeometry != null
                 || GroupCoordinate != null || ShapeVisualStyle != null || ShapeVisibility != null
-                || ShapeMetadata != null || TextFormatting != null || TextFrame != null;
+                || ShapeMetadata != null || TextPatch != null || RulerPatch != null || TextFrame != null
+                || Properties != null || LineParts != null || TableCopy != null || FollowingShapes.Count > 0;
         }
     }
 }

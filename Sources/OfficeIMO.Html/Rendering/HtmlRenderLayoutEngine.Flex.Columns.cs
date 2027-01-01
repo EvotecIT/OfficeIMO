@@ -242,9 +242,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 lines.Count != 1 ? Array.Empty<HtmlInlineBreakProgress>()
                     : lines[0].Items.SelectMany(item => item.Block!.InlineBreakProgress
                         .Where(progress => progress.IsFlexGap)
-                        .Select(progress => new HtmlInlineBreakProgress(contentY + item.MainOffset + progress.Offset,
-                            progress.LogicalCharacters, progress.OwnerElement, progress.IsBlockEntry,
-                            progress.PageStartDiscardableMargin, progress.IsBlockExit, progress.IsFlexGap)))),
+                        .Select(progress => progress.Translate(contentY + item.MainOffset)))),
             pageName: style.PageName ?? (lines.Count == 1 && style.FlexDirection == "column"
                 ? lines[0].Items.FirstOrDefault()?.Block?.PageName : null),
             forcedBreaks: ResolveColumnFlexForcedBreaks(lines, style, contentY),

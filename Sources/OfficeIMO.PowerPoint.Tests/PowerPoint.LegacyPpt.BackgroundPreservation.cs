@@ -510,9 +510,10 @@ namespace OfficeIMO.Tests {
             Assert.Equal(LegacyPptBackgroundKind.CenterGradient,
                 centerBackground.Kind);
             Assert.Equal(3, centerBackground.GradientStops.Count);
-            Assert.InRange(centerBackground.ForegroundOpacity!.Value,
-                0.250D, 0.252D);
+            // With a list of colors, the two opacities change places.
             Assert.InRange(centerBackground.BackgroundOpacity!.Value,
+                0.250D, 0.252D);
+            Assert.InRange(centerBackground.ForegroundOpacity!.Value,
                 0.748D, 0.750D);
             Assert.Equal(LegacyPptBackgroundKind.ShapeGradient,
                 Assert.IsType<LegacyPptBackground>(binary.Slides[1].Background)

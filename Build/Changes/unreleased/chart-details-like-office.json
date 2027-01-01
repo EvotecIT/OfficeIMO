@@ -1,0 +1,10 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Word"
+  ],
+  "description": "Images and PDF draw box and whisker charts, the bins of each histogram and Pareto series, Pareto lines, long radar names and very large bubbles as Office does.",
+  "pr": 5339
+}

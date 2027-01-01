@@ -11,7 +11,9 @@ public sealed partial class PdfDocument {
             Placement = options.Placement,
             ReserveContinuationNoticeSpaceOnFinalPage = options.ReserveContinuationNoticeSpaceOnFinalPage,
             SharesPageAfterBreak = options.SharesPageAfterBreak,
-            SharesPageAfterAnyBreak = options.SharesPageAfterAnyBreak
+            SharesPageAfterAnyBreak = options.SharesPageAfterAnyBreak,
+            StaysInTextColumn = options.StaysInTextColumn,
+            NoteColumnCount = options.NoteColumnCount
         };
         Action<PdfContentBuilder>? separator = options.Separator;
         Action<PdfContentBuilder>? continuationSeparator = options.ContinuationSeparator;

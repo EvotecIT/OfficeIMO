@@ -190,6 +190,25 @@ public sealed class DrawingChartFunnelAndSingleCategoryAreaTests {
         Assert.Equal(new[] { "0", "5" }, AllTexts(drawing).Where(text => double.TryParse(text, out _)));
     }
 
+    // The label settings of a file count every number of a box, those of a caller count the boxes.
+    [Theory]
+    [InlineData(false, false, "2")]
+    [InlineData(true, false, "1")]
+    [InlineData(true, true, "2")]
+    public void SelectedLabelsOfBoxesCountTheBoxesUnlessTheyComeFromAFile(bool stored, bool replaced, string expected) {
+        var calculation = new OfficeChartCalculation(OfficeChartType.BoxWhisker) { Boxes = new[] { new OfficeChartBoxSettings() } };
+        var layout = new OfficeChartLayout {
+            ShowLegend = false, ShowDataLabels = true, ShowDataLabelValues = true, ShowValueAxisLabels = false,
+            DataLabelPointIndexes = new Dictionary<int, IReadOnlyCollection<int>> { [0] = new[] { 1 } }
+        };
+        var snapshot = new OfficeChartSnapshot(OfficeChartType.BoxWhisker, new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Marks", new[] { 1D, 2D }) })) {
+            Layout = stored ? layout with { PlotDetails = new OfficeChartPlotDetails { Calculation = calculation } } : layout
+        };
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot, new OfficeChartRenderOptions { Layout = replaced ? layout : null });
+
+        Assert.Equal(expected, AllTexts(drawing).Where(text => double.TryParse(text, out _)).Distinct().Single());
+    }
+
     private static IEnumerable<string> AllTexts(OfficeDrawing drawing) =>
         drawing.Elements.SelectMany(element => element is OfficeDrawingText text ? new[] { text.Text } : element is OfficeDrawingGroup group ? AllTexts(group.Drawing) : Array.Empty<string>());
 
