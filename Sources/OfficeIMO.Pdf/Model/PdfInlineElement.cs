@@ -84,6 +84,8 @@ public sealed class PdfInlineImage : PdfInlineElement {
     internal bool ClipToParagraphFragment { get; init; }
     /// <summary>Whether the picture may reach out of the top of an exact line that is lower, over the text above it.</summary>
     internal bool PaintsAboveExactLine { get; init; }
+    /// <summary>Whether the picture hangs down from the top of an exact line, over what follows, instead of standing on its baseline.</summary>
+    internal bool HangsFromExactLine { get; init; }
     /// <summary>The readable text of an equation this drawing sets: it is what extraction returns, and tags the drawing as a formula.</summary>
     internal string? EquationText { get; init; }
     /// <summary>The character a drawing stands for in the text. It is written with the drawing as invisible, searchable text.</summary>
@@ -125,6 +127,7 @@ public sealed class PdfInlineImage : PdfInlineElement {
         AllowFrameOverflow = source.AllowFrameOverflow;
         ClipToParagraphFragment = source.ClipToParagraphFragment;
         PaintsAboveExactLine = source.PaintsAboveExactLine;
+        HangsFromExactLine = source.HangsFromExactLine;
         EquationText = source.EquationText;
         SearchableText = source.SearchableText;
         EquationSource = source.EquationSource;
@@ -149,6 +152,7 @@ public sealed class PdfInlineImage : PdfInlineElement {
         Fit = source.Fit;
         TableTextRotation = rotation;
         PaintsAboveExactLine = source.PaintsAboveExactLine;
+        HangsFromExactLine = source.HangsFromExactLine;
         AllowFrameOverflow = source.AllowFrameOverflow;
         ClipToParagraphFragment = source.ClipToParagraphFragment;
         EquationText = source.EquationText;

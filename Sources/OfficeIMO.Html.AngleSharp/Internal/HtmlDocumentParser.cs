@@ -527,6 +527,14 @@ internal static class HtmlDocumentParser {
         return clone;
     }
 
+    /// <summary>Drops the source position of every element, as a clone does. Each one keeps the tokens of its tag.</summary>
+    internal static void ReleaseSourcePositions(IHtmlDocument document) {
+        var elements = new HtmlElementWalk(document);
+        while (elements.Next() is { } element) {
+            if (element is Element parsed) parsed.SourceReference = null;
+        }
+    }
+
     /// <summary>
     /// Resolves the effective base URI from a parsed document and optional caller-provided fallback.
     /// </summary>

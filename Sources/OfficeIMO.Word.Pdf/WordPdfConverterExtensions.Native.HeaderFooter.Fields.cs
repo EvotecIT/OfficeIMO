@@ -83,7 +83,8 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             if (element.IsW("sdt")) {
-                if (state.IsShown && !IsNativeCheckBoxControl(element) && GetNativeSdtText(element) == null && CanProjectNativeInlineContentControl(element)) {
+                if (state.IsShown && (IsNativeCheckBoxControl(element) ? HasOnlyUnknownNativeSymbols(element) : GetNativeSdtText(element) == null) &&
+                    CanProjectNativeInlineContentControl(element)) {
                     // The control stores a value but no text for it.
                     OfficeXmlNode run = element.WChild("sdtContent").ModelDescendants("r").First();
                     if (IsNativeHiddenHeaderFooterRun(run, state.Paragraph)) return;

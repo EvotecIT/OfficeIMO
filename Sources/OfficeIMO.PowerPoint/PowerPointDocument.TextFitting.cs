@@ -12,6 +12,9 @@ namespace OfficeIMO.PowerPoint {
             else _fittedTextBoxes?.Remove(textBox.XmlElement);
         }
 
+        /// <summary>Whether saving works out how the text of a box fits. All other boxes show what they state.</summary>
+        internal bool FitsTextOnSave(PowerPointTextBox textBox) => _fittedTextBoxes?.ContainsKey(textBox.XmlElement) == true;
+
         /// <summary>Has saving fit the text of copied shapes whose originals it fits.</summary>
         internal void CopyTextFitting(IReadOnlyList<PowerPointShape> originals, IReadOnlyList<PowerPointShape> copies) {
             if (_fittedTextBoxes == null) return;
@@ -39,6 +42,8 @@ namespace OfficeIMO.PowerPoint {
 
     public sealed partial class PowerPointTextBox {
         private void FitTextOnSave(bool fit) => SlidePartRef.Document?.FitTextOnSave(this, fit);
+
+        internal bool FitsTextOnSave => SlidePartRef.Document?.FitsTextOnSave(this) == true;
 
         internal bool FlowsInColumns => int.TryParse(PowerPointEffectiveRunStyleResolver.ResolveBodyAttribute(this, "numCol"),
             System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int columns) && columns > 1;
