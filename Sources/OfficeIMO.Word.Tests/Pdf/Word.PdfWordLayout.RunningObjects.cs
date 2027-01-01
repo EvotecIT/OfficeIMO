@@ -45,7 +45,7 @@ public sealed partial class WordPdfWordLayoutTests {
     [InlineData(false)]
     public void SaveAsPdf_HeaderGroupInALineStaysOutOfTheStructureOfATaggedPdf(bool header) {
         string line = Paragraph(null, 240, InlineGroup(100D, "<w:r><w:t>GROUPED</w:t></w:r>"));
-        byte[] bytes = header ? RenderTagged(Paragraph("BODY", 240), line) : RenderTagged(Paragraph("BODY", 240) + line);
+        byte[] bytes = header ? RenderTagged(Paragraph("BODY", 240), Table(300D, Row(Cell(300D, Paragraph("CELL", 240)))) + line) : RenderTagged(Paragraph("BODY", 240) + line);
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "GROUPED");
         // Only BODY is content of the page itself.
