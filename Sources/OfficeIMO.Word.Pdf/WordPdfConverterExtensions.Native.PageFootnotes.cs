@@ -112,7 +112,7 @@ public static partial class WordPdfConverterExtensions {
                 reference.Ancestors().Any(control => control.IsRunContentControl() && !CanProjectNativePageNoteControl(control)) ||
                 !CanProjectNativePageNote(source, section, defaults, fonts, options)) {
                 qualified = false;
-            } else if (narrowestFrame is double frameWidth && !FitsNativePageNoteFrame(source, section, frameWidth)) {
+            } else if (narrowestFrame is double frameWidth && !FitsNativePageNoteFrame(source, section, defaults, frameWidth)) {
                 qualified = false;
                 bodyProfileGap ??= "A note holds a table or picture that does not fit a narrower column or page where the note can stand.";
             }

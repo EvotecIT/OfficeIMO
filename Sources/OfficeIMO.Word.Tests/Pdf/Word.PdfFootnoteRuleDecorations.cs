@@ -9,17 +9,21 @@ namespace OfficeIMO.Tests;
 
 public partial class WordPdfPageFootnoteTests {
     [Theory]
-    [InlineData("dashLong")]
-    [InlineData("dotDash")]
-    public void SaveAsPdf_UnqualifiedSeparatorDecorationReportsLossWhileRetainingTheRule(string pattern) {
+    [InlineData("dashLong", false)]
+    [InlineData("dotDash", false)]
+    [InlineData("dashLong", true)]
+    public void SaveAsPdf_UnqualifiedSeparatorDecorationReportsLossWhileRetainingTheRule(string pattern, bool inherited) {
         using WordDocument document = LoadFootnoteStorySelectionFixture();
         SetFootnoteStorySelectionMode(document, "15");
+        var underline = new W.Underline { Val = pattern == "dashLong" ? W.UnderlineValues.DashLong : W.UnderlineValues.DotDash };
+        if (inherited) WordPartXml.EditStyles(document, styles => styles.Append(new W.Style(new W.StyleName { Val = "Separator Line" }, new W.StyleRunProperties(underline)) {
+            Type = W.StyleValues.Character, StyleId = "SeparatorLine", CustomStyle = true
+        }));
         WordPartXml.EditFootnotes(document, footnotes => {
             var run = (W.Run)footnotes.Descendants<W.SeparatorMark>().Single().Parent!;
             run.RunProperties ??= new W.RunProperties();
-            run.RunProperties.Underline = new W.Underline {
-                Val = pattern == "dashLong" ? W.UnderlineValues.DashLong : W.UnderlineValues.DotDash
-            };
+            if (inherited) run.RunProperties.RunStyle = new W.RunStyle { Val = "SeparatorLine" };
+            else run.RunProperties.Underline = underline;
         });
         Assert.Empty(document.ValidateDocument());
         string[] before = FootnoteStorySnapshot(document);

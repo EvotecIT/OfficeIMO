@@ -24,10 +24,10 @@ internal static partial class PdfWriter {
             if (count > 0) {
                 PdfCreateOptions page = activeColumnFlow?.ParentOptions ?? footnotePageOptions ?? currentOpts;
                 double left = page.MarginLeft.ToPoints(), usable = page.PageWidth.ToPoints() - left - page.MarginRight.ToPoints();
-                double gap = Math.Min(PdfFootnoteOptions.NoteColumnGap, usable / (2D * count));
-                double frame = (usable - gap * (count - 1)) / count;
+                var (frame, gap) = PdfFootnoteOptions.GetNoteColumns(usable, count);
                 framedFootnotes = new FramedFootnotes(Enumerable.Range(0, count).Select(column => new FootnoteFrame(left + column * (frame + gap), frame)).ToArray()) { AreAuthored = true };
-            } else if (framedFootnotes?.AreAuthored == true) framedFootnotes = null;
+            // Text columns without notes leave their frames behind, which notes below their own text column do not use.
+            } else if (framedFootnotes?.AreAuthored == true || first.StaysInTextColumn) framedFootnotes = null;
         }
 
         private sealed class FramedFootnotePlan {

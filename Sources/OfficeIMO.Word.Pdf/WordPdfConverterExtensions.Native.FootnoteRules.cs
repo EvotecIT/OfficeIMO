@@ -30,7 +30,7 @@ public static partial class WordPdfConverterExtensions {
         if (doubled) rule = rule.WithAdditionalBand(band.Thickness, color, bottom - band.Thickness);
         bool drawsUnderline = false;
         if (metricStyle.Underline) {
-            string? authored = mark.Parent.WChild("rPr").WChild("u").WVal();
+            string? authored = ResolveNativeUnderlineValue(run, mark.Parent.WChild("rPr"));
             var bands = authored is null or "single" or "double" or "thick" or "dotted" or "dash" or "wave"
                 ? fonts?.MeasureUnderlineBands(metricStyle, NativeLayoutDevicePointsPerPixel, authored == "thick") : null;
             drawsUnderline = bands != null;
@@ -43,5 +43,17 @@ public static partial class WordPdfConverterExtensions {
         // The rule holds these lines itself, and the run does not draw them again.
         PdfCore.PdfTextRun separator = PdfCore.PdfTextRun.Inline(rule, metricStyle).SetStrikethroughStyle(OfficeTextDecorationStyle.None);
         return drawsUnderline ? separator.SetUnderlineStyle(OfficeTextDecorationStyle.None) : separator;
+    }
+
+    /// <summary>The underline pattern of a run as it is written, from the run, its character style, its paragraph style or the document defaults.</summary>
+    private static string? ResolveNativeUnderlineValue(WordParagraph run, OfficeXmlNode properties) {
+        WordDocument document = run._document;
+        if (properties.WChild("u").WVal() is { } direct) return direct;
+        string? value = WordStyleCatalog.For(document).DocumentDefaultsNode().WChild("rPrDefault").WChild("rPr").WChild("u").WVal();
+        foreach (OfficeXmlNode style in GetNativeParagraphStyleChain(document, WordRunFormatting.GetParagraphStyleId(run)))
+            value = style.WChild("rPr").WChild("u").WVal() ?? value;
+        foreach (OfficeXmlNode style in GetNativeCharacterStyleChain(document, properties.WChild("rStyle").WVal()))
+            value = style.WChild("rPr").WChild("u").WVal() ?? value;
+        return value;
     }
 }

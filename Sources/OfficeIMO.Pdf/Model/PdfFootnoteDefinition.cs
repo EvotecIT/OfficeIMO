@@ -79,8 +79,11 @@ public sealed class PdfFootnoteOptions {
     /// <summary>Over how many columns of equal width the notes of a page are spread. Zero follows the text. The first note of a page decides for all.</summary>
     internal int NoteColumnCount { get; set; }
 
-    /// <summary>The space between such columns, in points.</summary>
-    internal const double NoteColumnGap = 36D;
+    /// <summary>The width of such columns and the space between them, in points. Narrow pages take less space than the usual half inch.</summary>
+    internal static (double Width, double Gap) GetNoteColumns(double usableWidth, int count) {
+        double gap = Math.Min(36D, usableWidth / (2D * count));
+        return ((usableWidth - gap * (count - 1)) / count, gap);
+    }
 
     internal void ReuseDecorations(PdfFootnoteDefinition definition) {
         SharedDecorationOwner = definition.Owner;

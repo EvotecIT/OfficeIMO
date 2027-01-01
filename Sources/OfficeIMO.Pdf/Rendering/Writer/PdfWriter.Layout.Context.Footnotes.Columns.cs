@@ -72,7 +72,7 @@ internal static partial class PdfWriter {
                         .Select(column => new FootnoteFrame(GetColumnLeft(scope, column), scope.Widths[column])).ToArray());
                     if (continuedFootnotes.Count > 0) SelectNoteColumns(continuedFootnotes[0].Note.Definition);
                     // A table row with more than text can't be wrapped again, so its note takes the whole width once more.
-                    if (continuedFootnotes.Any(cursor => framedFootnotes.Frames.All(frame => TryContinueFootnoteInWidth(cursor, frame.Width) == null)))
+                    if (framedFootnotes == null || continuedFootnotes.Any(cursor => framedFootnotes.Frames.All(frame => TryContinueFootnoteInWidth(cursor, frame.Width) == null)))
                         framedFootnotes = new FramedFootnotes(new[] { new FootnoteFrame(scope.ParentOptions.MarginLeft.ToPoints(), scope.ParentWidth) });
                     if (continuedFootnotes.Count > 0) ContinueFramedFootnotes(maximum);
                 }
@@ -87,7 +87,8 @@ internal static partial class PdfWriter {
         }
 
         private void ContinueFramedFootnotes(double maximum) {
-            SetPageFootnoteDecorations(continuedFootnotes[0].Note, continued: true);
+            // The waiting note was wrapped for the page before, whose margins can differ.
+            SetPageFootnoteDecorations(PrepareFootnote(continuedFootnotes[0].Note.Definition), continued: true);
             FootnoteFrame[] frames = framedFootnotes!.Frames;
             FramedFootnotePlan? plan = PlanFramedFootnotes(continuedFootnotes.ToList(), frames, maximum);
             if (plan == null) {
