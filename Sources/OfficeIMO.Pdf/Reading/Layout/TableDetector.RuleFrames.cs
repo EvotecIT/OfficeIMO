@@ -108,8 +108,9 @@ internal static partial class TableDetector {
         bool StandsApart(int gap) {
             List<RegionLine> texts = gaps[gap];
             if (texts.Count == 0) return true;
-            // The names of the columns come again for the next table.
-            if (names is not null && gap > 0 && texts.Exists(IsNames)) return true;
+            // The names of the columns come again for the next table, with its heading above them at most.
+            if (names is not null && gap > 0 && texts.Find(static line => line.Phrases.Count > 1) is { } firstNames && IsNames(firstNames)) return true;
+            if (gap + 1 < gaps.Length && OpensTable(gap + 1) && texts.TrueForAll(static line => line.Phrases.Count == 1)) return true;
             double size = texts.Max(static line => line.FontSize);
             if (texts.Count(line => line.Phrases.Count == 1 && line.Phrases[0].To - line.Phrases[0].From >= (right - left) * 0.75D) is int full &&
                 full >= 3 && full * 2 > texts.Count) return true;

@@ -113,7 +113,7 @@ public sealed partial class PdfTextTableBoundaryTests {
         for (int part = 0; part < 3; part++) {
             double top = 700 - part * 120;
             foreach (double y in new[] { top, top - 20, top - 72 }) Fill(content, 72, y, 468, 0.5);
-            Row(content, top + 20, "Week " + part, "", "");
+            Text(content, 72, top + 20, new[] { "Arrival", "Training", "Review" }[part]);
             Row(content, top - 14, "Task", "Owner", "Status");
             Row(content, top - 34, "Workspace tour", "Facilities", "Ready");
             Row(content, top - 52, "Review questions and", "Manager", "Planned");
