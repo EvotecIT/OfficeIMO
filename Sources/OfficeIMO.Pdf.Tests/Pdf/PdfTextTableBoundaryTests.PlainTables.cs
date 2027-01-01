@@ -189,7 +189,12 @@ public sealed partial class PdfTextTableBoundaryTests {
         var content = new StringBuilder();
         for (int line = 0; line < lines.Length; line++) Text(content, 76, 700 - line * 14, lines[line]);
 
-        Assert.DoesNotContain(Assert.Single(Read(content.ToString())).Tables, static table => table.Rows.Any(static row => row.Contains("Herbs") && row.Contains("105")));
+        IReadOnlyList<PdfLogicalTable> tables = Assert.Single(Read(content.ToString())).Tables;
+
+        string[][] expected = lines.Select(static line => line.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Take(4).ToArray()).ToArray();
+        PdfLogicalTable main = Assert.Single(tables, static table => table.Rows.Any(static row => row[0] == "Herbs"));
+        Assert.Equal(expected, main.Rows.Select(static row => row.Take(4).ToArray()));
+        Assert.DoesNotContain(main.Rows, static row => row.Contains("105"));
     }
 
     [Theory]
