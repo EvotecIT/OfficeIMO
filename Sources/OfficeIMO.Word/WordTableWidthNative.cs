@@ -71,8 +71,9 @@ namespace OfficeIMO.Word {
             return NativeType(width);
         }
 
-        internal static double? AbsoluteCellPoints(WordTableCell cell) {
-            OfficeXmlNode width = cell.PropertiesNode().WChild("tcW");
+        internal static double? AbsoluteCellPoints(WordTableCell cell) => AbsoluteCellPoints(cell.PropertiesNode().WChild("tcW"));
+
+        internal static double? AbsoluteCellPoints(OfficeXmlNode width) {
             if (ResolveCellType(width) != "dxa") return null;
             string? value = width.WAttr("w");
             if (string.IsNullOrWhiteSpace(value)) return 0D;

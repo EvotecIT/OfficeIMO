@@ -8,9 +8,10 @@ public static partial class WordPdfConverterExtensions {
         private readonly int[] _edges;
         private readonly double[] _positions;
 
-        private NativeJoinedColumns(OfficeXmlNode width, int[] edges, float[] columns) {
+        private NativeJoinedColumns(OfficeXmlNode width, int[] edges, float[] columns, bool[] single) {
             Width = width;
             _edges = edges;
+            Single = single;
             Columns = columns.Select(column => (double)column).ToArray();
             _positions = new double[edges.Length];
         }
@@ -18,6 +19,10 @@ public static partial class WordPdfConverterExtensions {
         /// <summary>The preferred width of the first table, which holds for all of them.</summary>
         internal OfficeXmlNode Width { get; }
         internal double[] Columns { get; }
+        /// <summary>The columns that are a whole cell somewhere, and so keep its margins.</summary>
+        internal bool[] Single { get; }
+        /// <summary>The first edge of the stored grids that a cell of any of the tables starts at, in points.</summary>
+        internal double Start => _edges[0] / 20D;
 
         internal void Place(double[] widths) {
             for (int column = 0; column < widths.Length; column++) _positions[column + 1] = _positions[column] + widths[column];
@@ -31,37 +36,47 @@ public static partial class WordPdfConverterExtensions {
 
         internal static NativeJoinedColumns? Create(IReadOnlyList<(OfficeXmlNode Table, IReadOnlyList<OfficeXmlNode> Rows)> tables) {
             var cells = new List<(int Start, int End, float Width, bool IsAuthored)>();
+            var skipped = new List<(int Start, int End, float Width)>();
             foreach (var (table, rows) in tables) {
                 int[] grid = ReadNativeGridEdges(table);
                 foreach (OfficeXmlNode row in rows) {
                     OfficeXmlNode properties = row.WChild("trPr");
                     int column = Math.Max(0, WordXml.ParseInt32(properties.ChildVal("gridBefore")) ?? 0);
-                    if (!Add(0, column, properties.WChild("wBefore"), isCell: false)) return null;
+                    if (column >= grid.Length) return null;
+                    Skip(0, column, properties.WChild("wBefore"));
                     foreach (OfficeXmlNode cell in row.Children(WordXml.W, "tc")) {
                         OfficeXmlNode cellProperties = cell.WChild("tcPr");
                         if (cellProperties.WChild("hMerge").Exists) return null;
                         int end = column + Math.Max(1, WordXml.ParseInt32(cellProperties.ChildVal("gridSpan")) ?? 1);
-                        if (!Add(column, end, cellProperties.WChild("tcW"), isCell: true)) return null;
+                        if (end >= grid.Length) return null;
+                        double? points = WordTableWidthNative.AbsoluteCellPoints(cellProperties.WChild("tcW"));
+                        cells.Add((grid[column], grid[end], (float)(points ?? (grid[end] - grid[column]) / 20D), points.HasValue));
                         column = end;
                     }
+                    int after = Math.Max(0, WordXml.ParseInt32(properties.ChildVal("gridAfter")) ?? 0);
+                    Skip(column, Math.Min(after, grid.Length - 1 - column) + column, properties.WChild("wAfter"));
                 }
 
-                bool Add(int start, int end, OfficeXmlNode width, bool isCell) {
-                    if (end >= grid.Length) return false;
-                    double? points = WordTableWidthNative.ResolveType(width) == "dxa" ? ConvertNativeTwipsToPoints(width.WAttr("w")) : null;
-                    if (end > start && (isCell || points > 0D))
-                        cells.Add((grid[start], grid[end], (float)(points ?? (grid[end] - grid[start]) / 20D), points.HasValue));
-                    return true;
+                void Skip(int start, int end, OfficeXmlNode width) {
+                    if (WordTableWidthNative.ResolveType(width) == "dxa" && ConvertNativeTwipsToPoints(width.WAttr("w")) is > 0D and double points)
+                        skipped.Add((grid[start], grid[end], (float)points));
                 }
             }
             if (cells.Count == 0) return null;
+            // As in a single table, the room that a row leaves out counts only over columns that some cell uses.
+            int first = cells.Min(cell => cell.Start), last = cells.Max(cell => cell.End);
+            foreach (var (start, end, width) in skipped)
+                if (Math.Min(end, last) > Math.Max(start, first)) cells.Add((Math.Max(start, first), Math.Min(end, last), width, true));
             int[] edges = cells.SelectMany(cell => new[] { cell.Start, cell.End }).Distinct().OrderBy(edge => edge).ToArray();
             float[] stored = edges.Skip(1).Select((edge, index) => (edge - edges[index]) / 20F).ToArray();
-            return new NativeJoinedColumns(tables[0].Table.WChild("tblPr").WChild("tblW"), edges, TableLayoutCache.ResolveFixedColumns(
-                cells.Select(cell => {
-                    int start = Array.BinarySearch(edges, cell.Start);
-                    return new TableLayoutCache.FixedCellWidth(start, Array.BinarySearch(edges, cell.End) - start, cell.Width, cell.IsAuthored);
-                }).ToList(), stored));
+            List<TableLayoutCache.FixedCellWidth> widths = cells.ConvertAll(cell => {
+                int start = Array.BinarySearch(edges, cell.Start);
+                return new TableLayoutCache.FixedCellWidth(start, Array.BinarySearch(edges, cell.End) - start, cell.Width, cell.IsAuthored);
+            });
+            var single = new bool[stored.Length];
+            foreach (TableLayoutCache.FixedCellWidth cell in widths) if (cell.Span == 1) single[cell.Column] = true;
+            return new NativeJoinedColumns(tables[0].Table.WChild("tblPr").WChild("tblW"), edges,
+                TableLayoutCache.ResolveFixedColumns(widths, stored), single);
         }
     }
 
@@ -88,19 +103,25 @@ public static partial class WordPdfConverterExtensions {
 
         int[] grid = ReadNativeGridEdges(node);
         int first = layout.SkippedColumns, columns = layout.ColumnWidths.Length;
-        if (first + columns >= grid.Length || joined.PositionOf(grid[first]) > .5D) return;
+        if (first + columns >= grid.Length) return;
+        double start = joined.PositionOf(grid[first]);
+        if (start > .5D && MapNativeTableAlignment(ResolveNativeTableAlignment(table, tableStyleDefaults)) != OfficeAlignment.Left) return;
+        // The tables start where the first of their cells does, however many columns this one leaves out itself.
+        style.HorizontalOffset += OfficeLength.Points(start + GetNativeSkippedStart(table, joined.Start, tableStyleDefaults) -
+            GetNativeSkippedStart(table, grid[first] / 20D, tableStyleDefaults));
         style.ColumnWidths = Enumerable.Range(first, columns).Select(column =>
             (OfficeLength?)OfficeLength.Points(Math.Max(.001D, joined.PositionOf(grid[column + 1]) - joined.PositionOf(grid[column])))).ToList();
         style.MaxWidth = OfficeLength.Points(style.ColumnWidths.Sum(width => width!.Value.ToPoints()) + (columns - 1) * style.CellSpacing.ToPoints());
     }
 
     private static double[] ResolveNativeJoinedWidths(NativeJoinedColumns joined, PdfCore.PdfTableStyle style, double? authored) {
-        double total = joined.Columns.Sum();
-        if (authored is not { } available || total <= 0D) return joined.Columns;
         double minimum = style.EffectiveCellPaddingLeft + style.EffectiveCellPaddingRight + NativeMinimumCellTextWidth;
+        double[] columns = joined.Columns.Select((width, column) => joined.Single[column] ? Math.Max(width, minimum) : width).ToArray();
+        double total = columns.Sum();
+        if (authored is not { } available || total <= 0D) return columns;
         return total > available
-            ? ShrinkNativeColumnsToMinimums(joined.Columns, joined.Columns.Select(_ => minimum).ToArray(), available) ?? joined.Columns
-            : joined.Columns.Select(width => width * available / total).ToArray();
+            ? ShrinkNativeColumnsToMinimums(columns, columns.Select(_ => minimum).ToArray(), available) ?? columns
+            : columns.Select(width => width * available / total).ToArray();
     }
 
     /// <summary>The run of fixed rows that the table, or its rows in use, belong to: whole tables, and the last or first rows of the outer ones.</summary>
