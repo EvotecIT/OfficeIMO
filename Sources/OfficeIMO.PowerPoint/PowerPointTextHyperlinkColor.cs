@@ -28,6 +28,11 @@ internal static partial class PowerPointTextHyperlinkColor {
             && string.Equals(extension.Attribute("uri"), ExtensionUri, StringComparison.OrdinalIgnoreCase)
             && extension.Children().ToList().All(child => child.Is(ColorNamespace, "hlinkClr")));
 
+    /// <summary>Whether an extension of a link holds its color choice.</summary>
+    internal static bool IsColorExtension(string? uri) => string.Equals(uri, ExtensionUri, StringComparison.OrdinalIgnoreCase);
+
+    internal static bool IsLink(System.Xml.Linq.XElement? element) => element?.Name.LocalName is "hlinkClick" or "hlinkMouseOver";
+
     internal static void SetChoice(OfficeXmlNode hyperlink, bool useTextColor) {
         OfficeXmlNode list = hyperlink.GetOrAddChild(OfficeXmlNamespaces.DrawingML, "extLst", HyperlinkOrder);
         OfficeXmlNode extension = FindExtension(hyperlink);

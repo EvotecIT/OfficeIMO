@@ -171,6 +171,8 @@ public class PowerPointLegacyPptEditOfficeFilesTests {
         cell.Text = "Zażółć";
         cell.Runs[0].Bold = false;
         cell.Runs[0].Hyperlink = new Uri("https://example.com/guide");
+        cell.Runs[0].HyperlinkUsesTextColor = true;
+        cell.Element.Child(LegacyPptXml.A, "tcPr").SetAttribute("anchorCtr", "1");
         cell.SetBorders(PowerPointTableCellBorders.Bottom, OfficeColor.FromRgb(192, 0, 0), OfficeLength.Points(4));
         table.GetCell(last, 1).HideBorders(PowerPointTableCellBorders.Right);
         table.Left += OfficeLength.Points(36);
@@ -188,7 +190,13 @@ public class PowerPointLegacyPptEditOfficeFilesTests {
         Assert.Equal(binary.GetCell(last, 0).FillColor, OfficeColor.Parse((string)properties.Element(a + "solidFill")!.Element(a + "srgbClr")!.Attribute("val")!));
         Assert.Equal(binary.GetCell(last, 0).PaddingLeft!.Value.ToEmus(), (long)properties.Attribute("marL")!);
         Assert.Equal("b", (string?)properties.Attribute("anchor"));
-        Assert.Equal(binary.GetCell(last, 0).VerticalAlignment, cell.VerticalAlignment);
+        Assert.Equal(OfficeTextVerticalAlignment.Bottom, binary.GetCell(last, 0).VerticalAlignment);
+        Assert.Equal(("1", "1"), ((string?)properties.Attribute("anchorCtr"), binary.GetCell(last, 0).Element.Child(LegacyPptXml.A, "tcPr").Attribute("anchorCtr")));
+        // The shapes have no color for a link of its own, and the line keeps what the edit doesn't touch.
+        Assert.DoesNotContain(after.Descendants(), element => element.Name.LocalName == "hlinkClr");
+        if (originals[last][0].Element(a + "tcPr")?.Element(a + "lnB") is { } line && line.Element(a + "noFill") == null) {
+            Assert.Equal(line.Elements().Skip(1).Select(part => part.ToString()), properties.Element(a + "lnB")!.Elements().Skip(1).Select(part => part.ToString()));
+        }
         Assert.Equal(Border(binary.GetCell(last, 0), "lnB"), (string)properties.Element(a + "lnB")!.Attribute("w")! + " "
             + (string)properties.Element(a + "lnB")!.Element(a + "solidFill")!.Element(a + "srgbClr")!.Attribute("val")!);
         Assert.NotNull(cells[last][1].Element(a + "tcPr")!.Element(a + "lnR")!.Element(a + "noFill"));
@@ -241,6 +249,38 @@ public class PowerPointLegacyPptEditOfficeFilesTests {
             .First(record => record.Type == 0xF003 && record.Children.Count(child => child.Type == 0xF004) > 4);
         Assert.Single(group.DescendantsAndSelf().Where(record => record.Type == MoreShapeProperties),
             record => OfficeArtPropertyTableReader.Read(record.CopyRecordBytes(), 8, record.PayloadLength, record.Instance).Any(property => property.PropertyId == 0x03A9));
+    }
+
+    [Fact]
+    public void RowsKeepTheirHeightInATableWithCoarseUnits() {
+        using PowerPointDocument deck = Load(CoarseTable(Read(Desktop)));
+        PowerPointTable table = deck.Slides[0].Tables.Single();
+        double[] before = table.Rows.Select(row => row.Height!.Value.ToPoints()).ToArray();
+        for (int line = 0; line < 6; line++) table.GetCell(0, 0).AddParagraph("Line");
+
+        using PowerPointDocument reloaded = Load(Save(deck));
+
+        double[] after = reloaded.Slides[0].Tables.Single().Rows.Select(row => row.Height!.Value.ToPoints()).ToArray();
+        Assert.True(after[0] >= 7 * 18D * 1.2D);
+        Assert.All(Enumerable.Range(1, before.Length - 1), row => Assert.Equal(before[row], after[row], 0.3));
+
+        // Counts the height of the group in rows instead of slide units.
+        static byte[] CoarseTable(byte[] file) {
+            LegacyPptRecord group = LegacyPptDocument.Load(file).Package.PersistObjects.Values.Select(item => Parse(item.RecordBytes))
+                .Where(record => record.Type == Slide).SelectMany(record => record.DescendantsAndSelf())
+                .First(record => record.Type == 0xF003 && record.Children.Count(child => child.Type == 0xF004) > 4);
+            LegacyPptRecord[] places = group.Children.SelectMany(shape => shape.Children).Where(record => record.Type is 0xF009 or ChildAnchor).ToArray();
+            int[] edges = places.SelectMany(place => new[] { place.ReadInt32(4), place.ReadInt32(12) }).Distinct().OrderBy(edge => edge).ToArray();
+            int position = 0;
+            foreach (LegacyPptRecord place in places) {
+                int found = file.AsSpan(position).IndexOf(place.CopyRecordBytes());
+                Assert.True(found >= 0);
+                position += found;
+                foreach (int side in new[] { 4, 12 }) BitConverter.GetBytes(Array.IndexOf(edges, place.ReadInt32(side))).CopyTo(file, position + 8 + side);
+                position += 24;
+            }
+            return file;
+        }
     }
 
     [Fact]

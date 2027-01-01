@@ -132,7 +132,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     string[] margins = { "marL", "marT", "marR", "marB" };
                     for (int side = 0; side < margins.Length; side++) properties.SetAttributeValue(margins[side], Format(change.Margins[side]));
                 }
-                if (change.ChangesAnchor) properties.SetAttributeValue("anchor", current.Attribute("anchor") ?? "t");
+                if (change.ChangesAnchor) {
+                    properties.SetAttributeValue("anchor", current.Attribute("anchor") ?? "t");
+                    properties.SetAttributeValue("anchorCtr", current.Attribute("anchorCtr"));
+                }
                 if (change.ChangesDirection) properties.SetAttributeValue("vert", current.Attribute("vert") ?? "horz");
                 if (!change.ChangesFill) return;
                 foreach (string name in CellPropertyOrder.Where(name => name.EndsWith("Fill", StringComparison.Ordinal))) {
@@ -145,21 +148,24 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
 
             private void ApplyBorder(LegacyPptWriter.TableBorderChange change, XElement[][] cells, int beside, string name) {
                 int row = change.IsHorizontal ? beside : change.Place, column = change.IsHorizontal ? change.Place : beside;
-                SetBorder(cells[row][column], name, change.Border);
+                SetBorder(cells[row][column], name, change);
                 // The sides of a merged cell can also be stated by the cell it starts with.
                 int firstRow = row, firstColumn = column;
                 while (firstColumn > 0 && IsSet(cells[row][firstColumn], "hMerge")) firstColumn--;
                 while (firstRow > 0 && IsSet(cells[firstRow][column], "vMerge")) firstRow--;
-                if (firstRow != row || firstColumn != column) SetBorder(cells[firstRow][firstColumn], name, change.Border);
+                if (firstRow != row || firstColumn != column) SetBorder(cells[firstRow][firstColumn], name, change);
             }
 
             private static bool IsSet(XElement cell, string attribute) => OfficeXmlViewValues.ParseBoolean((string?)cell.Attribute(attribute)) == true;
 
-            private static void SetBorder(XElement cell, string name, OfficeBorderSide? border) {
+            private static void SetBorder(XElement cell, string name, LegacyPptWriter.TableBorderChange change) {
                 XElement properties = Properties(cell);
-                properties.Elements(DrawingNamespace + name).Remove();
+                XElement? old = properties.Element(DrawingNamespace + name);
+                old?.Remove();
+                // Line ends, corners and dashes that the edit doesn't touch stay, as they do in the shapes.
+                if (old?.Element(DrawingNamespace + "noFill") != null) old = null;
                 var line = new XElement(DrawingNamespace + name);
-                if (border is not { IsVisible: true } side) {
+                if (change.Border is not { IsVisible: true } side) {
                     line.Add(new XAttribute("w", "0"), new XElement(DrawingNamespace + "noFill"));
                     InsertOrdered(properties, line);
                     return;
@@ -170,15 +176,17 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     color.Add(new XElement(DrawingNamespace + "alpha", new XAttribute("val", Format((long)Math.Round(side.Color.A * 100000D / 255D)))));
                 }
                 line.Add(new XAttribute("w", Format((long)Math.Round(side.Width.ToPoints() * (isDouble ? 3D : 1D) * 12700D, MidpointRounding.AwayFromZero))),
-                    new XAttribute("cap", "flat"), new XAttribute("cmpd", isDouble ? "dbl" : "sng"), new XAttribute("algn", "ctr"),
-                    new XElement(DrawingNamespace + "solidFill", color),
-                    new XElement(DrawingNamespace + "prstDash", new XAttribute("val", side.DashStyle switch {
+                    new XAttribute("cap", (string?)old?.Attribute("cap") ?? "flat"), new XAttribute("cmpd", isDouble ? "dbl" : "sng"), new XAttribute("algn", (string?)old?.Attribute("algn") ?? "ctr"),
+                    new XElement(DrawingNamespace + "solidFill", color));
+                XElement? dash = change.Properties.Changes(0x01CE) ? null : old?.Elements().FirstOrDefault(static item => item.Name.LocalName is "prstDash" or "custDash");
+                line.Add(dash ?? new XElement(DrawingNamespace + "prstDash", new XAttribute("val", side.DashStyle switch {
                         OfficeStrokeDashStyle.Solid => "solid",
                         OfficeStrokeDashStyle.Dot => "sysDot",
                         OfficeStrokeDashStyle.DashDot => "dashDot",
                         OfficeStrokeDashStyle.DashDotDot => "lgDashDotDot",
                         _ => "dash"
-                    })));
+                    })),
+                    old?.Elements().Where(static item => item.Name.LocalName is "round" or "bevel" or "miter" or "headEnd" or "tailEnd" or "extLst"));
                 InsertOrdered(properties, line);
             }
 
@@ -190,6 +198,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 body.Elements(DrawingNamespace + "p").Remove();
                 foreach (OfficeXmlNode paragraph in current.Children(A, "p")) {
                     XElement copy = ToElement(paragraph);
+                    // The shapes have no place for the color of a link, which is the one of the theme there.
+                    foreach (XElement extensions in copy.Descendants(DrawingNamespace + "extLst").Where(static list => PowerPointTextHyperlinkColor.IsLink(list.Parent)).ToList()) {
+                        extensions.Elements().Where(static item => PowerPointTextHyperlinkColor.IsColorExtension((string?)item.Attribute("uri"))).Remove();
+                        if (!extensions.HasElements) extensions.Remove();
+                    }
                     foreach (XAttribute reference in copy.DescendantsAndSelf().Attributes()
                         .Where(attribute => attribute.Name.Namespace == RelationshipNamespace && attribute.Value.Length > 0)) {
                         if (!_slide.TryGetRelationship(reference.Value, out LegacyPptRelationshipView link)) return false;
@@ -289,15 +302,17 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         ? LegacyPptWriter.RewriteComplexProperty(child, OfficeCopy, static _ => null) : child.CopyRecordBytes();
                 }))))));
 
+            // A group with coarser units than the slide gets finer ones, so that rounding moves no row.
             int Move(int position) {
                 double scale = ((double)bottom - top) / (edit.Bounds!.Value.Height - edit.RowGrowth!.Sum());
+                double finer = scale is > 0D and < 0.5D ? Math.Ceiling(1D / scale) : 1D;
                 double start = top, result = position, total = edit.RowHeights!.Sum(height => (double)height);
                 for (int row = 0; row < edit.RowGrowth!.Length && start < position; row++) {
                     double height = edit.RowHeights![row] / total * ((double)bottom - top);
                     if (height > 0D) result += edit.RowGrowth[row] * scale * Math.Min(1D, (position - start) / height);
                     start += height;
                 }
-                return checked((int)Math.Round(result));
+                return checked((int)Math.Round(top + (result - top) * finer));
             }
         }
 

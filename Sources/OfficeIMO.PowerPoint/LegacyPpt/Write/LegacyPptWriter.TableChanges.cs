@@ -66,6 +66,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     + (pair.Value?.ComplexData is { } data ? Convert.ToBase64String(data) : string.Empty)))
                 + "|" + string.Join(";", _flags.Select(pair => pair.Key + "=" + pair.Value)) + "|" + _replaced;
 
+            internal bool Changes(ushort id) => _values.ContainsKey(id);
+
             internal void Set(ushort id, LegacyPptWriterFoptProperty? property) => _values[id] = property;
 
             internal void SetFlags(ushort id, uint mask, uint value) {

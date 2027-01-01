@@ -370,7 +370,7 @@ public sealed class PowerPointLegacyPptRenderingTests {
             for (int x = 0; x < image.Width; x++) {
                 OfficeColor pixel = image.GetPixel(x, y);
                 Assert.False(pixel.A > 0 && pixel.B > pixel.R, $"The line is in the picture at {x}, {y}.");
-                glows |= pixel is { A: > 0, R: > 200 };
+                glows |= pixel is { A: > 0, R: > 200, G: < 100 };
             }
         }
         Assert.True(glows);
