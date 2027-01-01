@@ -20,6 +20,9 @@ internal sealed partial class CrystalDeclarativeFormula {
                 var arguments = ReadArguments(depth);
                 result = function switch {
                     "CHOOSE" => Choose(arguments),
+                    "DATETO2000" or "DATETIMETO2000" or "DTSTO2000" or "DTSTODATE" or "DTSTOTIMESTRING"
+                        or "DTSTODATETIME" or "DTSTOTIMEFIELD" or "DTSTOSECONDS" or "DATETIMETODATE"
+                        or "DATETIMETOTIME" or "DATETIMETOSECONDS" => LegacyCalendar(function, arguments),
                     "CBOOL" or "CCUR" or "CDBL" or "TONUMBER" or "ISNUMERIC" or "NUMERICTEXT" or "VAL" =>
                         Conversion(function, arguments),
                     "URLENCODE" or "URLDECODE" => UrlFunction(function, arguments),

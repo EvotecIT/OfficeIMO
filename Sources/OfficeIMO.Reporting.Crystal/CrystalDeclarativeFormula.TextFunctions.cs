@@ -12,6 +12,36 @@ internal sealed partial class CrystalDeclarativeFormula {
         private Operand TextFunction(string function, Operand[] inputs) {
             string name = _name;
             switch (function) {
+                case "LOOKSLIKE":
+                    Signature(inputs, FieldType.String, FieldType.String);
+                    return Call(FieldType.Boolean, inputs, (args, scope, token) =>
+                        CrystalLike.Matches((string)args[0], (string)args[1], scope, token));
+                case "PICTURE":
+                    Signature(inputs, FieldType.String, FieldType.String);
+                    return Call(FieldType.String, inputs, (args, scope, token) =>
+                        Picture((string)args[0], (string)args[1], name, scope, token));
+                case "SOUNDEX":
+                    Signature(inputs, FieldType.String);
+                    return MapText(inputs[0], (text, _) => Soundex(text, name));
+                case "EXTRACTSTRING":
+                    Signature(inputs, FieldType.String, FieldType.String, FieldType.String);
+                    return Call(FieldType.String, inputs, (args, scope, _) => {
+                        string text = (string)args[0], start = (string)args[1], end = (string)args[2];
+                        scope.SpendWork((long)text.Length * (1 + start.Length + end.Length));
+                        int offset = text.IndexOf(start, StringComparison.Ordinal);
+                        if (offset < 0) return string.Empty;
+                        offset += start.Length;
+                        int limit = end.Length == 0 ? text.Length : text.IndexOf(end, offset, StringComparison.Ordinal);
+                        return text.Substring(offset, (limit < 0 ? text.Length : limit) - offset);
+                    });
+                case "BYTETOTEXT":
+                    Signature(inputs, FieldType.Number);
+                    return Call(FieldType.String, inputs, (args, scope, _) => {
+                        double size = (double)args[0];
+                        if (size < 0 || size != Math.Truncate(size)) throw OutOfRange(name);
+                        var (unit, suffix) = size < 1024 ? (1, " bytes") : size < 1048576 ? (1024, "KB") : (1048576, "MB");
+                        return Math.Truncate(size / unit).ToString("0", scope.Culture) + suffix;
+                    });
                 case "STRCMP":
                     Require(inputs.Length is 2 or 3 && inputs[0].Type == FieldType.String && inputs[1].Type == FieldType.String,
                         "StrCmp requires two strings and an optional comparison mode.");
@@ -151,6 +181,47 @@ internal sealed partial class CrystalDeclarativeFormula {
             void CheckSearch(Operand search) =>
                 Require(search.Definition is not ReportExpressionDefinition.Literal { Text.Length: 0 },
                     "A nonempty search string is required.");
+        }
+
+        private static string Picture(string text, string mask, string name, ReportScope scope, CancellationToken token) {
+            scope.SpendWork(1L + mask.Length + text.Length);
+            var result = mask.ToCharArray();
+            int position = 0;
+            for (int i = 0; i < result.Length; ++i) {
+                token.ThrowIfCancellationRequested();
+                if (result[i] is not ('x' or 'X')) continue;
+                if (position == text.Length) result[i] = ' ';
+                else {
+                    if (char.IsSurrogate(text[position])) throw OutOfRange(name);
+                    result[i] = text[position++];
+                }
+            }
+            if (position != text.Length) throw OutOfRange(name);
+            return new string(result);
+        }
+
+        private static string Soundex(string text, string name) {
+            // The six consonant classes are defined for the English alphabet.
+            // Avoid silently collapsing other scripts onto unrelated names.
+            if (text.Length == 0 || text.Any(value => value is not (>= 'a' and <= 'z' or >= 'A' and <= 'Z')))
+                throw OutOfRange(name);
+            char[] code = [char.ToUpperInvariant(text[0]), '0', '0', '0'];
+            char prior = Class(code[0]);
+            for (int i = 1, position = 1; i < text.Length && position < code.Length; ++i) {
+                char letter = char.ToUpperInvariant(text[i]);
+                if (letter is 'H' or 'W') continue;
+                char group = Class(letter);
+                if (group != '0' && group != prior) code[position++] = group;
+                prior = group;
+            }
+            return new string(code);
+
+            static char Class(char letter) => letter switch {
+                'B' or 'F' or 'P' or 'V' => '1',
+                'C' or 'G' or 'J' or 'K' or 'Q' or 'S' or 'X' or 'Z' => '2',
+                'D' or 'T' => '3', 'L' => '4', 'M' or 'N' => '5', 'R' => '6',
+                _ => '0'
+            };
         }
 
         private static string Roman(int number, int form) {

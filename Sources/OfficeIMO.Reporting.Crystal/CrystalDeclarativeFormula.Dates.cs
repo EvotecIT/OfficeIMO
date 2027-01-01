@@ -18,11 +18,13 @@ internal sealed partial class CrystalDeclarativeFormula {
                 "CURRENTTIME" => CrystalSavedFieldType.Time,
                 "CURRENTDATETIME" => CrystalSavedFieldType.DateTime,
                 "TIMER" => CrystalSavedFieldType.Number,
+                "NOW" => CrystalSavedFieldType.String,
                 _ => CrystalSavedFieldType.Date
             };
             return new Operand(type, false, (scope, _) => {
                 var time = PrintInstant(scope);
                 if (type == CrystalSavedFieldType.Number) return time.TimeOfDay.TotalSeconds;
+                if (type == CrystalSavedFieldType.String) return time.ToString("T", scope.Culture);
                 return CalendarPart(time, type);
             }, Definition: type == CrystalSavedFieldType.Date ? new ReportExpressionDefinition.CurrentDate() : null);
         }

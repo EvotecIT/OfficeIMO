@@ -10,6 +10,7 @@ internal sealed partial class CrystalDeclarativeFormula {
             if (function is "FVSCHEDULE" or "IRR" or "MIRR" or "NPV" or "XIRR" or "XNPV")
                 return ReadCashFlows(function, depth);
             var arguments = ReadArguments(depth);
+            if (function.StartsWith("FR", StringComparison.Ordinal)) return Ratio(function, arguments);
             var (minimum, maximum) = function switch {
                 "EFFECT" or "NOMINAL" or "DOLLARDE" or "DOLLARFR" => (2, 2),
                 "SLN" => (3, 3),
@@ -46,6 +47,26 @@ internal sealed partial class CrystalDeclarativeFormula {
                 if (function is "SLN" or "SYD" or "DB" or "DDB" or "VDB")
                     return Depreciate(function, values, scope, token, name);
                 return Annuity(function, values, scope, token, name);
+            });
+        }
+
+        private Operand Ratio(string function, Operand[] arguments) {
+            bool difference = function is "FRQUICKRATIO" or "FRRETURNONCOMMONEQUITY" or "FREARNINGSPERCOMMONSHARE";
+            bool invested = function == "FRRETURNONINVESTEDCAPITAL";
+            bool turnover = function is "FRACCRECTURNOVER" or "FRINVENTORYTURNOVER";
+            Require(arguments.Length == (difference || invested || turnover ? 3 : 2),
+                "Incorrect number of arguments for the financial ratio.");
+            for (int i = 0; i < arguments.Length; i++) arguments[i] = FinancialNumber(arguments[i]);
+            string name = _name;
+            return Call(FieldType.Number, arguments, (values, _, _) => {
+                double first = (double)values[0], second = (double)values[1];
+                double third = values.Length == 3 ? (double)values[2] : 0;
+                if (first < 0 || second < 0 || third < 0 || (difference && first < second)
+                    || (function == "FREQUITYVSTOTALASSETS" && first > second)) throw OutOfRange(name);
+                double denominator = difference ? third : invested ? Finite(second + third, name) : second;
+                if (denominator == 0) throw OutOfRange(name);
+                double ratio = (difference ? first - second : first) / denominator;
+                return turnover ? ratio * third : ratio;
             });
         }
 

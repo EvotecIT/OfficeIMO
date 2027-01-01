@@ -22,10 +22,24 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal("CRYSTAL_FORMULA_RANGE", Assert.Throws<ReportException>(() =>
             Evaluate("XNPV(.1,[-10,11],[Date(2026,1,1)])")).Code);
 
-        double Evaluate(string source) {
-            var formula = Calculated("Payment", source, CrystalSavedFieldType.Number, false, false, []);
-            var compiled = Compile(DeclarativeDefinition(extraFormulas: formula), promptLength: 16);
-            return Assert.IsType<double>(compiled.ComputedFields[7].Expression!.Evaluate(scope, default));
+        double Evaluate(string source) => EvaluateFinance(source, scope);
+    }
+
+    [Fact]
+    public void RatiosUseTheSpecifiedBaseAndRejectInvalidBalances() {
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 1000);
+        Assert.Equal(0d, EvaluateFinance("FRQuickRatio(20, 20, 5)", scope));
+        Assert.Equal(2d, EvaluateFinance("FRReturnOnInvestedCapital(12, 4, 2)", scope));
+        Assert.Equal(73d, EvaluateFinance("FRInventoryTurnover(12, 60, 365)", scope));
+        foreach (var invalid in new[] { "FREquityVsTotalAssets(12, 10)", "FREarningsPerCommonShare(4, 5, 6)",
+            "FRDividendYield(-1, 25)", "FRCurrentRatio(1, 0)" }) {
+            Assert.Equal("CRYSTAL_FORMULA_RANGE", Assert.Throws<ReportException>(() => EvaluateFinance(invalid, scope)).Code);
         }
+    }
+
+    private static double EvaluateFinance(string source, ReportScope scope) {
+        var formula = Calculated("Payment", source, CrystalSavedFieldType.Number, false, false, []);
+        var compiled = Compile(DeclarativeDefinition(extraFormulas: formula), promptLength: 16);
+        return Assert.IsType<double>(compiled.ComputedFields[7].Expression!.Evaluate(scope, default));
     }
 }

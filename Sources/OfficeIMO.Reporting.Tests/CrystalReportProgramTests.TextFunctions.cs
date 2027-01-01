@@ -11,6 +11,8 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData("Local StringVar Array parts; parts := Split({Items.Label}, '|'); parts[2]", "b")]
     [InlineData("Local StringVar Array parts; parts := Split({Items.Label}, '|'); Join(parts, ' + ')", "Ab + b + CD")]
     [InlineData("Join([Left({Items.Label}, 2), Right({Items.Label}, 2)], ' / ')", "Ab / CD")]
+    [InlineData("ExtractString({Items.Label}, 'Ab|', '|')", "b")]
+    [InlineData("Picture(Left({Items.Label}, 2), '[xx]')", "[Ab]")]
     [InlineData("Join(['', {Items.Label}, ''], ':')", ":Ab|b|CD:")]
     [InlineData("If Length({Items.Label}) In 6 _To 7 Then 'ok' Else 'other'", "ok")]
     [InlineData("If Length({Items.Label}) In 6 To_ 7 Then 'wrong' Else 'excluded'", "excluded")]
@@ -112,6 +114,7 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Theory]
+    [InlineData("Picture({Items.Label}, 'xx')", 3, 'a', 1000000, "CRYSTAL_FORMULA_RANGE")]
     [InlineData("Replace({Items.Label}, 'a', 'aaaa')", 20000, 'a', 1000000, "CRYSTAL_FORMULA_RANGE")]
     [InlineData("Local StringVar Array x; x := Split({Items.Label}, '|'); x[2]", 1, 'a', 1000000, "CRYSTAL_FORMULA_RANGE")]
     [InlineData("Local StringVar Array x; x := Split({Items.Label}, '|'); Join(x, '')", 1000, '|', 1000000, "CRYSTAL_FORMULA_RANGE")]

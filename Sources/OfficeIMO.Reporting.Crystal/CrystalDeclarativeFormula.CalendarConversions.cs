@@ -57,6 +57,46 @@ internal sealed partial class CrystalDeclarativeFormula {
             return Call(FieldType.Boolean, inputs, (values, scope, token) => TryCalendarText((string)values[0], type, scope, out _));
         }
 
+        private Operand LegacyCalendar(string function, Operand[] inputs) {
+            bool text = function.StartsWith("DTS", StringComparison.Ordinal);
+            bool window = function.EndsWith("2000", StringComparison.Ordinal);
+            var expected = text ? FieldType.String : function == "DATETO2000" ? FieldType.Date : FieldType.DateTime;
+            if (window) {
+                Signature(inputs, expected, FieldType.Number);
+                IntegerArgument(inputs[1], 0, 99);
+            } else Signature(inputs, expected);
+            var type = function switch {
+                "DATETO2000" or "DTSTODATE" or "DATETIMETODATE" => FieldType.Date,
+                "DTSTOTIMEFIELD" or "DATETIMETOTIME" => FieldType.Time,
+                "DTSTOSECONDS" or "DATETIMETOSECONDS" => FieldType.Number,
+                "DTSTO2000" or "DTSTOTIMESTRING" => FieldType.String,
+                _ => FieldType.DateTime
+            };
+            string name = _name;
+            return Call(type, inputs, (args, scope, _) => {
+                int pivot = window ? Integer(args[1], 0, 99, name) : -1;
+                DateTime date;
+                if (text) {
+                    var stamp = (string)args[0];
+                    scope.SpendWork(1L + stamp.Length);
+                    if (stamp.Length > 22 || stamp.IndexOf('\0') >= 0) throw OutOfRange(name);
+                    if (window && stamp.Length >= 3 && stamp[2] == '/' && stamp[0] is >= '0' and <= '9' && stamp[1] is >= '0' and <= '9') {
+                        int number = 10 * (stamp[0] - '0') + stamp[1] - '0';
+                        stamp = (number > pivot ? "19" : "20") + stamp;
+                    }
+                    if (stamp.EndsWith(".00", StringComparison.Ordinal) || stamp.EndsWith(":00", StringComparison.Ordinal) && stamp.Length == 22)
+                        stamp = stamp.Substring(0, stamp.Length - 3);
+                    if (!DateTime.TryParseExact(stamp, "yyyy/MM/dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out date))
+                        throw OutOfRange(name);
+                } else date = (DateTime)args[0];
+                if (window && date.Year is >= 1900 and <= 1999 && date.Year % 100 <= pivot)
+                    date = date.AddYears(100);
+                if (type == FieldType.Number) return date.Hour * 3600d + date.Minute * 60d + date.Second;
+                if (type == FieldType.String) return date.ToString(window ? "yyyy/MM/dd h:mm:sstt" : "HH:mm:ss", CultureInfo.InvariantCulture);
+                return CalendarPart(date, type);
+            }, integer: type == FieldType.Number);
+        }
+
         private static readonly string[] TimeFormats = ["H:mm", "H:mm:ss", "h:mmtt", "h:mm:ss tt", "h:mm tt"];
         private static readonly string[] DateFormats = ["yyyy-MM-dd", "yyyy/MM/dd", "d MMM yyyy", "d MMMM yyyy", "MMMM d, yyyy", "MMM d, yyyy"];
         private static readonly string[] DateTimeFormats = [
