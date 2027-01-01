@@ -40,14 +40,14 @@ public sealed class ExcelPdfCellFidelityTests {
         using PdfPigDocument pdf = PdfPigDocument.Open(new MemoryStream(document.ToPdf().ToBytes()));
 
         var baselines = pdf.GetPage(1).GetWords().Where(word => word.Text != "WWWWW").ToDictionary(word => word.Text, word => word.Letters[0].StartBaseLine.Y);
-        // The workbook font has an ascent of 1.01 and a descent of 0.275, and 1.05 points lie between two lines.
-        double afterLarge = 40D * 0.275D + 1.05D + 11D * 1.01D, afterSmall = 11D * (0.275D + 1.01D) + 1.05D;
+        // The workbook font has an ascent of 1.01 and a descent of 0.285, and 1.05 points lie between two lines.
+        double afterLarge = 40D * 0.285D + 1.05D + 11D * 1.01D, afterSmall = 11D * (0.285D + 1.01D) + 1.05D;
         Assert.Equal(afterLarge, baselines["Big"] - baselines["End"], 0.15D);
         // The empty line has the size of the text before it, which is not that of the first line.
         Assert.Equal(afterSmall * 2D, baselines["End"] - baselines["Second"], 0.15D);
         Assert.Equal(afterLarge, baselines["Low"] - baselines["Stop"], 0.15D);
         Assert.Equal(afterSmall * 2D, baselines["Stop"] - baselines["Last"], 0.15D);
-        Assert.InRange(baselines["Last"] - 21.6D - 2.45D - 11D * 0.275D, -0.15D, 0.15D);
+        Assert.InRange(baselines["Last"] - 21.6D - 0.85D - 11D * 0.285D, -0.15D, 0.15D);
     }
 
     [Theory]

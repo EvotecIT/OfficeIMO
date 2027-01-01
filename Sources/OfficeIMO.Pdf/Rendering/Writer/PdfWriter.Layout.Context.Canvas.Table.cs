@@ -425,10 +425,11 @@ internal static partial class PdfWriter {
                     verticalOffset = 0D;
                     lineSpread = Math.Max(0D, availableHeight - contentHeight) / (lineCount - 1);
                 } else if (verticalAlign == OfficeTextVerticalAlignment.Bottom && placement.Baseline is double room) {
-                    lineCount = CountLinesStartingInCell(lines, availableHeight, leading);
+                    // The lines after these lie below the cell, where the clip hides them and the text stays searchable.
+                    int shownLines = CountLinesStartingInCell(lines, availableHeight, leading);
                     double lastBaseline = firstBaseline;
-                    for (int index = 0; index < lineCount - 1; index++) lastBaseline -= GetRichLineHeight(lines.LineHeights, index, leading);
-                    if (lines.LineCount > 0) lastBaseline = AdjustRichLineBaseline(lastBaseline, lines.Lines[lineCount - 1], currentOpts, fontSize, cellFont);
+                    for (int index = 0; index < shownLines - 1; index++) lastBaseline -= GetRichLineHeight(lines.LineHeights, index, leading);
+                    if (lines.LineCount > 0) lastBaseline = AdjustRichLineBaseline(lastBaseline, lines.Lines[shownLines - 1], currentOpts, fontSize, cellFont);
                     double drop = lastBaseline - (contentFrame.Top - contentFrame.Height + padBottom + room);
                     firstBaseline -= drop;
                     verticalOffset += drop;
