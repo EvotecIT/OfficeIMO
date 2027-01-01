@@ -6,6 +6,39 @@ namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalDefinitionReader {
     private CrystalReportProperties? _properties;
+    private readonly Dictionary<string, List<PictureReference>> _pictures = new(StringComparer.OrdinalIgnoreCase);
+
+    private readonly record struct PictureReference(CrystalReportObject Item, int Ordinal, int X, int Y, int Offset);
+
+    private void AddPicture(CrystalReportObject item, int ordinal, (int X, int Y) scale, int offset) {
+        string path = prefix + CrystalPrintResources.PicturePath(ordinal);
+        if (!_pictures.TryGetValue(path, out var references)) _pictures.Add(path, references = []);
+        references.Add(new PictureReference(item, ordinal, scale.X, scale.Y, offset));
+    }
+
+    private void ReadPictures(OfficeCompoundFileReader.ReadSession compound, ref int decodedBytes) {
+        if (_pictures.Count == 0) return;
+        var resources = new CrystalPrintResources(compound, budget.Remaining(), decodedBytes, token, prefix, budget.Pixels);
+        foreach (var references in _pictures.Values) {
+            token.ThrowIfCancellationRequested();
+            try {
+                var (bytes, info) = resources.ReadPicture(references[0].Ordinal);
+                string hash = CrystalReport.GetSha256(bytes);
+                foreach (var reference in references) {
+                    token.ThrowIfCancellationRequested();
+                    reference.Item.EmbeddedPicture = (info.Format.ToString(), info.Width, info.Height,
+                        reference.X / 1000d, reference.Y / 1000d, hash);
+                }
+            } catch (Exception error) when (error is InvalidDataException or NotSupportedException or ReportException) {
+                foreach (var reference in references) {
+                    token.ThrowIfCancellationRequested();
+                    Note("CRYSTAL_PICTURE_UNSUPPORTED", At(reference.Offset),
+                        "The referenced picture is missing, ambiguous or outside the supported image formats.");
+                }
+            }
+        }
+        decodedBytes += resources.BytesRead;
+    }
 
     internal void CheckStreams(OfficeCompoundFileReader.ReadSession compound, ref int decodedBytes, HashSet<string>? childScopes = null,
         bool snapshotRead = false) {
@@ -18,7 +51,8 @@ internal sealed partial class CrystalDefinitionReader {
             if (!entry.IsStream || entry.IsFallback || !entry.Path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
             int slash = entry.Path.IndexOf('/', prefix.Length);
             if (slash >= 0) {
-                if (childScopes?.Contains(entry.Path.Substring(0, slash + 1)) != true) UnknownStream(ordinal);
+                if (!_pictures.ContainsKey(entry.Path) && childScopes?.Contains(entry.Path.Substring(0, slash + 1)) != true)
+                    UnknownStream(ordinal);
                 continue;
             }
 
@@ -57,6 +91,7 @@ internal sealed partial class CrystalDefinitionReader {
             }
         }
 
+        ReadPictures(compound, ref decodedBytes);
         if (_promptDirectory is { } directory) {
             try {
                 CrystalParameterReader.ReadPromptDirectory(directory.Record, promptLength, _major == 11,

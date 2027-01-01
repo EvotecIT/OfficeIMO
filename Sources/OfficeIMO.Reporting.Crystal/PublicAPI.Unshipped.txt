@@ -77,6 +77,7 @@ OfficeIMO.Reporting.Crystal.CrystalReportObject.BackgroundRgb.get -> int?
 OfficeIMO.Reporting.Crystal.CrystalReportObject.Border.get -> (string! Top, string! Bottom, bool Frame, bool Shadow, int ColorRgb)?
 OfficeIMO.Reporting.Crystal.CrystalReportObject.CanGrow.get -> bool?
 OfficeIMO.Reporting.Crystal.CrystalReportObject.Conditions.get -> System.Collections.Generic.IReadOnlyList<(string! Property, string! Formula)>!
+OfficeIMO.Reporting.Crystal.CrystalReportObject.EmbeddedPicture.get -> (string! Format, int WidthPixels, int HeightPixels, double ScaleX, double ScaleY, string! Sha256)?
 OfficeIMO.Reporting.Crystal.CrystalReportObject.Field.get -> string?
 OfficeIMO.Reporting.Crystal.CrystalReportObject.Groups.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reporting.Crystal.CrystalOrder!>!
 OfficeIMO.Reporting.Crystal.CrystalReportObject.HeadingFor.get -> string?

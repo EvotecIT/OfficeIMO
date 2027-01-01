@@ -7,6 +7,7 @@ namespace OfficeIMO.Reporting.Crystal;
 /// <summary>One allowance for the tree, including declarations, their references and diagnostic locations.</summary>
 internal sealed class CrystalDefinitionBudget(LegacyImportLimits limits) {
     internal LegacyImportLimits Limits { get; } = limits;
+    internal CrystalPrintResources.PixelBudget Pixels { get; } = new(limits.MaxImagePixels);
     internal int Items = limits.MaxItems;
     internal int Characters = limits.MaxTextCharacters;
 

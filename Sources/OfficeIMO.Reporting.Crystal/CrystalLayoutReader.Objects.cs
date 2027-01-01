@@ -424,6 +424,28 @@ internal sealed partial class CrystalLayoutReader {
         string.Format(scope.Culture, "Page {0} of {1}", scope.PageNumber,
             scope.PageCount ?? throw new ReportException("REPORT_PAGE_TOTAL_MISSING", "Page N of M", "The page count is not available."));
 
+    internal static void ReadPictureBorder(CrystalRecordReader wrapper) {
+        var border = wrapper.ReadRecord(0x00ec, Schema);
+        Require(border.Matches([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 255,
+            0, 0, 0, 20, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), "Embedded picture border");
+    }
+
+    internal static (int X, int Y) ReadPictureScale(CrystalRecordReader scale) {
+        Require(scale.Remaining == 32 && scale.Consume(new byte[8]), "Embedded picture scaling or crop");
+        int x = scale.ReadSignedInt32();
+        int y = scale.ReadSignedInt32();
+        Require(x > 0 && y > 0 && scale.Matches(new byte[16]), "Embedded picture scaling or crop");
+        return (x, y);
+    }
+
+    internal static (int Ordinal, bool Classic) ReadPictureReference(CrystalRecordReader embedding) {
+        int ordinal = embedding.ReadInt32();
+        Require(ordinal > 0 && embedding.Consume([0, 0, 0, 0, 0, 1]), "Embedded picture reference");
+        bool classic = embedding.Remaining == 0;
+        Require(classic || embedding.Matches([0, 0]), "Embedded picture reference");
+        return (ordinal, classic);
+    }
+
     private ReportItem ReadPicture(CrystalRecordReader records, CrystalRecordReader source, ushort bandType, bool fromRecord) {
         var picture = source.ReadRecord(0x00ae, Schema);
         var geometry = picture.ReadRecord(0x009e, Schema);
@@ -441,16 +463,10 @@ internal sealed partial class CrystalLayoutReader {
             repositorySnapshot: repositorySnapshot, expectedTail: fromRecord ? FitToBoxObjectFormatTail : null) == 0
             && !canGrow, "Embedded picture alignment");
         var wrapper = records.ReadRecord(0x00ed, Schema);
-        var border = wrapper.ReadRecord(0x00ec, Schema);
-        Require(border.Matches([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 255,
-            0, 0, 0, 20, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), "Embedded picture border");
+        ReadPictureBorder(wrapper);
         ReadUnsetReferences(wrapper, 11);
         Require(wrapper.Remaining == 0, "Embedded picture conditions");
-        var scale = records.ReadRecord(0x0009, Schema);
-        Require(scale.Remaining == 32 && scale.Consume(new byte[8]), "Embedded picture scaling or crop");
-        int scaleX = scale.ReadSignedInt32();
-        int scaleY = scale.ReadSignedInt32();
-        Require(scaleX > 0 && scaleY > 0 && scale.Matches(new byte[16]), "Embedded picture scaling or crop");
+        var (scaleX, scaleY) = ReadPictureScale(records.ReadRecord(0x0009, Schema));
         if (fromRecord) {
             Require(_isVersionFourteen && !_subreport && bandType == 0x0097 && !repositorySnapshot
                 && _currentGroup?.ParentIdField is not null && BindRecordScope(bandType)
@@ -462,12 +478,8 @@ internal sealed partial class CrystalLayoutReader {
             return new CrystalRecordPicture(new ReportRectangle(left, top, width, height), binding.Name,
                 binding.Width, binding.Height, _resources.Allowance);
         }
-        var embedding = records.ReadRecord(0x00bd, Schema);
-        int ordinal = embedding.ReadInt32();
-        Require(ordinal > 0 && embedding.Consume([0, 0, 0, 0, 0, 1]), "Embedded picture reference");
-        bool classicReference = embedding.Remaining == 0;
-        Require((classicReference || embedding.Matches([0, 0]))
-            && records.ReadRecord(0x00b0, Schema).Remaining == 0, "Embedded picture reference");
+        var (ordinal, classicReference) = ReadPictureReference(records.ReadRecord(0x00bd, Schema));
+        Require(records.ReadRecord(0x00b0, Schema).Remaining == 0, "Embedded picture reference");
 
         var (bytes, image) = _resources.ReadPicture(ordinal);
         if (repositorySnapshot || !classicReference || scaleX != 1000 || scaleY != 1000) {

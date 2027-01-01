@@ -49,6 +49,8 @@ public sealed class CrystalReportObject {
     public string? Name { get; internal set; }
     /// <summary>Referenced field, parameter or formula for a bound object.</summary>
     public string? Field { get; internal set; }
+    /// <summary>Embedded image dimensions, scale factors (1 means original size) and SHA-256 of the stored image.</summary>
+    public (string Format, int WidthPixels, int HeightPixels, double ScaleX, double ScaleY, string Sha256)? EmbeddedPicture { get; internal set; }
     /// <summary>Design width.</summary>
     public int? WidthTwips { get; internal set; }
     /// <summary>Design height. A line can have a signed vertical extent.</summary>

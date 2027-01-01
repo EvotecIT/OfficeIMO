@@ -15,6 +15,8 @@ internal sealed partial class CrystalDefinitionReader {
     private int _expectedHighlights;
     private int _numericFormats;
     private bool _fieldFormatEnded;
+    private (int X, int Y)? _pictureScale;
+    private bool _pictureBound;
     private int _paragraphRuns;
     private int _runEnd;
     private bool _paragraphEnded;
@@ -125,6 +127,14 @@ internal sealed partial class CrystalDefinitionReader {
         // A data-only placement can retain empty display properties, including child font slots.
         if (record.Remaining == 0 && tag is 0x00be or 0x00fd or 0x0101 or 0x0008) return false;
         switch (tag) {
+            case 0x0009 when _objectEnd == 0x00b0 && !_pictureScale.HasValue:
+                _pictureScale = CrystalLayoutReader.ReadPictureScale(record);
+                return true;
+            case 0x00bd when _objectEnd == 0x00b0 && _pictureScale is { } scale && !_pictureBound:
+                var (ordinal, _) = CrystalLayoutReader.ReadPictureReference(record);
+                AddPicture(_item, ordinal, scale, offset);
+                _pictureBound = true;
+                return true;
             case 0x00be:
                 ReadPosition(_item, record);
                 return true;
@@ -212,6 +222,8 @@ internal sealed partial class CrystalDefinitionReader {
             _item.Field = reference.Name;
             _expectedHighlights = highlights;
             if (!consistent) Unknown(offset);
+        } else if (tag == 0x00af) {
+            if (parent.ReadInt32() != 0 || record.ReadInt32() != 0) Unknown(offset);
         } else if (tag == 0x00b1) {
             _item.Field = record.ReadPictureBinding(budget.Limits.MaxTextCharacters, ref budget.Characters, allowThumbnail: true).Name;
         }
@@ -265,6 +277,10 @@ internal sealed partial class CrystalDefinitionReader {
 
     private bool ReadFieldStyle(CrystalReportObject item, CrystalRecordReader record, ushort tag) {
         switch (tag) {
+            case 0x00ed when _objectEnd == 0x00b0:
+                CrystalLayoutReader.ReadPictureBorder(record);
+                ReadConditions(record, 11, _objectConditions, static _ => null);
+                return record.Remaining == 0;
             case 0x00ed when record.Remaining > 0:
                 var border = CrystalLayoutReader.ReadBorderProperties(record, item.Kind == "Chart");
                 item.BackgroundRgb = border.Fill;
@@ -351,6 +367,9 @@ internal sealed partial class CrystalDefinitionReader {
             || _paragraphRuns != 0 || _runEnd != 0)) Unknown(_objectOffset);
         _headingExpected = _paragraphEnded = false;
         _paragraphRuns = _runEnd = 0;
+        if (_objectEnd == 0x00b0 && !_pictureBound) Unknown(_objectOffset);
+        _pictureScale = null;
+        _pictureBound = false;
         if (_expectedHighlights != _highlights.Count) Unknown(_objectOffset);
         if (_highlights.Count > 0) _item.Highlights = new ReportReadOnlyList<(string, decimal, int, int?)>(_highlights);
         _highlights.Clear();
