@@ -20,6 +20,17 @@ public sealed class PdfCellDataBar {
     /// <summary>The space between the bar and the edges of its cell in points, or null for the padding of the cell.</summary>
     internal (double Left, double Top, double Right, double Bottom)? Margins { get; set; }
 
+    /// <summary>The color of a border inside the edges of the bar, or null for none.</summary>
+    internal global::OfficeIMO.OfficeColor? BorderColor { get; set; }
+
+    /// <summary>Where a dashed axis as high as the cell stands, as a fraction of the cell content width, or null for none.</summary>
+    internal double? AxisRatio { get; set; }
+
+    internal global::OfficeIMO.OfficeColor AxisColor { get; set; }
+
+    /// <summary>The width of the border and the axis in points.</summary>
+    internal double LineWidth { get; set; } = 0.96D;
+
     /// <summary>Filled width as a 0..1 fraction of the cell content width.</summary>
     public double Ratio {
         get => _ratio;
@@ -51,6 +62,10 @@ public sealed class PdfCellDataBar {
             EndColor = EndColor,
             FadesLeft = FadesLeft,
             Margins = Margins,
+            BorderColor = BorderColor,
+            AxisRatio = AxisRatio,
+            AxisColor = AxisColor,
+            LineWidth = LineWidth,
             Ratio = Ratio,
             StartRatio = StartRatio
         };

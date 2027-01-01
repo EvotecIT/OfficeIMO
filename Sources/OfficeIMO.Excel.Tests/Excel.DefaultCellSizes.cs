@@ -169,8 +169,8 @@ public sealed class ExcelDefaultCellSizeTests {
     public void ADataBarKeepsTheLengthsOfItsRule(uint? minimum, uint? maximum, double least, double greatest) {
         var rule = new ExcelConditionalFormat { DataBarMinimumLength = minimum, DataBarMaximumLength = maximum };
 
-        Assert.Equal((0D, least), ExcelConditionalFormatThresholds.GetDataBarGeometry(rule, 1D, 1D, 5D));
-        Assert.Equal((0D, greatest), ExcelConditionalFormatThresholds.GetDataBarGeometry(rule, 5D, 1D, 5D));
+        Assert.Equal(least, ExcelDataBar.Create(rule, 1D, 1D, 5D).Ratio, 9);
+        Assert.Equal(greatest, ExcelDataBar.Create(rule, 5D, 1D, 5D).Ratio, 9);
     }
 
     [Fact]

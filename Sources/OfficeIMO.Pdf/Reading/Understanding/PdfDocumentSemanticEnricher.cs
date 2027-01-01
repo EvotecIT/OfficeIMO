@@ -66,6 +66,8 @@ internal static partial class PdfDocumentSemanticEnricher {
         ApplyTaggedTableHeaderEvidence(document, pageNumbers, tableCandidates, taggedRoles, workBudget);
         ApplyTaggedImageEvidence(document, pageNumbers, imageRegions, taggedRoles, workBudget);
         ApplyTaggedFigureCaptionEvidence(document, pageNumbers, imageRegions, elements, taggedFigureCaptions, workBudget);
+        List<PdfTaggedNoteSource>?[] pageNotes = ApplyPageNoteEvidence(
+            document, pageNumbers, pages, elements, tableCandidates, taggedNotes, taggedRoles, workBudget);
         EnsureElementLimits(elements, maxElementsPerPage);
         ApplyHeadingFontTierEvidence(elements, workBudget);
 
@@ -135,7 +137,7 @@ internal static partial class PdfDocumentSemanticEnricher {
                     ? pageDiagnostics.AsReadOnly()
                     : page.TaggedTableDiagnostics,
                 LineBreakWords = lineBreakWords,
-                TaggedNotes = BuildTaggedNoteSources(document.Pages[pageNumbers[pageIndex] - 1], page, taggedNotes, workBudget)
+                TaggedNotes = pageNotes[pageIndex] ?? (IReadOnlyList<PdfTaggedNoteSource>)Array.Empty<PdfTaggedNoteSource>()
             };
         }
         return Array.AsReadOnly(result);
@@ -754,8 +756,7 @@ internal static partial class PdfDocumentSemanticEnricher {
             IReadOnlyList<PdfMarkedContentReference> references = structureElement.MarkedContentReferences;
             if (references.Count == 0) continue;
             TaggedStructureBinding? binding = ResolveTaggedBinding(
-                tagged,
-                graph.StructuresByObject,
+                graph,
                 structureElement,
                 roles,
                 visited,
@@ -1171,8 +1172,7 @@ internal static partial class PdfDocumentSemanticEnricher {
     }
 
     private static TaggedStructureBinding? ResolveTaggedBinding(
-        PdfTaggedContentInfo tagged,
-        Dictionary<int, PdfStructureElementInfo> structuresByObject,
+        TaggedStructureGraph graph,
         PdfStructureElementInfo structureElement,
         List<string> roles,
         HashSet<int> visited,
@@ -1190,11 +1190,15 @@ internal static partial class PdfDocumentSemanticEnricher {
         int contentsDepth = 0;
         int? paragraphOwner = null;
         bool groupsParagraphs = false;
+        bool isNote = false;
         while (current is not null && visited.Add(current.ObjectNumber)) {
             workBudget.Consume();
             pageObjectNumber ??= current.PageObjectNumber;
             if (!string.IsNullOrWhiteSpace(current.StructureType)) {
-                string candidate = ResolveRole(tagged, current.StructureType!);
+                string candidate = ResolveRole(graph.Tagged, current.StructureType!);
+                // A note is tagged where its mark stands. Its text is no part of the list item around the mark.
+                if (isNote && candidate.ToUpperInvariant() is "L" or "LI" or "LBODY" or "LBL") candidate = "Span";
+                isNote |= !listOwner.HasValue && IsNote(graph, current) && TryFindNoteReference(graph, current, workBudget, out _);
                 // Some producers put the whole document in a heading. One around divisions with paragraphs is not the heading of their text.
                 if (groupsParagraphs && TryMapTaggedRole(candidate) is { Kind: PdfUnderstandingSemanticKind.Heading }) candidate = "Div";
                 groupsParagraphs |= candidate.ToUpperInvariant() is "DIV" or "SECT" or "PART" or "ART" && ContainsIgnoreCase(roles, "P");
@@ -1216,7 +1220,7 @@ internal static partial class PdfDocumentSemanticEnricher {
                 }
             }
             current = current.ParentObjectNumber.HasValue &&
-                structuresByObject.TryGetValue(current.ParentObjectNumber.Value, out PdfStructureElementInfo? parent)
+                graph.StructuresByObject.TryGetValue(current.ParentObjectNumber.Value, out PdfStructureElementInfo? parent)
                 ? parent
                 : null;
         }

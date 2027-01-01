@@ -168,7 +168,7 @@ internal static partial class TableDetector {
                 previous = value;
             }
             // The text beside a chart can reach into the column of its left scale.
-            if (values >= 2 && even && (texts <= 1 || characters >= texts * 20)) {
+            if (values >= 2 && even && (texts <= 1 || characters >= texts * 20 || values >= 4 && texts * 2 <= values)) {
                 scales++;
                 steps = Math.Max(steps, values);
             } else if (scales > 0 || values > 0 || texts > 0 && characters < texts * 30) return false;

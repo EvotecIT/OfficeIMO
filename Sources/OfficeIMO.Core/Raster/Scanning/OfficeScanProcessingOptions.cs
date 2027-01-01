@@ -25,10 +25,10 @@ public sealed class OfficeScanProcessingOptions {
     public double Gamma { get; set; } = 1D;
     /// <summary>Detects a small text-line skew and corrects it only when the confidence threshold is met.</summary>
     public bool Deskew { get; set; } = true;
-    /// <summary>Largest absolute skew considered, from one through fifteen degrees.</summary>
+    /// <summary>Skew is corrected below this angle, from one through fifteen degrees. A larger one is only reported.</summary>
     public double MaximumDeskewAngleDegrees { get; set; } = 15D;
-    /// <summary>Minimum relative projection-score separation required to apply detected skew.</summary>
-    public double MinimumDeskewConfidence { get; set; } = 0.02D;
+    /// <summary>How clearly the characters must line up at the detected angle, from zero through one, before the skew is corrected.</summary>
+    public double MinimumDeskewConfidence { get; set; } = 0.08D;
     /// <summary>Normalizes locally estimated paper brightness while retaining darker foreground samples.</summary>
     public bool NormalizeBackground { get; set; } = true;
     /// <summary>Radius, in processed pixels, of the local paper-brightness window. Must be one through 128.</summary>

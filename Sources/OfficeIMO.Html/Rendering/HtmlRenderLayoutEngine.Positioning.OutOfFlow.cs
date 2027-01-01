@@ -165,6 +165,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double flowOriginY,
         ICollection<HtmlRenderVisual> visuals,
         ICollection<HtmlCssRunningStringAssignment> runningStringAssignments) {
+        StartBelowLegend(parentStyle, ref containingHeight, ref originY);
         var layers = new List<(int ZIndex, int SourceOrder, PositionedElementRequest? Request, HtmlPseudoElementKind? Pseudo, FlowPaintLayer? Flow)>();
         if (_localPositionedElements.TryGetValue(container, out List<PositionedElementRequest>? requests)) {
             PrepareLocalPositionedRequests(requests, containingWidth, containingHeight);

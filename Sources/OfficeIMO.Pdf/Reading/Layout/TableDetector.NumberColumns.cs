@@ -502,6 +502,8 @@ internal static partial class TableDetector {
             }
         }
 
+        internal static List<NumberPiece> CutWords(PdfTextSpan[] spans, double fontSize) => JoinPieces(CutSpans(spans), fontSize);
+
         private static List<NumberPiece> CutSpans(PdfTextSpan[] spans) {
             var pieces = new List<NumberPiece>();
             foreach (PdfTextSpan span in spans) {

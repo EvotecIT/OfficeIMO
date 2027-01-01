@@ -27,7 +27,7 @@ internal static partial class HtmlCssPageSettingsResolver {
                 || name.Equals("text-align", StringComparison.OrdinalIgnoreCase)
                 || name.Equals("vertical-align", StringComparison.OrdinalIgnoreCase)
                 || name.Equals("writing-mode", StringComparison.OrdinalIgnoreCase)
-                || name.Equals("text-orientation", StringComparison.OrdinalIgnoreCase)
+                || name.Equals("text-orientation", StringComparison.OrdinalIgnoreCase) || IsMarginTextDeclaration(name)
                 || IsMarginGeometryDeclaration(name) || IsMarginBackgroundDeclaration(name)) {
                 string value = ReadContextDeclarationValue(declaration, cancellationToken);
                 if (value.Length > 0) result.Add(new HtmlGeneratedStyleDeclaration(name, value,
@@ -41,6 +41,10 @@ internal static partial class HtmlCssPageSettingsResolver {
     private static string ReadContextDeclarationValue(HtmlCssDeclaration declaration, CancellationToken cancellationToken) =>
         HtmlComputedStyleEngine.StripCssCommentsOutsideStrings(
             HtmlCssPropertyParser.Parse(declaration, ContextValueOptions, cancellationToken).AuthoredValue).Trim();
+
+    private static bool IsMarginTextDeclaration(string name) =>
+        name.ToLowerInvariant() is "letter-spacing" or "word-spacing" or "text-transform" or "direction"
+            or "white-space" or "white-space-collapse" or "text-wrap" or "text-wrap-mode" or "text-wrap-style";
 
     internal static bool IsMarginBackgroundDeclaration(string name) =>
         name.ToLowerInvariant() is "background" or "background-color" or "background-clip" or "background-image"

@@ -68,6 +68,8 @@ internal sealed class HtmlRenderBoxStyle {
     internal double? ExplicitWidth;
     internal bool ExplicitWidthUsesPercentage;
     internal double? ExplicitHeight;
+    /// <summary>The legend in the top border of a fieldset, once the box has made room for it.</summary>
+    internal HtmlRenderFieldsetLegend? Legend;
     // Flex layout assigned this height and already left room for the insets of a form control.
     internal bool ExplicitHeightIsAssigned;
     // Non-replaced inline/contents boxes carry their enclosing basis without
@@ -154,6 +156,7 @@ internal sealed class HtmlRenderBoxStyle {
             && SameValue(ExplicitWidth, other.ExplicitWidth)
             && ExplicitWidthUsesPercentage == other.ExplicitWidthUsesPercentage
             && SameValue(ExplicitHeight, other.ExplicitHeight) && ExplicitHeightIsAssigned == other.ExplicitHeightIsAssigned
+            && ReferenceEquals(Legend, other.Legend)
             && HasForwardedContainingHeight == other.HasForwardedContainingHeight
             && SameValue(ForwardedContainingHeight, other.ForwardedContainingHeight)
             && AutoHeightLayoutStretch == other.AutoHeightLayoutStretch && BorderBox == other.BorderBox

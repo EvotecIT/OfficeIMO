@@ -82,6 +82,13 @@ public sealed class OfficeDocumentOcrExecutionOptions {
     /// <summary>Maximum aggregate provider diagnostic attribute key and value characters. Defaults to 1 Mi characters.</summary>
     public int MaxProviderDiagnosticAttributeCharactersPerCandidate { get; set; } = 1 * 1024 * 1024;
 
+    /// <summary>
+    /// Whether images that lean by about 1 to 15 degrees, lie on their side or are upside down are straightened for the engine.
+    /// Defaults to true. An image is changed only when its lines of text show the angle clearly, and it is turned only by an engine
+    /// that detects orientation, which can take one or two extra engine calls for that image. Positions are always those of the original image.
+    /// </summary>
+    public bool StraightenScans { get; set; } = true;
+
     /// <summary>Whether one provider failure should become a diagnostic while remaining candidates continue.</summary>
     public bool ContinueOnError { get; set; } = true;
 
@@ -118,6 +125,7 @@ public sealed class OfficeDocumentOcrExecutionOptions {
             MaxProviderDiagnosticCharactersPerCandidate = MaxProviderDiagnosticCharactersPerCandidate,
             MaxProviderDiagnosticAttributesPerCandidate = MaxProviderDiagnosticAttributesPerCandidate,
             MaxProviderDiagnosticAttributeCharactersPerCandidate = MaxProviderDiagnosticAttributeCharactersPerCandidate,
+            StraightenScans = StraightenScans,
             ContinueOnError = ContinueOnError,
             RequirePayloadHashMatch = RequirePayloadHashMatch,
             ProviderOptions = ProviderOptions == null

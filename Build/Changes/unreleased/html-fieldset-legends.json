@@ -1,0 +1,9 @@
+{
+  "kind": "added",
+  "pr": 5329,
+  "packages": [
+    "OfficeIMO.Html",
+    "OfficeIMO.Html.Pdf"
+  ],
+  "description": "The `legend` of a `fieldset` stands in its top border, and a fieldset without styles has the two-tone border that browsers use. Headers and footers in `@page` margin boxes support `letter-spacing`, `word-spacing`, `text-transform`, `white-space` and `direction`."
+}

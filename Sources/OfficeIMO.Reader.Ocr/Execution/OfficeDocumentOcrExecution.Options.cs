@@ -24,6 +24,7 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
         internal int MaxProviderDiagnosticCharactersPerCandidate { get; private set; }
         internal int MaxProviderDiagnosticAttributesPerCandidate { get; private set; }
         internal int MaxProviderDiagnosticAttributeCharactersPerCandidate { get; private set; }
+        internal bool StraightenScans { get; private set; }
         internal bool ContinueOnError { get; private set; }
         internal bool RequirePayloadHashMatch { get; private set; }
         internal IReadOnlyDictionary<string, string> ProviderOptions { get; private set; } = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -71,6 +72,7 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
                 MaxProviderDiagnosticCharactersPerCandidate = source.MaxProviderDiagnosticCharactersPerCandidate,
                 MaxProviderDiagnosticAttributesPerCandidate = source.MaxProviderDiagnosticAttributesPerCandidate,
                 MaxProviderDiagnosticAttributeCharactersPerCandidate = source.MaxProviderDiagnosticAttributeCharactersPerCandidate,
+                StraightenScans = source.StraightenScans,
                 ContinueOnError = source.ContinueOnError,
                 RequirePayloadHashMatch = source.RequirePayloadHashMatch,
                 ProviderOptions = source.ProviderOptions == null

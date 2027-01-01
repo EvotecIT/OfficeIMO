@@ -24,7 +24,7 @@ internal static partial class PdfWriter {
         out double bottom,
         out double top) {
         var lines = BuildPageTextLineRuns(runs);
-        double[] baselines = BuildPageTextLineBaselines(lines, firstBaseline, defaultFontSize, options);
+        double[] baselines = BuildPageTextLineBaselines(runs, lines, firstBaseline, defaultFontSize, options);
         bottom = double.PositiveInfinity;
         top = double.NegativeInfinity;
 
@@ -90,15 +90,19 @@ internal static partial class PdfWriter {
 
     /// <summary>The baselines the lines are painted on; the distances between them stay unrounded until each is placed.</summary>
     private static double[] BuildPageTextLineBaselines(
+        System.Collections.Generic.IReadOnlyList<PdfTextRun> runs,
         System.Collections.Generic.List<System.Collections.Generic.IReadOnlyList<PdfTextRun>> lines,
         double firstBaseline,
         double defaultFontSize,
         PdfCreateOptions options) {
         var baselines = new double[lines.Count];
         double baseline = firstBaseline;
+        System.Collections.Generic.List<(double Above, double Below)>? extents = options.WorksheetRunningLine == null || lines.Count == 1
+            ? null : MeasureWorksheetLines(runs, defaultFontSize, options);
         for (int index = 0; index < lines.Count; index++) {
             baselines[index] = SnapTextBaseline(baseline, options);
-            baseline -= GetPageTextLineLeading(lines[index], defaultFontSize);
+            if (extents == null) baseline -= GetPageTextLineLeading(lines[index], defaultFontSize);
+            else if (index + 1 < lines.Count) baseline -= extents[index].Below + extents[index + 1].Above;
         }
 
         return baselines;

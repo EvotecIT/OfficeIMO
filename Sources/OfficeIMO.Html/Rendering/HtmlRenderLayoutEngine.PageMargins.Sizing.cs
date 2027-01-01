@@ -151,7 +151,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// <summary>Shares wrapped-line admission and its typed truncation loss between sizing and final painting.</summary>
     private OfficeTextBlockLayout MeasurePageMarginWrappedText(string value, HtmlCssPageMarginTemplate box, double availableWidth) {
         OfficeTextBlockLayout measured = OfficeTextLayoutEngine.LayoutTextBlock(value, box.Font.Size,
-            Math.Max(0.01D, availableWidth), double.MaxValue, 1D, box.Font.Size,
+            box.Typography.PreventTextWrapping ? double.MaxValue : Math.Max(0.01D, availableWidth), double.MaxValue, 1D, box.Font.Size,
             (text, _) => MeasurePageMarginText(text ?? string.Empty, box),
             wrap: true, forceSingleLine: false, shrinkToFit: false, overflowBehavior: OfficeTextOverflowBehavior.Clip);
         if (measured.Clipped) ReportPageMarginTextLayoutLimit(box);
@@ -170,7 +170,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         ChargeLayoutOperations(box.Content.GetRenderedLength(page.PageNumber + _options.PageNumberOffset, pageCount, page.RunningStrings),
             "@page @" + GetMarginBoxName(box.Position) + " generated content");
-        return box.Content.Render(page.PageNumber + _options.PageNumberOffset, pageCount, page.RunningStrings);
+        return ApplyTextTransform(box.Content.Render(page.PageNumber + _options.PageNumberOffset, pageCount, page.RunningStrings), box.Typography);
     }
 
     private double MeasurePageMarginText(string value, HtmlCssPageMarginTemplate box) {
@@ -196,7 +196,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (runs.Count > 0) runs.Add(IntrinsicTextRun.ForcedBreak(box.Typography));
             if (line.Text.Length > 0) runs.Add(new IntrinsicTextRun(line.Text, box.Typography, textTransformPending: false));
         }
-        double minimum = maximum <= 0D ? 0D : Math.Min(maximum,
+        double minimum = maximum <= 0D ? 0D : box.Typography.PreventTextWrapping ? maximum : Math.Min(maximum,
             MeasureMinContentRuns(runs, (value, _) => MeasurePageMarginText(value, box)));
         return new PageMarginIntrinsicSize(true, minimum, maximum);
     }

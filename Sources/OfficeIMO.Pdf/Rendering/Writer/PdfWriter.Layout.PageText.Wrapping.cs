@@ -17,14 +17,16 @@ internal static partial class PdfWriter {
         double content = page - left - right, taken = objects > 0D ? objects + HeaderFooterInlineGap : 0D;
         // Beside wide objects the text may pass the margin rather than wrap to a sliver.
         double lineWidth = content - taken >= content / 2D ? content - taken : Math.Max(room - taken, fontSize * 4D);
-        double limit = options.WrapsRunningTextAtMargins ? lineWidth : Math.Max(room - taken, lineWidth);
+        double limit = options.WorksheetRunningLine != null ? lineWidth : Math.Max(room - taken, lineWidth);
         if (MeasurePageTextRuns(runs, font, fontSize, options) <= limit) return runs;
 
         var wrapped = new List<PdfTextRun>();
-        bool first = true;
-        foreach (IReadOnlyList<PdfTextRun> line in BuildPageTextLineRuns(runs)) {
-            if (!first) wrapped.Add(LineBreak(wrapped.Count > 0 ? wrapped[wrapped.Count - 1] : runs[0]));
-            first = false;
+        // An empty line has the font size of the break that ends it.
+        var separators = new List<PdfTextRun>();
+        int index = 0;
+        foreach (IReadOnlyList<PdfTextRun> line in BuildPageTextLineRuns(runs, separators: separators)) {
+            if (index > 0) wrapped.Add(LineBreak(separators[index - 1]));
+            index++;
             if (MeasurePageTextLineRuns(line, BuildPageTextSegments(line, font, fontSize, options)) <= limit) wrapped.AddRange(line);
             else WrapPageTextLine(line, lineWidth, run => MeasurePageTextLineRuns(new[] { run }, BuildPageTextSegments(new[] { run }, font, fontSize, options)), wrapped);
         }
@@ -128,9 +130,16 @@ internal static partial class PdfWriter {
         double baseline = isHeader
             ? options.PageHeight.ToPoints() - options.MarginTop.ToPoints() + options.HeaderOffsetY.ToPoints()
             : options.MarginBottom.ToPoints() - options.FooterOffsetY.ToPoints();
+        if (options.WorksheetRunningLine != null) {
+            // The caller placed the first header line and the last footer line as they were before they wrapped.
+            List<(double Above, double Below)> source = MeasureWorksheetLines(authored, fontSize, options), lines = MeasureWorksheetLines(wrapped, fontSize, options);
+            if (isHeader) return baseline + source[0].Above - lines[0].Above;
+            baseline += lines[lines.Count - 1].Below - source[source.Count - 1].Below;
+            for (int index = 1; index < lines.Count; index++) baseline += lines[index - 1].Below + lines[index].Above;
+            return baseline;
+        }
         double height = LinesHeight(wrapped);
         if (height <= 0D) return baseline;
-        if (options.WrapsRunningTextAtMargins) return isHeader ? baseline : baseline + height;
         if (isHeader && ReferenceEquals(authored, wrapped)
             || !TryGetPageTextVerticalBounds(wrapped, font, fontSize, options, baseline, out double bottom, out double top)) return baseline;
         return baseline + (isHeader
@@ -141,5 +150,31 @@ internal static partial class PdfWriter {
             var lines = BuildPageTextLineRuns(runs);
             return lines.Take(lines.Count - 1).Sum(line => GetPageTextLineLeading(line, fontSize));
         }
+    }
+
+    /// <summary>The room of each line of worksheet header or footer text. A line without visible text is as high as its formatting.</summary>
+    private static List<(double Above, double Below)> MeasureWorksheetLines(IReadOnlyList<PdfTextRun> runs, double defaultFontSize, PdfCreateOptions options) {
+        var lines = new List<(double Above, double Below)> { default };
+        bool visible = false;
+        foreach (PdfTextRun run in runs) {
+            (double above, double below) = options.WorksheetRunningLine!(run.FontFamily, run.FontSize?.ToPoints() ?? defaultFontSize);
+            string text = run.InlineElement == null ? run.Text ?? string.Empty : string.Empty;
+            bool partVisible = run.InlineElement != null;
+            for (int index = 0; index <= text.Length; index++) {
+                bool ends = index == text.Length;
+                if (!ends && text[index] is not ('\r' or '\n' or WrappedPageTextLine)) {
+                    partVisible |= !char.IsWhiteSpace(text[index]);
+                    continue;
+                }
+                (double Above, double Below) line = partVisible && !visible ? default : lines[lines.Count - 1];
+                if (partVisible || !visible) lines[lines.Count - 1] = (Math.Max(line.Above, above), Math.Max(line.Below, below));
+                visible |= partVisible;
+                if (ends) break;
+                if (text[index] == '\r' && index + 1 < text.Length && text[index + 1] == '\n') index++;
+                lines.Add(default);
+                visible = partVisible = false;
+            }
+        }
+        return lines;
     }
 }

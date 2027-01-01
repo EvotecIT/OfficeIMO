@@ -48,7 +48,7 @@ tally = bench_tally all
   <section class="imo-bm-answer" aria-label="Summary">
     <p class="imo-bm-lead">OfficeIMO is a set of free .NET libraries for Word, Excel, PDF, CSV and other document formats. We time it against {{ bench_filter_libraries.size }} other .NET libraries doing the same job. Compared with <span data-bench-rival>the fastest of the others</span> each time, OfficeIMO is:</p>
     {{ include "benchmarks/bar" tally }}
-    <p class="imo-bm-small"><span data-bench-status role="status">{{ tally.total }} results.</span> <span data-bench-jobs>{{ all.size }} jobs</span><span data-bench-scope>, each timed on Windows, macOS or both</span>, {{ bench_date first_date }} to {{ bench_date last_date }}. <a href="/benchmarks/method/">How we measure</a></p>
+    <p class="imo-bm-small"><span data-bench-status role="status">{{ tally.total }} results.</span> <span data-bench-jobs>{{ all.size }} jobs</span><span data-bench-scope>, each timed on Windows (x64), macOS (ARM) or both</span>, {{ bench_date first_date }} to {{ bench_date last_date }}. <a href="/benchmarks/method/">How we measure</a></p>
   </section>
   {{ include "benchmarks/filter" }}
   <p class="imo-bm-empty" data-bench-empty hidden>No comparison matches this choice. <button type="button" data-bench-reset>Show all</button></p>

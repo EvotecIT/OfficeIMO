@@ -17,6 +17,8 @@ internal static partial class OfficeRasterResampler {
         OfficeColor fill = background ?? OfficeColor.White;
         cancellationToken.ThrowIfCancellationRequested();
         var result = new OfficeRasterImage(width, height);
+        byte[] pixels = source.PixelBuffer, output = result.PixelBuffer;
+        int stride = source.Width * 4;
         for (int y = 0; y < height; y++) {
             cancellationToken.ThrowIfCancellationRequested();
             for (int x = 0; x < width; x++) {
@@ -30,6 +32,18 @@ internal static partial class OfficeRasterResampler {
                 }
                 int left = (int)Math.Floor(sx), top = (int)Math.Floor(sy);
                 double fx = sx - left, fy = sy - top;
+                if (left >= 0 && top >= 0 && left + 1 < source.Width && top + 1 < source.Height) {
+                    int first = top * stride + left * 4, second = first + stride;
+                    if ((pixels[first + 3] & pixels[first + 7] & pixels[second + 3] & pixels[second + 7]) == 255) {
+                        // Pages are opaque nearly everywhere, and large.
+                        double w1 = (1D - fx) * (1D - fy), w2 = fx * (1D - fy), w3 = (1D - fx) * fy, w4 = fx * fy;
+                        int target = (y * width + x) * 4;
+                        for (int channel = 0; channel < 3; channel++)
+                            output[target + channel] = (byte)(pixels[first + channel] * w1 + pixels[first + 4 + channel] * w2 + pixels[second + channel] * w3 + pixels[second + 4 + channel] * w4 + 0.5D);
+                        output[target + 3] = 255;
+                        continue;
+                    }
+                }
                 double r = 0D, g = 0D, b = 0D, a = 0D;
                 Add(left, top, (1D - fx) * (1D - fy));
                 Add(left + 1, top, fx * (1D - fy));
