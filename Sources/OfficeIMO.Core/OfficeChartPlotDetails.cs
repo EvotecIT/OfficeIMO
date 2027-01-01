@@ -223,11 +223,19 @@ internal sealed record OfficeChartCalculation(OfficeChartType Kind) {
     /// <summary>The bins of a histogram or Pareto chart; null when the values of equal names are added up instead.</summary>
     internal OfficeChartBinning? Binning { get; init; }
 
+    /// <summary>The bins of each series of a file, in place of <see cref="Binning"/>; null for a series whose equal names are added up.</summary>
+    internal IReadOnlyList<OfficeChartBinning?>? SeriesBinnings { get; init; }
+
+    internal OfficeChartBinning? GetBinning(int series) => SeriesBinnings is { } own && series < own.Count ? own[series] : Binning;
+
     /// <summary>The look of the cumulative line of each series of a Pareto chart.</summary>
     internal IReadOnlyList<OfficeSeries>? Lines { get; init; }
 
     /// <summary>What each series of a box and whisker chart shows.</summary>
     internal IReadOnlyList<OfficeChartBoxSettings>? Boxes { get; init; }
+
+    /// <summary>Whether a caller replaced the layout of the file, so that settings of single labels count boxes instead of the numbers of each box.</summary>
+    internal bool LabelsCountBoxes { get; init; }
 
     /// <summary>The lines inside and around the boxes of each series that has no outline of its own.</summary>
     internal IReadOnlyList<OfficeChartPointStyle>? BoxLines { get; init; }
@@ -240,6 +248,17 @@ internal sealed record OfficeChartCalculation(OfficeChartType Kind) {
 
     /// <summary>The names of the series, by position, whose values are grouped by other names than those of the first.</summary>
     internal IReadOnlyDictionary<int, OfficeChartSeriesNames> Names { get; init; } = new Dictionary<int, OfficeChartSeriesNames>();
+
+    /// <summary>Leaves out the settings of hidden series, whose values are left out as well. The lines of a Pareto chart have no settings and are not counted.</summary>
+    internal OfficeChartCalculation WithoutSeries(IReadOnlyList<bool> hidden) {
+        return this with {
+            SeriesBinnings = Keep(SeriesBinnings), Boxes = Keep(Boxes), BoxLines = Keep(BoxLines), Hierarchies = Keep(Hierarchies),
+            Names = Names.Where(item => !IsHidden(item.Key)).ToDictionary(item => item.Key - Enumerable.Range(0, item.Key).Count(IsHidden), item => item.Value)
+        };
+
+        bool IsHidden(int index) => index < hidden.Count && hidden[index];
+        T[]? Keep<T>(IReadOnlyList<T>? settings) => settings?.Where((_, index) => !IsHidden(index)).ToArray();
+    }
 }
 
 internal sealed record OfficeChartSeriesNames(IReadOnlyList<string> Names, OfficeChartCategoryLevels? Levels);
@@ -261,10 +280,19 @@ internal sealed record OfficeChartBinning(double? Width = null, int? Count = nul
 
 internal sealed record OfficeChartBoxSettings(bool Inclusive = false, bool MeanLine = false, bool MeanMarker = true, bool Points = false, bool Outliers = true);
 
-/// <summary>The statistics of one box. The points are the shown ones.</summary>
+/// <summary>The statistics of one box. The points are the shown ones, with their places among the sorted values.</summary>
 internal sealed record OfficeChartBox(double Low, double FirstQuartile, double Median, double ThirdQuartile, double High, double Mean,
-    IReadOnlyList<double> Points, OfficeChartBoxSettings Settings, OfficeChartPointStyle? Lines) {
-    internal IEnumerable<double> Extents => Points.Concat(new[] { Low, High, FirstQuartile, ThirdQuartile, Settings.MeanMarker || Settings.MeanLine ? Mean : Median });
+    IReadOnlyList<(int Place, double Value)> Points, OfficeChartBoxSettings Settings, OfficeChartPointStyle? Lines) {
+    /// <summary>The number of values, and the places of the whisker ends among them.</summary>
+    internal int Count { get; init; }
+    internal int LowPlace { get; init; }
+    internal int HighPlace { get; init; }
+
+    /// <summary>The number of the label of the lowest value. The labels of a box count its sorted values, its quartiles and its mean.
+    /// Null for charts made directly, whose label settings select whole boxes.</summary>
+    internal int? FirstLabel { get; init; }
+
+    internal IEnumerable<double> Extents => Points.Select(point => point.Value).Concat(new[] { Low, High, FirstQuartile, ThirdQuartile, Settings.MeanMarker || Settings.MeanLine ? Mean : Median });
 }
 
 /// <summary>Chart-wide native plot details that only the readers set and only the static renderer draws.</summary>
@@ -294,6 +322,12 @@ internal sealed record OfficeChartPlotDetails {
 
     /// <summary>The totals and colours of a waterfall chart; its connector lines are the series lines.</summary>
     internal OfficeChartWaterfall? Waterfall { get; init; }
+
+    /// <summary>Whether the room beyond the values is a part of the distance between them, also on an axis that starts at zero.</summary>
+    internal bool HeadroomFromSpan { get; init; }
+
+    /// <summary>The number of column series of a Pareto chart, which are followed by as many lines.</summary>
+    internal int? ParetoSeries { get; init; }
 
     /// <summary>What has to be calculated from the values before they are drawn.</summary>
     internal OfficeChartCalculation? Calculation { get; init; }

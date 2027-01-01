@@ -144,6 +144,44 @@ public partial class PdfPageImageRendererTests {
     }
 
     [Fact]
+    public void Type3RunsThatShareAGlyphKeepTheirOwnPaintSizeAndFontBox() {
+        string Font(int id, string box) => id + " 0 obj\n<< /Type /Font /Subtype /Type3 /FontBBox " + box + " /FontMatrix [0.1 0 0 0.1 0 0] /CharProcs << /A 6 0 R >> " +
+            "/Encoding << /Differences [65 /A] >> /FirstChar 65 /LastChar 65 /Widths [10] /Resources 11 0 R >>\nendobj";
+        OfficeColor[] Draw(params string[] runs) => ReferencePixels(RenderReferencePage(string.Join(" ", runs), "<< /Font << /F1 5 0 R /F3 10 0 R >> >>",
+            Font(5, "[0 0 10 10]"), BuildStreamObject(6, "<<", "10 0 d0 BT /F2 10 Tf (X) Tj ET"), InnerFont(),
+            Font(10, "[0 0 10 3]"), "11 0 obj\n<< /Font << /F2 7 0 R >> >>\nendobj")).ToArray();
+        string[] runs = {
+            "BT 1 0 0 rg /F1 20 Tf 20 20 Td (A) Tj ET", "BT 0 0 1 rg /F1 20 Tf 20 50 Td (A) Tj ET", "BT 1 0 0 rg /F3 20 Tf 20 80 Td (A) Tj ET",
+            "BT 1 0 0 rg /F1 30 Tf 20 110 Td (A) Tj ET", "BT 1 0 0 rg /F1 20 Tf 20 150 Td (A) Tj ET"
+        };
+
+        OfficeColor[][] alone = runs.Select(run => Draw(run)).ToArray();
+        OfficeColor[] together = Draw(runs);
+
+        Assert.All(alone, page => Assert.Contains(page, pixel => pixel != OfficeColor.White));
+        Assert.Equal(together.Select((_, index) => alone.Select(page => page[index])
+            .Where(pixel => pixel != OfficeColor.White).DefaultIfEmpty(OfficeColor.White).First()), together);
+    }
+
+    [Fact]
+    public void FontsOfADocumentDoNotReachTheNextOne() {
+        // The pattern has no resources of its own and its text takes its font from a graphics state of the page.
+        OfficeColor[] Draw() => ReferencePixels(RenderReferencePage("/Pattern cs /P1 scn 20 20 100 100 re f",
+            "<< /ExtGState << /G1 << /Font [7 0 R 20] >> >> /Pattern << /P1 5 0 R >> >>",
+            BuildStreamObject(5, "<< /Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 20 20] /XStep 20 /YStep 20", "/G1 gs BT (X) Tj ET"),
+            "6 0 obj\nnull\nendobj", InnerFont()));
+
+        OfficeColor[] first = Draw(), second = Draw();
+
+        Assert.Contains(OfficeColor.Black, first);
+        Assert.Equal(first, second);
+        PdfFontResourceSet unused = new PdfFontResourceCache().GetOrCreate(null, new Dictionary<int, PdfIndirectObject>());
+        Assert.Empty(unused.Fonts);
+        Assert.Empty(unused.Decoders);
+        Assert.Empty(unused.WidthProviders);
+    }
+
+    [Fact]
     public void PatternFilledTextKeepsItsSolidOutline() {
         OfficeRasterImage raster = RenderReferencePage("/Pattern cs /P1 scn 1 0 0 RG 3 w BT 2 Tr /F1 60 Tf 40 80 Td (X) Tj ET",
             "<< /Font << /F1 7 0 R >> /Pattern << /P1 5 0 R >> >>",

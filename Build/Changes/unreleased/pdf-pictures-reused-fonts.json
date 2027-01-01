@@ -1,0 +1,9 @@
+{
+  "kind": "performance",
+  "pr": 5346,
+  "packages": [
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Core"
+  ],
+  "description": "PDF pages turned into pictures allocate 30 to 60 percent less memory and take up to a fifth less time when they use transparency groups or Type 3 fonts, as charts from Python tools do, because each font is read once and repeated letters are drawn once. The pictures stay the same."
+}

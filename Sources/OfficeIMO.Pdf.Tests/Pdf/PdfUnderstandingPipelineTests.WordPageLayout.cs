@@ -388,6 +388,35 @@ public partial class PdfUnderstandingPipelineTests {
         Assert.Equal("7", Assert.Single(page.TextBlocks, static block => block.Kind is PdfLogicalElementKind.Header or PdfLogicalElementKind.Footer).Text);
     }
 
+    [Theory]
+    [InlineData("0.2 0.6 0.2", 0)]
+    // Nothing tells the same numbers from a table without bars, or where white only covers the page.
+    [InlineData("1 1 1", 1)]
+    [InlineData(null, 1)]
+    public void ValuesOverTheBarsOfAChartAreNoTable(string? barColor, int tables) {
+        // Together with the scale, some of the values line up in rows and columns by chance.
+        (double X, double Y, string Text)[] values = { (373, 315.7, "96"), (351.3, 313.6, "95"), (470.8, 311.5, "94"), (340.4, 307.3, "92"), (364.8, 307.3, "92"), (426.1, 306.2, "91.5") };
+        var content = new StringBuilder();
+        foreach ((double y, string label) in new[] { (321.9, "100"), (311.3, "95"), (300.9, "90"), (290.3, "85"), (279.8, "80"), (269.3, "75") }) content.Append(Line(label.Length > 2 ? 316.1 : 318.3, y, label, 3.9));
+        foreach ((double x, double y, string text) in values) {
+            if (barColor is not null) content.Append(FormattableString.Invariant($"{barColor} rg {x + text.Length * 0.8 - 2.5} 268 5 {y - 269.5} re f 0 g\n"));
+            content.Append(Line(x, y, text, 3));
+        }
+
+        PdfLogicalPage page = Assert.Single(PdfDocument.Load(new MemoryStream(CreatePlainPages(content.ToString()))).Read().Pages);
+
+        Assert.Equal(tables, page.Tables.Count);
+    }
+
+    [Fact]
+    public void AFormLineThatEndsInLeaderDotsIsAnEntryOfItsOwn() {
+        const string leaders = " . . . . . . . . . . . . . . . . . .";
+        PdfLogicalPage page = Assert.Single(PdfDocument.Load(new MemoryStream(CreatePlainPages(
+            Line(60, 600, "a Enter your total income" + leaders) + Line(60, 587, "b Subtract line 4 from the amount on line 8a and enter it") + Line(60, 574, "here and on line 10 of this worksheet" + leaders)))).Read().Pages);
+
+        Assert.Equal(new[] { "a Enter", "b Subtr" }, page.Paragraphs.Select(static paragraph => paragraph.Text.Substring(0, 7)));
+    }
+
     private static string Line(double x, double y, string text, double size = 10) =>
         string.Format(CultureInfo.InvariantCulture, "BT /F1 {0} Tf {1} {2} Td ({3}) Tj ET\n", size, x, y, text);
 

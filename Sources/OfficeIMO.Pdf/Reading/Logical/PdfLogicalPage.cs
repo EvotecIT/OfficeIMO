@@ -257,6 +257,14 @@ public sealed partial class PdfLogicalPage {
         return skipped.Length == 0 ? null : ListPages(skipped) + ": too many lines and fills are drawn to look for table borders, so tables that only borders reveal were kept as text.";
     }
 
+    internal const string UnknownTextCode = "pdf-text-not-reconstructed";
+
+    /// <summary>One sentence naming the pages with text whose characters their fonts don't tell, or null when there are none.</summary>
+    internal static string? DescribeUnknownText(IReadOnlyList<PdfLogicalPage> pages) {
+        int[] unknown = pages.Where(static page => page.Analysis.TextDecodingDiagnostics.Count > 0).Select(static page => page.PageNumber).ToArray();
+        return unknown.Length == 0 ? null : ListPages(unknown) + ": some text was left out because its font doesn't tell which characters it shows.";
+    }
+
     internal const string SkippedBodyTextCode = "pdf-body-artifact-text-omitted";
 
     /// <summary>One sentence naming the pages whose body has text marked as an artifact, or null when there are none.</summary>

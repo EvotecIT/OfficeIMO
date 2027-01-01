@@ -512,7 +512,7 @@ public sealed partial class PdfReadPage {
         if (preserveExistingFaces && drawing.Fonts.Faces.Any(face =>
                 string.Equals(face.FamilyName, info.FamilyName, StringComparison.OrdinalIgnoreCase) &&
                 face.Style == info.Style)) return;
-        if (drawing.Fonts.TryAdd(info.FamilyName, font.EmbeddedTrueTypeFont, OfficeFontFaceDescriptor.FromStyle(info.Style)) && registeredFonts != null) {
+        if (drawing.Fonts.TryAddImmutable(info.FamilyName, font.EmbeddedTrueTypeFont, info.Style) && registeredFonts != null) {
             registeredFonts[(info.FamilyName, info.Style)] = font;
         }
     }
@@ -2744,6 +2744,12 @@ public sealed partial class PdfReadPage {
         return result;
     }
 
+    /// <summary>The fonts a form, appearance or pattern declares itself, through the document's font cache.</summary>
+    private PdfFontResourceSet GetOwnFontResources(PdfDictionary content, CancellationToken cancellationToken) =>
+        _fontResourceCache.GetOrCreate(
+            ResolveDictionary(content.Items.TryGetValue("Resources", out PdfObject? resources) ? resources : null), _objects,
+            cancellationToken: cancellationToken);
+
     private PdfPageInvokedResourceNames GetInvokedResourceNames(
         PdfContentSource content,
         PdfDictionary? resources,
@@ -3283,8 +3289,9 @@ public sealed partial class PdfReadPage {
         PdfDictionary? pageResources = ResolveDictionary(GetInheritedValue("Resources"));
         registeredFonts ??= new Dictionary<(string Family, OfficeFontStyle Style), PdfFontResource>();
         paintedGlyphMaps ??= pageContentBudget.PaintedGlyphMaps;
-        Dictionary<string, Func<byte[], int, string>> pageDecoders = ResourceResolver.GetBudgetedFontDecoders(PageDictionary, _objects);
-        Dictionary<string, Func<byte[], double>> pageWidthProviders = ResourceResolver.GetFontWidthProviders(PageDictionary, _objects);
+        PdfFontResourceSet pageFontResources = _fontResourceCache.GetOrCreate(pageResources, _objects, cancellationToken: cancellationToken);
+        Dictionary<string, Func<byte[], int, string>> pageDecoders = pageFontResources.Decoders;
+        Dictionary<string, Func<byte[], double>> pageWidthProviders = pageFontResources.WidthProviders;
         Dictionary<string, PdfFontResource> pageFonts = _fontResourceCache.GetFonts(pageResources, _objects, forDrawing: true, cancellationToken);
         var activeForms = new HashSet<PdfStream>();
         // Collect all appearance aliases before rebuilding the root font. Otherwise a page with
@@ -3347,10 +3354,9 @@ public sealed partial class PdfReadPage {
 
             var textSpans = new List<PdfTextSpan>();
             var appearanceDrawingScopes = new List<TextContentParser.DrawingScope>();
-            Dictionary<string, Func<byte[], int, string>> appearanceDecoders = MergeDecoders(
-                pageDecoders,
-                ResourceResolver.GetBudgetedFontDecodersForForm(appearanceStream.Dictionary, _objects));
-            Dictionary<string, Func<byte[], double>> appearanceWidthProviders = MergeWidthProviders(pageWidthProviders, ResourceResolver.GetFontWidthProviders(appearanceStream.Dictionary, _objects));
+            PdfFontResourceSet ownFonts = GetOwnFontResources(appearanceStream.Dictionary, cancellationToken);
+            Dictionary<string, Func<byte[], int, string>> appearanceDecoders = MergeDecoders(pageDecoders, ownFonts.Decoders);
+            Dictionary<string, Func<byte[], double>> appearanceWidthProviders = MergeWidthProviders(pageWidthProviders, ownFonts.WidthProviders);
             Dictionary<string, PdfFontResource> appearanceFonts = MergeFonts(pageFonts, _fontResourceCache.GetFonts(appearanceResources, _objects, forDrawing: true, cancellationToken));
             PdfContentSource transformedAppearanceContent = WrapReusedContentWithTransform(appearanceContent, appearanceTransform, out int transformedAppearanceContentOffset);
             CollectTextAndForms(
@@ -3606,8 +3612,9 @@ public sealed partial class PdfReadPage {
         pageContentBudget ??= new PageContentBudget(this);
         var spans = new List<PdfTextSpan>();
         PdfDictionary? pageResources = ResolveDictionary(GetInheritedValue("Resources"));
-        Dictionary<string, Func<byte[], int, string>> pageDecoders = ResourceResolver.GetBudgetedFontDecoders(PageDictionary, _objects);
-        Dictionary<string, Func<byte[], double>> pageWidthProviders = ResourceResolver.GetFontWidthProviders(PageDictionary, _objects);
+        PdfFontResourceSet pageFontResources = _fontResourceCache.GetOrCreate(pageResources, _objects);
+        Dictionary<string, Func<byte[], int, string>> pageDecoders = pageFontResources.Decoders;
+        Dictionary<string, Func<byte[], double>> pageWidthProviders = pageFontResources.WidthProviders;
         Dictionary<string, PdfFontResource> pageFonts = _fontResourceCache.GetFonts(pageResources, _objects);
         var activeForms = new HashSet<PdfStream>();
 

@@ -246,6 +246,16 @@ namespace OfficeIMO.Pdf.Word {
                     });
             }
 
+            if (PdfCore.PdfLogicalPage.DescribeUnknownText(new[] { page }) is { } unknownText) {
+                AddWarning(
+                    options,
+                    PdfCore.PdfLogicalPage.UnknownTextCode,
+                    "Page " + page.PageNumber.ToString(CultureInfo.InvariantCulture) + "/Text",
+                    unknownText,
+                    OfficeDiagnosticSeverity.Warning,
+                    OfficeConversionLossKind.Omission);
+            }
+
             if (options.ImportTables && PdfCore.PdfLogicalPage.DescribeSkippedTableBorders(new[] { page }) is { } skippedBorders) {
                 AddWarning(
                     options,

@@ -43,10 +43,11 @@ internal static partial class PowerPointSlideImageRenderer {
             if (shape is PowerPointGroupShape group) return CreateGroupEffectsDrawing(group, width, height, context,
                 new PowerPointImageExportOptions { MaxGroupShapeDepth = LegacyPpt.Write.LegacyPptWriter.MaximumGroupNestingDepth }, budget, 0, part);
             if (shape is not PowerPointImage picture) {
+                OfficeFontFaceCollection? fonts = shape is PowerPointTextBox ? ReadEmbeddedFonts(shape) : null;
                 // The letters cast effects too when the fill lets them through.
                 OfficeDrawing? Text() => shape is PowerPointTextBox box && !string.IsNullOrEmpty(ResolvePowerPointDisplayText(box))
                     ? CreateFittedTextBoxDrawing(box, width, height, context.Diagnostics, box.OwnerSlide == null ? default : GetSlideColorScheme(box.OwnerSlide),
-                        OfficeDrawingTextLayout.CreateMetrics((OfficeFontFaceCollection?)null).MeasureText, null, default, context.ScaleX, context.ScaleY, context) : null;
+                        OfficeDrawingTextLayout.CreateMetrics(fonts).MeasureText, null, default, context.ScaleX, context.ScaleY, context, fonts) : null;
                 if (part == PowerPointDrawnPart.OutlinedLetters) {
                     context.DrawnLetters = part;
                     return Text();
@@ -67,5 +68,19 @@ internal static partial class PowerPointSlideImageRenderer {
         } catch (Exception exception) when (exception is ArgumentException or OfficeLimitExceededException or InvalidOperationException or InvalidDataException) {
             return null;
         }
+    }
+
+    /// <summary>The fonts a presentation brings along, or null without any.</summary>
+    private static OfficeFontFaceCollection? ReadEmbeddedFonts(PowerPointShape shape) {
+        OfficeFontFaceCollection? fonts = null;
+        foreach (PowerPointEmbeddedFont embedded in shape.OwnerPartRef.Document?.EmbeddedFonts ?? Array.Empty<PowerPointEmbeddedFont>()) {
+            if (embedded.ToBytes() is not { } data) continue;
+            OfficeFontStyle style = embedded.Style switch {
+                PowerPointFontStyle.Bold => OfficeFontStyle.Bold, PowerPointFontStyle.Italic => OfficeFontStyle.Italic,
+                PowerPointFontStyle.BoldItalic => OfficeFontStyle.Bold | OfficeFontStyle.Italic, _ => OfficeFontStyle.Regular
+            };
+            (fonts ??= new OfficeFontFaceCollection()).TryAdd(embedded.Typeface, data, OfficeFontFaceDescriptor.FromStyle(style));
+        }
+        return fonts;
     }
 }

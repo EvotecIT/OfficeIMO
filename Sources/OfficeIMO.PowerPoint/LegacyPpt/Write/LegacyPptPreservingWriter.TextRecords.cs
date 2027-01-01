@@ -39,7 +39,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 && LegacyPptWriter.FlattenShapeTreeForWrite(slide.Shapes, out _).Count() != projection.Shapes.Count
                     ? $"Slide {index + 1} has shapes that were added or removed."
                     : $"Slide {index + 1} has a change other than to the position, size, text or formatting of its shapes"
-                        + (tables.Length == 0 ? "." : $", such as in the cells of table {string.Join(", ", tables)}.");
+                        + (tables.Length == 0 ? "." : $", such as to the rows, columns, merged cells or style options of table {string.Join(", ", tables)}.");
         }
 
         /// <summary>
@@ -194,89 +194,6 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 WriteInt32(bytes, 8 + index * 4, replacement.Map(record.ReadInt32(index * 4)));
             }
             return bytes;
-        }
-
-        /// <summary>
-        /// Takes the text changes of titles and bodies whose text the document keeps in its slide list out of the slide's own
-        /// edits. The slide itself stays unchanged when nothing else about the shape was edited.
-        /// </summary>
-        private static bool TryMoveOutlineTextEdits(LegacyPptRecord slide, uint slidePersistId,
-            IDictionary<uint, ProjectedShapeEdit> edits, ICollection<OutlineTextEdit> outlineEdits, out uint refusedShapeId) {
-            refusedShapeId = 0;
-            foreach (LegacyPptRecord shape in slide.DescendantsAndSelf().Where(record => record.Type == OfficeArtSpContainer)) {
-                LegacyPptRecord? reference = shape.Children.FirstOrDefault(child => child.Type == OfficeArtClientTextbox)?
-                    .Children.FirstOrDefault(child => child.Type == RecordOutlineTextRef);
-                LegacyPptRecord? fsp = shape.Children.FirstOrDefault(child => child.Type == OfficeArtFsp);
-                if (reference == null || fsp == null || !edits.TryGetValue(fsp.ReadUInt32(0), out ProjectedShapeEdit? edit)) continue;
-                if (edit.TextReplacement != null) {
-                    outlineEdits.Add(new OutlineTextEdit(slidePersistId, reference.ReadInt32(0), edit.TextReplacement));
-                    edit.TextReplacement = null;
-                    if (!edit.HasChanges) edits.Remove(fsp.ReadUInt32(0));
-                } else if (edit.Text != null || edit.TextFormatting != null
-                           || edit.Interactions?.RewriteTextInteractions == true) {
-                    refusedShapeId = fsp.ReadUInt32(0);
-                    return false;
-                }
-            }
-            return true;
-        }
-
-        private static bool TryRewriteOutlineTexts(LegacyPptPackage package, byte[]? currentDocumentBytes,
-            IReadOnlyCollection<OutlineTextEdit> edits, out byte[] bytes) {
-            bytes = currentDocumentBytes ?? package.PersistObjects[package.DocumentPersistId].RecordBytes;
-            LegacyPptRecord document = LegacyPptRecordReader.ReadSingle(bytes, 0, new LegacyPptImportOptions());
-            LegacyPptRecord? slideList = document.Children.FirstOrDefault(child =>
-                child.Type == RecordSlideListWithText && child.Instance == 0);
-            if (slideList == null) return false;
-            var children = new List<byte[]>(slideList.Children.Count);
-            var text = new List<LegacyPptRecord>();
-            var pending = edits.ToDictionary(edit => (edit.SlidePersistId, edit.Index), edit => edit.Replacement);
-            uint slidePersistId = 0;
-            int textIndex = -1;
-            bool FlushText() {
-                if (text.Count == 0) return true;
-                if (pending.TryGetValue((slidePersistId, textIndex), out LegacyPptTextReplacement? replacement)) {
-                    if (!TryReplaceText(text, replacement, out List<byte[]> replaced)) return false;
-                    children.AddRange(replaced);
-                    pending.Remove((slidePersistId, textIndex));
-                } else {
-                    children.AddRange(text.Select(record => record.CopyRecordBytes()));
-                }
-                text.Clear();
-                return true;
-            }
-            foreach (LegacyPptRecord record in slideList.Children) {
-                if (record.Type is RecordSlidePersistAtom or RecordTextHeader) {
-                    if (!FlushText()) return false;
-                    if (record.Type == RecordSlidePersistAtom) {
-                        slidePersistId = record.ReadUInt32(0);
-                        textIndex = -1;
-                    } else {
-                        textIndex++;
-                    }
-                }
-                if (record.Type == RecordSlidePersistAtom || textIndex < 0) children.Add(record.CopyRecordBytes());
-                else text.Add(record);
-            }
-            if (!FlushText() || pending.Count > 0) return false;
-            byte[] rewrittenList = BuildRecord(slideList.Version, slideList.Instance, slideList.Type, Concat(children));
-            bytes = BuildRecord(document.Version, document.Instance, document.Type, Concat(document.Children.Select(child =>
-                ReferenceEquals(child, slideList) ? rewrittenList : child.CopyRecordBytes())));
-            return true;
-        }
-
-        private sealed class OutlineTextEdit {
-            internal OutlineTextEdit(uint slidePersistId, int index, LegacyPptTextReplacement replacement) {
-                SlidePersistId = slidePersistId;
-                Index = index;
-                Replacement = replacement;
-            }
-
-            internal uint SlidePersistId { get; }
-
-            internal int Index { get; }
-
-            internal LegacyPptTextReplacement Replacement { get; }
         }
     }
 }

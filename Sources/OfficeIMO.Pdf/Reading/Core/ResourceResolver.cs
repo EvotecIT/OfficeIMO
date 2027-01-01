@@ -64,12 +64,6 @@ internal static partial class ResourceResolver {
         return map;
     }
 
-    public static Dictionary<string, System.Func<byte[], int, string>> GetBudgetedFontDecoders(
-        PdfDictionary page,
-        Dictionary<int, PdfIndirectObject> objects) {
-        return GetBudgetedFontDecoders(GetFontsForPage(page, objects));
-    }
-
     private static Dictionary<string, System.Func<byte[], int, string>> GetBudgetedFontDecoders(
         Dictionary<string, PdfFontResource> fonts) {
         var map = new Dictionary<string, System.Func<byte[], int, string>>(System.StringComparer.Ordinal);
@@ -206,20 +200,6 @@ internal static partial class ResourceResolver {
         if (res is null) return map;
         foreach (var kv in GetFontsForResources(res, objects)) {
             map[kv.Key] = BuildDecoderForFont(kv.Value, maxDecodedTextCharacters);
-        }
-
-        return map;
-    }
-
-    public static Dictionary<string, System.Func<byte[], int, string>> GetBudgetedFontDecodersForForm(
-        PdfDictionary formDict,
-        Dictionary<int, PdfIndirectObject> objects) {
-        var map = new Dictionary<string, System.Func<byte[], int, string>>(System.StringComparer.Ordinal);
-        if (!formDict.Items.TryGetValue("Resources", out var resObj)) return map;
-        var res = ResolveDict(resObj, objects);
-        if (res is null) return map;
-        foreach (var kv in GetFontsForResources(res, objects)) {
-            map[kv.Key] = BuildBudgetedDecoderForFont(kv.Value);
         }
 
         return map;

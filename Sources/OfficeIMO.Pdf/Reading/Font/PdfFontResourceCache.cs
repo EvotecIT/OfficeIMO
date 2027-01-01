@@ -7,7 +7,9 @@ namespace OfficeIMO.Pdf;
 internal sealed class PdfFontResourceCache {
     private const int MaxFontResources = 512;
     private const long MaxEstimatedRetainedFontBytes = 64L * 1024 * 1024;
-    internal static readonly PdfFontResourceSet Empty = new(
+
+    /// <summary>A set without fonts. Reading content adds the fonts of its graphics states to the set, so every reader gets its own.</summary>
+    internal static PdfFontResourceSet CreateEmpty() => new(
         new Dictionary<string, PdfFontResource>(StringComparer.Ordinal),
         new Dictionary<string, Func<byte[], int, string>>(StringComparer.Ordinal),
         new Dictionary<string, Func<byte[], double>>(StringComparer.Ordinal));
@@ -29,7 +31,7 @@ internal sealed class PdfFontResourceCache {
         Dictionary<int, PdfIndirectObject> objects, bool forDrawing = false,
         bool staysInDocument = false, System.Threading.CancellationToken cancellationToken = default) {
         if (resources is null) {
-            return Empty;
+            return CreateEmpty();
         }
 
         return ResourceResolver.CreateFontResourceSet(resources, objects,
