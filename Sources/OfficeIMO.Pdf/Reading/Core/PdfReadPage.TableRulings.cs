@@ -5,6 +5,9 @@ namespace OfficeIMO.Pdf;
 public sealed partial class PdfReadPage {
     private bool _rootInvocationsFromStrictTextDecode;
 
+    // The paint flags of a complete text pass, for a page whose visible color spaces need the separate pass.
+    private PdfPageInvokedResourceNames? _rootPaintOperators;
+
     /// <summary>
     /// Collects a bounded set of completely visible ordinary stroke centres through the
     /// canonical content/form parser. Uncertain paint or clipping leaves text inference
@@ -30,6 +33,7 @@ public sealed partial class PdfReadPage {
         CollectTableRulings(context, collectLattice: true, out canRefineExistingGeometry, out latticeRulings);
 
     private bool HasCachedStrictRulingRejection() {
+        if (Volatile.Read(ref _rootPaintOperators) is { } paint && !CanRecoverStrictRulings(paint)) return true;
         lock (RootInvokedResourceNamesSync) {
             return _rootInvocationsFromStrictTextDecode &&
                 _rootInvokedResourceNames is { IsComplete: true } invoked &&
@@ -76,7 +80,9 @@ public sealed partial class PdfReadPage {
         var pageContentBudget = new PageContentBudget(this, context.CancellationToken);
         PdfContentSource content = GetContentStreamSequence(pageContentBudget).Source;
         if (content.Length == 0) return Array.Empty<PdfTableRuling>();
-        PdfPageInvokedResourceNames invoked = GetRootInvokedResourceNames(content, resources, () => context.ConsumeWork());
+        // The paint operators alone settle most pages of text.
+        PdfPageInvokedResourceNames? paintOnly = Volatile.Read(ref _rootPaintOperators);
+        PdfPageInvokedResourceNames invoked = paintOnly ?? GetRootInvokedResourceNames(content, resources, () => context.ConsumeWork());
         // Borders drawn inside a form object reach the lattice pass only; the strict profile reads root strokes.
         // Otherwise a table needs the sides of two by two cells, or two lines, in the page's own content: a scan, or a
         // page that paints only a background box, has too few to read.
@@ -88,6 +94,12 @@ public sealed partial class PdfReadPage {
         }
         if (!collectLattice && !CanRecoverStrictRulings(invoked)) return Array.Empty<PdfTableRuling>();
         if (!invoked.HasVectorPaint && !forms) return Array.Empty<PdfTableRuling>();
+        if (paintOnly is not null) {
+            // Without objects the pass can stop as soon as it has seen each color space the content names.
+            invoked = invoked.HasObjectPaint
+                ? GetRootInvokedResourceNames(content, resources, () => context.ConsumeWork())
+                : invoked.WithColorSpaces(GetRootVisibleColorSpaceNames(content, resources, () => context.ConsumeWork()));
+        }
         if (invoked.HasObjectPaint) {
             strict = false;
             // Without form objects the only invoked paint is images, which reach the lattice as placements.

@@ -17,7 +17,7 @@ namespace OfficeIMO.Word.Pdf {
             PdfCore.PdfTextRun markerRun = CreateNativeListMarkerTextRun(marker, paragraph, textStyle, nativeFontMap, includeSuffix: false);
             double markerFontSize = (markerRun.FontSize?.ToPoints()) ?? textStyle.FontSize ?? nativeDefaults.FontSize;
             NativeTextSpacing markerSpacing = ResolveNativeListMarkerTextSpacing(info.Value, textStyle.ListMarkerTextSpacing);
-            double markerWidth = nativeFontMap?.MeasureText(markerRun)
+            double markerWidth = MeasureNativeListMarker(markerRun, paragraph, textStyle, nativeFontMap)
                 ?? EstimateNativeListMarkerWidth(marker, markerFontSize, markerSpacing);
             double suffixWidth = info.Value.LevelSuffix == WordListLevelSuffix.Space
                 ? ResolveNativeListSpaceSuffixWidth(paragraph, nativeDefaults, nativeFontMap, tableStyleDefaults.RunStyle)
@@ -32,8 +32,9 @@ namespace OfficeIMO.Word.Pdf {
                     - (leftIndent + firstLineIndent - anchorShift + markerWidth))
             };
 
-            var result = new List<PdfCore.PdfTextRun>(3) { markerRun };
-            if (CreateNativeListMarkerFontStrut(marker, paragraph, markerRun, nativeFontMap) is { } markerStrut) result.Add(markerStrut);
+            PdfCore.PdfTextRun? markerStrut = CreateNativeListMarkerFontStrut(marker, paragraph, markerRun, nativeFontMap);
+            var result = new List<PdfCore.PdfTextRun>(SplitNativeListMarkerCase(markerRun, paragraph, textStyle));
+            if (markerStrut != null) result.Add(markerStrut);
             if (info.Value.LevelSuffix == WordListLevelSuffix.Space)
                 result.Add(CreateNativeListSpaceSuffixTextRun(paragraph, nativeDefaults, nativeFontMap,
                     out _, out _, tableStyleDefaults.RunStyle));

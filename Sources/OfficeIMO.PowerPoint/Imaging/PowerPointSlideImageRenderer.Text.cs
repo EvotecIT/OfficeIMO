@@ -27,6 +27,14 @@ internal static partial class PowerPointSlideImageRenderer {
                 return true;
             });
         }
+        // A shape that grows with its text is drawn around all of it, and the side its text is anchored to stays in place.
+        if (textDrawing != null && textDrawing.Width > width) width = textDrawing.Width;
+        if (textDrawing != null && textDrawing.Height > height) {
+            (double x, double y) = textBox.PlaceFittingHeight(textDrawing.Height - height);
+            left += x;
+            top += y;
+            height = textDrawing.Height;
+        }
         if (CreateShapeDrawing(textBox, width, height, context, out string? reason, text: textDrawing) is { } frame) drawing.AddDrawingForClippedRendering(frame, left, top, null);
         else AddUnsupportedShapeDiagnostic(diagnostics, textBox, "Skipped the outline of a PowerPoint text shape because " + reason + ".");
         if (textDrawing != null) drawing.AddDrawingForClippedRendering(textDrawing, left, top, null);

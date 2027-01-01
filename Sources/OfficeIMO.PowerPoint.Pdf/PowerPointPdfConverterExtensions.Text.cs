@@ -10,8 +10,13 @@ public static partial class PowerPointPdfConverterExtensions {
         OfficeDrawing drawing = PptCore.PowerPointSlideImageRenderer.CreateTextBoxDrawing(
             textBox, width, height, diagnostics, options.NativeTextMeasure!, options.NativeTextDefaultFontFamily, options.CancellationToken,
             (runs, effects) => options.NativeTextEffectFonts!.TryApply(runs, effects, options.CancellationToken));
+        if (drawing.Height > height) {
+            (double movedX, double movedY) = textBox.PlaceFittingHeight(drawing.Height - height);
+            x += movedX;
+            y += movedY;
+        }
         // A box that grew with its text can reach past the slide. A group is already cut off there, and its members have other coordinates.
-        bool grewPastSlide = !grouped && (drawing.Width > width && x + drawing.Width > pageWidth || drawing.Height > height && y + drawing.Height > pageHeight);
+        bool grewPastSlide = !grouped && (drawing.Width > width && x + drawing.Width > pageWidth || drawing.Height > height && (y < 0D || y + drawing.Height > pageHeight));
         void Paint(Action<PdfCore.PdfPageCanvas> content) {
             if (grewPastSlide) canvas.Clip(OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Points(pageWidth), OfficeLength.Points(pageHeight), content);
             else content(canvas);

@@ -1,0 +1,10 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Pdf.PowerPoint",
+    "OfficeIMO.Pdf",
+    "OfficeIMO.PowerPoint.OpenDocument"
+  ],
+  "description": "PDF pages converted to PowerPoint or ODP keep centred table cells and their lines, columns beside a ruled line, root signs and single lines in a wider font where the page has them, and words divided at the end of a line are whole again. Slides converted to ODP write shrunk text at the size that shows and keep lines that don't wrap on one line.",
+  "pr": 5317
+}

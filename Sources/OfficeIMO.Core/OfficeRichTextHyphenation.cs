@@ -11,6 +11,9 @@ internal sealed class OfficeRichTextHyphenation {
     }
     internal double Zone { get; }
 
+    /// <summary>Breaks where the author put soft hyphens, which are no longer part of the text.</summary>
+    internal static OfficeRichTextHyphenation At(int[] points) => new OfficeRichTextHyphenation(points, 0D, 0, 0, points.Length);
+
     internal static OfficeRichTextHyphenation? Create(IReadOnlyList<OfficeRichTextRun> runs, double zone, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         var points = new List<int>(); var word = new StringBuilder();

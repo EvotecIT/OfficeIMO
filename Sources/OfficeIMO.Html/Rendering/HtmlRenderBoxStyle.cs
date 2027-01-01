@@ -217,6 +217,8 @@ internal sealed class HtmlRenderBoxStyle {
     internal bool MarginRightAuto { get => _position.MarginRightAuto; set { if (!(_position.MarginRightAuto == value)) MutablePosition().MarginRightAuto = value; } }
     internal bool MarginBottomAuto { get => _position.MarginBottomAuto; set { if (!(_position.MarginBottomAuto == value)) MutablePosition().MarginBottomAuto = value; } }
     internal bool MarginLeftAuto { get => _position.MarginLeftAuto; set { if (!(_position.MarginLeftAuto == value)) MutablePosition().MarginLeftAuto = value; } }
+    /// <summary>A block in a right-to-left block, whose free space belongs to its left.</summary>
+    internal bool StartsAtRight { get => _position.StartsAtRight; set { if (!(_position.StartsAtRight == value)) MutablePosition().StartsAtRight = value; } }
     internal double HorizontalAutoMarginLeftShare { get => _position.HorizontalAutoMarginLeftShare; set { if (!(SameValue(_position.HorizontalAutoMarginLeftShare, value))) MutablePosition().HorizontalAutoMarginLeftShare = value; } }
     internal double HorizontalAutoMarginRightShare { get => _position.HorizontalAutoMarginRightShare; set { if (!(SameValue(_position.HorizontalAutoMarginRightShare, value))) MutablePosition().HorizontalAutoMarginRightShare = value; } }
     private SizingValues _sizing = SizingValues.Default;
@@ -521,6 +523,7 @@ internal sealed class HtmlRenderBoxStyle {
         internal bool MarginLeftAuto;
         // Keep computed auto-margin space separate from float-avoidance offsets
         // so table measurement can replace that space after resolving its used width.
+        internal bool StartsAtRight;
         internal double HorizontalAutoMarginLeftShare;
         internal double HorizontalAutoMarginRightShare;
         internal PositionValues Copy() => (PositionValues)MemberwiseClone();

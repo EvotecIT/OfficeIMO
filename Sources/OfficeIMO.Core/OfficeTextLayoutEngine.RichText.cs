@@ -318,10 +318,10 @@ internal static partial class OfficeTextLayoutEngine {
         bool clipped = inputTruncated;
         bool processingStopped = false, endsWithHiddenSpace = false;
 
-        IEnumerable<RichTextToken> sourceTokens = CreateRichTextTokens(runs, cancellationToken, preserveTabs: tabStops != null);
+        IEnumerable<RichTextToken> sourceTokens = CreateRichTextTokens(runs, cancellationToken, preserveTabs: tabStops != null, keepNoBreakSpaces: measure.KeepsStyledWords);
         if (nativeFlowLineEnds != null) sourceTokens = ApplyNativeFlowLineEnds(sourceTokens, nativeFlowLineEnds, nativeGeneratedHyphens, cancellationToken);
         if (measure.UsesPublisherContext || measure.KeepsStyledWords || hyphenation != null)
-            sourceTokens = CombineContextWords(sourceTokens, measure.KeepsStyledWords, cancellationToken);
+            sourceTokens = CombineContextWords(sourceTokens, measure.KeepsStyledWords, measure.WordBreaks, cancellationToken);
         IReadOnlyList<RichTextToken>? tabTokens = tabStops == null ? null : new List<RichTextToken>(sourceTokens);
         int tokenIndex = 0;
         leaderBudget ??= new OfficeTextTabLeaderLayout.Budget();

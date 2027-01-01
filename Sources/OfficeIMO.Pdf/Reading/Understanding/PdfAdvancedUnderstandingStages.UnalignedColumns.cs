@@ -9,17 +9,22 @@ internal static partial class PdfAdvancedUnderstandingStages {
     /// separates them when the lines on its sides stand at different heights; the rows of a table share theirs.
     /// </summary>
     private static void AddUnalignedColumnGutters(PdfUnderstandingPageContext context, IReadOnlyList<PdfUnderstandingLine> lines, List<ColumnGutter> gutters) {
-        var words = new List<(double Start, double End, double Baseline, double Size, bool Begins)>();
+        var words = new List<ColumnWord>(lines.Sum(static line => line.Words.Count));
         foreach (PdfUnderstandingLine line in lines) {
             if (Math.Abs(line.RotationDegrees) > 2D) continue;
             context.ConsumeWork(line.Words.Count);
             double previousEnd = double.NegativeInfinity;
-            foreach (PdfUnderstandingWord word in line.Words.OrderBy(static word => word.XStart)) {
-                words.Add((word.XStart, word.XEnd, line.BaselineY, line.FontSize, word.XStart - previousEnd >= GetNarrowGutter(line.FontSize)));
+            IEnumerable<PdfUnderstandingWord> ordered = IsOrderedByStart(line.Words) ? line.Words : line.Words.OrderBy(static word => word.XStart);
+            foreach (PdfUnderstandingWord word in ordered) {
+                words.Add(new ColumnWord(word.XStart, word.XEnd, line.BaselineY, line.FontSize, word.XStart - previousEnd >= GetNarrowGutter(line.FontSize), words.Count));
                 previousEnd = Math.Max(previousEnd, word.XEnd);
             }
         }
-        var starts = words.Where(static word => word.Begins).OrderBy(static word => word.Start).ToArray();
+        // Every column below reads its words from the top of the page to the bottom.
+        ColumnWord[] sorted = words.ToArray();
+        Array.Sort(sorted, static (first, second) => second.Baseline.CompareTo(first.Baseline));
+        ColumnWord[] starts = Array.FindAll(sorted, static word => word.Begins);
+        Array.Sort(starts, static (first, second) => first.Start.CompareTo(second.Start) is not 0 and int order ? order : first.Order.CompareTo(second.Order));
         for (int first = 0; first < starts.Length;) {
             int end = first + 1;
             while (end < starts.Length && starts[end].Start - starts[first].Start <= 2D) end++;
@@ -28,51 +33,90 @@ internal static partial class PdfAdvancedUnderstandingStages {
             while (indented < starts.Length && starts[indented].Start - starts[first].Start <= starts[first].Size * 3D) indented++;
             if (end - first >= MinimumColumnEntries && indented - first >= MinimumUnalignedLines) {
                 context.ConsumeWork(words.Count);
-                TryAdd(new ArraySegment<(double Start, double End, double Baseline, double Size, bool Begins)>(starts, first, indented - first)
-                    .OrderByDescending(static word => word.Baseline).ToArray());
+                TryAdd(new ArraySegment<ColumnWord>(starts, first, indented - first));
             }
             first = end;
         }
 
-        void TryAdd((double Start, double End, double Baseline, double Size, bool Begins)[] column) {
-            double right = column.Min(static word => word.Start), size = column.Select(static word => word.Size).OrderBy(static value => value).ElementAt(column.Length / 2);
+        void TryAdd(ArraySegment<ColumnWord> column) {
+            var sizes = new double[column.Count];
+            var baselines = new double[column.Count];
+            for (int index = 0; index < sizes.Length; index++) {
+                ColumnWord word = starts[column.Offset + index];
+                sizes[index] = word.Size;
+                baselines[index] = word.Baseline;
+            }
+            Array.Sort(sizes);
+            Array.Sort(baselines);
+            Array.Reverse(baselines);
+            double right = starts[column.Offset].Start, size = sizes[sizes.Length / 2];
             double left = right - GetNarrowGutter(size);
             // The longest run of the column's lines beside which no word stands in the strip.
-            double[] crossings = words.Where(word => word.Start < right - 0.5D && word.End > left).Select(static word => word.Baseline).OrderByDescending(static value => value).ToArray();
             double top = 0D, bottom = 0D;
             int longest = 0;
-            for (int index = 0, crossing = 0; index < column.Length;) {
-                while (crossing < crossings.Length && crossings[crossing] >= column[index].Baseline - 0.5D) crossing++;
-                double limit = crossing < crossings.Length ? crossings[crossing] : double.NegativeInfinity;
+            int crossing = NextCrossing(0);
+            for (int index = 0; index < baselines.Length;) {
+                while (crossing < sorted.Length && sorted[crossing].Baseline >= baselines[index] - 0.5D) crossing = NextCrossing(crossing + 1);
+                double limit = crossing < sorted.Length ? sorted[crossing].Baseline : double.NegativeInfinity;
                 int run = index + 1;
-                while (run < column.Length && column[run].Baseline > limit + 0.5D) run++;
-                if (run - index > longest) (longest, top, bottom) = (run - index, column[index].Baseline, column[run - 1].Baseline);
+                while (run < baselines.Length && baselines[run] > limit + 0.5D) run++;
+                if (run - index > longest) (longest, top, bottom) = (run - index, baselines[index], baselines[run - 1]);
                 index = run;
             }
             if (longest < MinimumUnalignedLines) return;
             top += size * 0.5D;
             bottom -= size * 0.5D;
-            if (gutters.Any(gutter => gutter.Start < right && gutter.End > left && gutter.Bottom < top && gutter.Top > bottom)) return;
-            double reach = left - size * 30D;
-            var beside = words.Where(word => word.Baseline >= bottom && word.Baseline <= top && word.End <= left && word.End > reach).ToArray();
-            double[] leftLines = GetBaselines(beside.Select(static word => word.Baseline));
-            double[] rightLines = GetBaselines(words.Where(word => word.Baseline >= bottom && word.Baseline <= top && word.Start >= right - 0.5D && word.Start < right + size * 30D)
-                .Select(static word => word.Baseline));
-            if (leftLines.Length < MinimumUnalignedLines || rightLines.Length < MinimumUnalignedLines) return;
-            int shared = leftLines.Count(baseline => IsNearBaseline(rightLines, baseline, 0.75D));
-            if (shared * 2 > Math.Min(leftLines.Length, rightLines.Length)) return;
-            gutters.Add(new ColumnGutter(beside.Max(static word => word.End), right, bottom, top));
+            foreach (ColumnGutter gutter in gutters) {
+                if (gutter.Start < right && gutter.End > left && gutter.Bottom < top && gutter.Top > bottom) return;
+            }
+            double reach = left - size * 30D, start = double.NegativeInfinity;
+            List<double> leftLines = new(), rightLines = new();
+            for (int index = sorted.Length - 1; index >= 0; index--) {
+                ColumnWord word = sorted[index];
+                if (word.Baseline < bottom || word.Baseline > top) continue;
+                if (word.End <= left && word.End > reach) {
+                    AddBaseline(leftLines, word.Baseline);
+                    start = Math.Max(start, word.End);
+                }
+                if (word.Start >= right - 0.5D && word.Start < right + size * 30D) AddBaseline(rightLines, word.Baseline);
+            }
+            if (leftLines.Count < MinimumUnalignedLines || rightLines.Count < MinimumUnalignedLines) return;
+            double[] facing = rightLines.ToArray();
+            int shared = leftLines.Count(baseline => IsNearBaseline(facing, baseline, 0.75D));
+            if (shared * 2 > Math.Min(leftLines.Count, rightLines.Count)) return;
+            gutters.Add(new ColumnGutter(start, right, bottom, top));
+
+            int NextCrossing(int index) {
+                while (index < sorted.Length && !(sorted[index].Start < right - 0.5D && sorted[index].End > left)) index++;
+                return index;
+            }
         }
+    }
+
+    private readonly struct ColumnWord {
+        internal ColumnWord(double start, double end, double baseline, double size, bool begins, int order) =>
+            (Start, End, Baseline, Size, Begins, Order) = (start, end, baseline, size, begins, order);
+        internal double Start { get; }
+        internal double End { get; }
+        internal double Baseline { get; }
+        internal double Size { get; }
+        /// <summary>Whether a gap stands before the word, so that it can start the line of a column.</summary>
+        internal bool Begins { get; }
+        internal int Order { get; }
+    }
+
+    private static bool IsOrderedByStart(IReadOnlyList<PdfUnderstandingWord> words) {
+        for (int index = 1; index < words.Count; index++) {
+            if (words[index].XStart < words[index - 1].XStart) return false;
+        }
+        return true;
     }
 
     private static double GetNarrowGutter(double fontSize) => Math.Max(3D, fontSize * 0.5D);
 
-    private static double[] GetBaselines(IEnumerable<double> values) {
-        var result = new List<double>();
-        foreach (double value in values.OrderBy(static value => value)) {
-            if (result.Count == 0 || value - result[result.Count - 1] > 0.75D) result.Add(value);
-        }
-        return result.ToArray();
+    /// <summary>Adds the next higher baseline unless it belongs to the line added last.</summary>
+    private static void AddBaseline(List<double> lines, double baseline) {
+        if (lines.Count == 0 || baseline - lines[lines.Count - 1] > 0.75D) lines.Add(baseline);
     }
 
     /// <summary>Whether no line between the gutter and the given line above or below it stands in the strip of the gutter.</summary>
