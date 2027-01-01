@@ -145,6 +145,25 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(Text("").Last(), Text("min-height:200px").Last());
     }
 
+    /// <summary>The parts around a spanning heading can go on after the same number of characters, at different heights.</summary>
+    [Fact]
+    public void HtmlColumns_KeepTheHeightOfEachPartAroundASpanningHeading() {
+        (int Page, double X, double Y, string Value) After(int lines) => ChangingPageText(RenderChangingPages(NarrowFirst,
+            "<p>Intro<br>Intro<br>Intro</p><main style='columns:2;column-gap:10px;column-fill:auto;min-height:1300px'>" + string.Concat(Enumerable.Repeat("Line<br>", lines))
+            + "<h2 style='column-span:all;margin:0;font:10px/20px Arial'>Heading</h2>" + string.Concat(Enumerable.Repeat("Line<br>", 50)) + "</main><p>After</p>")).Last();
+
+        Assert.Equal(After(22), After(24));
+    }
+
+    [Fact]
+    public void HtmlColumns_LinesEndedByBreaksGoOnAtTheTopOfAPageOfAnotherWidth() {
+        var text = ChangingPageText(RenderChangingPages(NarrowFirst, "<main style='columns:2;column-gap:10px;column-fill:auto'>"
+            + string.Concat(Enumerable.Range(1, 60).Select(line => "L" + line + "<br>")) + "</main>"));
+
+        (int Page, double X, double Y, string Value) next = text.First(item => item.Page == 1);
+        Assert.Equal(("L27", 20D), (next.Value.Trim(), Math.Round(next.Y, 3)));
+    }
+
     [Fact]
     public void HtmlColumns_KeepTheChildrenOfAFloatTogether() {
         string child = "<div style='break-inside:avoid-column'>K<br>K</div>";
