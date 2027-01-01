@@ -444,6 +444,42 @@ public sealed class PdfPowerPointPageLayoutTests {
         Assert.Equal(content.Left.ToPoints(), sign.Left.ToPoints() + sign.Width.ToPoints(), 0);
     }
 
+    [Fact]
+    public void WordsThatSpacesSetApartStayInTheirColumns() {
+        string font = "<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>";
+        byte[] pdf = Build("0 g BT /F3 10 Tf 20 150 Td (    Time    Protocol             Checksum) Tj 0 -12 Td (    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+) Tj 0 -12 Td (    Next line:  two spaces) Tj ET", string.Empty, font);
+        using PowerPointDocument deck = Convert(Encoding.ASCII.GetBytes(Encoding.ASCII.GetString(pdf).Replace("/Font <<", "/Font << /F3 5 0 R")));
+
+        double scale = deck.SlideSize.Width.ToPoints() / 300D;
+        foreach ((string word, int column) in new[] { ("Time", 4), ("Protocol", 12), ("Checksum", 33), ("+-+", 4), ("Next", 4), ("two", 16) }) {
+            PowerPointTextBox box = Assert.Single(Assert.Single(deck.Slides).TextBoxes, box => box.Text.Contains(word));
+            int before = box.Text.IndexOf(word, StringComparison.Ordinal);
+            Assert.Equal((20D + column * 6D) * scale, box.Left.ToPoints() + before * 6D * scale, 0);
+        }
+    }
+
+    [Fact]
+    public void ALineAroundRaisedTextDoesNotMoveTheLinesBelowIt() {
+        // The first line stands two points higher than the even distance of the others.
+        string content = "0 g BT /F1 10 Tf 1 0 0 1 20 182 Tm (The first line of this paragraph is higher) Tj ";
+        for (int line = 0; line < 6; line++) content += $"1 0 0 1 20 {168 - line * 12} Tm (and the lines below it follow evenly here) Tj ";
+        using PowerPointDocument deck = Convert(Build(content + "ET", string.Empty));
+
+        PowerPointParagraph paragraph = Assert.Single(Assert.Single(Assert.Single(deck.Slides).TextBoxes).Paragraphs);
+        Assert.Equal(74D / 6D * deck.SlideSize.Width.ToPoints() / 300D, paragraph.LineSpacing!.Value.ExactValue!.Value.ToPoints(), 1);
+    }
+
+    [Fact]
+    public void TextInTheMarginAndWordsWithoutKnownCharactersShowOnTheSlide() {
+        string font = "<< /Type /Font /Subtype /Type0 /BaseFont /Unknown /Encoding /Identity-H /DescendantFonts [<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Unknown /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /DW 600 >>] >>";
+        byte[] pdf = Build("0 g BT /F1 10 Tf 20 150 Td (Body text) Tj ET /Artifact BMC BT /F1 6 Tf 0.00004 1 -1 0.00004 12 40 Tm (Copyright note) Tj ET EMC", string.Empty, font);
+        using PowerPointDocument deck = Convert(pdf);
+
+        PowerPointTextBox note = Assert.Single(Assert.Single(deck.Slides).TextBoxes, static box => box.Text == "Copyright note");
+        Assert.Equal(270D, note.Rotation!.Value, 3);
+        Assert.Contains("Copyright note", PdfDocument.Load(deck.ToPdf().ToBytes()).Read().Text, StringComparison.Ordinal);
+    }
+
     private static string Image => Stream("/Type /XObject /Subtype /Image /Width 2 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /ASCIIHexDecode", "40C0>");
 
     private static PowerPointDocument Convert(byte[] pdf) => PdfDocument.Load(pdf).ConvertToPowerPointWithEvidence(PdfPowerPointExportOptions.CreateEditableContent()).Value;

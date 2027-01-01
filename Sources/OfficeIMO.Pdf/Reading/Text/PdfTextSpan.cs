@@ -841,6 +841,7 @@ public sealed partial class PdfTextSpan {
     /// strokes, but the letters show from the baseline to half their size. For output that leaves out what doesn't pass.
     /// </summary>
     internal bool CanProjectReadableText(PdfLogicalPage page) {
+        if (page.IsUndecodedText(this)) return false;
         if (CanProjectCompleteText(page)) return true;
         if (CompleteTextProjectionSuppressed || !IsVisible || Color?.A <= 3 || string.IsNullOrEmpty(Text) || !IntersectsPageBoundary(page) ||
             ClipPath is not { IsRectangle: true, IsExact: true, ContainsTextClipping: false } clip) return false;

@@ -50,7 +50,31 @@ public sealed partial class PdfLogicalPage {
         PdfPageBox? box = Geometry.EffectiveBox;
         double middle = (box?.Bottom ?? 0D) + (box?.Height ?? Height) / 2D;
         return GetLevelArtifactLines().Where(static line => !string.IsNullOrWhiteSpace(line.Text))
-            .Select(line => CreateBlock(line, line.Y > middle ? PdfLogicalElementKind.Header : PdfLogicalElementKind.Footer)).ToArray();
+            .Select(line => CreateBlock(line, line.Y > middle ? PdfLogicalElementKind.Header : PdfLogicalElementKind.Footer))
+            .Concat(GetTurnedArtifactText()).ToArray();
+    }
+
+    private HashSet<double>? _undecodedText;
+
+    /// <summary>
+    /// Whether <paramref name="span"/> belongs to text that was painted in one go and for which the font doesn't tell more than
+    /// a fifth of the characters. A picture says more than the marks in their place.
+    /// </summary>
+    internal bool IsUndecodedText(PdfTextSpan span) => (_undecodedText ??= new HashSet<double>(TextBlocks.SelectMany(static block => block.Spans).Distinct()
+        .GroupBy(static source => source.PaintOrder)
+        .Where(static painted => painted.Sum(static source => source.Text.Count(static character => character == '\uFFFD')) * 5 > painted.Sum(static source => source.Text.Length))
+        .Select(static painted => painted.Key))).Contains(span.PaintOrder);
+
+    // Notes that run up or down the margin.
+    private IEnumerable<PdfLogicalTextBlock> GetTurnedArtifactText() {
+        foreach (PdfTextSpan source in OmittedArtifactTextSpans) {
+            if (Math.Abs(source.RotationDegrees) <= 0.5D || string.IsNullOrWhiteSpace(source.Text) || !source.IsCompletelyWithinPageBoundary(this)) continue;
+            PdfTextSpan span = source.WithPageFontSize();
+            PdfTextSpanBounds bounds = PdfTextSpanGeometry.GetAxisAlignedBounds(span);
+            PdfVisualBounds visual = TransformBoundsToVisual(bounds.Left, bounds.Bottom, bounds.Right, bounds.Top);
+            yield return new PdfLogicalTextBlock(PageNumber, PdfLogicalElementKind.Footer, span.Text.Trim(), bounds.Left, bounds.Right, span.Y, span.FontSize, new[] { span },
+                visualBounds: new PdfLogicalVisualBounds(visual.Left, visual.Top, visual.Right, visual.Bottom));
+        }
     }
 
     // Printer's notes outside the crop box are not part of the page.

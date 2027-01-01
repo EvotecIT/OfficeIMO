@@ -131,7 +131,8 @@ public sealed class PdfLogicalTextBlock : IPdfLogicalElement {
         }
 
         if (runs.Count == 0) {
-            return new[] { new PdfLogicalTextRun(text, sourceSpan: null) };
+            // A line can also be a part of its only span, which sets words apart with spaces.
+            return new[] { new PdfLogicalTextRun(text, spans.Count == 1 && spans[0].Text.Contains(text) ? spans[0] : null) };
         }
 
         if (cursor < text.Length) {

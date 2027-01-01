@@ -239,8 +239,13 @@ public static partial class PdfPowerPointConverterExtensions {
         var byLine = new Dictionary<PdfCore.PdfLogicalTextBlock, TextGroup>();
         if (page.RotationDegrees != 0 || page.TextBlocks.Count == 0) return byLine;
         var blockBySpan = new Dictionary<PdfCore.PdfTextSpan, PdfCore.PdfLogicalTextBlock>();
+        var apart = new HashSet<PdfCore.PdfLogicalTextBlock>();
         foreach (PdfCore.PdfLogicalTextBlock block in page.TextBlocks) {
-            foreach (PdfCore.PdfTextSpan span in block.Spans) blockBySpan[span] = block;
+            foreach (PdfCore.PdfTextSpan span in block.Spans) {
+                // Words that a run sets apart with spaces stay where they are.
+                if (blockBySpan.TryGetValue(span, out PdfCore.PdfLogicalTextBlock? other)) apart.UnionWith(new[] { block, other });
+                blockBySpan[span] = block;
+            }
         }
 
         TextGroup? openList = null, column = null;
@@ -316,7 +321,7 @@ public static partial class PdfPowerPointConverterExtensions {
             foreach (PdfCore.PdfLogicalTextBlock line in lines) {
                 if (line.Spans.Count == 0 || line.IsTableContent ||
                     line.Spans.Any(static span => Math.Abs(span.RotationDegrees) > 0.01D) ||
-                    !CanReconstructEditableTextBlock(line, page) || SurroundsOtherText(page, roots, line) || rules.Split(line).Count > 1 || tables.Holds(line) || tables.Loose.Contains(line)) return false;
+                    !CanReconstructEditableTextBlock(line, page) || apart.Contains(line) || IsSetOutWithSpaces(line) || IsDrawnWithSigns(line) || SurroundsOtherText(page, roots, line) || rules.Split(line).Count > 1 || tables.Holds(line) || tables.Loose.Contains(line)) return false;
                 foreach (PdfCore.PdfTextSpan span in line.Spans) {
                     if (!blockBySpan.TryGetValue(span, out PdfCore.PdfLogicalTextBlock? block)) {
                         if (string.IsNullOrWhiteSpace(span.Text)) continue;
@@ -328,6 +333,49 @@ public static partial class PdfPowerPointConverterExtensions {
             }
             return blocks.Count > 0 && blocks.All(block => block.Spans.All(span => spans.Contains(span) || string.IsNullOrWhiteSpace(span.Text)));
         }
+    }
+
+    /// <summary>Whether a line in a font of even width keeps its words apart with more spaces than follow a sentence, as a drawing made of text does.</summary>
+    private static bool IsSetOutWithSpaces(PdfCore.PdfLogicalTextBlock line) =>
+        CountSpaces(line) is { } spaces && Enumerable.Range(1, spaces.Length - 1).Any(index => spaces[index] > 2 || spaces[index] == 2 && ".:;!?".IndexOf(line.Text[index - 1]) < 0);
+
+    // The rules of a table made of text, and the like.
+    private static bool IsDrawnWithSigns(PdfCore.PdfLogicalTextBlock line) =>
+        line.Text.Length > 3 && line.Text.Count(static character => "+-=|_*".IndexOf(character) >= 0) * 2 > line.Text.Length;
+
+    /// <summary>
+    /// The number of spaces that the page has for each space of a line in a font of even width, which the text of the
+    /// line keeps as one. Returns nothing for other lines.
+    /// </summary>
+    private static int[]? CountSpaces(PdfCore.PdfLogicalTextBlock line) {
+        if (line.Text.Length < 3 || line.Text.IndexOf(' ') < 0) return null;
+        (PdfCore.PdfTextSpan? Span, double Left, double Right)[] characters = PdfCore.PdfLogicalInlineText.MeasureCharacters(line);
+        double width = 0D;
+        var spaces = new int[characters.Length];
+        for (int index = 0; index < characters.Length; index++) {
+            (PdfCore.PdfTextSpan? span, double left, double right) = characters[index];
+            if (span == null) {
+                if (line.Text[index] != ' ' || index == 0 || index + 1 == characters.Length || characters[index - 1].Span == null || characters[index + 1].Span == null) return null;
+                continue;
+            }
+            if (width == 0D) width = right - left;
+            if (width <= 0D || Math.Abs(right - left - width) > width * 0.02D) return null;
+        }
+        for (int index = 0; index < characters.Length; index++) {
+            if (characters[index].Span != null) continue;
+            double count = (characters[index + 1].Left - characters[index - 1].Right) / width;
+            spaces[index] = (int)Math.Round(count);
+            if (spaces[index] < 1 || Math.Abs(count - spaces[index]) > 0.1D) return null;
+        }
+        return spaces;
+    }
+
+    private static List<PdfCore.PdfLogicalInlineSegment> RestoreSpaces(PdfCore.PdfLogicalTextBlock line, List<PdfCore.PdfLogicalInlineSegment> segments) {
+        if (CountSpaces(line) is not { } spaces || !spaces.Any(static count => count > 1) || segments.Sum(static segment => segment.Text.Length) != spaces.Length) return segments;
+        int position = 0;
+        return segments.Select(segment => new PdfCore.PdfLogicalInlineSegment(
+            string.Concat(segment.Text.Select(character => spaces[position++] is > 1 and var count ? new string(' ', count) : character.ToString())),
+            segment.Run, segment.Link, segment.Quad)).ToList();
     }
 
     /// <summary>Whether a line leaves a gap for text that stands higher or lower, such as a fraction.</summary>
@@ -465,7 +513,7 @@ public static partial class PdfPowerPointConverterExtensions {
             left, lines.Min(static line => line.BaselineY) - size * 0.3D, right, lines.Max(static line => line.BaselineY) + size * 0.9D);
         EditableBounds bounds = placement.Map(visual.Left, visual.Top, visual.Width, visual.Height);
         bool wraps = group.Paragraphs.Any(static paragraph => paragraph.Lines.Count > 1);
-        double firstPitch = group.Paragraphs.Where(static paragraph => paragraph.Lines.Count > 1).Select(static paragraph => paragraph.Lines[0].BaselineY - paragraph.Lines[1].BaselineY).FirstOrDefault();
+        double firstPitch = group.Paragraphs.Where(static paragraph => paragraph.Lines.Count > 1).Select(GetPitch).FirstOrDefault();
         HashSet<PdfCore.PdfLogicalTextBlock> breaks = FindForcedBreaks(group, left, right, out double slack);
         // Leaves room for a substituted font that runs slightly wider, less than another word would need.
         double extra = !wraps ? bounds.Width * 0.08D + size * scale
@@ -628,7 +676,7 @@ public static partial class PdfPowerPointConverterExtensions {
             // Items of one line take the pitch of the wrapped ones, so that all of them sit alike in their lines.
             TextGroupParagraph? wrapped = source.Lines.Count > 1 ? source : group.Paragraphs.FirstOrDefault(other =>
                 other.Lines.Count > 1 && Math.Abs(other.Lines[0].FontSize - fontSize) <= fontSize * 0.1D);
-            double pitch = wrapped == null ? fontSize * 1.2D : wrapped.Lines[0].BaselineY - wrapped.Lines[1].BaselineY;
+            double pitch = wrapped == null ? fontSize * 1.2D : GetPitch(wrapped);
             paragraph.Alignment = source.Alignment;
             paragraph.LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(pitch * scale));
             paragraph.SpacingAfter = OfficeLength.Zero;
@@ -646,6 +694,10 @@ public static partial class PdfPowerPointConverterExtensions {
             previousPitch = pitch;
         }
     }
+
+    // Lines around raised or lowered text stand a little further apart, which would add up if all of them took that distance.
+    private static double GetPitch(TextGroupParagraph paragraph) =>
+        (paragraph.Lines[0].BaselineY - paragraph.Lines[paragraph.Lines.Count - 1].BaselineY) / (paragraph.Lines.Count - 1);
 
     /// <summary>
     /// Shrinks text that needs more lines than the source has, so that it stays off the text below. That happens in a
