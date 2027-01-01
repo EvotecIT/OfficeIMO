@@ -12,6 +12,36 @@ internal sealed partial class CrystalDeclarativeFormula {
         private Operand TextFunction(string function, Operand[] inputs) {
             string name = _name;
             switch (function) {
+                case "STRCMP":
+                    Require(inputs.Length is 2 or 3 && inputs[0].Type == FieldType.String && inputs[1].Type == FieldType.String,
+                        "StrCmp requires two strings and an optional comparison mode.");
+                    if (inputs.Length == 3) IntegerArgument(inputs[2], 0, 1);
+                    return Call(FieldType.Number, inputs, (args, scope, _) => {
+                        var first = (string)args[0];
+                        var second = (string)args[1];
+                        scope.SpendWork(1L + first.Length + second.Length);
+                        bool insensitive = args.Length == 3 && Integer(args[2], 0, 1, name) == 1;
+                        return (double)Math.Sign(string.Compare(first, second, insensitive ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal));
+                    }, integer: true);
+                case "ROMAN":
+                    Require(inputs.Length is 1 or 2, "Roman requires a number and optional style.");
+                    IntegerArgument(inputs[0], 0, 3999);
+                    if (inputs.Length == 2) IntegerArgument(inputs[1], 0, 4);
+                    return Call(FieldType.String, inputs, (args, _, _) => Roman(Integer(args[0], 0, 3999, name),
+                        args.Length == 2 ? Integer(args[1], 0, 4, name) : 0));
+                case "STRREVERSE":
+                    Signature(inputs, FieldType.String);
+                    return MapText(inputs[0], (text, _) => {
+                        char[] values = text.ToCharArray();
+                        Array.Reverse(values);
+                        for (int i = 0; i + 1 < values.Length; i++) {
+                            if (char.IsLowSurrogate(values[i]) && char.IsHighSurrogate(values[i + 1])) {
+                                (values[i], values[i + 1]) = (values[i + 1], values[i]);
+                                ++i;
+                            }
+                        }
+                        return new string(values);
+                    });
                 case "SPACE":
                 case "REPLICATESTRING":
                     if (function == "SPACE") Signature(inputs, FieldType.Number);
@@ -121,6 +151,25 @@ internal sealed partial class CrystalDeclarativeFormula {
             void CheckSearch(Operand search) =>
                 Require(search.Definition is not ReportExpressionDefinition.Literal { Text.Length: 0 },
                     "A nonempty search string is required.");
+        }
+
+        private static string Roman(int number, int form) {
+            const string symbols = "MDCLXVI";
+            int[] amounts = [1000, 500, 100, 50, 10, 5, 1];
+            var result = new StringBuilder();
+            for (int i = 0; i < amounts.Length && number > 0; ++i) {
+                while (number >= amounts[i]) {
+                    result.Append(symbols[i]);
+                    number -= amounts[i];
+                }
+                int lower = i + (i % 2 == 0 ? 2 : 1);
+                if (lower >= amounts.Length || number < amounts[i] - amounts[lower]) continue;
+                // More concise styles allow a smaller symbol before this denomination.
+                for (int j = 0; j < form && lower + 1 < amounts.Length && number >= amounts[i] - amounts[lower + 1]; j++) lower++;
+                result.Append(symbols[lower]).Append(symbols[i]);
+                number -= amounts[i] - amounts[lower];
+            }
+            return result.ToString();
         }
 
         private static string Slice(string text, int start, int count, string location) {

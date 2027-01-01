@@ -211,7 +211,6 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             if (Take(TokenKind.Word, "IIf")) return ReadImmediateConditional(depth);
             if (!_basicSyntax && Take(TokenKind.Word, "If")) return ReadIf(depth);
             if (Take(TokenKind.Word, "DateDiff")) return ReadDateDifference(depth);
-            if (Take(TokenKind.Word, "CDbl") || Take(TokenKind.Word, "ToNumber")) return ReadNumberArgument(depth);
             if (Take(TokenKind.Word, "Abs")) return NumberFunction(ReadNumberArgument(depth), ReportNumberFunction.Absolute);
             if (Take(TokenKind.Word, "Date")) return ReadDate(depth, includeTime: false);
             if (Take(TokenKind.Word, "DateTime")) return ReadDate(depth, includeTime: true);
@@ -236,6 +235,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             }
             if (_printProperty == CrystalPrintProperty.SectionVisibility && _current.Kind == TokenKind.Word
                 && _current.Text.Equals("PageNumber", StringComparison.OrdinalIgnoreCase)) return ReadPageCounter();
+            if (Take(TokenKind.Word, "ToText") || Take(TokenKind.Word, "CStr")) return ReadToText(depth);
             if (_current.Kind == TokenKind.Word && CrystalFormulaTokens.IsScalarFunction(_current.Text))
                 return ReadFunction(depth);
             if (_current.Kind == TokenKind.Field) return ReadReference();
@@ -252,7 +252,6 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                 Expect(TokenKind.Symbol, ")");
                 return Constant(CrystalSavedFieldType.String, ((char)code).ToString());
             }
-            if (Take(TokenKind.Word, "ToText")) return ReadToText(depth);
             return _current.Kind == TokenKind.String ? Constant(CrystalSavedFieldType.String, Read(TokenKind.String)) : ReadNumberLiteral();
         }
 
@@ -349,7 +348,10 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             Expect(TokenKind.Symbol, "(");
             var input = IsWord("PageNumber") || IsWord("TotalPageCount")
                 ? ReadPageCounter() : ReadAdditive(ReadMultiplicative(depth + 1), depth + 1);
+            if (input.Type == CrystalSavedFieldType.Currency) input = CurrencyNumber(input);
             if (Take(TokenKind.Symbol, ")")) {
+                if (input.Type == CrystalSavedFieldType.Boolean)
+                    return Call(CrystalSavedFieldType.String, [input], (values, _, _) => (bool)values[0] ? "True" : "False");
                 if (input.Type == CrystalSavedFieldType.Date) {
                     string location = _name;
                     return new Operand(CrystalSavedFieldType.String, input.RequiresDetailRows,

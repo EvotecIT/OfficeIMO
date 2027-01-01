@@ -12,7 +12,7 @@ internal sealed class CrystalFormulaTokens(string source, string name, bool basi
     internal const int MaximumStringCharacters = 65534;
     private static readonly HashSet<string> ReservedVariableWords = new(StringComparer.OrdinalIgnoreCase) {
         "Local", "Global", "Shared", "NumberVar", "CurrencyVar", "StringVar", "BooleanVar", "DateVar", "TimeVar", "DateTimeVar",
-        "If", "Then", "Else", "Select", "In", "Range", "Redim", "Preserve", "Option", "MakeArray", "Case", "Default", "For", "To", "Step", "Do", "While", "Until", "Repeat", "Exit",
+        "If", "Then", "Else", "Select", "In", "Range", "Redim", "Preserve", "Option", "MakeArray", "Filter", "Split", "Case", "Default", "For", "To", "Step", "Do", "While", "Until", "Repeat", "Exit",
         "And", "Or", "Not", "Xor", "Mod", "True", "False",
         "Length", "Sin", "IIf", "Switch", "Chr", "ToText", "CDbl", "ToNumber", "Abs", "Truncate", "DateDiff", "Date", "DateTime", "CurrentDate", "IsNull", "Previous", "Next",
         "PreviousIsNull", "NextIsNull", "PageNumber", "TotalPageCount", "RecordNumber", "Sum", "Count", "Color",
@@ -22,7 +22,8 @@ internal sealed class CrystalFormulaTokens(string source, string name, bool basi
         "UpperCase", "UCase", "LowerCase", "LCase", "ProperCase", "Trim", "TrimLeft", "TrimRight", "LTrim", "RTrim",
         "Space", "Left", "Right", "Mid", "Replace", "InStr", "InStrRev", "Length", "Len", "AscW", "ChrW",
         "DayOfWeek", "WeekDay", "WeekdayName", "MonthName", "Day", "Month", "Year", "Hour", "Minute", "Second",
-        "DateAdd", "ReplicateString", "Choose"
+        "DateAdd", "ReplicateString", "Choose", "CBool", "CCur", "CDbl", "ToNumber", "IsNumeric", "NumericText", "Val",
+        "StrReverse", "StrCmp", "Roman", "URLEncode", "URLDecode", "CStr"
     };
     private static readonly HashSet<string> MathFunctions = new(StringComparer.OrdinalIgnoreCase) {
         "Pi", "Sgn", "Int", "Fix", "Round", "RoundUp", "Truncate", "MRound", "Ceiling", "Floor", "Remainder",

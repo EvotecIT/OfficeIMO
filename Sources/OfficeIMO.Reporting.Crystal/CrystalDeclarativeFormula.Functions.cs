@@ -19,6 +19,9 @@ internal sealed partial class CrystalDeclarativeFormula {
                 var arguments = ReadArguments(depth);
                 result = function switch {
                     "CHOOSE" => Choose(arguments),
+                    "CBOOL" or "CCUR" or "CDBL" or "TONUMBER" or "ISNUMERIC" or "NUMERICTEXT" or "VAL" =>
+                        Conversion(function, arguments),
+                    "URLENCODE" or "URLDECODE" => UrlFunction(function, arguments),
                     "YEAR" or "MONTH" or "DAY" or "HOUR" or "MINUTE" or "SECOND" or "DAYOFWEEK" or "WEEKDAY"
                         or "WEEKDAYNAME" or "MONTHNAME" or "DATEADD" => CalendarFunction(function, arguments),
                     _ when CrystalFormulaTokens.IsMathFunction(function) => MathFunction(function, arguments),

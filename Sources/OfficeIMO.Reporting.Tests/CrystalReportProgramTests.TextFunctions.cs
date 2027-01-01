@@ -115,6 +115,9 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData("Replace({Items.Label}, 'a', 'aaaa')", 20000, 'a', 1000000, "CRYSTAL_FORMULA_RANGE")]
     [InlineData("Local StringVar Array x; x := Split({Items.Label}, '|'); x[2]", 1, 'a', 1000000, "CRYSTAL_FORMULA_RANGE")]
     [InlineData("Local StringVar Array x; x := Split({Items.Label}, '|'); Join(x, '')", 1000, '|', 1000000, "CRYSTAL_FORMULA_RANGE")]
+    [InlineData("URLDecode({Items.Label} & '%FF')", 1, 'a', 1000000, "CRYSTAL_FORMULA_RANGE")]
+    [InlineData("URLEncode({Items.Label})", 22000, ' ', 1000000, "CRYSTAL_FORMULA_RANGE")]
+    [InlineData("CStr(CCur({Items.Label}))", 18, '9', 1000000, "CRYSTAL_FORMULA_RANGE")]
     [InlineData("UpperCase({Items.Label})", 100, 'a', 20, "REPORT_WORK_LIMIT")]
     [InlineData("Space(65534) & {Items.Label}", 2, 'x', 100, "REPORT_WORK_LIMIT")]
     public void TextExpansionEnforcesWorkLengthAndArrayBounds(string source, int length, char value, int work, string code) {
@@ -124,6 +127,17 @@ public sealed partial class CrystalReportProgramTests {
         var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, work)
             .WithRecord(rows.Rows.Add(new string(value, length)));
         Assert.Equal(code, FailureCode(Xunit.Record.Exception(() => expression.Evaluate(scope, default))));
+    }
+
+    [Fact]
+    public void NumericTextChecksTheSameLocalizedConversionAndPropagatesNull() {
+        var formula = ReadLabelFunction("If NumericText({Items.Label}) Then CStr(CDbl(CCur({Items.Label})), 4) Else 'invalid'");
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Label", typeof(string));
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.GetCultureInfo("de-DE"), 10000);
+        Assert.Equal("1.234,5678", formula.Evaluate(scope.WithRecord(rows.Rows.Add("1.234,5678")), default));
+        Assert.Equal("invalid", formula.Evaluate(scope.WithRecord(rows.Rows.Add("12x")), default));
+        Assert.Null(formula.Evaluate(scope.WithRecord(rows.Rows.Add(DBNull.Value)), default));
     }
 
     [Theory]

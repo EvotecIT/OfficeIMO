@@ -10,12 +10,13 @@ internal sealed partial class CrystalDeclarativeFormula {
         private const int MaximumArrayLength = 1000;
 
         private bool StartsArray() =>
-            _current is { Kind: TokenKind.Symbol, Text: "[" } || AtWord("Array") || AtWord("MakeArray") || AtWord("Split") || IsCollection(Shape.Array);
+            _current is { Kind: TokenKind.Symbol, Text: "[" } || AtWord("Array") || AtWord("MakeArray") || AtWord("Split") || AtWord("Filter") || IsCollection(Shape.Array);
 
         private CollectionValue ReadArray(int depth) {
             Require(depth < MaximumSyntaxDepth, "The array exceeds the formula nesting limit.");
             if (IsCollection(Shape.Array)) return ReadCollectionVariable();
             if (Take(TokenKind.Word, "Split")) return ReadSplit(depth);
+            if (Take(TokenKind.Word, "Filter")) return ReadFilter(depth);
             bool bracket = Take(TokenKind.Symbol, "[");
             if (!bracket) {
                 Require(Take(TokenKind.Word, "Array") || Take(TokenKind.Word, "MakeArray"), "Expected an array.");
@@ -34,6 +35,31 @@ internal sealed partial class CrystalDeclarativeFormula {
                 return values;
             });
             return new CollectionValue(Shape.Array, array);
+        }
+
+        private CollectionValue ReadFilter(int depth) {
+            Expect(TokenKind.Symbol, "(");
+            var input = ReadArray(depth + 1);
+            Require(input.Element == FieldType.String, "Filter requires an array of strings.");
+            Expect(TokenKind.Symbol, ",");
+            var needle = TextInput(depth);
+            var include = Take(TokenKind.Symbol, ",") ? ReadBoolean(depth + 1) : Constant(FieldType.Boolean, true);
+            var comparison = Take(TokenKind.Symbol, ",") ? ReadValue(depth + 1) : IntegerConstant(0);
+            IntegerArgument(comparison, 0, 1);
+            Expect(TokenKind.Symbol, ")");
+            string name = _name;
+            return new CollectionValue(Shape.Array, Call(FieldType.String, [input.Expression, needle, include, comparison],
+                (values, scope, token) => {
+                    var search = (string)values[1];
+                    var mode = Integer(values[3], 0, 1, name) == 0 ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+                    var matches = new List<object>();
+                    foreach (string item in (object[])values[0]) {
+                        token.ThrowIfCancellationRequested();
+                        scope.SpendWork(1L + (long)item.Length * Math.Max(1, search.Length));
+                        if ((item.IndexOf(search, mode) >= 0) == (bool)values[2]) matches.Add(item);
+                    }
+                    return matches.ToArray();
+                }));
         }
 
         private CollectionValue ReadSplit(int depth) {
