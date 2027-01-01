@@ -107,7 +107,7 @@ internal static partial class PowerPointSlideImageRenderer {
         }).ToList();
         List<OfficeRichTextRun> head = SliceRuns(paragraph.RichRuns, 0, end, dropsBreak: true);
         // The hyphen of a soft hyphen shows only where a line ends inside the text, so it is written out at the end of a column.
-        if (head.Count > 0 && paragraph.SoftHyphens?.Breaks(end - 1, end + 1).Any() == true) {
+        if (head.Count > 0 && paragraph.Lines[lines - 1].EndsWithGeneratedHyphen) {
             OfficeRichTextRun last = head[head.Count - 1];
             head[head.Count - 1] = CopyRun(last, last.Text + "-", last.FontSizePoints, last.Color, keepsHighlight: true);
         }

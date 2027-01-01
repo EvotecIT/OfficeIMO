@@ -13,7 +13,7 @@ internal static partial class PowerPointSlideImageRenderer {
     /// <summary>The line rules of a paragraph, which follow the languages its text is marked with.</summary>
     private static Func<string, CancellationToken, IReadOnlyList<int>> ResolveWordBreaks(PowerPointTextBox textBox, PowerPointParagraph paragraph) {
         EastAsianLineRules rules = EastAsianLineRules.None;
-        if (HasEastAsianLetters(textBox.Text) && PowerPointEffectiveRunStyleResolver.ResolveParagraphAttribute(paragraph, textBox, "eaLnBrk") is not ("0" or "false")) {
+        if (paragraph.ShownInlineNodes.Any(inline => HasEastAsianLetters(inline.Text)) && PowerPointEffectiveRunStyleResolver.ResolveParagraphAttribute(paragraph, textBox, "eaLnBrk") is not ("0" or "false")) {
             foreach (PowerPointParagraphInline inline in paragraph.ShownInlineNodes) {
                 if (inline.Run == null) continue;
                 foreach (string name in new[] { "lang", "altLang" }) {

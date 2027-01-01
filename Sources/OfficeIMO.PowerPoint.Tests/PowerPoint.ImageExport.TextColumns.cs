@@ -98,16 +98,21 @@ namespace OfficeIMO.Tests {
         }
 
         [Theory]
-        [InlineData(false)]
-        [InlineData(true)]
-        public void PowerPointSlide_EndsAColumnWithTheHyphenOfASoftHyphen(bool rightToLeft) {
-            IReadOnlyList<PowerPointTextSpanInfo> spans = ReadTextFrame("AAAAAAAA\u00ADBBBBBBBB", box => {
+        [InlineData("AAAAAAAA\u00ADBBBBBBBB", false, "AAAAAAAA-|BBBBBBBB")]
+        [InlineData("AAAAAAAA\u00ADBBBBBBBB", true, "BBBBBBBB|AAAAAAAA-")]
+        [InlineData("A\n\u00ADB", false, "A|B")]
+        public void PowerPointSlide_EndsAColumnWithTheHyphenOfASoftHyphen(string text, bool rightToLeft, string expected) {
+            IReadOnlyList<PowerPointTextSpanInfo> spans = ReadTextFrame(string.Empty, box => {
+                string[] lines = text.Split('\n');
+                box.Paragraphs[0].Text = lines[0];
+                for (int line = 1; line < lines.Length; line++) { box.Paragraphs[0].AddLineBreak(); box.Paragraphs[0].AddText(lines[line]); }
+                box.FontSize = OfficeLength.Points(11D);
                 box.TextColumnCount = 2;
                 box.TextColumnSpacing = OfficeLength.Points(20D);
                 box.Height = OfficeLength.Points(14D);
                 if (rightToLeft) box.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "txBody").Child(OfficeXmlNamespaces.DrawingML, "bodyPr").SetAttribute("rtlCol", "1");
             });
-            Assert.Equal(rightToLeft ? "BBBBBBBB|AAAAAAAA-" : "AAAAAAAA-|BBBBBBBB", string.Join("|", spans.GroupBy(span => span.X >= TextFrameLeft + 100D)
+            Assert.Equal(expected, string.Join("|", spans.GroupBy(span => span.X >= TextFrameLeft + 100D)
                 .OrderBy(column => column.Key).Select(column => string.Concat(column.OrderBy(span => span.X).Select(span => span.Text)))));
         }
 
