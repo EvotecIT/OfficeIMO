@@ -600,9 +600,8 @@ namespace OfficeIMO.Word.Pdf {
                 if (content.Attribute(OfficeXmlNamespaces.None, NativeProjectedSymbolFontAttribute) is string symbolFont &&
                     PdfCore.PdfSymbolicFontEncoding.ForFamily(symbolFont) != null)
                     RegisterNativeAvailableFont(symbolFont, pdfOptions, registeredFamilies, allowSystemFontEmbedding, nativeFontMap);
-            if (HasNativeNonAsciiText(text))
-                RegisterNativeScriptFonts(paragraph, families,
-                    pdfOptions, registeredFamilies, registeredFontSlots, allowSystemFontEmbedding, nativeFontMap);
+            RegisterNativeScriptFonts(paragraph, families,
+                pdfOptions, registeredFamilies, registeredFontSlots, allowSystemFontEmbedding, nativeFontMap);
         }
 
         private static void RegisterNativeFontCandidate(string? familyName, PdfCore.PdfCreateOptions pdfOptions, HashSet<string> registeredFamilies, HashSet<PdfCore.PdfStandardFont> registeredFontSlots, bool allowSystemFontEmbedding, NativeFontMap nativeFontMap) {

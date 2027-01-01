@@ -84,6 +84,21 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(Distance(arial), Distance(aptos), 0.3D);
     }
 
+    // Word draws the numbers of a right-to-left run with the ascii font, but not in Hebrew and not after Latin letters.
+    [Theory]
+    [InlineData("ar-SA", "1,234.5", "1,234.5")]
+    [InlineData("fa-IR", "12/05", "1205")]
+    [InlineData("ar-SA", "12. 3", "123")]
+    [InlineData("ar-SA", "xy 12", "")]
+    [InlineData("he-IL", "12", "")]
+    public void SaveAsPdf_NumbersOfARightToLeftRunHaveTheAsciiFont(string language, string text, string inAsciiFont) {
+        if (!new[] { "Cambria", "Georgia" }.All(name => PdfEmbeddedFontFamily.TryFromSystem(name, out _))) return;
+        using PdfPigDocument pdf = Render("<w:p><w:r><w:rPr><w:rFonts w:ascii=\"Georgia\" w:hAnsi=\"Georgia\" w:cs=\"Cambria\"/><w:rtl/><w:lang w:bidi=\"" +
+            language + "\"/></w:rPr><w:t>" + text + "</w:t></w:r></w:p>");
+        Assert.Equal(inAsciiFont.OrderBy(character => character), pdf.GetPage(1).Letters
+            .Where(letter => letter.FontName!.Contains("Georgia", StringComparison.Ordinal)).SelectMany(letter => letter.Value).OrderBy(character => character));
+    }
+
     // An empty line is as tall as the font of its paragraph mark, which for a right-to-left mark is the complex-script font.
     [Theory]
     [InlineData("<w:rtl/>", "", true)]
