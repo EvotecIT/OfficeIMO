@@ -55,6 +55,7 @@ internal sealed partial class OfficeDiagramLayoutEngine {
     private readonly OfficeDiagramLayoutNode _root;
     private readonly List<OfficeDiagramLayoutNode> _nodes;
     private readonly double _width, _height;
+    private readonly bool _hasTrees;
     private readonly Dictionary<OfficeDiagramLayoutNode, State> _states = new();
     private readonly List<(State Target, State Reference, double Factor, bool Upper)> _fontLimits = new();
     private readonly Dictionary<OfficeDiagramPoint, List<(XElement Paragraph, string Text, int Work)>> _texts = new();
@@ -74,6 +75,9 @@ internal sealed partial class OfficeDiagramLayoutEngine {
         internal double X { get; set; }
         internal double Y { get; set; }
         internal double Rotation { get; set; }
+        // The place in a hierarchy or pyramid, from the place of the parent.
+        internal double AsideX { get; set; }
+        internal double AsideY { get; set; }
         // How much smaller the children are than their constraints say, so that they fit.
         internal double ShrinkWidth { get; set; } = 1D;
         internal double ShrinkHeight { get; set; } = 1D;
@@ -129,6 +133,7 @@ internal sealed partial class OfficeDiagramLayoutEngine {
         _nodes = new List<OfficeDiagramLayoutNode> { root };
         _nodes.AddRange(root.Descendants());
         foreach (OfficeDiagramLayoutNode node in _nodes) _states.Add(node, new State(node));
+        _hasTrees = _nodes.Any(IsHierarchy);
     }
 
     /// <summary>Lays a diagram out in a frame of points, or gives the reason why its definition can't be followed.</summary>
@@ -151,7 +156,7 @@ internal sealed partial class OfficeDiagramLayoutEngine {
     private List<OfficeDiagramLayoutShape> Layout() {
         foreach (OfficeDiagramLayoutNode node in _nodes) {
             _model.Charge(1 + (node.Shape?.Element(OfficeDiagramModel.Dgm + "adjLst")?.Elements().Count() ?? 0));
-            if (node.Algorithm is not ("lin" or "snake" or "composite" or "cycle" or "tx" or "sp" or "conn"))
+            if (node.Algorithm is not ("lin" or "snake" or "composite" or "cycle" or "tx" or "sp" or "conn" or "hierRoot" or "hierChild" or "pyra"))
                 throw new OfficeDiagramLayoutException($"The layout definition uses the algorithm '{node.Algorithm}'.");
         }
         FitText();
@@ -211,6 +216,7 @@ internal sealed partial class OfficeDiagramLayoutEngine {
                     Set(state, "h", width / ratio);
                 }
                 foreach (XElement constraint in node.Constraints) changed |= Apply(state, constraint);
+                if (node.Algorithm == "pyra") changed |= SetPyramid(state);
             }
             if (!changed) break;
         }
@@ -224,7 +230,13 @@ internal sealed partial class OfficeDiagramLayoutEngine {
             OfficeDiagramLayoutNode node = _nodes[index];
             // An empty line takes no room.
             if (node.Children.Count == 0 && node.Algorithm == "lin" && !HasShape(node)) (_states[node].PlacedWidth, _states[node].PlacedHeight) = (0D, 0D);
-            if (node.Children.Count == 0 || node.Algorithm is not ("lin" or "composite") || HasShape(node)) continue;
+            if (IsHierarchy(node) && !IsHierarchy(node.Parent) && !HasShape(node)) {
+                State tree = _states[node];
+                Branch whole = MeasureHierarchy(tree, tree.ShrinkWidth);
+                if (!whole.IsEmpty) (tree.PlacedWidth, tree.PlacedHeight) = (Math.Min(tree.PlacedWidth, whole.Right - whole.Left), Math.Min(tree.PlacedHeight, whole.Bottom - whole.Top));
+                continue;
+            }
+            if (node.Children.Count == 0 || node.Algorithm is not ("lin" or "composite") || HasShape(node) || node.Parent?.Algorithm == "pyra") continue;
             State state = _states[node];
             double width, height;
             if (node.Algorithm == "lin") {
@@ -293,10 +305,10 @@ internal sealed partial class OfficeDiagramLayoutEngine {
             }
             value = Get(source, reference);
             // A definition compares the sizes of its shapes before they get smaller to fit.
-            if (source != state && targets[0] != state) value /= Math.Max(1E-9D, Shrink(state.Node, source.Node, reference));
+            if (source != state && (targets[0] != state || IsHierarchy(state.Node) && (type is "sp" or "sibSp" or "secSibSp"))) value /= Math.Max(1E-9D, Shrink(state.Node, source.Node, reference));
             value *= factor;
             // The distances in a node already follow its shapes.
-            final |= source == state && reference is "sp" or "sibSp" || followsFont;
+            final |= source == state && reference is "sp" or "sibSp" or "secSibSp" || followsFont;
         } else if (OfficeDiagramNumber.Read(constraint.Attribute("val")) is { } given) {
             value = given;
         } else if (constraint.Attribute("val") != null) {
@@ -316,8 +328,11 @@ internal sealed partial class OfficeDiagramLayoutEngine {
         if (isFont && !followsFont && (operation == "equ" || targets[0] != state)) foreach (State target in targets) target.JoinFontGroup(constraint);
         bool changed = false;
         int depth = state.Node.Depth;
+        OfficeDiagramLayoutNode? tree = source == null || final ? null : TreeOf(source.Node, state.Node);
         foreach (State target in targets) {
             double own = final || target == state ? value : value * Shrink(state.Node, target.Node, type.StartsWith("user", StringComparison.Ordinal) ? reference : type);
+            // Shapes beside a hierarchy go by the size that its items have in the end.
+            if (tree != null && target != state && TreeOf(target.Node, state.Node) != tree) own *= _states[tree].ShrinkWidth;
             if (operation is "lte" or "gte") {
                 if (type == "h" && operation == "lte" && target.Square) target.SquareLimit = own;
                 if (type == "h" && operation == "lte" && target == state) target.HeightLimit = own;
