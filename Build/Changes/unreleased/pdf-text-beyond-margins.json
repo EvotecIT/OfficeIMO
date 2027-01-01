@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Extracting the text of a PDF page with two columns no longer loses the lines that start close to the edge of the page or in the gap between the columns.",
+  "pr": 5336
+}

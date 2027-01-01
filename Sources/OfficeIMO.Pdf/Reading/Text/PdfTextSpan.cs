@@ -47,6 +47,7 @@ public sealed partial class PdfTextSpan {
         internal PdfPartlyMappedText? PartlyMappedText;
         internal double[]? LeadingTrimmedCharacterBoundaries;
         internal double RotationDegrees;
+        internal PdfVerticalColumn? VerticalColumn;
         internal IReadOnlyList<int>? EmbeddedLineBreakCounts;
         // Set when the text-to-page translation is not the span origin, such as for raised or offset text.
         internal bool HasTransformOrigin;
@@ -156,7 +157,7 @@ public sealed partial class PdfTextSpan {
     }
     // Kerned text is common, so its runs do not need the side object for this alone.
     internal PdfSpacedGlyphCenters? SpacedPaintedGlyphCenters { get; set; }
-    internal IReadOnlyList<int>? GlyphCharacterLengths { get; }
+    internal IReadOnlyList<int>? GlyphCharacterLengths { get; private set; }
     internal IReadOnlyList<byte[]>? GlyphBytes { get; private set; }
     internal IReadOnlyList<double>? GlyphPaintedAdvances { get; private set; }
     // The parser's direction is 1 or -1, and spans built without one use 0; any other value lives in the rare state.
@@ -195,6 +196,10 @@ public sealed partial class PdfTextSpan {
     internal string RestampText { get; private set; }
     // Authored Tf size remains in text space when layout clones expose a page-space FontSize.
     internal double TextSpaceFontSize => _style.TextSpaceFontSize;
+    /// <summary>The size of the text on the page. The run can still hold the size it was written with, before the page scales it.</summary>
+    internal double PageFontSize => TextToPageTransform is { } matrix
+        ? Math.Abs(TextSpaceFontSize) * Math.Sqrt(matrix.C * matrix.C + matrix.D * matrix.D)
+        : RestampFontSize > 0D ? RestampFontSize : FontSize;
     internal Matrix2D? TextToPageTransform {
         get {
             if (!HasFlag(TextToPageTransformFlag)) return null;
@@ -251,6 +256,14 @@ public sealed partial class PdfTextSpan {
     internal IReadOnlyList<int>? VisualGlyphLengths {
         get => _rare?.VisualGlyphLengths;
         set { if (value != null || _rare != null) Rare.VisualGlyphLengths = value; }
+    }
+    /// <summary>
+    /// Where a run of a font for vertical writing lies as a line that runs down its column. The run itself still has the
+    /// place and the widths of horizontal text.
+    /// </summary>
+    internal PdfVerticalColumn? VerticalColumn {
+        get => _rare?.VerticalColumn;
+        set { if (value != null || _rare != null) Rare.VerticalColumn = value; }
     }
     /// <summary>The text of a run whose font names only some of its glyphs, with the others marked.</summary>
     internal PdfPartlyMappedText? PartlyMappedText {
@@ -601,6 +614,12 @@ public sealed partial class PdfTextSpan {
             return style;
         }
 
+        internal TextStyle WithPageFontSize(double fontSize) {
+            var style = (TextStyle)MemberwiseClone();
+            style.RestampFontSize = fontSize;
+            return style;
+        }
+
         internal TextStyle WithRenderingMode(int mode) {
             var style = (TextStyle)MemberwiseClone();
             style.TextRenderingMode = mode;
@@ -669,6 +688,57 @@ public sealed partial class PdfTextSpan {
     internal PdfTextSpan WithVisualFontSize(double fontSize) {
         PdfTextSpan copy = CloneSharingGlyphEvidence();
         copy.FontSize = fontSize;
+        return copy;
+    }
+
+    /// <summary>The run with marks that were painted on their own beside its first or last letter. They take no room.</summary>
+    internal PdfTextSpan WithMarks(string marks, bool atStart, bool leadingSpace, bool trailingSpace) {
+        PdfTextSpan copy = CloneSharingGlyphEvidence();
+        int place = atStart ? 0 : Text.Length;
+        if (VisualGlyphLengths is { } glyphs) {
+            // The reader of visual glyphs finds the letter of each mark.
+            copy.VisualGlyphLengths = atStart ? marks.Select(static _ => 1).Concat(glyphs).ToArray() : glyphs.Concat(marks.Select(static _ => 1)).ToArray();
+        } else if (atStart) {
+            // Here the text already is in reading order, and the mark painted last comes first after its letter.
+            place = Text.Length > 1 && char.IsSurrogatePair(Text, 0) ? 2 : 1;
+            marks = new string(marks.Reverse().ToArray());
+        }
+        copy.Text = Text.Insert(place, marks);
+        if (CharacterAdvances is { } advances && advances.Count == Text.Length) {
+            copy.CharacterAdvances = advances.Take(place).Concat(marks.Select(static _ => 0D)).Concat(advances.Skip(place)).ToArray();
+        }
+        copy.GlyphCharacterLengths = null;
+        copy.GlyphBytes = null;
+        copy.GlyphPaintedAdvances = null;
+        copy.LogicalGlyphTexts = null;
+        copy.SpacedPaintedGlyphCenters = null;
+        copy.LeadingTrimmedCharacterBoundaries = null;
+        if (leadingSpace) copy.SetFlag(LogicalLeadingSpaceFlag, true);
+        if (trailingSpace) copy.SetFlag(LogicalTrailingSpaceFlag, true);
+        copy.CanRestamp = false;
+        return copy;
+    }
+
+    /// <summary>The run as a line that runs down a column of vertical writing.</summary>
+    internal PdfTextSpan WithVerticalLayout(double x, double y, double rotationDegrees, double advance, string text) {
+        PdfTextSpan copy = CloneSharingGlyphEvidence();
+        copy.Text = text;
+        // Without the matrix, a size that the matrix scales would be lost.
+        copy._style = _style.WithPageFontSize(PageFontSize);
+        copy.FontSize = PageFontSize;
+        copy.X = x;
+        copy.Y = y;
+        copy.Advance = advance;
+        copy.CharacterAdvances = null;
+        copy.SpacedPaintedGlyphCenters = null;
+        copy.LeadingTrimmedCharacterBoundaries = null;
+        copy.StoredLogicalLayoutAdvance = null;
+        copy.StoredLogicalLayoutBaselineOffset = null;
+        copy.Rare.RotationDegrees = rotationDegrees;
+        copy.VerticalColumn = null;
+        copy.SetFlag(TextToPageTransformFlag, false);
+        copy.SetFlag(GlyphSequenceLeftToRightFlag, false);
+        copy.CanRestamp = false;
         return copy;
     }
 

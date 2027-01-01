@@ -140,4 +140,6 @@ public sealed class PdfRecognizedWord {
     // Recognition geometry stays in the provider's upright coordinate frame for line inference.
     internal PdfLogicalVisualBounds? RecognitionBounds { get; }
     internal PdfLogicalVisualBounds ReadingBounds { get; }
+    // Clockwise quarter turns of the text in its upright box: 1 runs down the page, 3 up. Geometry has its baseline already.
+    internal int Turn { get; init; }
 }
