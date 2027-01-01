@@ -266,6 +266,12 @@ public static partial class PdfPowerPointConverterExtensions {
             PdfCore.PdfLogicalTextBlock[] lines = group?.Lines.ToArray() ?? new[] { block };
             EditableBounds bounds = MapTextLine(page, lines[0], placement);
             for (int index = 1; index < lines.Length; index++) bounds = bounds.Union(MapTextLine(page, lines[index], placement));
+            if (partial && group == null && page.RotationDegrees == 0 && block.Spans.Where(span => !string.IsNullOrWhiteSpace(span.Text) && span.CanProjectReadableText(page)).Min(static span => span.X) is var start &&
+                start > block.XStart && block.Spans.All(static span => span.RotationDegrees == 0D)) {
+                // Words that follow text without readable letters stay where they are.
+                double skipped = Math.Min(bounds.Width, (start - block.XStart) * placement.Scale);
+                bounds = new EditableBounds(bounds.Left + skipped, bounds.Top, bounds.Width - skipped, bounds.Height);
+            }
             double order = lines.SelectMany(static line => line.Spans).Select(static span => span.PaintOrder).DefaultIfEmpty(double.MaxValue).Max();
             texts.Add(new EditableText(block, group, partial, bounds, order));
         }

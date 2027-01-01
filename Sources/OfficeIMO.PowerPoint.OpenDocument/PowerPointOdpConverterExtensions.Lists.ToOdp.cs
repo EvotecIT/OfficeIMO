@@ -95,10 +95,9 @@ public static partial class PowerPointOdpConverterExtensions {
         if (placeholder || after != 0D) target.EnsureStyle().SpacingAfter = OfficeLength.Points(after);
     }
 
-    private static OdpListLabel CreateOdpListLabel(PowerPointEffectiveParagraphStyle style, double fontSize, OfficeColor? color, out bool approximated) {
+    private static OdpListLabel CreateOdpListLabel(PowerPointEffectiveParagraphStyle style, double fontSize, string? family, OfficeColor? color, out bool approximated) {
         int level = Math.Min(9, Math.Max(1, style.Level + 1));
         int percent = (int)Math.Round(style.BulletFontSize(fontSize) / fontSize * 100D);
-        string? family = style.BulletFontFamily is { Length: > 0 } typeface && typeface[0] != '+' ? typeface : null;
         double width = Math.Max(0D, -style.FirstLineIndentPoints);
         approximated = false;
         if (!style.IsNumbered) return new OdpListLabel(level, null, null, null, style.BulletCharacter, family, percent, color, width);
@@ -126,12 +125,14 @@ public static partial class PowerPointOdpConverterExtensions {
         return new OdpListLabel(level, format, prefix, suffix, null, family, percent, color, width);
     }
 
-    private static double ReadFontSize(PowerPointParagraph paragraph, PowerPointTextBox? textBox) {
+    /// <summary>The size of the first words, which a label follows, and the largest one, which the spacing follows.</summary>
+    private static (double First, double Largest) ReadFontSizes(PowerPointParagraph paragraph, PowerPointTextBox? textBox) {
         PowerPointTextRun[] runs = paragraph.ShownInlineNodes.Where(static node => node.Run != null).Select(static node => node.Run!).ToArray();
-        double? size = runs.Length == 0 ? null : runs.Max(run => run.FontSize?.ToPoints() ?? (textBox == null ? PowerPointEffectiveRunStyleResolver.Resolve(run, paragraph)
+        double[] sizes = runs.Select(run => run.FontSize?.ToPoints() ?? (textBox == null ? PowerPointEffectiveRunStyleResolver.Resolve(run, paragraph)
             : PowerPointEffectiveRunStyleResolver.Resolve(run, paragraph, PowerPointEffectiveRunStyleResolver.TextBoxListStyle(textBox),
-                PowerPointEffectiveRunStyleResolver.TextBoxMasterStyle(textBox))).FontSizePoints);
-        return size is > 0D ? size.Value : PowerPointTextDefaults.DefaultFontSizePoints;
+                PowerPointEffectiveRunStyleResolver.TextBoxMasterStyle(textBox))).FontSizePoints ?? PowerPointTextDefaults.DefaultFontSizePoints)
+            .Where(static size => size > 0D).DefaultIfEmpty(PowerPointTextDefaults.DefaultFontSizePoints).ToArray();
+        return (sizes[0], sizes.Max());
     }
 
     /// <summary>The color that the label has of its own, or null when it has the one of the text.</summary>

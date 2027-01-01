@@ -207,6 +207,15 @@ public sealed class PdfPowerPointPageLayoutTests {
     }
 
     [Fact]
+    public void WordsAfterTextThatIsCutOffStayWhereTheyAre() {
+        using PowerPointDocument deck = Convert(Build("0 g q 20 165 6 20 re W n BT /F1 10 Tf 20 170 Td (hidden) Tj ET Q BT /F1 10 Tf 54 170 Td (Shown) Tj ET", string.Empty));
+
+        PowerPointTextBox box = Assert.Single(Assert.Single(deck.Slides).TextBoxes);
+        Assert.Equal("Shown", box.Text.Trim());
+        Assert.InRange(box.Left.ToPoints() / deck.SlideSize.Width.ToPoints() * 300D, 53D, 55D);
+    }
+
+    [Fact]
     public void ALineInTheColourOfTheTextStaysWhereItShowsThroughAndMarksTheWordsOfATable() {
         using PowerPointDocument faint = Convert(Build("0 g BT /F1 10 Tf 20 170 Td (Faint words) Tj ET /Half gs 20 168.3 24 0.6 re f", "/ExtGState << /Half << /ca 0.5 >> >>"));
         PowerPointSlide slide = Assert.Single(faint.Slides);

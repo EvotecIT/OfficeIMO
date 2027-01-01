@@ -179,6 +179,7 @@ public static partial class PowerPointOdpConverterExtensions {
                     OfficeXmlNode tableStyle = PowerPointSlideImageRenderer.ResolveTableStyleElement(table);
                     var cellStyles = new Dictionary<string, string>(StringComparer.Ordinal);
                     var merges = new List<(int Row, int Column, int RowSpan, int ColumnSpan)>();
+                    var linesAbove = new Dictionary<(int Row, int Column), OfficeBorderSide?>();
                     foreach ((int row, int column, PowerPointTableCell cell) in table.EnumerateStoredCells()) {
                         if (cell.IsMergedCell) continue;
                         OdpTableCell targetCell = converted.Cell(row, column);
@@ -186,8 +187,14 @@ public static partial class PowerPointOdpConverterExtensions {
                         if (effective.IncludeBasicFormatting) {
                             cellFill = PowerPointSlideImageRenderer.FindTableCellFillColorForExport(table, cell, row, column, tableStyle);
                             OfficeBorderBox borders = PowerPointSlideImageRenderer.ResolveTableCellBordersForExport(table, cell, row, column, tableStyle);
+                            (int rowSpan, int columnSpan) = cell.Merge;
+                            for (int below = 0; below < Math.Max(1, columnSpan); below++) linesAbove[(row + Math.Max(1, rowSpan), column + below)] = borders.Bottom;
+                            OfficeBorderSide? top = borders.Top;
+                            // Where a style gives the cell above a wider line, such as the one under a header row, that one shows.
+                            if (linesAbove.TryGetValue((row, column), out OfficeBorderSide? above) && above is { IsVisible: true } wider && top is { IsVisible: true } own &&
+                                wider.Width.ToPoints() > own.Width.ToPoints() && cell.Element.Child(Drawing, "tcPr").Child(Drawing, "lnT").IsNone) top = above;
                             // A cell that says nothing takes the look that the program gives new tables.
-                            targetCell.SetAppearance(cellFill ?? OfficeColor.Transparent, new[] { borders.Left, borders.Top, borders.Right, borders.Bottom }, cellStyles,
+                            targetCell.SetAppearance(cellFill ?? OfficeColor.Transparent, new[] { borders.Left, top, borders.Right, borders.Bottom }, cellStyles,
                                 new[] { cell.PaddingLeft, cell.PaddingTop, cell.PaddingRight, cell.PaddingBottom });
                         }
                         CopyPowerPointTableCellToOdp(cell, targetCell, effective, textState,

@@ -434,7 +434,7 @@ public static partial class PowerPointOdpConverterExtensions {
         }
         if (placement.LabelRun is not { } label) return;
         XElement? properties = level.Element(OdfNamespaces.Style + "text-properties");
-        string? labelSize = (string?)properties?.Attribute(OdfNamespaces.Fo + "font-size");
+        string? labelSize = (string?)level.Attribute(OdfNamespaces.Text + "bullet-relative-size") ?? (string?)properties?.Attribute(OdfNamespaces.Fo + "font-size");
         double points = 0D;
         bool relative = labelSize != null && labelSize.EndsWith("%", StringComparison.Ordinal) &&
             double.TryParse(labelSize.Substring(0, labelSize.Length - 1), NumberStyles.Float, CultureInfo.InvariantCulture, out points) && points is > 0D and < 10000D;

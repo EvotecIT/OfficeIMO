@@ -245,6 +245,61 @@ public sealed class PowerPointOdpTextTests {
             boxes[2].Paragraphs.Select(static paragraph => paragraph.InlineNodes.Single().Hyperlink!.Color));
     }
 
+    [Fact]
+    public void ListLabelsKeepTheirOwnColorSizeAndThemeFont() {
+        using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream());
+        PowerPointTextBox box = source.AddSlide(PowerPointSlideLayoutType.Blank).AddTextBox("Links", Box(20, 20));
+        PowerPointParagraph item = box.AddBullet("Link");
+        item.Runs[0].Hyperlink = new Uri("https://example.org/");
+        item.Runs[0].FontSize = OfficeLength.Points(12);
+        item.AddText(" and larger text").FontSize = OfficeLength.Points(24);
+        item.BulletSize = OfficeLength.Points(18);
+        item.BulletFontFamily = "+mj-lt";
+
+        OdpDocument odp = source.ToOdp();
+        XElement level = odp.Package.GetXml("content.xml").Descendants(OdfNamespaces.Text + "list-level-style-bullet").Single();
+        XElement label = level.Element(OdfNamespaces.Style + "text-properties")!;
+        Assert.Equal("#1b2433", ((string?)label.Attribute(OdfNamespaces.Fo + "color"))?.ToLowerInvariant());
+        Assert.Equal("150%", (string?)label.Attribute(OdfNamespaces.Fo + "font-size"));
+        Assert.False(string.IsNullOrEmpty((string?)label.Attribute(OdfNamespaces.Fo + "font-family")));
+
+        level.SetAttributeValue(OdfNamespaces.Text + "bullet-relative-size", "40%");
+        using PowerPointDocument target = odp.ToPowerPoint();
+        Assert.Equal(40, target.Slides[0].TextBoxes.Single().Paragraphs[1].BulletSizePercent);
+    }
+
+    [Fact]
+    public void TheWideLineUnderAHeaderRowIsWrittenForBothRows() {
+        using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream());
+        source.AddSlide(PowerPointSlideLayoutType.Blank).AddTable(3, 2);
+
+        using PowerPointDocument target = source.ToOdp().ToPowerPoint();
+        using var result = new PowerPointPptxFixture(target);
+        A.TableCellProperties[] cells = result.Package.PresentationPart!.SlideParts.First().Slide!.Descendants<A.TableCell>().Select(static cell => cell.TableCellProperties!).ToArray();
+        Assert.Equal((38100, 38100, 12700), (cells[0].BottomBorderLineProperties!.Width!.Value, cells[2].TopBorderLineProperties!.Width!.Value, cells[4].TopBorderLineProperties!.Width!.Value));
+    }
+
+    [Fact]
+    public void FormattingOfATextBoxListStyleIsReportedOnlyWhereItIsLost() {
+        static OdfConversionReport Report(string level, bool cell) {
+            using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream());
+            PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);
+            if (cell) slide.AddTable(1, 1).GetCell(0, 0).Text = "Text";
+            else slide.AddTextBox("Text", Box(20, 20));
+            using var fixture = new PowerPointPptxFixture(source);
+            fixture.Package.PresentationPart!.SlideParts.First().Slide!.Descendants<A.ListStyle>().Single().InnerXml =
+                "<a:lvl1pPr xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" " + level + "</a:lvl1pPr>";
+            using PowerPointDocument loaded = fixture.Load();
+            return loaded.ConvertToOdpWithEvidence().Report;
+        }
+
+        OdfConversionReport box = Report("marL=\"914400\"><a:defRPr b=\"1\" sz=\"2400\"/>", cell: false);
+        Assert.Empty(box.ForFeature("text-typography").Concat(box.ForFeature("paragraph-layout")));
+        Assert.NotEmpty(Report("marL=\"0\"><a:defRPr spc=\"300\"/>", cell: false).ForFeature("text-typography"));
+        Assert.NotEmpty(Report("rtl=\"1\">", cell: false).ForFeature("paragraph-layout"));
+        Assert.NotEmpty(Report("marL=\"914400\">", cell: true).ForFeature("paragraph-layout"));
+    }
+
     private static PowerPointParagraph Place(PowerPointParagraph paragraph, int level) {
         paragraph.IndentStart = OfficeLength.Points(18 * (level + 1));
         paragraph.FirstLineIndent = OfficeLength.Points(-18);

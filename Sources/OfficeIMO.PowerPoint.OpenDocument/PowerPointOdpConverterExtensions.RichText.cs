@@ -126,13 +126,17 @@ public static partial class PowerPointOdpConverterExtensions {
                 // The paragraph itself gives an empty line its height: spans without text don't count.
                 targetParagraph.FontSize = OfficeLength.Points(markSize);
             }
-            double fontSize = ReadFontSize(sourceParagraph, textBox);
+            (double labelledSize, double fontSize) = ReadFontSizes(sourceParagraph, textBox);
             ApplyPowerPointParagraphSpacing(layout, fontSize, targetParagraph, placeholder);
             // PowerPoint shows no label, and counts no number, for a paragraph without text.
             if (inlineNodes.Any(static node => node.Text.Length > 0)) {
                 if (numbering.CreateMarker(layout) == null) lists.End();
                 else {
-                    OdpListLabel label = CreateOdpListLabel(layout, fontSize, ReadBulletColor(sourceParagraph, textBox), out bool approximated);
+                    OfficeColor? labelColor = ReadBulletColor(sourceParagraph, textBox);
+                    // PowerPoint gives the label of an ODP item the color of its first words, but that of a link keeps the color of ordinary text.
+                    if (options.IncludeBasicFormatting && inlineNodes.First(static node => node.Text.Length > 0).Run?.Hyperlink != null) labelColor ??= textColor;
+                    OdpListLabel label = CreateOdpListLabel(layout, labelledSize,
+                        PowerPointEffectiveRunStyleResolver.ResolveThemeFontReference(layout.BulletFontFamily, sourceParagraph.OwnerPartRef), labelColor, out bool approximated);
                     MatchLabelToText(targetParagraph, textColor);
                     lists.Add(targetParagraph.Element, label, numbering.LastNumber(layout.Level));
                     if (approximated) state.ApproximatedLists++;
