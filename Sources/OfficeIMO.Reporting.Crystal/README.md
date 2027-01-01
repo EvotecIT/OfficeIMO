@@ -97,6 +97,12 @@ Set `UseSavedData` to request the main report's stored rows. `CopySavedRecords()
 
 An encrypted root still requires the caller's format key. An unrecognized query session produces `CRYSTAL_QESESSION_UNSUPPORTED` and leaves the other declarations available. Inspection opens no database connection and executes no report code.
 
+## Evaluate formulas
+
+`ReadDefinition` returns the stored text without executing it. `Load` binds supported Crystal and Basic formulas. Supply the report culture, print instant and data refresh time on `ReportData` when the report uses them. The [function index](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Reporting.Crystal/FORMULAS.md) lists the available forms, differences and missing functions by family.
+
+For example, `If HasValue({?LanguageCode}) Then GetValueDescriptions({?LanguageCode}) Else 'unset'` can display the selected label without reading a missing optional value. Set the parameter to its typed value, such as a number, even when the displayed label is text. A formula can still require a record, a group or the final page count at its placement.
+
 ## Read parameters, formulas and stored rows
 
 `ReadParameters` lists the inputs a report declares, with their types, limits and choices, even when the report itself can't run. Bind by the declared name, not the prompt caption. `RestrictsToChoices` tells you whether a value has to come from `Choices` or the list only suggests values.

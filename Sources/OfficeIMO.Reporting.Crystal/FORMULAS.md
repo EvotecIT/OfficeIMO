@@ -1,0 +1,61 @@
+# Crystal and Basic formulas
+
+This is the function index for the OfficeIMO Crystal report runner. It follows chapter 41 of the [SAP Crystal Reports 2025 User Guide](https://help.sap.com/doc/37c8938b12384f399940e22b7315979f/2025/en-US/cr2025_usergde_en.pdf). Sections 41.20 and 41.21 repeat the grouped and report summary overloads. The table lists them with summaries. The SQL Expression Builder uses a separate database language.
+
+| Status | Meaning |
+| --- | --- |
+| Supported | The evaluator implements the documented operation on its bound types, subject to the limits below. |
+| Different | At least one form runs. Arguments, result types, evaluation sites, culture or edge cases have limits described below. |
+| Missing | The evaluator cannot run this function. Reading a formula can still return its source. |
+
+These classifications describe the engine contract. The synthetic examples are **not compared with Crystal**. A function can run in a formula while a particular report still has unsupported bindings, formatting or page layout. An export to an editable format also needs a faithful expression in that format.
+
+## Function index
+
+| Family | Supported | Different | Missing |
+| --- | --- | --- | --- |
+| Math | `Abs`, `Atn`, `Cos`, `Exp`, `Int`, `Log`, `Pi`, `Remainder`, `Sgn`, `Sin`, `Sqr`, `Tan` | `Ceiling`, `Fix`, `Floor`, `MRound`, `Rnd`, `Round`, `RoundUp`, `Truncate` | — |
+| Parameter descriptions | — | `GetValueDescriptions` | — |
+| Summaries and totals | — | `Average`, `Count`, `DistinctCount`, `Maximum`, `Minimum`, `PopulationStdDev`, `PopulationVariance`, `StdDev`, `Sum`, `Variance` | `Correlation`, `Covariance`, `Median`, `Mode`, `NthLargest`, `NthMostFrequent`, `NthSmallest`, `PercentOfAverage`, `PercentOfCount`, `PercentOfDistinctCount`, `PercentOfMaximum`, `PercentOfMinimum`, `PercentOfSum`, `PthPercentile`, `WeightedAverage` |
+| Financial | — | `ACCRINT`, `ACCRINTM`, `AmorDEGRC`, `AmorLINC`, `CoupDayBS`, `CoupDays`, `CoupDaysNC`, `CoupNCD`, `CoupNum`, `CoupPCD`, `CumIPMT`, `CumPrinc`, `Days360`, `DB`, `DDB`, `DISC`, `DollarDE`, `DollarFR`, `Duration`, `Effect`, `FV`, `FVSchedule`, `IntRate`, `IPmt`, `IRR`, `ISPMT`, `MDuration`, `MIRR`, `Nominal`, `NPer`, `NPV`, `OddFPrice`, `OddFYield`, `OddLPrice`, `OddLYield`, `Pmt`, `PPmt`, `Price`, `PriceDisc`, `PriceMat`, `PV`, `Rate`, `Received`, `SLN`, `SYD`, `TBillEq`, `TBillPrice`, `TBillYield`, `VDB`, `XIRR`, `XNPV`, `YearFrac`, `Yield`, `YieldDisc`, `YieldMat` | — |
+| Grid | — | — | `CurrentColumnIndex`, `CurrentRowIndex`, `CurrentSummaryIndex`, `GetColumnGroupIndexOf`, `GetColumnPathIndexOf`, `GetIndexOf`, `GetNumColumnGroups`, `GetNumColumns`, `GetNumRowGroups`, `GetNumRows`, `GetNumSummaries`, `GetRowGroupIndexOf`, `GetRowPathIndexOf`, `GetTotalValueFor`, `GridLabelAt`, `GridRowColumnValue`, `GridValueAt` |
+| Strings | `LCase`, `Len`, `Length`, `LowerCase`, `LTrim`, `ReplicateString`, `RTrim`, `Space`, `StrReverse`, `Trim`, `TrimLeft`, `TrimRight`, `UCase`, `UpperCase` | `AscW`, `ChrW`, `Filter`, `InStr`, `InStrRev`, `IsNumeric`, `Join`, `Left`, `Mid`, `NumericText`, `ProperCase`, `Replace`, `Right`, `Roman`, `Split`, `StrCmp`, `ToNumber`, `ToText`, `ToWords`, `URLDecode`, `URLEncode`, `Val` | — |
+| Date and time | `CurrentDate`, `CurrentDateTime`, `CurrentTime`, `Day`, `DayOfWeek`, `Hour`, `Minute`, `Month`, `MonthName`, `Second`, `WeekDay`, `WeekdayName`, `Year` | `Date`, `DateAdd`, `DateDiff`, `DatePart`, `DateSerial`, `DateTime`, `DateTimeValue`, `DateValue`, `IsDate`, `IsDateTime`, `IsTime`, `ShiftDateTime`, `Time`, `Timer`, `TimeSerial`, `TimeValue` | — |
+| Date ranges | `Aged0To30Days`, `Aged31To60Days`, `Aged61To90Days`, `AllDatesFromToday`, `AllDatesFromTomorrow`, `AllDatesToToday`, `AllDatesToYesterday`, `Calendar1stHalf`, `Calendar1stQtr`, `Calendar2ndHalf`, `Calendar2ndQtr`, `Calendar3rdQtr`, `Calendar4thQtr`, `Last4WeeksToSun`, `Last7Days`, `LastFullMonth`, `LastFullWeek`, `LastYearMTD`, `LastYearYTD`, `MonthToDate`, `Next30Days`, `Next31To60Days`, `Next61To90Days`, `Next91To365Days`, `Over90Days`, `WeekToDateFromSun`, `YearToDate` | — | — |
+| Arrays | `UBound` | `Array`, `MakeArray` | — |
+| Range bounds | `HasLowerBound`, `HasUpperBound`, `IncludesLowerBound`, `IncludesUpperBound` | `GetLowerBound`, `GetUpperBound` | — |
+| Type conversions | `CBool` | `CCur`, `CDate`, `CDateTime`, `CDbl`, `CStr`, `CTime` | — |
+| Programming shortcuts | — | `Choose`, `IIF`, `Switch` | — |
+| Evaluation time | — | `BeforeReadingRecords`, `EvaluateAfter`, `WhilePrintingRecords`, `WhileReadingRecords` | — |
+| Print state | — | `HasValue`, `IsNull`, `Next`, `NextIsNull`, `NextValue`, `OnFirstRecord`, `OnLastRecord`, `PageNofM`, `PageNumber`, `Previous`, `PreviousIsNull`, `PreviousValue`, `RecordNumber`, `TotalPageCount` | `CountHierarchicalChildren`, `CurrentPageOrientation`, `DrillDownGroupLevel`, `GroupNumber`, `GroupSelection`, `HierarchyLevel`, `InRepeatedGroupHeader`, `RecordSelection` |
+| Document properties | — | `DataDate`, `DataTime`, `PrintDate` | `ContentLocale`, `CurrentCEUserID`, `CurrentCEUserName`, `CurrentCEUserTimeZone`, `DataTimeZone`, `FileAuthor`, `FileCreationDate`, `Filename`, `GroupingLevel`, `ModificationDate`, `ModificationTime`, `PrintTime`, `PrintTimeZone`, `ReportComments`, `ReportTitle`, `SelectionLocale` |
+| Xcelsius | — | — | `ToXMLColumn`, `ToXMLData`, `ToXMLRow` |
+| Alerts | — | — | `AlertMessage`, `IsAlertEnabled`, `IsAlertTriggered` |
+| Additional functions | — | `ByteToText`, `DateTimeTo2000`, `DateTimeToDate`, `DateTimeToSeconds`, `DateTimeToTime`, `DateTo2000`, `DTSTo2000`, `DTSToDate`, `DTSToDateTime`, `DTSToSeconds`, `DTSToTimeField`, `DTSToTimeString`, `ExtractString`, `FRAccRecTurnover`, `FRCashFlowVsTotalDebt`, `FRCurrentRatio`, `FRDebtEquityRatio`, `FRDividendYield`, `FREarningsPerCommonShare`, `FREquityVsTotalAssets`, `FRGrossProfitMargin`, `FRInterestCoverage`, `FRInventoryTurnover`, `FRNetProfitMargin`, `FROperatingProfitMargin`, `FRPriceEarningsRatio`, `FRQuickRatio`, `FRReturnOnCommonEquity`, `FRReturnOnEquity`, `FRReturnOnInvestedCapital`, `FRReturnOnNetFixedAssets`, `FRReturnOnTotalAssets`, `LooksLike`, `Now`, `Picture`, `Soundex` | `EventNumber`, `ExchGetId`, `ExchGetOrganization`, `ExchGetPath`, `ExchGetSite` |
+| Conditional formatting | — | `Color`, `CurrentFieldValue`, `DefaultAttribute`, `RGB` | `GridRowColumnValue` |
+
+The `Chr` compatibility form accepts a constant in the printable or control ASCII range from 1 through 127. `GroupName` can read an identified grouping key for section visibility. Both are **Different**. The report runner does not execute external user-function libraries, administrator scripts, stored SQL expressions or callbacks from report files.
+
+## Language and limits
+
+Both syntaxes bind to typed operations. Crystal uses the value of its last expression. Basic assigns a result to `Formula`. Local scalars, arrays and ranges are new for each evaluation. The statement evaluator supports conditional branches, case selection, counted and conditional loops, matching exits and array resizing. Subscripts start at one. Repeated assignments cannot change a variable's type. For compatibility with existing reports, a declared local number can shadow a financial function name such as `Duration`. Calling that local as a function fails.
+
+Record-reading globals follow source order. The print counter uses the selected, sorted records. These forms require a bound numeric variable directory and compatible placement. A shared numeric program can seed a balance in the parent, update it in a linked detail and read it in the parent. Arbitrary writes across bands, simultaneous global and shared state, and shared arrays are unsupported. Each run owns its execution state.
+
+A formula can declare `BeforeReadingRecords`, `WhileReadingRecords` or `WhilePrintingRecords`. The reader checks the declaration against the stored attributes and the operands it needs. `EvaluateAfter` can require a named local formula to run first. Its dependencies must be available at that point. A cycle, including a cycle through another formula, fails compilation.
+
+The tokenizer limits a formula to 2,048 tokens. Parsing checks syntax depth at 16 levels and bound evaluation depth at 64. One invocation has at most 64 variable slots, 1,000 values per array and 65,534 UTF-16 code units per string. `Option Loop` can reduce the ceiling of 100,000 loop checks. A smaller host work limit still applies. Iterations and bulk operations charge the run's work budget and check cancellation. Formulas cannot access files, the network or other processes.
+
+## Values and function differences
+
+- A database null propagates through a required operand. `IsNull`, `PreviousIsNull` and `NextIsNull` can guard access. A conditional branch evaluates its chosen expression. `IIf` evaluates both results. Default substitution for every native null mode is not available. `HasValue` checks the prepared parameter without reading an absent value. `GetValueDescriptions` returns the declared label of a single choice or the labels of a discrete selection in input order. Missing and conflicting labels, range descriptions and live lookups are unsupported.
+- Number arithmetic rejects nonfinite results. Currency is bounded to a signed 64-bit quantity scaled by 10,000. Converting a Currency value into a Number requires an exact round trip. `CCur` rounds to four places with midpoint ties going to even. Numeric text uses the report culture. The `#` mask requires a whole number. `ToWords` accepts English and invariant cultures, magnitudes below one quadrillion and zero through nine decimal places. It rounds midpoint values away from zero. Asian form variants are unavailable.
+- Integer arguments and precision must be within the function's domain. Directional rounding, sign handling, URL encoding and text comparisons cover the implemented overloads. Text search and filtering use ordinal comparisons, with optional case folding where offered. Substrings cannot split a surrogate pair. Soundex, picture masks and legacy date functions implement the built-in forms only. The random sequence belongs to the run. A negative argument starts a repeatable sequence and zero repeats the last sample. The particular sequence can differ from the producer's.
+- Calendar operations use Gregorian dates. The host supplies the print instant, report time zone and refresh time. Relative ranges use the print date. Date parsing recognizes explicit numeric and textual forms. Date and time masks accept a bounded literal with case-sensitive tokens and optional meridiem text. `ShiftDateTime` accepts explicit minute offsets, month/week/weekday rules and the US default rules from 1987. It rejects missing local settings, skipped times and ambiguous local times.
+- Financial functions use finite Number calculations and checked Currency conversions. Intervals, rate domains, compounding periods, day-count conventions and solver iterations are bounded. Coupon dates follow the original maturity day, including month-end schedules. Declining depreciation rounds accumulated charges after the first partial period. Irregular yields are rates. Unsupported schedules, singular ratios and nonconvergent calculations fail.
+- Arrays are homogeneous and one-dimensional. Ranges can have open, closed and missing endpoints. An absent endpoint cannot be read as a value. Array summaries, grid axes, declared summary slots and record fields are distinct inputs. Binding a summary requires the appropriate scope and data type.
+- Record navigation uses the selected record order. Page counters require a physical page and the final pass for totals. Conditional expressions require the matching field, group or print property. The file's unbound metadata, server account information, drill state and interactive grid state are unavailable to ordinary formulas.
+
+## SQL Expression Builder
+
+The server extensions listed in section 41.23 are **Missing** from the formula evaluator. This includes attribute functions, case expressions, temporal and numeric extensions, database hash functions, predicates, string operations and session values. Names such as `Trim` or `Soundex` in the formula index refer only to the report language. Reading a SQL expression does not grant permission to execute it.
