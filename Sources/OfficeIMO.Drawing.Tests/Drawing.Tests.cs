@@ -2203,22 +2203,22 @@ public partial class DrawingTests {
         var arrowBuilder = new StringBuilder();
         var flagBuilder = new StringBuilder();
 
-        OfficeConditionalIconRenderer.AppendSvg(circleBuilder, 1, 2, 16, OfficeConditionalIconKind.RedCircle, scale: 1D);
-        OfficeConditionalIconRenderer.AppendSvg(arrowBuilder, 1, 2, 16, OfficeConditionalIconKind.GreenUpArrow, scale: 1D);
-        OfficeConditionalIconRenderer.AppendSvg(flagBuilder, 1, 2, 16, OfficeConditionalIconKind.GreenFlag, scale: 1D);
+        OfficeConditionalIconRenderer.AppendSvg(circleBuilder, 1, 2, 16, OfficeConditionalIconKind.RedCircle);
+        OfficeConditionalIconRenderer.AppendSvg(arrowBuilder, 1, 2, 16, OfficeConditionalIconKind.GreenUpArrow);
+        OfficeConditionalIconRenderer.AppendSvg(flagBuilder, 1, 2, 16, OfficeConditionalIconKind.GreenFlag);
 
         string circleSvg = circleBuilder.ToString();
         string arrowSvg = arrowBuilder.ToString();
         string flagSvg = flagBuilder.ToString();
         Assert.Contains("<circle", circleSvg, StringComparison.Ordinal);
         Assert.Contains("fill=\"#D65532\"", circleSvg, StringComparison.Ordinal);
-        Assert.Contains("stroke=\"#A53B1E\"", circleSvg, StringComparison.Ordinal);
-        Assert.Contains("<path", arrowSvg, StringComparison.Ordinal);
+        Assert.Contains("stroke=\"#9E381C\"", circleSvg, StringComparison.Ordinal);
+        Assert.Contains("<polygon", arrowSvg, StringComparison.Ordinal);
         Assert.Contains("fill=\"#68A490\"", arrowSvg, StringComparison.Ordinal);
-        Assert.Contains("stroke=\"#57927F\"", arrowSvg, StringComparison.Ordinal);
+        Assert.Contains("stroke=\"#326F5B\"", arrowSvg, StringComparison.Ordinal);
         Assert.Contains("<polygon", flagSvg, StringComparison.Ordinal);
         Assert.Contains("fill=\"#68A490\"", flagSvg, StringComparison.Ordinal);
-        Assert.Contains("stroke=\"#57927F\"", flagSvg, StringComparison.Ordinal);
+        Assert.Contains("stroke=\"#326F5B\"", flagSvg, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -565,7 +565,7 @@ namespace OfficeIMO.Tests
             Assert.Contains("Five arrows", svg, StringComparison.Ordinal);
             Assert.Contains("Four traffic", svg, StringComparison.Ordinal);
             Assert.Contains("#EAC282", svg, StringComparison.Ordinal);
-            Assert.Contains("#E28C52", svg, StringComparison.Ordinal);
+            Assert.Contains("#4A7DB1", svg, StringComparison.Ordinal);
         }
 
         [Fact]
