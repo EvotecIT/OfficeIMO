@@ -49,7 +49,11 @@ internal sealed partial class CrystalDeclarativeFormula {
         // portable representation as report text and require a lossless trip back.
         private static bool TryExactDecimal(double value, out decimal amount) =>
             decimal.TryParse(OfficeRoundTripNumberText.Format(value, CultureInfo.InvariantCulture), NumberStyles.Float,
-                CultureInfo.InvariantCulture, out amount) && (double)amount == value;
+                CultureInfo.InvariantCulture, out amount) && TryNumberFromDecimal(amount, out double original) && original == value;
+
+        private static bool TryNumberFromDecimal(decimal value, out double result) =>
+            OfficeRoundTripNumberText.TryParse(value.ToString(CultureInfo.InvariantCulture), NumberStyles.Float,
+                CultureInfo.InvariantCulture, out result);
 
         private Operand CurrencyNumber(Operand value) {
             string name = _name;
@@ -60,9 +64,9 @@ internal sealed partial class CrystalDeclarativeFormula {
                 var result = value.Value(scope, token);
                 if (result is null) return null;
                 decimal money = RequireCurrency(result, name);
-                if (!TryExactDecimal((double)money, out var roundTrip) || roundTrip != money)
+                if (!TryNumberFromDecimal(money, out double number) || !TryExactDecimal(number, out var roundTrip) || roundTrip != money)
                     throw new ReportException("CRYSTAL_FORMULA_RANGE", name, "The Number field cannot preserve the Currency result.");
-                return (double)money;
+                return number;
             }
         }
 

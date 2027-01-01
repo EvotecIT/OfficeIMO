@@ -37,6 +37,19 @@ public sealed partial class CrystalReportProgramTests {
         }
     }
 
+    [Fact]
+    public void SecurityDatesRespectDayCountBasisAndDiscountedPrice() {
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 1000);
+        const string period = "Date(2024,2,29), Date(2024,3,31)";
+        Assert.Equal(30d, EvaluateFinance("Days360(" + period + ")", scope));
+        Assert.Equal(99.9901d, EvaluateFinance("PriceMat(Date(2024,4,1),Date(2024,7,1),Date(2024,1,1),.04,.04)", scope));
+        Assert.Equal(31d, EvaluateFinance("Days360(" + period + ", True)", scope));
+        Assert.Equal(31d / 365d, EvaluateFinance("YearFrac(" + period + ", 3)", scope), 12);
+        Assert.Equal(.06, EvaluateFinance("Disc(" + period + ", PriceDisc(" + period + ", .06, 100), 100)", scope), 12);
+        Assert.Equal("CRYSTAL_FORMULA_RANGE", Assert.Throws<ReportException>(() =>
+            EvaluateFinance("TBillYield(Date(2025,5,7),Date(2025,5,7),100)", scope)).Code);
+    }
+
     private static double EvaluateFinance(string source, ReportScope scope) {
         var formula = Calculated("Payment", source, CrystalSavedFieldType.Number, false, false, []);
         var compiled = Compile(DeclarativeDefinition(extraFormulas: formula), promptLength: 16);

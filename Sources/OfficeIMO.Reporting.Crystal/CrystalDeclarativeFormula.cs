@@ -679,7 +679,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             if (token.Kind == TokenKind.Integer && int.TryParse(digits, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int integer)) {
                 return IntegerConstant(integer);
             }
-            if (!double.TryParse(digits, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out double number)
+            if (!OfficeRoundTripNumberText.TryParse(digits, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out double number)
                 || double.IsNaN(number) || double.IsInfinity(number) || (number == 0 && digits.Any(ch => ch is >= '1' and <= '9'))) {
                 throw _tokens.Unsupported(token.Offset, "The numeric literal exceeds the finite Number range.");
             }

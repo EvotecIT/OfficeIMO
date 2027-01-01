@@ -58,7 +58,7 @@ internal sealed partial class CrystalDeclarativeFormula {
         private static bool TryNumber(string text, ReportScope scope, out double result) {
             scope.SpendWork(1L + text.Length);
             result = 0;
-            return text.IndexOf('\0') < 0 && double.TryParse(text, NumberStyles.Float | NumberStyles.AllowThousands,
+            return text.IndexOf('\0') < 0 && OfficeRoundTripNumberText.TryParse(text, NumberStyles.Float | NumberStyles.AllowThousands,
                 scope.Culture, out result) && !double.IsInfinity(result) && !double.IsNaN(result);
         }
 
@@ -74,7 +74,7 @@ internal sealed partial class CrystalDeclarativeFormula {
                 value.Append(ch);
             }
             if (!digit) return 0;
-            return double.TryParse(value.ToString(), NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign,
+            return OfficeRoundTripNumberText.TryParse(value.ToString(), NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign,
                 CultureInfo.InvariantCulture, out double number) ? Finite(number, name) : throw OutOfRange(name);
         }
     }

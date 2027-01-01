@@ -10,6 +10,9 @@ internal sealed partial class CrystalDeclarativeFormula {
             if (function is "FVSCHEDULE" or "IRR" or "MIRR" or "NPV" or "XIRR" or "XNPV")
                 return ReadCashFlows(function, depth);
             var arguments = ReadArguments(depth);
+            if (function is "ACCRINTM" or "DAYS360" or "DISC" or "INTRATE" or "PRICEDISC" or "PRICEMAT" or "RECEIVED"
+                or "TBILLEQ" or "TBILLPRICE" or "TBILLYIELD" or "YEARFRAC" or "YIELDDISC" or "YIELDMAT")
+                return SecurityFunction(function, arguments);
             if (function.StartsWith("FR", StringComparison.Ordinal)) return Ratio(function, arguments);
             var (minimum, maximum) = function switch {
                 "EFFECT" or "NOMINAL" or "DOLLARDE" or "DOLLARFR" => (2, 2),

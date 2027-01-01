@@ -46,6 +46,8 @@ internal sealed class CrystalFormulaTokens(string source, string name, bool basi
         "FRGrossProfitMargin", "FROperatingProfitMargin", "FRInterestCoverage", "FRCashFlowVsTotalDebt", "FRReturnOnEquity",
         "FRReturnOnNetFixedAssets", "FRReturnOnTotalAssets", "FRReturnOnInvestedCapital", "FRReturnOnCommonEquity",
         "FREarningsPerCommonShare", "FRAccRecTurnover", "FRInventoryTurnover", "FRPriceEarningsRatio", "FRDividendYield",
+        "AccrIntM", "Days360", "Disc", "IntRate", "PriceDisc", "PriceMat", "Received", "TBillEq", "TBillPrice",
+        "TBillYield", "YearFrac", "YieldDisc", "YieldMat",
         "CumIPMT", "CumPrinc", "DB", "DDB", "DollarDE", "DollarFR", "Effect", "FV", "FVSchedule", "IPmt", "IRR", "ISPMT",
         "MIRR", "Nominal", "NPer", "NPV", "Pmt", "PPmt", "PV", "Rate", "SLN", "SYD", "VDB", "XIRR", "XNPV"
     };

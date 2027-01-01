@@ -13,7 +13,7 @@ internal sealed partial class CrystalDeclarativeFormula {
             try {
                 if (!TryExactDecimal(rate, out decimal decimalRate)) return null;
                 decimal basis = 1m + decimalRate;
-                if (basis <= 0 || (double)(basis - 1m) != rate) return null;
+                if (basis <= 0 || basis - 1m != decimalRate) return null;
                 decimal result = 0;
                 for (int i = 0; i < amounts.Length; ++i) {
                     token.ThrowIfCancellationRequested();
@@ -32,7 +32,7 @@ internal sealed partial class CrystalDeclarativeFormula {
                     if (discounted == 0 && amount != 0) return null;
                     result += discounted;
                 }
-                return (double)result;
+                return TryNumberFromDecimal(result, out double number) ? number : null;
             } catch (OverflowException) {
                 return null;
             }
@@ -78,7 +78,7 @@ internal sealed partial class CrystalDeclarativeFormula {
                     if (payments[i] is double number) amounts[i] = number;
                     else {
                         decimal money = RequireCurrency(payments[i], name);
-                        amounts[i] = (double)money;
+                        if (!TryNumberFromDecimal(money, out amounts[i])) throw OutOfRange(name);
                         if (!TryExactDecimal(amounts[i], out var roundTrip) || roundTrip != money) throw OutOfRange(name);
                     }
                     positive |= amounts[i] > 0;
