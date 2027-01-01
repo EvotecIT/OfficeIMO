@@ -14,7 +14,7 @@ internal static partial class TableDetector {
     /// below the header. The rules bound the table, the gaps no line fills are the columns, and what the rules leave
     /// together is parted into rows by the lines of its text.
     /// </summary>
-    internal static List<PdfStructuredTable> RecoverRuleFramedTables(PdfPageTableCandidates candidates) {
+    internal static List<PdfStructuredTable> RecoverRuleFramedTables(PdfPageTableCandidates candidates, List<PdfStructuredTable> grids) {
         PdfUnderstandingPageContext context = candidates.Context;
         var result = new List<PdfStructuredTable>();
         (List<PdfTableRuling> horizontal, List<PdfTableRuling> vertical) = candidates.GetLatticeRules();
@@ -36,7 +36,7 @@ internal static partial class TableDetector {
                 int next = first + 1;
                 for (int last = rules.Count - 1; last > first && attempts < MaximumFrameAttempts; last--) {
                     attempts++;
-                    if (ReadRuleFrame(rules.GetRange(first, last - first + 1), horizontal, vertical, lines!, candidates) is not { } table) continue;
+                    if (ReadRuleFrame(rules.GetRange(first, last - first + 1), horizontal, vertical, lines!, grids, candidates) is not { } table) continue;
                     result.Add(table);
                     next = last;
                     break;
@@ -134,7 +134,7 @@ internal static partial class TableDetector {
         line.Words[line.Words.Count - 1].To <= rules[0].Right + RowRuleEndTolerance);
 
     private static PdfStructuredTable? ReadRuleFrame(List<PdfTableRuling> rules, List<PdfTableRuling> horizontals, List<PdfTableRuling> verticals,
-        List<RegionLine> lines, PdfPageTableCandidates candidates) {
+        List<RegionLine> lines, List<PdfStructuredTable> grids, PdfPageTableCandidates candidates) {
         PdfUnderstandingPageContext context = candidates.Context;
         double left = rules.Min(static rule => rule.Left), right = rules.Max(static rule => rule.Right);
         double top = rules[0].Top, bottom = rules[rules.Count - 1].Top;
@@ -144,7 +144,7 @@ internal static partial class TableDetector {
             rule.Top > bottom + LatticeMinimumCellSize && rule.Bottom < top - LatticeMinimumCellSize);
         if (dividers.Count > 0 && rules.Count < MinimumFrameRules) return null;
         List<RegionLine> inside = TakeRegion(lines, left - RowRuleEndTolerance, right, bottom, top, context);
-        if (dividers.Count > 0 && EndsInsideCells()) return null;
+        if (dividers.Count > 0 && (IsReadAsGrid() || EndsInsideCells())) return null;
         // Two rules alone can also bound a page with its title.
         if (rules.Count == 2 && HasOwnTitle(inside, (left + right) / 2D)) {
             inside.RemoveAt(0);
@@ -253,6 +253,15 @@ internal static partial class TableDetector {
         PdfStructuredTable? table = BuildFromRows(rows, x, y, candidates);
         if (table is not null) table.HasOpenDividers = dividers.Count > 0;
         return table;
+
+        // A closed grid with one label at most in each of its rows already tells all a frame would.
+        bool IsReadAsGrid() {
+            context.ConsumeWork(grids.Count + dividers.Count + inside.Count);
+            double first = dividers.Min(static divider => divider.Left);
+            return grids.Exists(grid => grid.HasClosedCells && grid.YTop >= rules[0].Top - RowRuleEndTolerance && grid.YBottom <= rules[rules.Count - 1].Top + RowRuleEndTolerance &&
+                grid.Columns[0].From <= left + RowRuleEndTolerance && grid.Columns[grid.Columns.Count - 1].To >= right - RowRuleEndTolerance) &&
+                inside.Count(line => line.Words[0].From < first) < rules.Count;
+        }
 
         // A rule that crosses a divider and ends above or below the middle of a text parts no rows.
         bool EndsInsideCells() {

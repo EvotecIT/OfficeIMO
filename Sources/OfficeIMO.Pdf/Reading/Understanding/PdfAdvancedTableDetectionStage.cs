@@ -82,7 +82,7 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
                 using (context.UseBorderBudget()) {
                     List<PdfStructuredTable> lattices = context.DrawsNoGrid ? new List<PdfStructuredTable>() : TableDetector.RecoverRulingLatticeTables(candidates);
                     int grids = lattices.Count;
-                    lattices.AddRange(TableDetector.RecoverRuleFramedTables(candidates));
+                    lattices.AddRange(TableDetector.RecoverRuleFramedTables(candidates, lattices));
                     HashSet<PdfTextSpan>? gridRuns = CollectGridRuns(lattices.Where((lattice, index) => index < grids || !lattice.HasOpenDividers || !OverlapsGrid(lattice, lattices, grids, context)).ToList(), context);
                     for (int index = 0; index < lattices.Count; index++) {
                         context.ConsumeWork();
