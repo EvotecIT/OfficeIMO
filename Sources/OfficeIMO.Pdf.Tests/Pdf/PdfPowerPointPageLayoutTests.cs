@@ -228,10 +228,11 @@ public sealed class PdfPowerPointPageLayoutTests {
         foreach (int y in new[] { 60, 90, 120, 150 }) content.Append($"20 {y} m 260 {y} l S ");
         foreach (int x in new[] { 20, 140, 260 }) content.Append($"{x} 60 m {x} 150 l S ");
         for (int cell = 0; cell < 6; cell++) content.Append($"BT /F1 10 Tf {30 + cell % 2 * 120} {132 - cell / 2 * 30} Td (Cell {cell}) Tj ET ");
-        using PowerPointDocument deck = Convert(Build(content + "1.9 w 30 130.3 m 55.5 130.3 l S", string.Empty));
+        using PowerPointDocument deck = Convert(Build(content + "1.9 w 30 130.3 m 55.5 130.3 l S /Half gs 30 100.3 25.5 0.6 re f", "/ExtGState << /Half << /ca 0.5 >> >>"));
         PowerPointTable table = Assert.Single(Assert.Single(deck.Slides).Tables);
         Assert.All(table.GetCell(0, 0).Runs, static run => Assert.True(run.Underline));
         Assert.All(table.GetCell(0, 1).Runs, static run => Assert.False(run.Underline));
+        Assert.All(table.GetCell(1, 0).Runs, static run => Assert.True(run.Underline));
     }
 
     [Fact]
