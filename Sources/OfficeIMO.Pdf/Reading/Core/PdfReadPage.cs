@@ -476,6 +476,9 @@ public sealed partial class PdfReadPage {
             PdfPageInvokedResourceNames? rootInvokedNames = skipUndecodableContentStreams
                 ? null
                 : CreateRootInvokedResourceNamesFromOperators(content, pageResources);
+            // A page that declares color spaces, as many do for every page, still tells which operators paint.
+            PdfPageInvokedResourceNames? rootPaint = rootInvokedNames is not null || skipUndecodableContentStreams ||
+                _rootInvokedResourceNamesInitialized || content.MayHoldOperator("BI") ? null : new PdfPageInvokedResourceNames();
             CollectTextAndForms(
                 content,
                 pageResources,
@@ -501,7 +504,8 @@ public sealed partial class PdfReadPage {
                 onUnmappableText: onUnmappableText,
                 onArtifactText: onArtifactText,
                 retainEditingEvidence: retainEditingEvidence,
-                operatorVisitor: rootInvokedNames is null ? null : rootInvokedNames.ObserveOperator);
+                operatorVisitor: (rootInvokedNames ?? rootPaint) is { } observed ? observed.ObserveOperator : null);
+            if (rootPaint is not null) Volatile.Write(ref _rootPaintOperators, rootPaint);
             if (rootInvokedNames is not null) {
                 lock (RootInvokedResourceNamesSync) {
                     if (!_rootInvokedResourceNamesInitialized) {
@@ -525,7 +529,7 @@ public sealed partial class PdfReadPage {
         if (_rootInvokedResourceNamesInitialized) return null;
         if (resources is not null &&
             ResolveDictionary(resources.Items.TryGetValue("ColorSpace", out PdfObject? colorSpaces) ? colorSpaces : null) is { Items.Count: > 0 }) return null;
-        if (content.IndexOf("cs") >= 0 || content.IndexOf("CS") >= 0 || content.IndexOf("BI") >= 0) return null;
+        if (content.MayHoldOperator("cs") || content.MayHoldOperator("CS") || content.MayHoldOperator("BI")) return null;
         return new PdfPageInvokedResourceNames();
     }
 
@@ -945,13 +949,14 @@ public sealed partial class PdfReadPage {
         Action<long> consumeWork,
         Action cancellationCheck,
         CancellationToken cancellationToken,
-        bool prepareOutputIntent = true) =>
+        bool prepareOutputIntent = true,
+        bool readsText = false) =>
         GetImagePlacementsBounded(pageNumber, maximumPlacements, placementLimitName, consumeWork, cancellationCheck,
-            prepareOutputIntent, cancellationToken);
+            prepareOutputIntent, cancellationToken, readsText);
 
     private IReadOnlyList<PdfImagePlacement> GetImagePlacementsBounded(
         int pageNumber, int maximumPlacements, string placementLimitName, Action<long> consumeWork, Action cancellationCheck,
-        bool prepareOutputIntent, CancellationToken cancellationToken) {
+        bool prepareOutputIntent, CancellationToken cancellationToken, bool readsText = false) {
 #pragma warning disable CA1512 // ThrowIfNegative is unavailable on netstandard2.0 and net472.
         ArgumentOutOfRangeException.ThrowIfNegative(maximumPlacements);
 #pragma warning restore CA1512
@@ -964,6 +969,7 @@ public sealed partial class PdfReadPage {
             maximumPlacements: maximumPlacements, placementLimitName: placementLimitName,
             consumeWork: consumeWork,
             cancellationCheck: cancellationCheck,
+            readsText: readsText,
             cancellationToken: cancellationToken);
     }
 
@@ -982,12 +988,14 @@ public sealed partial class PdfReadPage {
             .ToArray();
     }
 
+    // readsText: the caller also reads the page's text, which interprets the same operators under the same limits.
     internal IReadOnlyList<PdfImagePlacement> GetImagePlacements(
         int pageNumber,
         bool includeHiddenOptionalContent,
         int maximumPlacements = int.MaxValue, string placementLimitName = "ImagePlacements",
         Action<long>? consumeWork = null,
         Action? cancellationCheck = null,
+        bool readsText = false,
         CancellationToken cancellationToken = default) {
         cancellationCheck?.Invoke();
         var placements = new List<PdfImagePlacement>();
@@ -1006,6 +1014,9 @@ public sealed partial class PdfReadPage {
                     cancellationCheck?.Invoke();
                     consumeWork?.Invoke(1L);
                 };
+            // Most pages of a text document draw no object, and their bytes show that. The text pass then validates the
+            // operators and records the invoked resources, so the content is not interpreted here as well.
+            if (readsText && !content.MayHoldOperator("Do") && !content.MayHoldOperator("BI")) return Array.Empty<PdfImagePlacement>();
             PdfPageInvokedResourceNames invokedResources = GetRootInvokedResourceNames(
                 content,
                 pageResources,

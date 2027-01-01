@@ -491,7 +491,8 @@ internal sealed partial class PdfUnderstandingPipeline {
     private IReadOnlyList<PdfImagePlacement> GetImagePlacements(
         PdfUnderstandingPageContext context, CancellationToken cancellationToken) =>
         context.Page.GetImagePlacements(context.PageNumber, _limits.MaxImageRegionsPerPage, nameof(_limits.MaxImageRegionsPerPage),
-            context.ConsumeWorkCallback, context.CancellationCheck, cancellationToken, prepareOutputIntent: _includeImages);
+            context.ConsumeWorkCallback, context.CancellationCheck, cancellationToken, prepareOutputIntent: _includeImages,
+            readsText: ReferenceEquals(_glyphDecoding, PdfAdvancedUnderstandingStages.GlyphDecoding));
 
     private IReadOnlyList<PdfImagePlacement> GetResultImagePlacements(
         PdfUnderstandingPageContext context, CancellationToken cancellationToken) =>

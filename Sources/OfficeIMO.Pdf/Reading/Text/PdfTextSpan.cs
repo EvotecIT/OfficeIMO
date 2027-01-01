@@ -46,7 +46,6 @@ public sealed partial class PdfTextSpan {
         internal IReadOnlyList<int>? VisualGlyphLengths;
         internal PdfPartlyMappedText? PartlyMappedText;
         internal double[]? LeadingTrimmedCharacterBoundaries;
-        internal PdfSpacedGlyphCenters? SpacedPaintedGlyphCenters;
         internal double RotationDegrees;
         internal IReadOnlyList<int>? EmbeddedLineBreakCounts;
         // Set when the text-to-page translation is not the span origin, such as for raised or offset text.
@@ -82,6 +81,9 @@ public sealed partial class PdfTextSpan {
     private const int CompleteTextProjectionSuppressedFlag = 1 << 15;
     private const int MarkedContentIdFlag = 1 << 16;
     private const int ScannedPageTextFlag = 1 << 17;
+    private const int ForwardAdvanceFlag = 1 << 18;
+    private const int BackwardAdvanceFlag = 1 << 19;
+    private const int OtherAdvanceDirectionFlag = 1 << 20;
 
     private bool HasFlag(int flag) => (_flags & flag) != 0;
 
@@ -152,18 +154,14 @@ public sealed partial class PdfTextSpan {
         get => _rare?.LeadingTrimmedCharacterBoundaries;
         set { if (value != null || _rare != null) Rare.LeadingTrimmedCharacterBoundaries = value; }
     }
-    internal PdfSpacedGlyphCenters? SpacedPaintedGlyphCenters {
-        get => _rare?.SpacedPaintedGlyphCenters;
-        set { if (value != null || _rare != null) Rare.SpacedPaintedGlyphCenters = value; }
-    }
+    // Kerned text is common, so its runs do not need the side object for this alone.
+    internal PdfSpacedGlyphCenters? SpacedPaintedGlyphCenters { get; set; }
     internal IReadOnlyList<int>? GlyphCharacterLengths { get; }
     internal IReadOnlyList<byte[]>? GlyphBytes { get; private set; }
     internal IReadOnlyList<double>? GlyphPaintedAdvances { get; private set; }
     // The parser's direction is 1 or -1, and spans built without one use 0; any other value lives in the rare state.
-    internal double CharacterAdvanceDirection => _characterAdvanceDirection == OtherCharacterAdvanceDirection
-        ? _rare!.CharacterAdvanceDirection : _characterAdvanceDirection;
-    private readonly sbyte _characterAdvanceDirection;
-    private const sbyte OtherCharacterAdvanceDirection = sbyte.MinValue;
+    internal double CharacterAdvanceDirection => HasFlag(ForwardAdvanceFlag) ? 1D : HasFlag(BackwardAdvanceFlag) ? -1D
+        : HasFlag(OtherAdvanceDirectionFlag) ? _rare!.CharacterAdvanceDirection : 0D;
     /// <summary>PDF text rendering mode active for this span (0 through 7).</summary>
     public int TextRenderingMode => _style.TextRenderingMode;
     // A fallback solid color does not establish the contrast of unresolved PDF paint.
@@ -438,11 +436,10 @@ public sealed partial class PdfTextSpan {
             ? CharacterAdvances
             : Snapshot(glyphPaintedAdvances, adoptEvidenceArrays);
         long directionBits = BitConverter.DoubleToInt64Bits(characterAdvanceDirection);
-        if (directionBits == 0L) _characterAdvanceDirection = 0;
-        else if (directionBits == BitConverter.DoubleToInt64Bits(1D)) _characterAdvanceDirection = 1;
-        else if (directionBits == BitConverter.DoubleToInt64Bits(-1D)) _characterAdvanceDirection = -1;
-        else {
-            _characterAdvanceDirection = OtherCharacterAdvanceDirection;
+        if (directionBits == BitConverter.DoubleToInt64Bits(1D)) flags |= ForwardAdvanceFlag;
+        else if (directionBits == BitConverter.DoubleToInt64Bits(-1D)) flags |= BackwardAdvanceFlag;
+        else if (directionBits != 0L) {
+            flags |= OtherAdvanceDirectionFlag;
             Rare.CharacterAdvanceDirection = characterAdvanceDirection;
         }
         if (canRestamp) flags |= CanRestampFlag;
