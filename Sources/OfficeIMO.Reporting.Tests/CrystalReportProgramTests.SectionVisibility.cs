@@ -187,7 +187,8 @@ public sealed partial class CrystalReportProgramTests {
         byte[]? pageRecords = null, bool legacyClippedFields = false, string? pageHeaderSectionName = null,
         int? pageHeaderVisibility = null, bool emptyPageHeader = false, byte[]? pageFooterObject = null, int pageFooterHeight = 400,
         byte[][]? reportFooterObjects = null, bool bottomFooterArea = false, bool hiddenFooterArea = false, byte[]? footerConditions = null,
-        byte headerInterpretation = 0, int? headerHeight = null, bool suppressDetails = false, byte[]? selectedChild = null) {
+        byte headerInterpretation = 0, int? headerHeight = null, bool suppressDetails = false, byte[]? selectedChild = null,
+        bool underlayPageHeader = false) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => unset).ToArray();
         byte[] Format(byte area, bool conditional = false, bool suppressed = false, bool keepTogether = false,
@@ -229,7 +230,7 @@ public sealed partial class CrystalReportProgramTests {
                 .. areaFormat ?? Format(area, keepTogether: area == 4 && field is not null && keepDetailsTogether,
                     breaksBefore: tag == 0x008f && reportFooterAreaBreak, footerArea: tag == 0x008f),
                 .. (field is null ? [] : Band(area, tag, height, field, conditional, background, extraObjects, suppressed, printAtBottom,
-                    breaksBefore: sectionBreak, sectionName: sectionName)),
+                    breaksBefore: sectionBreak, sectionName: sectionName, underlay: tag == 0x0091 && underlayPageHeader)),
                 .. nextBand ?? [], .. Record(0x008b)];
         }
         byte[] Text(string field, byte pool, int ordinal, bool numeric = false, (string Group, string Decimal)? separators = null,

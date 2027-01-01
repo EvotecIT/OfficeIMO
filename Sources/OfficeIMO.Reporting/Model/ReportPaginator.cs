@@ -75,8 +75,13 @@ internal static partial class ReportPaginator {
         if (bodyCapacity < 0 || firstHeader.Height > bodyBottom) {
             throw new ReportException("REPORT_BAND_OVERFLOW", "Page", "The page header and footer exceed the printable page area.");
         }
-        if (firstHeader.UnderlayBottom > bodyBottom + .001) {
-            throw new ReportException("REPORT_UNDERLAY_OVERFLOW", "Report header", "The report header underlay exceeds the printable area above the page footer.");
+        CheckUnderlay(firstHeader);
+
+        void CheckUnderlay(ReportBand area) {
+            if (area.UnderlayBottom > bodyBottom + .001) {
+                throw new ReportException("REPORT_UNDERLAY_OVERFLOW", "Header",
+                    "The header underlay exceeds the printable area above the page footer.");
+            }
         }
         double used = firstHeader.Height;
         double headerBottom = firstHeader.Height;
@@ -153,6 +158,7 @@ internal static partial class ReportPaginator {
             if (nextHeader.Height > bodyBottom + 0.001) {
                 throw new ReportException("REPORT_BAND_OVERFLOW", "Page", "The page header and footer exceed the printable page area.");
             }
+            CheckUnderlay(nextHeader);
             Append(items, nextHeader, section, 0, scope, repeat: true);
             pageLines?.Record(nextHeader, 0);
             used = headerBottom = nextHeader.Height;

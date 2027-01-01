@@ -246,10 +246,11 @@ internal sealed partial class CrystalLayoutReader {
         bool bottomAlignedReportFooter = atBottom == 1 && !_subreport && band == 0x008f && areaKind == 2 && headerFlag == 0
             && (areaLevel ? _isVersionFourteen && sectionFlag == 0 && keepTogether == 0 && visible == 1 && show == 1
                 : sectionFlag == 1 && keepTogether == 1);
-        bool underlayReportHeader = underlay == 1 && !areaLevel && _embeddedBand is null && band == 0x008d
-            && areaKind == 2 && headerFlag == 1 && sectionFlag == 1 && visible == 1 && show == 1 && keepTogether == 1;
+        bool headerUnderlay = underlay == 1 && !areaLevel && _embeddedBand is null
+            && ((band == 0x008d && areaKind == 2) || (!_subreport && band == 0x0091 && areaKind == 1 && suppressBlank == 0))
+            && headerFlag == 1 && sectionFlag == 1 && visible == 1 && show == 1 && keepTogether == 1;
         Require((atBottom == 0 || (areaLevel && band == 0x0093 && atBottom == 1) || bottomAlignedReportFooter)
-            && (underlay == 0 || underlayReportHeader), "Conditional band layout");
+            && (underlay == 0 || headerUnderlay), "Conditional band layout");
         Require(backgroundRgb == -1 || (!areaLevel && backgroundRgb is >= 0 and <= 0xffffff), "Band background color");
         bool legacyFormat = group ? _compactGroupBands : (_isVersionTen || _isVersionEleven) && format.Remaining == 19;
         if (legacyFormat) {
@@ -316,7 +317,7 @@ internal sealed partial class CrystalLayoutReader {
         return new SectionFormat(suppressed, suppressBlank == 1, keepTogether != 0, visibility?.Formula,
             groupSectionBreak || reportFooterBreak ? ReportPageBreak.BeforeBand : ReportPageBreak.None,
             groupSectionBreak && reset == 1,
-            bottomAlignedReportFooter, underlayReportHeader,
+            bottomAlignedReportFooter, headerUnderlay,
             backgroundRgb == -1 ? null : ToRgb(backgroundRgb), background?.Formula);
     }
 }

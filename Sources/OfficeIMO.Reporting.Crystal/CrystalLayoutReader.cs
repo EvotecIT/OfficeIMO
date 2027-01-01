@@ -348,10 +348,15 @@ internal sealed partial class CrystalLayoutReader {
         ValidateInBandDrawings(measurementWidth);
         var reportHeaders = Bands(0x008d);
         ValidateSpanningReportHeaderBoxes(reportHeaders, measurementWidth);
-        foreach (var header in reportHeaders) {
+        var pageHeader = Bands(0x0091);
+        foreach (var header in reportHeaders.Concat(pageHeader)) {
             Require(!header.UnderlaysFollowing || (_crossTabs.Count == 0 && _spanningBoxes.Count == 0 && _pageVerticalLines.Count == 0
-                && !header.HasSectionSuppression && !header.UsesPageCount
-                && !header.Items.OfType<ReportTextItem>().Any(item => item.Grows || item.UsesPageScope)), "Report header underlay layout");
+                && detailColumns is null && !header.HasSectionSuppression && !header.UsesPageCount
+                && !header.Items.OfType<ReportTextItem>().Any(item => item.Grows || item.UsesPageScope)), "Header underlay layout");
+        }
+        foreach (var header in pageHeader) {
+            Require(!header.UnderlaysFollowing || (header.CanReserveHeight && header.Items.All(item =>
+                item is ReportImageItem or ReportTextItem)), "Page header underlay objects");
         }
         if (_crossTabs.Count != 0) {
             Require(_positionedSubreports is null, "Combined cross-tab and linked subreport layout");
@@ -378,7 +383,6 @@ internal sealed partial class CrystalLayoutReader {
                 && Bands(0x008d).Count == 1 && Bands(0x008f).Count == 1,
                 "Spanning box section order or visibility");
         }
-        var pageHeader = Bands(0x0091);
         if (_pageVerticalLines.Count != 0) {
             ValidateVerticalLineBands(reportHeaders, pageHeader, details);
         }

@@ -48,6 +48,10 @@ internal sealed partial class RdlWriter {
                 "The Crystal report requires a single dataset and positioned section without drawings spanning the page body.");
         }
         var dataset = definition.Datasets[0];
+        if (pageBands.Header.Any(item => item is ReportPositionedBandItem { UnderlaysFollowing: true })) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_SECTION_UNDERLAY", location,
+                "A repeating page header cannot underlay detail rows in the editable report.");
+        }
         if (section.Items.OfType<ReportCrossTabItem>().Any(item => item.FollowingPageHeader?.TrailingSpace is not null
             && item.Definition.ColumnGrouping != ReportCrossTabGrouping.CalendarMonth)) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", location,

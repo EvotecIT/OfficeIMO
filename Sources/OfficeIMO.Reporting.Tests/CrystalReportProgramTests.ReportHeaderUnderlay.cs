@@ -70,6 +70,32 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Fact]
+    public void PageHeaderPicturesRepeatBehindTheDetailsWithoutMovingTheFirstRow() {
+        var picture = Picture(1000, 1000, 1200, 300, false, left: 5500, top: 600);
+        using var native = BlankSectionReport([.. DeclarativeDefinition(), .. RecordScopedPageLayout(
+            includeReportFooter: false, conditionalPageHeader: false, underlayPageHeader: true,
+            headerHeight: 900, pageHeight: 1900, pageHeaderObject: picture)],
+            new OfficeCompoundStream("Embedding 1/CONTENTS", EmbeddedBitmap()));
+        var report = CrystalReport.Load(native);
+        using var rows = report.CreateDataTable("Records");
+        for (short n = 1; n <= 5; n++) rows.Rows.Add(n, "Row " + n);
+        var data = new ReportData { Tables = { ["Records"] = rows } };
+        data.Parameters.Set("LanguageCode", 11d);
+        var result = report.Compile(ReportOutputs.Pdf).Prepare(data).Run();
+        Assert.Equal(new[] { 4, 3 }, result.Pages.Select(page => page.Items.Count));
+        Assert.All(result.Pages, page => {
+            var image = Assert.IsType<PlacedReportImage>(page.Items[0]);
+            Assert.Equal(new ReportRectangle(285, 40, 60, 15), image.Rectangle);
+            Assert.Equal(10, Assert.IsType<PlacedReportText>(page.Items[1]).Rectangle.Top);
+        });
+
+        using var output = new MemoryStream();
+        var blocked = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(report, output, OfficeLossPolicy.Report));
+        Assert.Contains(blocked.Report.Diagnostics, issue => issue.Code == "RDL_EXPORT_CRYSTAL_SECTION_UNDERLAY");
+        Assert.Empty(output.ToArray());
+    }
+
+    [Fact]
     public void NativeReportHeaderUnderlayCannotPaintThroughThePhysicalPageFooter() {
         var report = ReadReportHeaderUnderlay(underlay: true, withPageFooter: true);
         using var rows = new DataTable();
