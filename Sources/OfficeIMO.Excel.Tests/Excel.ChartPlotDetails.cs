@@ -1,6 +1,7 @@
 using System.Text;
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
+using OfficeIMO.TestSupport;
 using Xunit;
 
 namespace OfficeIMO.Tests;
@@ -57,6 +58,21 @@ public sealed class ExcelChartPlotDetailsTests {
         sheet.ColumnHidden(1, true);
 
         Assert.False(chart.TryGetSnapshot(out _));
+    }
+
+    // The same chart as 3-D bars keeps both levels of its names.
+    [Fact]
+    public void NestedCategoriesOfA3DChartAreRead() {
+        byte[] bytes = PackageEntries.RewriteXml(File.ReadAllBytes(Path.Combine(FixtureFolder, "CategoryAxes", "category-axes.xlsx")), "xl/charts/chart18.xml",
+            root => {
+                var bars = root.Descendants().Single(element => element.Name.LocalName == "barChart");
+                bars.Name = bars.Name.Namespace + "bar3DChart";
+            });
+        using ExcelDocument document = ExcelDocument.Load(new MemoryStream(bytes));
+
+        Assert.True(document.Sheets[17].Charts.Single().TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
+        string[] texts = OfficeChartDrawingRenderer.Render(snapshot).Elements.OfType<OfficeDrawingText>().Select(text => text.Text).ToArray();
+        Assert.Contains("2023", texts);
     }
 
     private static string Render(int number, OfficeChartFidelity fidelity, out IReadOnlyList<OfficeDiagnostic> diagnostics,
