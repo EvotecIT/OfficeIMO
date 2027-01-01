@@ -269,6 +269,7 @@ namespace OfficeIMO.Word {
         private void PrepareCopy(OfficeXmlNode source, OfficeXmlNode copy) {
             WordTable.CopyGridNormalizationState(source, copy);
             _document.AssignNewSdtIds(copy);
+            WordContentParts.CopyDrawings(_document, copy);
             foreach (OfficeXmlNode bookmark in WordFieldInventory.EnumerateFieldContent(copy, reserveInactiveCompatibilityIds: true)
                 .Where(element => element.NamespaceId == W && element.LocalName is "bookmarkStart" or "bookmarkEnd").ToList()) {
                 bookmark.Remove();

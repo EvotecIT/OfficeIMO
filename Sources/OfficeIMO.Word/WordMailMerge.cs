@@ -167,9 +167,10 @@ namespace OfficeIMO.Word {
             try {
                 foreach (var values in rowValues) {
                     if (values == null) throw new ArgumentException("Rows cannot contain null value dictionaries.", nameof(rows));
-                    BindAndInsertRow(templateRow, templateRow, values, removeFields);
+                    BindAndInsertRow(table.Document, templateRow, templateRow, values, removeFields);
                 }
                 templateRow.Remove();
+                WordContentParts.Separate(table.TableNode);
             } finally {
                 table.Document._ownedModel?.MarkChanged();
             }
@@ -210,26 +211,28 @@ namespace OfficeIMO.Word {
             try {
                 foreach (var group in groupList) {
                     if (group == null) throw new ArgumentException("Groups cannot contain null items.", nameof(groups));
-                    BindAndInsertRow(groupTemplateRow, groupTemplateRow, group.Values, removeFields);
+                    BindAndInsertRow(table.Document, groupTemplateRow, groupTemplateRow, group.Values, removeFields);
 
                     foreach (var rowValues in group.Rows) {
                         if (rowValues == null) throw new ArgumentException("Group rows cannot contain null value dictionaries.", nameof(groups));
-                        BindAndInsertRow(detailTemplateRow, groupTemplateRow, rowValues, removeFields);
+                        BindAndInsertRow(table.Document, detailTemplateRow, groupTemplateRow, rowValues, removeFields);
                         detailRowCount++;
                     }
                 }
 
                 detailTemplateRow.Remove();
                 groupTemplateRow.Remove();
+                WordContentParts.Separate(table.TableNode);
             } finally {
                 table.Document._ownedModel?.MarkChanged();
             }
             return new WordMailMergeTableRowGroupResult(groupList.Count, detailRowCount);
         }
 
-        private static void BindAndInsertRow(OfficeXmlNode source, OfficeXmlNode before, IDictionary<string, string> values, bool removeFields) {
+        private static void BindAndInsertRow(WordDocument document, OfficeXmlNode source, OfficeXmlNode before, IDictionary<string, string> values, bool removeFields) {
             OfficeXmlNode clone = source.Clone();
             WordTable.CopyGridNormalizationState(source, clone);
+            WordDrawingIdAllocator.Reassign(document, clone);
             ReplaceMergeFields(clone, values, removeFields);
             before.Parent.InsertBefore(clone, before);
         }
@@ -261,7 +264,8 @@ namespace OfficeIMO.Word {
 
             int generated = 0;
             foreach (var root in WordTemplateStories.EditRoots(document)) {
-                generated += ExecuteRepeatingBlocks(root, regions, removeFields);
+                generated += ExecuteRepeatingBlocks(document, root, regions, removeFields);
+                if (generated > 0) WordContentParts.Separate(root);
             }
 
             return generated;

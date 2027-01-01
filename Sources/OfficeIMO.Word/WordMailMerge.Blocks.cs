@@ -6,16 +6,16 @@ namespace OfficeIMO.Word {
     public static partial class WordMailMerge {
         private const int MaximumTemplateBlockDepth = 128;
 
-        private static int ExecuteRepeatingBlocks(OfficeXmlNode container, IDictionary<string, IEnumerable<WordMailMergeBlockData>> regions, bool removeFields, int depth = 0) {
+        private static int ExecuteRepeatingBlocks(WordDocument document, OfficeXmlNode container, IDictionary<string, IEnumerable<WordMailMergeBlockData>> regions, bool removeFields, int depth = 0) {
             CheckBlockDepth(depth);
             int generated = 0;
             foreach (OfficeXmlNode scope in WordTemplateStories.WalkContainers(container)) {
-                generated += ExpandDirectRepeatingBlocks(scope, regions, removeFields, depth);
+                generated += ExpandDirectRepeatingBlocks(document, scope, regions, removeFields, depth);
             }
             return generated;
         }
 
-        private static int ExpandDirectRepeatingBlocks(OfficeXmlNode container,
+        private static int ExpandDirectRepeatingBlocks(WordDocument document, OfficeXmlNode container,
             IDictionary<string, IEnumerable<WordMailMergeBlockData>> regions, bool removeFields, int depth) {
             var elements = container.Elements().ToList();
             var stack = new List<RepeatingBlockStart>();
@@ -73,8 +73,9 @@ namespace OfficeIMO.Word {
                         WordTable.CopyGridNormalizationState(templateElement, clonedElement);
                         workingContainer.Append(clonedElement);
                     }
+                    WordDrawingIdAllocator.Reassign(document, workingContainer);
 
-                    generated += ExecuteRepeatingBlocks(workingContainer, row.Regions, removeFields, depth + 1);
+                    generated += ExecuteRepeatingBlocks(document, workingContainer, row.Regions, removeFields, depth + 1);
                     ReplaceMergeFields(workingContainer, row.Values, removeFields);
 
                     foreach (OfficeXmlNode clonedElement in workingContainer.Elements().ToList()) {
