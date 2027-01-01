@@ -144,6 +144,63 @@ public sealed class PowerPointOdpTextTests {
     }
 
     [Fact]
+    public void ListsIndentsAndSpacingAreKeptInBothDirections() {
+        using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream());
+        PowerPointTextBox box = source.AddSlide(PowerPointSlideLayoutType.Blank).AddTextBox("Plain text", Box(20, 20));
+        box.Paragraphs[0].SpacingAfter = OfficeLength.Points(9);
+        Place(box.AddBullet("Bullet"), 0).BulletSizePercent = 75;
+        Place(box.AddBullet("Inner"), 1);
+        Place(box.AddNumberedItem("Third", PowerPointNumberingScheme.RomanLowerCharacterParenBoth, 3), 0);
+        Place(box.AddNumberedItem("Letter", PowerPointNumberingScheme.AlphaLowerCharacterParenR), 1);
+        Place(box.AddNumberedItem("Fourth", PowerPointNumberingScheme.RomanLowerCharacterParenBoth, 3), 0);
+        box.AddParagraph("Between").LineSpacing = OfficeLineSpacing.Multiple(1.5);
+        Place(box.AddNumberedItem("Deep", 5), 2);
+
+        OdfConversionResult<OdpDocument> conversion = source.ConvertToOdpWithEvidence();
+        Assert.Contains(conversion.Report.ForFeature("text-lists"), static mapping => mapping.Status == OdfConversionMappingStatus.Converted && mapping.Count == 6);
+        Assert.Empty(conversion.Report.ForFeature("paragraph-layout"));
+        XElement content = conversion.Value.Package.GetXml("content.xml").Root!;
+        // Items that count on share a list, and a deeper item belongs to the one above it.
+        XElement fourth = content.Descendants(OdfNamespaces.Text + "p").Single(static paragraph => paragraph.Value == "Fourth").Parent!;
+        Assert.StartsWith("Third", ((XElement)fourth.PreviousNode!).Value, StringComparison.Ordinal);
+        Assert.Equal(3, content.Descendants(OdfNamespaces.Text + "p").Single(static paragraph => paragraph.Value == "Deep").Ancestors(OdfNamespaces.Text + "list").Count());
+
+        using PowerPointDocument target = conversion.Value.ToPowerPoint();
+        IReadOnlyList<PowerPointParagraph> copies = target.Slides[0].TextBoxes.Single().Paragraphs;
+        Assert.Equal(box.Paragraphs.Select(Describe), copies.Select(Describe));
+        Assert.Equal(75, copies[1].BulletSizePercent);
+    }
+
+    [Fact]
+    public void ListsInTableCellsAreKeptInBothDirections() {
+        using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream());
+        PowerPointTable table = source.AddSlide(PowerPointSlideLayoutType.Blank).AddTable(1, 2);
+        table.GetCell(0, 0).SetBullets(new[] { "One", "Two" });
+        table.GetCell(0, 1).SetNumberedList(new[] { "Four", "Five" }, start: 4);
+
+        OdpDocument odp = source.ToOdp();
+        Assert.Equal(new[] { "One", "Two" }, odp.Slides[0].Shapes.OfType<OdpTable>().Single().Rows[0].Cells[0].Paragraphs.Select(static paragraph => paragraph.Text));
+        using PowerPointDocument target = odp.ToPowerPoint();
+        PowerPointTable copy = target.Slides[0].Tables.Single();
+        Assert.Equal(table.GetCell(0, 0).Paragraphs.Select(Describe), copy.GetCell(0, 0).Paragraphs.Select(Describe));
+        Assert.Equal(table.GetCell(0, 1).Paragraphs.Select(Describe), copy.GetCell(0, 1).Paragraphs.Select(Describe));
+    }
+
+    private static PowerPointParagraph Place(PowerPointParagraph paragraph, int level) {
+        paragraph.IndentStart = OfficeLength.Points(18 * (level + 1));
+        paragraph.FirstLineIndent = OfficeLength.Points(-18);
+        paragraph.SpacingBefore = OfficeLength.Points(6);
+        if (level > 0) paragraph.Level = level;
+        return paragraph;
+    }
+
+    private static string Describe(PowerPointParagraph paragraph) => string.Join("|", paragraph.Text, paragraph.Level ?? 0, paragraph.BulletCharacter, paragraph.NumberingScheme,
+        paragraph.IsNumbered ? paragraph.NumberingStartAt ?? 1 : 0, Points(paragraph.IndentStart), Points(paragraph.FirstLineIndent), Points(paragraph.SpacingBefore),
+        Points(paragraph.SpacingAfter), paragraph.LineSpacing?.MultipleValue ?? 1D);
+
+    private static double Points(OfficeLength? length) => Math.Round(length?.ToPoints() ?? 0D, 2);
+
+    [Fact]
     public void LinksAndDoubleBordersOfAStyledTableAreKeptInBothDirections() {
         using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream());
         PowerPointTable table = source.AddSlide(PowerPointSlideLayoutType.Blank).AddTable(2, 2);

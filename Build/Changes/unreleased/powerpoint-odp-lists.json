@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.PowerPoint.OpenDocument",
+    "OfficeIMO.OpenDocument",
+    "OfficeIMO.Pdf.PowerPoint"
+  ],
+  "description": "PowerPoint and PDF files converted to ODP keep their bullets, numbers, list levels, indents, and the space before and after paragraphs, also those that come from the layout. Lists in table cells are kept in both directions, and the text and paragraphs of an ODP table cell include its lists."
+}

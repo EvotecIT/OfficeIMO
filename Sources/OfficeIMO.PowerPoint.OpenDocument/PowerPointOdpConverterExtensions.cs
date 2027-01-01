@@ -77,7 +77,7 @@ public static partial class PowerPointOdpConverterExtensions {
             }
             targetSlideNames[slideIndex] = targetSlideName;
         }
-        var textState = new PowerPointToOdpTextConversionState { SlideNames = targetSlideNames };
+        var textState = new PowerPointToOdpTextConversionState { Document = target, SlideNames = targetSlideNames };
         void Finish(PowerPointShape shape, OdpShape converted, bool hidden, bool formatted = true) {
             if (formatted) CopyShapeAppearance(shape, converted, effective);
             if (CanTurnOdpShape(shape)) TurnOdpShape(converted, shape.Rotation ?? 0D);
@@ -144,7 +144,8 @@ public static partial class PowerPointOdpConverterExtensions {
                         () => converted.AddParagraph(), effective, textState,
                         // Light text needs the fill or background that it was written for.
                         (run, paragraph) => PowerPointEffectiveRunStyleResolver.ResolveTextColorForExport(run, paragraph, textBox) is { } color &&
-                            (!IsLight(color) || converted.FillColor != null || shownBackground is { } background && !IsLight(background)) ? color : null);
+                            (!IsLight(color) || converted.FillColor != null || shownBackground is { } background && !IsLight(background)) ? color : null,
+                        textBox: textBox, placeholder: presentationClass != null);
                     textBoxes++;
                 } else if (shape is PowerPointImage picture) {
                     if (!effective.IncludeImages) { unsupportedPictures++; continue; }
@@ -288,8 +289,8 @@ public static partial class PowerPointOdpConverterExtensions {
             "Common transition families are mapped without PowerPoint-specific speed and timing metadata.");
         AddUnsupported(report, "slide-transition-timing", unsupportedTransitionTiming,
             "PowerPoint slide advance timing, click behavior, and transition sound actions are not transferred to ODP.");
-        if (textState.ListParagraphs > 0) report.Add("text-lists", OdfConversionMappingStatus.Approximated, textState.ListParagraphs,
-            "List text is retained as paragraphs; PowerPoint bullet and numbering definitions are not translated.");
+        AddConverted(report, "text-lists", textState.ListParagraphs);
+        AddApproximated(report, "text-lists", textState.ApproximatedLists, "Numbering schemes without an ODF form became ordinary numbers.");
         if (textState.Fields > 0) report.Add("paragraph-fields", OdfConversionMappingStatus.Approximated,
             textState.Fields, "PowerPoint dynamic fields retain their displayed text but not their update semantics.");
         if (textState.Equations > 0) report.Add("equations", OdfConversionMappingStatus.Approximated,
@@ -343,7 +344,7 @@ public static partial class PowerPointOdpConverterExtensions {
         AddUnsupported(report, "shape-geometry", unsupportedTextGeometry,
             "Text-bearing nonrectangular or custom PowerPoint geometry was flattened to an ODP text frame.");
         AddUnsupported(report, "paragraph-layout", unsupportedParagraphLayout,
-            "PowerPoint paragraph margins, indent, spacing, tab stops, outline level, or picture bullets were not transferred to ODP.");
+            "PowerPoint right margins, tab stops, line breaking rules, text defaults of a level, or picture bullets were not transferred to ODP.");
         AddUnsupported(report, "table-appearance", unsupportedTableAppearance,
             "Table style, cell fill, borders, margins, alignment, or custom row and column sizing was not translated.");
         if (approximatedMasterLayouts > 0) report.Add("masters-layouts", OdfConversionMappingStatus.Approximated,
@@ -422,14 +423,14 @@ public static partial class PowerPointOdpConverterExtensions {
 
         string slideNumber = string.Empty;
         void CopyParagraphs(IReadOnlyList<OdpParagraph> sourceParagraphs,
-            Func<IEnumerable<string>, IReadOnlyList<PowerPointParagraph>> setParagraphs, Func<string?, string?>? readField = null, OdpShape? owner = null, OdpTableCell? darkCell = null) =>
+            Func<IEnumerable<string>, IReadOnlyList<PowerPointParagraph>> setParagraphs, Func<string?, string?>? readField = null, OdpShape? owner = null, OdpTableCell? darkCell = null, OdpTableCell? cell = null) =>
             CopyOdpParagraphsToPowerPoint(sourceParagraphs, setParagraphs, slides,
                 pendingInternalLinks, effective, textCaseCulture, ref paragraphs, ref textRuns, ref hyperlinks,
                 ref externalHyperlinks, ref unsupportedHyperlinks, ref unsupportedHyperlinkBehaviors, ref approximatedRuns,
                 ref skippedBasicFormatting, ref unsupportedWritingModes,
                 ref approximatedParagraphAlignments, ref unsupportedMeasurements,
                 ref approximatedFontFamilyLists, ref unsupportedFontFamilies,
-                readField ?? (name => name == OdpPageNumberField.ToString() ? slideNumber : null), owner, darkCell);
+                readField ?? (name => name == OdpPageNumberField.ToString() ? slideNumber : null), owner, darkCell, cell);
 
         bool AddShapeText(PowerPointSlide targetSlide, OdpShape shape, List<OdpParagraph> shapeParagraphs, Func<string?, string?>? readField = null) {
             if (!TryReadOdpTextBox(shape, out OfficeRect bounds)) {
@@ -575,8 +576,9 @@ public static partial class PowerPointOdpConverterExtensions {
                         if (!cell.IsCovered) {
                             int targetColumn = column;
                             if (effective.IncludeBasicFormatting) CopyOdpCellAppearance(cell, converted.GetCell(row, column), converted, row, column);
+                            listParagraphs += cell.Element.Descendants(OdfNamespaces.Text + "list-item").Count();
                             CopyParagraphs(ReadOdpParagraphs(source, cell.Element), paragraphTexts => converted.GetCell(row, targetColumn).SetParagraphs(paragraphTexts),
-                                darkCell: effective.IncludeBasicFormatting && IsDarkOdpCell(converted.GetCell(row, column)) ? cell : null);
+                                darkCell: effective.IncludeBasicFormatting && IsDarkOdpCell(converted.GetCell(row, column)) ? cell : null, cell: cell);
                             if (cell.RowSpan > 1 || cell.ColumnSpan > 1)
                                 merges.Add((row, column, cell.RowSpan, cell.ColumnSpan));
                         }
@@ -733,8 +735,6 @@ public static partial class PowerPointOdpConverterExtensions {
             "ODP table, row, column, or cell styles and grouped table rows were not translated.");
         AddUnsupported(report, "table-visibility", unsupportedTableVisibility,
             "Collapsed or filtered ODP table rows and columns became visible in PowerPoint.");
-        AddApproximated(report, "text-lists", slideShapes.Sum(shapes => shapes.OfType<OdpTable>().Count(HasUnmappedOdpTableLists)),
-            "ODP lists in table cells became ordinary paragraphs, without bullets, numbers or levels.");
         AddUnsupported(report, "table-protection", CountUnmappedOdpTableProtection(source),
             "Protected ODP tables or cells became editable in PowerPoint.");
         AddUnsupported(report, "shape-layers", CountUnmappedOdpShapeLayers(source),

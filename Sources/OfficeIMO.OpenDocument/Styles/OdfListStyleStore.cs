@@ -3,6 +3,20 @@ namespace OfficeIMO.OpenDocument;
 internal static class OdfListStyleStore {
     internal static string Create(OdfDocument document, bool ordered, string partPath = "content.xml", int listLevel = 1) {
         if (listLevel < 1 || listLevel > 10) throw new ArgumentOutOfRangeException(nameof(listLevel));
+        XElement level = ordered
+            ? new XElement(OdfNamespaces.Text + "list-level-style-number",
+                new XAttribute(OdfNamespaces.Text + "level", listLevel), new XAttribute(OdfNamespaces.Style + "num-format", "1"), new XAttribute(OdfNamespaces.Style + "num-suffix", "."))
+            : new XElement(OdfNamespaces.Text + "list-level-style-bullet",
+                new XAttribute(OdfNamespaces.Text + "level", listLevel), new XAttribute(OdfNamespaces.Text + "bullet-char", "•"));
+        level.Add(new XElement(OdfNamespaces.Style + "list-level-properties",
+            new XAttribute(OdfNamespaces.Text + "space-before", (listLevel - 1) * 18 + "pt"),
+            new XAttribute(OdfNamespaces.Text + "min-label-width", "18pt"),
+            new XAttribute(OdfNamespaces.Text + "min-label-distance", "3pt")));
+        return Add(document, partPath, level);
+    }
+
+    /// <summary>Adds an automatic list style with these levels and returns its name.</summary>
+    internal static string Add(OdfDocument document, string partPath, params XElement[] levels) {
         XDocument xml = document.GetXml(partPath);
         XElement root = xml.Root ?? throw new InvalidDataException($"OpenDocument part '{partPath}' has no root element.");
         XElement styles = OdfXmlContainers.Ensure(root, OdfNamespaces.Office + "automatic-styles");
@@ -16,16 +30,7 @@ internal static class OdfListStyleStore {
             .Where(value => !string.IsNullOrEmpty(value))!, StringComparer.Ordinal);
         int index = 1; string name;
         do { name = "ofList" + index++.ToString("D4", CultureInfo.InvariantCulture); } while (existingNames.Contains(name));
-        XElement level = ordered
-            ? new XElement(OdfNamespaces.Text + "list-level-style-number",
-                new XAttribute(OdfNamespaces.Text + "level", listLevel), new XAttribute(OdfNamespaces.Style + "num-format", "1"), new XAttribute(OdfNamespaces.Style + "num-suffix", "."))
-            : new XElement(OdfNamespaces.Text + "list-level-style-bullet",
-                new XAttribute(OdfNamespaces.Text + "level", listLevel), new XAttribute(OdfNamespaces.Text + "bullet-char", "•"));
-        level.Add(new XElement(OdfNamespaces.Style + "list-level-properties",
-            new XAttribute(OdfNamespaces.Text + "space-before", (listLevel - 1) * 18 + "pt"),
-            new XAttribute(OdfNamespaces.Text + "min-label-width", "18pt"),
-            new XAttribute(OdfNamespaces.Text + "min-label-distance", "3pt")));
-        styles.Add(new XElement(OdfNamespaces.Text + "list-style", new XAttribute(OdfNamespaces.Style + "name", name), level));
+        styles.Add(new XElement(OdfNamespaces.Text + "list-style", new XAttribute(OdfNamespaces.Style + "name", name), levels));
         document.MarkPartDirty(partPath);
         return name;
     }

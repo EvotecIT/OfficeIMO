@@ -184,12 +184,14 @@ public static partial class PowerPointOdpConverterExtensions {
     private static int CountUnmappedPowerPointParagraphLayout(IReadOnlyList<PowerPointPartRef> slides) =>
         CountInSlidesAndNotes(slides, root =>
             root.ContentDescendants(Drawing, "pPr").Count(properties =>
-                properties.Attributes().Any(attribute => attribute.LocalName is not ("algn" or "rtl")
-                    && (attribute.LocalName != "lvl" || attribute.Value != "0")) ||
-                properties.Children().ToList().Any(child => child.LocalName is "spcBef" or "spcAft" or "tabLst" or "buBlip")) +
+                HasUnmappedAttributes(properties) || properties.Children().ToList().Any(static child => child.LocalName is "tabLst" or "buBlip")) +
             root.ContentDescendants(Drawing, "lstStyle").Sum(style => style.Children().ToList().Count(level =>
                 level.LocalName.StartsWith("lvl", StringComparison.Ordinal) &&
-                level.LocalName.EndsWith("pPr", StringComparison.Ordinal) && HasProperties(level))));
+                level.LocalName.EndsWith("pPr", StringComparison.Ordinal) && (HasUnmappedAttributes(level) ||
+                level.Children().ToList().Any(static child => child.LocalName is "tabLst" or "buBlip" or "defRPr" or "extLst")))));
+
+    private static bool HasUnmappedAttributes(OfficeXmlNode paragraph) =>
+        paragraph.Attributes().Any(static attribute => attribute.LocalName is not ("algn" or "rtl" or "lvl" or "marL" or "indent"));
 
     private static int CountUnmappedPowerPointTransitionTiming(IReadOnlyList<PowerPointSlide> slides) =>
         slides.Count(slide => {

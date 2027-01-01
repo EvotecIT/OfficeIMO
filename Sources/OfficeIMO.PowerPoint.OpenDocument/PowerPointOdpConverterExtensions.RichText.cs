@@ -9,6 +9,7 @@ namespace OfficeIMO.PowerPoint.OpenDocument;
 
 public static partial class PowerPointOdpConverterExtensions {
     private sealed class PowerPointToOdpTextConversionState {
+        internal OdpDocument Document = null!;
         internal IReadOnlyList<string> SlideNames = Array.Empty<string>();
         internal int Paragraphs;
         internal int TextRuns;
@@ -16,6 +17,8 @@ public static partial class PowerPointOdpConverterExtensions {
         internal int Fields;
         internal int Equations;
         internal int ListParagraphs;
+        internal int ApproximatedLists;
+        internal Dictionary<(OdpListLabel, int), string> ListStyles { get; } = new();
         internal int ApproximatedAlignments;
         internal int SkippedBasicFormatting;
         internal int UnsupportedHyperlinkTooltips;
@@ -49,10 +52,16 @@ public static partial class PowerPointOdpConverterExtensions {
         PowerPointOdpSettings options,
         PowerPointToOdpTextConversionState state,
         Func<PowerPointTextRun, PowerPointParagraph, OfficeColor?>? inheritedColor = null,
-        bool bold = false) {
+        bool bold = false,
+        PowerPointTextBox? textBox = null,
+        bool placeholder = false) {
+        var lists = new OdpListWriter(state.Document, state.ListStyles);
+        var numbering = new PowerPointParagraphNumberingState();
         foreach (PowerPointParagraph sourceParagraph in sourceParagraphs) {
             OdpParagraph targetParagraph = addParagraph();
-            if (ApplyPowerPointParagraphLayout(sourceParagraph, targetParagraph)) {
+            PowerPointEffectiveParagraphStyle layout = textBox != null ? PowerPointEffectiveRunStyleResolver.ResolveParagraphFormatting(sourceParagraph, textBox)
+                : new PowerPointEffectiveParagraphStyle(new[] { sourceParagraph.PropertiesElement });
+            if (ApplyPowerPointParagraphLayout(sourceParagraph, layout, targetParagraph)) {
                 state.ApproximatedAlignments++;
             }
             IReadOnlyList<PowerPointParagraphInline> inlineNodes = sourceParagraph.ShownInlineNodes;
@@ -107,7 +116,19 @@ public static partial class PowerPointOdpConverterExtensions {
                 // The paragraph itself gives an empty line its height: spans without text don't count.
                 targetParagraph.FontSize = OfficeLength.Points(markSize / 100D);
             }
-            if (sourceParagraph.BulletCharacter != null || sourceParagraph.IsNumbered) state.ListParagraphs++;
+            double fontSize = ReadFontSize(sourceParagraph, textBox);
+            ApplyPowerPointParagraphSpacing(layout, fontSize, targetParagraph, placeholder);
+            // PowerPoint shows no label, and counts no number, for a paragraph without text.
+            if (inlineNodes.Any(static node => node.Text.Length > 0)) {
+                if (numbering.CreateMarker(layout) == null) lists.End();
+                else {
+                    OdpListLabel label = CreateOdpListLabel(layout, fontSize, ReadBulletColor(sourceParagraph, textBox), out bool approximated);
+                    MatchLabelToText(targetParagraph);
+                    lists.Add(targetParagraph.Element, label, numbering.LastNumber(layout.Level));
+                    if (approximated) state.ApproximatedLists++;
+                    else state.ListParagraphs++;
+                }
+            } else lists.End();
             state.Paragraphs++;
         }
     }
@@ -145,8 +166,11 @@ public static partial class PowerPointOdpConverterExtensions {
         ref int unsupportedFontFamilies,
         Func<string?, string?>? readField = null,
         OdpShape? owner = null,
-        OdpTableCell? darkCell = null) {
-        Dictionary<XElement, OdfParagraphPlacement>? placements = owner == null || !options.IncludeBasicFormatting ? null : OdgPage.ReadParagraphPlacements(owner.Document, owner.Element);
+        OdpTableCell? darkCell = null,
+        OdpTableCell? cell = null) {
+        Dictionary<XElement, OdfParagraphPlacement>? placements = !options.IncludeBasicFormatting ? null
+            : owner != null ? OdgPage.ReadParagraphPlacements(owner.Document, owner.Element)
+            : cell != null ? OdgPage.ReadParagraphPlacements(cell.Presentation, cell.Element) : null;
         bool placeholder = owner?.Element.Attribute(OdfNamespaces.Presentation + "class") != null;
         var numbering = new Dictionary<int, (long Number, int Start, PowerPointNumberingScheme Scheme)>();
         OdpInlineLeaf[][] sourceInlineNodes = sourceParagraphs

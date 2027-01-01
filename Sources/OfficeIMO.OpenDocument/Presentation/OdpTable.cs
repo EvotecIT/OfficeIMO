@@ -152,23 +152,21 @@ public sealed partial class OdpTableCell {
     public int RowSpan => ReadSpan(OdfNamespaces.Table + "number-rows-spanned");
     /// <summary>Number of columns spanned by a merged-cell anchor.</summary>
     public int ColumnSpan => ReadSpan(OdfNamespaces.Table + "number-columns-spanned");
-    /// <summary>Paragraphs directly stored in this cell.</summary>
+    /// <summary>Paragraphs of this cell in reading order, those in its lists included.</summary>
     public IReadOnlyList<OdpParagraph> Paragraphs {
         get {
-            return _element.Elements()
-                .Where(element => element.Name == OdfNamespaces.Text + "p" || element.Name == OdfNamespaces.Text + "h")
+            return OdfTextTraversal.Paragraphs(_element)
                 .Select((element, index) => new OdpParagraph(_presentation, element, () => ResolveParagraphForEdit(index))).ToList();
         }
     }
     private XElement ResolveParagraphForEdit(int index) {
         EnsureMaterialized();
         Dirty();
-        return _element.Elements().Where(element => element.Name == OdfNamespaces.Text + "p" || element.Name == OdfNamespaces.Text + "h").ElementAt(index);
+        return OdfTextTraversal.Paragraphs(_element).ElementAt(index);
     }
     /// <summary>Decoded cell text.</summary>
     public string Text {
-        get => OdfTextCodec.ReadJoined(_element.Elements()
-            .Where(element => element.Name == OdfNamespaces.Text + "p" || element.Name == OdfNamespaces.Text + "h"));
+        get => OdfTextCodec.ReadJoined(OdfTextTraversal.Paragraphs(_element));
         set {
             if (IsCovered) throw new InvalidOperationException("Covered table cells cannot contain text.");
             EnsureMaterialized();

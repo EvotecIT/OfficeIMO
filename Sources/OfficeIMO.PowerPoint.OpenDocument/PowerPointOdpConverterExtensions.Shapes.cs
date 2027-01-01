@@ -434,8 +434,12 @@ public static partial class PowerPointOdpConverterExtensions {
         }
         if (placement.LabelRun is not { } label) return;
         XElement? properties = level.Element(OdfNamespaces.Style + "text-properties");
-        if (source.FontSizeValue is { } size && size.TryToPoints(out double points) && points > 0D) {
-            int percent = (int)Math.Round(label.FontSize.ToPoints() / points * 100D);
+        string? labelSize = (string?)properties?.Attribute(OdfNamespaces.Fo + "font-size");
+        double points = 0D;
+        bool relative = labelSize != null && labelSize.EndsWith("%", StringComparison.Ordinal) &&
+            double.TryParse(labelSize.Substring(0, labelSize.Length - 1), NumberStyles.Float, CultureInfo.InvariantCulture, out points) && points is > 0D and < 10000D;
+        if (relative || source.FontSizeValue is { } size && size.TryToPoints(out points) && points > 0D) {
+            int percent = (int)Math.Round(relative ? points : label.FontSize.ToPoints() / points * 100D);
             if (largeDot) percent = percent * 100 / 45;
             if (percent != 100) target.BulletSizePercent = Math.Min(400, Math.Max(25, percent));
         }
