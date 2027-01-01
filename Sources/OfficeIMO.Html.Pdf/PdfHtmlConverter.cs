@@ -580,9 +580,9 @@ public static partial class PdfHtmlConverterExtensions {
             }
 
             string html = RenderPageItemWithinBudget(options, retainedHtmlCharacters, builder => {
-                builder.Append("<p>");
+                builder.Append(paragraph.IsFootnote ? "<aside class=\"pdf-footnote\" role=\"doc-footnote\">" : "<p>");
                 AppendSemanticInlineText(builder, paragraph.Text, paragraph.Lines, options.IncludeInlineEmphasis, inlineLinks: inlineLinks);
-                builder.Append("</p>");
+                builder.Append(paragraph.IsFootnote ? "</aside>" : "</p>");
             });
             AddHtmlItem(items, new HtmlItem(paragraph.YTop, paragraph.XStart, sequence++, html, GetReadingOrder(readingOrder, PdfCore.PdfLogicalReadingOrderKind.Paragraph, i)), options, ref retainedHtmlCharacters);
         }

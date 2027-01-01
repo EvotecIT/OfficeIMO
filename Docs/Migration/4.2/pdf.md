@@ -14,7 +14,7 @@ When you leave `PdfOcrMergeOptions.Dpi` unset, a scanned page is recognized in t
 
 ## Scan cleanup straightens and turns more pages
 
-`MinOrientationConfidence` defaults to 0.2 instead of 0.75, and `MaximumDeskewAngleDegrees` to 15 instead of 7. They apply when you turn on orientation detection or deskewing. Set the old values to turn and straighten only what 4.1 did.
+`MinOrientationConfidence` defaults to 0.2 instead of 0.75, and `MaximumDeskewAngleDegrees` to 15 instead of 7. They apply when you turn on orientation detection or deskewing. Set the old values to turn and straighten only what 4.1 did. `MinimumDeskewConfidence` counts on a new scale and defaults to 0.08; remove a value that you chose for 4.1.
 
 ## PDF paragraphs, headings and links are read differently
 

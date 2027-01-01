@@ -20,6 +20,9 @@ internal sealed class HtmlRenderBoxDecoration {
     /// <summary>Whether each part has a decoration of its own instead of a slice of the unbroken one.</summary>
     internal bool Clone { get; }
 
+    /// <summary>Whether the box has started before this part.</summary>
+    internal bool Continues { get; private init; }
+
     /// <summary>Border and padding that each part of a cloned box repeats above its content.</summary>
     internal double InsetTop { get; }
 
@@ -30,7 +33,7 @@ internal sealed class HtmlRenderBoxDecoration {
     internal HashSet<string> Reported { get; }
 
     /// <summary>The decoration of one part, which another page can divide again.</summary>
-    internal HtmlRenderBoxDecoration ForPart() => new(Paint!, Clone, InsetTop, InsetBottom, Reported);
+    internal HtmlRenderBoxDecoration ForPart(bool continues) => new(Paint!, Clone, InsetTop, InsetBottom, Reported) { Continues = continues };
 
     // The delegate refers to the layout engine, which finished pages must not keep alive.
     internal void Release() => Paint = null;

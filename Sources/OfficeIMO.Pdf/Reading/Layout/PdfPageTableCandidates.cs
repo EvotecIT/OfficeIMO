@@ -8,6 +8,7 @@ namespace OfficeIMO.Pdf;
 /// if every heuristic had built the view itself.
 /// </summary>
 internal sealed class PdfPageTableCandidates {
+    private List<PdfTableFill>? _fills;
     private List<PdfTableRuling>? _mergedHorizontal;
     private List<PdfTableRuling>? _mergedVertical;
     private long _mergedWork;
@@ -113,8 +114,10 @@ internal sealed class PdfPageTableCandidates {
     internal (List<PdfTableRuling> Horizontal, List<PdfTableRuling> Vertical) GetLatticeRules() {
         if (_latticeHorizontal is null) {
             long before = Context.WorkUnitsConsumed;
-            _latticeHorizontal = TableDetector.MergeLatticeRules(LatticeRulings, true, Context);
+            // Kept together, so running out of the budget between them leaves neither.
+            List<PdfTableRuling> horizontal = TableDetector.MergeLatticeRules(LatticeRulings, true, Context);
             _latticeVertical = TableDetector.MergeLatticeRules(LatticeRulings, false, Context);
+            _latticeHorizontal = horizontal;
             _latticeRuleWork = Context.WorkUnitsConsumed - before;
         } else {
             ChargeAgain(_latticeRuleWork);
@@ -122,7 +125,59 @@ internal sealed class PdfPageTableCandidates {
         return (_latticeHorizontal, _latticeVertical!);
     }
 
+    /// <summary>The coloured areas the page paints, in the order it paints them and the space its text is read in.</summary>
+    internal List<PdfTableFill> GetFills() {
+        if (_fills is not null) return _fills;
+        _fills = new List<PdfTableFill>();
+        if (Context.Page.GetCollectedTablePaint() is not { Fills.Count: > 0 } paint) return _fills;
+        var (box, rotation, userUnit) = Context.Page.GetVisualMapping();
+        (_, double height) = PdfVisualCoordinateMapper.GetVisualSize(box, rotation, userUnit);
+        Matrix2D inverse = PdfVisualCoordinateMapper.InvertVisualTransform(PdfVisualCoordinateMapper.CreateTransform(box, rotation, userUnit));
+        Context.ConsumeWork(paint.Fills.Count);
+        foreach (PdfLogicalTableCellStyleAnalysis.FillRectangle fill in paint.Fills) {
+            (double X, double Y) first = Map(fill.Left, fill.Top), second = Map(fill.Right, fill.Bottom);
+            _fills.Add(new PdfTableFill(Math.Min(first.X, second.X), Math.Min(first.Y, second.Y), Math.Max(first.X, second.X), Math.Max(first.Y, second.Y), fill.Color, fill.PaintOrder, fill.HidesBelow));
+        }
+        PdfStableSort.Sort(_fills, static (one, other) => one.PaintOrder.CompareTo(other.PaintOrder));
+        return _fills;
+
+        (double X, double Y) Map(double x, double y) {
+            (double X, double Y) user = inverse.Transform(x, height - y);
+            return Context.ReadingFrame is null ? user : Context.ReadingFrame.ToFrame(user.X, user.Y);
+        }
+    }
+
+    /// <summary>The coloured areas that show at a height of the page. What later areas cover there from end to end is left out.</summary>
+    internal List<PdfTableFill> GetVisibleFills(double y) {
+        List<PdfTableFill> fills = GetFills();
+        var visible = new List<PdfTableFill>();
+        if (fills.Count == 0) return visible;
+        Context.ConsumeWork(fills.Count);
+        var hidden = new List<(double From, double To)>();
+        for (int index = fills.Count - 1; index >= 0; index--) {
+            PdfTableFill fill = fills[index];
+            if (fill.Bottom >= y || fill.Top <= y) continue;
+            Context.ConsumeWork(hidden.Count + 1L);
+            if (hidden.Exists(range => range.From <= fill.Left + 0.5D && range.To >= fill.Right - 0.5D)) continue;
+            visible.Add(fill);
+            if (!fill.HidesBelow) continue;
+            (double from, double to) = (fill.Left, fill.Right);
+            for (int other = hidden.Count - 1; other >= 0; other--) {
+                if (hidden[other].From > to || hidden[other].To < from) continue;
+                from = Math.Min(from, hidden[other].From);
+                to = Math.Max(to, hidden[other].To);
+                hidden.RemoveAt(other);
+            }
+            hidden.Add((from, to));
+        }
+        visible.Reverse();
+        return visible;
+    }
+
     private void ChargeAgain(long work) {
         if (work > 0) Context.ConsumeWork(work);
     }
 }
+
+/// <summary>A coloured area of the page, from its lower left to its upper right corner.</summary>
+internal readonly record struct PdfTableFill(double Left, double Bottom, double Right, double Top, OfficeColor Color, double PaintOrder, bool HidesBelow);

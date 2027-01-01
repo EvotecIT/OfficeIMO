@@ -295,8 +295,7 @@ namespace OfficeIMO.Pdf.Word {
                     }
                     if (!projectedTextBlocks.Contains(i) && block.Kind is not (PdfCore.PdfLogicalElementKind.Header or
                         PdfCore.PdfLogicalElementKind.Footer or
-                        PdfCore.PdfLogicalElementKind.Caption or
-                        PdfCore.PdfLogicalElementKind.Footnote)) {
+                        PdfCore.PdfLogicalElementKind.Caption)) {
                         continue;
                     }
 
