@@ -431,14 +431,18 @@ internal static partial class PdfAdvancedUnderstandingStages {
                 double[]? characterBoundaries = null;
                 double singleCharacterBoundary = 0D;
                 bool hasResolvedCharacterAdvances;
-                if (text.Length == 1) {
+                if (run.LeadingTrimmedCharacterBoundaries is { } trimmed && trimmed.Length == text.Length + 1) {
+                    // Text that is indented with spaces starts at its first letter.
+                    characterBoundaries = trimmed;
+                    hasResolvedCharacterAdvances = true;
+                } else if (text.Length == 1) {
                     hasResolvedCharacterAdvances = PdfTextAdvanceProjection.TryGetSingleCharacterBoundary(run, out singleCharacterBoundary);
                     if (!hasResolvedCharacterAdvances)
                         singleCharacterBoundary = 0D + GetUniformScalarAdvance(1, run.Advance, run.FontSize);
                 } else {
                     hasResolvedCharacterAdvances = PdfTextAdvanceProjection.TryGetResolvedBoundaries(run, out characterBoundaries);
                     if (!hasResolvedCharacterAdvances)
-                        characterBoundaries = BuildUniformScalarBoundaries(text, run.Advance, run.FontSize);
+                        characterBoundaries = BuildUniformScalarBoundaries(text, run.LogicalLayoutAdvance, run.FontSize);
                 }
                 PdfTextDirectionAnalysis.VisualRunReader? visualRun = run.VisualGlyphLengths is null ? null
                     : new PdfTextDirectionAnalysis.VisualRunReader(run);

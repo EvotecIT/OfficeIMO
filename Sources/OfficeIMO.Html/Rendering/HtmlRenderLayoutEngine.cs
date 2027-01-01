@@ -51,7 +51,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private readonly Dictionary<IElement, int> _positionedSourceOrdersByElement = new Dictionary<IElement, int>();
     private readonly HtmlRenderJournaledDictionary<IElement, int> _semanticNodeIds = new();
     private readonly Dictionary<IElement, FlattenedSemanticBoundary> _flattenedSemanticBoundaries = new Dictionary<IElement, FlattenedSemanticBoundary>();
-    private readonly OfficeIMO.Core.Internal.OfficeSegmentedDictionary<IElement, int> _documentOrderByElement = new();
+    private OfficeIMO.Core.Internal.OfficeSegmentedDictionary<IElement, int>? _documentOrderByElement;
     private readonly Dictionary<IElement, int> _footnoteNumbers = new Dictionary<IElement, int>();
     private readonly Dictionary<IElement, HtmlFootnoteEntry> _footnoteEntries = new Dictionary<IElement, HtmlFootnoteEntry>();
     private readonly HashSet<string> _namedDestinationIds = new HashSet<string>(StringComparer.Ordinal);
@@ -135,10 +135,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         _operationBudget = operationBudget ?? new HtmlRenderOperationBudget();
         _computedStyles = computedStyles;
         InitializeSemanticSourceOrder(document);
-        int documentOrder = 0;
-        var elements = document.QuerySelectorAll("*");
-        foreach (IElement element in elements) {
-            _documentOrderByElement[element] = documentOrder++;
+        foreach (IElement element in document.QuerySelectorAll("*")) {
             RegisterFragmentTarget(element.Id, element);
             RegisterFragmentTarget(element.GetAttribute("name"), element);
             if (computedStyles.Elements.TryGetValue(element, out HtmlComputedStyle? elementStyle)
@@ -689,8 +686,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return nodeId;
     }
 
-    private int GetDocumentOrder(IElement element) =>
-        _documentOrderByElement.TryGetValue(element, out int order) ? order : int.MaxValue;
+    // Only page floats, column floats and running strings ask for it.
+    private int GetDocumentOrder(IElement element) {
+        if (_documentOrderByElement == null) {
+            _documentOrderByElement = new();
+            foreach (IElement candidate in _document.QuerySelectorAll("*")) _documentOrderByElement[candidate] = _documentOrderByElement.Count;
+        }
+        return _documentOrderByElement.TryGetValue(element, out int order) ? order : int.MaxValue;
+    }
 
     private HtmlRenderDocument RenderContinuous(IReadOnlyList<HtmlRenderFlowBlock> blocks) {
         double viewportWidth = _options.ViewportWidth;
