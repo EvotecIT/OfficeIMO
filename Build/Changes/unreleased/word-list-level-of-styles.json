@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word", "OfficeIMO.Word.Pdf"],
+  "description": "A list number takes its level from the paragraph or its style, and the first level when neither sets one, like in Word. The style name stored in a list level no longer moves the paragraph to that level."
+}
