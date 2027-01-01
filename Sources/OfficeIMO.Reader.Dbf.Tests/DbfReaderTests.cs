@@ -41,8 +41,12 @@ namespace OfficeIMO.Reader.Dbf.Tests {
 
             OfficeDocumentReadResult result = reader.ReadDocument(bytes, "plain.dbf");
 
-            Assert.Equal(expected.Tables.Sum(static table => table.Rows.Count), result.Tables.Sum(static table => table.Rows.Count));
-            Assert.Contains("\uFFFD", result.GetText());
+            string[] original = expected.Tables.SelectMany(static table => table.Rows).SelectMany(static row => row).ToArray();
+            string[] read = result.Tables.SelectMany(static table => table.Rows).SelectMany(static row => row).ToArray();
+            Assert.Equal(original.Length, read.Length);
+            int[] changed = Enumerable.Range(0, read.Length).Where(index => read[index] != original[index]).ToArray();
+            Assert.NotEmpty(changed);
+            Assert.All(changed, index => Assert.Equal(string.Concat(original[index].Select(static character => character > 127 ? '\uFFFD' : character)), read[index]));
             Assert.Contains(result.Diagnostics, static item => item.Message.Contains("code page"));
         }
 

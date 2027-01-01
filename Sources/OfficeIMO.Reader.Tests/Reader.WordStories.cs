@@ -46,11 +46,11 @@ public sealed class ReaderWordStoriesTests {
         string section = "<w:sectPr><w:headerReference w:type=\"default\" r:id=\"head\"/><w:footerReference w:type=\"default\" r:id=\"foot\"/></w:sectPr>";
         byte[] source = Docx(Paragraph("One") + "<w:p><w:pPr>" + section + "</w:pPr></w:p>" + Paragraph("Two") + section,
             Part("head", "header", "h.xml", "application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml", Story("hdr", Paragraph("Offer 2027-15"))),
-            Part("foot", "footer", "f.xml", "application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml", Story("ftr", Paragraph("Example Ltd"))));
+            Part("foot", "footer", "f.xml", "application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml", Story("ftr", "<w:tbl><w:tblPr/><w:tblGrid><w:gridCol/></w:tblGrid><w:tr><w:trPr><w:tblHeader/></w:trPr><w:tc>" + Paragraph("Example Ltd") + "</w:tc></w:tr></w:tbl>" + Paragraph("Page"))));
 
         OfficeDocumentReadResult result = ReaderTestReaders.All.ReadDocument(source, "offer.docx");
 
-        Assert.Equal(new[] { "One", "Offer 2027-15", "Example Ltd", "Two" }, result.Chunks.Select(chunk => chunk.Text));
+        Assert.Equal(new[] { "One", "Offer 2027-15", "Example Ltd" + Environment.NewLine + "Page", "Two" }, result.Chunks.Select(chunk => chunk.Text));
         Assert.Equal(new[] { "header", "footer" }, result.Chunks.Skip(1).Take(2).Select(chunk => chunk.Location.SourceBlockKind));
     }
 

@@ -335,10 +335,13 @@ internal static class WordReaderAdapter {
 
     /// <summary>The text of a Word table leaves its header to the structured table, which the document around it does not keep.</summary>
     private static void AddTableHeader(ReaderChunk chunk) {
-        if (chunk.Tables is not { Count: 1 } tables || Enumerable.Range(0, tables[0].Columns.Count).All(tables[0].HasGeneratedName)
-            || chunk.Text != string.Join(Environment.NewLine, tables[0].Rows.Select(static row => string.Join("\t", row)))) return;
-        string header = string.Join("\t", tables[0].Columns);
-        chunk.Text = chunk.Text.Length == 0 ? header : header + Environment.NewLine + chunk.Text;
+        if (chunk.Tables is { Count: 1 } tables && chunk.Text == TableText(tables[0], withHeader: false)) chunk.Text = TableText(tables[0], withHeader: true);
+    }
+
+    private static string TableText(ReaderTable table, bool withHeader) {
+        IEnumerable<IReadOnlyList<string>> rows = table.Rows;
+        if (withHeader && !Enumerable.Range(0, table.Columns.Count).All(table.HasGeneratedName)) rows = rows.Prepend(table.Columns);
+        return string.Join(Environment.NewLine, rows.Select(static row => string.Join("\t", row)));
     }
 
     private static string? EmbeddedExtension(string contentType) {
@@ -369,7 +372,7 @@ internal static class WordReaderAdapter {
                 markdown.Add(line);
             } else if (element is WordTableInfo table) {
                 ReaderTable mapped = WordTableProjection.Map(table, new ReaderLocation(), 0, maxTableRows);
-                string rows = string.Join(Environment.NewLine, mapped.Rows.Select(static row => string.Join("\t", row)));
+                string rows = TableText(mapped, withHeader: true);
                 if (string.IsNullOrWhiteSpace(rows)) continue;
                 text.Add(rows);
                 if (!lean) markdown.Add(RenderTable(mapped).Trim());
