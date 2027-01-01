@@ -26,7 +26,7 @@ namespace OfficeIMO.PowerPoint {
             set {
                 ArgumentOutOfRangeException.ThrowIfNegative(value.ToEmus(), nameof(value));
                 SetTransformValue("ext", "cx", value.ToEmus());
-                if (this is PowerPointSmartArt diagram) diagram.ResizePositionedDrawing();
+                if (this is PowerPointSmartArt diagram) diagram.TryRefreshCachedDrawing();
                 OnGeometryChanged();
             }
         }
@@ -36,7 +36,7 @@ namespace OfficeIMO.PowerPoint {
             set {
                 ArgumentOutOfRangeException.ThrowIfNegative(value.ToEmus(), nameof(value));
                 SetTransformValue("ext", "cy", value.ToEmus());
-                if (this is PowerPointSmartArt diagram) diagram.ResizePositionedDrawing();
+                if (this is PowerPointSmartArt diagram) diagram.TryRefreshCachedDrawing();
                 OnGeometryChanged();
             }
         }

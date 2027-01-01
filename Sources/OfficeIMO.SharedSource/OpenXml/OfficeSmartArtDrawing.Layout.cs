@@ -20,27 +20,44 @@ namespace OfficeIMO.OpenXml.Internal {
         /// <param name="colorMap">What the text and background colours stand for, or none.</param>
         /// <param name="drawing">The drawing.</param>
         /// <param name="reason">Why there is no drawing.</param>
+        /// <param name="drawn">Whether the text is drawn on this machine, with a replacement for a missing font. Office shows stored text in the real font.</param>
         internal static bool TryCalculate(XDocument data, Func<string, XElement?> readPart, long width, long height, string fontFamily,
-            OfficeXmlNode colorScheme, OfficeXmlNode colorMap, out XDocument drawing, out string? reason) {
+            OfficeXmlNode colorScheme, OfficeXmlNode colorMap, out XDocument drawing, out string? reason, bool drawn) {
             drawing = null!;
             XElement? definition = readPart("lo");
-            // The diagrams that this library creates have a renderer of their own.
-            if (definition != null && definition.Element(Dgm + "sampData") == null
-                && definition.Element(Dgm + "catLst")?.Elements(Dgm + "cat").Select(category => (string?)category.Attribute("pri")).Distinct().ToList() is { Count: 1 } priorities && priorities[0] == "400") {
-                reason = "The layout definition is one that OfficeIMO writes.";
-                return false;
-            }
             // Word diagrams of version 4.1 and before, in which every item would fill the whole frame.
             if (definition != null && !definition.Descendants(Dgm + "alg").Any()) {
                 reason = "The layout definition has no algorithm.";
                 return false;
             }
-            return OfficeDiagramLayoutDrawing.TryCreate(data.Root, definition, readPart("cs"), readPart("qs"), width / 12700D, height / 12700D, fontFamily, Resolve, out drawing, out reason);
+            return OfficeDiagramLayoutDrawing.TryCreate(data.Root, definition, readPart("cs"), readPart("qs"), width / 12700D, height / 12700D, fontFamily,
+                color => Resolve(color, colorScheme, colorMap), out drawing, out reason, drawn);
+        }
 
-            OfficeIMO.OfficeColor? Resolve(XElement color) {
-                OfficeXmlTree tree = Parse(new XElement(XName.Get("color", OfficeXmlNamespaces.KnownUri(D)!), color));
-                return OfficeXmlThemeColors.ResolveColor(new OfficeXmlNode(tree, tree.Root), colorScheme, colorMap: colorMap);
+        /// <summary>
+        /// The text colours that the colours of a diagram give the shapes of its stored drawing, by the identifier of the shape. Office
+        /// leaves them out of that drawing. Colours that can't be read give none, so that the drawing keeps its own.
+        /// </summary>
+        /// <param name="data">The diagram data.</param>
+        /// <param name="readPart">Reads the colours by their name in the frame (<c>cs</c>), or gives null when there are none.</param>
+        /// <param name="colorScheme">The colour scheme of the theme.</param>
+        /// <param name="colorMap">What the text and background colours stand for, or none.</param>
+        /// <param name="unreadable">Whether the colours can't be read.</param>
+        internal static IReadOnlyDictionary<string, OfficeIMO.OfficeColor>? ReadTextColors(XDocument data, Func<string, XElement?> readPart,
+            OfficeXmlNode colorScheme, OfficeXmlNode colorMap, out bool unreadable) {
+            unreadable = false;
+            try {
+                return OfficeDiagramLayoutDrawing.ReadTextColors(data.Root, readPart("cs"), color => Resolve(color, colorScheme, colorMap));
+            } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidOperationException or KeyNotFoundException or ArgumentOutOfRangeException or
+                InvalidDataException or FormatException or OverflowException or XmlException) {
+                unreadable = true;
+                return null;
             }
+        }
+
+        private static OfficeIMO.OfficeColor? Resolve(XElement color, OfficeXmlNode colorScheme, OfficeXmlNode colorMap) {
+            OfficeXmlTree tree = Parse(new XElement(XName.Get("color", OfficeXmlNamespaces.KnownUri(D)!), color));
+            return OfficeXmlThemeColors.ResolveColor(new OfficeXmlNode(tree, tree.Root), colorScheme, colorMap: colorMap);
         }
 
         /// <summary>A part of a diagram as an element. A part that is not well-formed or too long throws, so that no drawing is written without its colours or style.</summary>

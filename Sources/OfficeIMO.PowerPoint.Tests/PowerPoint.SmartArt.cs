@@ -230,7 +230,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void ImportedSmartArtRejectsTopologyThatSemanticRendererCannotRepresent() {
+        public void ImportedSmartArtWithATopologyOfItsOwnIsDrawnByItsDefinition() {
             string filePath = Path.Combine(Path.GetTempPath(),
                 Guid.NewGuid() + ".pptx");
 
@@ -277,9 +277,12 @@ namespace OfficeIMO.Tests {
                 Assert.False(smartArt.TryGetOfficeDiagramSnapshot(out _));
 
                 OfficeImageExportResult svg = imported.Slides[0].ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg });
-                Assert.Contains(svg.Diagnostics, diagnostic =>
+                Assert.DoesNotContain(svg.Diagnostics, diagnostic =>
                     diagnostic.Message.Contains("semantic node data",
                         StringComparison.OrdinalIgnoreCase));
+                Assert.True(smartArt.TryCreateCachedDrawing(out PowerPointGroupShape drawing, out string? reason), reason);
+                double TopOf(string text) => drawing.Shapes.OfType<PowerPointTextBox>().Single(shape => shape.Text == text).Top.ToPoints();
+                Assert.True(TopOf("Root") < TopOf("Child") && TopOf("Child") < TopOf("Grandchild"));
             } finally {
                 if (File.Exists(filePath)) File.Delete(filePath);
             }

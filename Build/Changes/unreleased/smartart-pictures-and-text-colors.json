@@ -1,0 +1,14 @@
+{
+  "kind": "fixed",
+  "pr": 5309,
+  "packages": [
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Excel",
+    "OfficeIMO.Word",
+    "OfficeIMO.PowerPoint.Pdf",
+    "OfficeIMO.Excel.Pdf",
+    "OfficeIMO.Word.Pdf",
+    "OfficeIMO.Word.Html"
+  ],
+  "description": "SmartArt diagrams with pictures keep them when they are laid out again after an edit or without a stored drawing. Exports also show the text colors of the diagram's color set and the connectors that Office stores without a path size."
+}

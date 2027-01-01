@@ -1,0 +1,12 @@
+{
+  "kind": "changed",
+  "pr": 5309,
+  "packages": [
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Word",
+    "OfficeIMO.PowerPoint.Pdf",
+    "OfficeIMO.Word.Pdf",
+    "OfficeIMO.Word.Html"
+  ],
+  "description": "SmartArt diagrams created with OfficeIMO are drawn in PDF, images and HTML as Office lays them out. Existing documents with such diagrams therefore look different after an export, except Word diagrams from version 4.1 and earlier, whose files hold no layout to follow."
+}
