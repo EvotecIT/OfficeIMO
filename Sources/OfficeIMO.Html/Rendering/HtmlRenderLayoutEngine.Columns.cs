@@ -222,7 +222,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// another size.
     /// </summary>
     private IEnumerable<HtmlInlineBreakProgress> ResolveColumnPageProgress(MultiColumnPlan plan, ColumnPageBands? pageBands,
-        IReadOnlyList<HtmlRenderFlowBlock> children, bool includesStart = false) {
+        IReadOnlyList<HtmlRenderFlowBlock> children, bool includesStart = false, int? part = null) {
         if (pageBands == null) yield break;
         var content = new HashSet<HtmlRenderFlowBlock>(children);
         int last = includesStart || pageBands.DeferredFirstBand ? -1 : 0;
@@ -234,6 +234,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             last = band;
             if (ContinuesColumnFigures(plan, pageBands, band)) continue;
             if (FindColumnProgress(fragment.Block, fragment.Start) is { } progress) {
+                if (part.HasValue) progress = progress.InColumnPart(part.Value);
                 RecordContainingHeights(fragment.Block, fragment.Start, progress);
                 yield return new HtmlInlineBreakProgress(pageBands.Start(band), progress.LogicalCharacters, progress.OwnerElement, progress.IsBlockEntry, columnPart: progress.ColumnPart);
             }

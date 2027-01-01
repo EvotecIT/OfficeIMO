@@ -331,18 +331,22 @@ public sealed partial class OfficeFontFaceCollection {
     }
 
     /// <summary>Attempts to measure text with a matching scoped face.</summary>
-    public bool TryMeasureText(string? text, double fontSize, string? familyNames, OfficeFontStyle style, out double width) {
+    public bool TryMeasureText(string? text, double fontSize, string? familyNames, OfficeFontStyle style, out double width) =>
+        TryMeasureText(text, fontSize, familyNames, OfficeFontFaceDescriptor.FromStyle(style), out width);
+
+    /// <summary>Measures with the face that the numeric weight, stretch and slant select, which is the face text is drawn with.</summary>
+    internal bool TryMeasureText(string? text, double fontSize, string? familyNames, OfficeFontFaceDescriptor descriptor, out double width) {
         width = 0D;
         if (string.IsNullOrEmpty(text) || fontSize <= 0D || double.IsNaN(fontSize) || double.IsInfinity(fontSize)) {
             return false;
         }
         if (_faces.Count == 0) return false;
 
-        IReadOnlyList<OfficeFontFallbackRun> runs = PlanFallbackRuns(text, familyNames, style);
+        IReadOnlyList<OfficeFontFallbackRun> runs = PlanFallbackRuns(text, familyNames, descriptor);
         // Indexed: every measured word passes here, and foreach over the interface boxes an enumerator.
         for (int index = 0; index < runs.Count; index++) {
             OfficeFontFallbackRun run = runs[index];
-            IOfficeFontProgram? font = ResolveForText(run.Text, run.FamilyRequest, style, fontSize, out OfficeFontStyle _);
+            IOfficeFontProgram? font = ResolveForText(run.Text, run.FamilyRequest, descriptor, fontSize, out OfficeFontStyle _);
             if (font == null) return false;
             width += font.Measure(run.Text, fontSize);
         }

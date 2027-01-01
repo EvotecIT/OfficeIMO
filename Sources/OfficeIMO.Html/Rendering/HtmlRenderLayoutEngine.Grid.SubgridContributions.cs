@@ -86,9 +86,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var ordinary = items.Where(item => !subgrids.Contains(item)).ToList();
         List<double> sizes = ResolveNaturalGridRows(rowTracks, ordinary, rowGap, declaredContentHeight);
         foreach ((GridItem item, double[] rows) in measured) {
+            // Each row inside also covers the half of a wider outer gap on its inner sides, or gives up half of a wider gap of its own.
+            double halfGapDifference = item.Item.Style.RowGapWasSpecified ? (rowGap - item.Item.Style.RowGap) / 2D : 0D;
             for (int index = 0; index < rows.Length && index < item.RowSpan && item.Row + index < sizes.Count; index++) {
                 int row = item.Row + index;
-                if (rowTracks[row].Kind != GridTrackKind.Fixed) sizes[row] = Math.Max(sizes[row], rows[index]);
+                int innerSides = (index > 0 ? 1 : 0) + (index < item.RowSpan - 1 ? 1 : 0);
+                if (rowTracks[row].Kind != GridTrackKind.Fixed) sizes[row] = Math.Max(sizes[row], rows[index] - innerSides * halfGapDifference);
             }
         }
         return sizes;
