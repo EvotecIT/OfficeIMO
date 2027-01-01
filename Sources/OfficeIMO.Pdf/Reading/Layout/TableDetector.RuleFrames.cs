@@ -346,7 +346,13 @@ internal static partial class TableDetector {
         foreach (PdfTableRuling rule in dividers.OrderByDescending(static rule => rule.Top)) {
             if (reached != double.MaxValue && reached - rule.Top >= fontSize) {
                 context.ConsumeWork(lines.Count + sides.Count * 3L);
-                if (!lines.Exists(line => line.Middle < reached && line.Middle > rule.Top)) return true;
+                List<RegionLine> between = lines.FindAll(line => line.Middle < reached && line.Middle > rule.Top);
+                if (between.Count == 0) return true;
+                // A row of several cells belongs to the table, whether its sides are drawn or not.
+                if (between.Exists(static line => line.Phrases.Count > 1)) {
+                    reached = Math.Min(reached, rule.Bottom);
+                    continue;
+                }
                 double middle = (reached + rule.Top) / 2D;
                 if (!sides.Exists(side => side.Top > middle && side.Bottom < middle) && sides.Exists(side => side.Bottom >= middle) && sides.Exists(side => side.Top <= middle)) return true;
             }

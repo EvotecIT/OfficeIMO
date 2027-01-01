@@ -327,11 +327,11 @@ internal static partial class TableDetector {
             return named.Skip(1).Count(static value => value) * 2 >= columnCount - 1 ? reached : firstRow;
         }
 
-        // Text that is partly clipped must not reach a cell in full.
+        // Text whose end is clipped must not reach a cell in full. Above and below, clips are often as tight as the letters.
         bool IsClipped(RegionLine line) {
             if (clipped is null) {
                 context.ConsumeWork(candidates.Lines.Sum(static source => source.VisibleSpansByX.Length + 1L));
-                clipped = candidates.Lines.Where(source => source.VisibleSpansByX.Any(span => !span.CanProjectCompleteText(context.Height))).Select(static source => source.Y).ToList();
+                clipped = candidates.Lines.Where(source => source.VisibleSpansByX.Any(static span => ClipEnd(span, span.X + span.Advance) < span.X + span.Advance - 0.5D || span.ClipPath is { IsRectangle: true } clip && clip.X > span.X + 0.5D)).Select(static source => source.Y).ToList();
             }
             context.ConsumeWork(clipped.Count + 1L);
             return clipped.Exists(y => Math.Abs(y - line.Y) <= 0.5D);
