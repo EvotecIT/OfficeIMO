@@ -26,6 +26,9 @@ public sealed class PowerPointCopiedObjectsTests {
 
         slide.Shapes.OfType<PowerPointGroupShape>().Single().Duplicate(OfficeLength.Points(20));
 
+        // Saving separates shared parts too, so the copy is checked before.
+        Assert.Equal(2, slide.PartRef.InternalRelationships().Where(edge => edge.Type.EndsWith(relationship, StringComparison.Ordinal))
+            .Select(edge => edge.TargetPart.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count());
         AssertSeparate(presentation.ToBytes(), relationship, wholeSlide: true);
     }
 
