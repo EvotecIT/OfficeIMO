@@ -224,7 +224,7 @@ namespace OfficeIMO.PowerPoint {
             return true;
         }
 
-        internal static string? MinorFontFamily(PowerPointPartRef host) => PowerPointThemeScope.For(host).FontScheme
+        private static string? MinorFontFamily(PowerPointPartRef host) => PowerPointThemeScope.For(host).FontScheme
             .Child(OfficeXmlNamespaces.DrawingML, "minorFont")
             .Child(OfficeXmlNamespaces.DrawingML, "latin")
             .Attribute("typeface");

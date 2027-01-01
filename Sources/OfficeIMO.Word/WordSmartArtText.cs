@@ -14,13 +14,12 @@ internal sealed class WordSmartArtText {
     private readonly OfficeColor _color;
     private readonly double _scale, _lineReduction;
 
-    internal WordSmartArtText(OfficeXmlNode textColors, OfficeXmlNode fontReference, OfficeXmlNode colorScheme, double scale, double lineReduction) {
+    internal WordSmartArtText(OfficeXmlNode fontReference, OfficeXmlNode colorScheme, double scale, double lineReduction) {
         _fontReference = fontReference;
         _colorScheme = colorScheme;
         _scale = scale;
         _lineReduction = lineReduction;
-        // The colours of the diagram come before the text colour of the shape's style.
-        _color = Resolve(textColors) ?? Resolve(fontReference) ?? OfficeColor.Black;
+        _color = Resolve(fontReference) ?? OfficeColor.Black;
     }
 
     private OfficeColor? Resolve(OfficeXmlNode owner) => owner.IsNone ? null : OfficeXmlThemeColors.ResolveColor(owner, _colorScheme);

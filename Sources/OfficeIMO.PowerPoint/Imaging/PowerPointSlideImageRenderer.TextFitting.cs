@@ -298,7 +298,7 @@ namespace OfficeIMO.PowerPoint {
                 scaled.Add(new OfficeRichTextRun(run.Text, OfficeLength.Points(run.FontSize.ToPoints() * scale), run.Color, run.Bold, run.Italic,
                     run.Underline, run.FontFamily, run.Strikethrough, run.BackgroundColor, run.UnderlineStyle,
                     run.StrikethroughStyle, run.Baseline, run.ParagraphIndent) {
-                    LinkUri = run.LinkUri, LinkDestinationName = run.LinkDestinationName, Paint = run.Paint
+                    LinkUri = run.LinkUri, LinkDestinationName = run.LinkDestinationName, DecorationColor = run.DecorationColor, Paint = run.Paint
                 });
             }
             return scaled;

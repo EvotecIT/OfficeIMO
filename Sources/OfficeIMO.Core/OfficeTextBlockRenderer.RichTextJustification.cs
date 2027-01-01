@@ -84,14 +84,16 @@ internal static partial class OfficeTextBlockRenderer {
             AppendSvgTextDecorationAttribute(
                 builder,
                 splitDecorations ? OfficeTextDecorationStyle.None : segment.UnderlineStyle,
-                segment.StrikethroughStyle);
+                segment.StrikethroughStyle,
+                segment.DecorationColor);
             builder.Append('>');
             if (splitDecorations) {
                 builder.Append("<tspan");
                 AppendSvgTextDecorationAttribute(
                     builder,
                     segment.UnderlineStyle,
-                    OfficeTextDecorationStyle.None);
+                    OfficeTextDecorationStyle.None,
+                    segment.DecorationColor);
                 builder.Append('>')
                     .Append(OfficeSvgFormatting.Escape(segment.Text))
                     .Append("</tspan>");
@@ -215,7 +217,8 @@ internal static partial class OfficeTextBlockRenderer {
                 flipHorizontal,
                 flipVertical,
                 token.Segment.UnderlineStyle,
-                token.Segment.StrikethroughStyle);
+                token.Segment.StrikethroughStyle,
+                token.Segment.DecorationColor);
             cursor += token.Width;
             hasWordBefore = true;
         }

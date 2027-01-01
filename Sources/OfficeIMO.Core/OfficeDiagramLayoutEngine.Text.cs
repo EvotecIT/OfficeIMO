@@ -31,7 +31,8 @@ internal sealed partial class OfficeDiagramLayoutEngine {
     private const int AllSteps = -1;
 
     private OfficeTextMeasurer? _measurer;
-    private OfficeTrueTypeFont? _font;
+    private OfficeTrueTypeFont? _font, _replacement;
+    private readonly bool _drawn;
 
     private void FitText() {
         var labels = new List<Label>();
@@ -280,10 +281,12 @@ internal sealed partial class OfficeDiagramLayoutEngine {
         if (_measurer == null) {
             _measurer = OfficeTextMeasurer.Create(new OfficeFontInfo(_fontFamily, MaximumFontSize));
             _font = OfficeTrueTypeFont.LoadFontFamilyOrNull(_fontFamily);
+            if (_font == null && _drawn) _replacement = OfficeTrueTypeFont.LoadFontFamilyOrNull(null);
         }
         // Without the font the widths are an estimate.
         if (_font != null) return string.IsNullOrEmpty(text) ? 0D : _font.Measure(text!, size) * WidthMargin;
-        return _measurer.MeasureWidth(text, _measurer.DefaultStyle) * OfficeTextMeasurer.PointsPerInch / OfficeTextMeasurer.DefaultDpi * size / MaximumFontSize;
+        double estimate = _measurer.MeasureWidth(text, _measurer.DefaultStyle) * OfficeTextMeasurer.PointsPerInch / OfficeTextMeasurer.DefaultDpi * size / MaximumFontSize;
+        return _replacement == null || string.IsNullOrEmpty(text) ? estimate : Math.Max(estimate, _replacement.Measure(text!, size) * WidthMargin);
     }
 
     // What a constraint makes as large as the first level isn't smaller.
@@ -377,18 +380,19 @@ internal sealed partial class OfficeDiagramLayoutEngine {
             case "upArrowCallout": return (0D, height - height * Adjustment(state, 4, 0.64977D), 0D, 0D);
             case "downArrowCallout": return (0D, 0D, 0D, height - height * Adjustment(state, 4, 0.64977D));
             case "flowChartManualOperation": return (width / 5D, 0D, width / 5D, 0D);
+            // The text of an arrow reaches into the head as far as that is as wide as the shaft.
             case "upArrow":
                 double post = Adjustment(state, 1, 0.5D), point = smaller * Adjustment(state, 2, 0.5D);
-                return (width * (1D - post) / 2D, point * (1D - post), width * (1D - post) / 2D, 0D);
+                return (width * (1D - post) / 2D, point * post, width * (1D - post) / 2D, 0D);
             case "gear9": return (width * 0.201D, height * 0.234D, width * 0.201D, height * 0.252D);
             case "gear6": return (width * 0.2517D, height * 0.2533D, width * 0.2517D, height * 0.2533D);
             case "homePlate": return (0D, 0D, smaller * Adjustment(state, 1, 0.5D) / 2D, 0D);
             case "downArrow":
                 double shaft = Adjustment(state, 1, 0.5D);
-                return (width * (1D - shaft) / 2D, 0D, width * (1D - shaft) / 2D, smaller * Adjustment(state, 2, 0.5D) * (1D - shaft));
+                return (width * (1D - shaft) / 2D, 0D, width * (1D - shaft) / 2D, smaller * Adjustment(state, 2, 0.5D) * shaft);
             case "rightArrow":
                 double bar = Adjustment(state, 1, 0.5D);
-                return (0D, height * (1D - bar) / 2D, smaller * Adjustment(state, 2, 0.5D) * (1D - bar), height * (1D - bar) / 2D);
+                return (0D, height * (1D - bar) / 2D, smaller * Adjustment(state, 2, 0.5D) * bar, height * (1D - bar) / 2D);
             default: return (0D, 0D, 0D, 0D);
         }
     }

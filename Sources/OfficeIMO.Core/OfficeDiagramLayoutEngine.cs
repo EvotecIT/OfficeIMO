@@ -124,26 +124,27 @@ internal sealed partial class OfficeDiagramLayoutEngine {
         internal void KeepFontSize() => (FontGroup, FontScale, KeepsFontSize) = (new object(), 1D, true);
     }
 
-    private OfficeDiagramLayoutEngine(OfficeDiagramModel model, OfficeDiagramLayoutNode root, double width, double height, string fontFamily) {
+    private OfficeDiagramLayoutEngine(OfficeDiagramModel model, OfficeDiagramLayoutNode root, double width, double height, string fontFamily, bool drawn) {
         _model = model;
         _root = root;
         _width = width / PointsPerMillimeter;
         _height = height / PointsPerMillimeter;
         _fontFamily = fontFamily;
+        _drawn = drawn;
         _nodes = new List<OfficeDiagramLayoutNode> { root };
         _nodes.AddRange(root.Descendants());
         foreach (OfficeDiagramLayoutNode node in _nodes) _states.Add(node, new State(node));
         _hasTrees = _nodes.Any(IsHierarchy);
     }
 
-    /// <summary>Lays a diagram out in a frame of points, or gives the reason why its definition can't be followed.</summary>
+    /// <summary>Lays a diagram out in a frame of points, or gives the reason why its definition can't be followed. Text that is drawn on this machine also has to fit in the font that replaces a missing one.</summary>
     internal static bool TryLayout(XElement data, XElement definition, double width, double height, string fontFamily,
-        out IReadOnlyList<OfficeDiagramLayoutShape> shapes, out string? reason) {
+        out IReadOnlyList<OfficeDiagramLayoutShape> shapes, out string? reason, bool drawn = false) {
         shapes = Array.Empty<OfficeDiagramLayoutShape>();
         try {
             if (!(width > 0D) || !(height > 0D) || double.IsInfinity(width) || double.IsInfinity(height)) throw new OfficeDiagramLayoutException("The frame has no size.");
             OfficeDiagramModel model = OfficeDiagramModel.Read(data);
-            var engine = new OfficeDiagramLayoutEngine(model, OfficeDiagramLayoutTree.Create(model, definition), width, height, fontFamily);
+            var engine = new OfficeDiagramLayoutEngine(model, OfficeDiagramLayoutTree.Create(model, definition), width, height, fontFamily, drawn);
             shapes = engine.Layout();
             reason = null;
             return true;
@@ -324,8 +325,8 @@ internal sealed partial class OfficeDiagramLayoutEngine {
         } else {
             weak = true;
         }
-        // One constraint for several items gives all of them the size at which the longest text fits.
-        if (isFont && !followsFont && (operation == "equ" || targets[0] != state)) foreach (State target in targets) target.JoinFontGroup(constraint);
+        // One constraint for several items gives all of them the size at which the longest text fits. The levels of a pyramid only do that when it asks for it.
+        if (isFont && !followsFont && (operation == "equ" || targets[0] != state && state.Node.Algorithm != "pyra")) foreach (State target in targets) target.JoinFontGroup(constraint);
         bool changed = false;
         int depth = state.Node.Depth;
         OfficeDiagramLayoutNode? tree = source == null || final ? null : TreeOf(source.Node, state.Node);
