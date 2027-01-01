@@ -100,7 +100,7 @@ internal sealed partial class CrystalDeclarativeFormula {
             return Call(get ? range.Element : FieldType.Boolean, [range.Expression], (values, _, _) => {
                 var value = (Interval)values[0];
                 var bound = isLower ? value.Lower : value.Upper;
-                if (get) return bound ?? DefaultValue(range.Element, name);
+                if (get) return bound ?? (range.Element == FieldType.String ? string.Empty : throw OutOfRange(name));
                 if (function is "HASLOWERBOUND" or "HASUPPERBOUND") return bound is not null;
                 return isLower ? value.IncludeLower : value.IncludeUpper;
             });

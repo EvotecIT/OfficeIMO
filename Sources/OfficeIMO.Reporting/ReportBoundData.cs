@@ -14,8 +14,11 @@ internal sealed class ReportBoundData(ReportData data) {
         report.Compile(output, OfficeLossPolicy.Report);
         var inputs = (output & ReportDocument.PresentationOutputs) != 0 ? ReportDocument.PresentationOutputs
             : (output & TableOutputs) != 0 ? TableOutputs : StructuredOutputs;
-        var evaluated = (output & ReportDocument.PaginatedOutputs) != 0 ? ReportDocument.PaginatedOutputs
-            : (output & ReportDocument.FlowOutputs) != 0 ? ReportDocument.FlowOutputs : inputs;
+        var evaluated = inputs;
+        if (inputs == ReportDocument.PresentationOutputs) {
+            if ((output & ReportDocument.FlowOutputs) == 0) evaluated = ReportDocument.PaginatedOutputs;
+            else if ((output & ReportDocument.PaginatedOutputs) == 0) evaluated = ReportDocument.FlowOutputs;
+        }
         lock (_gate) {
             token.ThrowIfCancellationRequested();
             if (!SameFormats(culture, _culture)) {

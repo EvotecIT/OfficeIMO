@@ -160,8 +160,9 @@ internal sealed class ReportPositionedSubreports {
             tables[dataset.Name] = records.Table;
             var evaluated = new Dictionary<string, ReportEvaluatedRecords>(StringComparer.Ordinal) { [dataset.Name] = records };
             scope = ReportScope.Root(tables, parent.Culture, scope.RemainingWork, evaluated, parent.PrintDate,
-                input.Request.Parameters, dataRefreshedAt: parent.RefreshedAt, printTimeZone: parent.PrintTimeZone);
+                input.Request.Parameters, dataRefreshedAt: parent.RefreshedAt, printTimeZone: parent.PrintTimeZone, samples: scope.Samples);
         }
+        scope = scope.WithOrientation(parent.Landscape);
         if (number is not null) {
             var values = new Dictionary<DataRow, double>();
             foreach (var row in scope.Dataset(dataset.Name)) {

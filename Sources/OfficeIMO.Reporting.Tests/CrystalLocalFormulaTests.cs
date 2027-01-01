@@ -34,7 +34,39 @@ public sealed class CrystalLocalFormulaTests {
         var first = random.Evaluate(run, default);
         Assert.Equal(first, repeat.Evaluate(run, default));
         Assert.Equal(first, random.Evaluate(Scope(instant), default));
+        var resumed = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 1000, samples: run.Samples);
+        Assert.Equal(first, repeat.Evaluate(resumed, default));
+        Assert.Equal(random.Evaluate(run, default), random.Evaluate(resumed, default));
         Assert.Equal("REPORT_PRINT_DATE_MISSING", Assert.Throws<ReportException>(() => random.Evaluate(Scope(), default)).Code);
+    }
+
+    [Fact]
+    public void SkippedDeclarationsAndLoopCountersCannotEscapeAsValues() {
+        static CrystalDeclarativeFormula Basic(string body) => CrystalDeclarativeFormula.Compile("Result", body,
+            CrystalSavedFieldType.Number, (_, _) => throw new InvalidOperationException(), basicSyntax: true);
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 1000);
+        foreach (var use in new[] { "vals(1) = 4", "ReDim Preserve vals(2)" }) {
+            var formula = Basic($"If False Then\nDim vals(1) As Number\nEnd If\n{use}\nFormula = 0");
+            Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", Assert.Throws<ReportException>(() => formula.Evaluate(scope, default)).Code);
+        }
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", Assert.Throws<ReportException>(() =>
+            Basic("Formula = 1\nFor Formula = 1 To 1\nNext Formula")).Code);
+        Assert.Equal("CRYSTAL_FORMULA_RANGE", Assert.Throws<ReportException>(() =>
+            Basic("Formula = GetUpperBound(UpFrom 5)").Evaluate(scope, default)).Code);
+    }
+
+    [Fact]
+    public void ElseIfArmsAreIterativeAndReferencedProgramsShareTheDepthLimit() {
+        var source = "Dim n As Number\nIf False Then\nn = 0\n"
+            + string.Concat(Enumerable.Repeat("ElseIf False Then\nn = 1\nn = 2\n", 60))
+            + "Else\nn = 4\nn = n + 1\nEnd If\nFormula = n + {@Other}";
+        CrystalDeclarativeFormula CompileAtDepth(int depth) => CrystalDeclarativeFormula.Compile("Result", source,
+            CrystalSavedFieldType.Number, (_, _) => new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Number,
+                false, (_, _) => 2d, Depth: depth), basicSyntax: true);
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 1000);
+        Assert.Equal(7d, CompileAtDepth(1).Evaluate(scope, default));
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", Assert.Throws<ReportException>(() =>
+            CompileAtDepth(CrystalDeclarativeFormula.MaximumEvaluationDepth - 2)).Code);
     }
 
     [Fact]

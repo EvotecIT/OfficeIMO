@@ -28,9 +28,10 @@ internal sealed class ReportScope {
     internal static ReportScope Root(IReadOnlyDictionary<string, DataTable> datasets, CultureInfo culture,
         int maximumWork, IReadOnlyDictionary<string, ReportEvaluatedRecords>? evaluated = null, DateTime? printDate = null,
         IReadOnlyDictionary<string, object>? parameters = null, bool captureFlow = false, bool omitPageFields = false,
-        DateTimeOffset? dataRefreshedAt = null, ReportPreparedSubreports? childBands = null, TimeZoneInfo? printTimeZone = null) =>
+        DateTimeOffset? dataRefreshedAt = null, ReportPreparedSubreports? childBands = null, TimeZoneInfo? printTimeZone = null,
+        SamplePosition samples = default) =>
         new(new ExecutionState(datasets, culture, maximumWork, evaluated, printDate, parameters, captureFlow, omitPageFields,
-            dataRefreshedAt, childBands, printTimeZone),
+            dataRefreshedAt, childBands, printTimeZone) { Samples = samples },
             Array.Empty<DataRow>(), null, null);
 
     internal CultureInfo Culture => _state.Culture;
@@ -156,31 +157,45 @@ internal sealed class ReportScope {
             Position = Position with { RepeatedHeader = true }
         };
 
-    internal ReportScope ForSection(ReportSection section) =>
+    internal ReportScope ForSection(ReportSection section) => WithOrientation(section.Width > section.Height);
+
+    internal ReportScope WithOrientation(bool? landscape) =>
         new(_state, Rows, _name, _parent, _recordGroup, PageNumber, PageCount, HorizontalPageNumber, IsPageFooter) {
-            Position = Position with { Landscape = section.Width > section.Height }
+            Position = Position with { Landscape = landscape }
         };
 
     internal ReportScope ForPage(int number, int? count = null, int horizontal = 1) =>
         new(_state, Rows, _name, _parent, _recordGroup, number, count, horizontal) { Position = Position };
 
-    // State belongs to the execution. A prepared report is reusable and may run
-    // concurrently with different parameters and different random sequences.
-    internal double RandomSample(double seed) {
-        if (seed < 0) {
-            long bits = BitConverter.DoubleToInt64Bits(seed);
-            _state.Sequence = CreateSequence(bits);
+    // A prepared evaluation can be replayed concurrently. Retain the position
+    // between phases without sharing a mutable generator between executions.
+    internal readonly record struct SamplePosition(int Seed, int Count, double Last);
+    internal SamplePosition Samples => _state.Samples;
+
+    internal double RandomSample(double seed, CancellationToken token) {
+        var position = _state.Samples;
+        if (seed == 0 && position.Count > 0) return position.Last;
+        if (seed < 0 || position.Count == 0) {
+            long bits = seed < 0 ? BitConverter.DoubleToInt64Bits(seed)
+                : PrintDate?.Ticks ?? throw new ReportException("REPORT_PRINT_DATE_MISSING", nameof(ReportData.PrintDate),
+                    "Supply a print instant for a formula that starts a random sequence without a negative seed.");
+            position = new SamplePosition(unchecked((int)(bits ^ (bits >> 32))), 0, 0);
+            _state.Sequence = new Random(position.Seed);
         }
         if (_state.Sequence is null) {
-            long ticks = PrintDate?.Ticks ?? throw new ReportException("REPORT_PRINT_DATE_MISSING", nameof(ReportData.PrintDate),
-                "Supply a print instant for a formula that starts a random sequence without a negative seed.");
-            _state.Sequence = CreateSequence(ticks);
+            // Only replay if the next phase actually advances the sequence.
+            SpendWork(position.Count);
+            var sequence = new Random(position.Seed);
+            for (int i = 0; i < position.Count; ++i) {
+                token.ThrowIfCancellationRequested();
+                sequence.NextDouble();
+            }
+            _state.Sequence = sequence;
         }
-        if (seed != 0 || _state.LastSample is null)
-            _state.LastSample = _state.Sequence.NextDouble();
-        return _state.LastSample.Value;
-
-        static Random CreateSequence(long bits) => new(unchecked((int)(bits ^ (bits >> 32))));
+        SpendWork(1);
+        double value = _state.Sequence.NextDouble();
+        _state.Samples = new SamplePosition(position.Seed, position.Count + 1, value);
+        return value;
     }
 
     internal T Parameter<T>(string name) {
@@ -356,7 +371,7 @@ internal sealed class ReportScope {
         internal long PicturePixels { get; set; }
         internal int RemainingWork { get; set; }
         internal Random? Sequence { get; set; }
-        internal double? LastSample { get; set; }
+        internal SamplePosition Samples { get; set; }
         internal IReadOnlyDictionary<string, ReportEvaluatedRecords>? Evaluated { get; }
         internal Dictionary<DataTable, ReportReadPassValues>? ReadPassValues { get; set; }
         internal ConditionalWeakTable<IReadOnlyList<DataRow>, Dictionary<ReportExpression, object?>> Aggregates { get; } = new();

@@ -19,7 +19,7 @@ internal sealed partial class CrystalDeclarativeFormula {
             var condition = ReadCondition(depth);
             _requiresRows |= condition.RequiresDetailRows;
             _programPrint |= condition.PrintUsage;
-            _programDepth = Math.Max(condition.Depth, _programDepth);
+            TrackDepth(condition.Depth);
             return condition;
         }
 
@@ -48,8 +48,24 @@ internal sealed partial class CrystalDeclarativeFormula {
             }
             Expect(TokenKind.Word, "End");
             Expect(TokenKind.Word, "If");
-            for (int i = branches.Count - 1; i >= 0; --i) fallback = Branch(branches[i].Test, branches[i].Body, fallback);
-            return fallback!;
+            if (fallback?.Projection is { } result && branches.All(arm => arm.Body.Projection?.Target == result.Target)) {
+                var value = result.Source;
+                for (int i = branches.Count - 1; i >= 0; --i)
+                    value = Conditional(branches[i].Test, branches[i].Body.Projection!.Source, value);
+                return Store(result.Target, Track(value));
+            }
+
+            // ElseIf arms are siblings. Never recurse through earlier failed
+            // tests to reach a nested block or an invoked formula.
+            return new Statement(frame => {
+                foreach (var arm in branches) {
+                    frame.Token.ThrowIfCancellationRequested();
+                    frame.Scope.SpendWork(1);
+                    if (arm.Test.Evaluate(frame.Scope, frame.Token) is not bool outcome) return Control.Null;
+                    if (outcome) return frame.Execute(arm.Body);
+                }
+                return fallback is null ? Control.Continue : frame.Execute(fallback);
+            });
         }
 
         private Statement Branch(Condition test, Statement positive, Statement? negative) {

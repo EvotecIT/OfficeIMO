@@ -7,6 +7,28 @@ using OfficeIMO.Reporting.Rdl;
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
+    [Fact]
+    public void PageOrientationFollowsTheSheetInStandaloneAndCombinedFlowOutputs() {
+        var formula = Calculated("Orientation", "If CurrentPageOrientation = crLandscape Then 'Wide' Else 'Tall'",
+            CrystalSavedFieldType.String, false, false, [], printPhase: true);
+        using var input = BlankSectionReport([.. DeclarativeDefinition(extraFormulas: formula),
+            .. RecordScopedPageLayout(includeReportHeader: false, includePageHeader: false, includeReportFooter: false,
+                displayedDetail: ("@Orientation", 7, false, null), pageHeight: 4500)]);
+        var report = CrystalReport.LoadReport(input, [], useSavedData: false, 200).Definition;
+        using var rows = report.CreateDataTable("Records");
+        rows.Rows.Add((short)1, "A");
+        var options = new ReportData { Tables = { ["Records"] = rows } };
+        options.Parameters.Set("LanguageCode", 11d);
+        var bound = report.WithData(options);
+        foreach (var output in new[] { ReportOutputs.Word, ReportOutputs.HtmlResponsive | ReportOutputs.Pdf, ReportOutputs.Rtf }) {
+            var result = bound.Evaluate(output, null, default);
+            var text = result.FlowSections.SelectMany(section => section.Body).SelectMany(band => band.Items.OfType<PlacedReportText>());
+            Assert.Equal("Wide", Assert.Single(text).Value);
+            if ((output & ReportOutputs.Pdf) != 0)
+                Assert.Equal("Wide", Assert.Single(Assert.Single(result.Pages).Items.OfType<PlacedReportText>()).Value);
+        }
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

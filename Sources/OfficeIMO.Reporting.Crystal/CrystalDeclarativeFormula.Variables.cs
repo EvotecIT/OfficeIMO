@@ -20,11 +20,15 @@ internal sealed partial class CrystalDeclarativeFormula {
             internal Shape Shape => shape;
             internal Operand Load { get; } = new(type, false, (scope, _) => {
                 object? value = scope.FormulaLocals![slot];
+                if (shape == Shape.Array && value is null) throw UninitializedArray(name);
                 if (ReferenceEquals(value, CompletedCounter))
                     throw new ReportException("CRYSTAL_PRINT_UNSUPPORTED", name, "The value of a completed loop counter is unqualified.");
                 return value;
             });
         }
+
+        private static ReportException UninitializedArray(string name) =>
+            new("CRYSTAL_PRINT_UNSUPPORTED", name, "The array declaration has not been evaluated.");
 
         private int _nextSlot;
 
@@ -147,7 +151,7 @@ internal sealed partial class CrystalDeclarativeFormula {
             string name = _name;
             return new Statement(frame => {
                 if (index.Value(frame.Scope, frame.Token) is not { } position) return Control.Null;
-                var array = (object[])frame.Values[variable.Slot]!;
+                var array = frame.Values[variable.Slot] as object[] ?? throw UninitializedArray(name);
                 int offset = Integer(position, 1, array.Length, name) - 1;
                 if (value.Value(frame.Scope, frame.Token) is not { } item) return Control.Null;
                 frame.Result = array[offset] = item;
@@ -199,7 +203,8 @@ internal sealed partial class CrystalDeclarativeFormula {
                 frame.Scope.SpendWork(count + 1L);
                 var result = new object[count];
                 int copied = 0;
-                if (preserve && frame.Values[variable.Slot] is object[] existing) {
+                if (preserve) {
+                    var existing = frame.Values[variable.Slot] as object[] ?? throw UninitializedArray(name);
                     copied = Math.Min(existing.Length, count);
                     Array.Copy(existing, result, copied);
                 }

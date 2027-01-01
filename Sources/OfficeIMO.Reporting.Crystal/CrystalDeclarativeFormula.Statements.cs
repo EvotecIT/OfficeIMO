@@ -50,6 +50,7 @@ internal sealed partial class CrystalDeclarativeFormula {
         private HashSet<int>? _readingBounds;
         private int _loopLimit = MaximumLoopChecks;
         private int _programDepth;
+        private int _statementDepth;
         private string? _textBinding;
         private bool _requiresRows;
         private PrintFields _programPrint;
@@ -59,7 +60,7 @@ internal sealed partial class CrystalDeclarativeFormula {
         private Operand Track(Operand input) {
             _requiresRows |= input.RequiresDetailRows;
             _programPrint |= input.PrintUsage;
-            _programDepth = Math.Max(input.Depth, _programDepth);
+            TrackDepth(input.Depth);
             return input;
         }
 
@@ -149,7 +150,25 @@ internal sealed partial class CrystalDeclarativeFormula {
             else Expect(TokenKind.Symbol, ";");
         }
 
-        private Statement ReadBlock(int depth) {
+        // Include enclosing statement frames when the deepest operand is itself
+        // a formula. The syntax limit applies separately to each source.
+        private void TrackDepth(int operandDepth) =>
+            _programDepth = Math.Max(_programDepth, _statementDepth + operandDepth);
+
+        private Statement ReadBlock(int depth) => ReadNested(depth, block: true);
+        private Statement ReadStatement(int depth) => ReadNested(depth, block: false);
+
+        private Statement ReadNested(int depth, bool block) {
+            _statementDepth++;
+            TrackDepth(0);
+            try {
+                return block ? ReadBlockBody(depth) : ReadStatementBody(depth);
+            } finally {
+                _statementDepth--;
+            }
+        }
+
+        private Statement ReadBlockBody(int depth) {
             Require(depth < MaximumSyntaxDepth, "The statement nesting limit was exceeded.");
             var statements = new List<Statement>();
             List<string>? temporary = null;
@@ -192,7 +211,7 @@ internal sealed partial class CrystalDeclarativeFormula {
                 || AtWord("Next") || AtWord("Wend")
             : _current is { Kind: TokenKind.Symbol, Text: ")" };
 
-        private Statement ReadStatement(int depth) {
+        private Statement ReadStatementBody(int depth) {
             Require(depth < MaximumSyntaxDepth, "The statement nesting limit was exceeded.");
             if (_basicSyntax ? Take(TokenKind.Word, "Dim") : Take(TokenKind.Word, "Local")) return ReadDeclaration(depth);
             if (Take(TokenKind.Word, SharedRole is null ? "Global" : "Shared")) return ReadDeclaration(depth, global: true);

@@ -9,8 +9,8 @@ internal sealed partial class CrystalDeclarativeFormula {
         private Operand RandomSample(Operand[] arguments) {
             Require(arguments.Length == 0 || arguments.Length == 1 && arguments[0].Type == FieldType.Number,
                 "Rnd requires at most one numeric seed.");
-            return Call(FieldType.Number, arguments, (values, scope, _) =>
-                scope.RandomSample(values.Length == 0 ? 1 : (double)values[0]));
+            return Call(FieldType.Number, arguments, (values, scope, token) =>
+                scope.RandomSample(values.Length == 0 ? 1 : (double)values[0], token));
         }
 
         private Operand ReadParameterFunction(bool array = false) {

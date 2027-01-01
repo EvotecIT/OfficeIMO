@@ -131,7 +131,7 @@ internal sealed partial class CrystalReportProgram {
                 && !(formula.Remaining == 19 && formula.PeekByte(6) == 1);
             bool fieldBoolean = ordinaryBoolean && isVersionFourteen && formula.Remaining == 19 && formula.PeekByte(2) == 1;
             Require(ordinaryBoolean ? formula.Matches([0, 0, fieldBoolean ? (byte)1 : (byte)0, .. new byte[16]])
-                : ReadDeclarativeAttributes(formula, alias && !dateParameterAlias, type is CrystalSavedFieldType.Date or CrystalSavedFieldType.String, usesRunningSum,
+                : ReadDeclarativeAttributes(formula, alias && !dateParameterAlias, AllowsClockResult(type), usesRunningSum,
                     out usesPrintPhase, out usesCurrentDate, out capturesPrintNumber), "Declarative formula attributes");
             if (capturesPrintNumber) {
                 Require(_declaredVariables is null && type == CrystalSavedFieldType.Number && IsWord(first, "If") && references.Length > 0,
@@ -200,11 +200,14 @@ internal sealed partial class CrystalReportProgram {
         bool usesPrintPhase = false;
         bool usesCurrentDate = false;
         Require((!usesRunningSum || type == CrystalSavedFieldType.Number)
-            && ReadDeclarativeAttributes(formula, alias: false, allowsCurrentDate: type is CrystalSavedFieldType.Date or CrystalSavedFieldType.String, usesRunningSum,
+            && ReadDeclarativeAttributes(formula, alias: false, allowsCurrentDate: AllowsClockResult(type), usesRunningSum,
                 out usesPrintPhase, out usesCurrentDate, out _, basicSyntax: true), "Basic calculated field attributes");
         _declarativeFormulas.Add(ordinal, new DeclarativeSource(name, source, type, references, null,
             usesPrintPhase, usesCurrentDate, IsBasicSyntax: true));
     }
+
+    private static bool AllowsClockResult(CrystalSavedFieldType type) =>
+        type is CrystalSavedFieldType.Date or CrystalSavedFieldType.String or CrystalSavedFieldType.DateTime or CrystalSavedFieldType.Number;
 
     private static bool ReadDeclarativeAttributes(CrystalRecordReader formula, bool alias, bool allowsCurrentDate, bool usesRunningSum,
         out bool usesPrintPhase, out bool usesCurrentDate, out bool capturesPrintNumber, bool basicSyntax = false) {

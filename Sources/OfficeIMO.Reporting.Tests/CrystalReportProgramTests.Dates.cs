@@ -94,6 +94,21 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Fact]
+    public void MarkedClockFieldsUseTheRunInstantForDateTimeAndNumericResults() {
+        var formulas = new[] {
+            Calculated("Stamp", "CurrentDateTime", CrystalSavedFieldType.DateTime, false, false, [], currentDate: true),
+            Calculated("Hour of day", "Hour(CurrentTime)", CrystalSavedFieldType.Number, false, false, [], currentDate: true),
+            Calculated("Seconds", "Formula = Timer", CrystalSavedFieldType.Number, false, false, [], currentDate: true, basicSyntax: true)
+        };
+        var program = Compile(DeclarativeDefinition(extraFormulas: formulas.SelectMany(field => field).ToArray()), promptLength: 16);
+        var instant = new DateTime(2026, 2, 1, 21, 12, 3);
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 1000, printDate: instant);
+        Assert.Equal(instant, program.ComputedFields[7].Expression!.Evaluate(scope, default));
+        Assert.Equal(21d, program.ComputedFields[8].Expression!.Evaluate(scope, default));
+        Assert.Equal(instant.TimeOfDay.TotalSeconds, program.ComputedFields[9].Expression!.Evaluate(scope, default));
+    }
+
+    [Fact]
     public void RelativeDateRangesUseTheSuppliedPrintDateAndCountBothEndpoints() {
         var formula = Calculated("Period",
             "If Date(2024,2,29) In Last7Days And Date(2024,2,28) In Aged0To30Days Then 'current' Else 'other'",
