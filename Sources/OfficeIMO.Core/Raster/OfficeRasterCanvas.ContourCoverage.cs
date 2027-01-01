@@ -267,9 +267,9 @@ internal sealed partial class OfficeRasterCanvas {
         OfficeRasterImage? image = _image;
         bool unclipped = _clipRegion == null;
         int openLeft = firstColumn, openRight = lastColumn;
-        if (image != null && color.A == 255 && (uint)y < (uint)image.Height && lastColumn < image.Width &&
+        if (image != null && color.A != 0 && (uint)y < (uint)image.Height && lastColumn < image.Width &&
             (unclipped || _clipRegion!.TryGetUnclippedColumns(y, ref openLeft, ref openRight))) {
-            BlendOpaqueCoverage(image, y, tileLeft, openLeft, openRight, coverage, color, _opaqueBlendCache ??= new OpaqueBlendCache());
+            BlendOpenCoverage(image, y, tileLeft, openLeft, openRight, coverage, color, _solidBlendCache ??= new SolidBlendCache());
             if (unclipped) return;
         } else {
             openRight = openLeft - 1;
@@ -291,12 +291,12 @@ internal sealed partial class OfficeRasterCanvas {
         }
     }
 
-    private OpaqueBlendCache? _opaqueBlendCache;
+    private SolidBlendCache? _solidBlendCache;
 
     // Full coverage of an opaque color replaces the pixel, as BlendPixel does, so runs of it are
     // stored directly; partial coverage still blends.
-    private static void BlendOpaqueCoverage(OfficeRasterImage image, int y, int tileLeft, int firstColumn, int lastColumn, double[] coverage, OfficeColor color,
-        OpaqueBlendCache cache) {
+    private static void BlendOpenCoverage(OfficeRasterImage image, int y, int tileLeft, int firstColumn, int lastColumn, double[] coverage, OfficeColor color,
+        SolidBlendCache cache) {
         byte[] pixels = image.PixelBuffer;
         int rowOffset = y * image.Width * 4;
         cache.Use(color);
@@ -317,18 +317,23 @@ internal sealed partial class OfficeRasterCanvas {
                 OfficeColor source = ApplyCoverage(color, value);
                 if (source.A == 0) continue;
                 int offset = rowOffset + x * 4;
-                uint target = ReadPixel(pixels, offset);
-                if (cache.TryGet(source.A, target, out uint blended)) {
-                    WritePixel(pixels, offset, blended);
-                } else {
-                    image.BlendPixel(x, y, source);
-                    cache.Add(source.A, target, ReadPixel(pixels, offset));
-                }
+                WritePixel(pixels, offset, cache.Blend(image, x, y, source, ReadPixel(pixels, offset)));
                 continue;
             }
             int end = x + 1;
             while (end <= lastColumn && coverage[end - tileLeft] >= 0.999D) end++;
-            FillOpaqueRun(pixels, rowOffset + x * 4, end - x, color);
+            if (color.A == 255) {
+                FillOpaqueRun(pixels, rowOffset + x * 4, end - x, color);
+            } else {
+                // A translucent fill over equal pixels, such as a page background, blends once for all of them.
+                for (int next; x < end; x = next) {
+                    uint target = ReadPixel(pixels, rowOffset + x * 4);
+                    for (next = x + 1; next < end && ReadPixel(pixels, rowOffset + next * 4) == target;) next++;
+                    uint blended = cache.Blend(image, x, y, color, target);
+                    FillOpaqueRun(pixels, rowOffset + x * 4, next - x,
+                        OfficeColor.FromRgba((byte)blended, (byte)(blended >> 8), (byte)(blended >> 16), (byte)(blended >> 24)));
+                }
+            }
             x = end - 1;
         }
     }
@@ -342,11 +347,11 @@ internal sealed partial class OfficeRasterCanvas {
     }
 
     /// <summary>
-    /// Remembers, for one opaque paint color, the pixel each partial-coverage alpha produced over a given
-    /// background pixel. A blend depends only on those three values, so text antialiasing over a uniform
-    /// background reuses the result instead of repeating the floating-point blend for every edge pixel.
+    /// Remembers, for one paint color, the pixel each partial-coverage alpha produced over a given
+    /// background pixel. A blend depends only on those three values, so text antialiasing and translucent fills over
+    /// a uniform background reuse the result instead of repeating the floating-point blend for every pixel.
     /// </summary>
-    private sealed class OpaqueBlendCache {
+    private sealed class SolidBlendCache {
         private readonly uint[] _targets = new uint[256];
         private readonly uint[] _results = new uint[256];
         private readonly bool[] _filled = new bool[256];
@@ -360,15 +365,14 @@ internal sealed partial class OfficeRasterCanvas {
             _hasColor = true;
         }
 
-        internal bool TryGet(byte alpha, uint target, out uint result) {
-            result = _results[alpha];
-            return _filled[alpha] && _targets[alpha] == target;
-        }
-
-        internal void Add(byte alpha, uint target, uint result) {
+        /// <summary>Returns what BlendPixel makes of the pixel, which holds <paramref name="target"/>.</summary>
+        internal uint Blend(OfficeRasterImage image, int x, int y, OfficeColor source, uint target) {
+            int alpha = source.A;
+            if (_filled[alpha] && _targets[alpha] == target) return _results[alpha];
+            image.BlendPixel(x, y, source);
             _targets[alpha] = target;
-            _results[alpha] = result;
             _filled[alpha] = true;
+            return _results[alpha] = ReadPixel(image.PixelBuffer, (y * image.Width + x) * 4);
         }
     }
 

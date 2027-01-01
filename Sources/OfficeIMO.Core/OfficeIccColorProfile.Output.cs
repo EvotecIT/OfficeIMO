@@ -66,9 +66,7 @@ public sealed partial class OfficeIccColorProfile {
         IPcsToDeviceTransform? transform = SelectPcsToDeviceTransform(renderingIntent);
         if (transform == null) return false;
         OfficeColorSpaceConverter.ConvertRgbToXyz(
-            color.R / 255D,
-            color.G / 255D,
-            color.B / 255D,
+            color,
             _whitePoint.X,
             _whitePoint.Y,
             _whitePoint.Z,

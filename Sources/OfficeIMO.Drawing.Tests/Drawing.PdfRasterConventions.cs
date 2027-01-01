@@ -48,6 +48,15 @@ public class PdfRasterConventionTests {
         Assert.InRange(ink, expectedInk - 1D, expectedInk + 1D);
     }
 
+    [Fact]
+    public void OpaquePictureKeepsTheCoverageOfItsClip() {
+        var image = new OfficeRasterImage(8, 1);
+        var canvas = new OfficeRasterCanvas(image) { PdfImageSampling = true, AntialiasedClipping = true };
+        using (canvas.PushClipRectangle(2.5, 0, 3, 1))
+            canvas.DrawImage(new OfficeRasterImage(8, 1, OfficeColor.Red), 0, 0, 8, 1);
+        Assert.Equal(new[] { 0, 0, 128, 255, 255, 128, 0, 0 }, Enumerable.Range(0, 8).Select(x => (int)image.GetPixel(x, 0).A));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
