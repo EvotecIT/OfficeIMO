@@ -379,7 +379,7 @@ internal static partial class PdfWriter {
         IReadOnlyList<IReadOnlyList<int>> marks, IReadOnlyList<PageNumberInfo> infos) =>
         // Fields of a header or footer can change the style there, which the text of the page does not follow.
         PdfPageNumberText.Refresh(numbers, marks, page => new PdfPageNumberContext(infos[page].PageNumber,
-            result.Pages[page].Options.LayoutPageNumberStyle ?? result.Pages[page].Options.PageNumberStyle, result.Pages.Count, infos[page].SectionPages));
+            result.Pages[page].Options.LayoutPageNumberStyleUnsupported ? null : result.Pages[page].Options.LayoutPageNumberStyle ?? result.Pages[page].Options.PageNumberStyle, result.Pages.Count, infos[page].SectionPages));
 
     private static IReadOnlyList<int>[] ReadPageMarks(LayoutResult result) =>
         result.Pages.Select(page => (IReadOnlyList<int>)page.LayoutAnchors.SelectMany(anchor => PdfTextRun.ReadPageMarks(anchor.Anchor)).ToArray()).ToArray();

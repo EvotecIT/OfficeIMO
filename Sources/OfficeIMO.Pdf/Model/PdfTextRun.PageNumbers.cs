@@ -2,11 +2,11 @@ namespace OfficeIMO.Pdf;
 
 /// <summary>The page that a field shows a number of.</summary>
 /// <param name="Number">The number of the page.</param>
-/// <param name="Style">The style of the page numbers there.</param>
+/// <param name="Style">The style of the page numbers there, or null when it cannot be written.</param>
 /// <param name="DocumentPages">The pages of the document.</param>
 /// <param name="SectionPages">The pages of the section the page belongs to.</param>
 /// <param name="HoldsField">Whether the field stands on that page too.</param>
-internal readonly record struct PdfPageNumberContext(int Number, PdfPageNumberStyle Style, int DocumentPages, int SectionPages, bool HoldsField = false);
+internal readonly record struct PdfPageNumberContext(int Number, PdfPageNumberStyle? Style, int DocumentPages, int SectionPages, bool HoldsField = false);
 
 /// <summary>The number of the page that holds a page mark, or a text that depends on that page. Runs show it as their text, and each layout pass brings it up to date.</summary>
 internal sealed class PdfPageNumberText {
@@ -17,7 +17,7 @@ internal sealed class PdfPageNumberText {
 
     /// <param name="mark">The page mark to look for.</param>
     /// <param name="fieldMark">The page mark of the field itself when it shows whether it is on the same page, otherwise a negative number.</param>
-    /// <param name="format">The text for a page, or null to keep the one before.</param>
+    /// <param name="format">The text for a page, or null or nothing to keep the one before.</param>
     /// <param name="text">The text until the first pass is laid out, kept when no page holds the mark.</param>
     internal PdfPageNumberText(int mark, int fieldMark, Func<PdfPageNumberContext, string?>? format, string text) {
         _mark = mark;
@@ -58,8 +58,8 @@ internal sealed class PdfPageNumberText {
             if (number._format == null || !pages.TryGetValue(number._mark, out int page) ||
                 number._fieldMark >= 0 && !pages.TryGetValue(number._fieldMark, out fieldPage)) continue;
             string? text = number._format(getPage(page) with { HoldsField = fieldPage == page });
-            if (text == null || text == number._text) continue;
-            number._text = text;
+            if (string.IsNullOrEmpty(text) || text == number._text) continue;
+            number._text = text!;
             unchanged = false;
         }
         return unchanged;

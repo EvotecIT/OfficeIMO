@@ -60,6 +60,11 @@ namespace OfficeIMO.Word {
                 }
             } else {
                 state.Sequences.TryGetValue(sequenceName, out currentValue);
+                if (currentValue == int.MaxValue) {
+                    status = WordFieldUpdateStatus.Unsupported;
+                    message = $"SEQ field sequence {sequenceName} is at the largest number it can count to.";
+                    return false;
+                }
                 currentValue++;
                 state.Sequences[sequenceName] = currentValue;
             }

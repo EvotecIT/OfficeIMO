@@ -151,7 +151,7 @@ PDF export shows fields in the body as Word prints them: `PAGE`, `NUMPAGES`, `SE
 document.SaveAsPdf("report.pdf", new WordPdfExportOptions { KeepCachedFieldResults = true });
 ```
 
-A field keeps its stored result when the new one is not certain or is empty. That covers locked fields, bookmarks that are missing, empty or hold more than plain text, unknown switches, paragraph numbers (`REF \r`), an `IF` with a page number in it, `SECTIONPAGES` in a section that shares a page with another one, and words such as "above" or "second" in text that is not English. The report lists such fields as information, except locked ones. Other kinds, such as formulas, `AUTHOR` and `MERGEFIELD`, and fields in notes show their stored result.
+A field keeps its stored result when the new one is not certain or is empty. That covers locked fields, bookmarks that are missing, empty or hold more than plain text, unknown switches, paragraph numbers (`REF \r`), an `IF` with a page number in it, `SECTIONPAGES` in a section that shares a page with another one, and words such as "above" or "second" in text that is not English. The report lists such fields as information, except locked ones. Page numbers also stay as stored, without a report, where their section has a number format that export does not write, such as `01`. Other kinds, such as formulas, `AUTHOR` and `MERGEFIELD`, and fields in notes show their stored result.
 
 `DATE` and `TIME` fields show their stored result too. To refresh them for the PDF, in notes as well, set `DateTimeFields`:
 

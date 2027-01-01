@@ -62,6 +62,7 @@ internal static partial class WordFieldUpdater {
         private readonly HashSet<string> _uncertainSequences = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<OfficeXmlNode, string?> _bookmarkTexts = new();
         private bool? _sectionsAreKnown;
+        private readonly Lazy<ILookup<OfficeXmlNode, MutableFieldCandidate>> _byResultRun;
 
         internal PrintedFieldUpdate(WordDocument document, List<MutableFieldCandidate> fields) {
             _document = document;
@@ -70,6 +71,10 @@ internal static partial class WordFieldUpdater {
             _byStart = fields.ToLookup(field => field.AnchorElement);
             _holdsFields = new HashSet<int>(fields.Where(field => field.ContainingSequence != null && field.InstructionParentSequence == null)
                 .Select(field => field.ContainingSequence!.Value));
+            foreach (MutableFieldCandidate field in fields)
+                if (field.AnchorElement.Ancestor(W, "fldSimple") is { Exists: true } simple) _holdsFields.UnionWith(_byStart[simple].Select(outer => outer.Sequence));
+            _byResultRun = new Lazy<ILookup<OfficeXmlNode, MutableFieldCandidate>>(() =>
+                fields.SelectMany(field => field.ResultRuns.Select(run => (Run: run, Field: field))).ToLookup(result => result.Run, result => result.Field));
         }
 
         internal IReadOnlyList<KeptField> Run(CancellationToken cancellationToken) {
@@ -173,14 +178,14 @@ internal static partial class WordFieldUpdater {
             bool creates = !GetResultTexts(field).Any();
             WriteResultText(_document, field, value);
             List<OfficeXmlNode> runs = GetResultTexts(field).Select(text => text.Parent).Distinct().ToList();
-            if (creates && GetFormattingRun(field).Child(W, "rPr") is { Exists: true } properties)
+            if (creates && field.AnchorElement.Child(W, "rPr") is { Exists: true } properties)
                 foreach (OfficeXmlNode run in runs) run.InsertBefore(properties.Clone(), run.FirstChild);
             foreach (OfficeXmlNode run in runs) WordParagraph.MarkRightToLeftRun(run);
             return null;
         }
 
-        private static OfficeXmlNode GetFormattingRun(MutableFieldCandidate field) => field.SimpleField.Exists
-            ? GetResultTexts(field).Select(text => text.Parent).DefaultIfEmpty(field.SimpleField).First() : field.AnchorElement;
+        private static OfficeXmlNode GetFormattingRun(MutableFieldCandidate field) =>
+            GetResultTexts(field).Select(text => text.Parent).DefaultIfEmpty(field.AnchorElement).First();
 
         private static bool IsRemoved(OfficeXmlNode node) => node.Ancestor(W, "del").Exists || node.Ancestor(W, "moveFrom").Exists;
 
@@ -221,6 +226,8 @@ internal static partial class WordFieldUpdater {
         /// <summary>The text of a bookmark that holds nothing else, or null. Fields count with their result when that is settled.</summary>
         private string? ReadBookmark(OfficeXmlNode bookmark) {
             string? id = bookmark.Attribute(W, "id");
+            for (OfficeXmlNode simple = bookmark.Ancestor(W, "fldSimple"); simple.Exists; simple = simple.Ancestor(W, "fldSimple"))
+                if (_byStart[simple].Any(field => !_settled.Contains(field.Sequence))) return null;
             bool ended = false;
             bool plain = IsPlain(Enumerate(), out string text, readsFields: true);
             return plain && ended ? text : null;
@@ -250,6 +257,8 @@ internal static partial class WordFieldUpdater {
                     continue;
                 }
                 if (node.Is(W, "t")) {
+                    // A bookmark can begin within the result of a field.
+                    if (readsFields && _byResultRun.Value[node.Parent].Any(field => !_settled.Contains(field.Sequence))) return false;
                     content.Append(node.InnerText);
                     continue;
                 }

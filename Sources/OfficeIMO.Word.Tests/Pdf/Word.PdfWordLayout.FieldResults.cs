@@ -61,6 +61,7 @@ public sealed partial class WordPdfWordLayoutTests {
     [InlineData("{IF 1 = 2 \"yes\" \"no\"} {IF \"abc\" = \"a*\" \"yes\" \"no\"} {IF {REF plain} = \"Plain text\" \"same\" \"other\"} {IF {MERGEFIELD Name} = \"OLD\" \"old\" \"other\"}", "no yes same old")]
     [InlineData("{IF {REF missing} = \"OLD\" \"old\" \"other\"} {IF 1 = 2 \"yes\" \"\"} {IF \"1,000\" = \"1000\" \"yes\" \"no\"} {IF {PAGE} > 1 \"later\" \"first\"}", "OLD OLD OLD OLD")]
     [InlineData("{SEQ A \\r 781 \\* alphabetic} {SEQ A} {SEQ A \\r 28 \\* alphabetic}", "OLD 782 bb")]
+    [InlineData("{SEQ A \\r 2147483647} {SEQ A \\* Ordinal} {SEQ A \\r 3}", "2147483647 OLD 3")]
     [InlineData("{REF plain \\p \\* Upper} {REF plain \\p \\* roman} {IF 100000000000000000000000000000 > 90000000000000000000000000000 \"yes\" \"no\"}", "ABOVE OLD OLD")]
     [InlineData("{= 1 + 1} {AUTHOR} {MERGEFIELD Name} {NUMWORDS}", "OLD OLD OLD OLD")]
     public void SaveAsPdf_FieldsShowTheResultsWordCalculates(string fields, string expected) =>
@@ -87,10 +88,26 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(new[] { "HEADER", "5", "BODY", "v" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
     }
 
+    [Theory]
+    [InlineData("{PAGE} {PAGE \\* Arabic} {PAGE \\* ALPHABETIC}", "w:fmt=\"decimalZero\" w:start=\"28\"", "OLD 28 BB")]
+    [InlineData("{PAGE \\# \"##\"} {PAGE}", "w:start=\"0\"", "OLD 0")]
+    public void SaveAsPdf_PageFieldsFollowTheNumbersOfTheirSection(string fields, string numbers, string expected) =>
+        Assert.Equal(expected, ReadFieldLines(FieldLine(fields) + "<w:sectPr><w:pgNumType " + numbers + "/></w:sectPr>"));
+
+    [Fact]
+    public void SaveAsPdf_AFieldKeepsALockedFieldInItsResult() =>
+        Assert.Equal("Plain text and left right LOCKED", ReadFieldLines(Bookmarked + "<w:p><w:fldSimple w:instr=\"REF plain\"><w:fldSimple w:instr=\"REF plain\" w:fldLock=\"1\">" +
+            "<w:r><w:t>LOCKED</w:t></w:r></w:fldSimple></w:fldSimple></w:p>"));
+
+    [Fact]
+    public void SaveAsPdf_ABookmarkWithinAPageNumberIsNotCertain() =>
+        Assert.Equal("1 OLD", ReadFieldLines(FieldLine("{PAGE}").Replace("<w:r><w:rPr>", "<w:bookmarkStart w:id=\"5\" w:name=\"number\"/><w:r><w:rPr>")
+            .Replace("<w:r><w:fldChar w:fldCharType=\"end\"/>", "<w:bookmarkEnd w:id=\"5\"/><w:r><w:fldChar w:fldCharType=\"end\"/>") + FieldLine("{IF {REF number} = \"OLD\" \"yes\" \"no\"}")));
+
     // Words that Word itself writes are only known in English text.
     [Fact]
     public void SaveAsPdf_FieldsInAnotherLanguageKeepWordsTheyStore() =>
-        Assert.Equal("Plain text and left right OLD OLD 1", ReadFieldLines(Bookmarked + FieldLine("{PAGEREF plain \\p} {PAGE \\* CardText} {PAGE}", "<w:lang w:val=\"de-DE\"/>")));
+        Assert.Equal("Plain text and left right OLD OLD OLD 1", ReadFieldLines(Bookmarked + FieldLine("{PAGEREF plain \\p} {PAGE \\* CardText} {SEQ A \\* CardText} {PAGE}", "<w:lang w:val=\"de-DE\"/>")));
 
     [Fact]
     public void SaveAsPdf_KeepCachedFieldResultsShowsWhatTheDocumentStores() =>

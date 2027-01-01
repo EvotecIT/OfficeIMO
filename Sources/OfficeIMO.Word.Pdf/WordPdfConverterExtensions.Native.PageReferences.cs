@@ -87,10 +87,11 @@ public static partial class WordPdfConverterExtensions {
                     return WordFieldUpdater.TryApplyReferenceTextFormat(parsed.FormatSwitches, place, out fixedText, out _) ? null : "its text format is not known";
                 }
                 if (parsed.FieldType == WordFieldType.SectionPages && !positions.HasPagesOfItsOwn(field.ResultStart)) return "its section shares a page with another one";
-                Func<int, PdfCore.PdfPageNumberStyle, string?> write;
-                if (string.IsNullOrWhiteSpace(parsed.NumericPictureSwitch) && TryMapNativePageNumberFieldStyle(code, out PdfCore.PdfPageNumberStyle? style))
-                    write = (number, pageStyle) => number > MaximumNativeRomanPage && (style ?? pageStyle) is PdfCore.PdfPageNumberStyle.LowerRoman or PdfCore.PdfPageNumberStyle.UpperRoman
-                        ? null : PdfCore.PdfPageNumberFormatter.Format(number, style ?? pageStyle);
+                Func<int, PdfCore.PdfPageNumberStyle?, string?> write;
+                if (string.IsNullOrWhiteSpace(parsed.NumericPictureSwitch) && TryMapNativePageNumberFieldStyle(code, out PdfCore.PdfPageNumberStyle? style) &&
+                    style is not (PdfCore.PdfPageNumberStyle.LowerLetter or PdfCore.PdfPageNumberStyle.UpperLetter))
+                    write = (number, pageStyle) => (style ?? pageStyle) is not { } shown || number > MaximumNativeRomanPage &&
+                        shown is PdfCore.PdfPageNumberStyle.LowerRoman or PdfCore.PdfPageNumberStyle.UpperRoman ? null : PdfCore.PdfPageNumberFormatter.Format(number, shown);
                 else if (WordFieldUpdater.FormatPrintedPageNumber(parsed, 1, english) != null)
                     write = (number, _) => WordFieldUpdater.FormatPrintedPageNumber(parsed, number, english);
                 else return "its number format is not known for the language of the text";
