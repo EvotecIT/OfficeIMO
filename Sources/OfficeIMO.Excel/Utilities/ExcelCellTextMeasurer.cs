@@ -206,7 +206,7 @@ namespace OfficeIMO.Excel.Utilities {
             if (parts == null) return GetLineHeight(style) + vertical;
             bool empty = parts.All(part => part.Text.Length == 0);
             if (style.TextRotation is int rotation && rotation != 0) return empty ? 0D : Math.Min(ExcelRowHeightFitter.MaximumRowHeight, GetRotatedHeight(parts, rotation, insets));
-            if (!style.WrapText || empty || width == double.MaxValue) return GetLineHeight(parts) + vertical;
+            if (!style.WrapsLines || empty || width == double.MaxValue) return GetLineHeight(parts) + vertical;
             double sides = insets is { } own ? own.Left + own.Right : 2D * ExcelRowHeightFitter.CellPadding;
             return GetWrappedHeight(parts, Math.Max(1D, width - sides)) + vertical;
         }

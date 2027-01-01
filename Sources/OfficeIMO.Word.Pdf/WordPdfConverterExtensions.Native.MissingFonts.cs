@@ -94,11 +94,12 @@ namespace OfficeIMO.Word.Pdf {
             if (font.WChild("charset").WAttr("val") == "4D" && !font.WChild("altName").Exists &&
                 font.WChild("family").WVal() is null or "auto" or "swiss")
                 return new[] { "Calibri" };
-            // An Arabic font without a family of its own becomes Arial.
-            if (font.WChild("charset").WAttr("val") == "B2" && !namesAlternate && font.WChild("family").WVal() is null or "auto")
-                return new[] { "Arial" };
+            // An Arabic font is drawn by its family, whatever characters it declares.
+            if (font.WChild("charset").WAttr("val") == "B2" && !namesAlternate)
+                return GetNativeRightToLeftFamilyFaces(font.WChild("family").WVal(), hebrew: false);
             if (namesAlternate || font.WChild("pitch").WVal() == "fixed" ||
                 !IsNativeAlphabeticCharset(font.WChild("charset").WAttr("val"))) return Array.Empty<string>();
+            if (GetNativeScriptFaces(font.WChild("sig"), font.WChild("family").WVal()) is { } scriptFaces) return scriptFaces;
             if (font.WChild("charset").WAttr("val") is null or "00" or "01")
                 return font.WChild("family").WVal() == "roman" ? NativeUndescribedFontSubstitutes : new[] { "Calibri" };
             if (ReadNativeTextPanose(font.WChild("panose1").WVal()) is { } panose) {
@@ -108,6 +109,49 @@ namespace OfficeIMO.Word.Pdf {
             }
             return font.WChild("family").WVal() is null or "auto" or "swiss" ? new[] { "Calibri" } : Array.Empty<string>();
         }
+
+        // The Unicode ranges of a font signature for scripts that one Windows face is made for, with that face.
+        private static readonly (string Word, uint Ranges, string[] Families)[] NativeScriptFaces = {
+            ("usb0", 0x00008000, new[] { "Mangal", "Nirmala UI" }),
+            // Bengali, Gurmukhi, Gujarati, Oriya, Tamil, Kannada and Malayalam.
+            ("usb0", 0x00DF0000, new[] { "Nirmala UI" }), ("usb0", 0x02000000, new[] { "DokChampa", "Leelawadee UI" }),
+            ("usb2", 0x00000040, new[] { "Microsoft Himalaya" }), ("usb2", 0x00000080, new[] { "Segoe UI Historic" }),
+            ("usb2", 0x00000100, new[] { "MV Boli" }), ("usb2", 0x00000400, new[] { "Myanmar Text" }),
+            ("usb2", 0x00001000, new[] { "Gadugi" }), ("usb2", 0x00010000, new[] { "Khmer UI", "Leelawadee UI" }),
+            ("usb2", 0x00020000, new[] { "Mongolian Baiti" }), ("usb2", 0x00080000, new[] { "Microsoft Yi Baiti" })
+        };
+
+        /// <summary>
+        /// The faces Word draws all the text of a missing font with, Latin letters included, when the signature in its font-table
+        /// entry declares the characters of one of these scripts. Returns null for a font of none of them or of several.
+        /// </summary>
+        private static string[]? GetNativeScriptFaces(OfficeXmlNode signature, string? family) {
+            if (GetNativeRightToLeftFaces(signature, family) is { } rightToLeft) return rightToLeft;
+            string[]? result = null;
+            foreach ((string word, uint ranges, string[] families) in NativeScriptFaces) {
+                if (!uint.TryParse(signature.WAttr(word), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out uint declared) ||
+                    (declared & ranges) == 0) continue;
+                if (result != null) return null;
+                result = families;
+            }
+            return result;
+        }
+
+        // Word draws a font with a Hebrew or Arabic code page by its family, whatever characters it declares. A font that has the
+        // Central European, Cyrillic, Greek and Turkish code pages too is a general text font, and one of an East Asian or symbol page is neither.
+        private static string[]? GetNativeRightToLeftFaces(OfficeXmlNode signature, string? family) {
+            const uint hebrew = 0x20, arabic = 0x40, general = 0x1E, eastAsianOrSymbol = 0x803E0000;
+            if (!uint.TryParse(signature.WAttr("csb0"), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out uint declared) ||
+                (declared & (hebrew | arabic)) == 0 || (declared & general) == general || (declared & eastAsianOrSymbol) != 0) return null;
+            return GetNativeRightToLeftFamilyFaces(family, (declared & hebrew) != 0);
+        }
+
+        private static string[] GetNativeRightToLeftFamilyFaces(string? family, bool hebrew) =>
+            family switch {
+                "roman" => hebrew ? new[] { "Times New Roman" } : new[] { "Sakkal Majalla", "Times New Roman" },
+                "modern" => new[] { "Tahoma" },
+                _ => new[] { "Arial" }
+            };
 
         // ANSI and default, then the Greek, Turkish, Vietnamese, Baltic, Cyrillic and Central European
         // sets, which name such fonts as Times New Roman CYR: text faces that the classification describes.

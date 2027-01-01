@@ -85,6 +85,7 @@ namespace OfficeIMO.Excel {
             values = Array.Empty<FormulaArgumentValue>();
             int rows = r2 - r1 + 1, columns = c2 - c1 + 1;
             if (rows <= 0 || columns <= 0 || (long)rows * columns > int.MaxValue) return false;
+            NoteLinkedRead(sheet);
             r2 = GetStoredRangeBottom(sheet, r1, c1, r2, c2);
             if (!TryGetFormulaRangeCellCount(r1, c1, r2, c2, out int cellCount) || cellCount > remainingCellBudget) {
                 return false;

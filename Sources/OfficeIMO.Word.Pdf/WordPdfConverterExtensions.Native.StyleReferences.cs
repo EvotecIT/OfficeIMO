@@ -58,8 +58,7 @@ public static partial class WordPdfConverterExtensions {
                         references._styles.Add(match.Groups["name"].Value, FindStyle(document, match.Groups["name"].Value));
             }
             foreach (NativePageReference field in pageReferences)
-                references._pageNumbers[field.Result.Parent] = new PdfCore.PdfPageNumberText(
-                    2 * references.GetBookmarkMark(document, field.Bookmark, cancellationToken), MapNativePageNumberFieldStyle(field.Code), WordXml.VisibleText(field.Result));
+                references._pageNumbers[field.Result.Parent] = references.CreatePageNumber(document, field, cancellationToken);
             references.ReadNavigation(document, cancellationToken);
             var targets = new HashSet<string>(references._styles.Values.OfType<string>(), StringComparer.Ordinal);
             if (targets.Count == 0) return references._texts.Count > 0 ? references : null;
@@ -176,15 +175,21 @@ public static partial class WordPdfConverterExtensions {
             if (!wanted && !paragraph.DescendantElements().Any(node => node.IsW("rStyle") && node.WAttr("val") is { } own && targets.Contains(own))) return;
             List<RunPiece> pieces = ReadRuns(document, paragraph);
             if (wanted) AddParagraphText(style!, paragraph, pieces);
+            bool blank = HasNoText(pieces);
             // Neighbouring runs of one character style are one text, whatever else formats them.
             for (int start = 0, end; start < pieces.Count; start = end) {
                 string? own = GetCharacterStyle(pieces[start]);
                 for (end = start + 1; end < pieces.Count && GetCharacterStyle(pieces[end]) == own;) end++;
-                if (own != null && targets.Contains(own)) AddCharacterText(own, pieces.GetRange(start, end - start));
+                if (own == null || !targets.Contains(own)) continue;
+                int text = AddCharacterText(own, pieces.GetRange(start, end - start));
+                // Spaces alone are a text too, which a field shows as nothing.
+                if (blank) AddMark(paragraph, GetMark(text));
             }
 
             static string? GetCharacterStyle(RunPiece piece) => piece.Run.WChild("rPr").WChild("rStyle").WAttr("val");
         }
+
+        private static bool HasNoText(List<RunPiece> pieces) => pieces.All(piece => piece.IsBreak || string.IsNullOrWhiteSpace(piece.Text));
 
         // A paragraph is on every page that shows a part of it. The breaks it starts with only begin it, and its mark ends it.
         private void AddParagraphText(string style, OfficeXmlNode paragraph, List<RunPiece> pieces) {
@@ -198,11 +203,11 @@ public static partial class WordPdfConverterExtensions {
                     AddMark(piece.Run, GetMark(text));
                 }
             }
-            if (pieces.All(piece => piece.IsBreak || string.IsNullOrWhiteSpace(piece.Text))) AddMark(paragraph, GetMark(text));
+            if (HasNoText(pieces)) AddMark(paragraph, GetMark(text));
         }
 
         // On the page after a break, a text of a character style starts with what stands there.
-        private void AddCharacterText(string style, List<RunPiece> pieces) {
+        private int AddCharacterText(string style, List<RunPiece> pieces) {
             int whole = AddText(style, pieces), current = whole;
             bool marked = false;
             for (int index = 0; index < pieces.Count; index++) {
@@ -217,6 +222,7 @@ public static partial class WordPdfConverterExtensions {
                 current = AddText(style, pieces, index + 1, whole);
                 AddBreakMark((piece.Run, piece.Break), GetMark(current), after: true);
             }
+            return whole;
         }
 
         // Keeps no more of the text than a field can show, as a text can have a rest for each of many pages.

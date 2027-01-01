@@ -29,15 +29,8 @@ namespace OfficeIMO.Word.Pdf {
         /// <summary>Resolves a run's complex-script font from the run, its character style, its paragraph style and the document defaults.</summary>
         private static string? ResolveNativeComplexScriptFontFamily(WordParagraph run, OfficeXmlNode properties) {
             WordDocument? document = run._document;
-            string? Read(OfficeXmlNode runProperties) => FirstNonWhiteSpace(
-                ResolveNativeThemeScriptFontFamily(document, runProperties.WChild("rFonts").WAttr("cstheme"), "cs"), runProperties.WChild("rFonts").WAttr("cs"));
-            if (Read(properties) is { } direct) return direct;
-            string? family = Read(WordStyleCatalog.For(document).DocumentDefaultsNode().WChild("rPrDefault").WChild("rPr"));
-            foreach (OfficeXmlNode style in GetNativeParagraphStyleChain(document, WordRunFormatting.GetParagraphStyleId(run)))
-                family = Read(style.WChild("rPr")) ?? family;
-            foreach (OfficeXmlNode style in GetNativeCharacterStyleChain(document, properties.WChild("rStyle").WVal()))
-                family = Read(style.WChild("rPr")) ?? family;
-            return family;
+            return ResolveNativeRunValue(run, properties, runProperties => FirstNonWhiteSpace(
+                ResolveNativeThemeScriptFontFamily(document, runProperties.WChild("rFonts").WAttr("cstheme"), "cs"), runProperties.WChild("rFonts").WAttr("cs")));
         }
 
         /// <summary>
@@ -51,14 +44,17 @@ namespace OfficeIMO.Word.Pdf {
             ResolveNativeRunOnOffValue(run, properties, name) == true;
 
         /// <summary>Resolves a run toggle through direct formatting, character styles, paragraph styles and defaults; null when none sets it.</summary>
-        private static bool? ResolveNativeRunOnOffValue(WordParagraph run, OfficeXmlNode properties, string name) {
-            if (ReadNativeOnOff(properties.WChild(name)) is bool direct) return direct;
-            bool? value = ReadNativeOnOff(WordStyleCatalog.For(run._document).DocumentDefaultsNode()
-                .WChild("rPrDefault").WChild("rPr").WChild(name));
+        private static bool? ResolveNativeRunOnOffValue(WordParagraph run, OfficeXmlNode properties, string name) =>
+            ResolveNativeRunValue(run, properties, runProperties => ReadNativeOnOff(runProperties.WChild(name)));
+
+        /// <summary>Resolves a run property from the run, its character style, its paragraph style and the document defaults; null when none sets it.</summary>
+        private static T ResolveNativeRunValue<T>(WordParagraph run, OfficeXmlNode properties, Func<OfficeXmlNode, T> read) {
+            if (read(properties) is { } direct) return direct;
+            T value = read(GetNativeRunDefaults(run._document));
             foreach (OfficeXmlNode style in GetNativeParagraphStyleChain(run._document, WordRunFormatting.GetParagraphStyleId(run)))
-                value = ReadNativeOnOff(style.WChild("rPr").WChild(name)) ?? value;
+                value = read(style.WChild("rPr")) is { } own ? own : value;
             foreach (OfficeXmlNode style in GetNativeCharacterStyleChain(run._document, properties.WChild("rStyle").WVal()))
-                value = ReadNativeOnOff(style.WChild("rPr").WChild(name)) ?? value;
+                value = read(style.WChild("rPr")) is { } own ? own : value;
             return value;
         }
 

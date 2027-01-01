@@ -1,3 +1,4 @@
+using System.Globalization;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
@@ -43,6 +44,9 @@ internal static class OfficeOpenXmlChartThreeD {
             BackWall = ReadWall(chart.Child(NsC, "backWall"), scheme),
             SideWall = ReadWall(chart.Child(NsC, "sideWall"), scheme),
             Floor = ReadWall(chart.Child(NsC, "floor"), scheme),
+            BackWallThickness = ReadThickness(chart.Child(NsC, "backWall")),
+            SideWallThickness = ReadThickness(chart.Child(NsC, "sideWall")),
+            FloorThickness = ReadThickness(chart.Child(NsC, "floor")),
             Surface = surface ? ReadSurface(group, scheme) : null
         };
     }
@@ -72,13 +76,15 @@ internal static class OfficeOpenXmlChartThreeD {
 
     private static OfficeChartPointStyle? ReadWall(OfficeXmlNode wall, OfficeXmlNode scheme) {
         if (wall.IsNone) return null;
-        if (wall.Child(NsC, "thickness").Val() is string thickness && thickness.TrimEnd('%') != "0")
-            OfficeOpenXmlChartFidelityScope.Record("Thick chart walls and floors are drawn thin.");
         OfficeXmlNode properties = wall.Child(NsC, "spPr");
         if (properties.Exists && !OfficeOpenXmlChartPointStyles.IsSupported(properties, scheme, true))
             OfficeOpenXmlChartFidelityScope.Record("Chart walls and floors are drawn without the formatting that cannot be reproduced.");
         return OfficeOpenXmlChartPointStyles.ReadStyle(properties, scheme);
     }
+
+    // Files store the thickness in percent, with or without the sign.
+    private static double ReadThickness(OfficeXmlNode wall) =>
+        double.TryParse(wall.Child(NsC, "thickness").Val()?.TrimEnd('%'), NumberStyles.Float, CultureInfo.InvariantCulture, out double percent) ? Limit(percent, 0D, 1000D) / 100D : 0D;
 
     private static OfficeChartSeriesAxis? ReadSeriesAxis(OfficeXmlNode plot, OfficeXmlNode group, OfficeXmlNode scheme) {
         foreach (OfficeXmlNode id in group.Children(NsC, "axId")) {
@@ -87,17 +93,28 @@ internal static class OfficeOpenXmlChartThreeD {
                 bool reversed = axis.Child(NsC, "scaling").ChildVal(NsC, "orientation") == "maxMin";
                 if (axis.Child(NsC, "delete") is { IsNone: false } delete && delete.BoolVal() != false)
                     return new OfficeChartSeriesAxis(false, new OfficeChartPointStyle(showOutline: false), null, reversed);
-                if (axis.Child(NsC, "title").Exists)
-                    OfficeOpenXmlChartFidelityScope.Record("The title of the series axis is left out.");
                 OfficeXmlNode gridLines = axis.Child(NsC, "majorGridlines");
                 return new OfficeChartSeriesAxis(axis.ChildVal(NsC, "tickLblPos") != "none",
                     OfficeOpenXmlChartPointStyles.ReadStyle(axis.Child(NsC, "spPr"), scheme),
                     gridLines.IsNone ? null : OfficeChartPointStyle.Inherit(OfficeOpenXmlChartPointStyles.ReadStyle(gridLines.Child(NsC, "spPr"), scheme),
                         new OfficeChartPointStyle(outlineColor: OfficeOpenXmlChartPlotDetails.ReadDarkColor(scheme), outlineWidth: OfficeLength.Points(0.75D))),
-                    reversed);
+                    reversed) {
+                    Title = ReadAxisTitle(axis) is { } title && !string.IsNullOrWhiteSpace(title) ? title : null,
+                    TitleUpright = axis.Child(NsC, "title").ContentDescendants(NsA, "bodyPr").Any(body => body.Attribute("rot") == "-5400000")
+                };
             }
         }
         return null;
+    }
+
+    /// <summary>The title that is stored with an axis.</summary>
+    internal static string? ReadAxisTitle(OfficeXmlNode axis) {
+        var text = axis.Child(NsC, "title").Child(NsC, "tx");
+        OfficeXmlNode rich = text.Child(NsC, "rich");
+        if (!rich.IsNone) return string.Join("\n", rich.Children(NsA, "p").ToList().Select(paragraph =>
+            string.Concat(paragraph.Children().ToList().Select(run => run.IsDrawing("br") ? "\n" : run.InnerText))));
+        OfficeXmlNode cache = text.Child(NsC, "strRef").Child(NsC, "strCache");
+        return cache.IsNone ? null : cache.InnerText;
     }
 
     private static OfficeChartSurface ReadSurface(OfficeXmlNode group, OfficeXmlNode scheme) {

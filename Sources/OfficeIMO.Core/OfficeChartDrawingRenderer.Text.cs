@@ -648,7 +648,8 @@ public static partial class OfficeChartDrawingRenderer {
         double plotHeight,
         OfficeChartStyle style,
         OfficeChartLayout layout,
-        double verticalTitleBandLeft) {
+        double verticalTitleBandLeft,
+        double? horizontalCenter = null) {
         double titleFontSize = GetAxisTitleFontSize(layout);
         double titleHeight = Math.Max(10D, titleFontSize + 2D);
         string? axisTitleFontFamily = layout.AxisTitleFontFamily ?? layout.AxisTextFontFamily;
@@ -668,8 +669,15 @@ public static partial class OfficeChartDrawingRenderer {
                 titleY = Math.Max(0D, drawing.Height - linesHeight);
             }
 
+            // A title that leaves the page beside its middle moves back onto it.
+            double left = 8D, width = Math.Max(1D, drawing.Width - 16D);
+            if (horizontalCenter is double center) {
+                OfficeChartLayout text = WithAxisTitleText(layout, style);
+                width = Math.Min(width, lines.Max(line => MeasureAxisLabelWidth(line, text)) + 4D);
+                left = Math.Max(0D, Math.Min(drawing.Width - width, center - width / 2D));
+            }
             for (int line = 0; line < lines.Length; line++)
-                AddChartText(drawing, lines[line], 8D, titleY + line * lineHeight, Math.Max(1D, drawing.Width - 16D), titleHeight, titleFontSize, axisTitleColor, OfficeAlignment.Center, style, axisTitleFontFamily, axisTitleFontStyle);
+                AddChartText(drawing, lines[line], left, titleY + line * lineHeight, width, titleHeight, titleFontSize, axisTitleColor, OfficeAlignment.Center, style, axisTitleFontFamily, axisTitleFontStyle);
         }
     }
 

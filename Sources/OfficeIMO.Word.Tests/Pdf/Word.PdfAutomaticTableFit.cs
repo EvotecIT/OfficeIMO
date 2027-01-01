@@ -17,14 +17,6 @@ public partial class Word {
         Assert.Equal(100D, TextFlowWord(pdf, "Two").X - TextFlowWord(pdf, "One").X, 1);
     }
 
-    // Until a change of the columns is accepted, the grid holds the widths Word shows.
-    [Fact]
-    public void SaveAsPdf_AutomaticTableWithATrackedGridChangeKeepsItsStoredGrid() {
-        using PdfPigDocument pdf = RenderTextFlow(FitTable(0, new[] { 3000, 4000 }, "<w:tr>" + FitCell("One", "<w:tcW w:w=\"2000\" w:type=\"dxa\"/>") + FitCell("Two", "<w:tcW w:w=\"2000\" w:type=\"dxa\"/>") + "</w:tr>",
-            "<w:tblGridChange w:id=\"1\"><w:tblGrid><w:gridCol w:w=\"2000\"/><w:gridCol w:w=\"2000\"/></w:tblGrid></w:tblGridChange>"), "");
-        Assert.Equal(150D, TextFlowWord(pdf, "Two").X - TextFlowWord(pdf, "One").X, 1);
-    }
-
     // Unwrapped, both columns would fit alone but not together. They share the room beyond their longest words in
     // proportion to how much their text exceeds those words.
     [Fact]

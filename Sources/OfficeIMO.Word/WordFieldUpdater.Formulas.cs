@@ -178,8 +178,8 @@ namespace OfficeIMO.Word {
                     }
 
                     int integerValue = decimal.ToInt32(value);
-                    if (RequiresNonNegativeNumber(format) && integerValue < 0) {
-                        diagnostic = $"Formula format switch {format} requires a non-negative value for deterministic numeric refresh.";
+                    if (FindNumberLimit(format, integerValue) is { } limit) {
+                        diagnostic = $"Formula format switch {format} {limit} for deterministic numeric refresh.";
                         return false;
                     }
 

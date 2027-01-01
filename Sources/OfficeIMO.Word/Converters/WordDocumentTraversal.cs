@@ -94,6 +94,14 @@ namespace OfficeIMO.Word {
             return scope != null && ReferenceEquals(scope.Document, document) ? scope.Catalog : null;
         }
 
+        /// <summary>Returns the list level whose indents a style keeps although the level numbers another style.</summary>
+        internal static ListLevelDefinition? GetLevelOfStyleWithoutNumber(WordDocument document, string? styleId) {
+            WordListNumberingResolver.StyleCatalog catalog = GetActiveListNumberingCatalog(document) ?? WordListNumberingResolver.GetCachedStyleCatalog(document);
+            return styleId != null && catalog.StylesWithoutLevel.TryGetValue(styleId, out WordListNumberingResolver.ResolvedNumbering numbering) &&
+                catalog.ListDefinitions.TryGetValue(numbering.NumberId, out ListNumberingDefinition? definition) &&
+                definition.Levels.TryGetValue(numbering.Level, out ListLevelDefinition level) ? level : null;
+        }
+
         internal static IDisposable UseResolvedListMarkers(WordDocument document,
             IReadOnlyDictionary<WordParagraph, ResolvedListMarker> markers,
             IReadOnlyDictionary<WordParagraph, (int Level, string Marker)>? renderMarkers = null) {
@@ -122,6 +130,17 @@ namespace OfficeIMO.Word {
             }
             ActiveListInfoSnapshot.Value = new ListInfoSnapshot(document, markers, renderMarkers);
             return new ListInfoSnapshotScope(active);
+        }
+
+        /// <summary>The label a list paragraph had before the tracked changes.</summary>
+        internal sealed class FormerListMarker {
+            internal FormerListMarker(ListInfo info, string marker) {
+                Info = info;
+                Marker = marker;
+            }
+
+            internal ListInfo Info { get; }
+            internal string Marker { get; }
         }
 
         /// <summary>A tracked change of a paragraph's numbering.</summary>
@@ -197,6 +216,10 @@ namespace OfficeIMO.Word {
                 };
             }
 
+            internal ListInfo WithFormer(FormerListMarker former) => this with { Former = former };
+
+            /// <summary>The different label the paragraph had before the tracked changes, which a markup view shows struck before this one.</summary>
+            internal FormerListMarker? Former { get; init; }
             /// <summary>The tracked change of the paragraph's numbering a markup view shows on this label.</summary>
             internal ListRevision Revision { get; }
             internal bool LegalNumbering { get; }

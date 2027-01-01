@@ -204,7 +204,7 @@ namespace OfficeIMO.Excel.Pdf {
                 if (pageData != null && cellsVisible && !chartsOnly) {
                     SheetExportData data = pageData;
                     int[] pageRows = Enumerable.Range(0, chunk.RowIndexes.Count).ToArray();
-                    PdfCore.PdfTableStyle tableStyle = CreateWorksheetSceneTableStyle(plan, data, chunk, options, paintColumnWidths, rowHeights, scale);
+                    PdfCore.PdfTableStyle tableStyle = CreateWorksheetSceneTableStyle(plan, data, chunk, options, dateSystem, paintColumnWidths, rowHeights, scale);
                     if (positioned != null) tableStyle.ClipTextToCellBounds = true;
                     target.Table(
                         CreatePdfRows(
@@ -276,6 +276,7 @@ namespace OfficeIMO.Excel.Pdf {
             SheetExportData data,
             TableChunk chunk,
             ExcelPdfExportOptions options,
+            ExcelDateSystem dateSystem,
             IReadOnlyList<double> columnWidths,
             IReadOnlyList<double> rowHeights,
             double scale) {
@@ -314,6 +315,10 @@ namespace OfficeIMO.Excel.Pdf {
                 bar.LineWidth *= scale;
             }
             ApplyWorksheetCellInsets(style, plan.SheetName, data, options, scale);
+            if (data.Styles != null) {
+                ApplyWorksheetIndents(style, plan, data, options, scale);
+                style.CellLinePlacements = CreateCellLinePlacements(plan, data, options, dateSystem, columnWidths, scale);
+            }
             style.FontSize = global::OfficeIMO.OfficeLength.Points(GetDefaultTableFontSize(options) * scale);
             style.HeaderFontSize = style.FontSize;
             style.FooterFontSize = style.FontSize;

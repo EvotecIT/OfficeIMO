@@ -280,8 +280,10 @@ internal static partial class TextLayoutEngine {
             options?.ReadingDirection ?? PdfReadingDirection.Auto,
             topToBottom.Select(static line => line.Text));
         if (columns.IsTwoColumns) {
-            var left = lines.Where(l => l.XStart >= columns.Left.From && (columns.Left.To == columns.Right.From ? l.XStart < columns.Left.To : l.XStart <= columns.Left.To)).OrderByDescending(l => l.Y);
-            var right = lines.Where(l => l.XStart >= columns.Right.From && l.XStart <= columns.Right.To).OrderByDescending(l => l.Y);
+            // Every line belongs to one of the columns, also beyond the usual margins or in the gap.
+            double middle = (columns.Left.To + columns.Right.From) / 2D;
+            var left = lines.Where(line => line.XStart < middle).OrderByDescending(static line => line.Y);
+            var right = lines.Where(line => !(line.XStart < middle)).OrderByDescending(static line => line.Y);
             bool first = true;
             IEnumerable<IEnumerable<TextLine>> columnsInReadingOrder = direction == PdfReadingDirection.RightToLeft
                 ? new[] { right, left }
@@ -433,8 +435,10 @@ internal static partial class TextLayoutEngine {
             direction != PdfReadingDirection.RightToLeft &&
             !PdfTextDirectionAnalysis.HasRightToLeftFragment(visualOrder, static span => span.Text, default)
             ? visualOrder
-            : PdfTextDirectionAnalysis.RestoreLogicalFragmentOrder(visualOrder, static span => span.Text, direction);
+            : PdfTextDirectionAnalysis.RestoreLogicalFragmentOrder(visualOrder, static span => span.Text, direction,
+                areParted: (left, right) => coordinates.Along(right) - coordinates.Along(left) - Math.Max(0D, left.LogicalLayoutAdvance) > right.PageFontSize * 0.1D);
         bool readsNumbersFromRight = direction == PdfReadingDirection.RightToLeft && textSpans.Any(static span => OfficeTextElements.ContainsRightToLeft(span.Text));
+        bool afterLeftToRight = false, arabic = readsNumbersFromRight && textSpans.Any(static span => OfficeBidiTextResolver.ContainsArabicLetter(span.Text));
         double minimumSpaceEm = GetMinimumSpaceEm(textSpans, coordinates);
         StringBuilder text = t_lineText ?? new StringBuilder();
         t_lineText = null;
@@ -444,7 +448,8 @@ internal static partial class TextLayoutEngine {
             var s = textSpans[i];
             string logicalText = PdfTextDirectionAnalysis.GetLogicalText(s, direction);
             if (readsNumbersFromRight && !s.HasActualText && s.VisualGlyphLengths is null) logicalText = PdfTextDirectionAnalysis.RestorePunctuation(
-                PdfTextDirectionAnalysis.RestoreNumberPunctuation(logicalText), i > 0 ? textSpans[i - 1].Text : null, i + 1 < textSpans.Count ? textSpans[i + 1].Text : null);
+                PdfTextDirectionAnalysis.RestoreNumberPunctuation(logicalText, arabic && !afterLeftToRight), i > 0 ? textSpans[i - 1].Text : null, i + 1 < textSpans.Count ? textSpans[i + 1].Text : null);
+            if (arabic) afterLeftToRight = PdfTextDirectionAnalysis.EndsLeftToRight(logicalText, afterLeftToRight);
             if (i > 0) {
                 var previous = textSpans[i - 1];
                 if (painted is { } order) {
@@ -758,7 +763,7 @@ internal static class PdfReadPageExtensions {
     /// <param name="options">Optional layout options controlling column detection, margins and trimming.</param>
     /// <returns>Plain text for this page in inferred reading order.</returns>
     public static string ExtractTextWithColumns(this PdfReadPage page, PdfTextLayoutOptions? options = null) {
-        var spans = page.GetTextSpans();
+        var spans = PdfVerticalText.Turn(PdfSeparateMarks.Attach(page.GetTextSpans()));
         if (options is not null) {
             spans = TextLayoutEngine.FilterIgnoredPageBands(spans, page, options);
         }

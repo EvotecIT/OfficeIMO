@@ -28,28 +28,39 @@ namespace OfficeIMO.Word {
             CancellationToken cancellationToken, Action<WordParagraph, ResolvedListMarker>? collect,
             Action<WordParagraph>? omit = null) {
             int totalMarkerCharacters = 0, omitted = 0;
-            VisitListCounters(document, cancellationToken, (paragraph, info, index, counters, formats) => {
+            VisitListCounters(document, cancellationToken, (paragraph, item, original) => {
                 if (omitted != 0 && omit != null) {
                     omit(paragraph);
                     omitted++;
                     return;
                 }
-                string rawMarker = !info.MarkerVisible ? string.Empty : info.PictureBulletId.HasValue ? "•"
-                    : info.Ordered || info.NumberFormat == WordNumberFormat.None ? BuildMarker(info.Level, index, counters, formats, info.LevelText, info.LegalNumbering)
-                    : info.LevelText ?? "•";
-                if (rawMarker.Length > MaximumListMarkerLength) throw ListMarkerLengthExceeded();
-                (string marker, bool useTextFont) = OfficeTextListMarkerNormalizer.Normalize(rawMarker, info.MarkerFontFamily);
-                if (marker.Length > MaximumDocumentListMarkerCharacters - totalMarkerCharacters) {
+                (string marker, bool useTextFont) = BuildItemMarker(item);
+                ListInfo info = item.Info;
+                int length = marker.Length;
+                if (original is { } before && BuildItemMarker(before).Marker is { Length: > 0 } formerMarker && formerMarker != marker) {
+                    info = info.WithFormer(new FormerListMarker(before.Info, formerMarker));
+                    length += formerMarker.Length;
+                }
+                if (length > MaximumDocumentListMarkerCharacters - totalMarkerCharacters) {
                     if (omit == null)
                         throw new InvalidDataException("Word generated list markers exceed the supported document character budget.");
                     omit(paragraph);
                     omitted++;
                     return;
                 }
-                totalMarkerCharacters += marker.Length;
-                collect?.Invoke(paragraph, new ResolvedListMarker(info, index, marker, useTextFont));
+                totalMarkerCharacters += length;
+                collect?.Invoke(paragraph, new ResolvedListMarker(info, item.Index, marker, useTextFont));
             }, stories);
             return omitted;
+        }
+
+        private static (string Marker, bool UseTextFont) BuildItemMarker(ListItemCount item) {
+            ListInfo info = item.Info;
+            string marker = !info.MarkerVisible ? string.Empty : info.PictureBulletId.HasValue ? "\u2022"
+                : info.Ordered || info.NumberFormat == WordNumberFormat.None ? BuildMarker(info.Level, item.Index, item.State.Indices, item.State.Formats, info.LevelText, info.LegalNumbering)
+                : info.LevelText ?? "\u2022";
+            if (marker.Length > MaximumListMarkerLength) throw ListMarkerLengthExceeded();
+            return OfficeTextListMarkerNormalizer.Normalize(marker, info.MarkerFontFamily);
         }
 
         /// <summary>
@@ -59,100 +70,112 @@ namespace OfficeIMO.Word {
         /// </summary>
         public static Dictionary<WordParagraph, (int Level, int Index)> BuildListIndices(WordDocument document) {
             Dictionary<WordParagraph, (int, int)> result = new(ParagraphReferenceComparer.Instance);
-            VisitListCounters(document, default, (paragraph, info, index, _, _) => result[paragraph] = (info.Level, index));
+            VisitListCounters(document, default, (paragraph, item, _) => result[paragraph] = (item.Info.Level, item.Index));
             return result;
         }
 
+        /// <summary>
+        /// Numbers the list paragraphs of each story. A markup view numbers them twice, as Word does: as they are now, without deleted
+        /// paragraphs and those a change took out of a list, and as they were, without inserted ones and by their former lists. A
+        /// paragraph that has both numbers is visited with both.
+        /// </summary>
         private static void VisitListCounters(WordDocument document, CancellationToken cancellationToken,
-            Action<WordParagraph, ListInfo, int, Dictionary<int, long>, Dictionary<int, WordNumberFormat?>> visit,
-            IEnumerable<IEnumerable<OfficeXmlNode>>? stories = null) {
+            Action<WordParagraph, ListItemCount, ListItemCount?> visit, IEnumerable<IEnumerable<OfficeXmlNode>>? stories = null) {
             WordListNumberingResolver.StyleCatalog catalog = GetActiveListNumberingCatalog(document)
                 ?? WordListNumberingResolver.CreateStyleCatalog(document);
+            bool markup = WordOwnedParagraphs.IncludesDeletedRevisions;
             foreach (IEnumerable<OfficeXmlNode> story in stories ?? EnumerateListStories(document)) {
                 // A numbering instance selects formatting and optional restarts. Instances
                 // sharing an abstract definition otherwise advance one story-local sequence.
                 var states = new Dictionary<(bool IsDefinition, int Id), ListCounterState>();
+                var formerStates = new Dictionary<(bool IsDefinition, int Id), ListCounterState>();
                 foreach (OfficeXmlNode node in story) {
                     cancellationToken.ThrowIfCancellationRequested();
                     bool listed = WordListNumberingResolver.TryResolve(node, document,
                         out WordListNumberingResolver.ResolvedNumbering numbering, catalog, cancellationToken);
-                    var revision = ListRevision.None;
-                    if (WordOwnedParagraphs.IncludesDeletedRevisions && node.Child(WordXml.W, "pPr").Child(WordXml.W, "pPrChange").Exists) {
-                        bool wasListed = WordListNumberingResolver.TryResolveBeforeRevision(node, document, catalog,
-                            out WordListNumberingResolver.ResolvedNumbering previous, cancellationToken);
-                        if (listed) revision = wasListed ? ListRevision.None : ListRevision.Added;
-                        else if (wasListed) {
-                            // A markup view still shows the number a tracked change removed, and the list counts it.
-                            revision = ListRevision.Removed;
-                            numbering = previous;
-                            listed = true;
-                        }
-                    }
-                    if (!listed) continue;
+                    OfficeXmlNode properties = markup || listed ? node.Child(WordXml.W, "pPr") : default;
+                    OfficeXmlNode mark = properties.Child(WordXml.W, "rPr");
+                    bool wasListed = listed;
+                    WordListNumberingResolver.ResolvedNumbering former = numbering;
+                    if (markup && properties.Child(WordXml.W, "pPrChange").Exists)
+                        wasListed = WordListNumberingResolver.TryResolveBeforeRevision(node, document, catalog, out former, cancellationToken);
+                    if (!listed && !wasListed) continue;
+                    bool removed = mark.Child(WordXml.W, "moveFrom").Exists || markup && mark.Child(WordXml.W, "del").Exists;
+                    bool counts = listed && !removed;
+                    bool counted = markup && wasListed && !mark.Child(WordXml.W, "ins").Exists && !mark.Child(WordXml.W, "moveTo").Exists;
+                    if (!listed && !counted) continue;
                     // Most paragraphs are not in a list, so only list paragraphs get a paragraph object.
                     WordParagraph paragraph = WordParagraph.Wrap(document, node);
-                    ListInfo? resolved = GetListInfo(paragraph, numbering, catalog.ListDefinitions);
-                    if (!resolved.HasValue) continue;
-                    ListInfo info = revision == ListRevision.None ? resolved.Value : resolved.Value.WithRevision(revision);
-                    int level = info.Level;
-                    if (level < 0 || level >= MaximumListNestingDepth)
-                        throw new System.IO.InvalidDataException($"The Word list level {level} exceeds the {MaximumListNestingDepth}-level traversal limit.");
-                    catalog.ListDefinitions.TryGetValue(numbering.NumberId, out ListNumberingDefinition? definition);
-                    var key = definition?.AbstractNumberId is int id ? (true, id) : (false, numbering.NumberId);
-                    if (!states.TryGetValue(key, out ListCounterState? state)) states.Add(key, state = new ListCounterState());
-                    // A paragraph that was moved away still shows the number it had, but the list goes on without it.
-                    Dictionary<int, long>? unmoved = node.Child(WordXml.W, "pPr").Child(WordXml.W, "rPr").Child(WordXml.W, "moveFrom").Exists
-                        ? new Dictionary<int, long>(state.Indices) : null;
-                    foreach (int deeper in state.Indices.Keys.ToArray()) {
-                        if (deeper <= level) continue;
-                        int? restart = definition != null && definition.Levels.TryGetValue(deeper, out ListLevelDefinition deeperDefinition)
-                            ? deeperDefinition.RestartLevel : null;
-                        int trigger = restart > 0 && restart <= deeper ? restart.Value - 1 : deeper - 1;
-                        if (restart != 0 && level <= trigger) {
-                            state.Indices.Remove(deeper);
-                        }
-                    }
-                    // Parent placeholders use this instance's effective formats, even
-                    // when a parent was last numbered through a different instance.
-                    state.Formats.Clear();
-                    if (definition != null) foreach (var pair in definition.Levels)
-                        state.Formats[pair.Key] = pair.Value.NumberFormat;
-                    for (int parent = 0; parent < level; parent++) {
-                        if (!state.Indices.ContainsKey(parent)) {
-                            int start = definition != null && definition.Levels.TryGetValue(parent, out ListLevelDefinition parentDefinition)
-                                ? parentDefinition.Start : 1;
-                            // Word consumes skipped parents at their start value.
-                            state.Indices[parent] = (long)start + 1;
-                        }
-                    }
-                    bool firstUse = state.SeenInstanceLevels.Add((numbering.NumberId, level));
-                    bool explicitRestart = firstUse && definition?.StartOverrides.ContainsKey(level) == true;
-                    if (explicitRestart) state.Indices[level] = info.Start;
-                    else if (!state.Indices.ContainsKey(level)) {
-                        // After a parent advances, use the abstract start. An instance's
-                        // explicit restart applies once, rather than to every later sublist.
-                        state.Indices[level] = definition != null && definition.Levels.TryGetValue(level, out ListLevelDefinition levelDefinition)
-                            ? levelDefinition.Start : info.Start;
-                    }
-                    state.Formats[level] = info.NumberFormat;
-                    long next = state.Indices[level];
-                    if (next > int.MaxValue || next < int.MinValue)
-                        throw new System.IO.InvalidDataException("The list counter exceeds the supported 32-bit index range.");
-                    int current = (int)next;
-                    state.Indices[level] = next + 1;
-                    visit(paragraph, info, current, state.Indices, state.Formats);
-                    if (unmoved == null) continue;
-                    if (firstUse) state.SeenInstanceLevels.Remove((numbering.NumberId, level));
-                    state.Indices.Clear();
-                    foreach (KeyValuePair<int, long> index in unmoved) state.Indices[index.Key] = index.Value;
+                    ListItemCount? item = counts ? Count(paragraph, numbering, states, advance: true) : null;
+                    ListItemCount? original = counted ? Count(paragraph, former, formerStates, advance: true) : null;
+                    // A paragraph that is in neither count, such as one that was moved away in the final view, still shows a number.
+                    ListItemCount? shown = item ?? original ?? (listed ? Count(paragraph, numbering, states, advance: false) : null);
+                    if (shown is not { } label) continue;
+                    if (listed != wasListed)
+                        label = label with { Info = label.Info.WithRevision(listed ? ListRevision.Added : ListRevision.Removed) };
+                    visit(paragraph, label, item == null ? null : original);
                 }
+            }
+
+            ListItemCount? Count(WordParagraph paragraph, WordListNumberingResolver.ResolvedNumbering numbering,
+                Dictionary<(bool IsDefinition, int Id), ListCounterState> states, bool advance) {
+                if (GetListInfo(paragraph, numbering, catalog.ListDefinitions) is not { } info) return null;
+                int level = info.Level;
+                if (level < 0 || level >= MaximumListNestingDepth)
+                    throw new System.IO.InvalidDataException($"The Word list level {level} exceeds the {MaximumListNestingDepth}-level traversal limit.");
+                catalog.ListDefinitions.TryGetValue(numbering.NumberId, out ListNumberingDefinition? definition);
+                var key = definition?.AbstractNumberId is int id ? (true, id) : (false, numbering.NumberId);
+                if (!states.TryGetValue(key, out ListCounterState? state)) states.Add(key, state = new ListCounterState());
+                if (!advance) state = state.Copy();
+                foreach (int deeper in state.Indices.Keys.ToArray()) {
+                    if (deeper <= level) continue;
+                    int? restart = definition != null && definition.Levels.TryGetValue(deeper, out ListLevelDefinition deeperDefinition)
+                        ? deeperDefinition.RestartLevel : null;
+                    int trigger = restart > 0 && restart <= deeper ? restart.Value - 1 : deeper - 1;
+                    if (restart != 0 && level <= trigger) {
+                        state.Indices.Remove(deeper);
+                    }
+                }
+                // Parent placeholders use this instance's effective formats, even
+                // when a parent was last numbered through a different instance.
+                state.Formats.Clear();
+                if (definition != null) foreach (var pair in definition.Levels)
+                    state.Formats[pair.Key] = pair.Value.NumberFormat;
+                for (int parent = 0; parent < level; parent++) {
+                    if (!state.Indices.ContainsKey(parent)) {
+                        int start = definition != null && definition.Levels.TryGetValue(parent, out ListLevelDefinition parentDefinition)
+                            ? parentDefinition.Start : 1;
+                        // Word consumes skipped parents at their start value.
+                        state.Indices[parent] = (long)start + 1;
+                    }
+                }
+                bool firstUse = state.SeenInstanceLevels.Add((numbering.NumberId, level));
+                bool explicitRestart = firstUse && definition?.StartOverrides.ContainsKey(level) == true;
+                if (explicitRestart) state.Indices[level] = info.Start;
+                else if (!state.Indices.ContainsKey(level)) {
+                    // After a parent advances, use the abstract start. An instance's
+                    // explicit restart applies once, rather than to every later sublist.
+                    state.Indices[level] = definition != null && definition.Levels.TryGetValue(level, out ListLevelDefinition levelDefinition)
+                        ? levelDefinition.Start : info.Start;
+                }
+                state.Formats[level] = info.NumberFormat;
+                long next = state.Indices[level];
+                if (next > int.MaxValue || next < int.MinValue)
+                    throw new System.IO.InvalidDataException("The list counter exceeds the supported 32-bit index range.");
+                state.Indices[level] = next + 1;
+                return new ListItemCount(info, (int)next, state);
             }
         }
 
+        /// <summary>A list paragraph's number and the counters it was taken from, which hold until the next paragraph is numbered.</summary>
+        private readonly record struct ListItemCount(ListInfo Info, int Index, ListCounterState State);
+
         private sealed class ListCounterState {
-            internal Dictionary<int, long> Indices { get; } = new();
+            internal Dictionary<int, long> Indices { get; private init; } = new();
             internal Dictionary<int, WordNumberFormat?> Formats { get; } = new();
-            internal HashSet<(int NumberId, int Level)> SeenInstanceLevels { get; } = new();
+            internal HashSet<(int NumberId, int Level)> SeenInstanceLevels { get; private init; } = new();
+
+            internal ListCounterState Copy() => new() { Indices = new(Indices), SeenInstanceLevels = new(SeenInstanceLevels) };
         }
     }
 }

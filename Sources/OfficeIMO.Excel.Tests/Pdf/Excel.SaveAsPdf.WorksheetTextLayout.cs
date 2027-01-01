@@ -42,6 +42,168 @@ public partial class Excel {
     }
 
     [Fact]
+    public void SaveAsPdf_CellLinesShareTheBaselineOfTheirRowAndDistributedLinesFillTheCell() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Lines");
+        sheet.Cell(1, 1).Value("Small");
+        sheet.Cell(1, 2).Value("Large");
+        sheet.Cell(1, 2).FontSize = OfficeLength.Points(24D);
+        sheet.Cell(1, 3).Value("Indented");
+        sheet.Cell(1, 3).HorizontalAlignment(ExcelHorizontalAlignment.Left);
+        sheet.Cell(1, 3).Indent = 2;
+        sheet.Cell(2, 1).Value("Top\nMiddle\nLast");
+        sheet.Cell(2, 1).VerticalAlignment(ExcelVerticalAlignment.Distributed);
+        sheet.Cell(2, 3).Value("Plain");
+        sheet.Cell(3, 1).Value("Note");
+        sheet.Cell(3, 2).RichText(new ExcelRichTextRun("Tiny "), new ExcelRichTextRun("Huge") { FontSize = OfficeLength.Points(24D) });
+        sheet.SetExactRowHeight(1, OfficeLength.Points(40D));
+        sheet.SetExactRowHeight(2, OfficeLength.Points(120D));
+        sheet.SetExactRowHeight(3, OfficeLength.Points(40D));
+        sheet.Cell(4, 1).Value("Deep");
+        sheet.Cell(4, 1).FontSize = OfficeLength.Points(24D);
+        sheet.SetExactRowHeight(4, OfficeLength.Points(40D));
+
+        using PdfPigDocument pdf = OpenWorksheetPdf(document);
+        var words = pdf.GetPage(1).GetWords().ToDictionary(word => word.Text, word => word.Letters[0].StartBaseLine);
+        Assert.Equal(words["Small"].Y, words["Large"].Y, 1);
+        // The largest part of mixed text sets the baseline of its row as a cell of that size does.
+        Assert.Equal((words["Small"].Y - words["Note"].Y) / 4D, words["Note"].Y - words["Deep"].Y, 1);
+        Assert.InRange(words["Indented"].X - words["Plain"].X, 15D, 25D);
+        Assert.InRange(words["Last"].Y - words["Plain"].Y, -0.5D, 0.5D);
+        Assert.Equal(words["Top"].Y - words["Middle"].Y, words["Middle"].Y - words["Last"].Y, 1);
+        Assert.InRange(words["Top"].Y - words["Last"].Y, 95D, 115D);
+    }
+
+    // Excel applies an indent to left, right and distributed text only, also where the format of another cell still holds one.
+    [Theory]
+    [InlineData(ExcelPdfWorksheetRead.Full)]
+    [InlineData(ExcelPdfWorksheetRead.Bounded)]
+    public void SaveAsPdf_IndentsNarrowOnlyTheTextThatMoves(ExcelPdfWorksheetRead read) {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Indents");
+        for (int row = 1; row <= 3; row++) {
+            sheet.Cell(row, 1).Value(row == 1 ? 1234.5 : "one two");
+            sheet.Cell(row, 1).HorizontalAlignment(row == 3 ? ExcelHorizontalAlignment.Left : ExcelHorizontalAlignment.Center);
+            sheet.Cell(row, 1).Indent = 2;
+            if (row > 1) sheet.Cell(row, 1).WrapText();
+            sheet.Cell(row, 2).Value("row" + row);
+        }
+        sheet.Cell(1, 1).NumberFormat("0.00");
+        sheet.Cell(4, 2).Value("row4");
+        ExcelPdfExportOptions options = CreateDeterministicFontOptions();
+        options.WorksheetRead = read;
+        if (read == ExcelPdfWorksheetRead.Bounded) options.MaxRowsPerSheet = 10;
+
+        using var stream = new MemoryStream();
+        document.Save(stream);
+        stream.Position = 0;
+        using ExcelDocument loaded = ExcelDocument.Load(stream);
+        using PdfPigDocument pdf = OpenWorksheetPdf(loaded, options);
+        var words = pdf.GetPage(1).GetWords().GroupBy(word => word.Text).ToDictionary(group => group.Key, group => group.Select(word => word.Letters[0].StartBaseLine.Y).ToArray());
+        Assert.Contains("1234.50", words.Keys);
+        double line = words["row1"][0] - words["row2"][0];
+        Assert.Equal(words["one"][0], words["two"][0], 1);
+        // The left text has less room, so its row holds two lines.
+        Assert.True(words["one"][1] > words["two"][1] + 5D);
+        Assert.InRange(words["row2"][0] - words["row3"][0], line * 1.7D, line * 2.3D);
+    }
+
+    [Fact]
+    public void SaveAsPdf_TextShrunkToFitKeepsItsRowInPlace() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Shrink");
+        for (int row = 1; row <= 2; row++) {
+            sheet.Cell(row, 1).Value(row == 1 ? "A long text that shrinks a lot" : "Plain");
+            sheet.Cell(row, 2).Value("near" + row);
+            sheet.SetExactRowHeight(row, OfficeLength.Points(15D));
+        }
+        sheet.Cell(1, 1).FontSize(OfficeLength.Points(100D));
+        sheet.Cell(1, 1).ShrinkToFit();
+
+        using PdfPigDocument pdf = OpenWorksheetPdf(document);
+        var letters = pdf.GetPage(1).GetWords().GroupBy(word => word.Text).ToDictionary(group => group.Key, group => group.First().Letters[0].StartBaseLine.Y);
+        Assert.Equal(letters["near1"], letters["shrinks"], 1);
+        Assert.Equal(15D, letters["near1"] - letters["near2"], 0);
+    }
+
+    [Fact]
+    public void SaveAsPdf_TextShrunkToFitKeepsItsRowInPlaceAtAnyPageScale() {
+        double full = RowStep(100), half = RowStep(50);
+        Assert.Equal(full / 2D, half, 1);
+
+        static double RowStep(uint scale) {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Shrink");
+            sheet.PageSetup.Scale = scale;
+            for (int row = 1; row <= 2; row++) {
+                sheet.Cell(row, 2).Value("near" + row);
+                sheet.SetExactRowHeight(row, OfficeLength.Points(100D));
+            }
+            sheet.Cell(1, 1).Value("mmm");
+            sheet.Cell(1, 1).FontSize(OfficeLength.Points(36D));
+            sheet.Cell(1, 1).ShrinkToFit();
+            using PdfPigDocument pdf = OpenWorksheetPdf(document);
+            var words = pdf.GetPage(1).GetWords().ToDictionary(word => word.Text, word => word.Letters[0].StartBaseLine.Y);
+            return words["near1"] - words["near2"];
+        }
+    }
+
+    [Theory]
+    [InlineData("B1:B2", false)]
+    [InlineData("B1:C1", true)]
+    public void SaveAsPdf_APageBreakThroughAMergeKeepsTheTextBesideItInPlace(string merge, bool shrink) {
+        Assert.Equal(Baseline(false), Baseline(true), 1);
+
+        double Baseline(bool split) {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Merge");
+            sheet.Cell(1, 1).Value("near");
+            sheet.Cell(1, 2).Value("mm");
+            sheet.Cell(1, 2).FontSize(OfficeLength.Points(36D));
+            if (shrink) sheet.Cell(1, 2).ShrinkToFit();
+            sheet.Range(merge).Merge();
+            for (int row = 1; row <= 2; row++) sheet.SetExactRowHeight(row, OfficeLength.Points(100D));
+            if (split && shrink) sheet.AddManualColumnPageBreak(2);
+            else if (split) sheet.AddManualRowPageBreak(1);
+            using PdfPigDocument pdf = OpenWorksheetPdf(document);
+            Assert.Equal(split ? 2 : 1, pdf.NumberOfPages);
+            return pdf.GetPage(1).GetWords().First(word => word.Text == "near").Letters[0].StartBaseLine.Y;
+        }
+    }
+
+    [Fact]
+    public void SaveAsPdf_DistributedTextOnItsSideKeepsItsVerticalAlignment() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Turned");
+        for (int column = 1; column <= 2; column++) {
+            sheet.Cell(1, column).Value(column == 1 ? "Left" : "Spread");
+            sheet.Cell(1, column).HorizontalAlignment(column == 1 ? ExcelHorizontalAlignment.Left : ExcelHorizontalAlignment.Distributed);
+            sheet.Cell(1, column).TextRotation(90);
+        }
+        sheet.SetExactRowHeight(1, OfficeLength.Points(200D));
+
+        using PdfPigDocument pdf = OpenWorksheetPdf(document);
+        var letters = pdf.GetPage(1).Letters;
+        Assert.Equal(letters.First(letter => letter.Value == "L").StartBaseLine.Y, letters.First(letter => letter.Value == "S").StartBaseLine.Y, 1);
+    }
+
+    [Fact]
+    public void SaveAsPdf_LinesSpreadOverAMergeThatContinuesOnTheNextPage() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Merge");
+        sheet.Cell(1, 1).Value("Top\nMiddle\nLast");
+        sheet.Cell(1, 1).VerticalAlignment(ExcelVerticalAlignment.Distributed);
+        sheet.Range("A1:A4").Merge();
+        for (int row = 1; row <= 4; row++) sheet.SetExactRowHeight(row, OfficeLength.Points(100D));
+        sheet.AddManualRowPageBreak(2);
+
+        using PdfPigDocument pdf = OpenWorksheetPdf(document);
+        Assert.Contains("Top", GetPageText(pdf.GetPage(1)));
+        Assert.Contains("Last", GetPageText(pdf.GetPage(2)));
+        Assert.True(pdf.GetPage(1).GetWords().First(word => word.Text == "Top").BoundingBox.Top > pdf.GetPage(1).Height - 54D - 30D);
+    }
+
+    [Fact]
     public void SaveAsPdf_RightAndCentreAlignedTextOverflowTowardsEmptyNeighbours() {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Overflow");

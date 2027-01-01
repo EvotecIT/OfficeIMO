@@ -25,10 +25,13 @@ namespace OfficeIMO.Word.Pdf {
             /// <summary>The pictures the document's lists show as bullets.</summary>
             public NativePictureBullets? PictureBullets { get; set; }
 
+            private readonly bool _windowsEdition;
+
             public NativeFontMap() : this(null) { }
 
             public NativeFontMap(PdfCore.PdfConversionReport? report, WordDocument? document = null, bool windowsEdition = true) {
                 _report = report;
+                _windowsEdition = windowsEdition;
                 if (document.FontTableNode() is { Exists: true } fonts) {
                     foreach (OfficeXmlNode font in fonts.WElements("font")) {
                         string? primary = font.WAttr("name");
@@ -228,6 +231,12 @@ namespace OfficeIMO.Word.Pdf {
             public double? MeasureText(PdfCore.PdfTextRun run) => run.InlineElement is { } inline ? inline.Width.ToPoints() : _resolvedOptions == null
                 ? null : PdfCore.PdfWriter.MeasurePositionedText(run, _resolvedOptions);
 
+            /// <summary>Whether a family is a symbol font with a glyph at a private-use code. A font that stands in for one has its characters, not its codes.</summary>
+            public bool DrawsSymbolCode(string family, char code) => PdfCore.PdfSymbolicFontEncoding.ForFamily(family) != null && _resolvedOptions != null &&
+                _resolvedOptions.TryResolveNamedFontFace(family, bold: false, italic: false, out PdfCore.PdfNamedFontFace face) &&
+                _resolvedOptions.TryGetNamedFontProgram(face, out PdfCore.PdfTrueTypeFontProgram? program) &&
+                program is { UsesSymbolCodes: true } && program.TryGetGlyphId(code, out int glyph) && glyph > 0;
+
             /// <summary>The size a run is painted at, which is smaller for subscript and superscript text.</summary>
             public double MeasureFontSize(PdfCore.PdfTextRun run, double defaultSize) =>
                 run.Baseline == OfficeTextBaseline.Normal || run.FontSize == null || _resolvedOptions == null ? run.FontSize?.ToPoints() ?? defaultSize
@@ -236,6 +245,13 @@ namespace OfficeIMO.Word.Pdf {
             /// <summary>The parts of a bold run with what each of its characters gains when its font has no bold face, or null when none does.</summary>
             public IReadOnlyList<PdfCore.PdfTextRun>? WidenSyntheticBold(PdfCore.PdfTextRun run) => _resolvedOptions == null
                 ? null : PdfCore.PdfWriter.WidenSyntheticBold(run, _resolvedOptions);
+
+            /// <summary>
+            /// The parts of a run with emoji that its font lacks, or null without one. Word for Mac draws those with Apple Color Emoji,
+            /// whose glyphs are an em wide and whose line reaches 1 em above the baseline and 0.3125 em below it.
+            /// </summary>
+            public IReadOnlyList<PdfCore.PdfTextRun>? SquareMissingEmoji(PdfCore.PdfTextRun run) => _windowsEdition || _resolvedOptions == null
+                ? null : PdfCore.PdfWriter.SquareMissingEmoji(run, 1D, 0.3125D, _resolvedOptions);
 
             /// <summary>The height that blocks take at a width, or null when it is not known before they are laid out.</summary>
             public double? MeasureFlowHeight(IReadOnlyList<PdfCore.IPdfBlock> blocks, double width) => _resolvedOptions == null
@@ -468,10 +484,15 @@ namespace OfficeIMO.Word.Pdf {
             }
         }
 
-        private static OfficeXmlNode GetNativeEmptyParagraphMarkFonts(WordParagraph paragraph, IReadOnlyList<WordParagraph> runs) =>
-            runs.Any(run => IsNativeParagraphMetricBearingRun(run, paragraph,
-                paragraph.Node().Ancestor(WordXml.W, "footnote").Exists || paragraph.Node().Ancestor(WordXml.W, "endnote").Exists))
-                ? default : paragraph.Node().WChild("pPr").WChild("rPr").WChild("rFonts");
+        /// <summary>The fonts the mark of a paragraph without text names. A right-to-left mark has the complex-script font, as such text has.</summary>
+        private static IEnumerable<string> GetNativeEmptyParagraphMarkFontFamilies(WordParagraph paragraph, IReadOnlyList<WordParagraph> runs) {
+            if (runs.Any(run => IsNativeParagraphMetricBearingRun(run, paragraph,
+                paragraph.Node().Ancestor(WordXml.W, "footnote").Exists || paragraph.Node().Ancestor(WordXml.W, "endnote").Exists))) return Array.Empty<string>();
+            OfficeXmlNode mark = paragraph.Node().WChild("pPr").WChild("rPr");
+            IEnumerable<string> named = EnumerateNativeRunFontFamilies(paragraph._document, mark.WChild("rFonts"));
+            return IsNativeComplexScriptRun(paragraph, mark) && ResolveNativeComplexScriptFontFamily(paragraph, mark) is { } complexScript
+                ? new[] { complexScript }.Concat(named) : named;
+        }
 
         private static void RegisterNativeThemeStyleFonts(
             WordDocument document,

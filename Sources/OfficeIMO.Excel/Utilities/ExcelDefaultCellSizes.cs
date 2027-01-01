@@ -65,26 +65,28 @@ namespace OfficeIMO.Excel.Utilities {
             ["Verdana"] = 1302,
         };
 
-        /// <summary>The parts of a line above and below its baseline in 2048ths of the font size, from the outlines of the font.</summary>
+        /// <summary>The parts of a printed line above and below its baseline in 2048ths of the font size, read from PDF files that Excel made.</summary>
         private static readonly Dictionary<string, (int Ascent, int Descent)> LineOutlines = new(StringComparer.OrdinalIgnoreCase) {
-            ["Aptos"] = (2068, 563),
-            ["Aptos Narrow"] = (2068, 563),
-            ["Arial"] = (1854, 434),
-            ["Arial Narrow"] = (1888, 431),
+            ["Aptos"] = (2070, 584),
+            ["Aptos Narrow"] = (2070, 584),
+            ["Arial"] = (1915, 441),
+            ["Arial Narrow"] = (1920, 488),
             ["Calibri"] = (1950, 550),
             ["Calibri Light"] = (1950, 550),
             ["Cambria"] = (1946, 455),
-            ["Century Gothic"] = (1989, 451),
+            ["Candara"] = (1950, 550),
+            ["Century Gothic"] = (2064, 415),
             ["Consolas"] = (1884, 514),
-            ["Courier New"] = (1705, 615),
-            ["Franklin Gothic Book"] = (1877, 445),
+            ["Corbel"] = (1950, 550),
+            ["Courier New"] = (1633, 550),
+            ["Franklin Gothic Book"] = (1952, 624),
             ["Garamond"] = (1765, 539),
-            ["Georgia"] = (1878, 449),
-            ["Segoe UI"] = (2210, 514),
+            ["Georgia"] = (1878, 464),
+            ["Segoe UI"] = (2210, 651),
             ["Tahoma"] = (2049, 423),
-            ["Times New Roman"] = (1825, 443),
-            ["Trebuchet MS"] = (1923, 455),
-            ["Verdana"] = (2059, 430),
+            ["Times New Roman"] = (1920, 488),
+            ["Trebuchet MS"] = (2017, 564),
+            ["Verdana"] = (2063, 420),
         };
 
         /// <summary>The parts of a line of a font above and below its baseline, as shares of the font size. An unknown font has those of Calibri.</summary>
@@ -143,7 +145,7 @@ namespace OfficeIMO.Excel.Utilities {
             && font.Size > 0D && DigitOutlines.TryGetValue(font.FamilyName.Trim(), out int width) ? width / 2048D * font.Size : null;
 
         /// <summary>
-        /// The height of a line in print in 2048ths of the font size, for fonts whose printed line is not the sum of the parts above.
+        /// The height of a line in print in 2048ths of the font size, for fonts whose rows are not the sum of the rounded parts above.
         /// Read from PDF files that Excel made; from 8 to 20 points most rows are exact or one dot off, and none more than four.
         /// </summary>
         private static readonly Dictionary<string, int> PrintedLines = new(StringComparer.OrdinalIgnoreCase) {
@@ -166,17 +168,43 @@ namespace OfficeIMO.Excel.Utilities {
         /// <summary>The space Excel adds to a printed line, in points: eight dots at 600 DPI for every font and size.</summary>
         private const double PrintedLineGap = 0.96D;
 
+        /// <summary>The room in points of a printed line above and below its baseline, or zero for a font that was not read.</summary>
+        internal static (double Above, double Below) GetPrintedLine(string? family, double size) =>
+            LineOutlines.TryGetValue(family?.Trim() ?? string.Empty, out (int Ascent, int Descent) parts)
+                ? (parts.Ascent / 2048D * size + PrintedLineGap / 2D, parts.Descent / 2048D * size + PrintedLineGap / 2D) : default;
+
+        /// <summary>The room in pixels below the baseline of a row with text of a font in 11, 16 and 24 points, read from PDF files that Excel made.</summary>
+        private static readonly Dictionary<string, (int At11, int At16, int At24)> RowDescents = new(StringComparer.OrdinalIgnoreCase) {
+            ["Arial"] = (4, 5, 7),
+            ["Arial Narrow"] = (5, 5, 7),
+            ["Calibri"] = (4, 6, 9),
+            ["Cambria"] = (4, 5, 7),
+            ["Century Gothic"] = (5, 4, 7),
+            ["Consolas"] = (4, 5, 8),
+            ["Franklin Gothic Book"] = (5, 6, 7),
+            ["Garamond"] = (4, 6, 8),
+            ["Georgia"] = (4, 5, 7),
+            ["Segoe UI"] = (5, 9, 13),
+            ["Tahoma"] = (4, 4, 7),
+            ["Times New Roman"] = (4, 5, 8),
+            ["Trebuchet MS"] = (5, 6, 8),
+            ["Verdana"] = (4, 4, 6),
+        };
+
         /// <summary>
-        /// The room in points of a printed line above and below its baseline, or zero for a font that was not read. What a line
-        /// has beyond the outlines of its font lies half above and half below the text.
+        /// The room in pixels below the baseline of a row with text of a font. All single lines at the bottom of a row share the
+        /// lowest baseline of its cells. A font that was not read has the room of Calibri.
         /// </summary>
-        internal static (double Above, double Below) GetPrintedLine(string? family, double size) {
-            string name = family?.Trim() ?? string.Empty;
-            if (!LineOutlines.TryGetValue(name, out (int Ascent, int Descent) parts)) return default;
-            int outline = parts.Ascent + parts.Descent;
-            double extra = (PrintedLines.TryGetValue(name, out int height) ? height - outline : 0) / 2048D * size + PrintedLineGap;
-            return (parts.Ascent / 2048D * size + extra / 2D, parts.Descent / 2048D * size + extra / 2D);
+        internal static double GetRowDescent(string? family, double size) {
+            (int at11, int at16, int at24) = RowDescents.TryGetValue(family?.Trim() ?? string.Empty, out (int, int, int) known) ? known : RowDescents["Calibri"];
+            return size <= 11D ? at11 * size / 11D
+                : size <= 16D ? at11 + (at16 - at11) * (size - 11D) / 5D
+                : size <= 24D ? at16 + (at24 - at16) * (size - 16D) / 8D
+                : at24 * size / 24D;
         }
+
+        /// <summary>The distance in points from the bottom of a printed row to the baseline of its text.</summary>
+        internal static double GetPrintedBaseline(double rowDescent, double scale) => Math.Max(0D, (0.8D * rowDescent + 1.3D) * scale - 0.72D);
 
         /// <summary>
         /// How much wider and higher Excel prints a sheet than it shows it. Excel lays a sheet out again with the metrics the

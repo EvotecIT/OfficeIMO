@@ -40,13 +40,14 @@ internal static partial class ManagedTextShapingTestAssets {
 
     /// <summary>A font with the given em size, line metrics and per-character advances, for layout that must match a named font's metrics.</summary>
     internal static byte[] CreateFontWithLayoutMetrics(ushort unitsPerEm, short ascender, short descender,
-        ushort windowsAscent, ushort windowsDescent, IReadOnlyDictionary<int, ushort> advances, short lineGap = 0, (short Position, short Thickness)? underline = null) {
+        ushort windowsAscent, ushort windowsDescent, IReadOnlyDictionary<int, ushort> advances, short lineGap = 0, (short Position, short Thickness)? underline = null, ushort averageAdvance = 0) {
         if (advances == null || advances.Count == 0) throw new ArgumentException("At least one advance is required.", nameof(advances));
         int[] scalars = advances.Keys.OrderBy(static scalar => scalar).ToArray();
         var glyphAdvances = new Dictionary<int, ushort>();
         for (int index = 0; index < scalars.Length; index++) glyphAdvances[index + 1] = advances[scalars[index]];
         var os2 = new byte[96];
         WriteUInt16(os2, 0, 4);
+        WriteUInt16(os2, 2, averageAdvance);
         WriteUInt16(os2, 4, 400);
         WriteUInt16(os2, 62, 0xC0); // REGULAR | USE_TYPO_METRICS
         WriteUInt16(os2, 68, unchecked((ushort)ascender));

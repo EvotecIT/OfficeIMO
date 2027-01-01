@@ -59,6 +59,41 @@ internal static partial class PdfWriter {
         bool IsDrawn(int index, out int length) => TryGetSelectedFontCoveredFallbackTextLength(text, index, run, font, options, out length);
     }
 
+    /// <summary>
+    /// Gives each emoji that the run's font lacks the square and the line box it has in a color emoji font, whatever font draws it.
+    /// The glyph stands at the start of its square. Null when nothing changes.
+    /// </summary>
+    internal static IReadOnlyList<PdfTextRun>? SquareMissingEmoji(PdfTextRun run, double lineAbove, double lineBelow, PdfCreateOptions options) {
+        PdfStandardFont font = ResolveFontForRun(run, ChooseNormal(options.DefaultFont));
+        string text = run.Text;
+        List<PdfTextRun>? parts = null;
+        int copied = 0;
+        for (int start = 0, length; start < text.Length; start += length) {
+            if (TryGetSelectedFontCoveredFallbackTextLength(text, start, run, font, options, out length) ||
+                !OfficeIMO.Drawing.OfficeTextElements.StartsWithEmoji(text.Substring(start, length))) continue;
+            double size = MeasureRenderedFontSize(run, options);
+            PdfTextRun emoji = Part(start, start + length);
+            emoji.ScriptLineBox = emoji.ScriptLineBox with { LineAbove = size * lineAbove, LineBelow = size * lineBelow };
+            // Several glyphs can stand in for one emoji, and each of them takes the character spacing.
+            double spacing = run.CharacterSpacing.ToPoints();
+            if (Width(spacing) is double width && Width(spacing + 1D) is double wider && wider > width) {
+                double square = size * run.HorizontalTextScaling / 100D + spacing;
+                emoji = emoji.WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(spacing + (square - width) / (wider - width)));
+            }
+            parts ??= new List<PdfTextRun>();
+            if (start > copied) parts.Add(Part(copied, start));
+            parts.Add(emoji);
+            copied = start + length;
+
+            double? Width(double points) => MeasurePositionedText(emoji.WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(points)), options);
+        }
+        if (parts != null && copied < text.Length) parts.Add(Part(copied, text.Length));
+        return parts;
+
+        PdfTextRun Part(int start, int end) => run.WithText(text.Substring(start, end - start)).WithEndSpacing(end == text.Length ? run.EndSpacing : 0D)
+            .WithLayoutAnchor(PdfTextRun.KeepLayoutAnchorEdges(run.LayoutAnchor, start == 0, end == text.Length));
+    }
+
     private static List<PdfTextRun>? GetPositionedTextMeasurementRuns(PdfTextRun run, PdfCreateOptions options) {
         PdfStandardFont baseFont = ChooseNormal(options.DefaultFont);
         var parts = NormalizeFallbackRuns(new[] { run }, baseFont, options).ToList();

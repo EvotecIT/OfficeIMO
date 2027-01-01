@@ -57,6 +57,91 @@ public sealed class WordPdfMissingFontSelectionTests {
             Assert.Contains(expected.Replace(" ", ""), letter.FontName!.Replace(" ", ""), StringComparison.Ordinal));
     }
 
+    // The signature of a font for some scripts tells Word what draws its text, Latin letters included. One of several scripts is drawn like any other.
+    // Hebrew and Arabic count by their code pages, which come before every other script, and not in a font of all the alphabets.
+    [Theory]
+    [InlineData("00000003", "00000100", "MV Boli")]
+    [InlineData("00008007", "00000000", "Mangal")]
+    [InlineData("00100003", "00000000", "Nirmala UI")]
+    [InlineData("00008003", "00000100", "Calibri")]
+    [InlineData("00000003", "00000000", "Calibri")]
+    [InlineData("00002003", "00000008", "Arial", "auto", "00000041")]
+    [InlineData("00002003", "00000008", "Sakkal Majalla", "roman", "00000041")]
+    [InlineData("00000803", "00000000", "Times New Roman", "roman", "00000021")]
+    [InlineData("00000803", "00000000", "Tahoma", "modern", "00000021")]
+    [InlineData("00002003", "00000100", "Arial", "auto", "00000041")]
+    [InlineData("00002003", "00000100", "MV Boli")]
+    [InlineData("00002003", "00000000", "Calibri")]
+    [InlineData("00002003", "00000000", "Calibri", "auto", "000001FF")]
+    // So does the Arabic character set, without such a code page.
+    [InlineData("00000003", "00000000", "Arial", "auto", "00000001", "B2")]
+    [InlineData("00000003", "00000000", "Sakkal Majalla", "roman", "00000001", "B2")]
+    [InlineData("00000003", "00000000", "Tahoma", "modern", "00000001", "B2")]
+    public void MissingFontOfAScriptTakesTheFaceOfThatScript(string latin, string other, string expected, string family = "auto", string codePages = "00000001", string charset = "00") {
+        using WordDocument document = WordDocument.Create();
+        WordPartXml.EditFonts(document, fonts => fonts.Append(new W.Font(new W.Panose1Number { Val = "00000000000000000000" },
+            new W.FontCharSet { Val = charset }, new W.FontFamily { Val = new W.FontFamilyValues(family) }, new W.Pitch { Val = W.FontPitchValues.Variable },
+            new W.FontSignature { UnicodeSignature0 = latin, UnicodeSignature1 = "00000000", UnicodeSignature2 = other, UnicodeSignature3 = "00000000",
+                CodePageSignature0 = codePages, CodePageSignature1 = "00000000" }) { Name = Missing }));
+        document.AddParagraph("Sample").EditRun(run => run.RunProperties = new W.RunProperties(new W.RunFonts { Ascii = Missing, HighAnsi = Missing }));
+        var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+        foreach (string available in new[] { "Arial", "Calibri", "Mangal", "MV Boli", "Nirmala UI", "Sakkal Majalla", "Tahoma", "Times New Roman" })
+            options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(available, ManagedTextShapingTestAssets.CreateFont('S', 'a', 'm', 'p', 'l', 'e')));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = options })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        var letters = pdf.GetPage(1).Letters;
+        Assert.Equal("Sample", string.Concat(letters.Select(letter => letter.Value)));
+        Assert.All(letters, letter => Assert.Contains(expected.Replace(" ", ""), letter.FontName!.Replace(" ", ""), StringComparison.Ordinal));
+    }
+
+    // Word for Mac draws emoji that the text font lacks with Apple Color Emoji. They are an em wide and their line is 1.3125 em high,
+    // whatever font stands in for it. Other symbols and other editions have the measures of the font that draws them.
+    [Theory]
+    [InlineData("\u25FB", WordPdfWordEdition.WordForMac, true)]
+    [InlineData("\U0001F517", WordPdfWordEdition.WordForMac, true)]
+    [InlineData("\u2610", WordPdfWordEdition.WordForMac, false)]
+    [InlineData("\u25FB", WordPdfWordEdition.WordForWindows, false)]
+    public void EmojiThatTheTextFontLacksKeepTheirSquareOnAMac(string symbol, WordPdfWordEdition edition, bool square) {
+        int code = char.ConvertToUtf32(symbol, 0);
+        using WordDocument document = WordDocument.Create();
+        foreach (string text in new[] { "A", symbol + symbol + "B", "C" }) {
+            WordParagraph run = document.AddParagraph().AddText(text);
+            run.FontFamily = "Contoso Text";
+            run.FontSize = OfficeLength.Points(20);
+            run.SpacingBefore = run.SpacingAfter = OfficeLength.Points(0);
+            run.LineSpacing = OfficeLineSpacing.Multiple(1);
+        }
+        var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Contoso Text",
+            ManagedTextShapingTestAssets.CreateFontWithLayoutMetrics(1000, 800, -200, 800, 200, "ABC".ToDictionary(letter => (int)letter, _ => (ushort)500))));
+        options.RegisterEmbeddedFontFallbacks(new PdfEmbeddedFontFallbackSet(new[] {
+            new PdfEmbeddedFontFallbackCandidate("Contoso Symbols", ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 700, code)) }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = options, WordEdition = edition })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        var letters = pdf.GetPage(1).Letters;
+        double Y(string value) => letters.Single(letter => letter.Value == value).StartBaseLine.Y;
+        double[] symbols = letters.Where(letter => letter.Value == symbol).Select(letter => letter.StartBaseLine.X).ToArray();
+        double width = square ? 20D : 14D;
+        Assert.Equal(width, symbols[1] - symbols[0], 1);
+        Assert.Equal(width, letters.Single(letter => letter.Value == "B").StartBaseLine.X - symbols[1], 1);
+        Assert.Equal(symbols[0], letters.Single(letter => letter.Value == "A").StartBaseLine.X, 1);
+        if (square) Assert.Equal(20D * (1D + 1.3125D), Y("A") - Y("C"), 1);
+    }
+
+    // The same holds for the font of the document defaults, which text without a font of its own and empty lines have.
+    [Fact]
+    public void MissingDefaultFontIsDrawnLikeAnyMissingFont() {
+        if (!PdfEmbeddedFontFamily.TryFromSystem("Cambria", out _)) return;
+        using WordDocument document = WordDocument.Create();
+        WordPartXml.EditStyles(document, styles => styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!.RunFonts = new W.RunFonts { Ascii = Missing, HighAnsi = Missing });
+        document.AddParagraph("Sample");
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        var letters = pdf.GetPage(1).Letters;
+        Assert.Equal("Sample", string.Concat(letters.Select(letter => letter.Value)));
+        Assert.All(letters, letter => Assert.Contains("Cambria", letter.FontName!, StringComparison.Ordinal));
+    }
+
     // Word leaves the Courier and Times that macOS installs aside.
     [Theory]
     [InlineData("Courier", "Courier New", false)]

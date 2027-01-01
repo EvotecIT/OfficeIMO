@@ -58,7 +58,7 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_ReportsDisplayFieldsWithoutResultWhatEverTheirType() {
         string body =
-            "<w:p><w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText xml:space=\"preserve\"> IF 1 = 1 \"Yes\" \"No\" </w:instrText></w:r>" +
+            "<w:p><w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText xml:space=\"preserve\"> QUOTE \"Yes\" </w:instrText></w:r>" +
             "<w:r><w:fldChar w:fldCharType=\"end\"/></w:r></w:p>" +
             "<w:p><w:fldSimple w:instr=\" DISPLAYBARCODE &quot;12345&quot; QR \"/></w:p>" +
             "<w:p><w:fldSimple w:instr=\" SET Total 5 \"/><w:fldSimple w:instr=\" XE &quot;Entry&quot; \"/></w:p>";
@@ -157,10 +157,21 @@ public partial class Word {
         Assert.Equal(expected, string.Concat(pdf.GetPage(1).Letters.Select(letter => letter.Value)));
     }
 
+    [Theory]
+    [InlineData("F050", "\u2713")]
+    [InlineData("F052", "\u2611")]
+    [InlineData("F0A3", "\u25A1")]
+    public void SaveAsPdf_ShowsWingdings2Symbols(string code, string expected) {
+        string body = "<w:p><w:r><w:sym w:font=\"Wingdings 2\" w:char=\"" + code + "\"/></w:r></w:p>";
+
+        Assert.Equal(expected, ConvertSilentOmissionDocument(body, out OfficeConversionReport report).Trim());
+        Assert.DoesNotContain(report.Diagnostics, item => item.Code == "content-omitted");
+    }
+
     [Fact]
     public void SaveAsPdf_ReportsSymbolsWithoutUnicodeEquivalent() {
         string body = "<w:p><w:r><w:t xml:space=\"preserve\">Tick </w:t></w:r>" +
-            "<w:r><w:sym w:font=\"Wingdings 2\" w:char=\"F050\"/></w:r></w:p>";
+            "<w:r><w:sym w:font=\"Wingdings 3\" w:char=\"F050\"/></w:r></w:p>";
 
         ConvertSilentOmissionDocument(body, out OfficeConversionReport report);
 
@@ -170,7 +181,7 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_DoesNotReportSymbolsInHiddenText() {
         string body = "<w:p><w:r><w:t xml:space=\"preserve\">Tick </w:t></w:r>" +
-            "<w:r><w:rPr><w:vanish/></w:rPr><w:sym w:font=\"Wingdings 2\" w:char=\"F050\"/></w:r></w:p>";
+            "<w:r><w:rPr><w:vanish/></w:rPr><w:sym w:font=\"Wingdings 3\" w:char=\"F050\"/></w:r></w:p>";
 
         ConvertSilentOmissionDocument(body, out OfficeConversionReport report);
 

@@ -19,6 +19,8 @@ OfficeIMO.Word.Pdf.WordPdfExportOptions.FallbackPageSize.get -> OfficeIMO.Office
 OfficeIMO.Word.Pdf.WordPdfExportOptions.FallbackPageSize.set -> void
 OfficeIMO.Word.Pdf.WordPdfExportOptions.IncludePageNumbers.get -> bool
 OfficeIMO.Word.Pdf.WordPdfExportOptions.IncludePageNumbers.set -> void
+OfficeIMO.Word.Pdf.WordPdfExportOptions.KeepCachedFieldResults.get -> bool
+OfficeIMO.Word.Pdf.WordPdfExportOptions.KeepCachedFieldResults.set -> void
 OfficeIMO.Word.Pdf.WordPdfExportOptions.Margins.get -> OfficeIMO.OfficeInsets?
 OfficeIMO.Word.Pdf.WordPdfExportOptions.Margins.set -> void
 OfficeIMO.Word.Pdf.WordPdfExportOptions.Markup.get -> OfficeIMO.Word.Pdf.WordPdfMarkupView
@@ -81,6 +83,7 @@ static OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent.FallbackOrientation(this Of
 static OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent.FallbackPageSize(this OfficeIMO.Word.Pdf.WordPdfExportOptions! wordPdfExportOptions, OfficeIMO.OfficePageSize? value) -> OfficeIMO.Word.Pdf.WordPdfExportOptions!
 static OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent.FileConflict(this OfficeIMO.Word.Pdf.WordPdfExportOptions! wordPdfExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Word.Pdf.WordPdfExportOptions!
 static OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent.IncludePageNumbers(this OfficeIMO.Word.Pdf.WordPdfExportOptions! wordPdfExportOptions, bool value = true) -> OfficeIMO.Word.Pdf.WordPdfExportOptions!
+static OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent.KeepCachedFieldResults(this OfficeIMO.Word.Pdf.WordPdfExportOptions! wordPdfExportOptions, bool value = true) -> OfficeIMO.Word.Pdf.WordPdfExportOptions!
 static OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent.LossPolicy(this OfficeIMO.Word.Pdf.WordPdfExportOptions! wordPdfExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Word.Pdf.WordPdfExportOptions!
 static OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent.Margins(this OfficeIMO.Word.Pdf.WordPdfExportOptions! wordPdfExportOptions, OfficeIMO.OfficeInsets? value) -> OfficeIMO.Word.Pdf.WordPdfExportOptions!
 static OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent.Markup(this OfficeIMO.Word.Pdf.WordPdfExportOptions! wordPdfExportOptions, OfficeIMO.Word.Pdf.WordPdfMarkupView value) -> OfficeIMO.Word.Pdf.WordPdfExportOptions!

@@ -63,6 +63,7 @@ namespace OfficeIMO.Excel.Pdf {
         private static ExcelRowHeightFitter CreateRowHeightFitter(ExcelSheet sheet, double defaultRowHeight, Func<int, double> columnWidth, ExcelCellTextMeasurer measurer,
             ExcelPdfExportOptions options, IReadOnlyDictionary<(int Row, int Column), object?>? formulaValues) => new(sheet, measurer, defaultRowHeight, columnWidth, options.Culture) {
                 Insets = options.WorksheetCellInsets is { } lookup ? (row, column) => lookup(sheet.Name, row, column) : null,
+                IndentWidth = GetScreenIndentWidth,
                 CalculatedText = formulaValues is { Count: > 0 } ? (row, column, style) => formulaValues.TryGetValue((row, column), out object? value)
                     ? FormatCellValue(value, style, string.Empty, sheet.Document.DateSystem, options.Culture) : null : null,
                 // A PDF keeps text that is longer than the tallest row of Excel.
@@ -96,12 +97,12 @@ namespace OfficeIMO.Excel.Pdf {
                     if (region != null && (region.Row != row || region.Column != column)) continue;
 
                     IReadOnlyList<ExcelCellTextPart>? parts = null;
-                    if (style.WrapText || style.TextRotation is not (null or 0) || HasRichText(data, row, column)) {
+                    if (style.WrapsLines || style.TextRotation is not (null or 0) || HasRichText(data, row, column)) {
                         string text = data.Values[row, column] is { } value
                             ? FormatCellValue(value, style, string.Empty, dateSystem, options.Culture) : string.Empty;
                         parts = GetAllCellTextParts(data, row, column, text, style);
                     }
-                    height = Math.Max(height, measurer.GetCellHeight(style, parts, region == null ? columnWidths[column] : double.MaxValue,
+                    height = Math.Max(height, measurer.GetCellHeight(style, parts, region == null ? columnWidths[column] - GetIndentWidth(plan, style) : double.MaxValue,
                         GetWorksheetCellInsets(options, plan.SheetName, references, row, column)));
                 }
 

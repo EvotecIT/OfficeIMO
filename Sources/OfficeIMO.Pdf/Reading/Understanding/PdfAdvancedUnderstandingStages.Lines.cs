@@ -29,11 +29,12 @@ internal static partial class PdfAdvancedUnderstandingStages {
             double providerGutterWidth = GetProviderGutterWidth(context, providerLines);
             var gutterAnchors = CollectGutterAnchors(context, groups, providerGutterWidth);
             var lines = new List<PdfUnderstandingLine>(groups.Count);
+            PdfReadingDirection? equalDirection = IsMostlyRightToLeft(words) ? PdfReadingDirection.RightToLeft : null;
             foreach (BaselineGroup group in groups) {
                 double radians = group.Angle * Math.PI / 180D;
                 double normalX = -Math.Sin(radians);
                 double normalY = Math.Cos(radians);
-                PdfReadingDirection direction = ResolveGroupDirection(context, group.Words);
+                PdfReadingDirection direction = ResolveGroupDirection(context, group.Words, equalDirection);
                 PdfUnderstandingWord[] ordered = GetAlongOrdered(context, group);
                 // Most baselines hold one line, which then reads the ordered words without a copy.
                 List<int>? splits = null;
@@ -63,7 +64,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
                     PdfDoubleAggregate normal = default, confidence = default;
                     int? lineSourceSequence = null;
                     foreach (PdfUnderstandingWord word in runWords) {
-                        normal.Add((normalX * WordAnchorX(word)) + (normalY * word.BaselineY));
+                        normal.Add((normalX * WordAnchorX(word, radians)) + (normalY * word.BaselineY));
                         confidence.Add(word.Confidence);
                         if (word.SourceSequence is int sequence &&
                             (lineSourceSequence is null || sequence < lineSourceSequence.Value)) {
@@ -191,14 +192,15 @@ internal static partial class PdfAdvancedUnderstandingStages {
             if (context.LayoutOptions.ReadingDirection == PdfReadingDirection.LeftToRight) return visualWords.ToArray();
             context.ConsumeWork(visualWords.Length);
             PdfUnderstandingWord[] ordered = PdfTextDirectionAnalysis.RestoreLogicalFragmentOrder(
-                visualWords, static word => word.Text, direction, context.CancellationToken);
+                visualWords, static word => word.Text, direction, ArePartedOnLine, context.CancellationToken);
             // A decoded run may already carry a logical multiword replacement. Preserve that
             // run's internal sequence while reordering independent positioned fragments around it.
             for (int start = 0; start < ordered.Length;) {
                 int end = start + 1;
                 while (end < ordered.Length && SharesSourceRun(ordered[start].SourceRuns, ordered[end].SourceRuns)) end++;
                 // Glyphs painted from left to right have no logical sequence to preserve.
-                if (end - start > 1 && ordered[start].SourceRuns.All(static run => run.VisualGlyphLengths is null) &&
+                if (end - start > 1 && ordered[start].SourceRuns.All(static run => run.VisualGlyphLengths is null &&
+                        (run.HasActualText || run.Text.Any(char.IsLetterOrDigit))) &&
                     AllHaveSourceSequence(ordered, start, end)) {
                     SortOwnedRange(context, ordered, start, end - start,
                         static (left, right) => Nullable.Compare(left.SourceSequence, right.SourceSequence));
@@ -207,6 +209,9 @@ internal static partial class PdfAdvancedUnderstandingStages {
             }
             return ordered;
         }
+
+        private static bool ArePartedOnLine(PdfUnderstandingWord left, PdfUnderstandingWord right) =>
+            right.XStart - left.XEnd > Math.Max(left.FontSize, right.FontSize) * 0.1D && Math.Abs(left.RotationDegrees) <= 2D;
 
         private static bool AllHaveSourceSequence(PdfUnderstandingWord[] words, int start, int end) {
             for (int index = start; index < end; index++) {
@@ -217,7 +222,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
 
         // The direction of a group's first strongly directional word in source order. The words are sorted in a
         // pooled copy, charged as the sorted copy this replaces, so the page budget sees the same work.
-        private static PdfReadingDirection ResolveGroupDirection(PdfUnderstandingPageContext context, List<PdfUnderstandingWord> words) {
+        private static PdfReadingDirection ResolveGroupDirection(PdfUnderstandingPageContext context, List<PdfUnderstandingWord> words, PdfReadingDirection? equalDirection) {
             int count = words.Count;
             PdfUnderstandingWord[] sorted = System.Buffers.ArrayPool<PdfUnderstandingWord>.Shared.Rent(Math.Max(1, count));
             try {
@@ -233,7 +238,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
                     if (direction == OfficeTextDirection.RightToLeft) first = PdfReadingDirection.RightToLeft;
                     break;
                 }
-                return ResolvePaintedDirection(sorted, count, first);
+                return ResolvePaintedDirection(sorted, count, first, equalDirection);
             } finally {
                 System.Buffers.ArrayPool<PdfUnderstandingWord>.Shared.Return(sorted, clearArray: true);
             }
@@ -257,8 +262,19 @@ internal static partial class PdfAdvancedUnderstandingStages {
                 firstDirection == OfficeTextDirection.RightToLeft ? PdfReadingDirection.RightToLeft : PdfReadingDirection.LeftToRight);
         }
 
+        // On a page of right-to-left text, a line of one such word and one left-to-right word is one of its lines too.
+        private static bool IsMostlyRightToLeft(IReadOnlyList<PdfUnderstandingWord> words) {
+            int leftToRight = 0, rightToLeft = 0;
+            foreach (PdfUnderstandingWord word in words) {
+                OfficeTextDirection direction = OfficeTextElements.ResolveBaseDirection(word.Text);
+                if (direction == OfficeTextDirection.RightToLeft) rightToLeft++;
+                else if (direction == OfficeTextDirection.LeftToRight) leftToRight++;
+            }
+            return rightToLeft >= 10 && rightToLeft > leftToRight * 4;
+        }
+
         private static PdfReadingDirection ResolvePaintedDirection(IReadOnlyList<PdfUnderstandingWord> words, int count,
-            PdfReadingDirection sourceDirection) {
+            PdfReadingDirection sourceDirection, PdfReadingDirection? equalDirection = null) {
             bool mayHoldRightToLeft = false;
             IReadOnlyList<PdfTextSpan>? checkedRuns = null;
             for (int index = 0; index < count && !mayHoldRightToLeft; index++) {
@@ -280,11 +296,11 @@ internal static partial class PdfAdvancedUnderstandingStages {
                     previous = run;
                 }
             }
-            return painted.Resolve(sourceDirection);
+            return painted.Resolve(sourceDirection, equalDirection);
         }
 
         private static double GetGroupingNormal(PdfUnderstandingWord word, double radians, bool selectionAnchor) {
-            double normal = (-Math.Sin(radians) * WordAnchorX(word)) + (Math.Cos(radians) * word.BaselineY);
+            double normal = (-Math.Sin(radians) * WordAnchorX(word, radians)) + (Math.Cos(radians) * word.BaselineY);
             // Invisible ActualText anchors describe selection boxes, whose lower edges depend on
             // the recognized glyphs. Their centers are a better line-alignment signal. Keep the
             // original baseline and bounds on the word so extraction never changes selection geometry.

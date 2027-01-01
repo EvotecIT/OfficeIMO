@@ -4,7 +4,8 @@ Drawing charts from Word, Excel and PowerPoint files in images and PDF. The [ima
 
 ## Chart types
 
-- **Details of 3-D charts**: Draw thick walls and floors, the title of a series axis, error bars, trendlines, drop lines and nested category names in 3-D charts. They are left out or simplified and reported today. Confirm the views and legends with Excel exports; the [3-D exports](../../Sources/OfficeIMO.TestAssets/Documents/Charts/ThreeD/PROVENANCE.md) come from PowerPoint.
+- **Outer names of 3-D charts seen from the side**: Draw the outer levels of nested category names where the category axis runs away from the reader, and where a chart does not separate the levels. They are left out and reported today.
+- **Value axis steps of 3-D charts**: Choose the same steps as Office close to the limit, where Excel, Word and PowerPoint take different ones for the same chart.
 - **Map charts**: Draw the map charts of Office 2016 and later, which need geographic data. They keep their data and formatting, but images and PDF leave them out with a reported reason today.
 - **Nested names in new treemap and sunburst charts**: Create these charts with several levels of names. Those of existing files are drawn with all levels; new ones have one.
 - **East Asian and complex script fonts of Office 2016 charts**: use the fonts that an Office 2016 chart sets for these scripts; PowerPoint and Word keep the picture of such a chart, and other drawings report the difference today.
@@ -13,6 +14,7 @@ Drawing charts from Word, Excel and PowerPoint files in images and PDF. The [ima
 
 - **Remaining chart fills**: Draw cropped, recoloured and mirrored pictures, and pictures and path gradients on 3-D series, once [chart fill exports from Office](../../Sources/OfficeIMO.TestAssets/Documents/Charts/Fills/PROVENANCE.md) of them exist. They are reported today.
 - **Other chart effects**: Draw glows, soft edges, inner and resized shadows, shadows of the plot and chart area, bevels of gradient fills, and other bevel shapes and lights, as in the [shadows and bevels of PowerPoint](../../Sources/OfficeIMO.TestAssets/Documents/Charts/Effects/PROVENANCE.md). They are left out and reported today.
+- **Gradient colors**: Mix the colors of gradients in charts, and in Word shapes, by their light with a slow start and end, as Word does and as shapes on PowerPoint slides are drawn already. Check Excel shapes the same way.
 - **Spheres of 3-D bubbles**: Draw the reflection at the lower edge of 3-D bubbles, shade their legend keys and bubbles with a pattern fill, and draw charts that mix flat and 3-D bubbles, as in the [PowerPoint export](../../Sources/OfficeIMO.TestAssets/Documents/Charts/DataShapes/PROVENANCE.md). Mixed charts are reported today.
 - **Area point styles**: Confirm in native Office files what fill and outline of single area chart points mean, then draw them. They are reported today; the [LibreOffice reference](../../Sources/OfficeIMO.TestAssets/Documents/Charts/LibreOffice/PROVENANCE.md#area-point-paint) stores point fills but paints one series area.
 

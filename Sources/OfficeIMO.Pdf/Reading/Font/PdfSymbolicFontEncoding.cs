@@ -2,17 +2,19 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Pdf;
 
-/// <summary>Decodes the built-in encodings of the standard Symbol and ZapfDingbats fonts, and of Wingdings and Webdings, to Unicode.</summary>
+/// <summary>Decodes the built-in encodings of the standard Symbol and ZapfDingbats fonts, and of Wingdings, Wingdings 2 and Webdings, to Unicode.</summary>
 internal static class PdfSymbolicFontEncoding {
     internal const string Symbol = "SymbolEncoding";
     internal const string ZapfDingbats = "ZapfDingbatsEncoding";
     // Not PDF encoding names: PDF files give text in these fonts by code and leave its meaning to the font.
     internal const string Wingdings = "WingdingsEncoding";
+    internal const string Wingdings2 = "Wingdings2Encoding";
     internal const string Webdings = "WebdingsEncoding";
 
     private static readonly string[] SymbolMap = BuildMap(Symbol);
     private static readonly string[] ZapfDingbatsMap = BuildMap(ZapfDingbats);
     private static readonly string[] WingdingsMap = BuildCodeMap("Wingdings");
+    private static readonly string[] Wingdings2Map = BuildCodeMap("Wingdings 2");
     private static readonly string[] WebdingsMap = BuildCodeMap("Webdings");
     private static readonly double[] SymbolWidths = BuildWidths(Symbol);
     private static readonly double[] ZapfDingbatsWidths = BuildWidths(ZapfDingbats);
@@ -21,6 +23,7 @@ internal static class PdfSymbolicFontEncoding {
     // fonts whichever character it stands for; an installed copy keyed by Unicode doesn't have it and takes the text.
     private static readonly Lazy<bool> SymbolFaceUsesCodes = new(static () => HasCodeKeyedFace("Symbol"));
     private static readonly Lazy<bool> WingdingsFaceUsesCodes = new(static () => HasCodeKeyedFace("Wingdings"));
+    private static readonly Lazy<bool> Wingdings2FaceUsesCodes = new(static () => HasCodeKeyedFace("Wingdings 2"));
     private static readonly Lazy<bool> WebdingsFaceUsesCodes = new(static () => HasCodeKeyedFace("Webdings"));
 
     /// <summary>The built-in encoding of a symbol font, by its PostScript name without a subset prefix.</summary>
@@ -35,6 +38,7 @@ internal static class PdfSymbolicFontEncoding {
             "Symbol" or "SymbolMT" => Symbol,
             "ZapfDingbats" or "ZapfDingbatsITC" or "ITCZapfDingbats" or "Dingbats" => ZapfDingbats,
             "Wingdings" => Wingdings,
+            "Wingdings2" => Wingdings2,
             "Webdings" => Webdings,
             _ => null
         };
@@ -47,6 +51,7 @@ internal static class PdfSymbolicFontEncoding {
         family = family.Trim().Trim(FamilyQuotes);
         return family.Equals("Symbol", StringComparison.OrdinalIgnoreCase) ? Symbol
             : family.Equals("Wingdings", StringComparison.OrdinalIgnoreCase) ? Wingdings
+            : family.Equals("Wingdings 2", StringComparison.OrdinalIgnoreCase) ? Wingdings2
             : family.Equals("Webdings", StringComparison.OrdinalIgnoreCase) ? Webdings : null;
     }
 
@@ -64,12 +69,12 @@ internal static class PdfSymbolicFontEncoding {
     }
 
     /// <summary>
-    /// The private-use character that selects a code's glyph in the installed Symbol, Wingdings or Webdings font, or null when the
+    /// The private-use character that selects a code's glyph in the installed Symbol, Wingdings, Wingdings 2 or Webdings font, or null when the
     /// text itself selects it. <paramref name="replacement"/> is the text of the glyph that Differences puts at the code.
     /// </summary>
     internal static string? GetInstalledFaceCharacter(string encoding, byte code, string? replacement) {
         Lazy<bool>? usesCodes = encoding == Symbol ? SymbolFaceUsesCodes : encoding == Wingdings ? WingdingsFaceUsesCodes
-            : encoding == Webdings ? WebdingsFaceUsesCodes : null;
+            : encoding == Wingdings2 ? Wingdings2FaceUsesCodes : encoding == Webdings ? WebdingsFaceUsesCodes : null;
         if (usesCodes?.Value != true) return null;
         int glyphCode = replacement == null ? code : Array.IndexOf(GetMap(encoding), replacement);
         return glyphCode > 0x20 ? ((char)(0xF000 + glyphCode)).ToString() : null;
@@ -80,13 +85,13 @@ internal static class PdfSymbolicFontEncoding {
         font.MatchesFamilyName(family) && font.HasGlyphs("\uF061");
 
     private static string[] GetMap(string encoding) =>
-        encoding == ZapfDingbats ? ZapfDingbatsMap : encoding == Wingdings ? WingdingsMap : encoding == Webdings ? WebdingsMap : SymbolMap;
+        encoding == ZapfDingbats ? ZapfDingbatsMap : encoding == Wingdings ? WingdingsMap : encoding == Wingdings2 ? Wingdings2Map : encoding == Webdings ? WebdingsMap : SymbolMap;
 
     internal static bool IsSymbolicEncoding(string encoding) =>
         encoding is Symbol or ZapfDingbats || IsCodeOnly(encoding);
 
     /// <summary>Whether the encoding belongs to a font without letters, which PDF has no name for.</summary>
-    internal static bool IsCodeOnly(string? encoding) => encoding is Wingdings or Webdings;
+    internal static bool IsCodeOnly(string? encoding) => encoding is Wingdings or Wingdings2 or Webdings;
 
     internal static string Decode(string encoding, byte[] bytes, int maxOutputCharacters) {
         if (bytes is null || bytes.Length == 0) return string.Empty;

@@ -8,7 +8,7 @@ public static partial class WordPdfConverterExtensions {
     /// its position in place of those of the source table.
     /// </summary>
     private sealed class NativeTableRowGroup {
-        internal NativeTableRowGroup(WordTable table, IReadOnlyList<WordTableRow> rows, int firstRow, OfficeXmlNode frame, bool hasMergedRows, bool hasNestedTables) {
+        internal NativeTableRowGroup(WordTable table, IReadOnlyList<WordTableRow> rows, int firstRow, OfficeXmlNode frame, bool hasFixedColumns, bool hasMergedRows, bool hasNestedTables) {
             Table = table.Node();
             Rows = rows;
             FirstRow = firstRow;
@@ -16,6 +16,7 @@ public static partial class WordPdfConverterExtensions {
                 Position = CreateNativeDetachedBodyElement(table.Document, "tblpPr");
                 SetNativeFrameTablePosition(Position, frame);
             }
+            HasFixedColumns = hasFixedColumns;
             HasNestedTables = hasNestedTables;
             if (hasMergedRows) RowSpans = MeasureRowSpans(rows);
         }
@@ -26,6 +27,9 @@ public static partial class WordPdfConverterExtensions {
         /// <summary>The index of the first row among the visible rows of the source table.</summary>
         internal int FirstRow { get; }
         internal OfficeXmlNode Position { get; }
+
+        /// <summary>Whether the rows keep the widths of their cells in a table that otherwise fits its columns.</summary>
+        internal bool HasFixedColumns { get; }
 
         /// <summary>Whether the whole source table holds another one, read once for all its groups.</summary>
         internal bool HasNestedTables { get; }
@@ -72,27 +76,27 @@ public static partial class WordPdfConverterExtensions {
 
     /// <summary>
     /// Renders each run of rows that Word lays out as a table of its own. Rows form another table where a frame on the
-    /// first paragraph of a row takes the row out of the text, and where only some rows of a table that changed from
-    /// fixed to automatic columns record a change of their own. Each such table fits its columns, draws its outer
+    /// first paragraph of a row takes the row out of the text, and where only some rows of a table with automatic columns
+    /// have fixed ones. Each such table fits its columns, draws its outer
     /// borders and formats its first and last row by itself, and a floating one starts at the same position again.
     /// </summary>
     private static void RenderNativeTableRowGroups(WordTable table, Action render) {
         IReadOnlyList<WordTableRow> rows = GetNativeVisibleTableRows(table);
         OfficeXmlNode properties = table.PropertiesNode();
         bool framed = !properties.WChild("tblpPr").Exists && table.Node().HasDescendant(WordXml.W, "framePr");
-        bool changed = ChangedNativeTableFromFixedToAutomatic(properties);
-        if (!framed && !changed) {
+        bool mixed = properties.WChild("tblLayout").WAttr("type") != "fixed" && rows.Any(HasNativeFixedColumns);
+        if (!framed && !mixed) {
             render();
             return;
         }
 
-        var groups = new List<(OfficeXmlNode Frame, List<WordTableRow> Rows)>();
+        var groups = new List<(OfficeXmlNode Frame, bool Fixed, List<WordTableRow> Rows)>();
         string? previous = null;
         foreach (WordTableRow row in rows) {
             OfficeXmlNode frame = framed ? GetNativeTableRowFrame(row) : default;
-            string key = (frame.Exists ? NativeFrameKey(frame) : string.Empty) + "\n" +
-                (changed && row.Node().WChild("trPr").WChild("trPrChange").Exists);
-            if (key != previous) groups.Add((frame, new List<WordTableRow>()));
+            bool isFixed = mixed && HasNativeFixedColumns(row);
+            string key = (frame.Exists ? NativeFrameKey(frame) : string.Empty) + "\n" + isFixed;
+            if (key != previous) groups.Add((frame, isFixed, new List<WordTableRow>()));
             groups[groups.Count - 1].Rows.Add(row);
             previous = key;
         }
@@ -106,7 +110,7 @@ public static partial class WordPdfConverterExtensions {
         try {
             int firstRow = 0;
             foreach (var group in groups) {
-                ActiveNativeTableRowGroup.Value = new NativeTableRowGroup(table, group.Rows, firstRow, group.Frame, hasMergedRows, hasNestedTables);
+                ActiveNativeTableRowGroup.Value = new NativeTableRowGroup(table, group.Rows, firstRow, group.Frame, group.Fixed, hasMergedRows, hasNestedTables);
                 render();
                 firstRow += group.Rows.Count;
             }
@@ -115,9 +119,31 @@ public static partial class WordPdfConverterExtensions {
         }
     }
 
-    private static bool ChangedNativeTableFromFixedToAutomatic(OfficeXmlNode properties) =>
-        properties.WChild("tblPrChange").WChild("tblPr").WChild("tblLayout").WAttr("type") == "fixed" &&
-        properties.WChild("tblLayout").WAttr("type") != "fixed";
+    /// <summary>Whether the table, or the rows in use of it, have columns of a fixed width instead of ones that fit their content.</summary>
+    internal static bool HasNativeFixedColumns(WordTable table) =>
+        table.PropertiesNode().WChild("tblLayout").WAttr("type") == "fixed" ||
+        (GetNativeTableRowGroup(table) is { } group ? group.HasFixedColumns : GetNativeVisibleTableRows(table).All(HasNativeFixedColumns));
+
+    /// <summary>
+    /// Whether a row of a table with automatic columns has fixed ones: it says so itself, or the table had them before a tracked
+    /// change and the row records a change of its own. Word applies the new layout to such a row once the changes are accepted.
+    /// </summary>
+    private static bool HasNativeFixedColumns(WordTableRow row) => HasNativeFixedColumns(row.Node());
+
+    private static bool HasNativeFixedColumns(OfficeXmlNode node) {
+        OfficeXmlNode exceptions = node.WChild("tblPrEx");
+        if (exceptions.WChild("tblLayout").WAttr("type") == "fixed") return true;
+        return ShowsNativeRevisionMarkup &&
+            node.Parent.WChild("tblPr").WChild("tblPrChange").WChild("tblPr").WChild("tblLayout").WAttr("type") == "fixed" &&
+            (node.WChild("trPr").WChild("trPrChange").Exists || exceptions.WChild("tblPrExChange").Exists ||
+                HasChangedCell());
+
+        bool HasChangedCell() {
+            foreach (OfficeXmlNode cell in node.Children(WordXml.W, "tc"))
+                if (cell.WChild("tcPr").WChild("tcPrChange").Exists) return true;
+            return false;
+        }
+    }
 
     /// <summary>The frame on the first paragraph of a row's first cell. Word ignores one anywhere else in the row.</summary>
     private static OfficeXmlNode GetNativeTableRowFrame(WordTableRow row) {

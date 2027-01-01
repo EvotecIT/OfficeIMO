@@ -129,11 +129,57 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Resolves a range argument; a deleted reference left in its place makes the whole result that error.</summary>
         private bool TryResolveCriteriaRange(string token, out IReadOnlyList<FormulaArgumentValue> values, ref int remainingCellBudget) {
-            if (!TryParseFormulaErrorLiteral(token, out string errorCode))
-                return TryResolveFormulaRange(token, out values, ref remainingCellBudget);
+            if (!TryParseFormulaErrorLiteral(token, out string errorCode)) return TryResolveOwnCells(token, out values, ref remainingCellBudget);
             values = Array.Empty<FormulaArgumentValue>();
             if (!_formulaReferenceError.IsError) _formulaReferenceError = FormulaArgumentValue.Error(errorCode);
             return true;
+        }
+
+        /// <summary>Resolves a range that has to be in this workbook, in whatever form it is written; see <see cref="NeedsOpenWorkbook"/>.</summary>
+        private bool TryResolveOwnCells(string token, out IReadOnlyList<FormulaArgumentValue> values, ref int remainingCellBudget) {
+            values = Array.Empty<FormulaArgumentValue>();
+            if (RefersToLinkedCells(ref token)) return false;
+            int linkedReads = LinkedReads;
+            return TryResolveFormulaRange(token, out values, ref remainingCellBudget) && LinkedReads == linkedReads;
+        }
+
+        private int LinkedReads => _formulaEvaluationDepthFrames is { Count: > 0 } frames ? frames.Peek().LinkedReads : 0;
+
+        private void NoteLinkedRead(ExcelSheet sheet) {
+            if (sheet._linkedSheet != null) NoteLinkedRead();
+        }
+
+        private void NoteLinkedRead() {
+            if (_formulaEvaluationDepthFrames is { Count: > 0 } frames) frames.Peek().LinkedReads++;
+        }
+
+        /// <summary>
+        /// Whether a function that takes the cells themselves, not their values, gets cells of another workbook. Excel calculates
+        /// these only while that workbook is open, so the saved result stays. The criteria and database functions, COUNTBLANK,
+        /// SUBTOTAL, AGGREGATE, OFFSET and INDIRECT check the ranges they resolve themselves.
+        /// </summary>
+        private bool NeedsOpenWorkbook(string function, string arguments) {
+            if (function is not ("RANK" or "RANK.EQ" or "RANK.AVG" or "FORMULATEXT" or "ISFORMULA" or "ISREF" or "SHEET" or "SHEETS" or "AREAS"
+                or "GETPIVOTDATA") || _excelDocument.LinkedWorkbooks.IsEmpty) return false;
+            // RANK takes its number and order as values.
+            IEnumerable<string> cells = SplitFormulaArguments(arguments, preserveEmpty: true);
+            if (function.StartsWith("RANK", StringComparison.Ordinal)) cells = cells.Skip(1).Take(1);
+            foreach (string argument in cells) {
+                string token = StripReferenceParentheses(argument);
+                if (MayBeRange(token) && RefersToLinkedCells(ref token)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Whether a range argument reads another workbook, also through a name. Excel tests criteria against cells of an open
+        /// workbook only, never against the values stored with a link, so the saved result stays. An IF is replaced by the
+        /// argument it hands on, so that a random condition is calculated once.
+        /// </summary>
+        private bool RefersToLinkedCells(ref string token) {
+            if (_excelDocument.LinkedWorkbooks.IsEmpty) return false;
+            while (t_formulaArrayMode == FormulaArrayMode.Ordinary && TrySelectRangeBranch(token, out string branch)) token = branch;
+            return TryResolveFormulaRangeReferenceWithError(token, out ExcelSheet sheet, out _, out _, out _, out _, out _) && sheet._linkedSheet != null;
         }
 
         private static bool MatchesAllCriteria((IReadOnlyList<FormulaArgumentValue> Values, FormulaCriteria Criteria)[] sets, int rowIndex) {

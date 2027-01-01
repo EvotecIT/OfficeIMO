@@ -1,3 +1,4 @@
+using System.Globalization;
 using PdfCore = OfficeIMO.Pdf;
 
 namespace OfficeIMO.Word.Pdf {
@@ -91,10 +92,13 @@ namespace OfficeIMO.Word.Pdf {
             // owner. The first text run may be empty, hidden or differently styled;
             // it cannot supply the paragraph mark's font, size or emphasis.
             WordParagraph markView = paragraph.ParagraphMarkRunView();
-            // The mark of a right-to-left paragraph is complex-script text, so an empty line takes that size.
+            // The mark of a right-to-left paragraph has the complex-script size, but the complex-script font only when it is right-to-left itself.
             OfficeXmlNode markProperties = GetNativeRunProperties(markView);
-            if (!markProperties.WChild("rtl").Exists && !markProperties.WChild("cs").Exists && IsNativeBiDiParagraph(paragraph))
-                markProperties.Append(markProperties.CreateElement(WordXml.W, "rtl"));
+            if (!markProperties.WChild("rtl").Exists && !markProperties.WChild("cs").Exists && IsNativeBiDiParagraph(paragraph)) {
+                OfficeXmlNode size = markProperties.WChild("sz").Exists ? markProperties.WChild("sz") : markProperties.Append(markProperties.CreateElement(WordXml.W, "sz"));
+                size.SetAttribute(WordXml.W, "val", Math.Round(2D * ResolveNativeParagraphMarkFontSize(paragraph, nativeDefaults,
+                    GetNativeParagraphStyleDefaults(paragraph, tableStyleDefaults.RunStyle), tableStyleDefaults.RunStyle)).ToString(CultureInfo.InvariantCulture));
+            }
             PdfCore.PdfTextRun strut = CreateNativeCellTextRun(string.Empty, markView,
                 tableStyleDefaults, nativeDefaults, nativeFontMap);
             strut.IsLineBoxStrut = true;

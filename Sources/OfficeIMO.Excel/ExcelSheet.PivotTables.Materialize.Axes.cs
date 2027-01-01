@@ -9,10 +9,12 @@ namespace OfficeIMO.Excel {
         }
 
         private readonly struct PivotHierarchyEntry {
-            internal PivotHierarchyEntry(PivotHierarchyNode node, int measure, string type) { Node = node; Measure = measure; Type = type; }
+            internal PivotHierarchyEntry(PivotHierarchyNode node, int measure, string type, bool hidesValues = false) { Node = node; Measure = measure; Type = type; HidesValues = hidesValues; }
             internal PivotHierarchyNode Node { get; }
             internal int Measure { get; }
             internal string Type { get; }
+            /// <summary>The line names a group whose subtotal stands elsewhere or is off.</summary>
+            internal bool HidesValues { get; }
         }
 
         private sealed class PivotHierarchyAxis {
@@ -47,7 +49,7 @@ namespace OfficeIMO.Excel {
             IReadOnlyDictionary<int, PivotDateGrouping> dateGroupings,
             IReadOnlyDictionary<int, PivotManualGrouping> manualGroupings,
             IReadOnlyDictionary<int, int[]> fieldOrders, bool[] includedRows, bool[][]? measureIncludedRows,
-            int measures, bool total, CancellationToken token) {
+            int measures, bool total, bool groupsFirst, CancellationToken token) {
             if (measureIncludedRows != null && (measures != 2 || measureIncludedRows.Length != measures
                 || measureIncludedRows.Any(rows => rows.Length != includedRows.Length)))
                 throw new InvalidOperationException("Measure-specific pivot visibility requires two aligned measure masks.");
@@ -102,9 +104,9 @@ namespace OfficeIMO.Excel {
                 node.ChildrenByKey = null;
             }
             Sort(result.Root);
-            void Add(PivotHierarchyNode node, int measure, string type) {
+            void Add(PivotHierarchyNode node, int measure, string type, bool hidesValues = false) {
                 if (result.Entries.Count >= 100_001) throw new InvalidOperationException("The generated pivot axis exceeds 100,001 saved items.");
-                result.Entries.Add(new PivotHierarchyEntry(node, measure, type));
+                result.Entries.Add(new PivotHierarchyEntry(node, measure, type, hidesValues));
             }
             void Visit(PivotHierarchyNode node, int position, int measure, bool hasMeasure) {
                 token.ThrowIfCancellationRequested();
@@ -115,8 +117,12 @@ namespace OfficeIMO.Excel {
                     foreach (var child in node.Children!) {
                         if (measureIncludedRows != null && hasMeasure
                             && (child.MeasureMask & (1 << measure)) == 0) continue;
+                        bool group = child.Depth < layout.RealFields.Length;
+                        bool subtotal = group && result.Subtotals[child.Depth - 1];
+                        bool above = groupsFirst && fields[layout.RealFields[child.Depth - 1]].SubtotalTop != false;
+                        if (group && groupsFirst) Add(child, measure, PivotXml.ItemValues.Data, hidesValues: !subtotal || !above);
                         Visit(child, position + 1, measure, hasMeasure);
-                        if (child.Depth < layout.RealFields.Length && result.Subtotals[child.Depth - 1]) {
+                        if (subtotal && !above) {
                             if (layout.HasValues && !hasMeasure) for (int value = 0; value < measures; value++) Add(child, value, PivotXml.ItemValues.Default);
                             else Add(child, measure, PivotXml.ItemValues.Default);
                         }
@@ -140,7 +146,7 @@ namespace OfficeIMO.Excel {
             var keys = MaterializedHierarchyKeys(entry.Node);
             int depth = 0;
             foreach (int field in axis.Layout.Fields) {
-                if (entry.Type == PivotXml.ItemValues.Default && depth == keys.Length) break;
+                if (depth == keys.Length && (field != -2 || entry.Type == PivotXml.ItemValues.Default)) break;
                 if (field == -2) {
                     item.AppendChild(new PivotXml.MemberPropertyIndex { Val = entry.Measure });
                 } else {

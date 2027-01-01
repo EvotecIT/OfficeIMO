@@ -177,7 +177,7 @@ namespace OfficeIMO.Excel {
                     // The style names the cell notation; a defined name resolves the same in either style, and the
                     // name lookup checks a qualified name's sheet scope.
                     if (!TryConvertR1C1Reference(qualifier, unqualified, out string? converted)) {
-                        if (TryResolveDefinedNameRange(text, currentRow, out sheet, out r1, out c1, out r2, out c2)) return true;
+                        if (TryResolveDefinedNameRange(text, currentRow, out sheet, out r1, out c1, out r2, out c2)) return RejectLinkedIndirect(sheet, out error);
                         if (TryTakeIndirectReferenceError(out error)) return true;
                         // R1C1 cell syntax that converts to nothing lies outside the grid, and A1 cell syntax is the
                         // wrong style; whole rows or columns and unknown names are unsupported, as in A1 style.
@@ -191,7 +191,7 @@ namespace OfficeIMO.Excel {
                     text = converted!;
                 }
                 if (TryResolveFormulaRangeReference(text, currentRow, out sheet, out r1, out c1, out r2, out c2,
-                    allowLexicalBinding: false, allowOperators: false)) return true;
+                    allowLexicalBinding: false, allowOperators: false)) return RejectLinkedIndirect(sheet, out error);
                 // A name whose own reference is an error, such as an INDIRECT of invalid text, passes that error on.
                 if (TryTakeIndirectReferenceError(out error)) return true;
                 // A qualified reference whose sheet is missing names nothing.
@@ -210,6 +210,12 @@ namespace OfficeIMO.Excel {
                 _formulaReferenceError = previousError;
                 _offsetFormulaReferenceDepth--;
             }
+        }
+
+        /// <summary>INDIRECT reaches another workbook only while it is open, so a closed one is <c>#REF!</c>.</summary>
+        private static bool RejectLinkedIndirect(ExcelSheet sheet, out FormulaArgumentValue error) {
+            error = sheet._linkedSheet != null ? FormulaArgumentValue.Error("#REF!") : default;
+            return true;
         }
 
         private bool TryTakeIndirectReferenceError(out FormulaArgumentValue error) {

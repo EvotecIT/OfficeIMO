@@ -27,10 +27,10 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         string? language, CancellationToken cancellationToken, string sourceText, ScriptShapingContext? context = null) =>
         TryApplyScriptDefaults(glyphs, settings, "arab", language, cancellationToken, sourceText, context);
 
-    /// <summary>Composes nominal Latin or Hebrew mark runs through the selected font script before GPOS attachment.</summary>
+    /// <summary>Composes nominal Latin, Hebrew or Thaana mark runs through the selected font script before GPOS attachment.</summary>
     internal bool TryApplyMarkScriptDefaults(List<GlyphToken> glyphs, OfficeTextFeatureSettings settings,
         string scriptTag, string? language, CancellationToken cancellationToken, string sourceText, ScriptShapingContext? context = null) {
-        if (scriptTag != "latn" && scriptTag != "hebr") return false;
+        if (scriptTag is not ("latn" or "hebr" or "thaa")) return false;
         return TryApplyScriptDefaults(glyphs, settings, scriptTag, language, cancellationToken, sourceText, context);
     }
 
@@ -125,10 +125,10 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             int record = scriptList + 2 + index * 6;
             string candidate = ReadTag(record);
             if (candidate == scriptTag) { script = Relative(scriptList, _reader.ReadUInt16(record + 4), 4); break; }
-            if (scriptTag is "latn" or "hebr" && candidate == "DFLT")
+            if (scriptTag is "latn" or "hebr" or "thaa" && candidate == "DFLT")
                 script = Relative(scriptList, _reader.ReadUInt16(record + 4), 4);
         }
-        if (script == 0) return scriptTag is "latn" or "hebr" ? Array.Empty<int>() : null;
+        if (script == 0) return scriptTag is "latn" or "hebr" or "thaa" ? Array.Empty<int>() : null;
         string? languageTag = ShapingLanguageTag(language);
         int selected = _reader.ReadUInt16(script);
         int languageCount = _reader.ReadUInt16(script + 2);

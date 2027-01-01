@@ -14,8 +14,11 @@ namespace OfficeIMO.Word.Pdf {
         /// <summary>The source grid, when it gives every column that the rows use a positive width.</summary>
         internal float[]? StoredGridWidths { get; set; }
 
-        /// <summary>Whether the stored widths hold even where they pass the text area or break a word.</summary>
-        internal bool StoredWidthsAreFinal { get; set; }
+        /// <summary>The columns at the start of the source grid that no row uses, which this layout leaves out.</summary>
+        internal int SkippedColumns { get; set; }
+
+        /// <summary>The cells of hidden rows. Nothing of them is shown, but their widths size the columns like those of other cells.</summary>
+        internal IReadOnlyList<(WordTableCell Cell, int Column, int ColumnSpan)> HiddenCells { get; set; } = Array.Empty<(WordTableCell, int, int)>();
 
         internal int[] RowStartColumns { get; }
 

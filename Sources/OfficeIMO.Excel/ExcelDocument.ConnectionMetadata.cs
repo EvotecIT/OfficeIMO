@@ -256,6 +256,7 @@ namespace OfficeIMO.Excel {
         }
 
         private void MarkMetadataPartChanged() {
+            ForgetLinkedWorkbooks();
             _packageDirty = true;
             _packageContentTypesKnownNormalized = true;
             _simplePackageContentKnown = false;

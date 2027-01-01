@@ -90,6 +90,24 @@ public sealed class PdfSourceTableGeometryTests {
         Assert.InRange(X(words, "CELLITEM"), 113.3D, 113.5D);
     }
 
+    // The list numbers the first style that asks for its level. The second has no number, but keeps the indents of the level
+    // under its own, whatever level the paragraph asks for.
+    [Theory]
+    [InlineData("", "", 90D)]
+    [InlineData("<w:ind w:left=\"1440\"/>", "", 126D)]
+    [InlineData("", "<w:ind w:left=\"1440\"/>", 126D)]
+    [InlineData("", "<w:numPr><w:ilvl w:val=\"1\"/></w:numPr>", 90D)]
+    [InlineData("", "<w:numPr><w:numId w:val=\"0\"/></w:numPr>", 72D)]
+    public void StyleWithoutItsListNumberKeepsTheIndentsOfTheLevel(string styleIndent, string direct, double expected) {
+        static string Style(string id, string indent) => $"<w:style w:type=\"paragraph\" w:customStyle=\"1\" w:styleId=\"{id}\"><w:name w:val=\"{id}\"/><w:basedOn w:val=\"Normal\"/>" +
+            $"<w:pPr><w:numPr><w:numId w:val=\"1\"/></w:numPr>{indent}</w:pPr></w:style>";
+        PdfWord[] words = Convert("<w:p><w:pPr><w:pStyle w:val=\"First\"/></w:pPr>" + Run("NUMBERED") + "</w:p>" +
+            "<w:p><w:pPr><w:pStyle w:val=\"Second\"/>" + direct + "</w:pPr>" + Run("PLAIN") + "</w:p>", Style("First", "") + Style("Second", styleIndent), 15);
+
+        Assert.Equal(new[] { "1.", "NUMBERED", "PLAIN" }, words.Select(word => word.Text));
+        Assert.Equal(expected, X(words, "PLAIN"), 1);
+    }
+
     private const string Skip = "<w:trPr><w:gridBefore w:val=\"1\"/><w:wBefore w:w=\"20\" w:type=\"dxa\"/></w:trPr>";
 
     private static string Run(string text) => "<w:r><w:rPr><w:rFonts w:ascii=\"Courier New\" w:hAnsi=\"Courier New\"/><w:sz w:val=\"12\"/></w:rPr><w:t>" + text + "</w:t></w:r>";

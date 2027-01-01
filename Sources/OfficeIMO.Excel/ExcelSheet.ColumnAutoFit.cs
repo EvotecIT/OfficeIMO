@@ -280,6 +280,8 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Width Excel reserves for the AutoFilter drop-down button, in 96 DPI pixels.</summary>
         private const double AutoFitFilterButtonPixels = 17D;
+        // Measured from the columns Excel fits when it refreshes a pivot table.
+        private const double AutoFitPivotButtonPixels = 15D, AutoFitPivotTextWidthFactor = 1.15D;
 
         private readonly struct AutoFitHeaderCell {
             internal AutoFitHeaderCell(int row, int column, int targetIndex, bool bold, bool filterButton) {

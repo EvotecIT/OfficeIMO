@@ -52,17 +52,47 @@ public static partial class WordPdfConverterExtensions {
         if (!TryReadNativeVmlTextBoxExclusion(shape, style, out PdfCore.PdfImageTextExclusion? exclusion)) return false;
 
         (double left, double top, double right, double bottom) = GetNativeVmlTextBoxInsets(textBox, width, height, out double corner);
+        // Word turns the outline of a legacy box and leaves its text upright, in the rectangle that the turned box covers.
+        double rotation = GetNativeVmlRotationDegrees(shape) ?? 0D, outlineRotation = 0D;
+        if (rotation != 0D && !GrowsNativeTextBoxWithText(box)) {
+            (outlineRotation, rotation) = (rotation, 0D);
+            int quarters = GetNativeVmlQuarterTurns(outlineRotation);
+            for (int turn = 0; turn < quarters; turn++) (left, top, right, bottom) = (bottom, left, top, right);
+            if (quarters % 2 == 1) {
+                (x, y) = (x + (width - height) / 2D, y + (height - width) / 2D);
+                (width, height) = (height, width);
+            }
+        }
         long zOrder = long.TryParse(Value("z-index"), NumberStyles.Integer, CultureInfo.InvariantCulture, out long z) ? z : 0L;
         var placed = new NativePlacedTextBoxFrame(x, y, width, height, left, top, right, bottom,
             ParagraphRelative: paragraphRelative, MarginOrigin: horizontal == "page" ? null : marginLeft,
             BehindDocument: zOrder < 0L && exclusion == null, ZOrder: zOrder, Exclusion: exclusion, CornerRadius: corner,
-            Rotation: GetNativeVmlRotationDegrees(shape) ?? 0D, FirstLineRelative: vertical == "line",
+            Rotation: rotation, FirstLineRelative: vertical == "line",
             VerticalAlignment: paragraphRelative ? null : verticalAlignment,
-            VerticalMargins: paragraphRelative ? null : CreateNativeVerticalMarginAnchor(vertical, verticalAlignment, margins));
+            VerticalMargins: paragraphRelative ? null : CreateNativeVerticalMarginAnchor(vertical, verticalAlignment, margins)) { OutlineRotation = outlineRotation };
         double outline = GetNativePlacedTextBoxOutlineInset(CreateNativeVmlTextBoxDecoration(box, placed));
         if (!CanLayOutNativePlacedTextBoxContent(box.ContentNode(), GetNativeTextBoxParagraphs(box), width - placed.LeftInset - placed.RightInset - 2D * outline)) return false;
         frame = placed;
         return true;
+    }
+
+    /// <summary>The whole quarter turns nearest to a rotation, from none to three.</summary>
+    private static int GetNativeVmlQuarterTurns(double degrees) => (int)Math.Floor((((degrees % 360D) + 405D) % 360D) / 90D);
+
+    /// <summary>The part of a legacy shape's frame that holds its text, as the fractions its type gives, or the whole frame.</summary>
+    private static (double Left, double Top, double Right, double Bottom) GetNativeVmlTextRectangle(OfficeXmlNode shape, double width, double height) {
+        if (shape.LocalName == "oval") return (0.146447D, 0.146447D, 0.853553D, 0.853553D);
+        OfficeXmlNode type = GetNativeVmlReferencedShapeTypeElement(shape);
+        string? rectangle = type.IsNone ? null : type.Child(WordXml.V, "path").Attr("textboxrect");
+        if (rectangle == null) return (0D, 0D, 1D, 1D);
+        (double coordWidth, double coordHeight) = GetNativeVmlCoordSize(shape, type, width, height);
+        string[] sides = ResolveNativeVmlFormulaReferences(rectangle.Split(';')[0], GetNativeVmlFormulaValues(shape, type, coordWidth, coordHeight)).Split(',');
+        var fractions = new double[4];
+        for (int index = 0; index < fractions.Length; index++) {
+            if (sides.Length != fractions.Length || ParseNativeVmlDouble(sides[index]) is not { } value) return (0D, 0D, 1D, 1D);
+            fractions[index] = Math.Max(0D, Math.Min(1D, value / (index % 2 == 0 ? coordWidth : coordHeight)));
+        }
+        return fractions[0] < fractions[2] && fractions[1] < fractions[3] ? (fractions[0], fractions[1], fractions[2], fractions[3]) : (0D, 0D, 1D, 1D);
     }
 
     /// <summary>The insets of a legacy box's text at a size, inside its round corners or its ellipse.</summary>
@@ -73,9 +103,9 @@ public static partial class WordPdfConverterExtensions {
         for (int index = 0; index < Math.Min(parts.Length, insets.Length); index++)
             if (ResolveNativeVmlLength(parts[index], 0D, 0D) is { } inset && inset >= 0D) insets[index] = inset;
         corner = shape.LocalName == "roundrect" ? GetNativeVmlRoundRectCornerRadius(shape, width, height) : 0D;
-        double insetX = shape.LocalName == "oval" ? width * 0.146447D : corner * 0.29289D;
-        double insetY = shape.LocalName == "oval" ? height * 0.146447D : corner * 0.29289D;
-        return (insets[0] + insetX, insets[1] + insetY, insets[2] + insetX, insets[3] + insetY);
+        (double left, double top, double right, double bottom) = GetNativeVmlTextRectangle(shape, width, height);
+        double round = corner * 0.29289D;
+        return (insets[0] + round + left * width, insets[1] + round + top * height, insets[2] + round + (1D - right) * width, insets[3] + round + (1D - bottom) * height);
     }
 
     /// <summary>Reads a legacy shape's <c>w10:wrap</c>. Without one the shape leaves the text alone.</summary>
@@ -104,10 +134,15 @@ public static partial class WordPdfConverterExtensions {
     private static OfficeShape? CreateNativeVmlTextBoxDecoration(WordTextBox box, NativePlacedTextBoxFrame frame) {
         OfficeXmlNode element = GetNativeVmlTextBoxNode(box).Parent;
         if (element.IsNone) return null;
+        bool sideways = GetNativeVmlQuarterTurns(frame.OutlineRotation) % 2 == 1;
+        double width = sideways ? frame.Height : frame.Width, height = sideways ? frame.Width : frame.Height;
         OfficeShape shape = element.LocalName switch {
-            "oval" => OfficeShape.Ellipse(frame.Width, frame.Height),
-            "roundrect" => OfficeShape.RoundedRectangle(frame.Width, frame.Height, frame.CornerRadius),
-            _ => OfficeShape.Rectangle(frame.Width, frame.Height)
+            "oval" => OfficeShape.Ellipse(width, height),
+            "roundrect" => OfficeShape.RoundedRectangle(width, height, frame.CornerRadius),
+            // A text box type is a plain rectangle; any other type draws its own outline.
+            "shape" when GetNativeVmlReferencedShapeTypeElement(element).Attr("urn:schemas-microsoft-com:office:office", "spt") is not (null or "202") &&
+                TryCreateNativeVmlPathShape(element, width, height, out OfficeShape? outline) => outline!,
+            _ => OfficeShape.Rectangle(width, height)
         };
         ApplyNativeVmlShapeStyle(shape, element);
         return shape.FillColor != null || shape.FillGradient != null || shape.StrokeColor != null && shape.StrokeWidth > 0D ? shape : null;

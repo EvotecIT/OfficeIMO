@@ -12,6 +12,21 @@ namespace OfficeIMO.Word {
             out WordFieldUpdateStatus status,
             out string message) {
             value = null;
+            return TryCountSequence(candidate, parsed, state, out int number, out SequenceSwitches switches, out status, out message) &&
+                TryFormatSequence(number, switches, parsed, out value, out status, out message);
+        }
+
+        /// <summary>Counts a field in its sequence. Its number counts for the fields after it even where it cannot be written in its format.</summary>
+        private static bool TryCountSequence(
+            MutableFieldCandidate candidate,
+            WordFieldInventory.ParsedFieldInstruction parsed,
+            FieldEvaluationState state,
+            out int currentValue,
+            out SequenceSwitches switches,
+            out WordFieldUpdateStatus status,
+            out string message) {
+            currentValue = 0;
+            switches = default;
             status = WordFieldUpdateStatus.Skipped;
 
             string? sequenceName = parsed.Instructions.FirstOrDefault();
@@ -21,7 +36,7 @@ namespace OfficeIMO.Word {
             }
 
             sequenceName = TrimQuotes(sequenceName);
-            if (!TryGetSequenceSwitches(parsed, out SequenceSwitches switches, out string? unsupportedSwitch, out string? switchError)) {
+            if (!TryGetSequenceSwitches(parsed, out switches, out string? unsupportedSwitch, out string? switchError)) {
                 status = WordFieldUpdateStatus.Unsupported;
                 message = switchError ?? $"SEQ field switch {unsupportedSwitch} is not evaluated by OfficeIMO.";
                 return false;
@@ -33,7 +48,6 @@ namespace OfficeIMO.Word {
                 return false;
             }
 
-            int currentValue;
             if (switches.ResetValue.HasValue) {
                 currentValue = switches.ResetValue.Value;
                 state.Sequences[sequenceName] = currentValue;
@@ -46,12 +60,38 @@ namespace OfficeIMO.Word {
                 }
             } else {
                 state.Sequences.TryGetValue(sequenceName, out currentValue);
+                if (currentValue == int.MaxValue) {
+                    status = WordFieldUpdateStatus.Unsupported;
+                    message = $"SEQ field sequence {sequenceName} is at the largest number it can count to.";
+                    return false;
+                }
                 currentValue++;
                 state.Sequences[sequenceName] = currentValue;
             }
 
             // A number counted on from an estimated reset value is an estimate too.
             if (state.EstimatedSequences.Contains(sequenceName)) state.EstimatedFields.Add(candidate.Sequence);
+            message = string.Empty;
+            return true;
+        }
+
+        private static bool TryFormatSequence(
+            int currentValue,
+            SequenceSwitches switches,
+            WordFieldInventory.ParsedFieldInstruction parsed,
+            out string? value,
+            out WordFieldUpdateStatus status,
+            out string message) {
+            string sequenceName = TrimQuotes(parsed.Instructions[0]);
+            if (!switches.HiddenResult && !string.IsNullOrWhiteSpace(parsed.NumericPictureSwitch))
+                return TryFormatIntegerField(currentValue, parsed, $"Updated sequence {sequenceName} from document order.", out value, out status, out message);
+
+            if (!switches.HiddenResult && GetLastMeaningfulFormat(parsed.FormatSwitches) is { } format && FindNumberLimit(format, currentValue) is { } limit) {
+                value = null;
+                status = WordFieldUpdateStatus.Unsupported;
+                message = $"SEQ field format switch {format} {limit} for deterministic numeric refresh.";
+                return false;
+            }
 
             value = switches.HiddenResult ? string.Empty : FormatSequenceValue(currentValue, parsed.FormatSwitches);
             status = WordFieldUpdateStatus.Updated;
@@ -411,20 +451,27 @@ namespace OfficeIMO.Word {
             return value.ToString(CultureInfo.InvariantCulture);
         }
 
+        // Thirty times the same letter. A large number would take millions of them.
+        private const int MaximumLetterNumber = 30 * 26;
+
+        /// <summary>What a number format asks of a number that it cannot write, or null.</summary>
+        private static string? FindNumberLimit(WordFieldFormat format, int value) => format switch {
+            WordFieldFormat.LowerLetter or WordFieldFormat.UpperLetter when value > MaximumLetterNumber =>
+                "requires a value up to " + MaximumLetterNumber.ToString(CultureInfo.InvariantCulture),
+            WordFieldFormat.Hex or WordFieldFormat.CardText or WordFieldFormat.OrdText or WordFieldFormat.DollarText when value < 0 => "requires a non-negative value",
+            _ => null
+        };
+
         private static string ToAlphabetic(int value, bool uppercase) {
             if (value <= 0) {
                 return value.ToString(CultureInfo.InvariantCulture);
             }
 
-            var chars = new Stack<char>();
-            int remaining = value;
-            while (remaining > 0) {
-                remaining--;
-                chars.Push((char)((uppercase ? 'A' : 'a') + remaining % 26));
-                remaining /= 26;
-            }
+            // Like Roman numbers, those without a sensible text are written in digits.
+            if (value > MaximumLetterNumber) return value.ToString(CultureInfo.InvariantCulture);
 
-            return new string(chars.ToArray());
+            // After Z comes AA, and then BB.
+            return new string((char)((uppercase ? 'A' : 'a') + (value - 1) % 26), (value - 1) / 26 + 1);
         }
 
         private readonly struct SequenceSwitches {

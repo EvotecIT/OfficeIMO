@@ -127,6 +127,28 @@ namespace OfficeIMO.Word.Pdf {
             return true;
         }
 
+        /// <summary>
+        /// Puts the margins that rows and cells set themselves over those of the table style. Vertical continuations still contribute
+        /// margins to the physical row box, even though their content is rendered by the spanning anchor.
+        /// </summary>
+        private static void ApplyNativeDirectCellPaddings(TableLayout layout, IReadOnlyList<WordTableRow> sourceRows, PdfCore.PdfTableStyle style) {
+            Dictionary<(int Row, int Column), PdfCore.PdfCellPadding>? paddings = null;
+            for (int rowIndex = 0; rowIndex < layout.Rows.Count; rowIndex++) {
+                PdfCore.PdfCellPadding? rowMargins = ReadNativeTableRowMarginExceptions(sourceRows[rowIndex]);
+                int column = GetNativeTableRowStartColumn(layout, rowIndex);
+                foreach (WordTableCell cell in layout.Rows[rowIndex]) {
+                    if (IsNativeHorizontalMergeContinuation(cell)) continue;
+                    if (MergeNativeCellPadding(rowMargins, CreateNativeTableCellPadding(cell)) is { } padding) {
+                        paddings ??= style.CellPaddings?.ToDictionary(static pair => pair.Key, static pair => pair.Value) ??
+                            new Dictionary<(int Row, int Column), PdfCore.PdfCellPadding>();
+                        ApplyNativeTableConditionalCellPadding(paddings, (rowIndex, column), padding);
+                    }
+                    column += GetNativeCellColumnSpan(cell);
+                }
+            }
+            if (paddings != null) style.CellPaddings = paddings;
+        }
+
         private static PdfCore.PdfCellPadding? MergeNativeCellPadding(PdfCore.PdfCellPadding? basePadding, PdfCore.PdfCellPadding? overlayPadding) {
             if (basePadding == null) {
                 return overlayPadding?.Clone();

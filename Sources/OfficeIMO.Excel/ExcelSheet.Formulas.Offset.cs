@@ -41,6 +41,8 @@ namespace OfficeIMO.Excel {
                     parameters[index - 1] = Math.Truncate(value.Number!.Value);
                 }
                 if (error.IsError) return true;
+                // Excel moves references within open workbooks only.
+                if (sheet._linkedSheet != null) return false;
                 double top = baseRow + parameters[0], left = baseColumn + parameters[1];
                 double bottom = top + parameters[2] - 1d, right = left + parameters[3] - 1d;
                 if (parameters[2] <= 0d || parameters[3] <= 0d || top < 1d || left < 1d

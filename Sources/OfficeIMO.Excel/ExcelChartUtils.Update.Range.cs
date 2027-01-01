@@ -502,7 +502,7 @@ namespace OfficeIMO.Excel {
         // chart itself, along a straight axis only.
         private static bool TryReadNestedCategoryNames(OfficeXmlNode source, ChartDataPointBudget pointBudget, out IReadOnlyList<string>? categories) {
             categories = null;
-            if (source.Parent.Parent.LocalName is not ("barChart" or "lineChart" or "areaChart" or "stockChart")) return false;
+            if (source.Parent.Parent.LocalName is not ("barChart" or "lineChart" or "areaChart" or "stockChart" or "bar3DChart" or "line3DChart" or "area3DChart")) return false;
             OfficeXmlNode cache = source.Child(C, "multiLvlStrRef").Child(C, "multiLvlStrCache");
             if (cache.Child(C, "ptCount").UInt32Val() is not uint count || count == 0U || count > MaxChartDataPoints ||
                 !pointBudget.TryCharge((int)count)) return false;

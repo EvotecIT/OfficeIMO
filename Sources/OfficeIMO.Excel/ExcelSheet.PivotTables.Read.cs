@@ -187,6 +187,7 @@ namespace OfficeIMO.Excel {
                     preserveFormatting: def.BooleanAttribute("preserveFormatting"),
                     enableDrill: def.BooleanAttribute("enableDrill"),
                     hasValuesAxisField: valuesFieldCount > 0) {
+                    Parts = ExcelPivotTableParts.Read(def),
                     RowSourceFields = ResolveFieldNames(rowAxis, cacheFields, sourceFieldsOnly: true),
                     ColumnSourceFields = ResolveFieldNames(columnAxis, cacheFields, sourceFieldsOnly: true),
                     PageRows = def.Child(WorksheetMarkup, "location").UInt32Attribute("rowPageCount"),

@@ -903,6 +903,12 @@ namespace OfficeIMO.Excel {
         /// </summary>
         public bool WrapText { get; internal set; }
 
+        /// <summary>Whether Excel breaks the text into lines. Justified and distributed text always wraps.</summary>
+        internal bool WrapsLines => WrapText || SpreadsText(HorizontalAlignmentToken) || SpreadsText(VerticalAlignmentToken);
+
+        internal static bool SpreadsText(string? alignment) =>
+            string.Equals(alignment, "justify", StringComparison.OrdinalIgnoreCase) || string.Equals(alignment, "distributed", StringComparison.OrdinalIgnoreCase);
+
         /// <summary>
         /// Whether text should shrink horizontally to fit the rendered cell.
         /// </summary>

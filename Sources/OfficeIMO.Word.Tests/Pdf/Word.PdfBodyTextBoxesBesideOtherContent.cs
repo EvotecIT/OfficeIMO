@@ -83,7 +83,7 @@ public partial class Word {
         }
     }
 
-    // A legacy box floats at the position its style gives and turns around its center.
+    // A legacy box floats at the position its style gives. When it is turned, its text stays upright in the area it then covers.
     [Theory]
     [InlineData(0)]
     [InlineData(90)]
@@ -108,9 +108,9 @@ public partial class Word {
             Assert.Equal(200D, x, 0);
             Assert.InRange(y, 300D, 320D);
         } else {
-            // The box's top-left corner turns from (200, 300) to (280, 260), and its text runs downward.
-            Assert.InRange(x, 260D, 280D);
-            Assert.Equal(260D, y, 0);
+            // The turned box covers 40 by 120 points from (240, 260).
+            Assert.Equal(240D, x, 0);
+            Assert.InRange(y, 260D, 280D);
         }
         var words = page.GetWords().ToList();
         double anchor = Assert.Single(words, word => word.Text == "ANCHOR").BoundingBox.Bottom, after = Assert.Single(words, word => word.Text == "AFTER").BoundingBox.Bottom;

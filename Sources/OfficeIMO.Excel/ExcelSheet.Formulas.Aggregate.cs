@@ -126,6 +126,8 @@ namespace OfficeIMO.Excel {
 
         private bool TryCollectAggregateArea(ExcelSheet sheet, int top, int left, int bottom, int right, FormulaHiddenRows hidden, bool ignoreNested,
             List<FormulaArgumentValue> values, ref int budget) {
+            // A link stores neither hidden rows nor formulas, so the saved result stays. Excel reads open workbooks only here.
+            if (sheet._linkedSheet != null) return false;
             if (hidden == FormulaHiddenRows.Include) return TryCollectAggregateRows(sheet, top, left, bottom, right, ignoreNested, values, ref budget);
             // Hidden rows are left out before anything in them is calculated.
             int first = top, last = GetStoredRangeBottom(sheet, top, left, bottom, right);

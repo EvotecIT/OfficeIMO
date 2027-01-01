@@ -25,7 +25,9 @@ internal enum PdfPunctuationFit {
     /// <summary>The run's last character carries the space that separates East Asian from Latin text.</summary>
     EndsWithGap = 256,
     /// <summary>The run is one mark that gives up half of its width to the mark after it, unless the line ends between the two.</summary>
-    Narrowed = 512
+    Narrowed = 512,
+    /// <summary>With <see cref="WideSpaces"/>, a space is as wide as the average character of its font instead.</summary>
+    AverageSpaces = 1024
 }
 
 /// <summary>Which pairs of adjacent full-width marks close up in kerned text. The language of the text decides, not its font.</summary>

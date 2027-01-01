@@ -349,6 +349,18 @@ internal static partial class PdfWriter {
         private Action<PageImage, OfficeIMO.Drawing.OfficeShadow?> CanvasTableImageShadowWriter(TableCellContentFrame? clip) =>
             (image, shadow) => DrawImageShadow(image, shadow, onCanvas: true, clip);
 
+        /// <summary>How many lines of a cell start within its height, measured from the first line at the top.</summary>
+        private static int CountLinesStartingInCell(TableCellTextLayout lines, double height, double leading) {
+            double top = 0D;
+            for (int index = 0; index < lines.LineCount; index++) {
+                double line = GetRichLineHeight(lines.LineHeights, index, leading);
+                // A line of which less than a twentieth fits is left out.
+                if (index > 0 && height - top < line * 0.05D) return index;
+                top += line;
+            }
+            return Math.Max(1, lines.LineCount);
+        }
+
         private void RenderCanvasTableCellText(PdfCanvasTableItem item, PdfTableStyle style, TableCellLayout cell, int rowIndex, int columnIndex, bool rowIsHeader, bool rowIsFooter, bool rowUsesBold, double cellX, double cellTop, double cellBottom, double cellWidth, double cellHeight, double fontSize, double leading, double runFontSizeScale, double cellYFromTop) {
             string headerScope = GetTableCellHeaderScope(style, rowIndex, columnIndex, rowIsHeader);
             bool cellIsHeader = headerScope.Length != 0;
@@ -406,11 +418,29 @@ internal static partial class PdfWriter {
                 assessPageBounds: item.RotationAngle == 0D);
 
             double firstBaseline = contentFrame.Top - padTop - verticalOffset - lines.TopSpacing - GetAscenderForOptions(cellFont, fontSize, currentOpts) + style.RowBaselineOffset.ToPoints();
+            double lineSpread = 0D;
+            if (style.CellLinePlacements != null && style.CellLinePlacements.TryGetValue((rowIndex, columnIndex), out PdfCellLinePlacement placement)) {
+                if (placement.SpreadsLines && lineCount > 1) {
+                    firstBaseline += verticalOffset;
+                    verticalOffset = 0D;
+                    lineSpread = Math.Max(0D, availableHeight - contentHeight) / (lineCount - 1);
+                } else if (cell.Viewport == null && verticalAlign == OfficeTextVerticalAlignment.Bottom && placement.Baseline is double room) {
+                    // The lines after these lie below the cell, where the clip hides them and the text stays searchable.
+                    int shownLines = CountLinesStartingInCell(lines, availableHeight, leading);
+                    double lastBaseline = firstBaseline;
+                    for (int index = 0; index < shownLines - 1; index++) lastBaseline -= GetRichLineHeight(lines.LineHeights, index, leading);
+                    if (lines.LineCount > 0) lastBaseline = AdjustRichLineBaseline(lastBaseline, lines.Lines[shownLines - 1], currentOpts, fontSize, cellFont);
+                    double drop = lastBaseline - (contentFrame.Top - contentFrame.Height + padBottom + room);
+                    firstBaseline -= drop;
+                    verticalOffset += drop;
+                }
+            }
             // As in flow tables, only dropping viewport lines needs copies of the laid-out lists.
             bool omitsLines = cell.Viewport != null || style.PreservesPartialLinesInRow(rowIndex);
             bool wholeCell = !omitsLines && IsWholeTableCellSlice(lines, 0, lineCount);
             var visibleLines = wholeCell ? lines.Lines : SliceTableCellLines(lines, 0, lineCount);
-            var visibleHeights = wholeCell ? lines.LineHeights : SliceTableCellLineHeights(lines, 0, lineCount, leading);
+            var visibleHeights = wholeCell && lineSpread == 0D ? lines.LineHeights : SliceTableCellLineHeights(lines, 0, lineCount, leading);
+            for (int index = 0; lineSpread > 0D && index < lineCount - 1; index++) visibleHeights[index] += lineSpread;
             var visibleAlignments = wholeCell ? lines.LineAlignments : SliceTableCellLineAlignments(lines, 0, lineCount);
             var visibleXOffsets = wholeCell ? lines.LineXOffsets : SliceTableCellLineXOffsets(lines, 0, lineCount);
             var visibleWidths = wholeCell ? lines.LineWidths : SliceTableCellLineWidths(lines, 0, lineCount, innerWidth);

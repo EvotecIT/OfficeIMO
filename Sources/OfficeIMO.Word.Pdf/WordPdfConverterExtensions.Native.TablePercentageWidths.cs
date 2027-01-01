@@ -17,13 +17,8 @@ public static partial class WordPdfConverterExtensions {
         double? percent = GetNativeTablePreferredWidthPercent(sourceWidth);
         if (!percent.HasValue) return;
 
-        var (leftBorder, rightBorder) = GetNativeTableOuterBorderInsets(layout, style);
         bool legacyFrame = UsesNativeLegacyTableFrame(table, layout, style, defaults);
-        double referenceWidth = contentWidth.Value - leftBorder - rightBorder +
-            GetNativeLegacyFrameMargins(table, layout, style, defaults);
-
-        double width = referenceWidth * percent.Value;
-        if (width <= 0D) return;
+        if (GetNativePercentageReferenceWidth(table, layout, style, contentWidth, defaults) * percent is not { } width || width <= 0D) return;
         if (legacyFrame && style.AutoFitColumns) {
             // This is a preferred outer frame, not a cap on unbreakable content.
             style.PreferredWidth = global::OfficeIMO.OfficeLength.Points(width);
@@ -33,19 +28,30 @@ public static partial class WordPdfConverterExtensions {
         }
     }
 
+    /// <summary>The width that a whole table of 100 percent has.</summary>
+    private static double? GetNativePercentageReferenceWidth(WordTable table, TableLayout layout,
+        PdfCore.PdfTableStyle style, double? contentWidth, NativeTableStyleDefaults defaults) {
+        // Before Word 2013 layout the frame takes in the outer cell margins, or half the borders where those are wider.
+        var (leftBorder, rightBorder) = UsesNativeLegacyTableFrame(table, layout, style, defaults) ? default : GetNativeTableOuterBorderInsets(layout, style);
+        return contentWidth - leftBorder - rightBorder + GetNativeLegacyFrameMargins(table, layout, style, defaults);
+    }
+
     private static bool UsesNativeLegacyTableFrame(WordTable table, TableLayout layout,
         PdfCore.PdfTableStyle style, NativeTableStyleDefaults defaults) =>
         !UsesModernNativeWordLayout(table.Document) &&
         !UsesNativeSeparateTableCellBorders(table, style, defaults) && layout.Rows.Count > 0 && layout.Rows[0].Count > 0;
 
-    /// <summary>The outer cell margins that Word lets a table hang into the page margins before Word 2013 layout.</summary>
+    /// <summary>The outer cell margins, or the half of wider borders, that Word lets a table hang into the page margins before Word 2013 layout.</summary>
     private static double GetNativeLegacyFrameMargins(WordTable table, TableLayout layout,
         PdfCore.PdfTableStyle style, NativeTableStyleDefaults defaults) =>
         HangsNativeLegacySpacedTable(table, style, defaults) && layout.Rows.Count > 0 && layout.Rows[0].Count > 0
             ? GetNativeLegacySpacedTableHang(layout, style, right: false) + GetNativeLegacySpacedTableHang(layout, style, right: true)
         : !UsesNativeLegacyTableFrame(table, layout, style, defaults) ? 0D
-            : GetNativeTableCellHorizontalMargin(style, 0, GetNativeTableRowStartColumn(layout, 0), right: false) +
-                GetNativeTableCellHorizontalMargin(style, 0, GetNativeTableLastCellStartColumn(layout, 0), right: true);
+            : GetNativeLegacyFrameMargin(style, GetNativeTableRowStartColumn(layout, 0), right: false) +
+                GetNativeLegacyFrameMargin(style, GetNativeTableLastCellStartColumn(layout, 0), right: true);
+
+    private static double GetNativeLegacyFrameMargin(PdfCore.PdfTableStyle style, int column, bool right) =>
+        Math.Max(GetNativeTableCellHorizontalMargin(style, 0, column, right), GetNativeTableCellBorderInset(style, 0, column, right));
 
     /// <summary>
     /// An unstyled legacy table in a document without Normal Table defaults its text

@@ -197,6 +197,13 @@ public static partial class WordPdfConverterExtensions {
         foreach (PdfCore.PdfCanvasItem item in items) item.AnchorCharacter = character;
     }
 
+    /// <summary>Keeps the wrapped drawings of a paragraph with the lines that hold their anchors, in case the paragraph continues on another page.</summary>
+    private static void SetNativeWrappedAnchorCharacters(WordDocument document, PdfCore.PdfCanvasBlock? canvas) {
+        if (canvas == null) return;
+        foreach (PdfCore.PdfCanvasAnchoredImageItem item in canvas.Items.OfType<PdfCore.PdfCanvasAnchoredImageItem>())
+            if (item.SourceIdentity is OfficeXmlNode { Exists: true } drawing && !drawing.IsW("txbxContent")) item.AnchorCharacter = GetNativeAnchorLineCharacter(document, drawing);
+    }
+
     /// <summary>Retains picture anchors and supported rectangular wrapping on their source paragraph.</summary>
     private static bool TryAddNativeAnchoredImage(INativePdfFlow pdf, WordImage image, byte[] bytes,
         double width, double height, PdfCore.PdfParagraphStyle style, PdfCore.PdfPageCanvas? target,

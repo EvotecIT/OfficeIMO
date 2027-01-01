@@ -287,7 +287,8 @@ namespace OfficeIMO.Word {
                 case WordFieldFormat.OrdText:
                 case WordFieldFormat.DollarText:
                     value = FormatSequenceValue(page, new[] { format.Value });
-                    return true;
+                    unsupportedFormat = FindNumberLimit(format.Value, page) == null ? null : format.Value.ToString();
+                    return unsupportedFormat == null;
                 default:
                     value = string.Empty;
                     unsupportedFormat = format.Value.ToString();

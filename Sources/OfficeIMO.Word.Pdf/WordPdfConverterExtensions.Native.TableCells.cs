@@ -99,6 +99,10 @@ namespace OfficeIMO.Word.Pdf {
             return columnCount;
         }
 
+        /// <summary>The cells whose widths size the columns: those of the table and of its hidden rows.</summary>
+        private static IEnumerable<(WordTableCell Cell, int Column, int ColumnSpan)> EnumerateNativeSizingCells(TableLayout layout) =>
+            EnumerateNativeTableCells(layout).Concat(layout.HiddenCells);
+
         private static IEnumerable<(WordTableCell Cell, int Column, int ColumnSpan)> EnumerateNativeTableCells(TableLayout layout) =>
             EnumerateNativeTableCellPositions(layout).Select(cell => (cell.Cell, cell.Column, cell.ColumnSpan));
 

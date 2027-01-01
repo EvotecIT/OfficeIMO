@@ -11,7 +11,7 @@ public static partial class OfficeChartDrawingRenderer {
     // so a linear fit draws as a curve on a logarithmic axis, as in Office.
     private static void AddTrendlines(OfficeDrawing drawing, OfficeChartSnapshot snapshot, ValueRange primaryRange,
         ValueRange secondaryRange, bool hasSecondaryAxis, double plotLeft, double plotTop, double plotWidth,
-        double plotHeight, OfficeChartStyle style, OfficeChartLayout layout) {
+        double plotHeight, OfficeChartStyle style, OfficeChartLayout layout, ThreeDSpace? space = null) {
         if (!snapshot.Data.Series.Any(series => series.Trendline != null)) return;
         IReadOnlyList<string> categories = snapshot.Data.Categories;
         // Horizontal bars run their categories down the vertical axis and their values across.
@@ -125,11 +125,19 @@ public static partial class OfficeChartDrawingRenderer {
                 // Label the right-hand end, which is the last point unless the axis is reversed.
                 OfficePoint end = points[points.Count - 1].X >= points[0].X ? points[points.Count - 1] : points[0];
                 if (horizontalBars) end = points[points.Count - 1].Y <= points[0].Y ? points[points.Count - 1] : points[0];
+                if (space != null) {
+                    // In a 3-D chart the points are shares of the axes, counted from the top.
+                    (double near, double far) = space.GetRow(seriesIndex);
+                    OfficePoint seen = space.Project(new OfficeChartSpacePoint(end.X, (1D - end.Y) * space.Height, space.BackWall > 0D ? near : far));
+                    // Without a line to touch, Office writes the equation a little farther out.
+                    end = new OfficePoint(seen.X + 12D, seen.Y);
+                }
                 labels.Add((string.Join("   ", parts), end.X, end.Y));
             }
         }
 
-        AddClippedPlotGeometry(drawing, geometry, new ChartPlotBounds(plotLeft, plotTop, plotWidth, plotHeight));
+        if (space != null) (plotLeft, plotTop, plotWidth, plotHeight) = (0D, 0D, drawing.Width, drawing.Height);
+        else AddClippedPlotGeometry(drawing, geometry, new ChartPlotBounds(plotLeft, plotTop, plotWidth, plotHeight));
         foreach ((string text, double x, double y) in labels) {
             // Equations use plain chart text rather than the series' data-label styling and stay
             // inside the plot, right-aligned near the end of the line and clear of data labels.

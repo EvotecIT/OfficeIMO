@@ -28,10 +28,12 @@ namespace OfficeIMO.Excel {
             if (function == "FORECAST")
                 return TryEvaluateCompatibilityForecast(tokens[1], tokens[2], number, numberError, out result, out error);
             IReadOnlyList<FormulaArgumentValue> data;
+            int linkedReads = LinkedReads;
             // Unions and ranges longer than a calculated array are read cell by cell.
             if (TryEvaluateArrayValue(tokens[dataIndex], 0, out FormulaArrayValue array, preserveScalarValue: true)) data = array.Values;
             else if (TryResolveFormulaArguments(tokens[dataIndex], out List<FormulaArgumentValue> cells)) data = cells;
             else return false;
+            if (function == "RANK" && LinkedReads != linkedReads) return false;
             if (_formulaReferenceError.IsError) return true;
             var numbers = new List<double>(data.Count);
             if (!TryCollectCompatibilityNumbers(data, numbers, out FormulaArgumentValue dataError)) return false;

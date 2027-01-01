@@ -549,6 +549,7 @@ internal sealed partial class OfficeOpenTypeKerning {
         if ((scalar >= 0x0600 && scalar <= 0x06FF) || (scalar >= 0x0750 && scalar <= 0x077F) ||
             (scalar >= 0x08A0 && scalar <= 0x08FF)) return "arab";
         if (scalar >= 0x0700 && scalar <= 0x074F) return "syrc";
+        if (OfficeTextElements.IsThaana(scalar)) return "thaa";
         if (scalar >= 0x0900 && scalar <= 0x097F) return "deva";
         if (scalar >= 0x0980 && scalar <= 0x09FF) return "beng";
         if (scalar >= 0x0A00 && scalar <= 0x0A7F) return "guru";

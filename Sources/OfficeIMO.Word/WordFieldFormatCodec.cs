@@ -18,6 +18,11 @@ internal static class WordFieldFormatCodec {
             case "ALPHABETICAL": value = WordFieldFormat.UpperLetter; return true;
             case "Alphabetical": value = WordFieldFormat.LowerLetter; return true;
         }
+        // Word's own name for letters. The first letter of the switch decides about capitals.
+        if (string.Equals(instruction, "Alphabetic", StringComparison.OrdinalIgnoreCase)) {
+            value = char.IsUpper(instruction[0]) ? WordFieldFormat.UpperLetter : WordFieldFormat.LowerLetter;
+            return true;
+        }
         // Preserve the original parser's case-insensitive fallback without confusing the two case-sensitive forms.
         if (string.Equals(instruction, "Roman", StringComparison.OrdinalIgnoreCase)) { value = WordFieldFormat.UpperRoman; return true; }
         if (string.Equals(instruction, "Alphabetical", StringComparison.OrdinalIgnoreCase)) { value = WordFieldFormat.LowerLetter; return true; }

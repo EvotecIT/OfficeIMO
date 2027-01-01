@@ -50,15 +50,18 @@ public static partial class WordPdfConverterExtensions {
 
     /// <summary>A field with the code it holds itself.</summary>
     private sealed class NativeField {
-        internal NativeField(OfficeXmlNode story, NativeField? parent) {
+        internal NativeField(OfficeXmlNode story, NativeField? parent, OfficeXmlNode start) {
             Story = story;
             Parent = parent;
+            IsLocked = parent is { IsLocked: true } || WordFieldInventory.ReadFlag(start, "fldLock");
             IsShown = parent == null || parent.IsShown && parent.InResult;
         }
 
         internal OfficeXmlNode Story { get; }
         /// <summary>The field this one stands in.</summary>
         internal NativeField? Parent { get; }
+        /// <summary>Whether this field or one around it keeps its result.</summary>
+        internal bool IsLocked { get; }
         /// <summary>Whether no other field holds this one in its code.</summary>
         internal bool IsShown { get; }
         /// <summary>The code, with a sign that no name contains in place of each field in it.</summary>
@@ -98,7 +101,7 @@ public static partial class WordPdfConverterExtensions {
                 if (node.IsW("p")) cancellationToken.ThrowIfCancellationRequested();
                 else if (node.IsW("txbxContent")) stories.Enqueue(node);
                 else if (node.IsW("fldSimple")) {
-                    NativeField field = Begin();
+                    NativeField field = Begin(node);
                     field.Code.Append(node.WAttr("instr"));
                     field.ResultStart = node;
                     field.ResultEnd = NextNativeStoryElement(node, story, removed, skipContent: true);
@@ -107,7 +110,7 @@ public static partial class WordPdfConverterExtensions {
                     if (open.Count > 0 && !open.Peek().InResult) open.Peek().Code.Append(node.InnerText);
                 } else if (node.IsW("fldChar")) {
                     string? type = node.WAttr("fldCharType");
-                    if (type == "begin") Begin();
+                    if (type == "begin") Begin(node);
                     else if (open.Count == 0 || simple.Count > 0 && simple.Peek() == open.Peek()) continue;
                     else if (type == "separate" && !open.Peek().InResult) open.Peek().ResultStart = node;
                     else if (type == "end") {
@@ -119,10 +122,10 @@ public static partial class WordPdfConverterExtensions {
             }
             while (simple.Count > 0) CloseSimple();
 
-            NativeField Begin() {
+            NativeField Begin(OfficeXmlNode start) {
                 NativeField? parent = open.Count > 0 ? open.Peek() : null;
                 if (parent is { InResult: false }) parent.Code.Append(NativeNestedFieldSign);
-                var field = new NativeField(story, parent);
+                var field = new NativeField(story, parent, start);
                 open.Push(field);
                 fields.Add(field);
                 return field;

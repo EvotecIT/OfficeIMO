@@ -35,6 +35,40 @@ public partial class Excel {
         Assert.DoesNotContain(report.Diagnostics, diagnostic => diagnostic.Code.Contains("pivot-table", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void SaveAsPdf_RendersACompactPivotTableWithItsGroupsAboveTheirItems() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Sales");
+        string[][] rows = { new[] { "Region", "Product", "Revenue" }, new[] { "North", "Apples", "10" }, new[] { "North", "Pears", "20" }, new[] { "South", "Apples", "40" } };
+        for (int row = 0; row < rows.Length; row++) {
+            for (int column = 0; column < 2; column++) sheet.Cell(row + 1, column + 1).Value(rows[row][column]);
+            if (row == 0) sheet.Cell(1, 3).Value(rows[0][2]);
+            else sheet.Cell(row + 1, 3).Value(double.Parse(rows[row][2], System.Globalization.CultureInfo.InvariantCulture));
+            sheet.Cell(row + 1, 4).Value(row == 0 ? "Channel" : "Web");
+        }
+        document.AddSheet("Pivot").AddPivotTable(sheet, "A1:D4", "A3", new ExcelPivotTableOptions {
+            Name = "RevenuePivot", RowFields = new[] { "Region", "Product" }, PageFields = new[] { "Channel" }, PivotStyleName = "PivotStyleMedium9",
+            DataFields = new[] { new ExcelPivotDataField("Revenue", ExcelPivotDataFunction.Sum, "Total") }
+        });
+
+        using PdfPigDocument pdf = OpenWorksheetPdf(document, new ExcelPdfExportOptions { Sheets = new[] { OfficeSheetSelector.From("Pivot") } });
+        var lines = pdf.GetPage(1).GetWords().GroupBy(word => Math.Round(word.Letters[0].StartBaseLine.Y))
+            .OrderByDescending(line => line.Key).Select(line => line.OrderBy(word => word.BoundingBox.Left).ToArray()).ToArray();
+        Assert.Equal(new[] { "Channel (All)", "Row Labels Total", "North 30", "Apples 10", "Pears 20", "South 40", "Apples 40", "Grand Total 70" },
+            lines.Select(line => string.Join(" ", line.Select(word => word.Text))));
+        Assert.True(lines[3][0].BoundingBox.Left > lines[2][0].BoundingBox.Left + 5D);
+        Assert.Contains("Bold", lines[2][0].Letters[0].FontName, StringComparison.Ordinal);
+        Assert.DoesNotContain("Bold", lines[3][0].Letters[0].FontName, StringComparison.Ordinal);
+
+        // A sheet that runs from right to left keeps the colors of the style.
+        document["Pivot"].View.RightToLeft = true;
+        using PdfPigDocument mirrored = OpenWorksheetPdf(document, new ExcelPdfExportOptions { Sheets = new[] { OfficeSheetSelector.From("Pivot") } });
+        Assert.Equal(FillColors(pdf), FillColors(mirrored));
+
+        static string[] FillColors(PdfPigDocument source) => source.GetPage(1).Paths.Where(path => path.IsFilled)
+            .Select(path => path.FillColor!.ToRGBValues().ToString()).Distinct().OrderBy(color => color, StringComparer.Ordinal).ToArray();
+    }
+
     // The formula at C6 owns D6:E6, which only the write of the pivot table notices, after its first rows.
     [Fact]
     public void SaveAsPdf_PivotThatFailsWhileItIsWrittenLeavesNoCellsAndKeepsTheOthers() {

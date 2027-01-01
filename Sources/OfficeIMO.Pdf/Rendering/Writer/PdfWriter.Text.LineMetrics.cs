@@ -137,6 +137,7 @@ internal static partial class PdfWriter {
             if (segment.InlineElement == null && segment.Text.Length > 0) smallestTextSize = Math.Min(smallestTextSize, segment.FontSize);
             // The mark of a line of pictures sizes it, not the break behind the mark.
             if (segment.EndsWithHardBreak && !segment.ContributesLineBoxDescent && segment.InlineElement == null) continue;
+            if (TakesNoLineHeight(segment, spacing)) continue;
             // Empty separators move the baseline only when they paint a tab leader.
             if (segment.Text.Length == 0 && (segment.LeadingSpace || segment.LeadingIsTab) && segment.InlineElement == null &&
                 !HasPaintedRichTabLeader(segment, options)) continue;
@@ -197,6 +198,13 @@ internal static partial class PdfWriter {
         return ascent;
     }
 
+    // In a word-processor line box, the spaces a line can end with size their line no more than an ordinary space does.
+    private static bool TakesNoLineHeight(RichSeg segment, PdfLineSpacing? spacing) =>
+        segment.InlineElement == null && TakesNoLineHeight(segment.Text, spacing);
+
+    private static bool TakesNoLineHeight(string text, PdfLineSpacing? spacing) =>
+        spacing?.FontLineBoxMultiplier != null && text.Length > 0 && PdfTextLineBreakRules.WithoutEndingWideSpaces(text).Length == 0;
+
     // Word lays out for a 600 dpi device.
     private const double LineGridPictureDot = 72D / 600D;
 
@@ -256,6 +264,10 @@ internal static partial class PdfWriter {
             ascent = rise + (spacing.FixedFontLeading.HasValue
                 ? spacing.GetFixedFontLineBox(size, IsFixedPitchFont(font, metrics))
                 : size * (metrics?.HorizontalAdvanceRatio ?? natural)) - fontDescent;
+            if (lineBox.LineAbove > 0D) {
+                ascent = rise + lineBox.LineAbove;
+                fontDescent = lineBox.LineBelow;
+            }
             descent = fontDescent - rise + lineBox.EffectBelow;
             ascent += lineBox.EffectAbove;
         } else {

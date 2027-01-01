@@ -476,8 +476,9 @@ public partial class Word {
         var left = Assert.Single(words, word => word.Text == "GALeft");
         var middle = Assert.Single(words, word => word.Text == "GAMid");
 
+        // Word drops a column that no row uses, so the two cells share the whole 216 points.
         double gap = middle.BoundingBox.Left - left.BoundingBox.Left;
-        Assert.InRange(gap, 55D, 95D);
+        Assert.InRange(gap, 107D, 109D);
     }
 
     private double RenderNativeAfterTableSpacingGap(string fileNamePrefix, bool includeSpacingParagraph) {

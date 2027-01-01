@@ -90,6 +90,10 @@ namespace OfficeIMO.Word.Pdf {
         private static string GetNativeRevisionColor(OfficeXmlNode revision) =>
             IsNativeMove(revision) ? NativeReviewMarkup.MoveColor : CurrentNativeReviewMarkup?.GetAuthorColor(revision.WAttr("author")) ?? NativeReviewMarkup.AuthorPalette[0];
 
+        /// <summary>The colour of numbers that changed because the list around them did. Word gives them one as it does a reviewer.</summary>
+        private static string GetNativeRenumberingColor() =>
+            CurrentNativeReviewMarkup?.GetAuthorColor(NativeReviewMarkup.RenumberingAuthor) ?? NativeReviewMarkup.AuthorPalette[0];
+
         /// <summary>Whether a revision moves text. Word marks moves with double lines in a green of their own, whoever made them.</summary>
         private static bool IsNativeMove(OfficeXmlNode revision) => revision.IsW("moveFrom") || revision.IsW("moveTo");
 
@@ -121,6 +125,7 @@ namespace OfficeIMO.Word.Pdf {
                 "D13438", "0078D4", "038387", "B146C2", "CA5010", "4E6AED", "0B6A0B", "881798", "6D5700", "8E562E", "CC3595", "005B70"
             };
             internal const string MoveColor = "2C6234";
+            internal const string RenumberingAuthor = " renumbered";
             private const string UnknownAuthorColor = "605E5C";
             // Comment ids are numbers, so a deleted cell's balloon id cannot collide with one.
             private const string DeletedCellPrefix = "cellDel";

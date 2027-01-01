@@ -471,6 +471,8 @@ namespace OfficeIMO.Excel.Pdf {
             public int ColumnSpan { get; }
             public PdfCore.PdfTableCellViewport? Viewport { get; }
             public string? ImageAnchorReference { get; }
+            /// <summary>Whether the merge covers several rows, also where a page shows only one of them.</summary>
+            public bool SpansRows => RowSpan > 1 || Viewport is { } viewport && viewport.ContentHeight > viewport.Height;
         }
     }
 }

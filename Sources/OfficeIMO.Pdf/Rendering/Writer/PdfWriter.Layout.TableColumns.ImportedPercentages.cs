@@ -1,6 +1,11 @@
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
+    /// <summary>The widths that a table of this style gives its columns without regard to content.</summary>
+    internal static double[] MeasureTableColumns(PdfTableStyle style, int columns, double frameWidth) =>
+        ResolveTableColumnLayout(new TableBlock(Array.Empty<PdfTableCell[]>(), OfficeAlignment.Left, style), new PdfCreateOptions(), style, columns,
+            frameWidth, fontSize: 10D, headerRowCount: 0, footerStartRowIndex: 0).Widths;
+
     /// <summary>Fits each percentage preference before the fractions become normalized allocation weights.</summary>
     private static bool TryResolveImportedPercentageFrameWidth(PdfTableStyle style, double[]? preferredWidths,
         double[]? minimumWidths, int columns, double gap, double availableWidth, out double width) {
@@ -46,19 +51,22 @@ internal static partial class PdfWriter {
         return width > .001D;
     }
 
-    /// <summary>Columns held at their minimum leave the rest of the width to the others, shared by their percentages.</summary>
+    /// <summary>
+    /// Percentages that come to more than the whole table are used up in column order. A column that gets less than its
+    /// minimum is raised to it, and the others give up equal parts.
+    /// </summary>
     private static void DistributeOvercommittedPercentages(double[] widths, System.Collections.Generic.List<double?> fractions,
-        double?[] minimums, double available) {
-        var held = new bool[widths.Length];
-        for (bool changed = true; changed;) {
-            changed = false;
-            double remaining = available - Enumerable.Range(0, widths.Length).Where(column => held[column]).Sum(column => minimums[column] ?? 0D);
-            double share = Enumerable.Range(0, widths.Length).Where(column => !held[column]).Sum(column => fractions[column]!.Value);
-            for (int column = 0; column < widths.Length; column++) {
-                if (held[column]) { widths[column] = minimums[column] ?? 0D; continue; }
-                widths[column] = share > 0D ? Math.Max(0D, remaining) * fractions[column]!.Value / share : 0D;
-                if (widths[column] < (minimums[column] ?? 0D)) { held[column] = true; changed = true; }
-            }
+        double?[] minimums, double available, System.Collections.Generic.IEnumerable<int> readingOrder) {
+        double left = 1D;
+        foreach (int column in readingOrder) {
+            double fraction = Math.Min(fractions[column]!.Value, left);
+            left = Math.Max(0D, left - fraction);
+            widths[column] = Math.Max(minimums[column] ?? 0D, available * fraction);
+        }
+        for (double excess = widths.Sum() - available; excess > .001D; excess = widths.Sum() - available) {
+            int[] open = Enumerable.Range(0, widths.Length).Where(column => widths[column] - (minimums[column] ?? 0D) > .0001D).ToArray();
+            if (open.Length == 0) break;
+            foreach (int column in open) widths[column] = Math.Max(minimums[column] ?? 0D, widths[column] - excess / open.Length);
         }
     }
 
@@ -71,31 +79,29 @@ internal static partial class PdfWriter {
         if (TryCompressImportedColumnMinimums(style, widths, minimums, maximums, paddingWidths, available)) return true;
         bool hasRemainingColumns = fractions.Any(value => !value.HasValue);
         double fractionTotal = fractions.Sum(value => value ?? 0D);
+        // The columns are in drawing order here, and the first one of a right-to-left table is on the right.
+        var readingOrder = Enumerable.Range(0, widths.Length).Select(column => style.IsRightToLeft ? widths.Length - 1 - column : column);
         if (!hasRemainingColumns && fractionTotal <= 1D) return false;
         var remainingColumns = fractions.Select(value => !value.HasValue).ToArray();
         double remainingMinimum = minimums.Where((_, column) => remainingColumns[column]).Sum(value => value ?? 0D);
         if (!hasRemainingColumns) {
-            DistributeOvercommittedPercentages(widths, fractions, minimums, available);
+            DistributeOvercommittedPercentages(widths, fractions, minimums, available, readingOrder);
             return true;
         }
-        double percentagePool = hasRemainingColumns && fractionTotal >= 1D ? available - remainingMinimum : available;
+        double percentagePool = fractionTotal >= 1D ? available - remainingMinimum : available;
         double reserved = minimums.Sum(value => value ?? 0D);
         double remaining = available;
-        for (int column = 0; column < widths.Length; column++) {
+        foreach (int column in readingOrder) {
             if (!fractions[column].HasValue) continue;
             double minimum = minimums[column] ?? 0D;
             reserved -= minimum;
-            widths[column] = !hasRemainingColumns && column == widths.Length - 1 ? remaining :
-                Math.Min(Math.Max(minimum, percentagePool * fractions[column]!.Value), Math.Max(minimum, remaining - reserved));
+            widths[column] = Math.Min(Math.Max(minimum, percentagePool * fractions[column]!.Value), Math.Max(minimum, remaining - reserved));
             remaining = Math.Max(0D, remaining - widths[column]);
         }
-        if (hasRemainingColumns) {
-            preferences ??= Enumerable.Range(0, widths.Length).Select(column =>
-                GetOptionalColumnWidth(style.AutoFitColumnPreferredWidthPoints, column,
-                    "Table preferred column widths must be positive finite values.") ?? minimums[column] ?? 1D).ToArray();
-            return DistributeImportedPreferredColumnSubset(style, widths, remainingColumns, minimums, maximums,
-                preferences, paddingWidths, remaining);
-        }
-        return true;
+        preferences ??= Enumerable.Range(0, widths.Length).Select(column =>
+            GetOptionalColumnWidth(style.AutoFitColumnPreferredWidthPoints, column,
+                "Table preferred column widths must be positive finite values.") ?? minimums[column] ?? 1D).ToArray();
+        return DistributeImportedPreferredColumnSubset(style, widths, remainingColumns, minimums, maximums,
+            preferences, paddingWidths, remaining);
     }
 }

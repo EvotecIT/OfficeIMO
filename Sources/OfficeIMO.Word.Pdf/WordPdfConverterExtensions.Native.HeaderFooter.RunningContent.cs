@@ -136,8 +136,9 @@ public static partial class WordPdfConverterExtensions {
     }
 
     /// <summary>
-    /// Every DrawingML shape group of a header or footer paragraph is anchored and keeps its fixed placement.
+    /// Every DrawingML shape group of a header or footer paragraph stands in its line or keeps its fixed placement.
     /// Groups that would flow or cannot be drawn keep the story on its established simple projection.
+    /// So do groups with a field in text that is not laid out: a stored copy of it would not count the pages.
     /// </summary>
     private static bool CanPlaceNativeRunningShapeGroups(global::OfficeIMO.OfficePageSize pageSize, WordParagraph paragraph, WordSection section, WordPdfExportOptions? options) {
         if (!paragraph.Node().Descendants(WordXml.W, "drawing").Any(IsNativeShapeGroupDrawing)) return false;
@@ -150,10 +151,20 @@ public static partial class WordPdfConverterExtensions {
         var style = new PdfCore.PdfParagraphStyle();
         int imageCount = 0;
         bool flowed = false;
+        var laidOut = new HashSet<OfficeXmlNode>();
+        IReadOnlyList<PdfCore.IPdfBlock> RecordText(IReadOnlyList<WordParagraph> paragraphs, double width) {
+            if (paragraphs.Count > 0) laidOut.Add(paragraphs[0].Node().Ancestor(WordXml.W, "txbxContent"));
+            return SkipNativeGroupText(paragraphs, width);
+        }
         // A read-only projection: keep its warnings out of the real operation.
-        ProjectNativeParagraphShapeGroups(pageSize, paragraph, runs, options?.CloneForProjection(), style,
-            _ => flowed = true, ref imageCount, runningStory: true, anchorSection: section, layOutText: SkipNativeGroupText);
-        return !flowed && (style.AnchoredCanvas?.Items.Count ?? 0) == groups;
+        WordPdfExportOptions projection = (options ?? new WordPdfExportOptions()).CloneForProjection();
+        Dictionary<OfficeXmlNode, PdfCore.PdfTextRun> inline = CreateNativeInlineObjects(paragraph, runs, projection, ref imageCount, textWidth: null,
+            supported: paragraph._document.EquationOccurrences(paragraph.Node()).Count == 0, () => null, fontMap: null, layOutText: RecordText);
+        ProjectNativeParagraphShapeGroups(pageSize, paragraph, runs, projection, style,
+            _ => flowed = true, ref imageCount, runningStory: true, anchorSection: section, inlineObjects: inline, layOutText: RecordText);
+        if (projection.Warnings.Any(warning => warning.Code == "native-shape-group-vml-fallback")) laidOut.Clear();
+        if (sources.SelectMany(source => source.Group.Descendants(WordXml.W, "txbxContent")).Any(content => HasNativeGroupTextField(content) && !laidOut.Contains(content))) return false;
+        return !flowed && (style.AnchoredCanvas?.Items.Count ?? 0) + sources.Count(source => inline.ContainsKey(source.Drawing)) == groups;
     }
 
     /// <summary>The simple header and footer projection has no shape group route, so it reports each story's groups as omitted.</summary>
@@ -189,15 +200,14 @@ public static partial class WordPdfConverterExtensions {
 
     /// <summary>
     /// Every text box of a header or footer paragraph sits in a shape group that keeps its fixed placement, so the
-    /// group draws the boxes with their frames, fills and pictures. Boxes holding fields (grouped page numbers) keep
-    /// the text-box route, which resolves the field on each page.
+    /// group draws the boxes with their frames, fills and pictures.
     /// </summary>
     private static bool DrawsNativeRunningGroupTextBoxes(global::OfficeIMO.OfficePageSize pageSize, WordParagraph paragraph, WordSection? section,
         WordPdfExportOptions? options) {
         if (section == null) return false;
         List<OfficeXmlNode> contents = paragraph.Node().Descendants(WordXml.W, "txbxContent").ToList();
         return contents.Count > 0 &&
-            contents.All(content => IsNativeShapeGroupMember(content) && !HasNativeGroupTextField(content)) &&
+            contents.All(content => IsNativeShapeGroupMember(content)) &&
             CanPlaceNativeRunningShapeGroups(pageSize, paragraph, section, options);
     }
 
@@ -427,6 +437,7 @@ public static partial class WordPdfConverterExtensions {
         NativeStyleReferences? styleReferences = CurrentNativeStyleReferences;
         NativeContentControlNames? controlNames = NativeContentControlNameState.Value;
         int tableDepth = story == null ? 0 : DeepestNativeTable(story.Node());
+        WordSection storySection = tableDepth == 0 ? section : GetNativeRunningStorySection(story!, section);
         return context => content => RunWithNativeTableStack(tableDepth, () => {
             // Running stories materialize while the PDF is written. Their source
             // document must still be open; report that contract plainly.
@@ -473,7 +484,9 @@ public static partial class WordPdfConverterExtensions {
                 RenderNativeElement(flow, elements[index], section,
                     paragraph => listMarkers.TryGetValue(paragraph, out var marker) ? marker : null,
                     Array.Empty<int>(), notes, options, NativeTableOfContentsEntry.None, destinations,
-                    context.ContentWidth.ToPoints(), runningDefaults, fontMap,
+                    elements[index] is WordTable && storySection != section
+                        ? GetNativeSectionTextWidth(storySection, GetNativePageSize(storySection, options), options)
+                        : context.ContentWidth.ToPoints(), runningDefaults, fontMap,
                     index + 1 < elements.Count ? elements[index + 1] : null);
             }
             if (addPageNumber)
@@ -481,6 +494,20 @@ public static partial class WordPdfConverterExtensions {
                     GetNativePageNumberFormat(options), context, null)), global::OfficeIMO.OfficeAlignment.Right);
             return true;
         });
+    }
+
+    /// <summary>
+    /// The section that a header or footer comes from. Word sizes the tables of a story for that section, and sections that
+    /// take the story over show them with the same columns, also where their own text has another width.
+    /// </summary>
+    private static WordSection GetNativeRunningStorySection(WordHeaderFooter story, WordSection section) {
+        IReadOnlyList<WordSection> sections = section._document.Sections;
+        for (int index = sections.ToList().IndexOf(section); index >= 0; index--) {
+            WordPageSetup setup = sections[index].PageSetup;
+            foreach (OfficeHeaderFooterKind kind in new[] { OfficeHeaderFooterKind.Default, OfficeHeaderFooterKind.First, OfficeHeaderFooterKind.Even })
+                if (setup.GetHeader(kind)?.Node() == story.Node() || setup.GetFooter(kind)?.Node() == story.Node()) return sections[index];
+        }
+        return section;
     }
 
     /// <summary>Word for Mac anchors a page background in a paragraph of its own, in the default style, at the end of every header.</summary>

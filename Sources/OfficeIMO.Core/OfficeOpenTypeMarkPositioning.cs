@@ -224,6 +224,7 @@ internal sealed partial class OfficeOpenTypeMarkPositioning {
 
     private static bool Enabled(OfficeTextFeatureSettings settings, string tag) => !settings.TryGetValue(tag, out int value) || value != 0;
     private static string Script(int scalar) => OfficeIndicProfiles.ScriptTag(scalar) ?? OfficeSoutheastAsianProfiles.ScriptTag(scalar) ?? (scalar is >= 0x0590 and <= 0x05FF ? "hebr"
+        : OfficeTextElements.IsThaana(scalar) ? "thaa"
         : scalar is >= 0x0600 and <= 0x06FF or >= 0x0750 and <= 0x077F or >= 0x08A0 and <= 0x08FF ? "arab"
         : scalar is >= 0x0041 and <= 0x024F or >= 0x1E00 and <= 0x1EFF ? "latn" : "DFLT");
     private static string? LanguageTag(string? language) {

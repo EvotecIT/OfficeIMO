@@ -15,16 +15,21 @@ namespace OfficeIMO.Excel {
             internal readonly (ExcelSheet Sheet, int Top, int Left, int Bottom, int Right)? Reference;
             internal readonly FormulaLambda? Lambda;
             internal readonly bool IsOmitted;
+            /// <summary>Whether the value was made from cells of another workbook.</summary>
+            internal readonly bool IsLinked;
 
             internal FormulaLexicalValue(FormulaArgumentValue scalar, FormulaArrayValue? array = null,
                 (ExcelSheet Sheet, int Top, int Left, int Bottom, int Right)? reference = null, FormulaLambda? lambda = null,
-                bool isOmitted = false) {
+                bool isOmitted = false, bool isLinked = false) {
                 Scalar = scalar;
                 Array = array;
                 Reference = reference;
                 Lambda = lambda;
                 IsOmitted = isOmitted;
+                IsLinked = isLinked;
             }
+
+            internal FormulaLexicalValue AsLinked() => new FormulaLexicalValue(Scalar, Array, Reference, Lambda, IsOmitted, isLinked: true);
 
             internal static FormulaLexicalValue Omitted => new FormulaLexicalValue(FormulaArgumentValue.FromNumber(0), isOmitted: true);
         }
@@ -41,7 +46,10 @@ namespace OfficeIMO.Excel {
             if (scope != null) {
                 string name = FormulaParameterName(token.Trim());
                 do {
-                    if (scope.Bindings.TryGetValue(name, out value)) return true;
+                    if (scope.Bindings.TryGetValue(name, out value)) {
+                        if (value.IsLinked) NoteLinkedRead();
+                        return true;
+                    }
                     scope = scope.Parent;
                 } while (scope != null);
             }
@@ -94,8 +102,11 @@ namespace OfficeIMO.Excel {
         private bool TryEvaluateLexicalBinding(string expression, int depth, out FormulaLexicalValue binding) {
             FormulaArgumentValue previous = _formulaReferenceError;
             _formulaReferenceError = default;
+            int linkedReads = LinkedReads;
             try {
-                return TryEvaluateLexicalBindingCore(expression, depth, out binding);
+                if (!TryEvaluateLexicalBindingCore(expression, depth, out binding)) return false;
+                if (LinkedReads != linkedReads) binding = binding.AsLinked();
+                return true;
             } finally {
                 _formulaReferenceError = previous;
             }

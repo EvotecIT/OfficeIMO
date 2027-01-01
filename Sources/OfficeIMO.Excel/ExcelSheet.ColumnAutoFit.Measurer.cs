@@ -30,7 +30,7 @@ namespace OfficeIMO.Excel {
             }
 
             /// <summary>Includes table styling and the native filter-button allowance in a header measurement.</summary>
-            internal double MeasureHeader(string text, uint styleIndex, bool bold, bool filterButton) {
+            internal double MeasureHeader(string text, uint styleIndex, bool bold, bool filterButton, bool pivot = false) {
                 if (defaultMdw <= 0.0001F || string.IsNullOrWhiteSpace(text)) return 0D;
                 var style = ResolveStyleInfo(styleIndex);
                 if (bold && !style.FontInfo.IsBold)
@@ -39,7 +39,8 @@ namespace OfficeIMO.Excel {
                 foreach (string line in text.Split(new[] { "\r\n", "\n", "\r" }, StringSplitOptions.None)) {
                     if (line.Length > 0) pixels = Math.Max(pixels, textMeasurer.MeasureWidthOrDefault(line, style, 0));
                 }
-                return ToColumnWidth(ApplyTextGeometry(text, pixels, styleIndex, style), filterButton ? AutoFitFilterButtonPixels * style.Dpi / 96D : 0D);
+                double button = filterButton ? (pivot ? AutoFitPivotButtonPixels : AutoFitFilterButtonPixels) * style.Dpi / 96D : 0D;
+                return ToColumnWidth(ApplyTextGeometry(text, pixels, styleIndex, style), button, pivot ? AutoFitPivotTextWidthFactor : AutoFitTextWidthSafetyFactor);
             }
 
             private float ApplyTextGeometry(string text, float pixels, uint styleIndex, ExcelTextMeasurer.Style style) {
@@ -52,8 +53,8 @@ namespace OfficeIMO.Excel {
                 return (float)(box.Width + GetAutoFitIndentPixels(format.Indent, textMeasurer, style));
             }
 
-            private double ToColumnWidth(float pixels, double buttonPixels = 0D) =>
-                Math.Truncate(((pixels * AutoFitTextWidthSafetyFactor) + 5D + buttonPixels) / defaultMdw * 256D) / 256D;
+            private double ToColumnWidth(float pixels, double buttonPixels = 0D, double factor = AutoFitTextWidthSafetyFactor) =>
+                Math.Truncate(((pixels * factor) + 5D + buttonPixels) / defaultMdw * 256D) / 256D;
 
             private ExcelTextMeasurer.Style ResolveStyleInfo(uint styleIndex) {
                 if (styleCache.TryGetValue(styleIndex, out var cached)) {

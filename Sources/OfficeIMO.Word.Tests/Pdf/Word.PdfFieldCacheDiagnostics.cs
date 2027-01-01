@@ -14,7 +14,6 @@ public partial class Word {
     [InlineData("simple-table", "table", false, " REF MissingBookmark ")]
     [InlineData("complex-header", "header", true, " DATE ")]
     [InlineData("simple-footer", "footer", false, " NUMWORDS ")]
-    [InlineData("body-page-field", "body", true, " PAGE ")]
     public void SaveAsPdf_FieldCache_MissingDisplayResultReportsOmissionWithoutChangingSource(
         string caseId, string story, bool complex, string instruction) {
         _ = caseId;

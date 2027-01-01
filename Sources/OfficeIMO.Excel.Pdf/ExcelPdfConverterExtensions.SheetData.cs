@@ -209,7 +209,7 @@ namespace OfficeIMO.Excel.Pdf {
                     options,
                     metadataSheet.Name,
                     "formula-not-calculated",
-                    $"{unsupported.Count.ToString(CultureInfo.InvariantCulture)} formula cell(s) have no cached result and use functions the built-in calculator does not support; they were exported blank. Recalculate and save the workbook in a spreadsheet application to include their values. First cell: {unsupported[0]}.",
+                    $"{unsupported.Count.ToString(CultureInfo.InvariantCulture)} formula cell(s) have no cached result and cannot be calculated here, because they use a function the built-in calculator does not support or read values of another workbook that are not stored in this one; they were exported blank. Recalculate and save the workbook in a spreadsheet application to include their values. First cell: {unsupported[0]}.",
                     OfficeConversionLossKind.Omission);
             }
         }

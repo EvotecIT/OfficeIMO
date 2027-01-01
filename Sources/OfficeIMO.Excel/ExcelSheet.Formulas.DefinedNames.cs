@@ -280,6 +280,10 @@ namespace OfficeIMO.Excel {
 
             int? localSheetIndex = null;
             if (sheetName != null) {
+                if (sheetName[0] == '[') {
+                    identity = sheetName + "!" + name;
+                    return _excelDocument.LinkedWorkbooks.TryGetName(sheetName, name, out reference);
+                }
                 if (!catalog.TryGetSheet(sheetName, out int index, out ExcelFormulaSheetEntry sheetElement)) {
                     return false;
                 }

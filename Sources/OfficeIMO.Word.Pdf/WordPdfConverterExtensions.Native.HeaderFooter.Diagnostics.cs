@@ -406,7 +406,8 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static bool HasNativeUnsupportedHeaderFooterTextBox(WordParagraph paragraph) =>
-            FindNativeParagraphTextBox(paragraph) != null &&
+            FindNativeParagraphTextBox(paragraph) is { } box &&
+            !(IsNativeShapeGroupMember(box.ContentNode()) && HasNativeGroupTextField(box.ContentNode())) &&
             string.IsNullOrWhiteSpace(GetNativeParagraphTextBoxPlainText(paragraph));
 
         private static void RecordNativeBodyTableDiagnostics(WordTable table, WordPdfExportOptions? options, string source) {
