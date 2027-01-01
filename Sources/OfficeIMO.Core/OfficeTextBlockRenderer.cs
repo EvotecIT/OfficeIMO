@@ -750,8 +750,10 @@ internal static partial class OfficeTextBlockRenderer {
         }
 
         builder.Append('"');
-        if (decorationColor.HasValue) {
-            builder.AppendPaintAttribute("text-decoration-color", decorationColor.Value);
+        if (decorationColor is { } paint) {
+            // SVG has no opacity of its own for this color.
+            builder.AppendAttribute("text-decoration-color", paint.A == byte.MaxValue ? OfficeSvgFormatting.ToCssColor(paint)
+                : FormattableString.Invariant($"rgba({paint.R},{paint.G},{paint.B},{OfficeSvgFormatting.ToOpacity(paint):0.###})"));
         }
         OfficeTextDecorationStyle pattern = OfficeTextDecorationStyles.Pattern(underline ? underlineStyle : strikethroughStyle);
         if (pattern == OfficeTextDecorationStyle.Single) {

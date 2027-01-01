@@ -176,7 +176,9 @@ public sealed class PdfPowerPointPageLayoutTests {
         Assert.Contains("noFill", thick.Fill, StringComparison.Ordinal);
         Assert.Contains("noFill", bare.Fill, StringComparison.Ordinal);
         Assert.Equal(string.Empty, page.Fill);
-        Assert.Equal("a link", Assert.Single(xml.Descendants(XName.Get("r", Drawing)), static run => run.Value.Contains("link", StringComparison.Ordinal)).Value);
+        XElement turned = Assert.Single(xml.Descendants(XName.Get("r", Drawing)), static run => run.Value.Contains("link", StringComparison.Ordinal));
+        Assert.Equal("a link", turned.Value);
+        Assert.Single(turned.Descendants(XName.Get("hlinkClick", Drawing)));
         // A line under some words is their underline, wherever the page splits the text. Only the thick line stays a line.
         Assert.Equal("marked words", Assert.Single(xml.Descendants(XName.Get("r", Drawing)), static run => run.Value.StartsWith("marked", StringComparison.Ordinal)).Value);
         Assert.Equal(new[] { OfficeColor.FromRgb(255, 0, 0) }, slide.Shapes.Where(static shape => shape is not PowerPointTextBox).Select(static shape => shape.FillColor!.Value));
@@ -187,6 +189,32 @@ public sealed class PdfPowerPointPageLayoutTests {
             Assert.NotNull(run.Element(a + "hlinkClick"));
             return ((string?)run.Attribute("u") == "sng", run.Element(a + "uFill")?.ToString() ?? string.Empty);
         }
+    }
+
+    [Fact]
+    public void WordsWithUnderlinesOfTheirOwnKeepTheSpaceBesideTextThatIsCutOffAndABarStays() {
+        // The clip cuts through the last word, which has its own colour and is left out. The bar has the colour of the words above it.
+        using PowerPointDocument deck = Convert(Build("0 g BT /F1 10 Tf 20 170 Td (Red Blue) Tj ET q 66 165 6 20 re W n 0 1 0 rg BT /F1 10 Tf 64 170 Td (hidden) Tj ET Q " +
+            "1 0 0 rg 20 168.3 18.3 0.6 re f 0 0 1 rg 41.1 168.3 20 0.6 re f 0 g 0 G BT /F1 10 Tf 20 100 Td (Barred words) Tj ET 1.9 w 20 98.3 m 79 98.3 l S", string.Empty));
+
+        PowerPointSlide slide = Assert.Single(deck.Slides);
+        PowerPointTextBox box = Assert.Single(slide.TextBoxes, static box => box.Text.Contains("Blue", StringComparison.Ordinal));
+        Assert.Equal("Red Blue", box.Text.Trim());
+        Assert.Equal(new[] { "Red", "Blue" }, box.Paragraphs.SelectMany(static paragraph => paragraph.Runs).Where(static run => run.Underline).Select(static run => run.Text));
+        PowerPointTextBox barred = Assert.Single(slide.TextBoxes, static box => box.Text == "Barred words");
+        Assert.All(barred.Paragraphs.SelectMany(static paragraph => paragraph.Runs), static run => Assert.False(run.Underline));
+        Assert.Single(slide.Shapes.OfType<PowerPointAutoShape>());
+    }
+
+    [Fact]
+    public void OnlyTheWordsOfAnOdpLinkAboveALineGetItsColor() {
+        byte[] pdf = Build("0 g BT /F1 10 Tf 20 130 Td (Plain marked) Tj ET 1 0 0 rg 46 127 36 1.4 re f", ">> /Annots [5 0 R] /PieceInfo <<",
+            "<< /Type /Annot /Subtype /Link /Border [0 0 0] /A << /S /URI /URI (https://example.org/) >> /Rect [20 127 82 140] >>");
+        using PowerPointDocument back = PdfDocument.Load(pdf).ConvertToOdpWithEvidence(null, default).Value.ToPowerPoint();
+
+        XElement slide = XElement.Parse(PackageEntries.ReadText(back.ToBytes(), "ppt/slides/slide1.xml"));
+        Assert.Equal(new[] { ("Plain", false), ("marked", true) }, slide.Descendants(XName.Get("r", Drawing)).Where(static run => run.Value.Trim().Length > 0)
+            .Select(static run => (run.Value.Trim(), run.ToString().Contains("FF0000", StringComparison.Ordinal))));
     }
 
     [Fact]

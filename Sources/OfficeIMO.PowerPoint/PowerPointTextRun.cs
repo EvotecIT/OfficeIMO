@@ -248,7 +248,7 @@ namespace OfficeIMO.PowerPoint {
         public bool Underline {
             get => UnderlineStyle is { } style && style != OfficeTextDecorationStyle.None;
             set {
-                if (!value || !Underline) UnderlineStyle = value ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None;
+                if (!value || !Underline || HidesUnderline) UnderlineStyle = value ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None;
             }
         }
 
@@ -257,7 +257,12 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         public OfficeTextDecorationStyle? UnderlineStyle {
             get => PowerPointTextValueMaps.ReadUnderline(PropertiesElement.Attribute("u"));
-            set => SetProperty("u", PowerPointTextValueMaps.WriteUnderline(value));
+            set {
+                // An underline without a fill would not show.
+                if (value is { } style && style != OfficeTextDecorationStyle.None && HidesUnderline)
+                    PropertiesElement.RemoveChildren(OfficeXmlNamespaces.DrawingML, "uFill");
+                SetProperty("u", PowerPointTextValueMaps.WriteUnderline(value));
+            }
         }
 
         /// <summary>

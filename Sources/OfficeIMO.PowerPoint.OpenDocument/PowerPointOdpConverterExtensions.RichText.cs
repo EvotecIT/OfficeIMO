@@ -292,7 +292,7 @@ public static partial class PowerPointOdpConverterExtensions {
                     }
                     if (node.Kind == OdpInlineNodeKind.Other) approximatedRuns++;
                     OdpHyperlink? hyperlink = leaf.TargetLink;
-                    if (options.IncludeBasicFormatting && (leaf.Run?.UnderlineColor ?? leaf.StyleLink?.UnderlineColor ?? sourceParagraph.UnderlineColor) is { } underlineColor)
+                    if (options.IncludeBasicFormatting && (leaf.Run?.UnderlineColor ?? leaf.StyleLink?.UnderlineColor ?? sourceParagraph.UnderlineColor) is { A: > 0 } underlineColor)
                         foreach (PowerPointTextRun targetRun in targetRuns) if (targetRun.Underline) targetRun.SetUnderlineFill(underlineColor);
                     // PowerPoint underlines every link, also one whose style says that it has no underline.
                     if (hyperlink != null && options.IncludeBasicFormatting &&

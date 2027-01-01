@@ -171,8 +171,10 @@ public static partial class PdfPowerPointConverterExtensions {
 
         internal bool IsDecorated(PdfCore.PdfLogicalTextRun? run) => run != null && FindDrawnLine(run) is ({ Under: true } or { Through: true });
 
+        /// <summary>Whether two runs need lines of their own. A line that stays an object changes the text only in ODP and in tables.</summary>
         internal bool DrawnLinesDiffer(PdfCore.PdfLogicalTextRun left, PdfCore.PdfLogicalTextRun right) =>
-            FindDrawnLine(left) with { Kept = null } != FindDrawnLine(right) with { Kept = null };
+            ForOpenDocument || WritesTables ? FindDrawnLine(left) != FindDrawnLine(right)
+                : FindDrawnLine(left) with { Kept = null } != FindDrawnLine(right) with { Kept = null };
 
         private (bool Under, bool Through, OfficeColor? Color, DrawnLine? Kept) FindDrawnLine(PdfCore.PdfLogicalTextRun run) =>
             _decorated.TryGetValue(run, out (bool Under, bool Through, OfficeColor? Color, DrawnLine? Kept) drawn) ? drawn : default;

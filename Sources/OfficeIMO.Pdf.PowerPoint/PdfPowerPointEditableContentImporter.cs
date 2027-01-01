@@ -388,7 +388,8 @@ public static partial class PdfPowerPointConverterExtensions {
         IReadOnlyList<PdfCore.PdfLogicalTextRun>? runs = null) {
         PptCore.PowerPointParagraph paragraph = textBox.Paragraphs[0];
         IReadOnlyList<PdfCore.PdfLogicalTextRun> sourceRuns = links.GetRuns(block);
-        if (runs != null) sourceRuns = sourceRuns.Where(run => !string.IsNullOrWhiteSpace(run.Text) && runs.Any(kept => ReferenceEquals(kept.SourceSpan, run.SourceSpan))).ToArray();
+        // A space between two words with lines of their own is a run here, so the spans alone decide.
+        if (runs != null) sourceRuns = sourceRuns.Where(run => runs.Any(kept => ReferenceEquals(kept.SourceSpan, run.SourceSpan))).ToArray();
         if (sourceRuns.Count == 0) {
             paragraph.Text = block.Text;
             PptCore.PowerPointTextRun targetRun = paragraph.Runs[0];

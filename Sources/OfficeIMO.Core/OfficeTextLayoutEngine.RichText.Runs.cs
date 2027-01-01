@@ -380,7 +380,7 @@ internal static partial class OfficeTextLayoutEngine {
             segment.StrikethroughStyle == run.StrikethroughStyle &&
             segment.Baseline == run.Baseline &&
             Nullable.Equals(segment.BackgroundColor, run.BackgroundColor) &&
-            Nullable.Equals(segment.DecorationColor, run.DecorationColor) &&
+            (segment.DecorationColor ?? segment.Color).Equals(run.DecorationColor ?? run.Color) &&
             string.Equals(segment.FontFamily, run.FontFamily, StringComparison.Ordinal);
 
         internal static OfficeRichTextSegment CreateSegment(OfficeRichTextRun run, string text, double width) =>
