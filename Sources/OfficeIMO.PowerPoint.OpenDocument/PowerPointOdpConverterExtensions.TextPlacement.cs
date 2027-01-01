@@ -40,7 +40,7 @@ public static partial class PowerPointOdpConverterExtensions {
         if (textBox == null || PowerPointEffectiveRunStyleResolver.ResolveAutoFit(textBox, out bool inherited) is var fit && !fit.Is(Drawing, "normAutofit")) return (1D, 0D);
         PowerPointTextAutoFitOptions options = PowerPointTextAutoFitOptions.FromOpenXmlValues(fit.Int32Attribute("fontScale"), fit.Int32Attribute("lnSpcReduction"));
         double reduction = (options.LineSpaceReductionPercent ?? 0D) / 100D;
-        double scale = options.FontScalePercent / 100D ?? (inherited ? 1D : PowerPointSlideImageRenderer.MeasureShrinkScale(textBox, reduction));
+        double scale = options.FontScalePercent / 100D ?? (inherited ? 1D : PowerPointSlideImageRenderer.MeasureShrinkScale(textBox, reduction, inSteps: true));
         return (scale > 0D ? Math.Min(1D, scale) : 1D, reduction);
     }
 

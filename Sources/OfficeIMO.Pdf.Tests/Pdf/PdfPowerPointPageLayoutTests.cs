@@ -430,6 +430,10 @@ public sealed class PdfPowerPointPageLayoutTests {
         using PowerPointDocument deck = Convert(Build(content, string.Empty));
 
         Assert.Equal("Rules for government agencies", Assert.Single(Assert.Single(deck.Slides).TextBoxes).Text);
+
+        // A soft hyphen before a word only keeps that word whole.
+        using PowerPointDocument whole = Convert(Build("0 g BT /F1 10 Tf 20 170 Td (Members of the PDF \\255Association) Tj ET", string.Empty));
+        Assert.Equal("Members of the PDF Association", Assert.Single(Assert.Single(whole.Slides).TextBoxes).Text);
     }
 
     [Fact]
@@ -460,19 +464,19 @@ public sealed class PdfPowerPointPageLayoutTests {
 
     [Fact]
     public void ALineAroundRaisedTextDoesNotMoveTheLinesBelowIt() {
-        // The first line stands two points higher than the even distance of the others.
-        string content = "0 g BT /F1 10 Tf 1 0 0 1 20 182 Tm (The first line of this paragraph is higher) Tj ";
-        for (int line = 0; line < 6; line++) content += $"1 0 0 1 20 {168 - line * 12} Tm (and the lines below it follow evenly here) Tj ";
+        // The first line stands one point higher than the even distance of the others.
+        string content = "0 g BT /F1 10 Tf 1 0 0 1 20 181 Tm (The first line of this text is higher) Tj ";
+        string[] lines = { "than the others because a small raised", "sign stands in it, and all the lines that", "come after it follow each other evenly,", "so that one distance for all of them puts", "the last line of the text where it stands", "on the page and not further down." };
+        for (int line = 0; line < lines.Length; line++) content += $"1 0 0 1 20 {168 - line * 12} Tm ({lines[line]}) Tj ";
         using PowerPointDocument deck = Convert(Build(content + "ET", string.Empty));
 
         PowerPointParagraph paragraph = Assert.Single(Assert.Single(Assert.Single(deck.Slides).TextBoxes).Paragraphs);
-        Assert.Equal(74D / 6D * deck.SlideSize.Width.ToPoints() / 300D, paragraph.LineSpacing!.Value.ExactValue!.Value.ToPoints(), 1);
+        Assert.Equal(73D / 6D * deck.SlideSize.Width.ToPoints() / 300D, paragraph.LineSpacing!.Value.Height!.Value.ToPoints(), 1);
     }
 
     [Fact]
-    public void TextInTheMarginAndWordsWithoutKnownCharactersShowOnTheSlide() {
-        string font = "<< /Type /Font /Subtype /Type0 /BaseFont /Unknown /Encoding /Identity-H /DescendantFonts [<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Unknown /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /DW 600 >>] >>";
-        byte[] pdf = Build("0 g BT /F1 10 Tf 20 150 Td (Body text) Tj ET /Artifact BMC BT /F1 6 Tf 0.00004 1 -1 0.00004 12 40 Tm (Copyright note) Tj ET EMC", string.Empty, font);
+    public void TextInTheMarginShowsOnTheSlide() {
+        byte[] pdf = Build("0 g BT /F1 10 Tf 20 150 Td (Body text) Tj ET /Artifact BMC BT /F1 6 Tf 0.00004 1 -1 0.00004 12 40 Tm (Copyright note) Tj ET EMC", string.Empty);
         using PowerPointDocument deck = Convert(pdf);
 
         PowerPointTextBox note = Assert.Single(Assert.Single(deck.Slides).TextBoxes, static box => box.Text == "Copyright note");

@@ -586,14 +586,16 @@ public static partial class PdfPowerPointConverterExtensions {
         EditablePagePlacement placement,
         SlideLinks links,
         IReadOnlyList<EditableGraphic> graphics) {
-        double growth = lines.Max(static line => MeasureShownWidth(line) / Math.Max(1D, line.XEnd - line.XStart));
-        // A mark that stays an object has the place and the width that its words have on the page.
-        if (growth <= 1.02D || bounds.Left + bounds.Width * growth <= room || lines.Any(line => HasMark(page, line, bounds.Width, placement, links, graphics))) return;
+        double start = lines.Min(static line => line.XStart), scale = bounds.Width / Math.Max(1D, lines.Max(static line => line.XEnd) - start);
         // Some air stays between the text and what ends its room, unless the page has less itself.
-        double air = lines[0].FontSize * 0.5D * bounds.Width / Math.Max(1D, lines.Max(static line => line.XEnd) - lines.Min(static line => line.XStart));
-        double fitting = (Math.Max(bounds.Left + bounds.Width, room - air) - bounds.Left) / (bounds.Width * growth);
-        // Letters need not get smaller than what keeps the width of the page.
-        fitting = Math.Max(fitting, 1D / growth);
+        double fitting = 1D, air = lines[0].FontSize * 0.5D * scale;
+        foreach (PdfCore.PdfLogicalTextBlock line in lines) {
+            double left = bounds.Left + (line.XStart - start) * scale, width = Math.Max(1D, line.XEnd - line.XStart) * scale, shown = MeasureShownWidth(line) * scale;
+            // Letters need not get smaller than what keeps the width of the page.
+            if (shown > width * 1.02D && left + shown > room) fitting = Math.Min(fitting, Math.Max(width, room - air - left) / shown);
+        }
+        // A mark that stays an object has the place and the width that its words have on the page.
+        if (fitting >= 1D || lines.Any(line => HasMark(page, line, bounds.Width, placement, links, graphics))) return;
         foreach (PptCore.PowerPointTextRun run in box.Paragraphs.SelectMany(static paragraph => paragraph.Runs)) {
             if (run.FontSize is { } size) run.FontSize = OfficeLength.Points(Math.Max(1D, Math.Floor(size.ToPoints() * fitting * 10D) / 10D));
         }
@@ -758,6 +760,7 @@ public static partial class PdfPowerPointConverterExtensions {
         IReadOnlyList<PdfCore.PdfLogicalTextBlock> lines,
         bool continues = false) {
         PdfCore.PdfLogicalTextRun? style = null;
+        segments = DropHyphensBeforeWords(segments);
         for (int index = 0; index < segments.Count; index++) {
             PdfCore.PdfLogicalInlineSegment segment = segments[index];
             PptCore.PowerPointTextRun target;
@@ -774,6 +777,22 @@ public static partial class PdfPowerPointConverterExtensions {
             bool linked = segment.Link != null && links.Apply(target, segment.Link);
             if (style != null) links.ApplyDrawnLine(target, style, linked ? segment.Link : null);
         }
+    }
+
+    // A soft hyphen before a word keeps a layout program from dividing that word. PowerPoint would end a line with it.
+    private static IReadOnlyList<PdfCore.PdfLogicalInlineSegment> DropHyphensBeforeWords(IReadOnlyList<PdfCore.PdfLogicalInlineSegment> segments) {
+        if (!segments.Any(static segment => segment.Text.IndexOf('\u00AD') >= 0)) return segments;
+        var kept = new List<PdfCore.PdfLogicalInlineSegment>();
+        char previous = ' ';
+        foreach (PdfCore.PdfLogicalInlineSegment segment in segments) {
+            var text = new System.Text.StringBuilder(segment.Text.Length);
+            foreach (char character in segment.Text) {
+                if (character == '\u00AD' && char.IsWhiteSpace(previous)) continue;
+                text.Append(previous = character);
+            }
+            if (text.Length > 0) kept.Add(new PdfCore.PdfLogicalInlineSegment(text.ToString(), segment.Run, segment.Link, segment.Quad));
+        }
+        return kept;
     }
 
     /// <summary>Raises or lowers a small mark, such as the sign of a footnote, the way the page does.</summary>

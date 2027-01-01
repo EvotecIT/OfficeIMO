@@ -55,6 +55,16 @@ public sealed partial class PdfLogicalPage {
     }
 
     private HashSet<double>? _undecodedText;
+    private readonly PdfReadCache<HashSet<double>> _unmappedText = new();
+    private Func<CancellationToken, HashSet<double>>? _unmappedTextSource;
+
+    /// <summary>The painting orders of visible text that the page leaves out because its font tells none of the characters.</summary>
+    /// <remarks>Only editable converters need it, so it reparses the page on first use.</remarks>
+    internal IReadOnlyCollection<double> UnmappedTextPaintOrders => _unmappedText.GetOrCreate(this, static (page, token) => {
+        HashSet<double> orders = page._unmappedTextSource?.Invoke(token) ?? new HashSet<double>();
+        page._unmappedTextSource = null;
+        return orders;
+    });
 
     /// <summary>
     /// Whether <paramref name="span"/> belongs to text that was painted in one go and for which the font doesn't tell more than
