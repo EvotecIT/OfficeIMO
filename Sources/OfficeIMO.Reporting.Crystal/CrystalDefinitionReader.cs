@@ -246,9 +246,9 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
         }
         if (!key.Descending.HasValue || (interval != 0 && key.Interval is null)
             || reference.Pool is not (0 or 1) && (group || reference.Pool != 2)
-            || !unbound && (reference.Name.Length == 0 || reference.Index == 0xffff
-                || reference.Pool == 0 && (_missingField || reference.Index >= _fields.Count))) Unknown(offset);
+            || !unbound && (reference.Name.Length == 0 || reference.Index == 0xffff)) Unknown(offset);
         if (!group || record.Remaining == 0) {
+            if (!unbound && reference.Pool == 0) _orderFields.Add((offset, reference));
             if (record.Remaining != 0) Unknown(offset);
             return;
         }

@@ -104,6 +104,7 @@ OfficeIMO.Reporting.Crystal.CrystalSection
 OfficeIMO.Reporting.Crystal.CrystalSection.BackgroundRgb.get -> int?
 OfficeIMO.Reporting.Crystal.CrystalSection.Conditions.get -> System.Collections.Generic.IReadOnlyList<(string! Property, string! Formula)>!
 OfficeIMO.Reporting.Crystal.CrystalSection.HeightTwips.get -> int
+OfficeIMO.Reporting.Crystal.CrystalSection.KeepGroupTogether.get -> bool?
 OfficeIMO.Reporting.Crystal.CrystalSection.KeepTogether.get -> bool?
 OfficeIMO.Reporting.Crystal.CrystalSection.Kind.get -> string!
 OfficeIMO.Reporting.Crystal.CrystalSection.Name.get -> string!

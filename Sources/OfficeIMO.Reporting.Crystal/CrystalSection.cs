@@ -33,6 +33,8 @@ public sealed class CrystalSection {
     public int? BackgroundRgb { get; internal set; }
     /// <summary>Whether this group header repeats at the top of a page.</summary>
     public bool? RepeatGroupHeader { get; internal set; }
+    /// <summary>Whether this group header starts a group that should fit on one page when possible.</summary>
+    public bool? KeepGroupTogether { get; internal set; }
     /// <summary>Formula references that control the section or its enclosing area.</summary>
     public IReadOnlyList<(string Property, string Formula)> Conditions { get; internal set; } = [];
 }

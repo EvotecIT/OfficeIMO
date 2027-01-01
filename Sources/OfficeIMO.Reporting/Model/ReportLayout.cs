@@ -123,6 +123,29 @@ internal sealed record ReportBand(double Height, IReadOnlyList<PlacedReportItem>
     internal bool RestartPageNumberAfter { get; init; }
     internal static ReportBand Space(double height) => new(height, Array.Empty<PlacedReportItem>());
 
+    // Look ahead at most one page. Once a group is too large to fit, keep
+    // the measured prefix and stream the rest without evaluating a band twice.
+    internal static IEnumerable<ReportBand> KeepGroup(IEnumerable<ReportBand> bands, double capacity,
+        ReportScope scope, CancellationToken token, bool moveOversized) {
+        using var rows = bands.GetEnumerator();
+        var pending = new List<ReportBand>();
+        double height = 0;
+        while (rows.MoveNext()) {
+            token.ThrowIfCancellationRequested();
+            scope.SpendWork(1);
+            pending.Add(rows.Current);
+            height += rows.Current.Height;
+            if (height > capacity + .001) break;
+        }
+        if (pending.Count == 0) yield break;
+        if (moveOversized || height <= capacity + .001)
+            pending[0] = pending[0] with { KeepHeight = Math.Max(height, pending[0].KeepHeight) };
+        foreach (var band in pending) yield return band;
+        if (height <= capacity + .001) yield break;
+        pending.Clear();
+        while (rows.MoveNext()) yield return rows.Current;
+    }
+
     // A logical table row already owns its content through its cells.
     internal ReportBand ForFlow() => FlowRow is null && Continuation is null && RepeatedGroupHeaders is null ? this : this with {
         Items = FlowRow is null ? Items : Array.Empty<PlacedReportItem>(), Continuation = null,

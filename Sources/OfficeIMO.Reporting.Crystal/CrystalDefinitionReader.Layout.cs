@@ -84,7 +84,10 @@ internal sealed partial class CrystalDefinitionReader {
                     if (_sectionsLeft > 0) _sectionsLeft--;
                     else Unknown(offset);
                 }
-                if (tag == 0x0097) _section.RepeatGroupHeader = _repeatHeader;
+                if (tag == 0x0097) {
+                    _section.RepeatGroupHeader = _repeatHeader;
+                    _section.KeepGroupTogether = _keepGroup;
+                }
                 _sectionOffset = offset;
                 _sectionEnd = (ushort)(tag + 1);
                 budget.Claim();

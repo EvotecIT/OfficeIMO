@@ -61,8 +61,9 @@ internal sealed partial class CrystalLayoutReader {
     private bool HasNestedBands => _dataset.Execution?.Group?.Child is not null;
     private ReportRecordGroup? _currentGroup;
     private bool _compactGroupBands;
-    private bool _keepGroupTogether;
-    private bool _repeatGroupHeaders;
+    private readonly List<(bool RepeatHeader, bool KeepTogether)> _groupPagination = new();
+    private bool KeepAnyGroupTogether => _groupPagination.Any(level => level.KeepTogether);
+    private bool RepeatAnyGroupHeaders => _groupPagination.Any(level => level.RepeatHeader);
     private bool _hasContinuationFormula;
     private ReportPageBreak _betweenGroups;
 
@@ -238,9 +239,7 @@ internal sealed partial class CrystalLayoutReader {
                     Require(repeatGroupHeader is 0 or 1 && keepTogether is 0 or 1
                         && value.Consume([57, 81, 7, 0]) && (_compactGroupBands ? value.Remaining == 0
                             : value.Matches([0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 255, 255])), "Multiple or unqualified group areas");
-                    _keepGroupTogether = keepTogether == 1;
-                    _repeatGroupHeaders = repeatGroupHeader == 1;
-                    Require(!HasNestedBands || (!_keepGroupTogether && !_repeatGroupHeaders), "Nested group pagination");
+                    _groupPagination.Add((repeatGroupHeader == 1, keepTogether == 1));
                     ReadAreaPair(reader, 0x0089, 0x0097, 0x0099, areaKind: 3, grouped: true);
                     _groupAreaCount++;
                     if (HasNestedBands) ValidateNestedGroupArea();
@@ -363,7 +362,7 @@ internal sealed partial class CrystalLayoutReader {
         Require(_authoredBandCounts.TryGetValue(0x0095, out int authoredDetails) && authoredDetails > 0, "Missing or empty detail area");
         // Each group footer advances the page's last record even when its text is suppressed.
         bool footerOnlyGroups = _hasGroupBands && Bands(0x0097).Count == 0 && Bands(0x0099).Count == 1
-            && !_keepGroupTogether && !_repeatGroupHeaders && _betweenGroups == ReportPageBreak.None;
+            && !KeepAnyGroupTogether && !RepeatAnyGroupHeaders && _betweenGroups == ReportPageBreak.None;
         Require(details.Count != 0 || !_requiresPageFooterRecord || footerOnlyGroups,
             "Record-scoped page footer with suppressed details");
         bool detailPageText = details.Any(band => band.Items.OfType<ReportTextItem>().Any(item => item.DeferToDetailPage));
@@ -404,7 +403,7 @@ internal sealed partial class CrystalLayoutReader {
         Require(_placedPrintCounter is null || (!_printCounterInSuppressedObjects && !_hasGroupBands && HasOneAuthoredBand(0x0095) &&
             !details[0].HasSectionSuppression && !details[0].SuppressesIfBlank), "Print-time counter detail execution");
         Require(_hasGroupBands == (_dataset.Execution?.HasGroups == true), "Unmatched group areas");
-        Require(!_keepGroupTogether || !Bands(0x0097).Any(band => band.PageBreakBefore != ReportPageBreak.None),
+        Require(!KeepAnyGroupTogether || !Bands(0x0097).Any(band => band.PageBreakBefore != ReportPageBreak.None),
             "Keep Group Together with a group section page break");
         var groupHeaders = Bands(0x0097);
         double? separatorContentBottom = null;
@@ -427,16 +426,16 @@ internal sealed partial class CrystalLayoutReader {
                 separatorContentBottom = bottom;
             }
         }
-        Require(!_requiresGroupHeaderRecord || !(_repeatGroupHeaders || HasNestedBands), "Repeating or nested first-record group header");
-        Require(!_repeatGroupHeaders || (_embeddedBand is null && groupHeaders.All(band => band.CanReserveHeight
+        Require(!_requiresGroupHeaderRecord || !(RepeatAnyGroupHeaders || HasNestedBands), "Repeating or nested first-record group header");
+        Require(_embeddedBand is null || !HasNestedBands || !KeepAnyGroupTogether, "Keeping nested groups inside a subreport");
+        Require(!RepeatAnyGroupHeaders || (_embeddedBand is null && groupHeaders.All(band => band.CanReserveHeight
             && band.PageBreakBefore == ReportPageBreak.None && !band.RestartPageNumberAfter && !band.UsesPageCount
             && !band.Items.OfType<ReportTextItem>().Any(item => item.UsesPageScope))), "Repeating group header layout");
         ReportItem detailBody = _hasGroupBands
             ? new ReportPositionedGroupItem(DatasetName, groupHeaders, details, Bands(0x0099), _betweenGroups) {
                 HeaderUsesFirstRecord = _requiresGroupHeaderRecord,
                 HierarchyIndent = hierarchyIndent, HierarchySeparatorContentBottom = separatorContentBottom,
-                KeepTogether = _keepGroupTogether, RepeatHeadersOnNewPage = _repeatGroupHeaders,
-                HasContinuationFormula = _hasContinuationFormula, HasNestedBands = HasNestedBands
+                Pagination = _groupPagination.ToArray(), HasContinuationFormula = _hasContinuationFormula
             }
             : details.Count == 1 && detailColumns is null ? details[0]
             : new ReportPositionedDetails(DatasetName, details) { Columns = detailColumns };
@@ -529,7 +528,7 @@ internal sealed partial class CrystalLayoutReader {
             case 0x008f:
                 _requiresReportFooterRecord = true;
                 return true;
-            case 0x0097 when IsIntegerFieldGroup && !_repeatGroupHeaders:
+            case 0x0097 when IsIntegerFieldGroup && !RepeatAnyGroupHeaders:
                 _requiresGroupHeaderRecord = true;
                 return true;
             case 0x0093:

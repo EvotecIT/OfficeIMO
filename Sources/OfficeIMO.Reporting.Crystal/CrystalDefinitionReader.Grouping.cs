@@ -12,10 +12,21 @@ internal sealed partial class CrystalDefinitionReader {
     private readonly Dictionary<int, (int Offset, int Scope, int Level, int Length, bool Deferred)> _labels = [];
     private readonly Dictionary<int, CrystalFormula> _orderFormulas = [];
     private readonly List<GroupBinding> _groupBindings = [];
+    private readonly List<(int Offset, (string Name, int Pool, int Index) Field)> _orderFields = [];
 
     private void BindGroupNames() {
         var bound = new HashSet<int>();
         var qualified = new Dictionary<int, CrystalDatabaseField>();
+        // The group area can precede its database field. Resolve every key
+        // against the final field directory, including sorts without labels.
+        foreach (var item in _orderFields) {
+            token.ThrowIfCancellationRequested();
+            try {
+                Resolve(item.Field);
+            } catch (NotSupportedException) {
+                Unknown(item.Offset);
+            }
+        }
         foreach (var binding in _groupBindings) {
             token.ThrowIfCancellationRequested();
             try {

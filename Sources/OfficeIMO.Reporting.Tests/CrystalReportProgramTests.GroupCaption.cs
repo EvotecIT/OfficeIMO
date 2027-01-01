@@ -250,7 +250,8 @@ public sealed partial class CrystalReportProgramTests {
         (int Index, byte[] Header, byte[] Footer, byte[] Definition)[]? nestedBands = null, byte[]? headerObject = null, bool integerGroup = false,
         byte[]? groupSelection = null, byte[]? pageRecords = null, byte[]? pageHeaderObject = null,
         int? hierarchyIndent = null, byte[][]? hierarchyHeader = null, LegacyImportLimits? limits = null,
-        (string Prompt, byte[] Detail, byte[] Extra)? procedure = null) {
+        (string Prompt, byte[] Detail, byte[] Extra)? procedure = null,
+        (bool Repeat, bool Keep)[]? pagination = null) {
         byte[] font = [
             .. Record(0x0101, Record(0x0100, Dword(0x00800000)), UnsetTextReferences(6)),
             .. Record(0x0008, Name("Arial"), new byte[11], Word(700), Dword(280)), .. Record(0x0102)
@@ -277,7 +278,8 @@ public sealed partial class CrystalReportProgramTests {
         ];
         if (nestedBands is not null) {
             groupLayout = nestedBands.SelectMany(level => new byte[][] {
-                Record(0x0088, Word(0), Word(0), [0, 0, 0, 0, 57, 81, 7, 0], groupAreaExtension),
+                Record(0x0088, Word(pagination?[level.Index].Repeat == true ? 1 : 0),
+                    Word(pagination?[level.Index].Keep == true ? 1 : 0), [0, 0, 0, 0, 57, 81, 7, 0], groupAreaExtension),
                 Record(0x009b, [3], Word(level.Index)), Area(true, [level.Header]), Area(false, [level.Footer]),
                 level.Definition, Record(0x0089)
             }.SelectMany(data => data)).ToArray();

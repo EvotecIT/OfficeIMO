@@ -206,15 +206,39 @@ public sealed partial class CrystalReportProgramTests {
         return CrystalReport.LoadReport(native, [], useSavedData: false, 360).Definition;
     }
 
-    [Fact]
-    public void NestedBandsPrintChildTotalsBeforeParentTotalsAndRestartAtEachParent() {
-        var definition = NestedGroups(print: true);
-        using var rows = definition.CreateDataTable("Records");
+    private static DataTable NestedPrintRows(ReportDocument definition) {
+        var rows = definition.CreateDataTable("Records");
         rows.Rows.Add("West", "Alpha", "C", 41d);
         rows.Rows.Add("East", "Beta", "A", 31d);
         rows.Rows.Add("East", "Alpha", "B", 21d);
         rows.Rows.Add("East", "Alpha", "A", 11d);
         rows.Rows.Add("East", "Alpha", "A", 12d);
+        return rows;
+    }
+
+    [Fact]
+    public void KeptLeafMovesWithOnlyItsAncestorsRepeatedAndNoDuplicateTotal() {
+        var definition = NestedGroups(print: true, pagination: [(true, false), (true, false), (true, true)],
+            pageRecords: [.. Record(0x0066, new byte[3], Dword(360), Dword(360), Dword(360), Dword(360)),
+                .. Record(0x018e, Dword(9000), Dword(4500), UnsetTextReferences(4), Word(1))]);
+        using var rows = NestedPrintRows(definition);
+        var options = new ReportData { Culture = System.Globalization.CultureInfo.InvariantCulture };
+        options.Tables["Records"] = rows;
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData).Prepare(options).Run();
+
+        // B's header would fit on page one. Its detail and subtotal must move with it.
+        Assert.Equal(new[] {
+            "East Alpha A 23.00",
+            "East Alpha B 21.00 44.00 Beta",
+            "East Beta A 31.00 31.00 75.00 West Alpha",
+            "West Alpha C 41.00 41.00 41.00"
+        }, result.Pages.Select(page => string.Join(" ", page.Items.OfType<PlacedReportText>().Select(text => text.Value))));
+    }
+
+    [Fact]
+    public void NestedBandsPrintChildTotalsBeforeParentTotalsAndRestartAtEachParent() {
+        var definition = NestedGroups(print: true);
+        using var rows = NestedPrintRows(definition);
         var options = new ReportData { Culture = System.Globalization.CultureInfo.InvariantCulture };
         options.Tables["Records"] = rows;
         var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData).Prepare(options).Run();
@@ -300,7 +324,8 @@ public sealed partial class CrystalReportProgramTests {
 
     private static ReportDocument NestedGroups(int orderOrdinal = 3, int summaryLevel = 3, int labelOrdinal = 2,
         string team = "Accounts.Team", bool print = false, bool badIndex = false, bool badSummary = false,
-        int? colorHeader = null, byte? weeklyInterval = null) {
+        int? colorHeader = null, byte? weeklyInterval = null,
+        (bool Repeat, bool Keep)[]? pagination = null, byte[]? pageRecords = null) {
         string[] fields = weeklyInterval.HasValue ? [GroupField, team] : [GroupField, team, "Accounts.Agent"];
         var orders = fields.SelectMany((field, i) => Formula($"Group #{i + 1} Order", 5,
             "if IsNull ({" + field + "})\r\nthen 2\r\nelse 2", [6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8],
@@ -326,6 +351,7 @@ public sealed partial class CrystalReportProgramTests {
             definitions[i])).ToArray();
         return ReadGroupCaption(inHeader: true, producerMajor: 14, groupOrder: orders, groupName: labels,
             groupRecords: definitions.SelectMany(data => data).ToArray(), nestedBands: print ? bands : null,
+            pagination: pagination, pageRecords: pageRecords,
             extraProgram: [.. Field(team.Substring("Accounts.".Length),
                 weeklyInterval.HasValue ? CrystalSavedFieldType.DateTime : CrystalSavedFieldType.String), .. weeklyInterval.HasValue ? Array.Empty<byte>() : Field("Agent", CrystalSavedFieldType.String),
                 .. Field("Amount", CrystalSavedFieldType.Number),

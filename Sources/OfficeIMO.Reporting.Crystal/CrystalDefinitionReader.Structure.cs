@@ -23,6 +23,7 @@ internal sealed partial class CrystalDefinitionReader {
     private int _pairAreas;
     private int? _sectionsLeft;
     private bool? _repeatHeader;
+    private bool? _keepGroup;
 
     private bool ReadStructure(CrystalRecordReader record, ushort tag, int offset) {
         switch (tag) {
@@ -31,13 +32,13 @@ internal sealed partial class CrystalDefinitionReader {
                 _pairEnd = (ushort)(tag + 1);
                 _pairOffset = offset;
                 _pairAreas = 0;
-                _repeatHeader = null;
+                _repeatHeader = _keepGroup = null;
                 if (tag != 0x0088) return record.Remaining == 0;
                 if (record.Remaining is not (12 or 24)) return false;
                 _repeatHeader = Flag(record);
-                bool keepGroup = Flag(record);
+                _keepGroup = Flag(record);
                 int indentation = record.ReadSignedInt32();
-                return !keepGroup && indentation == 0 && record.Consume([57, 81, 7, 0])
+                return indentation == 0 && record.Consume([57, 81, 7, 0])
                     && (record.Remaining == 0 || record.Matches([0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 255, 255]));
             case 0x009b when _pairEnd != 0:
                 int kind = record.ReadNarrow();
@@ -50,6 +51,7 @@ internal sealed partial class CrystalDefinitionReader {
                 _pairAreas++;
                 int flags = record.ReadSignedInt32();
                 _sectionsLeft = record.ReadUInt16();
+                if (_pairAreas == 1 && _sectionsLeft == 0 && (_keepGroup == true || _repeatHeader == true)) Unknown(_pairOffset);
                 _areaConditions.Clear();
                 _area = null;
                 return flags == 0 && record.Remaining == 0;
@@ -68,7 +70,7 @@ internal sealed partial class CrystalDefinitionReader {
             case 0x0083 or 0x0085 or 0x0087 or 0x0089:
                 if (_pairEnd != tag || _pairAreas != 2 || _sectionsLeft.HasValue) Unknown(offset);
                 _pairEnd = 0;
-                _repeatHeader = null;
+                _repeatHeader = _keepGroup = null;
                 return record.Remaining == 0;
             default:
                 return false;

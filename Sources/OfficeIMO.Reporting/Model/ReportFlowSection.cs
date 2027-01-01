@@ -16,7 +16,8 @@ internal sealed class ReportFlowSection {
             definition.TopMargin, definition.RightMargin, definition.BottomMargin);
         RepeatsPageBands = definition.PageBands is { } bands && (bands.Header.Count != 0 || bands.Footer.Count != 0);
         RepeatsGroupHeaders = definition.Items.OfType<ReportPositionedGroupItem>().Any(group =>
-            group.RepeatHeadersOnNewPage && group.Headers.Count != 0 && group.Details.Count != 0 && scope.RecordGroups(group.Dataset).Count != 0);
+            group.RepeatHeadersOnNewPage && group.Headers.Count != 0 && (group.Details.Count != 0 || group.HasNestedBands)
+                && scope.RecordGroups(group.Dataset).Count != 0);
         HasSpanningDrawings = definition.HasAnchoredDrawings;
         HasDetailColumns = definition.HasDetailColumns;
     }
