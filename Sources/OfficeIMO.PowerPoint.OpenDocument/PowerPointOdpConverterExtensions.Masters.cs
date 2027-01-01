@@ -1,6 +1,7 @@
 using System.Text;
 using System.Xml.Linq;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Drawing;
 using OfficeIMO.OpenDocument;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint.OpenXml;
@@ -232,7 +233,11 @@ public static partial class PowerPointOdpConverterExtensions {
 
         // The members of a group come after it.
         PowerPointShape[] shapes = sourceSlide.EnumerateShownInheritedShapes().Where(static shape => shape is not PowerPointGroupShape).ToArray();
-        var key = (master, string.Join("|", shapes.Select(static shape => shape.OwnerPartRef.Name + "#" + shape.XmlElement.Node.ToString(System.Globalization.CultureInfo.InvariantCulture))));
+        // Light words need a dark background, so slides with a light and a dark one don't share them.
+        OfficeColor? background = TryGetDirectMasterBackground(master, out _) && !SlideBackground(slide.Root).Exists && !SlideBackground(layout.Root).Exists ? sourceSlide.GetBackgroundColors().Color
+            : sourceSlide.GetBackground() is { Kind: PowerPointSlideBackgroundKind.SolidColor, Color: { A: 255 } own } ? own : null;
+        bool dark = shapes.Any(static shape => shape is PowerPointTextBox or PowerPointTable) && background is { } shown && !IsLight(shown);
+        var key = (master, (dark ? "dark|" : string.Empty) + string.Join("|", shapes.Select(static shape => shape.OwnerPartRef.Name + "#" + shape.XmlElement.Node.ToString(System.Globalization.CultureInfo.InvariantCulture))));
         if (!masterNames.TryGetValue(key, out string? masterName)) {
             OdpMasterPage targetMaster = masterNames.Count == 0
                 ? target.MasterPages[0]

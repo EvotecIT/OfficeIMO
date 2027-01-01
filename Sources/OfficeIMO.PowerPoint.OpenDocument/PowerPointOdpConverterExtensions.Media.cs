@@ -1,5 +1,7 @@
 using System.Xml.Linq;
 using OfficeIMO.Drawing;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.OpenDocument;
 using OfficeIMO.PowerPoint;
 
@@ -13,7 +15,8 @@ public static partial class PowerPointOdpConverterExtensions {
     };
 
     /// <summary>Writes a sound or video with its picture, or returns null when its data cannot be read.</summary>
-    private static OdpShape? AddOdpMedia(OdpDocument document, PowerPointMedia source, OdpSlide target, OfficeRect bounds, bool includePicture, out bool exactPlayback) {
+    private static OdpShape? AddOdpMedia(OdpDocument document, PowerPointMedia source, OdpSlide target, OfficeRect bounds, bool includePicture, out bool exactPlayback, out bool lostPicture) {
+        lostPicture = false;
         PowerPointMediaPlaybackOptions playback = source.GetPlaybackOptions();
         // PowerPoint inserts sounds and videos at 80 %, which is also what reading them back gives.
         exactPlayback = (playback.Mute || playback.VolumePercent == 80) && playback.ShowWhenStopped && !playback.FullScreen && playback.TrimStartMilliseconds is null or 0 && playback.TrimEndMilliseconds is null or 0 &&
@@ -37,13 +40,17 @@ public static partial class PowerPointOdpConverterExtensions {
             new XAttribute(OdfNamespaces.XLink + "show", "embed"), new XAttribute(OdfNamespaces.XLink + "actuate", "onLoad"), new XAttribute(OdfNamespaces.Draw + "mime-type", type),
             new[] { (Name: "Loop", Value: playback.Loop), (Name: "Mute", Value: playback.Mute) }.Where(static item => item.Value).Select(static item =>
                 new XElement(OdfNamespaces.Draw + "param", new XAttribute(OdfNamespaces.Draw + "name", item.Name), new XAttribute(OdfNamespaces.Draw + "value", "true")))));
+        if (source.XmlElement.Child(Presentation, "blipFill").Child(Drawing, "blip").Attribute(OfficeXmlNamespaces.Relationships, "embed") is not { Length: > 0 }) return frame;
+        lostPicture = true;
         if (!includePicture) return frame;
         try {
             PowerPointImage picture = source.PosterImage;
             byte[] bytes = picture.ToBytes();
-            if (document.ImageChecks.TryResolveFileName(bytes, FileNameForContentType(picture.ContentType), out string name))
+            if (document.ImageChecks.TryResolveFileName(bytes, FileNameForContentType(picture.ContentType), out string name)) {
                 frame.Element.Add(new XElement(OdfNamespaces.Draw + "image", new XAttribute(OdfNamespaces.XLink + "href", OdfImageStore.Add(document, bytes, name)),
                     new XAttribute(OdfNamespaces.XLink + "type", "simple"), new XAttribute(OdfNamespaces.XLink + "show", "embed"), new XAttribute(OdfNamespaces.XLink + "actuate", "onLoad")));
+                lostPicture = false;
+            }
         } catch (Exception exception) when (exception is InvalidOperationException or NotSupportedException or ArgumentException) { }
         return frame;
     }

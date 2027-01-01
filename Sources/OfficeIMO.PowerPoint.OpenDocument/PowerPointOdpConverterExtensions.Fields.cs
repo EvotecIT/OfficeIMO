@@ -110,6 +110,8 @@ public static partial class PowerPointOdpConverterExtensions {
         try { style = (string?)field.Attribute(OdfNamespaces.Style + "data-style-name") is { } name ? source.Styles.FindDataStyle(name, source.GetPartPath(field))?.Element : null; }
         catch (InvalidDataException) { }
         if (style == null) return true;
+        // The words between the parts follow the language, but no language puts other signs there.
+        if (style.Elements(OdfNamespaces.Number + "text").Any(static text => text.Value.Any(static sign => !char.IsLetter(sign) && !char.IsWhiteSpace(sign) && ".,-/:\u2019'".IndexOf(sign) < 0))) return false;
         IEnumerable<string> shown = style.Elements().Select(static part => part.Name.LocalName).Where(static name => name is not ("text" or "am-pm"));
         IEnumerable<string> written = DateFieldPatterns[type].Select(static symbol => symbol switch {
             'W' => "day-of-week", 'd' or 'D' => "day", 'm' or 'b' or 'B' => "month", 'y' or 'Y' => "year",

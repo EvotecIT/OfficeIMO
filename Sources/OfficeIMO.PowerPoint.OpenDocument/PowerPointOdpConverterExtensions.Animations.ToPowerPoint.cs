@@ -315,9 +315,10 @@ public static partial class PowerPointOdpConverterExtensions {
                 case "animEffect": {
                     bool reverse = Smil(source, "direction") == "reverse";
                     string? type = Smil(source, "type"), subtype = Smil(source, "subtype");
-                    string? filter = AnimationFilters.FirstOrDefault(entry => entry.Type == type && entry.Subtype == subtype && entry.Reverse == reverse).Filter
-                        ?? AnimationFilters.FirstOrDefault(entry => entry.Type == type && (subtype == null || entry.Subtype == subtype)).Filter;
+                    (string? filter, _, _, bool backwards) = AnimationFilters.Where(entry => entry.Type == type && (subtype == null || entry.Subtype == subtype))
+                        .OrderBy(entry => entry.Reverse == reverse ? 0 : 1).FirstOrDefault();
                     if (filter == null) return false;
+                    if (backwards != reverse) _approximated++;
                     action.SetAttribute("transition", Smil(source, "mode") == "out" ? "out" : "in");
                     action.SetAttribute("filter", filter);
                     return true;

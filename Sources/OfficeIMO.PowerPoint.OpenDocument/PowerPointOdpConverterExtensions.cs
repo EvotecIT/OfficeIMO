@@ -225,10 +225,11 @@ public static partial class PowerPointOdpConverterExtensions {
                     if (!exact || shape is PowerPointConnector && shape.XmlElement.Child(Presentation, "nvCxnSpPr").Child(Presentation, "cNvCxnSpPr") is var ends &&
                         (ends.Child(Drawing, "stCxn").Exists || ends.Child(Drawing, "endCxn").Exists)) transformedShapes++;
                 } else if (shape is PowerPointMedia media) {
-                    if (AddOdpMedia(target, media, targetSlide, bounds, effective.IncludeImages, out bool exactPlayback) is not { } converted) { unsupportedShapes++; continue; }
+                    if (AddOdpMedia(target, media, targetSlide, bounds, effective.IncludeImages, out bool exactPlayback, out bool lostPicture) is not { } converted) { unsupportedShapes++; continue; }
                     Finish(media, converted, hidden, formatted: false);
                     mediaFrames++;
                     if (!exactPlayback) mediaPlayback++;
+                    if (lostPicture) unsupportedPictures++;
                 } else {
                     unsupportedShapes++;
                 }
@@ -747,7 +748,7 @@ public static partial class PowerPointOdpConverterExtensions {
         AddConverted(report, "paragraph-fields", fields.Values.Count(static kept => kept));
         AddConverted(report, "media", mediaFrames);
         AddConverted(report, "animations", animations);
-        AddApproximated(report, "animation-timing", approximatedAnimations, "Animations that end early or pass through more than two colors were simplified.");
+        AddApproximated(report, "animation-timing", approximatedAnimations, "Animations that end early, pass through more than two colors or use an effect that PowerPoint cannot play in reverse were simplified.");
         AddUnsupported(report, "animations", unsupportedAnimations, "Sounds of animations, and animations that PowerPoint has no name for, were not transferred.");
         AddConverted(report, "basic-shapes", basicShapes);
         AddConverted(report, "speaker-notes", notes);

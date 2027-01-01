@@ -241,7 +241,9 @@ public static partial class PowerPointOdpConverterExtensions {
         properties.Child(Drawing, "xfrm") is var frame && ((frame.Int32Attribute("rot") ?? 0) % 10800000 != 0 || frame.BooleanAttribute("flipH") == true || frame.BooleanAttribute("flipV") == true);
 
     private static bool IsMappedPowerPointPictureFill(OfficeXmlNode fill) => fill.Is(Drawing, "blipFill") && fill.Child(Drawing, "blip").FirstChild.IsNone &&
-        !fill.Child(Drawing, "srcRect").HasAttributes && fill.Child(Drawing, "stretch").Exists && !fill.Child(Drawing, "stretch").Child(Drawing, "fillRect").HasAttributes;
+        !fill.Child(Drawing, "srcRect").HasAttributes && fill.Child(Drawing, "stretch").Exists && !fill.Child(Drawing, "stretch").Child(Drawing, "fillRect").HasAttributes &&
+        // ODP turns the picture with its shape.
+        (fill.BooleanAttribute("rotWithShape") != false || (fill.Parent.Child(Drawing, "xfrm").Int32Attribute("rot") ?? 0) == 0 && !IsInTurnedGroup(fill));
 
     private static bool IsDirectColor(OfficeXmlNode color) =>
         color.Is(Drawing, "srgbClr") && color.Children().ToList().All(static transform => transform.Is(Drawing, "alpha"));

@@ -71,6 +71,13 @@ public sealed class PowerPointOdpPlaybackTests {
             Assert.Equal(MediaParts(back), MediaParts(relative));
         }
 
+        // ODP files hold no EMF pictures here, so this one is lost and reported.
+        byte[] emf = new byte[108];
+        foreach ((int place, int value) in new[] { (0, 1), (4, 88), (16, 99), (20, 99), (32, 2646), (36, 2646), (40, 0x464D4520), (44, 0x10000), (48, 108), (52, 2), (72, 1000), (76, 1000), (80, 265), (84, 265), (88, 14), (92, 20), (104, 20) })
+            BitConverter.GetBytes(value).CopyTo(emf, place);
+        media.ReplacePosterImage(emf);
+        Assert.Contains(source.ConvertToOdpWithEvidence().Report.Mappings, static mapping => mapping.Feature == "images" && mapping.Status == OdfConversionMappingStatus.Unsupported);
+
         // ODP has no place for a cut recording.
         media.PlaybackOptions(new PowerPointMediaPlaybackOptions { TrimStartMilliseconds = 100U });
         Assert.Contains(source.ConvertToOdpWithEvidence().Report.Mappings, static mapping => mapping.Feature == "media-playback" && mapping.Status == OdfConversionMappingStatus.Unsupported);
@@ -94,6 +101,23 @@ public sealed class PowerPointOdpPlaybackTests {
         Assert.Single(back.Slides[0].Layout!.Shapes.OfType<PowerPointTextBox>(), static box => box.Text == "Brand");
         Assert.DoesNotContain(back.Slides[2].Layout!.Shapes.OfType<PowerPointTextBox>(), static box => box.Text == "Brand");
         Assert.Empty(back.ValidateDocument());
+    }
+
+    [Fact]
+    public void WordsOfAMasterStayReadableOnEachBackground() {
+        using PowerPointDocument source = PowerPointDocument.Create();
+        PowerPointSlide[] slides = { source.AddSlide(PowerPointSlideLayoutType.Blank), source.AddSlide(PowerPointSlideLayoutType.Blank), source.AddSlide(PowerPointSlideLayoutType.Blank) };
+        PowerPointTextBox brand = slides[0].Layout!.AddTextBox("Brand", OfficeLength.Points(10D), OfficeLength.Points(500D), OfficeLength.Points(80D), OfficeLength.Points(40D));
+        brand.Paragraphs[0].Runs[0].Color = OfficeColor.White;
+        slides[0].BackgroundColor = OfficeColor.Navy;
+        slides[1].BackgroundColor = OfficeColor.White;
+        slides[2].BackgroundColor = OfficeColor.Navy;
+
+        OdpDocument odp = source.ConvertToOdpWithEvidence().Value;
+
+        Assert.Equal(odp.Slides[0].MasterPageName, odp.Slides[2].MasterPageName);
+        Assert.Equal(new OfficeColor?[] { OfficeColor.White, null }, odp.Slides.Take(2).Select(slide =>
+            new OdpSlide(odp, odp.MasterPages.Single(page => page.Name == slide.MasterPageName).Element).Shapes.OfType<OdpTextBox>().Single().Paragraphs[0].Runs[0].Color is { } color ? (OfficeColor?)color : null));
     }
 
     [Fact]

@@ -179,6 +179,12 @@ public sealed class OdpPowerPointTextTests {
         picture.CopyTo(bytes);
         OfficeRasterImage mirrored = OfficeRasterImage.Load(bytes.ToArray());
         Assert.Equal((OfficeColor.Blue, OfficeColor.Red), (mirrored.GetPixel(0, 0), mirrored.GetPixel(1, 0)));
+
+        // A picture that stays upright while its shape turns does not in ODP.
+        source.Slides[0].Shapes[0].Rotation = 90D;
+        Assert.DoesNotContain(source.ConvertToOdpWithEvidence().Report.Mappings, static mapping => mapping.Feature == "shape-appearance");
+        source.Slides[0].Shapes[0].XmlElement.Descendants(OfficeIMO.OpenXml.Internal.OfficeXmlNamespaces.DrawingML, "blipFill").Single().SetAttribute("rotWithShape", "0");
+        Assert.Contains(source.ConvertToOdpWithEvidence().Report.Mappings, static mapping => mapping.Feature == "shape-appearance");
     }
 
     [Theory]
@@ -285,6 +291,17 @@ public sealed class OdpPowerPointTextTests {
         Assert.Equal(1, Assert.Single(report.Mappings, static mapping => mapping.Feature == "animations" && mapping.Status == OdfConversionMappingStatus.Unsupported).Count);
     }
 
+    [Theory]
+    [InlineData("irisWipe", "rectangle", "box(in)", 0)]
+    [InlineData("fanWipe", "centerTop", "wedge", 1)]
+    public void AReversedEffectWithoutACounterpartIsReported(string type, string subtype, string filter, int approximated) {
+        using PowerPointDocument target = Convert(string.Empty, string.Empty, string.Empty, out OdfConversionReport report, pages:
+            "<draw:page draw:id=\"page1\" draw:master-page-name=\"Standard\"><draw:rect xml:id=\"r1\" draw:id=\"r1\" " + Box + "/><anim:par presentation:node-type=\"timing-root\"><anim:seq presentation:node-type=\"main-sequence\">" +
+            "<anim:par presentation:node-type=\"on-click\"><anim:transitionFilter smil:dur=\"1s\" smil:targetElement=\"r1\" smil:type=\"" + type + "\" smil:subtype=\"" + subtype + "\" smil:direction=\"reverse\"/></anim:par></anim:seq></anim:par></draw:page>");
+        Assert.Equal(filter, Assert.Single(target.Slides[0].PartRef.Root.Descendants(OfficeIMO.OpenXml.Internal.OfficeXmlNamespaces.PresentationML, "animEffect")).Attribute("filter"));
+        Assert.Equal(approximated, report.Mappings.Where(static mapping => mapping.Feature == "animation-timing").Sum(static mapping => mapping.Count));
+    }
+
     [Fact]
     public void AVideoStaysWhenItsPictureCannotBeKept() {
         // A WebP picture, which slides cannot hold.
@@ -340,6 +357,7 @@ public sealed class OdpPowerPointTextTests {
     [Theory]
     [InlineData("<number:month/><number:text>/</number:text><number:day/><number:text>/</number:text><number:year number:style=\"long\"/>", OdfConversionMappingStatus.Converted)]
     [InlineData("<number:year number:style=\"long\"/>", OdfConversionMappingStatus.Approximated)]
+    [InlineData("<number:month number:style=\"long\" number:textual=\"true\"/><number:text> | </number:text><number:day/><number:text> | </number:text><number:year number:style=\"long\"/>", OdfConversionMappingStatus.Approximated)]
     public void ACurrentDateInAnotherFormIsReported(string form, OdfConversionMappingStatus status) {
         using PowerPointDocument target = Convert(
             "<style:style style:name=\"dp\" style:family=\"drawing-page\"><style:drawing-page-properties presentation:display-date-time=\"true\"/></style:style>" +
