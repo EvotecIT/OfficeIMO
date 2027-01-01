@@ -75,7 +75,7 @@ public sealed class ReportCrossTabTests {
         var header = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 5), []);
         var (items, height) = CrystalLayoutReader.PlaceHeaderMatrix(matrix, 35, [header], 15, 5);
         var fields = new Dictionary<string, string> { ["Code"] = "Code", ["Product"] = "Product", ["Amount"] = "Amount" };
-        var section = new ReportSection(150, 110, 5, 5, 5, 5, height, items, new ReportPageBands([], [header], []));
+        var section = new ReportSection(150, 110, 5, 5, 5, 5, height, items, new ReportPageBands([], [], []));
         var definition = new ReportDocument(ReportDocument.CrystalPositionedProfile, [new ReportDataset("Records", fields)],
             [section], CultureInfo.InvariantCulture);
         using var rows = new DataTable();
@@ -110,10 +110,20 @@ public sealed class ReportCrossTabTests {
         Assert.Contains(blocked.Report.Diagnostics, issue => issue.Code == "RDL_EXPORT_CRYSTAL_LAYOUT");
         Assert.Empty(rdl.ToArray());
         rows.Rows.Add(42, "C", 1d);
-        Assert.Equal("REPORT_CROSS_TAB_HORIZONTAL", Assert.Throws<ReportException>(() => Run()).Code);
+        var wide = Run();
+        Assert.Equal(3, wide.PageCount);
+        Assert.Equal(new object?[] { "C", 1d, 0d, 1d },
+            wide.Pages[1].Items.OfType<PlacedReportText>().Select(cell => cell.ScalarValue));
+        Assert.Empty(wide.Pages[2].Items);
+        Assert.Equal(4, Assert.Single(wide.FlowSections).Body.Count(band => band.FlowRow is not null));
         rows.Rows.RemoveAt(4);
         for (int i = 0; i < 6; i++) rows.Rows.Add(i, "A", 1d);
-        Assert.Equal("REPORT_CROSS_TAB_VERTICAL", Assert.Throws<ReportException>(() => Run()).Code);
+        var tall = Run();
+        Assert.Equal(3, tall.PageCount);
+        Assert.Equal(new object?[] { null, "Total", "A", "B", 42, 7d, 4d, 3d },
+            tall.Pages[1].Items.OfType<PlacedReportText>().Select(cell => cell.ScalarValue));
+        Assert.Empty(tall.Pages[2].Items);
+        Assert.Equal(10, Assert.Single(tall.FlowSections).Body.Count(band => band.FlowRow is not null));
     }
 
     [Fact]

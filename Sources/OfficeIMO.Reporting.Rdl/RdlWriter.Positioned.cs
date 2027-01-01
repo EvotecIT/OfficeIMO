@@ -48,9 +48,10 @@ internal sealed partial class RdlWriter {
                 "The Crystal report requires a single dataset and positioned section without drawings spanning the page body.");
         }
         var dataset = definition.Datasets[0];
-        if (section.Items.OfType<ReportCrossTabItem>().Any(item => item.Layout.KeepOnFirstPage)) {
+        if (section.Items.OfType<ReportCrossTabItem>().Any(item => item.FollowingPageHeader?.TrailingSpace is not null
+            && item.Definition.ColumnGrouping != ReportCrossTabGrouping.CalendarMonth)) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", location,
-                "This matrix requires a first-page grid followed by per-record detail spacing.");
+                "This matrix requires per-record detail spacing after the final group of rows.");
         }
         if (dataset.Execution?.Group?.ParentIdField is not null) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", location, "A recursive ID hierarchy requires a recursive tablix group.");

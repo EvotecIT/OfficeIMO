@@ -331,11 +331,6 @@ internal static partial class ReportPaginator {
             double gapAfterRows = following?.Gap ?? 0;
             double spaceAfterRows = gapAfterRows + followingBand.Height;
             int rows = matrix.RowCount(values);
-            if (matrix.Layout.KeepOnFirstPage && (!firstLogicalPage ||
-                used + matrix.HeaderHeight + rows * matrix.RowHeight + spaceAfterRows > bodyBottom + .001)) {
-                throw new ReportException("REPORT_CROSS_TAB_VERTICAL", matrix.Name,
-                    "The complete report-header matrix does not fit on the first page.");
-            }
             int start = 0;
             do {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -351,7 +346,7 @@ internal static partial class ReportPaginator {
                     throw new ReportException("REPORT_BAND_OVERFLOW", "Cross-tab", "The cross-tab row does not fit on the page.");
                 }
                 int tile = 1;
-                foreach (var columns in matrix.PageColumns(values, width)) {
+                foreach (var columns in matrix.PageColumns(values, width, cancellationToken)) {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (tile > 1) StartPage(tile);
                     if (used > top + 0.001 || top + matrix.HeaderHeight + count * matrix.RowHeight + spaceAfterRows > bodyBottom + 0.001) {

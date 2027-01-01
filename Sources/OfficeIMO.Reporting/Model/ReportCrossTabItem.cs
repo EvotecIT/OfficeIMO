@@ -12,7 +12,6 @@ internal sealed record ReportCrossTabLayout(double LabelWidth, double ColumnWidt
     ReportCrossTabCellStyle RowLabel, ReportCrossTabCellStyle ColumnLabel, ReportCrossTabCellStyle Value,
     string TotalLabel, bool RepeatRowLabels, bool ShowRowTotals = true, bool ShowColumnTotals = true,
     bool AllowHorizontalContinuation = true, double CellPadding = 0) {
-    internal bool KeepOnFirstPage { get; init; }
     internal bool RowTotalsFirst { get; init; }
     internal bool ColumnTotalsFirst { get; init; }
     internal double? RowTotalWidth { get; init; }
@@ -64,7 +63,7 @@ internal sealed partial class ReportCrossTabItem : ReportItem {
 
     internal ReportCrossTabValues Evaluate(ReportScope scope, CancellationToken token) => scope.CrossTab(_definition, token);
 
-    internal IEnumerable<ReportCrossTabColumns> PageColumns(ReportCrossTabValues values, double width) {
+    internal IEnumerable<ReportCrossTabColumns> PageColumns(ReportCrossTabValues values, double width, CancellationToken token) {
         int remaining = ColumnCount(values);
         int start = 0;
         do {
@@ -73,6 +72,7 @@ internal sealed partial class ReportCrossTabItem : ReportItem {
             double widthBudget = usable + 0.001;
             int columns = 0;
             while (columns < remaining) {
+                token.ThrowIfCancellationRequested();
                 double columnWidth = ColumnWidthAt(start + columns, values.Columns.Count);
                 if (columnWidth > widthBudget) break;
                 widthBudget -= columnWidth;

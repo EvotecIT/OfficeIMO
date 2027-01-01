@@ -269,12 +269,8 @@ internal sealed partial class CrystalLayoutReader {
             bool retainSpace = details.Count == 1 && details[0].Rectangle.Height > 0
                 && pageHeaders.Count == 1 && reportFooters.Count == 1
                 && Bands(0x0093).Count == 1 && IsFixedEmptyBand(Bands(0x0093)[0]);
-            var following = new ReportCrossTabPageHeader(pageHeaders, Math.Max(0, bodyHeight - matrixBottom)) {
-                TrailingSpace = retainSpace ? new ReportCrossTabBlankBands(details[0].Rectangle.Height, reportFooters[0].Rectangle.Height) : null
-            };
-            items = [new ReportCrossTabItem(matrix.Rectangle with { Top = matrix.Rectangle.Top - leadingHeight }, matrix.Name,
-                matrix.Definition, matrix.Layout with { AllowHorizontalContinuation = true }, following)];
-            bodyHeight = matrixBottom - leadingHeight;
+            (items, bodyHeight) = PlaceHeaderMatrix(matrix, bodyHeight, pageHeaders,
+                retainSpace ? details[0].Rectangle.Height : 0, retainSpace ? reportFooters[0].Rectangle.Height : 0, leadingHeight);
             if (!retainSpace) {
                 paginationDiagnostic = new OfficeDiagnostic("CRYSTAL_CROSS_TAB_PAGINATION_APPROXIMATION", OfficeDiagnosticSeverity.Warning,
                     "The shared paginator places fixed blank page-header space after the monthly matrix and omits blank detail and report footer spacing.",
@@ -303,7 +299,7 @@ internal sealed partial class CrystalLayoutReader {
         } else {
             Require(pageHeaders.Count == 0 && reportFooters.Count == 0, "Cross-tab report sections");
         }
-        var pageBands = new ReportPageBands(firstPageHeader, integerRows ? pageHeaders : [], Bands(0x0093), _requiresPageScope, _requiresPrintDate, _footerRequiresPageCount);
+        var pageBands = new ReportPageBands(firstPageHeader, [], Bands(0x0093), _requiresPageScope, _requiresPrintDate, _footerRequiresPageCount);
         var section = new ReportSection(width, height, Points(margins[0]), Points(margins[2]), Points(margins[1]),
             Points(margins[3]), bodyHeight, items, pageBands, UseStandardFontMetrics: true) {
             RightMarginOverlap = rightMarginOverlap,
@@ -330,16 +326,15 @@ internal sealed partial class CrystalLayoutReader {
     }
 
     internal static (IReadOnlyList<ReportItem> Items, double Height) PlaceHeaderMatrix(ReportCrossTabItem matrix,
-        double headerHeight, IReadOnlyList<ReportItem> pageHeaders, double detailHeight, double footerHeight) {
-        // The matrix grows in the report header. Retain the gap to the first page header,
-        // then advance one unsuppressed blank detail per record and the final report footer.
+        double headerHeight, IReadOnlyList<ReportItem> pageHeaders, double detailHeight, double footerHeight, double leadingHeight = 0) {
+        // The growing grid owns the gap to the page header and one sequence of blank
+        // details after the final row, regardless of how many horizontal pages it spans.
         double bottom = matrix.Rectangle.Top + matrix.Rectangle.Height;
-        var after = new ReportCrossTabPageHeader(pageHeaders, Math.Max(0, headerHeight - bottom));
-        var grid = new ReportCrossTabItem(matrix.Rectangle, matrix.Name, matrix.Definition,
-            matrix.Layout with { KeepOnFirstPage = true, AllowHorizontalContinuation = false }, after);
-        var detail = new ReportPositionedBandItem(new ReportRectangle(0, bottom, 0, detailHeight), [], DatasetName);
-        double footerTop = bottom + detailHeight;
-        var footer = new ReportPositionedBandItem(new ReportRectangle(0, footerTop, 0, footerHeight), []);
-        return ([grid, detail, footer], footerTop + footerHeight);
+        var following = new ReportCrossTabPageHeader(pageHeaders, Math.Max(0, headerHeight - bottom)) {
+            TrailingSpace = detailHeight > 0 ? new ReportCrossTabBlankBands(detailHeight, footerHeight) : null
+        };
+        var grid = new ReportCrossTabItem(matrix.Rectangle with { Top = matrix.Rectangle.Top - leadingHeight },
+            matrix.Name, matrix.Definition, matrix.Layout with { AllowHorizontalContinuation = true }, following);
+        return ([grid], bottom - leadingHeight);
     }
 }
