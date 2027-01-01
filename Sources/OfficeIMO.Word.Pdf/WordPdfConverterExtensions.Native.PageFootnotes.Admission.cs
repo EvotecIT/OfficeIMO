@@ -85,6 +85,9 @@ public static partial class WordPdfConverterExtensions {
                 if (first == end || GetNativeNoteColumnCount(sections[first]) == 0) first = start;
             }
             double narrowest = double.PositiveInfinity;
+            // Notes keep the margins of the section that starts their page, also in columns of their own.
+            for (int index = start; index < first; index++)
+                narrowest = Math.Min(narrowest, PdfCore.PdfFootnoteOptions.GetNoteColumns(GetNativeFootnoteSectionWidth(sections[index], options), GetNativeNoteColumnCount(sections[first])).Width);
             for (int index = first; index < end; index++)
                 narrowest = Math.Min(narrowest, GetNativeNarrowestNoteFrame(sections[index], GetNativeFootnoteSectionWidth(sections[index], options)));
             for (int index = first; index < end; index++) {

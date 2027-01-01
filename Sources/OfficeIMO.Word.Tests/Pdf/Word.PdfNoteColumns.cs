@@ -108,8 +108,10 @@ public sealed class WordPdfNoteColumnsTests {
         Assert.All(words, word => Assert.InRange(word.BoundingBox.Right, 144D, page.Width - 143D));
     }
 
-    [Fact]
-    public void TextColumnsWithoutNotesDoNotLimitANoteTableWithNoteColumnsOfItsOwn() {
+    [Theory]
+    [InlineData(1440, false)]
+    [InlineData(3960, true)]
+    public void TextColumnsWithoutNotesLimitANoteTableWithNoteColumnsOfItsOwnOnlyByTheirMargins(int margin, bool approximated) {
         using WordDocument source = WordDocument.Create();
         source.Sections[0].ColumnCount = 2;
         source.AddParagraph("TEXT");
@@ -117,10 +119,13 @@ public sealed class WordPdfNoteColumnsTests {
         section.ColumnCount = 1;
         section.AddParagraph("TEXT").AddFootnote("NOTE");
 
-        using WordDocument columns = Reload(source, "word/document.xml", document => document.Descendants(Ns + "sectPr").Last()
-            .Add(new XElement(Ns15 + "footnoteColumns", new XAttribute(Ns + "val", 1))));
+        using WordDocument columns = Reload(source, "word/document.xml", document => {
+            XElement[] sections = document.Descendants(Ns + "sectPr").ToArray();
+            foreach (string side in new[] { "left", "right" }) sections[0].Element(Ns + "pgMar")!.SetAttributeValue(Ns + side, margin);
+            sections[1].Add(new XElement(Ns15 + "footnoteColumns", new XAttribute(Ns + "val", 1)));
+        });
         using PdfPigDocument pdf = Convert(Reload(columns, "word/footnotes.xml", notes => notes.Descendants(Ns + "p").Last().AddBeforeSelf(NoteTable(4000, 8000))), out string[] warnings);
-        Assert.DoesNotContain(PlacementWarning, warnings);
+        Assert.Equal(approximated, warnings.Contains(PlacementWarning));
         PdfPigPage page = Assert.Single(pdf.GetPages());
         Assert.True(Find(page, "ROW1B").Left - Find(page, "ROW1A").Left > 190D);
         Assert.True(Find(page, "ROW8A").Bottom < Find(page, "ROW1A").Bottom);
