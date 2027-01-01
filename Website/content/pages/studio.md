@@ -37,7 +37,7 @@ Open any screenshot at full size to inspect the workspace. For immediate use wit
 
 ## Studio for Mac, iPad and iPhone
 
-A native SwiftUI app for Mac, iPad and iPhone runs the same OfficeIMO engine, compiled with NativeAOT, and follows each platform's document conventions. It requires macOS, iPadOS or iOS 26. It is coming soon to the Mac App Store and App Store; until then, the [Apple app guide](https://github.com/EvotecIT/OfficeIMO/tree/master/Apple/OfficeIMOStudio#readme) describes its current state.
+A native SwiftUI app for Mac, iPad and iPhone runs the same OfficeIMO engine, compiled with NativeAOT, and follows each platform's document conventions. It requires macOS, iPadOS or iOS 26. It is free in the [Mac App Store](https://apps.apple.com/app/officeimo-studio/id6818096229?platform=mac) and [App Store](https://apps.apple.com/app/officeimo-studio/id6818096229), except in France for now.
 
 - **Read and mark up:** search, select and copy text, highlight, draw, and add notes, shapes and stamps.
 - **Comments:** follow comment threads in the inspector, reply, resolve and reopen them, filter by status or author, and export a Markdown summary.
@@ -57,7 +57,7 @@ The start screen offers conversion, combining files, a PDF from photos or a scan
   <a class="imo-platform" href="https://apps.microsoft.com/detail/xp9m6j7hvm2hz0"><b>Microsoft Store</b><span>Install and update through the Store</span><small>Windows 10 and 11</small></a>
   <a class="imo-platform" href="/downloads/#studio-downloads"><b>Windows</b><span>Signed MSI installer or portable ZIP</span><small>x64 and Arm64 · .NET runtime included</small></a>
   <a class="imo-platform" href="/downloads/#studio-linux-downloads"><b>Linux</b><span>Debian package or portable ZIP</span><small>x64 and Arm64 · .NET runtime included</small></a>
-  <a class="imo-platform" href="https://github.com/EvotecIT/OfficeIMO/tree/master/Apple/OfficeIMOStudio#readme"><b>Mac, iPad and iPhone</b><span>Native app, coming soon to the App Store</span><small>macOS, iPadOS and iOS 26</small></a>
+  <a class="imo-platform" href="https://apps.apple.com/app/officeimo-studio/id6818096229"><b>Mac, iPad and iPhone</b><span>Native app in the App Store</span><small>macOS, iPadOS and iOS 26</small></a>
 </div>
 
 With WinGet, run `winget install EvotecIT.OfficeIMO.Studio`. Installing, starting, upgrading and removing Studio is checked on x64 and Arm64 for Windows and Linux. Release notes and checksums are linked beside the current downloads.

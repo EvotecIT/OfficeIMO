@@ -12,8 +12,8 @@
       "id": "apple",
       "name": "Studio for Mac, iPad and iPhone",
       "detail": "A native app for each Apple platform on the same document engine, following each platform's conventions.",
-      "status": "in-development",
-      "statusLabel": "In development"
+      "status": "available",
+      "statusLabel": "Available"
     }
   ],
   "platforms": [
@@ -719,12 +719,6 @@
       "detail": "Text and image editing, visible certificate signatures, saved comparison reports and the document assistant.",
       "platforms": ["mac", "ipad", "iphone"],
       "anchor": "studio-mac-ipad-and-iphone-apps"
-    },
-    {
-      "title": "Mac App Store and App Store",
-      "detail": "The native apps on Apple hardware, with store distribution for Mac, iPad and iPhone.",
-      "platforms": ["mac", "ipad", "iphone"],
-      "anchor": "studio-apple-app-distribution"
     },
     {
       "title": "Signing everywhere",
