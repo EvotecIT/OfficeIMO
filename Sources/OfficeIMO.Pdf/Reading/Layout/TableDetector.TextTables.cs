@@ -16,6 +16,14 @@ internal static partial class TableDetector {
                 continue;
             }
             if (table.Kind is not ("band-group" or "band-splits" or "positioned-cells-bounded" or "wrapped-positioned-cells-bounded" or "number-columns") || table.SourceRuns.Count == 0) continue;
+            // Lines this close are the parts of a formula.
+            context.ConsumeWork(table.SourceRuns.Count * 4L + 1L);
+            double[] sizes = table.SourceRuns.Select(static run => run.FontSize).OrderBy(static size => size).ToArray();
+            // Most letters of a formula are large, and a heading beside a table is larger than the table's own.
+            if (sizes.Length > 0 && table.Rows.Count > 1 && table.YTop - table.YBottom < sizes[sizes.Length * 3 / 4] * (table.Rows.Count - 1) * 0.5D) {
+                tables.RemoveAt(index--);
+                continue;
+            }
             lines ??= ReadRegionLines(candidates.Lines, context);
             if (lines.Count == 0) return;
             if (!TryVerify(table, lines, candidates, out PdfStructuredTable? whole)) tables.RemoveAt(index--);

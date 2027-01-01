@@ -20,7 +20,7 @@ internal static partial class TableDetector {
         }
         if (lines.Count < MinimumNumberRows) return;
         PdfStableSort.Sort(lines, static (first, second) => second.Y.CompareTo(first.Y));
-        lines = JoinRowParts(lines);
+        lines = JoinRaisedMarks(JoinRowParts(lines), consumeWork);
 
         // Most pages are prose without such a table, so lines are cut into words only when a line with digits may start one.
         // The cell limit counts words, which are never more than the characters.
@@ -45,6 +45,7 @@ internal static partial class TableDetector {
                 continue;
             }
             int end = CollectNumberRows(rows, index, out NumberColumnSet columns, consumeWork);
+            columns.RemoveValuesBeside();
             if (columns.LineCount >= MinimumNumberRows && columns.AreAligned()) {
                 // Rows of marks only show what they are once the columns below them are known.
                 int start = index;
@@ -55,7 +56,7 @@ internal static partial class TableDetector {
                     start--;
                 }
                 if (BuildNumberTable(rows, start, end, columns, consumeWork) is PdfStructuredTable table) {
-                    ReplaceWithNumberTable(tables, table, consumeWork);
+                    ReplaceWithNumberTable(tables, table, lines, consumeWork);
                     tableEnd = end;
                 }
             }
@@ -83,6 +84,61 @@ internal static partial class TableDetector {
         return rows;
     }
 
+    // Raised and lowered marks in small letters stand on baselines of their own, in the gaps the text leaves for them.
+    private static List<TextLayoutEngine.TextLine> JoinRaisedMarks(List<TextLayoutEngine.TextLine> lines, Action<long>? consumeWork) {
+        var sizes = new double[lines.Count];
+        for (int index = 0; index < lines.Count; index++) sizes[index] = lines[index].Spans.Max(static span => span.FontSize);
+        var rows = new List<TextLayoutEngine.TextLine>(lines.Count);
+        double size = 0D;
+        for (int index = 0; index < lines.Count; index++) {
+            TextLayoutEngine.TextLine line = lines[index];
+            if (rows.Count > 0) {
+                TextLayoutEngine.TextLine above = rows[rows.Count - 1];
+                if (above.Y - line.Y < Math.Max(size, sizes[index]) * 0.5D && Math.Min(size, sizes[index]) <= Math.Max(size, sizes[index]) * 0.85D) {
+                    consumeWork?.Invoke(above.Spans.Count + line.Spans.Count);
+                    List<PdfTextSpan> spans = above.Spans.Concat(line.Spans).Where(static span => !string.IsNullOrWhiteSpace(span.Text)).ToList();
+                    PdfStableSort.Sort(spans, static (left, right) => left.X.CompareTo(right.X));
+                    if (HoldsMarksInGaps(spans, Math.Max(size, sizes[index]))) {
+                        TextLayoutEngine.TextLine text = size >= sizes[index] ? above : line;
+                        rows[rows.Count - 1] = new TextLayoutEngine.TextLine(text.Y, spans[0].X, spans.Max(static span => span.X + Math.Max(0D, span.Advance)),
+                            string.Empty, spans, text.ReadingDirection);
+                        size = Math.Max(size, sizes[index]);
+                        continue;
+                    }
+                }
+            }
+            rows.Add(line);
+            size = sizes[index];
+        }
+        return rows;
+    }
+
+    /// <summary>
+    /// Whether the small texts of a line from left to right are marks: each follows or leads a larger one closely, and
+    /// none of them overlap. Small text with more room around it is a line of its own beside the larger one.
+    /// </summary>
+    private static bool HoldsMarksInGaps(List<PdfTextSpan> spans, double size) {
+        if (spans.Count == 0) return false;
+        bool attached = true, open = false;
+        double end = double.MinValue;
+        foreach (PdfTextSpan span in spans) {
+            bool small = span.FontSize <= size * 0.85D;
+            if (span.X < end - 0.5D) {
+                // Words of one line can touch.
+                if (small || open || span.X < end - size * 0.2D) return false;
+            }
+            bool close = span.X - end < size * 0.35D;
+            if (small && !open) attached = close;
+            else if (small && !close) {
+                if (!attached) return false;
+                attached = false;
+            } else if (!small && open && !attached && !close) return false;
+            open = small;
+            end = Math.Max(end, span.X + Math.Max(0D, span.Advance));
+        }
+        return !open || attached;
+    }
+
     // Returns the index after the last line of the table that starts at the given line.
     private static int CollectNumberRows(NumberLine[] rows, int start, out NumberColumnSet columns, Action<long>? consumeWork) {
         columns = new NumberColumnSet();
@@ -90,30 +146,35 @@ internal static partial class TableDetector {
         int end = start + 1;
         var pitches = new List<double>();
         double previousY = rows[start].Line.Y;
-        int crossing = 0;
+        int crossing = 0, between = 0;
         for (int index = start + 1; index < rows.Length; index++) {
             NumberLine row = rows[index];
             consumeWork?.Invoke(1L + row.Pieces.Count);
+            // The lines of a text beside the table have baselines of their own. So do the rows of another table there, which
+            // can share them with a text below this one.
+            if (columns.LineCount > 1 && !row.HasOnlyMarks && row.Pieces.Count > 0 &&
+                row.Pieces[row.ValueCount >= MinimumNumberColumns && columns.IsCrossedBy(row) ? row.FirstValue : 0].From >= columns.GetColumns()[columns.GetColumns().Count - 1].To + row.FontSize) continue;
             double gap = previousY - row.Line.Y;
             double pitch = pitches.Count == 0 ? row.FontSize * 1.6D : Median(new List<double>(pitches));
             if (gap > Math.Max(row.FontSize * 2.8D, pitch * 2.4D)) break;
             previousY = row.Line.Y;
             if (row.HasOnlyMarks && columns.TryAddMarks(row, index)) {
-                crossing = 0;
+                crossing = between = 0;
                 end = index + 1;
                 continue;
             }
             // Years and footnote marks at the end of a label stand left of the first column.
             if (columns.LineCount >= MinimumNumberRows && row.ValueCount > columns.GetColumns().Count)
                 row.SkipValuesBefore(columns.GetColumns()[0].From);
-            bool isRow = !row.HasOnlyMarks && (row.ValueCount >= MinimumNumberColumns || columns.Contains(row));
+            // The number of a note below the table can stand in its first column, but its text runs on through the others.
+            bool isRow = !row.HasOnlyMarks && (row.ValueCount >= MinimumNumberColumns || columns.Contains(row)) && (row.ValueCount > 1 || !columns.IsCrossedBy(row));
             if (row.ValueCount == 0 || !isRow) {
                 // Section labels and wrapped labels sit between rows of values; a caption or paragraph does not.
                 if (columns.IsCrossedBy(row)) crossing++;
-                if (index - end >= 3 || crossing >= 2) break;
+                if (++between >= 4 || crossing >= 2) break;
                 continue;
             }
-            crossing = 0;
+            crossing = between = 0;
             if (!columns.TryAdd(row, index)) break;
             if (gap > 0.5D) pitches.Add(gap);
             end = index + 1;
@@ -169,6 +230,8 @@ internal static partial class TableDetector {
             trailing.Add(string.Join(" ", headerNotes));
         }
 
+        int openLabel = -1;
+        double openY = 0D;
         for (int index = firstRow; index < end; index++) {
             NumberLine row = rows[index];
             var cells = new string[values.Count + offset];
@@ -185,11 +248,18 @@ internal static partial class TableDetector {
                 }
                 if (placesValues && piece >= row.FirstValue && piece < row.FirstValue + row.ValueCount) {
                     int column = values.FindIndex(candidate => value.From < candidate.To && value.To > candidate.From);
+                    if (column < 0 && value.From >= right) {
+                        beside.Add(value);
+                        continue;
+                    }
                     if (column < 0) return null;
                     int cell = column + offset;
                     cells[cell] = cells[cell].Length == 0 ? value.Text : cells[cell] + " " + value.Text;
-                } else if (!placesValues || piece < row.FirstValue) {
+                } else if (!placesValues && value.From < right || placesValues && piece < row.FirstValue) {
                     label.Add(value);
+                } else if (placesValues && value.From < right && IsAlone(row, piece) && values.FindIndex(candidate => value.From < candidate.To && value.To > candidate.From) is var named && named >= 0 && cells[named + offset].Length == 0) {
+                    // "2011, 2012, Aug.": a name among the years above the values. "n/a" stands for a value as well.
+                    cells[named + offset] = value.Text;
                 } else {
                     beside.Add(value);
                     continue;
@@ -204,9 +274,20 @@ internal static partial class TableDetector {
                 cells[0] = cells[0].Length == 0 ? text : text + " " + cells[0];
             }
             if (note.Length == 0 && cells.All(static cell => cell.Length == 0)) continue;
+            sourceLines.Add(row.Line);
+            // A label that goes on in small letters is one label, whose values stand beside its last line.
+            if (openLabel >= 0 && placesValues && hasLabels && cells[0].Length > 0 && char.IsLower(cells[0][0]) &&
+                openY - row.Line.Y <= row.FontSize * 1.5D && table.MutableRows[openLabel][0].LastOrDefault() != ':') {
+                cells[0] = table.MutableRows[openLabel][0] + " " + cells[0];
+                table.MutableRows[openLabel] = cells;
+                trailing[openLabel] = note;
+                openLabel = -1;
+                continue;
+            }
             table.MutableRows.Add(cells);
             trailing.Add(note);
-            sourceLines.Add(row.Line);
+            openLabel = !placesValues && note.Length == 0 && cells.Skip(1).All(static cell => cell.Length == 0) ? table.MutableRows.Count - 1 : -1;
+            openY = row.Line.Y;
         }
 
         if (hasLabels) table.MutableColumns.Add(new PdfStructuredTableColumn { From = labelFrom, To = firstValue });
@@ -233,6 +314,9 @@ internal static partial class TableDetector {
         table.SourceRuns = sourceRuns.Distinct().ToArray();
         table.SourceLines = sourceLines;
         return table;
+
+        static bool IsAlone(NumberLine row, int piece) => row.Pieces[piece].From - row.Pieces[piece - 1].To >= row.FontSize * 0.6D &&
+            (piece + 1 == row.Pieces.Count || row.Pieces[piece + 1].From - row.Pieces[piece].To >= row.FontSize * 0.6D);
 
         void AddRuns(NumberLine row, double from, double to) {
             consumeWork?.Invoke(row.Line.Spans.Count);
@@ -274,7 +358,12 @@ internal static partial class TableDetector {
                 previous.LineCount * 2 >= end - start && ReadsAsProse(previous)) break;
             first--;
         }
-        return columns[first].From;
+        // Every row of a table has its label, but a text beside it has lines of its own.
+        NumberColumn label = columns[first];
+        int valueLines = Enumerable.Range(start, end - start).Count(values.HasLine);
+        if (Enumerable.Range(start, end - start).Count(index => values.HasLine(index) && !label.Lines.Contains(index)) * 3 >= valueLines &&
+            firstValue - label.To >= rows[start].FontSize && ReadsAsProse(label)) return firstValue;
+        return label.From;
 
         bool ReadsAsProse(NumberColumn column) {
             int prose = 0, count = 0;
@@ -282,7 +371,8 @@ internal static partial class TableDetector {
                 NumberPiece[] words = rows[index].Pieces.Where(piece => piece.From >= column.From - 0.5D && piece.To <= column.To + 0.5D).ToArray();
                 if (words.Length == 0) continue;
                 count++;
-                if (words.Length >= 4 && words[words.Length - 1].To - words[0].From >= (column.To - column.From) * MinimumProseLineFill) prose++;
+                // Some scripts write no spaces between words.
+                if ((words.Length >= 4 || words.Sum(static word => word.Text.Count(static character => character >= '\u3000')) >= 15) && words[words.Length - 1].To - words[0].From >= (column.To - column.From) * MinimumProseLineFill) prose++;
             }
             return prose * 2 >= count;
         }
@@ -298,7 +388,9 @@ internal static partial class TableDetector {
         double previousY = rows[start].Line.Y;
         for (int index = start - 1; index >= 0 && start - index <= 6; index--) {
             NumberLine row = rows[index];
-            if (previousY - row.Line.Y > 0D || row.Line.Y - previousY > row.FontSize * 2.2D) break;
+            if (previousY - row.Line.Y > 0D || row.Line.Y - previousY > row.FontSize * (index == start - 1 ? 3D : 2.2D)) break;
+            // The lines of a text beside the table stand between its own.
+            if (row.Pieces.Count > 0 && !row.GetPhrases().Any(phrase => phrase.To > labelFrom - 0.5D && phrase.From < values[values.Count - 1].To)) continue;
             bool fits = false, hasLabel = false;
             int numbers = 0;
             var used = new HashSet<int>();
@@ -340,7 +432,7 @@ internal static partial class TableDetector {
             if (found >= 0) return -2;
             found = index;
         }
-        if (found >= 0) return phrase.From < values[0].From && phrase.From <= labelFrom + 1D ? -2 : found;
+        if (found >= 0) return phrase.From < values[0].From && phrase.From <= labelFrom + 1D && labelFrom < values[0].From ? -2 : found;
         if (phrase.To <= values[0].From) return values[0].From - phrase.To < phrase.From - labelFrom ? 0 : -1;
         // A phrase between two columns names the nearer one.
         double best = double.MaxValue;
@@ -371,22 +463,30 @@ internal static partial class TableDetector {
         return text.Length > 0;
     }
 
-    private static void ReplaceWithNumberTable(List<PdfStructuredTable> tables, PdfStructuredTable table, Action<long>? consumeWork) {
+    private static void ReplaceWithNumberTable(List<PdfStructuredTable> tables, PdfStructuredTable table, List<TextLayoutEngine.TextLine> lines, Action<long>? consumeWork) {
         var runs = new PdfRunSet();
         foreach (PdfTextSpan run in table.SourceRuns) runs.Add(run);
         consumeWork?.Invoke(table.SourceRuns.Count);
         var replaced = new List<PdfStructuredTable>();
         int replacedRuns = 0, lostRuns = 0;
+        bool? goesOnBefore = null, goesOnAfter = null;
+        double left = table.Columns[0].From, right = table.Columns[table.Columns.Count - 1].To;
         foreach (PdfStructuredTable existing in tables) {
-            int shared = 0, own = 0;
+            int shared = 0, own = 0, beside = 0, names = 0, figuresAbove = 0;
             consumeWork?.Invoke(existing.SourceRuns.Count);
             foreach (PdfTextSpan run in existing.SourceRuns) {
                 if (string.IsNullOrWhiteSpace(run.Text)) continue;
                 if (runs.Contains(run)) shared++;
-                else own++;
+                else if (IsBeside(run, existing.Columns.Count)) beside++;
+                // Names further above are added to the table once its columns are known.
+                else if (run.Y > table.YTop && run.Y - table.YTop <= run.FontSize * 4D) {
+                    if (IsFigure(run.Text.Trim())) figuresAbove++;
+                    else names++;
+                } else own++;
             }
+            if (figuresAbove > names) own += figuresAbove;
             if (shared == 0) continue;
-            bool moreDetailed = table.Columns.Count > existing.Columns.Count ||
+            bool moreDetailed = table.Columns.Count > existing.Columns.Count || beside > 0 && own == 0 ||
                 table.Columns.Count == existing.Columns.Count && (table.Rows.Count > existing.Rows.Count ||
                     table.Rows.Count == existing.Rows.Count && PartsSignsFromAmounts(existing));
             // A table that already separates these columns stays, and so do tables with rows the numbers do not reach.
@@ -398,6 +498,29 @@ internal static partial class TableDetector {
         if (lostRuns * 5 > replacedRuns) return;
         foreach (PdfStructuredTable existing in replaced) tables.Remove(existing);
         tables.Add(table);
+
+        // Text of the next column of the page is no loss: it goes back to where it belongs. It has baselines of its own, or goes
+        // on above and below the table.
+        bool IsBeside(PdfTextSpan run, int columnCount) {
+            bool after = run.X >= right;
+            if (!after && run.X + Math.Max(0D, run.Advance) > left) return false;
+            consumeWork?.Invoke(table.SourceLines.Count + 1L);
+            return !table.SourceLines.Any(line => Math.Abs(line.Y - run.Y) <= run.FontSize * 0.1D) || columnCount <= table.Columns.Count && (after ? goesOnAfter ??= GoesOn(true) : goesOnBefore ??= GoesOn(false));
+        }
+
+        bool GoesOn(bool after) {
+            bool above = false, below = false;
+            foreach (TextLayoutEngine.TextLine line in lines) {
+                consumeWork?.Invoke(1L);
+                double reach = line.Y > table.YTop ? line.Y - table.YTop : table.YBottom - line.Y;
+                if (reach <= 0.5D || reach > 36D) continue;
+                consumeWork?.Invoke(line.Spans.Count + 1L);
+                if (!line.Spans.Any(span => !string.IsNullOrWhiteSpace(span.Text) && (after ? span.X >= right : span.X + Math.Max(0D, span.Advance) <= left))) continue;
+                if (line.Y > table.YTop) above = true;
+                else below = true;
+            }
+            return above && below;
+        }
     }
 
     // "3.5% $" beside "3,740": the sign of an amount that stands in the next cell.
@@ -464,14 +587,23 @@ internal static partial class TableDetector {
                 _firstValue++;
                 _valueCount--;
             }
+            // So does a number that starts a text of several words beside the table.
+            int last = _firstValue + _valueCount - 1;
+            if (_valueCount > 1 && last + 2 < pieces.Count && IsWordAfter(last + 1) && IsWordAfter(last + 2) && pieces[last].From - pieces[last - 1].To >= _fontSize) _valueCount--;
             return pieces;
+
+            bool IsWordAfter(int index) => pieces[index].From - pieces[index - 1].To < _fontSize * 0.5D && pieces[index].Text.Length > 1 && char.IsLower(pieces[index].Text[1]);
         }
 
         // Dots between two numbers stand for a value that is not there; after a label they lead to the first number, also
         // after one that is a number when enough others follow.
-        private bool IsEmptyMark(int index) => Pieces[index].Text.Length >= 3 && (index != 1 || Pieces[index].Text.Length <= 5 || Pieces.Count < 2 + MinimumNumberColumns) &&
+        private bool IsEmptyMark(int index) => IsLonePoint(index) || Pieces[index].Text.Length >= 3 && (index != 1 || Pieces[index].Text.Length <= 5 || Pieces.Count < 2 + MinimumNumberColumns) &&
             IsDotLeader(Pieces[index].Text) &&
             (index + 1 == Pieces.Count || IsNumberValue(Pieces[index + 1].Text) || IsDotLeader(Pieces[index + 1].Text));
+
+        // One point as far from the numbers beside it as columns are from each other stands for a missing value too.
+        private bool IsLonePoint(int index) => Pieces[index].Text == "." && Pieces[index].From - Pieces[index - 1].To >= _fontSize &&
+            (index + 1 == Pieces.Count || Pieces[index + 1].From - Pieces[index].To >= _fontSize);
 
         internal TextLayoutEngine.TextLine Line { get; }
         internal int MaximumPieceCount { get; }
@@ -532,35 +664,56 @@ internal static partial class TableDetector {
         // Kerning and font changes cut words into parts, and a currency sign can stand apart from its amount.
         private static List<NumberPiece> JoinPieces(List<NumberPiece> pieces, double fontSize) {
             var joined = new List<NumberPiece>(pieces.Count);
-            foreach (NumberPiece piece in pieces) {
+            for (int index = 0; index < pieces.Count; index++) {
+                NumberPiece piece = pieces[index];
                 if (joined.Count > 0) {
                     NumberPiece previous = joined[joined.Count - 1];
                     double gap = piece.From - previous.To;
-                    bool continues = gap < fontSize * 0.12D && !IsDotLeader(piece.Text) && !IsDotLeader(previous.Text);
+                    bool continues = gap < fontSize * 0.12D && !IsDotLeader(previous.Text) && (!IsDotLeader(piece.Text) || IsDecimalPoint(previous, index));
                     bool amount = previous.Text is "$" or "\u20AC" or "\u00A3" or "\u00A5" && IsNumberValue(piece.Text);
-                    if (continues || amount) {
-                        joined[joined.Count - 1] = new NumberPiece(previous.Text + piece.Text, Math.Min(previous.From, piece.From), Math.Max(previous.To, piece.To));
+                    // "2.9 (2.7)": the second amount goes with the first.
+                    bool beside = !continues && gap < fontSize * 0.45D && IsInParentheses(piece.Text) && char.IsDigit(previous.Text[previous.Text.Length - 1]) && IsNumberValue(previous.Text);
+                    // "67 258": a narrow space parts the thousands.
+                    bool thousands = !continues && gap < fontSize * 0.35D && EndsWithDigitGroup(previous.Text) && StartsWithDigitGroup(piece.Text);
+                    if (continues || amount || beside || thousands) {
+                        joined[joined.Count - 1] = new NumberPiece(beside || thousands ? previous.Text + " " + piece.Text : previous.Text + piece.Text, Math.Min(previous.From, piece.From), Math.Max(previous.To, piece.To));
                         continue;
                     }
                 }
                 joined.Add(piece);
             }
             return joined;
+
+            static bool IsInParentheses(string text) => text.Length > 2 && text[0] == '(' && text[text.Length - 1] == ')' && char.IsDigit(text[text.Length - 2]) && IsNumberValue(text);
+
+            // Up to three digits after a sign, or three after another space.
+            static bool EndsWithDigitGroup(string text) {
+                int digits = 0;
+                while (digits < text.Length && char.IsDigit(text[text.Length - digits - 1])) digits++;
+                return digits == 3 && text.Length > 4 && text[text.Length - 4] == ' ' || digits is > 0 and < 4 && (digits == text.Length || digits + 1 == text.Length && text[0] is '+' or '-' or '\u2212' or '\u2013' or '(');
+            }
+
+            static bool StartsWithDigitGroup(string text) => text.Length > 2 && char.IsDigit(text[0]) && char.IsDigit(text[1]) && char.IsDigit(text[2]) &&
+                (text.Length == 3 || !char.IsDigit(text[3])) && IsNumberValue(text);
+
+            // A point drawn on its own between two digits parts the decimals from the number, and leads to nothing.
+            bool IsDecimalPoint(NumberPiece previous, int index) => pieces[index].Text == "." && index + 1 < pieces.Count &&
+                char.IsDigit(previous.Text[previous.Text.Length - 1]) && char.IsDigit(pieces[index + 1].Text[0]) && pieces[index + 1].From - pieces[index].To < fontSize * 0.12D;
         }
     }
 
     // Numbers with their usual signs, and the marks tables use where there is no number: a dash, (NA), (X), n.a.
     private static bool IsNumberValue(string text) {
         if (text.Length == 0 || text.Length > 24 || IsDotLeader(text) && text.Length != 3 && text != "\u2026") return false;
-        if (text is "-" or "\u2013" or "\u2014" or "\u2212" or "--" or "..." or "\u2026" or "*" or "NA" or "N/A" or "n.a." or "n/a" or "X") return true;
+        if (text is "-" or "\u2013" or "\u2014" or "\u2212" or "\u00AD" or "--" or "..." or "\u2026" or "*" or "NA" or "N/A" or "n.a." or "n/a" or "X") return true;
         if (text.Length <= 5 && text[0] == '(' && text[text.Length - 1] == ')' && text.Skip(1).Take(text.Length - 2).All(static character => char.IsUpper(character))) return true;
         int digits = 0, letters = 0;
         for (int index = 0; index < text.Length; index++) {
             char character = text[index];
             if (char.IsDigit(character)) digits++;
             else if (char.IsLetter(character)) letters++;
-            else if (!(character is '.' or ',' or '-' or '\u2013' or '\u2014' or '\u2212' or '+' or '%' or '(' or ')' or '$' or '\u20AC' or '\u00A3' or
-                '\u00A5' or '*' or '/' or ':' or '\u00B1' or '\u2020' or '\u2021' or '\'' or '\u2019' or '[' or ']' or '<' or '>' or '~' or '#')) return false;
+            else if (!(character is '.' or ',' or '-' or '\u2013' or '\u2014' or '\u2212' or '\u00AD' or '+' or '%' or '(' or ')' or '$' or '\u20AC' or '\u00A3' or
+                '\u00A5' or '*' or '/' or ':' or '\u00B1' or '\u2020' or '\u2021' or '\'' or '\u2019' or '[' or ']' or '<' or '>' or '~' or '#' or ' ')) return false;
         }
         // "(1," is part of a list of numbers; "(**)" marks an amount too small to show.
         if (text[text.Length - 1] == ',') return false;
@@ -670,6 +823,17 @@ internal static partial class TableDetector {
             column.Values.Add((from, to));
         }
 
+        /// <summary>
+        /// Leaves out the marks of a chart and other numbers far beside the table: after columns with a value in most lines
+        /// and a wide gap they stand in few of the lines.
+        /// </summary>
+        internal void RemoveValuesBeside() {
+            int end = _columns.Count;
+            while (end > MinimumNumberColumns && _columns[end - 1].Lines.Count * 2 < _lines.Count) end--;
+            if (end == _columns.Count || _columns[end].From - _columns[end - 1].To < _fontSize * 5D || _columns.Take(end).Any(column => column.Lines.Count * 2 < _lines.Count)) return;
+            _columns.RemoveRange(end, _columns.Count - end);
+        }
+
         /// <summary>Whether most columns hold values in most lines and share a left edge, right edge or center.</summary>
         internal bool AreAligned() {
             if (_columns.Count < MinimumNumberColumns) return false;
@@ -681,6 +845,8 @@ internal static partial class TableDetector {
                     IsAligned(column.Values.Select(static value => value.From).ToList()) ||
                     IsAligned(column.Values.Select(static value => (value.From + value.To) / 2D).ToList()))) aligned++;
             }
+            // The parts of a formula touch each other.
+            if (_columns.Count == MinimumNumberColumns && _columns.Skip(1).Where((column, index) => column.From - _columns[index].To < _fontSize * 0.25D).Any()) return false;
             return aligned * 4 >= _columns.Count * 3 && values * 2 >= _columns.Count * _lines.Count;
 
             bool IsAligned(List<double> edges) {

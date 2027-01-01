@@ -6,7 +6,11 @@ internal static partial class TableDetector {
 
     /// <summary>One line of a table region: its words, and the phrases they make at ordinary word spacing.</summary>
     private sealed class RegionLine {
-        internal RegionLine(double y, double fontSize, List<NumberPiece> words) {
+        /// <param name="y">The baseline.</param>
+        /// <param name="fontSize">The size of the largest letters.</param>
+        /// <param name="words">The words from left to right.</param>
+        /// <param name="limits">Where columns are known to part words, however close they stand.</param>
+        internal RegionLine(double y, double fontSize, List<NumberPiece> words, double[]? limits = null) {
             Y = y;
             FontSize = fontSize;
             Words = words;
@@ -15,12 +19,14 @@ internal static partial class TableDetector {
                 int end = index + 1;
                 double reach = words[index].To;
                 if (end < words.Count && IsBullet(words[index].Text) && words[end].From - reach < fontSize * 4D) reach = Math.Max(reach, words[end++].To);
-                while (end < words.Count && words[end].From - reach < fontSize * PhraseGapInFontSizes) reach = Math.Max(reach, words[end++].To);
+                while (end < words.Count && words[end].From - reach < fontSize * PhraseGapInFontSizes && !IsParted(words[end - 1], words[end])) reach = Math.Max(reach, words[end++].To);
                 phrases.Add(new NumberPiece(end == index + 1 ? words[index].Text :
                     string.Join(" ", words.GetRange(index, end - index).Select(static word => word.Text)), words[index].From, reach));
                 index = end;
             }
             Phrases = phrases;
+
+            bool IsParted(NumberPiece before, NumberPiece after) => limits is not null && Array.Exists(limits, limit => before.To <= limit && after.From >= limit);
         }
 
         internal double Y { get; }
@@ -85,7 +91,7 @@ internal static partial class TableDetector {
             if (words.Count == 0) continue;
             // Raised and lowered marks stand on baselines of their own, next to the text they belong to.
             RegionLine? above = result.Count > 0 ? result[result.Count - 1] : null;
-            if (above is not null && above.Y - line.Y < Math.Max(above.FontSize, fontSize) * 0.5D &&
+            if (above is not null && above.Y - line.Y < Math.Max(above.FontSize, fontSize) * 0.5D && !IsLineBeside(above, words, fontSize) &&
                 !Overlap(above.Words, words, context)) {
                 bool keepsAbove = above.FontSize >= fontSize;
                 words.AddRange(above.Words);
@@ -96,6 +102,13 @@ internal static partial class TableDetector {
             result.Add(new RegionLine(line.Y, fontSize, words));
         }
         return result;
+    }
+
+    // Small and large text on different baselines, far from each other, are lines of two texts side by side.
+    private static bool IsLineBeside(RegionLine line, List<NumberPiece> words, double fontSize) {
+        double larger = Math.Max(line.FontSize, fontSize);
+        if (Math.Min(line.FontSize, fontSize) > larger * 0.85D || words.Count == 0) return false;
+        return words[0].From > line.Words.Max(static word => word.To) + larger || line.Words[0].From > words.Max(static word => word.To) + larger;
     }
 
     /// <summary>The part of the lines between two heights and two sides.</summary>
@@ -139,8 +152,9 @@ internal static partial class TableDetector {
         }
         if (extents.Count > shared) strips = FindStrips(extents, body.Count, fontSize);
         RegionLine? names = header.Count > 0 && header[header.Count - 1].Phrases.Count > 1 ? header[header.Count - 1] : null;
-        // The names of the columns stand right above them. One running over a narrow strip names a single column.
-        if (names is not null) strips.RemoveAll(strip => strip.To - strip.From < fontSize * 1.5D && names.Crosses((strip.From + strip.To) / 2D));
+        // The names of the columns stand right above them. One running over a narrow strip names a single column, unless the
+        // line names whole groups of columns.
+        if (names is not null && names.Phrases.Count * 3 > strips.Count) strips.RemoveAll(strip => strip.To - strip.From < fontSize * 1.5D && names.Crosses((strip.From + strip.To) / 2D));
         // A last column can be empty but for its name.
         double end = extents.Max(static word => word.To);
         if (names is not null && names.Phrases.Find(phrase => phrase.From > end + fontSize) is { Text.Length: > 0 } last) strips.Add((end, last.From));
@@ -203,6 +217,12 @@ internal static partial class TableDetector {
         double middle = (from + to) / 2D;
         List<NumberPiece> names = header.SelectMany(static line => line.Phrases).Where(phrase => phrase.From < to && phrase.To > from).ToList();
         if (!names.Exists(name => name.From < middle && name.To > middle)) return middle;
+        // The line right above the rows names single columns where it leaves the strip free; names over it stand for groups.
+        bool isGroup = header.Count > 1 && !header[header.Count - 1].Crosses(middle) && header[header.Count - 1].Words.Exists(name => name.From >= middle) &&
+            header[header.Count - 1].Words.Exists(name => name.To <= middle);
+        // A name wider than its column can just reach the longest text of the column before.
+        double size = header.Count == 0 ? 0D : header[0].FontSize;
+        if (!isGroup && names.TrueForAll(name => name.From > from - size * 0.5D && name.From < from + size * 0.5D)) return names.Min(static name => name.From) - LatticeAxisTolerance;
         // A name over several columns runs across the whole strip.
         names.RemoveAll(name => name.From <= from && name.To >= to);
         names.Sort(static (first, second) => first.From.CompareTo(second.From));
@@ -324,6 +344,9 @@ internal static partial class TableDetector {
                 }
                 double limit = column + 1 < columnCount ? lefts[column + 1] : columns[columnCount];
                 double room = limit - lefts[column] - fontSize * 0.8D;
+                // A name set in below another one, with values of its own, is a row of its group.
+                if (column == 0 && next.From > previous.From + fontSize * 0.7D && char.IsUpper(next.Text[0]) &&
+                    above.Skip(1).All(static cell => cell is null) && below.Skip(1).Any(static cell => cell is not null)) return false;
                 // Part of the width is the first word of the next line, whose letters are about as wide as the others.
                 int space = next.Text.IndexOf(' ');
                 string word = space < 0 ? next.Text : next.Text.Substring(0, space);

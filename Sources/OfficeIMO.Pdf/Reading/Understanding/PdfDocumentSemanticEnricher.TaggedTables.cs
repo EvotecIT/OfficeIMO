@@ -162,6 +162,22 @@ internal static partial class PdfDocumentSemanticEnricher {
         }
     }
 
+    /// <summary>
+    /// Whether every filled cell of a row is a chart: its text holds the marks of a scale at even steps. Documents place
+    /// charts side by side in the cells of a table without borders.
+    /// </summary>
+    private static bool HoldsOnlyCharts(TaggedGridRow row, PdfUnderstandingWorkBudget workBudget) {
+        const int MinimumMarks = 5;
+        int charts = 0;
+        foreach (TaggedGridCell cell in row.Cells) {
+            if (cell.Resolved?.Text is not { } text || string.IsNullOrWhiteSpace(text)) continue;
+            workBudget.Consume(1L + text.Length / 16);
+            if (TableDetector.CountEvenSteps(text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)) < MinimumMarks) return false;
+            charts++;
+        }
+        return charts > 1;
+    }
+
     /// <summary>A cell line this much larger than the table's median line reads as a heading.</summary>
     private const double HeadingSizedLineRatio = 1.25D;
 
@@ -314,6 +330,8 @@ internal static partial class PdfDocumentSemanticEnricher {
                 if (additions.Count == 1) continue;
                 existing = Array.Empty<PdfUnderstandingTableCandidate>();
             } else if (existing.Count > 0) {
+                RemoveTaggedPieces(existing, additions, workBudget);
+                if (additions.Count == 0) continue;
                 TaggedPageContentIndex index = contentIndexes[pageIndex] ??=
                     new TaggedPageContentIndex(readPage, pages[pageIndex], workBudget);
                 HashSet<PdfTextSpan> figureRuns = CollectTaggedFigureRuns(document, graph, pageNumber, index, workBudget);
@@ -554,6 +572,9 @@ internal static partial class PdfDocumentSemanticEnricher {
         if (keptColumnCount < 2 || rowsWithText < 2 || !anyRowWithTwoCells) {
             return new TaggedTableFailure(PdfTaggedTableFallbackReason.LayoutOnly,
                 "The tagged table has fewer than two rows with text or no row with two filled cells, so it is read as page layout.");
+        }
+        if (keptRows.Exists(row => HoldsOnlyCharts(row, workBudget))) {
+            return new TaggedTableFailure(PdfTaggedTableFallbackReason.LayoutOnly, "The tagged table sets charts beside each other, so it is read as page layout.");
         }
 
         int leadingHeaderRows = LeadingHeaderRows(keptRows, 0);
@@ -1279,6 +1300,29 @@ internal static partial class PdfDocumentSemanticEnricher {
             }
         }
         return result;
+    }
+
+    /// <summary>
+    /// Leaves out the tagged tables that are the sections of one table on the page: two or more of them with its columns,
+    /// whose text it holds together with the names of the columns or rows that no tag claims.
+    /// </summary>
+    private static void RemoveTaggedPieces(
+        IReadOnlyList<PdfUnderstandingTableCandidate> existing,
+        List<PdfUnderstandingTableCandidate> taggedTables,
+        PdfUnderstandingWorkBudget workBudget) {
+        if (taggedTables.Count < 2) return;
+        foreach (PdfUnderstandingTableCandidate whole in existing) {
+            workBudget.Consume(whole.NativeSourceRuns.Count + taggedTables.Count);
+            if (taggedTables.Count(table => table.Columns.Count == whole.Columns.Count) < 2) continue;
+            var runs = new HashSet<PdfTextSpan>(whole.NativeSourceRuns);
+            List<PdfUnderstandingTableCandidate> pieces = taggedTables.FindAll(table => {
+                workBudget.Consume(table.NativeSourceRuns.Count);
+                return table.Columns.Count == whole.Columns.Count && table.NativeSourceRuns.All(run => string.IsNullOrWhiteSpace(run.Text) || runs.Contains(run));
+            });
+            // Wrapped texts can be rows of their own in the tags.
+            if (pieces.Count < 2 || pieces.Sum(static table => table.Rows.Count) * 3 > whole.Rows.Count * 4) continue;
+            taggedTables.RemoveAll(pieces.Contains);
+        }
     }
 
     internal static IReadOnlyList<PdfUnderstandingTableCandidate> RemoveFullyAccountedGeometricTables(

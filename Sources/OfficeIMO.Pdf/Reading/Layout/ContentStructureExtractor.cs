@@ -103,6 +103,8 @@ public sealed class PdfStructuredTable {
     internal bool HasRuledBounds { get; set; }
     /// <summary>Drawn rules close every cell that holds text.</summary>
     internal bool HasClosedCells { get; set; }
+    /// <summary>Whether lines between the columns that leave cells open helped to find the columns.</summary>
+    internal bool HasOpenDividers { get; set; }
     /// <summary>Text of a separate caption above the positioned header, when established by layout evidence.</summary>
     internal string? LeadingCaption { get; set; }
     /// <summary>Detected columns with X ranges.</summary>
