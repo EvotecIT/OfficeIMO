@@ -385,11 +385,13 @@ public static partial class PdfPowerPointConverterExtensions {
         double scale,
         SlideLinks links,
         CancellationToken cancellationToken,
-        IReadOnlyList<PdfCore.PdfLogicalTextRun>? runs = null) {
+        PdfCore.PdfLogicalPage? partialPage = null) {
         PptCore.PowerPointParagraph paragraph = textBox.Paragraphs[0];
         IReadOnlyList<PdfCore.PdfLogicalTextRun> sourceRuns = links.GetRuns(block);
-        // A space between two words with lines of their own is a run here, so the spans alone decide.
-        if (runs != null) sourceRuns = sourceRuns.Where(run => runs.Any(kept => ReferenceEquals(kept.SourceSpan, run.SourceSpan))).ToArray();
+        if (partialPage != null) {
+            sourceRuns = links.GetRuns(block, block.SplitRuns(span => span.CanProjectReadableText(partialPage)))
+                .Where(run => run.SourceSpan?.CanProjectReadableText(partialPage) == true).SkipWhile(static run => string.IsNullOrWhiteSpace(run.Text)).ToArray();
+        }
         if (sourceRuns.Count == 0) {
             paragraph.Text = block.Text;
             PptCore.PowerPointTextRun targetRun = paragraph.Runs[0];
@@ -397,7 +399,8 @@ public static partial class PdfPowerPointConverterExtensions {
             return;
         }
 
-        paragraph.Text = sourceRuns[0].Text;
+        // The box starts at the first words, so a space between them and text that is left out would move them.
+        paragraph.Text = partialPage != null ? sourceRuns[0].Text.TrimStart() : sourceRuns[0].Text;
         ApplyEditableTextRunStyle(paragraph.Runs[0], sourceRuns[0], block.FontSize, scale);
         links.ApplyDrawnLine(paragraph.Runs[0], sourceRuns[0]);
         for (int runIndex = 1; runIndex < sourceRuns.Count; runIndex++) {

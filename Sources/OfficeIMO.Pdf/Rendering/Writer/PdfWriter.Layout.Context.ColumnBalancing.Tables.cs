@@ -38,7 +38,7 @@ internal static partial class PdfWriter {
         }
 
         /// <summary>Measures row groups and optional cell fragments with the existing header, body and viewport constraints.</summary>
-        private static List<ColumnBalanceUnit>? MeasurePreparedTableColumnBalanceUnits(TableBlock table, PdfTableStyle style,
+        private List<ColumnBalanceUnit>? MeasurePreparedTableColumnBalanceUnits(TableBlock table, PdfTableStyle style,
             PreparedFlowTableRows rows, int columns, double[] columnWidths, double gap, double fullFrameHeight,
             bool balanceRowLines, int firstRow = 0, int consumedLines = 0, double initialHeight = 0D) {
             if ((!balanceRowLines && consumedLines > 0) || style.Position != null || !style.ConsumesVerticalFlow) return null;
@@ -87,17 +87,17 @@ internal static partial class PdfWriter {
                     int startLine = fragmentRow == firstRow ? consumedLines : 0;
                     double splitBefore = (fragmentRow >= headerCount ? repeatHeight : 0D) + style.PageContinuationSpacingBefore.ToPoints();
                     if (row == firstRow && consumedLines > 0) before = splitBefore;
-                    units.Add(new ColumnBalanceUnit(new ColumnBalanceRowFragment(table, style, rows, columns,
+                    units.Add(new ColumnBalanceUnit(new ColumnBalanceRowFragment(this, table, style, rows, columns,
                         columnWidths, gap, fragmentRow, startLine, fullFrameHeight, prefix + before,
                         prefix + (row == firstRow ? before : continuation), splitBefore, suffix,
-                        GetRowFootnotes(table, row, fragmentRow - 1, columns), GetRowFootnotes(table, fragmentRow + 1, end, columns))));
+                        GetRowFootnotes(table, style, rows, columnWidths, gap, row, fragmentRow - 1, columns), GetRowFootnotes(table, style, rows, columnWidths, gap, fragmentRow + 1, end, columns))));
                 } else {
                     if (row == firstRow && consumedLines > 0) return null;
-                    units.Add(new ColumnBalanceUnit(height + before + after, continuation) { Notes = GetRowFootnotes(table, row, end, columns) });
+                    units.Add(new ColumnBalanceUnit(height + before + after, continuation) { Notes = GetRowFootnotes(table, style, rows, columnWidths, gap, row, end, columns) });
                 }
                 row = end + 1;
             }
-            if (style.KeepTogether && units.Count > 0) return new() { new(units.Sum(unit => unit.Height)) { Notes = GetRowFootnotes(table, firstRow, table.Rows.Count - 1, columns) } };
+            if (style.KeepTogether && units.Count > 0) return new() { new(units.Sum(unit => unit.Height)) { Notes = GetRowFootnotes(table, style, rows, columnWidths, gap, firstRow, table.Rows.Count - 1, columns) } };
             return units;
         }
     }

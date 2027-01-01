@@ -39,8 +39,12 @@ internal static partial class PdfWriter {
                 FootnoteCursor cursor = note;
                 while (frame < frames.Length) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    cursor = ContinueFootnoteInWidth(cursor, frames[frame].Width);
-                    FootnoteFragment? fragment = FitFootnoteUnits(cursor.Note, cursor.Start, cursor.Table, height - used, clipTrailingSpacing: true);
+                    // What cannot be wrapped to a narrower frame goes on in the next one that has the room.
+                    FootnoteFragment? fragment = null;
+                    if (TryContinueFootnoteInWidth(cursor, frames[frame].Width) is { } continued) {
+                        cursor = continued;
+                        fragment = FitFootnoteUnits(cursor.Note, cursor.Start, cursor.Table, height - used, clipTrailingSpacing: true);
+                    }
                     if (fragment != null) {
                         fragment.Frame = frame;
                         fragments.Add(fragment);
@@ -115,27 +119,34 @@ internal static partial class PdfWriter {
         }
 
         /// <summary>A note wraps to the width it continues in. Content that cannot be divided again keeps its lines where they have the room.</summary>
-        private FootnoteCursor ContinueFootnoteInWidth(FootnoteCursor cursor, double frameWidth) {
+        private FootnoteCursor ContinueFootnoteInWidth(FootnoteCursor cursor, double frameWidth) => TryContinueFootnoteInWidth(cursor, frameWidth) ??
+            throw new NotSupportedException("A continued footnote cannot continue on a page with a smaller usable width. Finish the note before narrowing the page.");
+
+        private FootnoteCursor? TryContinueFootnoteInWidth(FootnoteCursor cursor, double frameWidth) {
             PreparedFootnote note = cursor.Note;
             if (Math.Abs(note.UsableWidth - frameWidth) <= .001D) return cursor;
             if (cursor.Start == 0 && cursor.Table == null && ReferenceEquals(note.Blocks, note.Definition.Blocks))
                 return new FootnoteCursor(PrepareFootnote(note.Definition, frameWidth), 0);
-            if (GetRemainingFootnoteBlocks(cursor, note.Blocks, note.BlockStarts, note.Units.Count) is { } remaining)
+            if (cursor.Table != null) {
+                if (ContinueFootnoteTable(cursor, frameWidth) is { } table) return table;
+            } else if (GetRemainingFootnoteBlocks(cursor, note.Blocks, note.BlockStarts, note.Units.Count) is { } remaining)
                 return new FootnoteCursor(PrepareFootnote(note.Definition, remaining, frameWidth), 0);
-            if (note.UsableWidth < frameWidth) return cursor;
-            throw new NotSupportedException("A continued footnote cannot continue on a page with a smaller usable width. Finish the note before narrowing the page.");
+            return note.UsableWidth < frameWidth ? cursor : null;
         }
 
-        private static List<IPdfBlock>? GetRemainingFootnoteBlocks(FootnoteCursor cursor, IReadOnlyList<IPdfBlock> blocks, List<FootnoteBlockStart> starts, int end) {
+        private static List<IPdfBlock>? GetRemainingFootnoteBlocks(FootnoteCursor cursor, IReadOnlyList<IPdfBlock> blocks, List<FootnoteBlockStart> starts, int end, TableBlock? table = null) {
             PreparedFootnote note = cursor.Note;
             int block = starts.Count - 1;
             while (block > 0 && starts[block].Unit > cursor.Start) block--;
             var remaining = new List<IPdfBlock>();
             if (block + 1 < starts.Count) end = starts[block + 1].Unit;
-            if (blocks[block] is FlowBlock { StaticBlocks: { Count: > 0 } children } flow && starts[block].Children is { } childStarts && starts[block].Unit != cursor.Start) {
+            if (blocks[block] is FlowBlock { StaticBlocks: { Count: > 0 } children } flow && starts[block].Children is { } childStarts && (starts[block].Unit != cursor.Start || cursor.Table != null)) {
                 // What is left of a group stays a group of its own, which does not keep with the blocks after it.
-                if (GetRemainingFootnoteBlocks(cursor, children, childStarts, end) is not { } rest) return null;
+                if (GetRemainingFootnoteBlocks(cursor, children, childStarts, end, table) is not { } rest) return null;
                 remaining.Add(new FlowBlock(rest, flow.Options, capture: null));
+                block++;
+            } else if (cursor.Table != null && blocks[block] is TableBlock && starts[block].Unit == cursor.Start) {
+                remaining.Add(table ?? blocks[block]);
                 block++;
             } else if (starts[block].Unit != cursor.Start || cursor.Table != null) {
                 if (blocks[block] is not RichParagraphBlock || note.Units[cursor.Start] is not { Line: not null, Block: RichParagraphBlock paragraph }) return null;

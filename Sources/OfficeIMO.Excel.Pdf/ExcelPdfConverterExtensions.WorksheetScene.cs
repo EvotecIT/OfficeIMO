@@ -32,8 +32,14 @@ namespace OfficeIMO.Excel.Pdf {
             pdf.Page(page => {
                 ApplyWorksheetPageSetup(page, firstPlan.PageSetup, options);
                 var repeatedTitles = new RepeatedTitleAllowance(options);
+                WorksheetPrintGrid? printGrid = WorksheetPrintGrid.Create(document, plans);
                 // Excel prints all areas of a sheet, and its header and footer, at the smallest scale that one of them needs.
-                double worksheetScale = plans.Min(area => ResolveWorksheetPlanScale(area, repeatedTitles, area.ExportData.Values.GetLength(1), availableWidth, availableHeight));
+                double worksheetScale = plans.Min(area => ResolveWorksheetPlanScale(area, repeatedTitles, area.ExportData.Values.GetLength(1), availableWidth, availableHeight, printGrid));
+                if (printGrid != null) {
+                    (double headingsWidth, double headingsHeight) = printGrid.Room(worksheetScale);
+                    availableWidth = Math.Max(1D, availableWidth - headingsWidth);
+                    availableHeight = Math.Max(1D, availableHeight - headingsHeight);
+                }
                 ApplyWorksheetHeaderFooter(page, firstPlan.HeaderFooter, firstPlan.SheetName, workbookPath, options, firstPlan.PageSetup, worksheetScale);
                 for (int areaIndex = 0; areaIndex < plans.Count; areaIndex++) {
                     WorksheetPdfExportPlan plan = plans[areaIndex];
@@ -57,7 +63,7 @@ namespace OfficeIMO.Excel.Pdf {
                             canvas, plan, scenePage.Chunk, options, sheetDestinations, cellDestinations,
                             defaultFontFamily, margins, availableWidth, availableHeight, worksheetScale,
                             headingHeight, firstPageForSheet, dateSystem,
-                            tile.OffsetX, tile.OffsetY, tile.Width, tile.Height, chartsOnly: chartsOnly);
+                            tile.OffsetX, tile.OffsetY, tile.Width, tile.Height, chartsOnly: chartsOnly, printGrid: printGrid);
                         if (!composeWhileSaving) {
                             page.Canvas(canvas => Compose(canvas, chartsOnly: false));
                             continue;
@@ -99,9 +105,13 @@ namespace OfficeIMO.Excel.Pdf {
             ExcelDateSystem dateSystem,
             double tileOffsetX = 0D,
             double tileOffsetY = 0D, double tileWidth = double.PositiveInfinity, double tileHeight = double.PositiveInfinity,
-            PositionedWorksheetGrid? positioned = null, bool chartsOnly = false) {
-            double sceneX = margins.Left.ToPoints() + (positioned?.Left ?? 0D);
-            double sceneY = margins.Top.ToPoints() + headingHeight + (positioned?.Top ?? 0D);
+            PositionedWorksheetGrid? positioned = null, bool chartsOnly = false, WorksheetPrintGrid? printGrid = null) {
+            (double gridRoomX, double gridRoomY) = printGrid?.Room(worksheetScale) ?? (0D, 0D);
+            // The row headings of a right-to-left sheet stand at the right of its cells.
+            double pageLeft = margins.Left.ToPoints() + (plan.RightToLeft ? 0D : gridRoomX);
+            double sceneX = pageLeft + (positioned?.Left ?? 0D);
+            double sceneY = margins.Top.ToPoints() + headingHeight + gridRoomY + (positioned?.Top ?? 0D);
+            double pageBottom = sceneY + availableHeight;
             if (firstPageForSheet) {
                 canvas.Outline(plan.SheetName, 1, positioned == null ? margins.Top : OfficeLength.Points(sceneY));
             }
@@ -147,7 +157,7 @@ namespace OfficeIMO.Excel.Pdf {
                 // Without a print area Excel lets text on the last printed column run on to
                 // the page edge; an explicit area or a later column page clips it.
                 bool lastColumnPage = chunk.StartColumn + chunk.ColumnCount >= plan.ExportData.Values.GetLength(1);
-                double pageRight = positioned == null ? margins.Left.ToPoints() + availableWidth : sceneX + positioned.Width;
+                double pageRight = positioned == null ? pageLeft + availableWidth : sceneX + positioned.Width;
                 double virtualRoom = lastColumnPage && !plan.ClipToExportRange
                     ? Math.Max(0D, (pageRight - (tableX + tableWidth * scale)) / Math.Max(0.0001D, scale))
                     : 0D;
@@ -166,13 +176,21 @@ namespace OfficeIMO.Excel.Pdf {
                 tableX < sceneX + clipWidth - 0.5D &&
                 tableY + tableHeight * scale > sceneY + 0.5D &&
                 tableY < sceneY + clipHeight - 0.5D;
+            Action<PdfCore.PdfPageCanvas>? paintFrame = null;
+            if (printGrid != null && !chartsOnly) {
+                double windowRight = plan.RightToLeft ? sceneX + clipWidth : Math.Min(pageLeft + availableWidth, sceneX + tileWidth);
+                var window = new PrintGridWindow(plan.RightToLeft ? Math.Max(pageLeft, windowRight - tileWidth) : sceneX, sceneY, windowRight, Math.Min(pageBottom, sceneY + tileHeight));
+                paintFrame = printGrid.Draw(canvas, plan, chunk, columnWidths, rowHeights, objectBounds, pageData, textPlan, window, tableX, tableY, scale, worksheetScale, defaultFontFamily);
+            }
+            (double Left, double Top, double Right, double Bottom) edgeRoom = default;
             if (positioned == null) {
-                // Borders are centred on the cell edges, so the outer half of the outermost ones lies outside the grid.
+                // Borders and outlines are centred on their edges, so the outer half of the outermost ones lies outside the scene.
                 // A window that cuts an oversized scene still ends exactly at the page edge.
                 double left = tileOffsetX <= 0D ? Math.Min(WorksheetEdgeBorderRoom, sceneX) : 0D;
                 double top = tileOffsetY <= 0D ? Math.Min(WorksheetEdgeBorderRoom, sceneY) : 0D;
-                double right = tableX + tableWidth * scale <= sceneX + clipWidth + 0.01D ? WorksheetEdgeBorderRoom : 0D;
-                double bottom = tableY + tableHeight * scale <= sceneY + clipHeight + 0.01D ? WorksheetEdgeBorderRoom : 0D;
+                double right = unscaledSceneWidth * scale - tileOffsetX <= clipWidth + 0.01D ? WorksheetEdgeBorderRoom : 0D;
+                double bottom = unscaledSceneHeight * scale - tileOffsetY <= clipHeight + 0.01D ? WorksheetEdgeBorderRoom : 0D;
+                edgeRoom = (left, top, right, bottom);
                 canvas.Clip(OfficeLength.Points(sceneX - left), OfficeLength.Points(sceneY - top),
                     OfficeLength.Points(Math.Max(1D, clipWidth) + left + right), OfficeLength.Points(Math.Max(1D, clipHeight) + top + bottom), PaintScene);
             } else {
@@ -180,6 +198,7 @@ namespace OfficeIMO.Excel.Pdf {
                 // Its outer strokes extend beyond the grid's centre-line bounds.
                 PaintScene(canvas);
             }
+            paintFrame?.Invoke(canvas);
 
             void PaintScene(PdfCore.PdfPageCanvas target) {
                 if (pageData != null && cellsVisible && !chartsOnly) {
@@ -227,14 +246,15 @@ namespace OfficeIMO.Excel.Pdf {
                 // Objects continued from an earlier page stay below repeated title rows
                 // and outside repeated title columns on the sheet's starting edge.
                 double titleWidth = chunk.StartColumn > 0 ? GetChunkTitleColumnWidth(chunk, columnWidths) * scale : 0D;
-                double objectClipX = titleWidth > 0D && !plan.RightToLeft ? Math.Max(sceneX, tableX + titleWidth) : sceneX;
+                double objectClipX = titleWidth > 0D && !plan.RightToLeft ? Math.Max(sceneX, tableX + titleWidth) : sceneX - edgeRoom.Left;
                 double objectClipRight = titleWidth > 0D && plan.RightToLeft
-                    ? Math.Min(sceneX + clipWidth, tableX + tableWidth * scale - titleWidth) : sceneX + clipWidth;
-                double objectClipY = !IsInitialWorksheetRowChunk(plan, chunk) ? Math.Max(sceneY, tableY + GetChunkHeaderRowHeight(chunk, rowHeights) * scale) : sceneY;
+                    ? Math.Min(sceneX + clipWidth, tableX + tableWidth * scale - titleWidth) : sceneX + clipWidth + edgeRoom.Right;
+                double objectClipY = !IsInitialWorksheetRowChunk(plan, chunk) ? Math.Max(sceneY, tableY + GetChunkHeaderRowHeight(chunk, rowHeights) * scale) : sceneY - edgeRoom.Top;
+                double objectClipBottom = sceneY + clipHeight + edgeRoom.Bottom;
                 target.Clip(OfficeLength.Points(objectClipX), OfficeLength.Points(objectClipY),
-                    OfficeLength.Points(Math.Max(1D, objectClipRight - objectClipX)), OfficeLength.Points(Math.Max(1D, sceneY + clipHeight - objectClipY)), objects => {
+                    OfficeLength.Points(Math.Max(1D, objectClipRight - objectClipX)), OfficeLength.Points(Math.Max(1D, objectClipBottom - objectClipY)), objects => {
                         double windowRight = objectClipRight;
-                        double windowBottom = sceneY + clipHeight;
+                        double windowBottom = objectClipBottom;
                         // Objects wholly outside this page's window are left to the page that shows them.
                         bool Visible(double x, double y, double width, double height) =>
                             x < windowRight && x + width > objectClipX && y < windowBottom && y + height > objectClipY;

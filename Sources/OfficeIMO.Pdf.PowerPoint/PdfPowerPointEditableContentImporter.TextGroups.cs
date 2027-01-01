@@ -127,9 +127,11 @@ public static partial class PdfPowerPointConverterExtensions {
         }
 
         /// <summary>The runs of a line of text, which also begin and end where a line under or through some words does.</summary>
-        internal IReadOnlyList<PdfCore.PdfLogicalTextRun> GetRuns(PdfCore.PdfLogicalTextBlock text) {
+        internal IReadOnlyList<PdfCore.PdfLogicalTextRun> GetRuns(PdfCore.PdfLogicalTextBlock text) => GetRuns(text, text.Runs);
+
+        internal IReadOnlyList<PdfCore.PdfLogicalTextRun> GetRuns(PdfCore.PdfLogicalTextBlock text, IReadOnlyList<PdfCore.PdfLogicalTextRun> source) {
             DrawnLine[] lines = text.Spans.SelectMany(span => _drawnLines.TryGetValue(span, out List<DrawnLine>? drawn) ? drawn : Enumerable.Empty<DrawnLine>()).Distinct().ToArray();
-            if (lines.Length == 0 || text.Runs.Count == 0) return text.Runs;
+            if (lines.Length == 0 || source.Count == 0) return source;
             (PdfCore.PdfTextSpan? Span, double Left, double Right)[] characters = PdfCore.PdfLogicalInlineText.MeasureCharacters(text);
             var states = new (bool Under, bool Through, OfficeColor? Color, DrawnLine? Kept)[characters.Length];
             int previous = -1;
@@ -150,7 +152,7 @@ public static partial class PdfPowerPointConverterExtensions {
             }
             var runs = new List<PdfCore.PdfLogicalTextRun>();
             int position = 0;
-            foreach (PdfCore.PdfLogicalTextRun run in text.Runs) {
+            foreach (PdfCore.PdfLogicalTextRun run in source) {
                 int end = Math.Min(position + run.Text.Length, states.Length);
                 for (int start = position; start < end;) {
                     int next = start + 1;

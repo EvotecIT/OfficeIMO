@@ -117,6 +117,9 @@ internal static class PdfLogicalInlineText {
                 double share = span.Advance / Math.Max(1, end - start);
                 (double left, double right) = measured && source < spanText.Length ? (boundaries[source], boundaries[source + 1]) : (share * (index - start), share * (index - start + 1));
                 characters[index] = (span, span.X + left, span.X + right);
+                // The two halves of a character outside the basic plane stand in one place.
+                if (index > start && char.IsSurrogatePair(text, index - 1))
+                    characters[index - 1] = characters[index] = (span, characters[index - 1].Left, characters[index].Right);
                 source++;
             }
         }
