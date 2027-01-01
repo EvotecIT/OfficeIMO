@@ -33,6 +33,13 @@ internal static partial class OfficeTextLayoutEngine {
         return Math.Max(0, next - current);
     }
 
+    /// <summary>The width of the word, or the part of it a line can end after, directly behind a tab.</summary>
+    private static double MeasureWordAfterTab(IReadOnlyList<RichTextToken> tokens, int tabIndex, OfficeRichTextMeasurement measure) {
+        if (tabIndex + 1 >= tokens.Count) return 0D;
+        RichTextToken next = tokens[tabIndex + 1];
+        return next.IsTab || next.HardBreak || next.IsWhitespace || next.GeneratedHyphen ? 0D : MeasureRichToken(next, measure);
+    }
+
     private static double MeasureTabField(IReadOnlyList<RichTextToken> tokens, int tabIndex, string? character,
         OfficeRichTextMeasurement measure, CancellationToken cancellationToken) {
         if (measure.UsesPublisherContext) {
