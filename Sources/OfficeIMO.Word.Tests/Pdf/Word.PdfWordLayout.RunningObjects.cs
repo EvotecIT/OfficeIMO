@@ -3,6 +3,7 @@ using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
 using UglyToad.PdfPig.Content;
+using UglyToad.PdfPig.Core;
 using Xunit;
 
 namespace OfficeIMO.Tests;
@@ -54,16 +55,84 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(header, content == 1);
     }
 
-    // A page number in such a group counts the page that shows it.
+    // A page number in a group counts the page that shows it, also when the file stores no number, the text runs down the box
+    // or the group only draws it from a copy. Text that the group cannot lay out (numCol) keeps the route of a plain text box.
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void SaveAsPdf_HeaderGroupInALineCountsItsPages(bool table) {
-        string line = Paragraph(null, 240, InlineGroup(100D, "<w:r><w:t xml:space=\"preserve\">NO </w:t></w:r><w:fldSimple w:instr=\" PAGE \"><w:r><w:t>7</w:t></w:r></w:fldSimple>"));
+    [InlineData("line", "", true, false)]
+    [InlineData("line", "", false, false)]
+    [InlineData("line", "", false, true)]
+    [InlineData("line", "vert=\"vert\"", true, true)]
+    [InlineData("line", "vert=\"vert270\"", true, true)]
+    [InlineData("line", "numCol=\"2\"", true, true)]
+    [InlineData("below", "", true, false)]
+    [InlineData("cell", "", true, false)]
+    [InlineData("cell", "", false, true)]
+    [InlineData("cell", "vert=\"vert\"", true, true)]
+    [InlineData("cell", "vert=\"vert270\"", true, false)]
+    public void SaveAsPdf_HeaderGroupCountsItsPages(string place, string text, bool stored, bool anchored) {
+        string group = InlineGroup(100D, "<w:fldSimple w:instr=\" PAGE \">" + (stored ? "<w:r><w:t>7</w:t></w:r>" : null) + "</w:fldSimple>").Replace("<wps:bodyPr ", "<wps:bodyPr " + text + " ");
+        string line = Paragraph("LEAD", 240, anchored ? Anchored(group) : group);
+        string table = Table(300D, Row(Cell(300D, place == "cell" ? line : Paragraph("CELL", 240))));
         using PdfPigDocument pdf = Render(Paragraph("BODY", 240) + "<w:p><w:r><w:br w:type=\"page\"/></w:r></w:p>" + Paragraph("NEXT", 240),
-            header: (table ? Table(300D, Row(Cell(300D, Paragraph("CELL", 240)))) : string.Empty) + line);
-        string Number(int page) => pdf.GetPage(page).GetWords().SkipWhile(word => word.Text != "NO").Skip(1).First().Text;
-        Assert.Equal(new[] { "1", "2" }, new[] { Number(1), Number(2) });
+            header: place switch { "line" => line, "below" => table + line, _ => table + "<w:p/>" });
+        Assert.Equal(new[] { "1", "2" }, pdf.GetPages().Select(page => string.Concat(page.Letters.Select(letter => letter.Value).Where(value => char.IsDigit(value[0])))));
+    }
+
+    /// <summary>The same drawing, floating 50 points into the column and 5 points below the paragraph's top.</summary>
+    private static string Anchored(string inline) => inline
+        .Replace("<wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\">",
+            "<wp:anchor distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\" simplePos=\"0\" relativeHeight=\"1\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"><wp:simplePos x=\"0\" y=\"0\"/>" +
+            $"<wp:positionH relativeFrom=\"column\"><wp:posOffset>{Emus(50D)}</wp:posOffset></wp:positionH><wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>{Emus(5D)}</wp:posOffset></wp:positionV>")
+        .Replace("</wp:inline>", "</wp:anchor>").Replace("<wp:docPr", "<wp:wrapNone/><wp:docPr");
+
+    // Text that runs down or up a box of a group starts at the side that its direction gives it. The insets stay with the sides
+    // of the box: 20 points left, 5 above, 3 right and 10 below. The box is 100 by 40 points and starts at (86, 41).
+    [Theory]
+    [InlineData("vert", "t", true, 46D)]
+    [InlineData("vert", "b", false, 46D)]
+    [InlineData("vert270", "t", false, 71D)]
+    [InlineData("vert270", "b", true, 71D)]
+    public void SaveAsPdf_GroupTextRunsAlongItsBox(string direction, string anchor, bool right, double start) {
+        string insets = $"lIns=\"{Emus(20D)}\" tIns=\"{Emus(5D)}\" rIns=\"{Emus(3D)}\" bIns=\"{Emus(10D)}\"";
+        string group = Anchored(InlineGroup(100D, "<w:pPr><w:spacing w:before=\"0\" w:after=\"0\"/></w:pPr><w:r><w:t>AB</w:t></w:r>"))
+            .Replace("lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\"", $"vert=\"{direction}\" anchor=\"{anchor}\" {insets}");
+        using PdfPigDocument pdf = Render(Paragraph("LEAD", 240, group));
+        Page page = pdf.GetPage(1);
+        PdfPoint letter = page.Letters.Single(item => item.Value == "B").StartBaseLine, before = page.Letters.Single(item => item.Value == "A" && item.TextOrientation != TextOrientation.Horizontal).StartBaseLine;
+        Assert.Equal(start, page.Height - before.Y, 0.1D);
+        Assert.Equal(direction == "vert", letter.Y < before.Y);
+        Assert.InRange(before.X, right ? 168D : 106D, right ? 183D : 121D);
+    }
+
+    // A group that floats in a header cell with turned text is not drawn, so its text is reported.
+    [Fact]
+    public void SaveAsPdf_HeaderGroupThatIsNotDrawnInItsCellIsReported() {
+        string group = Paragraph("LEAD", 240, Anchored(InlineGroup(100D, "<w:r><w:t>GROUPED</w:t></w:r>")));
+        using WordDocument document = Load(Paragraph("BODY", 240),
+            header: Table(300D, Row(Cell(300D, group, "<w:textDirection w:val=\"btLr\"/>"), 100D)) + "<w:p/>");
+        Assert.Contains(document.ConvertToPdfWithEvidence().Warnings, warning => warning.Code == "native-mixed-text-box-layout-approximated");
+    }
+
+    // The footnote of a later line has no room below the header's picture, so that page is laid out again over it. The
+    // pictures of its lines stay, and so does one that waits for the next page. Each page has one line until then.
+    [Fact]
+    public void SaveAsPdf_PageLaidOutAgainForItsFootnoteKeepsItsPictures() {
+        const string wrap = "<wp:wrapSquare wrapText=\"bothSides\"/>";
+        string Picture(double x) => "<w:r>" + AnchoredPicture(50D, 50D, x, 0D, wrap, 0) + "</w:r>";
+        using WordDocument document = Load(Exact("END", 20D, "<w:widowControl w:val=\"0\"/>", "<w:r><w:t>N1</w:t><w:br/></w:r>" + Picture(0D) + Picture(300D) +
+            "<w:r><w:t>N2</w:t><w:br/></w:r>" + string.Concat(Enumerable.Range(3, 38).Select(line => $"<w:r><w:t>N{line}</w:t><w:br/></w:r>")) + Picture(0D)),
+            Paragraph("HEAD", 240, AnchoredPicture(530D, 740D, 0D, 20D, wrap, 0)));
+        document.Paragraphs[0].AddFootnote("NOTE");
+        WordPartXml.EditBody(document, body => {
+            var note = body.Descendants<DocumentFormat.OpenXml.Wordprocessing.FootnoteReference>().Single().Parent!;
+            note.Remove();
+            body.Descendants<DocumentFormat.OpenXml.Wordprocessing.Text>().Single(text => text.Text == "N2").Parent!.InsertBeforeSelf(note);
+        });
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        // The header has a picture of its own on every page.
+        Assert.Equal(new[] { 1, 3, 1, 1, 1, 2 }, pdf.GetPages().Select(page => page.GetImages().Count()));
+        Assert.Equal(36D + 50D, pdf.GetPage(2).GetWords().Single(word => word.Text == "N3").Letters[0].StartBaseLine.X, 0.1D);
     }
 
     // A content control in a frame's line leaves the frame where it stands, and the text that follows goes on without it.
@@ -170,6 +239,8 @@ public sealed partial class WordPdfWordLayoutTests {
         string picture = "<w:r>" + AnchoredPicture(200D, 60D, 0D, 30D, wrap, 0) + "</w:r>";
         string lines = string.Concat(Enumerable.Range(1, 119).Select(line => $"<w:r><w:t>N{line}</w:t></w:r>" + (line == anchor ? picture : null) + "<w:r><w:br/></w:r>"));
         using PdfPigDocument pdf = Render(Exact("N120", 20D, "<w:widowControl w:val=\"0\"/>", lines));
+        Assert.Equal(4, pdf.NumberOfPages);
+        Assert.Contains(pdf.GetPage(4).GetWords(), word => word.Text == "N120");
         foreach (Page part in pdf.GetPages()) {
             double[] beside = part.GetWords().Where(word => word.BoundingBox.Left > 200D).Select(word => Math.Round(part.Height - word.Letters[0].StartBaseLine.Y)).ToArray();
             Assert.Equal(part.Number == page ? 1 : 0, part.GetImages().Count());
