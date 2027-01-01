@@ -419,6 +419,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
             // same kind of run can share the immutable collection as well as the evidence it holds.
             // One of each, since a page can change between both sources from run to run.
             (IReadOnlyList<PdfInferenceEvidence>? Evidence, double Rotation) resolvedEvidence = default, uniformEvidence = default;
+            PdfUnderstandingWord.WordStyle? style = null;
             for (int runIndex = 0; runIndex < runs.Count; runIndex++) {
                 context.ConsumeWork();
                 PdfTextSpan run = runs[runIndex];
@@ -469,22 +470,25 @@ internal static partial class PdfAdvancedUnderstandingStages {
                     int sourceSequence = result.Count;
                     string wordText = visualRun is null ? PdfTextDirectionAnalysis.NormalizeArabicForms(cursor - start == text.Length ? text : text.Substring(start, cursor - start)) : visualRun.Read(start, cursor - start);
                     if (start == 0 && TryJoinKernedFragment(context, result, runs, runIndex, run, wordText, startX, startY, endX, endDistance - startDistance)) continue;
+                    bool selectionBox = run.HasActualText && run.TextRenderingMode == 3;
+                    double rotation = NormalizeAngle(run.RotationDegrees);
+                    IReadOnlyList<PdfInferenceEvidence> evidence = GetProjectionEvidence(hasResolvedCharacterAdvances, run.RotationDegrees);
+                    if (selectionBox) {
+                        style = new PdfUnderstandingWord.WordStyle(run.FontSize, rotation, confidence, evidence,
+                            GetSelectionBounds(context, startX, startY, endDistance - startDistance, run.FontSize, run.RotationDegrees));
+                    } else if (style is null || !style.Matches(run.FontSize, rotation, confidence, evidence)) {
+                        style = new PdfUnderstandingWord.WordStyle(run.FontSize, rotation, confidence, evidence, null);
+                    }
                     result.Add(new PdfUnderstandingWord(
                         wordText,
                         Math.Min(startX, endX),
                         Math.Max(startX, endX),
                         startY,
-                        run.FontSize,
-                        NormalizeAngle(run.RotationDegrees),
                         sourceRuns ??= new[] { run },
-                        confidence,
-                        GetProjectionEvidence(hasResolvedCharacterAdvances, run.RotationDegrees),
+                        style,
                         Math.Max(0D, endDistance - startDistance),
-                        visualBounds: run.HasActualText && run.TextRenderingMode == 3
-                            ? GetSelectionBounds(context, startX, startY, endDistance - startDistance, run.FontSize, run.RotationDegrees)
-                            : null,
-                        sourceSequence: sourceSequence) {
-                            IsSelectionBox = run.HasActualText && run.TextRenderingMode == 3,
+                        sourceSequence) {
+                            IsSelectionBox = selectionBox,
                             HasMarkedWordSeparatorBefore = start == 0 && run.HasActualText && runIndex >= 2 &&
                                 runs[runIndex - 1].Text == " " && runs[runIndex - 2].HasActualText &&
                                 result.Count > 0 && result[result.Count - 1].SourceRuns.Contains(runs[runIndex - 2])
@@ -556,13 +560,10 @@ internal static partial class PdfAdvancedUnderstandingStages {
                 Math.Min(previous.XStart, Math.Min(startX, endX)),
                 Math.Max(previous.XEnd, Math.Max(startX, endX)),
                 previous.BaselineY,
-                previous.FontSize,
-                previous.RotationDegrees,
                 sources,
-                Math.Min(previous.Confidence, 0.95D),
-                previous.Evidence.Concat(s_kernedFragmentJoin),
+                previous.Style.Join(s_kernedFragmentJoin),
                 (previous.Advance ?? 0D) + gap + advance,
-                sourceSequence: previous.SourceSequence);
+                previous.SourceSequence);
             return true;
         }
 

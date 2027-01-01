@@ -8,8 +8,8 @@ public sealed partial class PdfTextSpan {
     /// for one page at a time. Results never refer to them.
     /// </summary>
     internal sealed class SharedData {
-        private const int StringSlots = 8192;
-        private const int Slots = 2048;
+        private const int StringSlots = 32768;
+        private const int Slots = 32768;
         private const int SmallSlots = 256;
 
         private readonly string?[] _strings = new string?[StringSlots];
@@ -43,6 +43,7 @@ public sealed partial class PdfTextSpan {
             // Most pages have their text at the same few places of their content, and keys are compared by value.
             run.ContentOrderKey = Share(run.ContentOrderKey);
             run.TextObjectOrderKey = Share(run.TextObjectOrderKey);
+            run.SpacedPaintedGlyphCenters?.Share(this);
         }
 
         internal string Share(string value) {
@@ -60,7 +61,7 @@ public sealed partial class PdfTextSpan {
             return slot = single;
         }
 
-        private IReadOnlyList<double>? Share(IReadOnlyList<double>? values) {
+        internal IReadOnlyList<double>? Share(IReadOnlyList<double>? values) {
             if (values is not double[] { Length: > 0 } array) return values;
             int hash = array.Length;
             foreach (double value in array) hash = Mix(hash, BitConverter.DoubleToInt64Bits(value));

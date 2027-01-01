@@ -10,7 +10,8 @@ internal sealed class PdfRepeatedPaint {
     private const double MaximumCopyOffset = 6D;
     private readonly IReadOnlyList<PdfTextSpan> _runs;
     private readonly Action<long> _consumeWork;
-    private readonly Dictionary<(string Text, long X, long Y), List<int>> _cells = new();
+    private readonly Dictionary<(int Text, long X, long Y), List<int>> _cells = new();
+    private readonly Dictionary<string, int> _texts = new(StringComparer.Ordinal);
     private readonly Dictionary<int, int> _firstPaint = new();
     private readonly Dictionary<int, int> _kept = new();
     private readonly HashSet<int> _copies = new();
@@ -66,7 +67,10 @@ internal sealed class PdfRepeatedPaint {
         (double x, double y, _) = _places[index];
         if (text.Length == 0 || !IsFinite(x) || !IsFinite(y) || Math.Abs(x) > 1E9D || Math.Abs(y) > 1E9D) return;
         long cellX = (long)Math.Floor(x / MaximumCopyOffset), cellY = (long)Math.Floor(y / MaximumCopyOffset);
-        FindPainted(index, text, cellX, cellY);
+        // Most texts of a page occur once, and a new text has no copy to look for.
+        _painted.Clear();
+        if (_texts.TryGetValue(text, out int textId)) FindPainted(index, textId, cellX, cellY);
+        else _texts.Add(text, textId = _texts.Count);
         if (_painted.Count > 0) {
             int first = GetGroup(_painted[0]);
             // A step painted between two others joins them.
@@ -81,12 +85,11 @@ internal sealed class PdfRepeatedPaint {
             // The next step of a shadow lies close to this one, but maybe not to the first.
             if (_painted.Any(near => Math.Abs(x - _places[near].X) < 0.1D && Math.Abs(y - _places[near].Y) < 0.1D)) return;
         }
-        if (!_cells.TryGetValue((text, cellX, cellY), out List<int>? cell)) _cells.Add((text, cellX, cellY), cell = new List<int>(1));
+        if (!_cells.TryGetValue((textId, cellX, cellY), out List<int>? cell)) _cells.Add((textId, cellX, cellY), cell = new List<int>(1));
         cell.Add(index);
     }
 
-    private void FindPainted(int index, string text, long cellX, long cellY) {
-        _painted.Clear();
+    private void FindPainted(int index, int text, long cellX, long cellY) {
         for (long x = cellX - 1; x <= cellX + 1; x++) {
             for (long y = cellY - 1; y <= cellY + 1; y++) {
                 if (!_cells.TryGetValue((text, x, y), out List<int>? cell)) continue;

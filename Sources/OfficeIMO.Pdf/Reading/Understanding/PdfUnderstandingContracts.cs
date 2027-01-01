@@ -144,7 +144,9 @@ public sealed class PdfUnderstandingPageContext {
 /// <summary>One decoded word candidate with source-run traceability.</summary>
 /// <remarks>Native page coordinates use default user-space units: one unit is /UserUnit physical points (1/72 inch each), defaulting to 1. Local text/font and matrix values retain their native coordinate spaces. Explicit visual projections use their documented coordinates.</remarks>
 public sealed class PdfUnderstandingWord {
-    // A long document keeps hundreds of thousands of words, so the optional numbers share the padding of the flags.
+    // A long document keeps hundreds of thousands of words, so the optional numbers share the padding of the flags, and
+    // words that follow one another refer to one object for the values they have in common.
+    private readonly WordStyle _style;
     private readonly double _advance;
     private readonly int _sourceSequence;
     private int _providerLine;
@@ -161,8 +163,36 @@ public sealed class PdfUnderstandingWord {
     /// <summary>Creates a positioned word artifact for a custom grouping stage.</summary>
     public PdfUnderstandingWord(string text, double xStart, double xEnd, double baselineY, double fontSize, double rotationDegrees, IReadOnlyList<PdfTextSpan> sourceRuns, double confidence = 1D, IEnumerable<PdfInferenceEvidence>? evidence = null, double? advance = null, PdfLogicalVisualBounds? visualBounds = null, int? sourceSequence = null) {
         Guard.NotNull(text, nameof(text)); Guard.NotNull(sourceRuns, nameof(sourceRuns));
-        Text = text; XStart = xStart; XEnd = xEnd; BaselineY = baselineY; FontSize = fontSize; RotationDegrees = rotationDegrees; SourceRuns = sourceRuns; Confidence = PdfInference.Clamp(confidence); Evidence = PdfInference.Snapshot(evidence); VisualBounds = visualBounds;
+        Text = text; XStart = xStart; XEnd = xEnd; BaselineY = baselineY; SourceRuns = sourceRuns;
+        _style = new WordStyle(fontSize, rotationDegrees, PdfInference.Clamp(confidence), PdfInference.Snapshot(evidence), visualBounds);
         _advance = advance.GetValueOrDefault(); _hasAdvance = advance.HasValue; _sourceSequence = sourceSequence.GetValueOrDefault(); _hasSourceSequence = sourceSequence.HasValue;
+    }
+
+    internal PdfUnderstandingWord(string text, double xStart, double xEnd, double baselineY, IReadOnlyList<PdfTextSpan> sourceRuns, WordStyle style, double advance, int? sourceSequence) {
+        Text = text; XStart = xStart; XEnd = xEnd; BaselineY = baselineY; SourceRuns = sourceRuns; _style = style;
+        _advance = advance; _hasAdvance = true; _sourceSequence = sourceSequence.GetValueOrDefault(); _hasSourceSequence = sourceSequence.HasValue;
+    }
+
+    internal WordStyle Style => _style;
+
+    /// <summary>What the words of one piece of text have in common.</summary>
+    internal sealed class WordStyle(double fontSize, double rotationDegrees, double confidence, IReadOnlyList<PdfInferenceEvidence> evidence, PdfLogicalVisualBounds? visualBounds) {
+        private WordStyle? _joined;
+        internal double FontSize => fontSize;
+        internal double RotationDegrees => rotationDegrees;
+        internal double Confidence => confidence;
+        internal IReadOnlyList<PdfInferenceEvidence> Evidence => evidence;
+        internal PdfLogicalVisualBounds? VisualBounds => visualBounds;
+
+        internal bool Matches(double size, double rotation, double certainty, IReadOnlyList<PdfInferenceEvidence> reasons) =>
+            visualBounds is null && ReferenceEquals(evidence, reasons) &&
+            BitConverter.DoubleToInt64Bits(fontSize) == BitConverter.DoubleToInt64Bits(size) &&
+            BitConverter.DoubleToInt64Bits(rotationDegrees) == BitConverter.DoubleToInt64Bits(rotation) &&
+            BitConverter.DoubleToInt64Bits(confidence) == BitConverter.DoubleToInt64Bits(certainty);
+
+        /// <summary>The style of a word of this style after another piece of text was joined to it.</summary>
+        internal WordStyle Join(IReadOnlyList<PdfInferenceEvidence> reasons) => _joined ??=
+            new WordStyle(fontSize, rotationDegrees, Math.Min(confidence, 0.95D), PdfInference.Snapshot(evidence.Concat(reasons)), null);
     }
     /// <summary>Decoded word text.</summary>
     public string Text { get; private set; }
@@ -174,21 +204,21 @@ public sealed class PdfUnderstandingWord {
     /// <summary>Baseline Y in page user-space units.</summary>
     public double BaselineY { get; }
     /// <summary>Representative font size.</summary>
-    public double FontSize { get; }
+    public double FontSize => _style.FontSize;
     /// <summary>Baseline rotation in degrees.</summary>
-    public double RotationDegrees { get; }
+    public double RotationDegrees => _style.RotationDegrees;
     /// <summary>Distance occupied along the baseline, including vertical and rotated baselines, when known.</summary>
     public double? Advance => _hasAdvance ? _advance : null;
     /// <summary>Direct top-left visual bounds, when supplied by a positioned source such as OCR.</summary>
-    public PdfLogicalVisualBounds? VisualBounds { get; }
+    public PdfLogicalVisualBounds? VisualBounds => _style.VisualBounds;
     /// <summary>Original zero-based source order, when supplied by the decoder or positioned provider.</summary>
     public int? SourceSequence => _hasSourceSequence ? _sourceSequence : null;
     /// <summary>Decoded source runs that produced this word.</summary>
     public IReadOnlyList<PdfTextSpan> SourceRuns { get; }
     /// <summary>Normalized grouping confidence from 0 to 1.</summary>
-    public double Confidence { get; }
+    public double Confidence => _style.Confidence;
     /// <summary>Evidence supporting this word grouping.</summary>
-    public IReadOnlyList<PdfInferenceEvidence> Evidence { get; }
+    public IReadOnlyList<PdfInferenceEvidence> Evidence => _style.Evidence;
 }
 
 /// <summary>One grouped text line.</summary>

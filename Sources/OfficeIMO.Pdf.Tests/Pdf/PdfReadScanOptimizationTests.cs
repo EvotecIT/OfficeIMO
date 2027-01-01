@@ -25,6 +25,27 @@ public sealed class PdfReadScanOptimizationTests {
     }
 
     [Fact]
+    public void StructuredReadOfPageWithoutImagesEnforcesContentOperationLimit() {
+        byte[] source = CreatePage("q Q q Q q Q q Q BT /F1 12 Tf 20 40 Td (Plain text) Tj ET");
+        PdfDocument document = PdfDocument.Load(source, new PdfLoadOptions { Limits = new PdfReadLimits { MaxContentOperations = 3 } });
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
+            document.Read(new PdfLoadOptions { Profile = PdfReadProfile.Structured, Limits = new PdfReadLimits { MaxContentOperations = 3 } }));
+        Assert.Equal(nameof(PdfReadLimits.MaxContentOperations), error.LimitName);
+    }
+
+    [Theory]
+    [InlineData("/Form1 Do")]
+    [InlineData("/Form1%c\nDo")]
+    [InlineData("BT /F1 12 Tf (Do) Tj ET q/Form1 Do")]
+    public void StructuredReadFindsImagesHoweverTheirOperatorIsSeparated(string content) {
+        byte[] source = CreatePage(content, "q 40 0 0 40 20 20 cm BI /W 1 /H 1 /BPC 8 /CS /G ID x EI Q");
+
+        PdfDocumentReadResult read = PdfDocument.Load(source).Read(new PdfLoadOptions { Profile = PdfReadProfile.Structured });
+
+        Assert.Single(Assert.Single(read.Pages).Analysis!.ImagePlacements);
+    }
+
+    [Fact]
     public void FormOnlyPaintRetainsNestedTextAndVectorEvidence() {
         byte[] source = CreatePage("/Form1 Do", "BT /F1 12 Tf 20 40 Td (Nested text) Tj ET 20 20 40 10 re S");
         PdfDocumentReadResult read = PdfDocument.Load(source).Read(new PdfLoadOptions { Profile = PdfReadProfile.Structured });
