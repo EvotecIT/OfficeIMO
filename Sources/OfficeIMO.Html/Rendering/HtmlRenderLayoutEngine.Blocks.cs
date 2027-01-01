@@ -551,6 +551,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlRenderAvoidBreakRange? trailingBoxKeep = ResolveTrailingBoxKeepRange(style,
             Math.Max(contentHeight, sourceContentHeight ?? 0D),
             outerHeight, contentYForBreaks, contentBreakOffsets, continuationBreakProgress);
+        if (EndsWithColumns(element, childPaintLayers)) trailingBoxKeep = null;
         if (trailingBoxKeep.HasValue) contentAvoidBreakRanges.Add(trailingBoxKeep.Value);
         // The positioned body paints from the root padding edge. Convert its
         // breaks to content coordinates before the root adds its own offset.

@@ -54,6 +54,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 else lower = candidate;
             }
             pageBands.BalanceBand(band, upper);
+            MultiColumnPlan found = rebuild();
+            // The search ends near the height of the content. What follows needs the exact one to fill its own page.
+            double exact = found.Fragments.Where(fragment => fragment.Column >= firstColumn)
+                .Select(fragment => fragment.Y + ColumnFragmentExtent(fragment)).DefaultIfEmpty(0D).Max();
+            if (exact == upper || Math.Abs(exact - upper) > 0.001D) return found;
+            pageBands.BalanceBand(band, exact);
             return rebuild();
         }
         bool Fits(MultiColumnPlan candidate, double height) => candidate.ColumnCount <= columns

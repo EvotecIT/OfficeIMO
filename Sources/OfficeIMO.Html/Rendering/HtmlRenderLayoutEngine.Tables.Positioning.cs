@@ -12,10 +12,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
             _positionedBoxAncestors.Add(ancestor);
     }
 
-    /// <summary>Records where the content of a cell starts, for boxes inside it that keep their place in the flow.</summary>
+    /// <summary>Records where the content of a cell starts, for boxes inside it that keep their place in the flow and for columns that pages divide.</summary>
     private void RecordTableCellPlacement(IElement table, HtmlRenderBoxStyle tableStyle, TableRowLayout row, HtmlRenderRectangle rowBox,
         HtmlRenderRectangle groupBox, TableCellLayout cell, double cellX) {
-        if (cell.Anonymous || !_positionedBoxAncestors.Contains(cell.Element)) return;
+        if (cell.Anonymous || !_positionedBoxAncestors.Contains(cell.Element) && PagedColumnsInside(cell.Element).Count == 0) return;
         IElement parent = table;
         double left = tableStyle.MarginLeft + tableStyle.BorderLeftWidth + tableStyle.PaddingLeft;
         double top = tableStyle.MarginTop + tableStyle.BorderTopWidth + tableStyle.PaddingTop;

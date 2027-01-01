@@ -161,6 +161,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     pageWidth = pageGeometry.Width;
                     pageHeight = pageGeometry.Height;
                     contentHeight = ResolvePageBodyContentHeight(pages.Count + 1, pageGeometry);
+                    if (RequiresPageRelayout(block, pageGeometry) && block.OwnerElement != null) {
+                        // Nothing of the block is on the page before, so its columns start again with the size of this page.
+                        ReopenColumnRegions(block.OwnerElement);
+                        block = RelayoutTopLevelBlockForPage(block, pageGeometry).ForPagination();
+                        while (TryRelayoutBlockForColumns(block, 0D, ResolvePageBodyBottom(pages.Count + 1, pageGeometry) - y, contentHeight,
+                            pages.Count + 1, pageGeometry, out HtmlRenderFlowBlock columnBlock)) block = columnBlock.ForPagination();
+                        consumedBoundaries.Clear();
+                        ConsumeUnenteredPageBoundaries(block, consumedBoundaries);
+                        foreach (HtmlRenderForcedBreak item in block.ForcedBreaks)
+                            if (item.Edge == HtmlRenderBreakEdge.Leading && !item.Projected && IsForcedPageBreak(item.Target)) consumedBoundaries.Add(item.Boundary);
+                    }
                 }
             }
 

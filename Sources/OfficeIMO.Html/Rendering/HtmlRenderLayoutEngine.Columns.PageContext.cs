@@ -17,6 +17,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         _columnPageBreakRegions.Clear();
         _floatPlacements.Clear();
         _pagedColumnHolders.Clear();
+        _columnEndedBoxes.Clear();
         _pagedColumnRegions.Clear();
         _movingRowColumns.Clear();
         _pagedColumnsInside.Clear();
@@ -86,6 +87,22 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// <summary>Whether columns in this block already end where their pages end.</summary>
     private bool HoldsPagedColumns(HtmlRenderFlowBlock block) =>
         block.OwnerElement != null && _pagedColumnHolders.Contains(block.OwnerElement) && HasInternalForcedBreak(block);
+
+    // Boxes whose content ends with columns.
+    private readonly HashSet<IElement> _columnEndedBoxes = new();
+
+    /// <summary>Lines at the end of columns stay there without the bottom edge of the box around them, as the columns would lose their order.</summary>
+    private bool EndsWithColumns(IElement element, IReadOnlyList<FlowPaintLayer> layers) {
+        if (_pagedColumnRegions.Count == 0) return false;
+        for (int index = layers.Count - 1; index >= 0; index--) {
+            if (layers[index].Block.Height <= 0.0001D) continue;
+            if (layers[index].Block.OwnerElement is not { } last || !_pagedColumnRegions.ContainsKey(last) && !_columnEndedBoxes.Contains(last)) break;
+            _columnEndedBoxes.Add(element);
+            return true;
+        }
+        _columnEndedBoxes.Remove(element);
+        return false;
+    }
 
     private void ReportColumnPageBreaks(IElement element) => _diagnostics.Add(ComponentName,
         HtmlRenderDiagnosticCodes.MultiColumnValueUnsupported, "Page breaks inside these columns are not applied.",
