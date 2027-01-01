@@ -183,12 +183,13 @@ public static partial class PowerPointOdpConverterExtensions {
                     foreach ((int row, int column, PowerPointTableCell cell) in table.EnumerateStoredCells()) {
                         if (cell.IsMergedCell) continue;
                         OdpTableCell targetCell = converted.Cell(row, column);
+                        // A damaged file can state spans far beyond the table.
+                        int rowSpan = Math.Min(rowCount - row, Math.Max(1, cell.Merge.rows)), columnSpan = Math.Min(columnCount - column, Math.Max(1, cell.Merge.columns));
                         OfficeColor? cellFill = null;
                         if (effective.IncludeBasicFormatting) {
                             cellFill = PowerPointSlideImageRenderer.FindTableCellFillColorForExport(table, cell, row, column, tableStyle);
                             OfficeBorderBox borders = PowerPointSlideImageRenderer.ResolveTableCellBordersForExport(table, cell, row, column, tableStyle);
-                            (int rowSpan, int columnSpan) = cell.Merge;
-                            for (int below = 0; below < Math.Max(1, columnSpan); below++) linesAbove[(row + Math.Max(1, rowSpan), column + below)] = borders.Bottom;
+                            for (int below = column; below < column + columnSpan; below++) linesAbove[(row + rowSpan, below)] = borders.Bottom;
                             OfficeBorderSide? top = borders.Top;
                             // Where a style gives the cell above a wider line, such as the one under a header row, that one shows.
                             if (linesAbove.TryGetValue((row, column), out OfficeBorderSide? above) && above is { IsVisible: true } wider && top is { IsVisible: true } own &&
@@ -202,7 +203,7 @@ public static partial class PowerPointOdpConverterExtensions {
                                 (!IsLight(color) || cellFill is { A: > 0 } || shownBackground is { } background && !IsLight(background)) ? color : null,
                             PowerPointSlideImageRenderer.ResolveTableCellTextStyleElements(table, row, column, tableStyle)
                                 .Select(static style => style.Attribute("b")).FirstOrDefault(static bold => bold is "on" or "off") == "on");
-                        if (cell.IsMergeAnchor) merges.Add((row, column, cell.Merge.rows, cell.Merge.columns));
+                        if (cell.IsMergeAnchor) merges.Add((row, column, rowSpan, columnSpan));
                     }
                     foreach (var merge in merges) converted.MergeCells(merge.Row, merge.Column, merge.RowSpan, merge.ColumnSpan);
                     tables++;

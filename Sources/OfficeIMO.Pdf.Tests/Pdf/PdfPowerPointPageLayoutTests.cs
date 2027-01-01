@@ -206,12 +206,14 @@ public sealed class PdfPowerPointPageLayoutTests {
         Assert.Single(slide.Shapes.OfType<PowerPointAutoShape>());
     }
 
-    [Fact]
-    public void WordsAfterTextThatIsCutOffStayWhereTheyAre() {
-        using PowerPointDocument deck = Convert(Build("0 g q 20 165 6 20 re W n BT /F1 10 Tf 20 170 Td (hidden) Tj ET Q BT /F1 10 Tf 54 170 Td (Shown) Tj ET", string.Empty));
+    [Theory]
+    [InlineData("")]
+    [InlineData(">> /UserUnit 2 /PieceInfo <<")]
+    public void WordsAfterTextThatIsCutOffStayWhereTheyAre(string pageEntries) {
+        using PowerPointDocument deck = Convert(Build("0 g q 20 165 6 20 re W n BT /F1 10 Tf 20 170 Td (hidden) Tj ET Q BT /F1 10 Tf 54 170 Td (Shown) Tj ET", pageEntries));
 
         PowerPointTextBox box = Assert.Single(Assert.Single(deck.Slides).TextBoxes);
-        Assert.Equal("Shown", box.Text.Trim());
+        Assert.Equal("Shown", box.Text);
         Assert.InRange(box.Left.ToPoints() / deck.SlideSize.Width.ToPoints() * 300D, 53D, 55D);
     }
 

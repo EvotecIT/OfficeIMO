@@ -280,6 +280,20 @@ public sealed class PowerPointOdpTextTests {
     }
 
     [Fact]
+    public void ACellThatSpansFarMoreThanItsTableIsConverted() {
+        using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream());
+        source.AddSlide(PowerPointSlideLayoutType.Blank).AddTable(2, 2).GetCell(0, 0).Text = "Wide";
+        using var fixture = new PowerPointPptxFixture(source);
+        A.TableCell cell = fixture.Package.PresentationPart!.SlideParts.First().Slide!.Descendants<A.TableCell>().First();
+        cell.GridSpan = int.MaxValue;
+        cell.RowSpan = int.MaxValue;
+
+        using PowerPointDocument loaded = fixture.Load();
+        OdpTable table = loaded.ToOdp().Slides[0].Shapes.OfType<OdpTable>().Single();
+        Assert.Equal((2, "Wide"), (table.Rows.Count, table.Cell(0, 0).Text));
+    }
+
+    [Fact]
     public void FormattingOfATextBoxListStyleIsReportedOnlyWhereItIsLost() {
         static OdfConversionReport Report(string level, bool cell) {
             using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream());

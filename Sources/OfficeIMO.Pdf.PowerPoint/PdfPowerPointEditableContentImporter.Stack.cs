@@ -269,7 +269,7 @@ public static partial class PdfPowerPointConverterExtensions {
             if (partial && group == null && page.RotationDegrees == 0 && block.Spans.Where(span => !string.IsNullOrWhiteSpace(span.Text) && span.CanProjectReadableText(page)).Min(static span => span.X) is var start &&
                 start > block.XStart && block.Spans.All(static span => span.RotationDegrees == 0D)) {
                 // Words that follow text without readable letters stay where they are.
-                double skipped = Math.Min(bounds.Width, (start - block.XStart) * placement.Scale);
+                double skipped = Math.Min(bounds.Width, page.TransformBoundsToVisual(block.XStart, block.BaselineY, start, block.BaselineY + 1D).Width * placement.Scale);
                 bounds = new EditableBounds(bounds.Left + skipped, bounds.Top, bounds.Width - skipped, bounds.Height);
             }
             double order = lines.SelectMany(static line => line.Spans).Select(static span => span.PaintOrder).DefaultIfEmpty(double.MaxValue).Max();
