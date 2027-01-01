@@ -220,6 +220,49 @@ public sealed class ReaderOcrPreparedImageTests {
         Assert.Equal((0D, 0D, 8D, 8D), (region.X, region.Y, region.Width, region.Height));
     }
 
+    /// <summary>Points follow from the resolution, which a turned picture has the other way round. With a place on a page they are
+    /// those of the page already.</summary>
+    [Theory]
+    [InlineData(1, true, false)]
+    [InlineData(3, false, false)]
+    [InlineData(6, false, false)]
+    [InlineData(8, false, false)]
+    [InlineData(6, false, true)]
+    public async Task WordsInPointsStayInPlaceInAChangedPicture(int orientation, bool cropped, bool onPage) {
+        var picture = new OfficeRasterImage(40, 16, OfficeColor.White);
+        picture.FillRectangle(16, 4, 8, 4, OfficeColor.Black);
+        var metadata = new OfficeImageMetadata { Resolution = new OfficeImageResolution(200D, 100D) };
+        metadata.SetExifValue(OfficeExifTag.Orientation, (ushort)orientation);
+        byte[] file = picture.ToBytes(OfficeImageExportFormat.Png, new OfficeRasterEncodingOptions { Metadata = metadata });
+        var source = new OfficeDocumentReadResult {
+            Assets = new[] { new OfficeDocumentAsset { Id = "a", Kind = "image", MediaType = "image/png", PayloadBytes = file, Width = 40, Height = 16,
+                UsesRecordedOrientation = true, Crop = cropped ? Crop : default } },
+            OcrCandidates = new[] { new OfficeDocumentOcrCandidate { Id = "a-ocr", Kind = "image", AssetId = "a",
+                Region = onPage ? new OfficeDocumentRegion { X = 100D, Y = 50D, Width = 16D, Height = 40D } : null } }
+        };
+        OcrRegion? reported = null;
+        var engine = new DelegateOcrEngine("fixture", (request, _) => {
+            OfficeRasterImage sent = OfficeRasterImage.Load(request.Payload, new OfficeRasterDecodeOptions { ApplyExifOrientation = false });
+            var dark = Enumerable.Range(0, sent.Width * sent.Height).Select(index => (X: index % sent.Width, Y: index / sent.Width))
+                .Where(pixel => sent.GetPixel(pixel.X, pixel.Y).R < 128).ToArray();
+            double left = dark.Min(static pixel => pixel.X), top = dark.Min(static pixel => pixel.Y);
+            double x = 72D / sent.Metadata!.Resolution!.PhysicalDpiX!.Value, y = 72D / sent.Metadata.Resolution.PhysicalDpiY!.Value;
+            reported = new OcrRegion { X = left * x, Y = top * y, Width = (dark.Max(static pixel => pixel.X) + 1 - left) * x, Height = (dark.Max(static pixel => pixel.Y) + 1 - top) * y };
+            return Task.FromResult(new OcrResult { Text = "Block", Spans = new[] { new OcrTextSpan {
+                Text = "Block", Level = OcrTextSpanLevel.Word, CoordinateUnit = OcrCoordinateUnit.Points, Region = reported
+            } } });
+        });
+
+        OfficeDocumentOcrExecutionResult result = await source.ApplyOcrAsync(engine);
+
+        OcrRegion region = Assert.Single(Assert.Single(result.Recognitions).Result.Spans).Region!;
+        OcrRegion expected = onPage ? reported! : new OcrRegion { X = 16D * 72D / 200D, Y = 4D * 72D / 100D, Width = 8D * 72D / 200D, Height = 4D * 72D / 100D };
+        Assert.Equal(expected.X, region.X, 1);
+        Assert.Equal(expected.Y, region.Y, 1);
+        Assert.Equal(expected.Width, region.Width, 1);
+        Assert.Equal(expected.Height, region.Height, 1);
+    }
+
     /// <summary>A scan in JPEG 2000 becomes a much larger PNG when it is read. The engine gets it as JPEG when that is too large.</summary>
     [Fact]
     public async Task APictureAboveTheInputLimitIsSentAsJpeg() {

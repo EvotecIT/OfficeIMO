@@ -13,12 +13,18 @@ internal sealed class ReaderRecognitionImage {
     private readonly int _sourceWidth;
     private readonly int _sourceHeight;
     private readonly OfficeImageOrientation _orientation;
+    private readonly double _sourceDpiX;
+    private readonly double _sourceDpiY;
 
-    private ReaderRecognitionImage(OfficeRasterImage image, OfficeImageExportFormat format, int left, int top, int sourceWidth, int sourceHeight,
+    private ReaderRecognitionImage(OfficeRasterImage image, OfficeImageExportFormat format, int left, int top, OfficeRasterImage source,
         OfficeImageOrientation orientation, CancellationToken cancellationToken) {
-        Payload = image.ToBytes(format, cancellationToken: cancellationToken);
+        OfficeImageResolution? resolution = source.Metadata?.Resolution;
+        (_sourceDpiX, _sourceDpiY) = (resolution?.PhysicalDpiX ?? 96D, resolution?.PhysicalDpiY ?? 96D);
+        (double dpiX, double dpiY) = SwapsAxes(orientation) ? (_sourceDpiY, _sourceDpiX) : (_sourceDpiX, _sourceDpiY);
+        // Engines judge the size of letters by the resolution.
+        Payload = image.ToBytes(format, new OfficeRasterEncodingOptions { Png = { DpiX = dpiX, DpiY = dpiY }, Jpeg = { DpiX = dpiX, DpiY = dpiY } }, cancellationToken);
         (MediaType, Extension) = format == OfficeImageExportFormat.Jpeg ? ("image/jpeg", ".jpg") : ("image/png", ".png");
-        (Width, Height, _left, _top, _sourceWidth, _sourceHeight, _orientation) = (image.Width, image.Height, left, top, sourceWidth, sourceHeight, orientation);
+        (Width, Height, _left, _top, _sourceWidth, _sourceHeight, _orientation) = (image.Width, image.Height, left, top, source.Width, source.Height, orientation);
     }
 
     internal byte[] Payload { get; }
@@ -69,7 +75,7 @@ internal sealed class ReaderRecognitionImage {
         if (width <= 0 || height <= 0) return null;
         try {
             return new ReaderRecognitionImage(image.Crop(left, top, width, height, cancellationToken), OfficeImageExportFormat.Png, left, top,
-                image.Width, image.Height, OfficeImageOrientation.Normal, cancellationToken);
+                image, OfficeImageOrientation.Normal, cancellationToken);
         } catch (ArgumentException) {
             // The pixels and their copy exceed the limit for decoded pictures.
             return null;
@@ -104,10 +110,20 @@ internal sealed class ReaderRecognitionImage {
         try {
             return new ReaderRecognitionImage(orientation == OfficeImageOrientation.Normal ? image : image.Orient(orientation, cancellationToken),
                 format ?? (IsJpeg(payload) ? OfficeImageExportFormat.Jpeg : OfficeImageExportFormat.Png),
-                0, 0, image.Width, image.Height, orientation, cancellationToken);
+                0, 0, image, orientation, cancellationToken);
         } catch (ArgumentException) {
             return null;
         }
+    }
+
+    private static bool SwapsAxes(OfficeImageOrientation orientation) => (int)orientation >= 5;
+
+    /// <summary>Translates a rectangle of this picture into the stored image, in points that follow from the resolution.</summary>
+    internal (double X, double Y, double Width, double Height) PointsToSource(double x, double y, double width, double height) {
+        double sourceX = _sourceDpiX / 72D, sourceY = _sourceDpiY / 72D;
+        (double scaleX, double scaleY) = SwapsAxes(_orientation) ? (sourceY, sourceX) : (sourceX, sourceY);
+        (x, y, width, height) = ToSource(x * scaleX, y * scaleY, width * scaleX, height * scaleY, normalized: false);
+        return (x / sourceX, y / sourceY, width / sourceX, height / sourceY);
     }
 
     /// <summary>Translates a rectangle of this picture into the stored image, in pixels or in shares of the size.</summary>
@@ -124,7 +140,7 @@ internal sealed class ReaderRecognitionImage {
             8 => (bottom, x),
             _ => (x + _left, y + _top)
         };
-        if ((int)_orientation >= 5) (width, height) = (height, width);
+        if (SwapsAxes(_orientation)) (width, height) = (height, width);
         return normalized ? (x / _sourceWidth, y / _sourceHeight, width / _sourceWidth, height / _sourceHeight) : (x, y, width, height);
     }
 
