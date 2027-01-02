@@ -149,17 +149,21 @@ public sealed partial class CrystalReportProgramTests {
 
     private static ReportDocument ReadNativeZeroSuppression(CrystalSavedFieldType type, bool hiddenByDefault, bool formatZero = false,
         string expression = "CurrentFieldValue = 0", bool basic = false) {
+        var visibility = formatZero ? null : PrintCondition("Object_Visibility", 22, expression, [], basic ? [14] : []);
+        return ReadNativeNumericField(type, NativeNumberFormat(type, formatZero), visibility, hiddenByDefault, frame: formatZero);
+    }
+
+    private static byte[] NativeNumberFormat(CrystalSavedFieldType type, bool formatZero = false) {
         bool currency = type == CrystalSavedFieldType.Currency;
-        byte[] numberFormat = Record(0x00f9, Record(0x00f8, Word(formatZero ? 1 : 0),
+        return Record(0x00f9, Record(0x00f8, Word(formatZero ? 1 : 0),
             [currency ? (byte)3 : (byte)1], Word(currency ? 1 : 0), Word(1), Word(2), [9, currency ? (byte)2 : (byte)0],
             Word(0), [0], Name(","), Name("."), Name(currency ? "$" : string.Empty), new byte[6], Name("<Default Format>")),
             UnsetTextReferences(14));
-        var visibility = formatZero ? null : PrintCondition("Object_Visibility", 22, expression, [], basic ? [14] : []);
-        return ReadNativeNumericField(type, numberFormat, visibility, hiddenByDefault, frame: formatZero);
     }
 
     private static ReportDocument ReadNativeNumericField(CrystalSavedFieldType type, byte[] numberFormat,
-        byte[]? visibility = null, bool hiddenByDefault = false, bool frame = false, int? producerMajor = null, int pageHeight = 12000) {
+        byte[]? visibility = null, bool hiddenByDefault = false, bool frame = false, int? producerMajor = null, int pageHeight = 12000,
+        byte[]? fontColor = null) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] SectionFormat() => Record(0x00ff,
             Record(0x00fe, [4], Word(0), Word(0), Word(1), Word(1), new byte[14], Dword(-1),
@@ -172,7 +176,7 @@ public sealed partial class CrystalReportProgramTests {
             .. Record(0x0095, Record(0x008c, Dword(500), Word(0), Word(1))), .. Record(0x009d), .. SectionFormat(),
             .. Record(0x009f, NativeTextGeometry(2200, 250), Reference("Items.Amount", 0, 0), new byte[6], Word(0), [0]),
             .. NativeTextProperties(!hiddenByDefault, visibility is null ? unset : Reference("@Object_Visibility", 1, 0),
-                left: 80, top: 0, frame: frame), .. NativeTextFont(),
+                left: 80, top: 0, frame: frame), .. NativeTextFont(fontColor is null ? null : visibility is null ? 0 : 1),
             .. Record(0x00ea), .. Record(0x00f1, Record(0x00f0, Word(0)), unset),
             .. (type == CrystalSavedFieldType.Currency ? numberFormat : Record(0x00f9)),
             .. (type is CrystalSavedFieldType.Number or CrystalSavedFieldType.Int32 ? numberFormat : Record(0x00f9)),
@@ -183,7 +187,7 @@ public sealed partial class CrystalReportProgramTests {
         byte[] nativeDefinition = [
             .. (producerMajor is int major ? Record(0x0064, Word(major), Word(0), [0, 0, 0]) : []),
             .. Record(0x016d, new byte[32]), .. Field("Amount", type),
-            .. visibility ?? [],
+            .. visibility ?? [], .. fontColor ?? [],
             .. Formula("Record Selection", 1), .. Formula("Group Selection", 2), .. Formula("Saved Data Selection", 23),
             .. Record(0x0160, [0, 1, 2, 0, 0], Word(0), Word(0),
                 [0, 2, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0]),

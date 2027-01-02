@@ -52,9 +52,9 @@ internal sealed partial class CrystalDeclarativeFormula {
             }
             if (!negative) return value;
             Require(value.Type is FieldType.Number or FieldType.Currency, "Negation requires a numeric value.");
+            if (value.Type == FieldType.Number) return NumberFunction(value, ReportNumberFunction.Negate);
             string name = _name;
-            return Call(value.Type, [value], (args, _, _) => args[0] is decimal amount
-                ? (object)RequireCurrency(-amount, name) : -(double)args[0], value.IsInteger);
+            return Call(value.Type, [value], (args, _, _) => RequireCurrency(-(decimal)args[0], name), value.IsInteger);
         }
 
         private Operand CurrencyLiteral() {

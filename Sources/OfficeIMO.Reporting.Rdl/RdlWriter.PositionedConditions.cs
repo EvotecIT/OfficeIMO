@@ -197,7 +197,9 @@ internal sealed partial class RdlWriter {
         if (text.NumericHighlights is not null || expression.DependsOnPage) throw UnsupportedTextCondition(location);
         string fallback = foreground ?? "#000000";
         if (expression.Definition is ReportExpressionDefinition.ColorLiteral literal) return Attribute(literal.Rgb);
-        if (expression.Definition is not ReportExpressionDefinition.ConditionalColor color) throw UnsupportedTextCondition(location);
+        var definition = expression.Definition;
+        var body = definition is ReportExpressionDefinition.NumberBindings block ? block.Body : definition;
+        if (body is not ReportExpressionDefinition.ConditionalColor color) throw UnsupportedTextCondition(location);
         string positive = Attribute(color.TrueRgb);
         string negative = Attribute(color.FalseRgb);
         string? current = null;
@@ -206,13 +208,13 @@ internal sealed partial class RdlWriter {
                 !values[0].Value.StartsWith("=", StringComparison.Ordinal)) throw UnsupportedTextCondition(location);
             current = values[0].Value.Substring(1);
         }
-        if (current is null && color.Condition is ReportExpressionDefinition.Comparison comparison &&
+        if (current is null && definition is not ReportExpressionDefinition.NumberBindings && color.Condition is ReportExpressionDefinition.Comparison comparison &&
             comparison.Kind is not (ReportComparisonKind.Number or ReportComparisonKind.Boolean) &&
             !RequiresScalarCondition(comparison, location)) {
             return "=" + WritePositionedComparison(comparison, binding, scope, location,
                 VbString(fallback), VbString(positive), VbString(negative));
         }
-        return "=" + WritePositionedScalarFormula(color, binding, scope, location,
+        return "=" + WritePositionedScalarFormula(definition!, binding, scope, location,
             currentValue: current, colorFallbackExpression: VbString(fallback));
 
         string Attribute(int? value) => value switch {

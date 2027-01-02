@@ -10,7 +10,8 @@ internal sealed partial class CrystalDeclarativeFormula {
     private sealed partial class Parser {
         private enum Control { Continue, Null, ExitFor, ExitWhile, ExitDo }
         private sealed record Assignment(Variable Target, Operand Source, bool Ordinal);
-        private sealed record Statement(Func<Invocation, Control> Run, FieldType? Type = null, Assignment? Projection = null, bool Declaration = false);
+        private sealed record Statement(Func<Invocation, Control> Run, FieldType? Type = null, Assignment? Projection = null,
+            bool Declaration = false, ReportExpressionDefinition? Result = null);
 
         // A compiled program may be shared by rows and by runs. Only this invocation
         // owns the mutable slots. Nested formulas get their own slots and the same work allowance.
@@ -122,6 +123,7 @@ internal sealed partial class CrystalDeclarativeFormula {
                 Ordered = new OrderedProgram(globals.Length, Run);
             }
             var definition = predecessors.Count > 0 || printing ? null : ordinal ? new ReportExpressionDefinition.DetailRecordNumber()
+                : _printProperty == CrystalPrintProperty.FontColor && body.Result is { } color ? color
                 : output is null && type == FieldType.Number && _textBinding is not null
                     ? CrystalCharacterCountExport.Match(_lookahead, _textBinding)
                     : body.Projection is { } result && result.Target == output ? result.Source.Definition : null;
@@ -204,7 +206,39 @@ internal sealed partial class CrystalDeclarativeFormula {
                     if (control != Control.Continue) return control;
                 }
                 return Control.Continue;
-            }, statements[statements.Count - 1].Type, projection);
+            }, statements[statements.Count - 1].Type, projection, Result: depth == 0 && _printProperty == CrystalPrintProperty.FontColor
+                ? BindColorLocals(statements) : null);
+        }
+
+        // A straight-line local program is an ordered list of assignments
+        // followed by a result. Keep even unused assignments: their value
+        // may be null or their evaluation may fail. Never inline local reads,
+        // which would repeat work and could duplicate a tree exponentially.
+        private ReportExpressionDefinition? BindColorLocals(List<Statement> statements) {
+            var last = statements[statements.Count - 1];
+            var result = _basicSyntax
+                ? last.Projection is { } assignment && assignment.Target == _formula ? assignment.Source.Definition : null
+                : last.Result;
+            int end = statements.Count - 1;
+            if (result is null || end > MaximumVariables) return null;
+            // A final local read may just name the immediately preceding
+            // assignment. Consume only that chain, in reverse order. A write
+            // to a different variable cannot be skipped, even if never read.
+            while (result is ReportExpressionDefinition.LocalNumber local && end > 0) {
+                if (statements[end - 1].Projection is not { } previous || previous.Target.Slot != local.Slot
+                    || previous.Target.Global || previous.Source.Definition is not { } source) return null;
+                end--;
+                result = source;
+            }
+            if (end == 0) return result;
+            if (result is not ReportExpressionDefinition.ConditionalNumber) return null;
+            var bindings = new (int, ReportExpressionDefinition)[end];
+            for (int i = 0; i < bindings.Length; i++) {
+                if (statements[i].Projection is not { } store || store.Target.Load.Definition is not ReportExpressionDefinition.LocalNumber slot
+                    || store.Source.Definition is not { } value) return null;
+                bindings[i] = (slot.Slot, value);
+            }
+            return new ReportExpressionDefinition.NumberBindings(bindings, result);
         }
 
         private bool IsBlockEnd() => _basicSyntax
@@ -236,7 +270,7 @@ internal sealed partial class CrystalDeclarativeFormula {
             if (IsAssignment()) return ReadAssignment(depth);
             var expression = Track(ReadArgumentValue(depth));
             return new Statement(frame =>
-                (frame.Result = expression.Value(frame.Scope, frame.Token)) is null ? Control.Null : Control.Continue, expression.Type);
+                (frame.Result = expression.Value(frame.Scope, frame.Token)) is null ? Control.Null : Control.Continue, expression.Type, Result: expression.Definition);
         }
     }
 }

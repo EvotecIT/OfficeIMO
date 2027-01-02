@@ -79,14 +79,16 @@ internal sealed partial class CrystalDeclarativeFormula {
         }
 
         private Operand NumberFunction(Operand input, ReportNumberFunction function) {
+            string name = _name;
             return new Operand(CrystalSavedFieldType.Number, input.RequiresDetailRows, Evaluate, 1 + input.Depth, input.PrintUsage,
                 IsInteger: function == ReportNumberFunction.Truncate || input.IsInteger,
                 Definition: input.Definition is { } value ? new ReportExpressionDefinition.NumberFunction(function, value) : null);
 
             object? Evaluate(ReportScope scope, CancellationToken token) {
                 token.ThrowIfCancellationRequested();
-                scope.SpendWork(1);
+                scope.SpendWork(function == ReportNumberFunction.Negate ? 2 : 1);
                 if (input.Value(scope, token) is not double value) return null;
+                if (function == ReportNumberFunction.Negate) return Finite(-value, name);
                 if (function == ReportNumberFunction.Absolute) return Math.Abs(value);
                 // Adding positive zero makes the integer zero display the same on all targets.
                 return Math.Truncate(value) + 0d;

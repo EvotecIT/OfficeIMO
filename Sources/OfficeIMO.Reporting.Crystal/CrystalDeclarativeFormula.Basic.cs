@@ -73,6 +73,9 @@ internal sealed partial class CrystalDeclarativeFormula {
             if (positive.Projection is { } yes && negative?.Projection is { } no && yes.Target == no.Target)
                 return Store(yes.Target, Track(Conditional(test, yes.Source, no.Source)));
             var type = negative is null || positive.Type == negative.Type ? positive.Type : null;
+            var result = _printProperty == CrystalPrintProperty.FontColor && type == FieldType.Number
+                && test.Definition is { } predicate && positive.Result is { } whenTrue && negative?.Result is { } whenFalse
+                ? new ReportExpressionDefinition.ConditionalNumber(predicate, whenTrue, whenFalse) : null;
             string name = _name;
             return new Statement(frame => {
                 if (test.Evaluate(frame.Scope, frame.Token) is not bool outcome) return Control.Null;
@@ -80,7 +83,7 @@ internal sealed partial class CrystalDeclarativeFormula {
                 if (negative is not null) return frame.Execute(negative);
                 if (type.HasValue) frame.Result = IsDateType(type.Value) ? null : DefaultValue(type.Value, name);
                 return Control.Continue;
-            }, type);
+            }, type, Result: result);
         }
 
         private Statement ReadSelection(int depth) {

@@ -87,6 +87,10 @@ internal sealed partial class CrystalDeclarativeFormula {
         private sealed record RowRemainder(int Divisor) : ReportExpressionDefinition;
 
         private ReportExpressionDefinition? DescribeColor(ReportExpressionDefinition? expression, int minimum) {
+            if (expression is ReportExpressionDefinition.NumberBindings block) {
+                return DescribeColor(block.Body, minimum) is ReportExpressionDefinition.ConditionalColor body
+                    ? block with { Body = body } : null;
+            }
             if (expression is not ReportExpressionDefinition.ConditionalNumber branch) return Color(expression);
             if (Color(branch.WhenTrue) is not { } yes || Color(branch.WhenFalse) is not { } no) return null;
             if (branch.Test is ReportExpressionDefinition.Comparison {
