@@ -78,6 +78,16 @@ public sealed class PowerPointChartThreeDTests {
         Assert.Contains("Series 4", texts);
     }
 
+    // A stored width without a colour is not a black frame around the key of a ribbon.
+    [Fact]
+    public void LegendKeysOfRibbonsHaveNoBlackFrame() {
+        using PowerPointDocument document = PowerPointDocument.Create(new MemoryStream());
+        PowerPointChart chart = document.AddSlide().AddChart(OfficeChartType.Line3D, new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("One", new double[] { 1, 3 }) }));
+        Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot? snapshot));
+
+        Assert.DoesNotContain(OfficeChartDrawingRenderer.Render(snapshot!).Shapes, item => item.Shape.Kind == OfficeShapeKind.Polygon && item.Shape.StrokeColor == OfficeColor.Black && item.Shape.StrokeWidth > 0D);
+    }
+
     // A stored end of the axis between two steps still has its part of the surface, and deleted legend entries stay away.
     [Fact]
     public void BandsOfASurfaceReachTheEndOfTheAxis() {

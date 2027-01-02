@@ -1,0 +1,10 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Word",
+    "OfficeIMO.Excel"
+  ],
+  "description": "Pictures of 3-D line charts paint the legend keys like the ribbons, without a thick black frame."
+}

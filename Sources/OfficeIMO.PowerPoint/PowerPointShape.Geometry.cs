@@ -25,8 +25,10 @@ namespace OfficeIMO.PowerPoint {
             get => OfficeLength.Emus(TransformPoint("ext", create: false).Int64Attribute("cx") ?? 0L);
             set {
                 ArgumentOutOfRangeException.ThrowIfNegative(value.ToEmus(), nameof(value));
+                bool resized = value != Width;
                 SetTransformValue("ext", "cx", value.ToEmus());
                 if (this is PowerPointSmartArt diagram) diagram.TryRefreshCachedDrawing();
+                if (resized && this is PowerPointTable table) table.ScaleColumnsToFrame();
                 OnGeometryChanged();
             }
         }
@@ -35,8 +37,10 @@ namespace OfficeIMO.PowerPoint {
             get => OfficeLength.Emus(TransformPoint("ext", create: false).Int64Attribute("cy") ?? 0L);
             set {
                 ArgumentOutOfRangeException.ThrowIfNegative(value.ToEmus(), nameof(value));
+                bool resized = value != Height;
                 SetTransformValue("ext", "cy", value.ToEmus());
                 if (this is PowerPointSmartArt diagram) diagram.TryRefreshCachedDrawing();
+                if (resized && this is PowerPointTable table) table.ScaleRowsToFrame();
                 OnGeometryChanged();
             }
         }
