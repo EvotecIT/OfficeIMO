@@ -55,7 +55,9 @@ internal sealed partial class CrystalDefinitionReader {
             return;
         }
         _columnsSeen = true;
-        if (budget.Text(record).Length != 0 || budget.Text(record).Length != 0) Unknown(offset);
+        string first = budget.Text(record);
+        string second = budget.Text(record);
+        if (first.Length != 0 || second.Length != 0) Unknown(offset);
         int width = record.ReadInt32();
         int height = record.ReadInt32();
         int horizontal = record.ReadInt32();

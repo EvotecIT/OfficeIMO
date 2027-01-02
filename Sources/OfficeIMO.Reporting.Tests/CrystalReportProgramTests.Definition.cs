@@ -6,6 +6,48 @@ namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
     [Fact]
+    public void DefinitionRetainsColumnDimensionsAfterUnsupportedNamesAndLocatesAreaStyling() {
+        byte[] columns = Record(0x006c, Name("Label"), Name(string.Empty), Dword(200), Dword(0), Dword(40), Dword(50));
+        byte[] prefix = [.. columns, .. Record(0x0086), .. Record(0x009b, [4], Word(0)), .. Record(0x008a, Dword(0), Word(0))];
+        byte[] style = Record(0x00ff, Record(0x00fe, [4], Word(0), Word(0), Word(1), Word(1), new byte[14], Dword(0x112233)));
+        using var report = new MemoryStream(OfficeCompoundFileWriter.Write([
+            new OfficeCompoundStream("Contents", DefinitionStream([.. prefix, .. style, .. Record(0x008b),
+                .. Record(0x008a, Dword(0), Word(0)), .. Record(0x008b), .. Record(0x0087)]))
+        ]));
+        var definition = CrystalReport.ReadDefinition(report);
+        Assert.False(definition.IsComplete);
+        Assert.Equal(200, definition.PageSetup.ColumnWidthTwips);
+        Assert.Equal(40, definition.PageSetup.ColumnGapTwips);
+        Assert.Equal(50, definition.PageSetup.RowGapTwips);
+        Assert.Contains(definition.Findings, issue => issue.Location == "Contents@0");
+        Assert.Contains(definition.Findings, issue => issue.Location == "Contents@" + prefix.Length);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ReusedChildRetainsItsLinkedParameterInEitherPlacementOrder(bool unlinkedFirst) {
+        var (root, child) = SharedNumberDefinitions(null);
+        byte[] unlinked = [
+            .. Record(0x008d, Record(0x008c, Dword(240), Word(0), Word(1), Name("Header"))),
+            .. UnlinkedPlacement("Other", 1, false), .. Record(0x008e)
+        ];
+        byte[] parent = unlinkedFirst ? [.. unlinked, .. root] : [.. root, .. unlinked];
+        using var report = new MemoryStream(OfficeCompoundFileWriter.Write([
+            new OfficeCompoundStream("Contents", DefinitionStream(parent)),
+            new OfficeCompoundStream("Subdocument 1/Contents", DefinitionStream(child)),
+            new OfficeCompoundStream("Subdocument 1/PromptManager", new byte[16])
+        ]));
+        var placements = CrystalReport.ReadDefinition(report).Subreports;
+        Assert.Equal(2, placements.Count);
+        Assert.Empty(placements[unlinkedFirst ? 0 : 1].Links);
+        var linked = placements[unlinkedFirst ? 1 : 0];
+        Assert.NotNull(linked.Definition);
+        Assert.Same(placements[0].Definition, placements[1].Definition);
+        Assert.Equal(Assert.Single(linked.Links).Parameter, Assert.Single(linked.Definition.Parameters).Name);
+    }
+
+    [Fact]
     public void DefinitionRetainsInertContentAndLocatesGapsWhenExecutionIsUnsupported() {
         var before = Field("Code", CrystalSavedFieldType.Int32);
         var contents = DefinitionStream([.. before, .. Record(0x0301, [1, 2, 3]),
