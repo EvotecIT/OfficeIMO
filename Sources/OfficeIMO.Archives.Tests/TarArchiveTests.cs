@@ -274,6 +274,20 @@ public sealed class TarArchiveTests {
             records.Where(entry => entry.Kind == ArchiveEntryKind.File).Select(entry => entry.Name));
     }
 
+    [Fact]
+    public void ExtractsAMacFolderArchiveWithoutTheAttributesOfTheFolderItself() {
+        byte[] attributes = { 0, 5, 0x16, 7, 0, 2, 0, 0 }, data = Encoding.UTF8.GetBytes("text");
+        byte[] tar = Build((TarHeader("./._.", '0', attributes.Length), attributes), (TarHeader("./", '5', 0), null),
+            (TarHeader("./a.txt", '0', data.Length), data));
+        string folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        try {
+            using (var source = new MemoryStream(tar)) ArchiveReader.Extract(source, folder);
+            Assert.Equal("a.txt", Path.GetFileName(Assert.Single(Directory.GetFileSystemEntries(folder))));
+            using var archive = ArchiveReader.Open(new MemoryStream(tar));
+            Assert.Equal(new string?[] { null, null, "a.txt" }, archive.GetPortablePaths());
+        } finally { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
+    }
+
     [Theory]
     [InlineData("gnu-ustar.tar", "docs/hello.txt", "Hello from an independent TAR producer.\n", 0)]
     [InlineData("windows-tar-ustar.tar", "docs/hello.txt", "Hello from an independent TAR producer.\n", 0)]

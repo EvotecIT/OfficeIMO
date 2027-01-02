@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Archives"
+  ],
+  "description": "A TAR that macOS makes from a whole folder with `tar cf archive.tar .` can be extracted when the folder has extended attributes. The `._.` entry that holds them is listed with `IsAssociatedFile` and not extracted."
+}
