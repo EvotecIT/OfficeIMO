@@ -39,6 +39,28 @@ public sealed class PdfPowerPointPageLayoutTests {
     }
 
     [Fact]
+    public void TheBackgroundAndTheCardBehindATableStay() {
+        OfficeColor background = OfficeColor.FromRgb(255, 224, 176), card = OfficeColor.FromRgb(32, 64, 160);
+        using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream());
+        PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);
+        slide.BackgroundColor = background;
+        slide.AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(60), OfficeLength.Points(110), OfficeLength.Points(560), OfficeLength.Points(230)).FillColor = card;
+        PowerPointTable table = slide.AddTable(3, 3, new PowerPointTableOptions {
+            Left = OfficeLength.Points(85), Top = OfficeLength.Points(140), Width = OfficeLength.Points(510), Height = OfficeLength.Points(170)
+        });
+        for (int cell = 0; cell < 9; cell++) table.GetCell(cell / 3, cell % 3).Text = "Cell " + (cell + 1).ToString(CultureInfo.InvariantCulture);
+
+        using PowerPointDocument deck = Convert(source.ToPdf().ToBytes());
+
+        PowerPointSlide converted = Assert.Single(deck.Slides);
+        Assert.Single(converted.Tables);
+        Assert.Equal(background, converted.BackgroundColor);
+        PowerPointShape kept = Assert.Single(converted.Shapes, static shape => shape is not PowerPointTable);
+        Assert.Equal(card, kept.FillColor);
+        Assert.Equal(560D, kept.Width.ToPoints(), 0);
+    }
+
+    [Fact]
     public void ATurnedPictureKeepsItsSizeCentreAndAngle() {
         // 80 x 40 points, turned 30 degrees to the left around its lower left corner.
         using PowerPointDocument deck = Convert(Build("q 69.282 40 -20 34.641 100 50 cm /Im1 Do Q", "/XObject << /Im1 5 0 R >>", Image));

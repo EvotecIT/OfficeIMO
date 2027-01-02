@@ -14,6 +14,9 @@ internal static partial class PdfPageExtractor {
         internal Dictionary<int, Dictionary<string, PdfObject>> MaterializedPageValues { get; } = materializedPageValues;
     }
 
+    internal static InvalidOperationException BuildMissingObjectException(int objectNumber) =>
+        new("PDF object " + objectNumber.ToString(CultureInfo.InvariantCulture) + " was referenced but not found.");
+
     internal sealed class ObjectCollector {
         private static readonly string[] InheritablePageKeys = { "Resources", "MediaBox", "CropBox", "Rotate" };
         private readonly Dictionary<int, PdfIndirectObject> _sourceObjects;
@@ -105,7 +108,7 @@ internal static partial class PdfPageExtractor {
                     return;
                 }
 
-                throw new InvalidOperationException("PDF object " + objectNumber.ToString(CultureInfo.InvariantCulture) + " was referenced but not found.");
+                throw BuildMissingObjectException(objectNumber);
             }
     
             _objectIds.Add(objectNumber);

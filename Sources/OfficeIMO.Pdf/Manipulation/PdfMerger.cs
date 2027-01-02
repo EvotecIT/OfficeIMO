@@ -586,7 +586,7 @@ internal static partial class PdfMerger {
                 catalogState,
                 copiedPageObjectIds,
                 cancellationToken);
-        var collector = new PdfPageExtractor.ObjectCollector(objects, pageOverrides, cancellationToken: cancellationToken);
+        var collector = new PdfPageExtractor.ObjectCollector(objects, pageOverrides, undefinedReferencesAreNull: true, cancellationToken: cancellationToken);
         // Validation walked the same pages; a changed page or a selection of pages is walked again.
         if (partialPageSelection || document.ValidatedPageWalk is not { } validated || !collector.TryStartWithPages(validated, pageObjectNumbers)) {
             foreach (int pageObjectNumber in pageObjectNumbers) {
@@ -594,6 +594,8 @@ internal static partial class PdfMerger {
                 collector.CollectPage(pageObjectNumber);
             }
         }
+        // Pages need every object they refer to.
+        if (collector.UndefinedObjectNumbers.Count != 0) throw PdfPageExtractor.BuildMissingObjectException(collector.UndefinedObjectNumbers.First());
         collector.CollectObjectGraph(catalogState.Outlines);
         collector.CollectObjectGraph(catalogState.PageLabels);
         collector.CollectObjectGraph(catalogState.NamedDestinationNameTree);
@@ -619,6 +621,7 @@ internal static partial class PdfMerger {
                 }
             }
         }
+        document.RequireUndefined(source, collector.UndefinedObjectNumbers, cancellationToken);
         return new ImportedSource(
             objects,
             document,
@@ -683,7 +686,8 @@ internal static partial class PdfMerger {
         foreach (var plan in plans) {
             cancellationToken.ThrowIfCancellationRequested();
             var source = plan.Source;
-            var context = new PdfPageExtractor.SerializationContext(plan.NumberMap, pagesId, source.Collector.MaterializedPageValues, source.Objects, source.PageOverrides, cancellationToken: cancellationToken);
+            var context = new PdfPageExtractor.SerializationContext(plan.NumberMap, pagesId, source.Collector.MaterializedPageValues, source.Objects, source.PageOverrides,
+                undefinedObjectNumbers: source.Collector.UndefinedObjectNumbers, cancellationToken: cancellationToken);
             foreach (int sourceId in source.Collector.ObjectIds) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (!source.Objects.TryGetValue(sourceId, out var sourceObject)) {
@@ -702,7 +706,8 @@ internal static partial class PdfMerger {
         objects.Add(PdfSerializedObject.FromBytes(PdfObjectBytes.WrapIndirectObjectCancellable(
             pagesId, PdfPageTreeBuilder.BuildPagesDictionaryBytes(allPageObjectIds, cancellationToken), cancellationToken)));
         var primaryPlan = plans[primarySourceIndex];
-        var primaryCatalogContext = new PdfPageExtractor.SerializationContext(primaryPlan.NumberMap, pagesId, primaryPlan.Source.Collector.MaterializedPageValues, primaryPlan.Source.Objects, cancellationToken: cancellationToken);
+        var primaryCatalogContext = new PdfPageExtractor.SerializationContext(primaryPlan.NumberMap, pagesId, primaryPlan.Source.Collector.MaterializedPageValues, primaryPlan.Source.Objects,
+            undefinedObjectNumbers: primaryPlan.Source.Collector.UndefinedObjectNumbers, cancellationToken: cancellationToken);
         objects.Add(PdfSerializedObject.FromBytes(PdfObjectBytes.WrapIndirectObjectCancellable(
             catalogId, PdfPageExtractor.BuildCatalogDictionaryBytes(pagesId, sources[primarySourceIndex].CatalogState, primaryCatalogContext), cancellationToken)));
         objects.Add(PdfSerializedObject.FromBytes(PdfObjectBytes.WrapIndirectObjectCancellable(

@@ -138,6 +138,60 @@ public partial class PdfPageExtractorTests {
     }
 
     [Fact]
+    public void TaggedPdfThatOmitsItsParentAndIdTreesCanBeOptimizedExtractedAndMerged() {
+        // macOS gives objects that it leaves out an entry at offset 0, which makes references to them null.
+        byte[] source = BuildTaggedPdfWithoutParentTree("0000000000", string.Empty);
+
+        using PdfDocument optimized = PdfDocument.Load(source);
+        optimized.Optimization.Apply(new PdfOptimizationOptions());
+        Assert.Contains("Hello", PdfDocument.Load(optimized.ToBytes()).ExtractText(), StringComparison.Ordinal);
+
+        using PdfDocument document = PdfDocument.Load(source);
+        using PdfDocument extracted = document.Pages.Extract(OfficePageSelector.From(1));
+        Assert.Contains("Hello", PdfDocument.Load(extracted.ToBytes()).ExtractText(), StringComparison.Ordinal);
+
+        document.Append(PdfDocument.Load(source));
+        using PdfDocument merged = PdfDocument.Load(document.ToBytes());
+        Assert.Equal(2, merged.Pages.Count);
+        Assert.Equal(2, merged.ExtractText().Split(new[] { "Hello" }, StringSplitOptions.None).Length - 1);
+    }
+
+    [Fact]
+    public void TaggedPdfWithDamagedParentTreeIsNotOptimizedExtractedOrMerged() {
+        byte[] source = BuildTaggedPdfWithoutParentTree(null, "20 0 obX\n<< /Nums [0 [7 0 R]] >>\nendobj\n");
+        using PdfDocument document = PdfDocument.Load(source);
+
+        Assert.Throws<InvalidOperationException>(() => document.Optimization.Apply(new PdfOptimizationOptions()));
+        Assert.Throws<PdfMutationBlockedException>(() => document.Pages.Extract(OfficePageSelector.From(1)));
+        Assert.Throws<PdfMutationBlockedException>(() => document.Append(PdfDocument.Load(source)));
+    }
+
+    private static byte[] BuildTaggedPdfWithoutParentTree(string? treeOffset, string damagedTree) {
+        const string content = "/P << /MCID 0 >> BDC BT /F 20 Tf 50 700 Td (Hello) Tj ET EMC";
+        string[] objects = {
+            "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 6 0 R /MarkInfo << /Marked true >> >>",
+            "<< /Type /Pages /Count 1 /Kids [3 0 R] >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F 5 0 R >> >> /Contents 4 0 R /StructParents 0 >>",
+            "<< /Length " + content.Length + " >>\nstream\n" + content + "\nendstream",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+            "<< /Type /StructTreeRoot /K 7 0 R /ParentTree 20 0 R /IDTree 21 0 R >>",
+            "<< /Type /StructElem /S /P /P 6 0 R /Pg 3 0 R /K 0 >>"
+        };
+        var pdf = new StringBuilder("%PDF-1.5\n");
+        var entries = new StringBuilder("0000000000 65535 f \n");
+        for (int index = 0; index < objects.Length; index++) {
+            entries.Append(pdf.Length.ToString("D10")).Append(" 00000 n \n");
+            pdf.Append(index + 1).Append(" 0 obj\n").Append(objects[index]).Append("\nendobj\n");
+        }
+        treeOffset ??= pdf.Length.ToString("D10");
+        pdf.Append(damagedTree);
+        int start = pdf.Length;
+        pdf.Append("xref\n0 8\n").Append(entries).Append("20 2\n").Append(treeOffset).Append(" 00000 n \n0000000000 00000 n \n")
+            .Append("trailer\n<< /Size 22 /Root 1 0 R >>\nstartxref\n").Append(start).Append("\n%%EOF\n");
+        return Encoding.ASCII.GetBytes(pdf.ToString());
+    }
+
+    [Fact]
     public void ExtractPages_DropsBookmarkLinksWhenDestinationPageIsNotCopied() {
         byte[] source = PdfDocument.Create()
             .Paragraph(p => p.AddBookmarkLink("Jump to details", "Details"))

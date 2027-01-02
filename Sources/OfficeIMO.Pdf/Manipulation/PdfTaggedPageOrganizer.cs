@@ -25,6 +25,8 @@ internal static partial class PdfTaggedPageOrganizer {
         byte[] output = PdfDocumentObjectGraphRewriter.Rewrite(source, document, options, outputEncryption: null, forkSource: true, forks: shared?.Rent(document, token),
             mutateObjectGraph: (objects, security) => {
                 var catalog = (PdfDictionary)objects[security.RootObjectNumber!.Value].Value;
+                if (catalog.Items.TryGetValue("StructTreeRoot", out var structure) && PdfObjectLookup.Resolve(objects, structure) is PdfDictionary structureRoot)
+                    document.RequireUndefined(source, RemoveUndefinedTrees(objects, structureRoot), token);
                 if (catalog.Items.TryGetValue("AcroForm", out var formValue) && PdfObjectLookup.Resolve(objects, formValue) is PdfDictionary form && form.Items.ContainsKey("XFA"))
                     throw new InvalidOperationException("Tagged page organization cannot update XFA page ownership.");
                 var state = document.GetCatalogRewriteState(token);
@@ -72,8 +74,9 @@ internal static partial class PdfTaggedPageOrganizer {
                 return security.InfoObjectNumber;
 
                 IReadOnlyList<int> Collect() {
-                    var collector = new PdfPageExtractor.ObjectCollector(objects, cancellationToken: token);
+                    var collector = new PdfPageExtractor.ObjectCollector(objects, undefinedReferencesAreNull: true, cancellationToken: token);
                     collector.CollectObjectGraph(new PdfReference(security.RootObjectNumber!.Value, objects[security.RootObjectNumber.Value].Generation));
+                    document.RequireUndefined(source, collector.UndefinedObjectNumbers, token);
                     return collector.ObjectIds;
                 }
             }, maximumOutputBytes: maximumOutputBytes, cancellationToken: token, captureObjectNumbers: captureObjectNumbers);

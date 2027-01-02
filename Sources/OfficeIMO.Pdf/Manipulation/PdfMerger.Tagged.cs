@@ -39,7 +39,9 @@ internal static partial class PdfMerger {
                 var importedCatalog = new PdfDictionary();
                 foreach (string name in new[] { "StructTreeRoot", "MarkInfo", "Lang" })
                     if (sourceCatalog.Items.TryGetValue(name, out var value))
-                        importedCatalog.Items[name] = MapCatalogValue(value, map, cancellationToken);
+                        importedCatalog.Items[name] = MapCatalogValue(value, map, source.Collector.UndefinedObjectNumbers, cancellationToken);
+                if (importedCatalog.Items.TryGetValue("StructTreeRoot", out var structure))
+                    PdfTaggedPageOrganizer.RemoveUndefinedTrees(objects, structure, map.Values);
                 PdfTaggedPageOrganizer.MergeImportedStructure(objects, catalog, importedCatalog, map.Values,
                     precedingPages.ToArray(), precedingPages.Count + 1, cancellationToken);
             }
@@ -111,23 +113,24 @@ internal static partial class PdfMerger {
                 "Tagged form fields must keep their accessibility links. Use a Combine form policy with RenameIncoming or Reject collisions.");
     }
 
-    private static PdfObject MapCatalogValue(PdfObject value, IReadOnlyDictionary<int, int> map,
+    private static PdfObject MapCatalogValue(PdfObject value, IReadOnlyDictionary<int, int> map, IReadOnlyCollection<int> undefined,
         CancellationToken cancellationToken, int depth = 0) {
         cancellationToken.ThrowIfCancellationRequested();
         if (depth > 256) throw new InvalidOperationException("Tagged merge catalog nesting exceeds the supported limit.");
         if (value is PdfReference reference) {
+            if (undefined.Contains(reference.ObjectNumber)) return PdfNull.Instance;
             if (!map.TryGetValue(reference.ObjectNumber, out int number))
                 throw new InvalidOperationException("A tagged merge catalog entry references an object that was not retained.");
             return new PdfReference(number, 0);
         }
         if (value is PdfDictionary dictionary) {
             var copy = new PdfDictionary();
-            foreach (var pair in dictionary.Items) copy.Items[pair.Key] = MapCatalogValue(pair.Value, map, cancellationToken, depth + 1);
+            foreach (var pair in dictionary.Items) copy.Items[pair.Key] = MapCatalogValue(pair.Value, map, undefined, cancellationToken, depth + 1);
             return copy;
         }
         if (value is PdfArray array) {
             var copy = new PdfArray();
-            foreach (var item in array.Items) copy.Items.Add(MapCatalogValue(item, map, cancellationToken, depth + 1));
+            foreach (var item in array.Items) copy.Items.Add(MapCatalogValue(item, map, undefined, cancellationToken, depth + 1));
             return copy;
         }
         if (value is PdfStream) throw new InvalidOperationException("Tagged merge catalog entries must be dictionaries or values, not streams.");

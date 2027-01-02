@@ -63,6 +63,18 @@ internal sealed partial class PdfReadDocument {
         return validation.Failure;
     }
 
+    /// <summary>
+    /// Throws unless the file never defines any of the <paramref name="missing"/> objects, so that references to them are
+    /// null (ISO 32000-2 7.3.10). An object that the file places somewhere but that can't be read there is damage instead.
+    /// </summary>
+    internal void RequireUndefined(ReadOnlyMemory<byte> pdf, IReadOnlyCollection<int> missing, CancellationToken cancellationToken) {
+        if (missing.Count == 0) return;
+        HashSet<int>? placed = RepairReport.HasLostPages ? null : PdfSyntax.ReadPlacedObjectNumbers(pdf, this, cancellationToken);
+        foreach (int number in missing) {
+            if (placed is null || placed.Contains(number) || _objects.ContainsKey(number)) throw PdfPageExtractor.BuildMissingObjectException(number);
+        }
+    }
+
     /// <summary>What the pages reached during graph validation, or null when the graph was not validated.</summary>
     internal PdfPageExtractor.PageObjectWalk? ValidatedPageWalk {
         get => Volatile.Read(ref _validatedPageWalk);

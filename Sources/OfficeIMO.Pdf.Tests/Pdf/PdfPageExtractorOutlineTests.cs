@@ -107,16 +107,16 @@ public sealed class PdfPageExtractorOutlineTests {
     }
 
     [Fact]
-    public void ExtractRefusesBookmarkedDocumentReferencingMissingObjectWithTypedReason() {
-        // Object 99 does not exist. The catalog-preserving writer would copy it with the bookmark, so extraction is
+    public void ExtractRefusesBookmarkedDocumentWithMismatchedReferenceWithTypedReason() {
+        // Object 1 has generation 0. The catalog-preserving writer would copy the reference with the bookmark, so extraction is
         // refused while planning instead of failing inside the writer.
-        byte[] source = BuildCompressedOutlinePdf(chapterOneExtra: " /SE 99 0 R");
+        byte[] source = BuildCompressedOutlinePdf(chapterOneExtra: " /SE 1 5 R");
         using PdfDocument document = PdfDocument.Load(source);
 
         var blocked = Assert.Throws<PdfMutationBlockedException>(() => document.Pages.Extract(OfficePageSelector.FromRange(1, 3)));
 
         Assert.Contains("FullRewrite.InvalidObjectReferences", blocked.Plan.BlockerCodes);
-        Assert.Contains(blocked.Plan.Diagnostics, diagnostic => diagnostic.Contains("PDF object 99 was referenced but not found.", StringComparison.Ordinal));
+        Assert.Contains(blocked.Plan.Diagnostics, diagnostic => diagnostic.Contains("PDF object 1 5 R was referenced, but the active object generation is 0.", StringComparison.Ordinal));
         Assert.False(document.PlanMutation(PdfMutationOperation.ExtractPages).CanExecute);
     }
 
