@@ -111,11 +111,13 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
         foreach (var (offset, record) in _prompts) {
             token.ThrowIfCancellationRequested();
             try {
+                // Parameters without a link in this placement keep their ordinary declaration.
+                var profile = links is not null && links.ContainsKey(CrystalParameterReader.ReadIdentifier(record.Fork())) ? links : null;
                 var parameter = placement is null
                     ? CrystalParameterReader.ReadInventoryParameter(record, _missingField ? [] : _fields,
                         budget.Limits, ref budget.Characters, ref budget.Items, _major, names)
                     : CrystalParameterReader.Read(record, _missingField ? [] : _fields, budget.Limits, ref budget.Characters,
-                        ref budget.Items, links, placement.Site.Band, isChild: true, isVersionFourteen: _major == 14).Parameter;
+                        ref budget.Items, profile, placement.Site.Band, isChild: true, isVersionFourteen: _major == 14).Parameter;
                 _parameters.Add(parameter);
             } catch (Exception error) when (error is NotSupportedException or ReportException) {
                 Note("CRYSTAL_PARAMETER_UNSUPPORTED", At(offset), "A parameter declaration could not be fully read.");

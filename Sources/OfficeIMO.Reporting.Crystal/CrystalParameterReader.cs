@@ -61,6 +61,11 @@ internal static class CrystalParameterReader {
         return (declaration.Parameter, new CrystalParameterBinding(declaration.Identifier, declaration.Parameter.IsCommandParameter == true));
     }
 
+    internal static int ReadIdentifier(CrystalRecordReader record) {
+        record.ReadRecord(0x0071, 0x0700);
+        return record.ReadUInt16();
+    }
+
     internal static (int Identifier, ReportParameter Parameter, string? RetainedAlias) ReadDeclaration(CrystalRecordReader record,
         IReadOnlyList<CrystalDatabaseField> fields, LegacyImportLimits limits, ref int remainingCharacters,
         ref int remainingItems, bool allowLinkedProfile, ReportBandKind? childBand, bool isChild,

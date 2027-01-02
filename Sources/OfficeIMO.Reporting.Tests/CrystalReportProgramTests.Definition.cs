@@ -26,8 +26,9 @@ public sealed partial class CrystalReportProgramTests {
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void ReusedChildRetainsItsLinkedParameterInEitherPlacementOrder(bool unlinkedFirst) {
+    public void ReusedChildRetainsLinkedAndOrdinaryParametersInEitherPlacementOrder(bool unlinkedFirst) {
         var (root, child) = SharedNumberDefinitions(null);
+        child = [.. child, .. LanguageParameter("Threshold", 1)];
         byte[] unlinked = [
             .. Record(0x008d, Record(0x008c, Dword(240), Word(0), Word(1), Name("Header"))),
             .. UnlinkedPlacement("Other", 1, false), .. Record(0x008e)
@@ -44,7 +45,7 @@ public sealed partial class CrystalReportProgramTests {
         var linked = placements[unlinkedFirst ? 1 : 0];
         Assert.NotNull(linked.Definition);
         Assert.Same(placements[0].Definition, placements[1].Definition);
-        Assert.Equal(Assert.Single(linked.Links).Parameter, Assert.Single(linked.Definition.Parameters).Name);
+        Assert.Equal([Assert.Single(linked.Links).Parameter, "Threshold"], linked.Definition.Parameters.Select(parameter => parameter.Name));
     }
 
     [Fact]

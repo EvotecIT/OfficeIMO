@@ -2474,8 +2474,8 @@
       "name": "Get-OfficeReportInfo",
       "alias": null,
       "status": "new",
-      "synopsis": "Check which outputs Crystal, RDL and RDLC reports support without running them.",
-      "outputType": "OfficeReportInspection",
+      "synopsis": "Check which outputs Crystal, RDL and RDLC reports support, search folders of Crystal reports and compare two definitions without running them.",
+      "outputType": "OfficeReportInspection, ReportSearchResult, PSObject",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -2489,6 +2489,13 @@
               "position": 0,
               "pipeline": "value",
               "wildcards": true
+            },
+            {
+              "name": "CompareWith",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Literal path of a second Crystal report. Lists the changed properties without values."
             },
             {
               "name": "FormatKey",
@@ -2522,6 +2529,13 @@
               ]
             },
             {
+              "name": "CompareWith",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Literal path of a second Crystal report. Lists the changed properties without values."
+            },
+            {
               "name": "FormatKey",
               "type": "byte[]",
               "mandatory": false,
@@ -2534,6 +2548,39 @@
               "mandatory": false,
               "pipeline": "none",
               "note": "Maximum simultaneous file operations."
+            }
+          ]
+        },
+        {
+          "name": "Directory",
+          "default": false,
+          "parameters": [
+            {
+              "name": "Directory",
+              "type": "string",
+              "mandatory": true,
+              "pipeline": "none",
+              "note": "Literal folder of Crystal reports."
+            },
+            {
+              "name": "Find",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Case-insensitive part of a table alias, field, formula or parameter name."
+            },
+            {
+              "name": "Recurse",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "FormatKey",
+              "type": "byte[]",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "16 bytes. The module does not include the key."
             }
           ]
         }
