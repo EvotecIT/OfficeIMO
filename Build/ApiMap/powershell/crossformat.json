@@ -8037,8 +8037,7 @@
       "shouldProcess": true,
       "parameterSets": [
         {
-          "name": "Path",
-          "default": true,
+          "name": "__AllParameterSets",
           "parameters": [
             {
               "name": "AncestorPath",
