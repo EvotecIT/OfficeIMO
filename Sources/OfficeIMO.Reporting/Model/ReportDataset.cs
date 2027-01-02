@@ -5,6 +5,7 @@ namespace OfficeIMO.Reporting.Model;
 internal sealed record ReportDataset(string Name, IReadOnlyDictionary<string, string> Fields,
     IReadOnlyDictionary<string, Type>? FieldTypes = null, ReportRecordExecution? Execution = null) {
     internal DataTable? SavedRows { get; init; }
+    internal bool CanQueryTables { get; init; }
 
     internal DataTable Snapshot(DataTable source, CancellationToken cancellationToken) {
         var sourceColumns = new Dictionary<string, DataColumn>(StringComparer.Ordinal);

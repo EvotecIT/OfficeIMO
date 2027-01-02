@@ -6,7 +6,7 @@ Load a Crystal Reports `.rpt`, RDL or RDLC file, give it rows, and save it as PD
 
 Support is partial, so try your own reports before you plan around it.
 
-- **Crystal.** Of the 280 reports we test with, 226 load with rows supplied by an application, 129 can be laid out as PDF and 93 render to PDF from the rows saved in the file, about a third. These counts allow no presentation differences.
+- **Crystal.** Check the definition, row binding and output separately. The support matrix distinguishes historical qualification from current tests. Rendering is not compared with Crystal unless a producer reference is identified.
 - **RDL and RDLC.** Text boxes, tables with groups and totals, page headers and footers, parameters, embedded pictures and simple expressions work. Styling is limited to font size, so most reports designed with colours and borders don't load for page output yet.
 - **Unsupported reports say so.** A feature outside the supported set stops the export with a code and its location instead of printing a page with something missing. Rows can often still be exported to Excel or CSV.
 
@@ -111,7 +111,31 @@ using var table = report.CreateDataTable("Sales", records, names);
 
 The map has to cover every column. For a report you don't trust, map only the values you intend to share.
 
-Nothing is read from the computer: text uses the invariant culture unless you set `Culture` in the output options, and times use UTC unless you set `TimeZone`. A report that prints its date needs `PrintDate`. `MaxPages`, `MaxRows`, `MaxCells` and `MaxWork` bound a run.
+Text uses the invariant culture unless you set `Culture` in the output options, and times use UTC unless you set `TimeZone`. A report that prints its date needs `PrintDate`. `MaxPages`, `MaxRows`, `MaxCells` and `MaxWork` bound a run.
+
+## Read rows from an approved database
+
+`WithDatabaseAsync` asks the host to approve one generated query and supply a new, closed ADO.NET connection for it. No provider is installed by the package. Loading, inspecting and saving stay offline.
+
+For example, this host accepts one known projection, from one table, with no filter parameters. Supply a factory for a dedicated read-only connection. A different field or table causes the callback to decline.
+
+```csharp
+using System.Data.Common;
+using OfficeIMO.Reporting;
+
+static Task<ReportDocument> ReadStockAsync(ReportDocument report, Func<DbConnection> connect, CancellationToken token) {
+    var tables = new Dictionary<string, string> { ["Items"] = "Inventory" };
+    const string allowed = "SELECT \"Items\".\"Code\" AS \"Items.Code\", \"Items\".\"Label\" AS \"Items.Label\" "
+        + "FROM \"Inventory\" AS \"Items\"";
+    var source = new ReportDatabase(tables, (query, _) =>
+        query.Dataset == "Records" && query.CommandText == allowed && query.Parameters.Count == 0 ? connect() : null);
+    return report.WithDatabaseAsync(source, cancellationToken: token);
+}
+```
+
+The returned report owns a snapshot. Calling `ToDataTable`, counting pages and saving it use that snapshot. To refresh, call `WithDatabaseAsync` on the original report. Supply prompts and limits in a `ReportData` without tables. The host checks both SQL and parameter values before returning a connection. Parameter values can be sensitive.
+
+The host names each table and any integer equality joins. A join such as `("Items.Code", "Lookup.RefId", true)` retains unmatched Items rows and supplies nulls on the right. A false final argument selects an inner join. Only set `uniqueOrderField` for a non-null integer field guaranteed unique after all joins. This orders the source rows and lets the engine move equivalent filters to the database. The engine rechecks the selection locally.
 
 ## Check a folder of reports
 

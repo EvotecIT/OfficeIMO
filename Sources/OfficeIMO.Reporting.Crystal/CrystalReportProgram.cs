@@ -311,7 +311,11 @@ internal sealed partial class CrystalReportProgram {
         var execution = new ReportRecordExecution(_include, _group, _sums, _selection, _sorts, _readPassPrograms);
         bool integerMatrix = isVersionFourteen && !monthOptions && _monthGridLabels.Count == 0 && _mapAxes.Count == 0
             && _group is null && crossTabs.Count == 1 && crossTabs[0].IsIntegerRowSum;
-        return new CrystalCompiledDefinition(new ReportDataset(CrystalLayoutReader.DatasetName, fields, types, execution),
+        var dataset = new ReportDataset(CrystalLayoutReader.DatasetName, fields, types, execution) {
+            CanQueryTables = !_isChild && !procedureGroups && sqlOrdinal == 0 && !_parameterBindings.Any(binding => binding.IsCommand)
+                && !_fields.Any(field => field.IsApplicationPicture)
+        };
+        return new CrystalCompiledDefinition(dataset,
             _parameters, _parameterBindings, _computedFields, _recordSelectionUsesParameters, _printConditions, _sums, runningSums,
             crossTabs, _chartGrids) {
                 SelectionRequiresRefresh = _selectionRequiresRefresh,

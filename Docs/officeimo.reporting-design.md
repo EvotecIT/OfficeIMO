@@ -47,7 +47,7 @@ Running existing reports unchanged needs more than a reader and a basic band ren
 | RDL/RDLC read and write, RDL expression language | `OfficeIMO.Reporting.Rdl` | Qualify named 2008, 2010 and 2016 profiles individually. Preserve tablix and aggregate scope semantics. Write supported RDL with a conversion report. |
 | PDF rendering, page images and PDF comparison | `OfficeIMO.Reporting.Pdf` | Thin adapter over the public `OfficeIMO.Pdf` API. PNG page images are rasterized from the same PDF pages. Shares the page model and gives it an outline and optional tags. The PDF comparison adapter extracts visible page facts for the shared comparison result. |
 | Spreadsheet, CSV, document and HTML output | `OfficeIMO.Reporting.Excel`, `.Csv`, `.Word`, `.Rtf`, `.Html` | Thin adapters over `OfficeIMO.Excel`, `OfficeIMO.Csv`, `OfficeIMO.Word`, `OfficeIMO.Rtf` and the HTML writer. Each output package pulls in only its own engine: HTML doesn't depend on the PDF engine and DOCX doesn't depend on RTF. |
-| Database execution of stored commands and table links | Optional `OfficeIMO.Reporting.DbaClientX` bridge | Separate dependency decision; core packages never load a database driver |
+| Host-approved database reads | `OfficeIMO.Reporting` | `WithDatabaseAsync` submits a typed SELECT to the application. The host supplies its own ADO.NET connection and driver. |
 | Access report rendering | `OfficeIMO.Access` adapter | Access decodes its report objects and expressions; the shared engine paginates and renders ([Access roadmap](Roadmap/access.md#previews-and-report-output)) |
 | Text extraction for search and ingestion | `OfficeIMO.Reader.Reporting` | Thin Reader adapter over inspection of any supported definition |
 | CLI, MCP, Workflows, PSWriteOffice, Studio | Existing hosts | Map inputs, call engine APIs, write machine-readable results |
@@ -106,13 +106,15 @@ For qualified Crystal Data Date and Data Time fields, set `ReportData.RefreshedA
 
 ## Data, functions and providers
 
-The engine executes selection, joins between linked tables, grouping, sorting and summaries itself. A caller supplies data per table scope as:
+The engine evaluates selection, grouping, sorting and summaries. The caller chooses a source for each scope.
 
 - **Application data**: `IEnumerable<T>`, `DataTable`, `DataSet`, `DbDataReader`, CSV or JSON, bound by table name and the column names and types the definition expects. The binder validates binding registration and the required schema before providers are called where those facts are available. Validate supplied row shape, link keys, cardinality and declared ordering as data is consumed.
 - **A resolver** for subreport scopes receives the child definition identity, its invocation path, typed parent link values and the expected schema. Separate invocations of the same child can resolve different rows.
-- **An approved provider** through the optional bridge. A host-supplied data source map maps each descriptor in the definition to an approved connection and command identity. Stored command text runs only when the map approves it; table-linked reports fetch and join in the engine or, when the caller opts in, push selection down as generated SQL. Connection details in a definition are never used to connect.
+- **An approved provider** supplies a fresh closed connection for one immutable `ReportQuery`. The host maps every declared alias to a table and supplies integer equality joins. The engine verifies the join tree and quotes identifiers before the callback. A null result declines the read. The query contains no SQL from the report. The engine disposes the connection after a bounded read and retains only a row snapshot.
 
-Saved records, application rows and a resolver are explicit source choices per scope. An absent binding raises a diagnostic with the table, column or report location. Document join ordering, duplicate key and null behavior by producer profile. External function calls resolve only through opt-in host-registered names, typed signatures and managed delegates. Large runs stream rows and spill sorting and grouping to bounded temporary storage. Cancellation disposes provider enumerators and removes engine-owned spills and uncommitted output.
+`WithDatabaseAsync` is the only database entry point. The generated SELECT uses named parameters for values. An ordered projection with a host-guaranteed unique integer key can push down direct integer comparisons, their top-level conjunctions and a date null exclusion when no read-time assignment observes rejected rows. Text collation, numeric conversions, disjunctions with nulls and changes to row order can change membership or evaluation. Other predicates stay local. The engine evaluates the original selection again and checks returned names, types, key order and row, cell and work limits. Database errors carry stable codes and omit provider messages.
+
+Saved records, application rows, a resolver and an approved database read are explicit source choices per scope. An absent binding raises a diagnostic with the table, column or report location. Document join ordering, duplicate key and null behavior by producer profile. External function calls resolve only through opt-in host-registered names, typed signatures and managed delegates. Large runs stream rows and spill sorting and grouping to bounded temporary storage. Cancellation disposes provider enumerators and removes engine-owned spills and uncommitted output.
 
 ## Layout and pagination
 
@@ -274,8 +276,7 @@ Closure records identify producer and wire profile, feature, operation, output, 
 1. **Package names**, in particular for the Crystal import package.
 2. **Visual designer**: whether Studio gets a band designer after live data support, or authoring stays code, text definition, preview and agents.
 3. **Viewer component**: whether an embeddable web or desktop viewer with parameter prompts and drill-down is product scope, and on which UI stack.
-4. **DbaClientX bridge**: approval for the optional provider package and its dependency graph.
-5. **Producer qualification and pilot reports**. Identify licensed Crystal producer setups, allowed fixture and output use, the wire profiles present in pilot reports, and where templates, snapshots and reference output are held.
+4. **Producer qualification and pilot reports**. Identify licensed Crystal producer setups, allowed fixture and output use, the wire profiles present in pilot reports, and where templates, snapshots and reference output are held.
 
 ## References
 

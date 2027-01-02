@@ -25,7 +25,7 @@ This area covers running RDL, RDLC and Crystal reports without a report server o
 
 ## Data sources
 
-- **Live data**: Run reports against connections and commands the host application approves, through a first-party provider contract. Ship a DbaClientX bridge only as a separate package after its dependencies are approved.
+- **Live data**: Qualify native table links against approved report definitions and verify database projections with additional ADO.NET providers, including joined nulls and source order.
 
 ## Applications and platforms
 
