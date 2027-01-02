@@ -23,14 +23,14 @@ public partial class Html {
         HtmlComputedStyleEngine.Compute(HtmlDocumentParser.ParseDocument(html), options);
     }
 
-    // The first selector is longer than the parser accepts, so the provider would match it.
+    // The provider matches the first selector, because only it supports :lang().
     [Theory]
-    [InlineData(1_100, "{background:url(a.png)}")]
+    [InlineData(60, ":lang(en){background:url(a.png)}")]
     [InlineData(60, "{background:url(a.png)}")]
     [InlineData(60, "{--a:url(a.png);background:var(--a)}")]
     public void SelectorWorkBeyondTheEvaluationLimitIsRefused(int compounds, string rule) {
         string html = "<style>.none" + string.Concat(Enumerable.Repeat(" div", compounds)) + rule + "</style>"
-            + string.Concat(Enumerable.Repeat("<div>", 100)) + "Text" + string.Concat(Enumerable.Repeat("</div>", 100));
+            + "<body lang=en>" + string.Concat(Enumerable.Repeat("<div>", 100)) + "Text" + string.Concat(Enumerable.Repeat("</div>", 100));
 
         var exception = Assert.Throws<OfficeLimitExceededException>(() => HtmlResourcePipeline.BuildManifest(html, LimitSelectorEvaluations(2_000)));
 
@@ -49,14 +49,29 @@ public partial class Html {
     }
 
     // Matching recurses once for each compound, on whatever stack its caller has.
-    [Fact]
-    public void LongSelectorsInsideEachOtherMatchOnASmallStack() {
-        string selector = "p";
-        for (int level = 0; level < 8; level++) selector = ":is(" + selector + ")" + string.Concat(Enumerable.Repeat("+p", 1_000));
-
-        foreach (Exception? exception in ReadOnASmallStack(selector + "+p.z" + SelectorImageRule + "</style>" + string.Concat(Enumerable.Repeat("<p></p>", 9_000)) + "<p class=z></p><style>")) {
-            if (exception != null) Assert.IsType<OfficeLimitExceededException>(exception);
+    [Theory]
+    [InlineData("", 1, 8_000)]
+    [InlineData("", 8, 1_000)]
+    [InlineData(":lang(en)", 1, 600)]
+    public void SelectorsLongerThanMatchingCanFollowAreRefused(string subject, int levels, int combinators) {
+        foreach (Exception? exception in MatchChainOnASmallStack(subject, levels, combinators)) {
+            var limit = Assert.IsType<OfficeLimitExceededException>(exception);
+            Assert.Equal(nameof(HtmlConversionLimits.MaxCssNestingDepth), limit.LimitName);
         }
+    }
+
+    [Theory]
+    [InlineData("", 2, 500)]
+    [InlineData(":lang(en)", 1, 500)]
+    public void LongSelectorsThatMatchingCanFollowNeedLittleStack(string subject, int levels, int combinators) {
+        Assert.All(MatchChainOnASmallStack(subject, levels, combinators), Assert.Null);
+    }
+
+    private static Exception?[] MatchChainOnASmallStack(string subject, int levels, int combinators) {
+        string selector = "p";
+        for (int level = 0; level < levels; level++) selector = ":is(" + selector + ")" + string.Concat(Enumerable.Repeat("+p", combinators));
+        return ReadOnASmallStack(selector + "+p.z" + subject + SelectorImageRule + "</style>"
+            + string.Concat(Enumerable.Repeat("<p></p>", 9_000)) + "<p class=z lang=en></p><style>");
     }
 
     [Fact]

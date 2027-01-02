@@ -117,6 +117,7 @@ internal sealed class HtmlCssProcessingBudget {
         _providerSelectors ??= new Dictionary<string, ProviderSelectorShape>(StringComparer.Ordinal);
         if (!_providerSelectors.TryGetValue(selector, out ProviderSelectorShape shape)) {
             shape = ProviderSelectorShape.Read(selector);
+            HtmlCssProviderParsers.ThrowIfDeeperThanSupported(shape.Depth);
             _providerSelectors.Add(selector, shape);
         }
         RecordSelectorEvaluations(shape.CountCombinations(element));
@@ -206,35 +207,52 @@ internal sealed class HtmlCssProcessingBudget {
         private readonly bool _reachesDescendants;
         private readonly int _baseCost;
 
-        private ProviderSelectorShape(int ranging, bool reachesSiblings, bool reachesDescendants, int baseCost) {
+        private ProviderSelectorShape(int ranging, bool reachesSiblings, bool reachesDescendants, int baseCost, int depth) {
             _ranging = ranging;
             _reachesSiblings = reachesSiblings;
             _reachesDescendants = reachesDescendants;
             _baseCost = baseCost;
+            Depth = depth;
         }
+
+        /// <summary>How deep the provider recurses: once for each combinator on the way to the innermost selector, and once for each function.</summary>
+        internal int Depth { get; }
 
         internal static ProviderSelectorShape Read(string selector) {
             // A selector the provider cannot read matches nothing and costs nothing to match.
-            if (!HtmlCssProviderParsers.CanParseSelector(selector)) return new ProviderSelectorShape(0, false, false, 1);
+            if (!HtmlCssProviderParsers.CanParseSelector(selector)) return new ProviderSelectorShape(0, false, false, 1, 0);
             int ranging = 0;
             bool siblings = false, descendants = false, spaced = false;
             char previous = ',';
+            var outer = new Stack<(int Combinators, int Inner, int Deepest)>();
+            int combinators = 0, inner = 0, deepest = 0;
             for (int index = 0; index < selector.Length; index++) {
                 char current = selector[index];
                 if (char.IsWhiteSpace(current)) { spaced = true; continue; }
                 bool isCombinator = current is '>' or '+' or '~' or ',' or ')';
-                if (spaced && !isCombinator && previous is not ('>' or '+' or '~' or ',' or '(')) ranging++;
+                if (spaced && !isCombinator && previous is not ('>' or '+' or '~' or ',' or '(')) { ranging++; combinators++; }
+                if (current is '>' or '+' or '~') combinators++;
                 if (current == '~') { ranging++; siblings = true; }
                 spaced = false;
                 previous = current;
                 if (current == '\\') index++;
                 else if (current is '[' or '"' or '\'') index = FindEnd(selector, index);
-                else if (current == ':' && string.Compare(selector, index, ":has(", 0, 5, StringComparison.OrdinalIgnoreCase) == 0) {
+                else if (current == ',') {
+                    deepest = Math.Max(deepest, combinators + inner);
+                    combinators = inner = 0;
+                } else if (current == '(') {
+                    outer.Push((combinators, inner, deepest));
+                    combinators = inner = deepest = 0;
+                } else if (current == ')' && outer.Count != 0) {
+                    int nested = 1 + Math.Max(deepest, combinators + inner);
+                    (combinators, inner, deepest) = outer.Pop();
+                    inner = Math.Max(inner, nested);
+                } else if (current == ':' && string.Compare(selector, index, ":has(", 0, 5, StringComparison.OrdinalIgnoreCase) == 0) {
                     ranging++;
                     descendants = true;
                 }
             }
-            return new ProviderSelectorShape(ranging, siblings, descendants, 1 + selector.Length / 64);
+            return new ProviderSelectorShape(ranging, siblings, descendants, 1 + selector.Length / 64, Math.Max(deepest, combinators + inner));
         }
 
         private static int FindEnd(string selector, int start) {
