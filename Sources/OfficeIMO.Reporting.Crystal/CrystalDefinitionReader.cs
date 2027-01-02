@@ -16,6 +16,9 @@ internal sealed class CrystalDefinitionBudget(LegacyImportLimits limits, bool ch
         return cache;
     }
 
+    internal Dictionary<string, CrystalSavedDirectory>? SavedDirectories { get; } =
+        checkReadiness ? new(StringComparer.OrdinalIgnoreCase) : null;
+
     internal LegacyImportLimits Limits { get; } = limits;
     internal CrystalPrintResources.PixelBudget Pixels { get; } = new(limits.MaxImagePixels);
     internal int Items = limits.MaxItems;
@@ -348,6 +351,8 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
         SqlExpressions = new ReportReadOnlyList<(string, string)>(_expressions),
         SqlOperands = new ReportReadOnlyList<(int, string, int?)>(_sqlOperands),
         SaveDataWithReport = _saveData,
+        DeclaredSavedRows = Directory.Index?.RecordCount ?? (Directory is { Present: true, Diagnostic: null } ? 0 : null),
+        SavedFields = _savedFields,
         Parameters = new ReportReadOnlyList<ReportParameter>(_parameters),
         Groups = new ReportReadOnlyList<CrystalOrder>(_groups),
         Sorts = new ReportReadOnlyList<CrystalOrder>(_sorts),

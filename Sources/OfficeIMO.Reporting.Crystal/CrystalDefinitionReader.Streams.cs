@@ -41,8 +41,8 @@ internal sealed partial class CrystalDefinitionReader {
         decodedBytes += resources.BytesRead;
     }
 
-    internal void CheckStreams(OfficeCompoundFileReader.ReadSession compound, ref int decodedBytes, HashSet<string>? childScopes = null,
-        bool snapshotRead = false) {
+    internal void CheckStreams(OfficeCompoundFileReader.ReadSession compound, ref int decodedBytes, HashSet<string>? childScopes = null) {
+        var streams = ExpectedSavedStreams();
         long? promptLength = null;
         bool blankPrompt = false;
         int ordinal = 0;
@@ -59,9 +59,15 @@ internal sealed partial class CrystalDefinitionReader {
 
             string name = entry.Name;
             if (name.Equals("Contents", StringComparison.OrdinalIgnoreCase)) continue;
-            // Rows are opt-in. Extra streams with a similar prefix are still unknown content.
-            if (Indexed(name, "SavedRecordsStream ") || Indexed(name, "MemoValuesStream ") ||
-                Indexed(name, "FormulaRecordsStream ") || snapshotRead && Indexed(name, "DataSourceManager ")) continue;
+            if (Directory.Present && Indexed(name, "DataSourceManager ")) continue;
+            // Do not open the payload. Only the exact entries referenced by a decoded
+            // directory belong to it. An extra stream with a similar name is unknown.
+            if (streams is not null && streams.TryGetValue(name, out long length)) {
+                if (entry.Size != length) SavedStreamProblem("CRYSTAL_SAVED_STREAM_LENGTH", name,
+                    "The stored stream length disagrees with the saved directory.");
+                streams.Remove(name);
+                continue;
+            }
             if (name.Equals(OfficeOlePropertySetWriter.SummaryInformationStreamName, StringComparison.OrdinalIgnoreCase)) {
                 var resources = new CrystalPrintResources(compound, budget.Remaining(), decodedBytes, token, prefix,
                     cache: budget.Resources(prefix));
@@ -93,6 +99,11 @@ internal sealed partial class CrystalDefinitionReader {
             }
         }
 
+        if (streams is not null) {
+            foreach (string missing in streams.Keys)
+                SavedStreamProblem("CRYSTAL_SAVED_STREAM_MISSING", missing, "A stream listed in the saved directory is missing.");
+        }
+        budget.SavedDirectories?.Add(prefix, Directory);
         ReadPictures(compound, ref decodedBytes);
         if (_promptDirectory is { } directory) {
             try {

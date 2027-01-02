@@ -121,6 +121,8 @@ Check `IsComplete` before treating an empty list as evidence that the file has n
 
 For a supported embedded bitmap, `CrystalReportObject.EmbeddedPicture` includes the dimensions in pixels, scale factors and a SHA-256 fingerprint. The object rectangle remains in twips. A recognized picture can still be too large for its page. The reader shares the byte and pixel limits across the report and its children.
 
+An available saved directory gives you `DeclaredSavedRows` and `SavedFields` without reading the row payloads. A missing count means the directory was absent or unreadable. Zero means the report contains an empty directory. Each saved field links its qualified name to a field declaration by index. Search includes these table aliases and names even when the report cannot run.
+
 Set `UseSavedData` to request the main report's stored rows. `CopySavedRecords()` returns an independent copy, or null when no rows were requested or the snapshot was unavailable. Check the findings for missing data. These rows may include records hidden by the report. Treat all report content as untrusted and potentially sensitive.
 
 An encrypted root still requires the caller's format key. An unrecognized query session produces `CRYSTAL_QESESSION_UNSUPPORTED` and leaves the other declarations available. Inspection opens no database connection and executes no report code.

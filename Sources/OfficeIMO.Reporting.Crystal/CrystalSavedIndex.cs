@@ -33,11 +33,11 @@ internal static partial class CrystalSavedIndex {
     }
 
     internal static DataTable Read(Stream stream, CrystalSavedIndexCatalog catalog, byte[]? formatKey,
-        LegacyImportLimits limits, int bytesAlreadyDecoded, CancellationToken cancellationToken, Stream? formulaStream = null, Stream? memoStream = null) {
+        LegacyImportLimits limits, int bytesAlreadyDecoded, CancellationToken cancellationToken, Stream? formulaStream = null, Stream? memoStream = null,
+        bool countedFieldNames = false) {
         // The catalog requires at least one batch; keep the reader safe for any other catalog source.
         if (catalog.Batches.Count == 0) throw new InvalidDataException("The Crystal saved index has no record batches.");
-        var lastBatch = catalog.Batches[catalog.Batches.Count - 1];
-        if (stream.Length != (long)lastBatch.Offset + lastBatch.Length + (catalog.Memo?.Lookup.Length ?? 0)) {
+        if (stream.Length != catalog.RecordsLength) {
             throw new InvalidDataException("The Crystal saved index has a different length from its batch directory.");
         }
 
@@ -49,7 +49,7 @@ internal static partial class CrystalSavedIndex {
         var table = new DataTable("SavedRecords") { Locale = CultureInfo.InvariantCulture, MinimumCapacity = catalog.RecordCount };
         try {
             foreach (var field in catalog.Fields) table.Columns.Add(field.Name, field.ClrType);
-            int remainingCharacters = limits.MaxTextCharacters - catalog.Fields.Sum(field => field.Name.Length);
+            int remainingCharacters = limits.MaxTextCharacters - (countedFieldNames ? 0 : catalog.Fields.Sum(field => field.Name.Length));
             int lastPresenceByte = catalog.PresenceBytes - 1;
             int usedBitsInLastByte = catalog.Fields.Count - lastPresenceByte * 8;
             int? mirroredCurrencyField = null;
@@ -128,8 +128,7 @@ internal static partial class CrystalSavedIndex {
 
     private static int ReadFormulaCache(Stream stream, CrystalSavedIndexCatalog.FormulaCacheLayout formula, byte[]? formatKey,
         int remainingBytes, int maximumBytes, CancellationToken token) {
-        var last = formula.Batches[formula.Batches.Count - 1];
-        if (stream.Length != (long)last.Offset + last.Length) {
+        if (stream.Length != formula.Length) {
             throw new InvalidDataException("The Crystal formula cache has a different length from its batch directory.");
         }
         // Validate the separate cache, then evaluate formulas from the report definition and typed database rows.

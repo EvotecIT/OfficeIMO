@@ -72,7 +72,8 @@ public static partial class CrystalReport {
             return inspection with {
                 References = overflow ? [] : new ReportReadOnlyList<ReportReference>(results),
                 SearchGaps = new ReportReadOnlyList<string>(gaps),
-                DefinitionGaps = new ReportReadOnlyList<string>(definition.Findings.Select(f => f.Code).Distinct(StringComparer.Ordinal))
+                DefinitionGaps = new ReportReadOnlyList<string>(inspection.DefinitionGaps.Concat(
+                    definition.Findings.Select(f => f.Code)).Distinct(StringComparer.Ordinal))
             };
 
             void Visit(string scope, CrystalReportDefinition report) {
@@ -80,6 +81,7 @@ public static partial class CrystalReport {
                 if (!reports.Add(report)) return;
                 var seen = new HashSet<(string Kind, string Name)>();
                 foreach (var field in report.Fields) Add("Field", field.Name);
+                foreach (var field in report.SavedFields) Bound(field.Name, (0, field.FieldIndex));
                 foreach (var parameter in report.Parameters) {
                     Add("Parameter", parameter.Name);
                     if (parameter.Declaration.Lookup is { } lookup) Bound(lookup.Field, (0, lookup.Ordinal));

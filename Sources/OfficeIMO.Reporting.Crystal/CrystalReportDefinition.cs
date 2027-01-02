@@ -49,6 +49,14 @@ public sealed partial class CrystalReportDefinition {
     /// <summary>The stored option to save report data. This does not guarantee a readable snapshot.</summary>
     public bool? SaveDataWithReport { get; internal init; }
 
+    /// <summary>Row count declared in this scope's saved directory, zero for an empty directory or null when unavailable.</summary>
+    /// <remarks>The count does not verify that the stored rows are readable.</remarks>
+    public int? DeclaredSavedRows { get; internal init; }
+
+    /// <summary>Qualified names in saved column order and their zero-based declaration indices in <see cref="Fields"/>.</summary>
+    /// <remarks>Table aliases in these names do not establish physical database locations.</remarks>
+    public IReadOnlyList<(int FieldIndex, string Name)> SavedFields { get; internal init; } = [];
+
     /// <summary>Grouping keys from outermost to innermost. Chart and cross-tab groups stay with their objects.</summary>
     public IReadOnlyList<CrystalOrder> Groups { get; internal init; } = [];
 

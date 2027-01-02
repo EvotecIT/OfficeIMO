@@ -145,6 +145,25 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains(definition.Findings, issue => issue.Location == "Contents@" + field.Length);
     }
 
+    [Theory]
+    [InlineData(-1, false)]
+    [InlineData(1, true)]
+    public void SavedDirectoryRemainsInspectableWithoutReturningProtectedRows(int variant, bool truncatedCache) {
+        using var report = LegacySavedRowsReport(cacheVariant: variant).Source;
+        var definition = CrystalReport.ReadDefinition(report);
+        Assert.Equal(2, definition.DeclaredSavedRows);
+        Assert.Equal(new[] { (0, "Orders.Amount"), (1, "Orders.OrderDate"), (2, "Orders.Id") }, definition.SavedFields);
+        Assert.Null(definition.CopySavedRecords());
+        Assert.Equal(truncatedCache, definition.Findings.Any(d => d.Code == "CRYSTAL_SAVED_STREAM_LENGTH"
+            && d.Location == "FormulaRecordsStream 4l"));
+
+        report.Position = 0;
+        var requested = CrystalReport.ReadDefinition(report, new CrystalReportLoadOptions { UseSavedData = true });
+        Assert.Equal(definition.DeclaredSavedRows, requested.DeclaredSavedRows);
+        Assert.Null(requested.CopySavedRecords());
+        Assert.Contains(requested.Findings, d => d.Code == (truncatedCache ? "CRYSTAL_SAVED_STREAM_LENGTH" : "CRYSTAL_FORMAT_KEY_REQUIRED"));
+    }
+
     [Fact]
     public void DefinitionSharesItsItemAllowanceWithTheRequestedSnapshot() {
         byte[] catalog = DefinitionStream(Saved(7, Saved(0x41, Saved(0x40, Reference("Items.Code", 0, 0), Word(0)),

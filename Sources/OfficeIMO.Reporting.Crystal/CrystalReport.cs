@@ -101,21 +101,34 @@ public static partial class CrystalReport {
     private static (CrystalSavedIndexCatalog? Catalog, int DecodedBytes, ReportException? Diagnostic) ReadSavedCatalog(
         OfficeCompoundFileReader.ReadSession compound, byte[] data, ref int inspectedRecords, byte[]? formatKey,
         LegacyImportLimits settings, CancellationToken cancellationToken, bool allowUnsupportedLayout = false,
-        string prefix = "", int? bytesAlreadyDecoded = null, IReadOnlyList<CrystalDatabaseField>? declarations = null) {
+        string prefix = "", int? bytesAlreadyDecoded = null, CrystalDefinitionBudget? inspection = null) {
         int decodedBytes = bytesAlreadyDecoded ?? data.Length;
+        var directory = inspection?.SavedDirectories?.TryGetValue(prefix, out var cached) == true
+            ? cached : DecodeSavedCatalog(compound, data, ref inspectedRecords, ref decodedBytes, formatKey, settings,
+                cancellationToken, allowUnsupportedLayout, prefix);
+        if (directory.BlocksLoad) throw directory.Diagnostic!;
+        return (directory.Index, decodedBytes, directory.Diagnostic);
+    }
+
+    private static CrystalSavedDirectory DecodeSavedCatalog(OfficeCompoundFileReader.ReadSession compound, byte[] data,
+        ref int inspectedRecords, ref int decodedBytes, byte[]? formatKey, LegacyImportLimits settings,
+        CancellationToken cancellationToken, bool allowUnsupportedLayout, string prefix, CrystalDefinitionReader? reader = null) {
         using Stream? manager = TryOpenDefinitionStream(compound, "DataSourceManager", indexed: true, prefix: prefix);
-        if (manager is null) return (null, decodedBytes, null);
+        if (manager is null) return default;
 
         byte[] metadata = CrystalDefinitionPayload.Read(manager, settings, formatKey, cancellationToken, ref inspectedRecords,
             schema: 0x0701, remainingBytes: settings.ResourceByteBudget() - decodedBytes,
             location: prefix + "DataSourceManager");
         decodedBytes += metadata.Length;
         try {
-            return (CrystalSavedIndexCatalog.ReadOptional(data, metadata, settings, cancellationToken, declarations), decodedBytes, null);
+            var catalog = CrystalSavedIndexCatalog.ReadOptional(data, metadata, settings, cancellationToken,
+                reader?.Declarations, reader is null ? null : reader.UnknownDirectoryPart);
+            return new CrystalSavedDirectory(true, catalog);
         } catch (NotSupportedException exception) when (allowUnsupportedLayout) {
             // Explicit application rows can be bound from Contents when only the saved layout is outside the profile.
             CrystalSavedIndexCatalog.ValidateUnsupportedLayout(data, metadata, settings, cancellationToken);
-            return (null, decodedBytes, new ReportException("CRYSTAL_SAVED_CATALOG_UNSUPPORTED", prefix + "DataSourceManager", exception.Message, exception));
+            return new CrystalSavedDirectory(true, null,
+                new ReportException("CRYSTAL_SAVED_CATALOG_UNSUPPORTED", prefix + "DataSourceManager", exception.Message, exception));
         }
     }
 
@@ -306,7 +319,7 @@ public static partial class CrystalReport {
                 if (input is null) {
                     (childCatalog, childDecodedBytes, _) = ReadSavedCatalog(compound, childDefinition, ref inspectedRecords,
                         formatKey, settings, cancellationToken, allowUnsupportedLayout: !childUsesSavedData,
-                        prefix: ChildStreamPrefix(child.Subdocument), bytesAlreadyDecoded: beforeChild);
+                        prefix: ChildStreamPrefix(child.Subdocument), bytesAlreadyDecoded: beforeChild, inspection: inspection);
                     if (childUsesSavedData && childCatalog is not null) {
                         childSavedBytes = CrystalSavedIndex.ReserveDecodedBytes(childCatalog, childDecodedBytes,
                             settings.ResourceByteBudget(), cancellationToken);
@@ -383,18 +396,14 @@ public static partial class CrystalReport {
             StringComparison.OrdinalIgnoreCase);
 
     private static DataTable ReadIndex(OfficeCompoundFileReader.ReadSession compound, CrystalSavedIndexCatalog catalog,
-        int decodedBytes, byte[]? formatKey, LegacyImportLimits settings, CancellationToken cancellationToken, string prefix = "") {
+        int decodedBytes, byte[]? formatKey, LegacyImportLimits settings, CancellationToken cancellationToken, string prefix = "",
+        bool countedFieldNames = false) {
         // A separate cache must own its allocation, including when a second directory entry could alias it.
         if (catalog.FormulaCache is not null || catalog.Memo is not null) compound.ValidateAllocation();
-        string indexName = "SavedRecordsStream " + catalog.StreamId.ToString(CultureInfo.InvariantCulture) + "l";
-        using Stream rows = OpenDefinitionStream(compound, indexName, prefix);
-        using Stream? formulas = catalog.FormulaCache is { } cache
-            ? OpenDefinitionStream(compound, "FormulaRecordsStream " + cache.StreamId.ToString(CultureInfo.InvariantCulture) + "l", prefix)
-            : null;
-        using Stream? memos = catalog.Memo is { } memo
-            ? OpenDefinitionStream(compound, "MemoValuesStream " + memo.StreamId.ToString(CultureInfo.InvariantCulture) + "l", prefix)
-            : null;
-        return CrystalSavedIndex.Read(rows, catalog, formatKey, settings, decodedBytes, cancellationToken, formulas, memos);
+        using Stream rows = OpenDefinitionStream(compound, catalog.RecordsName, prefix);
+        using Stream? formulas = catalog.FormulasName is string cache ? OpenDefinitionStream(compound, cache, prefix) : null;
+        using Stream? memos = catalog.MemosName is string memo ? OpenDefinitionStream(compound, memo, prefix) : null;
+        return CrystalSavedIndex.Read(rows, catalog, formatKey, settings, decodedBytes, cancellationToken, formulas, memos, countedFieldNames);
     }
 
     private static TResult ReadFromCompound<TResult>(Stream source, LegacyImportLimits? limits, string resource,

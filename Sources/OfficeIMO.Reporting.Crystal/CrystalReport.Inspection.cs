@@ -28,7 +28,7 @@ public static partial class CrystalReport {
         cancellationToken.ThrowIfCancellationRequested();
         try {
             var (catalog, decodedBytes, savedDataDiagnostic) = ReadSavedCatalog(compound, data, ref inspectedRecords, formatKey,
-                options, cancellationToken, allowUnsupportedLayout: true, bytesAlreadyDecoded: decoded);
+                options, cancellationToken, allowUnsupportedLayout: true, bytesAlreadyDecoded: decoded, inspection: inspection);
             if (catalog?.Memo is not null && features.ContainsKey(CrystalReportFeature.SubreportObject)) {
                 savedDataDiagnostic = new ReportException("CRYSTAL_SAVED_CATALOG_UNSUPPORTED", "DataSourceManager",
                     CrystalSavedIndex.SubreportMemoMessage);

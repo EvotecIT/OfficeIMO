@@ -78,7 +78,14 @@ public static partial class CrystalReport {
                     try {
                         if (!definitions.TryGetValue(id, out child)) {
                             var childReader = new CrystalDefinitionReader(budget, token, prefix);
-                            childReader.Read(Child(id), invocation);
+                            byte[] childData = Child(id);
+                            childReader.Read(childData, invocation);
+                            if (!InspectDirectory(childReader, childData, prefix)) {
+                                var partial = childReader.Finish();
+                                reader.IncludeFindings(partial.Findings);
+                                reader.AddChild(invocation, partial);
+                                return reader.Finish();
+                            }
                             childReader.CheckStreams(compound, ref decoded);
                             scopes.Add(prefix);
                             child = childReader.Finish();
@@ -97,11 +104,16 @@ public static partial class CrystalReport {
                 }
             }
 
-            reader.CheckStreams(compound, ref decoded, scopes, options.UseSavedData);
+            if (!InspectDirectory(reader, input.Data, "")) return reader.Finish();
+            reader.CheckStreams(compound, ref decoded, scopes);
             DataTable? rows = null;
-            if (options.UseSavedData) {
+            if (options.UseSavedData && reader.Directory.Diagnostic is null) {
                 try {
-                    rows = ReadSnapshot(compound, input.Data, ref inspected, decoded, key, budget.Remaining(), token, reader.Declarations);
+                    if (reader.Directory.Index is not { } catalog) throw MissingSnapshot();
+                    if (!CrystalDefinitionPayload.HasFormatKey(key))
+                        throw CrystalDefinitionPayload.FormatKeyRequired("SavedRecordsStream");
+                    rows = ReadIndex(compound, catalog, decoded, key, budget.Remaining(), token,
+                        countedFieldNames: reader.Declarations is not null);
                 } catch (Exception error) when (IsUnsupportedPart(error)) {
                     var issue = error as ReportException;
                     reader.Note(issue?.Code ?? "CRYSTAL_SAVED_CATALOG_UNSUPPORTED", "DataSourceManager", "The requested saved records could not be read.");
@@ -116,8 +128,7 @@ public static partial class CrystalReport {
                         options.SubstitutePrinterFonts, options.PaperTwips, options.ExpandOnDemandSubreports, children, budget);
                     inspection = new ReportInventoryInspection(Definition: result.Definition, DeclaredDatasets: [], DeclaredParameters: [],
                         Finding: Blocked(result.DataDiagnostic?.Code), SavedDataFinding: Blocked(result.SavedDataDiagnostic?.Code));
-                } catch (Exception error) when (error is OfficeLimitExceededException or OfficeDecompressionSizeLimitException
-                    or OfficeCompoundStreamLimitExceededException) {
+                } catch (Exception error) when (IsReadLimit(error)) {
                     // Inspection already produced a bounded definition. A catalog
                     // or print limit must not discard the searchable names.
                     inspection = new ReportInventoryInspection(Finding: Blocked("REPORT_INVENTORY_INSPECTION_LIMIT"));
@@ -130,6 +141,26 @@ public static partial class CrystalReport {
 
             static ReportInventoryFinding? Blocked(string? code) =>
                 code is null ? null : new ReportInventoryFinding(code, ReportInventoryStatus.Blocked);
+
+            bool InspectDirectory(CrystalDefinitionReader scope, byte[] data, string prefix) {
+                CrystalSavedDirectory directory;
+                try {
+                    directory = DecodeSavedCatalog(compound, data, ref inspected, ref decoded, key, budget.Remaining(),
+                        token, allowUnsupportedLayout: true, prefix, scope);
+                } catch (Exception error) when (readiness is not null && IsReadLimit(error)) {
+                    // Stop here. Inventory can still use the declarations already read
+                    // without spending the failed directory's allowance again.
+                    const string code = "REPORT_INVENTORY_INSPECTION_LIMIT";
+                    readiness(new ReportInventoryInspection(Finding: Blocked(code)) { DefinitionGaps = [code] });
+                    return false;
+                } catch (Exception error) when (IsUnsupportedPart(error) || error is InvalidDataException) {
+                    var failure = new ReportException((error as ReportException)?.Code ?? "CRYSTAL_SAVED_CATALOG_UNSUPPORTED",
+                        prefix + "DataSourceManager", "The saved record directory could not be read.");
+                    directory = new CrystalSavedDirectory(true, null, failure, BlocksLoad: true);
+                }
+                scope.SetDirectory(directory);
+                return true;
+            }
 
             byte[] Child(int id) {
                 if (!children.TryGetValue(id, out var data)) {
@@ -147,6 +178,9 @@ public static partial class CrystalReport {
             }
         });
 
+    private static bool IsReadLimit(Exception error) => error is OfficeLimitExceededException
+        or OfficeDecompressionSizeLimitException or OfficeCompoundStreamLimitExceededException;
+
     private static bool IsUnsupportedPart(Exception error) => error is ReportException or NotSupportedException;
 
     private static (byte[] Data, int Records) ReadRootDefinition(OfficeCompoundFileReader.ReadSession compound,
@@ -157,12 +191,13 @@ public static partial class CrystalReport {
         return (data, count);
     }
 
+    private static ReportException MissingSnapshot() =>
+        new("CRYSTAL_SAVED_DATA_MISSING", "DataSourceManager", "The report has no saved records.");
+
     private static DataTable ReadSnapshot(OfficeCompoundFileReader.ReadSession compound, byte[] data, ref int inspected,
-        int decoded, byte[]? key, LegacyImportLimits settings, CancellationToken token,
-        IReadOnlyList<CrystalDatabaseField>? declarations = null) {
-        var (catalog, used, _) = ReadSavedCatalog(compound, data, ref inspected, key, settings, token, bytesAlreadyDecoded: decoded,
-            declarations: declarations);
-        if (catalog is null) throw new ReportException("CRYSTAL_SAVED_DATA_MISSING", "DataSourceManager", "The report has no saved records.");
+        int decoded, byte[]? key, LegacyImportLimits settings, CancellationToken token) {
+        var (catalog, used, _) = ReadSavedCatalog(compound, data, ref inspected, key, settings, token, bytesAlreadyDecoded: decoded);
+        if (catalog is null) throw MissingSnapshot();
         return ReadIndex(compound, catalog, used, key, settings, token);
     }
 }
