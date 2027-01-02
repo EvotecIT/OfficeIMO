@@ -556,7 +556,8 @@ internal sealed partial class CrystalSavedIndexCatalog {
     private static int[]? ReadSparseStringDirectory(CrystalRecordReader record, List<Field> fields, int width,
         int packedWidth, int storedColumnCount, int columnCount) {
         int metadataBytes = storedColumnCount * sizeof(int);
-        if (storedColumnCount == 0 || storedColumnCount >= columnCount || storedColumnCount % 3 != 0
+        // An empty directory means that every string kept its full declared width.
+        if (storedColumnCount >= columnCount || storedColumnCount % 3 != 0
             || record.Remaining != metadataBytes + 10
             || fields.Any(field => field.Type == CrystalSavedFieldType.String && field.FixedStringWidth == 0)) {
             record.Skip(metadataBytes);
