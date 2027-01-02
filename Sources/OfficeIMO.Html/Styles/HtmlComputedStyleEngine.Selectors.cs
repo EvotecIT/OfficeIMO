@@ -52,6 +52,11 @@ public static partial class HtmlComputedStyleEngine {
             if (current == ']') { if (squareDepth > 0) squareDepth--; continue; }
             if (current == '(') { parenthesisDepth++; continue; }
             if (current == ')') { if (parenthesisDepth > 0) parenthesisDepth--; continue; }
+            if (current == '\\') {
+                // The space that ends a hexadecimal escape and an escaped combinator belong to the name.
+                index += HtmlCssEscapeDecoder.TryDecodeEscape(selector, index, out _, out int consumed) ? consumed - 1 : 1;
+                continue;
+            }
             if (squareDepth == 0 && parenthesisDepth == 0
                 && (char.IsWhiteSpace(current) || current == '>' || current == '+' || current == '~')) {
                 start = index + 1;
@@ -108,17 +113,36 @@ public static partial class HtmlComputedStyleEngine {
         }
     }
 
-    private static bool MatchProviderSelectorFragment(OfficeIMO.Html.Css.IHtmlCssSelectorElement element, string selector) =>
-        element.Identity is IElement providerElement && MatchesSelector(providerElement, selector);
+    internal static bool MatchProviderSelector(IElement element, string selector, HtmlCssProcessingBudget budget) {
+        budget.RecordProviderMatch(element, selector);
+        return MatchesSelector(element, selector);
+    }
 
-    private static bool MatchesSelector(IElement element, StyleRule rule, HtmlCssProcessingBudget budget) =>
-        rule.OwnedSelector != null
-            ? rule.MatchesComposedTree
+    private static bool MatchesSelector(IElement element, StyleRule rule, HtmlCssProcessingBudget budget) {
+        // Owned matching counts each compound and DOM traversal itself.
+        if (rule.OwnedSelector != null) {
+            return rule.MatchesComposedTree
                 ? rule.OwnedSelector.Matches(budget.SelectorElements.Get(element), budget.SelectorMatchContext)
-                : rule.OwnedSelector.Matches(budget.TreeSelectorElements.Get(element), budget.TreeSelectorMatchContext)
-            : rule.ProviderSelector != null
-                ? rule.ProviderSelector.Match(element, element)
-                : MatchesSelector(element, TryParsePseudoElementSelector(rule.Selector, out string host, out _) ? host : rule.Selector);
+                : rule.OwnedSelector.Matches(budget.TreeSelectorElements.Get(element), budget.TreeSelectorMatchContext);
+        }
+        string selector = TryParsePseudoElementSelector(rule.Selector, out string host, out _) ? host : rule.Selector;
+        if (rule.ProviderSelector == null) return MatchProviderSelector(element, selector, budget);
+        budget.RecordProviderMatch(element, selector);
+        return rule.ProviderSelector.Match(element, element);
+    }
+
+    /// <summary>
+    /// Parser bounds for the selectors of a document, a little wider than those of a standalone selector. Matching
+    /// recurses once for each compound, so their total also bounds the stack that matching needs.
+    /// </summary>
+    internal static OfficeIMO.Html.Css.HtmlCssSelectorOptions CreateSelectorOptions(OfficeIMO.Html.Css.HtmlCssNamespaceContext? namespaces = null) =>
+        new OfficeIMO.Html.Css.HtmlCssSelectorOptions {
+            MaxCompounds = 512,
+            MaxSimpleSelectors = 1024,
+            MaxSelectors = 1024,
+            MaxNestingDepth = 32,
+            Namespaces = namespaces
+        };
 
 
     private static bool MatchesSimpleSelector(IElement element, string selector) {

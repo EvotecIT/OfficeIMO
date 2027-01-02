@@ -5,8 +5,9 @@ using System.Text.RegularExpressions;
 namespace OfficeIMO.Html;
 
 public static partial class HtmlResourcePipeline {
-    private static void AddCssResources(HtmlResourceManifest manifest, IHtmlDocument document, Uri? baseUri, HtmlResourcePipelineOptions options) {
-        Dictionary<string, List<CssCustomPropertyDefinition>> documentCustomPropertyDefinitions = ExtractDocumentCustomPropertyDefinitions(document, options);
+    private static void AddCssResources(HtmlResourceManifest manifest, IHtmlDocument document, Uri? baseUri, HtmlResourcePipelineOptions options, HtmlCssProcessingBudget budget) {
+        var documentScope = new CssCustomPropertyScope(null, ExtractDocumentCustomPropertyDefinitions(document, options));
+        var matcher = new CssSelectorMatcher(document, budget, options.CancellationToken);
         Dictionary<IElement, int> inlineSourceOrders = GetInlineStyleSourceOrders(document, GetDocumentCssSourceOrder(document));
         var computedStyles = new Lazy<IReadOnlyDictionary<IElement, HtmlComputedStyle>>(
             () => HtmlComputedStyleEngine.Compute(document, options),
@@ -16,16 +17,15 @@ public static partial class HtmlResourcePipeline {
                 continue;
             }
 
-            AddCssReferences(manifest, styleElement, "css", HtmlStyleElementText.Read(styleElement), documentCustomPropertyDefinitions, inlineSourceOrders, computedStyles, sourceOrderBase: 0, includeLocalDefinitions: false, baseUri, options, document);
+            AddCssReferences(manifest, styleElement, "css", HtmlStyleElementText.Read(styleElement), documentScope, inlineSourceOrders, computedStyles, sourceOrderBase: 0, includeLocalDefinitions: false, baseUri, options, matcher);
         }
 
         foreach (IElement element in document.QuerySelectorAll("[style]")) {
             int sourceOrderBase = inlineSourceOrders.TryGetValue(element, out int inlineSourceOrder)
                 ? inlineSourceOrder
                 : GetDocumentCssSourceOrder(document);
-            Dictionary<string, List<CssCustomPropertyDefinition>> inheritedDefinitions = ExtractInlineCustomPropertyDefinitions(element, inlineSourceOrders, options, includeSelf: false);
-            Dictionary<string, List<CssCustomPropertyDefinition>> ambientDefinitions = MergeCustomPropertyDefinitions(documentCustomPropertyDefinitions, inheritedDefinitions);
-            AddCssReferences(manifest, element, "style", element.GetAttribute("style") ?? string.Empty, ambientDefinitions, inlineSourceOrders, computedStyles, sourceOrderBase, includeLocalDefinitions: true, baseUri, options, document);
+            CssCustomPropertyScope ambientScope = matcher.GetScope(element.ParentElement, documentScope, inlineSourceOrders, options);
+            AddCssReferences(manifest, element, "style", element.GetAttribute("style") ?? string.Empty, ambientScope, inlineSourceOrders, computedStyles, sourceOrderBase, includeLocalDefinitions: true, baseUri, options, matcher);
         }
 
         if (!options.DeferPageMarginBackgrounds) AddPageMarginBackgroundResources(manifest, document, baseUri, options);
@@ -37,14 +37,14 @@ public static partial class HtmlResourcePipeline {
         IElement element,
         string attributeName,
         string css,
-        IReadOnlyDictionary<string, List<CssCustomPropertyDefinition>> ambientCustomPropertyDefinitions,
+        CssCustomPropertyScope ambientCustomPropertyDefinitions,
         IReadOnlyDictionary<IElement, int> inlineSourceOrders,
         Lazy<IReadOnlyDictionary<IElement, HtmlComputedStyle>> computedStyles,
         int sourceOrderBase,
         bool includeLocalDefinitions,
         Uri? baseUri,
         HtmlResourcePipelineOptions options,
-        IHtmlDocument? document) {
+        CssSelectorMatcher matcher) {
         if (string.IsNullOrWhiteSpace(css)) {
             return;
         }
@@ -59,9 +59,9 @@ public static partial class HtmlResourcePipeline {
         IElement? inlineUseElement = string.Equals(attributeName, "style", StringComparison.OrdinalIgnoreCase)
             ? element
             : null;
-        Dictionary<string, List<CssCustomPropertyDefinition>> customPropertyDefinitions = includeLocalDefinitions
-            ? MergeCustomPropertyDefinitions(ambientCustomPropertyDefinitions, ExtractCustomPropertyDefinitions(css, inactiveMediaRanges, sourceOrderBase, isInline: string.Equals(attributeName, "style", StringComparison.OrdinalIgnoreCase), sourceOwner: inlineUseElement))
-            : CloneCustomPropertyDefinitions(ambientCustomPropertyDefinitions);
+        CssCustomPropertyScope customPropertyDefinitions = includeLocalDefinitions
+            ? new CssCustomPropertyScope(ambientCustomPropertyDefinitions, ExtractCustomPropertyDefinitions(css, inactiveMediaRanges, sourceOrderBase, isInline: string.Equals(attributeName, "style", StringComparison.OrdinalIgnoreCase), sourceOwner: inlineUseElement))
+            : ambientCustomPropertyDefinitions;
         var importRanges = new List<SourceRange>();
         if (scanImports) {
             foreach (CssImportReference reference in ExtractCssImports(css)) {
@@ -82,14 +82,14 @@ public static partial class HtmlResourcePipeline {
         // Most references never consult the cascade: a font-face or ordinary rule URL needs it
         // only for custom properties or keyframes. Compute it on that first use.
         IReadOnlyDictionary<IElement, HtmlComputedStyle> resolvedComputedStyles = new DeferredComputedStyles(computedStyles);
-        AddUsedCustomPropertyUrls(manifest, element, attributeName, css, customPropertyDefinitions, inlineSourceOrders, resolvedComputedStyles, inactiveMediaRanges, baseUri, options, document, inlineUseElement);
+        AddUsedCustomPropertyUrls(manifest, element, attributeName, css, customPropertyDefinitions, inlineSourceOrders, resolvedComputedStyles, inactiveMediaRanges, baseUri, options, matcher, inlineUseElement);
         foreach (CssStringUrlReference reference in ExtractImageSetStringUrls(css)) {
             string source = DecodeCssEscapes(reference.Source);
             if (!IsInRanges(reference.Start, inactiveMediaRanges)
                 && !IsFragmentOnlyReference(source)
-                && !TryGetCustomPropertyName(css, reference.Start, out _)
+                && !IsCustomPropertyUrl(css, reference.Start)
                 && IsSupportedCssUrlDeclaration(css, reference.Start)
-                && IsCssReferenceForMatchingSelector(document, attributeName, css, reference.Start, resolvedComputedStyles)) {
+                && IsCssReferenceForMatchingSelector(matcher, attributeName, css, reference.Start, resolvedComputedStyles)) {
                 AddRaw(manifest, ClassifyCssUrl(css, reference.Start), element, attributeName + "-image-set", source, baseUri, options);
             }
         }
@@ -97,6 +97,11 @@ public static partial class HtmlResourcePipeline {
         IReadOnlyList<string> embeddedUrls = options.LoadsFontFaces && scanImports
             ? FontFaceSheets.GetEmbeddedUrls(sourceText, options.Limits)
             : Array.Empty<string>();
+        var fallbacks = new Lazy<CssVarFallbacks>(
+            () => new CssVarFallbacks(css, CssVarExpression.Matches(css).Cast<Match>(), css.Length, variable =>
+                !IsInRanges(variable.Index, inactiveMediaRanges)
+                && customPropertyDefinitions.Contains(DecodeCssEscapes(variable.Groups["name"].Value))),
+            LazyThreadSafetyMode.None);
         foreach (Match match in CssUrlExpression.Matches(css)) {
             if (!IsValidCssUrlMatch(css, match)) continue;
             string source = ReadCssUrl(css, match, embeddedUrls);
@@ -104,14 +109,14 @@ public static partial class HtmlResourcePipeline {
                 && !IsFragmentOnlyReference(source)
                 && IsCssFunctionNameAt(css, match.Index, "url")
                 && !IsImportUrl(match.Index, importRanges)
-                && !IsResolvedVarFallbackUrl(css, match.Index, customPropertyDefinitions, inlineSourceOrders, document, inlineUseElement, resolvedComputedStyles, inactiveMediaRanges, options, attributeName)
+                && !IsResolvedVarFallbackUrl(css, match.Index, fallbacks, customPropertyDefinitions, inlineSourceOrders, matcher, inlineUseElement, resolvedComputedStyles, options, attributeName)
                 && !IsInRanges(match.Index, inactiveMediaRanges)
                 && !IsImportAtRuleUrl(css, match.Index)
                 && !IsAtRulePreludeUrl(css, match.Index)
                 && !IsInsideCssString(css, match.Index)
                 && !IsCustomPropertyUrl(css, match.Index)
                 && IsSupportedCssUrlDeclaration(css, match.Index)
-                && IsCssReferenceForMatchingSelector(document, attributeName, css, match.Index, resolvedComputedStyles)) {
+                && IsCssReferenceForMatchingSelector(matcher, attributeName, css, match.Index, resolvedComputedStyles)) {
                 AddRaw(manifest, ClassifyCssUrl(css, match.Index), element, attributeName + "-url", source, baseUri, options);
             }
         }

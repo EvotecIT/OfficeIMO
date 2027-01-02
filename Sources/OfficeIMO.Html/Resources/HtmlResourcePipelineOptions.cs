@@ -50,6 +50,9 @@ public sealed class HtmlResourcePipelineOptions {
     // Rendering discovers generated backgrounds after linked/imported sheets join the cascade.
     internal bool DeferPageMarginBackgrounds { get; set; }
 
+    // Lets a caller that can be cancelled stop discovery.
+    internal CancellationToken CancellationToken { get; set; }
+
     // The caller goes on to load the @font-face rules of the same document, so discovery can parse
     // them first and share their embedded URLs.
     internal bool LoadsFontFaces { get; set; }

@@ -11,7 +11,12 @@ namespace OfficeIMO.Html;
 public static partial class HtmlResourcePipeline {
     private const int MaxCustomPropertyResolutionDepth = 8;
     private const string ResourceSelector = "image, meta[http-equiv], [src], [srcset], [href], [xlink\\:href], [data], [data-src], [data-original], [data-original-src], [data-lazy-src], [data-srcset], [data-original-srcset], [data-lazy-srcset], [poster], [data-poster], [action], [formaction], [background], [cite], [srcdoc], [imagesrcset]";
-    private const string CssCustomPropertyNamePattern = "--(?:\\\\[0-9A-Fa-f]{1,6}\\s?|\\\\[^\\r\\n\\f]|[\\p{L}\\p{N}_-]|[^\\x00-\\x7F])+";
+    // An escape or a non-ASCII letter can match more than one alternative. Commit to the name once, so a
+    // name that no colon follows cannot be split again in every possible way.
+    private const string CssCustomPropertyNamePattern = "--(?>(?:\\\\[0-9A-Fa-f]{1,6}\\s?|\\\\[^\\r\\n\\f]|[\\p{L}\\p{N}_-]|[^\\x00-\\x7F])+)";
+    // The colon is optional and callers check its group: a name without one is consumed as a whole
+    // instead of being scanned again from every "--" inside it.
+    private const string CssCustomPropertyDeclarationPattern = "(?<name>" + CssCustomPropertyNamePattern + ")(?:[\\s\\u0001]*(?<colon>:))?";
     // Compiled regexes are emitted and jitted on first use, which every fresh process pays for;
     // the source generator builds the same matcher at compile time.
     // A bare CSS URL ends at an unescaped parenthesis. Commit to its contents once so an
@@ -37,11 +42,11 @@ public static partial class HtmlResourcePipeline {
     // Compiled regexes are emitted and jitted on first use, which every fresh process pays for;
     // the source generator builds the same matcher at compile time.
 #if NET7_0_OR_GREATER
-    [GeneratedRegex("(?<name>" + CssCustomPropertyNamePattern + ")[\\s\\u0001]*:", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(CssCustomPropertyDeclarationPattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex CssCustomPropertyDeclarationExpressionGenerated();
     private static Regex CssCustomPropertyDeclarationExpression => CssCustomPropertyDeclarationExpressionGenerated();
 #else
-    private static readonly Regex CssCustomPropertyDeclarationExpression = new Regex("(?<name>" + CssCustomPropertyNamePattern + ")[\\s\\u0001]*:", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+    private static readonly Regex CssCustomPropertyDeclarationExpression = new Regex(CssCustomPropertyDeclarationPattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 #endif
     // Compiled regexes are emitted and jitted on first use, which every fresh process pays for;
     // the source generator builds the same matcher at compile time.
@@ -85,14 +90,15 @@ public static partial class HtmlResourcePipeline {
         Uri? baseUri = HtmlDocumentParser.ResolveEffectiveBaseUri(document, options.BaseUri);
         var manifest = new HtmlResourceManifest();
         var preferredSets = new Dictionary<IDocument, string?>();
+        var cssBudget = new HtmlCssProcessingBudget(limits, cancellationToken: options.CancellationToken);
         // XML may bind XLink to any prefix; qualified-name selectors miss such aliases.
         IEnumerable<IElement> candidates = document.QuerySelectorAll(ResourceSelector).Concat(document.All.Where(element =>
             element.HasAttribute("http://www.w3.org/1999/xlink", "href"))).Distinct();
         foreach (IElement element in candidates) {
-            AddElementResources(manifest, element, baseUri, options, 0, preferredSets);
+            AddElementResources(manifest, element, baseUri, options, 0, preferredSets, cssBudget);
         }
 
-        AddCssResources(manifest, document, baseUri, options);
+        AddCssResources(manifest, document, baseUri, options, cssBudget);
         return manifest;
     }
 

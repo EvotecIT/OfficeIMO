@@ -88,7 +88,7 @@ internal enum HtmlCssPseudoClassKind {
     Root, Empty, FirstChild, LastChild, OnlyChild,
     FirstOfType, LastOfType, OnlyOfType,
     NthChild, NthLastChild, NthOfType, NthLastOfType,
-    Is, Where, Not, Lang, Provider
+    Is, Where, Not, Lang, Provider, Has
 }
 
 internal readonly struct HtmlCssAnPlusB {
@@ -115,6 +115,8 @@ internal sealed class HtmlCssPseudoClassSelector {
     internal IReadOnlyList<HtmlCssSelector> Selectors { get; }
     internal string? StringArgument { get; }
     internal string? ProviderSource { get; }
+    /// <summary>For :has(), how each selector's first compound relates to the element being matched.</summary>
+    internal IReadOnlyList<HtmlCssCombinator> LeadingCombinators { get; init; } = Array.Empty<HtmlCssCombinator>();
 
     internal bool Matches(IHtmlCssSelectorElement element, HtmlCssSelectorMatchContext context) {
         context.ThrowIfCancellationRequested();
@@ -134,6 +136,12 @@ internal sealed class HtmlCssPseudoClassSelector {
                 position = context.GetSiblingPosition(element); return position.TypeIndex == position.TypeCount;
             case HtmlCssPseudoClassKind.OnlyOfType:
                 position = context.GetSiblingPosition(element); return position.TypeCount == 1;
+            case HtmlCssPseudoClassKind.NthChild when Selectors.Count != 0:
+            case HtmlCssPseudoClassKind.NthLastChild when Selectors.Count != 0:
+                return context.TryGetFilteredPosition(this, element, out int index, out int count)
+                    && Formula!.Value.Matches(Kind == HtmlCssPseudoClassKind.NthChild ? index : count - index + 1);
+            case HtmlCssPseudoClassKind.Has:
+                return context.MatchesRelative(this, element);
             case HtmlCssPseudoClassKind.NthChild:
                 position = context.GetSiblingPosition(element); return Formula!.Value.Matches(position.Index);
             case HtmlCssPseudoClassKind.NthLastChild:
@@ -162,6 +170,7 @@ internal sealed class HtmlCssPseudoClassSelector {
         if (Formula.HasValue) builder.Append(Formula.Value.ToString());
         if (StringArgument != null) builder.Append(StringArgument.Length).Append(':').Append(StringArgument);
         if (ProviderSource != null) builder.Append(ProviderSource);
+        foreach (HtmlCssCombinator combinator in LeadingCombinators) builder.Append('/').Append((int)combinator);
         foreach (HtmlCssSelector selector in Selectors)
             builder.Append('{').Append(ignoreAttributeModifiers ? selector.CompatibilityIdentity : selector.Identity).Append('}');
         builder.Append(';');

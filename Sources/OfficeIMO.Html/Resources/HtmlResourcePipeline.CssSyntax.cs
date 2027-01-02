@@ -9,6 +9,8 @@ public static partial class HtmlResourcePipeline {
     private static readonly ConditionalWeakTable<string, CssStructuralIndex> StructuralIndexes = new();
     private static readonly ConditionalWeakTable<string, CssStringIndex> StringIndexes = new();
     private static readonly ConditionalWeakTable<string, CssAtRuleIndex> AtRuleIndexes = new();
+    private static readonly ConditionalWeakTable<string, IReadOnlyList<SourceRange>> CustomPropertyValues = new();
+    private static readonly char[] CssDeclarationBoundaries = { ';', '{' };
 
     private static int GetDeclarationStart(string css, int index) {
         FindPreviousCssStructuralTokens(css, index, out int blockStart, out _, out int previousStatementEnd);
@@ -721,26 +723,37 @@ public static partial class HtmlResourcePipeline {
         OfficeIMO.Html.Css.HtmlCssTokenizer.StripComments(css);
 
     private static bool IsCustomPropertyUrl(string css, int index) {
-        return TryGetCustomPropertyName(css, index, out _);
+        IReadOnlyList<SourceRange> values = CustomPropertyValues.GetValue(css, FindCustomPropertyValues);
+        int low = 0, high = values.Count;
+        while (low < high) {
+            int middle = low + (high - low) / 2;
+            if (values[middle].Start <= index) low = middle + 1;
+            else high = middle;
+        }
+        return low > 0 && index < values[low - 1].End;
     }
 
-    private static bool TryGetCustomPropertyName(string css, int index, out string propertyName) {
-        int blockStart = css.LastIndexOf('{', Math.Max(0, index - 1));
-        int previousBoundary = Math.Max(css.LastIndexOf(';', Math.Max(0, index - 1)), blockStart);
-        string declaration = css.Substring(Math.Max(0, previousBoundary + 1), index - Math.Max(0, previousBoundary + 1)).TrimStart();
-        if (!declaration.StartsWith("--", StringComparison.Ordinal)) {
-            propertyName = string.Empty;
-            return false;
+    /// <summary>
+    /// Returns the values of the custom properties in one style text, in source order. Found once, so that an image
+    /// does not read the declaration in front of it again.
+    /// </summary>
+    private static IReadOnlyList<SourceRange> FindCustomPropertyValues(string css) {
+        var values = new List<SourceRange>();
+        int start = 0;
+        while (start < css.Length) {
+            int boundary = css.IndexOfAny(CssDeclarationBoundaries, start);
+            int end = boundary < 0 ? css.Length : boundary;
+            int name = start;
+            while (name < end && char.IsWhiteSpace(css[name])) name++;
+            if (string.CompareOrdinal(css, name, "--", 0, 2) == 0) {
+                int separator = css.IndexOf(':', name, end - name);
+                if (separator >= 0 && css.Substring(name, separator - name).Trim().Length > 2) {
+                    values.Add(new SourceRange(separator + 1, end + 1));
+                }
+            }
+            start = end + 1;
         }
-
-        int separator = declaration.IndexOf(':');
-        if (separator <= 0) {
-            propertyName = string.Empty;
-            return false;
-        }
-
-        propertyName = declaration.Substring(0, separator).Trim();
-        return propertyName.Length > 2;
+        return values;
     }
 
     private static bool IsImportAtRuleUrl(string css, int index) {

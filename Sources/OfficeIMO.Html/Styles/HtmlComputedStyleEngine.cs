@@ -511,7 +511,7 @@ public static partial class HtmlComputedStyleEngine {
         ArgumentNullException.ThrowIfNull(document);
 
         var presence = new DocumentSelectorPresence(document);
-        var budget = new HtmlCssProcessingBudget(limits, MatchProviderSelectorFragment, presence.CanMatch);
+        var budget = new HtmlCssProcessingBudget(limits, presence.CanMatch);
         if (presence.HasShadowTrees) budget.SeparateShadowTrees();
         IReadOnlyDictionary<string, CustomPropertyRegistration> customPropertyRegistrations =
             ParseCustomPropertyRegistrations(document, environment, budget);
@@ -645,9 +645,6 @@ public static partial class HtmlComputedStyleEngine {
             if (!rule.AppliesInTree(tree)) continue;
             if (!AreContainerConditionsApplicable(rule.ContainerConditions, containerContexts, environment,
                     budget.HasDeclarationLimit)) continue;
-            // Owned matching accounts for each compound and DOM traversal itself. Retained
-            // provider matching has no such callback, so count its candidate once here.
-            if (rule.OwnedSelector == null) budget.RecordSelectorEvaluation();
             if (MatchesSelector(element, rule, budget)) (matched ??= new List<StyleRule>()).Add(rule);
         }
         return matched ?? (IReadOnlyList<StyleRule>)Array.Empty<StyleRule>();
@@ -836,7 +833,6 @@ public static partial class HtmlComputedStyleEngine {
                     budget.HasDeclarationLimit)) continue;
             if (!TryParsePseudoElementSelector(rule.Selector, out _, out HtmlPseudoElementKind ruleKind)
                 || ruleKind != kind) continue;
-            if (rule.OwnedSelector == null) budget.RecordSelectorEvaluation();
             if (!MatchesSelector(element, rule, budget)) continue;
 
             (matchedRules ??= new List<StyleRule>()).Add(rule);

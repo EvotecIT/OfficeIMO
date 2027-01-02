@@ -43,32 +43,35 @@ public static partial class HtmlResourcePipeline {
         return sourceOrders;
     }
 
-    private static Dictionary<string, List<CssCustomPropertyDefinition>> ExtractInlineCustomPropertyDefinitions(IElement element, IReadOnlyDictionary<IElement, int> inlineSourceOrders, HtmlResourcePipelineOptions options, bool includeSelf) {
-        var definitions = new Dictionary<string, List<CssCustomPropertyDefinition>>(StringComparer.Ordinal);
-        for (IElement? current = includeSelf ? element : element.ParentElement; current != null; current = current.ParentElement) {
-            string style = current.GetAttribute("style") ?? string.Empty;
-            if (style.Length == 0 || !inlineSourceOrders.TryGetValue(current, out int sourceOrderBase)) {
-                continue;
-            }
-
-            string css = MaskCssComments(style);
-            MergeCustomPropertyDefinitionsInto(definitions, ExtractCustomPropertyDefinitions(css, GetInactiveCssRuleRanges(css, options), sourceOrderBase, isInline: true, sourceOwner: current));
-        }
-
-        return definitions;
-    }
-
     private static Dictionary<string, List<CssCustomPropertyDefinition>> ExtractCustomPropertyDefinitions(string css, IReadOnlyList<SourceRange> inactiveMediaRanges, int sourceOrderBase, bool isInline, IElement? sourceOwner) {
         var definitions = new Dictionary<string, List<CssCustomPropertyDefinition>>(StringComparer.Ordinal);
         CssValueReferences? references = null;
+        int previousStart = -1;
+        bool isInLayeredSheet = !isInline && sourceOwner != null
+            && HtmlStyleElementText.Read(sourceOwner).IndexOf("@layer", StringComparison.OrdinalIgnoreCase) >= 0;
         foreach (Match match in CssCustomPropertyDeclarationExpression.Matches(css)) {
+            if (!match.Groups["colon"].Success) {
+                continue;
+            }
+
             string propertyName = DecodeCssEscapes(match.Groups["name"].Value);
             int declarationStart = match.Index;
             int valueStart = css.IndexOf(':', declarationStart);
             if (IsInsideCssString(css, declarationStart)
                 || IsInRanges(declarationStart, inactiveMediaRanges)
-                || valueStart < 0
-                || GetCssDeclarationPropertyName(css, valueStart + 1) != propertyName) {
+                || valueStart < 0) {
+                continue;
+            }
+
+            // Text in a value can look like a declaration, as in --a:--a:1. Only the first name starts one;
+            // every other name would keep its own copy of the rest of the value.
+            int start = GetDeclarationStart(css, valueStart + 1);
+            if (start == previousStart) {
+                continue;
+            }
+
+            previousStart = start;
+            if (GetCssDeclarationPropertyName(css, valueStart + 1) != propertyName) {
                 continue;
             }
 
@@ -78,6 +81,7 @@ public static partial class HtmlResourcePipeline {
             string valueText = GetCustomPropertyValueText(css, valueStart + 1, valueEnd);
             references ??= new CssValueReferences(css);
             List<string> aliases = ExtractCustomPropertyAliases(css, references, valueStart + 1, valueEnd);
+            CssVarFallbacks? fallbacks = null;
             bool addedUrl = false;
             for (int position = references.FirstUrl(valueStart); position < references.Urls.Count; position++) {
                 Match urlMatch = references.Urls[position];
@@ -87,23 +91,24 @@ public static partial class HtmlResourcePipeline {
                     continue;
                 }
 
-                string? fallbackAlias = TryGetVarFallbackAlias(css, references, valueStart + 1, valueEnd, urlMatch.Index);
-                AddCustomPropertyDefinition(definitions, propertyName, DecodeCssEscapes(urlMatch.Groups["url"].Value.Trim().Trim('\'', '"')), selector, sourceOrderBase + declarationStart, declarationStart, isImportant, aliases, isInline, sourceOwner, valueText, fallbackAlias);
+                fallbacks ??= references.GetFallbacks(valueStart + 1, valueEnd);
+                string? fallbackAlias = fallbacks.FindAround(urlMatch.Index)?.Name;
+                AddCustomPropertyDefinition(definitions, propertyName, DecodeCssEscapes(urlMatch.Groups["url"].Value.Trim().Trim('\'', '"')), selector, sourceOrderBase + declarationStart, declarationStart, isImportant, aliases, isInline, sourceOwner, valueText, fallbackAlias, isInLayeredSheet);
                 addedUrl = true;
             }
 
-            foreach (CssStringUrlReference reference in references.ImageSetUrls) {
-                if (reference.Start < valueStart || reference.Start >= valueEnd) {
-                    continue;
-                }
+            for (int position = references.FirstImageSetUrl(valueStart); position < references.ImageSetUrls.Count; position++) {
+                CssStringUrlReference reference = references.ImageSetUrls[position];
+                if (reference.Start >= valueEnd) break;
 
-                string? fallbackAlias = TryGetVarFallbackAlias(css, references, valueStart + 1, valueEnd, reference.Start);
-                AddCustomPropertyDefinition(definitions, propertyName, DecodeCssEscapes(reference.Source), selector, sourceOrderBase + declarationStart, declarationStart, isImportant, aliases, isInline, sourceOwner, valueText, fallbackAlias);
+                fallbacks ??= references.GetFallbacks(valueStart + 1, valueEnd);
+                string? fallbackAlias = fallbacks.FindAround(reference.Start)?.Name;
+                AddCustomPropertyDefinition(definitions, propertyName, DecodeCssEscapes(reference.Source), selector, sourceOrderBase + declarationStart, declarationStart, isImportant, aliases, isInline, sourceOwner, valueText, fallbackAlias, isInLayeredSheet);
                 addedUrl = true;
             }
 
             if (!addedUrl) {
-                AddCustomPropertyDefinition(definitions, propertyName, string.Empty, selector, sourceOrderBase + declarationStart, declarationStart, isImportant, aliases, isInline, sourceOwner, valueText, fallbackAlias: null);
+                AddCustomPropertyDefinition(definitions, propertyName, string.Empty, selector, sourceOrderBase + declarationStart, declarationStart, isImportant, aliases, isInline, sourceOwner, valueText, fallbackAlias: null, isInLayeredSheet);
             }
         }
 
@@ -115,7 +120,10 @@ public static partial class HtmlResourcePipeline {
     /// stylesheet with many custom properties is not searched again for each of them.
     /// </summary>
     private sealed class CssValueReferences {
+        private readonly string _css;
+
         internal CssValueReferences(string css) {
+            _css = css;
             Urls = CssUrlExpression.Matches(css).Cast<Match>().ToList();
             Vars = CssVarExpression.Matches(css).Cast<Match>().ToList();
             ImageSetUrls = ExtractImageSetStringUrls(css).ToList();
@@ -125,14 +133,20 @@ public static partial class HtmlResourcePipeline {
         internal List<Match> Vars { get; }
         internal List<CssStringUrlReference> ImageSetUrls { get; }
 
-        internal int FirstUrl(int start) => FirstAtOrAfter(Urls, start);
-        internal int FirstVar(int start) => FirstAtOrAfter(Vars, start);
+        internal int FirstUrl(int start) => FirstAtOrAfter(Urls, match => match.Index, start);
+        internal int FirstVar(int start) => FirstAtOrAfter(Vars, match => match.Index, start);
+        internal int FirstImageSetUrl(int start) => FirstAtOrAfter(ImageSetUrls, reference => reference.Start, start);
 
-        private static int FirstAtOrAfter(List<Match> matches, int start) {
-            int low = 0, high = matches.Count;
+        internal CssVarFallbacks GetFallbacks(int start, int end) {
+            int first = FirstVar(start);
+            return new CssVarFallbacks(_css, Vars.GetRange(first, FirstVar(end) - first), end, _ => true);
+        }
+
+        private static int FirstAtOrAfter<T>(List<T> items, Func<T, int> getIndex, int start) {
+            int low = 0, high = items.Count;
             while (low < high) {
                 int middle = low + (high - low) / 2;
-                if (matches[middle].Index < start) low = middle + 1;
+                if (getIndex(items[middle]) < start) low = middle + 1;
                 else high = middle;
             }
             return low;
@@ -141,6 +155,7 @@ public static partial class HtmlResourcePipeline {
 
     private static List<string> ExtractCustomPropertyAliases(string css, CssValueReferences references, int valueStart, int valueEnd) {
         var aliases = new List<string>();
+        var known = new HashSet<string>(StringComparer.Ordinal);
         for (int position = references.FirstVar(valueStart); position < references.Vars.Count; position++) {
             Match varMatch = references.Vars[position];
             if (varMatch.Index >= valueEnd) break;
@@ -150,7 +165,7 @@ public static partial class HtmlResourcePipeline {
             }
 
             string alias = DecodeCssEscapes(varMatch.Groups["name"].Value);
-            if (!aliases.Contains(alias, StringComparer.Ordinal)) {
+            if (known.Add(alias)) {
                 aliases.Add(alias);
             }
         }
@@ -166,34 +181,6 @@ public static partial class HtmlResourcePipeline {
         }
 
         return DecodeCssEscapes(value).Trim();
-    }
-
-    private static string? TryGetVarFallbackAlias(string css, CssValueReferences references, int valueStart, int valueEnd, int urlIndex) {
-        for (int position = references.FirstVar(valueStart); position < references.Vars.Count; position++) {
-            Match varMatch = references.Vars[position];
-            if (varMatch.Index >= valueEnd || varMatch.Index >= urlIndex) break;
-            if (!IsCssFunctionNameAt(css, varMatch.Index, "var")
-                || IsInsideCssString(css, varMatch.Index)) {
-                continue;
-            }
-
-            int open = css.IndexOf('(', varMatch.Index);
-            if (open < 0) {
-                continue;
-            }
-
-            int close = FindMatchingCssParenthesis(css, open);
-            if (close < 0 || close > valueEnd || urlIndex >= close) {
-                continue;
-            }
-
-            int comma = FindTopLevelComma(css, open + 1, close);
-            if (comma >= 0 && urlIndex > comma) {
-                return DecodeCssEscapes(varMatch.Groups["name"].Value);
-            }
-        }
-
-        return null;
     }
 
     private static bool IsImportantDeclarationValue(string css, int valueStart, int valueEnd) {
@@ -218,20 +205,6 @@ public static partial class HtmlResourcePipeline {
         }
 
         return index >= valueStart && css[index] == '!';
-    }
-
-    private static Dictionary<string, List<CssCustomPropertyDefinition>> CloneCustomPropertyDefinitions(IReadOnlyDictionary<string, List<CssCustomPropertyDefinition>> definitions) {
-        var clone = new Dictionary<string, List<CssCustomPropertyDefinition>>(StringComparer.Ordinal);
-        MergeCustomPropertyDefinitionsInto(clone, definitions);
-        return clone;
-    }
-
-    private static Dictionary<string, List<CssCustomPropertyDefinition>> MergeCustomPropertyDefinitions(
-        IReadOnlyDictionary<string, List<CssCustomPropertyDefinition>> first,
-        IReadOnlyDictionary<string, List<CssCustomPropertyDefinition>> second) {
-        Dictionary<string, List<CssCustomPropertyDefinition>> merged = CloneCustomPropertyDefinitions(first);
-        MergeCustomPropertyDefinitionsInto(merged, second);
-        return merged;
     }
 
     private static void MergeCustomPropertyDefinitionsInto(
@@ -537,13 +510,13 @@ public static partial class HtmlResourcePipeline {
         return -1;
     }
 
-    private static void AddCustomPropertyDefinition(IDictionary<string, List<CssCustomPropertyDefinition>> definitions, string propertyName, string source, string selector, int declarationStart, int localDeclarationStart, bool isImportant, IReadOnlyList<string> aliases, bool isInline, IElement? sourceOwner, string valueText, string? fallbackAlias) {
+    private static void AddCustomPropertyDefinition(IDictionary<string, List<CssCustomPropertyDefinition>> definitions, string propertyName, string source, string selector, int declarationStart, int localDeclarationStart, bool isImportant, IReadOnlyList<string> aliases, bool isInline, IElement? sourceOwner, string valueText, string? fallbackAlias, bool isInLayeredSheet) {
         if (!definitions.TryGetValue(propertyName, out List<CssCustomPropertyDefinition>? values)) {
             values = new List<CssCustomPropertyDefinition>();
             definitions[propertyName] = values;
         }
 
-        values.Add(new CssCustomPropertyDefinition(source, selector, declarationStart, localDeclarationStart, !string.IsNullOrWhiteSpace(source), isImportant, aliases, isInline, sourceOwner, valueText, fallbackAlias));
+        values.Add(new CssCustomPropertyDefinition(source, selector, declarationStart, localDeclarationStart, !string.IsNullOrWhiteSpace(source), isImportant, aliases, isInline, sourceOwner, valueText, fallbackAlias, isInLayeredSheet));
     }
 
     private static void AddUsedCustomPropertyUrls(
@@ -551,18 +524,19 @@ public static partial class HtmlResourcePipeline {
         IElement element,
         string attributeName,
         string css,
-        IReadOnlyDictionary<string, List<CssCustomPropertyDefinition>> customPropertyDefinitions,
+        CssCustomPropertyScope customPropertyDefinitions,
         IReadOnlyDictionary<IElement, int> inlineSourceOrders,
         IReadOnlyDictionary<IElement, HtmlComputedStyle> computedStyles,
         IReadOnlyList<SourceRange> inactiveRanges,
         Uri? baseUri,
         HtmlResourcePipelineOptions options,
-        IHtmlDocument? document,
+        CssSelectorMatcher matcher,
         IElement? useElement) {
-        if (customPropertyDefinitions.Count == 0) {
+        if (customPropertyDefinitions.IsEmpty) {
             return;
         }
 
+        var usedSources = new Dictionary<(string Name, string UseSelector), HashSet<string>>();
         foreach (Match match in CssVarExpression.Matches(css)) {
             string propertyName = DecodeCssEscapes(match.Groups["name"].Value);
             if (IsInRanges(match.Index, inactiveRanges)
@@ -577,33 +551,38 @@ public static partial class HtmlResourcePipeline {
             }
 
             string useSelector = GetDeclarationSelector(css, match.Index);
-            if (!IsCssReferenceForMatchingSelector(document, attributeName, css, match.Index, computedStyles)) {
+            if (!IsCssReferenceForMatchingSelector(matcher, attributeName, css, match.Index, computedStyles)) {
                 continue;
             }
 
-            var addedSources = new HashSet<string>(StringComparer.Ordinal);
-            if (document != null && useElement == null && !string.Equals(attributeName, "style", StringComparison.OrdinalIgnoreCase)) {
-                IElement[] matchedElements = GetElementsMatchingSelectorList(document, useSelector).ToArray();
-                if (matchedElements.Length > 0) {
-                    foreach (IElement matchedElement in matchedElements) {
-                        Dictionary<string, List<CssCustomPropertyDefinition>> inlineDefinitions = ExtractInlineCustomPropertyDefinitions(matchedElement, inlineSourceOrders, options, includeSelf: true);
-                        Dictionary<string, List<CssCustomPropertyDefinition>> mergedDefinitions = inlineDefinitions.Count == 0
-                            ? CloneCustomPropertyDefinitions(customPropertyDefinitions)
-                            : MergeCustomPropertyDefinitions(customPropertyDefinitions, inlineDefinitions);
-                        foreach (CssCustomPropertyDefinition source in ResolveCustomPropertyUrlDefinitions(propertyName, mergedDefinitions, useSelector, document, matchedElement, computedStyles, new HashSet<string>(StringComparer.Ordinal), depth: 0)) {
-                            if (!IsFragmentOnlyReference(source.Source) && addedSources.Add(source.Source)) {
-                                AddRaw(manifest, kind, element, attributeName + "-var-url", source.Source, baseUri, options);
-                            }
-                        }
-                    }
-
-                    continue;
-                }
+            if (!usedSources.TryGetValue((propertyName, useSelector), out HashSet<string>? sources)) {
+                sources = FindUsedSources(propertyName, useSelector);
+                usedSources.Add((propertyName, useSelector), sources);
             }
 
-            foreach (CssCustomPropertyDefinition source in ResolveCustomPropertyUrlDefinitions(propertyName, customPropertyDefinitions, useSelector, document, useElement, computedStyles, new HashSet<string>(StringComparer.Ordinal), depth: 0)) {
-                if (!IsFragmentOnlyReference(source.Source) && addedSources.Add(source.Source)) {
-                    AddRaw(manifest, kind, element, attributeName + "-var-url", source.Source, baseUri, options);
+            foreach (string source in sources) {
+                AddRaw(manifest, kind, element, attributeName + "-var-url", source, baseUri, options);
+            }
+        }
+
+        // A rule can use one property many times, and every use finds the same images.
+        HashSet<string> FindUsedSources(string propertyName, string useSelector) {
+            var sources = new HashSet<string>(StringComparer.Ordinal);
+            if (useElement == null && !string.Equals(attributeName, "style", StringComparison.OrdinalIgnoreCase)) {
+                IReadOnlyList<IElement> matchedElements = GetElementsMatchingSelectorList(matcher, useSelector);
+                foreach (IElement matchedElement in matchedElements) {
+                    matcher.RecordWork();
+                    Add(matcher.GetScope(matchedElement, customPropertyDefinitions, inlineSourceOrders, options), matchedElement);
+                }
+                if (matchedElements.Count > 0) return sources;
+            }
+
+            Add(customPropertyDefinitions, useElement);
+            return sources;
+
+            void Add(CssCustomPropertyScope scope, IElement? owner) {
+                foreach (CssCustomPropertyDefinition source in ResolveCustomPropertyUrlDefinitions(propertyName, scope, useSelector, matcher, owner, computedStyles, new CssCustomPropertyWalk(), depth: 0)) {
+                    if (!IsFragmentOnlyReference(source.Source)) sources.Add(source.Source);
                 }
             }
         }

@@ -180,7 +180,7 @@ public static partial class HtmlResourcePipeline {
         }
         foreach (CssStringUrlReference reference in ExtractImageSetStringUrls(css)) {
             if (IsInRanges(reference.Start, importRanges)) continue;
-            bool custom = TryGetCustomPropertyName(css, reference.Start, out _);
+            bool custom = IsCustomPropertyUrl(css, reference.Start);
             if (!custom && ClassifyCssUrl(css, reference.Start) != HtmlResourceKind.Image) continue;
             string source = DecodeCssEscapes(reference.Source);
             if (!string.IsNullOrWhiteSpace(source) && !IsFragmentOnlyReference(source))

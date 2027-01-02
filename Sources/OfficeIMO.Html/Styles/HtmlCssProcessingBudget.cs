@@ -6,22 +6,22 @@ internal sealed class HtmlCssProcessingBudget {
     private readonly HtmlConversionLimits _limits;
     private readonly bool _hasConfiguredLimits;
     private readonly System.Func<string, bool>? _selectorPresence;
-    private readonly System.Func<OfficeIMO.Html.Css.IHtmlCssSelectorElement, string, bool>? _providerMatcher;
+    private readonly CancellationToken _cancellationToken;
+    private Dictionary<string, ProviderSelectorShape>? _providerSelectors;
     private long _declarations;
     private long _rules;
     private long _ruleCandidates;
     private long _selectorEvaluations;
 
     internal HtmlCssProcessingBudget(HtmlConversionLimits? limits,
-        System.Func<OfficeIMO.Html.Css.IHtmlCssSelectorElement, string, bool>? providerMatcher = null,
-        System.Func<string, bool>? selectorPresence = null) {
+        System.Func<string, bool>? selectorPresence = null,
+        CancellationToken cancellationToken = default) {
         _hasConfiguredLimits = limits != null;
         _limits = (limits ?? new HtmlConversionLimits()).Clone();
         _selectorPresence = selectorPresence;
         TreeSelectorElements = SelectorElements;
-        _providerMatcher = providerMatcher;
-        SelectorMatchContext = TreeSelectorMatchContext = new OfficeIMO.Html.Css.HtmlCssSelectorMatchContext(
-            RecordSelectorEvaluation, default, providerMatcher);
+        _cancellationToken = cancellationToken;
+        SelectorMatchContext = TreeSelectorMatchContext = CreateSelectorMatchContext();
     }
 
     internal OfficeIMO.Html.Css.HtmlCssSelectorMatchContext SelectorMatchContext { get; private set; }
@@ -36,8 +36,12 @@ internal sealed class HtmlCssProcessingBudget {
 
     internal void SeparateShadowTrees() {
         TreeSelectorElements = new HtmlComputedStyleEngine.AngleSharpSelectorElementCache { FollowsShadowTrees = true };
-        TreeSelectorMatchContext = new OfficeIMO.Html.Css.HtmlCssSelectorMatchContext(RecordSelectorEvaluation, default, _providerMatcher);
+        TreeSelectorMatchContext = CreateSelectorMatchContext();
     }
+
+    private OfficeIMO.Html.Css.HtmlCssSelectorMatchContext CreateSelectorMatchContext() => new(RecordSelectorEvaluation, _cancellationToken,
+        (element, selector) => element.Identity is AngleSharp.Dom.IElement providerElement
+            && HtmlComputedStyleEngine.MatchProviderSelector(providerElement, selector, this));
 
     /// <summary>
     /// Drops the elements seen while selectors were matched. The styles of a document keep their budget, and layout needs
@@ -45,8 +49,7 @@ internal sealed class HtmlCssProcessingBudget {
     /// </summary>
     internal void ReleaseSelectorElements() {
         SelectorElements = TreeSelectorElements = new HtmlComputedStyleEngine.AngleSharpSelectorElementCache();
-        SelectorMatchContext = TreeSelectorMatchContext = new OfficeIMO.Html.Css.HtmlCssSelectorMatchContext(
-            RecordSelectorEvaluation, default, _providerMatcher);
+        SelectorMatchContext = TreeSelectorMatchContext = CreateSelectorMatchContext();
     }
 
     internal HtmlComputedStyleEngine.ProviderDeclarationQueryCache ProviderDeclarationQueries { get; } = new();
@@ -103,8 +106,24 @@ internal sealed class HtmlCssProcessingBudget {
 
     internal void RecordDeclaration() => RecordDeclarations(1);
 
-    internal void RecordSelectorEvaluation() {
-        _selectorEvaluations++;
+    internal void RecordSelectorEvaluation() => RecordSelectorEvaluations(1);
+
+    /// <summary>
+    /// Counts a match that the provider makes on its own. It tries every combination of ancestors and siblings that the
+    /// combinators allow and cannot be interrupted, so the combinations are counted before it starts.
+    /// </summary>
+    internal void RecordProviderMatch(AngleSharp.Dom.IElement element, string selector) {
+        _cancellationToken.ThrowIfCancellationRequested();
+        _providerSelectors ??= new Dictionary<string, ProviderSelectorShape>(StringComparer.Ordinal);
+        if (!_providerSelectors.TryGetValue(selector, out ProviderSelectorShape shape)) {
+            shape = ProviderSelectorShape.Read(selector);
+            _providerSelectors.Add(selector, shape);
+        }
+        RecordSelectorEvaluations(shape.CountCombinations(element));
+    }
+
+    internal void RecordSelectorEvaluations(long count) {
+        _selectorEvaluations = count > long.MaxValue - _selectorEvaluations ? long.MaxValue : _selectorEvaluations + count;
         if (_limits.MaxSelectorEvaluations.HasValue && _selectorEvaluations > _limits.MaxSelectorEvaluations.Value) {
             throw Limit(
                 HtmlConversionDiagnosticCodes.CssSelectorEvaluationLimitExceeded,
@@ -179,6 +198,72 @@ internal sealed class HtmlCssProcessingBudget {
             exception.Actual,
             exception.Limit,
             exception);
+    }
+
+    private readonly struct ProviderSelectorShape {
+        private readonly int _ranging;
+        private readonly bool _reachesSiblings;
+        private readonly bool _reachesDescendants;
+        private readonly int _baseCost;
+
+        private ProviderSelectorShape(int ranging, bool reachesSiblings, bool reachesDescendants, int baseCost) {
+            _ranging = ranging;
+            _reachesSiblings = reachesSiblings;
+            _reachesDescendants = reachesDescendants;
+            _baseCost = baseCost;
+        }
+
+        internal static ProviderSelectorShape Read(string selector) {
+            // A selector the provider cannot read matches nothing and costs nothing to match.
+            if (!HtmlCssProviderParsers.CanParseSelector(selector)) return new ProviderSelectorShape(0, false, false, 1);
+            int ranging = 0;
+            bool siblings = false, descendants = false, spaced = false;
+            char previous = ',';
+            for (int index = 0; index < selector.Length; index++) {
+                char current = selector[index];
+                if (char.IsWhiteSpace(current)) { spaced = true; continue; }
+                bool isCombinator = current is '>' or '+' or '~' or ',' or ')';
+                if (spaced && !isCombinator && previous is not ('>' or '+' or '~' or ',' or '(')) ranging++;
+                if (current == '~') { ranging++; siblings = true; }
+                spaced = false;
+                previous = current;
+                if (current == '\\') index++;
+                else if (current is '[' or '"' or '\'') index = FindEnd(selector, index);
+                else if (current == ':' && string.Compare(selector, index, ":has(", 0, 5, StringComparison.OrdinalIgnoreCase) == 0) {
+                    ranging++;
+                    descendants = true;
+                }
+            }
+            return new ProviderSelectorShape(ranging, siblings, descendants, 1 + selector.Length / 64);
+        }
+
+        private static int FindEnd(string selector, int start) {
+            char close = selector[start] == '[' ? ']' : selector[start];
+            for (int index = start + 1; index < selector.Length; index++) {
+                char current = selector[index];
+                if (current == '\\') index++;
+                else if (current == close) return index;
+                else if (close == ']' && current is '"' or '\'') index = FindEnd(selector, index);
+            }
+            return selector.Length;
+        }
+
+        internal long CountCombinations(AngleSharp.Dom.IElement element) {
+            if (_ranging == 0) return _baseCost;
+            long reach = 0;
+            if (_reachesDescendants) reach = element.Owner?.All.Length ?? 0;
+            for (AngleSharp.Dom.IElement? ancestor = element; ancestor != null; ancestor = ancestor.ParentElement) {
+                reach++;
+                if (!_reachesSiblings) continue;
+                for (AngleSharp.Dom.IElement? sibling = ancestor.PreviousElementSibling; sibling != null; sibling = sibling.PreviousElementSibling) reach++;
+            }
+            // Each combinator moves on from where the previous one ended, so the order of the elements is fixed.
+            double combinations = 1;
+            for (int index = 0; index < _ranging && combinations < long.MaxValue / 1024D; index++) {
+                combinations = _reachesDescendants ? combinations * reach : Math.Max(reach, combinations * Math.Max(1, reach - index) / (index + 1));
+            }
+            return combinations >= long.MaxValue / 1024D ? long.MaxValue / 1024 : _baseCost * (long)combinations;
+        }
     }
 
     private static OfficeLimitExceededException Limit(string code, string source, long actual, long limit) =>

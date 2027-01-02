@@ -176,7 +176,8 @@ public static class HtmlRenderEngine {
             MediaFeatures = resolved.MediaFeatures.Clone(),
             IncludeDocumentIcons = false,
             DeferPageMarginBackgrounds = true,
-            LoadsFontFaces = true
+            LoadsFontFaces = true,
+            CancellationToken = cancellationToken
         };
         HtmlResourceManifest manifest = HtmlResourcePipeline.BuildManifest(document, resourceOptions);
         cancellationToken.ThrowIfCancellationRequested();
@@ -376,7 +377,8 @@ public static class HtmlRenderEngine {
             MediaFeatures = resolved.MediaFeatures.Clone(),
             IncludeDocumentIcons = false,
             DeferPageMarginBackgrounds = true,
-            LoadsFontFaces = true
+            LoadsFontFaces = true,
+            CancellationToken = cancellationToken
         };
         HtmlResourceManifest manifest = HtmlResourcePipeline.BuildManifest(document, resourceOptions);
         diagnostics.AddRange(manifest.Diagnostics);

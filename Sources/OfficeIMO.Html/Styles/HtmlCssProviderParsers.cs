@@ -19,6 +19,7 @@ internal static class HtmlCssProviderParsers {
 
     [ThreadStatic] private static CssParser? _declarations;
     [ThreadStatic] private static CssParser? _stylesheets;
+    [ThreadStatic] private static CssSelectorParser? _selectors;
 
     /// <summary>Parses declarations with the default options, which drop unknown declarations.</summary>
     internal static ICssStyleDeclaration? ParseDeclaration(string css) {
@@ -38,16 +39,28 @@ internal static class HtmlCssProviderParsers {
         return (_stylesheets ??= new CssParser(new CssParserOptions { IsIncludingUnknownDeclarations = true })).ParseStyleSheet(ReplaceNulls(css));
     }
 
+    /// <summary>Whether the provider can read a selector, and so match it.</summary>
+    internal static bool CanParseSelector(string selector) {
+        ThrowIfNestedTooDeeply(selector);
+        return (_selectors ??= new CssSelectorParser()).ParseSelector(selector) != null;
+    }
+
     /// <summary>
     /// Replaces NUL characters as CSS input preprocessing requires. The provider accepts them, then fails when it
     /// writes a string that holds one. The text keeps its length.
     /// </summary>
     internal static string ReplaceNulls(string css) => css.Replace('\0', '\uFFFD');
 
-    private static void ThrowIfNestedTooDeeply(string css) {
-        if (!HtmlCssRuleBlockScanner.IsNestedDeeperThan(css, MaxNestingDepth)) return;
+    /// <summary>Refuses CSS, or a selector, that the provider would have to follow deeper than <see cref="MaxNestingDepth"/>.</summary>
+    internal static void ThrowIfNestedTooDeeply(string css) {
+        if (HtmlCssRuleBlockScanner.IsNestedDeeperThan(css, MaxNestingDepth)) ThrowIfDeeperThanSupported(MaxNestingDepth + 1);
+    }
+
+    /// <summary>Refuses a recursion that reached a level deeper than <see cref="MaxNestingDepth"/>.</summary>
+    internal static void ThrowIfDeeperThanSupported(int depth) {
+        if (depth <= MaxNestingDepth) return;
         throw HtmlDomLimit.Exceeded(HtmlConversionDiagnosticCodes.CssNestingDepthLimitExceeded,
             "CSS processing exceeded the configured conversion complexity limit.",
-            nameof(HtmlConversionLimits.MaxCssNestingDepth), MaxNestingDepth + 1, MaxNestingDepth);
+            nameof(HtmlConversionLimits.MaxCssNestingDepth), depth, MaxNestingDepth);
     }
 }

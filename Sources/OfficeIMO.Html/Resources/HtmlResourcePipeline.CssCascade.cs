@@ -1,38 +1,43 @@
 using AngleSharp.Dom;
-using AngleSharp.Html.Dom;
 
 namespace OfficeIMO.Html;
 
 public static partial class HtmlResourcePipeline {
     private static IEnumerable<CssCustomPropertyDefinition> ResolveCustomPropertyUrlDefinitions(
         string propertyName,
-        IReadOnlyDictionary<string, List<CssCustomPropertyDefinition>> customPropertyDefinitions,
+        CssCustomPropertyScope customPropertyDefinitions,
         string useSelector,
-        IHtmlDocument? document,
+        CssSelectorMatcher matcher,
         IElement? useElement,
         IReadOnlyDictionary<IElement, HtmlComputedStyle>? computedStyles,
-        ISet<string> visited,
+        CssCustomPropertyWalk walk,
         int depth) {
         if (depth >= MaxCustomPropertyResolutionDepth
-            || !visited.Add(propertyName)
-            || !customPropertyDefinitions.TryGetValue(propertyName, out List<CssCustomPropertyDefinition>? sources)) {
+            || !walk.Path.Add(propertyName)
+            || !customPropertyDefinitions.Contains(propertyName)) {
             yield break;
         }
 
+        if (!walk.TryFollow(propertyName, useElement, useSelector, depth)) {
+            walk.Path.Remove(propertyName);
+            yield break;
+        }
+
+        IReadOnlyList<CssCustomPropertyDefinition> sources = customPropertyDefinitions.Get(propertyName);
         int selectedDeclarationStart = SelectCustomPropertyDeclaration(
-            propertyName, sources, useSelector, document, useElement, computedStyles);
+            propertyName, sources, useSelector, matcher, useElement, computedStyles);
         if (selectedDeclarationStart < 0) {
-            visited.Remove(propertyName);
+            walk.Path.Remove(propertyName);
             yield break;
         }
 
         foreach (CssCustomPropertyDefinition source in sources) {
-            if (source.DeclarationStart != selectedDeclarationStart || !CanSubstituteCustomProperty(source, useSelector, document, useElement)) {
+            if (source.DeclarationStart != selectedDeclarationStart || !CanSubstituteCustomProperty(source, useSelector, matcher, useElement)) {
                 continue;
             }
 
             if (source.IsInheritedKeyword) {
-                foreach (CssCustomPropertyDefinition inheritedSource in ResolveInheritedCustomPropertyUrlDefinitions(propertyName, customPropertyDefinitions, document, useElement, computedStyles, visited, depth)) {
+                foreach (CssCustomPropertyDefinition inheritedSource in ResolveInheritedCustomPropertyUrlDefinitions(propertyName, customPropertyDefinitions, matcher, useElement, computedStyles, walk, depth)) {
                     yield return inheritedSource;
                 }
 
@@ -40,42 +45,42 @@ public static partial class HtmlResourcePipeline {
             }
 
             if (source.HasUrl) {
-                if (source.FallbackAlias == null || !HasResolvedCustomProperty(source.FallbackAlias, customPropertyDefinitions, document, useElement, computedStyles, visited, depth + 1)) {
+                if (source.FallbackAlias == null || !HasResolvedCustomProperty(source.FallbackAlias, customPropertyDefinitions, matcher, useElement, computedStyles, walk, depth + 1)) {
                     yield return source;
                 }
             }
 
             foreach (string alias in source.Aliases) {
-                foreach (CssCustomPropertyDefinition aliasSource in ResolveCustomPropertyUrlDefinitions(alias, customPropertyDefinitions, useSelector, document, useElement, computedStyles, visited, depth + 1)) {
+                foreach (CssCustomPropertyDefinition aliasSource in ResolveCustomPropertyUrlDefinitions(alias, customPropertyDefinitions, useSelector, matcher, useElement, computedStyles, walk, depth + 1)) {
                     yield return aliasSource;
                 }
             }
         }
 
-        visited.Remove(propertyName);
+        walk.Path.Remove(propertyName);
     }
 
     private static IEnumerable<CssCustomPropertyDefinition> ResolveInheritedCustomPropertyUrlDefinitions(
         string propertyName,
-        IReadOnlyDictionary<string, List<CssCustomPropertyDefinition>> customPropertyDefinitions,
-        IHtmlDocument? document,
+        CssCustomPropertyScope customPropertyDefinitions,
+        CssSelectorMatcher matcher,
         IElement? useElement,
         IReadOnlyDictionary<IElement, HtmlComputedStyle>? computedStyles,
-        ISet<string> visited,
+        CssCustomPropertyWalk walk,
         int depth) {
         if (useElement?.ParentElement == null) {
             yield break;
         }
 
-        visited.Remove(propertyName);
-        foreach (CssCustomPropertyDefinition inheritedSource in ResolveCustomPropertyUrlDefinitions(propertyName, customPropertyDefinitions, string.Empty, document, useElement.ParentElement, computedStyles, visited, depth + 1)) {
+        walk.Path.Remove(propertyName);
+        foreach (CssCustomPropertyDefinition inheritedSource in ResolveCustomPropertyUrlDefinitions(propertyName, customPropertyDefinitions, string.Empty, matcher, useElement.ParentElement, computedStyles, walk, depth + 1)) {
             yield return inheritedSource;
         }
 
-        visited.Add(propertyName);
+        walk.Path.Add(propertyName);
     }
 
-    private static bool CanSubstituteCustomProperty(CssCustomPropertyDefinition source, string useSelector, IHtmlDocument? document = null, IElement? useElement = null) {
+    private static bool CanSubstituteCustomProperty(CssCustomPropertyDefinition source, string useSelector, CssSelectorMatcher matcher, IElement? useElement) {
         string definitionSelector = source.Selector;
         if (string.IsNullOrWhiteSpace(definitionSelector)) {
             if (source.IsInline && useElement != null) {
@@ -89,9 +94,9 @@ public static partial class HtmlResourcePipeline {
             return true;
         }
 
-        foreach (string definitionPart in SplitTopLevelList(definitionSelector)) {
-            string normalizedDefinition = definitionPart.Trim();
-            if (SelectorMatchesElementOrAncestor(normalizedDefinition, useElement)) {
+        matcher.RecordWork(matcher.GetParts(definitionSelector).Parts.Count);
+        foreach (string normalizedDefinition in matcher.GetParts(definitionSelector).Parts) {
+            if (SelectorMatchesElementOrAncestor(normalizedDefinition, useElement, matcher)) {
                 return true;
             }
 
@@ -104,12 +109,12 @@ public static partial class HtmlResourcePipeline {
                 continue;
             }
 
-            foreach (string usePart in SplitTopLevelList(useSelector)) {
-                string normalizedUse = usePart.Trim();
+            foreach (string normalizedUse in matcher.GetParts(useSelector).Parts) {
+                matcher.RecordWork();
                 if (IsAncestorSelector(normalizedDefinition, normalizedUse)
-                    || SelectorSameElementMatches(document, normalizedDefinition, normalizedUse)
+                    || SelectorSameElementMatches(matcher, normalizedDefinition, normalizedUse)
                     || IsSameElementSelectorPrefix(normalizedDefinition, normalizedUse)
-                    || SelectorRelationshipMatches(document, normalizedDefinition, normalizedUse)) {
+                    || SelectorRelationshipMatches(matcher, normalizedDefinition, normalizedUse)) {
                     return true;
                 }
             }
@@ -120,14 +125,13 @@ public static partial class HtmlResourcePipeline {
 
     private static int SelectCustomPropertyDeclaration(
         string propertyName,
-        IEnumerable<CssCustomPropertyDefinition> sources,
+        IReadOnlyList<CssCustomPropertyDefinition> sources,
         string useSelector,
-        IHtmlDocument? document = null,
-        IElement? useElement = null,
-        IReadOnlyDictionary<IElement, HtmlComputedStyle>? computedStyles = null) {
-        CssCustomPropertyDefinition[] candidates = sources.ToArray();
-        bool hasLayeredSource = candidates.Any(source =>
-            (source.SourceOwner == null ? -1 : HtmlStyleElementText.Read(source.SourceOwner).IndexOf("@layer", StringComparison.OrdinalIgnoreCase)) >= 0);
+        CssSelectorMatcher matcher,
+        IElement? useElement,
+        IReadOnlyDictionary<IElement, HtmlComputedStyle>? computedStyles) {
+        IReadOnlyList<CssCustomPropertyDefinition> candidates = sources;
+        bool hasLayeredSource = candidates.Any(source => source.IsInLayeredSheet);
         if (hasLayeredSource && useElement != null && computedStyles != null && computedStyles.TryGetValue(useElement, out HtmlComputedStyle? style)) {
             string effectiveValue = style.GetValue(propertyName).Trim();
             CssCustomPropertyDefinition[] effectiveMatches = candidates
@@ -141,13 +145,14 @@ public static partial class HtmlResourcePipeline {
         int selectedDistance = int.MaxValue;
         bool selectedImportant = false;
         foreach (CssCustomPropertyDefinition source in candidates) {
-            int rank = GetSubstitutionRank(source, useSelector, document, useElement);
+            matcher.RecordWork(matcher.GetParts(source.Selector).Parts.Count + 1);
+            int rank = GetSubstitutionRank(source, useSelector, matcher, useElement);
             if (rank < 0) {
                 continue;
             }
 
-            int distance = GetElementSubstitutionDistance(source, useElement);
-            int specificity = GetMatchingSelectorSpecificity(source.Selector, useSelector, document, useElement);
+            int distance = GetElementSubstitutionDistance(source, useElement, matcher);
+            int specificity = GetMatchingSelectorSpecificity(source.Selector, useSelector, matcher, useElement);
             bool sameElementCascade = rank >= 3 && selectedRank >= 3;
             if ((sameElementCascade && source.IsImportant != selectedImportant && source.IsImportant)
                 || (!(sameElementCascade && source.IsImportant != selectedImportant) && rank > selectedRank)
@@ -169,7 +174,7 @@ public static partial class HtmlResourcePipeline {
         return selectedRank >= 0 ? selectedDeclarationStart : -1;
     }
 
-    private static int GetSubstitutionRank(CssCustomPropertyDefinition source, string useSelector, IHtmlDocument? document = null, IElement? useElement = null) {
+    private static int GetSubstitutionRank(CssCustomPropertyDefinition source, string useSelector, CssSelectorMatcher matcher, IElement? useElement) {
         string definitionSelector = source.Selector;
         if (string.IsNullOrWhiteSpace(definitionSelector)) {
             if (source.IsInline && useElement != null) {
@@ -185,14 +190,11 @@ public static partial class HtmlResourcePipeline {
         }
 
         int best = -1;
-        foreach (string definitionPart in SplitTopLevelList(definitionSelector)) {
-            string normalizedDefinition = definitionPart.Trim();
-            bool samePseudoElementUse = useElement != null &&
-                SplitTopLevelList(useSelector).Any(usePart =>
-                    string.Equals(normalizedDefinition, usePart.Trim(), StringComparison.OrdinalIgnoreCase));
+        foreach (string normalizedDefinition in matcher.GetParts(definitionSelector).Parts) {
+            bool samePseudoElementUse = useElement != null && matcher.GetParts(useSelector).Contains(normalizedDefinition);
             best = Math.Max(best, samePseudoElementUse
                 ? 3
-                : GetElementSubstitutionRank(normalizedDefinition, useElement));
+                : GetElementSubstitutionRank(normalizedDefinition, useElement, matcher));
             if (string.Equals(normalizedDefinition, ":root", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(normalizedDefinition, "html", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(normalizedDefinition, "body", StringComparison.OrdinalIgnoreCase)) {
@@ -203,15 +205,15 @@ public static partial class HtmlResourcePipeline {
                 continue;
             }
 
-            foreach (string usePart in SplitTopLevelList(useSelector)) {
-                string normalizedUse = usePart.Trim();
+            foreach (string normalizedUse in matcher.GetParts(useSelector).Parts) {
+                matcher.RecordWork();
                 if (string.Equals(normalizedDefinition, normalizedUse, StringComparison.OrdinalIgnoreCase)) {
                     best = Math.Max(best, 3);
-                } else if (SelectorSameElementMatches(document, normalizedDefinition, normalizedUse)) {
+                } else if (SelectorSameElementMatches(matcher, normalizedDefinition, normalizedUse)) {
                     best = Math.Max(best, 3);
                 } else if (IsAncestorSelector(normalizedDefinition, normalizedUse)
                     || IsSameElementSelectorPrefix(normalizedDefinition, normalizedUse)
-                    || SelectorRelationshipMatches(document, normalizedDefinition, normalizedUse)) {
+                    || SelectorRelationshipMatches(matcher, normalizedDefinition, normalizedUse)) {
                     best = Math.Max(best, 2);
                 }
             }
@@ -220,25 +222,16 @@ public static partial class HtmlResourcePipeline {
         return best;
     }
 
-    private static int GetElementSubstitutionRank(string definitionSelector, IElement? useElement) {
+    private static int GetElementSubstitutionRank(string definitionSelector, IElement? useElement, CssSelectorMatcher matcher) {
         if (useElement == null || string.IsNullOrWhiteSpace(definitionSelector)) {
             return -1;
         }
 
-        if (ElementMatchesSelector(useElement, definitionSelector)) {
-            return 3;
-        }
-
-        for (IElement? ancestor = useElement.ParentElement; ancestor != null; ancestor = ancestor.ParentElement) {
-            if (ElementMatchesSelector(ancestor, definitionSelector)) {
-                return 2;
-            }
-        }
-
-        return -1;
+        int distance = matcher.GetDistance(useElement, definitionSelector);
+        return distance == 0 ? 3 : distance == int.MaxValue ? -1 : 2;
     }
 
-    private static int GetElementSubstitutionDistance(CssCustomPropertyDefinition source, IElement? useElement) {
+    private static int GetElementSubstitutionDistance(CssCustomPropertyDefinition source, IElement? useElement, CssSelectorMatcher matcher) {
         if (source.IsInline) {
             return GetInlineOwnerDistance(source, useElement);
         }
@@ -249,20 +242,8 @@ public static partial class HtmlResourcePipeline {
         }
 
         int best = int.MaxValue;
-        foreach (string definitionPart in SplitTopLevelList(definitionSelector)) {
-            string normalizedDefinition = definitionPart.Trim();
-            if (ElementMatchesSelector(useElement, normalizedDefinition)) {
-                best = Math.Min(best, 0);
-                continue;
-            }
-
-            int distance = 1;
-            for (IElement? ancestor = useElement.ParentElement; ancestor != null; ancestor = ancestor.ParentElement, distance++) {
-                if (ElementMatchesSelector(ancestor, normalizedDefinition)) {
-                    best = Math.Min(best, distance);
-                    break;
-                }
-            }
+        foreach (string definitionPart in matcher.GetParts(definitionSelector).Parts) {
+            best = Math.Min(best, matcher.GetDistance(useElement, definitionPart));
         }
 
         return best;
@@ -283,15 +264,14 @@ public static partial class HtmlResourcePipeline {
         return int.MaxValue;
     }
 
-    private static int GetMatchingSelectorSpecificity(string definitionSelector, string useSelector, IHtmlDocument? document, IElement? useElement) {
+    private static int GetMatchingSelectorSpecificity(string definitionSelector, string useSelector, CssSelectorMatcher matcher, IElement? useElement) {
         int best = -1;
-        foreach (string definitionPart in SplitTopLevelList(definitionSelector)) {
-            string normalizedDefinition = definitionPart.Trim();
+        foreach (string normalizedDefinition in matcher.GetParts(definitionSelector).Parts) {
             if (normalizedDefinition.Length == 0) {
                 continue;
             }
 
-            bool matches = SelectorMatchesElementOrAncestor(normalizedDefinition, useElement)
+            bool matches = SelectorMatchesElementOrAncestor(normalizedDefinition, useElement, matcher)
                 || string.Equals(normalizedDefinition, ":root", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(normalizedDefinition, "html", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(normalizedDefinition, "body", StringComparison.OrdinalIgnoreCase);
@@ -300,13 +280,13 @@ public static partial class HtmlResourcePipeline {
                     continue;
                 }
 
-                foreach (string usePart in SplitTopLevelList(useSelector)) {
-                    string normalizedUse = usePart.Trim();
+                foreach (string normalizedUse in matcher.GetParts(useSelector).Parts) {
+                    matcher.RecordWork();
                     if (string.Equals(normalizedDefinition, normalizedUse, StringComparison.OrdinalIgnoreCase)
-                        || SelectorSameElementMatches(document, normalizedDefinition, normalizedUse)
+                        || SelectorSameElementMatches(matcher, normalizedDefinition, normalizedUse)
                         || IsAncestorSelector(normalizedDefinition, normalizedUse)
                         || IsSameElementSelectorPrefix(normalizedDefinition, normalizedUse)
-                        || SelectorRelationshipMatches(document, normalizedDefinition, normalizedUse)) {
+                        || SelectorRelationshipMatches(matcher, normalizedDefinition, normalizedUse)) {
                         matches = true;
                         break;
                     }
@@ -321,7 +301,8 @@ public static partial class HtmlResourcePipeline {
         return best;
     }
 
-    private static int CalculateSelectorSpecificity(string selector) {
+    private static int CalculateSelectorSpecificity(string selector, int depth = 0) {
+        HtmlCssProviderParsers.ThrowIfDeeperThanSupported(depth);
         int ids = 0;
         int classesAttributesAndPseudoClasses = 0;
         int elements = 0;
@@ -367,7 +348,7 @@ public static partial class HtmlResourcePipeline {
                                 if (string.Equals(pseudoClassName, "is", StringComparison.OrdinalIgnoreCase)
                                     || string.Equals(pseudoClassName, "not", StringComparison.OrdinalIgnoreCase)
                                     || string.Equals(pseudoClassName, "has", StringComparison.OrdinalIgnoreCase)) {
-                                    int argumentSpecificity = MaxSelectorSpecificity(argument);
+                                    int argumentSpecificity = MaxSelectorSpecificity(argument, depth + 1);
                                     ids += argumentSpecificity / 10000;
                                     classesAttributesAndPseudoClasses += (argumentSpecificity % 10000) / 100;
                                     elements += argumentSpecificity % 100;
@@ -398,10 +379,10 @@ public static partial class HtmlResourcePipeline {
         return (ids * 10000) + (classesAttributesAndPseudoClasses * 100) + elements;
     }
 
-    private static int MaxSelectorSpecificity(string selectorList) {
+    private static int MaxSelectorSpecificity(string selectorList, int depth) {
         int max = 0;
         foreach (string selector in SplitTopLevelList(selectorList)) {
-            int specificity = CalculateSelectorSpecificity(selector);
+            int specificity = CalculateSelectorSpecificity(selector, depth);
             if (specificity > max) {
                 max = specificity;
             }

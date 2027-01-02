@@ -7,130 +7,119 @@ namespace OfficeIMO.Html;
 
 public static partial class HtmlResourcePipeline {
     private static readonly ConditionalWeakTable<string, CssKeyframesIndex> KeyframesIndexes = new();
-    private static bool SelectorMatchesElementOrAncestor(string selector, IElement? useElement) {
-        return GetElementSubstitutionRank(selector, useElement) >= 0;
+    private static bool SelectorMatchesElementOrAncestor(string selector, IElement? useElement, CssSelectorMatcher matcher) {
+        return GetElementSubstitutionRank(selector, useElement, matcher) >= 0;
     }
 
-    private static bool ElementMatchesSelector(IElement element, string selector) {
+    private static bool ElementMatchesSelector(IElement element, string selector, CssSelectorMatcher matcher) {
         string normalized = NormalizeSelectorForQuery(selector, stripPseudoElements: false, stripStatefulPseudoClasses: true);
         if (normalized.Length == 0 || normalized.StartsWith("@", StringComparison.Ordinal)) {
             return false;
         }
 
-        try {
-            return element.Matches(normalized);
-        } catch {
-            return false;
-        }
+        return matcher.Matches(element, normalized);
     }
 
     private static bool IsResolvedVarFallbackUrl(
         string css,
         int urlIndex,
-        IReadOnlyDictionary<string, List<CssCustomPropertyDefinition>> customPropertyDefinitions,
+        Lazy<CssVarFallbacks> fallbacks,
+        CssCustomPropertyScope customPropertyDefinitions,
         IReadOnlyDictionary<IElement, int> inlineSourceOrders,
-        IHtmlDocument? document,
+        CssSelectorMatcher matcher,
         IElement? useElement,
         IReadOnlyDictionary<IElement, HtmlComputedStyle>? computedStyles,
-        IReadOnlyList<SourceRange> inactiveRanges,
         HtmlResourcePipelineOptions options,
         string attributeName) {
-        if (customPropertyDefinitions.Count == 0) {
+        if (customPropertyDefinitions.IsEmpty) {
             return false;
         }
 
-        foreach (Match match in CssVarExpression.Matches(css)) {
-            string propertyName = DecodeCssEscapes(match.Groups["name"].Value);
-            if (IsInRanges(match.Index, inactiveRanges)
-                || !IsCssFunctionNameAt(css, match.Index, "var")
-                || IsInsideCssString(css, match.Index)
-                || !customPropertyDefinitions.TryGetValue(propertyName, out List<CssCustomPropertyDefinition>? sources)) {
-                continue;
-            }
+        CssVarFallback? fallback = fallbacks.Value.FindAround(urlIndex);
+        if (fallback == null) {
+            return false;
+        }
 
-            int open = css.IndexOf('(', match.Index);
-            if (open < 0) {
-                continue;
-            }
+        // The answer belongs to the variable, so the images in one fallback share it.
+        return fallback.IsResolved ??= IsVariableResolved(fallback.Name, GetDeclarationSelector(css, fallback.Variable.Index));
 
-            int close = FindMatchingCssParenthesis(css, open);
-            if (close <= open) {
-                continue;
+        bool IsVariableResolved(string propertyName, string useSelector) {
+            if (!customPropertyDefinitions.Resolved.TryGetValue((propertyName, useSelector), out bool isResolved)) {
+                isResolved = FindWhetherResolved(propertyName, useSelector);
+                customPropertyDefinitions.Resolved.Add((propertyName, useSelector), isResolved);
             }
+            return isResolved;
+        }
 
-            int comma = FindTopLevelComma(css, open + 1, close);
-            if (comma < 0 || urlIndex <= comma || urlIndex >= close) {
-                continue;
-            }
-
-            string useSelector = GetDeclarationSelector(css, match.Index);
-            if (document != null && useElement == null && !string.Equals(attributeName, "style", StringComparison.OrdinalIgnoreCase)) {
-                IElement[] matchedElements = GetElementsMatchingSelectorList(document, useSelector).ToArray();
-                if (matchedElements.Length > 0) {
-                    return matchedElements.All(matchedElement => HasResolvedCustomProperty(propertyName, customPropertyDefinitions, inlineSourceOrders, document, matchedElement, computedStyles, options, useSelector));
+        bool FindWhetherResolved(string propertyName, string useSelector) {
+            if (useElement == null && !string.Equals(attributeName, "style", StringComparison.OrdinalIgnoreCase)) {
+                IReadOnlyList<IElement> matchedElements = GetElementsMatchingSelectorList(matcher, useSelector);
+                if (matchedElements.Count > 0) {
+                    return matchedElements.All(matchedElement => HasResolvedCustomProperty(propertyName, customPropertyDefinitions, inlineSourceOrders, matcher, matchedElement, computedStyles, options, useSelector));
                 }
             }
 
-            return HasResolvedCustomProperty(propertyName, customPropertyDefinitions, document, useElement, computedStyles, new HashSet<string>(StringComparer.Ordinal), depth: 0, useSelector: useSelector);
+            return HasResolvedCustomProperty(propertyName, customPropertyDefinitions, matcher, useElement, computedStyles, new CssCustomPropertyWalk(), depth: 0, useSelector: useSelector);
         }
-
-        return false;
     }
 
     private static bool HasResolvedCustomProperty(
         string propertyName,
-        IReadOnlyDictionary<string, List<CssCustomPropertyDefinition>> customPropertyDefinitions,
+        CssCustomPropertyScope customPropertyDefinitions,
         IReadOnlyDictionary<IElement, int> inlineSourceOrders,
-        IHtmlDocument document,
+        CssSelectorMatcher matcher,
         IElement useElement,
         IReadOnlyDictionary<IElement, HtmlComputedStyle>? computedStyles,
         HtmlResourcePipelineOptions options,
         string useSelector) {
-        Dictionary<string, List<CssCustomPropertyDefinition>> inlineDefinitions = ExtractInlineCustomPropertyDefinitions(useElement, inlineSourceOrders, options, includeSelf: true);
-        IReadOnlyDictionary<string, List<CssCustomPropertyDefinition>> mergedDefinitions = inlineDefinitions.Count == 0
-            ? customPropertyDefinitions
-            : MergeCustomPropertyDefinitions(customPropertyDefinitions, inlineDefinitions);
-        return HasResolvedCustomProperty(propertyName, mergedDefinitions, document, useElement, computedStyles, new HashSet<string>(StringComparer.Ordinal), depth: 0, useSelector: useSelector);
+        matcher.RecordWork();
+        CssCustomPropertyScope scope = matcher.GetScope(useElement, customPropertyDefinitions, inlineSourceOrders, options);
+        return HasResolvedCustomProperty(propertyName, scope, matcher, useElement, computedStyles, new CssCustomPropertyWalk(), depth: 0, useSelector: useSelector);
     }
 
     private static bool HasResolvedCustomProperty(
         string propertyName,
-        IReadOnlyDictionary<string, List<CssCustomPropertyDefinition>> customPropertyDefinitions,
-        IHtmlDocument? document,
+        CssCustomPropertyScope customPropertyDefinitions,
+        CssSelectorMatcher matcher,
         IElement? useElement,
         IReadOnlyDictionary<IElement, HtmlComputedStyle>? computedStyles,
-        ISet<string> visited,
+        CssCustomPropertyWalk walk,
         int depth,
         string useSelector = "") {
         if (depth >= MaxCustomPropertyResolutionDepth
-            || !visited.Add(propertyName)
-            || !customPropertyDefinitions.TryGetValue(propertyName, out List<CssCustomPropertyDefinition>? sources)) {
+            || !walk.Path.Add(propertyName)
+            || !customPropertyDefinitions.Contains(propertyName)) {
             return false;
         }
 
-        bool resolved = false;
+        if (walk.TryGetResolved(propertyName, useElement, useSelector, depth, out bool resolved)) {
+            walk.Path.Remove(propertyName);
+            return resolved;
+        }
+
+        IReadOnlyList<CssCustomPropertyDefinition> sources = customPropertyDefinitions.Get(propertyName);
         int selectedDeclarationStart = SelectCustomPropertyDeclaration(
-            propertyName, sources, useSelector, document, useElement, computedStyles);
+            propertyName, sources, useSelector, matcher, useElement, computedStyles);
         if (selectedDeclarationStart >= 0) {
             foreach (CssCustomPropertyDefinition source in sources) {
-                if (source.DeclarationStart != selectedDeclarationStart || !CanSubstituteCustomProperty(source, useSelector, document, useElement)) {
+                if (source.DeclarationStart != selectedDeclarationStart || !CanSubstituteCustomProperty(source, useSelector, matcher, useElement)) {
                     continue;
                 }
 
                 if (source.IsInheritedKeyword) {
                     if (useElement?.ParentElement != null) {
-                        visited.Remove(propertyName);
-                        resolved = HasResolvedCustomProperty(propertyName, customPropertyDefinitions, document, useElement.ParentElement, computedStyles, visited, depth + 1);
-                        visited.Add(propertyName);
+                        walk.Path.Remove(propertyName);
+                        resolved = HasResolvedCustomProperty(propertyName, customPropertyDefinitions, matcher, useElement.ParentElement, computedStyles, walk, depth + 1);
+                        walk.Path.Add(propertyName);
                     }
                 } else if (source.HasUrl) {
                     resolved = source.FallbackAlias == null
-                        || !HasResolvedCustomProperty(source.FallbackAlias, customPropertyDefinitions, document, useElement, computedStyles, visited, depth + 1, useSelector);
+                        || !HasResolvedCustomProperty(source.FallbackAlias, customPropertyDefinitions, matcher, useElement, computedStyles, walk, depth + 1, useSelector);
                 } else if (source.Aliases.Count == 0 && !source.IsCssWideInvalidatingKeyword) {
                     resolved = true;
                 } else {
                     foreach (string alias in source.Aliases) {
-                        if (HasResolvedCustomProperty(alias, customPropertyDefinitions, document, useElement, computedStyles, visited, depth + 1, useSelector)) {
+                        if (HasResolvedCustomProperty(alias, customPropertyDefinitions, matcher, useElement, computedStyles, walk, depth + 1, useSelector)) {
                             resolved = true;
                             break;
                         }
@@ -143,7 +132,8 @@ public static partial class HtmlResourcePipeline {
             }
         }
 
-        visited.Remove(propertyName);
+        walk.Path.Remove(propertyName);
+        walk.SetResolved(propertyName, useElement, useSelector, depth, resolved);
         return resolved;
     }
 
@@ -181,45 +171,6 @@ public static partial class HtmlResourcePipeline {
         }
 
         return css.Length;
-    }
-
-    private static int FindTopLevelComma(string css, int start, int end) {
-        int depth = 0;
-        char quote = '\0';
-        for (int i = start; i < end; i++) {
-            char current = css[i];
-            if (quote != '\0') {
-                if (current == quote && !IsEscaped(css, i)) {
-                    quote = '\0';
-                }
-
-                continue;
-            }
-
-            if (current == '"' || current == '\'') {
-                quote = current;
-                continue;
-            }
-
-            if (current == '(') {
-                depth++;
-                continue;
-            }
-
-            if (current == ')') {
-                if (depth > 0) {
-                    depth--;
-                }
-
-                continue;
-            }
-
-            if (depth == 0 && current == ',') {
-                return i;
-            }
-        }
-
-        return -1;
     }
 
     private static bool IsAncestorSelector(string definitionSelector, string useSelector) {
@@ -260,12 +211,12 @@ public static partial class HtmlResourcePipeline {
     }
 
     private static bool IsCssReferenceForMatchingSelector(
-        IHtmlDocument? document,
+        CssSelectorMatcher matcher,
         string attributeName,
         string css,
         int index,
-        IReadOnlyDictionary<IElement, HtmlComputedStyle>? computedStyles = null) {
-        if (document == null || string.Equals(attributeName, "style", StringComparison.OrdinalIgnoreCase)) {
+        IReadOnlyDictionary<IElement, HtmlComputedStyle> computedStyles) {
+        if (string.Equals(attributeName, "style", StringComparison.OrdinalIgnoreCase)) {
             return true;
         }
 
@@ -274,10 +225,15 @@ public static partial class HtmlResourcePipeline {
 
         if (TryGetEnclosingKeyframesName(css, index, out string keyframesName, out int keyframesStart)) {
             if (!IsLastActiveKeyframesDefinition(css, keyframesName, keyframesStart)) return false;
-            computedStyles ??= HtmlComputedStyleEngine.Compute(document);
-            return computedStyles.Values.Any(style =>
-                ContainsAnimationLonghandName(style.GetValue("animation-name"), keyframesName) ||
-                ContainsAnimationShorthandName(style.GetValue("animation"), keyframesName));
+            if (!matcher.UsedKeyframes.TryGetValue(keyframesName, out bool isUsed)) {
+                isUsed = computedStyles.Values.Any(style => {
+                    matcher.RecordWork();
+                    return ContainsAnimationLonghandName(style.GetValue("animation-name"), keyframesName) ||
+                        ContainsAnimationShorthandName(style.GetValue("animation"), keyframesName);
+                });
+                matcher.UsedKeyframes.Add(keyframesName, isUsed);
+            }
+            return isUsed;
         }
 
         string selector = GetDeclarationSelector(css, index);
@@ -285,6 +241,14 @@ public static partial class HtmlResourcePipeline {
             return true;
         }
 
+        if (!matcher.ActiveSelectorLists.TryGetValue(selector, out bool isActive)) {
+            isActive = IsPotentiallyActiveSelectorList(matcher, selector);
+            matcher.ActiveSelectorLists.Add(selector, isActive);
+        }
+        return isActive;
+    }
+
+    private static bool IsPotentiallyActiveSelectorList(CssSelectorMatcher matcher, string selector) {
         string[] selectorParts = SplitTopLevelList(selector).ToArray();
         if (selectorParts.Length == 0 || selectorParts.Any(string.IsNullOrWhiteSpace)) return false;
         bool potentiallyActive = false;
@@ -299,12 +263,12 @@ public static partial class HtmlResourcePipeline {
                 return false;
             }
 
-            try {
-                if (document.QuerySelector(normalized) != null) {
-                    potentiallyActive = true;
-                }
-            } catch {
+            if (!matcher.IsValid(normalized)) {
                 return false;
+            }
+
+            if (matcher.IsPresent(normalized)) {
+                potentiallyActive = true;
             }
         }
 
@@ -411,41 +375,40 @@ public static partial class HtmlResourcePipeline {
             !_lastActive.TryGetValue(name, out int lastStart) || lastStart <= definitionStart;
     }
 
-    private static IEnumerable<IElement> GetElementsMatchingSelectorList(IHtmlDocument document, string selector) {
+    private static IReadOnlyList<IElement> GetElementsMatchingSelectorList(CssSelectorMatcher matcher, string selector) {
         if (string.IsNullOrWhiteSpace(selector) || selector.TrimStart().StartsWith("@", StringComparison.Ordinal)) {
-            yield break;
+            return Array.Empty<IElement>();
         }
 
+        if (!matcher.SelectorLists.TryGetValue(selector, out IReadOnlyList<IElement>? elements)) {
+            elements = SelectElementsMatchingSelectorList(matcher, selector);
+            matcher.ReserveElements(elements.Count);
+            matcher.SelectorLists[selector] = elements;
+        }
+        return elements;
+    }
+
+    private static IReadOnlyList<IElement> SelectElementsMatchingSelectorList(CssSelectorMatcher matcher, string selector) {
         string[] selectorParts = SplitTopLevelList(selector).ToArray();
-        if (selectorParts.Length == 0 || selectorParts.Any(string.IsNullOrWhiteSpace)) yield break;
-        var matchedGroups = new List<IElement[]>();
+        if (selectorParts.Length == 0 || selectorParts.Any(string.IsNullOrWhiteSpace)) return Array.Empty<IElement>();
+        var matchedGroups = new List<IReadOnlyList<IElement>>();
         foreach (string selectorPart in selectorParts) {
             string normalized = NormalizeSelectorForQuery(selectorPart, stripStatefulPseudoClasses: true);
             if (normalized.Length == 0) {
-                if (!IsBarePseudoElementSelector(selectorPart) && !IsStatefulPseudoClassOnlySelector(selectorPart)) yield break;
-                matchedGroups.Add(document.QuerySelectorAll("*").OfType<IElement>().ToArray());
+                if (!IsBarePseudoElementSelector(selectorPart) && !IsStatefulPseudoClassOnlySelector(selectorPart)) return Array.Empty<IElement>();
+                matchedGroups.Add(matcher.Select("*"));
                 continue;
             }
 
-            try {
-                matchedGroups.Add(document.QuerySelectorAll(normalized).OfType<IElement>().ToArray());
-            } catch {
-                yield break;
-            }
+            if (!matcher.IsValid(normalized)) return Array.Empty<IElement>();
+            matchedGroups.Add(matcher.Select(normalized));
         }
 
-        var seen = new HashSet<IElement>();
-        foreach (IElement[] matches in matchedGroups) {
-            foreach (IElement match in matches) {
-                if (seen.Add(match)) {
-                    yield return match;
-                }
-            }
-        }
+        return matchedGroups.Count == 1 ? matchedGroups[0] : matchedGroups.SelectMany(matches => matches).Distinct().ToArray();
     }
 
-    private static bool SelectorRelationshipMatches(IHtmlDocument? document, string definitionSelector, string useSelector) {
-        if (document == null || string.IsNullOrWhiteSpace(definitionSelector) || string.IsNullOrWhiteSpace(useSelector)) {
+    private static bool SelectorRelationshipMatches(CssSelectorMatcher matcher, string definitionSelector, string useSelector) {
+        if (string.IsNullOrWhiteSpace(definitionSelector) || string.IsNullOrWhiteSpace(useSelector)) {
             return false;
         }
 
@@ -455,27 +418,18 @@ public static partial class HtmlResourcePipeline {
             return false;
         }
 
-        try {
-            if (document.QuerySelector(normalizedDefinition + " " + normalizedUse) != null) {
+        foreach (IElement useMatch in matcher.Select(normalizedUse)) {
+            matcher.RecordWork();
+            if (useMatch.ParentElement != null && matcher.GetDistance(useMatch.ParentElement, normalizedDefinition) != int.MaxValue) {
                 return true;
             }
-
-            foreach (IElement useMatch in document.QuerySelectorAll(normalizedUse)) {
-                for (IElement? ancestor = useMatch.ParentElement; ancestor != null; ancestor = ancestor.ParentElement) {
-                    if (ancestor.Matches(normalizedDefinition)) {
-                        return true;
-                    }
-                }
-            }
-
-            return false;
-        } catch {
-            return false;
         }
+
+        return false;
     }
 
-    private static bool SelectorSameElementMatches(IHtmlDocument? document, string definitionSelector, string useSelector) {
-        if (document == null || string.IsNullOrWhiteSpace(definitionSelector) || string.IsNullOrWhiteSpace(useSelector)) {
+    private static bool SelectorSameElementMatches(CssSelectorMatcher matcher, string definitionSelector, string useSelector) {
+        if (string.IsNullOrWhiteSpace(definitionSelector) || string.IsNullOrWhiteSpace(useSelector)) {
             return false;
         }
 
@@ -485,17 +439,13 @@ public static partial class HtmlResourcePipeline {
             return false;
         }
 
-        try {
-            foreach (IElement useMatch in document.QuerySelectorAll(normalizedUse)) {
-                if (useMatch.Matches(normalizedDefinition)) {
-                    return true;
-                }
+        foreach (IElement useMatch in matcher.Select(normalizedUse)) {
+            if (matcher.Matches(useMatch, normalizedDefinition)) {
+                return true;
             }
-
-            return false;
-        } catch {
-            return false;
         }
+
+        return false;
     }
 
     private static string NormalizeSelectorForQuery(string selector, bool stripPseudoElements = true, bool stripStatefulPseudoClasses = false) {
@@ -509,6 +459,8 @@ public static partial class HtmlResourcePipeline {
             normalized = StripStatefulPseudoClasses(normalized).Trim();
         }
 
+        // The provider parses and matches nested selectors recursively.
+        HtmlCssProviderParsers.ThrowIfNestedTooDeeply(normalized);
         return normalized;
     }
 
@@ -556,7 +508,9 @@ public static partial class HtmlResourcePipeline {
         return stripped.Length == 0;
     }
 
-    private static string StripStatefulPseudoClasses(string selector) {
+    // Counts its own levels: this reads brackets in strings and URL tokens too, which a check of the text would skip.
+    private static string StripStatefulPseudoClasses(string selector, int depth = 0) {
+        HtmlCssProviderParsers.ThrowIfDeeperThanSupported(depth);
         var result = new StringBuilder(selector.Length);
         for (int i = 0; i < selector.Length; i++) {
             if (selector[i] == ':' && (i + 1 >= selector.Length || selector[i + 1] != ':') &&
@@ -573,7 +527,7 @@ public static partial class HtmlResourcePipeline {
                     var retained = new List<string>(branches.Length);
                     bool negation = pseudoClassName.Equals("not", StringComparison.OrdinalIgnoreCase);
                     foreach (string branch in branches) {
-                        string stripped = StripStatefulPseudoClasses(branch).Trim();
+                        string stripped = StripStatefulPseudoClasses(branch, depth + 1).Trim();
                         if (stripped.Length != 0) retained.Add(stripped);
                         else if (!negation) retained.Add("*");
                     }
