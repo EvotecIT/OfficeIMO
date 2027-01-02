@@ -4,6 +4,10 @@
 
 Changes from OfficeIMO 4.1.0 for `OfficeIMO.Excel`, `PSWriteOffice`. [All 4.2 changes](README.md)
 
+## Unedited sheets are saved as they were
+
+Saving a loaded workbook could rewrite sheets nobody had edited, and added a selection of cell A1 to sheets without one. A sheet you did not change now keeps its stored markup, and no selection is added. Code that reads the selection of a saved sheet should expect it to be missing; Excel then shows A1.
+
 ## New validation rules reject other values
 
 A rule added without an error text used to let any value through. Excel now rejects values outside every new rule, and `new ExcelDataValidation()` has `ShowErrorMessage` on. Setting only a prompt with `SetDataValidationMessages` no longer switches the alert off. Where a rule is only a hint, set `ShowErrorMessage` to `false` in `UpdateDataValidations`; in PowerShell, use `Set-OfficeExcelValidation -ShowErrorMessage:$false`. Rules read from a file keep the setting of the file.

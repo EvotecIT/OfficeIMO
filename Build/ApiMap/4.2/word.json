@@ -8,6 +8,12 @@
   ],
   "entries": [
     {
+      "id": "word-paragraph-ids",
+      "title": "New paragraphs get ids where the document has them",
+      "action": "behavior",
+      "replacement": "When the body of a loaded document has paragraph ids (`w14:paraId`), as documents saved by Word do, paragraphs you add get one on saving. Existing ids stay, and the same edit gives the same ids. Documents created with OfficeIMO and documents without ids are saved without them, as before. Code that compares the saved markup of new paragraphs needs to allow for the attribute."
+    },
+    {
       "id": "word-section-watermark-headers",
       "title": "Section watermarks go into the page headers",
       "action": "behavior",

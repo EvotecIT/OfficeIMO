@@ -23,6 +23,9 @@ Columns:
 | Duplicate and reorder slides | Yes | n/a | Yes | Yes | `DuplicateSlide`, `MoveSlide`; charts and their workbooks, SmartArt, embedded files and ink are copied with the slide, and with a shape or group copied by `Duplicate`. Saving separates objects that share a part. |
 | Hide slides | Yes | Yes | Yes | Yes | `Hidden`. |
 | Copy slides between presentations | Yes | n/a | Yes | Yes | `ImportSlide`, `AddSlides`, `ExportSlide`; a layout with no match in the target brings its master and theme along. |
+| Compare presentations | n/a | Yes | n/a | n/a | `ComparePresentation` lists added, removed and moved slides, and the shapes and notes that changed on each slide. Masters, layouts, transitions and animations are not compared. |
+| Merge two people's changes | Yes | n/a | Yes | n/a | `MergeChanges(ancestor, incoming)` combines two changed copies of a presentation into a new one. Slides and shapes both added are kept, with the local notes master when both added the first notes. Text or shapes both changed are reported in `OfficeMergeConflictException`. Signed presentations are refused. |
+| Shape ids | n/a | n/a | Yes | Yes | Saving gives new shapes a lasting id (`a16:creationId`) in a presentation whose shapes already have them, and keeps existing ids. |
 | Sections | Yes | Yes | Yes | Yes | `AddSection`, `RenameSection`, `RemoveSection`, `MoveSection`, `GetSections`; sections follow slide moves, and a removed section's slides join the neighbouring section unless they are deleted with it. |
 | Custom shows | Yes | Yes | Yes | Yes | `AddCustomShow`, rename, remove, and add, insert, move or remove slides in a show. |
 | Templates | Yes | Yes | Yes | Yes | `PowerPointTemplate.Inspect` reads a template and `PowerPointDocument.Create` with `Template` turns a `.potx` into an editable presentation; saving to a `.potx` path writes a template. |

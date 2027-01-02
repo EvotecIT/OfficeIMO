@@ -9,6 +9,12 @@
   ],
   "entries": [
     {
+      "id": "excel-unedited-sheets-kept",
+      "title": "Unedited sheets are saved as they were",
+      "action": "behavior",
+      "replacement": "Saving a loaded workbook could rewrite sheets nobody had edited, and added a selection of cell A1 to sheets without one. A sheet you did not change now keeps its stored markup, and no selection is added. Code that reads the selection of a saved sheet should expect it to be missing; Excel then shows A1."
+    },
+    {
       "id": "excel-validation-error-alert",
       "title": "New validation rules reject other values",
       "action": "behavior",

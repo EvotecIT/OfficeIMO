@@ -131,6 +131,33 @@ deck.Save("Review-annual.pptx");
 
 For files from outside your organization, load with `PowerPointLoadOptions.UntrustedDefaults`, which rejects macros, embedded objects, ActiveX and external relationships before parsing.
 
+## Compare and combine the edits of two people
+
+`MergeChanges` takes the version both people started from and the other changed copy, and returns a new document with the changes of both. The three inputs stay as they are.
+
+```csharp
+using var original = PowerPointDocument.Load("Plan.pptx");
+using var anna = PowerPointDocument.Load("Plan-Anna.pptx");
+using var ben = PowerPointDocument.Load("Plan-Ben.pptx");
+
+try {
+    using PowerPointDocument merged = anna.MergeChanges(original, ben);
+    merged.Save("Plan-Merged.pptx");
+} catch (OfficeMergeConflictException exception) {
+    foreach (OfficeMergeConflict conflict in exception.Conflicts)
+        Console.WriteLine($"{conflict.Location}: {conflict.Local} or {conflict.Incoming}");
+}
+```
+
+Slides and shapes both people added are kept, yours first. Text or a shape both changed is a conflict. In PowerShell, use `Merge-OfficeDocumentChange`.
+
+`ComparePresentation` lists what changed between two versions of a deck:
+
+```csharp
+foreach (PowerPointComparisonFinding finding in original.ComparePresentation(anna).Findings)
+    Console.WriteLine($"Slide {finding.TargetSlide ?? finding.SourceSlide}: {finding.Message}");
+```
+
 ## Read large decks slide by slide
 
 

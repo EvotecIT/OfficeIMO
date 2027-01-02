@@ -1,0 +1,12 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Word",
+    "OfficeIMO.PowerPoint"
+  ],
+  "description": "New paragraphs and shapes get a lasting id when the document's existing ones have them, as Word and PowerPoint do. Comparing and co-authoring tools can then follow them.",
+  "breaking": [
+    "word/word-paragraph-ids",
+    "powerpoint/powerpoint-shape-ids"
+  ]
+}

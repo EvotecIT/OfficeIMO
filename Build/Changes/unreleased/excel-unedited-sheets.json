@@ -1,0 +1,10 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Saving a workbook after an edit keeps the sheets you did not change exactly as they were stored. Sheets no longer get a selected cell A1 they did not have.",
+  "breaking": [
+    "excel/excel-unedited-sheets-kept"
+  ]
+}

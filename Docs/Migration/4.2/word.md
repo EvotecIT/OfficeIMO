@@ -4,6 +4,10 @@
 
 Changes from OfficeIMO 4.1.0 for `OfficeIMO.Word`. [All 4.2 changes](README.md)
 
+## New paragraphs get ids where the document has them
+
+When the body of a loaded document has paragraph ids (`w14:paraId`), as documents saved by Word do, paragraphs you add get one on saving. Existing ids stay, and the same edit gives the same ids. Documents created with OfficeIMO and documents without ids are saved without them, as before. Code that compares the saved markup of new paragraphs needs to allow for the attribute.
+
 ## Section watermarks go into the page headers
 
 `WordSection.AddWatermark` adds the watermark to the section's default header, and to its first-page and even-page headers when these are in use. If the section needs a different first-page or even-page header, turn on `DifferentFirstPage` or `DifferentOddAndEvenPages` before adding the watermark; otherwise leave them off. A section that showed the previous section's header gets its own copy, and so does the section after it, so later changes to one header no longer reach the other. Sections added afterwards show the same header and watermark until they have their own header. The watermark no longer stands in the body, so look for it in the headers when you read the markup. Documents made with older versions are not changed: their watermark stays in the section's text and shows on one page. To show it on every page, remove it and add it again. For a watermark on the first page of the section only, as before, add it to a first-page header of the section's own, which then replaces the default header on that page. Unlink the section before turning on `DifferentFirstPage`, or its first page loses the header and footer it inherited. Later sections without a first-page header of their own inherit this one, also through sections that don't show it. Before adding the watermark, unlink the first later section that has a different first page and still inherits. `LinkHeaderToPrevious` does not separate sections of a loaded document that refer to the same header part, so there the watermark shows in all of them.

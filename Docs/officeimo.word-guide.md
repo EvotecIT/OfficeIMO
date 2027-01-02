@@ -173,6 +173,26 @@ Console.WriteLine($"{quote.Name} is based on {quote.BasedOnStyleId ?? "nothing"}
 
 `EmbedFont(path)` embeds a TrueType or OpenType file in the document, and `EmbedFont(path, styleId)` also adds a paragraph style that uses it. The font's OS/2 `fsType` licence is checked first, the least restrictive way when several permissions are set: a font that forbids embedding or allows only bitmaps throws `ArgumentException`, while Preview & Print, Editable and installable fonts are embedded, as Word embeds them. For a collection, every face must allow embedding.
 
+## Combine the edits of two people
+
+`MergeChanges` takes the version both people started from and the other changed copy, and returns a new document with the changes of both. The three inputs stay as they are.
+
+```csharp
+using var original = WordDocument.Load("Plan.docx");
+using var anna = WordDocument.Load("Plan-Anna.docx");
+using var ben = WordDocument.Load("Plan-Ben.docx");
+
+try {
+    using WordDocument merged = anna.MergeChanges(original, ben);
+    merged.Save("Plan-Merged.docx");
+} catch (OfficeMergeConflictException exception) {
+    foreach (OfficeMergeConflict conflict in exception.Conflicts)
+        Console.WriteLine($"{conflict.Location}: {conflict.Local} or {conflict.Incoming}");
+}
+```
+
+A paragraph, table cell, note or comment both changed is a conflict, and so is text both added at the same place. The exception lists every conflict, so one person can decide them all at once. In PowerShell, use `Merge-OfficeDocumentChange`.
+
 ## Merge and split documents
 
 

@@ -152,5 +152,7 @@ Columns:
 | --- | --- | --- |
 | Compare documents | Yes | `WordDocumentComparer.Compare` reports what changed and, given an output path, writes the target with the differences as tracked changes or a review report. |
 | Append and merge documents | Yes | `AppendDocument` with options for styles, lists, comments and notes. |
+| Merge two people's changes | Yes | `MergeChanges(ancestor, incoming)` combines two changed copies of a document into a new one: paragraphs, tables, notes, comments, lists, styles, headers, images and document properties. Text both changed, or both added at the same place, is reported in `OfficeMergeConflictException` and nothing is written. Signed documents are refused. |
+| Paragraph ids | Yes | Saving gives new paragraphs an id (`w14:paraId`) in a document whose paragraphs already have them, and keeps existing ids. Documents without ids stay without them. |
 | Split documents | Yes | `SplitBySection`, `SplitByHeading`. |
 | Other formats | Yes | Legacy DOC, WordprocessingML 2003, RTF, OpenDocument, HTML, Markdown, PDF, Google Docs and Pages through the [compatibility matrix](../Sources/OfficeIMO.Word/COMPATIBILITY.md) and the sibling packages. |
