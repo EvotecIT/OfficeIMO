@@ -73,20 +73,14 @@ internal sealed partial class CrystalDeclarativeFormula {
                 : null;
             // Preserve the editable scale projection when the typed product has constant factors.
             if (factors.Count == 3 && first.Definition is ReportExpressionDefinition.FormulaNumberField field
-                && !factors[1].Divide && factors[2].Divide && Literal(factors[1].Value) is double multiplier
-                && Literal(factors[2].Value) is double divisor) {
+                && !factors[1].Divide && factors[2].Divide && NumericLiteral(factors[1].Value.Definition) is double multiplier
+                && NumericLiteral(factors[2].Value.Definition) is double divisor) {
                 Require(divisor != 0, "A scaled field requires a nonzero divisor.");
                 definition = new ReportExpressionDefinition.ScaledNumber(field.Name, multiplier, divisor);
             }
             return new Operand(CrystalSavedFieldType.Number, factors.Any(item => item.Value.RequiresDetailRows), Evaluate,
                 1 + factors.Max(item => item.Value.Depth),
                 factors.Aggregate(PrintFields.None, (usage, item) => usage | item.Value.PrintUsage), Definition: definition);
-
-            static double? Literal(Operand operand) => operand.Definition switch {
-                ReportExpressionDefinition.IntegerLiteral integer => integer.Value,
-                ReportExpressionDefinition.NumberLiteral number => number.Value,
-                _ => null
-            };
 
             object? Evaluate(ReportScope scope, CancellationToken token) {
                 if (first.Value(scope, token) is not double result) return null;

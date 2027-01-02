@@ -25,7 +25,7 @@ internal sealed partial class CrystalReportProgram {
         // Leave it in the strict attribute check for properties without a Basic evaluator.
         bool basic = attributes[14] == 1 &&
             property is CrystalPrintProperty.DisplayString or CrystalPrintProperty.ObjectVisibility or
-                CrystalPrintProperty.SectionVisibility or CrystalPrintProperty.NewPageBefore;
+                CrystalPrintProperty.SectionVisibility or CrystalPrintProperty.NewPageBefore or CrystalPrintProperty.SectionBackgroundColor;
         bool IsAttributes(params int[] allowed) => attributes.Select((value, index) =>
             value == (allowed.Contains(index) || basic && index == 14 ? 1 : 0)).All(match => match);
         var condition = new CrystalPrintCondition(name, property, source, references) { BasicSyntax = basic };
@@ -201,7 +201,9 @@ internal sealed partial class CrystalReportProgram {
                 used.Add(symbol);
                 return DeclarativeOperand(reference, _ => throw Unsupported("Unresolved record number"));
             }
-            if (condition.Property == CrystalPrintProperty.SectionBackgroundColor && kind == CrystalDeclarativeFormula.ReferenceKind.Counter) {
+            if (condition.Property == CrystalPrintProperty.SectionBackgroundColor && !condition.UsesCalculatedBackgroundPredicate) {
+                Require(kind == (condition.UsesPrintCounter ? CrystalDeclarativeFormula.ReferenceKind.Field :
+                    CrystalDeclarativeFormula.ReferenceKind.Counter), "Unqualified section background record number");
                 int expectedOrdinal = condition.UsesXiRecordNumber ? 8 : 13;
                 bool matches = condition.UsesPrintCounter
                     ? reference.Pool == 1 && _computedFields.TryGetValue(reference.Index, out var counter)
@@ -209,8 +211,8 @@ internal sealed partial class CrystalReportProgram {
                     : reference == ("Record Number", 3, expectedOrdinal);
                 Require(declared && matches, "Unqualified section background record number");
                 used.Add(symbol);
-                return new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Int32, true,
-                    (scope, _) => scope.CurrentRecordNumber(), IsInteger: true);
+                return DeclarativeOperand(("Record Number", 3, expectedOrdinal),
+                    _ => throw Unsupported("Unresolved section counter"));
             }
             if (condition.AllowsPageNumber && kind == CrystalDeclarativeFormula.ReferenceKind.Counter) {
                 Require(declared && reference is ("Page Number", 3, 17),

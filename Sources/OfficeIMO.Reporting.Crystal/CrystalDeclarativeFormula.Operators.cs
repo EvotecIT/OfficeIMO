@@ -14,12 +14,20 @@ internal sealed partial class CrystalDeclarativeFormula {
                 var right = Next();
                 Require(result.Type == FieldType.Number && right.Type == FieldType.Number,
                     "Integer division and Mod require numbers.");
+                RowRemainder? projection = null;
+                if (modulo && _printProperty == CrystalPrintProperty.SectionBackgroundColor &&
+                    result.Definition is ReportExpressionDefinition.DetailRecordNumber &&
+                    right.Definition is ReportExpressionDefinition.IntegerLiteral constant) {
+                    Require(constant.Value > 0, "The section background divisor must be positive.");
+                    projection = new RowRemainder(constant.Value);
+                }
                 result = Call(FieldType.Number, [result, right], (values, _, _) => {
                     double left = Math.Round((double)values[0], MidpointRounding.ToEven);
                     double divisor = Math.Round((double)values[1], MidpointRounding.ToEven);
                     if (divisor == 0) throw new ReportException("CRYSTAL_FORMULA_DIVIDE_BY_ZERO", name, "The divisor rounds to zero.");
                     return (modulo ? left % divisor : Math.Truncate(left / divisor)) + 0d;
                 }, integer: true);
+                if (projection is not null) result = result with { Definition = projection };
             }
             return result;
 

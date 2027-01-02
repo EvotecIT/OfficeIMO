@@ -132,7 +132,8 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                 value = type == CrystalSavedFieldType.Boolean ? ReadBoolean() : ReadValue(0);
             }
             if (_expectsNumber && value.Type == CrystalSavedFieldType.Currency) value = CurrencyNumber(value);
-            if (!_basicSyntax && _printProperty is null && TokenAt(0).Text.Equals("ToText", StringComparison.OrdinalIgnoreCase))
+            if (!_basicSyntax && (_printProperty == CrystalPrintProperty.SectionBackgroundColor ||
+                _printProperty is null && TokenAt(0).Text.Equals("ToText", StringComparison.OrdinalIgnoreCase)))
                 Take(TokenKind.Symbol, ";");
             Require(value.Type == type && _current.Kind == TokenKind.End, "The formula result or trailing syntax is unsupported.");
             Require(declaresCurrentDate == _usesCurrentDate, "The CurrentDate operand differs from the native formula attributes.");
@@ -237,7 +238,10 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             if (_printProperty is null or CrystalPrintProperty.SectionVisibility && Take(TokenKind.Word, "InRepeatedGroupHeader"))
                 return new Operand(CrystalSavedFieldType.Boolean, false, (scope, _) => scope.RepeatedHeader,
                     PrintUsage: PrintFields.RepeatedHeader);
-            if (_printProperty is null or CrystalPrintProperty.ObjectVisibility && Take(TokenKind.Word, "RecordNumber"))
+            if (_printProperty == CrystalPrintProperty.SectionBackgroundColor && _current.Kind == TokenKind.Word &&
+                ReadColorValue(depth) is { } color) return color;
+            if (_printProperty is null or CrystalPrintProperty.ObjectVisibility or CrystalPrintProperty.SectionBackgroundColor
+                && Take(TokenKind.Word, "RecordNumber"))
                 return ResolveReference("Record Number", ReferenceKind.Counter);
             if (_printProperty is null) {
                 if (Take(TokenKind.Word, "PageNofM")) return ResolveReference("Page N of M", ReferenceKind.Counter);
@@ -686,6 +690,12 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             }
             return Constant(CrystalSavedFieldType.Number, number);
         }
+
+        private static double? NumericLiteral(ReportExpressionDefinition? expression) => expression switch {
+            ReportExpressionDefinition.IntegerLiteral integer => integer.Value,
+            ReportExpressionDefinition.NumberLiteral number => number.Value,
+            _ => null
+        };
 
         private int ReadInteger() {
             bool negative = Take(TokenKind.Symbol, "-");
