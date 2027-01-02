@@ -1317,6 +1317,7 @@
 
 .pf-api-docs--powershell .type-detail .type-detail-main {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   gap: 0.95rem;
 }
@@ -1403,6 +1404,7 @@
 .pf-api-docs--powershell .type-detail .type-examples,
 .pf-api-docs--powershell .type-detail .type-common-parameters {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.68rem;
 }
 
@@ -1957,6 +1959,11 @@
 
   .type-detail--powershell-command .type-meta {
     grid-template-columns: 1fr;
+  }
+
+  /* Leaves room for the copy button above the code. */
+  .pf-api-docs--powershell .type-detail .type-examples .pf-copy pre {
+    padding-top: 2.9rem;
   }
 
   .type-actions {
