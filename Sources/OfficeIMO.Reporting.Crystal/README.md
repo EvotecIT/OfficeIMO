@@ -115,6 +115,8 @@ foreach (var finding in definition.Findings) {
 }
 ```
 
+For a cross-tab, inspect `CrossTabLayout` and `CrossTabCells` on the object. Each entry describes an authored heading, label or summary. A null row and column level identifies a heading or label. Level zero denotes a grand total. For example, a summary with row level one and column level zero totals the columns for an outer row group. The entry's `Content` holds the field or text, position, style and formula references.
+
 Check `IsComplete` before treating an empty list as evidence that the file has no such data. A partial definition still includes the declarations and objects the reader could identify. A chart or cross-tab has its own groups and measures. A linked subreport has a separate definition and a list of parameter links. Formulas retain their source, purpose, syntax and declared dependencies.
 
 For a supported embedded bitmap, `CrystalReportObject.EmbeddedPicture` includes the dimensions in pixels, scale factors and a SHA-256 fingerprint. The object rectangle remains in twips. A recognized picture can still be too large for its page. The reader shares the byte and pixel limits across the report and its children.

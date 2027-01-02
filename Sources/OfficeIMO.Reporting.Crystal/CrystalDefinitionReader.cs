@@ -197,6 +197,7 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
                     out bool sourceComplete) is { } formula) {
                     _formulas.Add(formula);
                     if (formula.Kind == 5) _orderFormulas.Add(formulaIndex, formula);
+                    if (formula.Kind == 6) _propertyFormulas.Add(formulaIndex, formula);
                     if (formula.Syntax == "Unknown" || formula.Purpose == "Unknown") sourceComplete = false;
                 }
                 if (!sourceComplete) Unknown(offset);
@@ -215,12 +216,15 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
             case 0x007f:
             case 0x0080:
                 budget.Claim();
+                int ordinal = tag == 0x007f ? _summaryCount++ : -1;
                 var total = CrystalReportProgram.ReadSourceTotal(record, tag == 0x0080, budget.Limits, ref budget.Characters, _major,
                     out var matrix, out bool understood);
                 if (!understood) Unknown(offset);
                 else if (total.Change is { } trigger) _fieldBindings.Add((offset, trigger));
-                if (matrix is int id) _matrixTotals.Add((id, offset, total));
-                else (tag == 0x0080 ? _running : _summaries).Add(total);
+                if (matrix is int id) {
+                    _matrixTotals.Add((id, offset, total, ordinal));
+                    if (total.Binding.Pool == 0) _fieldBindings.Add((offset, (total.Field, 0, total.Binding.Index)));
+                } else (tag == 0x0080 ? _running : _summaries).Add(total);
                 break;
             case 0x0003:
             case 0x0005:

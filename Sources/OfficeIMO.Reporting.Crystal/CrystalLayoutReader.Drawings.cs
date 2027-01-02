@@ -45,7 +45,7 @@ internal sealed partial class CrystalLayoutReader {
         return (edges != 0, ToRgb(color), fill, stroke, radius);
     }
 
-    internal static bool ReadDrawingSizeOptions(CrystalRecordReader format, bool box) {
+    internal static bool ReadObjectSizeOptions(CrystalRecordReader format, bool box) {
         if (box && format.Remaining == FitToBoxObjectFormatTail.Length) {
             Require(format.Matches(FitToBoxObjectFormatTail), "Drawing sizing options");
             return true;

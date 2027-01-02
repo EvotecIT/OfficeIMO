@@ -1,5 +1,5 @@
 {
   "kind": "added",
   "packages": ["OfficeIMO.Reporting", "OfficeIMO.Reporting.Crystal", "OfficeIMO.Reporting.Rdl", "OfficeIMO.Tool", "PSWriteOffice"],
-  "description": "Compare Crystal report definitions and search folders for table aliases, fields, formulas and parameters. Get-OfficeReportInfo and officeimo report inspect list blockers even when a report cannot run."
+  "description": "Compare Crystal report definitions, including cross-tab cells, and search folders for table aliases, fields, formulas and parameters. Get-OfficeReportInfo and officeimo report inspect list blockers even when a report cannot run."
 }

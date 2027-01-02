@@ -60,7 +60,7 @@ internal sealed partial class CrystalLayoutReader {
             visibility = default;
             return alignment;
         }
-        if (horizontalLine && format.Remaining > 0) ReadDrawingSizeOptions(format, box: false);
+        if (horizontalLine && format.Remaining > 0) ReadObjectSizeOptions(format, box: false);
         bool fixedFooterParagraph = false;
         if (canGrow && validateGrowthOptions) {
             fixedFooterParagraph = repositorySnapshot && visible == 1 && alignment == 1

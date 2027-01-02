@@ -320,13 +320,17 @@ internal sealed partial class CrystalDefinitionReader {
         int sizing = format.ReadUInt16();
         int reserved = format.ReadUInt16();
         item.CanGrow = Flag(format);
-        if (item.Alignment is null || secondary != 6 || sizing != 1 || reserved != 0) Unknown(offset);
+        bool inGrid = _inCell || item.Kind == "CrossTab";
+        if (item.Alignment is null || secondary != 6 || (!inGrid && sizing != 1) || sizing > 1 || reserved != 0) Unknown(offset);
         if (_drawing.HasValue && format.Remaining == 0) throw new NotSupportedException();
         if (format.Remaining > 0 && (budget.Text(format).Length != 0 || budget.Text(format).Length != 0 ||
             format.ReadUInt16() != 0 || budget.Text(format).Length != 0)) {
             Unknown(offset);
+        } else if (inGrid) {
+            if (record.Remaining == 0) Unknown(offset);
+            item.GridSizing = (sizing, CrystalLayoutReader.ReadObjectSizeOptions(format, box: true));
         } else if (_drawing.HasValue) {
-            if (format.Remaining != 0) _fitToBox = CrystalLayoutReader.ReadDrawingSizeOptions(format, item.Kind == "Box");
+            if (format.Remaining != 0) _fitToBox = CrystalLayoutReader.ReadObjectSizeOptions(format, item.Kind == "Box");
             else if (item.Kind == "Box" || item.WidthTwips == 0) Unknown(offset);
             if (record.Remaining == 0) Unknown(offset);
         } else if (format.Remaining != 0 && !(item.CanGrow == true &&

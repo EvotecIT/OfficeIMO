@@ -49,6 +49,28 @@ public sealed partial class CrystalReportProgramTests {
         }
     }
 
+    [Fact]
+    public void CrossTabInspectionPreservesCellStylesAndLabelChangesWithoutEvaluatingTheFormula() {
+        const string expression = "GridLabelAt('Orders.Unknown',1) & ToText(CurrentFieldValue,0,'')";
+        using var source = MonthlyGridReport(expression);
+        using var changed = MonthlyGridReport(expression, total: "All");
+        var definition = CrystalReport.ReadDefinition(source);
+        var grid = Assert.Single(definition.Sections.SelectMany(s => s.Objects), item => item.Kind == "CrossTab");
+        Assert.True(definition.IsComplete);
+        Assert.Equal((1420, 570, false), grid.CrossTabLayout);
+        Assert.Equal(10, grid.CrossTabCells.Count);
+        var detail = Assert.Single(grid.CrossTabCells, cell => cell.RowLevel == 1 && cell.ColumnLevel == 1).Content;
+        Assert.Equal("Sum of Orders.Amount", detail.Field);
+        Assert.Equal("Arial", Assert.Single(detail.Runs).FontName);
+        Assert.Equal(("DisplayString", "@Display_String"), Assert.Single(detail.Conditions));
+        var differences = definition.Compare(CrystalReport.ReadDefinition(changed));
+        Assert.Equal(4, differences.Count);
+        Assert.All(differences, change => {
+            Assert.Equal("Text", change.Property);
+            Assert.Contains("/CrossTabCells[", change.Location);
+        });
+    }
+
     private static MemoryStream MonthlyGridReport(string caption, string rowName = "Orders.Region", string total = "Total",
         bool basic = false) {
         byte[] flags = new byte[18];

@@ -100,11 +100,7 @@ internal sealed partial class CrystalReportProgram {
         int key = encodedKey >> 8;
         Require(key != 0 && (encodedKey & 0xff) == 0 && !_crossTabAxes.ContainsKey(key), "Unique cross-tab object key");
         bool grouped = isVersionEleven && CrystalCrossTabRecords.MatchesGroupedHeader(header);
-        Require(opening.Consume([0, 0, 0, 0, 255, 255, 255, 255, 255, 255, 255, 255])
-            && (grouped
-                ? opening.Matches([0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 1])
-                : opening.Matches([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0])),
-            "Cross-tab object references");
+        Require(CrystalCrossTabRecords.MatchesReferences(opening, grouped), "Cross-tab object references");
 
         var rows = new List<CrossTabAxis>();
         var columns = new List<CrossTabAxis>();

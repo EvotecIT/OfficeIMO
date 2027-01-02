@@ -140,6 +140,7 @@ public static partial class CrystalReport {
                     foreach (var condition in item.Conditions) Operand(condition.Formula);
                     foreach (var order in item.Groups) Key(order);
                     foreach (var total in item.Measures) Measure(total);
+                    foreach (var cell in item.CrossTabCells) Item(cell.Content);
                 }
 
                 void Key(CrystalOrder order) {

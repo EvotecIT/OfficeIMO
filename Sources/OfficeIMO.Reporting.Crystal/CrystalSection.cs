@@ -108,6 +108,14 @@ public sealed class CrystalReportObject {
     public bool? SuppressZero { get; internal set; }
     /// <summary>Literal text and embedded references in source order, including their declared fonts.</summary>
     public IReadOnlyList<CrystalTextRun> Runs { get; internal set; } = [];
+    /// <summary>Label width, height of the column headings and placement of totals for a recognized cross-tab.</summary>
+    public (int LabelWidthTwips, int HeadingHeightTwips, bool TotalsFirst)? CrossTabLayout { get; internal set; }
+    /// <summary>Authored cell contents in source order. A heading has two null levels. For summaries,
+    /// level zero denotes a grand total and positive levels identify groups from the outside in.
+    /// Multiple measures in one cell share the same levels.</summary>
+    public IReadOnlyList<(int? RowLevel, int? ColumnLevel, CrystalReportObject Content)> CrossTabCells { get; internal set; } = [];
+    internal bool HasCrossTabAxes { get; set; }
+    internal (int Mode, bool Fit)? GridSizing { get; set; }
     /// <summary>The grouping keys local to a chart or cross-tab, in declaration order.</summary>
     public IReadOnlyList<CrystalOrder> Groups { get; internal set; } = [];
     /// <summary>The measures local to this chart or cross-tab.</summary>

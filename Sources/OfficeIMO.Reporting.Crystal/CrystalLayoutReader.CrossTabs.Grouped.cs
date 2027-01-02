@@ -122,16 +122,12 @@ internal sealed partial class CrystalLayoutReader {
         }
 
         void ReadSummaryCell(CrystalRecordReader record) {
-            var geometry = record.ReadRecord(0x00d6, Schema);
-            Require(record.Remaining == 0 && geometry.ReadInt32() == 100 && geometry.ReadInt32() == 100, "Grouped cross-tab summary scale");
-            int cellX = geometry.ReadUInt16(), cellY = geometry.ReadUInt16();
-            int width = geometry.ReadUInt16(), height = geometry.ReadUInt16();
-            int row = geometry.ReadUInt16(), column = geometry.ReadUInt16();
+            var (cellX, cellY, width, height, row, column) = CrystalCrossTabRecords.ReadCell(record);
             Require(width > 2 * CrossTabCellPaddingTwips && height > 2 * CrossTabCellPaddingTwips && height % 2 == 0
-                && row <= 2 && column <= 2 && geometry.Remaining == 0 && !cells.ContainsKey((row, column)),
+                && row <= 2 && column <= 2 && !cells.ContainsKey((row, column)),
                 "Grouped cross-tab summary cell geometry");
             cells.Add((row, column), (cellX, cellY, width, height));
-            Require(records.ReadRecord(0x00db, Schema).Matches([0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 2, 0, 1, 0]),
+            Require(CrystalCrossTabRecords.MatchesSummaryOptions(records.ReadRecord(0x00db, Schema), 2),
                 "Grouped cross-tab summary cell options");
             int measureHeight = (height - 2 * CrossTabCellPaddingTwips) / 2;
             for (int measure = 0; measure < measureStyles.Length; measure++) {

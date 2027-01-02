@@ -4,7 +4,7 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalLayoutReader {
-    private const int CrossTabCellPaddingTwips = 100;
+    internal const int CrossTabCellPaddingTwips = 100;
 
     private ReportCrossTabItem ReadCrossTabItem(CrystalRecordReader records, CrystalRecordReader source) {
         var header = source.ReadRecord(CrystalCrossTabRecords.HeaderTag, Schema);
@@ -30,13 +30,8 @@ internal sealed partial class CrystalLayoutReader {
         bool integerRows = _isVersionFourteen && binding.IsIntegerRowSum;
         byte[] objectFormat = monthly || integerRows ? FitToBoxObjectFormatTail : CrossTabObjectFormatTail;
         bool leadingTotals = annual || integerRows;
-        int totalsFirst = leadingTotals ? 1 : 0;
         byte sizing = integerRows && header.PeekByte(0) == 0 ? (byte)0 : (byte)1;
-        Require(header.Consume([sizing, 0, 0, 0, 0, 0, 0, 0, 2, 0, 2, 0, 4])
-            && header.ReadUInt16() == totalsFirst && header.ReadUInt16() == totalsFirst
-            && header.Consume([0, 0, 0, 0, 2, 208]) && header.ReadInt32() == 0
-            && (integerRows ? header.Matches([0, sizing == 0 ? (byte)187 : (byte)180, 0, 70])
-                : calendar ? header.Matches([0, 180, 0, 0]) : header.Remaining == 4), "Cross-tab print controls");
+        Require(CrystalCrossTabRecords.MatchesControls(header, sizing, leadingTotals, integerRows, calendar), "Cross-tab print controls");
         Require(integerRows || binding.RowField.Type == CrystalSavedFieldType.String
             && binding.ColumnField.Type == (annual ? CrystalSavedFieldType.DateTime : monthly ? CrystalSavedFieldType.Date : CrystalSavedFieldType.String)
             && binding.ValueField.Type == (monthly ? CrystalSavedFieldType.Number : CrystalSavedFieldType.Currency), "Cross-tab print field types");
@@ -79,16 +74,12 @@ internal sealed partial class CrystalLayoutReader {
                     totalBounds.Add(totalPosition);
                     break;
                 case 0x00d7:
-                    var bounds = record.ReadRecord(0x00d6, Schema);
-                    Require(record.Remaining == 0 && bounds.ReadInt32() == 100 && bounds.ReadInt32() == 100, "Cross-tab summary scale");
-                    int columnX = bounds.ReadUInt16(), rowY = bounds.ReadUInt16();
-                    int width = bounds.ReadUInt16(), height = bounds.ReadUInt16();
-                    int row = bounds.ReadUInt16(), column = bounds.ReadUInt16();
+                    var (columnX, rowY, width, height, row, column) = CrystalCrossTabRecords.ReadCell(record);
                     Require(width > 2 * CrossTabCellPaddingTwips && height > 2 * CrossTabCellPaddingTwips
-                        && row is 0 or 1 && column is 0 or 1 && bounds.Remaining == 0
+                        && row is 0 or 1 && column is 0 or 1
                         && !cellPositions.ContainsKey((row, column)), "Cross-tab summary cell geometry");
                     cellPositions.Add((row, column), (columnX, rowY, width));
-                    Require(records.ReadRecord(0x00db, Schema).Matches([0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0]),
+                    Require(CrystalCrossTabRecords.MatchesSummaryOptions(records.ReadRecord(0x00db, Schema), 1),
                         "Cross-tab summary cell options");
                     var (summary, number, fieldPosition) = ReadCrossTabField(records, records.ReadRecord(0x00a1, Schema),
                         binding.ValueField.Type, objectFormat, display => {
@@ -123,6 +114,28 @@ internal sealed partial class CrystalLayoutReader {
         Require(rowLabel == totalLabel && columnLabel == totalLabel, "Cross-tab total label appearance");
         int cellWidth = cellPositions[(1, 1)].Width;
         int totalWidth = cellPositions[(0, 0)].Width;
+        ValidateCrossTabBounds(x, y, labelWidth, headingHeight, cellHeight, leadingTotals, cellPositions, size,
+            rowLabelBounds, columnLabelBounds, totalBounds);
+        var layout = new ReportCrossTabLayout(Points(labelWidth), Points(cellWidth), Points(headingHeight), Points(cellHeight),
+            rowLabel, monthly ? columnLabel with { NumberFormat = ReportCrossTab.CalendarMonthDateFormat } : columnLabel,
+            value, text, RepeatRowLabels: false, AllowHorizontalContinuation: false,
+            CellPadding: Points(CrossTabCellPaddingTwips)) {
+            Displays = displays.Count == 0 ? null : displays,
+            RowTotalsFirst = leadingTotals,
+            ColumnTotalsFirst = leadingTotals,
+            RowTotalWidth = leadingTotals ? Points(totalWidth) : null
+        };
+        return new ReportCrossTabItem(new ReportRectangle(left, top, size.Width, size.Height),
+            "Cross-tab " + key.ToString(CultureInfo.InvariantCulture),
+            binding.Definition, layout);
+    }
+
+    internal static void ValidateCrossTabBounds(int x, int y, int labelWidth, int headingHeight, int cellHeight,
+        bool leadingTotals, IReadOnlyDictionary<(int Row, int Column), (int X, int Y, int Width)> cellPositions,
+        (double Width, double Height) size, ReportRectangle rowLabelBounds, ReportRectangle columnLabelBounds,
+        IReadOnlyList<ReportRectangle> totalBounds) {
+        int cellWidth = cellPositions[(1, 1)].Width;
+        int totalWidth = cellPositions[(0, 0)].Width;
         int firstColumnX = x + labelWidth;
         int firstRowY = y + headingHeight;
         int detailX = firstColumnX + (leadingTotals ? totalWidth : 0);
@@ -142,18 +155,6 @@ internal sealed partial class CrystalLayoutReader {
             CrossTabContent(leadingTotals ? totalX : detailX, detailY, cellWidth, cellHeight) with { Width = 0 },
             CrossTabContent(detailX, leadingTotals ? totalY : detailY, cellWidth, cellHeight) with { Height = 0 }
         ]), "Cross-tab total label bounds");
-        var layout = new ReportCrossTabLayout(Points(labelWidth), Points(cellWidth), Points(headingHeight), Points(cellHeight),
-            rowLabel, monthly ? columnLabel with { NumberFormat = ReportCrossTab.CalendarMonthDateFormat } : columnLabel,
-            value, text, RepeatRowLabels: false, AllowHorizontalContinuation: false,
-            CellPadding: Points(CrossTabCellPaddingTwips)) {
-            Displays = displays.Count == 0 ? null : displays,
-            RowTotalsFirst = leadingTotals,
-            ColumnTotalsFirst = leadingTotals,
-            RowTotalWidth = leadingTotals ? Points(totalWidth) : null
-        };
-        return new ReportCrossTabItem(new ReportRectangle(left, top, size.Width, size.Height),
-            "Cross-tab " + key.ToString(CultureInfo.InvariantCulture),
-            binding.Definition, layout);
     }
 
     // Each axis contains a total prototype followed by one entry per grouping level.
@@ -162,6 +163,7 @@ internal sealed partial class CrystalLayoutReader {
         private readonly List<string> _rows = [];
         private readonly List<string> _columns = [];
         private ushort _end;
+        internal bool HasNames => _rows.Count != 0 || _columns.Count != 0;
 
         internal bool Read(ushort tag, CrystalRecordReader wrapper, Func<CrystalRecordReader, string> readString) {
             if (tag is 0x00cf or 0x00d3) {
@@ -192,7 +194,7 @@ internal sealed partial class CrystalLayoutReader {
 
         internal void Validate(bool required, Func<bool, int, string> field) {
             Require(_end == 0, "Unterminated cross-tab axis");
-            if (!required && _rows.Count == 0 && _columns.Count == 0) return;
+            if (!required && !HasNames) return;
             Require(_rows.Count == rowDepth + 1 && _columns.Count == columnDepth + 1, "Incomplete cross-tab axis prototypes");
             for (int i = 0; i < rowDepth; i++) Require(_rows[i + 1] == field(true, i), "Cross-tab row prototype field");
             for (int i = 0; i < columnDepth; i++) {
@@ -206,14 +208,14 @@ internal sealed partial class CrystalLayoutReader {
     private static readonly byte[] CrossTabObjectFormatTail =
         [0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0];
 
-    private static ReportRectangle CrossTabContent(int x, int y, int width, int height) =>
+    internal static ReportRectangle CrossTabContent(int x, int y, int width, int height) =>
         new(Points(x + CrossTabCellPaddingTwips), Points(y + CrossTabCellPaddingTwips),
             Points(width - 2 * CrossTabCellPaddingTwips), Points(height - 2 * CrossTabCellPaddingTwips));
 
     private void ReadCrossTabGrid(CrystalRecordReader records, bool calendarColumns) {
         Require(records.ReadRecord(0x0143, Schema).Matches([0, 20]), "Cross-tab grid count");
         for (int i = 0; i < 20; i++) {
-            Require(records.ReadRecord(0x0145, Schema).Matches([0, 0, 0, 0, 1, 0, 0, 0, 0, 0, calendarColumns && i >= 16 ? (byte)0 : (byte)1]),
+            Require(CrystalCrossTabRecords.MatchesLine(records.ReadRecord(0x0145, Schema), i, calendarColumns),
                 "Cross-tab grid line style");
         }
         Require(records.ReadRecord(0x0144, Schema).Remaining == 0, "Cross-tab grid boundary");

@@ -224,6 +224,13 @@ public sealed partial class CrystalReportDefinition {
             Values(path, "Highlights", a.Highlights, b.Highlights);
             Items(path, "Groups", a.Groups, b.Groups, Order);
             Items(path, "Measures", a.Measures, b.Measures, Total);
+            Check(path, "CrossTabLayout", a.CrossTabLayout, b.CrossTabLayout);
+            Check(path, "CrossTabAxes", a.HasCrossTabAxes, b.HasCrossTabAxes);
+            Check(path, "CrossTabSizing", a.GridSizing, b.GridSizing);
+            Items(path, "CrossTabCells", a.CrossTabCells, b.CrossTabCells, (at, x, y) => {
+                Check(at, "Levels", (x.RowLevel, x.ColumnLevel), (y.RowLevel, y.ColumnLevel));
+                Item(at, x.Content, y.Content);
+            });
             Items(path, "Runs", a.Runs, b.Runs, (at, x, y) => {
                 Check(at, "Text", x.Text, y.Text);
                 Check(at, "Field", x.Field, y.Field);
