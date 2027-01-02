@@ -99,7 +99,7 @@ internal sealed partial class CrystalDefinitionReader {
                     // sibling or apply a duplicate property over one already read.
                     int index = Array.IndexOf(expected, tag, next);
                     if (index >= 0) {
-                        if (next != index || tag == 0x00ed && child.Remaining == 0) Unknown(position);
+                        if (next != index) Unknown(position);
                         next = index + 1;
                         if (!nested.ReadLayout(child, tag, position, records)) Unknown(position);
                         return;

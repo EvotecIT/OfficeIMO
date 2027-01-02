@@ -107,7 +107,8 @@ internal sealed partial class CrystalDefinitionReader {
 
     private void ReadConditions(CrystalRecordReader record, int count, List<CrystalCondition> conditions,
         Func<int, string?> property, bool area = false) {
-        if (record.Remaining == 0) return;
+        // Grid format records have fixed directories, even if every slot is unset.
+        if (record.Remaining == 0 && !_cellType.HasValue && _item?.Kind != "CrossTab") return;
         for (int i = 0; i < count; i++) {
             if (record.Remaining < 8) throw new NotSupportedException();
             var reference = Reference(record);

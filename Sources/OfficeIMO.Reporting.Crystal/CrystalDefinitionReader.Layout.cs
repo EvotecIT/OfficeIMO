@@ -335,7 +335,7 @@ internal sealed partial class CrystalDefinitionReader {
             if (record.Remaining == 0) Unknown(offset);
         } else if (format.Remaining != 0 && !(item.CanGrow == true &&
             format.Matches([0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0]))) Unknown(offset);
-        ReadConditions(record, record.Remaining == 88 ? 11 : 14, _objectConditions, static slot => slot switch {
+        ReadConditions(record, !inGrid && record.Remaining == 88 ? 11 : 14, _objectConditions, static slot => slot switch {
             0 => "Visibility", 6 => "ToolTip", 10 => "DisplayString", _ => null
         });
     }
@@ -394,6 +394,9 @@ internal sealed partial class CrystalDefinitionReader {
                 item.TextInterpretation = interpretation switch { 0 => "Plain", 2 => "HTML", _ => null };
                 ReadConditions(record, 7, _objectConditions, static _ => null);
                 return text.Remaining == 0 && item.TextInterpretation is not null;
+            case 0x00ed when item.Kind == "CrossTab" || _cellType.HasValue:
+            case 0x00fb when _cellType == CrystalSavedFieldType.String:
+                return false;
             case 0x00eb or 0x00ed or 0x00ef or 0x00f3 or 0x00f5 or 0x00f7 or 0x00fb:
                 return record.Remaining == 0;
             default:

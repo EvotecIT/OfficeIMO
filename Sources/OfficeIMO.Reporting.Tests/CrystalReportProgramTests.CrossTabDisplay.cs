@@ -71,11 +71,13 @@ public sealed partial class CrystalReportProgramTests {
         });
     }
 
-    [Fact]
-    public void IncompleteCrossTabFontLeavesAReadableCellAndAnUnresolvedDifference() {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void IncompleteCrossTabStyleLeavesAReadableCellAndAnUnresolvedDifference(bool missingFontEnd) {
         const string expression = "ToText(CurrentFieldValue)";
         using var source = MonthlyGridReport(expression);
-        using var damaged = MonthlyGridReport(expression, omitFontEnd: true);
+        using var damaged = MonthlyGridReport(expression, omitFontEnd: missingFontEnd, omitNumberConditions: !missingFontEnd);
         var original = CrystalReport.ReadDefinition(source);
         var partial = CrystalReport.ReadDefinition(damaged);
         Assert.True(original.IsComplete);
@@ -87,7 +89,7 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     private static MemoryStream MonthlyGridReport(string caption, string rowName = "Orders.Region", string total = "Total",
-        bool omitFontEnd = false, bool basic = false) {
+        bool omitFontEnd = false, bool omitNumberConditions = false, bool basic = false) {
         byte[] flags = new byte[18];
         flags[1] = flags[15] = 1;
         if (basic) flags[14] = 1;
@@ -108,7 +110,7 @@ public sealed partial class CrystalReportProgramTests {
                 .. FieldCell("Row #1 Name", 4, 0, 100, 570, 1420, 520, omitFontEnd),
                 .. FieldCell("Column #1 Name", 4, 1, 1520, 0, 1840, 570),
                 .. Label(3360, 0, 1840, 570), .. Label(100, 1090, 1420, 520), .. Label(1520, 570, 200, 520), .. Label(1520, 570, 1840, 200),
-                .. Value(0, 0), .. Value(0, 1), .. Value(1, 0), .. Value(1, 1),
+                .. Value(0, 0, omitNumberConditions), .. Value(0, 1), .. Value(1, 0), .. Value(1, 1),
                 .. Axis(false, ""), .. Axis(false, "Orders.Product"), .. Axis(true, ""), .. Axis(true, rowName), .. Record(0x00ba)
             ];
             return RecordScopedPageLayout(detailHeight: 100, detailObject: [], reportFooterObject: [], pageHeaderObject: [],
@@ -129,14 +131,15 @@ public sealed partial class CrystalReportProgramTests {
             return omitEnd ? font.Take(font.Length - Record(0x0102).Length) : font;
         }
 
-        static byte[] FieldCell(string name, byte pool, int ordinal, int x, int y, int width, int height, bool omitEnd = false) => [
+        static byte[] FieldCell(string name, byte pool, int ordinal, int x, int y, int width, int height,
+            bool omitEnd = false, bool omitConditions = false) => [
             .. Record(0x00a1, Record(0x009f, NativeTextGeometry(width - 200, height - 200), Reference(name, pool, ordinal),
                 new byte[6], Word(ordinal), [pool])),
             .. Paint(x + 100, y + 100, summary: pool == 2),
             .. CellFont(omitEnd), .. Record(0x00ea),
             .. Record(0x00f1, Record(0x00f0, Word(0)), UnsetTextReferences(1)), .. Record(0x00f9),
             .. pool == 2 ? Record(0x00f9, Record(0x00f8, Word(0), [1], Word(0), Word(1), Word(2), [9, 0], Word(0), [0], Name(","), Name("."),
-                Name(""), Word(0), new byte[4], Name("<Default Format>")), UnsetTextReferences(14)) : Record(0x00f9),
+                Name(""), Word(0), new byte[4], Name("<Default Format>")), omitConditions ? [] : UnsetTextReferences(14)) : Record(0x00f9),
             .. Record(0x00ef), .. Record(0x00f3), .. Record(0x00f7), .. Record(0x00f5),
             .. Record(0x00fb, Record(0x00fa, [1], new byte[16], Dword(65536), Dword(0), [0]), UnsetTextReferences(7)),
             .. Record(0x00eb), .. Record(0x00a2)
@@ -149,13 +152,13 @@ public sealed partial class CrystalReportProgramTests {
             .. InlineLiteralRun(total), .. Record(0x00c1), .. Record(0x00a8)
         ];
 
-        static byte[] Value(int row, int column) {
+        static byte[] Value(int row, int column, bool omitConditions = false) {
             int x = column == 1 ? 1520 : 3360;
             int y = row == 1 ? 570 : 1090;
             return [
                 .. Record(0x00d7, Record(0x00d6, Dword(100), Dword(100), Word(x), Word(y), Word(1840), Word(520), Word(row), Word(column))),
                 .. Record(0x00db, [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0]),
-                .. FieldCell("Sum of Orders.Amount", 2, 0, x, y, 1840, 520), .. Record(0x00dc)
+                .. FieldCell("Sum of Orders.Amount", 2, 0, x, y, 1840, 520, omitConditions: omitConditions), .. Record(0x00dc)
             ];
         }
 
