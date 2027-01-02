@@ -40,6 +40,23 @@ internal sealed partial class CrystalLayoutReader {
                 RestartPageNumberAfter: false, SuppressesIfBlank: false };
     }
 
+    private void ReadDetailArea(CrystalRecordReader records, bool hasExplicitPage) {
+        records.Fork().ReadRecord(out ushort tag, out _);
+        // The same direct links occur in data-only reports. They do not
+        // supply a print layout without the authored page and its margins.
+        if (!hasExplicitPage || tag != 0x00ff) {
+            ReadAreaPair(records, 0x0087, 0x0095, 0x0095, areaKind: 4, emptyFooter: true);
+            return;
+        }
+
+        // A direct area has no section directory. The validated link spans
+        // supply the count and must match the one child in each section.
+        int children = _positionedSubreports?.InvocationsByOffset.Count ?? 0;
+        Require(children > 0, "Missing direct detail links");
+        ReadArea(records, 0x0095, children);
+        Require(records.ReadRecord(0x0087, Schema).Remaining == 0, "Detail area end");
+    }
+
     private void ReadAreaPair(CrystalRecordReader records, ushort pairEnd, ushort header, ushort footer, int areaKind,
         bool emptyFooter = false, bool grouped = false) {
         var code = records.ReadRecord(0x009b, Schema);
@@ -61,12 +78,15 @@ internal sealed partial class CrystalLayoutReader {
         Require(records.ReadRecord(pairEnd, Schema).Remaining == 0, "Area end record");
     }
 
-    private void ReadArea(CrystalRecordReader records, ushort? bandType) {
-        var area = records.ReadRecord(0x008a, Schema);
-        var (sectionCount, known) = CrystalSectionProperties.ReadArea(area);
-        Require(known, "Area flags");
-        Require(bandType.HasValue || sectionCount == 0, "Detail footer");
-        Require(records.ReadRecord(0x009c, Schema).Remaining == 0, "Area format boundary");
+    private void ReadArea(CrystalRecordReader records, ushort? bandType, int directChildren = 0) {
+        int sectionCount = directChildren;
+        if (directChildren == 0) {
+            var area = records.ReadRecord(0x008a, Schema);
+            (sectionCount, bool known) = CrystalSectionProperties.ReadArea(area);
+            Require(known, "Area flags");
+            Require(bandType.HasValue || sectionCount == 0, "Detail footer");
+            Require(records.ReadRecord(0x009c, Schema).Remaining == 0, "Area format boundary");
+        }
         var areaFormat = ReadSectionFormat(records, sectionCount != 0, bandType, areaLevel: true);
         Require(!areaFormat.PrintAtPageBottom || sectionCount == 1, "Bottom-aligned multi-section report footer");
         Require(bandType != 0x0095 || sectionCount <= 1 || !areaFormat.KeepTogether,
@@ -79,15 +99,20 @@ internal sealed partial class CrystalLayoutReader {
             for (int i = 0; i < sectionCount; i++) {
                 var band = records.ReadRecord(tag, Schema);
                 var section = band.ReadRecord(0x008c, Schema);
-                var (twips, count, _, recognized) = CrystalSectionProperties.ReadHeader(section,
+                var (twips, count, name, recognized) = CrystalSectionProperties.ReadHeader(section,
                     _limits.MaxTextCharacters, ref _remainingCharacters);
                 Require(recognized, "Section flags or name");
                 double height = Points(twips);
                 bool emptyFurniture = height == 0 && count == 0 && tag is 0x008d or 0x008f or 0x0091 or 0x0093;
                 bool emptyDetail = height == 0 && count == 0 && tag == 0x0095;
                 Require((height > 0 || emptyFurniture || emptyDetail) && band.Remaining == 0, "Invalid band height");
-                Require(records.ReadRecord(0x009d, Schema).Remaining == 0, "Section format boundary");
+                if (directChildren == 0) Require(records.ReadRecord(0x009d, Schema).Remaining == 0, "Section format boundary");
                 var sectionFormat = ReadSectionFormat(records, true, tag, areaLevel: false);
+                if (directChildren != 0) {
+                    Require(name.Length != 0 && count == 1 && sectionFormat.Suppression is not null
+                        && _positionedSubreports!.InvocationsByOffset.TryGetValue(records.Position, out var invocation)
+                        && invocation.Site.Band == ReportBandKind.Detail && invocation.Links.Count != 0, "Direct detail placement");
+                }
                 if (areaFormat.PrintAtPageBottom) sectionFormat = sectionFormat with { PrintAtPageBottom = true };
                 Require(!sectionFormat.PrintAtPageBottom || height > 0, "Bottom-aligned report footer height");
                 Require(!sectionFormat.SuppressIfBlank || count > 0 || tag == 0x0097, "Blank suppression on an empty band");
@@ -156,7 +181,7 @@ internal sealed partial class CrystalLayoutReader {
                 });
             }
         }
-        Require(records.ReadRecord(0x008b, Schema).Remaining == 0, "Area end record");
+        if (directChildren == 0) Require(records.ReadRecord(0x008b, Schema).Remaining == 0, "Area end record");
     }
 
     private void ReadSuppressedObject(CrystalRecordReader records, ushort bandType, int bandIndex) {

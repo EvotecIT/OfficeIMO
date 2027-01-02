@@ -226,7 +226,7 @@ internal sealed partial class CrystalLayoutReader {
                     break;
                 case 0x0086:
                     Require(value.Remaining == 0, "Area pair settings");
-                    ReadAreaPair(reader, 0x0087, 0x0095, 0x0095, areaKind: 4, emptyFooter: true);
+                    ReadDetailArea(reader, pageSetupCount == 1 && paperRectangleCount == 1);
                     break;
                 case 0x0088:
                     _compactGroupBands = _isVersionEleven && value.Remaining == 12;
