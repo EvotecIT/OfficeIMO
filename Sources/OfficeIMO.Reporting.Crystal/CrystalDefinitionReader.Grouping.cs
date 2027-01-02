@@ -4,7 +4,7 @@ namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalDefinitionReader {
     private sealed record GroupBinding(CrystalOrder Key, int Offset, (string Name, int Pool, int Index) Field,
-        int Label, int Order, int Top, CrystalRecordReader? Options, int? Matrix, int? ReportLevel);
+        int Label, int Order, int Top, CrystalRecordReader? Options, int? Matrix, int? ReportLevel, bool StandardOrder = false);
 
     private readonly List<(int Offset, int Index, string Name)> _groupRuns = [];
     private int _labelCount;
@@ -34,7 +34,9 @@ internal sealed partial class CrystalDefinitionReader {
         _groupBindings.Add(new GroupBinding(key, offset, field, label.Index, order.Index, 0, null, template.Key, null));
     }
 
-    private void BindGroupNames() {
+    private bool BindGroupNames() {
+        bool parentKey = false;
+        bool calendarWeek = false;
         var bound = new HashSet<int>();
         var qualified = new Dictionary<int, CrystalDatabaseField>();
         // Group keys, independent sorts and running total triggers can
@@ -55,8 +57,7 @@ internal sealed partial class CrystalDefinitionReader {
                 bool unresolved = !_labels.TryGetValue(slot, out var label) || !bound.Add(slot)
                     || !MatchesLabel(binding, label.Scope, label.Level, label.Length, label.Deferred)
                     || !_orderFormulas.TryGetValue(binding.Order, out var order)
-                    || binding.Key.OrderFormula?.Length != order.Name.Length + 1
-                    || binding.Key.OrderFormula != "@" + order.Name;
+                    || !CrystalRecordReader.MatchesName(binding.Key.OrderFormula, "@", order.Name);
                 var field = binding.Field.Pool == 0 ? Resolve(binding.Field) : null;
                 if (binding.Options is { } options) {
                     var instance = field?.Type == CrystalSavedFieldType.Int32 && binding.ReportLevel == 0
@@ -65,6 +66,13 @@ internal sealed partial class CrystalDefinitionReader {
                         options.Remaining == 71, Reference, instance, Resolve);
                 }
                 if (unresolved) Unknown(binding.Offset);
+                // The short date selector depends on a weekly child of a text group.
+                // Qualify both report keys, including the field used by each order formula.
+                else if (_major == 14 && _groups.Count == 2 && binding.ReportLevel is int level && binding.StandardOrder
+                    && _orderFormulas[binding.Order].Operands is { Count: 1 } operands && operands[0] == binding.Field) {
+                    if (level == 0) parentKey = field?.Type == CrystalSavedFieldType.String && binding.Key.Interval is null;
+                    else calendarWeek = parentKey && field?.Type == CrystalSavedFieldType.DateTime && binding.Key.Interval == "Week";
+                }
             } catch (Exception error) when (error is NotSupportedException or ReportException) {
                 Unknown(binding.Offset);
             }
@@ -78,6 +86,8 @@ internal sealed partial class CrystalDefinitionReader {
             token.ThrowIfCancellationRequested();
             if (!bound.Contains(label.Key)) Unknown(label.Value.Offset);
         }
+
+        return calendarWeek;
 
         CrystalDatabaseField Resolve((string Name, int Pool, int Index) reference) {
             if (_missingField || reference.Pool != 0 || (uint)reference.Index >= (uint)_fields.Count

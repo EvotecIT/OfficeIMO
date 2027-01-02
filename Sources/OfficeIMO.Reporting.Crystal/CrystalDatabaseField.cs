@@ -11,7 +11,8 @@ internal class CrystalDatabaseField {
 
     internal string Name { get; }
     internal bool MatchesQualifiedName(string name) =>
-        Name.Length > 0 && name.Length > Name.Length + 1 && name.EndsWith("." + Name, StringComparison.Ordinal);
+        Name.Length > 0 && name.Length > Name.Length + 1 && name[name.Length - Name.Length - 1] == '.'
+        && name.EndsWith(Name, StringComparison.Ordinal);
     internal CrystalSavedFieldType Type { get; }
     internal int FixedStringWidth { get; }
     internal bool RequiresSavedStringBoundary { get; }

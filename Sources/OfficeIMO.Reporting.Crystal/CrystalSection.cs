@@ -11,7 +11,7 @@ internal readonly record struct CrystalCondition(CrystalPrintProperty Target, st
 
     internal bool Matches(CrystalFormula declaration) {
         if (declaration.Evaluation is not { } attributes || CrystalPrintCondition.Identify(attributes.Selector, declaration.Name) != Target ||
-            Formula != "@" + declaration.Name) return false;
+            !CrystalRecordReader.MatchesName(Formula, "@", declaration.Name)) return false;
         return declaration.ResultType == (Target switch {
             CrystalPrintProperty.ObjectVisibility or CrystalPrintProperty.SectionVisibility or CrystalPrintProperty.NewPageBefore =>
                 CrystalSavedFieldType.Boolean,

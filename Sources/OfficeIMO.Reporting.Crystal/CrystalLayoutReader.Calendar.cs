@@ -45,7 +45,7 @@ internal sealed partial class CrystalLayoutReader {
         internal int ReadOrder(CrystalRecordReader wrapper) {
             var combined = wrapper.ReadRecord(0x00f4, Schema);
             Require(combined.Remaining == 8, "Combined date and time");
-            int order = combined.ReadNarrow();
+            int order = combined.ReadByte();
             Require(readString(combined) == "  " && combined.Remaining == 0, "Combined date and time");
             ReadUnsetReferences(wrapper, 2, readString);
             Require(wrapper.Remaining == 0, "Additional date or time options");
@@ -56,7 +56,7 @@ internal sealed partial class CrystalLayoutReader {
             part = CalendarPart.Clock;
             var format = wrapper.ReadRecord(0x00f6, Schema);
             Require(format.Consume([1, 1]), "Data time clock style");
-            int hour = format.ReadNarrow();
+            int hour = format.ReadByte();
             Require(hour is 0 or 1 && format.Consume([0, 2]), "Data time display style");
             string am = readString(format);
             string pm = readString(format);
@@ -76,7 +76,7 @@ internal sealed partial class CrystalLayoutReader {
         private bool ReadCombinedClock(CrystalRecordReader wrapper) {
             var format = wrapper.ReadRecord(0x00f6, Schema);
             // All three components carry the no-hour, no-minute and no-second selectors.
-            int style = format.ReadNarrow();
+            int style = format.ReadByte();
             bool hidden = versionFourteen && style == 1;
             Require((hidden ? format.Consume([1, 2, 2, 2]) : style == 0 && format.Consume([1, 1, 0, 0]))
                 && readString(format) == (hidden ? "" : "AM") && readString(format) == (hidden ? "" : "PM")
@@ -91,8 +91,7 @@ internal sealed partial class CrystalLayoutReader {
             CrystalSavedFieldType type, string? explicitFormat, bool embeddedDatabase, bool calendarWeek) {
             var format = date.ReadRecord(0x00f2, Schema);
             // The eight selectors are single bytes. They precede five counted strings and a
-            // reserved word. Inactive separators
-            // are still length checked and charged to the current text allowance.
+            // reserved word. Inactive separators still count against the text allowance.
             int order = format.ReadByte();
             int year = format.ReadByte();
             int month = format.ReadByte();

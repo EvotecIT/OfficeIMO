@@ -101,6 +101,12 @@ internal sealed class CrystalRecordReader {
         return (first & 0x80) == 0 ? first : ((first & 0x7f) << 8) | ReadByte();
     }
 
+    // A long declared name can be referenced by many short, invalid aliases.
+    // Charge comparisons to the names on the wire without building prefixed copies.
+    internal static bool MatchesName(string? reference, string prefix, string? declared) =>
+        reference is not null && declared is not null && reference.Length - prefix.Length == declared.Length
+        && reference.StartsWith(prefix, StringComparison.Ordinal) && reference.EndsWith(declared, StringComparison.Ordinal);
+
     internal (string Name, int Pool, int Index) ReadReference(int limit, ref int remaining) =>
         (ReadName(limit, ref remaining), ReadNarrow(), ReadUInt16());
 

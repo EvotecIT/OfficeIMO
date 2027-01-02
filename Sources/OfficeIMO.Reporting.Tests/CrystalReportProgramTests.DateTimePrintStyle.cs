@@ -111,6 +111,15 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Null(Field(incomplete).DateTimeFormat);
         Assert.Contains(first.Compare(incomplete), change => change.Kind == "Unresolved");
 
+        using var malformed = DateTimeShortStyleReport(0, storeClockOptions: true, extendedStyle: true);
+        var invalid = CrystalReport.ReadDefinition(malformed);
+        Assert.False(invalid.IsComplete);
+        Assert.Null(Field(invalid).DateTimeFormat);
+        Assert.Contains(second.Compare(invalid), change => change.Kind == "Unresolved");
+        malformed.Position = 0;
+        var program = CrystalReport.Load(malformed);
+        Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", Assert.Throws<ReportException>(() => program.Compile(ReportOutputs.Pdf)).Code);
+
         static CrystalReportObject Field(CrystalReportDefinition report) =>
             Assert.Single(report.Sections.SelectMany(section => section.Objects), item => item.Kind == "Field");
     }
@@ -133,12 +142,14 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains("Combined date and time clock style", failure.Message);
     }
 
-    private static MemoryStream DateTimeShortStyleReport(byte dateTimeOrder, bool storeClockOptions = false, byte? hiddenSeconds = null) {
+    private static MemoryStream DateTimeShortStyleReport(byte dateTimeOrder, bool storeClockOptions = false,
+        byte? hiddenSeconds = null, bool extendedStyle = false) {
         byte[] style = [2, 1, 0, 0, 2, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 47, 0, 0, 0, 0, 2, 47, 0,
             0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0];
         byte[] date = Calculated("ActualDate", "{Items.RecordDate}", CrystalSavedFieldType.DateTime, hasFormula: false, hasField: true,
             [Reference("Items.RecordDate", 0, 2)]);
         byte[]? clock = storeClockOptions ? [0, 1, 1, 0, 0, .. Name("AM"), .. Name("PM"), .. Name(":"), .. Name(":")] : null;
+        if (extendedStyle && clock is not null) clock = [0x80, .. clock];
         if (hiddenSeconds is { } seconds) clock = [1, 1, 2, 2, seconds, .. Name(""), .. Name(""), .. Name(":"), .. Name(":")];
         byte[] content = [.. (hiddenSeconds.HasValue ? Record(0x0064, Word(14), new byte[3]) : Array.Empty<byte>()),
             .. DeclarativeDefinition(extraFormulas: date, extraFields: Field("RecordDate", CrystalSavedFieldType.DateTime)),

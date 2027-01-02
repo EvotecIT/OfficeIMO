@@ -172,6 +172,10 @@ internal sealed partial class CrystalDefinitionReader {
             return true;
         }
         if (_item is null) return false;
+        // A text paragraph only owns field formats between the embedded reference
+        // and its terminator. An empty format after a literal or field is still unbound.
+        if (_item.Kind == "Text" && _runEnd != 0x00c5 &&
+            tag is 0x00ea or 0x00eb or 0x00ef or 0x00f1 or 0x00f3 or 0x00f5 or 0x00f7 or 0x00f9 or 0x00fb) return false;
         if (_fieldStyle?.Track(tag, offset, record) == true) return true;
         if (_item.Kind is "Line" or "Box") return ReadDrawingPart(_item, record, tag, offset);
         if (_fieldFormatEnded && _expectedHighlights > 0 && tag != 0x00bf) Unknown(offset);

@@ -50,7 +50,7 @@ internal sealed partial class CrystalDefinitionReader {
         }
     }
 
-    private void ReadCalendarStyles() {
+    private void ReadCalendarStyles(bool calendarWeek) {
         var calendar = new CrystalLayoutReader.CalendarReader(_major == 14, value => budget.Text(value));
         foreach (var style in _fieldStyles) {
             token.ThrowIfCancellationRequested();
@@ -60,7 +60,7 @@ internal sealed partial class CrystalDefinitionReader {
                 (0, int index) when !_missingField && (uint)index < (uint)_fields.Count &&
                     style.Name is { } name && _fields[index].MatchesQualifiedName(name) => _fields[index].Type,
                 (1, int index) when _calendarFormulas.TryGetValue(index, out var formula)
-                    && style.Name == "@" + formula.Name => formula.ResultType,
+                    && CrystalRecordReader.MatchesName(style.Name, "@", formula.Name) => formula.ResultType,
                 (3, _) when special is CalendarField.PrintDate or CalendarField.ModificationDate => CrystalSavedFieldType.DateTime,
                 (3, _) when special == CalendarField.DataDate => CrystalSavedFieldType.Date,
                 (3, _) when special == CalendarField.DataTime => CrystalSavedFieldType.DateTime,
@@ -94,7 +94,7 @@ internal sealed partial class CrystalDefinitionReader {
                 }
                 var format = calendar.Read(date, clock, combined, type.Value, out part,
                     explicitFormat: special == CalendarField.None ? null : "d", database: database, embedded: embedded,
-                    refreshed: special == CalendarField.DataDate, inspect: true);
+                    calendarWeek: calendarWeek, refreshed: special == CalendarField.DataDate, inspect: true);
                 if (style.Run is { } run) run.DateTimeFormat = format;
                 else style.Item.DateTimeFormat = (format.Pattern, format.AppendTwelveHourClock);
             } catch (Exception error) when (error is NotSupportedException or ReportException or InvalidDataException) {

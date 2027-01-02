@@ -102,9 +102,9 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
         FinishLayout();
         FinishStructure();
         CheckConditionReferences();
-        ReadCalendarStyles();
         if (_variableCount is not null) Unknown(_variableOffset);
-        BindGroupNames();
+        bool calendarWeek = BindGroupNames();
+        ReadCalendarStyles(calendarWeek);
         AttachMeasures();
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var links = placement is { Links.Count: > 0 } ? placement.Links.ToDictionary(link => link.ParameterIdentifier) : null;
@@ -305,7 +305,9 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
         key.OrderFormula = order.Name;
         if (label.Pool != 4 || order.Pool != 1) Unknown(offset);
         _groupBindings.Add(new GroupBinding(key, offset, reference, label.Index, order.Index, top, record,
-            null, ReferenceEquals(keys, _groups) ? keys.Count - 1 : null));
+            null, ReferenceEquals(keys, _groups) ? keys.Count - 1 : null,
+            StandardOrder: direction == 0 && mode == 1 && top == 0 && label.Pool == 4 && label.Index == keys.Count - 1
+                && order.Pool == 1 && record.Remaining != 71));
     }
 
     internal void AddChild(CrystalSubreportInvocation invocation, CrystalReportDefinition? definition) {

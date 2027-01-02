@@ -50,7 +50,7 @@ internal sealed partial class CrystalDefinitionReader {
                 if (!template.Positions.TryGetValue((r, c), out var box) || positions.ContainsKey((r, c))
                     || box.Width <= 2 * padding || box.Height <= 2 * padding || cellHeight != 0 && box.Height != cellHeight
                     || bounds != CrystalLayoutReader.CrossTabContent(box.X, box.Y, box.Width, box.Height)
-                    || cell.Binding != (2, measures[0]) || cell.Field != "Sum of " + measure.Field)
+                    || cell.Binding != (2, measures[0]) || !CrystalRecordReader.MatchesName(cell.Field, "Sum of ", measure.Field))
                     return false;
                 foreach (var condition in cell.FormatConditions.Bindings) {
                     if (condition.Target != CrystalPrintProperty.DisplayString) return false;
@@ -110,7 +110,7 @@ internal sealed partial class CrystalDefinitionReader {
                 int summary = positions.ContainsKey((r, c)) ? 1 : 0;
                 int extent = (box.Height - 2 * padding) / 2;
                 if (ordinal != measures[summary] || !read.Add((r, c, summary)) ||
-                    cell.Field != (summary == 0 ? "Sum of " : "Avg of ") + measure.Field ||
+                    !CrystalRecordReader.MatchesName(cell.Field, summary == 0 ? "Sum of " : "Avg of ", measure.Field) ||
                     (left, top, w, h) != (box.X + padding, box.Y + padding + summary * extent, box.Width - 2 * padding, extent))
                     return false;
                 positions[(r, c)] = (box.X, box.Y, box.Width, box.Height);
