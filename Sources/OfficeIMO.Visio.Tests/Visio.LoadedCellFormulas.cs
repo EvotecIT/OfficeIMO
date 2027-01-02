@@ -49,6 +49,24 @@ public sealed class VisioLoadedCellFormulaTests {
         Assert.True(formulas > 0);
     }
 
+    [Theory]
+    [InlineData("DrawingWithShapes.vsdx")]
+    [InlineData("VisioAdvancedRoadmap.vsdx")]
+    public void LoadAndSaveKeepsTheStylesOfAVisioFile(string template) {
+        string path = Template(template);
+
+        string[] source = ReadStyles(File.ReadAllBytes(path));
+
+        Assert.NotEmpty(source);
+        Assert.Equal(source, ReadStyles(VisioDocument.Load(path).ToBytes()));
+
+        static string[] ReadStyles(byte[] package) {
+            using var archive = new ZipArchive(new MemoryStream(package), ZipArchiveMode.Read);
+            using Stream stream = archive.GetEntry("visio/document.xml")!.Open();
+            return XDocument.Load(stream).Descendants(V + "StyleSheet").Select(Xml).ToArray();
+        }
+    }
+
     [Fact]
     public void ConnectionPointEditReplacesOnlyTheChangedCells() {
         VisioDocument document = VisioDocument.Load(Template("VisioAdvancedRoadmap.vsdx"));

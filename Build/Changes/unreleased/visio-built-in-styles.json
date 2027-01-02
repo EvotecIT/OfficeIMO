@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Visio"
+  ],
+  "description": "Saving a loaded Visio drawing keeps its first three styles. \"Text Only\" and \"None\" were renamed, and their themed line and fill were replaced with fixed ones."
+}
