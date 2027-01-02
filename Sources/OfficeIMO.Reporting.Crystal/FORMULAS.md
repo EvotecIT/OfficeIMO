@@ -72,4 +72,15 @@ The tokenizer limits a formula to 2,048 tokens. Parsing checks syntax depth at 1
 
 ## SQL Expression Builder
 
-The server extensions listed in section 41.23 are **Missing** from the formula evaluator. This includes attribute functions, case expressions, temporal and numeric extensions, database hash functions, predicates, string operations and session values. Names such as `Trim` or `Soundex` in the formula index refer only to the report language. Reading a SQL expression does not grant permission to execute it.
+Section 41.23 lists Teradata extensions for SQL expressions. All entries below are **Missing** as server expressions. The formula entries for names such as `Trim` and `Soundex` describe local report calculations. Reading an expression never grants permission to run it.
+
+| Family | Missing SQL expressions |
+| --- | --- |
+| Attributes | `BYTES`, `CHARACTER_LENGTH`, `FORMAT`, `OCTET_LENGTH`, `TITLE`, `TYPE` |
+| Conditional values | `CASE` (valued and searched), `COALESCE`, `NULLIF` |
+| Dates and times | `ADD_MONTHS`, `EXTRACT` |
+| Database distribution | `HASHAMP`, `HASHBAKAMP`, `HASHBUCKET`, `HASHROW` |
+| Numeric expressions | `ACOS`, `ACOSH`, `ASIN`, `ASINH`, `ATAN2`, `ATANH`, `CASE_N`, `COSH`, `LN`, `NULLIFZERO`, `RANDOM`, `RANGE_N`, `SINH`, `TANH`, `WIDTH_BUCKET`, `ZEROIFNULL` |
+| Predicates | `ALL`, `ANY`, `BETWEEN`, `NOT BETWEEN`, `EXISTS`, `NOT EXISTS`, `IN`, `NOT IN`, `IS NULL`, `IS NOT NULL`, `LIKE`, `OVERLAPS`, `SOME` |
+| Text | `CHAR2HEXINT`, `LOWER`, `POSITION`, `SOUNDEX`, `SUBSTR`, `SUBSTRING`, `TRANSLATE`, `TRANSLATE_CHK`, `TRIM`, `UPPER`, `VARGRAPHIC` |
+| Session values | `ACCOUNT`, `CURRENT_DATE`, `CURRENT_TIME`, `CURRENT_TIMESTAMP`, `DATABASE`, `PROFILE`, `ROLE`, `SESSION`, `USER` |
