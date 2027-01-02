@@ -120,7 +120,7 @@ The paginator places sections and items after measuring text with Core's font ow
 
 The Crystal XI mailing-label profile places each record in one cell across a row and then down the page. A cell contains the ordered detail sections for that record, including blank spacers. Blank records occupy their assigned slots. Paper dimensions come from the report or an explicit caller selection when the report leaves them to the printer. Paginated outputs retain the label grid. Flow outputs and editable RDL preserve record order and report the loss of the grid and gutters.
 
-The paginator measures a kept group before moving it to the next page. It repeats only the requested ancestor headings at a break. A group that exceeds one page can split at a band boundary. Running summaries use the same selected row order for the details and the group endpoints.
+The paginator measures a kept group before moving it to the next page. It repeats only the requested ancestor headings at a break. A group that exceeds one page can split at a band boundary. Running summaries use the same selected row order for the details and the group endpoints. The group area evaluates its page break condition once at the first record of the group. The first visible band carries any requested break. Repeating the header does not evaluate that rule again.
 
 The definition and layout readers share the ordered threshold rules for numeric highlights. Text measurement and output share the inline styles for supported HTML header fields. Neither operation retrieves external resources.
 

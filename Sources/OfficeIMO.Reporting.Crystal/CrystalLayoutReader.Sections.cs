@@ -260,11 +260,8 @@ internal sealed partial class CrystalLayoutReader {
         CrystalPrintCondition? background = null;
         if (groupAreaBreak) {
             ReadUnsetReferences(wrapper, 2);
-            var reference = ReadFieldReference(wrapper);
-            Require(reference.Pool == 1 && _printConditions.TryGetValue(reference.Index, out var condition)
-                && reference.Name == "@" + condition.Name && condition.Property == CrystalPrintProperty.NewPageBefore
-                && condition.Source.Trim().Equals("Not OnFirstRecord", StringComparison.OrdinalIgnoreCase),
-                "Conditional group page break");
+            _groupBreakCondition = ReadPrintProperty(wrapper, CrystalPrintProperty.NewPageBefore)?.Formula
+                ?? throw Unsupported("Conditional group page break requires a formula.");
             _betweenGroups = reset == 1 ? ReportPageBreak.BeforeBandAndRestartNumbering : ReportPageBreak.BeforeBand;
             ReadUnsetReferences(wrapper, legacyFormat ? 9 : 11);
         } else if (legacyFormat) {

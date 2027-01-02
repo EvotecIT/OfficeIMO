@@ -71,6 +71,7 @@ internal abstract record ReportExpressionDefinition {
     internal sealed record PageCounter(bool Total) : ReportExpressionDefinition;
     internal sealed record PrintDate(bool AsText) : ReportExpressionDefinition;
     internal sealed record DataRefresh(bool AsTime) : ReportExpressionDefinition;
+    internal sealed record FirstRecord : ReportExpressionDefinition;
     internal sealed record DetailRecordNumber : ReportExpressionDefinition;
 }
 

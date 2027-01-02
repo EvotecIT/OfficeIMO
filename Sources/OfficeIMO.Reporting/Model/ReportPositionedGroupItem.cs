@@ -15,6 +15,7 @@ internal sealed class ReportPositionedGroupItem : ReportItem {
     internal IReadOnlyList<ReportPositionedBandItem> Details => _details;
     internal IReadOnlyList<ReportPositionedBandItem> Footers => _footers;
     internal ReportPageBreak BetweenGroups => _betweenGroups;
+    internal ReportExpression? BreakCondition { get; init; }
     // A nested layout has one header and footer per level, stored outermost first.
     internal IReadOnlyList<(bool RepeatHeader, bool KeepTogether)> Pagination { get; init; } = [];
     internal bool HasNestedBands => Pagination.Count > 1;
@@ -91,6 +92,14 @@ internal sealed class ReportPositionedGroupItem : ReportItem {
         bool skipEmptySections = _details.Count > 1 || _details.Any(detail => detail.SuppressesIfBlank);
         foreach (var group in scope.RecordGroups(_dataset)) {
             cancellationToken.ThrowIfCancellationRequested();
+            if (BreakCondition is { } condition) {
+                var first = scope.WithRecord(group.Rows.FirstOrDefault());
+                pageBreak = condition.Evaluate(first, cancellationToken) switch {
+                    true => _betweenGroups,
+                    false => ReportPageBreak.None,
+                    _ => throw new ReportException("REPORT_GROUP_BREAK", _dataset, "The page break needs a Boolean result.")
+                };
+            }
             yield return MeasureGroup(group, pageBreak, 0, null);
             pageBreak = _betweenGroups;
         }

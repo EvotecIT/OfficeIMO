@@ -9,6 +9,29 @@ namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
     [Theory]
+    [InlineData(11, false)]
+    [InlineData(14, true)]
+    public void GroupBreakUsesTheFirstRecordOfEachSortedGroup(int version, bool basic) {
+        const string expression = "Not OnFirstRecord And Not OnLastRecord";
+        string source = basic ? "Dim shouldBreak As Boolean\nshouldBreak = " + expression + "\nFormula = shouldBreak" : expression;
+        var report = ReadGroupCaption(inHeader: true, printGroupDetails: true, groupAreaBreak: true,
+            compactGroupBands: version == 11, producerMajor: version, headerObject: StandaloneGroupName(width: 3600),
+            breakCondition: PrintCondition("New_Page_Before", 22, source, [], basic ? [5, 14] : [5]));
+        using var rows = report.CreateDataTable("Records");
+        foreach (string key in new[] { "C", "A", "B" }) rows.Rows.Add(key);
+        var output = report.Compile(ReportOutputs.Pdf, OfficeLossPolicy.Fail)
+            .Prepare(new ReportData { Tables = { ["Records"] = rows } }).Run();
+
+        const string detail = "Regional register";
+        Assert.Collection(output.Pages,
+            page => Assert.Equal(new[] { "A", detail }, page.Items.OfType<PlacedReportText>().Select(text => text.Value)),
+            page => Assert.Equal(new[] { "B", detail, "C", detail }, page.Items.OfType<PlacedReportText>().Select(text => text.Value)));
+        using var xml = new MemoryStream();
+        var error = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(report, xml, OfficeLossPolicy.Report));
+        Assert.Contains(error.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_GROUP_BREAK");
+    }
+
+    [Theory]
     [InlineData(0)]
     [InlineData(1)]
     public void NativeGroupHeaderRepeatsBeforeContinuedDetailsAndStaysOncePerGroupInFlow(int repeat) {

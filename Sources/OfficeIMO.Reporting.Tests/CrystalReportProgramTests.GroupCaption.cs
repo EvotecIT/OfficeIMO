@@ -251,7 +251,8 @@ public sealed partial class CrystalReportProgramTests {
         byte[]? groupSelection = null, byte[]? pageRecords = null, byte[]? pageHeaderObject = null,
         int? hierarchyIndent = null, byte[][]? hierarchyHeader = null, LegacyImportLimits? limits = null,
         (string Prompt, byte[] Detail, byte[] Extra)? procedure = null,
-        (bool Repeat, bool Keep)[]? pagination = null, byte[]? headerVisibility = null) {
+        (bool Repeat, bool Keep)[]? pagination = null, byte[]? headerVisibility = null,
+        byte[]? breakCondition = null) {
         byte[] font = [
             .. Record(0x0101, Record(0x0100, Dword(0x00800000)), UnsetTextReferences(6)),
             .. Record(0x0008, Name("Arial"), new byte[11], Word(700), Dword(280)), .. Record(0x0102)
@@ -318,7 +319,7 @@ public sealed partial class CrystalReportProgramTests {
                 reportFooterObjects: reportFooterObjects,
                 detailObject: procedure?.Detail ?? (printGroupDetails ? null : inDetail ? caption : []), pageHeight: printGroupDetails ? 2500 : 4500,
                 displayedDetail: printGroupDetails ? ("@Title", 0, false, null) : null, detailHeight: detailHeight),
-            .. program, .. visibility, .. headerVisibility ?? [], .. footerPredicate ?? [], .. extraProgram ?? []];
+            .. program, .. visibility, .. breakCondition ?? [], .. headerVisibility ?? [], .. footerPredicate ?? [], .. extraProgram ?? []];
         OfficeCompoundStream[] prompts = !hasPrompts ? [] : [new("PromptManager", new byte[16])];
         using var native = new MemoryStream(OfficeCompoundFileWriter.Write([new OfficeCompoundStream("Contents", DefinitionStream(contents)), .. prompts]));
         return CrystalReport.LoadReport(native, [], useSavedData: false, 360, limits).Definition;
@@ -338,7 +339,9 @@ public sealed partial class CrystalReportProgramTests {
                 Word(groupAreaBreak && header && !section ? 1 : 0), Word(0),
                 Word(section ? 1 : 0), new byte[8], Dword(-1),
                 [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, .. new byte[compactGroupBands ? 7 : 14]]),
-            (header ? visibilityKey is not null || headerVisibility is not null : footerPredicate is not null) && section
+            header && !section && breakCondition is not null
+                ? [.. UnsetTextReferences(2), .. Reference("@New_Page_Before", 1, 6), .. UnsetTextReferences(compactGroupBands ? 9 : 11)]
+                : (header ? visibilityKey is not null || headerVisibility is not null : footerPredicate is not null) && section
                 ? [.. Reference("@Section_Visibility", 1, 6), .. UnsetTextReferences(13)]
                 : UnsetTextReferences(compactGroupBands ? 12 : 14));
     }

@@ -408,9 +408,11 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                 Definition: input.Definition is { } field ? new ReportExpressionDefinition.IsNull(field) : null);
         }
 
-        private static Operand RecordBoundary(int offset) =>
+        private Operand RecordBoundary(int offset) =>
             new(CrystalSavedFieldType.Boolean, true, (scope, _) => scope.AdjacentRecord(CrystalLayoutReader.DatasetName, offset) is null,
-                PrintUsage: PrintFields.AdjacentRecord);
+                PrintUsage: PrintFields.AdjacentRecord,
+                Definition: _printProperty == CrystalPrintProperty.NewPageBefore && offset == -1
+                    ? new ReportExpressionDefinition.FirstRecord() : null);
 
         private Operand ReadAdjacentRecord(int offset, bool checkNull) {
             Expect(TokenKind.Symbol, "(");

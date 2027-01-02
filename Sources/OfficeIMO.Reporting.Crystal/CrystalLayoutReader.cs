@@ -67,6 +67,7 @@ internal sealed partial class CrystalLayoutReader {
     private bool RepeatAnyGroupHeaders => _groupPagination.Any(level => level.RepeatHeader);
     private bool _hasContinuationFormula;
     private ReportPageBreak _betweenGroups;
+    private ReportExpression? _groupBreakCondition;
 
     private CrystalLayoutReader(IReadOnlyList<CrystalDatabaseField> fields, CrystalCompiledDefinition compiled,
         CrystalPrintResources resources, LegacyImportLimits limits, CancellationToken token, bool subreport,
@@ -443,6 +444,7 @@ internal sealed partial class CrystalLayoutReader {
         ReportItem detailBody = _hasGroupBands
             ? new ReportPositionedGroupItem(DatasetName, groupHeaders, details, Bands(0x0099), _betweenGroups) {
                 HeaderUsesFirstRecord = _requiresGroupHeaderRecord,
+                BreakCondition = _groupBreakCondition,
                 HierarchyIndent = hierarchyIndent, HierarchySeparatorContentBottom = separatorContentBottom,
                 Pagination = _groupPagination.ToArray(), HasContinuationFormula = _hasContinuationFormula
             }

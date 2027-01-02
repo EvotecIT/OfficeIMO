@@ -35,7 +35,7 @@ internal sealed partial class CrystalDeclarativeFormula {
         internal Operand ReadPrintResult(CrystalPrintCondition condition, string? groupField) {
             var property = condition.Property;
             Operand result = property switch {
-                CrystalPrintProperty.ObjectVisibility or CrystalPrintProperty.SectionVisibility =>
+                CrystalPrintProperty.NewPageBefore or CrystalPrintProperty.ObjectVisibility or CrystalPrintProperty.SectionVisibility =>
                     Compile(CrystalSavedFieldType.Boolean, declaresCurrentDate: false),
                 CrystalPrintProperty.FontColor => ReadTextColor(groupField),
                 CrystalPrintProperty.SectionBackgroundColor when condition.UsesCalculatedBackgroundPredicate => ReadCalculatedSectionBackground(),
@@ -49,12 +49,17 @@ internal sealed partial class CrystalDeclarativeFormula {
             if (property == CrystalPrintProperty.DisplayString) {
                 Require(!condition.DisplaysCurrentNumber || UsesCurrentField, "The display formula must read the current number.");
             }
+            // A group break is evaluated at the first row of the group. The producer
+            // declares print state but no database, counter or summary dependencies.
+            bool groupBreak = property == CrystalPrintProperty.NewPageBefore;
+            bool boundary = groupBreak && result.RequiresDetailRows &&
+                (result.PrintUsage & ~PrintFields.ExplicitPrint) == PrintFields.AdjacentRecord;
             bool usesPageNumber = condition.AllowsPageNumber && result.PrintUsage == PrintFields.PageNumber;
             bool usesTotal = condition.AllowsReportTotal && result.PrintUsage == PrintFields.ReportSummary && !result.RequiresDetailRows;
             bool usesRepeatedHeader = result.PrintUsage == PrintFields.RepeatedHeader;
             bool usesRecordNumber = condition.UsesRecordNumber && result.PrintUsage == PrintFields.AdjacentRecord && result.RequiresDetailRows;
             Require(_current.Kind == TokenKind.End && !_usesCurrentDate && condition.UsesRepeatedHeader == usesRepeatedHeader
-                && (result.PrintUsage == PrintFields.None || usesPageNumber || usesTotal || usesRepeatedHeader || usesRecordNumber),
+                && (groupBreak ? boundary : result.PrintUsage == PrintFields.None || usesPageNumber || usesTotal || usesRepeatedHeader || usesRecordNumber),
                 "The condition contains unsupported syntax or print dependencies.");
             Require(result.Depth <= MaximumEvaluationDepth, "The condition exceeds the evaluation depth limit.");
             return result;

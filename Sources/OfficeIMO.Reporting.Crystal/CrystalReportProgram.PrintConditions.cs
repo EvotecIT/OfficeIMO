@@ -24,7 +24,8 @@ internal sealed partial class CrystalReportProgram {
         // The language marker is independent of the field and summary flags.
         // Leave it in the strict attribute check for properties without a Basic evaluator.
         bool basic = attributes[14] == 1 &&
-            property is CrystalPrintProperty.DisplayString or CrystalPrintProperty.ObjectVisibility or CrystalPrintProperty.SectionVisibility;
+            property is CrystalPrintProperty.DisplayString or CrystalPrintProperty.ObjectVisibility or
+                CrystalPrintProperty.SectionVisibility or CrystalPrintProperty.NewPageBefore;
         bool IsAttributes(params int[] allowed) => attributes.Select((value, index) =>
             value == (allowed.Contains(index) || basic && index == 14 ? 1 : 0)).All(match => match);
         var condition = new CrystalPrintCondition(name, property, source, references) { BasicSyntax = basic };
@@ -134,7 +135,7 @@ internal sealed partial class CrystalReportProgram {
         foreach (int ordinal in _printConditions.Keys.ToArray()) {
             token.ThrowIfCancellationRequested();
             var condition = _printConditions[ordinal];
-            if (condition.Property is not (CrystalPrintProperty.ObjectVisibility or CrystalPrintProperty.SectionVisibility
+            if (condition.Property is not (CrystalPrintProperty.NewPageBefore or CrystalPrintProperty.ObjectVisibility or CrystalPrintProperty.SectionVisibility
                 or CrystalPrintProperty.FontColor or CrystalPrintProperty.SectionBackgroundColor or CrystalPrintProperty.DisplayString)) continue;
             CrystalCrossTabBinding? grid = null;
             if (condition.GridDisplay) {
