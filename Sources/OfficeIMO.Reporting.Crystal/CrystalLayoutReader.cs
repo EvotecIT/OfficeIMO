@@ -311,6 +311,7 @@ internal sealed partial class CrystalLayoutReader {
                 && paperWidth == 12240 && paperHeight == 15840 && _crossTabs.Count == 1),
             "Letter page-rectangle setup");
         bool unassessedPrinterOption = false;
+        bool unassessedPageSetup = false;
         if (printer is { } recordedPrinter) {
             Require(pageSetupCount == 1, "Multiple or missing printer page setups");
             // These exact group profiles share the alternate portrait A4 record. The stored rectangle still owns the page size.
@@ -342,10 +343,12 @@ internal sealed partial class CrystalLayoutReader {
             // A standalone sheet has no driver to validate its option block.
             // Check every nonempty block even when the rectangle has no extension.
             Require(pageSetupCount == 1 && paperRectangleCount <= 1, "Multiple paper rectangles or page setups");
-            Require(pageSetup.Style == CrystalPaperStyle.Absent || explicitLetterPaper || mailingLabelSetup
+            bool knownSetup = pageSetup.Style == CrystalPaperStyle.Absent || explicitLetterPaper || mailingLabelSetup
                 || matrixDefaultPaper || letterPageRectangleSetup || legacySetup || roundedDefaultForm
-                || standaloneA4 && pageSetup.Length == 103 && pageSetup.Is(CrystalPaperStyle.Compact),
-                "Paper options");
+                || standaloneA4 && pageSetup.Length == 103 && pageSetup.Is(CrystalPaperStyle.Compact);
+            // The stored rectangle and margins define the sheet. Options without a known meaning are only reported.
+            unassessedPageSetup = !knownSetup;
+            Require(knownSetup || hasPaperRectangle, "Paper options");
         }
         var reportHeaders = Bands(0x008d);
         ValidateSpanningReportHeaderBoxes(reportHeaders, measurementWidth);
@@ -467,7 +470,7 @@ internal sealed partial class CrystalLayoutReader {
             SpanningBoxes: _spanningBoxes.Count == 0 ? null : _spanningBoxes.ToArray()) {
             PageVerticalLines = _pageVerticalLines.Count == 0 ? null : _pageVerticalLines.ToArray(),
             RightMarginOverlap = rightMarginOverlap,
-            PresentationDiagnostics = DescribePresentation(unassessedPrinterOption),
+            PresentationDiagnostics = DescribePresentation(unassessedPrinterOption, unassessedPageSetup),
             PaginationDiagnostic = _usesNumericClipping ? new OfficeDiagnostic("CRYSTAL_PRINT_NUMERIC_CLIPPING",
                 OfficeDiagnosticSeverity.Warning, "Fixed numeric fields use the output renderer's text metrics and clipping behavior.",
                 "Report", lossKind: OfficeConversionLossKind.Approximation) : null
@@ -479,13 +482,18 @@ internal sealed partial class CrystalLayoutReader {
         };
     }
 
-    private IReadOnlyList<OfficeDiagnostic> DescribePresentation(bool unassessedPrinterOption) {
-        if (!_usesAlternateAlignment && !unassessedPrinterOption) return Array.Empty<OfficeDiagnostic>();
+    private IReadOnlyList<OfficeDiagnostic> DescribePresentation(bool unassessedPrinterOption, bool unassessedPageSetup) {
+        if (!_usesAlternateAlignment && !unassessedPrinterOption && !unassessedPageSetup) return Array.Empty<OfficeDiagnostic>();
         var diagnostics = new List<OfficeDiagnostic>();
         if (unassessedPrinterOption) {
             diagnostics.Add(new OfficeDiagnostic("CRYSTAL_PRINT_PRINTER_OPTION", OfficeDiagnosticSeverity.Warning,
                 "The layout uses the stored A4 rectangle and margins. The effect of one non-default printer setup field is unknown.",
                 "Page setup", lossKind: OfficeConversionLossKind.Unassessed));
+        }
+        if (unassessedPageSetup) {
+            diagnostics.Add(new OfficeDiagnostic("CRYSTAL_PRINT_PAGE_SETUP", OfficeDiagnosticSeverity.Warning,
+                "The layout uses the stored paper size and margins. The meaning of other stored page setup options is unknown.",
+                "Page setup"));
         }
         if (_usesAlternateAlignment) {
             diagnostics.Add(new OfficeDiagnostic("CRYSTAL_PRINT_GROUP_ALIGNMENT", OfficeDiagnosticSeverity.Warning,
