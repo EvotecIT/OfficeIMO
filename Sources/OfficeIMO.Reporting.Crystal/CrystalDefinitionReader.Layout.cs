@@ -172,6 +172,7 @@ internal sealed partial class CrystalDefinitionReader {
             return true;
         }
         if (_item is null) return false;
+        if (_fieldStyle?.Track(tag, offset, record) == true) return true;
         if (_item.Kind is "Line" or "Box") return ReadDrawingPart(_item, record, tag, offset);
         if (_fieldFormatEnded && _expectedHighlights > 0 && tag != 0x00bf) Unknown(offset);
         // A data-only placement can retain empty display properties, including child font slots.
@@ -235,7 +236,13 @@ internal sealed partial class CrystalDefinitionReader {
             case 0x0102:
                 return record.Remaining == 0;
             default:
-                return ReadFieldStyle(_item, record, tag);
+                try {
+                    return ReadFieldStyle(_item, record, tag);
+                } catch (InvalidDataException) when (_fieldStyle is not null) {
+                    // The outer field-property boundary is known. A damaged nested style
+                    // cannot prevent inspection of the next field or declaration.
+                    return false;
+                }
         }
     }
 
@@ -277,6 +284,11 @@ internal sealed partial class CrystalDefinitionReader {
             _item.Field = reference.Name;
             _item.Binding = (reference.Pool, reference.Index);
             _expectedHighlights = highlights;
+            if (_cellType is null) {
+                _fieldStyle = new FieldStyle(_item, offset);
+                if (!consistent) _fieldStyle.Invalid = offset;
+                _fieldStyles.Add(_fieldStyle);
+            }
             if (!consistent) Unknown(offset);
         } else if (tag == 0x00af) {
             if (parent.ReadInt32() != 0 || record.ReadInt32() != 0) Unknown(offset);
@@ -450,6 +462,7 @@ internal sealed partial class CrystalDefinitionReader {
         _highlights.Clear();
         _expectedHighlights = _numericFormats = 0;
         _fieldFormatEnded = false;
+        _fieldStyle = null;
         _item.Runs = new ReportReadOnlyList<CrystalTextRun>(_runs);
         if (_objectConditions.Count != 0) _item.FormatConditions = new CrystalConditions(_objectConditions);
         _objectConditions.Clear();

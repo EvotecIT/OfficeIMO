@@ -117,6 +117,8 @@ public sealed class CrystalReportObject {
     public (string Top, string Bottom, bool Frame, bool Shadow, int ColorRgb)? Border { get; internal set; }
     /// <summary>The declared text interpretation, when set.</summary>
     public string? TextInterpretation { get; internal set; }
+    /// <summary>The date pattern and whether to append a twelve-hour clock. The pattern "d" uses the run culture.</summary>
+    public (string Pattern, bool AppendTwelveHourClock)? DateTimeFormat { get; internal set; }
     /// <summary>The equivalent .NET number format for a recognized numeric style.</summary>
     public string? NumberFormat { get; internal set; }
     /// <summary>The culture used by a numeric style that specifies its own separators.</summary>

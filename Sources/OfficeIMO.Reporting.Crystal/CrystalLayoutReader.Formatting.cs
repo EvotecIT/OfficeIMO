@@ -301,36 +301,19 @@ internal sealed partial class CrystalLayoutReader {
         }
         records.ReadRecord(0x00ef, Schema);
         var date = records.ReadRecord(0x00f3, Schema);
-        bool shortPrintDate = false;
-        bool systemShortDate = false;
-        bool gregorianDate = false;
-        if (dataRefresh != DataRefreshField.Time && type is (CrystalSavedFieldType.Date or CrystalSavedFieldType.DateTime)) {
-            var (dateFormat, shortStyle, authoredCalendar) = ReadDateFieldFormat(date, type, explicitFormat, embedded == EmbeddedFieldKind.Database);
-            gregorianDate = authoredCalendar;
-            shortPrintDate = shortStyle && explicitFormat == "d";
-            systemShortDate = shortStyle && type == CrystalSavedFieldType.DateTime && explicitFormat is null;
-            ReadUnsetReferences(date, 15);
-            Require(!(strictEmbedded || shortStyle) || date.Remaining == 0, "Additional date options");
-            if (explicitFormat is null) numberFormat = dateFormat;
-        }
         var time = records.ReadRecord(0x00f7, Schema);
-        bool compactDataTime = false;
-        if (dataRefresh == DataRefreshField.Time) numberFormat = ReadDataTimeFormat(time, out compactDataTime);
         var dateTime = records.ReadRecord(0x00f5, Schema);
+        bool gregorianDate = false;
         bool appendTwelveHourClock = false;
-        if (dataRefresh == DataRefreshField.Time || type == CrystalSavedFieldType.Date || shortPrintDate ||
-            (type == CrystalSavedFieldType.DateTime && explicitFormat is null)) {
-            byte order = dataRefresh == DataRefreshField.Time && !compactDataTime ? (byte)3
-                : compactDataTime || type == CrystalSavedFieldType.Date || shortPrintDate ? (byte)0 : (byte)2;
-            var combined = dateTime.ReadRecord(0x00f4, Schema);
-            Require(combined.Remaining == 8, "Combined date and time");
-            int storedOrder = combined.ReadNarrow();
-            appendTwelveHourClock = systemShortDate && dataRefresh == DataRefreshField.None && time.Remaining > 0 && storedOrder == 0;
-            Require((appendTwelveHourClock || storedOrder == order) && combined.Matches([0, 0, 0, 3, 32, 32, 0]),
-                "Combined date and time");
-            if (appendTwelveHourClock) appendTwelveHourClock = ReadCombinedClock(time);
-            ReadUnsetReferences(dateTime, 2);
-            Require(dateTime.Remaining == 0, "Additional date or time options");
+        if (dataRefresh == DataRefreshField.Time) {
+            numberFormat = ReadDataTimeFormat(time, out bool compact);
+            int order = new CalendarReader(_isVersionFourteen, ReadString).ReadOrder(dateTime);
+            Require(order == (compact ? 0 : 3), "Combined date and time");
+        } else if (type is CrystalSavedFieldType.Date or CrystalSavedFieldType.DateTime) {
+            var calendar = new CalendarReader(_isVersionFourteen, ReadString);
+            (numberFormat, gregorianDate, appendTwelveHourClock) = calendar.Read(date, time, dateTime, type, out _,
+                explicitFormat, database: embedded == EmbeddedFieldKind.Database, embedded: strictEmbedded,
+                calendarWeek: _dataset.Execution?.Group?.Child?.IsCalendarWeek == true, refreshed: dataRefresh == DataRefreshField.Date);
         }
         bool inlineHtml = false;
         var stringWrapper = records.ReadRecord(0x00fb, Schema);
@@ -346,20 +329,6 @@ internal sealed partial class CrystalLayoutReader {
         Require(!(strictEmbedded || inlineHtml || dataRefresh != DataRefreshField.None) || end.Remaining == 0, "Field format boundary");
         return new FieldPrintFormat(explicitFormat ?? numberFormat, numberCulture, gregorianDate, requiresNonNegativeInteger,
             suppressZero, appendTwelveHourClock, clipOverflow, inlineHtml);
-    }
-
-    private bool ReadCombinedClock(CrystalRecordReader wrapper) {
-        var format = wrapper.ReadRecord(0x00f6, Schema);
-        // All three components carry the no-hour, no-minute and no-second selectors.
-        int style = format.ReadNarrow();
-        bool hidden = _isVersionFourteen && style == 1;
-        Require((hidden ? format.Consume([1, 2, 2, 2]) : style == 0 && format.Consume([1, 1, 0, 0]))
-            && ReadString(format) == (hidden ? "" : "AM") && ReadString(format) == (hidden ? "" : "PM")
-            && ReadString(format) == ":" && ReadString(format) == ":" && format.Remaining == 0,
-            "Combined date and time clock style");
-        ReadUnsetReferences(wrapper, 9);
-        Require(wrapper.Remaining == 0, "Additional combined clock options");
-        return !hidden;
     }
 
     private string ReadDataTimeFormat(CrystalRecordReader wrapper, out bool compact) {
@@ -378,50 +347,6 @@ internal sealed partial class CrystalLayoutReader {
         ReadUnsetReferences(wrapper, 9);
         Require(wrapper.Remaining == 0, "Additional data time options");
         return hour == 0 ? @"hh\:mm" : @"h\:mm";
-    }
-
-    private (string Format, bool ShortStyle, bool GregorianDate) ReadDateFieldFormat(CrystalRecordReader date,
-        CrystalSavedFieldType type, string? explicitFormat, bool embeddedDatabase) {
-        var format = date.ReadRecord(0x00f2, Schema);
-        int width = format.Remaining;
-        int order = format.ReadNarrow();
-        int year = format.ReadNarrow();
-        int month = format.ReadNarrow();
-        if (embeddedDatabase && order == 1 && year == 1 && month == 3 && type == CrystalSavedFieldType.DateTime && explicitFormat is null) {
-            // Day-month-year order, with day and weekday suppressed, leaves the month-to-year separator.
-            Require(format.Consume([2, 2, 2, 2, 1]) && ReadString(format).Length == 0, "Month and year date style");
-            ReadString(format); // The day-to-month separator is unused.
-            string separator = ReadString(format);
-            Require(ReadString(format).Length == 0 && ReadString(format).Length == 0 && format.Matches([0, 0]),
-                "Month and year date style");
-            return ("MMMM'" + separator.Replace("\\", "\\\\").Replace("'", "\\'") + "'yyyy", false, true);
-        }
-
-        Require(width == 37, "Unqualified date style width");
-        Require(year == 1, "Unqualified date style");
-        bool specialShortDate = _isVersionFourteen && order == 0 && explicitFormat == "d" && type == CrystalSavedFieldType.DateTime;
-        bool weeklyShortDate = order == 0 && type == CrystalSavedFieldType.DateTime && explicitFormat is null
-            && _dataset.Execution?.Group?.Child?.IsCalendarWeek == true;
-        if (specialShortDate || weeklyShortDate || (order == 1 && explicitFormat is null or "d")) {
-            byte separator = _isVersionFourteen && order == 1 && type == CrystalSavedFieldType.Date && explicitFormat == "d"
-                && format.PeekByte(14) == '/' ? (byte)'/' : (byte)'-';
-            Require(month == 1 && format.Matches([1, 2, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, separator, 0,
-                0, 0, 0, 2, separator, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0]), "Unqualified date style");
-            return ("d", true, false);
-        }
-
-        bool calendarShortDate = _isVersionFourteen && type == CrystalSavedFieldType.Date && month == 0 && explicitFormat is null;
-        Require(order == 2 && (type == CrystalSavedFieldType.DateTime || calendarShortDate), "Unqualified date style");
-        if (month == 0 && explicitFormat is null or "d") {
-            Require(format.Matches([0, 2, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 47, 0,
-                0, 0, 0, 2, 47, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0]), "Unqualified date style");
-            // System short date overrides the stored MDY components. Explicit special fields retain their wrapper rules.
-            return ("d", explicitFormat is null, false);
-        }
-
-        Require(explicitFormat != "d" && month == 1 && format.Matches([1, 2, 2, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 47, 0,
-            0, 0, 0, 2, 47, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0]), "Unqualified date style");
-        return ("MM'/'dd'/'yyyy", false, false);
     }
 
     internal static int ReadTextInterpretation(CrystalRecordReader wrapper, out CrystalRecordReader format) {

@@ -218,6 +218,7 @@ public sealed partial class CrystalReportDefinition {
             Check(path, "Drawing", a.Drawing, b.Drawing);
             Check(path, "DrawingPlacement", a.DrawingPlacement, b.DrawingPlacement);
             Check(path, "TextInterpretation", a.TextInterpretation, b.TextInterpretation);
+            Check(path, "DateTimeFormat", a.DateTimeFormat, b.DateTimeFormat);
             Check(path, "NumberFormat", (a.NumberFormat, a.NumberCulture, a.SuppressZero),
                 (b.NumberFormat, b.NumberCulture, b.SuppressZero));
             Values(path, "Conditions", a.FormatConditions.Bindings, b.FormatConditions.Bindings);

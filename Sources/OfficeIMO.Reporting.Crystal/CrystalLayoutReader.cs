@@ -554,12 +554,12 @@ internal sealed partial class CrystalLayoutReader {
     private (string Name, int Pool, int Index) ReadFieldReference(CrystalRecordReader reader) =>
         (ReadString(reader), reader.ReadNarrow(), reader.ReadUInt16());
 
-    private void ReadUnsetReferences(CrystalRecordReader reader, int count) {
-        for (int i = 0; i < count; i++) {
-            var reference = ReadFieldReference(reader);
-            Require(reference == (string.Empty, 0, 0xffff), "Conditional formatting");
-        }
+    private static void ReadUnsetReferences(CrystalRecordReader reader, int count, Func<CrystalRecordReader, string> readString) {
+        for (int i = 0; i < count; i++)
+            Require((readString(reader), reader.ReadNarrow(), reader.ReadUInt16()) == (string.Empty, 0, 0xffff), "Conditional formatting");
     }
+
+    private void ReadUnsetReferences(CrystalRecordReader reader, int count) => ReadUnsetReferences(reader, count, ReadString);
 
     private static double Points(long twips) => twips / 20d;
 

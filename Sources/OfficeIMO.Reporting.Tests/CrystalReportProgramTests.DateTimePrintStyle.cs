@@ -95,6 +95,27 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Fact]
+    public void CalendarComparisonUsesTheVisibleClockAndLeavesAnUnknownClockUnresolved() {
+        using var date = DateTimeShortStyleReport(2, storeClockOptions: true);
+        using var both = DateTimeShortStyleReport(0, storeClockOptions: true);
+        using var missing = DateTimeShortStyleReport(0);
+        var first = CrystalReport.ReadDefinition(date);
+        var second = CrystalReport.ReadDefinition(both);
+        var incomplete = CrystalReport.ReadDefinition(missing);
+
+        Assert.True(first.IsComplete && second.IsComplete);
+        Assert.Equal(("d", false), Field(first).DateTimeFormat);
+        Assert.Equal(("d", true), Field(second).DateTimeFormat);
+        Assert.Equal("DateTimeFormat", Assert.Single(first.Compare(second)).Property);
+        Assert.False(incomplete.IsComplete);
+        Assert.Null(Field(incomplete).DateTimeFormat);
+        Assert.Contains(first.Compare(incomplete), change => change.Kind == "Unresolved");
+
+        static CrystalReportObject Field(CrystalReportDefinition report) =>
+            Assert.Single(report.Sections.SelectMany(section => section.Objects), item => item.Kind == "Field");
+    }
+
+    [Fact]
     public void NativeDateTimeSystemShortDateRequiresAQualifiedClockForCombinedDisplay() {
         using var source = DateTimeShortStyleReport(dateTimeOrder: 0);
         var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);

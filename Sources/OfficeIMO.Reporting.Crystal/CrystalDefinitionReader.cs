@@ -102,6 +102,7 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
         FinishLayout();
         FinishStructure();
         CheckConditionReferences();
+        ReadCalendarStyles();
         if (_variableCount is not null) Unknown(_variableOffset);
         BindGroupNames();
         AttachMeasures();
@@ -202,6 +203,8 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
                 if (CrystalReportProgram.ReadSourceFormula(record, budget.Limits, ref budget.Characters, ref budget.Items,
                     out bool sourceComplete) is { } formula) {
                     _formulas.Add(formula);
+                    if (formula.Kind == 0 && formula.ResultType is CrystalSavedFieldType.Date or CrystalSavedFieldType.DateTime)
+                        _calendarFormulas.Add(formulaIndex, formula);
                     if (formula.Kind == 5) _orderFormulas.Add(formulaIndex, formula);
                     if (formula.Kind == 6) _propertyFormulas.Add(formulaIndex, formula);
                     if (formula.Syntax == "Unknown" || formula.Purpose == "Unknown") sourceComplete = false;
@@ -327,8 +330,10 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
 
     internal static string At(int offset) => "Contents@" + offset.ToString(CultureInfo.InvariantCulture);
 
-    private void Unknown(int offset) =>
+    private void Unknown(int offset) {
+        if (_fieldStyle is { } style && (offset == style.Offset || offset == style.Current)) style.Reported = true;
         Note("CRYSTAL_DEFINITION_PARTIAL", At(offset), "Some content at this definition offset was not interpreted.");
+    }
 
     internal void Note(string code, string location, string message) {
         budget.Claim();
