@@ -235,7 +235,7 @@ internal sealed class HtmlCssProcessingBudget {
                 if (current == '~') { ranging++; siblings = true; }
                 spaced = false;
                 previous = current;
-                if (current == '\\') index++;
+                if (current == '\\') index += HtmlCssEscapeDecoder.TryDecodeEscape(selector, index, out _, out int consumed) ? consumed - 1 : 1;
                 else if (current is '[' or '"' or '\'') index = FindEnd(selector, index);
                 else if (current == ',') {
                     deepest = Math.Max(deepest, combinators + inner);

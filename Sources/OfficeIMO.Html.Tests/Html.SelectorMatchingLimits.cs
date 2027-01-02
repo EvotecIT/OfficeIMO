@@ -23,14 +23,14 @@ public partial class Html {
         HtmlComputedStyleEngine.Compute(HtmlDocumentParser.ParseDocument(html), options);
     }
 
-    // The provider matches the first selector, because only it supports :lang().
+    // The subject of the first selector has more classes than the parser accepts, so the provider matches it.
     [Theory]
-    [InlineData(60, ":lang(en){background:url(a.png)}")]
-    [InlineData(60, "{background:url(a.png)}")]
-    [InlineData(60, "{--a:url(a.png);background:var(--a)}")]
-    public void SelectorWorkBeyondTheEvaluationLimitIsRefused(int compounds, string rule) {
-        string html = "<style>.none" + string.Concat(Enumerable.Repeat(" div", compounds)) + rule + "</style>"
-            + "<body lang=en>" + string.Concat(Enumerable.Repeat("<div>", 100)) + "Text" + string.Concat(Enumerable.Repeat("</div>", 100));
+    [InlineData(1_100, "{background:url(a.png)}")]
+    [InlineData(0, "{background:url(a.png)}")]
+    [InlineData(0, "{--a:url(a.png);background:var(--a)}")]
+    public void SelectorWorkBeyondTheEvaluationLimitIsRefused(int classes, string rule) {
+        string html = "<style>.none" + string.Concat(Enumerable.Repeat(" div", 60)) + string.Concat(Enumerable.Repeat(".z", classes)) + rule + "</style>"
+            + string.Concat(Enumerable.Repeat("<div class=z>", 100)) + "Text" + string.Concat(Enumerable.Repeat("</div>", 100));
 
         var exception = Assert.Throws<OfficeLimitExceededException>(() => HtmlResourcePipeline.BuildManifest(html, LimitSelectorEvaluations(2_000)));
 
@@ -50,28 +50,37 @@ public partial class Html {
 
     // Matching recurses once for each compound, on whatever stack its caller has.
     [Theory]
-    [InlineData("", 1, 8_000)]
-    [InlineData("", 8, 1_000)]
-    [InlineData(":lang(en)", 1, 600)]
-    public void SelectorsLongerThanMatchingCanFollowAreRefused(string subject, int levels, int combinators) {
-        foreach (Exception? exception in MatchChainOnASmallStack(subject, levels, combinators)) {
+    [InlineData(1, 8_000)]
+    [InlineData(8, 1_000)]
+    [InlineData(1, 600)]
+    public void SelectorsLongerThanMatchingCanFollowAreRefused(int levels, int combinators) {
+        foreach (Exception? exception in MatchChainOnASmallStack(levels, combinators, classes: 1)) {
             var limit = Assert.IsType<OfficeLimitExceededException>(exception);
             Assert.Equal(nameof(HtmlConversionLimits.MaxCssNestingDepth), limit.LimitName);
         }
     }
 
+    // With more classes than the parser accepts, the provider matches the selector.
     [Theory]
-    [InlineData("", 2, 500)]
-    [InlineData(":lang(en)", 1, 500)]
-    public void LongSelectorsThatMatchingCanFollowNeedLittleStack(string subject, int levels, int combinators) {
-        Assert.All(MatchChainOnASmallStack(subject, levels, combinators), Assert.Null);
+    [InlineData(2, 500, 1)]
+    [InlineData(1, 500, 1_100)]
+    public void LongSelectorsThatMatchingCanFollowNeedLittleStack(int levels, int combinators, int classes) {
+        Assert.All(MatchChainOnASmallStack(levels, combinators, classes), Assert.Null);
     }
 
-    private static Exception?[] MatchChainOnASmallStack(string subject, int levels, int combinators) {
+    private static Exception?[] MatchChainOnASmallStack(int levels, int combinators, int classes) {
         string selector = "p";
         for (int level = 0; level < levels; level++) selector = ":is(" + selector + ")" + string.Concat(Enumerable.Repeat("+p", combinators));
-        return ReadOnASmallStack(selector + "+p.z" + subject + SelectorImageRule + "</style>"
-            + string.Concat(Enumerable.Repeat("<p></p>", 9_000)) + "<p class=z lang=en></p><style>");
+        return ReadOnASmallStack(selector + "+p" + string.Concat(Enumerable.Repeat(".z", classes)) + SelectorImageRule + "</style>"
+            + string.Concat(Enumerable.Repeat("<p></p>", 9_000)) + "<p class=z></p><style>");
+    }
+
+    // The space that ends a hexadecimal escape is part of the name, not a combinator.
+    [Fact]
+    public void EscapesDoNotCountTowardsTheLengthOfASelector() {
+        string html = "<style>p" + string.Concat(Enumerable.Repeat(".\\7a z", 1_100)) + SelectorImageRule + "</style><p class=zz>Text</p>";
+
+        Assert.Single(HtmlResourcePipeline.BuildManifest(html).Resources);
     }
 
     [Fact]
