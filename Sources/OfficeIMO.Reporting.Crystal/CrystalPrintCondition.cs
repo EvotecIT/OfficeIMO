@@ -27,6 +27,7 @@ internal sealed record CrystalPrintCondition(string Name, CrystalPrintProperty P
     internal bool UsesCalculatedBackgroundPredicate { get; init; }
     internal bool DisplaysCurrentNumber { get; init; }
     internal bool GridDisplay { get; init; }
+    internal bool BasicSyntax { get; init; }
     internal CrystalSavedFieldType? DisplayFieldType { get; init; }
     internal string? ToolTip { get; init; }
     internal string? BindingError { get; init; }

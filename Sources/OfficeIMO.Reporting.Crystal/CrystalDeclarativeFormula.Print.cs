@@ -13,7 +13,8 @@ internal sealed partial class CrystalDeclarativeFormula {
             CrystalPrintProperty.DisplayString when condition.DisplayFieldType == CrystalSavedFieldType.String => CrystalSavedFieldType.String,
             _ => null
         };
-        var parser = new Parser(condition.Name, condition.Source, resolve, condition.Property, currentField, resolveSummary: resolveSummary) { Grid = grid };
+        var parser = new Parser(condition.Name, condition.Source, resolve, condition.Property, currentField,
+            basicSyntax: condition.BasicSyntax, resolveSummary: resolveSummary) { Grid = grid };
         var result = parser.ReadPrintResult(condition, groupField);
         return new CrystalDeclarativeFormula(condition.Source, result, parser.UsesCurrentField) {
             RequiresGridAlias = parser.UsesGridAlias
@@ -38,14 +39,13 @@ internal sealed partial class CrystalDeclarativeFormula {
                 CrystalPrintProperty.FontColor => ReadTextColor(groupField),
                 CrystalPrintProperty.SectionBackgroundColor when condition.UsesCalculatedBackgroundPredicate => ReadCalculatedSectionBackground(),
                 CrystalPrintProperty.SectionBackgroundColor => ReadSectionBackground(condition.UsesPrintCounter),
-                CrystalPrintProperty.DisplayString => ReadValue(0),
+                CrystalPrintProperty.DisplayString => Compile(CrystalSavedFieldType.String, declaresCurrentDate: false),
                 _ => throw _tokens.Unsupported(_current.Offset, "The condition requires an unsupported print property.")
             };
             // This wire profile allows a bound calculated dependency on CurrentDate, not direct use by the print formula.
             if (property == CrystalPrintProperty.SectionBackgroundColor) Take(TokenKind.Symbol, ";");
             if (property == CrystalPrintProperty.DisplayString) {
-                Require(result.Type == CrystalSavedFieldType.String, "The display formula must return text.");
-                Require(Grid is null || !RequiresFreshRows, "The cross-tab display must be stable across fragments.");
+                Require(!RequiresFreshRows, "The display formula must be stable across layout passes.");
                 Require(!condition.DisplaysCurrentNumber || UsesCurrentField, "The display formula must read the current number.");
             }
             bool usesPageNumber = condition.AllowsPageNumber && result.PrintUsage == PrintFields.PageNumber;

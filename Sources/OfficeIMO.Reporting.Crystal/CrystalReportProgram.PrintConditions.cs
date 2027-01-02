@@ -23,8 +23,12 @@ internal sealed partial class CrystalReportProgram {
         };
         Require(wrapper.Matches([0, 0, 0, 0]) && body.Remaining == 18, "Print condition record shape");
         byte[] attributes = body.ReadBytes(18);
-        bool IsAttributes(params int[] allowed) => attributes.Select((value, index) => value == (allowed.Contains(index) ? 1 : 0)).All(match => match);
-        var condition = new CrystalPrintCondition(name, property, source, references);
+        // The language marker is independent of the field and summary flags.
+        // Leave it in the strict attribute check for properties without a Basic evaluator.
+        bool basicDisplay = property == CrystalPrintProperty.DisplayString && attributes[14] == 1;
+        bool IsAttributes(params int[] allowed) => attributes.Select((value, index) =>
+            value == (allowed.Contains(index) || basicDisplay && index == 14 ? 1 : 0)).All(match => match);
+        var condition = new CrystalPrintCondition(name, property, source, references) { BasicSyntax = basicDisplay };
         switch (property) {
             case CrystalPrintProperty.NewPageBefore:
                 Require(references.Length == 0 && source.Length != 0
@@ -151,7 +155,7 @@ internal sealed partial class CrystalReportProgram {
 
     private CrystalPrintCondition BindPrintCondition(CrystalPrintCondition condition, IReadOnlyDictionary<int, ReportRecordSummary> summaries,
         CrystalCrossTabBinding? grid) {
-        var tokens = new CrystalFormulaTokens(condition.Source, condition.Name);
+        var tokens = new CrystalFormulaTokens(condition.Source, condition.Name, condition.BasicSyntax);
         var first = tokens.Read();
         if (!condition.GridDisplay && first.Kind == TokenKind.End && condition.References.Length == 0) return condition with { IsEmpty = true };
         if (condition.Property == CrystalPrintProperty.ObjectVisibility && condition.References.Length == 0 && IsWord(first, "CurrentFieldValue")) {

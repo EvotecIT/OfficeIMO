@@ -75,6 +75,7 @@ internal sealed partial class CrystalDeclarativeFormula {
             }
             bool early = Take(TokenKind.Word, "BeforeReadingRecords");
             bool reading = early || Take(TokenKind.Word, "WhileReadingRecords");
+            Require(!reading || _printProperty is null, "Display properties need the current printed value.");
             Require(!reading || OrderedGlobals is null || IsReadPass && !early, "A formula can have only one evaluation time.");
             bool printing = OrderedGlobals is null && !reading && Take(TokenKind.Word, "WhilePrintingRecords");
             if (printing) _programPrint |= PrintFields.ExplicitPrint;

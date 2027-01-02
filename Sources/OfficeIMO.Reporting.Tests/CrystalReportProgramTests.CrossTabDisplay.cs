@@ -7,11 +7,16 @@ using OfficeIMO.Reporting.Rdl;
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
-    [Fact]
-    public void CrossTabDisplaysAddressTheFullSelectedGridAcrossPageBreaks() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CrossTabDisplaysAddressTheFullSelectedGridAcrossPageBreaks(bool basic) {
         const string expression = "ToText(CurrentColumnIndex,0,'') & ':' & ToText(CurrentFieldValue,0,'')"
             + " & '/' & ToText(GetTotalValueFor('Orders.Product'),0,'')";
-        using var input = MonthlyGridReport(expression);
+        const string program = "Dim col As Number\ncol = CurrentColumnIndex\n"
+            + "Formula = CStr(col,0,\"\") & \":\" & CStr(CurrentFieldValue,0,\"\")"
+            + " & \"/\" & CStr(GetTotalValueFor(\"Orders.Product\"),0,\"\")";
+        using var input = MonthlyGridReport(basic ? program : expression, basic: basic);
         var report = CrystalReport.Load(input);
         using var rows = report.CreateDataTable("Records");
         for (int i = 1; i <= 3; i++) rows.Rows.Add("A", new DateTime(2024, i, 9), (double)i, "Canada");
@@ -44,9 +49,11 @@ public sealed partial class CrystalReportProgramTests {
         }
     }
 
-    private static MemoryStream MonthlyGridReport(string caption, string rowName = "Orders.Region", string total = "Total") {
+    private static MemoryStream MonthlyGridReport(string caption, string rowName = "Orders.Region", string total = "Total",
+        bool basic = false) {
         byte[] flags = new byte[18];
         flags[1] = flags[15] = 1;
+        if (basic) flags[14] = 1;
         var display = Record(0x0077, Record(0x0076, Record(0x0071, Name("Display_String"), [11, 0, 140, 0, 0, 0, 1, 0, 0, 0, 1, 24]),
             Word(0), FormulaSource(caption), [6, 23], flags), new byte[4]);
         var content = CrystalCrossTabBindingTests.PlacedMonthlyDefinition(display, Place);

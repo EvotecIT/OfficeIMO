@@ -80,6 +80,8 @@ The paginator keeps nested groups together when they fit and repeats the request
 
 For fields with numeric highlighting, inspect `CrystalReportObject.Highlights` in priority order. Each rule has an inclusive threshold and a text color. A missing background keeps the original fill. The first matching rule sets both colors. Null values keep the base appearance.
 
+Crystal and Basic display formulas can use local variables and loops to format fields, footer sums and cross-tab cells. Basic assigns text to `Formula`. The current value stays numeric in the dataset.
+
 A cross-tab display formula can use the full matrix on every page. For example, `GridValueAt(CurrentRowIndex, GetColumnPathIndexOf(), CurrentSummaryIndex)` reads the row total. A display formula must also use `CurrentFieldValue`. Formatting changes the caption and leaves the numeric sum intact. See the [function index](FORMULAS.md) for the supported groups and labels.
 
 A grouped XI cross-tab can print a Currency sum and average under two row headings and year and quarter columns. With blank surrounding bands, the grid keeps each parent heading with its children on the page. Responsive HTML shows that grid as one table with merged headings and includes the positioned pages for printing. A heading that crosses a page boundary or a value that would need clipping stops strict printing. The report still exposes its rows.
