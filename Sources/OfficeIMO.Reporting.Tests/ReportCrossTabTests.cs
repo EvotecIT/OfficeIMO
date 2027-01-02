@@ -369,7 +369,11 @@ public sealed class ReportCrossTabTests {
 
     [Fact]
     public void ResponsiveMatrixKeepsGroupedMeasureRowsAndTheFullPrintDocument() {
-        var grid = GroupedSalesGrid();
+        var template = GroupedSalesGrid();
+        var column = template.Layout.ColumnLabel;
+        var grid = new ReportCrossTabItem(template.Rectangle, template.Name, template.Definition, template.Layout with {
+            ColumnLabel = column with { Appearance = column.Appearance with { TextRgb = 0xf1f5fa } }
+        });
         var (items, bodyHeight) = CrystalLayoutReader.PlaceHeaderMatrix(grid, grid.Rectangle.Height, [], 4, 10);
         var fields = new Dictionary<string, string> {
             ["Region"] = "Region", ["Customer"] = "Customer", ["Date"] = "Date", ["Amount"] = "Amount"
@@ -389,6 +393,8 @@ public sealed class ReportCrossTabTests {
         var year = Assert.Single(table.Descendants("th"), cell => (string?)cell.Attribute("scope") == "colgroup");
         Assert.Equal("2020", year.Value);
         Assert.Equal("2", (string?)year.Attribute("colspan"));
+        Assert.Contains("background-color:#000", (string?)year.Attribute("style"));
+        Assert.Contains("color:#F1F5FA", (string?)year.Element("p")!.Attribute("style"));
         var groups = table.Elements("tbody").ToArray();
         Assert.Equal(new[] { "Total", "A&", "B" }, groups.Select(group => group.Descendants("th").First().Value));
         Assert.Equal("4", (string?)groups[1].Descendants("th").First().Attribute("rowspan"));

@@ -12,7 +12,7 @@ internal sealed class ReportMatrixHtmlWriter(XmlWriter writer, CancellationToken
         .report-reading p{margin:0;white-space:pre}
         .report-reading th{text-align:left;font-weight:normal}
         .report-reading td{font-variant-numeric:tabular-nums}
-        .report-reading thead th{background:#f1f5fa}
+        .report-reading thead{border-bottom:2px solid #8794a6}
         .report-reading tbody+tbody tr:first-child>*{border-top:2px solid #8794a6}
         .report-reading .report-table:focus-visible{outline:2px solid #245e8a;outline-offset:2px}
         """;
@@ -134,8 +134,12 @@ internal sealed class ReportMatrixHtmlWriter(XmlWriter writer, CancellationToken
             if (band.FlowRow is not null || band.Items.Count != 1 || band.Items[0] is not PlacedReportText text
                 || text.DependsOnPage || text.ReadingTextIsMasked || text.FlowLabel is not null) throw InvalidGrid();
             ReportFlowHtmlProjection.ValidateText(text.Value, "Cross-tab");
-            string alignment = ReportFixedHtmlWriter.Alignment(text.Alignment);
-            if (alignment.Length != 0) writer.WriteAttributeString("style", alignment);
+            // The print layer has a white page and no section fill. Don't reveal
+            // white-on-white content when selecting a contrasting screen background.
+            if (text.Appearance is { TextRgb: 0xffffff, BackgroundRgb: null } && text.Value.Length != 0) throw InvalidGrid();
+            string style = ReportFixedHtmlWriter.Alignment(text.Alignment);
+            if (text.Appearance.NeedsDarkReadingBackground) style += "background-color:#000;";
+            if (style.Length != 0) writer.WriteAttributeString("style", style);
             ReportFlowHtmlWriter.WriteText(writer, "p", text);
         }
         writer.WriteFullEndElement();

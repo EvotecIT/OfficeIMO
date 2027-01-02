@@ -61,6 +61,10 @@ internal readonly record struct ReportTextAppearance(bool Italic, int? TextRgb, 
     internal bool HairlineFrame { get; init; }
     internal double FrameWidth => HairlineFrame ? .25 : 1;
     internal double ShadowOffset => Shadow ? 2.5 : 0;
+
+    // Reading views can choose a contrast surface only where the author left the fill unset.
+    internal bool NeedsDarkReadingBackground => BackgroundRgb is null && TextRgb is int rgb && rgb != 0
+        && !OfficeColorContrast.Meets(OfficeColor.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb), OfficeColor.White, 4.5);
 }
 
 internal abstract record PlacedReportItem(ReportRectangle Rectangle) {
