@@ -3818,3 +3818,4 @@ static OfficeIMO.Excel.ExcelWriterOptionsFluent.BandedColumns(this OfficeIMO.Exc
 static OfficeIMO.Excel.ExcelWriterOptionsFluent.BandedRows(this OfficeIMO.Excel.ExcelWriterOptions! excelWriterOptions, bool value = true) -> OfficeIMO.Excel.ExcelWriterOptions!
 static OfficeIMO.Excel.ExcelWriterOptionsFluent.FirstColumn(this OfficeIMO.Excel.ExcelWriterOptions! excelWriterOptions, bool value = true) -> OfficeIMO.Excel.ExcelWriterOptions!
 static OfficeIMO.Excel.ExcelWriterOptionsFluent.LastColumn(this OfficeIMO.Excel.ExcelWriterOptions! excelWriterOptions, bool value = true) -> OfficeIMO.Excel.ExcelWriterOptions!
+OfficeIMO.Excel.ExcelDocument.MergeChanges(OfficeIMO.Excel.ExcelDocument! ancestor, OfficeIMO.Excel.ExcelDocument! incoming, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.ExcelDocument!

@@ -41,6 +41,13 @@ Writes a redline document for legal review, ignoring whitespace changes and vola
 
 ### EXAMPLE 3
 ```powershell
+(Compare-OfficeDocument -ReferencePath .\Decks\Q3.pptx -DifferencePath .\Decks\Q3-Edited.pptx).Differences | Format-Table SourceSlide, TargetSlide, Message
+```
+
+Lists added, removed and moved slides, and the shapes and notes that changed on each slide.
+
+### EXAMPLE 4
+```powershell
 Compare-OfficeDocument -ReferencePath .\Print\Catalog-Proof.pdf -DifferencePath .\Print\Catalog-Final.pdf -Visual -Page '1-12' -MaxDifferences 50
 ```
 

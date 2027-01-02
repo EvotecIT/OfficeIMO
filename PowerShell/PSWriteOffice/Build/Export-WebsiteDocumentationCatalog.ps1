@@ -65,7 +65,7 @@ $familyDefinitions = @(
         samples = @('Convert-OfficeDocument', 'Get-OfficeDocumentInfo', 'Merge-OfficeDocument', 'Export-OfficeDocumentImage')
         nouns = @('OfficeConversion', 'OfficeVisual', 'OfficeReport')
         commands = @('Convert-OfficeDocument', 'Compare-OfficeDocument', 'Get-OfficeDocumentCapability', 'Get-OfficeDocumentInfo',
-            'Merge-OfficeDocument', 'Split-OfficeDocument', 'Test-OfficeDocument', 'Repair-OfficeDocument', 'Protect-OfficeDocument',
+            'Merge-OfficeDocument', 'Merge-OfficeDocumentChange', 'Split-OfficeDocument', 'Test-OfficeDocument', 'Repair-OfficeDocument', 'Protect-OfficeDocument',
             'Unprotect-OfficeDocument', 'ConvertTo-OfficeDocumentImage', 'Export-OfficeDocumentImage')
     }
     [ordered]@{

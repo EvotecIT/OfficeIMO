@@ -201,6 +201,26 @@ Console.WriteLine($"{report.ItemsWritten} pages, loss: {report.HasLoss}");
 
 `SaveAsPdf` comes from [OfficeIMO.Excel.Pdf](../Sources/OfficeIMO.Excel.Pdf/README.md). The report counts the pages written and lists anything the PDF couldn't carry.
 
+## Combine the edits of two people
+
+`MergeChanges` takes the version both people started from and the other changed copy, and returns a new document with the changes of both. The three inputs stay as they are.
+
+```csharp
+using var original = ExcelDocument.Load("Plan.xlsx");
+using var anna = ExcelDocument.Load("Plan-Anna.xlsx");
+using var ben = ExcelDocument.Load("Plan-Ben.xlsx");
+
+try {
+    using ExcelDocument merged = anna.MergeChanges(original, ben);
+    merged.Save("Plan-Merged.xlsx");
+} catch (OfficeMergeConflictException exception) {
+    foreach (OfficeMergeConflict conflict in exception.Conflicts)
+        Console.WriteLine($"{conflict.Location}: {conflict.Local} or {conflict.Incoming}");
+}
+```
+
+Cells are compared one by one, with values and formats separately: one person can change the number while the other colours the cell. When one copy inserted, deleted or sorted rows or columns, changes of the other copy to cells that moved are conflicts, because they would land in the wrong place. Pictures and charts that both changed on the same sheet are a conflict too. In PowerShell, use `Merge-OfficeDocumentChange`.
+
 ## Chart images
 
 

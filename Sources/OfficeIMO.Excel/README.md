@@ -54,6 +54,7 @@ record Order(string Customer, string Region, decimal Total, double Margin);
 - **Report sheets** with `sheet.Report()`: titles, KPI rows, sections, lists and tables for workbooks people read rather than filter.
 - **Templates, protection, links, images, printing and VBA projects**, preserved and editable. Templates accept your own value formatters.
 - **Validate** a workbook against a chosen Office version with `ValidateDocument`.
+- **Compare and combine edits**: `CompareWorkbook` lists differences, and `MergeChanges` puts two people's changes to copies of one workbook together and lists the cells both changed.
 - **Before sharing**: `InspectHiddenData` and `RemoveHiddenData` find and remove authors, comments, hidden sheets, rows and names, external links and image metadata.
 - **Render** charts and sheets to PNG, SVG and other image formats.
 - **Load untrusted files** with `ExcelLoadOptions.UntrustedDefaults`; XLSB and package limits are checked before a workbook is opened.

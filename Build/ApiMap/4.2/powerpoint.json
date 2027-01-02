@@ -1,0 +1,17 @@
+{
+  "$schema": "../upgrade.schema.json",
+  "version": "4.2",
+  "id": "powerpoint",
+  "title": "OfficeIMO.PowerPoint",
+  "packages": [
+    "OfficeIMO.PowerPoint"
+  ],
+  "entries": [
+    {
+      "id": "powerpoint-shape-ids",
+      "title": "New shapes get ids where the presentation has them",
+      "action": "behavior",
+      "replacement": "When a loaded presentation has shapes with a creation id (`a16:creationId`), as presentations saved by PowerPoint do, shapes you add get one on saving. Existing ids stay. Presentations without such ids are saved without them, as before. Code that compares the saved markup of new shapes needs to allow for the extension element."
+    }
+  ]
+}

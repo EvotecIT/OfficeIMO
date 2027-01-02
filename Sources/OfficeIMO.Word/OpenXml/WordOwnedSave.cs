@@ -61,6 +61,7 @@ internal static class WordOwnedSave {
         NormalizeRelationshipTargets(model, "/");
         NormalizeRelationshipTargets(model, model.MainPartName);
         RepairApplicationVersion(model);
+        WordParagraphIdentities.Complete(model);
     }
 
     /// <summary>

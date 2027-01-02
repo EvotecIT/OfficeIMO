@@ -31,6 +31,7 @@ namespace OfficeIMO.Excel {
             var sheets = Sheets;
             ReportSaveTiming(stageWatch, "Save.PrepareWorkbook.GetSheets");
             foreach (var sheet in sheets) {
+                sheet.RememberEditBeforeSave();
                 if (!sheet.RequiresSavePreparation) {
                     continue;
                 }
@@ -156,19 +157,17 @@ namespace OfficeIMO.Excel {
             return affected;
         }
 
-        private Dictionary<string, ExcelWorksheetGrid> CollectLoadedWorksheetGrids() {
-            var worksheets = new Dictionary<string, ExcelWorksheetGrid>(StringComparer.Ordinal);
+        private Dictionary<string, ExcelPartRef> CollectLoadedWorksheetGrids() {
+            var worksheets = new Dictionary<string, ExcelPartRef>(StringComparer.Ordinal);
             foreach (ExcelPartRef part in ExcelPartRef.WorksheetParts(this)) {
-                if (part.TryGetWorksheetGrid(out ExcelWorksheetGrid grid)) {
-                    worksheets.Add(part.Name.TrimStart('/'), grid);
-                }
+                if (part.TryGetWorksheetGrid(out _)) worksheets.Add(part.Name.TrimStart('/'), part);
             }
             return worksheets;
         }
 
         private static void RewritePackageWithOwnedParts(
             Stream source, Stream destination, IReadOnlyDictionary<string, OfficeXmlNode> affected,
-            IReadOnlyDictionary<string, ExcelWorksheetGrid> worksheetGrids) {
+            IReadOnlyDictionary<string, ExcelPartRef> worksheetGrids) {
             source.Position = 0;
             int replaced = 0;
             int writtenGrids = 0;
@@ -181,8 +180,13 @@ namespace OfficeIMO.Excel {
                     written.ExternalAttributes = entry.ExternalAttributes;
 #endif
                     using Stream target = written.Open();
-                    if (worksheetGrids.TryGetValue(entry.FullName, out ExcelWorksheetGrid? grid)) {
-                        ExcelSheet.WriteWorksheet(grid, target);
+                    if (worksheetGrids.TryGetValue(entry.FullName, out ExcelPartRef part) && part.TryGetWorksheetGrid(out ExcelWorksheetGrid grid)) {
+                        if (ExcelSheet.HoldsStoredContent(part, grid, part.OpenStoredRead)) {
+                            using Stream stored = part.OpenStoredRead()!;
+                            stored.CopyTo(target);
+                        } else {
+                            ExcelSheet.WriteWorksheet(grid, target);
+                        }
                         writtenGrids++;
                     } else if (affected.TryGetValue(entry.FullName, out OfficeXmlNode root)) {
                         ExcelPartRef.WritePartMarkup(root, target);

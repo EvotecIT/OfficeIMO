@@ -48,6 +48,7 @@ record Milestone(string Name, string Owner, string Status);
 - **Templates and mail merge**: fill placeholders, repeated blocks and conditions from a dictionary or an object with `WordTemplate.Apply`.
 - **Review**: comments, tracked changes, document comparison with `WordDocumentComparer`, content controls and protection.
 - **Merge and split**: `AppendDocument` brings in another document with its styles, lists, images and notes; `SplitBySection` and `SplitByHeading` cut one into several.
+- **Combine edits**: `MergeChanges` puts two people's changes to copies of one document together and lists the places both changed.
 - **Before sharing**: `InspectHiddenData` and `RemoveHiddenData` find and remove authors, comments, tracked changes, hidden text and image locations; `InspectAccessibility` and `FixAccessibility` check and fix alternative text, headings, tables, title and language.
 - **Render** native charts to PNG, SVG and other image formats, and whole pages through `OfficeIMO.Word.Pdf`.
 - **Load untrusted files** with `WordLoadOptions.UntrustedDefaults`, which rejects macros, embedded objects, ActiveX and external relationships before parsing.

@@ -119,6 +119,7 @@ namespace OfficeIMO.Excel {
                 buffer.ReadFrom(stream);
             }
             if (splicer.Matches(name, buffer.Buffer, buffer.ContentLength)) return;
+            if (grid != null && ExcelSheet.HoldsStoredContent(part, grid, () => new MemoryStream(splicer.Read(name), writable: false))) return;
             splicer.Replace(name, buffer.Buffer, buffer.ContentLength);
             if (serialized && grid == null) {
                 using (Stream target = part.OpenWrite()) {

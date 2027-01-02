@@ -187,6 +187,9 @@ internal sealed class WordPackageModel : IDisposable {
     /// <summary>Whether hidden-data removal took out the revision identifiers, so saving must not add new ones.</summary>
     internal bool RevisionIdentifiersRemoved { get; set; }
 
+    /// <summary>Whether the document was created from a default package rather than opened from a file.</summary>
+    internal bool IsNewDocument { get; private init; }
+
     internal bool HasApplicationSignatureMetadata { get; set; }
     internal bool HasPackageSignatureMarkup { get; set; }
 
@@ -475,7 +478,7 @@ internal sealed class WordPackageModel : IDisposable {
     internal static WordPackageModel Open(WordPackageSeed seed) {
         MemoryStream source = seed.Package.OpenBytes();
         return new WordPackageModel(seed.Bytes, source, OfficeOpcEditablePackage.Open(seed.Package, source, leaveOpen: true),
-            WordDefaultPackage.Main) { _sharesSourceStyles = true };
+            WordDefaultPackage.Main) { _sharesSourceStyles = true, IsNewDocument = true };
     }
 
     private static bool IsPackageReadFailure(Exception exception) =>

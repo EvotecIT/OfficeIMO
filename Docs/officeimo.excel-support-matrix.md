@@ -59,7 +59,9 @@ Columns:
 | Sort a range | Yes | n/a | Yes | n/a | `SortByColumn` on ranges and tables sorts the cells physically. |
 | Find and replace | Yes | n/a | Yes | n/a | `FindFirst`, `ReplaceAll`, `Find` over values; formats aren't searched. |
 | Add, delete, rename and reorder sheets | Yes | Yes | Yes | Yes | Renaming rewrites formulas, charts, validation and conditional formatting. |
+| Save after an edit | n/a | n/a | Yes | Yes | A sheet the edit did not change keeps its stored bytes, also when other sheets of the workbook changed. |
 | Copy sheets and merge workbooks | Yes | n/a | Yes | n/a | `CopyWorksheet`, `CopyWorksheetFrom`, `MergeWorkbookFrom`. Slicer frames are dropped when copying a sheet into another workbook. |
+| Merge two people's changes | Yes | n/a | Yes | n/a | `MergeChanges(ancestor, incoming)` combines two changed copies of a workbook into a new one, cell by cell with values and formats separately. Cells both changed are reported in `OfficeMergeConflictException`. So are pictures, charts and controls both changed on one sheet, and changes to a sheet in which the other copy moved cells by inserting, deleting or sorting rows or columns, when they touch moved cells, or rules, merged areas, tables and other parts tied to ranges. Excel recalculates the result when it opens it. Signed workbooks are refused. |
 | Hidden and very hidden sheets, tab colour | Yes | Yes | Yes | Yes | `SetHidden`, `SetVeryHidden`, `SetTabColor`. |
 | Freeze panes | Yes | Yes | Yes | Yes | `ExcelSheetView.Freeze` and unfreeze. |
 | Split panes | Yes | Yes | Yes | Yes | `ExcelSheetView.Split(leftPaneWidth, topPaneHeight, topLeftCell, activePane)`, measured from the window edge with the headings included, as Excel stores it; `Split()` with no sizes removes the split. `Inspect()` reads it. |
