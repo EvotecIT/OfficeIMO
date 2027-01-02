@@ -34,14 +34,14 @@ static OfficeIMO.Reporting.ReportDataExportOptionsFluent.FileConflict(this Offic
 static OfficeIMO.Reporting.ReportDataExportOptionsFluent.LossPolicy(this OfficeIMO.Reporting.ReportDataExportOptions! reportDataExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Reporting.ReportDataExportOptions!
 static OfficeIMO.Reporting.ReportDataExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Reporting.ReportDataExportOptions! reportDataExportOptions, long value) -> OfficeIMO.Reporting.ReportDataExportOptions!
 static OfficeIMO.Reporting.ReportDataExportOptionsFluent.Progress(this OfficeIMO.Reporting.ReportDataExportOptions! reportDataExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Reporting.ReportDataExportOptions!
-OfficeIMO.Reporting.ReportData.EnterpriseUser.get -> (int? Id, string? Name, string? TimeZone)
+OfficeIMO.Reporting.ReportData.EnterpriseUser.get -> OfficeIMO.Reporting.ReportUser?
 OfficeIMO.Reporting.ReportData.EnterpriseUser.set -> void
 OfficeIMO.Reporting.ReportData.FileName.get -> string?
 OfficeIMO.Reporting.ReportData.FileName.set -> void
 OfficeIMO.Reporting.ReportData.SelectionLocale.get -> string?
 OfficeIMO.Reporting.ReportData.SelectionLocale.set -> void
 static OfficeIMO.Reporting.ReportDataFluent.Configure(this OfficeIMO.Reporting.ReportData! reportData, System.Action<OfficeIMO.Reporting.ReportData!>! configure) -> OfficeIMO.Reporting.ReportData!
-static OfficeIMO.Reporting.ReportDataFluent.EnterpriseUser(this OfficeIMO.Reporting.ReportData! reportData, (int? Id, string? Name, string? TimeZone) value) -> OfficeIMO.Reporting.ReportData!
+static OfficeIMO.Reporting.ReportDataFluent.EnterpriseUser(this OfficeIMO.Reporting.ReportData! reportData, OfficeIMO.Reporting.ReportUser? value) -> OfficeIMO.Reporting.ReportData!
 static OfficeIMO.Reporting.ReportDataFluent.FileName(this OfficeIMO.Reporting.ReportData! reportData, string? value) -> OfficeIMO.Reporting.ReportData!
 static OfficeIMO.Reporting.ReportDataFluent.MaxCells(this OfficeIMO.Reporting.ReportData! reportData, int value) -> OfficeIMO.Reporting.ReportData!
 static OfficeIMO.Reporting.ReportDataFluent.MaxPages(this OfficeIMO.Reporting.ReportData! reportData, int value) -> OfficeIMO.Reporting.ReportData!
@@ -57,7 +57,7 @@ static OfficeIMO.Reporting.ReportInventoryOptionsFluent.MaxEntries(this OfficeIM
 static OfficeIMO.Reporting.ReportInventoryOptionsFluent.MaxFileBytes(this OfficeIMO.Reporting.ReportInventoryOptions! reportInventoryOptions, int value) -> OfficeIMO.Reporting.ReportInventoryOptions!
 static OfficeIMO.Reporting.ReportInventoryOptionsFluent.Recurse(this OfficeIMO.Reporting.ReportInventoryOptions! reportInventoryOptions, bool value = true) -> OfficeIMO.Reporting.ReportInventoryOptions!
 OfficeIMO.Reporting.ReportDatabase
-OfficeIMO.Reporting.ReportDatabase.ReportDatabase(System.Collections.Generic.IReadOnlyDictionary<string!, string!>! tables, System.Func<OfficeIMO.Reporting.ReportQuery!, System.Threading.CancellationToken, System.Data.Common.DbConnection?>! approve, System.Collections.Generic.IReadOnlyList<(string! LeftField, string! RightField, bool LeftOuter)>? joins = null, string? uniqueOrderField = null) -> void
+OfficeIMO.Reporting.ReportDatabase.ReportDatabase(System.Collections.Generic.IReadOnlyDictionary<string!, string!>! tables, System.Func<OfficeIMO.Reporting.ReportQuery!, System.Threading.CancellationToken, System.Threading.Tasks.Task<System.Data.Common.DbConnection?>!>! approve, System.Collections.Generic.IReadOnlyList<OfficeIMO.Reporting.ReportDatabaseJoin!>? joins = null, string? uniqueOrderField = null) -> void
 OfficeIMO.Reporting.ReportDocument.WithDatabaseAsync(OfficeIMO.Reporting.ReportDatabase! database, OfficeIMO.Reporting.ReportData? data = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Reporting.ReportDocument!>!
 OfficeIMO.Reporting.ReportParameter.IsCommandParameter.get -> bool?
 OfficeIMO.Reporting.ReportParameter.LookupField.get -> string?
@@ -65,12 +65,31 @@ OfficeIMO.Reporting.ReportParameter.Prompt.get -> string?
 OfficeIMO.Reporting.ReportQuery
 OfficeIMO.Reporting.ReportQuery.CommandText.get -> string!
 OfficeIMO.Reporting.ReportQuery.Dataset.get -> string!
-OfficeIMO.Reporting.ReportQuery.Parameters.get -> System.Collections.Generic.IReadOnlyList<(string! Name, System.Data.DbType Type, object! Value)>!
+OfficeIMO.Reporting.ReportQuery.Parameters.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reporting.ReportQueryParameter!>!
 OfficeIMO.Reporting.ReportReference
-OfficeIMO.Reporting.ReportReference.Kind.get -> string!
+OfficeIMO.Reporting.ReportReference.Kind.get -> OfficeIMO.Reporting.ReportReferenceKind
 OfficeIMO.Reporting.ReportReference.Name.get -> string!
 OfficeIMO.Reporting.ReportReference.Scope.get -> string!
 OfficeIMO.Reporting.ReportSearchResult
 OfficeIMO.Reporting.ReportSearchResult.Blockers.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<string!>!>!
 OfficeIMO.Reporting.ReportSearchResult.References.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reporting.ReportReference!>!
 OfficeIMO.Reporting.ReportSearchResult.RelativePath.get -> string!
+OfficeIMO.Reporting.ReportDatabaseJoin
+OfficeIMO.Reporting.ReportDatabaseJoin.LeftField.get -> string!
+OfficeIMO.Reporting.ReportDatabaseJoin.LeftOuter.get -> bool
+OfficeIMO.Reporting.ReportDatabaseJoin.ReportDatabaseJoin(string! leftField, string! rightField, bool leftOuter = false) -> void
+OfficeIMO.Reporting.ReportDatabaseJoin.RightField.get -> string!
+OfficeIMO.Reporting.ReportQueryParameter
+OfficeIMO.Reporting.ReportQueryParameter.Name.get -> string!
+OfficeIMO.Reporting.ReportQueryParameter.Type.get -> System.Data.DbType
+OfficeIMO.Reporting.ReportQueryParameter.Value.get -> object!
+OfficeIMO.Reporting.ReportReferenceKind
+OfficeIMO.Reporting.ReportReferenceKind.Field = 1 -> OfficeIMO.Reporting.ReportReferenceKind
+OfficeIMO.Reporting.ReportReferenceKind.Formula = 2 -> OfficeIMO.Reporting.ReportReferenceKind
+OfficeIMO.Reporting.ReportReferenceKind.Parameter = 3 -> OfficeIMO.Reporting.ReportReferenceKind
+OfficeIMO.Reporting.ReportReferenceKind.Table = 0 -> OfficeIMO.Reporting.ReportReferenceKind
+OfficeIMO.Reporting.ReportUser
+OfficeIMO.Reporting.ReportUser.Id.get -> int?
+OfficeIMO.Reporting.ReportUser.Name.get -> string?
+OfficeIMO.Reporting.ReportUser.ReportUser(string? name = null, int? id = null, string? timeZone = null) -> void
+OfficeIMO.Reporting.ReportUser.TimeZone.get -> string?

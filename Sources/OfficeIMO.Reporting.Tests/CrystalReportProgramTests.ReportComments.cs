@@ -20,11 +20,11 @@ public sealed partial class CrystalReportProgramTests {
         var report = CrystalReport.Load(source);
         using var rows = report.CreateDataTable("Records");
         rows.Rows.Add((short)1, "Item");
-        var data = new ReportData(rows) { FileName = "A.rpt", SelectionLocale = "fr-CA", EnterpriseUser = (null, "Team", null) };
+        var data = new ReportData(rows) { FileName = "A.rpt", SelectionLocale = "fr-CA", EnterpriseUser = new ReportUser("Team") };
         data.Parameters.Set("LanguageCode", 11d);
         var first = report.WithData(data);
         data.FileName = "B.rpt";
-        data.EnterpriseUser = (7, null, null);
+        data.EnterpriseUser = new ReportUser(id: 7);
 
         var missing = Assert.Throws<ReportException>(() => report.WithData(data).CountPages());
         Assert.Equal("REPORT_CONTEXT_MISSING", missing.Code);

@@ -11,7 +11,7 @@ public static partial class CrystalReport {
     /// <param name="options">Read limits, paper options and an optional caller-supplied format key. The default uses untrusted limits.</param>
     /// <param name="cancellationToken">Cancels enumeration or inspection.</param>
     /// <remarks>
-    /// Includes every RPT, even if a file cannot be read or contains no matching name.
+    /// Includes every RPT, even if a file cannot be read or contains no matching name, and any subfolder that cannot be read.
     /// Results contain untrusted names, including table aliases in qualified field bindings. A table alias
     /// does not identify a physical database table. Search never reads saved rows or opens a connection.
     /// </remarks>
@@ -36,7 +36,7 @@ public static partial class CrystalReport {
             }
         });
         var inventory = ReportInventory.Scan(directory, new ReportInventoryOptions {
-            Formats = [format], Recurse = recurse, MaxDegreeOfParallelism = 1, MaxFileBytes = limits.InputByteBudget()
+            Formats = [format], Recurse = recurse, MaxDegreeOfParallelism = 1, MaxEntries = int.MaxValue, MaxFileBytes = limits.InputByteBudget()
         }, cancellationToken);
         var matches = new List<ReportSearchResult>();
         foreach (var entry in inventory.Entries) {
@@ -79,15 +79,15 @@ public static partial class CrystalReport {
             void Visit(string scope, CrystalReportDefinition report) {
                 token.ThrowIfCancellationRequested();
                 if (!reports.Add(report)) return;
-                var seen = new HashSet<(string Kind, string Name)>();
-                foreach (var field in report.Fields) Add("Field", field.Name);
+                var seen = new HashSet<(ReportReferenceKind Kind, string Name)>();
+                foreach (var field in report.Fields) Add(ReportReferenceKind.Field, field.Name);
                 foreach (var field in report.SavedFields) Bound(field.Name, (0, field.FieldIndex));
                 foreach (var parameter in report.Parameters) {
-                    Add("Parameter", parameter.Name);
+                    Add(ReportReferenceKind.Parameter, parameter.Name);
                     if (parameter.Declaration.Lookup is { } lookup) Bound(lookup.Field, (0, lookup.Ordinal));
                 }
                 foreach (var formula in report.Formulas) {
-                    Add("Formula", formula.Name);
+                    Add(ReportReferenceKind.Formula, formula.Name);
                     var declared = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                     foreach (var reference in formula.Operands) {
                         declared.Add(reference.Name);
@@ -111,14 +111,14 @@ public static partial class CrystalReport {
                         incomplete = true;
                     }
                 }
-                foreach (var field in report.SqlExpressions) Add("Field", field.Name);
+                foreach (var field in report.SqlExpressions) Add(ReportReferenceKind.Field, field.Name);
                 foreach (var reference in report.SqlOperands) {
                     if (reference.FieldIndex is int index) Bound(reference.Name, (0, index));
                     else {
                         // A verified, quoted projection has one separator and no field slot.
                         // A leading special character belongs to the quoted table name.
-                        Add("Field", reference.Name);
-                        Add("Table", reference.Name.Substring(0, reference.Name.IndexOf('.')));
+                        Add(ReportReferenceKind.Field, reference.Name);
+                        Add(ReportReferenceKind.Table, reference.Name.Substring(0, reference.Name.IndexOf('.')));
                     }
                 }
                 foreach (var order in report.Groups.Concat(report.Sorts)) Key(order);
@@ -166,31 +166,31 @@ public static partial class CrystalReport {
                         return;
                     }
                     if (target.Pool != 0) return;
-                    Add("Field", name!);
+                    Add(ReportReferenceKind.Field, name!);
                     if ((uint)target.Index >= (uint)report.Fields.Count) return;
                     string field = report.Fields[target.Index].Name;
                     int separator = name!.Length - field.Length - 1;
                     if (separator > 0 && name[separator] == '.' && name.EndsWith(field, StringComparison.Ordinal))
-                        Add("Table", name.Substring(0, separator));
+                        Add(ReportReferenceKind.Table, name.Substring(0, separator));
                 }
 
                 void Operand(string? field) {
                     token.ThrowIfCancellationRequested();
                     if (string.IsNullOrEmpty(field)) return;
                     if (field![0] is '@' or '?') {
-                        Add(field[0] == '@' ? "Formula" : "Parameter", field.Substring(1));
+                        Add(field[0] == '@' ? ReportReferenceKind.Formula : ReportReferenceKind.Parameter, field.Substring(1));
                     } else if (field[0] is not ('#' or '%') && field.IndexOf('.') is > 0) {
-                        Add("Field", field);
+                        Add(ReportReferenceKind.Field, field);
                         // Without a binding, a dot could be part of the alias
                         // or the field name. Keep the operand but do not guess.
                         int separator = field.IndexOf('.');
                         if (separator == field.LastIndexOf('.') && separator < field.Length - 1)
-                            Add("Table", field.Substring(0, separator));
+                            Add(ReportReferenceKind.Table, field.Substring(0, separator));
                         else incomplete = true;
                     }
                 }
 
-                void Add(string kind, string value) {
+                void Add(ReportReferenceKind kind, string value) {
                     token.ThrowIfCancellationRequested();
                     if (overflow || value.Length == 0 || search is not null && value.IndexOf(search, StringComparison.OrdinalIgnoreCase) < 0
                         || !seen.Add((kind, value))) return;

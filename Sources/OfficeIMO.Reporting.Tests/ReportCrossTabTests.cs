@@ -120,8 +120,9 @@ public sealed class ReportCrossTabTests {
             rows.Rows[4]["Product"] = key;
             var options = new ReportData { Tables = { ["Records"] = rows } };
             foreach (var mode in new[] { ReportOutputs.Pdf, ReportOutputs.HtmlPages }) {
-                var prepared = definition.Compile(mode, OfficeLossPolicy.Fail).Prepare(options);
-                Assert.Equal("REPORT_CROSS_TAB_KEY_WIDTH", Assert.Throws<ReportException>(() => prepared.Run()).Code);
+                var printed = definition.Compile(mode, OfficeLossPolicy.Fail).Prepare(options).Run();
+                Assert.True(printed.Pages.SelectMany(page => page.Items).OfType<PlacedReportText>()
+                    .First(cell => Equals(cell.ScalarValue, key)).ClipOverflow);
             }
             var flow = definition.Compile(ReportOutputs.HtmlResponsive | ReportOutputs.ExcelData).Prepare(options).Run();
             var headings = Assert.Single(flow.FlowSections).Body.First(band => band.FlowRow is not null).FlowRow!;

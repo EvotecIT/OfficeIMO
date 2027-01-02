@@ -2,15 +2,30 @@ using System.Collections.ObjectModel;
 
 namespace OfficeIMO.Reporting;
 
+/// <summary>What a name found in a report refers to.</summary>
+public enum ReportReferenceKind {
+    /// <summary>A table alias. It can differ from the physical table name.</summary>
+    Table,
+
+    /// <summary>A database field.</summary>
+    Field,
+
+    /// <summary>A formula.</summary>
+    Formula,
+
+    /// <summary>A parameter.</summary>
+    Parameter
+}
+
 /// <summary>A declaration or reference found in one report or embedded report.</summary>
 public sealed class ReportReference {
-    internal ReportReference(string scope, string kind, string name) => (Scope, Kind, Name) = (scope, kind, name);
+    internal ReportReference(string scope, ReportReferenceKind kind, string name) => (Scope, Kind, Name) = (scope, kind, name);
 
     /// <summary>Gets the root or embedded definition path.</summary>
     public string Scope { get; }
 
-    /// <summary>Gets Table, Field, Formula or Parameter.</summary>
-    public string Kind { get; }
+    /// <summary>Gets what the name refers to.</summary>
+    public ReportReferenceKind Kind { get; }
 
     /// <summary>Gets the untrusted name from the report. A table name identifies a report alias.</summary>
     public string Name { get; }

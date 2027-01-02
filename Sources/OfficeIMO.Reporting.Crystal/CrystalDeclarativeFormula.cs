@@ -270,12 +270,12 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                     return new Operand(CrystalSavedFieldType.Number, false, (_, _) => 0d, PrintUsage: PrintFields.ExplicitPrint, IsInteger: true);
                 if (Take(TokenKind.Word, "Filename")) return ContextText(nameof(ReportData.FileName), c => c.FileName);
                 if (Take(TokenKind.Word, "SelectionLocale")) return ContextText(nameof(ReportData.SelectionLocale), c => c.SelectionLocale);
-                if (Take(TokenKind.Word, "CurrentCEUserName")) return ContextText(nameof(ReportData.EnterpriseUser), c => c.EnterpriseUser.Name);
+                if (Take(TokenKind.Word, "CurrentCEUserName")) return ContextText(nameof(ReportData.EnterpriseUser), c => c.EnterpriseUser?.Name);
                 if (Take(TokenKind.Word, "CurrentCEUserTimeZone"))
-                    return ContextText(nameof(ReportData.EnterpriseUser), c => c.EnterpriseUser.TimeZone, timeZone: true);
+                    return ContextText(nameof(ReportData.EnterpriseUser), c => c.EnterpriseUser?.TimeZone, timeZone: true);
                 if (Take(TokenKind.Word, "CurrentCEUserID"))
                     return new Operand(CrystalSavedFieldType.Number, false, (scope, _) =>
-                        (double)(scope.Context.EnterpriseUser.Id ?? throw MissingContext(nameof(ReportData.EnterpriseUser))),
+                        (double)(scope.Context.EnterpriseUser?.Id ?? throw MissingContext(nameof(ReportData.EnterpriseUser))),
                         PrintUsage: UseHostContext(), IsInteger: true);
                 if (Take(TokenKind.Word, "ContentLocale"))
                     return new Operand(CrystalSavedFieldType.String, false, (scope, _) => scope.Culture.Name, PrintUsage: PrintFields.ExplicitPrint);

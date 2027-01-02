@@ -531,29 +531,7 @@ internal static partial class PdfWriter {
                         xCursor += gap;
                         content.BreakTextRun().TextMatrix(lineXOrigin + xCursor, lineY);
                     } else if (s.LeadingIsTab) {
-                        // Built-in PDF fonts have an inkless space. Use its advance
-                        // for the tab, with an independent replacement so that both
-                        // adjacent words retain their exact glyph mappings. Other
-                        // fonts can draw visible ink for SPACE and keep geometry only.
-                        if (block.PreserveTabStops && !suppressRunActualText && gap > 0D && bidi == null && !hasLinkTarget
-                            && s.NamedFont == null && s.FormField == null && UsesSimpleFontText(s, opts)) {
-                            double space = MeasureRichText(" ", s.Font, null, s.FontSize, s.Baseline, opts, s.FeatureSettings);
-                            if (space > 0D) {
-                                var tab = EncodeTextShowCommand(" ", s.Font, null, opts, s.FeatureSettings).WithSourceText("\t");
-                                // The separator has no one-to-one mapping between
-                                // text and glyphs. A rectangle touching the gap
-                                // must never remove either neighboring word.
-                                content.EndText();
-                                BeginRichTextObject(content, defaultLeading, 0D, fontRes, runFontSize,
-                                    syntheticOblique, syntheticBold, color, textRise);
-                                content.TextMatrix(lineXOrigin + xCursor, lineY)
-                                    .HorizontalTextScaling(100D * gap / space)
-                                    .ShowText(tab, runFontSize, textRise)
-                                    .HorizontalTextScaling(100D).EndText();
-                                BeginRichTextObject(content, defaultLeading, pdfWordSpacing, fontRes, runFontSize,
-                                    syntheticOblique, syntheticBold, color, textRise);
-                            }
-                        }
+                        // A plain tab is geometry; its source font may give SPACE visible ink.
                         xCursor += gap;
                         content.BreakTextRun().TextMatrix(lineXOrigin + xCursor, lineY);
                     } else if (!s.LeadingSpaceIsExpandable) {

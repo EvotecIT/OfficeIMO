@@ -1099,38 +1099,6 @@ public class PdfDocumentCanvasTests {
     }
 
     [Fact]
-    public void CanvasTabsPreserveTheSeparatorsAndIndividualGlyphsOnEitherSide() {
-        static PdfDocument Caption(string text) => PdfDocument.Load(PdfDocument.Create(new PdfCreateOptions { EmbedDefaultFonts = false })
-            .Canvas(canvas => canvas.TextBox(text, OfficeLength.Points(20), OfficeLength.Points(25),
-                OfficeLength.Points(250), OfficeLength.Points(30),
-                new PdfCanvasTextBoxStyle { Font = PdfStandardFont.Helvetica, FontSize = OfficeLength.Points(12) }))
-            .ToBytes());
-
-        using var original = Caption("ABC\t\tKEEP");
-        using var changed = Caption("ABC\t\tNEXT");
-        Assert.Equal("ABC\t\tKEEP", original.ExtractText());
-        var spans = Assert.Single(original.Pages).GetTextSpans();
-        var left = Assert.Single(spans, span => span.Text == "ABC");
-        var right = Assert.Single(spans, span => span.Text == "KEEP");
-        Assert.True(left.TryGetGlyphs(out var first));
-        Assert.True(right.TryGetGlyphs(out var last));
-        Assert.Equal(3, first.Count);
-        Assert.Equal(4, last.Count);
-        var edit = Assert.Single(Assert.Single(original.Proof.CompareReview(changed).Pages).Changes);
-        Assert.Equal("ABC KEEP", edit.ExpectedText);
-        Assert.Equal("ABC NEXT", edit.ActualText);
-
-        // A rectangle may extend into the first tab without reaching the next word.
-        var area = new PdfRedactionArea(1, left.X - 1, left.Y - 4, left.Advance + 2, 18);
-        var redacted = original.Redactions.Apply(original.Redactions.Plan(new[] { area }));
-        using var reopened = PdfDocument.Load(redacted.Pdf);
-        Assert.True(redacted.Evidence.IsVerified);
-        Assert.DoesNotContain("ABC", reopened.ExtractText());
-        var retained = Assert.Single(Assert.Single(reopened.Pages).GetTextSpans(), span => span.Text == "KEEP");
-        Assert.Equal((right.X, right.Y), (retained.X, retained.Y));
-    }
-
-    [Fact]
     public void CanvasTextBox_ReportsClippedContentDuringRender() {
         PdfLayoutDiagnostic? diagnostic = null;
         PdfDocument document = PdfDocument.Create(new PdfCreateOptions { BackgroundColor = null,

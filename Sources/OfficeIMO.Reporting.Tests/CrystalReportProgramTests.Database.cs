@@ -1,4 +1,5 @@
 using System.Data;
+using System.Data.Common;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Model;
 
@@ -19,14 +20,14 @@ public sealed partial class CrystalReportProgramTests {
         ReportQuery? proposal = null;
         var database = new ReportDatabase(new Dictionary<string, string> { ["Items"] = "Inventory" }, (query, _) => {
             proposal = query;
-            return connection;
+            return Approved(connection);
         }, uniqueOrderField: "Items.Code");
 
         var bound = await report.WithDatabaseAsync(database, data);
         Assert.NotNull(proposal);
         if (print) {
             Assert.Contains(" WHERE \"Items\".\"Code\" <> @p0 ", proposal.CommandText);
-            Assert.Equal(("@p0", DbType.Int32, (object)2), Assert.Single(proposal.Parameters));
+            Assert.Equal(("@p0", DbType.Int32, (object)2), Values(Assert.Single(proposal.Parameters)));
         } else {
             Assert.DoesNotContain(" WHERE ", proposal.CommandText);
             Assert.Empty(proposal.Parameters);
@@ -57,8 +58,8 @@ public sealed partial class CrystalReportProgramTests {
         var database = new ReportDatabase(tables, (query, _) => {
             approvals++;
             proposal = query;
-            return connection;
-        }, [("Items.Code", "Lookup.RefId", true)], uniqueOrderField: "Items.Code");
+            return Approved(connection);
+        }, [new ReportDatabaseJoin("Items.Code", "Lookup.RefId", leftOuter: true)], uniqueOrderField: "Items.Code");
         tables.Clear();
 
         Assert.Equal(0, approvals);
@@ -69,9 +70,9 @@ public sealed partial class CrystalReportProgramTests {
             + "\"Lookup\".\"RefId\" AS \"Lookup.RefId\" FROM \"sales\".\"Items\" AS \"Items\" "
             + "LEFT JOIN \"Labels\" AS \"Lookup\" ON \"Items\".\"Code\" = \"Lookup\".\"RefId\" "
             + "WHERE \"Items\".\"Code\" >= @p0 ORDER BY \"Items\".\"Code\"", proposal.CommandText);
-        Assert.Equal(("@p0", DbType.Int32, (object)11), Assert.Single(proposal.Parameters));
+        Assert.Equal(("@p0", DbType.Int32, (object)11), Values(Assert.Single(proposal.Parameters)));
         Assert.Equal(proposal.CommandText, connection.Statement);
-        Assert.Equal(proposal.Parameters.Single(), Assert.Single(connection.Inputs));
+        Assert.Equal(Values(proposal.Parameters.Single()), Assert.Single(connection.Inputs));
         Assert.True(connection.Released);
         data.Parameters.Set("LanguageCode", 9d);
         rows.Clear();
@@ -98,7 +99,7 @@ public sealed partial class CrystalReportProgramTests {
         var policy = new ReportDatabase(tables, (query, _) => {
             approvals++;
             proposal = query;
-            return null;
+            return Approved(null);
         }, uniqueOrderField: "Items.Code");
         var data = new ReportData { MaxRows = 1 };
         Assert.Equal("REPORT_PARAMETER_MISSING", (await Assert.ThrowsAsync<ReportException>(() => report.WithDatabaseAsync(policy, data))).Code);
@@ -116,18 +117,36 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(1, "Ready");
         rows.Rows.Add(2, "Ready");
         var connection = new ReportTestConnection(rows);
-        var limited = new ReportDatabase(tables, (_, _) => connection);
+        var limited = new ReportDatabase(tables, (_, _) => Approved(connection));
         var limit = await Assert.ThrowsAsync<OfficeLimitExceededException>(() => report.WithDatabaseAsync(limited, data));
         Assert.Equal("REPORT_ROW_LIMIT", limit.Code);
         Assert.True(connection.CancelledWithOpenReader);
         Assert.True(connection.Released);
         var failing = new ReportTestConnection(rows) { OnExecute = () => throw new InvalidOperationException("private provider detail") };
         var error = await Assert.ThrowsAsync<ReportException>(() =>
-            report.WithDatabaseAsync(new ReportDatabase(tables, (_, _) => failing), data));
+            report.WithDatabaseAsync(new ReportDatabase(tables, (_, _) => Approved(failing)), data));
         Assert.Equal("REPORT_DATABASE_READ", error.Code);
         Assert.Null(error.InnerException);
         Assert.DoesNotContain("private provider detail", error.ToString());
         Assert.True(failing.Released);
+        var refused = new FileNotFoundException("No connection file.");
+        Assert.Same(refused, await Assert.ThrowsAsync<FileNotFoundException>(() =>
+            report.WithDatabaseAsync(new ReportDatabase(tables, (_, _) => throw refused), data)));
+    }
+
+    [Fact]
+    public async Task DatabaseReadConvertsExactColumnsToNumberFields() {
+        using var source = DatabaseReport("{Items.Label} = 'Ready'", key: CrystalSavedFieldType.Number);
+        var report = CrystalReport.Load(source);
+        using var values = report.CreateDataTable("Records");
+        values.Columns[0].DataType = typeof(decimal);
+        values.Rows.Add(19.99m, "Ready");
+        var data = new ReportData();
+        data.Parameters.Set("LanguageCode", 11d);
+        var bound = await report.WithDatabaseAsync(new ReportDatabase(new Dictionary<string, string> { ["Items"] = "Inventory" },
+            (_, _) => Approved(new ReportTestConnection(values))), data);
+        using var records = bound.ToDataTable();
+        Assert.Equal(19.99, Assert.IsType<double>(records.Rows[0]["Items.Code"]));
     }
 
     [Fact]
@@ -141,7 +160,7 @@ public sealed partial class CrystalReportProgramTests {
         var data = new ReportData();
         data.Parameters.Set("LanguageCode", 11d);
         var policy = new ReportDatabase(new Dictionary<string, string> { ["Items"] = "Inventory" },
-            (_, _) => new ReportTestConnection(values));
+            (_, _) => Approved(new ReportTestConnection(values)));
         var bound = await report.WithDatabaseAsync(policy, data);
         using var records = bound.ToDataTable();
         Assert.Equal(typeof(short), records.Columns["Items.Code"]!.DataType);
@@ -152,6 +171,10 @@ public sealed partial class CrystalReportProgramTests {
         var error = await Assert.ThrowsAsync<ReportException>(() => report.WithDatabaseAsync(policy, data));
         Assert.Equal("REPORT_DATABASE_SCHEMA", error.Code);
     }
+
+    private static Task<DbConnection?> Approved(DbConnection? connection) => Task.FromResult(connection);
+
+    private static (string, DbType, object?) Values(ReportQueryParameter parameter) => (parameter.Name, parameter.Type, parameter.Value);
 
     private static MemoryStream DatabaseReport(string predicate = "{Items.Code} >= {?LanguageCode}", bool join = false,
         CrystalSavedFieldType key = CrystalSavedFieldType.Int32) {

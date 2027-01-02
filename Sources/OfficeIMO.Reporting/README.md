@@ -115,7 +115,7 @@ Text uses the invariant culture unless you set `Culture` in the output options, 
 
 ## Read rows from an approved database
 
-`WithDatabaseAsync` asks the host to approve one generated query and supply a new, closed ADO.NET connection for it. No provider is installed by the package. Loading, inspecting and saving stay offline.
+`WithDatabaseAsync` asks the host to approve one generated query and supply a new, closed ADO.NET connection for it. No provider is installed by the package. The generated SQL suits SQL Server, PostgreSQL, SQLite and MySQL with `ANSI_QUOTES`. Oracle, ODBC and OLE DB providers are not supported. Loading, inspecting and saving stay offline.
 
 For example, this host accepts one known projection, from one table, with no filter parameters. Supply a factory for a dedicated read-only connection. A different field or table causes the callback to decline.
 
@@ -127,15 +127,15 @@ static Task<ReportDocument> ReadStockAsync(ReportDocument report, Func<DbConnect
     var tables = new Dictionary<string, string> { ["Items"] = "Inventory" };
     const string allowed = "SELECT \"Items\".\"Code\" AS \"Items.Code\", \"Items\".\"Label\" AS \"Items.Label\" "
         + "FROM \"Inventory\" AS \"Items\"";
-    var source = new ReportDatabase(tables, (query, _) =>
-        query.Dataset == "Records" && query.CommandText == allowed && query.Parameters.Count == 0 ? connect() : null);
+    var source = new ReportDatabase(tables, (query, _) => Task.FromResult(
+        query.Dataset == "Records" && query.CommandText == allowed && query.Parameters.Count == 0 ? connect() : null));
     return report.WithDatabaseAsync(source, cancellationToken: token);
 }
 ```
 
 The returned report owns a snapshot. Calling `ToDataTable`, counting pages and saving it use that snapshot. To refresh, call `WithDatabaseAsync` on the original report. Supply prompts and limits in a `ReportData` without tables. The host checks both SQL and parameter values before returning a connection. Parameter values can be sensitive.
 
-The host names each table and any integer equality joins. A join such as `("Items.Code", "Lookup.RefId", true)` retains unmatched Items rows and supplies nulls on the right. A false final argument selects an inner join. Only set `uniqueOrderField` for a non-null integer field guaranteed unique after all joins. This orders the source rows and lets the engine move equivalent filters to the database. The engine rechecks the selection locally.
+The host names each table and any integer equality joins. A join such as `new ReportDatabaseJoin("Items.Code", "Lookup.RefId", leftOuter: true)` retains unmatched Items rows and supplies nulls on the right. Without `leftOuter` it is an inner join. Only set `uniqueOrderField` for a non-null integer field guaranteed unique after all joins. This orders the source rows and lets the engine move equivalent filters to the database. The engine rechecks the selection locally.
 
 ## Check a folder of reports
 

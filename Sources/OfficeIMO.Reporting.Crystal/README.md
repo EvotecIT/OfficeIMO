@@ -141,7 +141,7 @@ A formula can display the source label, the locale used to select the data or de
 var data = new ReportData(rows) {
     FileName = "Orders.rpt",
     SelectionLocale = "fr-CA",
-    EnterpriseUser = (Id: null, Name: "Sales", TimeZone: "UTC,0")
+    EnterpriseUser = new ReportUser("Sales", timeZone: "UTC,0")
 };
 var bound = report.WithData(data);
 ```

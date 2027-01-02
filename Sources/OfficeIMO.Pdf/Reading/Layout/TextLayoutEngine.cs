@@ -444,28 +444,13 @@ internal static partial class TextLayoutEngine {
         t_lineText = null;
         List<(int Start, int End)>? replaced = null;
         (int[] Visual, int[] Reading)? painted = ReferenceEquals(textSpans, visualOrder) ? null : PdfTextDirectionAnalysis.MapPaintedOrder(textSpans, visualOrder);
-        StringBuilder? tabFields = null;
         for (int i = 0; i < textSpans.Count; i++) {
             var s = textSpans[i];
-            // Distinguish an explicit tab in the logical text from a gap
-            // inferred between words. Normalize ordinary whitespace within
-            // each field, retaining a space immediately next to the tab.
-            if (s.HasActualText && s.Text == " " && s.SourceActualText == "\t" && ReferenceEquals(textSpans, visualOrder)
-                && direction != PdfReadingDirection.RightToLeft) {
-                (tabFields ??= new StringBuilder()).Append(NormalizeLineText(text.ToString()));
-                if (text.Length > 0 && textSpans[i - 1].HasSpaceOnSide(right: true)) tabFields.Append(' ');
-                tabFields.Append('\t');
-                text.Clear();
-                replaced = null;
-                continue;
-            }
             string logicalText = PdfTextDirectionAnalysis.GetLogicalText(s, direction);
             if (readsNumbersFromRight && !s.HasActualText && s.VisualGlyphLengths is null) logicalText = PdfTextDirectionAnalysis.RestorePunctuation(
                 PdfTextDirectionAnalysis.RestoreNumberPunctuation(logicalText, arabic && !afterLeftToRight), i > 0 ? textSpans[i - 1].Text : null, i + 1 < textSpans.Count ? textSpans[i + 1].Text : null);
             if (arabic) afterLeftToRight = PdfTextDirectionAnalysis.EndsLeftToRight(logicalText, afterLeftToRight);
-            if (tabFields != null && text.Length == 0) {
-                if (s.HasSpaceOnSide(right: false)) tabFields.Append(' ');
-            } else if (i > 0) {
+            if (i > 0) {
                 var previous = textSpans[i - 1];
                 if (painted is { } order) {
                     (int beside, int current) = PdfTextDirectionAnalysis.GetPaintedNeighbors(order.Visual, order.Reading, i);
@@ -530,8 +515,7 @@ internal static partial class TextLayoutEngine {
         string outText = text.ToString();
         text.Clear();
         if (text.Capacity <= MaximumCachedLineTextCapacity) t_lineText = text;
-        string last = NormalizeLineText(PdfTextDirectionAnalysis.RestoreBrackets(outText, replaced));
-        return tabFields == null ? last : tabFields.Append(last).ToString();
+        return NormalizeLineText(PdfTextDirectionAnalysis.RestoreBrackets(outText, replaced));
     }
 
     // The alef of a lam-alef can start a hair to the right of the lam that it leans over, though it is painted first and read last.

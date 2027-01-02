@@ -104,6 +104,25 @@ public sealed class ReportInventoryTests {
         }
     }
 
+#if NET
+    [Fact]
+    public void UnreadableSubfolderIsListedNextToTheReportsThatCanBeRead() {
+        if (OperatingSystem.IsWindows() || Environment.UserName == "root") return;
+        string directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"))).FullName;
+        string closed = Directory.CreateDirectory(Path.Combine(directory, "Closed")).FullName;
+        try {
+            File.WriteAllText(Path.Combine(directory, "Open.rdl"), "<Report>");
+            File.SetUnixFileMode(closed, UnixFileMode.None);
+            var entries = ReportInventory.Scan(directory, new ReportInventoryOptions { Recurse = true, Formats = [RdlReport.Format] }).Entries;
+            Assert.Equal(new[] { "Closed", "Open.rdl" }, entries.Select(entry => entry.RelativePath));
+            Assert.Equal("REPORT_INVENTORY_FOLDER_ACCESS", entries[0].Finding?.Code);
+        } finally {
+            File.SetUnixFileMode(closed, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+#endif
+
     [Fact]
     public void InventoryLimitsAndCancellationKeepTheResultAndPreviousOutputConsistent() {
         string directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"))).FullName;

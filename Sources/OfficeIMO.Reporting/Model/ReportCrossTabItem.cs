@@ -163,10 +163,11 @@ internal sealed partial class ReportCrossTabItem : ReportItem {
                 scope.SpendWork(caption.Length);
                 cell = cell with { Value = caption, HasDisplayOverride = true };
             }
-            // The same key must survive on every tile. A fixed heading has one
-            // line, while data and the logical table retain the original value.
-            if (caption is not null || value is int or string && style.NumberFormat is null) {
-                if (!forFlow) RequireSingleLine(cell);
+            // Cutting even one digit can make distinct keys indistinguishable, and a display formula
+            // must print in full. A text label is clipped to its fixed cell and stays whole in a flow table.
+            bool number = value is int && style.NumberFormat is null;
+            if (caption is not null || number || forFlow && value is string && style.NumberFormat is null) {
+                if (!forFlow) RequireSingleLine(cell, checkHeight: caption is not null);
                 cell = cell with { ClipOverflow = false };
             }
             items.Add(cell);
@@ -174,11 +175,11 @@ internal sealed partial class ReportCrossTabItem : ReportItem {
         }
     }
 
-    private void RequireSingleLine(PlacedReportText cell) {
+    private void RequireSingleLine(PlacedReportText cell, bool checkHeight = true) {
         var fontStyle = cell.Bold ? OfficeFontStyle.Bold : OfficeFontStyle.Regular;
         double padding = 2 * cell.ContentPadding;
         if (cell.Value.Length != 0 && (cell.Value.IndexOfAny(HeadingBreaks) >= 0
-            || cell.FontSize > cell.Rectangle.Height - padding
+            || checkHeight && cell.FontSize > cell.Rectangle.Height - padding
             || ReportStandardTextMetrics.PortableWidth1000(cell.Value, cell.FontSize, fontStyle)
                 * cell.FontSize / 1000 > cell.Rectangle.Width - padding - .05)) {
             throw new ReportException("REPORT_CROSS_TAB_KEY_WIDTH", Name,

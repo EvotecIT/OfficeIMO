@@ -84,7 +84,7 @@ public sealed class ReportInventoryEntry {
     internal IReadOnlyList<string> DefinitionGaps { get; }
     internal IReadOnlyList<string> SearchGaps { get; }
 
-    /// <summary>Gets the registered input format for the file.</summary>
+    /// <summary>Gets the registered input format for the file, or <c>Folder</c> for a subfolder that could not be read.</summary>
     public string Format { get; }
 
     /// <summary>Gets the known wire or definition profile.</summary>

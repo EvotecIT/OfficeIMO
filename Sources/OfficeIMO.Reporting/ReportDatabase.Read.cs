@@ -12,9 +12,10 @@ public sealed partial class ReportDatabase {
     }
 
     internal async Task ReadAsync(ReportQuery query, DataTable table, ReportData limits, CancellationToken token) {
+        token.ThrowIfCancellationRequested();
+        // The host wrote this callback, so its own exception is safe to return.
+        using var connection = await _approve(query, token).ConfigureAwait(false);
         try {
-            token.ThrowIfCancellationRequested();
-            using var connection = _approve(query, token);
             token.ThrowIfCancellationRequested();
             if (connection is null) throw new ReadFailure(new ReportException("REPORT_DATABASE_DECLINED", query.Dataset,
                 "The host declined the database request."));
@@ -72,7 +73,9 @@ public sealed partial class ReportDatabase {
             var column = target.Columns[i];
             var source = fieldTypes[i] = reader.GetFieldType(i);
             if (reader.GetName(i) != column.ColumnName || source != column.DataType
-                && !(Integer(column.DataType) && (Integer(source) || source == typeof(long)))) throw Schema();
+                && !(Integer(column.DataType) && (Integer(source) || source == typeof(long)))
+                && !(column.DataType == typeof(double) && (source == typeof(decimal) || source == typeof(float)
+                    || source == typeof(long) || Integer(source)))) throw Schema();
         }
 
         int order = _orderField is null ? -1 : target.Columns.IndexOf(_orderField);
@@ -104,7 +107,7 @@ public sealed partial class ReportDatabase {
                     object value = reader.GetValue(i);
                     if (value is null || value.GetType() != fieldTypes[i] ||
                         value is double number && (double.IsInfinity(number) || double.IsNaN(number))) throw Schema();
-                    row[i] = fieldTypes[i] == type ? value : ExactInteger(value, type);
+                    row[i] = fieldTypes[i] == type ? value : type == typeof(double) ? Number(value) : ExactInteger(value, type);
                 }
             }
             if (order >= 0) {
@@ -119,6 +122,12 @@ public sealed partial class ReportDatabase {
         }
         token.ThrowIfCancellationRequested();
         if (await reader.NextResultAsync(token).ConfigureAwait(false)) throw Schema();
+
+        // A Number field holds a double, whatever exact or narrower type the database column has.
+        object Number(object value) {
+            double number = Convert.ToDouble(value, System.Globalization.CultureInfo.InvariantCulture);
+            return double.IsInfinity(number) || double.IsNaN(number) ? throw Schema() : number;
+        }
 
         // A provider can expose one signed integer width for several SQL integer
         // domains. Never ask the reader or DataColumn to round or truncate one.

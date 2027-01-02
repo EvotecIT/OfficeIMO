@@ -45,7 +45,7 @@ public sealed partial class ReportDatabase {
                 .Append(" ON ").Append(left.Sql).Append(" = ").Append(right.Sql);
         }
 
-        var parameters = new List<(string, DbType, object)>();
+        var parameters = new List<ReportQueryParameter>();
         if (_orderField is not null) {
             var order = IntegerKey(_orderField);
             // Read-pass assignments see unselected rows. A database filter would change their state.
@@ -72,7 +72,7 @@ public sealed partial class ReportDatabase {
     // Conjunction is safe at the root only. In particular a null left side of OR can
     // end the Crystal expression before a true right side would select a SQL row.
     private static string? Filter(ReportRecordSelection selection, Dictionary<string, Column> columns,
-        IReadOnlyDictionary<string, object> values, List<(string, DbType, object)> parameters) {
+        IReadOnlyDictionary<string, object> values, List<ReportQueryParameter> parameters) {
         if (selection is ReportRecordSelection.NotNull && columns.TryGetValue(selection.Field, out var date)
             && date.Type == typeof(DateTime)) return date.Sql + " IS NOT NULL";
         if (selection is not ReportRecordSelection.RowPredicate predicate) return null;
@@ -110,9 +110,9 @@ public sealed partial class ReportDatabase {
             string placeholder = "@p" + parameters.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
             if (column.Type == typeof(short)) {
                 if (number is < short.MinValue or > short.MaxValue) return null;
-                parameters.Add((placeholder, DbType.Int16, (short)number));
+                parameters.Add(new ReportQueryParameter(placeholder, DbType.Int16, (short)number));
             } else {
-                parameters.Add((placeholder, DbType.Int32, (int)number));
+                parameters.Add(new ReportQueryParameter(placeholder, DbType.Int32, (int)number));
             }
             return column.Sql + op + placeholder;
         }

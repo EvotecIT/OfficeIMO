@@ -1,3 +1,4 @@
+using Microsoft.Win32.SafeHandles;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Internal;
 
@@ -7,8 +8,9 @@ public sealed partial class ReportInventory {
     /// <summary>Finds and inspects the report files in a folder. The entries are ordered by relative path.</summary>
     /// <remarks>
     /// Use a trusted directory tree whose directories remain in place during discovery. Scans skip observed
-    /// symbolic links and reparse points and check opened files against the physical root. A traversal error
-    /// or detected directory replacement fails the scan.
+    /// symbolic links and reparse points and check opened files against the physical root. A subfolder that cannot
+    /// be read becomes an entry with the <c>REPORT_INVENTORY_FOLDER_ACCESS</c> finding and the scan continues.
+    /// An unreadable root or a detected directory replacement fails the scan.
     /// </remarks>
     public static ReportInventory Scan(string directory, ReportInventoryOptions options,
         CancellationToken cancellationToken = default) {
@@ -62,13 +64,17 @@ public sealed partial class ReportInventory {
         while (pending.Count != 0) {
             token.ThrowIfCancellationRequested();
             var (folder, expectedIdentity) = pending.Pop();
-            using var handle = OfficePathIdentity.OpenDirectoryForIdentity(folder.FullName, out string openedDirectory);
+            if (!TryOpen(folder, limits.MaxEntries - visited + 1L, folder.FullName != root, out var opened)) {
+                yield return new Candidate(folder.FullName, Relative(folder.FullName), Format: null);
+                continue;
+            }
+            using var handle = opened.Handle;
             if (!string.Equals(OfficePathIdentity.GetPhysicalIdentityKey(folder.FullName), expectedIdentity, StringComparison.Ordinal) ||
-                !OfficePathIdentity.IsSameOrDescendant(openedDirectory, physicalRoot)) {
+                !OfficePathIdentity.IsSameOrDescendant(opened.PhysicalPath, physicalRoot)) {
                 throw new ReportException("REPORT_INVENTORY_DIRECTORY_CHANGED", ".",
                     "A report folder changed during discovery.");
             }
-            foreach (var entry in folder.EnumerateFileSystemInfos()) {
+            foreach (var entry in opened.Entries) {
                 token.ThrowIfCancellationRequested();
                 OfficePathIdentity.EnsurePathMatchesOpenedDirectory(folder.FullName, handle);
                 if (visited == limits.MaxEntries) {
@@ -83,12 +89,30 @@ public sealed partial class ReportInventory {
                 }
                 foreach (var format in formats) {
                     if (!entry.Name.EndsWith(format.Key, StringComparison.OrdinalIgnoreCase)) continue;
-                    string relative = OfficeRuntimeCompatibility.GetRelativePath(root, entry.FullName);
-                    yield return new Candidate(entry.FullName, relative.Replace(Path.DirectorySeparatorChar, '/'), format.Value);
+                    yield return new Candidate(entry.FullName, Relative(entry.FullName), format.Value);
                     break;
                 }
             }
             OfficePathIdentity.EnsurePathMatchesOpenedDirectory(folder.FullName, handle);
+        }
+
+        string Relative(string path) => OfficeRuntimeCompatibility.GetRelativePath(root, path).Replace(Path.DirectorySeparatorChar, '/');
+    }
+
+    // One folder without read permission must not hide the reports next to it.
+    private static bool TryOpen(DirectoryInfo folder, long maxEntries, bool mayBeUnreadable,
+        out (SafeFileHandle Handle, string PhysicalPath, FileSystemInfo[] Entries) opened) {
+        SafeFileHandle? handle = null;
+        try {
+            handle = OfficePathIdentity.OpenDirectoryForIdentity(folder.FullName, out string physicalPath);
+            opened = (handle, physicalPath, folder.EnumerateFileSystemInfos().Take((int)Math.Min(int.MaxValue, maxEntries)).ToArray());
+            handle = null;
+            return true;
+        } catch (Exception exception) when (mayBeUnreadable && exception is UnauthorizedAccessException or IOException) {
+            opened = default;
+            return false;
+        } finally {
+            handle?.Dispose();
         }
     }
 
@@ -115,7 +139,11 @@ public sealed partial class ReportInventory {
     }
 
     private static ReportInventoryEntry Inspect(Candidate candidate, string physicalRoot, int maxBytes, CancellationToken token) {
-        return InspectCore(candidate.RelativePath, candidate.Format, () => {
+        if (candidate.Format is not { } format) {
+            return new ReportInventoryEntry(candidate.RelativePath, "Folder", null, new ReportInventoryInspection(
+                Finding: new ReportInventoryFinding("REPORT_INVENTORY_FOLDER_ACCESS", ReportInventoryStatus.Unknown)));
+        }
+        return InspectCore(candidate.RelativePath, format, () => {
             if (OfficeFileSystemLinks.IsLinkOrReparsePoint(candidate.FullPath)) {
                 throw new ReportException("REPORT_INVENTORY_LINK", candidate.RelativePath, "The input is a symbolic link or reparse point.");
             }
@@ -167,6 +195,6 @@ public sealed partial class ReportInventory {
     internal static string Hash(byte[] data) =>
         BitConverter.ToString(OfficeRuntimeCompatibility.HashSha256(data)).Replace("-", "").ToLowerInvariant();
 
-    private sealed record Candidate(string FullPath, string RelativePath, ReportFormat Format);
+    private sealed record Candidate(string FullPath, string RelativePath, ReportFormat? Format);
     private sealed record ScanLimits(bool Recurse, int Parallelism, int MaxEntries, int MaxFileBytes);
 }

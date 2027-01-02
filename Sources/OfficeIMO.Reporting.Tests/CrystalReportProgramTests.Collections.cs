@@ -142,7 +142,7 @@ public sealed partial class CrystalReportProgramTests {
             settings.Limits!.MaxResourceBytes = contents.Length + bitmap.Length + 80 * 20 * 4;
             settings.Limits.MaxImagePixels = 80 * 20;
             var exact = Assert.Single(CrystalReport.Search(directory, options: settings));
-            Assert.Contains(exact.References, r => r.Kind == "Field" && r.Name == "Items.Code");
+            Assert.Contains(exact.References, r => r.Kind == ReportReferenceKind.Field && r.Name == "Items.Code");
             Assert.False(exact.Blockers.ContainsKey("Load"));
             settings.Limits.MaxResourceBytes--;
             var tooSmall = Assert.Single(CrystalReport.Search(directory, options: settings));
@@ -153,9 +153,9 @@ public sealed partial class CrystalReportProgramTests {
                     false, true, [Reference("Regions.Area.Code", 0, 2)])));
             File.WriteAllBytes(Path.Combine(directory, "Formula.rpt"), dotted.ToArray());
             var formula = Assert.Single(CrystalReport.Search(directory), r => r.RelativePath == "Formula.rpt");
-            Assert.Equal(new[] { "Items", "Regions" }, formula.References.Where(r => r.Kind == "Table")
+            Assert.Equal(new[] { "Items", "Regions" }, formula.References.Where(r => r.Kind == ReportReferenceKind.Table)
                 .Select(r => r.Name).OrderBy(n => n, StringComparer.Ordinal));
-            Assert.Contains(formula.References, r => r.Kind == "Field" && r.Name == "Missing.Field.Id");
+            Assert.Contains(formula.References, r => r.Kind == ReportReferenceKind.Field && r.Name == "Missing.Field.Id");
             Assert.Contains("CRYSTAL_SEARCH_EXPRESSION_UNSUPPORTED", formula.Blockers["Search"]);
         } finally {
             Directory.Delete(directory, recursive: true);
@@ -219,10 +219,10 @@ public sealed partial class CrystalReportProgramTests {
             var all = CrystalReport.Search(directory);
             Assert.Equal(2, all.Count);
             var decl = all.Single(item => item.RelativePath == "Decl.rpt");
-            Assert.Contains(decl.References, item => item.Kind == "Table" && item.Name == "Items");
-            Assert.Contains(decl.References, item => item.Kind == "Field" && item.Name == "Items.Legacy");
-            Assert.Contains(decl.References, item => item.Kind == "Parameter" && item.Name == "LanguageCode");
-            Assert.Contains(decl.References, item => item.Kind == "Formula" && item.Name == "PriceLabel");
+            Assert.Contains(decl.References, item => item.Kind == ReportReferenceKind.Table && item.Name == "Items");
+            Assert.Contains(decl.References, item => item.Kind == ReportReferenceKind.Field && item.Name == "Items.Legacy");
+            Assert.Contains(decl.References, item => item.Kind == ReportReferenceKind.Parameter && item.Name == "LanguageCode");
+            Assert.Contains(decl.References, item => item.Kind == ReportReferenceKind.Formula && item.Name == "PriceLabel");
             Assert.NotEmpty(decl.Blockers["Pdf"]);
             Assert.NotEmpty(all.Single(item => item.RelativePath == "Bad.rpt").Blockers["Load"]);
 
@@ -234,23 +234,23 @@ public sealed partial class CrystalReportProgramTests {
             Assert.All(CrystalReport.Search(directory, "Hidden", recurse: true), item => Assert.Empty(item.References));
             var nested = CrystalReport.Search(directory, recurse: true);
             var triggers = nested.Single(item => Path.GetFileName(item.RelativePath) == "Running.rpt");
-            Assert.Equal(new[] { "#Jobs", "Accounts" }, triggers.References.Where(r => r.Kind == "Table")
+            Assert.Equal(new[] { "#Jobs", "Accounts" }, triggers.References.Where(r => r.Kind == ReportReferenceKind.Table)
                 .Select(r => r.Name).OrderBy(n => n, StringComparer.Ordinal));
             var binding = nested.Single(item => Path.GetFileName(item.RelativePath) == "Binding.rpt");
-            Assert.Equal(new[] { "All.Rows", "Items" }, binding.References.Where(r => r.Kind == "Table")
+            Assert.Equal(new[] { "All.Rows", "Items" }, binding.References.Where(r => r.Kind == ReportReferenceKind.Table)
                 .Select(r => r.Name).OrderBy(n => n, StringComparer.Ordinal));
-            Assert.Contains(binding.References, r => r.Kind == "Field" && r.Name == "All.Rows.Line.Amount");
+            Assert.Contains(binding.References, r => r.Kind == ReportReferenceKind.Field && r.Name == "All.Rows.Line.Amount");
             var sql = nested.Single(item => Path.GetFileName(item.RelativePath) == "Sql.rpt");
-            Assert.Equal(new[] { "Accounts", "Items" }, sql.References.Where(r => r.Kind == "Table")
+            Assert.Equal(new[] { "Accounts", "Items" }, sql.References.Where(r => r.Kind == ReportReferenceKind.Table)
                 .Select(r => r.Name).OrderBy(n => n, StringComparer.Ordinal));
-            Assert.Contains(sql.References, r => r.Kind == "Field" && r.Name == "Items.End");
-            Assert.Contains(sql.References, r => r.Kind == "Field" && r.Name == "Items.Start");
-            Assert.Contains(sql.References, r => r.Kind == "Field" && r.Name == "Accounts.Amount");
+            Assert.Contains(sql.References, r => r.Kind == ReportReferenceKind.Field && r.Name == "Items.End");
+            Assert.Contains(sql.References, r => r.Kind == ReportReferenceKind.Field && r.Name == "Items.Start");
+            Assert.Contains(sql.References, r => r.Kind == ReportReferenceKind.Field && r.Name == "Accounts.Amount");
             var prompt = nested.Single(item => Path.GetFileName(item.RelativePath) == "Choices.rpt");
-            Assert.Equal("Regions", Assert.Single(prompt.References, item => item.Kind == "Table").Name);
-            Assert.Contains(prompt.References, item => item.Kind == "Field" && item.Name == "Regions.Area.Code");
+            Assert.Equal("Regions", Assert.Single(prompt.References, item => item.Kind == ReportReferenceKind.Table).Name);
+            Assert.Contains(prompt.References, item => item.Kind == ReportReferenceKind.Field && item.Name == "Regions.Area.Code");
             var totals = nested.Single(item => Path.GetFileName(item.RelativePath) == "Total.rpt");
-            Assert.Equal("Items", Assert.Single(totals.References, item => item.Kind == "Table").Name);
+            Assert.Equal("Items", Assert.Single(totals.References, item => item.Kind == ReportReferenceKind.Table).Name);
             Assert.DoesNotContain(totals.References, item => item.Name == "Sum of Items.Code");
             Assert.ThrowsAny<OperationCanceledException>(() =>
                 CrystalReport.Search(directory, cancellationToken: new CancellationToken(true)));

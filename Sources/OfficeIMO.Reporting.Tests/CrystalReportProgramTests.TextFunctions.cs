@@ -76,6 +76,23 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal("CRYSTAL_FORMULA_RANGE", Assert.Throws<ReportException>(() => invalid.Evaluate(scope, default)).Code);
     }
 
+    [Theory]
+    [InlineData("Truncate(CDbl({Items.Label}), 2)", "19.99", "19.99")]
+    [InlineData("Truncate(CDbl({Items.Label}), 2)", "-19.99", "-19.99")]
+    [InlineData("RoundUp(CDbl({Items.Label}), 2)", "1.1", "1.10")]
+    [InlineData("RoundUp(CDbl({Items.Label}), 2)", "-1.101", "-1.11")]
+    [InlineData("Round(CDbl({Items.Label}), 2)", "1.005", "1.01")]
+    [InlineData("Round(CDbl({Items.Label}), -2)", "150", "200.00")]
+    [InlineData("Floor(CDbl({Items.Label}), 0.05)", "4.35", "4.35")]
+    [InlineData("Ceiling(CDbl({Items.Label}), 0.1)", "0.61", "0.70")]
+    [InlineData("MRound(CDbl({Items.Label}), 0.05)", "1.025", "1.05")]
+    public void RoundingCountsDecimalUnits(string function, string input, string expected) {
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Label", typeof(string));
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 1000);
+        Assert.Equal(expected, ReadLabelFunction($"ToText({function}, 2)").Evaluate(scope.WithRecord(rows.Rows.Add(input)), default));
+    }
+
     [Fact]
     public void XmlFormulaFragmentsKeepNestedTextAndUseFixedInvariantNumbers() {
         var formula = ReadLabelFunction("ToXMLData(ToXMLRow(ToXMLColumn({Items.Label})"

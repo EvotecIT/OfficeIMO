@@ -56,8 +56,8 @@ public sealed class ReportData {
     public string? SelectionLocale { get; set; }
 
     /// <summary>Values the host allows report formulas to read about the viewer. Omit any value that should remain private.</summary>
-    /// <remarks>The time zone is a report time zone string, for example <c>UTC,0</c>. No account information is read from the machine.</remarks>
-    public (int? Id, string? Name, string? TimeZone) EnterpriseUser { get; set; }
+    /// <remarks>No account information is read from the machine.</remarks>
+    public ReportUser? EnterpriseUser { get; set; }
 
     /// <summary>Gets or sets the maximum total rows one evaluation may read.</summary>
     public int MaxRows { get; set; } = 100_000;
@@ -151,5 +151,5 @@ public sealed class ReportData {
 internal readonly struct ReportFormulaContext(ReportData source) {
     internal string? FileName { get; } = source.FileName;
     internal string? SelectionLocale { get; } = source.SelectionLocale;
-    internal (int? Id, string? Name, string? TimeZone) EnterpriseUser { get; } = source.EnterpriseUser;
+    internal ReportUser? EnterpriseUser { get; } = source.EnterpriseUser;
 }

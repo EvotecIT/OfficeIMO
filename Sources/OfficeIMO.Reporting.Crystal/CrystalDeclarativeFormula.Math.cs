@@ -46,6 +46,9 @@ internal sealed partial class CrystalDeclarativeFormula {
         }
 
         private static double RoundPlaces(string operation, double value, int precision, string name) {
+            decimal unit = 1;
+            for (int i = Math.Abs(precision); i > 0; i--) unit = precision < 0 ? unit * 10 : unit / 10;
+            if (TryRoundUnits(operation, value, unit, out double exact)) return exact;
             if (operation == "ROUND" && precision >= 0)
                 return Math.Round(value, precision, MidpointRounding.AwayFromZero);
             double power = Math.Pow(10, Math.Abs(precision));
@@ -58,7 +61,28 @@ internal sealed partial class CrystalDeclarativeFormula {
             return precision < 0 ? rounded * power : rounded / power;
         }
 
+        // Scaling a binary fraction can cross a whole number, which turned Truncate(19.99, 2) into 19.98.
+        // Counting whole units in decimal keeps the number that the report shows.
+        private static bool TryRoundUnits(string operation, double value, decimal unit, out double result) {
+            result = 0;
+            if (!TryExactDecimal(value, out decimal amount)) return false;
+            try {
+                decimal rest = amount % unit;
+                decimal whole = amount - rest;
+                bool away = rest != 0 && operation switch {
+                    "ROUNDUP" or "CEILING" => true,
+                    "ROUND" or "MROUND" => Math.Abs(rest) >= Math.Abs(unit) - Math.Abs(rest),
+                    _ => false
+                };
+                if (away) whole += Math.Sign(amount) * Math.Abs(unit);
+                return TryNumberFromDecimal(whole, out result);
+            } catch (OverflowException) {
+                return false;
+            }
+        }
+
         private static double RoundMultiple(string operation, double value, double multiple, string name) {
+            if (TryExactDecimal(multiple, out decimal unit) && TryRoundUnits(operation, value, unit, out double exact)) return exact;
             double count = Finite(value / multiple, name);
             return multiple * (operation switch {
                 "CEILING" => Math.Ceiling(count),
