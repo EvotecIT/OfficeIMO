@@ -143,6 +143,7 @@ internal static partial class TableDetector {
         if (firstAnchorIsHeader) {
             headerLines = new List<TextLayoutEngine.TextLine> { anchors[0].Line };
             firstBodyAnchorIndex = 1;
+            AddHeaderLinesBelow(headerLines, lines, anchors[1].Row.Y, anchors.Count > 2 ? Math.Max(rowPitch, anchors[1].Row.Y - anchors[2].Row.Y) : rowPitch, left, right, consumeWork, cancellationCheck);
         } else {
             double headerBottom = anchors[0].Row.Y + rowPitch / 2D;
             double headerTop = anchors[0].Row.Y + rowPitch;
@@ -242,6 +243,30 @@ internal static partial class TableDetector {
             result.Any(existing => IsSubsumedByPositionedTable(table, existing, consumeWork, cancellationCheck))) return;
         result.RemoveAll(existing => IsSubsumedByPositionedTable(existing, table, consumeWork, cancellationCheck));
         result.Add(table);
+    }
+
+    /// <summary>
+    /// Adds the lines that go on below the names of the columns, such as units. They stand closer to the names, and to each
+    /// other, than to the first row, so they aren't the first lines of its cells. Those are also closer to it than the next row is.
+    /// </summary>
+    private static void AddHeaderLinesBelow(
+        List<TextLayoutEngine.TextLine> headerLines,
+        IReadOnlyList<TextLayoutEngine.TextLine> lines,
+        double firstRowY,
+        double rowDistance,
+        double left,
+        double right,
+        Action<long>? consumeWork,
+        Action? cancellationCheck) {
+        double y = headerLines[0].Y;
+        List<TextLayoutEngine.TextLine> below = SelectWrappedCellLines(lines, firstRowY + 1.5D, y - 1.5D, left, right, consumeWork, cancellationCheck);
+        if (below.Count == 0 || below.Min(static line => line.Y) - firstRowY < rowDistance * 0.9D) return;
+        foreach (TextLayoutEngine.TextLine line in below.OrderByDescending(static line => line.Y)) {
+            if (y - line.Y > line.Spans.Max(static span => span.FontSize) * 1.9D || y - line.Y > line.Y - firstRowY ||
+                line.Spans.Any(static span => IsFigure(span.Text))) return;
+            headerLines.Add(line);
+            y = line.Y;
+        }
     }
 
     /// <summary>

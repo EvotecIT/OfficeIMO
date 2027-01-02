@@ -54,6 +54,11 @@ internal static partial class TableDetector {
                     break;
                 }
 
+                if (next.lines.Count == 1 && RepeatsNames((headerLines ?? bandSplits[start].lines)[0], next.lines[0]) && previous is { Count: > 0 } &&
+                    current.lines.Min(static line => line.Y) - next.lines[0].Y > (previous.Min(static line => line.Y) - MaximumBaseline(current.lines)) * 1.3D) {
+                    break;
+                }
+
                 bool hasNonLeftAlignedCells = BandsHaveNonLeftAlignedCells(current.lines, next.lines);
                 List<TextLayoutEngine.TextLine> rhythmMiddle = current.lines;
                 List<TextLayoutEngine.TextLine>? rhythmPrevious = previous;
@@ -541,6 +546,17 @@ internal static partial class TableDetector {
             string.Join(" ", texts),
             spans,
             ordered[0].ReadingDirection);
+    }
+
+    /// <summary>Whether a line holds the names of the columns once more, in the same places. Below a larger gap they start the next table.</summary>
+    private static bool RepeatsNames(TextLayoutEngine.TextLine names, TextLayoutEngine.TextLine line) {
+        PdfTextSpan[] expected = names.VisibleSpansByX, actual = line.VisibleSpansByX;
+        if (expected.Length == 0 || expected.Length != actual.Length) return false;
+        for (int index = 0; index < expected.Length; index++) {
+            if (Math.Abs(expected[index].X - actual[index].X) > 1D || IsFigure(expected[index].Text) ||
+                !string.Equals(expected[index].Text, actual[index].Text, StringComparison.Ordinal)) return false;
+        }
+        return true;
     }
 
     private static bool IsUniformlyEmphasizedBand(List<TextLayoutEngine.TextLine> band) =>

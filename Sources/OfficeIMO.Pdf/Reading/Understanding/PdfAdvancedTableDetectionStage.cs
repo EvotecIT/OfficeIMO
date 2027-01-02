@@ -100,7 +100,7 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
             }
         }
         JoinLeaderRows(tables, nativeLines, context);
-        TableDetector.AttachGroupHeadings(tables, nativeLines, context);
+        TableDetector.AttachGroupHeadings(tables, candidates);
         TableDetector.VerifyTextTables(tables, candidates);
         TableDetector.GrowPlainTables(tables, candidates);
         result.Capacity = tables.Count;

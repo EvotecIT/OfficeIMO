@@ -3,6 +3,8 @@ namespace OfficeIMO.Pdf;
 internal static partial class TableDetector {
     // How far apart the lines of one table can be, in font sizes, whatever the distance of the rows it is known by.
     private const double LargestRowPitch = 2.6D;
+    // How far above the first row the names of all columns can stand.
+    private const double LargestHeaderGap = 4.5D;
     private const int MaximumOpenLines = 4;
     // How much further a part of the same table can reach to a side.
     private const double LargestSideStep = 36D;
@@ -316,7 +318,10 @@ internal static partial class TableDetector {
             for (int index = firstRow - 1; index >= 0 && firstRow - index <= 6; index--) {
                 RegionLine line = page[index];
                 context.ConsumeWork(line.Words.Count + columnCount);
-                if (states[index] != GrowthState.Inside || line.Y - page[index + 1].Y > line.FontSize * (index == firstRow - 1 ? LargestRowPitch : 1.9D) ||
+                double distance = line.Y - page[index + 1].Y;
+                // With a name in line with every column of figures, the names can stand further away.
+                bool namesAll = index == firstRow - 1 && distance > line.FontSize * LargestRowPitch && distance <= line.FontSize * LargestHeaderGap && NamesEveryColumn(line);
+                if (states[index] != GrowthState.Inside || distance > line.FontSize * (index == firstRow - 1 ? namesAll ? LargestHeaderGap : LargestRowPitch : 1.9D) ||
                     Math.Abs(line.FontSize - fontSize) > fontSize * 0.25D) break;
                 // A year over several columns names none of them.
                 if (columnCount > 2 && line.Phrases.Count == 1 && IsFigure(line.Phrases[0].Text) || IsClipped(line)) break;
@@ -331,6 +336,12 @@ internal static partial class TableDetector {
                 reached = index;
             }
             return named.Skip(1).Count(static value => value) * 2 >= columnCount - 1 ? reached : firstRow;
+        }
+
+        bool NamesEveryColumn(RegionLine line) {
+            if (growth.HasNames || line.CrossesAny(growth.Limits)) return false;
+            NumberPiece?[] own = line.GetCells(growth.Limits);
+            return own.Length > 2 && own.Skip(1).All(static cell => cell is { } value && value.Text.Any(char.IsLetter) && !IsFigure(value.Text)) && growth.SharesEdges(own);
         }
 
         // Text whose end is clipped must not reach a cell in full. Above and below, clips are often as tight as the letters.
@@ -452,6 +463,17 @@ internal static partial class TableDetector {
                 else if (_figures[column] * 2 > _cells[column].Count && !IsFigure(cell.Text) && !IsNumberValue(cell.Text)) return false;
             }
             return placed * 3 >= count * 2;
+        }
+
+        /// <summary>Whether every text shares an edge or the middle with cells of its column.</summary>
+        internal bool SharesEdges(NumberPiece?[] own) {
+            for (int column = 0; column < own.Length; column++) {
+                if (own[column] is not { } cell) continue;
+                _context.ConsumeWork(_cells[column].Count + 1L);
+                if (!_cells[column].Exists(other => Math.Abs(other.From - cell.From) <= FontSize * 0.3D || Math.Abs(other.To - cell.To) <= FontSize * 0.3D ||
+                    Math.Abs(other.From + other.To - cell.From - cell.To) <= FontSize * 0.5D)) return false;
+            }
+            return true;
         }
 
         /// <summary>Whether every text of the line is set in below one of the line before, as the later lines of wrapped cells are.</summary>

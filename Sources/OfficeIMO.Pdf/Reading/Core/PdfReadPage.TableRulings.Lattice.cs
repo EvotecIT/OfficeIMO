@@ -16,6 +16,8 @@ public sealed partial class PdfReadPage {
         // A gap wider than this shows as a gap: the line reads as separate dashes.
         private const double MaximumDashGap = 1.5D;
         private const double MinimumRuleLength = 1D;
+        // Fewer small boxes in a row are bullets or the marks of a legend.
+        private const int MinimumDots = 10;
         private const int MaximumFills = 65_536;
         private const int MaximumRules = 32_768;
         private const double FillJoinGap = 0.5D;
@@ -37,6 +39,9 @@ public sealed partial class PdfReadPage {
         private readonly Func<double, double, (double X, double Y)> _toReadingPoint;
         private readonly PdfChunkedList<Rule> _rules = new();
         private readonly List<Fill> _fills = new();
+        private readonly List<DotRow> _dotRows = new();
+        private DotRow? _dots;
+        private int _firstDotted;
         private bool _overflow;
         private bool _tooMany;
 
@@ -62,7 +67,7 @@ public sealed partial class PdfReadPage {
             if (primitive.ClipPath is PdfPageClipPath clipPath) {
                 // Only an exact rectangle says which part of the paint shows, or a strip as thin as a border, which
                 // formatters cut slanting at its ends where two borders meet.
-                if (clipPath.ContainsTextClipping || !clipPath.IsExact || !clipPath.IsRectangle && !IsBorderStrip(clipPath)) return;
+                if (clipPath.ContainsTextClipping || !clipPath.IsExact || !clipPath.IsRectangle && !IsBorderStrip(clipPath, primitive.HasFillPaint)) return;
                 if (!IsFinite(clipPath.X) || !IsFinite(clipPath.Y) || !IsFinite(clipPath.Width) || !IsFinite(clipPath.Height)) return;
                 clip = new PdfVisualBounds(Math.Max(clip.Left, clipPath.X), Math.Max(clip.Top, clipPath.Y),
                     Math.Min(clip.Right, clipPath.X + clipPath.Width), Math.Min(clip.Bottom, clipPath.Y + clipPath.Height));
@@ -74,8 +79,9 @@ public sealed partial class PdfReadPage {
             if (primitive.HasStrokePaint) AddStroke(primitive, clip, order, context);
         }
 
-        private static bool IsBorderStrip(PdfPageClipPath clip) =>
-            Math.Min(clip.Width, clip.Height) <= MaximumRuleThickness && clip.Commands.Count(static command => command.Kind == OfficePathCommandKind.MoveTo) == 1;
+        // The strip around a stroke leaves some room at both of its sides.
+        private static bool IsBorderStrip(PdfPageClipPath clip, bool filled) =>
+            Math.Min(clip.Width, clip.Height) <= MaximumRuleThickness * (filled ? 1D : 2D) && clip.Commands.Count(static command => command.Kind == OfficePathCommandKind.MoveTo) == 1;
 
         private void AddFill(PdfPageVisualPrimitive primitive, PdfVisualBounds clip, double order, PdfUnderstandingPageContext context) {
             double opacity = primitive.FillOpacity ?? 1D;
@@ -278,10 +284,77 @@ public sealed partial class PdfReadPage {
                 else AddRule(left + width / 2D, top - width, left + width / 2D, bottom + width, width, order, phase, color.Value, alpha);
                 return;
             }
-            if (thickness <= MaximumRuleThickness) return;
+            if (thickness <= MaximumRuleThickness) {
+                if (length <= MaximumDashGap && color.HasValue) AddDot(left, top, right, bottom, order, phase, color.Value, alpha);
+                return;
+            }
             if (_fills.Count >= MaximumFills) { _overflow = _tooMany = true; return; }
             (double X, double Y) a = _toReadingPoint(left, top), b = _toReadingPoint(right, bottom);
             _fills.Add(new Fill(Math.Min(a.X, b.X), Math.Min(a.Y, b.Y), Math.Max(a.X, b.X), Math.Max(a.Y, b.Y), order, phase, color, alpha));
+        }
+
+        // Printer drivers paint every dot of a dotted border as a box of its own.
+        private void AddDot(double left, double top, double right, double bottom, double order, int phase, OfficeColor color, double alpha) {
+            if (_dots is { } row && row.Color.Equals(color) && row.Alpha == alpha && !IsCovered(row)) {
+                bool across = !row.Down && Math.Abs(top - row.Top) <= ClipTolerance && Math.Abs(bottom - row.Bottom) <= ClipTolerance && (left > row.Left && left - row.Right <= MaximumDashGap || right < row.Right && row.Left - right <= MaximumDashGap);
+                bool down = !row.Across && Math.Abs(left - row.Left) <= ClipTolerance && Math.Abs(right - row.Right) <= ClipTolerance && (top > row.Top && top - row.Bottom <= MaximumDashGap || bottom < row.Bottom && row.Top - bottom <= MaximumDashGap);
+                if (across || down) {
+                    // The place of the first dot in the painting order stands for all, so what is painted over them later still hides them.
+                    _dots = row with { Left = Math.Min(left, row.Left), Top = Math.Min(top, row.Top), Right = Math.Max(right, row.Right), Bottom = Math.Max(bottom, row.Bottom), Count = row.Count + 1, Fills = _fills.Count, Drawn = row.Drawn + (across ? right - left : bottom - top),
+                        Across = across, Down = down };
+                    return;
+                }
+            }
+            AddDotRow();
+            _dots = new DotRow(left, top, right, bottom, order, phase, color, alpha, 1, _fills.Count, Math.Max(right - left, bottom - top), Across: false, Down: false);
+        }
+
+        // Whether a box painted after the last dot hides some of them, so that the next one starts a row of its own.
+        private bool IsCovered(DotRow row) {
+            if (row.Fills == _fills.Count) return false;
+            (double X, double Y) a = _toReadingPoint(row.Left, row.Top), b = _toReadingPoint(row.Right, row.Bottom);
+            for (int index = row.Fills; index < _fills.Count; index++) {
+                Fill fill = _fills[index];
+                if (fill.Opaque && fill.Left < Math.Max(a.X, b.X) && fill.Right > Math.Min(a.X, b.X) && fill.Bottom < Math.Max(a.Y, b.Y) && fill.Top > Math.Min(a.Y, b.Y)) return true;
+            }
+            return false;
+        }
+
+        private void AddDotRow() {
+            if (_dots is { Count: >= MinimumDots } row) {
+                if (_dotRows.Count < MaximumRules) _dotRows.Add(row);
+                else _overflow = _tooMany = true;
+            }
+            _dots = null;
+        }
+
+        private void AddDottedRules() {
+            _firstDotted = _rules.Count;
+            foreach (DotRow row in _dotRows) {
+                double width = row.Right - row.Left, height = row.Bottom - row.Top, alpha = row.Alpha * Math.Min(1D, row.Drawn / Math.Max(width, height));
+                // The gap before the next dot is where the row meets a border.
+                if (row.Across) AddRule(row.Left - MaximumDashGap, row.Top + height / 2D, row.Right + MaximumDashGap, row.Top + height / 2D, height, row.Order, row.Phase, row.Color, alpha);
+                else AddRule(row.Left + width / 2D, row.Top - MaximumDashGap, row.Left + width / 2D, row.Bottom + MaximumDashGap, width, row.Order, row.Phase, row.Color, alpha);
+            }
+        }
+
+        /// <summary>
+        /// Leaves out the visible rows of dots, from the given place on, that meet no visible line in the other direction. Those
+        /// that do draw the cells of a table. Alone they part its sections or lead from a name to its value.
+        /// </summary>
+        private static List<PdfTableRuling> KeepCrossedDots(List<PdfTableRuling> rules, int first, PdfUnderstandingPageContext context) {
+            List<PdfTableRuling> kept = rules.GetRange(0, first);
+            for (int index = first; index < rules.Count; index++) {
+                PdfTableRuling dots = rules[index];
+                if (rules.Exists(Meets)) kept.Add(dots);
+
+                bool Meets(PdfTableRuling rule) {
+                    context.ConsumeWork();
+                    return rule.Horizontal != dots.Horizontal && rule.Left <= dots.Right + MaximumDashGap && rule.Right >= dots.Left - MaximumDashGap &&
+                        rule.Bottom <= dots.Top + MaximumDashGap && rule.Top >= dots.Bottom - MaximumDashGap;
+                }
+            }
+            return kept;
         }
 
         private void AddStroke(PdfPageVisualPrimitive primitive, PdfVisualBounds clip, double order, PdfUnderstandingPageContext context) {
@@ -378,21 +451,30 @@ public sealed partial class PdfReadPage {
 
         private void AddRule(double x1, double y1, double x2, double y2, double thickness, double order, int phase, OfficeColor color, double alpha) {
             if (_rules.Count >= MaximumRules) { _overflow = _tooMany = true; return; }
+            if (CreateRule(x1, y1, x2, y2, thickness, order, phase, color, alpha) is { } rule) _rules.Add(rule);
+        }
+
+        private Rule? CreateRule(double x1, double y1, double x2, double y2, double thickness, double order, int phase, OfficeColor color, double alpha) {
             (double X, double Y) a = _toReadingPoint(x1, y1), b = _toReadingPoint(x2, y2);
-            if (!IsFinite(a.X) || !IsFinite(a.Y) || !IsFinite(b.X) || !IsFinite(b.Y)) return;
+            if (!IsFinite(a.X) || !IsFinite(a.Y) || !IsFinite(b.X) || !IsFinite(b.Y)) return null;
             bool horizontal = Math.Abs(a.Y - b.Y) <= Math.Abs(a.X - b.X);
             double lo = horizontal ? Math.Min(a.X, b.X) : Math.Min(a.Y, b.Y);
             double hi = horizontal ? Math.Max(a.X, b.X) : Math.Max(a.Y, b.Y);
-            if (hi - lo < MinimumRuleLength) return;
+            if (hi - lo < MinimumRuleLength) return null;
             double position = horizontal ? (a.Y + b.Y) / 2D : (a.X + b.X) / 2D;
-            _rules.Add(new Rule(horizontal, position, lo, hi, thickness / 2D, order, phase, color, alpha));
+            return new Rule(horizontal, position, lo, hi, thickness / 2D, order, phase, color, alpha);
         }
 
         internal IReadOnlyList<PdfTableRuling> Build(PdfUnderstandingPageContext context) {
+            AddDotRow();
             if (_tooMany) context.SkippedTableBorders = true;
-            if (_overflow || _rules.Count < 2) return Array.Empty<PdfTableRuling>();
+            if (_overflow || _rules.Count + _dotRows.Count < 2) return Array.Empty<PdfTableRuling>();
             try {
-                using (context.UseBorderBudget()) return BuildVisible(context);
+                using (context.UseBorderBudget()) {
+                    AddDottedRules();
+                    if (_tooMany) context.SkippedTableBorders = true;
+                    return _overflow || _rules.Count < 2 ? Array.Empty<PdfTableRuling>() : BuildVisible(context);
+                }
             } catch (OfficeLimitExceededException) when (context.IsBorderBudgetExhausted) {
                 context.SkippedTableBorders = true;
                 return Array.Empty<PdfTableRuling>();
@@ -434,6 +516,7 @@ public sealed partial class PdfReadPage {
                 list.Add(ruleIndex);
             }
             var result = new List<PdfTableRuling>(Math.Min(_rules.Count, 1024));
+            int shownBefore = -1;
             var cuts = new List<(double From, double To)>();
             var candidates = new List<int>();
             var under = new List<(double From, double To, Fill Fill)>();
@@ -443,6 +526,7 @@ public sealed partial class PdfReadPage {
             var breaks = new List<double>();
             for (int ruleIndex = 0; ruleIndex < _rules.Count; ruleIndex++) {
                 Rule rule = _rules[ruleIndex];
+                if (ruleIndex == _firstDotted) shownBefore = result.Count;
                 context.ConsumeWork();
                 cuts.Clear();
                 under.Clear();
@@ -542,7 +626,7 @@ public sealed partial class PdfReadPage {
                     return Array.Empty<PdfTableRuling>();
                 }
             }
-            return result;
+            return shownBefore < 0 ? result : KeepCrossedDots(result, shownBefore, context);
 
             (double X, double Y) ToFrame(double x, double y) =>
                 context.ReadingFrame is null ? (x, y) : context.ReadingFrame.ToFrame(x, y);
@@ -639,6 +723,10 @@ public sealed partial class PdfReadPage {
         private readonly record struct Rule(bool Horizontal, double Position, double Lo, double Hi, double Half, double Order, int Phase, OfficeColor Color, double Alpha) {
             internal bool Opaque => Alpha >= 1D;
         }
+
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Auto)]
+        private readonly record struct DotRow(double Left, double Top, double Right, double Bottom, double Order, int Phase, OfficeColor Color, double Alpha,
+            int Count, int Fills, double Drawn, bool Across, bool Down);
 
         [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Auto)]
         private readonly record struct Fill(double Left, double Bottom, double Right, double Top, double Order, int Phase, OfficeColor? Color, double Alpha) {

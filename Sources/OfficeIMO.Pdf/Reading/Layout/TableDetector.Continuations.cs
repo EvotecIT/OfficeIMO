@@ -332,7 +332,7 @@ internal static partial class TableDetector {
                 while (column + 1 < table.Columns.Count && span.X >= table.Columns[column].To) column++;
                 double end = span.X + Math.Max(0D, span.Advance);
                 // Measured advances overshoot slightly; only a clear crossing (a paragraph line) is a straddle.
-                if (column + 1 < table.Columns.Count && end > table.Columns[column + 1].From + Math.Max(12D, span.FontSize * 1.5D)) return null;
+                if (column + 1 < table.Columns.Count && end > table.Columns[column + 1].From + Math.Max(12D, span.FontSize * 1.5D) && !string.IsNullOrWhiteSpace(span.Text)) return null;
                 spanColumns[spanIndex] = column;
             }
             var cells = new string[table.Columns.Count];
@@ -384,8 +384,8 @@ internal static partial class TableDetector {
 
     private static bool HasSpanStartingIn(TextLayoutEngine.TextLine line, double from, double to) {
         for (int index = 0; index < line.Spans.Count; index++) {
-            double x = line.Spans[index].X;
-            if (x >= from && x < to) return true;
+            PdfTextSpan span = line.Spans[index];
+            if (span.X >= from && span.X < to && !string.IsNullOrWhiteSpace(span.Text)) return true;
         }
         return false;
     }
@@ -401,14 +401,15 @@ internal static partial class TableDetector {
             var lineFontSize = new PdfDoubleAggregate();
             for (int index = 0; index < line.Spans.Count; index++) {
                 PdfTextSpan span = line.Spans[index];
-                if (span.X >= from - 0.5D && span.X < to) lineFontSize.Add(span.FontSize);
+                if (span.X >= from - 0.5D && span.X < to && !string.IsNullOrWhiteSpace(span.Text)) lineFontSize.Add(span.FontSize);
             }
             if (lineFontSize.Count == 0) continue;
             rowsWithText++;
             fontSize = Math.Max(fontSize, lineFontSize.Maximum);
             for (int index = 0; index < line.Spans.Count; index++) {
                 PdfTextSpan span = line.Spans[index];
-                if (!(span.X >= from - 0.5D && span.X < to)) continue;
+                // The spaces producers write between cells leave the channel as free as no text does.
+                if (!(span.X >= from - 0.5D && span.X < to) || string.IsNullOrWhiteSpace(span.Text)) continue;
                 double start = span.X, end = span.X + Math.Max(0D, span.Advance);
                 next.Clear();
                 foreach ((double freeStart, double freeEnd) in free) {

@@ -53,7 +53,7 @@ internal static partial class TableDetector {
     /// side by side in the columns of the other rows, or one below another on the lines of the rows beside them, are cells
     /// whose divider the producer left out.
     /// </summary>
-    private static void JoinMergedCells(int[] regions, List<PdfTextSpan>?[] cells, double[] x,
+    private static void JoinMergedCells(int[] regions, bool[] closed, List<PdfTextSpan>?[] cells, double[] x,
         Dictionary<PdfTextSpan, PdfTextSpan> fragments, PdfUnderstandingPageContext context) {
         int columnCount = x.Length - 1;
         var merged = new Dictionary<int, MergedCell>();
@@ -86,6 +86,15 @@ internal static partial class TableDetector {
                 if (cells[target] is { } joined) joined.AddRange(cells[cell]!);
                 else cells[target] = cells[cell];
                 cells[cell] = null;
+            }
+        }
+        // Rows that were found in a merged cell are cells of their own.
+        for (int cell = 0; cell < regions.Length; cell++) {
+            context.ConsumeWork();
+            if (merged.TryGetValue(regions[cell], out MergedCell? region) && region.Stacked) {
+                int first = cell / columnCount * columnCount + regions[cell] % columnCount;
+                closed[first] = closed[regions[cell]];
+                regions[cell] = first;
             }
         }
 
@@ -129,15 +138,18 @@ internal static partial class TableDetector {
             }
         }
 
-        // Every value is one line, on the line its own row starts with and too far from the next one to be a paragraph.
+        // Every value is one line, on the line its own row starts with. It is too far from the next one to be a paragraph,
+        // or each of three rows and more has a line that ends although the next word had room beside it, and only a figure
+        // next to it: rows with names of their own stand beside the name of their group.
         bool FollowsNeighbouringRows(int region, List<int> members) {
+            bool close = false;
             int previousRow = members[0] / columnCount;
             if (members[members.Count - 1] / columnCount == previousRow) return false;
             double previous = double.MaxValue;
             foreach (int cell in members) {
                 double line = cells[cell]!.Max(static run => run.Y);
-                if (line - cells[cell]!.Min(static run => run.Y) > LatticeBaselineTolerance ||
-                    cell / columnCount != previousRow && previous - line <= cells[cell]!.Max(static run => run.FontSize) * MaximumParagraphLeading) return false;
+                if (line - cells[cell]!.Min(static run => run.Y) > LatticeBaselineTolerance) return false;
+                close |= cell / columnCount != previousRow && previous - line <= cells[cell]!.Max(static run => run.FontSize) * MaximumParagraphLeading;
                 previousRow = cell / columnCount;
                 previous = line;
                 bool beside = false;
@@ -148,6 +160,31 @@ internal static partial class TableDetector {
                     beside = Math.Abs(runs.Max(static run => run.Y) - line) <= LatticeBaselineTolerance;
                 }
                 if (!beside) return false;
+            }
+            return !close || BreaksFreely(region, members);
+        }
+
+        bool BreaksFreely(int region, List<int> members) {
+            int left = region % columnCount, right = left + 1, rows = 1;
+            while (right < columnCount && regions[region + right - left] == region) right++;
+            while (region + rows * columnCount < regions.Length && regions[region + rows * columnCount] == region) rows++;
+            if (rows < 3) return false;
+            for (int row = 0; row < rows; row++) {
+                List<PdfTextSpan>? next = null;
+                for (int column = right; column < columnCount && next is null; column++) {
+                    context.ConsumeWork();
+                    next = cells[region + row * columnCount + column - left];
+                }
+                if (next is null) return false;
+                string value = string.Concat(next.OrderBy(static run => run.X).Select(static run => run.Text)).Trim();
+                if (value.Length > 1 && !IsFigure(value)) return false;
+            }
+            var runs = new List<PdfTextSpan>();
+            foreach (int cell in members) runs.AddRange(cells[cell]!);
+            List<TextLayoutEngine.TextLine> lines = TextLayoutEngine.BuildLines(runs, context.LayoutOptions.ToEngineOptions(), context.ConsumeWorkCallback, context.CancellationCheck);
+            if (lines.Count != rows) return false;
+            for (int index = 0; index + 1 < lines.Count; index++) {
+                if (WrapsInto(lines[index], lines[index + 1], x[left], x[right])) return false;
             }
             return true;
         }

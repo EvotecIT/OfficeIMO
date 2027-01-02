@@ -304,6 +304,172 @@ public sealed partial class PdfTextTableBoundaryTests {
         Assert.Equal(tables, ReadTables(created.ToBytes()).Count);
     }
 
+    [Fact]
+    public void HeadingsOfGroupsOfColumnsAreRowsAboveTheNames() {
+        string[][] rows = {
+            new[] { "", "North", "", "", "", "South", "", "", "" }, new[] { "", "2024", "", "2025", "", "2024", "", "2025", "" },
+            new[] { "Age group", "Guests", "Share", "Guests", "Share", "Guests", "Share", "Guests", "Share" },
+            new[] { "Under 10", "120", "1.25", "134", "1.31", "98", "0.84", "101", "0.92" }, new[] { "10 to 19", "215", "2.40", "220", "2.52", "187", "1.66", "190", "1.71" },
+            new[] { "20 to 39", "342", "3.15", "351", "3.28", "276", "2.43", "281", "2.50" }, new[] { "40 and over", "405", "4.02", "412", "4.11", "333", "3.05", "340", "3.12" }
+        };
+        var content = new StringBuilder(NarrowSpaces);
+        for (int row = 0; row < rows.Length; row++) {
+            double y = 700 - row * 13;
+            if (row == 2) { Text(content, 72, y + 13, "Age"); Text(content, 72, y, "group"); } else if (row > 2) Text(content, 72, y, rows[row][0]);
+            for (int cell = 1; cell < 9; cell++) {
+                string text = rows[row][cell];
+                double right = 130 + cell * 52, middle = right - 16 + (row == 0 ? 78 : row == 1 ? 26 : 0);
+                if (text.Length > 0) Text(content, row < 2 ? middle - text.Length * 2.7 : right - text.Length * 5.4, y, text);
+            }
+        }
+
+        Assert.Equal(rows, Rows(content));
+    }
+
+    [Fact]
+    public void CaptionOverTwoGroupHeadingsIsNoPartOfThem() {
+        string[][] rows = {
+            new[] { "", "North", "", "South", "" }, new[] { "Age group", "Guests", "Share", "Guests", "Share" },
+            new[] { "Under 10", "120", "1.25", "134", "1.31" }, new[] { "10 to 19", "215", "2.40", "220", "2.52" }, new[] { "20 to 39", "342", "3.15", "351", "3.28" }, new[] { "40 and over", "405", "4.02", "412", "4.11" }
+        };
+        var content = new StringBuilder(NarrowSpaces);
+        Text(content, 170, 711, "Guests of both gardens");
+        for (int row = 0; row < rows.Length; row++) {
+            if (rows[row][0].Length > 0) Text(content, 72, 700 - row * 13, rows[row][0]);
+            for (int cell = 1; cell < 5; cell++) {
+                string text = rows[row][cell];
+                double right = 130 + cell * 52;
+                if (text.Length > 0) Text(content, row == 0 ? right + 10 - text.Length * 2.7 : right - text.Length * 5.4, 700 - row * 13, text);
+            }
+        }
+
+        Assert.Equal(rows, Rows(content));
+    }
+
+    [Fact]
+    public void RowOfMissingValuesThatComesAgainStartsNoTable() {
+        string[][] rows = {
+            new[] { "Pending", "N/A", "N/A", "N/A" }, new[] { "Roses", "12", "14", "19" }, new[] { "Herbs", "31", "25", "27" }, new[] { "Ferns", "42", "45", "48" },
+            new[] { "Pending", "N/A", "N/A", "N/A" }, new[] { "Maples", "17", "18", "11" }, new[] { "Lilies", "23", "29", "22" }, new[] { "Tulips", "35", "33", "38" }
+        };
+        var content = new StringBuilder(NarrowSpaces);
+        for (int row = 0; row < rows.Length; row++) for (int cell = 0; cell < 4; cell++) Text(content, cell == 0 ? 72 : 180 + cell * 70, 700 - row * 14 - (row > 3 ? 12 : 0), rows[row][cell]);
+
+        Assert.Single(Assert.Single(Read(content.ToString())).Tables);
+    }
+
+    [Fact]
+    public void HighestOfThreeHeadingLevelsCanHaveTwoLines() {
+        var content = new StringBuilder(NarrowSpaces);
+        string[] places = { "Gardens of", "Meadows of" };
+        for (int place = 0; place < 2; place++) { Middle(1 + place * 8, 8, 736, places[place]); Middle(1 + place * 8, 8, 726, "the town"); }
+        for (int half = 0; half < 4; half++) Middle(1 + half * 4, 4, 713, half % 2 == 0 ? "Spring" : "Autumn");
+        for (int year = 0; year < 8; year++) Middle(1 + year * 2, 2, 700, year % 2 == 0 ? "2024" : "2025");
+        Text(content, 30, 687, "Age");
+        for (int cell = 1; cell < 17; cell++) Text(content, Right(cell) - 16.2, 687, cell % 2 == 1 ? "Men" : "Boy");
+        for (int row = 0; row < 5; row++) {
+            Text(content, 30, 674 - row * 13, "Age " + (char)('A' + row));
+            for (int cell = 1; cell < 17; cell++) Text(content, Right(cell) - 16.2, 674 - row * 13, (100 + row * 37 + cell * 11).ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        IReadOnlyList<string>[] table = Rows(content);
+
+        Assert.Equal(new[] { "Gardens of the town", "Meadows of the town" }, table[0].Where(static cell => cell.Length > 0));
+        Assert.Equal(new[] { "Spring", "Autumn", "Spring", "Autumn" }, table[1].Where(static cell => cell.Length > 0));
+
+        static double Right(int cell) => 70 + cell * 30;
+        void Middle(int first, int count, double y, string text) => Text(content, (Right(first) - 16.2 + Right(first + count - 1)) / 2 - text.Length * 2.7, y, text);
+    }
+
+    [Fact]
+    public void RuleAboveAHeadingTellsItsColumns() {
+        string[][] rows = {
+            new[] { "", "", "", "2025/24", "" }, new[] { "", "2025", "2024", "Amount", "Percent" },
+            new[] { "Seeds", "2,980", "2,697", "283", "10.5" }, new[] { "Tools", "1,420", "1,301", "119", "9.1" }, new[] { "Water", "3,115", "2,988", "127", "4.3" }, new[] { "Paper", "845", "790", "55", "7.0" }
+        };
+        var content = new StringBuilder(NarrowSpaces);
+        Fill(content, 330, 710, 134, 0.5);
+        for (int row = 0; row < rows.Length; row++) {
+            double y = 700 - row * 14, left = row == 0 ? 180 : 72;
+            Fill(content, left, y - 4, 464 - left, 0.5);
+            if (rows[row][0].Length > 0) Text(content, 72, y, rows[row][0]);
+            for (int cell = 1; cell < 5; cell++) if (rows[row][cell].Length > 0) Text(content, (row == 0 ? 460 : 160 + cell * 75) - rows[row][cell].Length * 5.4, y, rows[row][cell]);
+        }
+
+        Assert.Equal(rows, Rows(content));
+    }
+
+    [Fact]
+    public void HeadingWithANameOfTwoLinesComesAgainForTheNextTable() {
+        string[][] first = { new[] { "12", "Roses and herbs", "10.7" }, new[] { "21", "Tools for the garden", "8.7" }, new[] { "17", "Paper and ink", "5.9" }, new[] { "25", "Lamps of the gate", "5.6" } };
+        string[][] second = { new[] { "14", "Coats for the winter", "-7.9" }, new[] { "19", "Oil for the lamps", "-3.8" }, new[] { "20", "Carts and wheels", "-0.3" }, new[] { "22", "Ropes and nets", "-0.2" } };
+        var content = new StringBuilder(NarrowSpaces);
+        double y = 700;
+        foreach (string[][] rows in new[] { first, second }) {
+            foreach (double rule in new[] { y + 14, y - 12, y - 92 }) Fill(content, 72, rule, 458, 0.5);
+            Text(content, 470, y + 4, "Change"); Text(content, 80, y - 2, "Code"); Text(content, 290, y - 2, "Trade"); Text(content, 478, y - 8, "\\(%\\)");
+            for (int row = 0; row < rows.Length; row++) {
+                double line = y - 25 - row * 20;
+                Text(content, 92, line, rows[row][0]); Text(content, 124, line, rows[row][1]); Text(content, 483, line, rows[row][2]);
+            }
+            if (y == 700) {
+                Text(content, 72, 585, "The prices of the second year fell in most of the trades of the town, as the next");
+                Text(content, 72, 571, "table shows:");
+            }
+            y -= 167;
+        }
+
+        IReadOnlyList<PdfLogicalTable> tables = Assert.Single(Read(content.ToString())).Tables;
+
+        string[] names = { "Code", "Trade", "Change (%)" };
+        Assert.Equal(2, tables.Count);
+        Assert.Equal(new[] { names }.Concat(first), tables[0].Rows);
+        Assert.Equal(new[] { names }.Concat(second), tables[1].Rows);
+    }
+
+    [Theory]
+    [InlineData(13, 2)]
+    [InlineData(30, 2)]
+    [InlineData(30, 3)]
+    [InlineData(30, 4)]
+    public void NamesThatComeAgainBelowALargerGapStartATable(int gap, int columns) {
+        string[][] first = { new[] { "Name", "Qty", "Opened", "Price" }, new[] { "Roses", "12", "1998", "3.50" }, new[] { "Herbs", "7", "2003", "1.20" }, new[] { "Ferns", "31", "2011", "7.75" } };
+        string[][] second = { first[0], new[] { "Maples", "4", "2015", "2.50" }, new[] { "Lilies", "18", "1987", "9.20" }, new[] { "Tulips", "9", "1990", "4.75" } };
+        string[][][] expected = new[] { first, second }.Select(table => table.Select(row => row.Take(columns).ToArray()).ToArray()).ToArray();
+        var content = new StringBuilder(NarrowSpaces);
+        for (int table = 0; table < 2; table++) for (int row = 0; row < 4; row++) for (int cell = 0; cell < columns; cell++)
+            Text(content, 76 + cell * 110, 700 - row * 13 - table * (39 + gap), expected[table][row][cell]);
+
+        IReadOnlyList<PdfLogicalTable> tables = Assert.Single(Read(content.ToString())).Tables;
+
+        // At the distance of the rows the names only come again inside one table.
+        Assert.Equal(gap == 13 ? 1 : 2, tables.Count);
+        Assert.Equal(expected.SelectMany(static table => table), tables.SelectMany(static table => table.Rows));
+    }
+
+    [Theory]
+    [InlineData(30)]
+    [InlineData(38)]
+    public void NamesAndUnitsFarAboveTheRowsAreTheHeader(int gap) {
+        string[][] amounts = { new[] { "Roses", "1998", "12,500", "31.4" }, new[] { "Herbs", "2003", "740", "2.6" }, new[] { "Ferns", "2011", "1,510", "5.9" }, new[] { "Maples", "2015", "20,215", "23.5" } };
+        string[][] keepers = { new[] { "Roses", "Anna Brook", "125" }, new[] { "Herbs", "Paul Field", "740" }, new[] { "Ferns", "Mary Stone", "151" }, new[] { "Maples", "John Rivers", "215" } };
+
+        Check(amounts, new[] { "Garden", "Opened", "Visitors", "Income" }, new[] { "", "(year)", "(people)", "(crowns)" });
+        Check(keepers, new[] { "Garden", "Keeper", "Visitors" }, new[] { "", "(name)", "(people)" });
+
+        void Check(string[][] rows, string[] names, string[] units) {
+            var content = new StringBuilder(NarrowSpaces);
+            for (int cell = 0; cell < names.Length; cell++) {
+                Text(content, 76 + cell * 110, 700, names[cell]);
+                if (units[cell].Length > 0) Text(content, 76 + cell * 110, 689, units[cell].Replace("(", "\\(").Replace(")", "\\)"));
+                for (int row = 0; row < rows.Length; row++) Text(content, 76 + cell * 110, 689 - gap - row * 14, rows[row][cell]);
+            }
+
+            string[] header = names.Zip(units, static (name, unit) => unit.Length == 0 ? name : name + " " + unit).ToArray();
+            Assert.Equal(new[] { header }.Concat(rows), Rows(content));
+        }
+    }
+
     private static void AddTaggedTable(PdfPageCanvas canvas, string[][] rows) => canvas.Structure(PdfCanvasStructureRole.Table, table => {
         for (int row = 0; row < rows.Length; row++) {
             string[] cells = rows[row];

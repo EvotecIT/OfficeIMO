@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Pdf", "OfficeIMO.Reader.Pdf"],
+  "description": "PDF tables keep headings over groups of columns, repeated headers and rows without lines of their own, and tables with borders clipped to slanted strips or painted as dots are read from those borders. Long tagged PDFs no longer fail with the document work limit because their figure tags were read again for many pages.",
+  "pr": 5360
+}
