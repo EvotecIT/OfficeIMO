@@ -2,7 +2,7 @@
 
 Status: research and proposal, January 2027. Nothing described here ships, and no Microsoft 365 tenant was used to write it.
 
-The goal is for OfficeIMO to read and change a Word, Excel or PowerPoint file while several people have it open, with the changes appearing for them, and without an OfficeIMO server. The same work should answer [issue 5368](https://github.com/EvotecIT/OfficeIMO/issues/5368), which asks to see changes live in desktop Word.
+The goal is for OfficeIMO to read and change a Word, Excel or PowerPoint file while several people have it open, with the changes appearing for them, and without an OfficeIMO server. It also looks at [issue 5368](https://github.com/EvotecIT/OfficeIMO/issues/5368), which asks to see changes live in desktop Word.
 
 Each claim about Microsoft 365 carries a label:
 
@@ -13,12 +13,22 @@ Each claim about Microsoft 365 carries a label:
 
 ## Recommendation
 
-1. **Build on an Office add-in (route 3).** It is the only documented route that covers all three apps, works in an open document on Windows, Mac and the web, and leaves merging to Office. OfficeIMO works out the change, the add-in applies it, and normal co-authoring carries it to everyone else. It also answers the issue, because it should not need SharePoint.
-2. **Use the Microsoft Graph workbook API for Excel without an open app (route 2)**, if a five-minute check shows that its edits appear in an open workbook.
-3. **Don't build an MS-FSSHTTP client now (route 1).** It is the only route where OfficeIMO would be a participant of its own in Word and PowerPoint, but SharePoint Online is not among the products the specification names. One project that tried it there saw Word for the web overwrite the outside save.
-4. **Keep COM and AppleScript out of this repository (route 4).**
+1. **Don't build an OfficeIMO add-in now.** Changing an open document from a side pane is already covered by assistants made for it (below). Another add-in would repeat them and bring a store listing, sign-in, deployment and support for three apps.
+2. **Keep OfficeIMO on files, and close the engine gaps this research found.** A change should touch only what it has to, keep identities, and be comparable and mergeable with someone else's version. That helps every user, with or without co-editing. [The plan](#plan-for-the-engine-gaps) starts with 4.2.0.
+3. **No COM or AppleScript, no MS-FSSHTTP client, and no dependency on another project's client.** CellBridge was read for ideas only.
+4. **Return to live editing only for a need the existing add-ins can't meet.** The add-in route (route 3) is then the one to test first, and Microsoft Graph for Excel cells. The experiment is kept below for that case.
 
-The main limit of this choice: for Word and PowerPoint, somebody must have the document open with the add-in running. Its edits belong to that person. An unattended service that joins as a sixth author is not possible through any documented Word or PowerPoint interface found here.
+The consequence: OfficeIMO won't edit a Word document while it is open on the desktop. The document is closed, changed and opened again.
+
+### How others edit open documents
+
+| Product | How it reaches the document |
+| --- | --- |
+| Claude | Office add-ins for Excel, PowerPoint, Word and Outlook. They read and write [only files that are currently open](https://support.claude.com/en/articles/13892150-work-across-microsoft-365-apps). |
+| ChatGPT and Codex | A ChatGPT add-in. Codex updates an open workbook [through the ChatGPT for Excel add-in](https://help.openai.com/en/articles/20001278); [ChatGPT for Word](https://help.openai.com/en/articles/20001526-chatgpt-for-word) works with the open document. |
+| Microsoft 365 Copilot | [Built into Word, Excel and PowerPoint](https://www.microsoft.com/en-us/copilot/blog/2026/04/22/copilots-agentic-capabilities-in-word-excel-and-powerpoint-are-generally-available/). |
+
+The Claude and OpenAI entries are documented by their vendors. Nothing found shows any of them joining a document as a separate author without an open app. They confirm that an add-in is the workable route, and also that the route is already taken.
 
 ## Routes compared
 
@@ -92,7 +102,7 @@ COM works on Windows and can also show edits live, which [Office-MCP](https://gi
 - Driving Word's own commands would be a second editing engine with different behaviour, maintained for three apps.
 - AppleScript would be a third one for the Mac. It was not investigated further, since the add-in covers the Mac.
 
-If the local bridge has a small documented message format, a COM client can use it from its own repository. That is the best place for the issue author's offer.
+Someone who needs COM can build it in their own repository on top of the packages.
 
 ### Route 5: something simpler
 
@@ -113,7 +123,15 @@ Word, Excel and PowerPoint edits were measured with the released 4.1.0 packages 
 | PowerPoint: add a text box | 58 | 2, the slide and `core.xml` |
 | Excel: change one cell | 44 | **9**: all seven sheets, shared strings and `core.xml` |
 
-**Minimal change set.** Mostly there for Word and PowerPoint. [`OfficeOpcEditablePackage`](../Sources/OfficeIMO.Core/Internal/OpenXml/OfficeOpcEditablePackage.cs) copies untouched members with their compressed bytes. On `netstandard2.0` and `net472` they are recompressed, so the ZIP bytes differ. Excel splices in changed parts ([`ExcelDocument.Save.PackageSplice.cs`](../Sources/OfficeIMO.Excel/ExcelDocument.Save.PackageSplice.cs)), but a cell edit rewrote every sheet in all six workbooks tried. In the one inspected, an untouched sheet gained a default selection and a different XML header. That is worth fixing on its own. What is missing everywhere is a list of *what changed*: no engine can report "paragraph X, old text, new text" from an edit.
+**Minimal change set.** Word and PowerPoint are mostly there. [`OfficeOpcEditablePackage`](../Sources/OfficeIMO.Core/Internal/OpenXml/OfficeOpcEditablePackage.cs) copies untouched members with their compressed bytes. On `netstandard2.0` and `net472` they are recompressed, so the ZIP bytes differ.
+
+Excel rewrote every sheet in all six workbooks tried. The cause, read from the code on `master`:
+
+- Most sheet edits mark the whole workbook for the repair pass (`MarkRequiresSavePreparation` in [`ExcelSheet.Persistence.cs`](../Sources/OfficeIMO.Excel/ExcelSheet.Persistence.cs)), and the save then runs it on every sheet ([`ExcelDocument.Save.Public.cs`](../Sources/OfficeIMO.Excel/ExcelDocument.Save.Public.cs)).
+- The pass adds a default `A1` selection to a view that has none ([`ExcelSheet.ViewCleanup.cs`](../Sources/OfficeIMO.Excel/ExcelSheet.ViewCleanup.cs)).
+- It also loads each sheet, and a loaded sheet is always written again ([`ExcelDocument.Save.PackageSplice.cs`](../Sources/OfficeIMO.Excel/ExcelDocument.Save.PackageSplice.cs)). A different XML header is then enough to count as a change.
+
+**List of changes.** Word compares two versions ([`WordDocumentComparer`](../Sources/OfficeIMO.Word/WordDocumentComparer/WordDocumentComparer.Structured.cs)) and so does Excel (`ExcelDocument.CompareWorkbook`). PowerPoint has no comparison.
 
 **Stable identity.**
 
@@ -121,7 +139,7 @@ Word, Excel and PowerPoint edits were measured with the released 4.1.0 packages 
 - **PowerPoint** keeps existing shape ids and `creationId` values and renews them on duplicates ([`PowerPointSlide.DuplicatePackageShape.cs`](../Sources/OfficeIMO.PowerPoint/PowerPointSlide.DuplicatePackageShape.cs)). The new text box had a shape id but no `creationId`.
 - **Excel** kept the sheet's `xr:uid`. Cells have addresses, which move when someone inserts a row, so edits need a table, name or key.
 
-**Co-authoring metadata.** Nothing writes an editors table, locks or revision knowledge. Route 3 doesn't need them. Route 1 needs all of them.
+**Co-authoring metadata.** Nothing writes an editors table, locks or revision knowledge. Only route 1 would need them, so they are not planned.
 
 **Rebasing and three-way merge.**
 
@@ -131,16 +149,55 @@ Word, Excel and PowerPoint edits were measured with the released 4.1.0 packages 
 
 **Reusable ideas from Google Workspace.** [`GoogleWorkspaceOperationPolicy`](../Sources/OfficeIMO.GoogleWorkspace/GoogleWorkspaceOperationPolicy.cs) already has an expected revision, `If-Match`, receipts and a separate error for a write whose outcome is unknown. [`GoogleDocsDiffPlan`](../Sources/OfficeIMO.Word.GoogleDocs/GoogleDocsDiffPlan.cs) uses a checkpoint to sort changes into local, remote and conflicting. [`GoogleWorkspaceChangeTracker`](../Sources/OfficeIMO.GoogleWorkspace/Sync/GoogleWorkspaceChangeTracker.cs) reads remote changes. Copy the shapes, not the Google types.
 
-**What route 3 needs first:** a small internal list of edits per format, each with a target, the value it expects to find and the new value. The add-in applies an edit only if the target still holds the expected value, and otherwise reports a conflict. That avoids a general three-way merge for the first version.
+## Plan for the engine gaps
 
-## Where the code would live
+Each step is useful without live editing. Steps 1 and 2 change what is written, not the public API, and suit 4.2.0. Steps 3 and 4 add public API and need their own design first.
 
-- **Engines** gain only the edit list. They learn nothing about Microsoft 365.
-- **The add-in and bridge** belong in this repository, as a thin host next to `OfficeIMO.Tool` and the browser tools.
-- **Graph**, if wanted, belongs in its own `OfficeIMO.Microsoft365` package, like `OfficeIMO.GoogleWorkspace`.
-- **An MS-FSSHTTP client** belongs in a separate project. It is a file-sync protocol with locks, sign-in and a changing service behind it, which is the same reason mail protocol clients stay out. CellBridge is the natural partner: it needs .NET 11 and the Open XML SDK today, while OfficeIMO targets .NET 10, .NET Standard 2.0 and .NET Framework 4.7.2 without that SDK. A dependency doesn't fit now; shared test results do. Kantor's AGPL code must not be used as a source.
+| Step | Release | Size |
+| --- | --- | --- |
+| 1. Excel writes only the sheets that changed | 4.2.0 | Small to medium |
+| 2. New Word paragraphs and PowerPoint shapes get identities | 4.2.0 | Small |
+| 3. PowerPoint comparison | After 4.2.0 | Medium |
+| 4. Three-way merge for Excel, Word and PowerPoint | After 4.2.0, one format at a time | Large |
 
-## First experiment
+### 1. Excel writes only the sheets that changed
+
+- Run the repair pass on edited sheets only. `SafePreflight` and `PreflightWorkbook()` keep checking every sheet.
+- A sheet that was only read keeps its original bytes. Being loaded no longer counts as being changed.
+- Don't add a selection to an existing view that has none.
+- Edits that really reach other sheets, such as renaming or deleting a sheet or inserting rows that other formulas refer to, must still save those sheets. This is the main risk, because the workbook-wide pass may hide a missing mark today.
+
+**Done when** a one-cell edit changes only that sheet, shared strings, `core.xml` and any calculation part it really affects, in the same six workbooks. The normal, large-file and asynchronous saves give the same result on .NET 10 and .NET Framework. Tests cover the cross-sheet edits above, and the results open in Excel without repair.
+
+### 2. Identities for new content
+
+- **Word:** a new body paragraph gets a unique `w14:paraId` when the document already uses them. Existing values stay as they are.
+- **PowerPoint:** a new shape gets a `creationId`. Duplicating a shape already renews an existing one.
+
+**Done when** ids are unique in the file, survive open and save, and Word and PowerPoint open the results without repair. Files that don't use these ids stay unchanged.
+
+### 3. PowerPoint comparison
+
+Compare two presentations by slide and shape identity, and report added, removed, moved and changed slides, shapes and text. Follow the shape of the Excel and Word results instead of inventing a third one. It builds on step 2.
+
+### 4. Three-way merge
+
+Take the version both sides started from, our version and the other person's version. Combine changes that don't overlap and report the rest as conflicts. `ProjectThreeWayMerge` is the contract to follow: it refuses rather than guesses.
+
+- **Excel first**, because cells have addresses and `CompareWorkbook` exists. Inserted rows and columns are the hard part, so the first version can report them as conflicts.
+- **Word next**, by paragraph identity. It needs step 2 and matching by `paraId` in the comparer.
+- **PowerPoint last**, after step 3.
+
+This is the step that makes working beside other people safe without live editing: download, change, and if the file moved on, merge and try again.
+
+## Where live editing code would live, if it is ever needed
+
+- **Engines** learn nothing about Microsoft 365.
+- **An add-in** belongs in this repository, as a thin host next to `OfficeIMO.Tool` and the browser tools.
+- **Graph** belongs in its own package, like `OfficeIMO.GoogleWorkspace`.
+- **An MS-FSSHTTP client** doesn't belong here. It is a file-sync protocol with locks, sign-in and a changing service behind it, which is the same reason mail protocol clients stay out.
+
+## Experiment to run if live editing is taken up
 
 It uses [Script Lab](https://learn.microsoft.com/en-us/office/dev/add-ins/overview/explore-with-script-lab), Microsoft's add-in for running snippets, which supports Word, Excel and PowerPoint on the web, Windows and Mac. No add-in project, server, certificate or app registration is needed. The snippet has not been run yet.
 
@@ -185,13 +242,9 @@ It uses [Script Lab](https://learn.microsoft.com/en-us/office/dev/add-ins/overvi
 
 **Go** if all edits survive, the conflict is caught, formatting is intact, and the other user sees a change within 10 seconds in 19 of 20 runs. **Stop** if any edit is lost, or if `insertOoxml` damages surrounding content and `insertText` cannot cover the useful cases.
 
-Route 1 gets its own test only if unattended Word or PowerPoint editing turns out to be essential. The question is narrow: with *desktop* Word and Word for the web both open on a scratch file, does an outside upload made as a registered co-author survive both apps' next saves? CellBridge's client could answer that without writing any protocol code. It needs a token for the test tenant's SharePoint host, and so an app registration. One overwritten edit ends the route.
+Route 1 gets its own test only if unattended Word or PowerPoint editing turns out to be essential. The question is narrow: with *desktop* Word and Word for the web both open on a scratch file, does an outside upload made as a registered co-author survive both apps' next saves? One overwritten edit ends the route.
 
 ## Open decisions
 
-1. Is it acceptable that Word and PowerPoint need one person with the add-in open, or is unattended editing a requirement?
-2. Which test tenant, users and machines can run the experiment?
-3. Should the first version run the engine inside the add-in, or start with the local bridge that the command line and MCP need?
-4. Is a Graph package for Excel wanted, and may it have a sign-in dependency?
-5. Should CellBridge's author be contacted about a shared SharePoint Online test?
-6. Is the Studio reload worth doing on its own?
+1. Do steps 3 and 4 wait until after 4.2.0, as proposed, or does 4.2.0 wait for them?
+2. Is reloading a changed file in Studio worth doing on its own?
