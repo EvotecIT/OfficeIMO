@@ -49,7 +49,7 @@ public sealed partial class ReportDatabase {
         if (_orderField is not null) {
             var order = IntegerKey(_orderField);
             // Read-pass assignments see unselected rows. A database filter would change their state.
-            if (dataset.Execution is { ReadPassNumberCount: 0, HasSelection: true, Selection: { } selection }) {
+            if (dataset.Execution is { HasReadPass: false, HasSelection: true, Selection: { } selection }) {
                 string? filter = Filter(selection, columns, values, parameters);
                 if (filter is null) parameters.Clear();
                 else command.Append(" WHERE ").Append(filter);

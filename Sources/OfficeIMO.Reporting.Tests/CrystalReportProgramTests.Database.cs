@@ -1,9 +1,45 @@
 using System.Data;
 using OfficeIMO.Reporting.Crystal;
+using OfficeIMO.Reporting.Model;
 
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ApprovedDatabaseSelectionKeepsRowsNeededByReadTimeText(bool print) {
+        using var source = GlobalTextReport(print, basic: false);
+        var report = CrystalReport.Load(source);
+        using var rows = report.CreateDataTable("Records");
+        AddTextRows(rows);
+        var data = new ReportData();
+        data.Parameters.Set("LanguageCode", 11d);
+        var connection = new ReportTestConnection(rows);
+        ReportQuery? proposal = null;
+        var database = new ReportDatabase(new Dictionary<string, string> { ["Items"] = "Inventory" }, (query, _) => {
+            proposal = query;
+            return connection;
+        }, uniqueOrderField: "Items.Code");
+
+        var bound = await report.WithDatabaseAsync(database, data);
+        Assert.NotNull(proposal);
+        if (print) {
+            Assert.Contains(" WHERE \"Items\".\"Code\" <> @p0 ", proposal.CommandText);
+            Assert.Equal(("@p0", DbType.Int32, (object)2), Assert.Single(proposal.Parameters));
+        } else {
+            Assert.DoesNotContain(" WHERE ", proposal.CommandText);
+            Assert.Empty(proposal.Parameters);
+        }
+        Assert.EndsWith(" ORDER BY \"Items\".\"Code\"", proposal.CommandText);
+        Assert.True(connection.Released);
+        string[] expected = print ? ["D", "DC", "DCA"] : ["ABCD", "ABC", "A"];
+        var result = bound.Evaluate(ReportOutputs.Pdf, null, default);
+        Assert.Equal(expected, result.Pages.SelectMany(page => page.Items).OfType<PlacedReportText>().Select(item => item.Value));
+        using var table = bound.ToDataTable();
+        Assert.Equal(new[] { 4, 3, 1 }, table.Rows.Cast<DataRow>().Select(row => (int)row[0]));
+    }
+
     [Fact]
     public async Task ApprovedDatabaseReadKeepsAnIndependentSnapshotAndRechecksSelection() {
         using var source = DatabaseReport(join: true);
