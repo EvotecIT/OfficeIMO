@@ -204,15 +204,15 @@ internal sealed partial class CrystalLayoutReader {
                     if (ReadDetailColumns(value) is { } columns) detailColumns = columns;
                     break;
                 case 0x0082:
-                    Require(value.Remaining == 0, "Area pair settings");
+                    Require(CrystalSectionProperties.IsPairBoundary(value), "Area pair settings");
                     ReadAreaPair(reader, 0x0083, 0x008d, 0x008f, areaKind: 2);
                     break;
                 case 0x0084:
-                    Require(value.Remaining == 0, "Area pair settings");
+                    Require(CrystalSectionProperties.IsPairBoundary(value), "Area pair settings");
                     ReadAreaPair(reader, 0x0085, 0x0091, 0x0093, areaKind: 1);
                     break;
                 case 0x0086:
-                    Require(value.Remaining == 0, "Area pair settings");
+                    Require(CrystalSectionProperties.IsPairBoundary(value), "Area pair settings");
                     ReadDetailArea(reader, pageSetupCount == 1 && paperRectangleCount == 1);
                     break;
                 case 0x0088:

@@ -83,7 +83,7 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
             int offset = records.Position;
             var record = records.ReadRecord(out ushort tag, out ushort? schema);
             try {
-                if (schema == Schema || (schema == 0x0701 && tag is 0x0029 or 0x007a)) {
+                if (schema == Schema || (schema == 0x0701 && tag is 0x0029 or 0x0043 or 0x0044 or 0x0061 or 0x0062 or 0x007a)) {
                     ReadDeclaration(record, tag, schema.Value, offset, records);
                 } else {
                     if (tag is CrystalChartRecords.OpeningTag or CrystalChartRecords.MapOpening)
@@ -265,7 +265,7 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
                 }
                 break;
             default:
-                if (!ReadStructure(record, tag, offset) && !ReadLayout(record, tag, offset, records)) Unknown(offset);
+                if (!ReadMetadata(record, tag, schema, offset) && !ReadStructure(record, tag, offset) && !ReadLayout(record, tag, offset, records)) Unknown(offset);
                 break;
         }
     }

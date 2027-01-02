@@ -82,10 +82,10 @@ internal sealed partial class CrystalLayoutReader {
         int sectionCount = directChildren;
         if (directChildren == 0) {
             var area = records.ReadRecord(0x008a, Schema);
-            (sectionCount, bool known) = CrystalSectionProperties.ReadArea(area);
+            (sectionCount, bool known) = CrystalSectionProperties.ReadArea(area, _limits.MaxTextCharacters, ref _remainingCharacters);
             Require(known, "Area flags");
             Require(bandType.HasValue || sectionCount == 0, "Detail footer");
-            Require(records.ReadRecord(0x009c, Schema).Remaining == 0, "Area format boundary");
+            Require(CrystalSectionProperties.IsFormatBoundary(records.ReadRecord(0x009c, Schema), section: false), "Area format boundary");
         }
         var areaFormat = ReadSectionFormat(records, sectionCount != 0, bandType, areaLevel: true);
         Require(!areaFormat.PrintAtPageBottom || sectionCount == 1, "Bottom-aligned multi-section report footer");
@@ -106,7 +106,10 @@ internal sealed partial class CrystalLayoutReader {
                 bool emptyFurniture = height == 0 && count == 0 && tag is 0x008d or 0x008f or 0x0091 or 0x0093;
                 bool emptyDetail = height == 0 && count == 0 && tag == 0x0095;
                 Require((height > 0 || emptyFurniture || emptyDetail) && band.Remaining == 0, "Invalid band height");
-                if (directChildren == 0) Require(records.ReadRecord(0x009d, Schema).Remaining == 0, "Section format boundary");
+                if (directChildren == 0) {
+                    Require(CrystalSectionProperties.IsFormatBoundary(records.ReadRecord(0x009d, Schema), section: true),
+                        "Section format boundary");
+                }
                 var sectionFormat = ReadSectionFormat(records, true, tag, areaLevel: false);
                 if (directChildren != 0) {
                     Require(name.Length != 0 && count == 1 && sectionFormat.Suppression is not null

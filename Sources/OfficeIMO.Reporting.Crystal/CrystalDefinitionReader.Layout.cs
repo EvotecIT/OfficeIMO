@@ -404,7 +404,10 @@ internal sealed partial class CrystalDefinitionReader {
                 if (record.Remaining == 0) return true;
                 if (_numericFormats == 1) {
                     var currency = CrystalLayoutReader.ReadCurrencyProperties(record, value => budget.Text(value));
-                    if (_cellType is null or CrystalSavedFieldType.Currency) item.NumberFormat = currency;
+                    if (_cellType is null or CrystalSavedFieldType.Currency) {
+                        item.NumberFormat = currency.Format;
+                        item.NumberCulture = currency.Culture?.Name;
+                    }
                     ReadConditions(record, 14, _objectConditions, static _ => null);
                     return record.Remaining == 0;
                 }

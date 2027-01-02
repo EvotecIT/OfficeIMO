@@ -60,23 +60,22 @@ internal sealed partial class CrystalDefinitionReader {
                 _pairAreas = 0;
                 if (tag == 0x0086 && _section is null && _item is null) _detail = DetailPart.PossibleArea;
                 _repeatHeader = _keepGroup = null;
-                if (tag != 0x0088) return record.Remaining == 0;
+                if (tag != 0x0088) return CrystalSectionProperties.IsPairBoundary(record);
                 if (record.Remaining is not (12 or 24)) return false;
                 _repeatHeader = Flag(record);
                 _keepGroup = Flag(record);
                 int indentation = record.ReadSignedInt32();
-                return indentation == 0 && record.Consume([57, 81, 7, 0])
+                return indentation == 0 && record.SkipEmptyRecord(0x0151)
                     && (record.Remaining == 0 || record.Matches([0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 255, 255]));
             case 0x009b when _pairEnd != 0:
                 int kind = record.ReadNarrow();
                 int index = record.ReadUInt16();
-                return record.Remaining == 0 && (index == 0 || kind == 3)
-                    && kind == (_pairEnd switch { 0x0083 => 2, 0x0085 => 1, 0x0087 => 4, _ => 3 });
+                return record.Remaining == 0 && (index == 0 || kind == 3) && kind == AreaKind();
             case 0x008a when _pairEnd != 0:
                 if (_sectionsLeft.HasValue) Unknown(_areaOffset);
                 _areaOffset = offset;
                 _pairAreas++;
-                var area = CrystalSectionProperties.ReadArea(record);
+                var area = CrystalSectionProperties.ReadArea(record, budget.Limits.MaxTextCharacters, ref budget.Characters);
                 _sectionsLeft = area.Sections;
                 if (_pairAreas == 1 && _sectionsLeft == 0 && (_keepGroup == true || _repeatHeader == true)) Unknown(_pairOffset);
                 _areaConditions.Clear();
@@ -84,7 +83,7 @@ internal sealed partial class CrystalDefinitionReader {
                 return area.Known;
             case 0x009c when _sectionsLeft.HasValue:
             case 0x009d when _section is not null:
-                return record.Remaining == 0;
+                return CrystalSectionProperties.IsFormatBoundary(record, section: tag == 0x009d, AreaKind());
             case 0x00ff when _section is not null || _sectionsLeft.HasValue || _detail == DetailPart.FirstSection:
                 ReadSectionStyle(record, offset);
                 return true;
@@ -103,6 +102,8 @@ internal sealed partial class CrystalDefinitionReader {
                 return false;
         }
     }
+
+    private int? AreaKind() => _pairEnd switch { 0x0083 => 2, 0x0085 => 1, 0x0087 => 4, 0x0089 => 3, _ => null };
 
     private void FinishStructure() {
         _detail = DetailPart.None;

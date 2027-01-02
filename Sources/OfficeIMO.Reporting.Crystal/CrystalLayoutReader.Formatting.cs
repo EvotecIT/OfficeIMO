@@ -246,18 +246,30 @@ internal sealed partial class CrystalLayoutReader {
 
     private enum EmbeddedFieldKind { None, SpecialField, Database, Calculated }
 
-    internal static string ReadCurrencyProperties(CrystalRecordReader currency, Func<CrystalRecordReader, string> readString) {
+    internal static (string Format, CultureInfo? Culture) ReadCurrencyProperties(CrystalRecordReader currency,
+        Func<CrystalRecordReader, string> readString) {
         var format = currency.ReadRecord(0x00f8, Schema);
-        Require(format.ReadUInt16() == 0 && format.ReadNarrow() == 3 && format.ReadUInt16() == 1
-            && format.ReadUInt16() == 1 && format.ReadUInt16() == 2 && format.ReadNarrow() == 9
-            && format.ReadNarrow() == 2 && format.ReadUInt16() == 0 && format.ReadNarrow() is 0 or 1,
+        Require(format.ReadUInt16() == 0, "Unqualified currency formatting");
+        int negative = format.ReadNarrow();
+        Require(format.ReadUInt16() == 1 && format.ReadUInt16() == 1 && format.ReadUInt16() == 2 && format.ReadNarrow() == 9,
             "Unqualified currency formatting");
-        Require(readString(format) == "," && readString(format) == "." && readString(format) == "$",
-            "Unqualified currency separators or symbol");
+        int placement = format.ReadNarrow();
+        Require(format.ReadUInt16() == 0, "One currency symbol on each page");
+        int position = format.ReadNarrow();
+        // Dollars precede the amount inside the brackets. Most European locales write the symbol last, after a leading minus.
+        bool trailing = position == 3 && negative == 1 && placement is 1 or 2;
+        Require(trailing || negative == 3 && placement == 2 && position is 0 or 1, "Unqualified currency formatting");
+        string group = readString(format);
+        string point = readString(format);
+        string symbol = readString(format);
+        bool decimalComma = trailing && group == "." && point == ",";
+        Require((decimalComma || group == "," && point == ".") && (trailing
+            ? symbol.Length is > 0 and <= 8 && symbol.IndexOf('\'') < 0 : symbol == "$"), "Unqualified currency separators or symbol");
         Require(format.ReadUInt16() == 0 && format.ReadUInt16() == 0 && format.ReadUInt16() == 0
             && readString(format) == "<Default Format>", "Unqualified currency signs or zero value");
-        Require(format.Remaining == 0, "Additional currency formatting");
-        return "$#,##0.00;($#,##0.00)";
+        Require(HasDefaultNumericOptions(format, allowEmpty: true), "Additional currency formatting");
+        return trailing ? ($"#,##0.00'{symbol}';-#,##0.00'{symbol}'", CultureInfo.GetCultureInfo(decimalComma ? "de-DE" : "en-US"))
+            : ("$#,##0.00;($#,##0.00)", null);
     }
 
     private FieldPrintFormat ReadFieldFormats(CrystalRecordReader records, CrystalSavedFieldType type, string? explicitFormat,
@@ -287,7 +299,7 @@ internal sealed partial class CrystalLayoutReader {
         string? numberFormat = null;
         CultureInfo? numberCulture = null;
         if (type == CrystalSavedFieldType.Currency) {
-            numberFormat = ReadCurrencyProperties(currency, ReadString);
+            (numberFormat, numberCulture) = ReadCurrencyProperties(currency, ReadString);
             ReadUnsetReferences(currency, 14);
             Require(currency.Remaining == 0, "Additional currency conditions");
         } else if (explicitFormat == GroupPercentageFormat) {

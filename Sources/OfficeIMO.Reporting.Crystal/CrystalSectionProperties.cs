@@ -47,10 +47,12 @@ internal readonly record struct CrystalSectionProperties(int Area, int Header, i
             && format.Matches(new byte[legacy ? 6 : 11]);
     }
 
-    internal static (int Sections, bool Known) ReadArea(CrystalRecordReader record) {
+    internal static (int Sections, bool Known) ReadArea(CrystalRecordReader record,
+        int maxCharacters, ref int remainingCharacters) {
         int flags = record.ReadSignedInt32();
         int count = record.ReadUInt16();
-        return (count, flags == 0 && record.Remaining == 0);
+        if (record.Remaining != 0) record.ReadName(maxCharacters, ref remainingCharacters, utf8Text: true);
+        return (count, flags == 0 && HasDefaultTail(record));
     }
 
     internal static (int Height, int Objects, string Name, bool Known) ReadHeader(CrystalRecordReader record,
@@ -58,7 +60,32 @@ internal readonly record struct CrystalSectionProperties(int Area, int Header, i
         int height = record.ReadInt32();
         int flags = record.ReadUInt16();
         int count = record.ReadUInt16();
-        string name = record.Remaining == 0 ? string.Empty : record.ReadName(maxCharacters, ref remainingCharacters);
-        return (height, count, name, flags == 0 && record.Remaining == 0);
+        string name = record.Remaining == 0 ? string.Empty : record.ReadName(maxCharacters, ref remainingCharacters, utf8Text: true);
+        // The report wizards mark the sections they create. The mark has no effect on the page.
+        return (height, count, name, flags <= 1 && HasDefaultTail(record));
+    }
+
+    // Areas and sections end with an unset reference, an empty marker and a zero option.
+    private static bool HasDefaultTail(CrystalRecordReader record) => record.Remaining == 0
+        || record.Consume([255, 255, 255, 255]) && record.SkipEmptyRecord(0x0151) && record.Matches([0, 0]);
+
+    // A pair of areas opens with an empty marker. The detail pair has one more default option.
+    internal static bool IsPairBoundary(CrystalRecordReader record) {
+        if (record.Remaining == 0) return true;
+        if (record.PeekByte(0) == 0 && !record.Consume([0, 1])) return false;
+        return record.SkipEmptyRecord(0x0151) && record.Remaining == 0;
+    }
+
+    // The boundary before an area or a section repeats its kind, group and position.
+    internal static bool IsFormatBoundary(CrystalRecordReader record, bool section, int? areaKind = null) {
+        if (record.Remaining == 0) return true;
+        var area = section ? record.ReadRecord(0x009c, 0x0700) : record;
+        var kind = area.ReadRecord(0x009b, 0x0700);
+        int value = kind.ReadNarrow();
+        kind.ReadUInt16();
+        bool known = (areaKind is null ? value is >= 1 and <= 4 : value == areaKind) && kind.Remaining == 0
+            && area.ReadUInt16() <= 1 && area.Remaining == 0;
+        if (section) record.ReadUInt16();
+        return known && record.Remaining == 0;
     }
 }
