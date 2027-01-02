@@ -30,6 +30,11 @@ namespace PSWriteOffice.Cmdlets.Conversion;
 ///   <para>Writes a redline document for legal review, ignoring whitespace changes and volatile metadata.</para>
 /// </example>
 /// <example>
+///   <summary>List what changed in a presentation</summary>
+///   <code>(Compare-OfficeDocument -ReferencePath .\Decks\Q3.pptx -DifferencePath .\Decks\Q3-Edited.pptx).Differences | Format-Table SourceSlide, TargetSlide, Message</code>
+///   <para>Lists added, removed and moved slides, and the shapes and notes that changed on each slide.</para>
+/// </example>
+/// <example>
 ///   <summary>Compare print proofs visually</summary>
 ///   <code>Compare-OfficeDocument -ReferencePath .\Print\Catalog-Proof.pdf -DifferencePath .\Print\Catalog-Final.pdf -Visual -Page '1-12' -MaxDifferences 50</code>
 ///   <para>Compares the rendered pages of a catalog proof and the final print file, stopping after 50 differences.</para>
@@ -142,7 +147,12 @@ public sealed class CompareOfficeDocumentCommand : OfficeCmdlet, IDisposable {
                     if (leftPath != null && OfficePath.AreEquivalent(output, leftPath) || rightPath != null && OfficePath.AreEquivalent(output, rightPath)) throw new PSArgumentException("A comparison artifact must use a distinct destination.");
                     WriteExcel(native, output); report.OutputPath = output;
                 }
-            } else throw new PSNotSupportedException("Semantic comparison supports Word/Word and Excel/Excel. Use Visual for native PDF page comparison and format-rendered proofs.");
+            } else if (left is PowerPointDocument referencePresentation && right is PowerPointDocument differencePresentation) {
+                if (output != null) throw new PSNotSupportedException("A presentation comparison has no output file. Use Visual for a gallery of the differing slides.");
+                if (Options is { Length: > 0 }) throw new PSArgumentException("Presentation comparison has no options. Use Visual to compare rendered slides.");
+                var native = referencePresentation.ComparePresentation(differencePresentation, _cancel.Token);
+                report = new OfficeComparisonReport(native, !native.HasChanges, native.Findings.Cast<object>(), MaxDifferences);
+            } else throw new PSNotSupportedException("Semantic comparison supports two Word, two Excel or two PowerPoint documents. Use Visual for native PDF page comparison and format-rendered proofs.");
             _cancel.Token.ThrowIfCancellationRequested();
             WriteObject(report);
         } finally { for (int index = owned.Count - 1; index >= 0; index--) owned[index].Dispose(); }

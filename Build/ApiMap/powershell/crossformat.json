@@ -8029,6 +8029,73 @@
       ]
     },
     {
+      "name": "Merge-OfficeDocumentChange",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Combines two people's changes to copies of the same Word, Excel or PowerPoint file.",
+      "outputType": "FileInfo",
+      "shouldProcess": true,
+      "parameterSets": [
+        {
+          "name": "Path",
+          "default": true,
+          "parameters": [
+            {
+              "name": "AncestorPath",
+              "type": "string",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "none",
+              "note": "The version both copies started from."
+            },
+            {
+              "name": "Path",
+              "type": "string",
+              "mandatory": true,
+              "position": 1,
+              "pipeline": "none",
+              "note": "The changed copy that receives the other changes."
+            },
+            {
+              "name": "IncomingPath",
+              "type": "string",
+              "mandatory": true,
+              "position": 2,
+              "pipeline": "none",
+              "note": "The other changed copy."
+            },
+            {
+              "name": "OutputPath",
+              "type": "string",
+              "mandatory": true,
+              "pipeline": "none",
+              "note": "Must differ from the three inputs."
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            }
+          ]
+        }
+      ],
+      "notes": "Nothing is written when both changed the same place; the error lists the conflicts.",
+      "examples": [
+        {
+          "title": "Combine two edited copies of a contract",
+          "description": "Writes one file with the changes of both.",
+          "code": "Merge-OfficeDocumentChange -AncestorPath .\\Contract.docx -Path .\\Contract-Anna.docx -IncomingPath .\\Contract-Ben.docx -OutputPath .\\Contract-Merged.docx"
+        }
+      ]
+    },
+    {
       "name": "Split-OfficeDocument",
       "alias": null,
       "status": "new",

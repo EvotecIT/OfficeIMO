@@ -19,6 +19,16 @@ Copy-OfficeExcelSheet -Path '.\Consolidated.xlsx' `
 
 Use a stable prefix when sources can contain the same sheet names. Copy mode and name-validation options let the operation match the preservation and naming policy.
 
+## Combine the edits of two people
+
+When two people changed copies of the same file, `Merge-OfficeDocumentChange` puts their changes together. It works for Excel, Word and PowerPoint files and needs the version both started from.
+
+```powershell
+Merge-OfficeDocumentChange -AncestorPath .\Budget.xlsx -Path .\Budget-Anna.xlsx -IncomingPath .\Budget-Ben.xlsx -OutputPath .\Budget-Merged.xlsx
+```
+
+Nothing is written when both changed the same cell, paragraph or shape. The error lists each place in `$_.TargetObject`, with the original, your text and the other one.
+
 ## Compare a candidate
 
 `Compare-OfficeDocument -ReferencePath .\Before.xlsx -DifferencePath .\After.xlsx` checks cells, styles, named ranges, tables, worksheet metadata, and comments. The common report exposes `AreEqual`, `Differences`, and `NativeReport`. Pass `New-OfficeExcelCompareOptions` through `-Options` to choose the comparison scope. Skip categories only when the delivery contract says they do not matter. `Compare-OfficeExcelRange` narrows the comparison to a known business area.

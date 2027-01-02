@@ -17,7 +17,7 @@ The PSWriteOffice website catalog groups every exported cmdlet into exactly one 
 | Markdown | 31 | [Open and text formats](/docs/pswriteoffice/open-text-formats/) |
 | Visio | 17 | [Visio diagrams](/docs/pswriteoffice/visio/) |
 | Project | 24 | [Project, Access, and EPUB](/docs/pswriteoffice/project-access-epub/) |
-| Cross-format operations | 16 | [Automation patterns](/docs/pswriteoffice/automation-patterns/) |
+| Cross-format operations | 17 | [Automation patterns](/docs/pswriteoffice/automation-patterns/) |
 | Notebooks | 14 | [Notebook workflow](/docs/pswriteoffice/automation-patterns/#run-powershell-notebook-cells) |
 | YAML | 13 | [Configuration files and data conversion](/docs/pswriteoffice/config-data-formats/) |
 | TOML | 13 | [Configuration files and data conversion](/docs/pswriteoffice/config-data-formats/) |

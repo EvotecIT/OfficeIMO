@@ -22088,7 +22088,7 @@ column; a header missing from the input is added as a new column.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Document</maml:name>
           <maml:description>
             <maml:para>Markdown document to update outside the DSL context.</maml:para>
@@ -22239,7 +22239,7 @@ column; a header missing from the input is added as a new column.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="0" aliases="none">
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
           <maml:name>InputObject</maml:name>
           <maml:description>
             <maml:para>Objects to convert into a Markdown table.</maml:para>
@@ -38621,7 +38621,7 @@ Footer rows and summary rows can show aggregate tokens such as {page:amount}, {b
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Document</maml:name>
           <maml:description>
             <maml:para>PDF document to update outside the DSL context.</maml:para>
@@ -39316,7 +39316,7 @@ Footer rows and summary rows can show aggregate tokens such as {page:amount}, {b
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue)" position="0" aliases="none">
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
           <maml:name>InputObject</maml:name>
           <maml:description>
             <maml:para>Objects or row arrays to render as a table.</maml:para>
@@ -43260,7 +43260,7 @@ Footer rows and summary rows can show aggregate tokens such as {page:amount}, {b
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Slide</maml:name>
           <maml:description>
             <maml:para>Native slide or a one-based position in the current document; omitted inside PowerPointSlide.</maml:para>
@@ -70578,6 +70578,13 @@ $notebook | Save-OfficeJupyter -Path ./notebook-without-outputs.ipynb</dev:code>
         </dev:remarks>
       </command:example>
       <command:example>
+        <maml:title>List what changed in a presentation</maml:title>
+        <dev:code>(Compare-OfficeDocument -ReferencePath .\Decks\Q3.pptx -DifferencePath .\Decks\Q3-Edited.pptx).Differences | Format-Table SourceSlide, TargetSlide, Message</dev:code>
+        <dev:remarks>
+          <maml:para>Lists added, removed and moved slides, and the shapes and notes that changed on each slide.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
         <maml:title>Compare print proofs visually</maml:title>
         <dev:code>Compare-OfficeDocument -ReferencePath .\Print\Catalog-Proof.pdf -DifferencePath .\Print\Catalog-Final.pdf -Visual -Page '1-12' -MaxDifferences 50</dev:code>
         <dev:remarks>
@@ -73102,7 +73109,7 @@ name.002, ...). Every volume is returned.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="true" variableLength="true" globbing="true" pipelineInput="True (ByValue)" position="0" aliases="none">
+        <command:parameter required="true" variableLength="true" globbing="true" pipelineInput="False" position="0" aliases="none">
           <maml:name>Path</maml:name>
           <maml:description>
             <maml:para>Input files or folders, with FileSystem provider wildcard expansion. Piped paths with OutputPath bind through Document.</maml:para>
@@ -104433,7 +104440,7 @@ and Set-OfficeYamlNode instead.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="0" aliases="none">
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
           <maml:name>Table</maml:name>
           <maml:description>
             <maml:para>Table to read: its name, or the table itself, for example from Get-OfficeAccessTable.</maml:para>
@@ -107350,7 +107357,7 @@ differently. Accounts, saved passwords and everything else are never read. The b
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="0" aliases="none">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
           <maml:name>Id</maml:name>
           <maml:description>
             <maml:para>Exact stable route or protection capability identifiers.</maml:para>
@@ -131866,7 +131873,7 @@ whole file into memory default to 256 MiB.</maml:para>
     <command:syntax>
       <command:syntaxItem parameterSetName="Document">
         <maml:name>Import-OfficePdfXfdf</maml:name>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Document</maml:name>
           <maml:description>
             <maml:para>Native caller-owned PDF; omission uses the enclosing content block.</maml:para>
@@ -133491,7 +133498,7 @@ whole file into memory default to 256 MiB.</maml:para>
       </command:syntaxItem>
       <command:syntaxItem parameterSetName="LiteralPath">
         <maml:name>Import-OfficePowerPointSlide</maml:name>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Document</maml:name>
           <maml:description>
             <maml:para>Gets or sets the live target; omission uses the current presentation block.</maml:para>
@@ -138238,7 +138245,7 @@ that changes kind, such as a table over a string, takes the overlay's value and 
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="true" variableLength="true" globbing="true" pipelineInput="True (ByValue)" position="0" aliases="none">
+        <command:parameter required="true" variableLength="true" globbing="true" pipelineInput="False" position="0" aliases="none">
           <maml:name>Path</maml:name>
           <maml:description>
             <maml:para>Files in merge order, or files appended to Document; wildcard matches retain provider order.</maml:para>
@@ -138613,6 +138620,232 @@ that changes kind, such as a table over a string, takes the overlay's value and 
       <command:example>
         <maml:title>Append files to a caller-owned proposal.</maml:title>
         <dev:code>Merge-OfficeDocument -Document $proposal -Path ./scope.docx, ./pricing.docx -OutputPath ./proposal.docx</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
+      <command:name>Merge-OfficeDocumentChange</command:name>
+      <command:verb>Merge</command:verb>
+      <command:noun>OfficeDocumentChange</command:noun>
+      <maml:description>
+        <maml:para>Combines two people's changes to copies of the same Word, Excel or PowerPoint file.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>The command compares both files with the version they started from and writes one file with the changes of both.
+When both changed the same paragraph, cell or shape, nothing is written and the error lists every such place; the
+conflicts are also in the TargetObject of the error. To join different documents one after another, use
+Merge-OfficeDocument.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="__AllParameterSets">
+        <maml:name>Merge-OfficeDocumentChange</maml:name>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+          <maml:name>AncestorPath</maml:name>
+          <maml:description>
+            <maml:para>The version both copies started from.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="2" aliases="none">
+          <maml:name>IncomingPath</maml:name>
+          <maml:description>
+            <maml:para>The other changed copy.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NoClobber</maml:name>
+          <maml:description>
+            <maml:para>Refuse to replace an existing file at OutputPath. Without it the command replaces the file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>OutputPath</maml:name>
+          <maml:description>
+            <maml:para>File to write, with the extension of the three inputs. It must differ from them.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Emit the saved file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
+          <maml:name>Path</maml:name>
+          <maml:description>
+            <maml:para>Your changed copy. The result is this file with the other changes added.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <maml:name>AncestorPath</maml:name>
+        <maml:description>
+          <maml:para>The version both copies started from.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="2" aliases="none">
+        <maml:name>IncomingPath</maml:name>
+        <maml:description>
+          <maml:para>The other changed copy.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>NoClobber</maml:name>
+        <maml:description>
+          <maml:para>Refuse to replace an existing file at OutputPath. Without it the command replaces the file.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>OutputPath</maml:name>
+        <maml:description>
+          <maml:para>File to write, with the extension of the three inputs. It must differ from them.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>PassThru</maml:name>
+        <maml:description>
+          <maml:para>Emit the saved file.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
+        <maml:name>Path</maml:name>
+        <maml:description>
+          <maml:para>Your changed copy. The result is this file with the other changes added.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>None</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>System.IO.FileInfo</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Combine two edited copies of a contract.</maml:title>
+        <dev:code>Merge-OfficeDocumentChange -AncestorPath ./Contract.docx -Path ./Contract-Anna.docx -IncomingPath ./Contract-Ben.docx -OutputPath ./Contract-Merged.docx -PassThru</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>List the cells two people changed differently.</maml:title>
+        <dev:code>try { Merge-OfficeDocumentChange ./Budget.xlsx ./Budget-Anna.xlsx ./Budget-Ben.xlsx -OutputPath ./Budget-Merged.xlsx }
+            catch { $_.TargetObject | Format-Table Location, Ancestor, Local, Incoming }</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>

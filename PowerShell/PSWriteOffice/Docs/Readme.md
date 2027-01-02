@@ -985,6 +985,9 @@ Merges several sets of bookmarks into the first one.
 ### [Merge-OfficeDocument](Merge-OfficeDocument.md)
 Combines documents of the same native format in input order.
 
+### [Merge-OfficeDocumentChange](Merge-OfficeDocumentChange.md)
+Combines two people's changes to copies of the same Word, Excel or PowerPoint file.
+
 ### [Merge-OfficeExcelSheet](Merge-OfficeExcelSheet.md)
 Appends worksheet rows or merges a source range into a target worksheet.
 
