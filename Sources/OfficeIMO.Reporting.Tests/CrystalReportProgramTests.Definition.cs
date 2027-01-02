@@ -30,6 +30,32 @@ public sealed partial class CrystalReportProgramTests {
         Assert.True(report.CanRead);
     }
 
+    [Theory]
+    [InlineData(7, true)]
+    [InlineData(8, false)]
+    [InlineData(90, false)]
+    public void LayoutReferencesResolveAfterTheSectionWithoutExecutingTheCondition(int slot, bool complete) {
+        const string expression = "UnimplementedCall()";
+        byte[] directory = [.. Reference("@Object_Visibility", 1, slot), .. UnsetTextReferences(13)];
+        byte[] layout = RecordScopedPageLayout(includePageHeader: false, includeReportFooter: false, conditionalDetail: true,
+            displayedDetail: ("@Description", 3, false, directory));
+        using var report = BlankSectionReport([.. layout, .. DeclarativeDefinition(extraFormulas: [
+            .. PrintCondition("Object_Visibility", 22, expression, []),
+            .. PrintCondition("Section_Visibility", 22, "False", [])
+        ])]);
+        var definition = CrystalReport.ReadDefinition(report);
+        Assert.Equal(complete, definition.IsComplete);
+        var section = Assert.Single(definition.Sections);
+        Assert.Equal(("Visibility", "@Section_Visibility"), Assert.Single(section.Conditions));
+        Assert.Equal(("Visibility", "@Object_Visibility"), Assert.Single(Assert.Single(section.Objects).Conditions));
+        Assert.Equal(expression, Assert.Single(definition.Formulas, rule => rule.Name == "Object_Visibility").Expression);
+        if (!complete) {
+            var finding = Assert.Single(definition.Findings);
+            Assert.Equal("CRYSTAL_DEFINITION_PARTIAL", finding.Code);
+            Assert.Equal("Contents@" + layout.AsSpan().IndexOf(directory), finding.Location);
+        }
+    }
+
     [Fact]
     public void GroupReferencesResolveAfterTheirDeclarationAndKeepMissingNamesVisible() {
         var group = Group(1, parent: ("Accounts.Parent", 1));

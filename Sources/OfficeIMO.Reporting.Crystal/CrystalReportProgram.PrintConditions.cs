@@ -8,17 +8,7 @@ internal sealed partial class CrystalReportProgram {
     private void ReadPrintCondition(int ordinal, string name, string source, (string Name, int Pool, int Index)[] references,
         CrystalRecordReader metadata, CrystalRecordReader body, CrystalRecordReader wrapper, bool isVersionEleven, bool isVersionFourteen) {
         int selector = body.ReadNarrow();
-        var property = (selector, name) switch {
-            (1, "Font_Color") => CrystalPrintProperty.FontColor,
-            (2, "Back_Color") => CrystalPrintProperty.BackgroundColor,
-            (2, "Section_Back_Color") => CrystalPrintProperty.SectionBackgroundColor,
-            (22, "New_Page_Before") => CrystalPrintProperty.NewPageBefore,
-            (22, "Object_Visibility") => CrystalPrintProperty.ObjectVisibility,
-            (22, "Section_Visibility") => CrystalPrintProperty.SectionVisibility,
-            (23, "Display_String") => CrystalPrintProperty.DisplayString,
-            (23, "Tool_Tip_Text") => CrystalPrintProperty.ToolTip,
-            _ => throw Unsupported($"Print condition '{name}'")
-        };
+        var property = CrystalPrintCondition.Identify(selector, name) ?? throw Unsupported($"Print condition '{name}'");
         Require(wrapper.Matches([0, 0, 0, 0]) && body.Remaining == 18, "Print condition record shape");
         byte[] attributes = body.ReadBytes(18);
         // The language marker is independent of the field and summary flags.

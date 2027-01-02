@@ -72,6 +72,7 @@ internal sealed partial class CrystalDefinitionReader {
         CrystalCrossTabRecords.ReadBody(records, token, ReadChild);
         if (nested._item is not null) FinishCell(closed: false);
         IncludeFindings(nested._findings);
+        _conditionReferences.AddRange(nested._conditionReferences);
         item.Groups = new ReportReadOnlyList<CrystalOrder>(groups);
         item.CrossTabCells = new ReportReadOnlyList<(int?, int?, CrystalReportObject)>(cells);
         item.HasCrossTabAxes = template.Axes.HasNames;

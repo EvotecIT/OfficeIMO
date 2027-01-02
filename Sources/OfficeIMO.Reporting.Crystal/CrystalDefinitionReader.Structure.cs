@@ -3,6 +3,7 @@ namespace OfficeIMO.Reporting.Crystal;
 internal sealed partial class CrystalDefinitionReader {
     private readonly List<CrystalCondition> _areaConditions = [];
     private readonly List<CrystalCondition> _objectConditions = [];
+    private readonly List<(int Offset, CrystalCondition Condition)> _conditionReferences = [];
     private CrystalSectionProperties? _area;
     private ushort _pairEnd;
     private int _pairOffset;
@@ -138,9 +139,7 @@ internal sealed partial class CrystalDefinitionReader {
         foreach (var _ in _areaConditions) budget.Claim();
         ReadConditions(record, legacy ? 12 : 14, conditions, SectionProperty);
         if (_detail != DetailPart.None && (conditions.Count != 1 ||
-            conditions[0] is not { Property: "Visibility", Formula: "@Section_Visibility", Area: false } condition ||
-            !_propertyFormulas.TryGetValue(condition.Ordinal, out var formula) || condition.Formula != "@" + formula.Name ||
-            formula.ResultType != CrystalSavedFieldType.Boolean || formula.Evaluation?.Selector != 22)) Unknown(offset);
+            conditions[0] is not { Target: CrystalPrintProperty.SectionVisibility, Area: false })) Unknown(offset);
         if (conditions.Count != 0) _section.FormatConditions = new CrystalConditions(conditions);
         _section.Suppressed = style.Visible == 0 || style.Show == 0 || _area is { Visible: 0 } or { Show: 0 };
         _section.NewPageBefore = style.Before == 1 || _area?.Before == 1;
@@ -153,21 +152,37 @@ internal sealed partial class CrystalDefinitionReader {
         if (style.Background >= 0) _section.BackgroundRgb = CrystalLayoutReader.ToRgb(style.Background);
     }
 
-    private static string? SectionProperty(int slot) => slot switch {
-        0 => "Visibility", 2 => "NewPageBefore", 9 => "BackgroundColor", _ => null
+    private static CrystalPrintProperty? SectionProperty(int slot) => slot switch {
+        0 => CrystalPrintProperty.SectionVisibility,
+        2 => CrystalPrintProperty.NewPageBefore,
+        9 => CrystalPrintProperty.SectionBackgroundColor,
+        _ => null
     };
 
+    // The layout can precede the formulas. Match the original slot, including empty system
+    // entries, without running a formula or conflating two rules with the same display name.
+    private void CheckConditionReferences() {
+        foreach (var (offset, condition) in _conditionReferences) {
+            token.ThrowIfCancellationRequested();
+            if (!_propertyFormulas.TryGetValue(condition.Ordinal, out var declaration) || !condition.Matches(declaration))
+                Unknown(offset);
+        }
+    }
+
     private void ReadConditions(CrystalRecordReader record, int count, List<CrystalCondition> conditions,
-        Func<int, string?> property, bool area = false) {
+        Func<int, CrystalPrintProperty?> property, bool area = false) {
         // Linked details and grids have fixed directories, even if every slot is unset.
         if (record.Remaining == 0 && _detail == DetailPart.None && !_cellType.HasValue && _item?.Kind != "CrossTab") return;
         for (int i = 0; i < count; i++) {
             if (record.Remaining < 8) throw new NotSupportedException();
+            int offset = record.Position;
             var reference = Reference(record);
             if (reference == (string.Empty, 0, 0xffff)) continue;
-            if (reference.Pool != 1 || property(i) is not string name) throw new NotSupportedException();
+            if (reference.Pool != 1 || property(i) is not { } target) throw new NotSupportedException();
             budget.Claim();
-            conditions.Add(new CrystalCondition(name, reference.Name, reference.Index, area));
+            var condition = new CrystalCondition(target, reference.Name, reference.Index, area);
+            conditions.Add(condition);
+            _conditionReferences.Add((offset, condition));
         }
         if (record.Remaining != 0) throw new NotSupportedException();
     }

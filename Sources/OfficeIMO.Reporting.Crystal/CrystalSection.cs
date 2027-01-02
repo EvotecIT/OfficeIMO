@@ -2,7 +2,24 @@ namespace OfficeIMO.Reporting.Crystal;
 
 // Formatting formulas can share their display names. Keep the actual
 // target and distinguish an enclosing area from an individual section.
-internal readonly record struct CrystalCondition(string Property, string Formula, int Ordinal, bool Area);
+internal readonly record struct CrystalCondition(CrystalPrintProperty Target, string Formula, int Ordinal, bool Area) {
+    internal string Property => Target switch {
+        CrystalPrintProperty.SectionVisibility or CrystalPrintProperty.ObjectVisibility => "Visibility",
+        CrystalPrintProperty.SectionBackgroundColor => "BackgroundColor",
+        _ => Target.ToString()
+    };
+
+    internal bool Matches(CrystalFormula declaration) {
+        if (declaration.Evaluation is not { } attributes || CrystalPrintCondition.Identify(attributes.Selector, declaration.Name) != Target ||
+            Formula != "@" + declaration.Name) return false;
+        return declaration.ResultType == (Target switch {
+            CrystalPrintProperty.ObjectVisibility or CrystalPrintProperty.SectionVisibility or CrystalPrintProperty.NewPageBefore =>
+                CrystalSavedFieldType.Boolean,
+            CrystalPrintProperty.DisplayString or CrystalPrintProperty.ToolTip => CrystalSavedFieldType.String,
+            _ => CrystalSavedFieldType.Number
+        });
+    }
+}
 
 internal sealed class CrystalConditions(List<CrystalCondition> conditions) {
     internal static readonly CrystalConditions Empty = new([]);

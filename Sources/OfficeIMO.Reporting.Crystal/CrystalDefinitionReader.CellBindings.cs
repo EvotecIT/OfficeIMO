@@ -53,8 +53,7 @@ internal sealed partial class CrystalDefinitionReader {
                     || cell.Binding != (2, measures[0]) || cell.Field != "Sum of " + measure.Field)
                     return false;
                 foreach (var condition in cell.FormatConditions.Bindings) {
-                    if (condition.Property != "DisplayString" || !_propertyFormulas.TryGetValue(condition.Ordinal, out var formula) ||
-                        condition.Formula != "@" + formula.Name || formula.Evaluation?.Selector != 23) return false;
+                    if (condition.Target != CrystalPrintProperty.DisplayString) return false;
                 }
                 cellHeight = box.Height;
                 positions.Add((r, c), (box.X, box.Y, box.Width));

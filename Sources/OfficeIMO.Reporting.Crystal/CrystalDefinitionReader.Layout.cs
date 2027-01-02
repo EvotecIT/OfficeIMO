@@ -221,7 +221,7 @@ internal sealed partial class CrystalDefinitionReader {
                 int rgb = color.ReadSignedInt32();
                 _run!.ColorRgb = CrystalLayoutReader.ToRgb(rgb & 0x00ffffff);
                 if (color.Remaining != 0 || (rgb >> 24) is not (0 or -1)) Unknown(offset);
-                ReadConditions(record, 6, _objectConditions, static slot => slot == 0 ? "FontColor" : null);
+                ReadConditions(record, 6, _objectConditions, static slot => slot == 0 ? CrystalPrintProperty.FontColor : null);
                 return true;
             case 0x0008:
                 if (_run is null) Run(null, _item.Field);
@@ -336,7 +336,8 @@ internal sealed partial class CrystalDefinitionReader {
         } else if (format.Remaining != 0 && !(item.CanGrow == true &&
             format.Matches([0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0]))) Unknown(offset);
         ReadConditions(record, !inGrid && record.Remaining == 88 ? 11 : 14, _objectConditions, static slot => slot switch {
-            0 => "Visibility", 6 => "ToolTip", 10 => "DisplayString", _ => null
+            0 => CrystalPrintProperty.ObjectVisibility, 6 => CrystalPrintProperty.ToolTip,
+            10 => CrystalPrintProperty.DisplayString, _ => null
         });
     }
 

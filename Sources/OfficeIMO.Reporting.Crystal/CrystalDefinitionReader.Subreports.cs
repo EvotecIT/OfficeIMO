@@ -38,7 +38,7 @@ internal sealed partial class CrystalDefinitionReader {
             item.CanGrow = true;
             item.Suppressed = false;
             item.Alignment = "Left";
-            ReadConditions(format, legacy ? 11 : 14, _objectConditions, static slot => slot == 0 ? "Visibility" : null);
+            ReadConditions(format, legacy ? 11 : 14, _objectConditions, static slot => slot == 0 ? CrystalPrintProperty.ObjectVisibility : null);
         }
         var border = cursor.ReadRecord(0x00ed, Schema);
         if (placed) {

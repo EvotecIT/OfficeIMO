@@ -101,6 +101,7 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
         FinishPageSetup();
         FinishLayout();
         FinishStructure();
+        CheckConditionReferences();
         if (_variableCount is not null) Unknown(_variableOffset);
         BindGroupNames();
         AttachMeasures();
