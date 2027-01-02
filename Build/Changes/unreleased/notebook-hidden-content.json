@@ -8,5 +8,8 @@
     "OfficeIMO.Jupyter.Pdf",
     "OfficeIMO.Jupyter.Word"
   ],
-  "description": "Notebook exports leave out inputs, outputs and cells that are hidden in Jupyter or carry tags such as `remove_cell` and `hide_input`, and raw cells written for another format. Set `IncludeHidden` to show hidden content, or change `HiddenTags`."
+  "description": "Notebook exports leave out inputs, outputs and cells that are hidden in Jupyter or carry tags such as `remove_cell` and `hide_input`, and raw cells written for another format. Set `IncludeHidden` to show hidden content, or change `HiddenTags`.",
+  "breaking": [
+    "jupyter/jupyter-hidden-content"
+  ]
 }

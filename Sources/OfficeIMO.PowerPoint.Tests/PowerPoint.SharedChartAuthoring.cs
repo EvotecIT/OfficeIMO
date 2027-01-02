@@ -31,6 +31,26 @@ namespace OfficeIMO.Tests {
             Assert.Equal(C.MarkerStyleValues.Diamond, series.GetFirstChild<C.Marker>()!.Symbol!.Val!.Value);
         }
 
+        [Theory]
+        [InlineData(OfficeChartType.Line)]
+        [InlineData(OfficeChartType.Scatter)]
+        public void UpdatingDataKeepsAHiddenLineUntilItIsAskedFor(OfficeChartType kind) {
+            using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream());
+            PowerPointChart chart = presentation.AddSlide().AddChart(kind, Data(new OfficeSeries("Series", new double[] { 3, 1 }) { ConnectLine = false }));
+
+            chart.UpdateData(Data(new OfficeSeries("Series", new double[] { 4, 2 })));
+            Assert.False(ConnectsPoints());
+
+            chart.UpdateData(Data(new OfficeSeries("Series", new double[] { 4, 2 }) { ConnectLine = true }));
+            Assert.True(ConnectsPoints());
+
+            static OfficeChartData Data(OfficeSeries series) => new(new[] { "1", "2" }, new[] { series });
+            bool ConnectsPoints() {
+                Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot? snapshot));
+                return Assert.Single(snapshot!.Data.Series).ConnectLine;
+            }
+        }
+
         [Fact]
         public void SharedChartContract_AuthorsSupportedKindsAsValidNativeCharts() {
             string output = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".pptx");

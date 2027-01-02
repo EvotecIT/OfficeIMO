@@ -33,6 +33,7 @@ public sealed partial class ArchiveReader {
                 ArchiveLimits.Add(ref expanded, member.Length, _limits.Expanded, nameof(ArchiveReaderOptions.MaxExpandedBytes));
             entries[member.Ordinal] = TarEntry(member.Ordinal, member.Name, member.Length, member.Kind,
                 member.LastWriteTime, member.LinkTarget, member.Mode, source.Compressed ? null : member.BodySize, owner: member.Owner);
+            entries[member.Ordinal].IsAssociatedFile = TarArchiveContent.IsRootAttributes(member.Name, member.Kind);
         }
         return Array.AsReadOnly(entries);
     }

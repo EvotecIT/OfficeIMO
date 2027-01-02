@@ -654,13 +654,14 @@ namespace OfficeIMO.Word {
             }
 
             /// <summary>
-            /// Appends <paramref name="sourceRoot"/>'s content as deleted, with its formatting and pictures.
+            /// Appends <paramref name="sourceRoot"/>'s content, or only <paramref name="blocks"/>, as deleted, with its formatting and pictures.
             /// </summary>
-            private void AppendDeletedStoryContent(OfficeXmlNode container, OfficeXmlNode sourceRoot, bool? keepPictures = null, bool? keepTablePictures = null) {
+            private void AppendDeletedStoryContent(OfficeXmlNode container, OfficeXmlNode sourceRoot, bool? keepPictures = null, bool? keepTablePictures = null,
+                List<OfficeXmlNode>? blocks = null) {
                 // Pictures go in only when the caller compares and tracks images; otherwise the copy leaves them out.
                 bool pictures = keepPictures ?? _tracksImages;
                 bool tablePictures = keepTablePictures ?? pictures;
-                foreach (OfficeXmlNode child in sourceRoot.Children().ToList()) {
+                foreach (OfficeXmlNode child in blocks ?? sourceRoot.Children().ToList()) {
                     if (child.Is(W, "p")) {
                         _copiedSources.Add(child);
                         container.Append(CreateDeletedStoryParagraph(container, child, pictures));
@@ -709,6 +710,7 @@ namespace OfficeIMO.Word {
             /// pass. A text box in a cell of the control's own table comes back with that table when it keeps its pictures.
             /// </summary>
             internal bool IsInDeletedBlockControl(OfficeXmlNode sourceNode) {
+                if (sourceNode.Is(W, "tbl") ? IsInReplacedControl(sourceNode) : IsInReplacedBlock(sourceNode)) return true;
                 bool inTextBox = false, textBoxInCell = false;
                 for (OfficeXmlNode ancestor = sourceNode.Parent; !ancestor.IsNone; ancestor = ancestor.Parent) {
                     if (ancestor.Is(W, "txbxContent")) inTextBox = true;
@@ -730,6 +732,7 @@ namespace OfficeIMO.Word {
             /// </summary>
             internal bool KeepsPictureInDeletedBlockControlTable(OfficeXmlNode sourceRun) {
                 if (!_tracksImages) return false;
+                if (IsInReplacedControl(sourceRun)) return true;
                 bool inCell = false, inTextBox = false, inTextBoxTable = false, textBoxInCell = false;
                 for (OfficeXmlNode ancestor = sourceRun.Parent; !ancestor.IsNone; ancestor = ancestor.Parent) {
                     if (ancestor.Is(W, "tc")) {
@@ -764,6 +767,7 @@ namespace OfficeIMO.Word {
             /// style the edited document doesn't define is left off: Word's compare shows such a header or footer paragraph without it.
             /// </summary>
             internal void FillDeletedBlockControls() {
+                WriteReplacedBlocks();
                 foreach ((OfficeXmlNode content, OfficeXmlNode sourceContent, bool inBody) in _deletedBlockControls) {
                     if (!content.IsAttached) continue;
                     List<OfficeXmlNode> pictures = content.DescendantElements(W, "p").ToList()
@@ -1034,7 +1038,9 @@ namespace OfficeIMO.Word {
             /// </summary>
             private void JoinReplacedStory(OfficeXmlNode root, OfficeXmlNode lastInserted) {
                 OfficeXmlNode firstDeleted = lastInserted.Exists ? lastInserted.NextSibling : default, last = root.LastChild;
-                if (!HasMark(lastInserted, "ins") || !HasMark(firstDeleted, "del") || !HasMark(last, "del")) return;
+                // Where a table or a control comes first, the new text shares the last removed paragraph.
+                if (!HasMark(firstDeleted, "del")) firstDeleted = last;
+                if (!HasMark(lastInserted, "ins") || !HasMark(last, "del")) return;
 
                 // The last mark is the edited paragraph's, and rejecting gives it the original paragraph's properties.
                 OfficeXmlNode edited = lastInserted.Child(W, "pPr").Clone(preserveMarkup: true);

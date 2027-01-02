@@ -30,9 +30,26 @@ public sealed class ExcelOdsTextFormatTests {
     }
 
     [Theory]
+    [InlineData("h:mm AM/PM", ExcelDateSystem.NineteenHundred)]
+    [InlineData("[$-409]h:mm\\ AM/PM;@", ExcelDateSystem.NineteenHundred)]
+    [InlineData("h:mm AM/PM", ExcelDateSystem.NineteenFour)]
+    [InlineData("h:mm", ExcelDateSystem.NineteenFour)]
+    public void TimesOfDayKeepTheirValueInOdsAndBack(string format, ExcelDateSystem dateSystem) {
+        using ExcelDocument source = ExcelDocument.Create();
+        source.DateSystem = dateSystem;
+        source.AddSheet("Data").Cell(1, 1).Value(0.75).NumberFormat(format);
+
+        OdsDocument target = OdsDocument.Load(new MemoryStream(source.ToOds().ToBytes()));
+        using ExcelDocument back = target.ToExcel();
+
+        Assert.Equal(0.75, back.Sheets[0].Cell(1, 1).GetValue<double>(), 9);
+    }
+
+    [Theory]
     [InlineData(2U, 12.5, "12.50")]
     [InlineData(3U, 2000, "2,000")]
     [InlineData(10U, 0.125, "12.50%")]
+    [InlineData(18U, 0.75, "6:00 PM")]
     [InlineData(20U, 0.75, "18:00")]
     [InlineData(22U, 46086.75, "3/5/2026 18:00")]
     [InlineData(46U, 1.5, "36:00:00")]
@@ -59,7 +76,7 @@ public sealed class ExcelOdsTextFormatTests {
 
         Assert.Equal(shown, back.Sheets[0].Cell(1, 1).GetFormattedText(CultureInfo.InvariantCulture));
         Assert.Equal(value, back.Sheets[0].Cell(1, 1).GetValue<double>(), 9);
-        Assert.Equal(id is 20U or 46U, target.Sheets[0].Cell(0, 0).Value.Kind == OdsCellValueKind.Time);
+        Assert.Equal(id is 18U or 20U or 46U, target.Sheets[0].Cell(0, 0).Value.Kind == OdsCellValueKind.Time);
     }
 
     [Fact]

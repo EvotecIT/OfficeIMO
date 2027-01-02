@@ -90,12 +90,13 @@ namespace OfficeIMO.Visio {
                     }
 
                     PreservedStyleSheetData preserved = GetOrCreatePreservedStyleSheet(document, id);
-                    foreach (XAttribute attribute in styleSheet.Attributes().Where(attribute => ShouldPreserveStyleSheetAttribute(attribute, id))) {
+                    preserved.IsComplete = true;
+                    foreach (XAttribute attribute in styleSheet.Attributes().Where(attribute => attribute.Name.LocalName is "Name" or "NameU" || ShouldPreserveStyleSheetAttribute(attribute, id))) {
                         cancellationToken.ThrowIfCancellationRequested();
                         preserved.Attributes.Add(new XAttribute(attribute));
                     }
 
-                    foreach (XElement element in styleSheet.Elements().Where(element => ShouldPreserveStyleSheetElement(element, id))) {
+                    foreach (XElement element in styleSheet.Elements()) {
                         cancellationToken.ThrowIfCancellationRequested();
                         preserved.ChildElements.Add(new XElement(element));
                     }

@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Pdf.Word"
+  ],
+  "description": "PDF to Word keeps the chosen, typed and multiple values of list form fields. They used to come out as empty drop-down lists.",
+  "pr": 5369
+}

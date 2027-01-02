@@ -802,7 +802,7 @@ namespace OfficeIMO.Tests {
                 var summarySheet = Assert.Single(snapshot.Worksheets, worksheet => worksheet.Name == "Summary");
                 var validation = Assert.Single(summarySheet.Validations);
                 Assert.Equal(ExcelDataValidationType.List, validation.Type);
-                Assert.Equal("'Options'!A1:A3", validation.Formula1);
+                Assert.Equal("'Options'!$A$1:$A$3", validation.Formula1);
 
                 var batch = reloadedDocument.BuildGoogleSheetsBatch(new GoogleSheetsSaveOptions {
                     Title = "Range Dropdown Export"
@@ -859,7 +859,7 @@ namespace OfficeIMO.Tests {
                 var summarySheet = Assert.Single(snapshot.Worksheets, worksheet => worksheet.Name == "Summary");
                 var validation = Assert.Single(summarySheet.Validations);
                 Assert.Equal(ExcelDataValidationType.List, validation.Type);
-                Assert.Equal("=D2:D4", validation.Formula1);
+                Assert.Equal("=$D$2:$D$4", validation.Formula1);
 
                 var batch = reloadedDocument.BuildGoogleSheetsBatch(new GoogleSheetsSaveOptions {
                     Title = "Local Range Dropdown Export"

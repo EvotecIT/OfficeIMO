@@ -16,6 +16,11 @@ namespace OfficeIMO.Drawing {
             OfficeImageMetadata requested = Clone();
             if (effectiveOptions?.Resolution != null) requested.Resolution = effectiveOptions.Resolution;
             OfficeImageMetadata projected = requested.PrepareForEncoding(info.Format, out OfficeImageMetadataProfileKinds omitted);
+            // The encoders write gray and RGB pixels, so the profile of a CMYK original does not belong to them.
+            if (OfficeIccPixelConverter.HasColorSpace(projected._icc, "CMYK")) {
+                projected._icc = null;
+                omitted |= OfficeImageMetadataProfileKinds.Icc;
+            }
             bool writeDensity = WritesEncodingDensity(info.Format, effectiveOptions);
             bool writeExifDensity = effectiveOptions?.WriteResolutionMetadata != false &&
                 (info.Format != OfficeImageFormat.Tiff || effectiveOptions?.Tiff.WriteResolution != false) &&

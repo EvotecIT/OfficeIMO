@@ -122,6 +122,14 @@ namespace OfficeIMO.Visio {
         }
 
         internal static XElement CreateGeneratedStyleSheet(XNamespace ns, string styleSheetId, IDictionary<string, PreservedStyleSheetData>? preservedGeneratedStyleSheets) {
+            if (preservedGeneratedStyleSheets != null &&
+                preservedGeneratedStyleSheets.TryGetValue(styleSheetId, out PreservedStyleSheetData? loaded) && loaded.IsComplete) {
+                var complete = new XElement(ns + "StyleSheet", new XAttribute("ID", styleSheetId));
+                foreach (XAttribute attribute in loaded.Attributes) complete.SetAttributeValue(attribute.Name, attribute.Value);
+                foreach (XElement element in loaded.ChildElements) complete.Add(new XElement(element));
+                return complete;
+            }
+
             XElement styleSheet = styleSheetId switch {
                 "0" => new XElement(ns + "StyleSheet",
                     new XAttribute("ID", 0),

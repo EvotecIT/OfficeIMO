@@ -244,10 +244,13 @@ namespace OfficeIMO.Word {
                 // Word, keeping its markers in place; one with content keeps its mark.
                 // Rejecting the text of a link can leave an empty hyperlink before a restored table.
                 bool EmptyLink(OfficeXmlNode child) => next.Is(W, "tbl") && child.Is(W, "hyperlink") && child.FirstChild.IsNone;
-                if (next.Exists && next.NamespaceId == W && next.LocalName is "tbl" or "sdt" && !HasVisibleRunContent(paragraph) &&
-                    paragraph.Elements().All(child => child.Is(W, "pPr") || EmptyLink(child) || IsParagraphNeighborMarker(child))) {
+                // A blank paragraph joined into this one can bring a run without text along.
+                static bool EmptyRun(OfficeXmlNode child) => child.Is(W, "r") && child.Elements().All(content =>
+                    content.Is(W, "rPr") || content.Is(W, "t") && content.InnerText.Length == 0);
+                if (next.Exists && next.NamespaceId == W && next.LocalName is "tbl" or "sdt" &&
+                    paragraph.Elements().All(child => child.Is(W, "pPr") || EmptyLink(child) || EmptyRun(child) || IsParagraphNeighborMarker(child))) {
                     foreach (OfficeXmlNode child in paragraph.Elements().ToArray()) {
-                        if (!child.Is(W, "pPr") && !EmptyLink(child)) MoveReviewNode(child, paragraph.Parent, paragraph);
+                        if (IsParagraphNeighborMarker(child)) MoveReviewNode(child, paragraph.Parent, paragraph);
                     }
                     paragraph.RemoveKeepingLeadingMarkup();
                 }
@@ -275,19 +278,6 @@ namespace OfficeIMO.Word {
             // "rest" is a split cell, the same as no setting; "cont" continues the merge from the cell above.
             if (value != "cont") return;
             cellProperties.InsertOrdered(cellProperties.CreateElement(W, "vMerge"), WTcPrView.Order);
-        }
-
-        private static bool HasVisibleRunContent(OfficeXmlNode paragraph) {
-            // Only the branch of each mc:AlternateContent that Word renders counts. An equation's runs are m:r, so it
-            // counts as content on its own.
-            foreach (OfficeXmlNode node in WordStoryContent.Descendants(paragraph)) {
-                if (node.Is(OfficeXmlNamespaces.Math, "oMath")) return true;
-                if (!node.Is(W, "r")) continue;
-                for (OfficeXmlNode child = node.FirstChild; child.Exists; child = child.NextSibling) {
-                    if (!child.Is(W, "rPr")) return true;
-                }
-            }
-            return false;
         }
 
         private static void RemoveTableRow(OfficeXmlNode row) {

@@ -16,6 +16,21 @@ internal static partial class PdfSyntax {
         return activeCount == document.Objects.Count;
     }
 
+    /// <summary>
+    /// Returns the numbers of the objects that the cross-reference places somewhere in the file, or null when it can't be
+    /// followed. An entry at offset 0, as macOS writes for an object it left out, places nothing.
+    /// </summary>
+    internal static HashSet<int>? ReadPlacedObjectNumbers(ReadOnlyMemory<byte> pdf, PdfReadDocument document, CancellationToken cancellationToken) {
+        var budget = new PdfDecodedStreamBudget(document.ReadOptions.Limits);
+        Dictionary<int, XrefStreamEntry> entries;
+        try {
+            if (!TryReadActiveXrefChain(pdf, document, budget, out entries, out _, allowStreams: true, cancellationToken)) return null;
+        } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or OfficeLimitExceededException) {
+            return null;
+        }
+        return new HashSet<int>(entries.Values.Where(static entry => entry.Type != 0 && (entry.Type != 1 || entry.Field1 != 0)).Select(static entry => entry.ObjectNumber));
+    }
+
     /// <summary>Reads newest entries first: table, its hybrid supplement, then the previous section.</summary>
     private static bool TryReadActiveXrefChain(ReadOnlyMemory<byte> pdf, PdfReadDocument document, PdfDecodedStreamBudget budget,
         out Dictionary<int, XrefStreamEntry> winners, out bool hasXrefStreams, bool allowStreams, CancellationToken cancellationToken) {

@@ -1,8 +1,8 @@
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfRedactionApplier {
-    /// <summary>Resolves source-only undefined references before generated objects can reuse their numbers.</summary>
-    private static void NormalizeUndefinedRedactionReferences(Dictionary<int, PdfIndirectObject> objects, CancellationToken cancellationToken) {
+    /// <summary>Replaces references to objects that the source never defines with null, before generated objects can reuse their numbers.</summary>
+    internal static void NormalizeUndefinedRedactionReferences(Dictionary<int, PdfIndirectObject> objects, CancellationToken cancellationToken) {
         var pending = new Stack<PdfObject>();
         var visited = new HashSet<PdfObject>();
         foreach (int number in objects.Keys.ToArray()) {

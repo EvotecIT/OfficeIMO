@@ -398,7 +398,7 @@ internal static class PdfInspector {
                 PdfSyntax.CanNormalizeRedactionObjectGraph(pdf, readDocument, CancellationToken.None), LazyThreadSafetyMode.PublicationOnly),
             CatalogPreservingExtractionGraphFailure = new Lazy<string?>(() =>
                 readDocument is not null && PdfPageExtractor.UsesCatalogPreservingWriter(readDocument, rewriteBlockers)
-                    ? PdfPageExtractor.FindCatalogObjectGraphFailure(readDocument, CancellationToken.None)
+                    ? PdfPageExtractor.FindCatalogObjectGraphFailure(pdf, readDocument, CancellationToken.None)
                     : null, LazyThreadSafetyMode.PublicationOnly)
         };
 

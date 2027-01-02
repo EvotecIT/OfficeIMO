@@ -404,6 +404,7 @@ internal sealed class TarSource : IDisposable {
         long declared = 0;
         foreach (TarArchiveEntry entry in entries) {
             token.ThrowIfCancellationRequested();
+            if (TarArchiveContent.IsRootAttributes(entry.Name, entry.Kind)) continue;
             string? name = TarArchiveContent.RelativeName(entry.Name);
             if (name == null) {
                 if (entry.Kind == ArchiveEntryKind.Directory) continue;

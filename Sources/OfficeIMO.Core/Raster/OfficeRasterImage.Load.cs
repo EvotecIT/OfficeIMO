@@ -265,6 +265,8 @@ public sealed partial class OfficeRasterImage {
             // The gamma and chromaticities of a PNG describe its colors as a profile does.
             if (info.Format == OfficeImageFormat.Png && metadata.IccProfileData == null && !info.UsedCallerCodec)
                 metadata.IccProfile = OfficeImageMetadataInspector.ReadPngCalibration(bytes, cancellationToken, out _);
+            // Inks are already converted to sRGB, and their profile says nothing about RGB pixels.
+            if (OfficeIccPixelConverter.HasColorSpace(metadata.IccProfileData, "CMYK")) metadata.IccProfile = null;
             if (metadata.IccProfileData is { } profile) metadata.IccProfileIsUnrelated = info.UsedCallerCodec || IsUnrelated(profile, bytes, info.Format, options.FrameIndex, cancellationToken);
             return metadata;
         }
@@ -287,7 +289,7 @@ public sealed partial class OfficeRasterImage {
         } catch (Exception ex) when (ex is FormatException or InvalidDataException or NotSupportedException or ArgumentException or OverflowException) {
             return null;
         }
-        if (profile == null) return null;
+        if (profile == null || OfficeIccPixelConverter.HasColorSpace(profile, "CMYK")) return null;
         OfficeImageMetadata metadata = OfficeImageMetadata.FromColorProfile(profile);
         metadata.IccProfileIsUnrelated = IsUnrelated(profile, bytes, info.Format, frameIndex, cancellationToken);
         return metadata;

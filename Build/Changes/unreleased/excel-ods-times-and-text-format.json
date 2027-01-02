@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Excel.OpenDocument"
+  ],
+  "description": "Times shown with AM and PM keep their value when a workbook is converted to ODS instead of gaining a day, and numbers in cells with the text format `@` keep all their digits.",
+  "pr": 5369
+}

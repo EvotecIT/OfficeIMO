@@ -27,6 +27,26 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void ANewTableSizeScalesColumnsAndRowsAndANewPositionKeepsThem() {
+            using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream());
+            PowerPointTable table = presentation.AddSlide().AddTable(3, 3, new PowerPointTableOptions { Width = OfficeLength.Emus(4000), Height = OfficeLength.Emus(3000) });
+            table.ColumnWidths(OfficeLength.Emus(2000), OfficeLength.Emus(1000), OfficeLength.Emus(1000));
+
+            table.Bounds = new OfficeRect(OfficeLength.Emus(10), OfficeLength.Emus(20), OfficeLength.Emus(2001), OfficeLength.Emus(1000));
+            long[] columns = table.Columns.Select(column => column.Width!.Value.ToEmus()).ToArray();
+            long[] rows = table.Rows.Select(row => row.Height!.Value.ToEmus()).ToArray();
+
+            Assert.Equal(2001, columns.Sum());
+            Assert.Equal(1000, rows.Sum());
+            Assert.InRange(columns[0], 1000, 1001);
+            Assert.All(rows, height => Assert.InRange(height, 333, 334));
+
+            table.Bounds = new OfficeRect(OfficeLength.Emus(500), OfficeLength.Emus(600), table.Width, table.Height);
+            Assert.Equal(columns, table.Columns.Select(column => column.Width!.Value.ToEmus()));
+            Assert.Equal(rows, table.Rows.Select(row => row.Height!.Value.ToEmus()));
+        }
+
+        [Fact]
         public void AddTable_InitializesRowHeightsFromRequestedHeight() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");
             try {

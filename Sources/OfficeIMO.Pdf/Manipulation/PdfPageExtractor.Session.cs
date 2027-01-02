@@ -11,14 +11,20 @@ internal static partial class PdfPageExtractor {
 
     /// <summary>
     /// Walks everything the catalog reaches, as the catalog-preserving writer does before it writes, and returns why a
-    /// reference to a missing object or to another object generation makes that graph unsafe to rewrite.
+    /// reference to a damaged object or to another object generation makes that graph unsafe to rewrite. Pages must reach
+    /// every object they refer to; elsewhere, a reference to an object that the file never defines is null.
     /// </summary>
-    internal static string? FindCatalogObjectGraphFailure(PdfReadDocument document, CancellationToken cancellationToken) {
+    internal static string? FindCatalogObjectGraphFailure(ReadOnlyMemory<byte> pdf, PdfReadDocument document, CancellationToken cancellationToken) {
         if (document.Security.RootObjectNumber is not int root || !document.Objects.TryGetValue(root, out var catalog))
             return "PDF object graph is not safe for rewriting by OfficeIMO.Pdf yet: the document catalog was not found.";
         try {
-            new ObjectCollector(document.Objects, cancellationToken: cancellationToken)
-                .CollectObjectGraph(new PdfReference(catalog.ObjectNumber, catalog.Generation));
+            var collector = new ObjectCollector(document.Objects, undefinedReferencesAreNull: true, cancellationToken: cancellationToken);
+            collector.CollectObjectGraph(new PdfReference(catalog.ObjectNumber, catalog.Generation));
+            if (collector.UndefinedObjectNumbers.Count != 0) {
+                var pages = new ObjectCollector(document.Objects, cancellationToken: cancellationToken);
+                foreach (PdfReadPage page in document.Pages) pages.CollectPage(page.ObjectNumber);
+                document.RequireUndefined(pdf, collector.UndefinedObjectNumbers, cancellationToken);
+            }
             return null;
         } catch (InvalidOperationException ex) {
             return "PDF object graph is not safe for rewriting by OfficeIMO.Pdf yet: " + ex.Message;

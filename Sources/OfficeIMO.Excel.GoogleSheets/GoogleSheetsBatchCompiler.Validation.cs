@@ -487,6 +487,8 @@ namespace OfficeIMO.Excel.GoogleSheets {
             if (TrySplitSheetQualifiedRange(referenceText, out var explicitSheetName, out var unqualifiedRange)) {
                 targetSheetName = explicitSheetName!;
                 referenceText = unqualifiedRange;
+            } else {
+                referenceText = referenceText.Replace("$", string.Empty);
             }
 
             return ResolveWorksheetRangeValidationValues(workbookSnapshot, targetSheetName, referenceText);

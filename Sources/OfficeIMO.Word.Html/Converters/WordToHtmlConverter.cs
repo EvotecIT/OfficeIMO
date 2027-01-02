@@ -1262,11 +1262,21 @@ namespace OfficeIMO.Word.Html {
                     entries++;
                 }
 
+                parent.AppendChild(nav);
                 if (entries == 0) {
+                    // The table can list TC fields or other styles instead of headings; its stored entries are all there is.
                     root.Remove();
+                    OfficeXmlNode titleNode = tableOfContent.TitleParagraph?.Node() ?? default;
+                    foreach (WordParagraph stored in WordDocumentTraversal.GetBlockContentElements(tableOfContent.Document, tableOfContent.SdtBlockNode(), cancellationToken: cancellationToken)
+                        .OfType<WordParagraph>().Distinct(ParagraphElementComparer.Instance)) {
+                        if (stored.Node() != titleNode) AppendParagraph(nav, stored);
+                    }
+                    AddExportDiagnostic(options, "toc-stored-entries",
+                        "The table of contents lists no headings, so its stored entries were exported; HTML cannot update Word fields.",
+                        OfficeConversionLossKind.Approximation);
+                    return;
                 }
 
-                parent.AppendChild(nav);
                 AddExportDiagnostic(options, "toc-regenerated-from-headings",
                     "The table of contents field was rebuilt from the document headings because HTML cannot update Word fields; page numbers are not shown.",
                     OfficeConversionLossKind.Approximation);

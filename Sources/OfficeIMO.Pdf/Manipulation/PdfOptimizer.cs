@@ -160,11 +160,13 @@ internal static partial class PdfOptimizer {
 
         var actions = new List<PdfOptimizationAction>();
         var skippedActions = new List<PdfOptimizationSkippedAction>();
-        var optimizedObjects = new Dictionary<int, PdfIndirectObject>(objects);
         PdfReadDocument source = PdfReadDocument.Open(pdf, readOptions, cancellationToken);
+        int? infoObjectNumber = probe.Security.InfoObjectNumber;
+        ReplaceUndefinedReferences(pdf, source, objects, effectiveOptions.RemoveUnreferencedObjects
+            ? new[] { catalogObjectNumber, infoObjectNumber ?? catalogObjectNumber } : objects.Keys.ToArray(), cancellationToken);
+        var optimizedObjects = new Dictionary<int, PdfIndirectObject>(objects);
         ValidateConformanceSettings(source.UncheckedXmpMetadata,
             source.CatalogDictionary?.Items.ContainsKey("Metadata") == true, effectiveOptions);
-        int? infoObjectNumber = probe.Security.InfoObjectNumber;
         HashSet<PdfStream> preservedStreams = FindPreservedStreams(objects, cancellationToken);
         if (effectiveOptions.CompressUnfilteredStreams) {
             CompressUnfilteredStreams(optimizedObjects, preservedStreams, effectiveOptions, actions, skippedActions);
@@ -465,6 +467,17 @@ internal static partial class PdfOptimizer {
         Buffer.BlockCopy(digest, 0, identifier, 0, identifier.Length);
         string encoded = PdfSyntaxEscaper.HexString(identifier);
         return " /ID [" + encoded + " " + encoded + "]";
+    }
+
+    /// <summary>Writes null for references from the <paramref name="written"/> objects to ones that the file never defines. Planning refuses pages that refer to one.</summary>
+    private static void ReplaceUndefinedReferences(byte[] pdf, PdfReadDocument source, Dictionary<int, PdfIndirectObject> objects, int[] written, CancellationToken cancellationToken) {
+        var collector = new PdfPageExtractor.ObjectCollector(objects, undefinedReferencesAreNull: true, cancellationToken: cancellationToken);
+        foreach (int number in written) {
+            if (objects.TryGetValue(number, out PdfIndirectObject? item)) collector.CollectObjectGraph(new PdfReference(number, item.Generation));
+        }
+        if (collector.UndefinedObjectNumbers.Count == 0) return;
+        source.RequireUndefined(pdf, collector.UndefinedObjectNumbers, cancellationToken);
+        PdfRedactionApplier.NormalizeUndefinedRedactionReferences(objects, cancellationToken);
     }
 
     private static byte[] RewriteAllObjects(Dictionary<int, PdfIndirectObject> objects, int catalogObjectNumber, int? infoObjectNumber, byte[] sourcePdf, string trailerIdEntry, PdfOptimizationOptions options) {

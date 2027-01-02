@@ -334,6 +334,9 @@ internal static class TarArchiveContent {
         return value.Length == 0 || value == "." ? null : value;
     }
 
+    /// <summary>Whether a member is the "._." file in which macOS tar stores the extended attributes of the archived folder itself.</summary>
+    internal static bool IsRootAttributes(string name, ArchiveEntryKind kind) => kind == ArchiveEntryKind.File && RelativeName(name) == "._.";
+
     /// <summary>Combines global and local pax records. An empty value is kept as a deletion marker: it hides the header
     /// field and any earlier global value until a later nonempty value replaces it.</summary>
     private static Dictionary<string, string> Merge(Dictionary<string, string> global, Dictionary<string, string>? local) {

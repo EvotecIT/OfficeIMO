@@ -71,6 +71,9 @@ namespace OfficeIMO.Visio {
         }
 
         internal sealed class PreservedStyleSheetData {
+            /// <summary>Whether the style was loaded with the document, so that it is saved as it was instead of over the generated one.</summary>
+            public bool IsComplete { get; set; }
+
             public IList<XAttribute> Attributes { get; } = new List<XAttribute>();
 
             public IList<XElement> ChildElements { get; } = new List<XElement>();

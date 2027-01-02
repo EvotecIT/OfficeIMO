@@ -215,7 +215,8 @@ public static partial class PdfPowerPointConverterExtensions {
                 placed.Shape.StrokeOpacity = (placed.Shape.StrokeOpacity ?? 1D) * opacity;
             }
             EditableBounds bounds = _placement.Map(placed.X, placed.Y, placed.Shape.Width, placed.Shape.Height);
-            bool inTable = _tableBounds.Any(table => table.Inflate(2D * _placement.Scale).ContainsCenterOf(bounds) || table.OverlapFractionOf(bounds) >= 0.6D);
+            bool inTable = _tableBounds.Any(table => !IsBehind(table, bounds) &&
+                (table.Inflate(2D * _placement.Scale).ContainsCenterOf(bounds) || table.OverlapFractionOf(bounds) >= 0.6D));
             if (BelongsToText(placed, inTable)) return Settle();
             if (inTable) {
                 // Cell fills and rules are carried by the native table.
@@ -233,6 +234,12 @@ public static partial class PdfPowerPointConverterExtensions {
                 Settled++;
                 return true;
             }
+        }
+
+        /// <summary>Whether a shape, such as the page background, a card or a frame, holds the whole table and shows around it.</summary>
+        private bool IsBehind(EditableBounds table, EditableBounds shape) {
+            double margin = 2D * _placement.Scale;
+            return shape.OverlapFractionOf(table) >= 0.99D && (shape.Width > table.Width + margin * 2D || shape.Height > table.Height + margin * 2D);
         }
 
         /// <summary>Whether a line is drawn right under or through whole pieces of text, which carry it from then on.</summary>

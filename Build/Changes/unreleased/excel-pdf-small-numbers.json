@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Excel.Pdf"
+  ],
+  "description": "Numbers below 0.0001 without a number format keep up to six digits in PDF, such as 3.30872E-09 instead of 0.000000003.",
+  "pr": 5369
+}

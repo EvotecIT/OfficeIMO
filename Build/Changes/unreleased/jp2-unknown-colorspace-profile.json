@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Core"
+  ],
+  "description": "JPEG 2000 pictures that flag their colorspace as unknown, as macOS and OpenJPEG write them, can now be opened, and an embedded color profile is applied.",
+  "pr": 5369
+}

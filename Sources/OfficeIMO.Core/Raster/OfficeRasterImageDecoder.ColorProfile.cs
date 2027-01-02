@@ -19,9 +19,10 @@ internal static partial class OfficeRasterImageDecoder {
     }
 
     /// <summary>Converts the pixels of a picture from its embedded ICC profile, or from the gamma and chromaticities of a PNG, to sRGB.</summary>
+    /// <remarks>With <see cref="OfficeRasterDecodeOptions.KeepSourceColors"/>, only the profile of CMYK inks is applied: the decoded pixels are RGB, so nobody could apply it later.</remarks>
     /// <returns>Null, or the reason to report when the picture has a profile that cannot be applied.</returns>
     internal static string? ApplyEmbeddedColorProfile(byte[] bytes, OfficeImageFormat format, OfficeRasterDecodeOptions options, ref OfficeRasterImage image) {
-        if (options.KeepSourceColors) return null;
+        if (options.KeepSourceColors && format is not (OfficeImageFormat.Jpeg or OfficeImageFormat.Tiff or OfficeImageFormat.JpegXr or OfficeImageFormat.Jpeg2000)) return null;
         if (format is not (OfficeImageFormat.Png or OfficeImageFormat.Jpeg or OfficeImageFormat.Webp or
             OfficeImageFormat.Tiff or OfficeImageFormat.JpegXr or OfficeImageFormat.Jpeg2000 or OfficeImageFormat.Gif or OfficeImageFormat.Bmp)) return null;
         long retained = options.RetainedManagedBytes + bytes.LongLength;
@@ -30,6 +31,7 @@ internal static partial class OfficeRasterImageDecoder {
             options.CancellationToken, out bool hasProfile, options.FrameIndex);
         if (!hasProfile) return null;
         bool inks = OfficeIccPixelConverter.HasColorSpace(profile, "CMYK");
+        if (options.KeepSourceColors && !inks) return null;
         if (!inks && format != OfficeImageFormat.JpegXr) {
             int components = CountComponents(bytes, format, options);
             // A gray picture with an sRGB profile, which many programs write, already has the right colors.

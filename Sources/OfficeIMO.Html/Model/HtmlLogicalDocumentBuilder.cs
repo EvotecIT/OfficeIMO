@@ -107,6 +107,10 @@ internal static class HtmlLogicalDocumentBuilder {
         HtmlElementDisplay.IsDefaultBlockTag(element.TagName) || element.TagName.ToLowerInvariant() is
             "tr" or "td" or "th" or "thead" or "tbody" or "tfoot" or "caption" or "legend" or "option" or "optgroup";
 
+    // Each SVG text element is drawn at its own position, so its text stands apart from its neighbours.
+    private static bool IsSvgText(IElement element) =>
+        element.LocalName == "text" && element.NamespaceUri == NamespaceNames.SvgUri;
+
     private static bool ShouldRetain(HtmlLogicalNode node) {
         return node.Kind != HtmlLogicalNodeKind.Unknown || node.Children.Count > 0 || node.Text.Length > 0;
     }
@@ -137,8 +141,10 @@ internal static class HtmlLogicalDocumentBuilder {
         string capturedText = kind == HtmlLogicalNodeKind.Text
             ? NormalizeText(ReadSeparatedText(element))
             : CaptureText(name, element, kind);
-        return Separate(new HtmlLogicalNode(kind, name, capturedText),
+        HtmlLogicalNode node = Separate(new HtmlLogicalNode(kind, name, capturedText),
             kind == HtmlLogicalNodeKind.Text ? element.TextContent : string.Empty, IsBlockLevel(element));
+        if (IsSvgText(element)) node.SeparatedBefore = node.SeparatedAfter = true;
+        return node;
     }
 
     private static HtmlLogicalNode Separate(HtmlLogicalNode node, string sourceText, bool isBlockLevel) {
@@ -166,7 +172,7 @@ internal static class HtmlLogicalDocumentBuilder {
                     continue;
                 }
                 // Preformatted text already carries its own line structure.
-                bool isBlock = separator == ' ' && IsBlockLevel(element);
+                bool isBlock = separator == ' ' && (IsBlockLevel(element) || IsSvgText(element));
                 if (isBlock) builder.Append(separator);
                 AppendSeparatedText(element, builder, separator, include);
                 if (isBlock) builder.Append(separator);

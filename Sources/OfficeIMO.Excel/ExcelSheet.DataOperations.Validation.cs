@@ -49,6 +49,7 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Applies a list validation to the specified A1 range using a referenced worksheet range.
         /// When <paramref name="sourceSheetName"/> is omitted, the current worksheet is used.
+        /// A range without any <c>$</c> becomes absolute; other sources stay as written.
         /// </summary>
         internal void CreateDataValidationListRange(string a1Range, string sourceA1Range, string? sourceSheetName = null, bool allowBlank = true) {
             if (string.IsNullOrWhiteSpace(a1Range)) throw new ArgumentNullException(nameof(a1Range));
@@ -57,6 +58,8 @@ namespace OfficeIMO.Excel {
             var normalizedSourceRange = sourceA1Range.Trim();
             if (normalizedSourceRange.StartsWith("=", StringComparison.Ordinal)) {
                 normalizedSourceRange = normalizedSourceRange.Substring(1).Trim();
+            } else {
+                normalizedSourceRange = MakeListRangeAbsolute(normalizedSourceRange);
             }
 
             EnsureOneListRange(normalizedSourceRange, nameof(sourceA1Range));
@@ -82,6 +85,21 @@ namespace OfficeIMO.Excel {
             }
 
             AppendStandardDataValidation(a1Range, ExcelDataValidationType.List, null, formula, null, allowBlank, null, null);
+        }
+
+        /// <summary>Fixes a plain range in place, because Excel moves relative references along with every cell of the rule.</summary>
+        private static string MakeListRangeAbsolute(string source) {
+            if (!ExcelFormulaReferenceRewriter.TryReadReferenceAt(source, 0, out ExcelFormulaReferenceCandidate? match)
+                || match!.Length != source.Length || match.HasSpill) return source;
+            ExcelReference range = match.Reference;
+            if (range.Start.RowAbsolute || range.Start.ColumnAbsolute || range.End.RowAbsolute || range.End.ColumnAbsolute) return source;
+            string start = Absolute(range.Start);
+            return (range.IsQualified ? range.Qualifier + "!" : string.Empty) + start
+                + (range.Kind == ExcelReferenceKind.Cell ? string.Empty : ":" + Absolute(range.End));
+
+            string Absolute(ExcelReferencePoint point) =>
+                (range.Kind == ExcelReferenceKind.WholeRow ? string.Empty : "$" + ExcelA1.ColumnIndexToLetters(point.Column))
+                + (range.Kind == ExcelReferenceKind.WholeColumn ? string.Empty : "$" + InvariantNumberText.Get(point.Row));
         }
 
         /// <summary>

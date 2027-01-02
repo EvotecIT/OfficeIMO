@@ -41,8 +41,12 @@ public static partial class OfficeChartDrawingRenderer {
             .Select(entry => entry.Item with {
                 Color = GetSeriesColor(style, series, entry.Index),
                 // A filled radar and the ribbons of a 3-D line chart have the square key of an area.
-                ChartType = IsRadarChart(entry.Kind) && layout.FillRadarSeries || IsLineChart(entry.Kind) && layout.PlotDetails?.ThreeD != null ? OfficeChartType.Area : entry.Kind
+                ChartType = IsRadarChart(entry.Kind) && layout.FillRadarSeries || IsRibbon(entry.Kind) ? OfficeChartType.Area : entry.Kind,
+                // The key of a ribbon is painted like the ribbon, not like the line of a flat chart.
+                SeriesStyle = IsRibbon(entry.Kind) ? entry.Item.LineDetails?.Ribbon : entry.Item.SeriesStyle
             }).ToList();
+
+        bool IsRibbon(OfficeChartType kind) => IsLineChart(kind) && layout.PlotDetails?.ThreeD != null;
 
         bool ListsLastSeriesFirst(OfficeChartType kind) => kind switch {
             OfficeChartType.BarClustered => !layout.ReverseCategoryAxis,

@@ -54,6 +54,36 @@ internal static partial class PdfTaggedPageOrganizer {
         foreach (int number in numbers) Visit(objects[number].Value, 0);
     }
 
+    /// <summary>
+    /// Removes the parent and ID trees that the structure root names but that don't exist, as in PDF files saved by macOS,
+    /// and returns their object numbers.
+    /// </summary>
+    private static List<int> RemoveUndefinedTrees(Dictionary<int, PdfIndirectObject> objects, PdfDictionary root) {
+        var missing = new List<int>();
+        foreach (string name in new[] { "ParentTree", "IDTree" }) {
+            if (!root.Items.TryGetValue(name, out var tree)) continue;
+            if (tree is PdfReference reference && !objects.ContainsKey(reference.ObjectNumber)) missing.Add(reference.ObjectNumber);
+            else if (tree is not PdfNull) continue;
+            root.Items.Remove(name);
+        }
+        return missing;
+    }
+
+    /// <summary>
+    /// Does the same for the structure root of a PDF that is merged, whose numbers in <paramref name="numbers"/> then lose the
+    /// keys into its parent tree, because they would name entries of another document.
+    /// </summary>
+    internal static void RemoveUndefinedTrees(Dictionary<int, PdfIndirectObject> objects, PdfObject structure, IEnumerable<int> numbers) {
+        if (PdfObjectLookup.Resolve(objects, structure) is not PdfDictionary root || !root.Items.ContainsKey("ParentTree")) return;
+        RemoveUndefinedTrees(objects, root);
+        if (root.Items.ContainsKey("ParentTree")) return;
+        foreach (int number in numbers) {
+            PdfDictionary? dictionary = objects[number].Value is PdfStream stream ? stream.Dictionary : objects[number].Value as PdfDictionary;
+            dictionary?.Items.Remove("StructParents");
+            dictionary?.Items.Remove("StructParent");
+        }
+    }
+
     internal static void PruneStructure(Dictionary<int, PdfIndirectObject> objects, PdfDictionary catalog,
         HashSet<int> removedPages, HashSet<int> removedAnnotations, CancellationToken token, SharedSource? shared = null) {
         if (!catalog.Items.TryGetValue("StructTreeRoot", out var value) || PdfObjectLookup.Resolve(objects, value) is not PdfDictionary root)

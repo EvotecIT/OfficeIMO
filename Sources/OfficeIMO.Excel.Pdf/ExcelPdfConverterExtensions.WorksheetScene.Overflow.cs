@@ -281,8 +281,11 @@ namespace OfficeIMO.Excel.Pdf {
             if (magnitude < 1E11 && magnitude >= 1E-9) {
                 int integerDigits = magnitude >= 1D ? (int)Math.Floor(Math.Log10(magnitude)) + 1 : 1;
                 int decimals = maximumCharacters - sign - integerDigits - 1;
-                if (decimals >= 0 || maximumCharacters - sign >= integerDigits) {
-                    string text = OfficeRounding.Round(value, Math.Max(0, decimals), MidpointRounding.AwayFromZero)
+                double rounded = OfficeRounding.Round(value, Math.Max(0, decimals), MidpointRounding.AwayFromZero);
+                // Excel writes a small number with an exponent when it would lose digits otherwise.
+                bool losesSmallDigits = magnitude < 1E-4 && Math.Abs(rounded - value) >= 5E-13;
+                if (!losesSmallDigits && (decimals >= 0 || maximumCharacters - sign >= integerDigits)) {
+                    string text = rounded
                         .ToString("0." + new string('#', Math.Max(0, decimals)), CultureInfo.InvariantCulture);
                     if (text.Length <= maximumCharacters && text != "0" && text != "-0") return text;
                 }

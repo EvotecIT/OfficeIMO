@@ -119,7 +119,7 @@ public sealed class OfficeRasterDecodeOptions {
     internal long MaximumInspectionWorkPixels { get; set; } = OfficeRasterGuards.MaxPixels;
     /// <summary>Owned fixed-page adapters use TIFF sample order instead of its optional display orientation.</summary>
     internal bool IgnoreTiffOrientation { get; set; }
-    /// <summary>Leaves the colors of a picture with an embedded ICC profile as stored, for callers that keep or apply the profile themselves.</summary>
+    /// <summary>Leaves the colors of a picture with an embedded ICC profile as stored, for callers that keep or apply the profile themselves. CMYK inks still become sRGB.</summary>
     internal bool KeepSourceColors { get; set; }
     /// <summary>Receives the source depth and deep samples of the picture being decoded; one object per decode.</summary>
     internal OfficeDeepSamples? DeepSamples { get; set; }

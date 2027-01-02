@@ -10,6 +10,7 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         private const ushort CheckData = 0x0A, RadioData = 0x0B, BarData = 0x0C, Macro = 0x04, Link = 0x0E, CheckValue = 0x12, CheckLink = 0x14,
             RadioRing = 0x11, ListData = 0x13, GroupBoxData = 0x0F;
         private const int MaximumRecordLength = 8224, MaximumEntryLength = 255;
+        private const ushort UserInterfaceFlag = 0x0100;
 
         // The type, its name in VML and in the control's own part, and the name Excel gives a new one.
         private static readonly (ushort Type, string Vml, string Name, string Title)[] Kinds = {
@@ -68,6 +69,8 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
             if (record.Length < 22 || BiffRecordReader.ReadUInt16(record, 0) != 0x0015) return null;
             ushort type = BiffRecordReader.ReadUInt16(record, 4);
             if (Kinds.All(kind => kind.Type != type)) return null;
+            // Excel draws the arrows of filters, pivot fields and validation lists with such objects of its own.
+            if ((BiffRecordReader.ReadUInt16(record, 8) & UserInterfaceFlag) != 0) return null;
             var control = new LegacyXlsFormControl(type);
             for (int offset = 22; offset + 4 <= record.Length;) {
                 ushort part = BiffRecordReader.ReadUInt16(record, offset);

@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Tagged PDF files saved by macOS, such as exports from Pages, Numbers and Keynote, can be optimized, split and merged when they refer to objects that the file leaves out. Files whose objects are damaged are still refused.",
+  "pr": 5369
+}

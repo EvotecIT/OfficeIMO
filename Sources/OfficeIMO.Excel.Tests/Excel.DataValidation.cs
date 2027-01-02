@@ -286,7 +286,7 @@ namespace OfficeIMO.Tests {
                 Assert.Empty(wsPart.Worksheet.Descendants<DataValidation>());
                 var dv = Assert.Single(wsPart.Worksheet.Descendants<DocumentFormat.OpenXml.Office2010.Excel.DataValidation>());
                 Assert.Equal(DataValidationValues.List, dv.Type!.Value);
-                Assert.Equal("'Options'!A1:A3", dv.DataValidationForumla1!.Formula!.Text);
+                Assert.Equal("'Options'!$A$1:$A$3", dv.DataValidationForumla1!.Formula!.Text);
                 Assert.Equal("B2:B5", dv.ReferenceSequence!.Text);
             }
 
@@ -295,7 +295,7 @@ namespace OfficeIMO.Tests {
                 ExcelSheet data = document["Data"];
                 ExcelDataValidation rule = Assert.Single(data.GetDataValidations("B3"));
                 Assert.Equal(ExcelDataValidationType.List, rule.Type);
-                Assert.Equal("'Options'!A1:A3", rule.Formula1);
+                Assert.Equal("'Options'!$A$1:$A$3", rule.Formula1);
                 data.RemoveDataValidations("B2:B5");
                 document.Save();
             }
@@ -399,12 +399,28 @@ namespace OfficeIMO.Tests {
                 WorksheetPart wsPart = spreadsheet.WorkbookPart!.WorksheetParts.First();
                 DataValidation dv = wsPart.Worksheet.Descendants<DataValidation>().First();
                 Assert.Equal(DataValidationValues.List, dv.Type!.Value);
-                Assert.Equal("=D1:D3", dv.GetFirstChild<Formula1>()!.Text);
+                Assert.Equal("=$D$1:$D$3", dv.GetFirstChild<Formula1>()!.Text);
             }
 
             using (ExcelDocument document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 Assert.Empty(document.ValidateDocument());
             }
+        }
+
+        [Theory]
+        [InlineData("A1:A3", "$A$1:$A$3")]
+        [InlineData("A:A", "$A:$A")]
+        [InlineData("2:2", "$2:$2")]
+        [InlineData("'US$ rates'!B2", "'US$ rates'!$B$2")]
+        [InlineData("$A1:$A3", "$A1:$A3")]
+        [InlineData("=A1:A3", "A1:A3")]
+        [InlineData("OFFSET(A1,0,0,3)", "OFFSET(A1,0,0,3)")]
+        public void EveryCellOfAListRuleOffersTheSamePlainRange(string source, string stored) {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            sheet.Range("D1:D20").Validation().ListRange(source);
+
+            Assert.Equal(stored, Assert.Single(sheet.GetDataValidations()).Formula1!.TrimStart('='));
         }
 
         [Fact]

@@ -159,7 +159,7 @@ namespace OfficeIMO.OpenXml.Internal {
                         ? theme.ChartStyle.SeriesPalette[index % theme.ChartStyle.SeriesPalette.Count].Resolve(theme)
                         : null;
                 ApplySharedSeriesShapeStyle(seriesElement, series, kind,
-                    fallbackSeriesColor ?? (!newSeries && !series.Color.HasValue &&
+                    fallbackSeriesColor ?? (!newSeries && !series.Color.HasValue && (!HasConnectingLine(kind) || StylesLine(series)) &&
                         !seriesElement.Child(NsC, "spPr").Child(NsA, "ln").Child(NsA, "noFill").IsNone
                         ? ReadDirectSeriesColor(seriesElement) : null), theme);
                 if (fallbackSeriesColor.HasValue || series.Color.HasValue)

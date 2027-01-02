@@ -186,17 +186,19 @@ public static partial class ExcelOdsConverterExtensions {
     /// date of the system need none, because ODS cells without a format show both that way.
     /// </summary>
     private static string? GetNumberFormatCode(ExcelCellStyleInfo style) =>
-        style.NumberFormatCode ?? (style.NumberFormatId is 14U or 49U ? null : ExcelBuiltInNumberFormats.GetCode(style.NumberFormatId));
+        style.NumberFormatCode == "@" ? null : style.NumberFormatCode ?? (style.NumberFormatId is 14U or 49U ? null : ExcelBuiltInNumberFormats.GetCode(style.NumberFormatId));
 
     /// <summary>Turns the date that stands for a time of day or a duration into that time, when its format shows no date.</summary>
-    private static object? GetOdsValue(ExcelCellInfo cell, Dictionary<uint, (bool TimeOnly, bool Elapsed)> timeStyles) {
+    private static object? GetOdsValue(ExcelCellInfo cell, ExcelDateSystem dateSystem, Dictionary<uint, (bool TimeOnly, bool Elapsed, DateTime DayZero)> timeStyles) {
         if (cell.Value is not DateTime date || cell.Style == null) return cell.Value;
-        if (!timeStyles.TryGetValue(cell.Style.StyleIndex, out (bool TimeOnly, bool Elapsed) shown)) {
+        if (!timeStyles.TryGetValue(cell.Style.StyleIndex, out (bool TimeOnly, bool Elapsed, DateTime DayZero) shown)) {
             SpreadsheetNumberFormatSyntax format = SpreadsheetNumberFormatSyntax.Parse(GetNumberFormatCode(cell.Style) ?? "General");
-            shown = (IsTimeOnly(format), HasElapsedUnit(format));
+            // Times whose format the file spells out with AM/PM are read as dates of the workbook's date system.
+            bool calendar = ExcelNumberFormatClassifier.ClassifySerialDateStyle(cell.Style.NumberFormatId, cell.Style.NumberFormatCode) == ExcelSerialDateStyle.Calendar;
+            shown = (IsTimeOnly(format), HasElapsedUnit(format), calendar ? ExcelDateSystemConverter.FromSerial(0D, dateSystem) : ExcelDayZero);
             timeStyles.Add(cell.Style.StyleIndex, shown);
         }
-        return shown.TimeOnly && (shown.Elapsed || date.Year < 1900) ? date - ExcelDayZero : cell.Value;
+        return shown.TimeOnly && (shown.Elapsed || date.Year < 1900 || date < shown.DayZero.AddDays(1)) ? date - shown.DayZero : cell.Value;
     }
 
     private static readonly DateTime ExcelDayZero = new DateTime(1899, 12, 30);

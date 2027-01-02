@@ -46,6 +46,29 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
+        /// <summary>Scales the column widths to a new frame width, so that the drawn table takes the size the frame was given.</summary>
+        internal void ScaleColumnsToFrame() => ScaleToFrame(GridNode.Children(D, "gridCol").ToList(), "w", Width.ToEmus());
+
+        /// <summary>Scales the row heights to a new frame height.</summary>
+        internal void ScaleRowsToFrame() => ScaleToFrame(TableNode.Children(D, "tr").ToList(), "h", Height.ToEmus());
+
+        private void ScaleToFrame(List<OfficeXmlNode> tracks, string attribute, long target) {
+            // A frame without a size says nothing about the proportions, which could not be restored afterwards.
+            if (target <= 0 || tracks.Count == 0) return;
+            long[] sizes = tracks.Select(track => Math.Max(0L, track.Int64Attribute(attribute) ?? 0L)).ToArray();
+            if (sizes.Sum() == 0) sizes = tracks.Select(static _ => 1L).ToArray();
+            double total = sizes.Sum();
+            long passed = 0, edge = 0;
+            for (int i = 0; i < tracks.Count; i++) {
+                // Rounding the edges instead of the sizes keeps the sum equal to the frame.
+                passed += sizes[i];
+                long next = (long)Math.Round(passed / total * target);
+                tracks[i].SetInt64Attribute(attribute, next - edge);
+                edge = next;
+            }
+            MarkEdited();
+        }
+
         // The frame's a:ext in its p:xfrm, or none.
         private OfficeXmlNode FrameExtents => XmlElement.Child(OfficeXmlNamespaces.PresentationML, "xfrm").Child(D, "ext");
 

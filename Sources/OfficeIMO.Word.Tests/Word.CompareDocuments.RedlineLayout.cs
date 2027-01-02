@@ -603,6 +603,13 @@ namespace OfficeIMO.Tests {
             "[file_145.docx][Heading 4 Right Italic Demo][Heading 4 style with right alignment and italic formatting.][This creates unique stylized subheadings for document sections.]")]
         [InlineData("symbol", "[Start]<w:tbl><w:tblPr/><w:tblGrid><w:gridCol w:w='2000'/></w:tblGrid><w:tr><w:tc><w:tcPr/><w:p><w:bookmarkStart w:id='7' w:name='choice'/><w:r><w:sym w:font='Wingdings' w:char='F06F'/></w:r><w:r><w:t>Study</w:t></w:r></w:p></w:tc></w:tr><w:bookmarkEnd w:id='7'/></w:tbl>[End]",
             "[Start][End]")]
+        [InlineData("blank before title", "<w:tbl><w:tblPr/><w:tblGrid><w:gridCol w:w='2000'/></w:tblGrid><w:tr>{Monday}</w:tr></w:tbl>[]", "[][Title]")]
+        [InlineData("control paragraphs", "[Start]<w:sdt><w:sdtContent>[First line here][Second line here][Third]</w:sdtContent></w:sdt>[End]",
+            "[Start]<w:sdt><w:sdtContent>[First line here][Second line changed here][Added][Third][Last]</w:sdtContent></w:sdt>[End]")]
+        [InlineData("control field", "[Start]<w:sdt><w:sdtContent><w:p><w:r><w:fldChar w:fldCharType='begin'/></w:r><w:r><w:instrText>PAGEREF one</w:instrText></w:r><w:r><w:fldChar w:fldCharType='separate'/></w:r><w:r><w:t>Overview</w:t></w:r></w:p><w:p><w:r><w:t>Scope</w:t></w:r><w:r><w:fldChar w:fldCharType='end'/></w:r></w:p></w:sdtContent></w:sdt>[End]",
+            "[Start]<w:sdt><w:sdtContent><w:p><w:r><w:fldChar w:fldCharType='begin'/></w:r><w:r><w:instrText>PAGEREF two</w:instrText></w:r><w:r><w:fldChar w:fldCharType='separate'/></w:r><w:r><w:t>Summary</w:t></w:r></w:p>[Details]<w:p><w:r><w:t>Scope</w:t></w:r><w:r><w:fldChar w:fldCharType='end'/></w:r></w:p></w:sdtContent></w:sdt>[End]")]
+        [InlineData("control table", "[Start]<w:sdt><w:sdtContent>[Hours]<w:tbl><w:tblPr/><w:tblGrid><w:gridCol w:w='2000'/></w:tblGrid><w:tr>{Monday}</w:tr></w:tbl>[Note]</w:sdtContent></w:sdt>[End]",
+            "[Start]<w:sdt><w:sdtContent>[Hours]<w:tbl><w:tblPr/><w:tblGrid><w:gridCol w:w='2000'/></w:tblGrid><w:tr>{Tuesday}</w:tr><w:tr>{Friday}</w:tr></w:tbl>[Note changed]</w:sdtContent></w:sdt>[End]")]
         public void CompareRedlineGivesTheOriginalBackWhenRejected(string name, string original, string edited) {
             string prefix = Path.Combine(_directoryWithFiles, "compare_redline_gives_back_" + name);
             string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
@@ -1343,6 +1350,7 @@ namespace OfficeIMO.Tests {
                     Text text => text.Text,
                     { LocalName: "br" } => "<break>",
                     SymbolChar symbol => "<" + symbol.Char!.Value + ">",
+                    FieldCode code => "<" + code.Text + ">",
                     DocumentFormat.OpenXml.Wordprocessing.Drawing => "<picture>",
                     _ => ""
                 }))).ToArray();

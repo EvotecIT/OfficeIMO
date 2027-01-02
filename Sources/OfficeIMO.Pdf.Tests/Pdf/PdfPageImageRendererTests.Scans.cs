@@ -207,8 +207,7 @@ public partial class PdfPageImageRendererTests {
     [Theory]
     [InlineData(10, 38)] // Component precision is limited to 38 bits (encoded as precision minus one).
     [InlineData(11, 6)] // Compression type must be JPEG 2000 (7).
-    [InlineData(12, 1)] // The accepted opaque subset requires a known colourspace.
-    [InlineData(12, 2)] // Non-Boolean unknown-colourspace declarations are also invalid.
+    [InlineData(12, 2)] // The unknown-colourspace flag must be Boolean.
     [InlineData(13, 1)] // Intellectual-property metadata is outside the accepted opaque subset.
     [InlineData(13, 2)] // Intellectual-property flag must still be Boolean.
     [InlineData(10, 255)] // Variable component depths require a matching bpcc box.
@@ -218,6 +217,16 @@ public partial class PdfPageImageRendererTests {
         payload[imageHeaderType + 4 + fieldOffset] = (byte)invalidValue;
 
         Assert.False(OfficeImageReader.TryValidateContent(payload, "scan.jp2", out _));
+    }
+
+    [Fact]
+    public void Jp2WithAnUnknownColourspaceIsReadButNotPassedThrough() {
+        byte[] payload = ReadScanJpx("rgb");
+        payload[FindMarker(payload, 0x69, 0x68, 0x64, 0x72) + 4 + 12] = 1;
+
+        Assert.True(OfficeImageReader.TryValidateContent(payload, "scan.jp2", out _));
+        Assert.Equal(OfficeRasterImage.Load(ReadScanJpx("rgb")).PixelBuffer, OfficeRasterImage.Load(payload).PixelBuffer);
+        Assert.False(OfficeJpeg2000Header.TryValidateOpaquePayload(payload, out _, out _, out _));
     }
 
     [Theory]

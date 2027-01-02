@@ -45,7 +45,8 @@ public partial class ExcelDocument {
             string? text = name.Attribute("name");
             int? sheetIndex = name.UInt32Attribute("localSheetId") is uint scope ? checked((int)scope) : null;
             var native = workbook.DefinedNames.FirstOrDefault(item => item.Name == text && item.LocalSheetIndex == sheetIndex);
-            if (native != null) name.SetInnerText(native.Reference);
+            if (native != null) name.SetInnerText(ExcelFormulaReferenceRewriter.ResizeRelativeWrap(
+                native.Reference, 65536, 256, ExcelA1.MaxRows, ExcelA1.MaxColumns));
         }
         var association = FilePath;
         MarkLoadedFromLegacyXls(_legacyXlsSourcePath, workbook, token);

@@ -46,6 +46,12 @@ namespace OfficeIMO.OpenXml.Internal {
             SetAutomaticSeriesColor(element, true, kind);
         }
 
+        private static bool HasConnectingLine(OfficeChartType kind) => !IsFilledSharedKind(kind) || IsAreaKind(kind);
+
+        // A line that is hidden in the chart stays hidden until the caller asks for it or gives it a width or dashes.
+        private static bool StylesLine(OfficeSeries series) =>
+            series.RequestsLine || series.StrokeWidth.HasValue || series.StrokeDashStyle.HasValue;
+
         private static void ApplySharedSeriesShapeStyle(OfficeXmlNode seriesElement,
             OfficeSeries series, OfficeChartType kind,
             OfficeColor? fallbackFillColor, OfficeTheme? theme = null) {
@@ -65,7 +71,7 @@ namespace OfficeIMO.OpenXml.Internal {
             bool reenableBubbleOutline = kind == OfficeChartType.Bubble &&
                 series.ShowMarkerOutline &&
                 !existingOutline.Child(NsA, "noFill").IsNone;
-            bool reenableConnectingLine = (!IsFilledSharedKind(kind) || IsAreaKind(kind)) && series.ConnectLine &&
+            bool reenableConnectingLine = HasConnectingLine(kind) && series.ConnectLine && StylesLine(series) &&
                 !existingOutline.Child(NsA, "noFill").IsNone;
             bool hideAreaOutline = IsAreaKind(kind) && !series.ConnectLine;
             if (!fillColor.HasValue && !outlineColor.HasValue && outlineWidth == null &&

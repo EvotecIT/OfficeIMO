@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Word"
+  ],
+  "description": "Comparing Word documents with tracked changes keeps an unchanged text box when text was added beside it, also after rejecting the changes.",
+  "pr": 5369
+}

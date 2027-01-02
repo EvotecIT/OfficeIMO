@@ -39,6 +39,28 @@ public partial class DrawingTests {
         Assert.Equal(expectedAnchor, text.Attribute("text-anchor")?.Value);
     }
 
+    [Theory]
+    [InlineData(OfficeAlignment.Left, "10", "end")]
+    [InlineData(OfficeAlignment.Center, "120", "middle")]
+    [InlineData(OfficeAlignment.Right, "230", "start")]
+    [InlineData(OfficeAlignment.Start, "230", "start")]
+    [InlineData(OfficeAlignment.End, "10", "end")]
+    public void OfficeDrawingSvgExporter_WritesTheDirectionOfWrappedRightToLeftLines(
+        OfficeAlignment alignment,
+        string expectedX,
+        string expectedAnchor) {
+        var drawing = new OfficeDrawing(240D, 60D)
+            .AddText("שלום (abc) 123", 10D, 10D, 220D, 40D,
+                new OfficeFontInfo("Arial", 18D), alignment: alignment, wrapText: true);
+
+        XElement text = Assert.Single(XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(drawing))
+            .Descendants(), element => element.Name.LocalName == "text");
+
+        Assert.Equal("rtl", text.Attribute("direction")?.Value);
+        Assert.Equal(expectedX, text.Attribute("x")?.Value);
+        Assert.Equal(expectedAnchor, text.Attribute("text-anchor")?.Value);
+    }
+
     [Fact]
     public void OfficeSvgDrawingReader_PreservesPhysicalLeftAlignmentForRightToLeftText() {
         const string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 60'>"

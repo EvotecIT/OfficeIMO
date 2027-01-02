@@ -125,7 +125,7 @@ namespace OfficeIMO.Tests {
 
                 ExcelDataValidation projectedSameSheet = Assert.Single(result.Document.Sheets[0].GetDataValidations("B1:B3"));
                 Assert.Equal(ExcelDataValidationType.List, projectedSameSheet.Type);
-                Assert.Equal("=A1:A3", projectedSameSheet.Formula1);
+                Assert.Equal("=$A$1:$A$3", projectedSameSheet.Formula1);
 
                 ExcelDataValidation projectedCrossSheet = Assert.Single(result.Document.Sheets[1].GetDataValidations("B2:B5"));
                 Assert.Equal(ExcelDataValidationType.List, projectedCrossSheet.Type);
@@ -141,6 +141,43 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void LegacyXls_ListsFromAnotherSheetKeepTheirCellsWhenRowsAndColumnsAreInserted() {
+            using ExcelDocument created = ExcelDocument.Create();
+            created.AddSheet("Data").Range("D1:D5").Validation().ListRange("A1:A5", "Options");
+            created.AddSheet("Options");
+            using ExcelDocument document = ExcelDocument.Load(new MemoryStream(created.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls })));
+            ExcelSheet data = document["Data"];
+
+            data.InsertRows(1, 1);
+            data.InsertColumns(1, 2);
+
+            ExcelDataValidation rule = Assert.Single(data.GetDataValidations());
+            Assert.Equal("F2:F6", rule.Range);
+            Assert.Equal("'Options'!$A$1:$A$5", document.GetNamedRangeText(rule.Formula1!.TrimStart('='), data));
+        }
+
+        [Fact]
+        public void LegacyXls_RelativeNamesStayTheSameAfterSavingAsXlsAgain() {
+            string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xls");
+            try {
+                using (ExcelDocument created = ExcelDocument.Create()) {
+                    created.AddSheet("Data").Range("D5:D9").Validation().ListRange("=A1:A3", "Options");
+                    created.AddSheet("Options");
+                    created.Save(path);
+                }
+                using ExcelDocument document = ExcelDocument.Load(path);
+                string? before = document.GetNamedRangeText("ValidationList1", document["Data"]);
+                Assert.Equal("'Options'!XFB1048573:XFB1048575", before);
+
+                document.Save(path);
+
+                Assert.Equal(before, document.GetNamedRangeText("ValidationList1", document["Data"]));
+            } finally {
+                TryDelete(path);
+            }
+        }
+
+        [Fact]
         public void LegacyXls_NativeSave_RebasesListValidationRangeReferencesToSqrefAnchor() {
             string openXmlPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xlsx");
             string xlsOutputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xls");
@@ -151,7 +188,7 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(1, 1).Value("Open");
                     sheet.Cell(2, 1).Value("Closed");
                     sheet.Cell(3, 1).Value("Pending");
-                    sheet.Range("B1:B10").Validation().ListRange("A1:A3");
+                    sheet.Range("B1:B10").Validation().ListRange("=A1:A3");
 
                     document.Save(xlsOutputPath);
                 }

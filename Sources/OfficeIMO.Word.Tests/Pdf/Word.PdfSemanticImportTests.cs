@@ -47,6 +47,24 @@ public partial class Word {
     }
 
     [Fact]
+    public void PdfSemanticImport_KeepsTheChosenAndTypedValuesOfListFields() {
+        byte[] pdf = PdfCore.PdfDocument.Create()
+            .ChoiceField("status", new[] { "Draft", "Approved" }, value: "Approved")
+            .ChoiceField("typed", new[] { "Draft", "Approved" }, value: "On hold", style: new PdfCore.PdfFormFieldStyle { IsEditableChoice = true })
+            .MultiSelectChoiceField("several", new[] { "North", "South", "West" }, new[] { "North", "West" })
+            .ToBytes();
+
+        using OfficeWordDocument imported = LoadSemanticPdf(pdf).ConvertToWordWithEvidence().Value;
+        using WordprocessingDocument package = WordprocessingDocument.Open(new MemoryStream(imported.ToBytes()), false);
+        string TextOf(string tag) => GetPdfSemanticBody(package).Descendants<SdtElement>()
+            .Single(control => control.SdtProperties?.GetFirstChild<Tag>()?.Val?.Value == tag).InnerText;
+
+        Assert.Equal("Approved", TextOf("status"));
+        Assert.Equal("On hold", TextOf("typed"));
+        Assert.Equal("North, West", TextOf("several"));
+    }
+
+    [Fact]
     public void PdfSemanticImport_PreservesStyledListRunsWithoutRepeatingMarker() {
         byte[] pdf = PdfCore.PdfDocument.Create()
             .Paragraph(paragraph => {

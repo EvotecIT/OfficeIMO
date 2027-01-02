@@ -203,7 +203,8 @@ internal static partial class OfficeDrawingSvgExporter {
             contentHeight,
             ResolveSvgTextFill(text),
             text.Font.FamilyName,
-            text.Alignment,
+            // The side that start and end mean is the one of the whole text, as in the raster output.
+            text.Alignment is OfficeAlignment.Start or OfficeAlignment.End ? text.DirectionalAlignment : text.Alignment,
             text.VerticalAlignment,
             text.Font.IsBold,
             text.Font.IsItalic,

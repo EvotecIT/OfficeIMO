@@ -391,7 +391,7 @@ internal sealed partial class OfficeImoMcpTools {
         try {
             return await action().ConfigureAwait(false);
         } catch (AgentUsageException exception) { return Error(exception.Message); }
-        catch (UnauthorizedAccessException) { return Error("PDF access was refused. Check allowed roots, file permissions, and trusted provider configuration."); }
+        catch (UnauthorizedAccessException) { return Error("Access to the file was refused. Check allowed roots, file permissions, and trusted provider configuration."); }
         catch (FileNotFoundException) { return Error("The selected local input or configured OCR provider assembly was not found."); }
         catch (OperationCanceledException) { throw; }
         catch (Exception exception) when (exception is not OutOfMemoryException and not StackOverflowException) {
