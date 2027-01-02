@@ -50,14 +50,21 @@ public sealed partial class PdfTextTableBoundaryTests {
         Assert.Equal(3, Rows(content).Length);
     }
 
-    [Fact]
-    public void RowsOfDotsWithoutAnyLineAcrossThemDrawNoCells() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RowsOfDotsWithoutAnyLineAcrossThemDrawNoCells(bool whiteLines) {
         string[][] rows = { new[] { "Garden", "2024", "2025" }, new[] { "Roses", "$12 a day", "$14 a day" }, new[] { "Herbs", "On request", "On request" }, new[] { "Trees", "", "" }, new[] { "Ferns", "$6 a day", "$7 a day" }, new[] { "Maples", "On request", "On request" }, new[] { "Lilies", "$3 a day", "$4 a day" } };
         var content = new StringBuilder();
         for (int row = 0; row < rows.Length; row++) {
             for (int cell = 0; cell < 3; cell++) if (rows[row][cell].Length > 0) Text(content, 76 + cell * 90, 702 - row * 14, rows[row][cell]);
         }
         foreach (double y in new[] { 712D, 698, 684, 670, 642, 628, 614 }) for (double dot = 72; dot < 340; dot += 1.44) Fill(content, dot, y, 0.72, 0.72);
+        // White lines on a white page can't be seen.
+        if (whiteLines) {
+            content.Append("1 1 1 RG\n");
+            foreach (double divider in new[] { 72D, 162, 252, 340 }) Line(content, divider, 712, divider, 614);
+        }
 
         Assert.Equal(rows, Rows(content));
     }
@@ -91,8 +98,10 @@ public sealed partial class PdfTextTableBoundaryTests {
         }
     }
 
-    [Fact]
-    public void RulesMadeOfSmallBoxesPartRows() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RulesMadeOfSmallBoxesPartRows(bool backwards) {
         string[][] rows = {
             new[] { "Garden", "Visitors", "Share", "Change" }, new[] { "All gardens|of which:", "1,250", "100.0", "2.5" }, new[] { "Roses", "450", "36.0", "1.0" }, new[] { "Herbs", "300", "24.0", "0.5" }, new[] { "Ferns", "200", "16.0", "0.4" }, new[] { "Maples", "150", "12.0", "0.3" }, new[] { "Lilies", "100", "8.0", "0.2" }, new[] { "Mosses", "50", "4.0", "0.1" }
         };
@@ -105,7 +114,7 @@ public sealed partial class PdfTextTableBoundaryTests {
             for (int cell = 1; cell < 4; cell++) Text(content, x[cell] + 4, top - 9, rows[row][cell]);
             // Printer drivers paint every border as a box, and a dotted one as a row of them.
             if (row != 2) Fill(content, 72, top, 280, 0.72);
-            else for (double dot = 73; dot < 351; dot += 1.44) Fill(content, dot, top, 0.72, 0.72);
+            else for (double dot = 0; dot < 278; dot += 1.44) Fill(content, backwards ? 350.5 - dot : 73 + dot, top, 0.72, 0.72);
             top -= label.Length * 12;
         }
         Fill(content, 72, top, 280, 0.72);
@@ -172,6 +181,8 @@ public sealed partial class PdfTextTableBoundaryTests {
     // A label in two lines, beside a value with its share or a single value.
     [InlineData("Roses and the|herbs", "12.50|(8.2)", "14.00|(9.1)", 2)]
     [InlineData("Roses|Herbs|Ferns", "12.50", "14.00", 2)]
+    [InlineData("Roses and all the|flourishing herbs|grandmother liked", "12.50|(8.2)|[1.2]", "14.00|(9.1)|[1.3]", 2)]
+    [InlineData("Roses and all the|flourishing herbs|grandmother liked", "12.50|(8.20)|6.10", "14.00|9.10|(7.30)", 4)]
     [InlineData("Roses|Herbs|Ferns", "red and|white or|yellow", "12.50|8.20|6.10", 2)]
     public void TaggedRowWithAColumnOfValuesInEachCellIsSeveralRows(string labels, string first, string second, int expected) {
         PdfLogicalTable table = ReadTagged(new[] { "Plant", "Spring", "Autumn" }, new[] { labels, first, second });

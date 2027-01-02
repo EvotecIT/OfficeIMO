@@ -27,7 +27,7 @@ internal static partial class TableDetector {
             }
             List<RegionLine> lines = candidates.GetRegionLines();
             var level = new GroupLevel();
-            while (level.Rows < MaximumGroupLevels && TryAttachGroupHeadings(table, level, lines, owned, candidates)) { }
+            while (TryAttachGroupHeadings(table, level, lines, owned, candidates)) { }
         }
     }
 
@@ -89,7 +89,7 @@ internal static partial class TableDetector {
                 }).ToArray();
                 if (places.Distinct().Count() < places.Length || Array.Exists(places, static place => place < 0)) return false;
                 places = Array.ConvertAll(places, place => level.Places[place]);
-            } else if (places is null || columns <= level.Width) {
+            } else if (places is null || columns <= level.Width || level.Rows == MaximumGroupLevels) {
                 return false;
             }
             string[] row = Enumerable.Repeat(string.Empty, table.Columns.Count).ToArray();

@@ -61,8 +61,15 @@ internal static partial class PdfDocumentSemanticEnricher {
                 if (!TableDetector.IsFigure(text) && text is not ("-" or "\u2013" or "\u2014" or "\u2212")) return 0;
             }
         }
-        // Two lines can also be a label that wraps beside values with their share or error below them.
-        return count > 2 || !WrapsLabel(labels[0], labels[1], cells[1].Left) &&
+        // The lines can also be a label that wraps beside values with their share or error below them.
+        if (count > 2) {
+            for (int line = 1; line < count; line++) {
+                if (!WrapsLabel(labels[line - 1], labels[line], cells[1].Left) ||
+                    cells.Skip(1).Any(cell => !IsPlainFigure(cell.SourceLines[0].Text) || IsPlainFigure(cell.SourceLines[line].Text))) return count;
+            }
+            return 0;
+        }
+        return !WrapsLabel(labels[0], labels[1], cells[1].Left) &&
             cells.Skip(1).All(static cell => IsPlainFigure(cell.SourceLines[0].Text) == IsPlainFigure(cell.SourceLines[1].Text)) ? count : 0;
     }
 

@@ -166,7 +166,7 @@ internal static partial class TableDetector {
             if (index == start + 1 && row.ValueCount == 0 && rows[start].Pieces.Skip(rows[start].FirstValue).Take(rows[start].ValueCount).All(static piece => IsYear(piece.Text)) &&
                 row.GetPhrases().Count(phrase => phrase.To > rows[start].Pieces[rows[start].FirstValue].From - row.FontSize * 3D) > rows[start].ValueCount) break;
             // The names of the columns come again for the next table.
-            if (start > 0 && gap > pitch * 1.3D && RepeatsNames(rows[start - 1].Line, row.Line)) break;
+            if (start > 0 && !row.HasOnlyMarks && gap > pitch * 1.3D && RepeatsNames(rows[start - 1].Line, row.Line)) break;
             previousY = row.Line.Y;
             if (row.HasOnlyMarks && columns.TryAddMarks(row, index)) {
                 crossing = between = wrapped = 0;

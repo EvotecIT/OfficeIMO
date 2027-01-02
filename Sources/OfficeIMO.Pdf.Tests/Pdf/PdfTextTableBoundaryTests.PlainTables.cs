@@ -347,6 +347,41 @@ public sealed partial class PdfTextTableBoundaryTests {
     }
 
     [Fact]
+    public void RowOfMissingValuesThatComesAgainStartsNoTable() {
+        string[][] rows = {
+            new[] { "Pending", "N/A", "N/A", "N/A" }, new[] { "Roses", "12", "14", "19" }, new[] { "Herbs", "31", "25", "27" }, new[] { "Ferns", "42", "45", "48" },
+            new[] { "Pending", "N/A", "N/A", "N/A" }, new[] { "Maples", "17", "18", "11" }, new[] { "Lilies", "23", "29", "22" }, new[] { "Tulips", "35", "33", "38" }
+        };
+        var content = new StringBuilder(NarrowSpaces);
+        for (int row = 0; row < rows.Length; row++) for (int cell = 0; cell < 4; cell++) Text(content, cell == 0 ? 72 : 180 + cell * 70, 700 - row * 14 - (row > 3 ? 12 : 0), rows[row][cell]);
+
+        Assert.Single(Assert.Single(Read(content.ToString())).Tables);
+    }
+
+    [Fact]
+    public void HighestOfThreeHeadingLevelsCanHaveTwoLines() {
+        var content = new StringBuilder(NarrowSpaces);
+        string[] places = { "Gardens of", "Meadows of" };
+        for (int place = 0; place < 2; place++) { Middle(1 + place * 8, 8, 736, places[place]); Middle(1 + place * 8, 8, 726, "the town"); }
+        for (int half = 0; half < 4; half++) Middle(1 + half * 4, 4, 713, half % 2 == 0 ? "Spring" : "Autumn");
+        for (int year = 0; year < 8; year++) Middle(1 + year * 2, 2, 700, year % 2 == 0 ? "2024" : "2025");
+        Text(content, 30, 687, "Age");
+        for (int cell = 1; cell < 17; cell++) Text(content, Right(cell) - 16.2, 687, cell % 2 == 1 ? "Men" : "Boy");
+        for (int row = 0; row < 5; row++) {
+            Text(content, 30, 674 - row * 13, "Age " + (char)('A' + row));
+            for (int cell = 1; cell < 17; cell++) Text(content, Right(cell) - 16.2, 674 - row * 13, (100 + row * 37 + cell * 11).ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        IReadOnlyList<string>[] table = Rows(content);
+
+        Assert.Equal(new[] { "Gardens of the town", "Meadows of the town" }, table[0].Where(static cell => cell.Length > 0));
+        Assert.Equal(new[] { "Spring", "Autumn", "Spring", "Autumn" }, table[1].Where(static cell => cell.Length > 0));
+
+        static double Right(int cell) => 70 + cell * 30;
+        void Middle(int first, int count, double y, string text) => Text(content, (Right(first) - 16.2 + Right(first + count - 1)) / 2 - text.Length * 2.7, y, text);
+    }
+
+    [Fact]
     public void RuleAboveAHeadingTellsItsColumns() {
         string[][] rows = {
             new[] { "", "", "", "2025/24", "" }, new[] { "", "2025", "2024", "Amount", "Percent" },
