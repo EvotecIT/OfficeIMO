@@ -912,15 +912,7 @@ internal static partial class PdfWriter {
                 for (int effectIndex = 0; effectIndex < page.EffectGroups.Count; effectIndex++) {
                     cancellationToken.ThrowIfCancellationRequested();
                     PageEffectGroup effect = page.EffectGroups[effectIndex];
-                    if (effect.SoftMask != null) {
-                        bool luminosityMask = effect.SoftMaskMode == OfficeSoftMaskMode.Luminosity;
-                        int maskStateId = AddObject(objects, "<< /Type /ExtGState /ca 1 /CA 1 /BM /Normal /SMask << /S /" +
-                            (luminosityMask ? "Luminosity" : "Alpha") + " /G " +
-                            effect.SoftMask.ObjectId.ToString(CultureInfo.InvariantCulture) + " 0 R" +
-                            (luminosityMask ? " /BC [0 0 0]" : string.Empty) + " >> >>");
-                        effect.MaskGraphicsStateName = "GM" + (effectIndex + 1).ToString(CultureInfo.InvariantCulture);
-                        graphicsStates.Add(("/" + effect.MaskGraphicsStateName, maskStateId));
-                    }
+                    AddEffectMaskState(objects, effect, effectIndex, graphicsStates);
                     if (effect.SharedForm != null) {
                         effect.Name = effect.SharedForm.Name;
                         effect.ObjectId = effect.SharedForm.ObjectId;

@@ -184,6 +184,28 @@ public class PdfColorEmojiTests {
         Assert.Equal(0, pixels.Dark + pixels.Red + pixels.Blue);
     }
 
+    // Flags and other shaded emoji draw layers that are translucent together. Saving with the default policy refuses any loss.
+    [Theory]
+    [InlineData("paragraph")]
+    [InlineData("table")]
+    [InlineData("header")]
+    [InlineData("footer")]
+    public void GlyphWithLayersTranslucentTogetherStaysVector(string location) {
+        byte[] pdf = Save("grouped-svg", (content, page) => {
+            if (location == "paragraph") content.Paragraph(paragraph => paragraph.AddRuns(new[] { PdfTextRun.Create(Text) }));
+            else if (location == "table") content.Item(item => item.Table(new[] { new[] { PdfTableCell.RichTextCell(new[] { PdfTextRun.Create(Text, fontFamily: Family) }) } }, new PdfTableOptions { Alignment = OfficeAlignment.Left }));
+            else content.Paragraph(paragraph => paragraph.AddRuns(new[] { PdfTextRun.Create("Body", standardFont: PdfStandardFont.Courier) }));
+            if (location == "header") page.Header(header => header.StandardFont(PdfStandardFont.Helvetica).FontSize(OfficeLength.Points(FontSize)).Text(Text));
+            if (location == "footer") page.Footer(footer => footer.StandardFont(PdfStandardFont.Helvetica).FontSize(OfficeLength.Points(FontSize)).Text(Text));
+        });
+
+        Assert.Empty(PdfDocument.Load(pdf).Reader.Images());
+        Assert.Contains(Text, PdfReadDocument.Open(pdf).ExtractText(), StringComparison.Ordinal);
+        Pixels pixels = CountPixels(pdf);
+        Assert.True(pixels.HalfRed > 0, "The red layer blends with the white page.");
+        Assert.Equal(0, pixels.Red + pixels.Blue);
+    }
+
     // A bidi run is written in segments; its color glyphs are still painted at their visual positions.
     [Fact]
     public void ColorGlyphInAMixedDirectionRunIsPainted() {
@@ -251,6 +273,8 @@ public class PdfColorEmojiTests {
             "half-png" => ManagedTextShapingTestAssets.CreateBitmapColorFont(0x1F600, sbix: false, alpha: 128),
             "half-svg" => ManagedTextShapingTestAssets.CreateSvgColorFont(0x1F600,
                 "<svg xmlns='http://www.w3.org/2000/svg'><g id='glyph1'><rect y='-800' width='800' height='800' fill='#f00' fill-opacity='.5'/></g></svg>"),
+            "grouped-svg" => ManagedTextShapingTestAssets.CreateSvgColorFont(0x1F600,
+                "<svg xmlns='http://www.w3.org/2000/svg'><g id='glyph1' opacity='.5'><rect y='-800' width='400' height='800' fill='#f00'/><rect x='200' y='-800' width='200' height='800' fill='#00f'/></g></svg>"),
             // Both layers fully transparent over an inked base outline.
             "transparent" => ManagedTextShapingTestAssets.CreateColorFontWithPaletteSize(0x1F600, 2, redAlpha: 0, blueAlpha: 0),
             "half-foreground" => ManagedTextShapingTestAssets.CreateHalfAlphaForegroundColrFont(0x1F600),
