@@ -111,12 +111,16 @@ internal sealed partial class CrystalLayoutReader {
             var dataRefresh = GetDataRefreshField(field);
             Require(!canGrow || (fieldType == CrystalSavedFieldType.String && !expression.DependsOnPage), "Growing field object");
             if (bandType == 0x0095) flowLabel = field.Name;
-            font = ReadFont(records, conditionalField: fieldType,
+            // The producer can use Number formatting for a calculated Currency sum.
+            // Conditions still receive the exact unformatted amount.
+            var conditionType = field.Pool == 2 && _sums.TryGetValue(field.Index, out var sum) && sum.SumCalculatedCurrency
+                ? CrystalSavedFieldType.Currency : fieldType;
+            font = ReadFont(records, conditionalField: conditionType,
                 allowCalibriDetail: _isVersionEleven && !_subreport && bandType == 0x0095 && fieldType == CrystalSavedFieldType.String,
                 allowLogicalSummaryFont: _isVersionFourteen && !_subreport && bandType is 0x008f or 0x0099 && field.Pool == 2);
             _usesCalibriDetails |= font.Name == "Calibri" && visibility is not { Suppressed: true, Condition: null };
             _usesLogicalSummaryFont |= font.Name == "MS Shell Dlg" && visibility is not { Suppressed: true, Condition: null };
-            conditions = BindTextConditions(visibility, font.ColorCondition, fieldType, bandType);
+            conditions = BindTextConditions(visibility, font.ColorCondition, conditionType, bandType);
             bool usesCurrent = conditions?.SuppressionUsesCurrentField == true || conditions?.TextColor?.DependsOnCurrentField == true;
             Require(!usesCurrent || !expression.DependsOnPage, "Current-field condition on a page counter");
             Require((visibility.DisplayString is null && !usesCurrent)

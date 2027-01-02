@@ -312,6 +312,8 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                 return new Operand(currentType, false, (scope, _) => CheckedScalar(scope.CurrentFieldValue switch {
                     short value => (double)value,
                     int value => (double)value,
+                    // Integer sums use Decimal storage even when the field binds as a Number.
+                    decimal value when currentType == CrystalSavedFieldType.Number => ExactNumber(value, name),
                     DateTime date when currentType == CrystalSavedFieldType.Date => date.Date,
                     var other => other
                 }, name), Definition: currentType switch {

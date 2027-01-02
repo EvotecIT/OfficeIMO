@@ -83,11 +83,14 @@ internal sealed partial class CrystalDeclarativeFormula {
                 scope.SpendWork(1);
                 var result = value.Value(scope, token);
                 if (result is null) return null;
-                decimal money = RequireCurrency(result, name);
-                if (!TryNumberFromDecimal(money, out double number) || !TryExactDecimal(number, out var roundTrip) || roundTrip != money)
-                    throw new ReportException("CRYSTAL_FORMULA_RANGE", name, "The Number field cannot preserve the Currency result.");
-                return number;
+                return ExactNumber(RequireCurrency(result, name), name);
             }
+        }
+
+        private static double ExactNumber(decimal amount, string name) {
+            if (!TryNumberFromDecimal(amount, out double number) || !TryExactDecimal(number, out var roundTrip) || roundTrip != amount)
+                throw new ReportException("CRYSTAL_FORMULA_RANGE", name, "The Number field cannot preserve the decimal result.");
+            return number;
         }
 
         private Operand ReadNumberArgument(int depth) {

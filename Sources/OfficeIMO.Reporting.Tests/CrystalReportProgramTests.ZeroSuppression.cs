@@ -117,6 +117,64 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Fact]
+    public void IntegerSummaryVisibilityTestsTheExactTotalBeforePrinting() {
+        var rule = PrintCondition("Object_Visibility", 22, "CurrentFieldValue <= 0", []);
+        using var native = BlankSectionReport([
+            .. DeclarativeDefinition(codeType: CrystalSavedFieldType.Int32, extraFormulas: rule),
+            .. NativeRecordSummary(0, "Items.Code", 0, (byte)CrystalSavedFieldType.Int32, 8, 0),
+            .. RecordScopedPageLayout(includeReportHeader: false, includePageHeader: false, footerName: "Sum of Items.Code",
+                footerPool: 2, footerIndex: 0, numericFurniture: true, pageHeight: 8100,
+                footerConditions: [.. Reference("@Object_Visibility", 1, 7), .. UnsetTextReferences(13)])
+        ]);
+        var report = CrystalReport.Load(native);
+        var plan = report.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData, OfficeLossPolicy.Fail);
+
+        Assert.Empty(Totals(1, -1));
+        Assert.Equal(2147483648m, Assert.Single(Totals(int.MaxValue, 1)));
+
+        decimal[] Totals(int first, int second) {
+            using var rows = report.CreateDataTable("Records");
+            rows.Rows.Add(first, "A");
+            rows.Rows.Add(second, "B");
+            var data = new ReportData(rows);
+            data.Parameters.Set("LanguageCode", 11d);
+            var result = plan.Prepare(data).Run();
+            Assert.Equal(2, Assert.Single(result.Tables).Rows.Count);
+            return Assert.Single(result.Pages).Items.OfType<PlacedReportText>()
+                .Select(text => text.ScalarValue).OfType<decimal>().ToArray();
+        }
+    }
+
+    [Fact]
+    public void VisibilityUsesLiteralTextBeginningWithEqualsInNativeAndEditableOutput() {
+        var label = Calculated("ConstantLabel", "'=1'", CrystalSavedFieldType.String, false, false, [], textBytes: 6);
+        var rule = PrintCondition("Object_Visibility", 22, "CurrentFieldValue = '=1'", []);
+        byte[] properties = [.. Reference("@Object_Visibility", 1, 8), .. UnsetTextReferences(13)];
+        using var native = BlankSectionReport([
+            .. DeclarativeDefinition(extraFormulas: [.. label, .. rule]),
+            .. RecordScopedPageLayout(includeReportHeader: false, includePageHeader: false, includeReportFooter: false,
+                displayedDetail: ("@ConstantLabel", 7, false, properties))
+        ]);
+        var report = CrystalReport.Load(native);
+        using var rows = report.CreateDataTable("Records");
+        rows.Rows.Add((short)1, "A");
+        var data = new ReportData(rows);
+        data.Parameters.Set("LanguageCode", 11d);
+        var result = report.Compile(ReportOutputs.Pdf, OfficeLossPolicy.Fail).Prepare(data).Run();
+        Assert.Empty(result.Pages.SelectMany(page => page.Items.OfType<PlacedReportText>()));
+
+        using var rdl = new MemoryStream();
+        ReportResultExports.SaveRdl(report, rdl, OfficeLossPolicy.Report);
+        var document = XDocument.Load(rdl);
+        var ns = document.Root!.Name.Namespace;
+        var box = Assert.Single(document.Descendants(ns + "Textbox"));
+        var rawValue = Assert.Single(box.Descendants(ns + "Value"));
+        Assert.Equal("Constant", (string?)rawValue.Attribute("EvaluationMode"));
+        Assert.Equal("=1", rawValue.Value);
+        Assert.Contains("CObj(\"=1\")", box.Element(ns + "Visibility")!.Element(ns + "Hidden")!.Value, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void NativeNumericFormatBlanksOnlyExactZeroAndKeepsTheTypedCellAndFrame() {
         var definition = ReadNativeZeroSuppression(CrystalSavedFieldType.Number, false, formatZero: true);
         using var rows = new DataTable();

@@ -200,6 +200,14 @@ internal sealed partial class RdlWriter {
             new XElement(_ns + "Action", new XElement(_ns + "Hyperlink", value))));
     }
 
+    // A literal may itself begin with "=". Only an expression can lose that prefix.
+    private static string? PositionedFieldOperand(XElement value) =>
+        (string?)value.Attribute("EvaluationMode") switch {
+            "Constant" => VbString(value.Value),
+            null when value.Value.StartsWith("=", StringComparison.Ordinal) => value.Value.Substring(1),
+            _ => null
+        };
+
     private XElement WriteDisplayValue(ReportExpression display, XElement[] rawValues, PositionedBinding binding,
         PositionedScope scope, string location) {
         if (rawValues.Length != 1 || display.DependsOnPage || display.Definition is not { } expression) {
@@ -208,9 +216,8 @@ internal sealed partial class RdlWriter {
         string? currentValue = null;
         if (display.DependsOnCurrentField) {
             // Record-scope expressions can capture the raw value without a second physical-page ReportItems reference.
-            if (scope is not (PositionedScope.Detail or PositionedScope.ReportLastRecord) ||
-                !rawValues[0].Value.StartsWith("=", StringComparison.Ordinal)) throw UnsupportedDisplayString(location);
-            currentValue = rawValues[0].Value.Substring(1);
+            if (scope is not (PositionedScope.Detail or PositionedScope.ReportLastRecord)) throw UnsupportedDisplayString(location);
+            currentValue = PositionedFieldOperand(rawValues[0]) ?? throw UnsupportedDisplayString(location);
         }
         string value;
         try {

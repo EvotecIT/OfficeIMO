@@ -128,9 +128,8 @@ internal sealed partial class RdlWriter {
                 "=" + WritePositionedScalarFormula(conditions.Suppress.Definition, binding, scope, location, fallback),
             { DependsOnPage: false, DependsOnCurrentField: true, Definition: { } condition }
                 when scope is PositionedScope.Detail or PositionedScope.ReportLastRecord && values.Length == 1 &&
-                    values[0].Value.StartsWith("=", StringComparison.Ordinal) =>
-                "=" + WritePositionedScalarFormula(condition, binding, scope, location, fallback,
-                    currentValue: values[0].Value.Substring(1)),
+                    PositionedFieldOperand(values[0]) is { } currentValue =>
+                "=" + WritePositionedScalarFormula(condition, binding, scope, location, fallback, currentValue: currentValue),
             { DependsOnPage: false, Definition: ReportExpressionDefinition.LogicalCondition or ReportExpressionDefinition.IsNull
                 or ReportExpressionDefinition.LogicalNegation }
                 when scope is PositionedScope.Report or PositionedScope.Detail or PositionedScope.ReportLastRecord =>
@@ -206,9 +205,9 @@ internal sealed partial class RdlWriter {
         string negative = Attribute(color.FalseRgb);
         string? current = null;
         if (expression.DependsOnCurrentField) {
-            if (scope is not (PositionedScope.Detail or PositionedScope.ReportLastRecord) || values.Length != 1 ||
-                !values[0].Value.StartsWith("=", StringComparison.Ordinal)) throw UnsupportedTextCondition(location);
-            current = values[0].Value.Substring(1);
+            if (scope is not (PositionedScope.Detail or PositionedScope.ReportLastRecord) || values.Length != 1)
+                throw UnsupportedTextCondition(location);
+            current = PositionedFieldOperand(values[0]) ?? throw UnsupportedTextCondition(location);
         }
         if (current is null && definition is not ReportExpressionDefinition.NumberBindings && color.Condition is ReportExpressionDefinition.Comparison comparison &&
             comparison.Kind is not (ReportComparisonKind.Number or ReportComparisonKind.Boolean) &&
