@@ -14,7 +14,9 @@ internal static class PdfCharacterFallback {
 
     /// <summary>Returns the runs that replace <paramref name="run"/>, or null when it can stay as it is.</summary>
     internal static IReadOnlyList<PdfTextRun>? TrySplit(PdfTextRun run, PdfCreateOptions options, PdfStandardFont font) {
-        if (t_probing || run.InlineElement != null || run.PlannedFontFallback != null || run.PreservesPaintedGlyphs) return null;
+        if (t_probing || run.InlineElement != null || run.PreservesPaintedGlyphs) return null;
+        // Coverage probes resolve the planned family. Keep that plan on each part and preserve the original sequence for extraction.
+        if (run.PlannedFontFallback != null) return TrySplitVariationSequences(run, options, font);
         if (TrySplitSymbolCodes(run, options, font) is { } symbols) return symbols;
         IReadOnlyList<PdfTextRun>? parts = PdfMathAlphanumericFallback.TrySplit(run, options, font);
         if (parts == null) return TrySplitVariationSequences(run, options, font);
