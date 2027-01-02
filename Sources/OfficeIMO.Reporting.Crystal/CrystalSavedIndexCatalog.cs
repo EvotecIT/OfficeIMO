@@ -56,6 +56,8 @@ internal sealed partial class CrystalSavedIndexCatalog {
         bool sequential = true;
         var names = new HashSet<string>(StringComparer.Ordinal);
         CrystalRecordReader? structure = null;
+        int opening = -1;
+        int closing = -1;
         var reader = new CrystalRecordReader(catalog);
         int remainingCharacters = limits.MaxTextCharacters;
         while (reader.Remaining != 0) {
@@ -63,9 +65,11 @@ internal sealed partial class CrystalSavedIndexCatalog {
             int offset = reader.Position;
             var record = reader.ReadRecord(out ushort type, out ushort? schema);
             if (type != 0x0007 && type != 0x002d) {
-                if (unknown is not null && !(schema == CatalogSchema && (type == 1 && offset == 0 &&
-                    record.Remaining == 4 && record.ReadUInt16() <= 1 && record.ReadUInt16() <= 1 ||
-                    type == 2 && record.Remaining == 0 && reader.Remaining == 0))) unknown(offset);
+                // Opening and closing records are accounted for by IsEmptyManager
+                // only when it validates the complete empty-directory profile.
+                if (type == 1 && offset == 0) opening = offset;
+                else if (type == 2 && reader.Remaining == 0) closing = offset;
+                else unknown?.Invoke(offset);
                 continue;
             }
             if (schema != CatalogSchema) throw new NotSupportedException("The Crystal saved-data catalog schema is unsupported.");
@@ -86,6 +90,8 @@ internal sealed partial class CrystalSavedIndexCatalog {
         }
 
         if (fields.Count == 0 && IsEmptyManager(catalog, structure, cancellationToken)) return null;
+        if (opening >= 0) unknown?.Invoke(opening);
+        if (closing >= 0) unknown?.Invoke(closing);
         if (structure == null || fields.Count == 0) {
             throw new InvalidDataException("The Crystal saved-data index has no directory or inline fields.");
         }
@@ -166,7 +172,7 @@ internal sealed partial class CrystalSavedIndexCatalog {
             throw new NotSupportedException("The Crystal saved-data catalog contains a non-inline database field.");
         }
         var definition = definitions[index];
-        if (definition.Name.Length == 0 || !name.EndsWith("." + definition.Name, StringComparison.Ordinal)) {
+        if (!definition.MatchesQualifiedName(name)) {
             throw new InvalidDataException("A Crystal saved field does not match its declared database field.");
         }
         return new Field(name, offset, index, definition.Type, definition.FixedStringWidth, definition.RequiresSavedStringBoundary);
@@ -266,6 +272,13 @@ internal sealed partial class CrystalSavedIndexCatalog {
         }
     }
 
+    internal void CheckCellCount(int remainingItems) => CheckCellCount(RecordCount, Fields.Count, remainingItems);
+
+    private static void CheckCellCount(int records, int columns, int remainingItems) {
+        if ((long)records * columns > remainingItems)
+            throw OfficeInspectionLimit.Exceeded("crystal-saved-data", nameof(LegacyImportLimits.MaxItems), remainingItems);
+    }
+
     private static CrystalSavedIndexCatalog ReadBatches(CrystalRecordReader structure, List<Field> fields, byte[] definition,
         LegacyImportLimits limits, CancellationToken cancellationToken, int memoFields, Action<int>? unknown) {
         int width = structure.ReadUInt16();
@@ -273,9 +286,7 @@ internal sealed partial class CrystalSavedIndexCatalog {
         int formulaWidth = structure.ReadUInt16();
         if (memoWidth != memoFields) throw new NotSupportedException("The saved memo field count is inconsistent.");
         int count = structure.ReadInt32();
-        if ((long)count * fields.Count > limits.MaxItems) {
-            throw OfficeInspectionLimit.Exceeded("crystal-saved-data", nameof(limits.MaxItems), limits.MaxItems);
-        }
+        CheckCellCount(count, fields.Count, limits.MaxItems);
         int presenceBytes = fields.Count <= 8 ? 1 : fields.Count / 8 + 1;
         if (fields[0].Offset < presenceBytes || fields[fields.Count - 1].Offset >= width) {
             throw new InvalidDataException("The Crystal saved field layout exceeds its persistent record width.");

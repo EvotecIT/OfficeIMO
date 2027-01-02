@@ -43,6 +43,21 @@ internal sealed partial class CrystalDefinitionReader {
 
     internal void CheckStreams(OfficeCompoundFileReader.ReadSession compound, ref int decodedBytes, HashSet<string>? childScopes = null) {
         var streams = ExpectedSavedStreams();
+        if (streams is not null) {
+            // Validate allocation metadata once for the whole compound document.
+            // Two entries with matching lengths must not share the same sectors.
+            if (budget.SavedAllocationValid is null) {
+                try {
+                    compound.ValidateAllocation();
+                    budget.SavedAllocationValid = true;
+                } catch (InvalidDataException) {
+                    budget.SavedAllocationValid = false;
+                }
+            }
+            if (budget.SavedAllocationValid == false)
+                SavedStreamProblem("CRYSTAL_SAVED_STREAM_ALLOCATION", "DataSourceManager",
+                    "The saved streams could not be verified as separate allocations.");
+        }
         long? promptLength = null;
         bool blankPrompt = false;
         int ordinal = 0;
@@ -118,9 +133,10 @@ internal sealed partial class CrystalDefinitionReader {
             Note("CRYSTAL_PROMPTS_PARTIAL", "PromptManager", "Stored prompt values were not interpreted.");
     }
 
-    private static bool Indexed(string name, string start) =>
+    internal static bool Indexed(string name, string start) =>
         name.StartsWith(start, StringComparison.OrdinalIgnoreCase) && name.EndsWith("l", StringComparison.OrdinalIgnoreCase)
-        && name.Length > start.Length + 1 && int.TryParse(name.Substring(start.Length, name.Length - start.Length - 1),
+        && name.Length > start.Length + 1 && (name[start.Length] != '0' || name.Length == start.Length + 2)
+        && int.TryParse(name.Substring(start.Length, name.Length - start.Length - 1),
             NumberStyles.None, CultureInfo.InvariantCulture, out _);
 
     // Stream names can be supplied by an untrusted file. Identify unknown entries by directory ordinal.

@@ -16,6 +16,7 @@ internal sealed class CrystalDefinitionBudget(LegacyImportLimits limits, bool ch
         return cache;
     }
 
+    internal bool? SavedAllocationValid { get; set; }
     internal Dictionary<string, CrystalSavedDirectory>? SavedDirectories { get; } =
         checkReadiness ? new(StringComparer.OrdinalIgnoreCase) : null;
 
@@ -337,6 +338,10 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
         foreach (var offset in _embedded.Keys) Unknown(offset);
         return Snapshot(snapshot);
     }
+
+    // Search has already recorded a limit blocker. Publish only bounded names
+    // and findings here, without allocating diagnostics for unfinished placements.
+    internal CrystalReportDefinition PartialForSearch() => Snapshot(null);
 
     private CrystalReportDefinition Snapshot(DataTable? snapshot) => new() {
         Name = _name,

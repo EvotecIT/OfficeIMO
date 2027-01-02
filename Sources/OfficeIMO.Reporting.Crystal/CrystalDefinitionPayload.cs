@@ -12,7 +12,13 @@ internal static class CrystalDefinitionPayload {
 
     internal static byte[] Read(Stream source, LegacyImportLimits limits, byte[]? formatKey,
         CancellationToken cancellationToken, ref int inspectedRecords, ushort schema = 0x0700, int? remainingBytes = null,
-        string location = "Contents") {
+        string location = "Contents") =>
+        Read(source, limits, formatKey, cancellationToken, ref inspectedRecords, out _, schema, remainingBytes, location);
+
+    internal static byte[] Read(Stream source, LegacyImportLimits limits, byte[]? formatKey,
+        CancellationToken cancellationToken, ref int inspectedRecords, out int decodedBytes, ushort schema,
+        int? remainingBytes, string location) {
+        decodedBytes = 0;
         cancellationToken.ThrowIfCancellationRequested();
         byte[] prefix = new byte[(int)Math.Min(source.Length, CrystalDefinitionEnvelope.MaximumPrefixLength)];
         source.ReadExactly(prefix);
@@ -31,7 +37,11 @@ internal static class CrystalDefinitionPayload {
             Decrypt(bytes, formatKey!, iv, cancellationToken);
         }
 
-        byte[] logical = OfficeZlibCodec.Decompress(bytes, remainingBytes ?? limits.ResourceByteBudget(), cancellationToken: cancellationToken);
+        // An optional directory may fail after inflation. Charge its bytes even if
+        // a frame is invalid. If inflation itself fails, no safe remainder is known.
+        decodedBytes = remainingBytes ?? limits.ResourceByteBudget();
+        byte[] logical = OfficeZlibCodec.Decompress(bytes, decodedBytes, cancellationToken: cancellationToken);
+        decodedBytes = logical.Length;
         ValidateRecords(logical, limits.MaxRecords, cancellationToken, ref inspectedRecords);
         return logical;
     }

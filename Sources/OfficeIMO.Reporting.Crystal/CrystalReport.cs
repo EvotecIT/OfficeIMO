@@ -113,13 +113,20 @@ public static partial class CrystalReport {
     private static CrystalSavedDirectory DecodeSavedCatalog(OfficeCompoundFileReader.ReadSession compound, byte[] data,
         ref int inspectedRecords, ref int decodedBytes, byte[]? formatKey, LegacyImportLimits settings,
         CancellationToken cancellationToken, bool allowUnsupportedLayout, string prefix, CrystalDefinitionReader? reader = null) {
-        using Stream? manager = TryOpenDefinitionStream(compound, "DataSourceManager", indexed: true, prefix: prefix);
-        if (manager is null) return default;
-
-        byte[] metadata = CrystalDefinitionPayload.Read(manager, settings, formatKey, cancellationToken, ref inspectedRecords,
-            schema: 0x0701, remainingBytes: settings.ResourceByteBudget() - decodedBytes,
-            location: prefix + "DataSourceManager");
-        decodedBytes += metadata.Length;
+        string? path = FindDefinitionStreamPath(compound, "DataSourceManager", indexed: true, prefix: prefix);
+        if (path is null) return default;
+        if (reader is not null && !CrystalDefinitionReader.Indexed(path.Substring(prefix.Length), "DataSourceManager "))
+            throw new NotSupportedException("Unrecognized Crystal saved directory name.");
+        using var manager = compound.OpenStream(path);
+        byte[] metadata;
+        int charged = 0;
+        try {
+            metadata = CrystalDefinitionPayload.Read(manager, settings, formatKey, cancellationToken, ref inspectedRecords, out charged,
+                schema: 0x0701, remainingBytes: settings.ResourceByteBudget() - decodedBytes,
+                location: prefix + "DataSourceManager");
+        } finally {
+            decodedBytes += charged;
+        }
         try {
             var catalog = CrystalSavedIndexCatalog.ReadOptional(data, metadata, settings, cancellationToken,
                 reader?.Declarations, reader is null ? null : reader.UnknownDirectoryPart);

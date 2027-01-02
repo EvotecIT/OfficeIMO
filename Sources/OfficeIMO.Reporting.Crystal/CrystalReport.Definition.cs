@@ -80,13 +80,16 @@ public static partial class CrystalReport {
                             var childReader = new CrystalDefinitionReader(budget, token, prefix);
                             byte[] childData = Child(id);
                             childReader.Read(childData, invocation);
-                            if (!InspectDirectory(childReader, childData, prefix)) {
-                                var partial = childReader.Finish();
+                            if (!InspectStreams(childReader, childData, prefix)) {
+                                var partial = childReader.PartialForSearch();
                                 reader.IncludeFindings(partial.Findings);
-                                reader.AddChild(invocation, partial);
-                                return reader.Finish();
+                                try {
+                                    reader.AddChild(invocation, partial);
+                                } catch (OfficeLimitExceededException) {
+                                    // Attaching the exhausted child requires its own placement and link allowance.
+                                }
+                                return reader.PartialForSearch();
                             }
-                            childReader.CheckStreams(compound, ref decoded);
                             scopes.Add(prefix);
                             child = childReader.Finish();
                             definitions.Add(id, child);
@@ -104,12 +107,14 @@ public static partial class CrystalReport {
                 }
             }
 
-            if (!InspectDirectory(reader, input.Data, "")) return reader.Finish();
-            reader.CheckStreams(compound, ref decoded, scopes);
+            if (!InspectStreams(reader, input.Data, "", scopes)) return reader.PartialForSearch();
             DataTable? rows = null;
             if (options.UseSavedData && reader.Directory.Diagnostic is null) {
                 try {
                     if (reader.Directory.Index is not { } catalog) throw MissingSnapshot();
+                    // Names, bindings and findings may have consumed the allowance
+                    // since the initial catalog check. Reserve the cells before reading.
+                    catalog.CheckCellCount(budget.Items);
                     if (!CrystalDefinitionPayload.HasFormatKey(key))
                         throw CrystalDefinitionPayload.FormatKeyRequired("SavedRecordsStream");
                     rows = ReadIndex(compound, catalog, decoded, key, budget.Remaining(), token,
@@ -142,24 +147,29 @@ public static partial class CrystalReport {
             static ReportInventoryFinding? Blocked(string? code) =>
                 code is null ? null : new ReportInventoryFinding(code, ReportInventoryStatus.Blocked);
 
-            bool InspectDirectory(CrystalDefinitionReader scope, byte[] data, string prefix) {
-                CrystalSavedDirectory directory;
+            bool InspectStreams(CrystalDefinitionReader scope, byte[] data, string prefix, HashSet<string>? childScopes = null) {
+                bool checkingDirectory = true;
                 try {
-                    directory = DecodeSavedCatalog(compound, data, ref inspected, ref decoded, key, budget.Remaining(),
-                        token, allowUnsupportedLayout: true, prefix, scope);
-                } catch (Exception error) when (readiness is not null && IsReadLimit(error)) {
+                    CrystalSavedDirectory directory;
+                    try {
+                        directory = DecodeSavedCatalog(compound, data, ref inspected, ref decoded, key, budget.Remaining(),
+                            token, allowUnsupportedLayout: true, prefix, scope);
+                    } catch (Exception error) when (IsUnsupportedPart(error) || error is InvalidDataException) {
+                        var failure = new ReportException((error as ReportException)?.Code ?? "CRYSTAL_SAVED_CATALOG_UNSUPPORTED",
+                            prefix + "DataSourceManager", "The saved record directory could not be read.");
+                        directory = new CrystalSavedDirectory(true, null, failure, BlocksLoad: true);
+                    }
+                    scope.SetDirectory(directory);
+                    checkingDirectory = directory.Present;
+                    scope.CheckStreams(compound, ref decoded, childScopes);
+                    return true;
+                } catch (Exception error) when (checkingDirectory && readiness is not null && IsReadLimit(error)) {
                     // Stop here. Inventory can still use the declarations already read
                     // without spending the failed directory's allowance again.
                     const string code = "REPORT_INVENTORY_INSPECTION_LIMIT";
                     readiness(new ReportInventoryInspection(Finding: Blocked(code)) { DefinitionGaps = [code] });
                     return false;
-                } catch (Exception error) when (IsUnsupportedPart(error) || error is InvalidDataException) {
-                    var failure = new ReportException((error as ReportException)?.Code ?? "CRYSTAL_SAVED_CATALOG_UNSUPPORTED",
-                        prefix + "DataSourceManager", "The saved record directory could not be read.");
-                    directory = new CrystalSavedDirectory(true, null, failure, BlocksLoad: true);
                 }
-                scope.SetDirectory(directory);
-                return true;
             }
 
             byte[] Child(int id) {
