@@ -99,7 +99,7 @@ jobs:
         continue-on-error: true
         with: &engine
           repository: EvotecIT/PSPublishModule
-          ref: 98aa3d16c6a5b309beec1968c17630fe72b546ed
+          ref: 9e4c26f5d2bb9806a02661a96bca1300046da205
           path: .tools/PSPublishModule
           persist-credentials: false
       - name: Retry checkout of the website engine
@@ -150,7 +150,7 @@ jobs:
       # Three extra Linux jobs share the API docs block with this one.
       apidocs_shards: 4
       powerforge_repository: EvotecIT/PSPublishModule
-      powerforge_ref: 98aa3d16c6a5b309beec1968c17630fe72b546ed
+      powerforge_ref: 9e4c26f5d2bb9806a02661a96bca1300046da205
       report_artifact_name: powerforge-website-reports
 
   website-build-manual:
@@ -174,7 +174,7 @@ jobs:
       # Three extra Linux jobs share the API docs block with this one.
       apidocs_shards: 4
       powerforge_repository: EvotecIT/PSPublishModule
-      powerforge_ref: 98aa3d16c6a5b309beec1968c17630fe72b546ed
+      powerforge_ref: 9e4c26f5d2bb9806a02661a96bca1300046da205
       report_artifact_name: powerforge-website-reports
       pipeline_mode: ci
       credential_mode: standard
