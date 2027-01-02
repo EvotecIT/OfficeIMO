@@ -42,6 +42,32 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Fact]
+    public void DataOnlyDetailKeepsTheChildAndChecksTheVisibilityFormulaSlotWithoutExecutingIt() {
+        using var source = LinkedDetailReport(localize: true, filter: "UnknownFunction({Items.Code})").Report;
+        var definition = CrystalReport.ReadDefinition(source);
+
+        Assert.True(definition.IsComplete);
+        var section = Assert.Single(definition.Sections);
+        Assert.Equal(("Detail", "DetailSerials", 400), (section.Kind, section.Name, section.HeightTwips));
+        Assert.True(section.Suppressed);
+        Assert.True(section.KeepTogether);
+        Assert.Equal(("Visibility", "@Section_Visibility"), Assert.Single(section.Conditions));
+        var child = Assert.Single(definition.Subreports);
+        Assert.Equal(Assert.Single(section.Objects).Name, child.ObjectName);
+        Assert.Equal(new[] { ("Lines.LineNum", "Line"), ("@LineLanguage", "Language") }, child.Links);
+        Assert.True(child.Definition?.IsComplete);
+        source.Position = 0;
+        Assert.Throws<ReportException>(() => CrystalReport.ReadLinkedDataPlan(source, []));
+
+        using var mismatched = LinkedDetailReport(localize: true, visibilityOrdinal: 8).Report;
+        var partial = CrystalReport.ReadDefinition(mismatched);
+        Assert.False(partial.IsComplete);
+        Assert.Contains(partial.Findings, finding => finding.Code == "CRYSTAL_DEFINITION_PARTIAL"
+            && finding.Location?.StartsWith("Contents@", StringComparison.Ordinal) == true);
+        Assert.Equal(child.Links, Assert.Single(partial.Subreports).Links);
+    }
+
+    [Fact]
     public void NativeDetailLinkBindsAnOtherwiseUnreferencedParentField() {
         var (report, decodedBytes) = LinkedDetailReport();
         using var source = report;
@@ -173,7 +199,7 @@ public sealed partial class CrystalReportProgramTests {
     private static (MemoryStream Report, int DefinitionBytes) LinkedDetailReport(string? conflict = null, int ordinal = 2,
         bool localize = false, bool delivery = false, byte fieldEvaluation = 0, bool unusedDependency = false,
         byte[]? childSelection = null, string? filter = null, string? language = null,
-        string linkTable = "Lines", string linkField = "LineNum") {
+        string linkTable = "Lines", string linkField = "LineNum", int visibilityOrdinal = 7) {
         string suppression = filter ?? (delivery && !unusedDependency ? "{Items.Code}=0 AND {Lines.DeliveryCount}=0" : "{Items.Code}=0");
         byte[] visibility = Record(0x0077, Record(0x0076,
             Record(0x0071, Name("Section_Visibility"), [8, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2]),
@@ -194,7 +220,7 @@ public sealed partial class CrystalReportProgramTests {
             .. Record(0x0086),
             .. LinkedDetailAreaFormat(),
             .. Record(0x0095, Record(0x008c, Dword(400), Word(0), Word(1), Name("DetailSerials"))),
-            .. LinkedDetailSectionFormat(),
+            .. LinkedDetailSectionFormat(visibilityOrdinal),
             .. LinkedObject("Serials", 1, childSelection is null ? 21 : 0, Reference(linkTable + "." + linkField, 0, ordinal), detail: true,
                 extraLink: localize ? Record(0x0106, Word(22), Reference("@LineLanguage", 1, 8), Word(1)) : null),
             .. Record(0x0096), .. Record(0x0087)];
@@ -214,8 +240,8 @@ public sealed partial class CrystalReportProgramTests {
         Record(0x00ff, Record(0x00fe, [4, 0, 1, 0, 0, 0, 1, 0, 1, .. new byte[14], 255, 255, 255, 255,
             0, 1, .. new byte[9], 1, .. new byte[14]]), FooterUnsetReferences(14));
 
-    private static byte[] LinkedDetailSectionFormat() =>
+    private static byte[] LinkedDetailSectionFormat(int visibilityOrdinal = 7) =>
         Record(0x00ff, Record(0x00fe, [4, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, .. new byte[8],
             255, 255, 255, 255, 0, 1, .. new byte[9], 1, .. new byte[14]]),
-            Reference("@Section_Visibility", 1, 7), FooterUnsetReferences(13));
+            Reference("@Section_Visibility", 1, visibilityOrdinal), FooterUnsetReferences(13));
 }

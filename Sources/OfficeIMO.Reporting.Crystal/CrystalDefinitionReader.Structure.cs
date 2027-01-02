@@ -12,6 +12,44 @@ internal sealed partial class CrystalDefinitionReader {
     private bool? _repeatHeader;
     private bool? _keepGroup;
 
+    // Some data-only detail areas place their section list directly between
+    // the opening and closing records. Counted areas keep their own boundaries.
+    private enum DetailPart { None, PossibleArea, FirstSection, Style, Child, SectionEnd, NextSection }
+    private DetailPart _detail;
+
+    private bool ReadDirectDetail(ushort tag, CrystalRecordReader record, int offset) {
+        switch (_detail) {
+            case DetailPart.PossibleArea:
+                _detail = tag == 0x00ff ? DetailPart.FirstSection : DetailPart.None;
+                break;
+            case DetailPart.NextSection when tag == 0x0087:
+                _detail = DetailPart.None;
+                _pairEnd = 0;
+                _area = null;
+                _areaConditions.Clear();
+                if (record.Remaining != 0) Unknown(offset);
+                return true;
+            case DetailPart.FirstSection or DetailPart.NextSection when tag == 0x0095:
+                _detail = DetailPart.Style;
+                break;
+            case DetailPart.Style when tag == 0x00ff:
+                _detail = DetailPart.Child;
+                if (_section is not { Name.Length: > 0, HeightTwips: > 0 } || _expectedObjects != 1) Unknown(_sectionOffset);
+                break;
+            case DetailPart.Child when tag == 0x00a3:
+                _detail = DetailPart.SectionEnd;
+                break;
+            case DetailPart.SectionEnd when tag == 0x0096:
+                _detail = DetailPart.NextSection;
+                break;
+            default:
+                Unknown(offset);
+                _detail = DetailPart.None;
+                break;
+        }
+        return false;
+    }
+
     private bool ReadStructure(CrystalRecordReader record, ushort tag, int offset) {
         switch (tag) {
             case 0x0082 or 0x0084 or 0x0086 or 0x0088:
@@ -19,6 +57,7 @@ internal sealed partial class CrystalDefinitionReader {
                 _pairEnd = (ushort)(tag + 1);
                 _pairOffset = offset;
                 _pairAreas = 0;
+                if (tag == 0x0086 && _section is null && _item is null) _detail = DetailPart.PossibleArea;
                 _repeatHeader = _keepGroup = null;
                 if (tag != 0x0088) return record.Remaining == 0;
                 if (record.Remaining is not (12 or 24)) return false;
@@ -45,7 +84,7 @@ internal sealed partial class CrystalDefinitionReader {
             case 0x009c when _sectionsLeft.HasValue:
             case 0x009d when _section is not null:
                 return record.Remaining == 0;
-            case 0x00ff when _section is not null || _sectionsLeft.HasValue:
+            case 0x00ff when _section is not null || _sectionsLeft.HasValue || _detail == DetailPart.FirstSection:
                 ReadSectionStyle(record, offset);
                 return true;
             case 0x008b when _sectionsLeft.HasValue:
@@ -65,6 +104,7 @@ internal sealed partial class CrystalDefinitionReader {
     }
 
     private void FinishStructure() {
+        _detail = DetailPart.None;
         if (_pairEnd != 0) Unknown(_pairOffset);
         if (_sectionsLeft.HasValue) Unknown(_areaOffset);
         _sectionsLeft = null;
@@ -74,21 +114,33 @@ internal sealed partial class CrystalDefinitionReader {
 
     private void ReadSectionStyle(CrystalRecordReader record, int offset) {
         var format = record.ReadRecord(0x00fe, Schema);
-        var style = CrystalSectionProperties.Read(format);
-        bool legacy = format.Remaining == 19;
-        if (format.Remaining != 0 && (format.Remaining is not (19 or 24 or 26) ||
-            !CrystalSectionProperties.MatchesStyle(format, legacy))) Unknown(offset);
+        CrystalSectionProperties style;
+        bool legacy = false;
+        if (_detail != DetailPart.None) {
+            if (!CrystalSectionProperties.TryReadLinked(format, area: _section is null, footer: false,
+                allowFieldSelection: false, out style)) throw new NotSupportedException();
+        } else {
+            style = CrystalSectionProperties.Read(format);
+            legacy = format.Remaining == 19;
+            if (format.Remaining != 0 && (format.Remaining is not (19 or 24 or 26) ||
+                !CrystalSectionProperties.MatchesStyle(format, legacy))) Unknown(offset);
+        }
 
         if (_section is null) {
             if (_area.HasValue) Unknown(offset);
             _area = style;
             ReadConditions(record, legacy ? 12 : 14, _areaConditions, SectionProperty, area: true);
+            if (_detail != DetailPart.None && _areaConditions.Count != 0) Unknown(offset);
             return;
         }
 
         var conditions = new List<CrystalCondition>(_areaConditions);
         foreach (var _ in _areaConditions) budget.Claim();
         ReadConditions(record, legacy ? 12 : 14, conditions, SectionProperty);
+        if (_detail != DetailPart.None && (conditions.Count != 1 ||
+            conditions[0] is not { Property: "Visibility", Formula: "@Section_Visibility", Area: false } condition ||
+            !_propertyFormulas.TryGetValue(condition.Ordinal, out var formula) || condition.Formula != "@" + formula.Name ||
+            formula.ResultType != CrystalSavedFieldType.Boolean || formula.Evaluation?.Selector != 22)) Unknown(offset);
         if (conditions.Count != 0) _section.FormatConditions = new CrystalConditions(conditions);
         _section.Suppressed = style.Visible == 0 || style.Show == 0 || _area is { Visible: 0 } or { Show: 0 };
         _section.NewPageBefore = style.Before == 1 || _area?.Before == 1;
@@ -107,8 +159,8 @@ internal sealed partial class CrystalDefinitionReader {
 
     private void ReadConditions(CrystalRecordReader record, int count, List<CrystalCondition> conditions,
         Func<int, string?> property, bool area = false) {
-        // Grid format records have fixed directories, even if every slot is unset.
-        if (record.Remaining == 0 && !_cellType.HasValue && _item?.Kind != "CrossTab") return;
+        // Linked details and grids have fixed directories, even if every slot is unset.
+        if (record.Remaining == 0 && _detail == DetailPart.None && !_cellType.HasValue && _item?.Kind != "CrossTab") return;
         for (int i = 0; i < count; i++) {
             if (record.Remaining < 8) throw new NotSupportedException();
             var reference = Reference(record);

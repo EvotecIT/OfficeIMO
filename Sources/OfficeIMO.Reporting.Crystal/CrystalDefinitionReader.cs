@@ -122,6 +122,7 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
     }
 
     private void ReadDeclaration(CrystalRecordReader record, ushort tag, ushort schema, int offset, CrystalRecordReader records) {
+        if (_detail != DetailPart.None && ReadDirectDetail(tag, record, offset)) return;
         switch (tag) {
             case 0x0064 when offset == 0 && record.Remaining >= 5:
                 int major = record.ReadUInt16();

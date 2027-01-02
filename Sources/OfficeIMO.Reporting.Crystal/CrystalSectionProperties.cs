@@ -16,6 +16,23 @@ internal readonly record struct CrystalSectionProperties(int Area, int Header, i
         return style;
     }
 
+    // A linked area has no paint of its own. Its detail or footer uses the
+    // extended directory and either a visibility condition or field selection.
+    internal static bool TryReadLinked(CrystalRecordReader format, bool area, bool footer,
+        bool allowFieldSelection, out CrystalSectionProperties style) {
+        style = default;
+        if (format.Remaining != 53 || format.PeekByte(0) is not (2 or 4)) return false;
+        try {
+            style = Read(format);
+        } catch (NotSupportedException) {
+            return false;
+        }
+        int visible = area ? 1 : allowFieldSelection ? style.Visible : 0;
+        return style == new CrystalSectionProperties(footer ? 2 : 4, footer ? 0 : 1, area ? 0 : 1, visible,
+            Show: 1, Before: 0, After: 0, Keep: area ? 0 : 1, SuppressBlank: 0, Reset: 0, Bottom: 0, Underlay: 0, Background: -1)
+            && MatchesStyle(format, legacy: false, requireExtended: true);
+    }
+
     internal static bool MatchesStyle(CrystalRecordReader format, bool legacy, bool requireExtended = false) {
         // The extended style also occurs on linked detail and footer sections.
         if (!legacy && (requireExtended || format.Remaining == 26))

@@ -119,6 +119,8 @@ For a cross-tab, inspect `CrossTabLayout` and `CrossTabCells` on the object. Eac
 
 Check `IsComplete` before treating an empty list as evidence that the file has no such data. A partial definition still includes the declarations and objects the reader could identify. A chart or cross-tab has its own groups and measures. A linked subreport has a separate definition and a list of parameter links. Formulas retain their source, purpose, syntax and declared dependencies.
 
+For a data-only detail section, match the subreport to `Sections` by `SectionOrdinal`. The section's `Conditions` includes the visibility formula. You can inspect the links and formula source even when the expression cannot run or the report has no printable page.
+
 For a supported embedded bitmap, `CrystalReportObject.EmbeddedPicture` includes the dimensions in pixels, scale factors and a SHA-256 fingerprint. The object rectangle remains in twips. A recognized picture can still be too large for its page. The reader shares the byte and pixel limits across the report and its children.
 
 An available saved directory gives you `DeclaredSavedRows` and `SavedFields` without reading the row payloads. A missing count means the directory was absent or unreadable. Zero means the report contains an empty directory. Each saved field links its qualified name to a field declaration by index. Search includes these table aliases and names even when the report cannot run.
