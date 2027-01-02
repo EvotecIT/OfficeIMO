@@ -72,7 +72,7 @@ For a page header linked only to report parameters, there is one request per pla
 
 A version 14 detail link can pass an integer parent key to a numeric child parameter. For the supported shared total, the report header resets a shared number to zero. Each child selects matching rows and adds one numeric field per row. The parent footer prints the final value. Return finite, non-null amounts for matching rows. A child with no matches leaves the total unchanged. A document from `WithData` keeps the same child rows for every save.
 
-On-demand subreports stay inactive by default. To include a supported child in static page output, set `CrystalReportLoadOptions.ExpandOnDemandSubreports` before loading the report. An expanded detail uses the declared parent field to select matching child rows. Supply the child data through the same resolver. A parent-only data export never requests the child. Editable RDL cannot preserve the interactive link and refuses the expansion.
+On-demand subreports stay inactive by default. To include a supported child in static page output, set `CrystalReportLoadOptions.ExpandOnDemandSubreports` before loading the report. A detail can pass values to declared child parameters. A link that also identifies a child field uses the parent key to select matching rows. Supply the child data through the same resolver. A parent-only data export never requests the child. Editable RDL cannot preserve the interactive link and refuses the expansion.
 
 ## Print with the report layout
 

@@ -9,11 +9,12 @@ namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void LinkedDetailSubreportUsesTheEvaluatedRowAndRunsOncePerPreparedPlacement(bool horizontalRules) {
-        using var source = PositionedDetailReport(horizontalRules);
-        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void LinkedDetailSubreportUsesTheEvaluatedRowAndRunsOncePerPreparedPlacement(bool horizontalRules, bool onDemand) {
+        using var source = PositionedDetailReport(horizontalRules, onDemand);
+        var definition = CrystalReport.Load(source, new CrystalReportLoadOptions { ExpandOnDemandSubreports = onDemand });
         using var parent = new DataTable();
         parent.Columns.Add("Items.Code", typeof(int));
         parent.Columns.Add("Items.Label", typeof(string));
@@ -33,6 +34,15 @@ public sealed partial class CrystalReportProgramTests {
             requests.Add((request.DetailRowIndex, language));
             return language == 9d ? firstChild : secondChild;
         };
+        if (onDemand) {
+            source.Position = 0;
+            var inactive = CrystalReport.Load(source);
+            var refusal = Assert.Throws<ReportException>(() => inactive.Compile(ReportOutputs.Pdf));
+            Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", refusal.Code);
+            var parents = definition.Compile(ReportOutputs.ExcelData).Prepare(options).Run();
+            Assert.Equal(3, Assert.Single(parents.Tables).Rows.Count);
+            Assert.Empty(requests);
+        }
         var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.HtmlResponsive | ReportOutputs.ExcelData);
         var prepared = plan.Prepare(options);
         Assert.Equal(new[] { ((int?)0, 11d), ((int?)1, 9d) }, requests);
@@ -82,7 +92,7 @@ public sealed partial class CrystalReportProgramTests {
         static IEnumerable<string> Text(ReportPage page) => page.Items.OfType<PlacedReportText>().Select(item => item.Value);
     }
 
-    private static MemoryStream PositionedDetailReport(bool horizontalRules) {
+    private static MemoryStream PositionedDetailReport(bool horizontalRules, bool onDemand = false) {
         byte[] flags = new byte[19];
         flags[2] = flags[10] = 1;
         byte[] selection = Formula("Record Selection", 1, "{Items.Filter} = \"Use\"",
@@ -91,7 +101,7 @@ public sealed partial class CrystalReportProgramTests {
             .. Record(0x0095, Record(0x008c, Dword(400), Word(0), Word(1), Name("DetailSerials"))),
             .. Record(0x009d), .. LinkedDetailSectionFormat(),
             .. LinkedObject("Serials", 1, 0, Reference("Lines.LineNum", 0, 2), detail: true, placement: (5500, 0),
-                horizontalRules: horizontalRules),
+                horizontalRules: horizontalRules, onDemand: onDemand),
             .. Record(0x0096)
         ];
         byte[] parent = [.. DeclarativeDefinition(codeType: CrystalSavedFieldType.Int32,

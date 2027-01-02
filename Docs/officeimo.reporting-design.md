@@ -197,7 +197,7 @@ invoice.SaveAsExcel("Invoice.xlsx");
 
 `CrystalReport.Load` has the same shape. `CrystalReportLoadOptions` carries the format key and `UseSavedData`.
 
-On-demand child data stays outside the page plan until the host sets `CrystalReportLoadOptions.ExpandOnDemandSubreports`. This expands supported placements for static output. Data-only runs do not call the resolver for these children. Export to editable RDL fails if it would replace an interactive link with an active child report.
+On-demand child data stays outside the page plan until the host sets `CrystalReportLoadOptions.ExpandOnDemandSubreports`. This expands supported placements for static output. Parameter links pass their values without adding a filter. Selection links identify a child field as well as a target parameter. Data-only runs do not call the resolver for these children. Export to editable RDL fails if it would replace an interactive link with an active child report.
 
 A subreport without saved child data takes its rows from `ReportData.SubreportResolver`. It is called once per placement with a `ReportSubreportRequest` that carries the child identity, the invoking object, the typed link values in `Parameters`, the expected `Columns` and, for detail invocations, the parent row index. The returned table is copied; returning `null` fails with `REPORT_SUBREPORT_DATA_MISSING`.
 

@@ -322,7 +322,7 @@ internal sealed partial class CrystalSubreportReader {
     private CrystalSubreportInvocation ReadInvocation(SubreportFrame frame, ReportSubreportSite site, CrystalRecordReader records,
         Func<int, byte[]> readChild, CancellationToken token) {
         Require(!frame.IsOnDemand || frame.LinkCount == 0
-            || (_allowUnlinked && frame.LinkCount == 1 && site.Band == ReportBandKind.Detail), "On-demand subreport links");
+            || (_allowUnlinked && site.Band == ReportBandKind.Detail), "On-demand subreport links");
         if (frame.LinkCount == 0) {
             Require(_allowUnlinked, "Unlinked subreport invocation");
             ReadInvocationBoundary(records);
@@ -355,8 +355,10 @@ internal sealed partial class CrystalSubreportReader {
             int destination = link.ReadUInt16();
             Require(targets.Add(destination), "Duplicate subreport link destination");
             var binding = ReadLink(link, child.Parameters, destination);
-            if (frame.IsOnDemand) {
-                Require(binding.SourceType == CrystalSavedFieldType.Int32 && binding.SelectionField.HasValue,
+            // An explicit parameter link supplies a value without filtering the child.
+            // Selection links additionally identify the matching child field.
+            if (frame.IsOnDemand && binding.SelectionField.HasValue) {
+                Require(frame.LinkCount == 1 && binding.SourceType == CrystalSavedFieldType.Int32,
                     "On-demand subreport field selection");
             }
             if (_compileData) {
