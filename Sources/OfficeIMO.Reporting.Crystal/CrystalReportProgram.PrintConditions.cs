@@ -25,10 +25,11 @@ internal sealed partial class CrystalReportProgram {
         byte[] attributes = body.ReadBytes(18);
         // The language marker is independent of the field and summary flags.
         // Leave it in the strict attribute check for properties without a Basic evaluator.
-        bool basicDisplay = property == CrystalPrintProperty.DisplayString && attributes[14] == 1;
+        bool basic = attributes[14] == 1 &&
+            property is CrystalPrintProperty.DisplayString or CrystalPrintProperty.ObjectVisibility;
         bool IsAttributes(params int[] allowed) => attributes.Select((value, index) =>
-            value == (allowed.Contains(index) || basicDisplay && index == 14 ? 1 : 0)).All(match => match);
-        var condition = new CrystalPrintCondition(name, property, source, references) { BasicSyntax = basicDisplay };
+            value == (allowed.Contains(index) || basic && index == 14 ? 1 : 0)).All(match => match);
+        var condition = new CrystalPrintCondition(name, property, source, references) { BasicSyntax = basic };
         switch (property) {
             case CrystalPrintProperty.NewPageBefore:
                 Require(references.Length == 0 && source.Length != 0
@@ -155,14 +156,9 @@ internal sealed partial class CrystalReportProgram {
 
     private CrystalPrintCondition BindPrintCondition(CrystalPrintCondition condition, IReadOnlyDictionary<int, ReportRecordSummary> summaries,
         CrystalCrossTabBinding? grid) {
-        var tokens = new CrystalFormulaTokens(condition.Source, condition.Name, condition.BasicSyntax);
-        var first = tokens.Read();
-        if (!condition.GridDisplay && first.Kind == TokenKind.End && condition.References.Length == 0) return condition with { IsEmpty = true };
-        if (condition.Property == CrystalPrintProperty.ObjectVisibility && condition.References.Length == 0 && IsWord(first, "CurrentFieldValue")) {
-            Require(tokens.Read() is { Kind: TokenKind.Symbol, Text: "=" } && tokens.Read() is { Kind: TokenKind.Integer, Text: "0" }
-                && tokens.Read().Kind == TokenKind.End, "Current-field suppression expression");
-            return condition with { SuppressesZero = true };
-        }
+        if (!condition.BasicSyntax && !condition.GridDisplay && condition.References.Length == 0 &&
+            new CrystalFormulaTokens(condition.Source, condition.Name).Read().Kind == TokenKind.End)
+            return condition with { IsEmpty = true };
         var references = new Dictionary<string, (string Name, int Pool, int Index)>(StringComparer.OrdinalIgnoreCase);
         foreach (var reference in condition.References) {
             Require(!references.ContainsKey(reference.Name), "Duplicate print condition dependency");

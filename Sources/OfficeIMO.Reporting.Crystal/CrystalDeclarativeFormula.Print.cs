@@ -35,7 +35,8 @@ internal sealed partial class CrystalDeclarativeFormula {
         internal Operand ReadPrintResult(CrystalPrintCondition condition, string? groupField) {
             var property = condition.Property;
             Operand result = property switch {
-                CrystalPrintProperty.ObjectVisibility or CrystalPrintProperty.SectionVisibility => ReadBoolean(),
+                CrystalPrintProperty.ObjectVisibility => Compile(CrystalSavedFieldType.Boolean, declaresCurrentDate: false),
+                CrystalPrintProperty.SectionVisibility => ReadBoolean(),
                 CrystalPrintProperty.FontColor => ReadTextColor(groupField),
                 CrystalPrintProperty.SectionBackgroundColor when condition.UsesCalculatedBackgroundPredicate => ReadCalculatedSectionBackground(),
                 CrystalPrintProperty.SectionBackgroundColor => ReadSectionBackground(condition.UsesPrintCounter),
@@ -44,8 +45,9 @@ internal sealed partial class CrystalDeclarativeFormula {
             };
             // This wire profile allows a bound calculated dependency on CurrentDate, not direct use by the print formula.
             if (property == CrystalPrintProperty.SectionBackgroundColor) Take(TokenKind.Symbol, ";");
+            if (property is CrystalPrintProperty.DisplayString or CrystalPrintProperty.ObjectVisibility)
+                Require(!RequiresFreshRows, "The print condition must be stable across layout passes.");
             if (property == CrystalPrintProperty.DisplayString) {
-                Require(!RequiresFreshRows, "The display formula must be stable across layout passes.");
                 Require(!condition.DisplaysCurrentNumber || UsesCurrentField, "The display formula must read the current number.");
             }
             bool usesPageNumber = condition.AllowsPageNumber && result.PrintUsage == PrintFields.PageNumber;

@@ -234,7 +234,7 @@ internal sealed partial class CrystalDeclarativeFormula {
                 return block;
             }
             if (IsAssignment()) return ReadAssignment(depth);
-            var expression = Track(ReadValue(depth));
+            var expression = Track(ReadArgumentValue(depth));
             return new Statement(frame =>
                 (frame.Result = expression.Value(frame.Scope, frame.Token)) is null ? Control.Null : Control.Continue, expression.Type);
         }

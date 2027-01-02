@@ -136,7 +136,7 @@ internal sealed partial class CrystalLayoutReader {
                     && _sums.TryGetValue(field.Index, out var aggregate) && aggregate.Operation == ReportSummaryOperation.Sum;
                 Require(!display.GridDisplay && display.DisplayFieldType == fieldType && ((bandType == 0x0095 && field.Pool is 0 or 1) || summary)
                     && !(field.Pool == 1 && _orderedFields.Contains(field.Index)) && !expression.DependsOnPage
-                    && !formatting.SuppressZero && (conditions?.SuppressIfZero != true || display.DisplaysCurrentNumber),
+                    && !formatting.SuppressZero,
                     "Conditional display string field");
                 // The aggregate is the current value. Other database references in its display
                 // expression use the last selected record in the report footer.
@@ -218,16 +218,26 @@ internal sealed partial class CrystalLayoutReader {
         CrystalSavedFieldType fieldType, ushort bandType) {
         var suppress = visibility.Condition;
         if (suppress is null && color is null && !visibility.Suppressed) return null;
-        bool suppressIfZero = suppress?.SuppressesZero == true;
+        // Preserve the field's native numeric type for a direct zero test, including
+        // Currency. The same check drives boxed equality in the editable export.
+        bool suppressIfZero = (visibility.DisplayString is null || visibility.DisplayString.DisplaysCurrentNumber)
+            && suppress?.Formula?.Definition is ReportExpressionDefinition.Comparison {
+                Kind: ReportComparisonKind.Number, Operator: ReportComparisonOperator.Equal
+            } comparison && (TestsZero(comparison.Left, comparison.Right) || TestsZero(comparison.Right, comparison.Left));
         Require(!suppressIfZero || fieldType is CrystalSavedFieldType.Currency or CrystalSavedFieldType.Number
             or CrystalSavedFieldType.Int16 or CrystalSavedFieldType.Int32, "Current-field suppression on a non-numeric field");
-        Require(suppress?.Formula?.DependsOnCurrentField != true || fieldType == CrystalSavedFieldType.Number,
-            "Conditional current-field visibility requires a Number field");
+        Require(suppressIfZero || suppress?.Formula?.DependsOnCurrentField != true
+            || fieldType is CrystalSavedFieldType.Number or CrystalSavedFieldType.Int16 or CrystalSavedFieldType.Int32,
+            "Conditional current-field visibility requires a Number or integer field");
         Require(color?.UsesGroupSummary != true || (_groupAreaCount == 0 && bandType is 0x0097 or 0x0099),
             "Conditional font group scope");
         Require((suppress?.Formula?.RequiresDetailRows != true && color?.Formula?.RequiresDetailRows != true) || BindRecordScope(bandType),
             "Conditional formatting record scope");
-        return new ReportTextConditions(suppress?.Formula, color?.Formula, visibility.Suppressed, suppressIfZero);
+        return new ReportTextConditions(suppressIfZero ? null : suppress?.Formula, color?.Formula, visibility.Suppressed, suppressIfZero);
+
+        static bool TestsZero(ReportExpressionDefinition value, ReportExpressionDefinition constant) =>
+            value is ReportExpressionDefinition.CurrentNumber && constant is
+                ReportExpressionDefinition.IntegerLiteral { Value: 0 } or ReportExpressionDefinition.NumberLiteral { Value: 0 };
     }
 
     internal static int ReadTextHeader(CrystalRecordReader source) {

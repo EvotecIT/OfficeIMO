@@ -16,10 +16,12 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData((byte)CrystalSavedFieldType.Int32, true, "0I")]
     [InlineData((byte)CrystalSavedFieldType.Number, false, "0R")]
     [InlineData((byte)CrystalSavedFieldType.Currency, true, "0D")]
+    [InlineData((byte)CrystalSavedFieldType.Currency, false, "0D", "Formula = 0 = CurrentFieldValue", true)]
+    [InlineData((byte)CrystalSavedFieldType.Int16, true, "CShort(0)", "(CurrentFieldValue = 0.000)")]
     public void NativeZeroSuppressionExportsTypedValuesAndPreservesTheNullFallback(
-        byte nativeType, bool hiddenByDefault, string rdlZero) {
+        byte nativeType, bool hiddenByDefault, string rdlZero, string expression = "CurrentFieldValue = 0", bool basic = false) {
         var type = (CrystalSavedFieldType)nativeType;
-        var definition = ReadNativeZeroSuppression(type, hiddenByDefault);
+        var definition = ReadNativeZeroSuppression(type, hiddenByDefault, expression: expression, basic: basic);
         Type clrType = definition.Datasets.Single().FieldTypes!["Items.Amount"];
         using var rows = new DataTable();
         rows.Columns.Add("Items.Amount", clrType);
@@ -60,6 +62,22 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal("true", reservation.Element(ns + "Visibility")?.Element(ns + "Hidden")?.Value);
         Assert.Equal("NoOutput", reservation.Element(ns + "DataElementOutput")?.Value);
         Assert.Equal("12.5pt", reservation.Element(ns + "Height")?.Value);
+    }
+
+    [Theory]
+    [InlineData("CurrentFieldValue + 2 < 2", false)]
+    [InlineData("Dim amount As Number\namount = CurrentFieldValue\nFormula = amount < 0", true)]
+    public void CurrentFieldVisibilityEvaluatesIntegerExpressionsAndFallsBackOnNull(string expression, bool basic) {
+        var report = ReadNativeZeroSuppression(CrystalSavedFieldType.Int32, hiddenByDefault: true,
+            expression: expression, basic: basic);
+        using var rows = report.CreateDataTable("Records");
+        foreach (object value in new object[] { -1, 0, 3, DBNull.Value }) rows.Rows.Add(value);
+
+        var result = report.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData, OfficeLossPolicy.Fail)
+            .Prepare(new ReportData(rows)).Run();
+        var visible = Assert.Single(result.Pages).Items.OfType<PlacedReportText>();
+        Assert.Equal(new[] { 0, 3 }, visible.Select(item => Assert.IsType<int>(item.ScalarValue)));
+        Assert.Equal(4, Assert.Single(result.Tables).Rows.Count);
     }
 
     [Fact]
@@ -110,17 +128,19 @@ public sealed partial class CrystalReportProgramTests {
             Assert.Single(textbox.Descendants(ns + "Format")).Value);
     }
 
-    private static ReportDocument ReadNativeZeroSuppression(CrystalSavedFieldType type, bool hiddenByDefault, bool formatZero = false) {
+    private static ReportDocument ReadNativeZeroSuppression(CrystalSavedFieldType type, bool hiddenByDefault, bool formatZero = false,
+        string expression = "CurrentFieldValue = 0", bool basic = false) {
         bool currency = type == CrystalSavedFieldType.Currency;
         byte[] numberFormat = Record(0x00f9, Record(0x00f8, Word(formatZero ? 1 : 0),
             [currency ? (byte)3 : (byte)1], Word(currency ? 1 : 0), Word(1), Word(2), [9, currency ? (byte)2 : (byte)0],
             Word(0), [0], Name(","), Name("."), Name(currency ? "$" : string.Empty), new byte[6], Name("<Default Format>")),
             UnsetTextReferences(14));
-        return ReadNativeNumericField(type, numberFormat, conditionalZeroVisibility: !formatZero, hiddenByDefault, frame: formatZero);
+        var visibility = formatZero ? null : PrintCondition("Object_Visibility", 22, expression, [], basic ? [14] : []);
+        return ReadNativeNumericField(type, numberFormat, visibility, hiddenByDefault, frame: formatZero);
     }
 
     private static ReportDocument ReadNativeNumericField(CrystalSavedFieldType type, byte[] numberFormat,
-        bool conditionalZeroVisibility = false, bool hiddenByDefault = false, bool frame = false) {
+        byte[]? visibility = null, bool hiddenByDefault = false, bool frame = false) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] SectionFormat() => Record(0x00ff,
             Record(0x00fe, [4], Word(0), Word(0), Word(1), Word(1), new byte[14], Dword(-1),
@@ -132,7 +152,7 @@ public sealed partial class CrystalReportProgramTests {
             .. Record(0x008a, Dword(0), Word(1)), .. Record(0x009c), .. SectionFormat(),
             .. Record(0x0095, Record(0x008c, Dword(500), Word(0), Word(1))), .. Record(0x009d), .. SectionFormat(),
             .. Record(0x009f, NativeTextGeometry(2200, 250), Reference("Items.Amount", 0, 0), new byte[6], Word(0), [0]),
-            .. NativeTextProperties(!hiddenByDefault, conditionalZeroVisibility ? Reference("@Object_Visibility", 1, 0) : unset,
+            .. NativeTextProperties(!hiddenByDefault, visibility is null ? unset : Reference("@Object_Visibility", 1, 0),
                 left: 80, top: 0, frame: frame), .. NativeTextFont(),
             .. Record(0x00ea), .. Record(0x00f1, Record(0x00f0, Word(0)), unset),
             .. (type == CrystalSavedFieldType.Currency ? numberFormat : Record(0x00f9)),
@@ -143,7 +163,7 @@ public sealed partial class CrystalReportProgramTests {
         ];
         byte[] nativeDefinition = [
             .. Record(0x016d, new byte[32]), .. Field("Amount", type),
-            .. (conditionalZeroVisibility ? PrintCondition("Object_Visibility", 22, "CurrentFieldValue = 0", []) : []),
+            .. visibility ?? [],
             .. Formula("Record Selection", 1), .. Formula("Group Selection", 2), .. Formula("Saved Data Selection", 23),
             .. Record(0x0160, [0, 1, 2, 0, 0], Word(0), Word(0),
                 [0, 2, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0]),

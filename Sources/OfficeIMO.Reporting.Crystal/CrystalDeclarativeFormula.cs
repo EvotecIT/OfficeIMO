@@ -284,7 +284,11 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             if (_currentFieldType is { } currentType && Take(TokenKind.Word, "CurrentFieldValue")) {
                 UsesCurrentField = true;
                 string name = _name;
-                return new Operand(currentType, false, (scope, _) => CheckedScalar(scope.CurrentFieldValue, name),
+                return new Operand(currentType, false, (scope, _) => CheckedScalar(scope.CurrentFieldValue switch {
+                    short value => (double)value,
+                    int value => (double)value,
+                    var other => other
+                }, name),
                     Definition: currentType == CrystalSavedFieldType.Number
                         ? new ReportExpressionDefinition.CurrentNumber() : new ReportExpressionDefinition.CurrentText());
             }

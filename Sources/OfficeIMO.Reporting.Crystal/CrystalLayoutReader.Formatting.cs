@@ -172,7 +172,7 @@ internal sealed partial class CrystalLayoutReader {
             throw Unsupported("Unqualified conditional print property attachment.");
         }
         if (condition.IsEmpty) return null;
-        if (condition.Formula is null && !condition.SuppressesZero && condition.ToolTip is null) {
+        if (condition.Formula is null && condition.ToolTip is null) {
             throw Unsupported(condition.BindingError ?? "Unqualified conditional print property formula.");
         }
         return condition;
