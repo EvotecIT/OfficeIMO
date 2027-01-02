@@ -209,7 +209,7 @@ internal static partial class TableDetector {
             }
             if (filled > 0) textRows++;
             // Lines of figures are rows of their own, which RecoverRulingLatticeTables tells apart.
-            if (table.Rows.Count > 0 && !labelWraps && StacksFigures(baselines, figures, context)) return null;
+            if (table.Rows.Count > 0 && !labelWraps && StacksFigures(baselines, figures, rowRuns, context)) return null;
             // The header row's cells may all wrap to the same lines; only body rows can be folded data, and not
             // those where most multi-line cells wrap (see RecoverRulingLatticeTables).
             if (table.Rows.Count > 0 && stacked * 2 >= multiLine && IsFoldedRow(baselines, CountLongestCell(baselines), filled)) foldedRows++;

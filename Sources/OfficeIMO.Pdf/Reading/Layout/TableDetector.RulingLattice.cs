@@ -11,6 +11,8 @@ internal static partial class TableDetector {
     // neighbouring cells drawn as boxes of their own.
     private const double LatticeMinimumCellSize = 3D;
     private const double LatticeBaselineTolerance = 2D;
+    // An axis and two grid lines; a box has two lines in each direction.
+    private const int MinimumChartRules = 3;
     private const int MaximumLatticeIntersectionChecks = 1 << 20;
 
     /// <summary>
@@ -121,8 +123,30 @@ internal static partial class TableDetector {
             Array.Reverse(y);
             if (x.Length < 3 || y.Length < 3 || x.Length > MaximumPositionedRecoveryColumns + 1 ||
                 (long)(x.Length - 1) * (y.Length - 1) > MaximumPositionedRecoveryCells) return null;
+            if (HoldsGrids(x, y)) return null;
             spans ??= candidates.GetLatticeSpans();
             return BuildLatticeTable(spans, x, y, down, across, inSeries, context);
+        }
+
+        // A grid with a smaller grid in each cell only places charts beside each other.
+        bool HoldsGrids(double[] x, double[] y) {
+            for (int row = 0; row + 1 < y.Length; row++) {
+                for (int column = 0; column + 1 < x.Length; column++) {
+                    double left = x[column] + LatticeMinimumCellSize, right = x[column + 1] - LatticeMinimumCellSize;
+                    double top = y[row] - LatticeMinimumCellSize, bottom = y[row + 1] + LatticeMinimumCellSize;
+                    if (CountInside(horizontal) < MinimumChartRules || CountInside(vertical) < MinimumChartRules) return false;
+
+                    int CountInside(List<PdfTableRuling> rules) {
+                        int inside = 0;
+                        foreach (PdfTableRuling rule in rules) {
+                            context.ConsumeWork();
+                            if (rule.Left > left && rule.Right < right && rule.Bottom > bottom && rule.Top < top && ++inside == MinimumChartRules) break;
+                        }
+                        return inside;
+                    }
+                }
+            }
+            return true;
         }
 
         // Rules running side by side are one boundary between neighbours, also when they never touch: tables whose
@@ -404,26 +428,27 @@ internal static partial class TableDetector {
         for (int index = 0; index + 1 < lines.Count; index++) {
             bool single = IsSingleWord(lines[index]);
             // One word per line is stacked data, but a long word can take a line of a phrase.
-            wrapped = phrase && Wraps(lines[index], lines[index + 1]) ? wrapped + 1 : 0;
+            wrapped = phrase && WrapsInto(lines[index], lines[index + 1], left, right) ? wrapped + 1 : 0;
             wraps &= wrapped > 0 && !single;
             paragraph |= wrapped >= 2;
         }
         return wraps;
 
         static bool IsSingleWord(TextLayoutEngine.TextLine line) => !line.Text.Trim().Any(static character => character == ' ');
+    }
 
-        bool Wraps(TextLayoutEngine.TextLine line, TextLayoutEngine.TextLine next) {
-            string text = line.Text.Trim(), following = next.Text.Trim();
-            double lineWidth = line.XEnd - line.XStart, nextWidth = next.XEnd - next.XStart;
-            if (text.Length == 0 || following.Length == 0 || lineWidth <= 0D || nextWidth <= 0D) return false;
-            int wordLength = following.IndexOf(' ');
-            if (wordLength < 0) wordLength = following.Length;
-            double space = lineWidth / text.Length, word = nextWidth * wordLength / following.Length;
-            // The cell's padding is taken as the inset of its text from the left border, on both sides, but no
-            // more than two characters: centred or right-aligned text sits further in without wrapping sooner.
-            double padding = Math.Min(Math.Max(0D, line.XStart - left), space * 2D);
-            return line.XEnd + space + word > right - padding;
-        }
+    /// <summary>Whether the next line's first word had no room left at the end of a line.</summary>
+    private static bool WrapsInto(TextLayoutEngine.TextLine line, TextLayoutEngine.TextLine next, double left, double right) {
+        string text = line.Text.Trim(), following = next.Text.Trim();
+        double lineWidth = line.XEnd - line.XStart, nextWidth = next.XEnd - next.XStart;
+        if (text.Length == 0 || following.Length == 0 || lineWidth <= 0D || nextWidth <= 0D) return false;
+        int wordLength = following.IndexOf(' ');
+        if (wordLength < 0) wordLength = following.Length;
+        double space = lineWidth / text.Length, word = nextWidth * wordLength / following.Length;
+        // The cell's padding is taken as the inset of its text from the left border, on both sides, but no
+        // more than two characters: centred or right-aligned text sits further in without wrapping sooner.
+        double padding = Math.Min(Math.Max(0D, line.XStart - left), space * 2D);
+        return line.XEnd + space + word > right - padding;
     }
 
     /// <summary>Whether a cell names its value on a line in another font, as the boxes of a form do.</summary>
@@ -434,7 +459,7 @@ internal static partial class TableDetector {
     /// Whether cells of a row hold nothing but figures, one below another on the same lines, and the row's label has a
     /// line for most of them: rows of data without rules between them, however wide their figures fill the cells.
     /// </summary>
-    private static bool StacksFigures(List<(double Y, int Column)> baselines, List<(double Y, int Column)> figures, PdfUnderstandingPageContext context) {
+    private static bool StacksFigures(List<(double Y, int Column)> baselines, List<(double Y, int Column)> figures, List<PdfTextSpan> runs, PdfUnderstandingPageContext context) {
         if (figures.Count < 5) return false;
         int key = baselines.Min(static line => line.Column), first = figures[0].Column, shared = 0, labelled = 0;
         if (figures.Exists(line => line.Column == key)) return false;
@@ -446,11 +471,12 @@ internal static partial class TableDetector {
         labels.Sort();
         others.Sort();
         bool single = others.Count == 0;
+        double fontSize = runs.Max(static run => run.FontSize);
         foreach ((double y, int column) in figures) {
             context.ConsumeWork();
             if (column != first || !single && !HasLineAt(others, y)) continue;
             shared++;
-            if (HasLineAt(labels, y)) labelled++;
+            if (HasLineAt(labels, y) || !single && FindLinesAround(labels, y, fontSize) is not null) labelled++;
         }
         // One column of figures says less than several, so each of its lines needs its label and each label its figure.
         if (single) return shared >= 5 && labelled == shared && labels.Count == shared;
@@ -461,6 +487,15 @@ internal static partial class TableDetector {
         int index = sorted.BinarySearch(y - LatticeBaselineTolerance);
         if (index < 0) index = ~index;
         return index < sorted.Count && sorted[index] <= y + LatticeBaselineTolerance;
+    }
+
+    /// <summary>The two lines of a wrapped label whose figures are set half way between them, or null.</summary>
+    private static (double Above, double Below)? FindLinesAround(List<double> sorted, double y, double fontSize) {
+        int index = sorted.BinarySearch(y);
+        if (index < 0) index = ~index;
+        if (index == 0 || index >= sorted.Count) return null;
+        double below = sorted[index - 1], above = sorted[index];
+        return above - below <= fontSize * MaximumParagraphLeading && Math.Abs(above + below - 2D * y) <= LatticeBaselineTolerance ? (above, below) : null;
     }
 
     /// <summary>Whether a cell's lines are figures, or the dashes that stand for a missing one.</summary>
@@ -487,11 +522,22 @@ internal static partial class TableDetector {
         return apart * 2 > lines.Count;
     }
 
-    // The boundaries between the lines of a row, half way between the text of one and the next.
-    private static void AddLineBoundaries(List<double> boundaries, List<(double Y, int Column)> baselines, double fontSize) {
+    // The boundaries between the lines of a row, half way between the text of one and the next. The two lines of a label
+    // with its figures between them are one row.
+    private static void AddLineBoundaries(List<double> boundaries, List<(double Y, int Column)> baselines, List<(double Y, int Column)> figures, double fontSize,
+        PdfUnderstandingPageContext context) {
         double[] ys = baselines.Select(static line => line.Y).OrderByDescending(static y => y).ToArray();
+        int key = baselines.Min(static line => line.Column);
+        List<double> labels = baselines.Where(line => line.Column == key).Select(static line => line.Y).OrderBy(static y => y).ToList();
+        var wrapped = new List<(double Above, double Below)>();
+        foreach ((double y, _) in figures) {
+            context.ConsumeWork(wrapped.Count + 1L);
+            if (!HasLineAt(labels, y) && FindLinesAround(labels, y, fontSize) is { } label && !wrapped.Contains(label)) wrapped.Add(label);
+        }
         for (int index = 1; index < ys.Length; index++) {
-            if (ys[index - 1] - ys[index] > LatticeBaselineTolerance) boundaries.Add((ys[index - 1] + ys[index]) / 2D + fontSize * 0.3D);
+            context.ConsumeWork(wrapped.Count + 1L);
+            double above = ys[index - 1], below = ys[index];
+            if (above - below > LatticeBaselineTolerance && !wrapped.Exists(label => above <= label.Above && below >= label.Below)) boundaries.Add((above + below) / 2D + fontSize * 0.3D);
         }
     }
 
@@ -755,10 +801,10 @@ internal static partial class TableDetector {
             // The first row with text is the header, whose cells may all wrap to the same lines; a body row where
             // most multi-line cells wrap is one row of long values, not several rows folded together. So is a row of
             // closed cells with a paragraph in one of them.
-            if (!rowsAreKnown && textRows > 0 && !labelWraps && StacksFigures(baselines, figures, context)) {
+            if (!rowsAreKnown && textRows > 0 && !labelWraps && StacksFigures(baselines, figures, rowRuns[row], context)) {
                 // The text says better where columns without rules are.
                 if (sideBySide || linesAreRows) return null;
-                AddLineBoundaries(lineBoundaries, baselines, rowRuns[row].Max(static run => run.FontSize));
+                AddLineBoundaries(lineBoundaries, baselines, figures, rowRuns[row].Max(static run => run.FontSize), context);
             }
             else if (!rowsAreKnown && textRows > 0 && !(enclosed && paragraph) && stacked * 2 >= multiLine && IsFoldedRow(baselines, CountLongestCell(baselines), filled)) foldedRows++;
             if (filled > 0) textRows++;
