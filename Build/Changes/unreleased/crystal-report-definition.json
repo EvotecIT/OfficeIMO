@@ -1,5 +1,6 @@
 {
   "kind": "added",
+  "pr": 5363,
   "packages": ["OfficeIMO.Reporting.Crystal"],
   "description": "Inspect Crystal report definitions without running them. Read sections, objects, formulas, parameters and linked subreports together, with locations for unsupported content and an option to include stored rows."
 }

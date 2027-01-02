@@ -98,7 +98,9 @@ internal sealed partial class CrystalDefinitionReader {
         }
 
         if (_section is null) {
-            if (_area.HasValue) Unknown(offset);
+            // These properties apply to the entire area. Section properties alone cannot express them.
+            if (_area.HasValue || style.Keep != 0 || style.SuppressBlank != 0 || style.Underlay != 0 ||
+                style.Background >= 0) Unknown(offset);
             _area = style;
             ReadConditions(record, legacy ? 12 : 14, _areaConditions, SectionProperty);
             return;

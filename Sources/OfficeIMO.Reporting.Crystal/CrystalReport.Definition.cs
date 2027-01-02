@@ -70,6 +70,18 @@ public static partial class CrystalReport {
                 } catch (Exception error) when (IsUnsupportedPart(error)) {
                     reader.Note("CRYSTAL_SUBREPORT_UNSUPPORTED", "Contents", "The subreport placements could not be fully read.");
                 }
+                // A child can be placed both with and without links. Its parameter declarations
+                // need the validated link profile even when an unlinked placement comes first.
+                var bindings = new Dictionary<int, CrystalSubreportInvocation>();
+                foreach (var candidate in invocations) {
+                    token.ThrowIfCancellationRequested();
+                    if (candidate.ProblemCode is not null || candidate.Links.Count == 0) continue;
+                    if (!bindings.TryGetValue(candidate.Subdocument, out var current) ||
+                        candidate.Links.Count > current.Links.Count ||
+                        (candidate.Links.Count == 1 && current.Links.Count == 1 &&
+                            candidate.Links[0].SelectionField.HasValue && !current.Links[0].SelectionField.HasValue))
+                        bindings[candidate.Subdocument] = candidate;
+                }
                 foreach (var invocation in invocations) {
                     token.ThrowIfCancellationRequested();
                     int id = invocation.Subdocument;
@@ -78,7 +90,7 @@ public static partial class CrystalReport {
                     try {
                         if (!definitions.TryGetValue(id, out child)) {
                             var childReader = new CrystalDefinitionReader(budget, token, prefix);
-                            childReader.Read(Child(id), invocation);
+                            childReader.Read(Child(id), bindings.TryGetValue(id, out var linked) ? linked : invocation);
                             childReader.CheckStreams(compound);
                             scopes.Add(prefix);
                             child = childReader.Finish();
