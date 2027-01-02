@@ -14,7 +14,7 @@ This area covers running RDL, RDLC and Crystal reports without a report server o
 - **Comparison with Crystal output**: Compare an original report, a controlled edit and a copy saved again in Crystal Designer with matching native PDF and XLSX files. Check values, placement, page breaks and refusal of unsupported features, and resolve the text spacing difference in the order summary.
 - **Formulas and data**: Qualify remaining group orders, saved catalogs, null modes, mixed fractional masks, nested and calculated grid members, alerts and shared state across bands with native examples in both languages.
 - **More reports without accepted losses**: Compile at least 140 of the 280 Crystal test reports to both PDF and tabular XLSX without accepting presentation losses or overriding the paper size.
-- **Page setup and layout**: Support more printer page setups, missing paper sizes, additional cross-tab heading and overflow options and chart layouts.
+- **Page setup and layout**: Support more printer page setups, missing paper sizes, cross-tab breaks inside a merged heading, repeated row labels and chart layouts.
 - **Print-time details**: Check static subreport expansion, section breaks, repeated group headers and totals against native output. Extend barcodes, rich text and column layouts.
 
 ## Output and conversion

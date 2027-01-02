@@ -166,19 +166,23 @@ internal sealed partial class ReportCrossTabItem : ReportItem {
             // The same key must survive on every tile. A fixed heading has one
             // line, while data and the logical table retain the original value.
             if (caption is not null || value is int or string && style.NumberFormat is null) {
-                var fontStyle = cell.Bold ? OfficeFontStyle.Bold : OfficeFontStyle.Regular;
-                double padding = 2 * cell.ContentPadding;
-                if (!forFlow && cell.Value.Length != 0 && (cell.Value.IndexOfAny(HeadingBreaks) >= 0
-                    || cell.FontSize > height - padding
-                    || ReportStandardTextMetrics.PortableWidth1000(cell.Value, cell.FontSize, fontStyle)
-                        * cell.FontSize / 1000 > width - padding - .05)) {
-                    throw new ReportException("REPORT_CROSS_TAB_KEY_WIDTH", Name,
-                        "A cross-tab label cannot fit on one line in its fixed cell.");
-                }
+                if (!forFlow) RequireSingleLine(cell);
                 cell = cell with { ClipOverflow = false };
             }
             items.Add(cell);
             left += width;
+        }
+    }
+
+    private void RequireSingleLine(PlacedReportText cell) {
+        var fontStyle = cell.Bold ? OfficeFontStyle.Bold : OfficeFontStyle.Regular;
+        double padding = 2 * cell.ContentPadding;
+        if (cell.Value.Length != 0 && (cell.Value.IndexOfAny(HeadingBreaks) >= 0
+            || cell.FontSize > cell.Rectangle.Height - padding
+            || ReportStandardTextMetrics.PortableWidth1000(cell.Value, cell.FontSize, fontStyle)
+                * cell.FontSize / 1000 > cell.Rectangle.Width - padding - .05)) {
+            throw new ReportException("REPORT_CROSS_TAB_KEY_WIDTH", Name,
+                "A cross-tab label cannot fit on one line in its fixed cell.");
         }
     }
 

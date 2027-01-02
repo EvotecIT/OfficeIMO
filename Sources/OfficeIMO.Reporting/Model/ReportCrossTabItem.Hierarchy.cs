@@ -25,6 +25,15 @@ internal sealed partial class ReportCrossTabItem {
 
     internal ReportBand MeasureHierarchyPage(ReportCrossTabValues values, ReportCrossTabHierarchyLayout hierarchy,
         ReportCrossTabColumns columns, int rowStart, int rowCount, ReportScope scope, CancellationToken token) {
+        // The layout with blank trailing sections requires intact group captions.
+        // Coordinates include a leading grand total, so the first member at a
+        // continuation boundary must be a child of the axis root.
+        bool intact = FollowingPageHeader?.TrailingSpace is not null;
+        if (intact && (rowStart > 0 && !ReferenceEquals(values.Rows[rowStart - 1].Parent, values.RowRoot)
+            || columns.Start > 0 && !ReferenceEquals(values.Columns[columns.Start - 1].Parent, values.ColumnRoot))) {
+            throw new ReportException("REPORT_CROSS_TAB_SPLIT_GROUP", Name,
+                "The page break would divide a merged cross-tab heading.");
+        }
         scope.SpendWork((long)columns.Count + 1);
         var items = new List<PlacedReportItem>();
         var rules = new List<PlacedReportRule>();
@@ -137,8 +146,12 @@ internal sealed partial class ReportCrossTabItem {
             int? numericDisplayPrecision = null) {
             scope.SpendWork(1);
             var item = CellText(value, style, bounds, scope, header, inset ? _layout.CellPadding : 0);
-            // Tight wrapped spacing keeps both label lines inside the padded grid cell.
-            if (wrap) item = item with { ClipOverflow = false, TruncateWrappedLines = true, LineHeight = 1.1 * item.FontSize };
+            if (intact) {
+                RequireSingleLine(item);
+                item = item with { ClipOverflow = false };
+            } else if (wrap) {
+                item = item with { ClipOverflow = false, TruncateWrappedLines = true, LineHeight = 1.1 * item.FontSize };
+            }
             if (numericDisplayPrecision is not null) item = item with { NumericDisplayPrecision = numericDisplayPrecision };
             items.Add(item);
         }

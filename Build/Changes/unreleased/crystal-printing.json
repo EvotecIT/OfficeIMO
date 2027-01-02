@@ -1,5 +1,5 @@
 {
   "kind": "added",
   "packages": ["OfficeIMO.Reporting.Crystal", "OfficeIMO.Reporting", "OfficeIMO.Reporting.Rdl", "OfficeIMO.Reporting.Pdf", "OfficeIMO.Reporting.Excel", "OfficeIMO.Reporting.Word", "OfficeIMO.Reporting.Html", "OfficeIMO.Reporting.Rtf"],
-  "description": "Print supported on-demand Crystal subreports on request and carry cross-tab values and display formulas across page breaks. Crystal layouts now preserve more nested groups, running totals, numeric highlights, styled text, mailing labels, page-header underlays and grouped chart values."
+  "description": "Print supported on-demand Crystal subreports on request and carry cross-tab values and display formulas across page breaks. Print grouped XI cross-tabs with intact headings and stacked currency measures. Crystal layouts now preserve more nested groups, running totals, numeric highlights, styled text, mailing labels, page-header underlays and grouped chart values."
 }

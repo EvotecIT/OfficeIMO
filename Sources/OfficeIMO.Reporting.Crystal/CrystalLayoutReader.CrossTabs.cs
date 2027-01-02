@@ -282,11 +282,14 @@ internal sealed partial class CrystalLayoutReader {
         bool letterPageRectangleSetup) {
         var headers = Bands(0x008d);
         bool annual = HasCalendarMatrix;
+        var pageHeaders = Bands(0x0091);
+        bool groupedBlank = annual && !_crossTabs[0].Definition.IsSimpleSum
+            && pageHeaders.Count == 1 && IsFixedEmptyBand(pageHeaders[0]);
         bool integerRows = _isVersionFourteen && _crossTabs.Count == 1 && _crossTabs[0].IsIntegerRowSum;
         bool monthly = _crossTabs.Count == 1 && _crossTabs[0].ColumnGrouping == ReportCrossTabGrouping.CalendarMonth;
         Require(_crossTabs.Count == 1 && headers.Count == 1 && headers[0].Items.Count is 1 or 2
             && !headers[0].SuppressesIfBlank && !headers[0].HasSectionSuppression && !_hasGroupBands
-            && (monthly || integerRows ? Bands(0x0095).All(IsPlainEmptyBand) : annual ? Bands(0x0095).All(IsFixedEmptyBand) : Bands(0x0095).Count == 0)
+            && (monthly || integerRows || groupedBlank ? Bands(0x0095).All(IsPlainEmptyBand) : annual ? Bands(0x0095).All(IsFixedEmptyBand) : Bands(0x0095).Count == 0)
             && !_requiresPageHeaderRecord && !_requiresPageFooterRecord && !_requiresReportFooterRecord
             && _spanningBoxes.Count == 0 && _pageVerticalLines.Count == 0, "Cross-tab report sections");
         var items = headers[0].Items;
@@ -303,17 +306,16 @@ internal sealed partial class CrystalLayoutReader {
         double bodyHeight = headers[0].Rectangle.Height;
         double matrixBottom = matrix.Rectangle.Top + matrix.Rectangle.Height;
         Require(matrixBottom <= bodyHeight + 0.001, "Cross-tab report header height");
-        var pageHeaders = Bands(0x0091);
         var reportFooters = Bands(0x008f);
         IReadOnlyList<ReportItem> firstPageHeader = [];
         OfficeDiagnostic? paginationDiagnostic = null;
-        if (integerRows) {
+        if (integerRows || groupedBlank) {
             var details = Bands(0x0095);
             Require(!letterPageRectangleSetup && items.Count == 1 && IsPlainBand(headers[0])
                 && pageHeaders.Count == 1 && IsFixedEmptyBand(pageHeaders[0])
                 && reportFooters.Count == 1 && IsFixedEmptyBand(reportFooters[0])
                 && Bands(0x0093).Count == 1 && IsFixedEmptyBand(Bands(0x0093)[0])
-                && details.Count == 1 && details[0].Rectangle.Height > 0, "Integer cross-tab sections");
+                && details.Count == 1 && details[0].Rectangle.Height > 0, "Blank sections around the cross-tab");
             (items, bodyHeight) = PlaceHeaderMatrix(matrix, bodyHeight, pageHeaders,
                 details[0].Rectangle.Height, reportFooters[0].Rectangle.Height);
         } else if (monthly) {
