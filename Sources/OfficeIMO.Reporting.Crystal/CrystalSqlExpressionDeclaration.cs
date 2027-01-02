@@ -8,10 +8,21 @@ internal readonly record struct CrystalSqlExpressionDeclaration(string? Projecte
 
     internal static CrystalSqlExpressionDeclaration Read(CrystalRecordReader record, int characterLimit,
         ref int remainingCharacters, IReadOnlyList<CrystalDatabaseField>? dateFields = null) {
+        var (metadata, name, source) = ReadHeader(record, characterLimit, ref remainingCharacters);
+        return ReadBody(record, metadata, name, source, characterLimit, ref remainingCharacters, dateFields);
+    }
+
+    internal static (CrystalRecordReader Metadata, string Name, string Source) ReadHeader(CrystalRecordReader record,
+        int characterLimit, ref int remainingCharacters) {
         var metadata = record.ReadRecord(0x0071, 0x0700);
         string name = metadata.ReadName(characterLimit, ref remainingCharacters);
         Require(name.Length != 0, "SQL expression name");
         string source = record.ReadName(characterLimit, ref remainingCharacters);
+        return (metadata, name, source);
+    }
+
+    internal static CrystalSqlExpressionDeclaration ReadBody(CrystalRecordReader record, CrystalRecordReader metadata,
+        string name, string source, int characterLimit, ref int remainingCharacters, IReadOnlyList<CrystalDatabaseField>? dateFields) {
         if (dateFields is not null && metadata.Remaining == 12 && metadata.PeekByte(0) == (byte)CrystalSavedFieldType.Int32) {
             Require(metadata.Matches([4, 0, 4, 0, 0, 0, 1, 0, 0, 0, 0, 4]) && ReadDateDependencyHeader(record),
                 "Date difference declaration");
@@ -33,7 +44,7 @@ internal readonly record struct CrystalSqlExpressionDeclaration(string? Projecte
         Require(record.Matches([0, 0, 0, 0]), "SQL expression dependencies");
         if (source.Length == 0) {
             Require(metadata.Matches([11, 0, 255, 0, 0, 0, 1, 0, 0, 1, 255, 254]), "Empty SQL expression metadata");
-            return default;
+            return new();
         }
 
         Require(metadata.Matches([7, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]), "SQL expression type metadata");

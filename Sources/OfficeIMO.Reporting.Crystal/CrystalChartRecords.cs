@@ -6,20 +6,24 @@ internal sealed record CrystalDetailValueGridRecords(CrystalRecordReader Group, 
 internal static class CrystalChartRecords {
     internal const ushort OpeningTag = 0x00b4;
     internal const ushort ClosingTag = 0x00b5;
+    internal const ushort MapOpening = 0x00b6;
+    internal const ushort MapClosing = 0x00b7;
     private const ushort Schema = 0x0700;
 
     // Locate the end without interpreting the chart source. Inventory and field discovery
     // can still describe a framed chart whose source profile the program cannot execute.
-    internal static void Skip(CrystalRecordReader records, CancellationToken token, Action<CrystalRecordReader>? discoverGridField = null) {
+    internal static void Skip(CrystalRecordReader records, CancellationToken token, Action<CrystalRecordReader>? discoverGridField = null,
+        Action<ushort, ushort?, CrystalRecordReader>? readChild = null, bool map = false, ushort? closingSchema = Schema) {
         int gridOptions = 0;
         int gridSummaries = 0;
         while (records.Remaining != 0) {
             token.ThrowIfCancellationRequested();
             var record = records.ReadRecord(out ushort tag, out ushort? schema);
-            if (tag == ClosingTag && schema == Schema && record.Remaining == 0) return;
+            if (tag == (map ? MapClosing : ClosingTag) && (schema == Schema || schema == closingSchema) && record.Remaining == 0) return;
             if (tag is 0x0001 or 0x0002 or 0x0077 or >= 0x0082 and <= 0x009d
                 or 0x009f or 0x00a3 or 0x00a5 or 0x00aa or 0x00ac or 0x00af
-                or OpeningTag or ClosingTag or CrystalCrossTabRecords.OpeningTag or CrystalCrossTabRecords.ClosingTag) break;
+                or OpeningTag or ClosingTag or MapOpening or MapClosing or CrystalCrossTabRecords.OpeningTag or CrystalCrossTabRecords.ClosingTag) break;
+            readChild?.Invoke(tag, schema, discoverGridField is null ? record : record.Fork());
             if (discoverGridField is null || schema != Schema) continue;
             if (gridSummaries != 0 && tag == 0x007f) {
                 discoverGridField(record);

@@ -36,8 +36,8 @@ internal sealed partial class CrystalSavedIndexCatalog {
         ?? throw new ReportException("CRYSTAL_SAVED_DATA_MISSING", "DataSourceManager", "The report has no saved records.");
 
     internal static CrystalSavedIndexCatalog? ReadOptional(byte[] definition, byte[] catalog, LegacyImportLimits limits,
-        CancellationToken cancellationToken) {
-        var definitions = CrystalDatabaseField.ReadDeclarations(definition, limits, cancellationToken);
+        CancellationToken cancellationToken, IReadOnlyList<CrystalDatabaseField>? declarations = null) {
+        var definitions = declarations ?? CrystalDatabaseField.ReadDeclarations(definition, limits, cancellationToken);
         var fields = new List<Field>();
         int memoFields = 0;
         bool sequential = true;

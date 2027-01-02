@@ -221,16 +221,8 @@ internal sealed partial class CrystalLayoutReader {
     private SectionFormat ReadSectionFormat(CrystalRecordReader records, bool populated, ushort? band, bool areaLevel) {
         var wrapper = records.ReadRecord(0x00ff, Schema);
         var format = wrapper.ReadRecord(0x00fe, Schema);
-        int areaKind = format.ReadNarrow();
-        int headerFlag = format.ReadUInt16();
-        int sectionFlag = format.ReadUInt16();
-        int visible = format.ReadUInt16();
-        int show = format.ReadUInt16();
-        int before = format.ReadUInt16();
-        int after = format.ReadUInt16();
-        int keepTogether = format.ReadUInt16();
-        int suppressBlank = format.ReadUInt16();
-        int reset = format.ReadUInt16();
+        var (areaKind, headerFlag, sectionFlag, visible, show, before, after, keepTogether, suppressBlank, reset,
+            atBottom, underlay, backgroundRgb) = CrystalSectionProperties.Read(format);
         bool groupHeader = band == 0x0097;
         bool group = groupHeader || band == 0x0099;
         bool hiddenGroupFooterArea = band == 0x0099 && areaLevel && visible == 1 && show == 0;
@@ -251,8 +243,6 @@ internal sealed partial class CrystalLayoutReader {
         bool supportsSuppressBlank = !areaLevel && band is 0x0091 or 0x0095 or 0x0097;
         Require((suppressBlank == 0 || (supportsSuppressBlank && suppressBlank == 1))
             && (reset == 0 || ((groupAreaBreak || groupSectionBreak) && reset == 1)), "Suppress-blank or reset-page band");
-        int atBottom = format.ReadUInt16();
-        int underlay = format.ReadUInt16();
         bool bottomAlignedReportFooter = atBottom == 1 && !_subreport && band == 0x008f && areaKind == 2 && headerFlag == 0
             && (areaLevel ? _isVersionFourteen && sectionFlag == 0 && keepTogether == 0 && visible == 1 && show == 1
                 : sectionFlag == 1 && keepTogether == 1);
@@ -260,7 +250,6 @@ internal sealed partial class CrystalLayoutReader {
             && areaKind == 2 && headerFlag == 1 && sectionFlag == 1 && visible == 1 && show == 1 && keepTogether == 1;
         Require((atBottom == 0 || (areaLevel && band == 0x0093 && atBottom == 1) || bottomAlignedReportFooter)
             && (underlay == 0 || underlayReportHeader), "Conditional band layout");
-        int backgroundRgb = format.ReadSignedInt32();
         Require(backgroundRgb == -1 || (!areaLevel && backgroundRgb is >= 0 and <= 0xffffff), "Band background color");
         bool legacyFormat = group ? _compactGroupBands : (_isVersionTen || _isVersionEleven) && format.Remaining == 19;
         if (legacyFormat) {

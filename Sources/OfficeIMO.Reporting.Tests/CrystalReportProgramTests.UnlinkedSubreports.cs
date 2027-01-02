@@ -80,12 +80,7 @@ public sealed partial class CrystalReportProgramTests {
                 CrystalSavedFieldType.Number, false, false, [], printCounter: true) : []),
             .. parent ?? DeclarativeDefinition(codeType: CrystalSavedFieldType.Number, recordSelection: selection),
             .. Record(section, Record(0x008c, Dword(240), Word(0), Word(sectionObjectCount), Name("ChildSection"))),
-            .. Record(0x00a3, Record(0x009e, Dword(1200), Dword(240), new byte[8], Name("ChildPlacement")), Dword(1),
-                [0, 1, 0, (byte)(onDemand ? 1 : 0), 0, 0, 0, 1, 0, 0, 255, 255, 0, 0, 0, 1, 0, 0, 255, 255, 0, 0]),
-            .. Record(0x00be), .. Record(0x00fd), .. Record(0x00ed), .. Record(0x0101), .. Record(0x0008), .. Record(0x0102),
-            .. Record(0x0104, Record(0x0103, Word(0))),
-            .. (detachedLink ? Record(0x0106, Word(0), Reference("?LanguageCode", 5, 0), Word(1)) : []),
-            .. Record(0x0105), .. Record(0x00a4),
+            .. UnlinkedPlacement("ChildPlacement", 1, onDemand, detachedLink),
             .. Record((ushort)(section + 1))
         ];
         byte[] child = [.. Record(0x0064, Word(12), new byte[5], Name("Child definition")),
@@ -97,4 +92,14 @@ public sealed partial class CrystalReportProgramTests {
             new OfficeCompoundStream("Subdocument 1/PromptManager", new byte[16])
         ]));
     }
+
+    private static byte[] UnlinkedPlacement(string objectName, int subdocument, bool onDemand, bool detachedLink = false,
+        byte option = 0) => [
+            .. Record(0x00a3, Record(0x009e, Dword(1200), Dword(240), new byte[8], Name(objectName)), Dword(subdocument),
+                [0, 1, 0, (byte)(onDemand ? 1 : 0), 0, 0, 0, 1, 0, 0, 255, 255, 0, 0, 0, 1, 0, 0, 255, 255, 0, option]),
+            .. Record(0x00be), .. Record(0x00fd), .. Record(0x00ed), .. Record(0x0101), .. Record(0x0008), .. Record(0x0102),
+            .. Record(0x0104, Record(0x0103, Word(0))),
+            .. (detachedLink ? Record(0x0106, Word(0), Reference("?LanguageCode", 5, 0), Word(1)) : []),
+            .. Record(0x0105), .. Record(0x00a4)
+        ];
 }

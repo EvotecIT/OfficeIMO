@@ -1,0 +1,106 @@
+namespace OfficeIMO.Reporting.Crystal;
+
+/// <summary>A report, page, group or detail section in the source definition.</summary>
+public sealed class CrystalSection {
+    internal CrystalSection(string kind, string name, int heightTwips) =>
+        (Kind, Name, HeightTwips) = (kind, name, heightTwips);
+
+    /// <summary>ReportHeader, ReportFooter, PageHeader, PageFooter, GroupHeader, GroupFooter or Detail.</summary>
+    public string Kind { get; }
+    /// <summary>Authored section name, if present.</summary>
+    public string Name { get; }
+    /// <summary>Design height before growth or suppression.</summary>
+    public int HeightTwips { get; }
+    /// <summary>Whether the section is statically suppressed, before conditions.</summary>
+    public bool? Suppressed { get; internal set; }
+    /// <summary>Whether the section should stay on one page.</summary>
+    public bool? KeepTogether { get; internal set; }
+    /// <summary>Whether blank output suppresses the section.</summary>
+    public bool? SuppressIfBlank { get; internal set; }
+    /// <summary>Whether the following sections paint over this one.</summary>
+    public bool? Underlay { get; internal set; }
+    /// <summary>Objects in the section, in source order.</summary>
+    public IReadOnlyList<CrystalReportObject> Objects { get; internal set; } = [];
+    /// <summary>Whether this section requests a page break before printing.</summary>
+    public bool? NewPageBefore { get; internal set; }
+    /// <summary>Whether this section requests a page break after printing.</summary>
+    public bool? NewPageAfter { get; internal set; }
+    /// <summary>Whether page numbering restarts at the section break.</summary>
+    public bool? ResetPageNumber { get; internal set; }
+    /// <summary>Whether the section must be positioned at the bottom of the page.</summary>
+    public bool? PrintAtBottom { get; internal set; }
+    /// <summary>Background RGB value before conditional formatting, when explicitly set.</summary>
+    public int? BackgroundRgb { get; internal set; }
+    /// <summary>Whether this group header repeats at the top of a page.</summary>
+    public bool? RepeatGroupHeader { get; internal set; }
+    /// <summary>Formula references that control the section or its enclosing area.</summary>
+    public IReadOnlyList<(string Property, string Formula)> Conditions { get; internal set; } = [];
+}
+
+/// <summary>One authored object. Missing measurements are unresolved, not zero.</summary>
+public sealed class CrystalReportObject {
+    internal CrystalReportObject(string kind) => Kind = kind;
+
+    /// <summary>Field, Text, Line, Box, Picture, Subreport, Chart, Map or CrossTab.</summary>
+    public string Kind { get; }
+    /// <summary>Authored name.</summary>
+    public string? Name { get; internal set; }
+    /// <summary>Referenced field, parameter or formula for a bound object.</summary>
+    public string? Field { get; internal set; }
+    /// <summary>Design width.</summary>
+    public int? WidthTwips { get; internal set; }
+    /// <summary>Design height. A line can have a signed vertical extent.</summary>
+    public int? HeightTwips { get; internal set; }
+    /// <summary>Horizontal offset in the section.</summary>
+    public int? LeftTwips { get; internal set; }
+    /// <summary>Vertical offset in the section.</summary>
+    public int? TopTwips { get; internal set; }
+    /// <summary>Whether the object is statically suppressed, before conditions.</summary>
+    public bool? Suppressed { get; internal set; }
+    /// <summary>Whether the object can grow vertically.</summary>
+    public bool? CanGrow { get; internal set; }
+    /// <summary>Base alignment before paragraph and conditional overrides.</summary>
+    public string? Alignment { get; internal set; }
+    /// <summary>Formula references that control the object.</summary>
+    public IReadOnlyList<(string Property, string Formula)> Conditions { get; internal set; } = [];
+    /// <summary>The object's background, when set.</summary>
+    public int? BackgroundRgb { get; internal set; }
+    /// <summary>The declared text interpretation, when set.</summary>
+    public string? TextInterpretation { get; internal set; }
+    /// <summary>The equivalent .NET number format for a recognized numeric style.</summary>
+    public string? NumberFormat { get; internal set; }
+    /// <summary>The culture used by a numeric style that specifies its own separators.</summary>
+    public string? NumberCulture { get; internal set; }
+    /// <summary>Whether the object hides a zero value.</summary>
+    public bool? SuppressZero { get; internal set; }
+    /// <summary>Literal text and embedded references in source order, including their declared fonts.</summary>
+    public IReadOnlyList<CrystalTextRun> Runs { get; internal set; } = [];
+    /// <summary>The grouping keys local to a chart or cross-tab, in declaration order.</summary>
+    public IReadOnlyList<CrystalOrder> Groups { get; internal set; } = [];
+    /// <summary>The measures local to this chart or cross-tab.</summary>
+    public IReadOnlyList<CrystalTotal> Measures { get; internal set; } = [];
+}
+
+/// <summary>One literal, field reference or default font on a report object.</summary>
+public sealed class CrystalTextRun {
+    internal CrystalTextRun(string? text, string? field) => (Text, Field) = (text, field);
+
+    /// <summary>Static text, including any stored whitespace.</summary>
+    public string? Text { get; }
+    /// <summary>Embedded field, formula or parameter, if this run is bound.</summary>
+    public string? Field { get; }
+    /// <summary>Authored font family before substitution.</summary>
+    public string? FontName { get; internal set; }
+    /// <summary>Authored font size in points.</summary>
+    public double? FontSize { get; internal set; }
+    /// <summary>Numeric font weight, usually 400 or 700.</summary>
+    public int? FontWeight { get; internal set; }
+    /// <summary>Whether italic is set.</summary>
+    public bool? Italic { get; internal set; }
+    /// <summary>Whether underline is set.</summary>
+    public bool? Underline { get; internal set; }
+    /// <summary>Whether the text is struck out.</summary>
+    public bool? StrikeThrough { get; internal set; }
+    /// <summary>Base text color as RGB before any conditional formatting.</summary>
+    public int? ColorRgb { get; internal set; }
+}

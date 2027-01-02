@@ -1,0 +1,310 @@
+namespace OfficeIMO.Reporting.Crystal;
+
+internal sealed partial class CrystalDefinitionReader {
+    private readonly List<CrystalSection> _sections = [];
+    private readonly List<CrystalReportObject> _objects = [];
+    private readonly List<CrystalReportObject> _unplaced = [];
+    private readonly List<CrystalTextRun> _runs = [];
+    private CrystalSection? _section;
+    private CrystalReportObject? _item;
+    private CrystalTextRun? _run;
+    private int _sectionOffset;
+    private int _objectOffset;
+    private int _expectedObjects;
+    private ushort _sectionEnd;
+    private ushort _objectEnd;
+
+    private void ReadPrinter(CrystalRecordReader record, CrystalRecordReader records, bool named, int offset) {
+        var next = records.Fork();
+        var printer = CrystalPrinterSettings.Read(record, next, static (supported, _) => {
+            if (!supported) throw new NotSupportedException();
+        }, value => budget.Text(value), named);
+        records.Skip(next.Position - records.Position);
+        if (printer is not { } settings) return;
+        _page.Orientation = settings.Orientation switch { 1 => "Portrait", 2 => "Landscape", _ => null };
+        _page.PaperForm = settings.FormName.Length > 0 ? settings.FormName
+            : settings.PaperSize switch { 1 => "Letter", 9 => "A4", 10 => "A4Small", _ => null };
+        if (!settings.HasCompatibleDeviceOptions || settings.UsesDeviceFonts || settings.PaperSize != 0 && _page.PaperForm is null)
+            Unknown(offset);
+    }
+
+    private void ReadColumns(CrystalRecordReader record, int offset) {
+        string first = budget.Text(record);
+        string second = budget.Text(record);
+        if (first.Length != 0 || second.Length != 0) Unknown(offset);
+        int width = record.ReadInt32();
+        int height = record.ReadInt32();
+        int horizontal = record.ReadInt32();
+        int vertical = record.ReadInt32();
+        if (width > 0) {
+            _page.ColumnWidthTwips = width;
+            _page.ColumnGapTwips = horizontal;
+            _page.RowGapTwips = vertical;
+        }
+        if (height != 0 || (width == 0 && (horizontal != 0 || vertical != 0)) ||
+            record.Remaining != 0 && !record.Matches([0, 0, 0])) Unknown(offset);
+    }
+
+    private void ReadPageSetup(CrystalRecordReader record, int offset) {
+        int kind = record.ReadNarrow();
+        int mode = record.ReadNarrow();
+        int paper = record.ReadNarrow();
+        _page.LeftTwips = Margin();
+        _page.RightTwips = Margin();
+        _page.TopTwips = Margin();
+        _page.BottomTwips = Margin();
+        if (kind == 2 && mode == 0 && paper == 0 && _major == 11) {
+            if (!CrystalPrinterSettings.MatchesMailingLabelSetup(record)) Unknown(offset);
+        } else if (kind != 0 || mode != 0 || paper != 0 || record.Remaining != 0) Unknown(offset);
+
+        int? Margin() {
+            int value = record.ReadSignedInt32();
+            if (value == int.MinValue) return null;
+            if (value < 0) throw new NotSupportedException();
+            return value;
+        }
+    }
+
+    private bool ReadLayout(CrystalRecordReader record, ushort tag, int offset, CrystalRecordReader records) {
+        if (tag is >= 0x008d and <= 0x009a) {
+            if ((tag & 1) == 0) {
+                if (tag != _sectionEnd || record.Remaining != 0) Unknown(offset);
+                EndSection();
+            } else {
+                FinishLayout();
+                var header = record.ReadRecord(0x008c, Schema);
+                int height = header.ReadInt32();
+                int flags = header.ReadUInt16();
+                _expectedObjects = header.ReadUInt16();
+                string name = header.Remaining == 0 ? "" : budget.Text(header);
+                _section = new CrystalSection(CrystalSubreportReader.ReadBandKind(tag).ToString(), name, height);
+                if (_sectionsLeft.HasValue) {
+                    if (_sectionsLeft > 0) _sectionsLeft--;
+                    else Unknown(offset);
+                }
+                if (tag == 0x0097) _section.RepeatGroupHeader = _repeatHeader;
+                _sectionOffset = offset;
+                _sectionEnd = (ushort)(tag + 1);
+                budget.Claim();
+                if (record.Remaining != 0 || header.Remaining != 0 || flags != 0) Unknown(offset);
+            }
+            return true;
+        }
+        if (_item is not null && tag == _objectEnd) {
+            if (record.Remaining != 0) Unknown(offset);
+            EndItem();
+            return true;
+        }
+        string? kind = tag switch {
+            0x009f => "Field", 0x00a3 => "Subreport", 0x00a5 => "Text",
+            0x00aa => "Line", 0x00ac => "Box", 0x00af or 0x00b1 => "Picture",
+            CrystalChartRecords.OpeningTag => "Chart", CrystalChartRecords.MapOpening => "Map",
+            CrystalCrossTabRecords.OpeningTag => "CrossTab",
+            _ => null
+        };
+        if (kind is not null) {
+            if (_item is not null) {
+                Unknown(_objectOffset);
+                EndItem();
+            }
+            HasSubreports |= tag == 0x00a3;
+            StartItem(kind, tag, record, offset, records);
+            return true;
+        }
+        if (_item is null) return false;
+        // A data-only placement can retain empty display properties, including child font slots.
+        if (record.Remaining == 0 && tag is 0x00be or 0x00fd or 0x0101 or 0x0008) return false;
+        switch (tag) {
+            case 0x00be:
+                ReadPosition(_item, record);
+                return true;
+            case 0x00fd:
+                ReadFormat(_item, record, offset);
+                return true;
+            case 0x00c2:
+                Run(budget.Text(record, literal: true), null);
+                return record.ReadInt32() == 0 && record.Remaining == 0;
+            case 0x00c4:
+                if (!record.TryReadEmbeddedFieldReference(budget.Limits.MaxTextCharacters, ref budget.Characters, out var field)) return false;
+                Run(null, field.Name);
+                return true;
+            case 0x0101:
+                if (_run is null) Run(null, _item.Field);
+                var color = record.ReadRecord(0x0100, Schema);
+                int rgb = color.ReadSignedInt32();
+                _run!.ColorRgb = CrystalLayoutReader.ToRgb(rgb & 0x00ffffff);
+                if (color.Remaining != 0 || (rgb >> 24) is not (0 or -1)) Unknown(offset);
+                ReadConditions(record, 6, _objectConditions, static slot => slot == 0 ? "FontColor" : null);
+                return true;
+            case 0x0008:
+                if (_run is null) Run(null, _item.Field);
+                ReadFont(record, _run!, offset);
+                _run = null;
+                return true;
+            case 0x00c1 or 0x00c3 or 0x00c5 or 0x0102:
+                return record.Remaining == 0;
+            default:
+                return ReadFieldStyle(_item, record, tag);
+        }
+    }
+
+    private void StartItem(string kind, ushort tag, CrystalRecordReader record, int offset, CrystalRecordReader records) {
+        budget.Claim();
+        _item = new CrystalReportObject(kind);
+        _objectOffset = offset;
+        _objectEnd = (ushort)(tag + 1);
+        if (_section is null) Unknown(offset);
+
+        // A chart or cross-tab has its own field, sort, group and summary scopes.
+        // Consume its complete frame even if the presentation options are unfamiliar.
+        if (tag is CrystalChartRecords.OpeningTag or CrystalChartRecords.MapOpening or CrystalCrossTabRecords.OpeningTag) {
+            ReadDataObject(_item, tag != CrystalCrossTabRecords.OpeningTag, record, records, offset);
+            EndItem();
+            return;
+        }
+        var parent = tag switch {
+            0x00aa or 0x00ac => record.ReadRecord(0x00a9, Schema),
+            0x00af or 0x00b1 => record.ReadRecord(0x00ae, Schema),
+            _ => record
+        };
+        var geometry = parent.ReadRecord(0x009e, Schema);
+        ReadGeometry(_item, geometry);
+        if (tag == 0x009f) {
+            bool consistent = record.TryReadFieldObjectReference(budget.Limits.MaxTextCharacters,
+                ref budget.Characters, out var reference, out int highlights);
+            _item.Field = reference.Name;
+            if (!consistent || highlights != 0) Unknown(offset);
+        } else if (tag == 0x00b1) {
+            _item.Field = record.ReadPictureBinding(budget.Limits.MaxTextCharacters, ref budget.Characters, allowThumbnail: true).Name;
+        }
+        if (geometry.Remaining != 0 || parent.Remaining != 0 || record.Remaining != 0) Unknown(offset);
+    }
+
+    private void ReadGeometry(CrystalReportObject item, CrystalRecordReader geometry) {
+        item.WidthTwips = geometry.ReadInt32();
+        item.HeightTwips = item.Kind == "Line" ? geometry.ReadSignedInt32() : geometry.ReadInt32();
+        bool extended = false;
+        for (int i = 0; i < 4; i++) extended |= geometry.ReadWideNarrow() != 0;
+        if (geometry.Remaining == 0) {
+            Unknown(_objectOffset);
+            return;
+        }
+        item.Name = budget.Text(geometry);
+        if (extended) Unknown(_objectOffset);
+        if (geometry.Remaining == 0) return;
+        if (geometry.Remaining < 21 || geometry.ReadSignedInt32() != -1) return;
+        if (geometry.ReadRecord(0x0151, Schema).Remaining != 0 || geometry.ReadRecord(0x0165, Schema).Remaining != 0 ||
+            budget.Text(geometry).Length != 0) Unknown(_objectOffset);
+    }
+
+    private static void ReadPosition(CrystalReportObject item, CrystalRecordReader record) {
+        item.LeftTwips = record.ReadWideNarrow();
+        item.TopTwips = record.ReadWideNarrow();
+        if (record.Remaining != 0) throw new NotSupportedException();
+    }
+
+    private void ReadFormat(CrystalReportObject item, CrystalRecordReader record, int offset) {
+        var format = record.ReadRecord(0x00fc, Schema);
+        item.Suppressed = !Flag(format);
+        item.Alignment = format.ReadNarrow() switch {
+            0 => "Default", 1 => "Left", 2 => "Center", 3 => "Right", _ => null
+        };
+        int secondary = format.ReadNarrow();
+        int sizing = format.ReadUInt16();
+        int reserved = format.ReadUInt16();
+        item.CanGrow = Flag(format);
+        if (item.Alignment is null || secondary != 6 || sizing != 1 || reserved != 0) Unknown(offset);
+        if (format.Remaining > 0 && (budget.Text(format).Length != 0 || budget.Text(format).Length != 0 ||
+            format.ReadUInt16() != 0 || budget.Text(format).Length != 0 || format.Remaining != 0 &&
+            !(item.CanGrow == true && format.Matches([0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0])))) Unknown(offset);
+        ReadConditions(record, record.Remaining == 88 ? 11 : 14, _objectConditions, static slot => slot switch {
+            0 => "Visibility", 6 => "ToolTip", 10 => "DisplayString", _ => null
+        });
+    }
+
+    private bool ReadFieldStyle(CrystalReportObject item, CrystalRecordReader record, ushort tag) {
+        switch (tag) {
+            case 0x00ed when record.Remaining > 0:
+                var border = CrystalLayoutReader.ReadBorderProperties(record, item.Kind == "Chart");
+                item.BackgroundRgb = border.Fill;
+                ReadConditions(record, 11, _objectConditions, static _ => null);
+                return !border.Frame && !border.Shadow && border.Top == 0 && border.Bottom == 0;
+            case 0x00f1 when record.Remaining > 0:
+                var common = record.ReadRecord(0x00f0, Schema);
+                if (common.ReadUInt16() != 0) return false;
+                ReadConditions(record, 1, _objectConditions, static _ => null);
+                return common.Remaining == 0;
+            case 0x00f9 when record.Remaining > 0:
+                var number = CrystalLayoutReader.ReadNumberProperties(record, CrystalSavedFieldType.Number,
+                    false, false, false, false, false, value => budget.Text(value),
+                    (wrapper, count) => ReadConditions(wrapper, count, _objectConditions, static _ => null), out _);
+                item.NumberFormat = number.Format;
+                item.NumberCulture = number.NumberCulture?.Name;
+                item.SuppressZero = number.SuppressZero;
+                return record.Remaining == 0;
+            case 0x00fb when record.Remaining > 0:
+                int interpretation = CrystalLayoutReader.ReadTextInterpretation(record, out var text);
+                item.TextInterpretation = interpretation switch { 0 => "Plain", 2 => "HTML", _ => null };
+                ReadConditions(record, 7, _objectConditions, static _ => null);
+                return text.Remaining == 0 && item.TextInterpretation is not null;
+            case 0x00ea or 0x00eb or 0x00ed or 0x00ef or 0x00f3 or 0x00f5 or 0x00f7 or 0x00f9 or 0x00fb:
+                return record.Remaining == 0;
+            default:
+                return false;
+        }
+    }
+
+    private static bool Flag(CrystalRecordReader record) => record.ReadUInt16() switch {
+        0 => false, 1 => true, _ => throw new NotSupportedException()
+    };
+
+    private void Run(string? text, string? field) {
+        budget.Claim();
+        _run = new CrystalTextRun(text, field);
+        _runs.Add(_run);
+    }
+
+    private void ReadFont(CrystalRecordReader font, CrystalTextRun run, int offset) {
+        run.FontName = budget.Text(font);
+        for (int i = 0; i < 3; i++) font.ReadNarrow();
+        font.Skip(2);
+        run.Italic = Flag(font);
+        run.Underline = Flag(font);
+        run.StrikeThrough = Flag(font);
+        run.FontWeight = font.ReadUInt16();
+        run.FontSize = font.ReadInt32() / 20d;
+        if (font.Remaining != 0) Unknown(offset);
+    }
+
+    private void EndItem() {
+        if (_item is null) return;
+        _item.Runs = new ReportReadOnlyList<CrystalTextRun>(_runs);
+        _item.Conditions = new ReportReadOnlyList<(string, string)>(_objectConditions);
+        _objectConditions.Clear();
+        (_section is null ? _unplaced : _objects).Add(_item);
+        _runs.Clear();
+        _item = null;
+        _run = null;
+        _objectEnd = 0;
+    }
+
+    private void EndSection() {
+        if (_item is not null) {
+            Unknown(_objectOffset);
+            EndItem();
+        }
+        if (_section is not null) {
+            if (_objects.Count != _expectedObjects) Unknown(_sectionOffset);
+            _section.Objects = new ReportReadOnlyList<CrystalReportObject>(_objects);
+            _sections.Add(_section);
+        }
+        _objects.Clear();
+        _section = null;
+        _sectionEnd = 0;
+    }
+
+    private void FinishLayout() {
+        if (_section is not null) Unknown(_sectionOffset);
+        EndSection();
+    }
+}

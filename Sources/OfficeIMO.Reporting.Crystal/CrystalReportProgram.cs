@@ -420,16 +420,24 @@ internal sealed partial class CrystalReportProgram {
     }
 
     private string? ReadGroupOptions(CrystalRecordReader record, int topGroupCount = 0, bool compactAxis = false,
-        CrystalDatabaseField? instance = null) {
+        CrystalDatabaseField? instance = null) =>
+        ReadGroupOptions(record, topGroupCount, compactAxis, ReadReference, instance, Resolve);
+
+    internal static string? ReadGroupOptions(CrystalRecordReader record, int topGroupCount, bool compactAxis,
+        Func<CrystalRecordReader, (string Name, int Pool, int Index)> readReference,
+        CrystalDatabaseField? instance = null, Func<(string Name, int Pool, int Index), CrystalDatabaseField>? resolve = null) {
+        void ReadUnset(CrystalRecordReader source) =>
+            Require(readReference(source) == (string.Empty, 0, 0xffff), "Additional grouping or summary expression");
+
         Require(record.ReadUInt16() == 0xffff && record.ReadUInt16() == 0, "Alternative group order");
         for (int i = 0; i < 4; i++) Require(record.ReadUInt16() == 0, "Suppressed or custom group values");
         ReadUnset(record);
         string? parent = null;
         int hierarchy = record.ReadUInt16();
-        if (hierarchy == 1 && instance is not null) {
-            var parentId = Resolve(ReadReference(record));
+        if (hierarchy == 1 && instance is not null && resolve is not null) {
+            var parentId = resolve(readReference(record));
             Require(parentId.Type == CrystalSavedFieldType.Int32 && parentId != instance
-                && Resolve(ReadReference(record)) == instance, "Hierarchy parent and instance IDs");
+                && resolve(readReference(record)) == instance, "Hierarchy parent and instance IDs");
             parent = parentId.Name;
         } else {
             Require(hierarchy == 0, "Hierarchical groups");
@@ -451,28 +459,29 @@ internal sealed partial class CrystalReportProgram {
         return parent;
     }
 
-    private (CrystalRecordReader Formula, CrystalRecordReader Metadata, string Name,
-        (string Name, int Pool, int Index)[] Dependencies, string Source, int Kind) ReadFormulaHeader(CrystalRecordReader wrapper) {
+    private static (CrystalRecordReader Formula, CrystalRecordReader Metadata, string Name,
+        (string Name, int Pool, int Index)[] Dependencies, string Source, int Kind) ReadFormulaHeader(CrystalRecordReader wrapper,
+        int limit, ref int remaining) {
         var formula = wrapper.ReadRecord(0x0076, Schema);
         var metadata = formula.ReadRecord(0x0071, Schema);
-        string name = ReadString(metadata);
+        string name = metadata.ReadName(limit, ref remaining);
         int references = formula.ReadUInt16();
         Require(references <= MaximumFormulaReferences, "Formula dependency limit");
         var dependencies = new (string Name, int Pool, int Index)[references];
-        for (int i = 0; i < references; i++) dependencies[i] = ReadReference(formula);
-        string originalSource = ReadString(formula, allowWhitespace: true);
+        for (int i = 0; i < references; i++) dependencies[i] = formula.ReadReference(limit, ref remaining);
+        string originalSource = formula.ReadName(limit, ref remaining, allowFormulaWhitespace: true);
         return (formula, metadata, name, dependencies, originalSource, formula.ReadNarrow());
     }
 
     private void ReadRepeatedEmptySelection(CrystalRecordReader wrapper) {
-        var (formula, metadata, name, dependencies, source, kind) = ReadFormulaHeader(wrapper);
+        var (formula, metadata, name, dependencies, source, kind) = ReadFormulaHeader(wrapper, _limits.MaxTextCharacters, ref _remainingCharacters);
         Require(kind == 23 && name == "Saved Data Selection" && dependencies.Length == 0 && source.Length == 0
             && metadata.Matches([8, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2]) && formula.Matches(new byte[19])
             && wrapper.Matches(new byte[4]), "Repeated saved-data selection");
     }
 
     private void ReadFormula(CrystalRecordReader wrapper, int ordinal, bool isLegacyTen, bool isVersionEleven, bool isVersionFourteen) {
-        var (formula, metadata, name, dependencies, originalSource, kind) = ReadFormulaHeader(wrapper);
+        var (formula, metadata, name, dependencies, originalSource, kind) = ReadFormulaHeader(wrapper, _limits.MaxTextCharacters, ref _remainingCharacters);
         int references = dependencies.Length;
         string source = originalSource;
         if (kind == 6) {
@@ -765,9 +774,8 @@ internal sealed partial class CrystalReportProgram {
         _computedFields.Add(ordinal, new CrystalComputedField(name, CrystalSavedFieldType.Number, expression));
     }
 
-    private void ReadSummary(CrystalRecordReader wrapper, int ordinal, bool isVersionEleven, bool isVersionFourteen) {
-        var (operation, reference, asPercentage, kind, level, metadata) = ReadSummaryRecord(wrapper);
-        var operationKind = operation switch {
+    private static ReportSummaryOperation SummaryOperation(int operation, bool isVersionEleven, bool isVersionFourteen) =>
+        operation switch {
             0 => ReportSummaryOperation.Sum,
             1 when isVersionEleven || isVersionFourteen => ReportSummaryOperation.Average,
             3 when isVersionFourteen => ReportSummaryOperation.SampleStandardDeviation,
@@ -777,6 +785,10 @@ internal sealed partial class CrystalReportProgram {
             9 when isVersionFourteen => ReportSummaryOperation.DistinctCount,
             _ => throw Unsupported("Summary operation")
         };
+
+    private void ReadSummary(CrystalRecordReader wrapper, int ordinal, bool isVersionEleven, bool isVersionFourteen) {
+        var (operation, reference, asPercentage, kind, level, metadata) = ReadSummaryRecord(wrapper);
+        var operationKind = SummaryOperation(operation, isVersionEleven, isVersionFourteen);
         var field = reference.Pool == 1 ? null : Resolve(reference);
         bool xiCurrencySum = isVersionEleven && kind == 1 && level <= 2 && operation == 0 && field is null
             && metadata.Remaining == 17 && metadata.PeekByte(5) == (byte)CrystalSavedFieldType.Currency;
@@ -835,13 +847,17 @@ internal sealed partial class CrystalReportProgram {
     }
 
     private (int Operation, (string Name, int Pool, int Index) Field, bool Percentage, int Kind, int Level, CrystalRecordReader Metadata)
-        ReadSummaryRecord(CrystalRecordReader wrapper) {
+        ReadSummaryRecord(CrystalRecordReader wrapper) =>
+        ReadSummaryRecord(wrapper, _limits.MaxTextCharacters, ref _remainingCharacters);
+
+    private static (int Operation, (string Name, int Pool, int Index) Field, bool Percentage, int Kind, int Level, CrystalRecordReader Metadata)
+        ReadSummaryRecord(CrystalRecordReader wrapper, int limit, ref int remaining) {
         var summary = wrapper.ReadRecord(0x007e, Schema);
         var metadata = summary.ReadRecord(0x0071, Schema);
         int operation = summary.ReadNarrow();
         Require(summary.ReadNarrow() == 0 && summary.ReadUInt16() == 0, "Summary options");
-        var reference = ReadReference(summary);
-        ReadUnset(summary);
+        var reference = summary.ReadReference(limit, ref remaining);
+        Require(summary.ReadReference(limit, ref remaining) == (string.Empty, 0, 0xffff), "Additional grouping or summary expression");
         int percentageMode = summary.ReadUInt16();
         Require(percentageMode switch {
             0 => summary.Matches([0, 0]),
@@ -855,7 +871,10 @@ internal sealed partial class CrystalReportProgram {
     }
 
     private static void ReadSummaryType(CrystalRecordReader metadata, CrystalSavedFieldType type, byte width) =>
-        Require(metadata.Matches([0, 0, 0, 1, 0, (byte)type, 0, width, 0, 0, 0, 1, 0, 0, 0, 0, width]), "Summary type metadata");
+        Require(MatchesSummaryType(metadata, type, width), "Summary type metadata");
+
+    private static bool MatchesSummaryType(CrystalRecordReader metadata, CrystalSavedFieldType type, byte width) =>
+        metadata.Matches([0, 0, 0, 1, 0, (byte)type, 0, width, 0, 0, 0, 1, 0, 0, 0, 0, width]);
 
     private void ReadSqlExpressionDeclaration(CrystalRecordReader record, int ordinal, bool isVersionFourteen) {
         var declaration = CrystalSqlExpressionDeclaration.Read(record, _limits.MaxTextCharacters, ref _remainingCharacters,
@@ -867,24 +886,32 @@ internal sealed partial class CrystalReportProgram {
         Require(_sqlCurrencyFields.Contains(fieldName), "SQL expression projection");
     }
 
-    private void ReadRunningSum(CrystalRecordReader wrapper, bool isVersionFourteen) {
+    private static (string Name, CrystalSavedFieldType Type, CrystalRecordReader Metadata, int Operation,
+        (string Name, int Pool, int Index) Field, int Evaluation) ReadRunningHeader(CrystalRecordReader wrapper, int limit, ref int remaining) {
         var summary = wrapper.ReadRecord(0x007e, Schema);
         var metadata = summary.ReadRecord(0x0071, Schema);
-        string name = "#" + ReadString(metadata);
+        string name = "#" + metadata.ReadName(limit, ref remaining);
         var type = (CrystalSavedFieldType)metadata.ReadNarrow();
-        bool text = isVersionFourteen && type == CrystalSavedFieldType.String;
-        Require(name.Length > 1 && (text ? metadata.Matches([0, 16, 0, 0, 0, 1, 0, 0, 0, 0, 32])
-            : type is CrystalSavedFieldType.Currency or CrystalSavedFieldType.Number
-                && metadata.Matches([0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8])),
-            "Running sum type metadata");
         int operation = summary.ReadNarrow();
+        Require(summary.ReadNarrow() == 0 && summary.ReadUInt16() == 0, "Running total operation");
+        var value = summary.ReadReference(limit, ref remaining);
+        Require(summary.ReadReference(limit, ref remaining) == (string.Empty, 0, 0xffff)
+            && summary.Matches([0, 0, 0, 0]), "Running sum summary options");
+        return (name, type, metadata, operation, value, wrapper.ReadUInt16());
+    }
+
+    private static bool MatchesRunningType(CrystalRecordReader metadata, CrystalSavedFieldType type, bool isVersionFourteen) =>
+        isVersionFourteen && type == CrystalSavedFieldType.String ? metadata.Matches([0, 16, 0, 0, 0, 1, 0, 0, 0, 0, 32])
+            : type is CrystalSavedFieldType.Currency or CrystalSavedFieldType.Number
+                && metadata.Matches([0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]);
+
+    private void ReadRunningSum(CrystalRecordReader wrapper, bool isVersionFourteen) {
+        var (name, type, metadata, operation, value, evaluationMode) =
+            ReadRunningHeader(wrapper, _limits.MaxTextCharacters, ref _remainingCharacters);
+        bool text = isVersionFourteen && type == CrystalSavedFieldType.String;
+        Require(name.Length > 1 && MatchesRunningType(metadata, type, isVersionFourteen), "Running sum type metadata");
         bool maximum = isVersionFourteen && operation == 4 && (text || type == CrystalSavedFieldType.Number);
-        Require((!text && operation == 0 || maximum) && summary.ReadNarrow() == 0 && summary.ReadUInt16() == 0,
-            "Running total operation");
-        var value = ReadReference(summary);
-        ReadUnset(summary);
-        Require(summary.Matches([0, 0, 0, 0]), "Running sum summary options");
-        int evaluationMode = wrapper.ReadUInt16();
+        Require(!text && operation == 0 || maximum, "Running total operation");
         string? changeField = null;
         if (maximum) {
             Require(evaluationMode == 0 && Resolve(value).Type == type,
@@ -918,18 +945,15 @@ internal sealed partial class CrystalReportProgram {
         return _fields[reference.Index];
     }
 
-    private void ReadUnset(CrystalRecordReader reader) =>
-        Require(ReadReference(reader) == (string.Empty, 0, 0xffff), "Additional grouping or summary expression");
-
     private (string Name, int Pool, int Index) ReadReference(CrystalRecordReader reader) =>
-        (ReadString(reader), reader.ReadNarrow(), reader.ReadUInt16());
+        reader.ReadReference(_limits.MaxTextCharacters, ref _remainingCharacters);
 
     private string ReadString(CrystalRecordReader reader, bool allowWhitespace = false) =>
         reader.ReadName(_limits.MaxTextCharacters, ref _remainingCharacters, allowWhitespace);
 
     // These option sets qualify only for data output. Check record and group
     // selection separately and never infer rendering defaults from these bytes.
-    private static byte[]? TabularOnlyOptions(CrystalRecordReader record, bool compactXi, bool versionTwelve, bool versionFourteen) {
+    internal static byte[]? TabularOnlyOptions(CrystalRecordReader record, bool compactXi, bool versionTwelve, bool versionFourteen) {
         if (compactXi && record.PeekByte(20) == 1) {
             return [0, 1, 2, 0, 0, 0, 1, 0, 1, 0, 2, .. new byte[5], 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1,
                 .. new byte[9], 1, 0, 1];
@@ -949,7 +973,7 @@ internal sealed partial class CrystalReportProgram {
                 .. new byte[11], 1, 0, 1, .. new byte[6]] : null;
     }
 
-    private static bool ReadReportOptions(CrystalRecordReader record, bool isLegacyTen, bool compactXiOptions) {
+    internal static bool ReadReportOptions(CrystalRecordReader record, bool isLegacyTen, bool compactXiOptions) {
         bool shortOptions = isLegacyTen && record.Remaining == 35;
         if ((!shortOptions && !compactXiOptions && record.Remaining is not (43 or 45))
             || !record.Consume([0, 1, 2, 0, 0])) return false;

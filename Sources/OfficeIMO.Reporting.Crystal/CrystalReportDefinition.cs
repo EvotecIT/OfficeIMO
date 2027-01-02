@@ -1,0 +1,166 @@
+using System.Data;
+
+namespace OfficeIMO.Reporting.Crystal;
+
+/// <summary>An inert snapshot of one report. Reading a definition never runs a formula, command or data connection.</summary>
+/// <remarks>Names, text, expressions and optional saved rows are untrusted and may contain private data.
+/// Check <see cref="Findings"/> before relying on an empty list. Execution and print support are separate.</remarks>
+public sealed class CrystalReportDefinition {
+    internal CrystalReportDefinition() { }
+
+    /// <summary>The name stored in the report header, when present.</summary>
+    public string? Name { get; internal init; }
+
+    /// <summary>Whether the reader accounted for the definition, including every referenced child and requested snapshot.</summary>
+    public bool IsComplete => Findings.Count == 0;
+
+    /// <summary>Missing or unrecognized content, with locations relative to the original compound document.</summary>
+    public IReadOnlyList<OfficeDiagnostic> Findings { get; internal init; } = [];
+
+    /// <summary>Authored paper dimensions and margins. Printer defaults remain unspecified.</summary>
+    public CrystalPageSetup PageSetup { get; internal init; } = new();
+
+    /// <summary>All authored sections in source order, including suppressed sections.</summary>
+    public IReadOnlyList<CrystalSection> Sections { get; internal init; } = [];
+
+    /// <summary>Objects declared outside a section, including data-only chart definitions.</summary>
+    public IReadOnlyList<CrystalReportObject> UnplacedObjects { get; internal init; } = [];
+
+    /// <summary>Database fields in declaration order. The stored type distinguishes dates from timestamps and numbers from currency.</summary>
+    public IReadOnlyList<CrystalField> Fields { get; internal init; } = [];
+
+    /// <summary>Parameter declarations and choices, without captured answers.</summary>
+    public IReadOnlyList<ReportParameter> Parameters { get; internal init; } = [];
+
+    /// <summary>Nonempty formula sources, including selection and formatting formulas.</summary>
+    public IReadOnlyList<CrystalFormula> Formulas { get; internal init; } = [];
+
+    /// <summary>Report variables in the variable directory, including those shared with a subreport.</summary>
+    public IReadOnlyList<(string Name, string DataType, bool Shared)> Variables { get; internal init; } = [];
+
+    /// <summary>SQL expression fields as written, without evaluating them or contacting a database.</summary>
+    public IReadOnlyList<(string Name, string Expression)> SqlExpressions { get; internal init; } = [];
+
+    /// <summary>The stored option to save report data. This does not guarantee a readable snapshot.</summary>
+    public bool? SaveDataWithReport { get; internal init; }
+
+    /// <summary>Grouping keys from outermost to innermost. Chart and cross-tab groups stay with their objects.</summary>
+    public IReadOnlyList<CrystalOrder> Groups { get; internal init; } = [];
+
+    /// <summary>Explicit sort keys in priority order.</summary>
+    public IReadOnlyList<CrystalOrder> Sorts { get; internal init; } = [];
+
+    /// <summary>Report and group summaries.</summary>
+    public IReadOnlyList<CrystalTotal> Summaries { get; internal init; } = [];
+
+    /// <summary>Totals evaluated while reading or printing the report.</summary>
+    public IReadOnlyList<CrystalTotal> RunningTotals { get; internal init; } = [];
+
+    /// <summary>Subreport placements and their parameter links. Repeated placements share a child definition.</summary>
+    public IReadOnlyList<CrystalSubreport> Subreports { get; internal init; } = [];
+
+    internal DataTable? Snapshot { get; init; }
+
+    /// <summary>Returns a new table of unfiltered stored rows, or null when the snapshot was omitted or unreadable.</summary>
+    /// <remarks>Set <see cref="CrystalReportLoadOptions.UseSavedData"/> when reading to include the root snapshot.</remarks>
+    public DataTable? CopySavedRecords() => Snapshot?.Copy();
+}
+
+/// <summary>Paper rectangle and margins as stored, before printer-specific orientation and fallback rules.</summary>
+public sealed class CrystalPageSetup {
+    internal CrystalPageSetup() { }
+
+    /// <summary>The stored printer orientation, when specified.</summary>
+    public string? Orientation { get; internal set; }
+    /// <summary>The paper form requested by the report. Reading it never contacts a printer.</summary>
+    public string? PaperForm { get; internal set; }
+    /// <summary>The width of a repeated detail column, in twentieths of a point.</summary>
+    public int? ColumnWidthTwips { get; internal set; }
+    /// <summary>The horizontal space between detail columns.</summary>
+    public int? ColumnGapTwips { get; internal set; }
+    /// <summary>The vertical space between repeated detail rows.</summary>
+    public int? RowGapTwips { get; internal set; }
+
+    /// <summary>Stored width in twips, if specified.</summary>
+    public int? WidthTwips { get; internal set; }
+    /// <summary>Stored height in twips, if specified.</summary>
+    public int? HeightTwips { get; internal set; }
+    /// <summary>Left margin in twips, or null for a printer default.</summary>
+    public int? LeftTwips { get; internal set; }
+    /// <summary>Right margin in twips, or null for a printer default.</summary>
+    public int? RightTwips { get; internal set; }
+    /// <summary>Top margin in twips, or null for a printer default.</summary>
+    public int? TopTwips { get; internal set; }
+    /// <summary>Bottom margin in twips, or null for a printer default.</summary>
+    public int? BottomTwips { get; internal set; }
+}
+
+/// <summary>A database field declaration. Names do not imply that a binding exists.</summary>
+public sealed class CrystalField {
+    internal CrystalField(string name, string dataType) => (Name, DataType) = (name, dataType);
+
+    /// <summary>Name in the report's field list.</summary>
+    public string Name { get; }
+    /// <summary>Crystal data type, or Unknown if the type is unrecognized.</summary>
+    public string DataType { get; }
+}
+
+/// <summary>A group or sort key, independent of whether the engine can compare its values.</summary>
+public sealed class CrystalOrder {
+    internal CrystalOrder(string field, bool? descending, string? interval) =>
+        (Field, Descending, Interval) = (field, descending, interval);
+
+    /// <summary>Referenced field, formula or summary.</summary>
+    public string Field { get; }
+    /// <summary>Whether the report requests descending order. Null means the order is unresolved.</summary>
+    public bool? Descending { get; }
+    /// <summary>Calendar grouping interval, if one is specified and understood.</summary>
+    public string? Interval { get; }
+    /// <summary>For a cross-tab axis, the row or column this key groups.</summary>
+    public string? Axis { get; internal set; }
+    /// <summary>The requested number of leading groups, when a group limit is present.</summary>
+    public int? TopCount { get; internal set; }
+}
+
+/// <summary>An aggregate declaration, before record or group selection.</summary>
+public sealed class CrystalTotal {
+    internal CrystalTotal(string? name, string field, string operation) => (Name, Field, Operation) = (name, field, operation);
+
+    /// <summary>The name of a running total.</summary>
+    public string? Name { get; }
+    /// <summary>Input field or formula.</summary>
+    public string Field { get; }
+    /// <summary>Aggregate operation.</summary>
+    public string Operation { get; }
+    /// <summary>Zero for a report summary, one for the outermost group and successively larger values for child groups.</summary>
+    public int? GroupLevel { get; internal init; }
+    /// <summary>Whether a summary is displayed as a percentage.</summary>
+    public bool AsPercentage { get; internal init; }
+    /// <summary>Field whose change triggers evaluation of a running total, if applicable.</summary>
+    public string? EvaluateOnChange { get; internal init; }
+}
+
+/// <summary>One embedded subreport invocation and its parent-to-child bindings.</summary>
+public sealed class CrystalSubreport {
+    internal CrystalSubreport(CrystalSubreportInvocation invocation, CrystalReportDefinition? definition) {
+        Name = invocation.ReportName.Length == 0 ? definition?.Name ?? string.Empty : invocation.ReportName;
+        ObjectName = invocation.Site.ObjectName;
+        SectionOrdinal = invocation.Site.SectionOrdinal;
+        OnDemand = invocation.IsOnDemand;
+        Links = new ReportReadOnlyList<(string, string)>(invocation.Links.Select(link => (link.SourceReference, link.ParameterName)));
+        Definition = definition;
+    }
+
+    /// <summary>Authored report name, or an empty string if unavailable.</summary>
+    public string Name { get; }
+    /// <summary>Object that invokes the child.</summary>
+    public string ObjectName { get; }
+    /// <summary>Zero-based source section position.</summary>
+    public int SectionOrdinal { get; }
+    /// <summary>Whether the child is normally opened on demand.</summary>
+    public bool OnDemand { get; }
+    /// <summary>Source references paired with destination parameter names in link order.</summary>
+    public IReadOnlyList<(string Source, string Parameter)> Links { get; }
+    /// <summary>Child metadata, or null if the child could not be read.</summary>
+    public CrystalReportDefinition? Definition { get; }
+}

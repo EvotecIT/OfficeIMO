@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Internal;
 using OfficeIMO.Legacy;
 
 namespace OfficeIMO.Reporting.Crystal;
@@ -60,20 +61,18 @@ public static partial class CrystalReport {
     public static async Task<ReportDocument> LoadAsync(Stream stream, CrystalReportLoadOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         var limits = (options ?? new CrystalReportLoadOptions()).EffectiveLimits();
-        // One byte over the limit is enough for the loader to report the file as too large.
         byte[] bytes = await OfficeInvalidFile.ReadAsync(Owner, () => ReadBoundedAsync(stream, limits.InputByteBudget(), cancellationToken)).ConfigureAwait(false);
         using var buffer = new MemoryStream(bytes, writable: false);
         return Load(buffer, options, cancellationToken);
     }
 
     private static async Task<byte[]> ReadBoundedAsync(Stream source, int limit, CancellationToken token) {
-        using var output = new MemoryStream();
-        var buffer = new byte[81920];
-        int read;
-        while (output.Length <= limit && (read = await source.ReadAsync(buffer, 0, buffer.Length, token).ConfigureAwait(false)) != 0) {
-            output.Write(buffer, 0, read);
+        try {
+            return await OfficeStreamReader.ReadRemainingBytesAsync(source, token, limit).ConfigureAwait(false);
+        } catch (InvalidDataException error) when (OfficeStreamReader.IsSizeLimitException(error)) {
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Office, nameof(CrystalReportLoadOptions.MaxInputBytes), limit,
+                message: "Crystal input exceeds the configured byte limit.", innerException: error);
         }
-        return output.ToArray();
     }
 
     // Hash the decoded root and framed supporting streams in ordinal order. Keep prompts, subreports,

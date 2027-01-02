@@ -4,17 +4,9 @@ Read Crystal Reports `.rpt` files in .NET without the Crystal runtime, fill them
 
 ## What works today
 
-Crystal support is partial. Of the 280 reports we test with:
+You can inspect a definition even when its formulas, chart layout or data bindings prevent execution. Use `Load` to check execution and save with the strict loss policy to check a particular output. A load alone cannot establish that the pages match the original.
 
-| Operation | Reports |
-| --- | ---: |
-| Read the saved rows without running the report | 197 |
-| Load the report for rows supplied by an application | 226 |
-| Export the report's saved data to Excel rows | 171 |
-| Lay out as PDF and as Excel rows with no differences | 129 |
-| Render saved data to PDF with no differences | 93, about a third |
-
-Charts, cross-tabs, formulas and subreports work in specific layouts only. A report that needs anything else stops with a code and the object's location. The [support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Reporting/SUPPORT.md) has the details.
+The [support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Reporting/SUPPORT.md) separates historical corpus results, limits and comparisons with the original producer.
 
 ## Install
 
@@ -81,6 +73,29 @@ For a page header linked only to report parameters, there is one request per pla
 A version 14 detail link can pass an integer parent key to a numeric child parameter. For the supported shared total, the report header resets a shared number to zero. Each child selects matching rows and adds one numeric field per row. The parent footer prints the final value. Return finite, non-null amounts for matching rows. A child with no matches leaves the total unchanged. A document from `WithData` keeps the same child rows for every save.
 
 An on-demand child stays inactive. For the supported version 14 integer detail link, save the parent as Excel data or CSV to export its selected rows. A request to print the drill-down link returns `CRYSTAL_PRINT_UNSUPPORTED`.
+
+## Inspect the definition
+
+`ReadDefinition` and `ReadDefinitionAsync` accept a path or a stream. The reader starts at the current stream position and leaves the stream open. This example reads an unencrypted report.
+
+```csharp
+using OfficeIMO.Reporting.Crystal;
+
+var definition = await CrystalReport.ReadDefinitionAsync(
+    "Orders.rpt", CrystalReportLoadOptions.UntrustedDefaults);
+foreach (var section in definition.Sections) {
+    Console.WriteLine($"{section.Kind} has {section.Objects.Count} objects");
+}
+foreach (var finding in definition.Findings) {
+    Console.WriteLine($"{finding.Code} at {finding.Location}");
+}
+```
+
+Check `IsComplete` before treating an empty list as evidence that the file has no such data. A partial definition still includes the declarations and objects the reader could identify. A chart or cross-tab has its own groups and measures. A linked subreport has a separate definition and a list of parameter links. Formulas retain their source, purpose, syntax and declared dependencies.
+
+Set `UseSavedData` to request the main report's stored rows. `CopySavedRecords()` returns an independent copy, or null when no rows were requested or the snapshot was unavailable. Check the findings for missing data. These rows may include records hidden by the report. Treat all report content as untrusted and potentially sensitive.
+
+An encrypted root still requires the caller's format key. An unrecognized query session produces `CRYSTAL_QESESSION_UNSUPPORTED` and leaves the other declarations available. Inspection opens no database connection and executes no report code.
 
 ## Read parameters, formulas and stored rows
 

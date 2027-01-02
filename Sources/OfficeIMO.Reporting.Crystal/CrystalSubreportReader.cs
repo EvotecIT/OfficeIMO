@@ -24,6 +24,7 @@ internal sealed record CrystalSubreportInvocation(ReportSubreportSite Site, int 
     IReadOnlyList<CrystalSubreportLink> Links) {
     internal (int Offset, int Length) RecordSpan { get; init; }
     internal bool IsOnDemand { get; init; }
+    internal string? ProblemCode { get; init; }
 }
 
 /// <summary>Reads native subreport invocation and link metadata without executing either report.</summary>
@@ -54,6 +55,10 @@ internal sealed partial class CrystalSubreportReader {
     internal static IReadOnlyList<CrystalSubreportInvocation> Read(byte[] definition, Func<int, byte[]> readChild,
         LegacyImportLimits limits, CancellationToken token) =>
         new CrystalSubreportReader(limits, allowUnlinked: true).Read(definition, readChild, token);
+
+    internal static void Inspect(byte[] definition, Func<int, byte[]> readChild, LegacyImportLimits limits,
+        CancellationToken token, List<CrystalSubreportInvocation> placements) =>
+        new CrystalSubreportReader(limits, allowUnlinked: true).Read(definition, readChild, token, inspected: placements);
 
     /// <summary>Reads the requested placements without opening definitions for other children.</summary>
     internal static IReadOnlyList<CrystalSubreportInvocation> ReadChildPlacements(byte[] definition, int subdocument,
@@ -122,10 +127,10 @@ internal sealed partial class CrystalSubreportReader {
     }
 
     private IReadOnlyList<CrystalSubreportInvocation> Read(byte[] definition, Func<int, byte[]> readChild, CancellationToken token,
-        int? requestedSubdocument = null) {
+        int? requestedSubdocument = null, List<CrystalSubreportInvocation>? inspected = null) {
         // Root prompts may name a database field as their lookup, as the regular compile accepts.
         if (_compileData) _rootFieldDeclarations = CrystalDatabaseField.ReadDeclarations(definition, _limits, token);
-        var invocations = new List<CrystalSubreportInvocation>();
+        var invocations = inspected ?? new List<CrystalSubreportInvocation>();
         var records = new CrystalRecordReader(definition);
         int sectionOrdinal = -1;
         ushort? activeBand = null;
@@ -206,17 +211,12 @@ internal sealed partial class CrystalSubreportReader {
                         Require(sectionName.Length != 0, "Subreport section name");
                     }
                     Require(objectNames.Count < sectionHeader.ObjectCount, "Subreport placements exceed the section object count");
-                    var frame = ReadInvocationFrame(record, records);
+                    var frame = ReadInvocationFrame(record, records, inspected is not null);
                     var band = ReadBandKind(bandTag);
                     var site = new ReportSubreportSite(band, sectionName, sectionOrdinal, frame.ObjectName);
                     Require(objectNames.Add(site.ObjectName), "Duplicate subreport placement");
                     if (requestedSubdocument is int requested && frame.Subdocument != requested) {
-                        for (int i = 0; i < frame.LinkCount; i++) {
-                            token.ThrowIfCancellationRequested();
-                            ClaimItem();
-                            records.ReadRecord(0x0106, Schema);
-                        }
-                        ReadInvocationBoundary(records);
+                        SkipLinks(frame.LinkCount, records, token);
                         break;
                     }
                     bool linkedData = _compileData && frame.LinkCount != 0;
@@ -240,7 +240,9 @@ internal sealed partial class CrystalSubreportReader {
                         if (sectionFormat is null) throw Unsupported("Missing report footer section format");
                         _linkedSectionVisibility.Add(sectionOrdinal, ReadLinkedVisibility(sectionFormat, ReportBandKind.ReportFooter));
                     }
-                    var invocation = ReadInvocation(frame, site, records, readChild, token);
+                    var invocation = inspected is null
+                        ? ReadInvocation(frame, site, records, readChild, token)
+                        : InspectInvocation(frame, site, records, readChild, token);
                     invocations.Add(invocation with { RecordSpan = (recordOffset, definition.Length - records.Remaining - recordOffset) });
                     break;
                 case 0x00a4: case 0x0103: case 0x0104: case 0x0105: case 0x0106:
@@ -251,16 +253,43 @@ internal sealed partial class CrystalSubreportReader {
         return invocations.AsReadOnly();
     }
 
-    private SubreportFrame ReadInvocationFrame(CrystalRecordReader record, CrystalRecordReader records) {
+    private CrystalSubreportInvocation InspectInvocation(SubreportFrame frame, ReportSubreportSite site,
+        CrystalRecordReader records, Func<int, byte[]> readChild, CancellationToken token) {
+        // A missing child or an unsupported link can only be isolated after verifying
+        // the complete link collection and both closing records on the original cursor.
+        var cursor = records.Fork();
+        try {
+            var invocation = ReadInvocation(frame, site, cursor, readChild, token);
+            records.Skip(cursor.Position - records.Position);
+            return frame.KnownSettings ? invocation : invocation with { ProblemCode = "CRYSTAL_SUBREPORT_SETTINGS_UNSUPPORTED" };
+        } catch (Exception error) when (error is ReportException or NotSupportedException) {
+            SkipLinks(frame.LinkCount, records, token);
+            return new CrystalSubreportInvocation(site, frame.Subdocument, string.Empty, Array.Empty<CrystalSubreportLink>()) {
+                IsOnDemand = frame.IsOnDemand,
+                ProblemCode = (error as ReportException)?.Code ?? "CRYSTAL_SUBREPORT_UNSUPPORTED"
+            };
+        }
+    }
+
+    private void SkipLinks(int count, CrystalRecordReader records, CancellationToken token) {
+        for (int i = 0; i < count; i++) {
+            token.ThrowIfCancellationRequested();
+            ClaimItem();
+            records.ReadRecord(0x0106, Schema);
+        }
+        ReadInvocationBoundary(records);
+    }
+
+    private SubreportFrame ReadInvocationFrame(CrystalRecordReader record, CrystalRecordReader records, bool inspecting) {
         var geometry = record.ReadRecord(0x009e, Schema);
         geometry.Skip(16);
         string objectName = ReadName(geometry);
         int subdocument = record.ReadInt32();
-        Require(objectName.Length != 0 && subdocument > 0 && record.Remaining == 22 && record.Consume([0, 1, 0]),
-            "Subreport invocation settings");
-        int onDemand = record.ReadNarrow();
-        Require(onDemand is 0 or 1 && record.Matches([
-            0, 0, 0, 1, 0, 0, 255, 255, 0, 0, 0, 1, 0, 0, 255, 255, 0, 0]), "Subreport invocation settings");
+        Require(objectName.Length != 0 && subdocument > 0, "Subreport invocation identity");
+        int onDemand = record.Remaining == 22 ? record.PeekByte(3) : -1;
+        bool known = onDemand is 0 or 1 && record.Consume([0, 1, 0, (byte)onDemand]) && record.Matches([
+            0, 0, 0, 1, 0, 0, 255, 255, 0, 0, 0, 1, 0, 0, 255, 255, 0, 0]);
+        Require(known || inspecting, "Subreport invocation settings");
         records.ReadRecord(0x00be, Schema);
         var objectFormat = records.ReadRecord(0x00fd, Schema);
         var objectBorder = records.ReadRecord(0x00ed, Schema);
@@ -272,7 +301,7 @@ internal sealed partial class CrystalSubreportReader {
         var countRecord = collection.ReadRecord(0x0103, Schema);
         int count = countRecord.ReadUInt16();
         Require(collection.Remaining == 0 && countRecord.Remaining == 0, "Subreport link count");
-        return new SubreportFrame(objectName, subdocument, count, onDemand == 1, objectFormat, objectBorder);
+        return new SubreportFrame(objectName, subdocument, count, onDemand == 1, objectFormat, objectBorder, known);
     }
 
     private CrystalSubreportInvocation ReadInvocation(SubreportFrame frame, ReportSubreportSite site, CrystalRecordReader records,
@@ -336,7 +365,7 @@ internal sealed partial class CrystalSubreportReader {
         Require(records.ReadRecord(0x0105, Schema).Remaining == 0 && records.ReadRecord(0x00a4, Schema).Remaining == 0,
             "Subreport link and object boundaries");
 
-    private static ReportBandKind ReadBandKind(ushort band) => band switch {
+    internal static ReportBandKind ReadBandKind(ushort band) => band switch {
         0x008d => ReportBandKind.ReportHeader,
         0x008f => ReportBandKind.ReportFooter,
         0x0091 => ReportBandKind.PageHeader,
@@ -479,7 +508,7 @@ internal sealed partial class CrystalSubreportReader {
 
     private sealed record NamedValue(string Name, CrystalSavedFieldType Type);
     private sealed record SubreportFrame(string ObjectName, int Subdocument, int LinkCount, bool IsOnDemand,
-        CrystalRecordReader Format, CrystalRecordReader Border);
+        CrystalRecordReader Format, CrystalRecordReader Border, bool KnownSettings);
     private sealed record Child(string Name, IReadOnlyDictionary<int, NamedValue> Parameters,
         IReadOnlyList<CrystalDatabaseField> Fields, IReadOnlyList<ReportParameter> BoundParameters,
         IReadOnlyDictionary<int, string> RetainedAliases);
