@@ -104,6 +104,7 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
         FinishStructure();
         CheckConditionReferences();
         if (_variableCount is not null) Unknown(_variableOffset);
+        if (_declaredSpecialFields is not null) Unknown(_directoryOffset);
         bool calendarWeek = BindGroupNames();
         AttachMeasures();
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

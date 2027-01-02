@@ -33,7 +33,7 @@ public sealed class CrystalSection {
     internal CrystalSection(CrystalSectionKind kind, string name, int heightTwips) =>
         (Kind, Name, HeightTwips) = (kind, name, heightTwips);
 
-    /// <summary>ReportHeader, ReportFooter, PageHeader, PageFooter, GroupHeader, GroupFooter or Detail.</summary>
+    /// <summary>Where the section prints.</summary>
     public CrystalSectionKind Kind { get; }
     /// <summary>Authored section name, if present.</summary>
     public string Name { get; }
@@ -76,7 +76,7 @@ public sealed class CrystalReportObject {
 
     internal CrystalReportObject(CrystalObjectKind kind) => Kind = kind;
 
-    /// <summary>Field, Text, Line, Box, Picture, Subreport, Chart, Map or CrossTab.</summary>
+    /// <summary>The type of object.</summary>
     public CrystalObjectKind Kind { get; }
     /// <summary>Authored name.</summary>
     public string? Name { get; internal set; }
@@ -158,6 +158,8 @@ public sealed class CrystalReportObject {
 /// <summary>One literal, field reference or default font on a report object.</summary>
 public sealed class CrystalTextRun {
     internal (int Pool, int Index)? Binding { get; set; }
+
+    internal int? ColorFormula { get; set; }
 
     internal CrystalTextRun(string? text, string? field) => (Text, Field) = (text, field);
 

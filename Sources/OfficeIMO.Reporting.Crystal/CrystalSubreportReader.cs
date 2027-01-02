@@ -74,6 +74,13 @@ internal sealed partial class CrystalSubreportReader {
         // The print plan is the only consumer of an expanded on-demand target.
         // Parent table exports and the standalone link reader keep their usual scope.
         var linked = invocations.Where(item => (expandOnDemand || !item.IsOnDemand) && item.Links.Count != 0).ToArray();
+        var required = linked.Where(item => !item.IsOnDemand).ToArray();
+        if (required.Length != 0 && required.Length != linked.Length) {
+            // Expansion can only block the printed pages. Check the links that the data needs on their own first.
+            var mandatory = new CrystalSubreportReader(limits, compileData: true, allowUnlinked: true);
+            mandatory.Read(definition, readChild, token);
+            mandatory.CompileLinkedData(required, token);
+        }
         return linked.Length == 0 ? null : () => reader.CompileLinkedData(linked, token);
     }
 

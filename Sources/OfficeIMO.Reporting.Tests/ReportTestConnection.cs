@@ -14,6 +14,7 @@ internal sealed class ReportTestConnection(params DataTable[] results) : DbConne
     internal string? Statement { get; private set; }
     internal List<(string, DbType, object?)> Inputs { get; } = new();
     internal Action? OnExecute { get; set; }
+    internal Action? OnDispose { get; set; }
     private DbDataReader? _reader;
     internal bool Cancelled { get; private set; }
     internal bool CancelledWithOpenReader { get; private set; }
@@ -36,6 +37,7 @@ internal sealed class ReportTestConnection(params DataTable[] results) : DbConne
         if (disposing) {
             Released = true;
             Close();
+            OnDispose?.Invoke();
         }
         base.Dispose(disposing);
     }

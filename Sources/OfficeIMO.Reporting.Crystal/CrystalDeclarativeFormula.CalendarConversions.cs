@@ -86,7 +86,7 @@ internal sealed partial class CrystalDeclarativeFormula {
                     }
                     if (stamp.EndsWith(".00", StringComparison.Ordinal) || stamp.EndsWith(":00", StringComparison.Ordinal) && stamp.Length == 22)
                         stamp = stamp.Substring(0, stamp.Length - 3);
-                    if (!DateTime.TryParseExact(stamp, "yyyy/MM/dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out date))
+                    if (!DateTime.TryParseExact(stamp, LegacyStamps, CultureInfo.InvariantCulture, DateTimeStyles.None, out date))
                         throw OutOfRange(name);
                 } else date = (DateTime)args[0];
                 if (window && date.Year is >= 1900 and <= 1999 && date.Year % 100 <= pivot)
@@ -97,6 +97,8 @@ internal sealed partial class CrystalDeclarativeFormula {
             }, integer: type == FieldType.Number);
         }
 
+        // The second form is what DTSTo2000 returns.
+        private static readonly string[] LegacyStamps = ["yyyy/MM/dd HH:mm:ss", "yyyy/MM/dd h:mm:sstt"];
         private static readonly string[] TimeFormats = ["H:mm", "H:mm:ss", "h:mmtt", "h:mm:ss tt", "h:mm tt"];
         private static readonly string[] DateFormats = ["yyyy-MM-dd", "yyyy/MM/dd", "d MMM yyyy", "d MMMM yyyy", "MMMM d, yyyy", "MMM d, yyyy"];
         private static readonly string[] DateTimeFormats = [

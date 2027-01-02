@@ -29,7 +29,8 @@ internal sealed partial class CrystalDeclarativeFormula {
                     }
                     if (factor == 0) return null;
                     decimal discounted = amount / factor;
-                    if (discounted == 0 && amount != 0) return null;
+                    // A smaller quotient keeps too few of the digits that a Number holds.
+                    if (amount != 0 && Math.Abs(discounted) < 1E-12m) return null;
                     result += discounted;
                 }
                 return TryNumberFromDecimal(result, out double number) ? number : null;

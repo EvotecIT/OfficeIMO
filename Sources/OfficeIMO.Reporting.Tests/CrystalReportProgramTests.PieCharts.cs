@@ -96,6 +96,15 @@ public sealed partial class CrystalReportProgramTests {
         string scope = Assert.Single(shape.Descendants(ns + "Group")).Attribute("Name")!.Value;
         Assert.Contains($"Avg(Fields!Accounts_Amount.Value, \"{scope}\")", Assert.Single(shape.Descendants(ns + "Y")).Value);
 
+        // A group without amounts has no average. It leaves a gap and the other groups still print.
+        rows.Rows[0][SummaryAmount] = DBNull.Value;
+        foreach (var type in new[] { OfficeChartType.Pie, OfficeChartType.ColumnClustered }) {
+            var gap = CreateGroupedPieReport(type, average).Compile(ReportOutputs.Pdf, OfficeLossPolicy.Report);
+            image = Assert.Single(Assert.Single(gap.Prepare(data).Run().Pages).Items.OfType<PlacedReportImage>());
+            Assert.True(OfficePngReader.TryDecode(image.Bytes, out png));
+            if (type == OfficeChartType.Pie) Assert.Equal(0, ReadPiePlot(png!).Later);
+        }
+
         rows.Rows[0][SummaryAmount] = -1d;
         Assert.Equal("REPORT_CHART_VALUE", Assert.Throws<ReportException>(() => plan.Prepare(data).Run()).Code);
     }

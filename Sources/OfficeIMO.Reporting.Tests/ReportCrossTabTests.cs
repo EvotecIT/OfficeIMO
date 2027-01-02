@@ -407,6 +407,25 @@ public sealed class ReportCrossTabTests {
         Assert.Equal("REPORT_CROSS_TAB_FLOW_HIERARCHY",
             Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Word | ReportOutputs.HtmlResponsive)).Code);
 
+        // White amounts are invisible on the printed page, so the screen must not put a dark background behind them.
+        var total = template.Layout.Hierarchy!.Measures[0];
+        var hidden = new ReportCrossTabItem(template.Rectangle, template.Name, template.Definition, template.Layout with {
+            Hierarchy = template.Layout.Hierarchy with {
+                Measures = [total with { Value = total.Value with { Appearance = total.Value.Appearance with { TextRgb = 0xffffff } } },
+                    template.Layout.Hierarchy.Measures[1]]
+            }
+        });
+        var (hiddenItems, hiddenHeight) = CrystalLayoutReader.PlaceHeaderMatrix(hidden, hidden.Rectangle.Height, [], 4, 10);
+        using var flow = new MemoryStream();
+        var conversion = new ReportDocument(ReportDocument.CrystalPositionedProfile, [new ReportDataset("Records", fields)],
+            [new ReportSection(214, 165, 5, 5, 5, 5, hiddenHeight, hiddenItems, UseStandardFontMetrics: true)], CultureInfo.InvariantCulture)
+            .WithData(new ReportData(rows)).SaveAsHtml(flow, new ReportHtmlExportOptions {
+                Layout = ReportHtmlLayout.Responsive, LossPolicy = OfficeLossPolicy.Report });
+        Assert.Contains(conversion.Diagnostics, item => item.Code == "REPORT_CROSS_TAB_FLOW_HIERARCHY");
+        string screen = System.Text.Encoding.UTF8.GetString(flow.ToArray());
+        Assert.Contains("color:#FFFFFF;\">$60.00", screen);
+        Assert.DoesNotContain("background-color:#000", screen);
+
         using var rejected = new MemoryStream();
         var limited = definition.WithData(new ReportData(rows) { MaxPages = 1 });
         Assert.Equal("REPORT_PAGE_LIMIT", Assert.Throws<OfficeLimitExceededException>(() => limited.SaveAsHtml(rejected,

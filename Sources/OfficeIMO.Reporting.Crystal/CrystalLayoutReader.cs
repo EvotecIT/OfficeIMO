@@ -364,7 +364,8 @@ internal sealed partial class CrystalLayoutReader {
             Require(_positionedSubreports is null, "Combined cross-tab and linked subreport layout");
             Require(detailColumns is null, "Combined cross-tab and detail columns");
             Require(!_usesNumericClipping, "Combined cross-tab and numeric clipping");
-            return MakeCrossTabLayout(width, height, margins, rightMarginOverlap, letterPageRectangleSetup);
+            return MakeCrossTabLayout(width, height, margins, rightMarginOverlap, letterPageRectangleSetup,
+                DescribePresentation(unassessedPrinterOption, unassessedPageSetup));
         }
         var details = Bands(0x0095);
         if (_sharedNumber) ValidateSharedNumberLayout();

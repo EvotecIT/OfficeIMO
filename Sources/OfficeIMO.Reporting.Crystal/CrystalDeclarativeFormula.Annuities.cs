@@ -93,7 +93,9 @@ internal sealed partial class CrystalDeclarativeFormula {
                 Finite(value, name);
                 Finite(scale, name);
                 Finite(slope, name);
-                if (slope == 0 || scale <= 0) break;
+                if (scale <= 0) break;
+                if (value == 0) return guess;
+                if (slope == 0) break;
                 double change = Finite(value / slope, name);
                 if (Math.Abs(value) <= 1E-12 * scale && Math.Abs(change) <= 1E-12 * (1 + Math.Abs(guess)))
                     return guess;

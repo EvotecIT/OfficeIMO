@@ -47,6 +47,7 @@ internal sealed partial class CrystalLayoutReader {
         int flowRunCount = 0;
         string? flowLabel = null;
         ReportNumericHighlights? highlights = null;
+        (string True, string False)? booleanText = null;
         ReportTextConditions? conditions = null;
         bool usesInlineTabs = false;
         bool reportDates = false;
@@ -150,7 +151,7 @@ internal sealed partial class CrystalLayoutReader {
             formatting = ReadFieldFormats(records, fieldType, explicitFormat, isPageNumber: isPageNumber, calendarField: calendarField,
                 allowHtmlHeader: field.Pool == 1 && bandType == 0x0091,
                 allowLegacyClipping: xiFooterNumber || (UsesLegacyPositionedLayout && (fieldType == CrystalSavedFieldType.Number || isPageNumber)));
-            if (fieldType == CrystalSavedFieldType.Boolean) expression = DisplayBoolean(expression, formatting.BooleanStyle);
+            if (fieldType == CrystalSavedFieldType.Boolean) booleanText = BooleanText(formatting.BooleanStyle);
             clipOverflow = formatting.ClipOverflow;
             _usesNumericClipping |= clipOverflow && visibility is not { Suppressed: true, Condition: null };
             if (visibility.DisplayString is { } display) {
@@ -225,6 +226,7 @@ internal sealed partial class CrystalLayoutReader {
                 InterpretInlineHtml = formatting.InlineHtml,
                 SuppressZeroDisplay = formatting.SuppressZero,
                 DisplayText = visibility.DisplayString?.Formula,
+                BooleanText = booleanText,
                 ToolTip = visibility.ToolTip,
                 Hyperlink = visibility.Hyperlink,
                 IsRepositorySnapshot = repositorySnapshot,
@@ -732,21 +734,14 @@ internal sealed partial class CrystalLayoutReader {
     }
 
     // The stored code selects one of five fixed pairs of words.
-    private static CrystalStaticExpression DisplayBoolean(ReportExpression value, int style) {
-        var (shownTrue, shownFalse) = style switch {
-            0 => ("True", "False"),
-            1 => ("T", "F"),
-            2 => ("Yes", "No"),
-            3 => ("Y", "N"),
-            4 => ("1", "0"),
-            _ => throw Unsupported("Yes or no display format")
-        };
-        return new CrystalStaticExpression(value.Source, scope => value.Evaluate(scope, CancellationToken.None) switch {
-            true => shownTrue,
-            false => shownFalse,
-            _ => null
-        });
-    }
+    private static (string True, string False) BooleanText(int style) => style switch {
+        0 => ("True", "False"),
+        1 => ("T", "F"),
+        2 => ("Yes", "No"),
+        3 => ("Y", "N"),
+        4 => ("1", "0"),
+        _ => throw Unsupported("Yes or no display format")
+    };
 
     private (ReportExpression Expression, CrystalSavedFieldType Type, string? Format) ReadSummaryField(
         (string Name, int Pool, int Index) field, ushort bandType) {

@@ -626,10 +626,6 @@ internal sealed partial class CrystalReportProgram {
             "Modification Time" when properties.Modified is { } time => CrystalDeclarativeFormula.TimeValue(time),
             _ => null
         };
-        if (value is null) {
-            string label = symbol.StartsWith("Report ", StringComparison.Ordinal) ? symbol.Substring(7) : symbol;
-            throw CrystalPrintResources.MissingProperty(label.ToLowerInvariant());
-        }
         if (value is string text) {
             if (text.Length > CrystalFormulaTokens.MaximumStringCharacters)
                 throw Unsupported("A report property exceeds the maximum formula string length");
@@ -637,9 +633,11 @@ internal sealed partial class CrystalReportProgram {
                 throw OfficeInspectionLimit.Exceeded("crystal-report-properties", nameof(_limits.MaxTextCharacters), _limits.MaxTextCharacters);
             _remainingCharacters -= text.Length;
         }
-        var type = value is string ? CrystalSavedFieldType.String
+        // Only the page that prints the formula needs the property. Rows stay available without it.
+        string label = symbol.StartsWith("Report ", StringComparison.Ordinal) ? symbol.Substring(7) : symbol;
+        var type = symbol is "Report Title" or "Report Comments" or "File Author" ? CrystalSavedFieldType.String
             : symbol == "Modification Time" ? CrystalSavedFieldType.Time : CrystalSavedFieldType.Date;
-        return new CrystalDeclarativeFormula.Operand(type, false, (_, _) => value,
+        return new CrystalDeclarativeFormula.Operand(type, false, (_, _) => value ?? throw CrystalPrintResources.MissingProperty(label.ToLowerInvariant()),
             PrintUsage: CrystalDeclarativeFormula.PrintFields.ExplicitPrint);
     }
 

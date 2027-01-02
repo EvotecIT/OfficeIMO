@@ -2,5 +2,5 @@
   "kind": "added",
   "pr": 5365,
   "packages": ["OfficeIMO.Reporting.Crystal", "OfficeIMO.Reporting", "OfficeIMO.Reporting.Rdl", "OfficeIMO.Reporting.Pdf", "OfficeIMO.Reporting.Excel", "OfficeIMO.Reporting.Word", "OfficeIMO.Reporting.Html", "OfficeIMO.Reporting.Rtf"],
-  "description": "Expand supported on-demand Crystal subreports for static output. Continue long borderless detail reports across pages without cutting through rows. Keep running text and numbers in source or print order across filtering and sorting. Use Crystal and Basic formulas for group page breaks, detail fills, font colors, field visibility, field text and cross-tab values. Print grouped XI cross-tabs with intact headings and stacked currency measures. Read these grids as responsive HTML tables and print the positioned pages from the same file. Crystal layouts now preserve more nested groups, running totals, numeric highlights, styled text, mailing labels, page-header underlays and grouped chart values."
+  "description": "Crystal reports print with more of their original layout: nested groups, running values, cross-tabs, mailing labels and long detail sections continue across pages, and formulas can set page breaks, colors, visibility and displayed text. Supported on-demand subreports can be expanded, and grouped cross-tabs export as responsive HTML tables that also print."
 }

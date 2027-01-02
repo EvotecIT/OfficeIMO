@@ -51,7 +51,7 @@ public sealed partial class CrystalReportDefinition {
             _fields = Pair(a.Fields, b.Fields, x => x.Name, x => x.DataType.ToString());
             _formulas = new Dictionary<int, int>();
             for (int i = 0; i < formulas.Length; i++) {
-                if (formulas[i] >= 0) _formulas[a.Formulas[i].Slot] = b.Formulas[formulas[i]].Slot;
+                _formulas[a.Formulas[i].Slot] = formulas[i] < 0 ? -1 : b.Formulas[formulas[i]].Slot;
             }
             Check(path, "Name", a.Name, b.Name);
             Check(path, "Title", a.Properties?.Title, b.Properties?.Title);
@@ -92,7 +92,7 @@ public sealed partial class CrystalReportDefinition {
                     Reference(location, "Dependencies", first, second));
             });
             Paired(path, "Variables", a.Variables, b.Variables, Pair(a.Variables, b.Variables, x => x.Name),
-                (at, x, y) => Check(at, "Variables", (x.DataType, x.Shared), (y.DataType, y.Shared)));
+                (at, x, y) => Check(at, "Variables", (x.Name, x.DataType, x.Shared), (y.Name, y.DataType, y.Shared)));
             int[] sql = Pair(a.SqlExpressions, b.SqlExpressions, x => x.Name, x => x.Expression);
             Paired(path, "SqlExpressions", a.SqlExpressions, b.SqlExpressions, sql, (at, x, y) => Check(at, "SqlExpressions", x, y));
             for (int i = 0; i < sql.Length; i++) {
@@ -262,6 +262,8 @@ public sealed partial class CrystalReportDefinition {
                 Check(at, "Text", x.Text, y.Text);
                 Check(at, "Field", x.Field, y.Field);
                 Binding(at, x.Binding, y.Binding);
+                if (x.ColorFormula.HasValue != y.ColorFormula.HasValue
+                    || x.ColorFormula is int color && !SameTarget(1, color, y.ColorFormula!.Value)) Change(at, "FontColor");
                 Check(at, "DateTimeFormat", x.DateTimeFormat, y.DateTimeFormat);
                 Check(at, "Font", (x.FontName, x.FontSize, x.FontWeight, x.Italic, x.Underline, x.StrikeThrough, x.ColorRgb),
                     (y.FontName, y.FontSize, y.FontWeight, y.Italic, y.Underline, y.StrikeThrough, y.ColorRgb));

@@ -84,6 +84,15 @@ internal sealed class PreparedReport {
                         losses = [.. losses, new ReportAcceptedLoss(ReportFlowSection.HierarchyLoss, ReportOutputs.HtmlResponsive)];
                     }
                 }
+                if (printable && _lossPolicy == OfficeLossPolicy.Report && flow!.Any(HidesText)) {
+                    // The merged table cannot keep a cell hidden on screen. Use the ordinary reading view.
+                    if (!pagesRequired) {
+                        flow!.Clear();
+                        pages = Array.Empty<ReportPage>();
+                    }
+                    printable = false;
+                    losses = [.. losses, new ReportAcceptedLoss(ReportFlowSection.HierarchyLoss, ReportOutputs.HtmlResponsive)];
+                }
                 if (!pagesRequired && !printable) {
                     foreach (var section in _sections) flow!.Add(ReportFlowSection.Measure(section, scope.ForSection(section), cancellationToken));
                 }
@@ -101,6 +110,10 @@ internal sealed class PreparedReport {
             throw;
         }
     }
+
+    private static bool HidesText(ReportFlowSection section) => section.Body.Any(band => band.FlowRow is { } row
+        && row.Cells.Any(cell => cell.Any(content => content is not null
+            && content.Items.OfType<PlacedReportText>().Any(text => text.IsHiddenInTable))));
 
     private ReportScope CreateScope(RecordEvaluation evaluation, bool captureFlow = false, bool omitPageFields = false) =>
         ReportScope.Root(evaluation.Tables, _culture, evaluation.RemainingWork, evaluation.Records, _printDate, _parameters,

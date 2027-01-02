@@ -39,7 +39,7 @@ public sealed partial class CrystalReportProgramTests {
             var inactive = CrystalReport.Load(source);
             var refusal = Assert.Throws<ReportException>(() => inactive.Compile(ReportOutputs.Pdf));
             Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", refusal.Code);
-            var parents = definition.Compile(ReportOutputs.ExcelData).Prepare(options).Run();
+            var parents = inactive.Compile(ReportOutputs.ExcelData).Prepare(options).Run();
             Assert.Equal(3, Assert.Single(parents.Tables).Rows.Count);
             Assert.Empty(requests);
         }

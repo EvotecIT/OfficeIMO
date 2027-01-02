@@ -243,7 +243,9 @@ internal sealed partial class CrystalDefinitionReader {
                 int rgb = color.ReadSignedInt32();
                 _run!.ColorRgb = CrystalLayoutReader.ToRgb(rgb & 0x00ffffff);
                 if (color.Remaining != 0 || (rgb >> 24) is not (0 or -1)) Unknown(offset);
+                int conditions = _objectConditions.Count;
                 ReadConditions(record, 6, _objectConditions, static slot => slot == 0 ? CrystalPrintProperty.FontColor : null);
+                if (_objectConditions.Count > conditions) _run.ColorFormula = _objectConditions[conditions].Ordinal;
                 return true;
             case 0x0008:
                 if (_run is null) Run(null, _item.Field);

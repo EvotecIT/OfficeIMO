@@ -93,6 +93,9 @@ internal sealed record PlacedReportText(ReportRectangle Rectangle, string Value,
     internal string? FlowValue { get; init; }
     internal string? FlowLabel { get; init; }
     internal override long PlacementWork => base.PlacementWork + Value.Length;
+    /// <summary>White text on the white page. A table that picks its own screen colors would reveal it.</summary>
+    internal bool IsHiddenInTable => ReadingTextIsMasked || Appearance is { TextRgb: 0xffffff, BackgroundRgb: null } && Value.Length != 0;
+
     internal bool ReadingTextIsMasked => StyledRuns is { } styled && !DependsOnPage
         ? styled.Any(run => run.Text.Length != 0 && IsMasked(run.TextRgb))
         : IsMasked(Appearance.TextRgb);

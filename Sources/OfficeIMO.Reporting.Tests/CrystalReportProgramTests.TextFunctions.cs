@@ -117,6 +117,11 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Null(amount.Evaluate(scope.WithRecord(rows.Rows.Add(DBNull.Value)), default));
         var converted = ReadLabelFunction("ToText(ShiftDateTime(CDateTime({Items.Label}), 'EST,300,EDT', 'UTC,0'), 'yyyy-MM-dd HH:mm')");
         Assert.Equal("2024-03-10 07:15", converted.Evaluate(scope.WithRecord(rows.Rows.Add("2024-03-10 03:15")), default));
+        var newYear = ReadLabelFunction("ToText(ShiftDateTime(CDateTime({Items.Label}), 'UTC,0', 'STD,0,DST,-60;10.1.0/2:00,1.1.0/0:30'), 'yyyy-MM-dd HH:mm')");
+        Assert.Equal("2022-12-31 23:45", newYear.Evaluate(scope.WithRecord(rows.Rows.Add("2022-12-31 23:45")), default));
+        Assert.Equal("2024-07-08 15:04", ReadLabelFunction(
+            "ToText(DTSToDateTime(DTSTo2000('24/07/08 15:04:05', 50)), 'yyyy-MM-dd HH:mm')").Evaluate(scope, default));
+        Assert.Equal("True", ReadLabelFunction("ToText((1 = 1))").Evaluate(scope, default));
         foreach (string local in new[] { "2024-03-10 02:15", "2024-11-03 01:15" }) {
             Assert.Equal("CRYSTAL_FORMULA_RANGE", Assert.Throws<ReportException>(() =>
                 converted.Evaluate(scope.WithRecord(rows.Rows.Add(local)), default)).Code);

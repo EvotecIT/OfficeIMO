@@ -99,15 +99,17 @@ internal sealed partial class CrystalDeclarativeFormula {
         // A formatter may receive an entire predicate. Ignore comparisons inside nested
         // function arguments and array subscripts when selecting the outer production.
         private bool BooleanArgument() {
-            if (AtWord("If") || AtWord("Select")) return false;
-            int level = 0;
-            for (int i = _tokenIndex; ; i++) {
+            int start = _tokenIndex, grouped = 0, level = 0;
+            // Parentheses around the argument itself do not hide its comparison.
+            for (; TokenAt(start) is { Kind: TokenKind.Symbol, Text: "(" }; start++) grouped++;
+            if (TokenAt(start) is { Kind: TokenKind.Word } first && first.Text.ToUpperInvariant() is "IF" or "SELECT") return false;
+            for (int i = start; ; i++) {
                 var token = TokenAt(i);
                 if (token.Kind is TokenKind.End or TokenKind.Separator) return false;
                 if (token is { Kind: TokenKind.Symbol, Text: "(" or "[" }) level++;
                 else if (token is { Kind: TokenKind.Symbol, Text: ")" or "]" }) {
-                    if (level == 0) return false;
-                    level--;
+                    if (level > 0) level--;
+                    else if (--grouped < 0) return false;
                 } else if (level == 0) {
                     if (token is { Kind: TokenKind.Symbol, Text: "," or ";" }
                         || token.Kind == TokenKind.Word && token.Text.ToUpperInvariant() is "ELSE" or "THEN" or "CASE" or "DEFAULT") return false;

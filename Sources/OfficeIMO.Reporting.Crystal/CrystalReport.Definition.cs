@@ -5,7 +5,9 @@ using OfficeIMO.Legacy;
 namespace OfficeIMO.Reporting.Crystal;
 
 public static partial class CrystalReport {
-    /// <summary>Reads the report's declarations and layout without compiling it. Set <see cref="CrystalReportLoadOptions.UseSavedData"/> to request the stored root rows.</summary>
+    /// <summary>Reads the report's declarations and layout without compiling it.</summary>
+    /// <remarks>Set <see cref="CrystalReportLoadOptions.UseSavedData"/> to check that the stored rows of the main report are readable.
+    /// Use <see cref="ReadSavedRecords(string, CrystalReportLoadOptions?, CancellationToken)"/> to get those rows.</remarks>
     public static CrystalReportDefinition ReadDefinition(string path, CrystalReportLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);

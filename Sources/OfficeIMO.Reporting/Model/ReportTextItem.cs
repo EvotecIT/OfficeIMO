@@ -77,6 +77,8 @@ internal sealed partial class ReportTextItem : ReportItem {
     internal bool UsesInlineTabs { get; init; }
     internal bool UsesSingleLineRichLayout { get; init; }
     internal ReportExpression? DisplayText { get; init; }
+    /// <summary>The words that print for a yes or no value. Conditions still read the value itself.</summary>
+    internal (string True, string False)? BooleanText { get; init; }
     internal ReportTextDecoration Decoration => _decoration;
     internal ReportTextAppearance Appearance => _appearance;
     internal bool HasOpaqueConditionalAppearance => _applyAppearance is not null;
@@ -89,7 +91,7 @@ internal sealed partial class ReportTextItem : ReportItem {
     internal ReportNumericHighlights? NumericHighlights { get; }
     internal bool HasExtendedFormatting => _bold || _numberFormat is not null || _runFormats is not null || GregorianDate || SuppressZeroDisplay || _decoration != default
         || _isFieldHeading || _appearance != default || HasOpaqueConditionalAppearance || HasTextConditions
-        || NumericHighlights is not null || _clipOverflow || TruncateWrappedLines || DisplayText is not null || ToolTip is not null
+        || NumericHighlights is not null || _clipOverflow || TruncateWrappedLines || DisplayText is not null || BooleanText is not null || ToolTip is not null
         || Hyperlink is not null || IsRepositorySnapshot || InterpretInlineHtml;
 
     internal ReportTextRunFormat FormatForRun(int index) =>
@@ -130,10 +132,15 @@ internal sealed partial class ReportTextItem : ReportItem {
                     if (formula.Evaluate(colorScope, cancellationToken) is int color) appearance = appearance with { TextRgb = color };
                 }
             }
+            object? current = item;
+            if (BooleanText is { } words && item is bool flag) {
+                item = flag ? words.True : words.False;
+                if (_runs.Count == 1) scalarValue = item;
+            }
             scalarDisplaySuppressed = _runs.Count == 1 && SuppressZeroDisplay && IsZero(item) == true;
             var runFormat = FormatForRun(i);
             string piece = DisplayText is { } display
-                ? (string?)display.Evaluate(scope.WithCurrentFieldValue(item), cancellationToken) ?? string.Empty
+                ? (string?)display.Evaluate(scope.WithCurrentFieldValue(current), cancellationToken) ?? string.Empty
                 : scalarDisplaySuppressed ? string.Empty
                 : item is IFormattable formatted && (runFormat.Pattern is not null || item is DateTime)
                     ? FormatValue(formatted, runFormat, scope, _runs[i].Source)

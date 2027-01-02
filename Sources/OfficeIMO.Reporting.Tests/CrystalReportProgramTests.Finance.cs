@@ -22,6 +22,10 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(2, Evaluate("NPer(0.00000001, -1, 0, 2.00000001)"), 12);
         Assert.Equal(0d, Evaluate("XNPV(.1,[-100,110],[Date(2025,1,1),Date(2026,1,1)])"));
         Assert.Equal(.1, Evaluate("XIRR([-100,110],[Date(2025,1,1),Date(2026,1,1)],.2)"), 9);
+        Assert.Equal(0d, Evaluate("IRR([1,-2,1], 0)"));
+        Assert.Equal(1e-28 / 1.1, Evaluate("NPV(.1,[0.0000000000000000000000000001])"), 1e-37);
+        Assert.Equal(100d, Evaluate("2 * CCur(5) % 10"));
+        Assert.Equal(0d, Evaluate("CDbl(CCur(0.1 + 0.2 - 0.3))"));
         Assert.Equal("CRYSTAL_FORMULA_RANGE", Assert.Throws<ReportException>(() => Evaluate("IRR([1,2,3])")).Code);
         Assert.Equal("CRYSTAL_FORMULA_RANGE", Assert.Throws<ReportException>(() =>
             Evaluate("XNPV(.1,[-10,11],[Date(2026,1,1)])")).Code);

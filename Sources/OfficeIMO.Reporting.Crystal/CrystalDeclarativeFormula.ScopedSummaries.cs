@@ -33,9 +33,11 @@ internal sealed partial class CrystalDeclarativeFormula {
             var factors = new List<(Operand Value, bool Divide)> { (first, false) };
             do {
                 var factor = ReadPower(depth);
-                if (percent && factors.Count == 1 && first.Type == CrystalSavedFieldType.Currency) {
-                    first = CurrencyNumber(first);
-                    factors[0] = (first, false);
+                if (percent && factors.Any(item => item.Value.Type == CrystalSavedFieldType.Currency)) {
+                    // The percentage divides the whole amount to its left.
+                    first = CurrencyNumber(factors.Count == 1 ? first : CurrencyProduct([.. factors]));
+                    factors.Clear();
+                    factors.Add((first, false));
                 }
                 if (percent && factor.Type == CrystalSavedFieldType.Currency) factor = CurrencyNumber(factor);
                 factors.Add((factor, divide));
@@ -47,14 +49,15 @@ internal sealed partial class CrystalDeclarativeFormula {
                 first = CurrencyNumber(first);
                 factors[0] = (first, false);
             }
-            if (factors.Any(item => item.Value.Type == CrystalSavedFieldType.Currency)) {
+            return factors.Any(item => item.Value.Type == CrystalSavedFieldType.Currency) ? CurrencyProduct(factors) : NumberProduct(factors);
+
+            Operand CurrencyProduct(List<(Operand Value, bool Divide)> factors) {
                 Require(factors.Count(item => item.Value.Type == CrystalSavedFieldType.Currency) == 1
                     && factors.All(item => !item.Divide && (item.Value.Type == CrystalSavedFieldType.Currency ||
                         item.Value is { Type: CrystalSavedFieldType.Number, IsInteger: true })),
                     "Currency products require one Currency amount and whole-number multipliers.");
                 return CurrencyArithmetic(factors, product: true);
             }
-            return NumberProduct(factors);
 
             bool ReadOperator(out bool divide, out bool percent) {
                 percent = !_basicSyntax && Take(TokenKind.Symbol, "%");

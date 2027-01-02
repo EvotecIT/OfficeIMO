@@ -62,7 +62,10 @@ internal sealed partial class CrystalDeclarativeFormula {
                 long begin = start.At(year) + West * TimeSpan.TicksPerMinute;
                 long finish = end.At(year) + (West + Shift) * TimeSpan.TicksPerMinute;
                 if (begin == finish) throw OutOfRange(name);
-                return begin < finish ? utc >= begin && utc < finish : utc >= begin || utc < finish;
+                if (begin < finish) return utc >= begin && utc < finish;
+                // Summer time crosses the new year. An end early in January can fall before midnight in standard time.
+                return utc < finish || utc >= begin
+                    && (year == DateTime.MaxValue.Year || utc < end.At(year + 1) + (West + Shift) * TimeSpan.TicksPerMinute);
             }
 
             private static DateTime Timestamp(long ticks, string name) =>

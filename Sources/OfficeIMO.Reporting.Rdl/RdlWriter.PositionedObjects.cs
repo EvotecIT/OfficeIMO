@@ -104,6 +104,9 @@ internal sealed partial class RdlWriter {
         if (text.HasOpaqueConditionalAppearance) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_APPEARANCE", name, "The Crystal conditional text appearance has no qualified RDL translation.");
         }
+        if (text.BooleanText is not null) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_EXPRESSION", name, "The printed words of a yes or no field have no qualified RDL translation.");
+        }
         if (text.Appearance.Shadow) {
             _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_SHADOW", OfficeDiagnosticSeverity.Warning,
                 "The Crystal textbox shadow is omitted.", name, lossKind: OfficeConversionLossKind.Omission));
@@ -578,7 +581,7 @@ internal sealed partial class RdlWriter {
         string character = VbCharacter(operation.Character);
         string maximum = operation.MaximumInputCodeUnits.ToString(CultureInfo.InvariantCulture);
         _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_CHARACTER_COUNT_RANGE", OfficeDiagnosticSeverity.Information,
-            $"Crystal permits at most {maximum} UTF-16 code units in this loop. The report work budget can lower that limit. The RDL expression applies neither limit.",
+            $"Crystal permits at most {maximum} UTF-16 code units in this loop. The report work budget can lower that limit. The RDL expression applies neither limit, and counts text with characters outside the basic Unicode range that Crystal evaluation rejects.",
             operation.FieldName, lossKind: OfficeConversionLossKind.Omission));
         string value = $"CStr({field})";
         return $"If(IsNothing({field}), Nothing, CObj(CDbl(Len({value}) - Len(Replace({value}, {character}, \"\", 1, -1, 0)))))";

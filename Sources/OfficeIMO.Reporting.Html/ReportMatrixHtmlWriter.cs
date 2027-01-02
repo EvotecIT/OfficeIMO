@@ -132,11 +132,8 @@ internal sealed class ReportMatrixHtmlWriter(XmlWriter writer, CancellationToken
         if (rowspan != 1) writer.WriteAttributeString("rowspan", rowspan.ToString(CultureInfo.InvariantCulture));
         if (band is not null) {
             if (band.FlowRow is not null || band.Items.Count != 1 || band.Items[0] is not PlacedReportText text
-                || text.DependsOnPage || text.ReadingTextIsMasked || text.FlowLabel is not null) throw InvalidGrid();
+                || text.DependsOnPage || text.IsHiddenInTable || text.FlowLabel is not null) throw InvalidGrid();
             ReportFlowHtmlProjection.ValidateText(text.Value, "Cross-tab");
-            // The print layer has a white page and no section fill. Don't reveal
-            // white-on-white content when selecting a contrasting screen background.
-            if (text.Appearance is { TextRgb: 0xffffff, BackgroundRgb: null } && text.Value.Length != 0) throw InvalidGrid();
             string style = ReportFixedHtmlWriter.Alignment(text.Alignment);
             if (text.Appearance.NeedsDarkReadingBackground) style += "background-color:#000;";
             if (style.Length != 0) writer.WriteAttributeString("style", style);

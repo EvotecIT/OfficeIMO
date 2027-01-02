@@ -288,7 +288,7 @@ internal sealed partial class CrystalLayoutReader {
         && _crossTabs[0].ColumnGrouping == ReportCrossTabGrouping.CalendarYear;
 
     private ReportDocument MakeCrossTabLayout(double width, double height, int[] margins, double rightMarginOverlap,
-        bool letterPageRectangleSetup) {
+        bool letterPageRectangleSetup, IReadOnlyList<OfficeDiagnostic> presentation) {
         var headers = Bands(0x008d);
         bool annual = HasCalendarMatrix;
         var pageHeaders = Bands(0x0091);
@@ -377,6 +377,7 @@ internal sealed partial class CrystalLayoutReader {
         var section = new ReportSection(width, height, Points(margins[0]), Points(margins[2]), Points(margins[1]),
             Points(margins[3]), bodyHeight, items, pageBands, UseStandardFontMetrics: true) {
             RightMarginOverlap = rightMarginOverlap,
+            PresentationDiagnostics = presentation,
             PaginationDiagnostic = paginationDiagnostic
         };
         return new ReportDocument(ReportDocument.CrystalPositionedProfile, [_dataset], [section],

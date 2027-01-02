@@ -5,8 +5,8 @@ internal sealed partial class CrystalDeclarativeFormula {
         private static Interval DateRange(string function, DateTime today, string name) {
             var year = new DateTime(today.Year, 1, 1);
             var month = new DateTime(today.Year, today.Month, 1);
-            var sunday = today.AddDays(-(int)today.DayOfWeek);
             try {
+                var sunday = today.AddDays(-(int)today.DayOfWeek);
                 // Both endpoints are included. Use the guide's worked boundary tables for
                 // the seven-day window and the adjacent ageing and future buckets.
                 return function switch {

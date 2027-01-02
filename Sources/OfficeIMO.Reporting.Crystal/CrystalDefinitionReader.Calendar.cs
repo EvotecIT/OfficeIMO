@@ -80,7 +80,8 @@ internal sealed partial class CrystalDefinitionReader {
                 }
             }
             if (type is not (CrystalSavedFieldType.Date or CrystalSavedFieldType.DateTime)) {
-                if (style.HasCalendar && type is null) Unknown(style.Offset);
+                // A field that is not declared is a gap, even when it stores no date format.
+                if (type is null && (style.HasCalendar || style.Binding is (0, _) && !_missingField)) Unknown(style.Offset);
                 continue;
             }
             bool embedded = style.Run is not null;
@@ -133,6 +134,7 @@ internal sealed partial class CrystalDefinitionReader {
                 var parameter = _parameters.FirstOrDefault(item => CrystalRecordReader.MatchesName(name, "?", item.Name));
                 return parameter is null ? null : parameter.ValueType == typeof(bool) ? CrystalSavedFieldType.Boolean
                     : parameter.ValueType == typeof(double) ? CrystalSavedFieldType.Number
+                    : parameter.ValueType == typeof(decimal) ? CrystalSavedFieldType.Currency
                     : parameter.ValueType == typeof(string) ? CrystalSavedFieldType.String : null;
             case (4, _):
                 return CrystalSavedFieldType.String;

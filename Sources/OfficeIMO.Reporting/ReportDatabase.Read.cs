@@ -14,44 +14,16 @@ public sealed partial class ReportDatabase {
     internal async Task ReadAsync(ReportQuery query, DataTable table, ReportData limits, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         // The host wrote this callback, so its own exception is safe to return.
-        using var connection = await _approve(query, token).ConfigureAwait(false);
+        var connection = await _approve(query, token).ConfigureAwait(false);
         try {
-            token.ThrowIfCancellationRequested();
-            if (connection is null) throw new ReadFailure(new ReportException("REPORT_DATABASE_DECLINED", query.Dataset,
-                "The host declined the database request."));
-            if (connection.State != ConnectionState.Closed) {
-                throw new ReadFailure(new ReportException("REPORT_DATABASE_CONNECTION", query.Dataset,
-                    "Supply a fresh closed connection for the approved command."));
-            }
-            await connection.OpenAsync(token).ConfigureAwait(false);
-            token.ThrowIfCancellationRequested();
-            using var command = connection.CreateCommand();
-            command.CommandType = CommandType.Text;
-            command.CommandText = query.CommandText;
-            foreach (var binding in query.Parameters) {
-                var parameter = command.CreateParameter();
-                parameter.ParameterName = binding.Name;
-                parameter.DbType = binding.Type;
-                parameter.Value = binding.Value;
-                command.Parameters.Add(parameter);
-            }
-            int cancelled = 0;
-            using var registration = token.Register(Cancel);
-            token.ThrowIfCancellationRequested();
-            using var reader = await command.ExecuteReaderAsync(CommandBehavior.SequentialAccess, token).ConfigureAwait(false);
+            bool completed = false;
             try {
-                await CopyRows(reader, table, limits, limits.MaxWork - query.CommandText.Length, token).ConfigureAwait(false);
-            } catch {
-                // Some providers drain all pending results on Close. Ask them to abort
-                // while the reader is open, including when a limit rejects this row.
-                Cancel();
-                throw;
-            }
-
-            void Cancel() {
-                if (Interlocked.Exchange(ref cancelled, 1) != 0) return;
-                try { command.Cancel(); }
-                catch (Exception) { /* Cancellation is best effort. Preserve the original failure. */ }
+                await ReadAsync(connection, query, table, limits, token).ConfigureAwait(false);
+                completed = true;
+            } finally {
+                // A provider can also fail while it closes. Keep the first failure.
+                try { connection?.Dispose(); }
+                catch (Exception) when (!completed) { }
             }
         } catch (ReadFailure failure) {
             token.ThrowIfCancellationRequested();
@@ -60,6 +32,46 @@ public sealed partial class ReportDatabase {
             token.ThrowIfCancellationRequested();
             throw new ReportException("REPORT_DATABASE_READ", query.Dataset,
                 "The database request failed. Check the host policy and provider configuration.");
+        }
+    }
+
+    private async Task ReadAsync(DbConnection? connection, ReportQuery query, DataTable table, ReportData limits, CancellationToken token) {
+        token.ThrowIfCancellationRequested();
+        if (connection is null) throw new ReadFailure(new ReportException("REPORT_DATABASE_DECLINED", query.Dataset,
+            "The host declined the database request."));
+        if (connection.State != ConnectionState.Closed) {
+            throw new ReadFailure(new ReportException("REPORT_DATABASE_CONNECTION", query.Dataset,
+                "Supply a fresh closed connection for the approved command."));
+        }
+        await connection.OpenAsync(token).ConfigureAwait(false);
+        token.ThrowIfCancellationRequested();
+        using var command = connection.CreateCommand();
+        command.CommandType = CommandType.Text;
+        command.CommandText = query.CommandText;
+        foreach (var binding in query.Parameters) {
+            var parameter = command.CreateParameter();
+            parameter.ParameterName = binding.Name;
+            parameter.DbType = binding.Type;
+            parameter.Value = binding.Value;
+            command.Parameters.Add(parameter);
+        }
+        int cancelled = 0;
+        using var registration = token.Register(Cancel);
+        token.ThrowIfCancellationRequested();
+        using var reader = await command.ExecuteReaderAsync(CommandBehavior.SequentialAccess, token).ConfigureAwait(false);
+        try {
+            await CopyRows(reader, table, limits, limits.MaxWork - query.CommandText.Length, token).ConfigureAwait(false);
+        } catch {
+            // Some providers drain all pending results on Close. Ask them to abort
+            // while the reader is open, including when a limit rejects this row.
+            Cancel();
+            throw;
+        }
+
+        void Cancel() {
+            if (Interlocked.Exchange(ref cancelled, 1) != 0) return;
+            try { command.Cancel(); }
+            catch (Exception) { /* Cancellation is best effort. Preserve the original failure. */ }
         }
     }
 

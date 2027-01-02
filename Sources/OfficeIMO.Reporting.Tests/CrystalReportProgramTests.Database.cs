@@ -129,6 +129,12 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Null(error.InnerException);
         Assert.DoesNotContain("private provider detail", error.ToString());
         Assert.True(failing.Released);
+        var closing = new ReportTestConnection(rows) { OnDispose = () => throw new InvalidOperationException("private provider detail") };
+        data.MaxRows = 10;
+        error = await Assert.ThrowsAsync<ReportException>(() =>
+            report.WithDatabaseAsync(new ReportDatabase(tables, (_, _) => Approved(closing)), data));
+        Assert.Equal("REPORT_DATABASE_READ", error.Code);
+        Assert.DoesNotContain("private provider detail", error.ToString());
         var refused = new FileNotFoundException("No connection file.");
         Assert.Same(refused, await Assert.ThrowsAsync<FileNotFoundException>(() =>
             report.WithDatabaseAsync(new ReportDatabase(tables, (_, _) => throw refused), data)));

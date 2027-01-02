@@ -60,7 +60,7 @@ internal sealed partial class CrystalDeclarativeFormula {
         private static bool TryCurrency(double number, out decimal amount) {
             amount = 0;
             if (number < (double)long.MinValue / 10000d || number > (double)long.MaxValue / 10000d ||
-                !TryExactDecimal(number, out decimal value)) return false;
+                !TryDecimal(number, out decimal value)) return false;
             amount = decimal.Round(value, 4, MidpointRounding.ToEven);
             return ReportNumericSum.IsCurrency(amount);
         }
@@ -68,8 +68,12 @@ internal sealed partial class CrystalDeclarativeFormula {
         // The native double-to-decimal cast differs between runtimes. Use the same
         // portable representation as report text and require a lossless trip back.
         private static bool TryExactDecimal(double value, out decimal amount) =>
+            TryDecimal(value, out amount) && TryNumberFromDecimal(amount, out double original) && original == value;
+
+        // Digits after the 28th decimal place are rounded off, for example in the residue of 0.1 + 0.2 - 0.3.
+        private static bool TryDecimal(double value, out decimal amount) =>
             decimal.TryParse(OfficeRoundTripNumberText.Format(value, CultureInfo.InvariantCulture), NumberStyles.Float,
-                CultureInfo.InvariantCulture, out amount) && TryNumberFromDecimal(amount, out double original) && original == value;
+                CultureInfo.InvariantCulture, out amount);
 
         private static bool TryNumberFromDecimal(decimal value, out double result) =>
             OfficeRoundTripNumberText.TryParse(value.ToString(CultureInfo.InvariantCulture), NumberStyles.Float,

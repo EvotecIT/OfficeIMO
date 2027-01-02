@@ -56,8 +56,6 @@ internal sealed partial class CrystalSavedIndexCatalog {
         bool sequential = true;
         var names = new HashSet<string>(StringComparer.Ordinal);
         CrystalRecordReader? structure = null;
-        int opening = -1;
-        int closing = -1;
         var reader = new CrystalRecordReader(catalog);
         int remainingCharacters = limits.MaxTextCharacters;
         while (reader.Remaining != 0) {
@@ -65,11 +63,9 @@ internal sealed partial class CrystalSavedIndexCatalog {
             int offset = reader.Position;
             var record = reader.ReadRecord(out ushort type, out ushort? schema);
             if (type != 0x0007 && type != 0x002d) {
-                // Opening and closing records are accounted for by IsEmptyManager
-                // only when it validates the complete empty-directory profile.
-                if (type == 1 && offset == 0) opening = offset;
-                else if (type == 2 && reader.Remaining == 0) closing = offset;
-                else if (!IsManagerMetadata(type, schema, record.Remaining)) unknown?.Invoke(offset);
+                bool marker = schema == CatalogSchema && (type == 1 && offset == 0 && record.Remaining == 4
+                    || type == 2 && reader.Remaining == 0 && record.Remaining == 0);
+                if (!marker && !IsManagerMetadata(type, schema, record.Remaining)) unknown?.Invoke(offset);
                 continue;
             }
             if (schema != CatalogSchema) throw new NotSupportedException("The Crystal saved-data catalog schema is unsupported.");

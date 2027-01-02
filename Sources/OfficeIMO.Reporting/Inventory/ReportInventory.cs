@@ -64,7 +64,7 @@ public sealed partial class ReportInventory {
         while (pending.Count != 0) {
             token.ThrowIfCancellationRequested();
             var (folder, expectedIdentity) = pending.Pop();
-            if (!TryOpen(folder, limits.MaxEntries - visited + 1L, folder.FullName != root, out var opened)) {
+            if (!TryOpen(folder, limits.MaxEntries - visited + 1L, folder.FullName != root, token, out var opened)) {
                 yield return new Candidate(folder.FullName, Relative(folder.FullName), Format: null);
                 continue;
             }
@@ -100,12 +100,18 @@ public sealed partial class ReportInventory {
     }
 
     // One folder without read permission must not hide the reports next to it.
-    private static bool TryOpen(DirectoryInfo folder, long maxEntries, bool mayBeUnreadable,
-        out (SafeFileHandle Handle, string PhysicalPath, FileSystemInfo[] Entries) opened) {
+    private static bool TryOpen(DirectoryInfo folder, long maxEntries, bool mayBeUnreadable, CancellationToken token,
+        out (SafeFileHandle Handle, string PhysicalPath, List<FileSystemInfo> Entries) opened) {
         SafeFileHandle? handle = null;
         try {
             handle = OfficePathIdentity.OpenDirectoryForIdentity(folder.FullName, out string physicalPath);
-            opened = (handle, physicalPath, folder.EnumerateFileSystemInfos().Take((int)Math.Min(int.MaxValue, maxEntries)).ToArray());
+            var entries = new List<FileSystemInfo>();
+            foreach (var entry in folder.EnumerateFileSystemInfos()) {
+                token.ThrowIfCancellationRequested();
+                entries.Add(entry);
+                if (entries.Count >= maxEntries) break;
+            }
+            opened = (handle, physicalPath, entries);
             handle = null;
             return true;
         } catch (Exception exception) when (mayBeUnreadable && exception is UnauthorizedAccessException or IOException) {

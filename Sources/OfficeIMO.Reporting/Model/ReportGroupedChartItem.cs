@@ -42,6 +42,14 @@ internal sealed class ReportGroupedChartItem(ReportRectangle rectangle, string d
         foreach (var category in groups) {
             token.ThrowIfCancellationRequested();
             category.Summaries.TryGetValue(Summary.Index, out var value);
+            // A summary without a result, such as the deviation of one value, has nothing to draw.
+            if (value is DBNull) {
+                if (IsShape) continue;
+                labels.Add(category.Key);
+                values.Add(double.NaN);
+                scope.SpendWork(category.Key.Length);
+                continue;
+            }
             double amount = (Summary.Operation, value) switch {
                 (ReportSummaryOperation.Count or ReportSummaryOperation.DistinctCount, int count) => count,
                 (ReportSummaryOperation.Sum, decimal sum) => (double)sum,
