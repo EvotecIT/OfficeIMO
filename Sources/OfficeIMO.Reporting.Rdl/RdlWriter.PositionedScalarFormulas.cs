@@ -370,6 +370,14 @@ internal sealed partial class RdlWriter {
             if (kind == ReportComparisonKind.Boolean) return WriteCondition(operand);
             if (kind == ReportComparisonKind.Number) return WriteNumber(operand);
             SpendNode();
+            if (kind == ReportComparisonKind.Decimal) {
+                return operand switch {
+                    ReportExpressionDefinition.CurrentCurrency when currentValue is not null => "currentFieldValue",
+                    ReportExpressionDefinition.CurrencyLiteral literal =>
+                        literal.Value.ToString(CultureInfo.InvariantCulture) + "D",
+                    _ => throw Unsupported()
+                };
+            }
             return kind == ReportComparisonKind.Date ? operand switch {
                 ReportExpressionDefinition.FormulaField { CalendarDay: true } field =>
                     WithValue(ReadField(field.Name, typeof(DateTime)), "Object", value => $"CObj(CDate({value}).Date)"),

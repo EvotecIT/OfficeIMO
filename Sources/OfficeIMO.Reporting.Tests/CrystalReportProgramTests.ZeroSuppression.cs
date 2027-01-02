@@ -101,6 +101,22 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Fact]
+    public void EditableVisibilityKeepsTheRoundedThresholdAndTheFieldInDecimal() {
+        var report = ReadNativeZeroSuppression(CrystalSavedFieldType.Currency, hiddenByDefault: true,
+            expression: "Formula = CurrentFieldValue < 0.00015", basic: true);
+        using var rdl = new MemoryStream();
+        ReportResultExports.SaveRdl(report, rdl, OfficeLossPolicy.Report);
+        var document = XDocument.Load(rdl);
+        var ns = document.Root!.Name.Namespace;
+        var field = Assert.Single(document.Descendants(ns + "Field"));
+        var box = Assert.Single(document.Descendants(ns + "Textbox"));
+        string hidden = box.Element(ns + "Visibility")!.Element(ns + "Hidden")!.Value;
+        Assert.Contains($"Fields!{field.Attribute("Name")!.Value}.Value", hidden, StringComparison.Ordinal);
+        Assert.Contains("0.0002D", hidden, StringComparison.Ordinal);
+        Assert.DoesNotContain("CDbl(", hidden, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void NativeNumericFormatBlanksOnlyExactZeroAndKeepsTheTypedCellAndFrame() {
         var definition = ReadNativeZeroSuppression(CrystalSavedFieldType.Number, false, formatZero: true);
         using var rows = new DataTable();

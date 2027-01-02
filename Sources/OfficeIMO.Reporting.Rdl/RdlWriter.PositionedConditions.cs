@@ -161,7 +161,8 @@ internal sealed partial class RdlWriter {
     // A boxed comparison preserves the declared field type and the authored null fallback.
     private static bool ComparesWithZero(ReportExpressionDefinition field, ReportExpressionDefinition value) =>
         field is ReportExpressionDefinition.CurrentNumber or ReportExpressionDefinition.CurrentCurrency &&
-        value is ReportExpressionDefinition.IntegerLiteral { Value: 0 } or ReportExpressionDefinition.NumberLiteral { Value: 0 };
+        value is ReportExpressionDefinition.IntegerLiteral { Value: 0 } or ReportExpressionDefinition.NumberLiteral { Value: 0 }
+            or ReportExpressionDefinition.CurrencyLiteral { Value: 0 };
 
     private static string? PositionedIsZero(ReportTextItem text, XElement[] values, PositionedBinding binding,
         bool treatNullAsZero = false) {

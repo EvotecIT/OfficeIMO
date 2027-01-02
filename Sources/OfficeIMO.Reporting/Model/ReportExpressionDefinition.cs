@@ -12,6 +12,7 @@ internal abstract record ReportExpressionDefinition {
     internal sealed record TextParameter(string Name) : ReportExpressionDefinition;
     internal sealed record CurrentNumber : ReportExpressionDefinition;
     internal sealed record CurrentCurrency : ReportExpressionDefinition;
+    internal sealed record CurrencyLiteral(decimal Value) : ReportExpressionDefinition;
     internal sealed record CurrentText : ReportExpressionDefinition;
     internal sealed record CalendarDate(DateTime Value) : ReportExpressionDefinition;
     internal sealed record CurrentDate : ReportExpressionDefinition;

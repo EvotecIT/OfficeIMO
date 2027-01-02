@@ -636,7 +636,8 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             if (operand.Type == CrystalSavedFieldType.Currency) {
                 // A visibility test compares the actual Decimal from the host.
                 // Arithmetic and conversions still validate the four-place Currency range.
-                if (operand.Definition is ReportExpressionDefinition.CurrentCurrency) return operand;
+                if (operand.Definition is ReportExpressionDefinition.CurrentCurrency or ReportExpressionDefinition.CurrencyLiteral)
+                    return operand;
                 string name = _name;
                 return operand with {
                     Definition = _printProperty == CrystalPrintProperty.FontColor &&
@@ -644,15 +645,10 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                     Value = (scope, token) => operand.Value(scope, token) is { } amount ? RequireCurrency(amount, name) : null
                 };
             }
-            bool wholeLiteral = NumericLiteral(operand.Definition) is double literal && Math.Truncate(literal) == literal;
             Require(operand.Type == CrystalSavedFieldType.Number, "Currency comparisons require a Currency or Number operand.");
-            return ConvertNumberToCurrency(operand) with {
-                Definition = _printProperty switch {
-                    CrystalPrintProperty.FontColor => operand.Definition as ReportExpressionDefinition.IntegerLiteral,
-                    CrystalPrintProperty.ObjectVisibility when wholeLiteral => operand.Definition,
-                    _ => null
-                }
-            };
+            var converted = ConvertNumberToCurrency(operand);
+            return _printProperty == CrystalPrintProperty.FontColor && operand.Definition is ReportExpressionDefinition.IntegerLiteral
+                ? converted with { Definition = operand.Definition } : converted;
         }
 
         private ReportComparisonOperator ComparisonOperator(CrystalSavedFieldType type, string operation) {

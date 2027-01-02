@@ -67,7 +67,10 @@ internal sealed partial class CrystalDeclarativeFormula {
             Require(point < 0 || digits.Length - point <= 5, "A Currency literal has at most four fractional digits.");
             Require(decimal.TryParse(digits, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var value)
                 && ReportNumericSum.IsCurrency(negative ? -value : value), "Currency literal out of range.");
-            return Constant(FieldType.Currency, negative ? -value : value);
+            decimal amount = negative ? -value : value;
+            var literal = Constant(FieldType.Currency, amount);
+            return _printProperty == CrystalPrintProperty.ObjectVisibility
+                ? literal with { Definition = new ReportExpressionDefinition.CurrencyLiteral(amount) } : literal;
         }
 
         private Operand DateLiteral() {

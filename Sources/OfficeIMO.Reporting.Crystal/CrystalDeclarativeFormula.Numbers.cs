@@ -47,12 +47,22 @@ internal sealed partial class CrystalDeclarativeFormula {
 
         private Operand ConvertNumberToCurrency(Operand input) {
             string name = _name;
-            return Call(CrystalSavedFieldType.Currency, [input], (args, _, _) => {
-                var number = (double)args[0];
-                if (number < (double)long.MinValue / 10000d || number > (double)long.MaxValue / 10000d ||
-                    !TryExactDecimal(number, out decimal amount)) throw OutOfRange(name);
-                return RequireCurrency(decimal.Round(amount, 4, MidpointRounding.ToEven), name);
-            });
+            var converted = Call(CrystalSavedFieldType.Currency, [input], (args, _, _) =>
+                TryCurrency((double)args[0], out decimal amount) ? amount : throw OutOfRange(name));
+            // Keep a typed literal only when the runtime conversion is guaranteed to succeed.
+            // An unchosen branch with an out-of-range amount must remain unevaluated.
+            return _printProperty == CrystalPrintProperty.ObjectVisibility &&
+                NumericLiteral(input.Definition) is double literal && TryCurrency(literal, out decimal amount)
+                ? converted with { Definition = new ReportExpressionDefinition.CurrencyLiteral(amount) }
+                : converted;
+        }
+
+        private static bool TryCurrency(double number, out decimal amount) {
+            amount = 0;
+            if (number < (double)long.MinValue / 10000d || number > (double)long.MaxValue / 10000d ||
+                !TryExactDecimal(number, out decimal value)) return false;
+            amount = decimal.Round(value, 4, MidpointRounding.ToEven);
+            return ReportNumericSum.IsCurrency(amount);
         }
 
         // The native double-to-decimal cast differs between runtimes. Use the same
