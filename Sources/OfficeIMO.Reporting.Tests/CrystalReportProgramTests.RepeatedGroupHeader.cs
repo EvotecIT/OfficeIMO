@@ -93,6 +93,21 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Fact]
+    public void AGroupMovingItsFirstRowToTheNextPageHasNotStartedYet() {
+        var report = ReadGroupCaption(inHeader: true, printGroupDetails: true, repeatGroupHeader: 1, producerMajor: 14,
+            headerObject: StandaloneGroupName(), headerVisibility: PrintCondition("Section_Visibility", 22,
+                "Formula = Not InRepeatedGroupHeader", [], 5, 14));
+        using var rows = report.CreateDataTable("Records");
+        for (int i = 0; i < 9; i++) rows.Rows.Add(i < 4 ? "Alpha" : "Beta");
+        var result = report.Compile(ReportOutputs.Pdf).Prepare(new ReportData(rows)).Run();
+        const string detail = "Regional register";
+        Assert.Collection(result.Pages,
+            page => Assert.Equal(Enumerable.Repeat(detail, 4), page.Items.OfType<PlacedReportText>().Select(text => text.Value)),
+            page => Assert.Equal(Enumerable.Repeat(detail, 4), page.Items.OfType<PlacedReportText>().Select(text => text.Value)),
+            page => Assert.Equal(new[] { "Beta", detail }, page.Items.OfType<PlacedReportText>().Select(text => text.Value)));
+    }
+
+    [Fact]
     public void NativeGroupFooterAloneDoesNotTriggerARepeatedGroupHeader() {
         var report = ReadGroupCaption(inHeader: true, printGroupDetails: true, repeatGroupHeader: 1, includeFooterCaption: true);
         using var rows = new DataTable();

@@ -297,7 +297,7 @@ internal static partial class ReportPaginator {
                 }
                 var cut = continuation.Cuts[cutIndex - 1];
                 PaintPortion(cut.Height + continuation.TopOffset, cut.ItemCount);
-                StartPage(record: band.Record, repeatedGroupHeaders: band.RepeatedGroupHeaders);
+                StartPage(record: band.Record, repeatedGroupHeaders: continuation.GroupHeaders ?? band.RepeatedGroupHeaders);
             }
             PaintPortion(band.Height, band.Items.Count);
 
