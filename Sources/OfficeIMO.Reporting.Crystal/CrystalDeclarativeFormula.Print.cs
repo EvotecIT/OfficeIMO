@@ -53,8 +53,9 @@ internal sealed partial class CrystalDeclarativeFormula {
             bool usesPageNumber = condition.AllowsPageNumber && result.PrintUsage == PrintFields.PageNumber;
             bool usesTotal = condition.AllowsReportTotal && result.PrintUsage == PrintFields.ReportSummary && !result.RequiresDetailRows;
             bool usesRepeatedHeader = result.PrintUsage == PrintFields.RepeatedHeader;
+            bool usesRecordNumber = condition.UsesRecordNumber && result.PrintUsage == PrintFields.AdjacentRecord && result.RequiresDetailRows;
             Require(_current.Kind == TokenKind.End && !_usesCurrentDate && condition.UsesRepeatedHeader == usesRepeatedHeader
-                && (result.PrintUsage == PrintFields.None || usesPageNumber || usesTotal || usesRepeatedHeader),
+                && (result.PrintUsage == PrintFields.None || usesPageNumber || usesTotal || usesRepeatedHeader || usesRecordNumber),
                 "The condition contains unsupported syntax or print dependencies.");
             Require(result.Depth <= MaximumEvaluationDepth, "The condition exceeds the evaluation depth limit.");
             return result;

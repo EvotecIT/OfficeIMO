@@ -284,9 +284,9 @@ internal sealed partial class CrystalReportProgram {
         Require(!tabularOnlyOptions || (((_include is null && _selection is null) || (_compactSelectionGroup && _selection is ReportRecordSelection.TextSet))
             && _topGroupCount == 0
             && _readPassNumbers.Count == 0 && rootInvocations is null), "Unqualified record operations with tabular-only options");
-        Require(thumbnail || (!_usesThumbnailVisibility && !_sums.Any(item => item.GroupLevel > 1
-            && item.Operation is ReportSummaryOperation.Average or ReportSummaryOperation.Count)),
-            "Thumbnail report conditions and summaries");
+        Require(thumbnail || !_sums.Any(item => item.GroupLevel > 1
+            && item.Operation is ReportSummaryOperation.Average or ReportSummaryOperation.Count),
+            "Thumbnail report summaries");
         if (thumbnail) {
             Require(tabularOnlyOptions && _group?.Child?.Child is { Child: null } && _group.ParentIdField is null
                 && _fields.Count == 13 && _fields[11].IsApplicationPicture && _group.Child.IsCalendarWeek == false

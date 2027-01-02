@@ -217,6 +217,7 @@ internal sealed partial class CrystalLayoutReader {
     private ReportTextConditions? BindTextConditions(ObjectVisibility visibility, CrystalPrintCondition? color,
         CrystalSavedFieldType fieldType, ushort bandType) {
         var suppress = visibility.Condition;
+        Require(suppress?.UsesRecordNumber != true || bandType == 0x0095, "Record number visibility outside detail");
         if (suppress is null && color is null && !visibility.Suppressed) return null;
         // Preserve the field's native numeric type for a direct zero test, including
         // Currency. The same check drives boxed equality in the editable export.

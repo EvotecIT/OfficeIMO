@@ -230,8 +230,9 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             if (_printProperty is null or CrystalPrintProperty.SectionVisibility && Take(TokenKind.Word, "InRepeatedGroupHeader"))
                 return new Operand(CrystalSavedFieldType.Boolean, false, (scope, _) => scope.RepeatedHeader,
                     PrintUsage: PrintFields.RepeatedHeader);
+            if (_printProperty is null or CrystalPrintProperty.ObjectVisibility && Take(TokenKind.Word, "RecordNumber"))
+                return ResolveReference("Record Number", ReferenceKind.Counter);
             if (_printProperty is null) {
-                if (Take(TokenKind.Word, "RecordNumber")) return ResolveReference("Record Number", ReferenceKind.Counter);
                 if (Take(TokenKind.Word, "PageNofM")) return ResolveReference("Page N of M", ReferenceKind.Counter);
                 if (Take(TokenKind.Word, "GroupNumber"))
                     return new Operand(CrystalSavedFieldType.Number, false, (scope, _) => (double)scope.GroupNumber,

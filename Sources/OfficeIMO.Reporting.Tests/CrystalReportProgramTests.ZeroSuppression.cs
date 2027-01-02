@@ -128,6 +128,25 @@ public sealed partial class CrystalReportProgramTests {
             Assert.Single(textbox.Descendants(ns + "Format")).Value);
     }
 
+    [Theory]
+    [InlineData(11, 8, "Formula = RecordNumber Mod 2 = 0", true)]
+    [InlineData(14, 13, "Remainder(RecordNumber, 2) = 0", false)]
+    public void DetailVisibilityKeepsCountingAcrossPageBreaks(int version, int ordinal, string expression, bool basic) {
+        var suppress = PrintCondition("Object_Visibility", 22, expression, [Reference("Record Number", 3, ordinal)],
+            basic ? [5, 14] : [5]);
+        var report = ReadNativeNumericField(CrystalSavedFieldType.Int16, [], suppress, producerMajor: version, pageHeight: 2300);
+        using var rows = report.CreateDataTable("Records");
+        for (short n = 1; n <= 6; n++) rows.Rows.Add(n);
+        var result = report.Compile(ReportOutputs.Pdf).Prepare(new ReportData(rows)).Run();
+        Assert.Collection(result.Pages,
+            page => Assert.Equal(new short[] { 1, 3 }, page.Items.OfType<PlacedReportText>().Select(item => (short)item.ScalarValue!)),
+            page => {
+                var fifth = Assert.Single(page.Items.OfType<PlacedReportText>());
+                Assert.Equal((short)5, fifth.ScalarValue);
+                Assert.Equal(43d, fifth.Rectangle.Top);
+            });
+    }
+
     private static ReportDocument ReadNativeZeroSuppression(CrystalSavedFieldType type, bool hiddenByDefault, bool formatZero = false,
         string expression = "CurrentFieldValue = 0", bool basic = false) {
         bool currency = type == CrystalSavedFieldType.Currency;
@@ -140,14 +159,14 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     private static ReportDocument ReadNativeNumericField(CrystalSavedFieldType type, byte[] numberFormat,
-        byte[]? visibility = null, bool hiddenByDefault = false, bool frame = false) {
+        byte[]? visibility = null, bool hiddenByDefault = false, bool frame = false, int? producerMajor = null, int pageHeight = 12000) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] SectionFormat() => Record(0x00ff,
             Record(0x00fe, [4], Word(0), Word(0), Word(1), Word(1), new byte[14], Dword(-1),
                 new byte[8], Name(string.Empty), new byte[7], Dword(0)), UnsetTextReferences(14));
         byte[] layout = [
             .. Record(0x0066, new byte[3], Dword(360), Dword(360), Dword(360), Dword(360)),
-            .. Record(0x018e, Dword(9000), Dword(12000), UnsetTextReferences(4), Word(1)),
+            .. Record(0x018e, Dword(9000), Dword(pageHeight), UnsetTextReferences(4), Word(1)),
             .. Record(0x0086), .. Record(0x009b, [4], Word(0)),
             .. Record(0x008a, Dword(0), Word(1)), .. Record(0x009c), .. SectionFormat(),
             .. Record(0x0095, Record(0x008c, Dword(500), Word(0), Word(1))), .. Record(0x009d), .. SectionFormat(),
@@ -162,6 +181,7 @@ public sealed partial class CrystalReportProgramTests {
             .. Record(0x008b), .. Record(0x0087)
         ];
         byte[] nativeDefinition = [
+            .. (producerMajor is int major ? Record(0x0064, Word(major), Word(0), [0, 0, 0]) : []),
             .. Record(0x016d, new byte[32]), .. Field("Amount", type),
             .. visibility ?? [],
             .. Formula("Record Selection", 1), .. Formula("Group Selection", 2), .. Formula("Saved Data Selection", 23),

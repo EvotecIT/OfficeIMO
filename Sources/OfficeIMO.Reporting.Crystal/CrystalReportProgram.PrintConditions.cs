@@ -5,8 +5,6 @@ using TokenKind = OfficeIMO.Reporting.Crystal.CrystalFormulaTokens.TokenKind;
 namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalReportProgram {
-    private bool _usesThumbnailVisibility;
-
     private void ReadPrintCondition(int ordinal, string name, string source, (string Name, int Pool, int Index)[] references,
         CrystalRecordReader metadata, CrystalRecordReader body, CrystalRecordReader wrapper, bool isVersionEleven, bool isVersionFourteen) {
         int selector = body.ReadNarrow();
@@ -62,10 +60,8 @@ internal sealed partial class CrystalReportProgram {
                 break;
             case CrystalPrintProperty.ObjectVisibility:
             case CrystalPrintProperty.SectionVisibility:
-                bool recordVisibility = isVersionFourteen && property == CrystalPrintProperty.ObjectVisibility
-                    && IsAttributes(5) && references.Length == 1 && references[0] == ("Record Number", 3, 13)
-                    && source.Trim() == "Remainder(RecordNumber, 2) = 0";
-                _usesThumbnailVisibility |= recordVisibility;
+                bool recordVisibility = (isVersionEleven || isVersionFourteen) && property == CrystalPrintProperty.ObjectVisibility
+                    && IsAttributes(5) && references.Length == 1 && references[0] == ("Record Number", 3, isVersionEleven ? 8 : 13);
                 bool allowsPageNumber = property == CrystalPrintProperty.SectionVisibility
                     && references.Length == 1 && references[0] is ("Page Number", 3, 17) && IsAttributes(5);
                 bool repeatedHeader = (isVersionEleven || isVersionFourteen) && property == CrystalPrintProperty.SectionVisibility
@@ -81,7 +77,7 @@ internal sealed partial class CrystalReportProgram {
                             && references[0].Pool == 1)) && IsAttributes(1, 15)))),
                     "Conditional object visibility attributes");
                 condition = condition with {
-                    UsesRepeatedHeader = repeatedHeader,
+                    UsesRecordNumber = recordVisibility, UsesRepeatedHeader = repeatedHeader,
                     AllowsPageNumber = allowsPageNumber, UsesGroupName = groupName, UsesFooterCount = scopedVisibility,
                     AllowsReportTotal = isVersionFourteen && property == CrystalPrintProperty.ObjectVisibility
                         && references.Length == 1 && references[0].Pool == 1 && IsAttributes(1, 3)
@@ -199,9 +195,12 @@ internal sealed partial class CrystalReportProgram {
                     Definition: new ReportExpressionDefinition.GroupKey());
             }
             bool declared = references.TryGetValue(symbol, out var reference);
-            if ((condition.Property == CrystalPrintProperty.SectionBackgroundColor
-                || _usesThumbnailVisibility && condition.Property == CrystalPrintProperty.ObjectVisibility)
-                && kind == CrystalDeclarativeFormula.ReferenceKind.Counter) {
+            if (condition.UsesRecordNumber && kind == CrystalDeclarativeFormula.ReferenceKind.Counter) {
+                Require(declared, "Undeclared visibility counter");
+                used.Add(symbol);
+                return DeclarativeOperand(reference, _ => throw Unsupported("Unresolved record number"));
+            }
+            if (condition.Property == CrystalPrintProperty.SectionBackgroundColor && kind == CrystalDeclarativeFormula.ReferenceKind.Counter) {
                 int expectedOrdinal = condition.UsesXiRecordNumber ? 8 : 13;
                 bool matches = condition.UsesPrintCounter
                     ? reference.Pool == 1 && _computedFields.TryGetValue(reference.Index, out var counter)
