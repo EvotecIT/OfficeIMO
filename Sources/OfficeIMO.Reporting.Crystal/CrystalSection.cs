@@ -151,6 +151,8 @@ public sealed class CrystalTextRun {
     public string? Text { get; }
     /// <summary>Embedded field, formula or parameter, if this run is bound.</summary>
     public string? Field { get; }
+    /// <summary>The date pattern, Gregorian calendar override and clock display for an embedded field.</summary>
+    public (string Pattern, bool GregorianDate, bool AppendTwelveHourClock)? DateTimeFormat { get; internal set; }
     /// <summary>Authored font family before substitution.</summary>
     public string? FontName { get; internal set; }
     /// <summary>Authored font size in points.</summary>

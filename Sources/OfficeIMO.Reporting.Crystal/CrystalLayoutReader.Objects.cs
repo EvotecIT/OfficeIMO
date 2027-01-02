@@ -108,7 +108,7 @@ internal sealed partial class CrystalLayoutReader {
             var (expression, fieldType, explicitFormat) = field.Pool == 1 && _orderedFields.Contains(field.Index)
                 ? (BindDetailPrintProgram(field, bandType, visibility), _computedFields[field.Index].Type, null)
                 : ResolvePrintField(field, bandType);
-            var dataRefresh = GetDataRefreshField(field);
+            var calendarField = GetCalendarField(field);
             Require(!canGrow || (fieldType == CrystalSavedFieldType.String && !expression.DependsOnPage), "Growing field object");
             if (bandType == 0x0095) flowLabel = field.Name;
             // The producer can use Number formatting for a calculated Currency sum.
@@ -133,7 +133,7 @@ internal sealed partial class CrystalLayoutReader {
             }
             bool xiFooterNumber = IsXiPageFooterNumber(field, bandType);
             bool isPageNumber = field is ("Page Number", 3, 17) || xiFooterNumber;
-            formatting = ReadFieldFormats(records, fieldType, explicitFormat, isPageNumber: isPageNumber, dataRefresh: dataRefresh,
+            formatting = ReadFieldFormats(records, fieldType, explicitFormat, isPageNumber: isPageNumber, calendarField: calendarField,
                 allowHtmlHeader: field.Pool == 1 && bandType == 0x0091,
                 allowLegacyClipping: xiFooterNumber || (UsesLegacyPositionedLayout && (fieldType == CrystalSavedFieldType.Number || isPageNumber)));
             clipOverflow = formatting.ClipOverflow;
@@ -149,7 +149,7 @@ internal sealed partial class CrystalLayoutReader {
                 // expression use the last selected record in the report footer.
                 Require(display.Formula?.RequiresDetailRows != true || BindRecordScope(bandType), "Display string record scope");
             }
-            if (dataRefresh != DataRefreshField.None) {
+            if (calendarField is CalendarField.DataDate or CalendarField.DataTime) {
                 if (visibility is { Suppressed: true, Condition: null }) {
                     // Keep the hidden object's layout without binding a value the report never reads.
                     expression = new CrystalStaticExpression(string.Empty);
@@ -164,7 +164,7 @@ internal sealed partial class CrystalLayoutReader {
                 && conditions is null && height >= 2 * font.Size), "HTML formula field presentation");
             Require(!formatting.SuppressZero || !expression.DependsOnPage, "Numeric zero layout on a page counter");
             expressions.Add(formatting.RequiresNonNegativeInteger ? new CrystalNonNegativeIntegerExpression(expression) : expression);
-            bool fixedSpecialField = field is ("Print Date", 3, 0) || IsGroupNameField(field, bandType);
+            bool fixedSpecialField = calendarField == CalendarField.PrintDate || IsGroupNameField(field, bandType);
             if (!canGrow && alignment == ReportTextAlignment.Left
                 && (fixedSpecialField || (field.Pool is 0 or 1 && fieldType == CrystalSavedFieldType.String))) {
                 clipOverflow = height < 2 * font.Size;
@@ -551,7 +551,7 @@ internal sealed partial class CrystalLayoutReader {
 
     private (ReportExpression, CrystalSavedFieldType, string?) ResolvePrintField((string Name, int Pool, int Index) field,
         ushort bandType) {
-        var refresh = GetDataRefreshField(field);
+        var calendarField = GetCalendarField(field);
         switch (field.Pool) {
             case 0:
                 Require(field.Index < _fields.Count, "Unresolved record field");
@@ -631,17 +631,17 @@ internal sealed partial class CrystalLayoutReader {
                 return (expression, calculation.Type, null);
             case 2:
                 return ReadSummaryField(field, bandType);
-            case 3 when field is ("Print Date", 3, 0) && bandType is 0x008d or 0x0091 or 0x0093:
+            case 3 when calendarField == CalendarField.PrintDate && bandType is 0x008d or 0x0091 or 0x0093:
                 _requiresPrintDate = true;
                 return (new CrystalStaticExpression(field.Name, scope => PrintDate(scope),
                     definition: new ReportExpressionDefinition.PrintDate(AsText: false)),
                     CrystalSavedFieldType.DateTime, "d");
-            case 3 when field is ("Modification Date", 3, 2) && bandType is 0x008d or 0x0091:
+            case 3 when calendarField == CalendarField.ModificationDate && bandType is 0x008d or 0x0091:
                 DateTime modified = _resources.ReadModificationDate();
                 return (new CrystalStaticExpression(field.Name, _ => modified,
                     definition: new ReportExpressionDefinition.CalendarDate(modified)), CrystalSavedFieldType.DateTime, "d");
-            case 3 when bandType == 0x0091 && refresh != DataRefreshField.None:
-                bool timeOnly = refresh == DataRefreshField.Time;
+            case 3 when bandType == 0x0091 && calendarField is CalendarField.DataDate or CalendarField.DataTime:
+                bool timeOnly = calendarField == CalendarField.DataTime;
                 return (new CrystalStaticExpression(field.Name, scope => ReadDataRefreshValue(scope, timeOnly),
                     definition: new ReportExpressionDefinition.DataRefresh(AsTime: timeOnly)),
                     timeOnly ? CrystalSavedFieldType.DateTime : CrystalSavedFieldType.Date, timeOnly ? null : "d");
@@ -753,12 +753,6 @@ internal sealed partial class CrystalLayoutReader {
         _placedPrintCounter = field.Index;
         return _computedFields[field.Index].PrintProgram!;
     }
-
-    private static DataRefreshField GetDataRefreshField((string Name, int Pool, int Index) field) => field switch {
-        ("Data Date", 3, 4) => DataRefreshField.Date,
-        ("Data Time", 3, 5) => DataRefreshField.Time,
-        _ => DataRefreshField.None
-    };
 
     internal static DateTimeOffset DataRefresh(ReportScope scope) =>
         scope.RefreshedAt ?? throw new ReportException("REPORT_DATA_REFRESH_MISSING",

@@ -136,6 +136,7 @@ OfficeIMO.Reporting.Crystal.CrystalSubreport.OnDemand.get -> bool
 OfficeIMO.Reporting.Crystal.CrystalSubreport.SectionOrdinal.get -> int
 OfficeIMO.Reporting.Crystal.CrystalTextRun
 OfficeIMO.Reporting.Crystal.CrystalTextRun.ColorRgb.get -> int?
+OfficeIMO.Reporting.Crystal.CrystalTextRun.DateTimeFormat.get -> (string! Pattern, bool GregorianDate, bool AppendTwelveHourClock)?
 OfficeIMO.Reporting.Crystal.CrystalTextRun.Field.get -> string?
 OfficeIMO.Reporting.Crystal.CrystalTextRun.FontName.get -> string?
 OfficeIMO.Reporting.Crystal.CrystalTextRun.FontSize.get -> double?

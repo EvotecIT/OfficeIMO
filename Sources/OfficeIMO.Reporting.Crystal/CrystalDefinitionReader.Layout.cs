@@ -214,6 +214,10 @@ internal sealed partial class CrystalDefinitionReader {
                 if (!record.TryReadEmbeddedFieldReference(budget.Limits.MaxTextCharacters, ref budget.Characters, out var field)) return false;
                 Run(null, field.Name);
                 _run!.Binding = (field.Pool, field.Index);
+                if (_cellType is null && _item.Kind == "Text") {
+                    _fieldStyle = new FieldStyle(_item, offset, _run);
+                    _fieldStyles.Add(_fieldStyle);
+                }
                 if (field.Pool == 4) _groupRuns.Add((offset, field.Index, field.Name));
                 return true;
             case 0x0101:
@@ -230,6 +234,7 @@ internal sealed partial class CrystalDefinitionReader {
                 _run = null;
                 return true;
             case 0x00c3 or 0x00c5:
+                if (_fieldStyle?.Run is not null) _fieldStyle = null;
                 if (_runEnd != tag) return false;
                 _runEnd = 0;
                 return _run is null && record.Remaining == 0;
@@ -370,8 +375,12 @@ internal sealed partial class CrystalDefinitionReader {
                 var common = record.ReadRecord(0x00f0, Schema);
                 if (common.ReadUInt16() != 0) return false;
                 ReadConditions(record, 1, _objectConditions, static _ => null);
-                return common.Remaining == 0 || item.Kind == "Text" && _runEnd == 0x00c5
-                    && common.Remaining == 2 && common.ReadUInt16() <= 1;
+                if (common.Remaining == 0) return true;
+                if (common.Remaining != 2 || _fieldStyle is null) return false;
+                int defaults = common.ReadUInt16();
+                _fieldStyle.Defaults = defaults;
+                return defaults <= 1 && (item.Kind == "Text" && _runEnd == 0x00c5 ||
+                    _fieldStyle.Special is CrystalLayoutReader.CalendarField.DataDate or CrystalLayoutReader.CalendarField.DataTime);
             case 0x00ea:
                 _numericFormats = 0;
                 return record.Remaining == 0;

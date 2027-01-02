@@ -245,7 +245,6 @@ internal sealed partial class CrystalLayoutReader {
         bool RequiresNonNegativeInteger, bool SuppressZero, bool AppendTwelveHourClock = false, bool ClipOverflow = false, bool InlineHtml = false);
 
     private enum EmbeddedFieldKind { None, SpecialField, Database, Calculated }
-    private enum DataRefreshField { None, Date, Time }
 
     internal static string ReadCurrencyProperties(CrystalRecordReader currency, Func<CrystalRecordReader, string> readString) {
         var format = currency.ReadRecord(0x00f8, Schema);
@@ -262,7 +261,7 @@ internal sealed partial class CrystalLayoutReader {
     }
 
     private FieldPrintFormat ReadFieldFormats(CrystalRecordReader records, CrystalSavedFieldType type, string? explicitFormat,
-        EmbeddedFieldKind embedded = EmbeddedFieldKind.None, bool isPageNumber = false, DataRefreshField dataRefresh = DataRefreshField.None,
+        EmbeddedFieldKind embedded = EmbeddedFieldKind.None, bool isPageNumber = false, CalendarField calendarField = CalendarField.None,
         bool allowLegacyClipping = false, bool allowHtmlHeader = false) {
         bool requiresNonNegativeInteger = false;
         bool suppressZero = false;
@@ -279,8 +278,8 @@ internal sealed partial class CrystalLayoutReader {
             Require(start.Remaining == 0 && common.Remaining == 0 && defaultFormat.Matches([0, defaults]),
                 "Embedded field defaults");
         }
-        if (dataRefresh != DataRefreshField.None) {
-            byte defaults = dataRefresh == DataRefreshField.Date ? (byte)1 : (byte)0;
+        if (calendarField is CalendarField.DataDate or CalendarField.DataTime) {
+            byte defaults = calendarField == CalendarField.DataDate ? (byte)1 : (byte)0;
             Require(start.Remaining == 0 && common.Remaining == 0 && defaultFormat.Matches([0, defaults]), "Data refresh field defaults");
         }
         var currency = records.ReadRecord(0x00f9, Schema);
@@ -305,15 +304,13 @@ internal sealed partial class CrystalLayoutReader {
         var dateTime = records.ReadRecord(0x00f5, Schema);
         bool gregorianDate = false;
         bool appendTwelveHourClock = false;
-        if (dataRefresh == DataRefreshField.Time) {
-            numberFormat = ReadDataTimeFormat(time, out bool compact);
-            int order = new CalendarReader(_isVersionFourteen, ReadString).ReadOrder(dateTime);
-            Require(order == (compact ? 0 : 3), "Combined date and time");
+        if (calendarField == CalendarField.DataTime) {
+            numberFormat = new CalendarReader(_isVersionFourteen, ReadString).ReadRetrievalTime(time, dateTime, out _);
         } else if (type is CrystalSavedFieldType.Date or CrystalSavedFieldType.DateTime) {
             var calendar = new CalendarReader(_isVersionFourteen, ReadString);
             (numberFormat, gregorianDate, appendTwelveHourClock) = calendar.Read(date, time, dateTime, type, out _,
                 explicitFormat, database: embedded == EmbeddedFieldKind.Database, embedded: strictEmbedded,
-                calendarWeek: _dataset.Execution?.Group?.Child?.IsCalendarWeek == true, refreshed: dataRefresh == DataRefreshField.Date);
+                calendarWeek: _dataset.Execution?.Group?.Child?.IsCalendarWeek == true, refreshed: calendarField == CalendarField.DataDate);
         }
         bool inlineHtml = false;
         var stringWrapper = records.ReadRecord(0x00fb, Schema);
@@ -326,27 +323,9 @@ internal sealed partial class CrystalLayoutReader {
                 "Additional embedded text options");
         }
         var end = records.ReadRecord(0x00eb, Schema);
-        Require(!(strictEmbedded || inlineHtml || dataRefresh != DataRefreshField.None) || end.Remaining == 0, "Field format boundary");
+        Require(!(strictEmbedded || inlineHtml || calendarField is CalendarField.DataDate or CalendarField.DataTime) || end.Remaining == 0, "Field format boundary");
         return new FieldPrintFormat(explicitFormat ?? numberFormat, numberCulture, gregorianDate, requiresNonNegativeInteger,
             suppressZero, appendTwelveHourClock, clipOverflow, inlineHtml);
-    }
-
-    private string ReadDataTimeFormat(CrystalRecordReader wrapper, out bool compact) {
-        var format = wrapper.ReadRecord(0x00f6, Schema);
-        Require(format.Consume([1, 1]), "Data time clock style");
-        int hour = format.ReadNarrow();
-        Require(hour is 0 or 1 && format.Consume([0, 2]), "Data time display style");
-        string am = ReadString(format);
-        string pm = ReadString(format);
-        string minutes = ReadString(format);
-        string seconds = ReadString(format);
-        // The compact 24-hour form keeps an unused seconds separator and has no AM/PM labels.
-        compact = _isVersionFourteen && hour == 0 && am.Length == 0 && pm.Length == 0 && seconds == ":";
-        Require(minutes == ":" && format.Remaining == 0 && (compact || (am == " am" && pm == " pm" && seconds.Length == 0)),
-            "Data time display style");
-        ReadUnsetReferences(wrapper, 9);
-        Require(wrapper.Remaining == 0, "Additional data time options");
-        return hour == 0 ? @"hh\:mm" : @"h\:mm";
     }
 
     internal static int ReadTextInterpretation(CrystalRecordReader wrapper, out CrystalRecordReader format) {

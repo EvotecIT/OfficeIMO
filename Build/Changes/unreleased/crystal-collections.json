@@ -1,5 +1,5 @@
 {
   "kind": "added",
   "packages": ["OfficeIMO.Reporting", "OfficeIMO.Reporting.Crystal", "OfficeIMO.Reporting.Rdl", "OfficeIMO.Tool", "PSWriteOffice"],
-  "description": "Compare Crystal report definitions, including cross-tab cells and the date and time shown on fields. Inspect linked detail sections, saved row counts and field bindings without loading rows. Search folders for table aliases, fields, formulas and parameters. Get-OfficeReportInfo and officeimo report inspect list blockers even when a report cannot run."
+  "description": "Compare Crystal report definitions, including cross-tab cells and date and time formats on fields and in text. Inspect linked detail sections, saved row counts and field bindings without loading rows. Search folders for table aliases, fields, formulas and parameters. Get-OfficeReportInfo and officeimo report inspect list blockers even when a report cannot run."
 }

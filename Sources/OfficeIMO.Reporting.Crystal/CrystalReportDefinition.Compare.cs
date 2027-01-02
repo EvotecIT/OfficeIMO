@@ -236,6 +236,7 @@ public sealed partial class CrystalReportDefinition {
                 Check(at, "Text", x.Text, y.Text);
                 Check(at, "Field", x.Field, y.Field);
                 Check(at, "Binding", x.Binding, y.Binding);
+                Check(at, "DateTimeFormat", x.DateTimeFormat, y.DateTimeFormat);
                 Check(at, "Font", (x.FontName, x.FontSize, x.FontWeight, x.Italic, x.Underline, x.StrikeThrough, x.ColorRgb),
                     (y.FontName, y.FontSize, y.FontWeight, y.Italic, y.Underline, y.StrikeThrough, y.ColorRgb));
             });

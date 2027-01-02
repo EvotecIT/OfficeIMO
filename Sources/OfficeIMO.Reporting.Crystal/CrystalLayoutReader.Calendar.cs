@@ -1,6 +1,16 @@
 namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalLayoutReader {
+    internal enum CalendarField { None, PrintDate, ModificationDate, DataDate, DataTime }
+
+    internal static CalendarField GetCalendarField((string Name, int Pool, int Index) field) => field switch {
+        ("Print Date", 3, 0) => CalendarField.PrintDate,
+        ("Modification Date", 3, 2) => CalendarField.ModificationDate,
+        ("Data Date", 3, 4) => CalendarField.DataDate,
+        ("Data Time", 3, 5) => CalendarField.DataTime,
+        _ => CalendarField.None
+    };
+
     internal enum CalendarPart { Date, Combination, Clock }
 
     // Date, clock and combination settings have separate condition directories.
@@ -14,7 +24,7 @@ internal sealed partial class CrystalLayoutReader {
             var (pattern, shortStyle, gregorian) = ReadDateFieldFormat(date, type, explicitFormat, database, calendarWeek);
             ReadUnsetReferences(date, 15, readString);
             Require(!(inspect || embedded || shortStyle) || date.Remaining == 0, "Additional date options");
-            bool shortPrintDate = shortStyle && explicitFormat == "d";
+            bool shortPrintDate = (shortStyle || inspect) && explicitFormat == "d";
             bool appendClock = false;
             if (type == CrystalSavedFieldType.Date || shortPrintDate || type == CrystalSavedFieldType.DateTime && explicitFormat is null) {
                 bool dateOnly = type == CrystalSavedFieldType.Date || shortPrintDate;
@@ -36,10 +46,31 @@ internal sealed partial class CrystalLayoutReader {
             var combined = wrapper.ReadRecord(0x00f4, Schema);
             Require(combined.Remaining == 8, "Combined date and time");
             int order = combined.ReadNarrow();
-            Require(combined.Matches([0, 0, 0, 3, 32, 32, 0]), "Combined date and time");
+            Require(readString(combined) == "  " && combined.Remaining == 0, "Combined date and time");
             ReadUnsetReferences(wrapper, 2, readString);
             Require(wrapper.Remaining == 0, "Additional date or time options");
             return order;
+        }
+
+        internal string ReadRetrievalTime(CrystalRecordReader wrapper, CrystalRecordReader combined, out CalendarPart part) {
+            part = CalendarPart.Clock;
+            var format = wrapper.ReadRecord(0x00f6, Schema);
+            Require(format.Consume([1, 1]), "Data time clock style");
+            int hour = format.ReadNarrow();
+            Require(hour is 0 or 1 && format.Consume([0, 2]), "Data time display style");
+            string am = readString(format);
+            string pm = readString(format);
+            string minutes = readString(format);
+            string seconds = readString(format);
+            // The compact 24-hour form keeps an unused seconds separator and has no AM/PM labels.
+            bool compact = versionFourteen && hour == 0 && am.Length == 0 && pm.Length == 0 && seconds == ":";
+            Require(minutes == ":" && format.Remaining == 0 && (compact || (am == " am" && pm == " pm" && seconds.Length == 0)),
+                "Data time display style");
+            ReadUnsetReferences(wrapper, 9, readString);
+            Require(wrapper.Remaining == 0, "Additional data time options");
+            part = CalendarPart.Combination;
+            Require(ReadOrder(combined) == (compact ? 0 : 3), "Combined date and time");
+            return hour == 0 ? @"hh\:mm" : @"h\:mm";
         }
 
         private bool ReadCombinedClock(CrystalRecordReader wrapper) {
@@ -59,44 +90,41 @@ internal sealed partial class CrystalLayoutReader {
         private (string Format, bool ShortStyle, bool GregorianDate) ReadDateFieldFormat(CrystalRecordReader date,
             CrystalSavedFieldType type, string? explicitFormat, bool embeddedDatabase, bool calendarWeek) {
             var format = date.ReadRecord(0x00f2, Schema);
-            int width = format.Remaining;
-            int order = format.ReadNarrow();
-            int year = format.ReadNarrow();
-            int month = format.ReadNarrow();
-            if (embeddedDatabase && order == 1 && year == 1 && month == 3 && type == CrystalSavedFieldType.DateTime && explicitFormat is null) {
-                // Day-month-year order, with day and weekday suppressed, leaves the month-to-year separator.
-                Require(format.Consume([2, 2, 2, 2, 1]) && readString(format).Length == 0, "Month and year date style");
-                readString(format); // The day-to-month separator is unused.
-                string separator = readString(format);
-                Require(readString(format).Length == 0 && readString(format).Length == 0 && format.Matches([0, 0]),
-                    "Month and year date style");
-                return ("MMMM'" + separator.Replace("\\", "\\\\").Replace("'", "\\'") + "'yyyy", false, true);
-            }
+            // The eight selectors are single bytes. They precede five counted strings and a
+            // reserved word. Inactive separators
+            // are still length checked and charged to the current text allowance.
+            int order = format.ReadByte();
+            int year = format.ReadByte();
+            int month = format.ReadByte();
+            var selectors = (format.ReadByte(), format.ReadByte(), format.ReadByte(), format.ReadByte(), format.ReadByte());
+            string prefix = readString(format);
+            string first = readString(format);
+            string second = readString(format);
+            Require(year == 1 && prefix.Length == 0 && readString(format).Length == 0 && readString(format).Length == 0
+                && format.ReadUInt16() == 0 && format.Remaining == 0, "Unqualified date style");
 
-            Require(width == 37, "Unqualified date style width");
-            Require(year == 1, "Unqualified date style");
-            bool specialShortDate = versionFourteen && order == 0 && explicitFormat == "d" && type == CrystalSavedFieldType.DateTime;
-            bool weeklyShortDate = order == 0 && type == CrystalSavedFieldType.DateTime && explicitFormat is null
-                && calendarWeek;
-            if (specialShortDate || weeklyShortDate || (order == 1 && explicitFormat is null or "d")) {
-                byte separator = versionFourteen && order == 1 && type == CrystalSavedFieldType.Date && explicitFormat == "d"
-                    && format.PeekByte(14) == '/' ? (byte)'/' : (byte)'-';
-                Require(month == 1 && format.Matches([1, 2, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, separator, 0,
-                    0, 0, 0, 2, separator, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0]), "Unqualified date style");
+            bool timestamp = type == CrystalSavedFieldType.DateTime;
+            if (embeddedDatabase && timestamp && order == 1 && month == 3 && explicitFormat is null) {
+                // Both day and weekday are hidden. Only the month-to-year separator is printed.
+                Require(selectors == (2, 2, 2, 2, 1), "Month and year date style");
+                return ("MMMM'" + second.Replace("\\", "\\\\").Replace("'", "\\'") + "'yyyy", false, true);
+            }
+            Require(first == second, "Date separators");
+            bool special = versionFourteen && order == 0 && explicitFormat == "d" && timestamp;
+            bool weekly = calendarWeek && order == 0 && timestamp && explicitFormat is null;
+            if (special || weekly || (order == 1 && explicitFormat is null or "d")) {
+                bool slash = versionFourteen && order == 1 && type == CrystalSavedFieldType.Date && explicitFormat == "d";
+                Require(month == 1 && selectors == (1, 2, 1, 2, 1) && (first == "-" || slash && first == "/"), "Unqualified date style");
                 return ("d", true, false);
             }
-
             bool calendarShortDate = versionFourteen && type == CrystalSavedFieldType.Date && month == 0 && explicitFormat is null;
-            Require(order == 2 && (type == CrystalSavedFieldType.DateTime || calendarShortDate), "Unqualified date style");
+            Require(order == 2 && first == "/" && (timestamp || calendarShortDate), "Unqualified date style");
             if (month == 0 && explicitFormat is null or "d") {
-                Require(format.Matches([0, 2, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 47, 0,
-                    0, 0, 0, 2, 47, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0]), "Unqualified date style");
-                // System short date overrides the stored MDY components. Explicit special fields retain their wrapper rules.
+                Require(selectors == (0, 2, 1, 2, 1), "Unqualified date style");
+                // System short date overrides the stored MDY components.
                 return ("d", explicitFormat is null, false);
             }
-
-            Require(explicitFormat != "d" && month == 1 && format.Matches([1, 2, 2, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 47, 0,
-                0, 0, 0, 2, 47, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0]), "Unqualified date style");
+            Require(explicitFormat != "d" && month == 1 && selectors == (1, 2, 2, 2, 1), "Unqualified date style");
             return ("MM'/'dd'/'yyyy", false, false);
         }
     }

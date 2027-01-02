@@ -57,6 +57,7 @@ internal sealed class CrystalRecordReader {
     }
     internal int ReadSignedInt32() => unchecked((int)ReadUnsigned(4));
     internal int ReadUInt16() => (int)ReadUnsigned(2);
+    internal byte ReadByte() => (byte)ReadUnsigned(1);
 
     internal double ReadDouble() {
         long bits = ((long)ReadSignedInt32() << 32) | (uint)ReadSignedInt32();
@@ -96,8 +97,8 @@ internal sealed class CrystalRecordReader {
     }
 
     internal int ReadNarrow() {
-        int first = (int)ReadUnsigned(1);
-        return (first & 0x80) == 0 ? first : ((first & 0x7f) << 8) | (int)ReadUnsigned(1);
+        int first = ReadByte();
+        return (first & 0x80) == 0 ? first : ((first & 0x7f) << 8) | ReadByte();
     }
 
     internal (string Name, int Pool, int Index) ReadReference(int limit, ref int remaining) =>
