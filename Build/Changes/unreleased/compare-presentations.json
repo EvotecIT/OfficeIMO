@@ -4,5 +4,6 @@
     "OfficeIMO.PowerPoint",
     "PSWriteOffice"
   ],
-  "description": "`PowerPointDocument.ComparePresentation` lists slides that were added, removed or moved, and the shapes and notes that changed on each slide. `Compare-OfficeDocument` accepts two presentations."
+  "description": "`PowerPointDocument.ComparePresentation` lists slides that were added, removed or moved, and the shapes and notes that changed on each slide. `Compare-OfficeDocument` accepts two presentations.",
+  "pr": 5371
 }

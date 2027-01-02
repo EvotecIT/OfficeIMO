@@ -7,5 +7,6 @@
     "OfficeIMO.PowerPoint",
     "PSWriteOffice"
   ],
-  "description": "`MergeChanges` combines two people's changes to copies of the same Word, Excel or PowerPoint file. Places both changed are listed in `OfficeMergeConflictException`, and nothing is overwritten. In PowerShell, use `Merge-OfficeDocumentChange`."
+  "description": "`MergeChanges` combines two people's changes to copies of the same Word, Excel or PowerPoint file. Places both changed are listed in `OfficeMergeConflictException`, and nothing is overwritten. In PowerShell, use `Merge-OfficeDocumentChange`.",
+  "pr": 5371
 }
