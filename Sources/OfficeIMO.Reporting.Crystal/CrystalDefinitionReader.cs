@@ -262,24 +262,21 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
     private (string Name, int Pool, int Index) Reference(CrystalRecordReader record) =>
         record.ReadReference(budget.Limits.MaxTextCharacters, ref budget.Characters);
 
-    private void ReadOrder(CrystalRecordReader record, bool group, int offset, List<CrystalOrder> keys, int? matrix = null) {
+    private void ReadOrder(CrystalRecordReader record, bool group, int offset, List<CrystalOrder> keys) {
         var reference = Reference(record);
         int interval = group ? record.ReadNarrow() : 0;
         int direction = record.ReadNarrow();
-        bool unbound = matrix.HasValue && reference == (string.Empty, 0, 0xffff);
         var key = new CrystalOrder(reference.Name, direction is 0 or 1 ? direction == 1 : null,
             interval switch { 1 => "Week", 4 => "Month", 5 => "Quarter", 7 => "Year", _ => null }) {
             Binding = (reference.Pool, reference.Index)
         };
-        if (!unbound) {
-            budget.Claim();
-            keys.Add(key);
-        }
+        budget.Claim();
+        keys.Add(key);
         if (!key.Descending.HasValue || (interval != 0 && key.Interval is null)
             || reference.Pool is not (0 or 1) && (group || reference.Pool != 2)
-            || !unbound && (reference.Name.Length == 0 || reference.Index == 0xffff)) Unknown(offset);
+            || reference.Name.Length == 0 || reference.Index == 0xffff) Unknown(offset);
         if (!group || record.Remaining == 0) {
-            if (!unbound && reference.Pool == 0) _fieldBindings.Add((offset, reference));
+            if (reference.Pool == 0) _fieldBindings.Add((offset, reference));
             if (record.Remaining != 0) Unknown(offset);
             return;
         }
@@ -293,24 +290,13 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
         budget.Text(record);
         var label = Reference(record);
         var order = Reference(record);
-        if (unbound && (label != reference || order != reference)) Unknown(offset);
-        if (matrix.HasValue && !unbound) {
-            key.Axis = label.Name.StartsWith("Row #", StringComparison.Ordinal) ? "Row"
-                : label.Name.StartsWith("Column #", StringComparison.Ordinal) ? "Column" : null;
-            if (key.Axis is null || label.Pool != 4) Unknown(offset);
-        }
-        if (unbound) {
-            CrystalReportProgram.ReadGroupOptions(record, top, record.Remaining == 71, Reference);
-            return;
-        }
-
         // Labels, sort formulas and parent columns may be declared later in the stream.
         // Defer resolution without changing their serialized slot numbers.
         key.Name = label.Name;
         key.OrderFormula = order.Name;
         if (label.Pool != 4 || order.Pool != 1) Unknown(offset);
         _groupBindings.Add(new GroupBinding(key, offset, reference, label.Index, order.Index, top, record,
-            matrix, ReferenceEquals(keys, _groups) ? keys.Count - 1 : null));
+            null, ReferenceEquals(keys, _groups) ? keys.Count - 1 : null));
     }
 
     internal void AddChild(CrystalSubreportInvocation invocation, CrystalReportDefinition? definition) {

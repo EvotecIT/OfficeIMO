@@ -4,7 +4,7 @@ namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalDefinitionReader {
     private sealed record GroupBinding(CrystalOrder Key, int Offset, (string Name, int Pool, int Index) Field,
-        int Label, int Order, int Top, CrystalRecordReader Options, int? Matrix, int? ReportLevel);
+        int Label, int Order, int Top, CrystalRecordReader? Options, int? Matrix, int? ReportLevel);
 
     private readonly List<(int Offset, int Index, string Name)> _groupRuns = [];
     private int _labelCount;
@@ -13,6 +13,26 @@ internal sealed partial class CrystalDefinitionReader {
     private readonly Dictionary<int, CrystalFormula> _orderFormulas = [];
     private readonly List<GroupBinding> _groupBindings = [];
     private readonly List<(int Offset, (string Name, int Pool, int Index) Field)> _fieldBindings = [];
+
+    private void ReadMatrixOrder(CrystalRecordReader record, int offset, List<CrystalOrder> keys, MatrixTemplate template) {
+        var declaration = CrystalReportProgram.ReadAxisDeclaration(record, _major == 11, _major == 14,
+            template.Grouped, Reference, r => budget.Text(r));
+        if (declaration is null) return;
+        var (field, interval, label, order) = declaration.Value;
+        budget.Claim();
+        var key = new CrystalOrder(field.Name, false,
+            interval switch { 4 => "Month", 5 => "Quarter", 7 => "Year", _ => null }) {
+            Binding = (field.Pool, field.Index),
+            Name = label.Name,
+            Axis = label.Name.StartsWith("Row #", StringComparison.Ordinal) ? "Row"
+                : label.Name.StartsWith("Column #", StringComparison.Ordinal) ? "Column" : null,
+            OrderFormula = order.Name
+        };
+        keys.Add(key);
+        if (key.Axis is null || field.Pool != 0 || field.Name.Length == 0 || field.Index == 0xffff
+            || label.Pool != 4 || order.Pool != 1) Unknown(offset);
+        _groupBindings.Add(new GroupBinding(key, offset, field, label.Index, order.Index, 0, null, template.Key, null));
+    }
 
     private void BindGroupNames() {
         var bound = new HashSet<int>();
@@ -38,10 +58,12 @@ internal sealed partial class CrystalDefinitionReader {
                     || binding.Key.OrderFormula?.Length != order.Name.Length + 1
                     || binding.Key.OrderFormula != "@" + order.Name;
                 var field = binding.Field.Pool == 0 ? Resolve(binding.Field) : null;
-                var instance = field?.Type == CrystalSavedFieldType.Int32 && binding.ReportLevel == 0
-                    && _major == 14 && binding.Top == 0 && binding.Options.Remaining != 71 ? field : null;
-                binding.Key.Parent = CrystalReportProgram.ReadGroupOptions(binding.Options, binding.Top,
-                    binding.Options.Remaining == 71, Reference, instance, Resolve);
+                if (binding.Options is { } options) {
+                    var instance = field?.Type == CrystalSavedFieldType.Int32 && binding.ReportLevel == 0
+                        && _major == 14 && binding.Top == 0 && options.Remaining != 71 ? field : null;
+                    binding.Key.Parent = CrystalReportProgram.ReadGroupOptions(options, binding.Top,
+                        options.Remaining == 71, Reference, instance, Resolve);
+                }
                 if (unresolved) Unknown(binding.Offset);
             } catch (Exception error) when (error is NotSupportedException or ReportException) {
                 Unknown(binding.Offset);

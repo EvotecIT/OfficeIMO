@@ -71,8 +71,23 @@ public sealed partial class CrystalReportProgramTests {
         });
     }
 
+    [Fact]
+    public void IncompleteCrossTabFontLeavesAReadableCellAndAnUnresolvedDifference() {
+        const string expression = "ToText(CurrentFieldValue)";
+        using var source = MonthlyGridReport(expression);
+        using var damaged = MonthlyGridReport(expression, omitFontEnd: true);
+        var original = CrystalReport.ReadDefinition(source);
+        var partial = CrystalReport.ReadDefinition(damaged);
+        Assert.True(original.IsComplete);
+        Assert.False(partial.IsComplete);
+        var grid = Assert.Single(partial.Sections.SelectMany(s => s.Objects), item => item.Kind == "CrossTab");
+        Assert.Equal("Row #1 Name", grid.CrossTabCells[0].Content.Field);
+        Assert.Equal("Sum of Orders.Amount", grid.CrossTabCells[9].Content.Field);
+        Assert.Contains(original.Compare(partial), change => change.Kind == "Unresolved");
+    }
+
     private static MemoryStream MonthlyGridReport(string caption, string rowName = "Orders.Region", string total = "Total",
-        bool basic = false) {
+        bool omitFontEnd = false, bool basic = false) {
         byte[] flags = new byte[18];
         flags[1] = flags[15] = 1;
         if (basic) flags[14] = 1;
@@ -90,7 +105,8 @@ public sealed partial class CrystalReportProgramTests {
                 .. Paint(100, 0, grows: true), .. Record(0x0143, Word(20)),
                 .. Enumerable.Range(0, 20).SelectMany(n => Record(0x0145, [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, n >= 16 ? (byte)0 : (byte)1])),
                 .. Record(0x0144), .. axes,
-                .. FieldCell("Row #1 Name", 4, 0, 100, 570, 1420, 520), .. FieldCell("Column #1 Name", 4, 1, 1520, 0, 1840, 570),
+                .. FieldCell("Row #1 Name", 4, 0, 100, 570, 1420, 520, omitFontEnd),
+                .. FieldCell("Column #1 Name", 4, 1, 1520, 0, 1840, 570),
                 .. Label(3360, 0, 1840, 570), .. Label(100, 1090, 1420, 520), .. Label(1520, 570, 200, 520), .. Label(1520, 570, 1840, 200),
                 .. Value(0, 0), .. Value(0, 1), .. Value(1, 0), .. Value(1, 1),
                 .. Axis(false, ""), .. Axis(false, "Orders.Product"), .. Axis(true, ""), .. Axis(true, rowName), .. Record(0x00ba)
@@ -108,10 +124,16 @@ public sealed partial class CrystalReportProgramTests {
             .. Record(0x00ed, Record(0x00ec, new byte[14], Dword(-1), [0, 0, 0, 20, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]), UnsetTextReferences(11))
         ];
 
-        static byte[] FieldCell(string name, byte pool, int ordinal, int x, int y, int width, int height) => [
+        static IEnumerable<byte> CellFont(bool omitEnd) {
+            var font = NativeTextFont();
+            return omitEnd ? font.Take(font.Length - Record(0x0102).Length) : font;
+        }
+
+        static byte[] FieldCell(string name, byte pool, int ordinal, int x, int y, int width, int height, bool omitEnd = false) => [
             .. Record(0x00a1, Record(0x009f, NativeTextGeometry(width - 200, height - 200), Reference(name, pool, ordinal),
                 new byte[6], Word(ordinal), [pool])),
-            .. Paint(x + 100, y + 100, summary: pool == 2), .. NativeTextFont(), .. Record(0x00ea),
+            .. Paint(x + 100, y + 100, summary: pool == 2),
+            .. CellFont(omitEnd), .. Record(0x00ea),
             .. Record(0x00f1, Record(0x00f0, Word(0)), UnsetTextReferences(1)), .. Record(0x00f9),
             .. pool == 2 ? Record(0x00f9, Record(0x00f8, Word(0), [1], Word(0), Word(1), Word(2), [9, 0], Word(0), [0], Name(","), Name("."),
                 Name(""), Word(0), new byte[4], Name("<Default Format>")), UnsetTextReferences(14)) : Record(0x00f9),

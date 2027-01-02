@@ -320,7 +320,7 @@ internal sealed partial class CrystalDefinitionReader {
         int sizing = format.ReadUInt16();
         int reserved = format.ReadUInt16();
         item.CanGrow = Flag(format);
-        bool inGrid = _inCell || item.Kind == "CrossTab";
+        bool inGrid = _cellType.HasValue || item.Kind == "CrossTab";
         if (item.Alignment is null || secondary != 6 || (!inGrid && sizing != 1) || sizing > 1 || reserved != 0) Unknown(offset);
         if (_drawing.HasValue && format.Remaining == 0) throw new NotSupportedException();
         if (format.Remaining > 0 && (budget.Text(format).Length != 0 || budget.Text(format).Length != 0 ||
@@ -375,16 +375,19 @@ internal sealed partial class CrystalDefinitionReader {
                 if (++_numericFormats > 2) return false;
                 if (record.Remaining == 0) return true;
                 if (_numericFormats == 1) {
-                    item.NumberFormat = CrystalLayoutReader.ReadCurrencyProperties(record, value => budget.Text(value));
+                    var currency = CrystalLayoutReader.ReadCurrencyProperties(record, value => budget.Text(value));
+                    if (_cellType is null or CrystalSavedFieldType.Currency) item.NumberFormat = currency;
                     ReadConditions(record, 14, _objectConditions, static _ => null);
                     return record.Remaining == 0;
                 }
                 var number = CrystalLayoutReader.ReadNumberProperties(record, CrystalSavedFieldType.Number,
                     false, false, false, false, false, value => budget.Text(value),
                     (wrapper, count) => ReadConditions(wrapper, count, _objectConditions, static _ => null), out _);
-                item.NumberFormat = number.Format;
-                item.NumberCulture = number.NumberCulture?.Name;
-                item.SuppressZero = number.SuppressZero;
+                if (_cellType is null or CrystalSavedFieldType.Number) {
+                    item.NumberFormat = number.Format;
+                    item.NumberCulture = number.NumberCulture?.Name;
+                    item.SuppressZero = number.SuppressZero;
+                }
                 return record.Remaining == 0;
             case 0x00fb when record.Remaining > 0:
                 int interpretation = CrystalLayoutReader.ReadTextInterpretation(record, out var text);

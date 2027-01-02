@@ -145,26 +145,41 @@ internal sealed partial class CrystalReportProgram {
         _crossTabAxes.Add(key, (rows, columns));
     }
 
-    private CrossTabAxis? ReadCrossTabAxis(CrystalRecordReader record, int key, bool isVersionEleven, bool isVersionFourteen,
-        bool grouped, out Axis direction) {
-        var reference = ReadReference(record);
+    internal readonly record struct AxisDeclaration((string Name, int Pool, int Index) Field, int Interval,
+        (string Name, int Pool, int Index) Label, (string Name, int Pool, int Index) Order);
+
+    // Empty axes carry the same options as populated ones. Consume and validate
+    // the whole block before deciding whether it contributes a grouping level.
+    internal static AxisDeclaration? ReadAxisDeclaration(CrystalRecordReader record, bool isVersionEleven, bool isVersionFourteen,
+        bool grouped, Func<CrystalRecordReader, (string Name, int Pool, int Index)> readReference,
+        Func<CrystalRecordReader, string> readString) {
+        var reference = readReference(record);
         int interval = record.ReadNarrow();
         Require((interval == 0 || (isVersionFourteen && interval == 4) || (isVersionEleven && interval == 7) || (grouped && interval == 5))
             && record.ReadUInt16() == 0, "Cross-tab axis order");
-        ReadString(record); // Inactive Top N catch-all label.
+        readString(record); // Inactive Top N catch-all label.
         Require(record.ReadUInt16() == 0 && record.ReadUInt16() == 1, "Cross-tab Top N");
-        ReadString(record);
-        var label = ReadReference(record);
-        var order = ReadReference(record);
+        readString(record);
+        var label = readReference(record);
+        var order = readReference(record);
         bool compact = record.Remaining == 71;
         Require((!compact || isVersionEleven) && (!grouped || compact), "Compact cross-tab axis options");
-        ReadGroupOptions(record, compactAxis: compact);
+        ReadGroupOptions(record, 0, compact, readReference);
         if (reference == (string.Empty, 0, 0xffff)) {
             Require(interval == 0 && label == reference && order == reference, "Unbound cross-tab axis");
+            return null;
+        }
+        return new AxisDeclaration(reference, interval, label, order);
+    }
+
+    private CrossTabAxis? ReadCrossTabAxis(CrystalRecordReader record, int key, bool isVersionEleven, bool isVersionFourteen,
+        bool grouped, out Axis direction) {
+        var declaration = ReadAxisDeclaration(record, isVersionEleven, isVersionFourteen, grouped, ReadReference, r => ReadString(r));
+        if (declaration is null) {
             direction = default;
             return null;
         }
-
+        var (reference, interval, label, order) = declaration.Value;
         (direction, int level) = label.Name switch {
             "Row #1 Name" => (Axis.Row, 0),
             "Column #1 Name" => (Axis.Column, 0),
