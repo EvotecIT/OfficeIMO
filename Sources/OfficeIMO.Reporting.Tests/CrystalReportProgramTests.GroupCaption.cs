@@ -83,9 +83,7 @@ public sealed partial class CrystalReportProgramTests {
         using var pdf = new MemoryStream();
         output.SaveAsPdf(pdf);
         using var rendered = PdfDocument.Load(pdf.ToArray());
-        var text = rendered.ExtractText();
-        Assert.Contains("Totals for Alpha:", text);
-        Assert.Contains("Totals for Zulu:", text);
+        Assert.Equal(captions.Select(caption => caption.Value), rendered.ExtractText().Replace("\r\n", "\n").Split('\n'));
 
         using var rdl = new MemoryStream();
         var conversion = ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);

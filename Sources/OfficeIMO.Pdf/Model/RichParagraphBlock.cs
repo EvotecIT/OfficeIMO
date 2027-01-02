@@ -5,6 +5,8 @@ namespace OfficeIMO.Pdf;
 internal sealed class RichParagraphBlock : IPdfBlock {
     public System.Collections.Generic.IReadOnlyList<PdfTextRun> Runs { get; }
     public OfficeAlignment Alignment { get; }
+    /// <summary>Retain the explicit tab advances of fixed text boxes in their logical text.</summary>
+    internal bool PreserveTabStops { get; init; }
     /// <summary>Start or End when alignment follows the resolved paragraph direction; <see cref="Alignment"/> is its left-to-right form.</summary>
     internal OfficeAlignment? LogicalAlign { get; }
     public global::OfficeIMO.OfficeColor? DefaultColor { get; }

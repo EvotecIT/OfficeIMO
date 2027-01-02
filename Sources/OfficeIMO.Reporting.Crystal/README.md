@@ -78,6 +78,8 @@ On-demand subreports stay inactive by default. To include a supported child in s
 
 The paginator keeps nested groups together when they fit and repeats the requested group headings on continuation pages. A section in a repeating header can use `InRepeatedGroupHeader` in Crystal or Basic to hide its caption on the first or following pages. A running value in a group header reflects its first row. The footer reflects its last row. Mailing labels keep one record's detail sections in the same slot.
 
+In single-line captions with built-in PDF fonts, a tab moves the following text to its stop. OfficeIMO also preserves the tab in the PDF’s logical text. Other readers can turn it into a space or trim it from the end of the line.
+
 A single-level group header can start a page based on the first row in that group. For example, `Not OnFirstRecord` starts each group after the first on a new page. Crystal and Basic formulas can also check `OnLastRecord`. If the last group has several rows, its first row is still before the last record.
 
 A detail section can calculate its fill in Crystal or Basic. For example, `If RecordNumber Mod 2 = 0 Then Color(32,64,96) Else DefaultAttribute` colors every second record in the selected, sorted output. A page break preserves the count. `crNoColor` removes the fill. `DefaultAttribute` keeps the section's own color.
