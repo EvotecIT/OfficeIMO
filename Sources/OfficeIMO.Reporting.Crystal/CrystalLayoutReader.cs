@@ -44,6 +44,7 @@ internal sealed partial class CrystalLayoutReader {
     private bool _usesLogicalSummaryFont;
     private bool _usesNumericClipping;
     private bool _usesAlternateAlignment;
+    private bool _unassessedCrossTabOption;
     private bool _requiresPrintDate;
     private bool _requiresDataRefresh;
     private int? _placedPrintCounter;
@@ -188,7 +189,7 @@ internal sealed partial class CrystalLayoutReader {
                     paperHeight = value.ReadInt32();
                     hasPaperRectangle = true;
                     ReadUnsetReferences(value, 4);
-                    Require(value.ReadUInt16() == 1, "Paper options");
+                    Require(value.Remaining == 0 || value.ReadUInt16() == 1, "Paper options");
                     if (value.Remaining != 0 && printer is null && !_subreport) {
                         Require(_isVersionFourteen && !printerDirectory && value.Remaining is 2 or 4 && value.Matches(new byte[value.Remaining]),
                             "Paper options");
@@ -480,12 +481,17 @@ internal sealed partial class CrystalLayoutReader {
     }
 
     private IReadOnlyList<OfficeDiagnostic> DescribePresentation(bool unassessedPrinterOption, bool unassessedPageSetup) {
-        if (!_usesAlternateAlignment && !unassessedPrinterOption && !unassessedPageSetup) return Array.Empty<OfficeDiagnostic>();
+        if (!_usesAlternateAlignment && !_unassessedCrossTabOption && !unassessedPrinterOption && !unassessedPageSetup) return Array.Empty<OfficeDiagnostic>();
         var diagnostics = new List<OfficeDiagnostic>();
         if (unassessedPrinterOption) {
             diagnostics.Add(new OfficeDiagnostic("CRYSTAL_PRINT_PRINTER_OPTION", OfficeDiagnosticSeverity.Warning,
                 "The layout uses the stored A4 rectangle and margins. The effect of one non-default printer setup field is unknown.",
                 "Page setup", lossKind: OfficeConversionLossKind.Unassessed));
+        }
+        if (_unassessedCrossTabOption) {
+            diagnostics.Add(new OfficeDiagnostic("CRYSTAL_PRINT_CROSSTAB_OPTION", OfficeDiagnosticSeverity.Warning,
+                "The cross-tab uses the stored fields, sizes and styles. The meaning of one option of its rows or columns is unknown.",
+                "Cross-tab", lossKind: OfficeConversionLossKind.Unassessed));
         }
         if (unassessedPageSetup) {
             diagnostics.Add(new OfficeDiagnostic("CRYSTAL_PRINT_PAGE_SETUP", OfficeDiagnosticSeverity.Warning,

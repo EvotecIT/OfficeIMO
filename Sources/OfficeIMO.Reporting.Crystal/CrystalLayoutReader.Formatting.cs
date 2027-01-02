@@ -60,7 +60,7 @@ internal sealed partial class CrystalLayoutReader {
             visibility = default;
             return alignment;
         }
-        if (horizontalLine && format.Remaining > 0) ReadObjectSizeOptions(format, box: false);
+        if (horizontalLine && format.Remaining > 0) ReadObjectSizeOptions(format, box: true);
         bool fixedFooterParagraph = false;
         if (canGrow && validateGrowthOptions) {
             fixedFooterParagraph = repositorySnapshot && visible == 1 && alignment == 1
@@ -236,7 +236,7 @@ internal sealed partial class CrystalLayoutReader {
             && rule.ReadNarrow() == 0, "Numeric highlight thresholds");
         int textRgb = rule.ReadInt32();
         int fill = rule.ReadInt32();
-        Require(textRgb <= 0xffffff && (fill <= 0xffffff || fill == 0x02000000)
+        Require(textRgb <= 0xffffff && (fill >> 24 is 0 or 2)
             && rule.ReadNarrow() == 0 && rule.Remaining == 0, "Numeric highlight styling");
         return new ReportNumericHighlight(comparison == 3, threshold, ToRgb(textRgb), fill <= 0xffffff ? ToRgb(fill) : null);
     }
