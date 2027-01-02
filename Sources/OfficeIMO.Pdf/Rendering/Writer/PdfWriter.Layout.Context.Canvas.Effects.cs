@@ -178,8 +178,8 @@ internal static partial class PdfWriter {
             out double top) {
             left = 0D;
             bottom = 0D;
-            right = currentOpts.PageWidth.ToPoints();
-            top = currentOpts.PageHeight.ToPoints();
+            right = _svgFormSize?.Width ?? currentOpts.PageWidth.ToPoints();
+            top = _svgFormSize?.Height ?? currentOpts.PageHeight.ToPoints();
             // A nested Form is clipped before its own and its ancestors' matrices are applied.
             // Its local bounds must retain everything that the complete transform can expose.
             if (!transform.Then(_canvasEffectToPage).TryInvert(out OfficeTransform inverse)) return;
@@ -187,8 +187,8 @@ internal static partial class PdfWriter {
             (left, bottom, right, top) = inverse.TransformRectangleBounds(
                 0D,
                 0D,
-                currentOpts.PageWidth.ToPoints(),
-                currentOpts.PageHeight.ToPoints());
+                right,
+                top);
         }
 
         private static void TransformCanvasPageImageBounds(System.Collections.Generic.List<PageImage> images, int startIndex, OfficeTransform transform) {
