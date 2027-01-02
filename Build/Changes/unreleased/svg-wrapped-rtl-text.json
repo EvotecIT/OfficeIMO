@@ -3,5 +3,6 @@
   "packages": [
     "OfficeIMO.Core"
   ],
-  "description": "Wrapped right-to-left text in SVG output now carries its direction, so numbers, brackets and Latin words in Hebrew and Arabic lines appear in the right order."
+  "description": "Wrapped right-to-left text in SVG output now carries its direction, so numbers, brackets and Latin words in Hebrew and Arabic lines appear in the right order.",
+  "pr": 5369
 }

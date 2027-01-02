@@ -3,5 +3,6 @@
   "packages": [
     "OfficeIMO.PowerPoint"
   ],
-  "description": "Setting `Width`, `Height` or `Bounds` of a PowerPoint table now resizes its columns and rows in proportion. Before, PowerPoint and PDFs drew the table in its old size, often over its neighbours."
+  "description": "Setting `Width`, `Height` or `Bounds` of a PowerPoint table now resizes its columns and rows in proportion. Before, PowerPoint and PDFs drew the table in its old size, often over its neighbours.",
+  "pr": 5369
 }

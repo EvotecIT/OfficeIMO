@@ -3,5 +3,6 @@
   "packages": [
     "OfficeIMO.Core"
   ],
-  "description": "CMYK JPEG, TIFF, JPEG XR and JPEG 2000 pictures opened with OfficeRasterImage or OfficeRasterFrames now get the colors of their embedded profile. Saved copies no longer carry the CMYK profile on RGB pixels."
+  "description": "CMYK JPEG, TIFF, JPEG XR and JPEG 2000 pictures opened with OfficeRasterImage or OfficeRasterFrames now get the colors of their embedded profile. Saved copies no longer carry the CMYK profile on RGB pixels.",
+  "pr": 5369
 }

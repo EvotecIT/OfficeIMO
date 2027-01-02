@@ -4,5 +4,6 @@
     "OfficeIMO.PowerPoint",
     "OfficeIMO.Word"
   ],
-  "description": "`UpdateData` keeps the hidden line of a chart series, as in a scatter chart with markers only. Set `ConnectLine`, a line width or a dash style to show it."
+  "description": "`UpdateData` keeps the hidden line of a chart series, as in a scatter chart with markers only. Set `ConnectLine`, a line width or a dash style to show it.",
+  "pr": 5369
 }

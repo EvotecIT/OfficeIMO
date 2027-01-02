@@ -4,5 +4,6 @@
     "OfficeIMO.Html",
     "OfficeIMO.Reader.Html"
   ],
-  "description": "Labels of an inline SVG chart in an HTML file no longer run together in `GetText()`: two labels read as `Mon Tue`, not `MonTue`."
+  "description": "Labels of an inline SVG chart in an HTML file no longer run together in `GetText()`: two labels read as `Mon Tue`, not `MonTue`.",
+  "pr": 5369
 }

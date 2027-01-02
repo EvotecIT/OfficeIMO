@@ -3,5 +3,6 @@
   "packages": [
     "OfficeIMO.Pdf.PowerPoint"
   ],
-  "description": "PDF pages converted to editable PowerPoint slides keep the page background, and a card or frame behind a table. They were left out when the table stood in the middle of them."
+  "description": "PDF pages converted to editable PowerPoint slides keep the page background, and a card or frame behind a table. They were left out when the table stood in the middle of them.",
+  "pr": 5369
 }

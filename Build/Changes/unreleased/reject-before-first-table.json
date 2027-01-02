@@ -3,5 +3,6 @@
   "packages": [
     "OfficeIMO.Word"
   ],
-  "description": "Rejecting tracked changes no longer leaves an extra empty paragraph when new text began with a blank line."
+  "description": "Rejecting tracked changes no longer leaves an extra empty paragraph when new text began with a blank line.",
+  "pr": 5369
 }
