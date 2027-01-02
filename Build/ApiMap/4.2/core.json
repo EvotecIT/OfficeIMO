@@ -1,0 +1,42 @@
+{
+  "$schema": "../upgrade.schema.json",
+  "version": "4.2",
+  "id": "core",
+  "title": "OfficeIMO.Core",
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Word",
+    "OfficeIMO.Excel",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Visio"
+  ],
+  "entries": [
+    {
+      "id": "core-raster-color-profile",
+      "title": "Saved pictures keep their color profile",
+      "action": "behavior",
+      "old": [
+        "OfficeRasterImage.Save",
+        "OfficeRasterFrames.Save"
+      ],
+      "new": [
+        "OfficeRasterImage.Metadata"
+      ],
+      "replacement": "A picture that was loaded with a color profile keeps its colors when it is saved. PNG, JPEG, WebP, TIFF and AVIF files get the RGB profile; for other formats and for gray profiles the pixels are converted to sRGB. The profile used to be dropped, which changed the colors. AVIF and HEIC pictures with a profile load with their stored colors instead of sRGB ones. Set `Metadata` to null before saving to write the stored values without a profile, as before.",
+      "example": {
+        "language": "csharp",
+        "before": "image.Save(\"photo.png\");",
+        "after": "image.Metadata = null; // only to leave the profile out, as in 4.1\nimage.Save(\"photo.png\");"
+      }
+    },
+    {
+      "id": "core-package-size-limit",
+      "title": "Very large, highly compressed Office files need a limit",
+      "action": "behavior",
+      "new": [
+        "OfficePackageSecurityOptions.MaxTotalUncompressedBytes"
+      ],
+      "replacement": "Without `PackageSecurity`, a DOCX, XLSX, PPTX or VSDX file that unpacks to more than 1 GiB and to more than 200 times its size is refused when it is loaded into memory. To load such a file, set `PackageSecurity` in the load options with a higher `MaxTotalUncompressedBytes`. File-backed workbooks and streaming readers have no such limit."
+    }
+  ]
+}

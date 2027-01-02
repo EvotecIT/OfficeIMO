@@ -1,0 +1,31 @@
+{
+  "$schema": "../upgrade.schema.json",
+  "version": "4.2",
+  "id": "jupyter",
+  "title": "OfficeIMO.Jupyter",
+  "packages": [
+    "OfficeIMO.Jupyter",
+    "OfficeIMO.Jupyter.Markdown",
+    "OfficeIMO.Jupyter.Html",
+    "OfficeIMO.Jupyter.Pdf",
+    "OfficeIMO.Jupyter.Word"
+  ],
+  "entries": [
+    {
+      "id": "jupyter-hidden-content",
+      "title": "Hidden notebook cells stay out of exports",
+      "action": "behavior",
+      "new": [
+        "JupyterMarkdownExportOptions.IncludeHidden",
+        "JupyterPdfExportOptions.IncludeHidden",
+        "JupyterWordExportOptions.IncludeHidden"
+      ],
+      "replacement": "Exports leave out inputs, outputs and cells that are hidden in Jupyter or carry tags such as `remove_cell` and `hide_input`. They were exported before. Set `IncludeHidden` to show them, or change `HiddenTags` when your notebooks use other tags.",
+      "example": {
+        "language": "csharp",
+        "before": "var options = new JupyterPdfExportOptions();",
+        "after": "var options = new JupyterPdfExportOptions { IncludeHidden = true };"
+      }
+    }
+  ]
+}

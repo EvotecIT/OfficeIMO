@@ -4,16 +4,18 @@
 
 These are the changes from OfficeIMO 4.1.0. The [upgrade guide](../../../MIGRATION.md) lists the earlier versions to apply first.
 
-OfficeIMO 4.2 changes how the archive package treats file times, size limits and names it cannot decode, how CSV reads a null marker with backslash escapes, what Excel accepts in cells with a new validation rule, where Excel notes and threaded comments can go, where Word documents get section watermarks and bookmarks, how the reader and OCR handle many files, and which contact and calendar files open. There are no compatibility wrappers.
+OfficeIMO 4.2 changes how the archive package treats file times, size limits and names it cannot decode, how CSV reads a null marker with backslash escapes, what Excel accepts in cells with a new validation rule, where Excel notes and threaded comments can go, where Word documents get section watermarks and bookmarks, how the reader and OCR handle many files, which notebook cells are exported, and which contact and calendar files open. There are no compatibility wrappers.
 
 Update every OfficeIMO package reference to 4.2 together and rebuild. Behaviour changes that still compile are listed with the package they affect.
 
 | Area | Packages |
 | --- | --- |
+| [OfficeIMO.Core](core.md) | `OfficeIMO.Core`, `OfficeIMO.Word`, `OfficeIMO.Excel`, `OfficeIMO.PowerPoint`, `OfficeIMO.Visio` |
 | [OfficeIMO.Archives](archives.md) | `OfficeIMO.Archives` |
 | [OfficeIMO.Csv](csv.md) | `OfficeIMO.Csv`, `PSWriteOffice` |
 | [OfficeIMO.Email](email.md) | `OfficeIMO.Email`, `OfficeIMO.Reader.Email` |
 | [OfficeIMO.Excel](excel.md) | `OfficeIMO.Excel`, `PSWriteOffice` |
+| [OfficeIMO.Jupyter](jupyter.md) | `OfficeIMO.Jupyter`, `OfficeIMO.Jupyter.Markdown`, `OfficeIMO.Jupyter.Html`, `OfficeIMO.Jupyter.Pdf`, `OfficeIMO.Jupyter.Word` |
 | [OfficeIMO.Pdf](pdf.md) | `OfficeIMO.Pdf`, `OfficeIMO.Pdf.Ocr`, `OfficeIMO.Reader.Pdf` |
 | [OfficeIMO.Reader](reader.md) | `OfficeIMO.Reader.Core`, `OfficeIMO.Reader.Word`, `OfficeIMO.Reader.Excel`, `OfficeIMO.Reader.PowerPoint`, `OfficeIMO.Reader.Archives`, `OfficeIMO.Reader.Email`, `OfficeIMO.Reader.Ocr` |
-| [OfficeIMO.Word](word.md) | `OfficeIMO.Word` |
+| [OfficeIMO.Word](word.md) | `OfficeIMO.Word`, `OfficeIMO.Word.Pdf` |

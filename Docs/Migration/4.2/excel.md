@@ -30,3 +30,7 @@ sheet.AddThreadedComment("B2", "Corrected", "Ben");
 ExcelThreadedCommentResult thread = sheet.AddThreadedComment("B2", "Check the total", "Anna");
 sheet.ReplyToThreadedComment(thread.Id, "Corrected", "Ben");
 ```
+
+## Template markers write typed values
+
+A marker that fills its whole cell now writes numbers, dates and booleans as values, so totals and filters work. It used to write text. Pass the value as a string to keep text. `ApplyTemplateRows` without items leaves the template row with empty marker cells instead of showing the markers.

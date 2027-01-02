@@ -4,7 +4,8 @@
   "id": "word",
   "title": "OfficeIMO.Word",
   "packages": [
-    "OfficeIMO.Word"
+    "OfficeIMO.Word",
+    "OfficeIMO.Word.Pdf"
   ],
   "entries": [
     {
@@ -27,6 +28,20 @@
         "language": "csharp",
         "before": "document.AddParagraph(\"Signed by \").AddBookmark(\"Signer\").Text = \"Robin Vale\";",
         "after": "WordParagraph line = document.AddParagraph(\"Signed by \");\nline.GetRange(line.Text.Length, 0).AddBookmark(\"Signer\").Text = \"Robin Vale\";"
+      }
+    },
+    {
+      "id": "word-pdf-field-results",
+      "title": "Word to PDF refreshes outdated fields",
+      "action": "behavior",
+      "new": [
+        "WordPdfExportOptions.KeepCachedFieldResults"
+      ],
+      "replacement": "`PAGE`, `NUMPAGES`, `SECTION`, `SECTIONPAGES`, `PAGEREF`, `REF`, `SEQ` and `IF` fields in the body show their current result, as Word prints them. They used to show the result stored in the document. Set `KeepCachedFieldResults` to show the stored results.",
+      "example": {
+        "language": "csharp",
+        "before": "document.SaveAsPdf(\"report.pdf\");",
+        "after": "document.SaveAsPdf(\"report.pdf\", new WordPdfExportOptions { KeepCachedFieldResults = true });"
       }
     }
   ]

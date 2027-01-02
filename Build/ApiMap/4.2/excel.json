@@ -41,6 +41,16 @@
         "before": "sheet.AddComment(\"B2\", \"Check the total\", \"Anna\");\nsheet.AddThreadedComment(\"B2\", \"Corrected\", \"Ben\");",
         "after": "ExcelThreadedCommentResult thread = sheet.AddThreadedComment(\"B2\", \"Check the total\", \"Anna\");\nsheet.ReplyToThreadedComment(thread.Id, \"Corrected\", \"Ben\");"
       }
+    },
+    {
+      "id": "excel-template-typed-values",
+      "title": "Template markers write typed values",
+      "action": "behavior",
+      "old": [
+        "ApplyTemplate",
+        "ApplyTemplateRows"
+      ],
+      "replacement": "A marker that fills its whole cell now writes numbers, dates and booleans as values, so totals and filters work. It used to write text. Pass the value as a string to keep text. `ApplyTemplateRows` without items leaves the template row with empty marker cells instead of showing the markers."
     }
   ]
 }

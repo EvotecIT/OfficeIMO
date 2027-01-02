@@ -7,3 +7,15 @@ Changes from OfficeIMO 4.1.0 for `OfficeIMO.Email`, `OfficeIMO.Reader.Email`. [A
 ## Contact and calendar files with invalid lines open
 
 `VCardDocument` and `IcsDocument` keep the valid entries of a file with invalid lines or unfinished entries instead of throwing `InvalidDataException`. `ContentLineLoadOptions.OnReport` gets the first 100 problems with their line numbers and the count of the others. Set `StrictParsing = true` to refuse such files as before, for example when you use loading to validate them.
+
+## PST export goes on after a message with a loss
+
+`EmailStore.SaveAsPst` converts every item it can and reports the ones it skipped or changed, like the mbox and Maildir exports. It used to stop at the first message with a loss. Check the returned report, or set `LossPolicy` to `Fail` to stop as before.
+
+```csharp
+// Before
+store.SaveAsPst("archive.pst");
+
+// After
+store.SaveAsPst("archive.pst", new EmailStorePstExportOptions { LossPolicy = OfficeLossPolicy.Fail });
+```
