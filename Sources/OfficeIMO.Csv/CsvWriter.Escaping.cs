@@ -39,7 +39,7 @@ internal static partial class CsvWriter
 
     private static CsvException CreateUnrepresentableFieldException(CsvQuoteMode quoteMode) => new(quoteMode == BackslashEscapedQuoteMode
         ? "A field contains the delimiter, which backslash escaping does not encode. Use a tab delimiter or a quoting mode."
-        : "A field contains the delimiter or a line break, which unquoted output cannot represent. Use CsvEscapeMode.Backslash or a quoting mode.");
+        : "A field contains the delimiter or a line break, which unquoted output such as TSV cannot represent. Write CSV instead, or use CsvEscapeMode.Backslash or a quoting mode.");
 
     private static void WriteEscaped(TextWriter writer, string text, char delimiter, CsvQuoteMode quoteMode, bool forceQuote)
     {
