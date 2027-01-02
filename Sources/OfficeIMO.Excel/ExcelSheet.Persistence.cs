@@ -30,6 +30,7 @@ namespace OfficeIMO.Excel {
             internal readonly Dictionary<ExcelPartRef, XDocument> CommentVmlDocuments = new();
             internal CommentVmlShapeIndex? CommentVmlShapes;
             internal bool RequiresSavePreparation;
+            internal bool WasEdited;
             /// <summary>Print settings on this sheet were chosen by the table defaults, not by the caller.</summary>
             internal bool OwnsTablePrintDefaults;
             internal MergeReferenceIndex? MergeReferences;

@@ -24,8 +24,8 @@ namespace OfficeIMO.Excel {
             if (state is "frozen" or "frozenSplit") {
                 int frozenRows = NormalizeFrozenSplit(pane.DoubleAttribute("ySplit"));
                 int frozenColumns = NormalizeFrozenSplit(pane.DoubleAttribute("xSplit"));
-                pane.SetInt32Attribute("ySplit", frozenRows > 0 ? frozenRows : null);
-                pane.SetInt32Attribute("xSplit", frozenColumns > 0 ? frozenColumns : null);
+                RepairFrozenSplit(pane, "ySplit", frozenRows);
+                RepairFrozenSplit(pane, "xSplit", frozenColumns);
 
                 if (frozenRows <= 0 && frozenColumns <= 0) {
                     pane.Remove();
@@ -66,11 +66,11 @@ namespace OfficeIMO.Excel {
                     NormalizeSelection(selection, paneCell);
                 }
             }
+        }
 
-            foreach (string frozenPane in frozenPanes) {
-                if (!seenPanes.Contains(frozenPane)) AddSelection(view, frozenPane, paneCell, paneCell);
-            }
-            if (!hasUnqualifiedSelection) AddSelection(view, null, "A1", "A1");
+        // A whole number, zero included, is how other programs write a split, and is left as it is.
+        private static void RepairFrozenSplit(OfficeXmlNode pane, string attribute, int split) {
+            if (pane.HasAttribute(attribute) && pane.DoubleAttribute(attribute) != split) pane.SetInt32Attribute(attribute, split > 0 ? split : null);
         }
 
         private static int NormalizeFrozenSplit(double? split) =>

@@ -3121,3 +3121,4 @@ OfficeIMO.Word.WordComparisonOptions.MaxParagraphs.get -> int
 OfficeIMO.Word.WordComparisonOptions.MaxParagraphs.set -> void
 static OfficeIMO.Word.WordComparisonOptions.DefaultMaxParagraphs.get -> int
 static OfficeIMO.Word.WordComparisonOptionsFluent.MaxParagraphs(this OfficeIMO.Word.WordComparisonOptions! wordComparisonOptions, int value) -> OfficeIMO.Word.WordComparisonOptions!
+OfficeIMO.Word.WordDocument.MergeChanges(OfficeIMO.Word.WordDocument! ancestor, OfficeIMO.Word.WordDocument! incoming, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.WordDocument!

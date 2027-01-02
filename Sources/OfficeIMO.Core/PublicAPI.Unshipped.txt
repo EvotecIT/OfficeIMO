@@ -4408,3 +4408,15 @@ static OfficeIMO.OfficeFile.ReadAllBytes(string! path, long maxBytes, System.Thr
 static OfficeIMO.OfficeFile.ReadAllBytes(System.IO.Stream! stream, long maxBytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
 static OfficeIMO.OfficeFile.ReadAllBytesAsync(string! path, long maxBytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte[]!>!
 static OfficeIMO.OfficeFile.ReadAllBytesAsync(System.IO.Stream! stream, long maxBytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte[]!>!
+OfficeIMO.OfficeMergeConflict
+OfficeIMO.OfficeMergeConflict.Ancestor.get -> string?
+OfficeIMO.OfficeMergeConflict.Incoming.get -> string?
+OfficeIMO.OfficeMergeConflict.Kind.get -> OfficeIMO.OfficeMergeConflictKind
+OfficeIMO.OfficeMergeConflict.Local.get -> string?
+OfficeIMO.OfficeMergeConflict.Location.get -> string!
+OfficeIMO.OfficeMergeConflictException
+OfficeIMO.OfficeMergeConflictException.Conflicts.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeMergeConflict!>!
+OfficeIMO.OfficeMergeConflictKind
+OfficeIMO.OfficeMergeConflictKind.BothChanged = 0 -> OfficeIMO.OfficeMergeConflictKind
+OfficeIMO.OfficeMergeConflictKind.DeletedAndChanged = 1 -> OfficeIMO.OfficeMergeConflictKind
+OfficeIMO.OfficeMergeConflictKind.Unsupported = 2 -> OfficeIMO.OfficeMergeConflictKind

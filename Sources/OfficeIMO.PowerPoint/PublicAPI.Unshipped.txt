@@ -2597,3 +2597,26 @@ OfficeIMO.PowerPoint.PowerPointReflectionEffect.StartPositionPercent.get -> doub
 OfficeIMO.PowerPoint.PowerPointReflectionEffect.EndPositionPercent.get -> double
 OfficeIMO.PowerPoint.PowerPointReflectionEffect.Alignment.get -> OfficeIMO.PowerPoint.PowerPointRectangleAlignment
 OfficeIMO.PowerPoint.PowerPointReflectionEffect.RotateWithShape.get -> bool
+OfficeIMO.PowerPoint.PowerPointComparisonChangeKind
+OfficeIMO.PowerPoint.PowerPointComparisonChangeKind.Deleted = 1 -> OfficeIMO.PowerPoint.PowerPointComparisonChangeKind
+OfficeIMO.PowerPoint.PowerPointComparisonChangeKind.Inserted = 0 -> OfficeIMO.PowerPoint.PowerPointComparisonChangeKind
+OfficeIMO.PowerPoint.PowerPointComparisonChangeKind.Modified = 2 -> OfficeIMO.PowerPoint.PowerPointComparisonChangeKind
+OfficeIMO.PowerPoint.PowerPointComparisonChangeKind.Moved = 3 -> OfficeIMO.PowerPoint.PowerPointComparisonChangeKind
+OfficeIMO.PowerPoint.PowerPointComparisonFinding
+OfficeIMO.PowerPoint.PowerPointComparisonFinding.ChangeKind.get -> OfficeIMO.PowerPoint.PowerPointComparisonChangeKind
+OfficeIMO.PowerPoint.PowerPointComparisonFinding.Message.get -> string!
+OfficeIMO.PowerPoint.PowerPointComparisonFinding.Scope.get -> OfficeIMO.PowerPoint.PowerPointComparisonScope
+OfficeIMO.PowerPoint.PowerPointComparisonFinding.ShapeName.get -> string?
+OfficeIMO.PowerPoint.PowerPointComparisonFinding.SourceSlide.get -> int?
+OfficeIMO.PowerPoint.PowerPointComparisonFinding.SourceText.get -> string?
+OfficeIMO.PowerPoint.PowerPointComparisonFinding.TargetSlide.get -> int?
+OfficeIMO.PowerPoint.PowerPointComparisonFinding.TargetText.get -> string?
+OfficeIMO.PowerPoint.PowerPointComparisonResult
+OfficeIMO.PowerPoint.PowerPointComparisonResult.Findings.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.PowerPoint.PowerPointComparisonFinding!>!
+OfficeIMO.PowerPoint.PowerPointComparisonResult.HasChanges.get -> bool
+OfficeIMO.PowerPoint.PowerPointComparisonScope
+OfficeIMO.PowerPoint.PowerPointComparisonScope.Notes = 2 -> OfficeIMO.PowerPoint.PowerPointComparisonScope
+OfficeIMO.PowerPoint.PowerPointComparisonScope.Shape = 1 -> OfficeIMO.PowerPoint.PowerPointComparisonScope
+OfficeIMO.PowerPoint.PowerPointComparisonScope.Slide = 0 -> OfficeIMO.PowerPoint.PowerPointComparisonScope
+OfficeIMO.PowerPoint.PowerPointDocument.ComparePresentation(OfficeIMO.PowerPoint.PowerPointDocument! other, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.PowerPoint.PowerPointComparisonResult!
+OfficeIMO.PowerPoint.PowerPointDocument.MergeChanges(OfficeIMO.PowerPoint.PowerPointDocument! ancestor, OfficeIMO.PowerPoint.PowerPointDocument! incoming, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.PowerPoint.PowerPointDocument!
