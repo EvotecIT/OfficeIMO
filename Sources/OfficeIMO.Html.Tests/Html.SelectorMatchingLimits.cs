@@ -75,6 +75,23 @@ public partial class Html {
             + string.Concat(Enumerable.Repeat("<p></p>", 9_000)) + "<p class=z></p><style>");
     }
 
+    [Theory]
+    [InlineData(8_000, 1, nameof(HtmlConversionLimits.MaxCssNestingDepth))]
+    [InlineData(12, 30, nameof(HtmlConversionLimits.MaxSelectorEvaluations))]
+    public void ColumnCombinatorsCountLikeOtherCombinators(int combinators, int rows, string limitName) {
+        string css = ".none" + string.Concat(Enumerable.Repeat("||td", combinators)) + SelectorImageRule + "</style><table>"
+            + string.Concat(Enumerable.Repeat("<tr><td>Text</td></tr>", rows)) + "</table><style>";
+
+        foreach (Exception? exception in ReadOnASmallStack(css)) Assert.Equal(limitName, Assert.IsType<OfficeLimitExceededException>(exception).LimitName);
+    }
+
+    [Theory]
+    [InlineData("td||td")]
+    [InlineData("td || td")]
+    public void ColumnCombinatorsStillFindTheirCells(string selector) {
+        Assert.Single(HtmlResourcePipeline.BuildManifest("<style>" + selector + SelectorImageRule + "</style><table><tr><td>Text</td></tr></table>").Resources);
+    }
+
     // The space that ends a hexadecimal escape is part of the name, not a combinator.
     [Fact]
     public void EscapesDoNotCountTowardsTheLengthOfASelector() {

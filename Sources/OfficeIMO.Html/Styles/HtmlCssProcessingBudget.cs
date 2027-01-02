@@ -229,6 +229,16 @@ internal sealed class HtmlCssProcessingBudget {
             for (int index = 0; index < selector.Length; index++) {
                 char current = selector[index];
                 if (char.IsWhiteSpace(current)) { spaced = true; continue; }
+                if (current == '|' && index + 1 < selector.Length && selector[index + 1] == '|') {
+                    // The column combinator reaches cells outside the ancestors and siblings of an element.
+                    ranging++;
+                    combinators++;
+                    descendants = true;
+                    spaced = false;
+                    previous = '>';
+                    index++;
+                    continue;
+                }
                 bool isCombinator = current is '>' or '+' or '~' or ',' or ')';
                 if (spaced && !isCombinator && previous is not ('>' or '+' or '~' or ',' or '(')) { ranging++; combinators++; }
                 if (current is '>' or '+' or '~') combinators++;
