@@ -1,6 +1,10 @@
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfFormFiller {
+    // Appearance streams encode each scalar directly and cannot substitute a base character like paragraph runs.
+    private static PdfTextFallbackPlan PlanAppearanceText(PdfEmbeddedFontFallbackSet fonts, string text, string source) =>
+        PdfTextDiagnostics.PlanEmbeddedFontFallbackText(text, fonts.Candidates, source, PdfTextShapingMode.UnicodeScalar, requireVariationSelectors: true);
+
     private static bool TryCreateFallbackTextAppearanceFontPlan(
         PdfFormFillerOptions? options,
         string displayValue,
@@ -16,7 +20,7 @@ internal static partial class PdfFormFiller {
 
         PdfTextFallbackPlan textPlan;
         try {
-            textPlan = fallbackSet.PlanText(displayValue, diagnosticSource);
+            textPlan = PlanAppearanceText(fallbackSet, displayValue, diagnosticSource);
         } catch (Exception exception) when (
             exception is NotSupportedException ||
             exception is ArgumentException ||
@@ -107,7 +111,7 @@ internal static partial class PdfFormFiller {
         Dictionary<int, string> resourceNames,
         string text,
         string diagnosticSource) {
-        PdfTextFallbackPlan plan = fallbackSet.PlanText(text, diagnosticSource);
+        PdfTextFallbackPlan plan = PlanAppearanceText(fallbackSet, text, diagnosticSource);
         if (!plan.IsFullyCovered) {
             throw new InvalidOperationException(CreateFallbackAppearanceFailureMessage(plan));
         }
@@ -135,7 +139,7 @@ internal static partial class PdfFormFiller {
         string text,
         double fontSize,
         string diagnosticSource) {
-        PdfTextFallbackPlan plan = fallbackSet.PlanText(text, diagnosticSource);
+        PdfTextFallbackPlan plan = PlanAppearanceText(fallbackSet, text, diagnosticSource);
         if (!plan.IsFullyCovered) {
             throw new InvalidOperationException(CreateFallbackAppearanceFailureMessage(plan));
         }

@@ -7,6 +7,8 @@ internal static partial class PdfWriter {
     private sealed partial class LayoutContext {
         private readonly SvgFormRegistry svgForms;
         private bool _capturesSvgContent;
+        // The box of the shared Form being captured, which bounds its transparency groups in place of the page.
+        private (double Width, double Height)? _svgFormSize;
 
         private bool TryDrawSvgImageAt(OfficeDrawingImage image, double originX, double originTopY, long? logicalOrder = null,
             OfficeDrawing? parsed = null) {
@@ -103,7 +105,7 @@ internal static partial class PdfWriter {
             if (svgForms.TryGet(vector, out SvgFormXObject? known)) return known;
             if (!IsSvgFormCandidate(vector) || vector.Width <= 0D || vector.Height <= 0D) {
                 return svgForms.Register(vector, vector.Width, vector.Height, null,
-                    Array.Empty<PageGraphicsState>(), Array.Empty<PageShading>());
+                    Array.Empty<PageGraphicsState>(), Array.Empty<PageShading>(), Array.Empty<SvgFormGroup>());
             }
 
             EnsurePage();
@@ -111,25 +113,35 @@ internal static partial class PdfWriter {
             // The Form names its own paint resources, so capture against empty resource lists and restore the page's.
             PageGraphicsState[] pageStates = page.GraphicsStates.ToArray();
             PageShading[] pageShadings = page.Shadings.ToArray();
+            PageEffectGroup[] pageGroups = page.EffectGroups.ToArray();
             page.GraphicsStates.Clear();
             page.Shadings.Clear();
+            page.EffectGroups.Clear();
             var objects = new SvgCaptureCounts(page);
             string? content = null;
             PageGraphicsState[] formStates;
             PageShading[] formShadings;
+            SvgFormGroup[] formGroups;
             try {
+                _svgFormSize = (vector.Width, vector.Height);
                 string captured = CaptureSvgContent(vector, opacityData: false, OfficeTransform.Identity);
                 formStates = page.GraphicsStates.ToArray();
                 formShadings = page.Shadings.ToArray();
-                if (objects.Unchanged(page) && IsSelfContainedSvgFormContent(captured)) content = captured;
+                formGroups = page.EffectGroups.Select(group => new SvgFormGroup(group, pageContents.Read(group.Content))).ToArray();
+                // Output without transparency flattens such a drawing to a picture over the page background instead.
+                if (objects.Unchanged(page) && IsSelfContainedSvgFormContent(captured) && (formGroups.Length == 0 || !currentOpts.WritesOpaqueArtwork) &&
+                    Array.TrueForAll(formGroups, group => group.Effect.TilingPattern == null && IsSelfContainedSvgFormContent(group.Content))) content = captured;
             } finally {
+                _svgFormSize = null;
                 page.GraphicsStates.Clear();
                 page.GraphicsStates.AddRange(pageStates);
                 page.Shadings.Clear();
                 page.Shadings.AddRange(pageShadings);
+                page.EffectGroups.Clear();
+                page.EffectGroups.AddRange(pageGroups);
                 objects.Restore(page);
             }
-            return svgForms.Register(vector, vector.Width, vector.Height, content, formStates, formShadings);
+            return svgForms.Register(vector, vector.Width, vector.Height, content, formStates, formShadings, formGroups);
         }
 
         /// <summary>
@@ -309,12 +321,11 @@ internal static partial class PdfWriter {
 
         /// <summary>Page objects a Form capture must leave untouched; anything it adds is removed again.</summary>
         private readonly struct SvgCaptureCounts {
-            private readonly int _images, _effects, _annotations, _textAnnotations, _freeText, _highlights, _formFields,
+            private readonly int _images, _annotations, _textAnnotations, _freeText, _highlights, _formFields,
                 _destinations, _structure, _bookmarks, _drawings, _fonts, _namedFonts, _markedContentId, _imageTokenId;
 
             internal SvgCaptureCounts(LayoutResult.Page page) {
                 _images = page.Images.Count;
-                _effects = page.EffectGroups.Count;
                 _annotations = page.Annotations.Count;
                 _textAnnotations = page.TextAnnotations.Count;
                 _freeText = page.FreeTextAnnotations.Count;
@@ -331,7 +342,7 @@ internal static partial class PdfWriter {
             }
 
             internal bool Unchanged(LayoutResult.Page page) =>
-                page.Images.Count == _images && page.EffectGroups.Count == _effects && page.Annotations.Count == _annotations &&
+                page.Images.Count == _images && page.Annotations.Count == _annotations &&
                 page.TextAnnotations.Count == _textAnnotations && page.FreeTextAnnotations.Count == _freeText &&
                 page.HighlightAnnotations.Count == _highlights && page.FormFields.Count == _formFields &&
                 page.NamedDestinations.Count == _destinations && page.StructElements.Count == _structure &&
@@ -341,7 +352,6 @@ internal static partial class PdfWriter {
 
             internal void Restore(LayoutResult.Page page) {
                 Truncate(page.Images, _images);
-                Truncate(page.EffectGroups, _effects);
                 Truncate(page.Annotations, _annotations);
                 Truncate(page.TextAnnotations, _textAnnotations);
                 Truncate(page.FreeTextAnnotations, _freeText);

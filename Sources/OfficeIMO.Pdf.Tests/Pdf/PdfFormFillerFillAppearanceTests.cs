@@ -576,13 +576,11 @@ public partial class PdfFormFillerTests {
         Assert.Contains("U+10FFFF", exception.Message, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void FillFields_ReportsAppearanceFontFallbackMissingGlyphDiagnostics() {
-        string? fontPath = PdfComplianceTestFonts.FindLocalTrueTypeFont();
-        if (fontPath == null) {
-            return;
-        }
-
+    [Theory]
+    [InlineData("\U0010FFFF", "U+10FFFF")]
+    [InlineData("B\uFE0F", "U+FE0F")]
+    public void FillFields_ReportsAppearanceFontFallbackMissingGlyphDiagnostics(string suffix, string codePoint) {
+        string fontPath = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.Drawing.Tests", "TestAssets", "OpenSans-Bold.ttf");
         var fallbackSet = new PdfEmbeddedFontFallbackSet(
             new[] {
                 new PdfEmbeddedFontFallbackCandidate("Fallback Fill Font", System.IO.File.ReadAllBytes(fontPath))
@@ -595,16 +593,15 @@ public partial class PdfFormFillerTests {
 
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
             PdfFormFiller.FillFields(BuildTextWidgetFormPdf(), new Dictionary<string, string> {
-                ["Name"] = "Invoice " + char.ConvertFromUtf32(0x10FFFF)
+                ["Name"] = "Invoice " + suffix
             }, options));
 
-        PdfConversionWarning warning = Assert.Single(report.Warnings);
+        PdfConversionWarning warning = Assert.Single(report.Warnings, item => item.Code == "missing-embedded-font-fallback-glyph");
         Assert.Contains("missing-embedded-font-fallback-glyph", exception.Message, StringComparison.Ordinal);
         Assert.Equal("OfficeIMO.Tests", warning.Converter);
-        Assert.Equal("missing-embedded-font-fallback-glyph", warning.Code);
         Assert.Equal("form field 'Name' appearance", warning.Source);
         Assert.Equal(OfficeDiagnosticSeverity.Error, warning.Severity);
-        Assert.Equal("U+10FFFF", warning.Details["codePoint"]);
+        Assert.Equal(codePoint, warning.Details["codePoint"]);
     }
 
     [Fact]

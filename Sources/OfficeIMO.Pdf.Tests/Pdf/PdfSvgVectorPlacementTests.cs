@@ -89,6 +89,32 @@ public sealed class PdfSvgVectorPlacementTests {
     }
 
     [Fact]
+    public void RepeatedSvgImageWithTransparencyGroupsIsWrittenOnceAsASharedForm() {
+        // A group inside a translucent group, and a masked one: blue covers red before both are blended with the page.
+        const string groups = "<svg xmlns='http://www.w3.org/2000/svg' width='40' height='20'>" +
+            "<mask id='m' mask-type='alpha' maskUnits='userSpaceOnUse' x='0' y='0' width='40' height='20'><rect width='30' height='20' fill='black'/></mask>" +
+            "<g opacity='.5'><rect width='20' height='20' fill='red'/><g opacity='.999'><rect x='10' width='10' height='20' fill='blue'/></g></g>" +
+            "<g mask='url(#m)'><rect x='20' width='20' height='20' fill='lime'/></g></svg>";
+        PdfCreateOptions options = PageOptions(40D, 60D);
+        options.CompressContentStreams = false;
+
+        // Saving with the default policy refuses any loss, so the picture is complete.
+        byte[] pdf = PdfDocument.Create(options).Image(Encoding.UTF8.GetBytes(groups), 40D, 20D).Image(Encoding.UTF8.GetBytes(groups), 40D, 20D).ToBytes();
+        string raw = Encoding.GetEncoding("ISO-8859-1").GetString(pdf);
+
+        Assert.Empty(PdfDocument.Load(pdf).Reader.Images());
+        Assert.Equal(2, Regex.Matches(raw, "/Sv1 Do").Count);
+        Assert.DoesNotContain("%OIMO_", raw, StringComparison.Ordinal);
+        OfficeRasterImage page = OfficeDrawingRasterRenderer.Render(PdfReadDocument.Open(pdf).Pages[0].ToDrawing(), background: OfficeColor.White);
+        foreach (int y in new[] { 10, 30 }) {
+            AssertNear(OfficeColor.FromRgb(255, 128, 128), page.GetPixel(5, y));
+            AssertNear(OfficeColor.FromRgb(128, 128, 255), page.GetPixel(15, y));
+            AssertNear(OfficeColor.FromRgb(0, 255, 0), page.GetPixel(25, y));
+            AssertNear(OfficeColor.White, page.GetPixel(35, y));
+        }
+    }
+
+    [Fact]
     public void SvgPictureWithABitmapKeepsItsTextAndShapesAsVectors() {
         string bitmap = System.Convert.ToBase64String(OfficePngWriter.Encode(new OfficeRasterImage(2, 2, OfficeColor.Red)));
         byte[] svg = Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='400' height='200'><rect width='400' height='200' fill='blue'/>" +
@@ -118,6 +144,12 @@ public sealed class PdfSvgVectorPlacementTests {
         // The PDF text writer cannot use the SVG's own face, so the drawing keeps its look as a raster.
         Assert.Single(PdfDocument.Load(pdf).Reader.Images());
         Assert.Contains(report.Warnings, warning => warning.Code == "svg-image-raster-fallback");
+    }
+
+    private static void AssertNear(OfficeColor expected, OfficeColor actual) {
+        Assert.InRange(actual.R, expected.R - 3, expected.R + 3);
+        Assert.InRange(actual.G, expected.G - 3, expected.G + 3);
+        Assert.InRange(actual.B, expected.B - 3, expected.B + 3);
     }
 
     private static string Hex(string text) {

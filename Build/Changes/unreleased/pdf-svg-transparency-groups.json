@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 5361,
+  "packages": ["OfficeIMO.Pdf"],
+  "description": "PDF export keeps SVG pictures and color emoji with translucent groups or alpha masks as vectors. Text with a flag, ticket or glasses emoji from a COLR version 1 font no longer stops the save with a fidelity loss error."
+}
