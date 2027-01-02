@@ -63,10 +63,10 @@ internal sealed partial class CrystalLayoutReader {
 
     private void ReadArea(CrystalRecordReader records, ushort? bandType) {
         var area = records.ReadRecord(0x008a, Schema);
-        area.Skip(4);
-        int sectionCount = area.ReadUInt16();
+        var (sectionCount, known) = CrystalSectionProperties.ReadArea(area);
+        Require(known, "Area flags");
         Require(bandType.HasValue || sectionCount == 0, "Detail footer");
-        records.ReadRecord(0x009c, Schema);
+        Require(records.ReadRecord(0x009c, Schema).Remaining == 0, "Area format boundary");
         var areaFormat = ReadSectionFormat(records, sectionCount != 0, bandType, areaLevel: true);
         Require(!areaFormat.PrintAtPageBottom || sectionCount == 1, "Bottom-aligned multi-section report footer");
         Require(bandType != 0x0095 || sectionCount <= 1 || !areaFormat.KeepTogether,
@@ -79,13 +79,14 @@ internal sealed partial class CrystalLayoutReader {
             for (int i = 0; i < sectionCount; i++) {
                 var band = records.ReadRecord(tag, Schema);
                 var section = band.ReadRecord(0x008c, Schema);
-                double height = Points(section.ReadInt32());
-                section.Skip(2);
-                int count = section.ReadUInt16();
+                var (twips, count, _, recognized) = CrystalSectionProperties.ReadHeader(section,
+                    _limits.MaxTextCharacters, ref _remainingCharacters);
+                Require(recognized, "Section flags or name");
+                double height = Points(twips);
                 bool emptyFurniture = height == 0 && count == 0 && tag is 0x008d or 0x008f or 0x0091 or 0x0093;
                 bool emptyDetail = height == 0 && count == 0 && tag == 0x0095;
                 Require((height > 0 || emptyFurniture || emptyDetail) && band.Remaining == 0, "Invalid band height");
-                records.ReadRecord(0x009d, Schema);
+                Require(records.ReadRecord(0x009d, Schema).Remaining == 0, "Section format boundary");
                 var sectionFormat = ReadSectionFormat(records, true, tag, areaLevel: false);
                 if (areaFormat.PrintAtPageBottom) sectionFormat = sectionFormat with { PrintAtPageBottom = true };
                 Require(!sectionFormat.PrintAtPageBottom || height > 0, "Bottom-aligned report footer height");
@@ -155,7 +156,7 @@ internal sealed partial class CrystalLayoutReader {
                 });
             }
         }
-        records.ReadRecord(0x008b, Schema);
+        Require(records.ReadRecord(0x008b, Schema).Remaining == 0, "Area end record");
     }
 
     private void ReadSuppressedObject(CrystalRecordReader records, ushort bandType, int bandIndex) {
@@ -253,19 +254,8 @@ internal sealed partial class CrystalLayoutReader {
             && (underlay == 0 || headerUnderlay), "Conditional band layout");
         Require(backgroundRgb == -1 || (!areaLevel && backgroundRgb is >= 0 and <= 0xffffff), "Band background color");
         bool legacyFormat = group ? _compactGroupBands : (_isVersionTen || _isVersionEleven) && format.Remaining == 19;
-        if (legacyFormat) {
-            // The older record ends before the per-page limit and has twelve conditional slots.
-            Require(format.Consume([0, 1, 0, 0, 0, 0, 0, 0]) && ReadString(format).Length == 0
-                && format.Matches([0, 0, 0, 0, 0, 0]), "Legacy band properties");
-        } else if (group) {
-            Require(CrystalSectionProperties.MatchesExtendedStyle(format),
-                "Extended group band properties");
-        } else {
-            format.Skip(8);
-            Require(ReadString(format).Length == 0, "Band styling");
-            format.Skip(7);
-            Require(format.ReadInt32() == 0, "Per-page record limit");
-        }
+        Require(CrystalSectionProperties.MatchesStyle(format, legacyFormat, requireExtended: group),
+            legacyFormat ? "Legacy band properties" : group ? "Extended group band properties" : "Band styling or per-page record limit");
         CrystalPrintCondition? visibility = null;
         CrystalPrintCondition? background = null;
         if (groupAreaBreak) {

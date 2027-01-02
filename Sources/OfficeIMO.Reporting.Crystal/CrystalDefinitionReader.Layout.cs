@@ -81,10 +81,9 @@ internal sealed partial class CrystalDefinitionReader {
             } else {
                 FinishLayout();
                 var header = record.ReadRecord(0x008c, Schema);
-                int height = header.ReadInt32();
-                int flags = header.ReadUInt16();
-                _expectedObjects = header.ReadUInt16();
-                string name = header.Remaining == 0 ? "" : budget.Text(header);
+                var (height, objects, name, known) = CrystalSectionProperties.ReadHeader(header,
+                    budget.Limits.MaxTextCharacters, ref budget.Characters);
+                _expectedObjects = objects;
                 _section = new CrystalSection(CrystalSubreportReader.ReadBandKind(tag).ToString(), name, height);
                 if (_sectionsLeft.HasValue) {
                     if (_sectionsLeft > 0) _sectionsLeft--;
@@ -97,7 +96,7 @@ internal sealed partial class CrystalDefinitionReader {
                 _sectionOffset = offset;
                 _sectionEnd = (ushort)(tag + 1);
                 budget.Claim();
-                if (record.Remaining != 0 || header.Remaining != 0 || flags != 0) Unknown(offset);
+                if (record.Remaining != 0 || !known) Unknown(offset);
             }
             return true;
         }

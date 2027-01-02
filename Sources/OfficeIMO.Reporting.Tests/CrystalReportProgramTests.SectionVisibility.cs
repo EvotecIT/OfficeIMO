@@ -188,7 +188,7 @@ public sealed partial class CrystalReportProgramTests {
         int? pageHeaderVisibility = null, bool emptyPageHeader = false, byte[]? pageFooterObject = null, int pageFooterHeight = 400,
         byte[][]? reportFooterObjects = null, bool bottomFooterArea = false, bool hiddenFooterArea = false, byte[]? footerConditions = null,
         byte headerInterpretation = 0, int? headerHeight = null, bool suppressDetails = false, byte[]? selectedChild = null,
-        bool underlayPageHeader = false) {
+        bool underlayPageHeader = false, (int Flags, int Keep) detailProperties = default) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => unset).ToArray();
         byte[] Format(byte area, bool conditional = false, bool suppressed = false, bool keepTogether = false,
@@ -198,7 +198,8 @@ public sealed partial class CrystalReportProgramTests {
             Record(0x00fe, [area], Word(hiddenReportHeader || underlay ? 1 : 0),
                 Word(printAtBottom || hiddenReportHeader || hiddenPageFooter || underlay ? 1 : 0),
                 Word(conditional || suppressed ? 0 : 1), Word(footerArea && hiddenFooterArea ? 0 : 1),
-                Word(breaksBefore ? 1 : 0), Word(0), Word(keepTogether || printAtBottom ? 1 : 0), Word(suppressBlankSection ? 1 : 0),
+                Word(breaksBefore ? 1 : 0), Word(0), Word(keepTogether || printAtBottom ? 1 : detail ? detailProperties.Keep : 0),
+                Word(suppressBlankSection ? 1 : 0),
                 Word(0), Word(printAtBottom || (footerArea && bottomFooterArea) ? 1 : 0), Word(underlay ? 1 : 0), Dword(colorRef),
                 legacySectionData?.Tail ?? [.. new byte[8], .. Name(string.Empty), .. new byte[7], .. Dword(0)]),
             legacySectionData is { } legacy ? (detail ? legacy.DetailReferences : null) ?? Unset(12)
@@ -210,7 +211,8 @@ public sealed partial class CrystalReportProgramTests {
             bool suppressBlankBand = false, bool breaksBefore = false, bool underlay = false, string? sectionName = null) {
             int objectCount = (field is { Length: > 0 } ? 1 : 0) + (background is null ? 0 : 1) + (extraObjects?.Length ?? 0);
             bool fieldFirst = tag == 0x0091 && pageHeaderObjectsLast;
-            return [.. Record(tag, Record(0x008c, Dword(height), Word(0), Word(objectCount), sectionName is null ? [] : Name(sectionName))),
+            return [.. Record(tag, Record(0x008c, Dword(height), Word(tag == 0x0095 ? detailProperties.Flags : 0),
+                    Word(objectCount), sectionName is null ? [] : Name(sectionName))),
                 .. Record(0x009d), .. Format(area, conditional, suppressed,
                     keepTogether: underlay || (tag is 0x008d or 0x0093 or 0x0095) && suppressed,
                     suppressBlankSection: suppressBlankBand || (tag == 0x0091 && suppressBlank.PageHeader) || (tag == 0x0095 && suppressBlank.Detail),
