@@ -85,6 +85,10 @@ public class ExcelMergeChangesTests {
         Assert.Equal(("Data!B4", OfficeMergeConflictKind.Unsupported), Conflicts(ancestor, inserted, below).Select(conflict => (conflict.Location, conflict.Kind)).First());
         Assert.Equal("Notes!C1", Conflicts(ancestor, reference, inserted).First().Location);
 
+        // Formats and rules belong to cells just as values do.
+        Assert.NotEmpty(Conflicts(ancestor, Edit(ancestor, book => book["Data"].Cell("B4").Bold = true), inserted));
+        Assert.NotEmpty(Conflicts(ancestor, inserted, Edit(ancestor, book => book["Data"].Range("A4:B4").Merge())));
+
         using ExcelDocument merged = Open(Merge(ancestor, above, inserted));
         Assert.Equal((11, "Row 3"), (merged["Data"].Cell("B1").GetValue<int>(), merged["Data"].Cell("A4").GetValue<string>()));
     }
@@ -96,6 +100,55 @@ public class ExcelMergeChangesTests {
         byte[] formula = Edit(ancestor, book => book["Data"].Cell("D1").Formula("Notes!A1"));
         Assert.Equal("Data!D1", Assert.Single(Conflicts(ancestor, renamed, formula)).Location);
         Assert.Equal("Data!D1", Assert.Single(Conflicts(ancestor, formula, renamed)).Location);
+        byte[] link = Edit(ancestor, book => book["Data"].AddHyperlink("D2", book["Notes"], "A1"));
+        Assert.Single(Conflicts(ancestor, renamed, link));
+    }
+
+    [Fact]
+    public void MergeChanges_FillsARowTheOtherVersionStoredEmpty() {
+        byte[] ancestor = RewriteSheet(Base(), xml => xml.Replace("</sheetData>", "<row r=\"7\" spans=\"1:2\"><c r=\"A7\"/></row></sheetData>"));
+        byte[] local = RewriteSheet(ancestor, xml => System.Text.RegularExpressions.Regex.Replace(xml, "(<c r=\"B1\"[^>]*><v>)1<", "${1}11<"));
+        byte[] incoming = Edit(ancestor, book => book["Data"].Cell("A7").Value("Theirs"));
+        byte[] bytes = Merge(ancestor, local, incoming);
+        using ExcelDocument merged = Open(bytes);
+        Assert.Equal((11, "Theirs"), (merged["Data"].Cell("B1").GetValue<int>(), merged["Data"].Cell("A7").GetValue<string>()));
+        Assert.Empty(merged.ValidateDocument());
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(SheetXml(bytes), "<row r=\"7\"").Cast<object>());
+    }
+
+    [Fact]
+    public void MergeChanges_TakesARemovedRuleOutOfSeveralOnOneRange() {
+        byte[] ancestor = Edit(Base(), book => {
+            book["Data"].Range("B1:B5").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "1");
+            book["Data"].Range("B1:B5").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "3");
+        });
+        static string Rule(string formula) => "<conditionalFormatting(?:(?!</conditionalFormatting>).)*<formula>" + formula + "</formula>.*?</conditionalFormatting>";
+        byte[] incoming = RewriteSheet(ancestor, xml => System.Text.RegularExpressions.Regex.Replace(xml, Rule("1"), string.Empty));
+        byte[] local = Edit(ancestor, book => book["Data"].Cell("A1").Value("Mine"));
+        foreach (byte[] merged in new[] { Merge(ancestor, local, incoming), Merge(ancestor, incoming, local) }) {
+            string xml = SheetXml(merged);
+            Assert.DoesNotContain("<formula>1</formula>", xml);
+            Assert.Contains("<formula>3</formula>", xml);
+        }
+    }
+
+    private static string SheetXml(byte[] workbook) {
+        using var package = new System.IO.Compression.ZipArchive(new MemoryStream(workbook));
+        using var reader = new StreamReader(package.GetEntry("xl/worksheets/sheet1.xml")!.Open());
+        return reader.ReadToEnd();
+    }
+
+    private static byte[] RewriteSheet(byte[] workbook, Func<string, string> rewrite) {
+        string xml = SheetXml(workbook), changed = rewrite(xml);
+        Assert.NotEqual(xml, changed);
+        using var stream = new MemoryStream();
+        stream.Write(workbook, 0, workbook.Length);
+        using (var package = new System.IO.Compression.ZipArchive(stream, System.IO.Compression.ZipArchiveMode.Update, leaveOpen: true)) {
+            package.GetEntry("xl/worksheets/sheet1.xml")!.Delete();
+            using var writer = new StreamWriter(package.CreateEntry("xl/worksheets/sheet1.xml").Open());
+            writer.Write(changed);
+        }
+        return stream.ToArray();
     }
 
     private static byte[] Base() => Edit(null, book => {
@@ -119,7 +172,7 @@ public class ExcelMergeChangesTests {
         Assert.Throws<OfficeMergeConflictException>(() => Merge(ancestor, local, incoming)).Conflicts.ToArray();
 
     private static byte[] Merge(byte[] ancestor, byte[] local, byte[] incoming) {
-        using ExcelDocument start = Open(ancestor), mine = Open(local), theirs = Open(incoming);
+        using ExcelDocument start = ExcelDocument.Load(new MemoryStream(ancestor), new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly }), mine = Open(local), theirs = Open(incoming);
         using ExcelDocument merged = mine.MergeChanges(start, theirs);
         return merged.ToBytes();
     }

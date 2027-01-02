@@ -15,7 +15,14 @@ namespace OfficeIMO.Excel {
         public ExcelDocument MergeChanges(ExcelDocument ancestor, ExcelDocument incoming, CancellationToken cancellationToken = default) {
             ArgumentNullException.ThrowIfNull(ancestor);
             ArgumentNullException.ThrowIfNull(incoming);
-            byte[] Bytes(ExcelDocument workbook) => workbook.ToBytes(new ExcelSaveOptions { Password = null }, cancellationToken);
+            byte[] Bytes(ExcelDocument workbook) {
+                if (workbook.FileOpenAccess != FileAccess.Read) return workbook.ToBytes(new ExcelSaveOptions { Password = null }, cancellationToken);
+                // A workbook opened read-only can't be saved, but it can be read.
+                using Stream snapshot = workbook.CapturePackageSnapshot();
+                using var bytes = new MemoryStream();
+                snapshot.CopyTo(bytes);
+                return bytes.ToArray();
+            }
             using ExcelDocument formulas = Create(new MemoryStream());
             ExcelSheet sheet = formulas.AddSheet("Formulas");
             var format = new ExcelMergeFormat((formula, rows, columns) => sheet.TranslateSharedFormula(formula, rows, columns));

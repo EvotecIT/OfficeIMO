@@ -14,6 +14,14 @@ internal static class OfficeMergeMatching {
         for (int index = 0; index < map.Length; index++) map[index] = -1;
         var taken = new bool[to.Count];
 
+        // An identifier that occurs twice tells nothing apart.
+        HashSet<string> repeated = Repeated(from, identity);
+        repeated.UnionWith(Repeated(to, identity));
+        if (repeated.Count > 0) {
+            Func<XElement, string?> given = identity;
+            identity = element => given(element) is { } name && !repeated.Contains(name) ? name : null;
+        }
+
         // Identifiers decide first, then the elements that occur once under their parent.
         Pair(element => identity(element));
         Pair(element => identity(element) == null ? "{" + element.Name.NamespaceName + "}" + element.Name.LocalName : null);
@@ -41,8 +49,19 @@ internal static class OfficeMergeMatching {
             while (leftEnd > start && rightEnd > start && Same(left[leftEnd - 1], right[rightEnd - 1])) Take(left[--leftEnd], right[--rightEnd]);
             int rows = leftEnd - start, columns = rightEnd - start;
             if (rows == 0 || columns == 0) return;
-            // Two long texts without identifiers and with little in common are not aligned inside the changed region.
-            if ((long)rows * columns > MaximumTable) return;
+            if ((long)rows * columns > MaximumTable) {
+                // A long region is first divided at the elements that occur once in both versions and kept their order.
+                int leftFrom = start, rightFrom = start;
+                List<(int Left, int Right)> anchors = Anchors(left.GetRange(start, rows), right.GetRange(start, columns));
+                if (anchors.Count == 0) throw new NotSupportedException("The versions differ in thousands of consecutive elements that can't be told apart, so their changes can't be combined.");
+                foreach ((int leftAnchor, int rightAnchor) in anchors) {
+                    Take(left[start + leftAnchor], right[start + rightAnchor]);
+                    MatchContent(left.GetRange(leftFrom, start + leftAnchor - leftFrom), right.GetRange(rightFrom, start + rightAnchor - rightFrom));
+                    (leftFrom, rightFrom) = (start + leftAnchor + 1, start + rightAnchor + 1);
+                }
+                MatchContent(left.GetRange(leftFrom, leftEnd - leftFrom), right.GetRange(rightFrom, rightEnd - rightFrom));
+                return;
+            }
             var lengths = new int[rows + 1, columns + 1];
             for (int row = rows - 1; row >= 0; row--) {
                 for (int column = columns - 1; column >= 0; column--) {
@@ -55,6 +74,39 @@ internal static class OfficeMergeMatching {
                 else if (lengths[row + 1, column] >= lengths[row, column + 1]) row++;
                 else column++;
             }
+        }
+
+        List<(int Left, int Right)> Anchors(List<int> left, List<int> right) {
+            Dictionary<OfficeMergeHash, int> once = Once(left, index => fromHash(from[index])), other = Once(right, index => toHash(to[index]));
+            // The longest run of pairs in the same order: tails[n] ends the run of n + 1 pairs that ends earliest.
+            var pairs = new List<(int Left, int Right, int Previous)>();
+            var tails = new List<int>();
+            for (int position = 0; position < left.Count; position++) {
+                OfficeMergeHash hash = fromHash(from[left[position]]);
+                if (once[hash] < 0 || !other.TryGetValue(hash, out int target) || target < 0 || !Same(left[position], right[target])) continue;
+                int low = 0, high = tails.Count;
+                while (low < high) {
+                    int middle = (low + high) / 2;
+                    if (pairs[tails[middle]].Right < target) low = middle + 1;
+                    else high = middle;
+                }
+                pairs.Add((position, target, low == 0 ? -1 : tails[low - 1]));
+                if (low == tails.Count) tails.Add(pairs.Count - 1);
+                else tails[low] = pairs.Count - 1;
+            }
+            var anchors = new List<(int Left, int Right)>();
+            for (int pair = tails.Count == 0 ? -1 : tails[tails.Count - 1]; pair >= 0; pair = pairs[pair].Previous) anchors.Add((pairs[pair].Left, pairs[pair].Right));
+            anchors.Reverse();
+            return anchors;
+        }
+
+        static Dictionary<OfficeMergeHash, int> Once(List<int> items, Func<int, OfficeMergeHash> hash) {
+            var result = new Dictionary<OfficeMergeHash, int>();
+            for (int position = 0; position < items.Count; position++) {
+                OfficeMergeHash key = hash(items[position]);
+                result[key] = result.ContainsKey(key) ? -1 : position;
+            }
+            return result;
         }
 
         bool Same(int left, int right) => from[left].Name == to[right].Name && fromHash(from[left]) == toHash(to[right]);
@@ -118,6 +170,11 @@ internal static class OfficeMergeMatching {
         int total = left.Values.Sum() + right.Values.Sum(), common = 0;
         foreach (KeyValuePair<string, int> word in left) if (right.TryGetValue(word.Key, out int count)) common += Math.Min(word.Value, count);
         return total == 0 ? 0 : 2.0 * common / total;
+    }
+
+    private static HashSet<string> Repeated(IReadOnlyList<XElement> elements, Func<XElement, string?> identity) {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        return new HashSet<string>(elements.Select(identity).Where(name => name != null && !seen.Add(name)).Select(static name => name!), StringComparer.Ordinal);
     }
 
     private static Dictionary<string, int> Unique(IReadOnlyList<XElement> elements, Func<XElement, string?> key) {

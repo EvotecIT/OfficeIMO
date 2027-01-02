@@ -95,6 +95,41 @@ public class PowerPointMergeChangesTests {
         Assert.Equal(2, conflicts.Length);
     }
 
+    [Fact]
+    public void MergeChanges_GivesASlideOneTransitionAndOneBackground() {
+        byte[] ancestor = Deck();
+        byte[] fade = Edit(ancestor, deck => deck.Slides[0].Transition = PowerPointSlideTransition.Fade);
+        byte[] background = Edit(ancestor, deck => deck.Slides[0].BackgroundColor = OfficeColor.Red);
+        using (PowerPointDocument merged = Open(Merge(ancestor, fade, background))) {
+            Assert.Equal((PowerPointSlideTransition.Fade, OfficeColor.Red), (merged.Slides[0].Transition, merged.Slides[0].BackgroundColor));
+            Assert.Empty(merged.ValidateDocument());
+        }
+        byte[] wipe = Edit(ancestor, deck => deck.Slides[0].Transition = PowerPointSlideTransition.PushLeft), blue = Edit(ancestor, deck => deck.Slides[0].BackgroundColor = OfficeColor.Blue);
+        Assert.Throws<OfficeMergeConflictException>(() => Merge(ancestor, fade, wipe));
+        Assert.Throws<OfficeMergeConflictException>(() => Merge(ancestor, background, blue));
+    }
+
+    [Fact]
+    public void MergeChanges_JoinsFirstNotesAndProperties() {
+        byte[] ancestor = Deck();
+        byte[] local = Edit(ancestor, deck => {
+            deck.Slides[0].Notes.Text = "My notes";
+            deck.Properties.Title = "My title";
+        });
+        byte[] incoming = Edit(ancestor, deck => {
+            deck.Slides[1].Notes.Text = "Their notes";
+            deck.Properties.Subject = "Their subject";
+        });
+        byte[] bytes = Merge(ancestor, local, incoming);
+        using PowerPointDocument merged = Open(bytes);
+        Assert.Equal(("My notes", "Their notes"), (merged.Slides[0].Notes.Text, merged.Slides[1].Notes.Text));
+        Assert.Equal(("My title", "Their subject"), (merged.Properties.Title, merged.Properties.Subject));
+        Assert.Empty(merged.ValidateDocument());
+        using var package = new System.IO.Compression.ZipArchive(new MemoryStream(bytes));
+        Assert.Single(package.Entries, entry => entry.FullName.StartsWith("ppt/notesMasters/notesMaster", StringComparison.Ordinal));
+        Assert.Equal("property \"title\"", Assert.Single(Assert.Throws<OfficeMergeConflictException>(() => Merge(ancestor, local, Edit(ancestor, deck => deck.Properties.Title = "Theirs"))).Conflicts).Location);
+    }
+
     private static byte[] Deck() => Edit(null, deck => {
         for (int number = 1; number <= 3; number++) {
             PowerPointSlide slide = deck.AddSlide();
@@ -119,7 +154,7 @@ public class PowerPointMergeChangesTests {
     }
 
     private static byte[] Merge(byte[] ancestor, byte[] local, byte[] incoming) {
-        using PowerPointDocument start = Open(ancestor), mine = Open(local), theirs = Open(incoming);
+        using PowerPointDocument start = PowerPointDocument.Load(new MemoryStream(ancestor), new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly }), mine = Open(local), theirs = Open(incoming);
         using PowerPointDocument merged = mine.MergeChanges(start, theirs);
         return merged.ToBytes();
     }

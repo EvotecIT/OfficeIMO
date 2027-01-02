@@ -56,6 +56,7 @@ record Region(string Name, decimal Revenue, double Margin);
 - **Validate** a presentation against a chosen Office version with `ValidateDocument`.
 - **Read large decks slide by slide** with `PowerPointSlideReader`, which returns titles, shapes, tables, image references and notes without loading the whole presentation, and extracts Markdown chunks.
 - **Review**: comments and review threads.
+- **Compare and combine edits**: `ComparePresentation` lists changed slides, shapes and notes, and `MergeChanges` puts two people's changes to copies of one deck together and lists the places both changed.
 - **Before sharing**: `InspectHiddenData` and `RemoveHiddenData` remove properties, comments, notes, custom XML and image metadata, and optionally hidden slides and off-slide shapes.
 - **Render** slides and individual charts to PNG, SVG and other image formats.
 - **Load untrusted files** with `PowerPointLoadOptions.UntrustedDefaults`, which rejects macros, embedded objects, ActiveX and external relationships before parsing.

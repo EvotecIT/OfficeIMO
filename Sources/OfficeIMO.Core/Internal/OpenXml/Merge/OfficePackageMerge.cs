@@ -65,15 +65,23 @@ internal sealed class OfficePackageMerge : IDisposable {
         foreach ((_, string? local, _) in _aligned) {
             if (local != null && Local.Root(local) is { } root) Local.Hash(local, root);
         }
+        HashSet<string> reached = Reachable();
         for (int index = 0; index < _aligned.Count; index++) MergePart(_aligned[index].Ancestor, _aligned[index].Local, _aligned[index].Incoming);
+        foreach (string type in new[] { OfficeOpcRelationshipTypes.CoreProperties, OfficeOpcRelationshipTypes.CustomProperties, OfficeOpcRelationshipTypes.ExtendedProperties }) MergeProperties(type);
         if (_conflicts.Count == 0) _format.Finish(this);
-        if (_conflicts.Count > 0) throw new OfficeMergeConflictException(_conflicts.AsReadOnly());
+        ThrowConflicts();
 
         foreach (string part in _changed) Local.Save(part);
-        RemoveAbandonedParts(mentioned);
+        RemoveAbandonedParts(mentioned, reached);
+        _format.Verify(this, Reachable());
+        ThrowConflicts();
         using var output = new MemoryStream();
         Local.Package.Save(output);
         return output.ToArray();
+    }
+
+    private void ThrowConflicts() {
+        if (_conflicts.Count > 0) throw new OfficeMergeConflictException(_conflicts.AsReadOnly());
     }
 
     // ---- What formats use ------------------------------------------------------------------------------------------
@@ -90,12 +98,22 @@ internal sealed class OfficePackageMerge : IDisposable {
         _aligned.Add((ancestor, local, incoming));
     }
 
-    /// <summary>Aligns the part each version relates to once by the type, when the ancestor and another version have it.</summary>
-    internal (string? Ancestor, string? Local, string? Incoming) AlignSingle(string identity, string type, string? ancestor, string? local, string? incoming) {
+    /// <summary>Uses the local part wherever the incoming version refers to its own, when both added one that programs make on their own.</summary>
+    internal void KeepLocal(string identity, string local, string incoming) {
+        Local.Align(local, identity);
+        Incoming.Align(incoming, identity);
+        _localCounterparts[incoming] = local;
+    }
+
+    /// <summary>
+    /// Aligns the part each version relates to once by the type, when the ancestor and another version have it. With
+    /// <paramref name="bothNew"/>, also the parts both versions added, such as their first comments.
+    /// </summary>
+    internal (string? Ancestor, string? Local, string? Incoming) AlignSingle(string identity, string type, string? ancestor, string? local, string? incoming, bool bothNew = false) {
         string? a = ancestor == null ? null : Ancestor.Single(ancestor, type);
         string? l = local == null ? null : Local.Single(local, type);
         string? i = incoming == null ? null : Incoming.Single(incoming, type);
-        if (a != null && (l != null || i != null)) Align(identity, a, l, i);
+        if (a != null ? l != null || i != null : bothNew && l != null && i != null) Align(identity, a, l, i);
         return (a, l, i);
     }
 
@@ -121,7 +139,10 @@ internal sealed class OfficePackageMerge : IDisposable {
 
     private void MergePart(string? a, string? l, string? i) {
         _cancellationToken.ThrowIfCancellationRequested();
-        if (a == null) return;
+        if (a == null) {
+            if (Local.Root(l!) is { } mine && Incoming.Root(i!) is { } theirs) MergeElement(new Scope(string.Empty, l!, i!), null, mine, theirs);
+            return;
+        }
         if (l == null || i == null) {
             OfficeMergeVersion kept = l == null ? Incoming : Local;
             string? part = l ?? i;
@@ -183,28 +204,81 @@ internal sealed class OfficePackageMerge : IDisposable {
             string.Join("\n", relationships.Select(relationship => version.Token(part, relationship)).OrderBy(static token => token, StringComparer.Ordinal));
     }
 
+    private static readonly HashSet<string> OwnProperties = new(StringComparer.Ordinal) { "modified", "created", "lastModifiedBy", "revision", "lastPrinted", "version" };
+    private static readonly HashSet<string> WrittenProperties = new(StringComparer.Ordinal) { "Manager", "Company", "HyperlinkBase" };
+
+    /// <summary>Title, author, custom properties and the like, one by one. Those that programs write on their own stay local.</summary>
+    private void MergeProperties(string type) {
+        string? a = Ancestor.Package.GetRelatedPartName(null, type), l = Local.Package.GetRelatedPartName(null, type), i = Incoming.Package.GetRelatedPartName(null, type);
+        if (i == null && a == null) return;
+        if (l == null) {
+            if (i == null || a != null) return;
+            string imported = ImportPart(i)!;
+            Local.Package.AddRelationship(null, type, imported.TrimStart('/'));
+            return;
+        }
+        Dictionary<string, XElement> before = Read(Ancestor, a), mine = Read(Local, l), theirs = Read(Incoming, i);
+        foreach (string name in theirs.Keys.Concat(before.Keys).Distinct().ToList()) {
+            before.TryGetValue(name, out XElement? old);
+            mine.TryGetValue(name, out XElement? own);
+            theirs.TryGetValue(name, out XElement? other);
+            if (Value(other) == Value(old) || Value(other) == Value(own)) continue;
+            if (Value(own) != Value(old)) {
+                Conflict("property \"" + name + "\"", OfficeMergeConflictKind.BothChanged, Value(old), Value(own), Value(other));
+                continue;
+            }
+            XElement root = Local.Root(l)!;
+            if (other == null) own!.Remove();
+            else {
+                var copy = new XElement(other);
+                if (type == OfficeOpcRelationshipTypes.CustomProperties)
+                    copy.SetAttributeValue("pid", (string?)own?.Attribute("pid") ?? (root.Elements().Select(static item => (int?)item.Attribute("pid") ?? 1).DefaultIfEmpty(1).Max() + 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
+                if (own == null) root.Add(copy);
+                else own.ReplaceWith(copy);
+            }
+            _changed.Add(l);
+        }
+
+        Dictionary<string, XElement> Read(OfficeMergeVersion version, string? part) {
+            var items = new Dictionary<string, XElement>(StringComparer.Ordinal);
+            if (part == null || version.Root(part) is not { } root) return items;
+            foreach (XElement item in root.Elements()) {
+                string name = type == OfficeOpcRelationshipTypes.CustomProperties ? (string?)item.Attribute("name") ?? string.Empty : item.Name.LocalName;
+                if (type == OfficeOpcRelationshipTypes.ExtendedProperties ? WrittenProperties.Contains(name) : type == OfficeOpcRelationshipTypes.CustomProperties || !OwnProperties.Contains(name)) items[name] = item;
+            }
+            return items;
+        }
+
+        static string? Value(XElement? item) => string.IsNullOrEmpty(item?.Value) ? null : item!.Value;
+    }
+
     // ---- Elements --------------------------------------------------------------------------------------------------
 
     private readonly record struct Scope(string Ancestor, string Local, string Incoming);
 
-    private void MergeElement(Scope scope, XElement? a, XElement l, XElement i) {
+    /// <summary>Returns the element of the result, which is another node when the incoming one was taken whole.</summary>
+    private XElement MergeElement(Scope scope, XElement? a, XElement l, XElement i) {
         OfficeMergeHash? before = a == null ? null : Ancestor.Hash(scope.Ancestor, a);
         OfficeMergeHash mine = Local.Hash(scope.Local, l), theirs = Incoming.Hash(scope.Incoming, i);
-        if (theirs == mine || theirs == before) return;
+        if (theirs == mine || theirs == before) return l;
         if (_format.MergeFacets(this, (scope.Ancestor, scope.Local, scope.Incoming), a, l, i, () => Import(scope, i)) is { } merged) {
             if (merged) _changed.Add(scope.Local);
             else Conflict(scope, OfficeMergeConflictKind.BothChanged, a, l, i);
-            return;
+            return l;
         }
         if (l.Name == i.Name && (a == null || a.Name == l.Name) && _format.IsContainer(l)) {
             MergeAttributes(scope, a, l, i);
             MergeChildren(scope, a, l, i);
         } else if (mine == before) {
-            l.ReplaceWith(Import(scope, i));
+            XElement copy = Import(scope, i);
+            l.AddAfterSelf(copy);
+            l.Remove();
             _changed.Add(scope.Local);
+            return copy;
         } else {
             Conflict(scope, OfficeMergeConflictKind.BothChanged, a, l, i);
         }
+        return l;
     }
 
     private void MergeAttributes(Scope scope, XElement? a, XElement l, XElement i) {
@@ -279,10 +353,17 @@ internal sealed class OfficePackageMerge : IDisposable {
                 continue;
             }
             shared.Add(same);
-            counterpart[addition] = same;
-            MergeElement(scope, null, same, addition);
+            counterpart[addition] = MergeElement(scope, null, same, addition);
         }
 
+        if (ordered && !_format.KeepsBothAdditions(l)) {
+            foreach (XElement addition in additions) {
+                XElement? rival = local.FirstOrDefault(candidate => localAdditions.Contains(candidate) && !shared.Contains(candidate) && _format.OrderOf(l, candidate) == _format.OrderOf(l, addition));
+                if (rival == null) continue;
+                Conflict(scope, OfficeMergeConflictKind.BothChanged, null, rival, addition);
+                return;
+            }
+        }
         if (!ordered && !_format.KeepsBothAdditions(l)) {
             foreach (XElement addition in additions) {
                 XElement? rival = localAdditions.FirstOrDefault(candidate => !shared.Contains(candidate) && localGaps[candidate] == incomingGaps[addition]);
@@ -294,11 +375,8 @@ internal sealed class OfficePackageMerge : IDisposable {
 
         for (int index = 0; index < ancestor.Count; index++) {
             if (toLocal[index] < 0 || toIncoming[index] < 0) continue;
-            XElement mine = local[toLocal[index]], theirs = incoming[toIncoming[index]];
-            XNode? previous = mine.PreviousNode;
-            MergeElement(scope, ancestor[index], mine, theirs);
-            // An element taken whole replaced its node.
-            if (mine.Parent == null) counterpart[theirs] = previous == null ? l.Elements().First() : (XElement)NextElement(previous);
+            XElement theirs = incoming[toIncoming[index]];
+            counterpart[theirs] = MergeElement(scope, ancestor[index], local[toLocal[index]], theirs);
         }
 
         XElement? last = null;
@@ -318,17 +396,15 @@ internal sealed class OfficePackageMerge : IDisposable {
             _changed.Add(scope.Local);
             last = copy;
         }
-        foreach (XElement element in removed) {
-            element.Remove();
+        if (removed.Count > 0) {
+            // All at once, because removing one element looks for its predecessor from the start.
+            var gone = new HashSet<XNode>(removed);
+            List<XNode> kept = l.Nodes().Where(node => !gone.Contains(node)).ToList();
+            l.RemoveNodes();
+            l.Add(kept);
             _changed.Add(scope.Local);
         }
         if (ordered && additions.Count > 0) Sort(l);
-
-        static XNode NextElement(XNode node) {
-            XNode next = node.NextNode!;
-            while (next is not XElement) next = next.NextNode!;
-            return next;
-        }
     }
 
     private List<XElement> Children(XElement? parent) =>
@@ -507,8 +583,7 @@ internal sealed class OfficePackageMerge : IDisposable {
     }
 
     /// <summary>Removes the parts that only removed content led to.</summary>
-    private void RemoveAbandonedParts(Dictionary<string, HashSet<string>> mentionedBefore) {
-        HashSet<string> before = Reachable();
+    private void RemoveAbandonedParts(Dictionary<string, HashSet<string>> mentionedBefore, HashSet<string> before) {
         foreach (string part in _changed) {
             if (!mentionedBefore.TryGetValue(part, out HashSet<string>? earlier)) continue;
             HashSet<string> now = Mentioned(part);
@@ -516,7 +591,7 @@ internal sealed class OfficePackageMerge : IDisposable {
         }
         HashSet<string> after = Reachable();
         foreach (string part in before) {
-            if (after.Contains(part)) continue;
+            if (after.Contains(part) || !Local.Package.PartExists(part)) continue;
             string relationships = OfficeOpcPartNames.GetRelationshipsPartName(part);
             Local.Package.DeletePart(part);
             if (Local.Package.PartExists(relationships)) Local.Package.DeletePart(relationships);

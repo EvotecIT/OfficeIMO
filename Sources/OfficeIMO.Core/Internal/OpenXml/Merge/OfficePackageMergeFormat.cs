@@ -44,6 +44,9 @@ internal abstract class OfficePackageMergeFormat {
 
     internal virtual void Finish(OfficePackageMerge merge) { }
 
+    /// <summary>Looks for references the result would break, in the parts it still has.</summary>
+    internal virtual void Verify(OfficePackageMerge merge, IReadOnlyCollection<string> parts) { }
+
     internal abstract string Describe(OfficeMergeVersion version, string part, XElement element);
     internal abstract string? TextOf(OfficeMergeVersion version, XElement element);
 }

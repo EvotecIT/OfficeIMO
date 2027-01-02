@@ -44,6 +44,43 @@ public class WordMergeChangesTests {
     }
 
     [Fact]
+    public void MergeChanges_JoinsTheFirstCommentsAndNotesOfTwoReviewers() {
+        byte[] ancestor;
+        using (WordDocument document = WordDocument.Create()) {
+            foreach (string text in new[] { "One", "Two", "Three" }) document.AddParagraph(text);
+            ancestor = document.ToBytes();
+        }
+        byte[] local = Edit(ancestor, document => {
+            Find(document, "One").AddComment("Mine", "Ann", "A");
+            Find(document, "Three").AddFootnote("My note");
+        });
+        byte[] incoming = Edit(ancestor, document => {
+            Find(document, "Two").AddComment("Theirs", "Ben", "B");
+            Find(document, "Two").AddFootnote("Their note");
+        });
+        using WordDocument merged = Open(Merge(ancestor, local, incoming));
+        Assert.Equal(new[] { "Mine", "Theirs" }, merged.Comments.Select(comment => comment.Text).OrderBy(text => text, StringComparer.Ordinal));
+        Assert.Equal(new[] { "Their note", "My note" }, merged.Footnotes.Select(note => string.Concat(note.Paragraphs!.Select(paragraph => paragraph.Text)).Trim()));
+        Assert.Empty(merged.ValidateDocument());
+    }
+
+    [Fact]
+    public void MergeChanges_FollowsFarApartChangesInALongTextWithoutIds() {
+        byte[] ancestor;
+        using (WordDocument document = WordDocument.Create()) {
+            for (int index = 0; index < 3000; index++) document.AddParagraph("Paragraph number " + index + " of a long text");
+            ancestor = document.ToBytes();
+        }
+        byte[] local = Edit(ancestor, document => {
+            Find(document, "Paragraph number 10 of a long text").Text = "Mine";
+            for (int index = 0; index < 100; index++) document.Paragraphs[document.Paragraphs.Count - 1].Remove();
+        });
+        byte[] incoming = Edit(ancestor, document => Find(document, "Paragraph number 2000 of a long text").Text = "Theirs");
+        using WordDocument merged = Open(Merge(ancestor, local, incoming));
+        Assert.Equal(("Mine", "Theirs", 2900), (merged.Paragraphs[10].Text, merged.Paragraphs[2000].Text, merged.Paragraphs.Count));
+    }
+
+    [Fact]
     public void MergeChanges_ListsEveryConflictAndNamesIt() {
         byte[] ancestor = Base();
         byte[] local = Edit(ancestor, document => {
@@ -116,7 +153,7 @@ public class WordMergeChangesTests {
     }
 
     private static byte[] Merge(byte[] ancestor, byte[] local, byte[] incoming) {
-        using WordDocument start = Open(ancestor), mine = Open(local), theirs = Open(incoming);
+        using WordDocument start = WordDocument.Load(new MemoryStream(ancestor), new WordLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly }), mine = Open(local), theirs = Open(incoming);
         using WordDocument merged = mine.MergeChanges(start, theirs);
         return merged.ToBytes();
     }

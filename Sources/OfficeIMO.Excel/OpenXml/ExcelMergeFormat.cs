@@ -11,7 +11,7 @@ namespace OfficeIMO.Excel {
             "workbook", "sheets", "definedNames", "worksheet", "sheetData", "row", "mergeCells", "hyperlinks", "dataValidations", "tableParts", "personList", "ThreadedComments"
         };
         private static readonly HashSet<string> IgnoredElements = new(StringComparer.Ordinal) {
-            "fileVersion", "bookViews", "calcPr", "revisionPtr", "AlternateContent", "customWorkbookViews", "fileRecoveryPr", "dimension", "selection"
+            "fileVersion", "bookViews", "calcPr", "revisionPtr", "customWorkbookViews", "fileRecoveryPr", "dimension", "selection"
         };
         private static readonly string[] WorkbookOrder = {
             "fileVersion", "fileSharing", "workbookPr", "AlternateContent", "revisionPtr", "workbookProtection", "bookViews", "sheets", "functionGroups", "externalReferences", "definedNames", "calcPr",
@@ -43,6 +43,8 @@ namespace OfficeIMO.Excel {
         }
 
         private readonly Func<string, int, int, string> _translateFormula;
+        /// <summary>What a local version that renamed or removed a sheet referred to itself.</summary>
+        private HashSet<string>? _brokenBefore;
 
         /// <param name="translateFormula">Moves the relative references of a formula by rows and columns.</param>
         internal ExcelMergeFormat(Func<string, int, int, string> translateFormula) => _translateFormula = translateFormula;
@@ -63,7 +65,7 @@ namespace OfficeIMO.Excel {
             "row" or "c" => (string?)element.Attribute("r"),
             "definedName" => element.Annotation<SheetScope>()?.SheetId + "/" + (string?)element.Attribute("name"),
             "mergeCell" or "hyperlink" => (string?)element.Attribute("ref"),
-            "dataValidation" or "conditionalFormatting" => (string?)element.Attribute("sqref"),
+            "dataValidation" => (string?)element.Attribute("sqref"),
             "person" or "threadedComment" => (string?)element.Attribute("id"),
             _ => null
         };
@@ -82,7 +84,11 @@ namespace OfficeIMO.Excel {
                     return null;
             }
 
-            static long? Place(string[] order, XElement child) => Array.IndexOf(order, child.Name.LocalName) is var place && place >= 0 ? place : null;
+            static long? Place(string[] order, XElement child) {
+                // On a sheet, newer content such as form controls stands in alternate content.
+                string name = child.Name.LocalName == "AlternateContent" && order == WorksheetOrder ? child.Elements().Elements().FirstOrDefault()?.Name.LocalName ?? string.Empty : child.Name.LocalName;
+                return Array.IndexOf(order, name) is var place && place >= 0 ? place : null;
+            }
         }
 
         private static int Column(XElement cell) => ExcelA1.TryParseCellReferenceFast((string?)cell.Attribute("r"), out _, out int column) ? column : 0;
@@ -92,6 +98,8 @@ namespace OfficeIMO.Excel {
         internal override bool IsIgnored(XElement element) => element.Name.LocalName switch {
             "c" => !element.HasElements && (string?)element.Attribute("s") is null or "0",
             "row" => element.Attributes().All(attribute => attribute.Name == "r" || attribute.IsNamespaceDeclaration || IsIgnored(attribute)) && element.Elements().All(IsIgnored),
+            // In the workbook it only holds the folder the file was saved in.
+            "AlternateContent" => element.Parent?.Name.LocalName == "workbook",
             _ => IgnoredElements.Contains(element.Name.LocalName)
         };
 
@@ -127,6 +135,16 @@ namespace OfficeIMO.Excel {
                     else continue;
                     formula.RemoveAttributes();
                 }
+                Keep(line);
+            }
+            Keep(data);
+
+            // Rows and cells that say nothing would stand beside one the other version fills in.
+            void Keep(XElement parent) {
+                if (!parent.Elements().Any(IsIgnored)) return;
+                List<XNode> kept = parent.Nodes().Where(node => node is not XElement element || !IsIgnored(element)).ToList();
+                parent.RemoveNodes();
+                parent.Add(kept);
             }
         }
 
@@ -183,6 +201,7 @@ namespace OfficeIMO.Excel {
         // ---- Correspondence ----------------------------------------------------------------------------------------
 
         internal override void Prepare(OfficePackageMerge merge) {
+            if (!NamesOf(merge.Ancestor).IsSubsetOf(NamesOf(merge.Local))) _brokenBefore = new HashSet<string>(References(merge.Local, merge.Local.Package.PartNames).Select(static reference => reference.Text), StringComparer.Ordinal);
             SeparateNewSheets(merge);
             foreach (OfficeMergeVersion version in new[] { merge.Ancestor, merge.Local, merge.Incoming }) {
                 Book book = BookOf(version);
@@ -243,10 +262,23 @@ namespace OfficeIMO.Excel {
             int row = FirstMoved(before, after, static cell => cell.Row, static cell => cell.Column), column = FirstMoved(before, after, static cell => cell.Column, static cell => cell.Row);
             if (row == int.MaxValue && column == int.MaxValue) return;
 
-            List<(int Row, int Column, string Content)> theirs = Cells(other, otherPart);
-            foreach ((int Row, int Column, string Content) cell in theirs.Except(before).Concat(before.Except(theirs))) {
+            List<(int Row, int Column, string Content)> theirs = Cells(other, otherPart, looks: true), old = Cells(merge.Ancestor, ancestorPart, looks: true);
+            foreach ((int Row, int Column, string Content) cell in theirs.Except(old).Concat(old.Except(theirs))) {
                 if (cell.Row < row && cell.Column < column) continue;
                 Refuse(ExcelA1.CellReference(cell.Row, cell.Column), name);
+                return;
+            }
+            // What belongs to a range, such as a merged area or a rule, names cells that moved too.
+            string? changed = Features(merge.Ancestor, ancestorPart).Concat(Features(other, otherPart)).Select(static feature => feature.Key).Distinct()
+                .FirstOrDefault(key => Features(merge.Ancestor, ancestorPart).TryGetValue(key, out OfficeMergeHash was) != Features(other, otherPart).TryGetValue(key, out OfficeMergeHash now) || was != now);
+            if (changed != null) {
+                merge.Conflict("sheet \"" + name + "\" (" + changed + ")", OfficeMergeConflictKind.Unsupported);
+                return;
+            }
+            HashSet<string> Names(OfficeMergeVersion version) => new(version.Root(version.MainPart)!.Elements(S + "definedNames").Elements(S + "definedName")
+                .Where(item => Mentions(item.Value, name)).Select(static item => (string?)item.Attribute("name") + "=" + item.Value), StringComparer.Ordinal);
+            if (Names(other).Except(Names(merge.Ancestor)).FirstOrDefault() is { } defined) {
+                merge.Conflict("name \"" + defined.Substring(0, defined.IndexOf('=')) + "\"", OfficeMergeConflictKind.Unsupported);
                 return;
             }
             foreach ((string oldPart, string newPart) in sheets) {
@@ -265,13 +297,37 @@ namespace OfficeIMO.Excel {
                     sheet == name ? Value(merge.Local, other == merge.Local ? otherPart : movingPart) : null, sheet == name ? Value(merge.Incoming, other == merge.Local ? movingPart : otherPart) : null);
             }
 
-            static List<(int, int, string)> Cells(OfficeMergeVersion version, string part) {
+            static List<(int, int, string)> Cells(OfficeMergeVersion version, string part, bool looks = false) {
                 var cells = new List<(int, int, string)>();
-                foreach (XElement cell in version.Root(part)!.Elements(S + "sheetData").Elements(S + "row").Elements(S + "c")) {
-                    if (ContentOf(version, cell) is { Length: > 0 } content && ExcelA1.TryParseCellReferenceFast((string?)cell.Attribute("r"), out int row, out int column)) cells.Add((row, column, content));
+                foreach (XElement line in version.Root(part)!.Elements(S + "sheetData").Elements(S + "row")) {
+                    // A hidden, resized or formatted row counts as its first cell.
+                    if (looks && RowLook(version, part, line) is { Length: > 0 } row) cells.Add(((int)line.Attribute("r")!, 1, row));
+                    foreach (XElement cell in line.Elements(S + "c")) {
+                        string content = ContentOf(version, cell);
+                        if (looks) content += "\u0002" + BookOf(version).Styles.Format((string?)cell.Attribute("s"));
+                        if (content.Length > 0 && ExcelA1.TryParseCellReferenceFast((string?)cell.Attribute("r"), out int number, out int column)) cells.Add((number, column, content));
+                    }
                 }
                 return cells;
             }
+
+            static string RowLook(OfficeMergeVersion version, string part, XElement line) => string.Join("|", line.Attributes()
+                .Where(attribute => attribute.Name != "r" && version.IsMeaningful(attribute)).Select(attribute => attribute.Name.LocalName + "=" + version.Value(part, attribute)));
+
+            Dictionary<string, OfficeMergeHash> Features(OfficeMergeVersion version, string part) {
+                var features = new Dictionary<string, OfficeMergeHash>(StringComparer.Ordinal);
+                void Add(string key, OfficeMergeHash hash) => features[key] = (features.TryGetValue(key, out OfficeMergeHash known) ? known : OfficeMergeHash.Start).Add(hash);
+                foreach (XElement element in version.Root(part)!.Elements()) {
+                    if (IsPlaced(element.Name.LocalName) || element.Name.LocalName == "cols" && column != int.MaxValue) Add(element.Name.LocalName, version.Hash(part, element));
+                }
+                foreach (string type in new[] { "comments", "threadedComment" }) {
+                    if (version.Single(part, type) is { } comments && version.Root(comments) is { } root) Add("comments", version.Hash(comments, root));
+                }
+                return features;
+            }
+
+            static bool IsPlaced(string element) => element is "protectedRanges" or "autoFilter" or "sortState" or "mergeCells" or "conditionalFormatting" or "dataValidations" or "hyperlinks" or "rowBreaks"
+                or "colBreaks" or "cellWatches" or "ignoredErrors" or "drawing" or "AlternateContent" or "controls" or "oleObjects" or "tableParts" or "extLst";
         }
 
         /// <summary>The first row or column whose values now stand somewhere else.</summary>
@@ -346,8 +402,9 @@ namespace OfficeIMO.Excel {
 
             if (book.Styles.ImportTableStyles(BookOf(merge.Incoming).Styles, BookOf(merge.Ancestor).Styles) is { } tableStyle)
                 merge.Conflict("table style \"" + tableStyle + "\"", OfficeMergeConflictKind.BothChanged);
+            foreach (string style in book.Styles.ImportNamedStyles(BookOf(merge.Incoming).Styles, BookOf(merge.Ancestor).Styles))
+                merge.Conflict("cell style \"" + style + "\"", OfficeMergeConflictKind.BothChanged);
             if (book.Styles.IsChanged && book.StylesPart != null) merge.MarkChanged(book.StylesPart);
-            RefuseLostSheets(merge, sheets);
             foreach (XElement sheet in sheets) {
                 // A sheet copied from the other version is not read here and keeps what it had.
                 if (PartOf(local, sheet) is { } part && local.IsAligned(part) && local.Root(part) is { } root && root.Name == S + "worksheet") FinishSheet(merge, (string?)sheet.Attribute("name") ?? string.Empty, part, root);
@@ -386,21 +443,39 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>A reference to a sheet that the other version renamed or removed would be broken.</summary>
-        private static void RefuseLostSheets(OfficePackageMerge merge, List<XElement> sheets) {
-            var names = new HashSet<string>(sheets.Select(static sheet => (string?)sheet.Attribute("name") ?? string.Empty), StringComparer.OrdinalIgnoreCase);
-            string[] lost = Sheets(merge.Ancestor).Select(static sheet => (string?)sheet.Attribute("name") ?? string.Empty).Where(name => !names.Contains(name)).ToArray();
+        internal override void Verify(OfficePackageMerge merge, IReadOnlyCollection<string> parts) {
+            HashSet<string> names = NamesOf(merge.Local);
+            string[] lost = NamesOf(merge.Ancestor).Where(name => !names.Contains(name)).ToArray();
             if (lost.Length == 0) return;
-            foreach (XElement sheet in sheets) {
-                if (PartOf(merge.Local, sheet) is not { } part || merge.Local.Root(part) is not { } root) continue;
-                foreach (XElement formula in root.Descendants().Where(static element => element.Name.LocalName is "f" or "formula" or "formula1" or "formula2")) {
-                    if (!lost.Any(name => Mentions(formula.Value, name))) continue;
-                    merge.Conflict((string?)sheet.Attribute("name") + "!" + ((string?)formula.Parent?.Attribute("r") ?? (string?)formula.Ancestors().FirstOrDefault(static element => element.Attribute("sqref") != null)?.Attribute("sqref")),
-                        OfficeMergeConflictKind.DeletedAndChanged, null, "=" + formula.Value);
-                    return;
-                }
+            // What the version without the sheet left pointing to it was broken before.
+            var accepted = new HashSet<string>(StringComparer.Ordinal);
+            if (_brokenBefore != null) accepted.UnionWith(_brokenBefore);
+            if (lost.Any(name => !NamesOf(merge.Incoming).Contains(name))) accepted.UnionWith(References(merge.Incoming, merge.Incoming.Package.PartNames).Select(static reference => reference.Text));
+            foreach ((string part, XElement element, string text) in References(merge.Local, parts)) {
+                if (accepted.Contains(text) || !lost.Any(name => text == name || Mentions(text, name))) continue;
+                XElement? place = element.AncestorsAndSelf().FirstOrDefault(static item => item.Attribute("r") != null || item.Attribute("sqref") != null || item.Attribute("ref") != null);
+                merge.Conflict(element.Name == S + "definedName" ? Describe(merge.Local, part, element) : place != null && NameOf(merge.Local, part) != part ? Describe(merge.Local, part, place)
+                    : Sheets(merge.Local).Select(sheet => PartOf(merge.Local, sheet)).Contains(part) ? "sheet \"" + NameOf(merge.Local, part) + "\"" : part,
+                    OfficeMergeConflictKind.DeletedAndChanged, null, element.Name.LocalName == "f" ? "=" + text : text);
+                return;
             }
-            foreach (XElement name in merge.Local.Root(merge.Local.MainPart)!.Elements(S + "definedNames").Elements(S + "definedName")) {
-                if (lost.Any(sheet => Mentions(name.Value, sheet))) merge.Conflict("name \"" + (string?)name.Attribute("name") + "\"", OfficeMergeConflictKind.DeletedAndChanged, null, name.Value);
+        }
+
+        private static HashSet<string> NamesOf(OfficeMergeVersion version) => new(Sheets(version).Select(static sheet => (string?)sheet.Attribute("name") ?? string.Empty), StringComparer.OrdinalIgnoreCase);
+
+        private static IEnumerable<(string Part, XElement Element, string Text)> References(OfficeMergeVersion version, IEnumerable<string> parts) {
+            foreach (string part in parts.ToList()) {
+                if (version.Package.GetContentType(part) is not { } type || !(type.Contains("spreadsheetml") || type.Contains("drawingml.chart") || type.Contains("chartex")) || type.Contains("sharedStrings") || type.Contains("styles")
+                    || version.Root(part) is not { } root) continue;
+                foreach (XElement element in root.DescendantsAndSelf()) {
+                    string? text = element.Name.LocalName switch {
+                        "f" or "formula" or "formula1" or "formula2" or "definedName" => element.Value,
+                        "hyperlink" => (string?)element.Attribute("location"),
+                        "worksheetSource" => (string?)element.Attribute("sheet"),
+                        _ => null
+                    };
+                    if (!string.IsNullOrEmpty(text)) yield return (part, element, text!);
+                }
             }
         }
 

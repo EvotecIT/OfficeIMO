@@ -14,8 +14,24 @@ internal sealed class PowerPointMergeFormat : OfficePackageMergeFormat {
     private static readonly HashSet<string> Containers = new(StringComparer.Ordinal) {
         "presentation", "sldIdLst", "sldMasterIdLst", "sldMaster", "sldLayoutIdLst", "sldLayout", "sld", "notes", "notesMaster", "handoutMaster",
         "cSld", "spTree", "grpSp", "sp", "pic", "graphicFrame", "cxnSp", "extLst", "cmLst", "cmAuthorLst", "authorLst", "tblStyleLst",
-        "sectionLst", "section"
+        "sectionLst", "section", "presentationPr"
     };
+    /// <summary>The elements that list things of their own, where two new ones are two things.</summary>
+    private static readonly HashSet<string> Lists = new(StringComparer.Ordinal) {
+        "sldIdLst", "sldMasterIdLst", "sldLayoutIdLst", "spTree", "grpSp", "extLst", "cmLst", "cmAuthorLst", "authorLst", "tblStyleLst", "sectionLst", "section"
+    };
+    private static readonly string[] PresentationOrder = {
+        "sldMasterIdLst", "notesMasterIdLst", "handoutMasterIdLst", "sldIdLst", "sldSz", "notesSz", "smartTags", "embeddedFontLst", "custShowLst", "photoAlbum", "custDataLst", "kinsoku",
+        "defaultTextStyle", "modifyVerifier", "extLst"
+    };
+    private static readonly string[] SlideOrder = {
+        "cSld", "clrMap", "clrMapOvr", "sldLayoutIdLst", "transition", "timing", "hf", "txStyles", "notesStyle", "extLst"
+    };
+    private static readonly string[] ContentOrder = { "bg", "spTree", "custDataLst", "controls", "extLst" };
+    private static readonly string[] ShapeOrder = {
+        "nvSpPr", "nvPicPr", "nvCxnSpPr", "nvGraphicFramePr", "blipFill", "xfrm", "spPr", "style", "txBody", "graphic", "extLst"
+    };
+    private static readonly string[] ShowOrder = { "htmlPubPr", "webPr", "prnPr", "showPr", "clrMru", "extLst" };
     private static readonly HashSet<string> Shapes = new(StringComparer.Ordinal) { "sp", "grpSp", "pic", "graphicFrame", "cxnSp", "contentPart" };
     private static readonly HashSet<string> IgnoredExtensions = new(StringComparer.OrdinalIgnoreCase) {
         "{FF2B5EF4-FFF2-40B4-BE49-F238E27FC236}", // creation id of a shape
@@ -47,16 +63,35 @@ internal sealed class PowerPointMergeFormat : OfficePackageMergeFormat {
         }
     }
 
+    internal override long? OrderOf(XElement parent, XElement child) {
+        string[]? order = parent.Name.LocalName switch {
+            "presentation" => PresentationOrder,
+            "sld" or "sldLayout" or "sldMaster" or "notes" or "notesMaster" or "handoutMaster" when parent.Parent == null => SlideOrder,
+            "cSld" => ContentOrder,
+            "sp" or "pic" or "graphicFrame" or "cxnSp" => ShapeOrder,
+            "presentationPr" => ShowOrder,
+            _ => null
+        };
+        if (order == null) return null;
+        // A newer transition stands in alternate content with an older one beside it.
+        string name = child.Name.LocalName == "AlternateContent" ? child.Elements().Elements().FirstOrDefault()?.Name.LocalName ?? string.Empty : child.Name.LocalName;
+        return Array.IndexOf(order, name) is var place && place >= 0 ? place : null;
+    }
+
     // Shapes are drawn in their order, and either order of two new ones shows both.
-    internal override bool KeepsBothAdditions(XElement parent) => true;
+    internal override bool KeepsBothAdditions(XElement parent) => Lists.Contains(parent.Name.LocalName);
+
+    /// <summary>A group both versions added and then changed differently has no common state to compare with.</summary>
+    internal override bool? MergeFacets(OfficePackageMerge merge, (string Ancestor, string Local, string Incoming) parts, XElement? ancestor, XElement local, XElement incoming, Func<XElement> import) =>
+        ancestor == null && IsShape(local) ? false : null;
 
     internal override bool IsIgnored(XElement element) =>
         element.Name.LocalName == "ext" && (string?)element.Attribute("uri") is { } uri && IgnoredExtensions.Contains(uri)
-        || element.Name.LocalName == "extLst" && element.Elements().All(IsIgnored);
+        || element.Name.LocalName == "extLst" && element.Elements().All(IsIgnored) || element.Name.LocalName == "clrMru";
 
     internal override bool IsIgnored(XAttribute attribute) => attribute.Name.LocalName is "dirty" or "err" or "smtClean" or "lastIdx" && attribute.Name.Namespace == XNamespace.None;
 
-    internal override bool IsIgnoredRelationship(string type) => type is "viewProps" or "presProps" or "printerSettings" or "changesInfo" or "revisionInfo" or "thumbnail";
+    internal override bool IsIgnoredRelationship(string type) => type is "viewProps" or "printerSettings" or "changesInfo" or "revisionInfo" or "thumbnail";
 
     internal static bool IsShape(XElement element) => element.Name.Namespace == P && Shapes.Contains(element.Name.LocalName);
 
@@ -76,9 +111,11 @@ internal sealed class PowerPointMergeFormat : OfficePackageMergeFormat {
         SeparateNewIds(ancestor, local, incoming, "sldId", static root => root.Element(P + "sldIdLst")?.Elements(P + "sldId"), id => SameSlide(merge, id));
         SeparateNewIds(ancestor, local, incoming, "sldMasterId", static root => root.Element(P + "sldMasterIdLst")?.Elements(P + "sldMasterId"), static _ => false);
 
-        foreach (string type in new[] { "theme", "tableStyles", "commentAuthors", "authors" }) merge.AlignSingle(type, type, a, l, i);
+        foreach (string type in new[] { "theme", "tableStyles", "commentAuthors", "authors", "presProps" }) merge.AlignSingle(type, type, a, l, i, bothNew: type != "theme");
         foreach (string type in new[] { "notesMaster", "handoutMaster" }) {
             (string? masterA, string? masterL, string? masterI) = merge.AlignSingle(type, type, a, l, i);
+            // A presentation has one, which PowerPoint makes with the first notes.
+            if (masterA == null && masterL != null && masterI != null) merge.KeepLocal(type, masterL, masterI);
             AlignShapes(merge, masterA, masterL, masterI);
             merge.AlignSingle(type + " theme", "theme", masterA, masterL, masterI);
         }
@@ -96,7 +133,7 @@ internal sealed class PowerPointMergeFormat : OfficePackageMergeFormat {
             AlignShapes(merge, slideA, slideL, slideI);
             (string? notesA, string? notesL, string? notesI) = merge.AlignSingle("notes " + id, "notesSlide", slideA, slideL, slideI);
             AlignShapes(merge, notesA, notesL, notesI);
-            merge.AlignSingle("comments " + id, "comments", slideA, slideL, slideI);
+            merge.AlignSingle("comments " + id, "comments", slideA, slideL, slideI, bothNew: true);
         }
     }
 
@@ -203,9 +240,10 @@ internal sealed class PowerPointMergeFormat : OfficePackageMergeFormat {
         static IEnumerable<string> Numbers(XElement root) => root.Descendants().Where(static element => element.Name.LocalName == "cNvPr").Select(static element => (string?)element.Attribute("id") ?? string.Empty);
     }
 
-    /// <summary>A custom show can't list a slide that is gone.</summary>
     internal override void Finish(OfficePackageMerge merge) {
         XElement root = merge.Local.Root(merge.Local.MainPart)!;
+        SeparateLayoutIds(merge, root);
+        // A custom show can't list a slide that is gone.
         var slides = new HashSet<string?>(root.Elements(P + "sldIdLst").Elements(P + "sldId").Select(static slide => (string?)slide.Attribute(R + "id")));
         foreach (XElement entry in root.Elements(P + "custShowLst").Descendants(P + "sld").ToList()) {
             if (slides.Contains((string?)entry.Attribute(R + "id"))) continue;
@@ -217,6 +255,24 @@ internal sealed class PowerPointMergeFormat : OfficePackageMergeFormat {
             if (listed.Contains((string?)entry.Attribute("id"))) continue;
             entry.Remove();
             merge.MarkChanged(merge.Local.MainPart);
+        }
+    }
+
+    /// <summary>Masters and layouts share their numbers, and two people who each add a design both take the next free ones.</summary>
+    private static void SeparateLayoutIds(OfficePackageMerge merge, XElement root) {
+        List<XElement> masters = root.Elements(P + "sldMasterIdLst").Elements(P + "sldMasterId").ToList();
+        var items = masters.Select(master => (Part: merge.Local.MainPart, Element: master)).ToList();
+        foreach (XElement master in masters) {
+            if (PartOf(merge.Local, merge.Local.MainPart, master) is not { } part || merge.Local.Root(part) is not { } content) continue;
+            items.AddRange(content.Elements(P + "sldLayoutIdLst").Elements(P + "sldLayoutId").Select(layout => (part, layout)));
+        }
+        var used = new HashSet<uint>();
+        uint next = Math.Max(2147483648, items.Select(static item => (uint?)item.Element.Attribute("id") ?? 0).DefaultIfEmpty().Max());
+        foreach ((string part, XElement element) in items) {
+            if ((uint?)element.Attribute("id") is not { } id || used.Add(id)) continue;
+            element.SetAttributeValue("id", ++next);
+            used.Add(next);
+            merge.MarkChanged(part);
         }
     }
 
@@ -245,6 +301,7 @@ internal sealed class PowerPointMergeFormat : OfficePackageMergeFormat {
             "presentation" => "presentation",
             "sldLayout" => "layout \"" + title + "\"",
             "sldMaster" => "slide master",
+            "presentationPr" => "slide show settings",
             _ => part
         };
     }

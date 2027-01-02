@@ -16,7 +16,8 @@ public partial class WordDocument {
     public WordDocument MergeChanges(WordDocument ancestor, WordDocument incoming, CancellationToken cancellationToken = default) {
         if (ancestor == null) throw new ArgumentNullException(nameof(ancestor));
         if (incoming == null) throw new ArgumentNullException(nameof(incoming));
-        byte[] Bytes(WordDocument document) => document.ToBytes(new WordSaveOptions { Password = null }, cancellationToken);
+        // A document opened read-only can't be saved, but it can be read.
+        byte[] Bytes(WordDocument document) => document.FileOpenAccess == FileAccess.Read ? document.CreatePackageSnapshot() : document.ToBytes(new WordSaveOptions { Password = null }, cancellationToken);
         return Load(new MemoryStream(OfficePackageMerge.Run(new WordMergeFormat(), Bytes(ancestor), Bytes(this), Bytes(incoming), cancellationToken)));
     }
 }

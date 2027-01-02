@@ -83,6 +83,10 @@ internal sealed class WordMergeFormat : OfficePackageMergeFormat {
         }
     }
 
+    /// <summary>The line above the first notes of both versions stays the local one.</summary>
+    internal override bool? MergeFacets(OfficePackageMerge merge, (string Ancestor, string Local, string Incoming) parts, XElement? ancestor, XElement local, XElement incoming, Func<XElement> import) =>
+        ancestor == null && local.Name.LocalName is "footnote" or "endnote" && local.Attribute(W + "type") != null ? true : null;
+
     /// <summary>Word cuts a run wherever the editing session changed, so text is compared across runs of the same formatting.</summary>
     internal override OfficeMergeHash? ReplaceMeaning(OfficeMergeVersion version, string part, XElement element) {
         if (element.Name != W + "p") return null;
@@ -116,7 +120,7 @@ internal sealed class WordMergeFormat : OfficePackageMergeFormat {
         HashSet<string> known = ParagraphIds(merge.Ancestor, a);
         if (known.Overlaps(mine) && known.Overlaps(theirs)) _paragraphs.UnionWith(known);
 
-        foreach (string type in SinglePartTypes) merge.AlignSingle(type, type, a, l, i);
+        foreach (string type in SinglePartTypes) merge.AlignSingle(type, type, a, l, i, bothNew: type is not ("settings" or "theme"));
         foreach (string type in new[] { "footnotes", "endnotes", "comments" }) {
             string item = type.Substring(0, type.Length - 1);
             Renumber(merge, type, item, TextKey, (root, map) => Replace(root, map, element => element.Name == W + item || element.Name == W + (item + "Reference")
@@ -164,6 +168,14 @@ internal sealed class WordMergeFormat : OfficePackageMergeFormat {
             var rest = new List<XElement>();
             foreach (XElement element in items) {
                 string id = (string)element.Attribute(name)!;
+                // Both versions have the lines above their first notes, which Word adds by itself.
+                if (ancestor.Count == 0 && (string?)element.Attribute(W + "type") is { } kind) {
+                    string shared = (string?)local.FirstOrDefault(other => (string?)other.Attribute(W + "type") == kind)?.Attribute(name) ?? id;
+                    if (claimed.Add(shared)) {
+                        map[id] = shared;
+                        continue;
+                    }
+                }
                 if (key(element) is { } text && byKey.TryGetValue(text, out XElement? same)) {
                     string target = byId.TryGetValue(id, out XElement? own) && key(own) == text ? id : (string)same.Attribute(name)!;
                     if (claimed.Add(target)) {

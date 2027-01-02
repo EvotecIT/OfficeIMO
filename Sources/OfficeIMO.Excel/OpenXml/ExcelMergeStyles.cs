@@ -171,6 +171,44 @@ namespace OfficeIMO.Excel {
             return null;
         }
 
+        /// <summary>Takes over the named styles the other version changed or added, and its default format. Returns those both changed.</summary>
+        internal List<string> ImportNamedStyles(ExcelMergeStyles source, ExcelMergeStyles ancestor) {
+            var conflicts = new List<string>();
+            if (_root == null) return conflicts;
+            string before = ancestor.Format(null), mine = Format(null), theirs = source.Format(null);
+            if (theirs != before && theirs != mine && mine == before && Item("cellXfs", null) is { } own && source.Item("cellXfs", null) is { } other) {
+                // The first font is also the unit of column widths.
+                if (Item("fonts", null) is { } font && source.Item("fonts", null) is { } newFont && ancestor.Item("fonts", null) is { } oldFont && Canonical(font) == Canonical(oldFont)) font.ReplaceWith(new XElement(newFont));
+                _indexes.Clear();
+                _meanings.Clear();
+                XElement format = ImportComponents(source, other);
+                format.SetAttributeValue("xfId", (string?)own.Attribute("xfId"));
+                own.ReplaceWith(format);
+                IsChanged = true;
+            }
+            foreach (XElement style in source.NamedStyles()) {
+                string name = (string?)style.Attribute("name") ?? string.Empty;
+                string? index = (string?)style.Attribute("xfId"), old = ancestor.StyleMeaning(name), known = StyleMeaning(name), wanted = source.StyleMeaning(name);
+                if (wanted == null || wanted == old || wanted == known) continue;
+                if (known == null && old == null) ImportNamedStyle(source, index);
+                else if (known != old) conflicts.Add(name);
+                else if (source.Item("cellStyleXfs", index) is { } definition && Item("cellStyleXfs", (string?)StyleNamed(name)!.Attribute("xfId")) is { } current) {
+                    current.ReplaceWith(ImportComponents(source, definition));
+                    IsChanged = true;
+                }
+            }
+            return conflicts;
+        }
+
+        private IEnumerable<XElement> NamedStyles() => _root?.Element(S + "cellStyles")?.Elements(S + "cellStyle") ?? Enumerable.Empty<XElement>();
+        private XElement? StyleNamed(string name) => NamedStyles().FirstOrDefault(style => (string?)style.Attribute("name") == name);
+
+        private string? StyleMeaning(string name) {
+            if (StyleNamed(name) is not { } style || Item("cellStyleXfs", (string?)style.Attribute("xfId")) is not { } format) return null;
+            return NumberFormat((string?)format.Attribute("numFmtId")) + "|" + string.Join("|", format.Elements().Select(Canonical)) + "|"
+                + string.Join("|", Components.Select(component => Item(component.List, (string?)format.Attribute(component.Attribute)) is { } item ? Canonical(item) : string.Empty));
+        }
+
         private IEnumerable<XElement> TableStyles() => _root?.Element(S + "tableStyles")?.Elements(S + "tableStyle") ?? Enumerable.Empty<XElement>();
         private string TableStyle(XElement style) => string.Join("|", style.Elements().Select(part => (string?)part.Attribute("type") + (string?)part.Attribute("size") + Differential((string?)part.Attribute("dxfId"))));
 
