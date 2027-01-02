@@ -3,6 +3,7 @@ using Cell = OfficeIMO.Reporting.Crystal.CrystalCrossTabRecords.Cell;
 namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalDefinitionReader {
+    private readonly HashSet<int> _groupedMatrices = [];
     private bool _inCell;
 
     // Keep the cell's paragraph, font and condition state separate from the outer object.
@@ -38,7 +39,10 @@ internal sealed partial class CrystalDefinitionReader {
             template.Key = key;
             template.Options = header;
             template.Grouped = _major == 11 && CrystalCrossTabRecords.MatchesGroupedHeader(header.Fork());
-            if (template.Grouped) template.Axes = new(2, 2);
+            if (template.Grouped) {
+                _groupedMatrices.Add(key);
+                template.Axes = new(2, 2);
+            }
             if (!CrystalCrossTabRecords.MatchesReferences(record, template.Grouped)) Unknown(offset);
         } catch (Exception error) when (error is NotSupportedException or ReportException or InvalidDataException) {
             Unknown(offset);

@@ -213,7 +213,7 @@ internal sealed partial class CrystalReportProgram {
                 for (int i = 0; i < axes.Count; i++) {
                     var axis = axes[i];
                     Require(_crossTabNames.TryGetValue((key, direction, i), out int directoryIndex)
-                        && (!grouped || axis.LabelOrdinal == axesCount - directoryIndex - 1)
+                        && (!grouped || axis.LabelOrdinal == CrystalCrossTabRecords.GroupedLabel(directoryIndex, axesCount))
                         && _crossTabOrder.TryGetValue(axis.OrderFormula, out var order)
                         && order == (axis.Field, axis.FormulaOrdinal), "Unmatched cross-tab axis binding");
                     bound[i] = new CrystalCrossTabAxisBinding(axis.Field, axis.Grouping);

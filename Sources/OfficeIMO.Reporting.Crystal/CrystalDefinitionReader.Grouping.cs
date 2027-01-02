@@ -30,7 +30,9 @@ internal sealed partial class CrystalDefinitionReader {
         foreach (var binding in _groupBindings) {
             token.ThrowIfCancellationRequested();
             try {
-                bool unresolved = !_labels.TryGetValue(binding.Label, out var label) || !bound.Add(binding.Label)
+                int slot = binding.Matrix is int key && _groupedMatrices.Contains(key)
+                    ? CrystalCrossTabRecords.GroupedLabel(binding.Label, 4) : binding.Label;
+                bool unresolved = !_labels.TryGetValue(slot, out var label) || !bound.Add(slot)
                     || !MatchesLabel(binding, label.Scope, label.Level, label.Length, label.Deferred)
                     || !_orderFormulas.TryGetValue(binding.Order, out var order)
                     || binding.Key.OrderFormula?.Length != order.Name.Length + 1

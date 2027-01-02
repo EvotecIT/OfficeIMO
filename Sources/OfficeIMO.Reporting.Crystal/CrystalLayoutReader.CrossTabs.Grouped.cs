@@ -53,46 +53,15 @@ internal sealed partial class CrystalLayoutReader {
         prototypes.Validate(required: true, (rows, index) => (rows ? binding.Rows : binding.Columns)[index].Field.Name);
         Require(labels.Count == 4 && literals.Count == 12 && cells.Count == 9,
             "Incomplete grouped cross-tab grid prototype");
-        int rowHeight = cells[(0, 0)].Height;
-        int totalWidth = cells[(0, 0)].Width;
-        int detailWidth = cells[(0, 1)].Width;
-        int gridX = x + labelWidth;
-        int gridY = y + headingHeight;
-        int parentHeaderHeight = headingHeight / 2;
-        int detailHeaderHeight = headingHeight - parentHeaderHeight;
-        int halfMeasureHeight = (rowHeight - 2 * CrossTabCellPaddingTwips) / 2;
-        int parentRowWidth = checked((int)Math.Round(labels[2].Bounds.Width * 20)) + 2 * CrossTabCellPaddingTwips;
-        int detailRowWidth = checked((int)Math.Round(labels[0].Bounds.Width * 20)) + 2 * CrossTabCellPaddingTwips;
-        int measureLabelWidth = labelWidth - parentRowWidth - detailRowWidth;
-        int measureX = x + parentRowWidth + detailRowWidth;
-        Require(parentHeaderHeight > 2 * CrossTabCellPaddingTwips && parentHeaderHeight == detailHeaderHeight
-            && measureLabelWidth > 2 * CrossTabCellPaddingTwips
-            && size == (Points(labelWidth + totalWidth + 2 * detailWidth), Points(headingHeight + 3 * rowHeight)),
-            "Grouped cross-tab frame extent");
-        Require(cells.All(cell => cell.Value == (gridX + (cell.Key.Column == 0 ? 0 : totalWidth + (cell.Key.Column - 1) * detailWidth),
-            gridY + cell.Key.Row * rowHeight, cell.Key.Column == 0 ? totalWidth : detailWidth, rowHeight)), "Grouped cross-tab cell placement");
-
         var rowStyle = labels[2].Style;
         var columnStyle = labels[1].Style;
-        Require(labels[2].Bounds == CrossTabContent(x, gridY + rowHeight, parentRowWidth, 2 * rowHeight)
-            && labels[0] == (rowStyle, CrossTabContent(x + parentRowWidth, gridY + 2 * rowHeight, detailRowWidth, rowHeight))
-            && labels[1].Bounds == CrossTabContent(gridX + totalWidth, y, 2 * detailWidth, parentHeaderHeight)
-            && labels[3] == (columnStyle, CrossTabContent(gridX + totalWidth + detailWidth, y + parentHeaderHeight, detailWidth, detailHeaderHeight)),
-            "Grouped cross-tab heading bounds");
-        string totalText = Literal(CrossTabContent(gridX, y, totalWidth, headingHeight), columnStyle);
-        Require(totalText.Length != 0
-            && Literal(CrossTabContent(gridX + totalWidth, y + parentHeaderHeight, detailWidth, detailHeaderHeight), columnStyle) == totalText
-            && Literal(CrossTabContent(gridX + totalWidth + detailWidth, gridY, detailWidth, rowHeight) with { Height = 0 }, columnStyle) == totalText
-            && Literal(CrossTabContent(x, gridY, parentRowWidth + detailRowWidth, rowHeight), rowStyle) == totalText
-            && Literal(CrossTabContent(x + parentRowWidth, gridY + rowHeight, detailRowWidth, rowHeight), rowStyle) == totalText
-            && Literal(CrossTabContent(measureX, gridY + 2 * rowHeight, measureLabelWidth, rowHeight) with { Width = 0 }, rowStyle) == totalText,
-            "Grouped cross-tab total labels");
+        Require(labels[0].Style == rowStyle && labels[3].Style == columnStyle, "Grouped cross-tab heading styles");
+        var (rowHeight, totalWidth, detailWidth, parentRowWidth, detailRowWidth, parentHeaderHeight, totalText, captions) =
+            ValidateGroupedBounds(size, x, y, labelWidth, headingHeight, cells, slot => labels[slot].Bounds,
+                (bounds, row) => Literal(bounds, row ? rowStyle : columnStyle));
         var measureLayouts = new ReportCrossTabMeasureLayout[2];
         for (int measure = 0; measure < measureLayouts.Length; measure++) {
-            string caption = Literal(MeasureBounds(gridY, measure), rowStyle);
-            Require(caption.Length != 0 && Literal(MeasureBounds(gridY + rowHeight, measure), rowStyle) == caption
-                && Literal(MeasureBounds(gridY + 2 * rowHeight, measure), rowStyle) == caption, "Grouped cross-tab measure labels");
-            measureLayouts[measure] = new ReportCrossTabMeasureLayout(caption, rowStyle, measureStyles[measure]!) {
+            measureLayouts[measure] = new ReportCrossTabMeasureLayout(captions[measure], rowStyle, measureStyles[measure]!) {
                 NumericDisplayPrecision = binding.Measures[measure].Operation == ReportCrossTabOperation.Average ? 2 : null
             };
         }
@@ -107,12 +76,6 @@ internal sealed partial class CrystalLayoutReader {
         };
         return new ReportCrossTabItem(new ReportRectangle(left, top, size.Width, size.Height),
             "Cross-tab " + binding.ObjectKey.ToString(CultureInfo.InvariantCulture), binding.Definition, layout);
-
-        ReportRectangle MeasureBounds(int rowY, int measure) =>
-            CrossTabContent(measureX, rowY, measureLabelWidth, rowHeight) with {
-                Top = Points(rowY + CrossTabCellPaddingTwips + measure * halfMeasureHeight),
-                Height = Points(halfMeasureHeight)
-            };
 
         string Literal(ReportRectangle rectangle, ReportCrossTabCellStyle expected) {
             if (!literals.TryGetValue(rectangle, out var item) || item.Style != expected) {
@@ -144,6 +107,66 @@ internal sealed partial class CrystalLayoutReader {
                 measureStyles[measure] = style;
             }
             Require(records.ReadRecord(0x00dc, Schema).Remaining == 0, "Grouped cross-tab summary cell boundary");
+        }
+    }
+
+    internal sealed record GroupedLayout(int RowHeight, int TotalWidth, int DetailWidth,
+        int ParentRowWidth, int DetailRowWidth, int ParentHeaderHeight, string Total, string[] Captions);
+
+    internal static GroupedLayout ValidateGroupedBounds((double Width, double Height) size, int x, int y, int labelWidth,
+        int headingHeight, IReadOnlyDictionary<(int Row, int Column), (int X, int Y, int Width, int Height)> cells,
+        Func<int, ReportRectangle> heading, Func<ReportRectangle, bool, string> literal) {
+        int rowHeight = cells[(0, 0)].Height;
+        int totalWidth = cells[(0, 0)].Width;
+        int detailWidth = cells[(0, 1)].Width;
+        int gridX = x + labelWidth;
+        int gridY = y + headingHeight;
+        int parentHeaderHeight = headingHeight / 2;
+        int detailHeaderHeight = headingHeight - parentHeaderHeight;
+        int halfMeasureHeight = (rowHeight - 2 * CrossTabCellPaddingTwips) / 2;
+        int parentRowWidth = LabelWidth(2);
+        int detailRowWidth = LabelWidth(0);
+        int measureLabelWidth = labelWidth - parentRowWidth - detailRowWidth;
+        int measureX = x + parentRowWidth + detailRowWidth;
+        Require(parentHeaderHeight > 2 * CrossTabCellPaddingTwips && parentHeaderHeight == detailHeaderHeight
+            && measureLabelWidth > 2 * CrossTabCellPaddingTwips
+            && size == (Points(labelWidth + totalWidth + 2 * detailWidth), Points(headingHeight + 3 * rowHeight)),
+            "Grouped cross-tab frame extent");
+        Require(cells.All(cell => cell.Value == (gridX + (cell.Key.Column == 0 ? 0 : totalWidth + (cell.Key.Column - 1) * detailWidth),
+            gridY + cell.Key.Row * rowHeight, cell.Key.Column == 0 ? totalWidth : detailWidth, rowHeight)), "Grouped cross-tab cell placement");
+
+        Require(heading(2) == CrossTabContent(x, gridY + rowHeight, parentRowWidth, 2 * rowHeight)
+            && heading(0) == CrossTabContent(x + parentRowWidth, gridY + 2 * rowHeight, detailRowWidth, rowHeight)
+            && heading(1) == CrossTabContent(gridX + totalWidth, y, 2 * detailWidth, parentHeaderHeight)
+            && heading(3) == CrossTabContent(gridX + totalWidth + detailWidth, y + parentHeaderHeight, detailWidth, detailHeaderHeight),
+            "Grouped cross-tab heading bounds");
+        string totalText = literal(CrossTabContent(gridX, y, totalWidth, headingHeight), false);
+        Require(totalText.Length != 0
+            && literal(CrossTabContent(gridX + totalWidth, y + parentHeaderHeight, detailWidth, detailHeaderHeight), false) == totalText
+            && literal(CrossTabContent(gridX + totalWidth + detailWidth, gridY, detailWidth, rowHeight) with { Height = 0 }, false) == totalText
+            && literal(CrossTabContent(x, gridY, parentRowWidth + detailRowWidth, rowHeight), true) == totalText
+            && literal(CrossTabContent(x + parentRowWidth, gridY + rowHeight, detailRowWidth, rowHeight), true) == totalText
+            && literal(CrossTabContent(measureX, gridY + 2 * rowHeight, measureLabelWidth, rowHeight) with { Width = 0 }, true) == totalText,
+            "Grouped cross-tab total labels");
+        var captions = new string[2];
+        for (int measure = 0; measure < captions.Length; measure++) {
+            string caption = literal(MeasureBounds(gridY, measure), true);
+            Require(caption.Length != 0 && literal(MeasureBounds(gridY + rowHeight, measure), true) == caption
+                && literal(MeasureBounds(gridY + 2 * rowHeight, measure), true) == caption, "Grouped cross-tab measure labels");
+            captions[measure] = caption;
+        }
+        return new GroupedLayout(rowHeight, totalWidth, detailWidth, parentRowWidth, detailRowWidth, parentHeaderHeight, totalText, captions);
+
+        ReportRectangle MeasureBounds(int rowY, int measure) =>
+            CrossTabContent(measureX, rowY, measureLabelWidth, rowHeight) with {
+                Top = Points(rowY + CrossTabCellPaddingTwips + measure * halfMeasureHeight),
+                Height = Points(halfMeasureHeight)
+            };
+
+        int LabelWidth(int slot) {
+            double extent = Math.Round(heading(slot).Width * 20);
+            Require(extent >= 0 && extent <= labelWidth, "Grouped cross-tab label width");
+            return (int)extent + 2 * CrossTabCellPaddingTwips;
         }
     }
 }

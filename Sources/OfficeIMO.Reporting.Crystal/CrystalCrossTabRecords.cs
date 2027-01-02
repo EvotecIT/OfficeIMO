@@ -7,6 +7,9 @@ internal static class CrystalCrossTabRecords {
     internal const ushort HeaderTag = 0x00b8;
     private const ushort Schema = 0x0700;
 
+    // XI stores the grouped grid's caption directory in reverse order of the field slots.
+    internal static int GroupedLabel(int index, int count) => count - index - 1;
+
     internal static bool MatchesGroupedHeader(CrystalRecordReader header) =>
         header.Matches([1, 0, 0, 0, 0, 0, 0, 0, 3, 0, 3, 0, 9, 0, 1, 0, 1, 0, 0, 0, 0, 2, 208, 0, 0, 0, 0, 0, 187, 0, 0]);
 
