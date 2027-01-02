@@ -98,6 +98,9 @@ internal sealed partial class CrystalDefinitionReader {
                     decodedBytes += resources.BytesRead;
                 }
             } else if (name.Equals("QESession", StringComparison.OrdinalIgnoreCase)) {
+                using (var session = compound.OpenStream(entry.Path))
+                using (var hash = System.Security.Cryptography.SHA256.Create())
+                    _querySession = BitConverter.ToString(hash.ComputeHash(session));
                 Note("CRYSTAL_QESESSION_UNSUPPORTED", "QESession", "The query session could not be interpreted. Its connection details have been withheld.");
             } else if (name.Equals("PromptManager", StringComparison.OrdinalIgnoreCase)) {
                 if (promptLength.HasValue) throw new InvalidDataException("A report scope contains multiple prompt streams.");

@@ -95,11 +95,11 @@ public static partial class CrystalReport {
                     }
                     // Some source references are missing from the dependency directory.
                     // Tokenize without binding so comments and string literals stay inert.
-                    if (formula.Syntax is not ("Crystal" or "Basic")) {
+                    if (formula.Syntax is not (CrystalFormulaSyntax.Crystal or CrystalFormulaSyntax.Basic)) {
                         incomplete = true;
                         continue;
                     }
-                    var tokens = new CrystalFormulaTokens(formula.Expression, "Formula", formula.Syntax == "Basic");
+                    var tokens = new CrystalFormulaTokens(formula.Expression, "Formula", formula.Syntax == CrystalFormulaSyntax.Basic);
                     try {
                         while (true) {
                             token.ThrowIfCancellationRequested();

@@ -68,7 +68,7 @@ public sealed partial class CrystalReportProgramTests {
         var definition = CrystalReport.ReadDefinition(native, options);
         Assert.True(definition.IsComplete);
         var pictures = definition.Sections.SelectMany(section => section.Objects)
-            .Where(item => item.Kind == "Picture").Select(item => item.EmbeddedPicture).ToArray();
+            .Where(item => item.Kind == CrystalObjectKind.Picture).Select(item => item.EmbeddedPicture).ToArray();
         Assert.Equal(2, pictures.Length);
         Assert.Equal(("Bmp", 80, 20, .5, .8, CrystalReport.GetSha256(bitmap)), pictures[0]);
         Assert.Equal(("Bmp", 80, 20, 1d, 1d, CrystalReport.GetSha256(bitmap)), pictures[1]);

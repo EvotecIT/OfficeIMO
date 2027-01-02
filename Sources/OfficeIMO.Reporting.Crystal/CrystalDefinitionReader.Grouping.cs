@@ -21,11 +21,11 @@ internal sealed partial class CrystalDefinitionReader {
         var (field, interval, label, order) = declaration.Value;
         budget.Claim();
         var key = new CrystalOrder(field.Name, false,
-            interval switch { 4 => "Month", 5 => "Quarter", 7 => "Year", _ => null }) {
+            interval switch { 4 => CrystalGroupInterval.Month, 5 => CrystalGroupInterval.Quarter, 7 => CrystalGroupInterval.Year, _ => null }) {
             Binding = (field.Pool, field.Index),
             Name = label.Name,
-            Axis = label.Name.StartsWith("Row #", StringComparison.Ordinal) ? "Row"
-                : label.Name.StartsWith("Column #", StringComparison.Ordinal) ? "Column" : null,
+            Axis = label.Name.StartsWith("Row #", StringComparison.Ordinal) ? CrystalGroupAxis.Row
+                : label.Name.StartsWith("Column #", StringComparison.Ordinal) ? CrystalGroupAxis.Column : null,
             OrderFormula = order.Name
         };
         keys.Add(key);
@@ -71,7 +71,7 @@ internal sealed partial class CrystalDefinitionReader {
                 else if (_major == 14 && _groups.Count == 2 && binding.ReportLevel is int level && binding.StandardOrder
                     && _orderFormulas[binding.Order].Operands is { Count: 1 } operands && operands[0] == binding.Field) {
                     if (level == 0) parentKey = field?.Type == CrystalSavedFieldType.String && binding.Key.Interval is null;
-                    else calendarWeek = parentKey && field?.Type == CrystalSavedFieldType.DateTime && binding.Key.Interval == "Week";
+                    else calendarWeek = parentKey && field?.Type == CrystalSavedFieldType.DateTime && binding.Key.Interval == CrystalGroupInterval.Week;
                 }
             } catch (Exception error) when (error is NotSupportedException or ReportException) {
                 Unknown(binding.Offset);
@@ -104,9 +104,9 @@ internal sealed partial class CrystalDefinitionReader {
     private bool MatchesLabel(GroupBinding binding, int scope, int level, int length, bool deferred) {
         string number = (level + 1).ToString(CultureInfo.InvariantCulture);
         if (binding.Matrix is int key) {
-            string? axis = binding.Key.Axis;
-            int direction = axis == "Row" ? 1 : 2;
-            return axis is "Row" or "Column" && key != 0 && scope == ((direction << 8) | key)
+            CrystalGroupAxis? axis = binding.Key.Axis;
+            int direction = axis == CrystalGroupAxis.Row ? 1 : 2;
+            return axis is CrystalGroupAxis.Row or CrystalGroupAxis.Column && key != 0 && scope == ((direction << 8) | key)
                 && binding.Key.Name == axis + " #" + number + " Name"
                 && binding.Key.OrderFormula == "@" + axis + " #" + ((key << 8) + level + 1).ToString(CultureInfo.InvariantCulture) + " Order";
         }

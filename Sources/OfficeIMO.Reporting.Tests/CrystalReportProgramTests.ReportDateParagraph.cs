@@ -76,7 +76,7 @@ public sealed partial class CrystalReportProgramTests {
         using var source = NativeDateParagraphReport(boldLabels: false, includeModificationDate: false);
         var snapshot = CrystalReport.ReadDefinition(source);
         Assert.True(snapshot.IsComplete);
-        var header = Assert.Single(snapshot.Sections, section => section.Kind == "PageHeader");
+        var header = Assert.Single(snapshot.Sections, section => section.Kind == CrystalSectionKind.PageHeader);
         var fields = Assert.Single(header.Objects).Runs.Where(run => run.Field is not null).ToArray();
         Assert.Equal(new[] { "Print Date", "Modification Date" }, fields.Select(run => run.Field));
         Assert.All(fields, run => Assert.Equal(("d", false, false), run.DateTimeFormat));

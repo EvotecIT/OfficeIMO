@@ -39,15 +39,12 @@ public sealed partial class CrystalReportDefinition {
     public IReadOnlyList<CrystalFormula> Formulas { get; internal init; } = [];
 
     /// <summary>Report variables in the variable directory, including those shared with a subreport.</summary>
-    public IReadOnlyList<(string Name, string DataType, bool Shared)> Variables { get; internal init; } = [];
+    public IReadOnlyList<CrystalVariable> Variables { get; internal init; } = [];
 
     /// <summary>SQL expression fields as written, without evaluating them or contacting a database.</summary>
     public IReadOnlyList<(string Name, string Expression)> SqlExpressions { get; internal init; } = [];
 
     internal IReadOnlyList<(int Expression, string Name, int? FieldIndex)> SqlOperands { get; init; } = [];
-
-    /// <summary>The stored option to save report data. This does not guarantee a readable snapshot.</summary>
-    public bool? SaveDataWithReport { get; internal init; }
 
     /// <summary>Row count declared in this scope's saved directory, zero for an empty directory or null when unavailable.</summary>
     /// <remarks>The count does not verify that the stored rows are readable.</remarks>
@@ -72,11 +69,8 @@ public sealed partial class CrystalReportDefinition {
     /// <summary>Subreport placements and their parameter links. Repeated placements share a child definition.</summary>
     public IReadOnlyList<CrystalSubreport> Subreports { get; internal init; } = [];
 
-    internal DataTable? Snapshot { get; init; }
-
-    /// <summary>Returns a new table of unfiltered stored rows, or null when the snapshot was omitted or unreadable.</summary>
-    /// <remarks>Set <see cref="CrystalReportLoadOptions.UseSavedData"/> when reading to include the root snapshot.</remarks>
-    public DataTable? CopySavedRecords() => Snapshot?.Copy();
+    /// <summary>Fingerprint of the query session, which is not interpreted. Only a comparison uses it.</summary>
+    internal string? QuerySession { get; init; }
 }
 
 /// <summary>Paper rectangle and margins as stored, before printer-specific orientation and fallback rules.</summary>
@@ -88,40 +82,49 @@ public sealed class CrystalPageSetup {
     internal bool EmptyPrinterDirectory { get; set; }
 
     /// <summary>The stored printer orientation, when specified.</summary>
-    public string? Orientation { get; internal set; }
+    public OfficePageOrientation? Orientation { get; internal set; }
     /// <summary>The paper form requested by the report. Reading it never contacts a printer.</summary>
     public string? PaperForm { get; internal set; }
     /// <summary>The width of a repeated detail column, in twentieths of a point.</summary>
-    public int? ColumnWidthTwips { get; internal set; }
+    public OfficeLength? ColumnWidth => CrystalUnits.Length(ColumnWidthTwips);
+    internal int? ColumnWidthTwips { get; set; }
     /// <summary>The horizontal space between detail columns.</summary>
-    public int? ColumnGapTwips { get; internal set; }
+    public OfficeLength? ColumnGap => CrystalUnits.Length(ColumnGapTwips);
+    internal int? ColumnGapTwips { get; set; }
     /// <summary>The vertical space between repeated detail rows.</summary>
-    public int? RowGapTwips { get; internal set; }
+    public OfficeLength? RowGap => CrystalUnits.Length(RowGapTwips);
+    internal int? RowGapTwips { get; set; }
 
     /// <summary>Stored width in twips, if specified.</summary>
-    public int? WidthTwips { get; internal set; }
+    public OfficeLength? Width => CrystalUnits.Length(WidthTwips);
+    internal int? WidthTwips { get; set; }
     /// <summary>Stored height in twips, if specified.</summary>
-    public int? HeightTwips { get; internal set; }
+    public OfficeLength? Height => CrystalUnits.Length(HeightTwips);
+    internal int? HeightTwips { get; set; }
     /// <summary>Left margin in twips, or null for a printer default.</summary>
-    public int? LeftTwips { get; internal set; }
+    public OfficeLength? LeftMargin => CrystalUnits.Length(LeftTwips);
+    internal int? LeftTwips { get; set; }
     /// <summary>Right margin in twips, or null for a printer default.</summary>
-    public int? RightTwips { get; internal set; }
+    public OfficeLength? RightMargin => CrystalUnits.Length(RightTwips);
+    internal int? RightTwips { get; set; }
     /// <summary>Top margin in twips, or null for a printer default.</summary>
-    public int? TopTwips { get; internal set; }
+    public OfficeLength? TopMargin => CrystalUnits.Length(TopTwips);
+    internal int? TopTwips { get; set; }
     /// <summary>Bottom margin in twips, or null for a printer default.</summary>
-    public int? BottomTwips { get; internal set; }
+    public OfficeLength? BottomMargin => CrystalUnits.Length(BottomTwips);
+    internal int? BottomTwips { get; set; }
 }
 
 /// <summary>A database field declaration. Names do not imply that a binding exists.</summary>
 public sealed class CrystalField {
     internal bool IsSingleCharacter { get; init; }
 
-    internal CrystalField(string name, string dataType) => (Name, DataType) = (name, dataType);
+    internal CrystalField(string name, CrystalFieldType dataType) => (Name, DataType) = (name, dataType);
 
     /// <summary>Name in the report's field list.</summary>
     public string Name { get; }
     /// <summary>Crystal data type, or Unknown if the type is unrecognized.</summary>
-    public string DataType { get; }
+    public CrystalFieldType DataType { get; }
 }
 
 /// <summary>A group or sort key, independent of whether the engine can compare its values.</summary>
@@ -129,7 +132,7 @@ public sealed class CrystalOrder {
     internal (int Pool, int Index) Binding { get; init; }
     internal (string Name, int Pool, int Index)? Parent { get; set; }
 
-    internal CrystalOrder(string field, bool? descending, string? interval) =>
+    internal CrystalOrder(string field, bool? descending, CrystalGroupInterval? interval) =>
         (Field, Descending, Interval) = (field, descending, interval);
 
     /// <summary>Referenced field, formula or summary.</summary>
@@ -137,9 +140,9 @@ public sealed class CrystalOrder {
     /// <summary>Whether the report requests descending order. Null means the order is unresolved.</summary>
     public bool? Descending { get; }
     /// <summary>Calendar grouping interval, if one is specified and understood.</summary>
-    public string? Interval { get; }
+    public CrystalGroupInterval? Interval { get; }
     /// <summary>For a cross-tab axis, the row or column this key groups.</summary>
-    public string? Axis { get; internal set; }
+    public CrystalGroupAxis? Axis { get; internal set; }
     /// <summary>Referenced caption field for a group or grid axis.</summary>
     public string? Name { get; internal set; }
     /// <summary>Referenced sorting formula for a group or grid axis, including its leading @.</summary>
@@ -155,14 +158,14 @@ public sealed class CrystalTotal {
     internal (int Pool, int Index) Binding { get; init; }
     internal (string Name, int Pool, int Index)? Change { get; init; }
 
-    internal CrystalTotal(string? name, string field, string operation) => (Name, Field, Operation) = (name, field, operation);
+    internal CrystalTotal(string? name, string field, CrystalTotalOperation operation) => (Name, Field, Operation) = (name, field, operation);
 
     /// <summary>The name of a running total.</summary>
     public string? Name { get; }
     /// <summary>Input field or formula.</summary>
     public string Field { get; }
     /// <summary>Aggregate operation.</summary>
-    public string Operation { get; }
+    public CrystalTotalOperation Operation { get; }
     /// <summary>Zero for a report summary, one for the outermost group and successively larger values for child groups.</summary>
     public int? GroupLevel { get; internal init; }
     /// <summary>Whether a summary is displayed as a percentage.</summary>

@@ -175,7 +175,7 @@ internal sealed partial class CrystalDefinitionReader {
     private void ReadConditions(CrystalRecordReader record, int count, List<CrystalCondition> conditions,
         Func<int, CrystalPrintProperty?> property, bool area = false) {
         // Linked details and grids have fixed directories, even if every slot is unset.
-        if (record.Remaining == 0 && _detail == DetailPart.None && !_cellType.HasValue && _item?.Kind != "CrossTab") {
+        if (record.Remaining == 0 && _detail == DetailPart.None && !_cellType.HasValue && _item?.Kind != CrystalObjectKind.CrossTab) {
             // A standalone date field also requires these directories. Its type can
             // follow the layout, so retain the position until we can resolve it.
             if (_fieldStyle is { } style) style.Invalid ??= style.Current;

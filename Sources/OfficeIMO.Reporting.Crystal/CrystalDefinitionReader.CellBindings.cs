@@ -10,8 +10,8 @@ internal sealed partial class CrystalDefinitionReader {
             template.LabelWidth <= 0 || template.HeadingHeight <= 0 || item.Groups.Count != (template.Grouped ? 4 : 2))
             return false;
 
-        var rows = item.Groups.Where(group => group.Axis == "Row").ToArray();
-        var columns = item.Groups.Where(group => group.Axis == "Column").ToArray();
+        var rows = item.Groups.Where(group => group.Axis == CrystalGroupAxis.Row).ToArray();
+        var columns = item.Groups.Where(group => group.Axis == CrystalGroupAxis.Column).ToArray();
         int depth = template.Grouped ? 2 : 1;
         if (rows.Length != depth || columns.Length != depth) return false;
         template.Axes.Validate(template.Grouped, (row, i) => (row ? rows : columns)[i].Field);
@@ -23,14 +23,14 @@ internal sealed partial class CrystalDefinitionReader {
         bool integer = FieldType(rows[0]) == CrystalSavedFieldType.Int32 && FieldType(columns[0]) == CrystalSavedFieldType.String
             && rows[0].Interval is null && columns[0].Interval is null;
         bool monthly = FieldType(rows[0]) == CrystalSavedFieldType.String && FieldType(columns[0]) == CrystalSavedFieldType.Date
-            && rows[0].Interval is null && columns[0].Interval == "Month";
+            && rows[0].Interval is null && columns[0].Interval == CrystalGroupInterval.Month;
         if (_major != 14 || !integer && !monthly || !sizing.Fit || !integer && sizing.Mode != 1 ||
             !CrystalCrossTabRecords.MatchesControls(controls, (byte)sizing.Mode, integer, integer, monthly))
             return false;
         item.CrossTabLayout = (template.LabelWidth, template.HeadingHeight, integer);
 
         if (!template.Valid || item.CrossTabCells.Count != 10 || measures.Length != 1 || item.Conditions.Count != 0 ||
-            item.Measures[0] is not { Operation: "Sum", AsPercentage: false, Binding: (0, var index) } measure ||
+            item.Measures[0] is not { Operation: CrystalTotalOperation.Sum, AsPercentage: false, Binding: (0, var index) } measure ||
             (uint)index >= (uint)_fields.Count || _fields[index].Type != CrystalSavedFieldType.Number)
             return false;
 
@@ -61,7 +61,7 @@ internal sealed partial class CrystalDefinitionReader {
             }
 
             if (cell.Conditions.Count > 0) return false;
-            if (cell.Kind == "Text" && cell.Runs[0].Text is not null) labels.Add(bounds);
+            if (cell.Kind == CrystalObjectKind.Text && cell.Runs[0].Text is not null) labels.Add(bounds);
             else if (cell.Binding is (4, var ordinal) && _labels.TryGetValue(ordinal, out var label) && label.Level == 0) {
                 if (label.Scope == (0x100 | template.Key) && cell.Field == rows[0].Name && rowLabel is null)
                     rowLabel = bounds;
@@ -82,12 +82,12 @@ internal sealed partial class CrystalDefinitionReader {
         var item = template.Item;
         if (!template.Valid || item.GridSizing != (0, false) || item.CrossTabCells.Count != 34
             || item.Conditions.Count != 0 || measures.Length != 2 || _labels.Count != 4
-            || item.Measures[0] is not { Operation: "Sum", AsPercentage: false, Binding: (0, var index) } measure
-            || item.Measures[1] is not { Operation: "Average", AsPercentage: false } average
+            || item.Measures[0] is not { Operation: CrystalTotalOperation.Sum, AsPercentage: false, Binding: (0, var index) } measure
+            || item.Measures[1] is not { Operation: CrystalTotalOperation.Average, AsPercentage: false } average
             || average.Binding != measure.Binding || average.Field != measure.Field || (uint)index >= (uint)_fields.Count
             || _fields[index].Type != CrystalSavedFieldType.Currency
             || rows[0].Binding == rows[1].Binding || columns[0].Binding != columns[1].Binding
-            || columns[0].Interval != "Year" || columns[1].Interval != "Quarter"
+            || columns[0].Interval != CrystalGroupInterval.Year || columns[1].Interval != CrystalGroupInterval.Quarter
             || FieldType(columns[0]) != CrystalSavedFieldType.DateTime
             || rows.Any(row => row.Interval is not null || FieldType(row) != CrystalSavedFieldType.String))
             return false;
@@ -114,7 +114,7 @@ internal sealed partial class CrystalDefinitionReader {
                     (left, top, w, h) != (box.X + padding, box.Y + padding + summary * extent, box.Width - 2 * padding, extent))
                     return false;
                 positions[(r, c)] = (box.X, box.Y, box.Width, box.Height);
-            } else if (cell.Kind == "Text" && cell.Runs[0].Text is { } text) {
+            } else if (cell.Kind == CrystalObjectKind.Text && cell.Runs[0].Text is { } text) {
                 if (labels.ContainsKey(bounds)) return false;
                 labels.Add(bounds, text);
             } else if (cell.Binding is (4, var slot) && slot is >= 0 and < 4 && !headers.ContainsKey(slot)) {

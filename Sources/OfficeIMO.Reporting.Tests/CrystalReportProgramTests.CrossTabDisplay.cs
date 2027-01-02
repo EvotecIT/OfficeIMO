@@ -55,7 +55,7 @@ public sealed partial class CrystalReportProgramTests {
         using var source = MonthlyGridReport(expression);
         using var changed = MonthlyGridReport(expression, total: "All");
         var definition = CrystalReport.ReadDefinition(source);
-        var grid = Assert.Single(definition.Sections.SelectMany(s => s.Objects), item => item.Kind == "CrossTab");
+        var grid = Assert.Single(definition.Sections.SelectMany(s => s.Objects), item => item.Kind == CrystalObjectKind.CrossTab);
         Assert.True(definition.IsComplete);
         Assert.Equal((1420, 570, false), grid.CrossTabLayout);
         Assert.Equal(10, grid.CrossTabCells.Count);
@@ -82,10 +82,10 @@ public sealed partial class CrystalReportProgramTests {
         var partial = CrystalReport.ReadDefinition(damaged);
         Assert.True(original.IsComplete);
         Assert.False(partial.IsComplete);
-        var grid = Assert.Single(partial.Sections.SelectMany(s => s.Objects), item => item.Kind == "CrossTab");
+        var grid = Assert.Single(partial.Sections.SelectMany(s => s.Objects), item => item.Kind == CrystalObjectKind.CrossTab);
         Assert.Equal("Row #1 Name", grid.CrossTabCells[0].Content.Field);
         Assert.Equal("Sum of Orders.Amount", grid.CrossTabCells[9].Content.Field);
-        Assert.Contains(original.Compare(partial), change => change.Kind == "Unresolved");
+        Assert.Contains(original.Compare(partial), change => change.Kind == CrystalChangeKind.Unresolved);
     }
 
     private static MemoryStream MonthlyGridReport(string caption, string rowName = "Orders.Region", string total = "Total",

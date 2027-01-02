@@ -109,19 +109,19 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal("DateTimeFormat", Assert.Single(first.Compare(second)).Property);
         Assert.False(incomplete.IsComplete);
         Assert.Null(Field(incomplete).DateTimeFormat);
-        Assert.Contains(first.Compare(incomplete), change => change.Kind == "Unresolved");
+        Assert.Contains(first.Compare(incomplete), change => change.Kind == CrystalChangeKind.Unresolved);
 
         using var malformed = DateTimeShortStyleReport(0, storeClockOptions: true, extendedStyle: true);
         var invalid = CrystalReport.ReadDefinition(malformed);
         Assert.False(invalid.IsComplete);
         Assert.Null(Field(invalid).DateTimeFormat);
-        Assert.Contains(second.Compare(invalid), change => change.Kind == "Unresolved");
+        Assert.Contains(second.Compare(invalid), change => change.Kind == CrystalChangeKind.Unresolved);
         malformed.Position = 0;
         var program = CrystalReport.Load(malformed);
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", Assert.Throws<ReportException>(() => program.Compile(ReportOutputs.Pdf)).Code);
 
         static CrystalReportObject Field(CrystalReportDefinition report) =>
-            Assert.Single(report.Sections.SelectMany(section => section.Objects), item => item.Kind == "Field");
+            Assert.Single(report.Sections.SelectMany(section => section.Objects), item => item.Kind == CrystalObjectKind.Field);
     }
 
     [Fact]

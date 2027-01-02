@@ -48,7 +48,7 @@ public sealed partial class CrystalReportProgramTests {
 
         Assert.True(definition.IsComplete);
         var section = Assert.Single(definition.Sections);
-        Assert.Equal(("Detail", "DetailSerials", 400), (section.Kind, section.Name, section.HeightTwips));
+        Assert.Equal((CrystalSectionKind.Detail, "DetailSerials", 400), (section.Kind, section.Name, section.HeightTwips));
         Assert.True(section.Suppressed);
         Assert.True(section.KeepTogether);
         Assert.Equal(("Visibility", "@Section_Visibility"), Assert.Single(section.Conditions));

@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
+  "pr": 5367,
   "packages": ["OfficeIMO.Reporting.Crystal"],
   "description": "Crystal reports saved by Crystal Reports 2013 open with names in any language, yes or no parameters and choices, number range parameters, rows kept at full width, and text with several paragraphs. A page setup or cross-tab option with an unknown effect is reported as a warning instead of stopping the PDF."
 }

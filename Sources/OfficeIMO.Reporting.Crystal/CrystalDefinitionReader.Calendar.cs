@@ -125,10 +125,10 @@ internal sealed partial class CrystalDefinitionReader {
         if (style.Name is not { } name) return null;
         switch (style.Binding) {
             case (2, int ordinal) when _totalTypes.TryGetValue(ordinal, out var total):
-                if (total.AsPercentage || total.Operation is "Count" or "DistinctCount") return CrystalSavedFieldType.Number;
+                if (total.AsPercentage || total.Operation is CrystalTotalOperation.Count or CrystalTotalOperation.DistinctCount) return CrystalSavedFieldType.Number;
                 return total.Binding is (0, int input) && !_missingField && (uint)input < (uint)_fields.Count
                     && _fields[input].MatchesQualifiedName(total.Field) ? _fields[input].Type
-                    : total.Operation is "Sum" or "Average" ? CrystalSavedFieldType.Number : null;
+                    : total.Operation is CrystalTotalOperation.Sum or CrystalTotalOperation.Average ? CrystalSavedFieldType.Number : null;
             case (5, _):
                 var parameter = _parameters.FirstOrDefault(item => CrystalRecordReader.MatchesName(name, "?", item.Name));
                 return parameter is null ? null : parameter.ValueType == typeof(bool) ? CrystalSavedFieldType.Boolean

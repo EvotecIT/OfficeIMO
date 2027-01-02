@@ -88,7 +88,7 @@ A detail section can calculate its fill in Crystal or Basic. For example, `If Re
 
 Visibility and font formulas read the field before formatting. A visibility test such as `CurrentFieldValue < CCur(0.0002)` can distinguish two amounts that both print as zero. For example, `If CurrentFieldValue < 0 Then crRed Else DefaultAttribute` prints negative values in red and keeps the original font color for the rest. A rounded Currency subtotal still compares at its stored precision.
 
-For fields with numeric highlighting, inspect `CrystalReportObject.Highlights` in priority order. Each rule has an inclusive threshold and a text color. A missing background keeps the original fill. The first matching rule sets both colors. Null values keep the base appearance.
+For fields with numeric highlighting, the first matching rule sets the text color and the background. A rule without a background keeps the original fill. Null values keep the base appearance.
 
 Crystal and Basic display formulas can use local variables and loops to format fields, footer sums and cross-tab cells. Basic assigns text to `Formula`. The current value stays numeric in the dataset.
 
@@ -115,17 +115,17 @@ foreach (var finding in definition.Findings) {
 }
 ```
 
-For a cross-tab, inspect `CrossTabLayout` and `CrossTabCells` on the object. Each entry describes an authored heading, label or summary. A null row and column level identifies a heading or label. Level zero denotes a grand total. For example, a summary with row level one and column level zero totals the columns for an outer row group. The entry's `Content` holds the field or text, position, style and formula references.
+A cross-tab lists its row and column keys in `Groups`, each with its `Axis`, and its totals in `Measures`. Positions and sizes are `OfficeLength` values, so `section.Height.ToCentimeters()` or `item.Left?.ToPoints()` gives the unit you need.
 
 Check `IsComplete` before treating an empty list as evidence that the file has no such data. A partial definition still includes the declarations and objects the reader could identify. A chart or cross-tab has its own groups and measures. A linked subreport has a separate definition and a list of parameter links. Formulas retain their source, purpose, syntax and declared dependencies.
 
 For a linked detail section, match the subreport to `Sections` by `SectionOrdinal`. Its `Conditions` collection includes the visibility formula. When the report defines the page and the child placement, the child can occupy the entire detail section. You can inspect the links and formula source even when the expression cannot run or the report has no printable page.
 
-For a supported embedded bitmap, `CrystalReportObject.EmbeddedPicture` includes the dimensions in pixels, scale factors and a SHA-256 fingerprint. The object rectangle remains in twips. A recognized picture can still be too large for its page. The reader shares the byte and pixel limits across the report and its children.
+A recognized picture can still be too large for its page. The reader shares the byte and pixel limits across the report and its children.
 
 An available saved directory gives you `DeclaredSavedRows` and `SavedFields` without reading the row payloads. A missing count means the directory was absent or unreadable. Zero means the report contains an empty directory. Each saved field links its qualified name to a field declaration by index. Search includes these table aliases and names even when the report cannot run.
 
-Set `UseSavedData` to request the main report's stored rows. `CopySavedRecords()` returns an independent copy, or null when no rows were requested or the snapshot was unavailable. Check the findings for missing data. These rows may include records hidden by the report. Treat all report content as untrusted and potentially sensitive.
+Use `CrystalReport.ReadSavedRecords` for the stored rows of the main report. Set `UseSavedData` on `ReadDefinition` to check that those rows are readable; a problem becomes a finding. Stored rows may include records hidden by the report. Treat all report content as untrusted and potentially sensitive.
 
 An encrypted root still requires the caller's format key. An unrecognized query session produces `CRYSTAL_QESESSION_UNSUPPORTED` and leaves the other declarations available. Inspection opens no database connection and executes no report code.
 

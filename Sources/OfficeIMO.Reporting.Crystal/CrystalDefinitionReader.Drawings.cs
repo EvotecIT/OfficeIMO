@@ -6,12 +6,12 @@ internal sealed partial class CrystalDefinitionReader {
 
     private void StartDrawing(CrystalReportObject item, CrystalRecordReader geometry, CrystalRecordReader drawing,
         CrystalRecordReader source) {
-        bool line = item.Kind == "Line";
+        bool line = item.Kind == CrystalObjectKind.Line;
         bool vertical = line && item is { WidthTwips: 0, HeightTwips: > 0 };
-        bool legacy = _major == 10 && (line || _section?.Kind == "PageHeader");
+        bool legacy = _major == 10 && (line || _section?.Kind == CrystalSectionKind.PageHeader);
         CrystalLayoutReader.ReadDrawingTail(geometry, geometry.Remaining == 13 && (vertical || legacy));
         var anchor = CrystalLayoutReader.ReadDrawingAnchor(drawing, source);
-        bool headerRule = line && !vertical && _major == 14 && prefix.Length == 0 && _section?.Kind == "PageHeader";
+        bool headerRule = line && !vertical && _major == 14 && prefix.Length == 0 && _section?.Kind == CrystalSectionKind.PageHeader;
         if (anchor.Placement != 0 && !(headerRule && anchor.Placement == 1)) throw new NotSupportedException();
         if (line) {
             if (vertical ? anchor.Options != 0 : anchor.Options != 1 || item.HeightTwips != 0 || item.WidthTwips <= 0)
@@ -38,9 +38,9 @@ internal sealed partial class CrystalDefinitionReader {
         var border = record.ReadRecord(0x00ec, Schema);
         if (record.Remaining != 11 * 8) return false;
         ReadConditions(record, 11, _objectConditions, static _ => null);
-        if (item.Kind == "Line") {
+        if (item.Kind == CrystalObjectKind.Line) {
             bool vertical = item.WidthTwips == 0;
-            bool footer = _major == 14 && _section?.Kind == "ReportFooter";
+            bool footer = _major == 14 && _section?.Kind == CrystalSectionKind.ReportFooter;
             var line = CrystalLayoutReader.ReadLineStroke(border, vertical, footer, _major == 14);
             if (vertical && line.Stroke == 0) return false;
             item.Drawing = (anchor.EndSection, anchor.Right, anchor.Bottom, line.Stroke, line.Dotted ? "Dot" : "Solid", line.Color, 0);

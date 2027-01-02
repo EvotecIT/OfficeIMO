@@ -64,13 +64,14 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
     private string? _name;
     private int _major;
     private bool _missingField;
-    private readonly List<(string Name, string DataType, bool Shared)> _variables = [];
+    private readonly List<CrystalVariable> _variables = [];
     private readonly List<(string Name, string Expression)> _expressions = [];
     private readonly List<(int Expression, string Name, int? FieldIndex)> _sqlOperands = [];
     private int? _variableCount;
     private int _variableOffset;
     private (int Offset, CrystalRecordReader Record)? _promptDirectory;
-    private bool? _saveData;
+    private bool _saveDataRead;
+    private string? _querySession;
 
     internal IReadOnlyList<CrystalDatabaseField>? Declarations => _missingField ? null : _fields;
 
@@ -139,12 +140,11 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
                 if (record.Remaining != 0 || _major is not (10 or 11 or 12 or 14)) Unknown(offset);
                 break;
             case 0x0160:
-                if (_saveData.HasValue || record.Remaining < 9) throw new NotSupportedException();
-                bool saves = record.PeekByte(6) == 1;
+                if (_saveDataRead || record.Remaining < 9) throw new NotSupportedException();
                 bool compact = _major == 11 && record.Remaining == 39;
                 var profile = CrystalReportProgram.TabularOnlyOptions(record, compact, _major == 12, _major == 14);
                 if (profile is not null ? record.Matches(profile) : CrystalReportProgram.ReadReportOptions(record, _major == 10, compact))
-                    _saveData = saves;
+                    _saveDataRead = true;
                 else Unknown(offset);
                 break;
             case 0x016d:
@@ -160,9 +160,9 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
                 budget.Claim();
                 _variableCount--;
                 string name = budget.Text(record);
-                string type = record.ReadNarrow() switch { 1 => "Number", 7 => "String", _ => throw new NotSupportedException() };
+                var type = record.ReadNarrow() switch { 1 => CrystalFieldType.Number, 7 => CrystalFieldType.String, _ => throw new NotSupportedException() };
                 bool shared = record.ReadNarrow() switch { 0 => true, 1 => false, _ => throw new NotSupportedException() };
-                _variables.Add((name, type, shared));
+                _variables.Add(new CrystalVariable(name, type, shared));
                 if (record.Remaining != 0) Unknown(offset);
                 break;
             case 0x0117 when _variableCount.HasValue:
@@ -210,7 +210,7 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
                         _fieldFormulas.Add(formulaIndex, formula);
                     if (formula.Kind == 5) _orderFormulas.Add(formulaIndex, formula);
                     if (formula.Kind == 6) _propertyFormulas.Add(formulaIndex, formula);
-                    if (formula.Syntax == "Unknown" || formula.Purpose == "Unknown") sourceComplete = false;
+                    if (formula.Syntax == CrystalFormulaSyntax.Unknown || formula.Purpose == CrystalFormulaPurpose.Unknown) sourceComplete = false;
                 }
                 if (!sourceComplete) Unknown(offset);
                 break;
@@ -280,7 +280,7 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
         int interval = group ? record.ReadNarrow() : 0;
         int direction = record.ReadNarrow();
         var key = new CrystalOrder(reference.Name, direction is 0 or 1 ? direction == 1 : null,
-            interval switch { 1 => "Week", 4 => "Month", 5 => "Quarter", 7 => "Year", _ => null }) {
+            interval switch { 1 => CrystalGroupInterval.Week, 4 => CrystalGroupInterval.Month, 5 => CrystalGroupInterval.Quarter, 7 => CrystalGroupInterval.Year, _ => null }) {
             Binding = (reference.Pool, reference.Index)
         };
         budget.Claim();
@@ -347,28 +347,27 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
             "Crystal", OfficeConversionLossKind.Unassessed));
     }
 
-    internal CrystalReportDefinition Finish(DataTable? snapshot = null) {
+    internal CrystalReportDefinition Finish() {
         foreach (var offset in _embedded.Keys) Unknown(offset);
-        return Snapshot(snapshot);
+        return Definition();
     }
 
     // Search has already recorded a limit blocker. Publish only bounded names
     // and findings here, without allocating diagnostics for unfinished placements.
-    internal CrystalReportDefinition PartialForSearch() => Snapshot(null);
+    internal CrystalReportDefinition PartialForSearch() => Definition();
 
-    private CrystalReportDefinition Snapshot(DataTable? snapshot) => new() {
+    private CrystalReportDefinition Definition() => new() {
         Name = _name,
         Properties = _properties,
         Findings = new ReportReadOnlyList<OfficeDiagnostic>(_findings),
         Fields = new ReportReadOnlyList<CrystalField>(_fields.Select(field =>
-            new CrystalField(field.Name, Enum.GetName(typeof(CrystalSavedFieldType), field.Type) ?? "Unknown") {
+            new CrystalField(field.Name, FieldType(field.Type)) {
                 IsSingleCharacter = field.IsSingleCharacter
             })),
         Formulas = new ReportReadOnlyList<CrystalFormula>(_formulas),
-        Variables = new ReportReadOnlyList<(string, string, bool)>(_variables),
+        Variables = new ReportReadOnlyList<CrystalVariable>(_variables),
         SqlExpressions = new ReportReadOnlyList<(string, string)>(_expressions),
         SqlOperands = new ReportReadOnlyList<(int, string, int?)>(_sqlOperands),
-        SaveDataWithReport = _saveData,
         DeclaredSavedRows = Directory.Index?.RecordCount ?? (Directory is { Present: true, Diagnostic: null } ? 0 : null),
         SavedFields = _savedFields,
         Parameters = new ReportReadOnlyList<ReportParameter>(_parameters),
@@ -380,6 +379,21 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
         PageSetup = _page,
         Sections = new ReportReadOnlyList<CrystalSection>(_sections),
         UnplacedObjects = new ReportReadOnlyList<CrystalReportObject>(_unplaced),
-        Snapshot = snapshot
+        QuerySession = _querySession
+    };
+
+    private static CrystalFieldType FieldType(CrystalSavedFieldType type) => type switch {
+        CrystalSavedFieldType.Int16 => CrystalFieldType.Int16,
+        CrystalSavedFieldType.Int32 => CrystalFieldType.Int32,
+        CrystalSavedFieldType.Number => CrystalFieldType.Number,
+        CrystalSavedFieldType.Currency => CrystalFieldType.Currency,
+        CrystalSavedFieldType.Boolean => CrystalFieldType.Boolean,
+        CrystalSavedFieldType.Date => CrystalFieldType.Date,
+        CrystalSavedFieldType.Time => CrystalFieldType.Time,
+        CrystalSavedFieldType.DateTime => CrystalFieldType.DateTime,
+        CrystalSavedFieldType.String => CrystalFieldType.String,
+        CrystalSavedFieldType.Memo => CrystalFieldType.Memo,
+        CrystalSavedFieldType.Picture => CrystalFieldType.Picture,
+        _ => CrystalFieldType.Unknown
     };
 }

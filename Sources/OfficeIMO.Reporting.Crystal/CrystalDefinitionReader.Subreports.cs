@@ -39,7 +39,7 @@ internal sealed partial class CrystalDefinitionReader {
                 throw new NotSupportedException();
             item.CanGrow = true;
             item.Suppressed = false;
-            item.Alignment = "Left";
+            item.BaseAlignment = "Left";
             ReadConditions(format, legacy ? 11 : 14, _objectConditions, static slot => slot == 0 ? CrystalPrintProperty.ObjectVisibility : null);
         }
         var border = cursor.ReadRecord(0x00ed, Schema);

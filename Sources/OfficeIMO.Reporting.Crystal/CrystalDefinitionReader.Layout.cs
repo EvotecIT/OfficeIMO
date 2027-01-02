@@ -1,3 +1,4 @@
+using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalDefinitionReader {
@@ -43,7 +44,7 @@ internal sealed partial class CrystalDefinitionReader {
             return;
         }
         _page.Printer = settings;
-        _page.Orientation = settings.Orientation switch { 1 => "Portrait", 2 => "Landscape", _ => null };
+        _page.Orientation = settings.Orientation switch { 1 => OfficePageOrientation.Portrait, 2 => OfficePageOrientation.Landscape, _ => null };
         _page.PaperForm = settings.FormName.Length > 0 ? settings.FormName
             : settings.PaperSize switch { 1 => "Letter", 9 => "A4", 10 => "A4Small", _ => null };
         if (!settings.HasCompatibleDeviceOptions || settings.UsesDeviceFonts || settings.PaperSize != 0 && _page.PaperForm is null)
@@ -137,7 +138,7 @@ internal sealed partial class CrystalDefinitionReader {
                 var (height, objects, name, known) = CrystalSectionProperties.ReadHeader(header,
                     budget.Limits.MaxTextCharacters, ref budget.Characters);
                 _expectedObjects = objects;
-                _section = new CrystalSection(CrystalSubreportReader.ReadBandKind(tag).ToString(), name, height);
+                _section = new CrystalSection(SectionKind(CrystalSubreportReader.ReadBandKind(tag)), name, height);
                 if (_sectionsLeft.HasValue) {
                     if (_sectionsLeft > 0) _sectionsLeft--;
                     else Unknown(offset);
@@ -158,29 +159,29 @@ internal sealed partial class CrystalDefinitionReader {
             EndItem();
             return true;
         }
-        string? kind = tag switch {
-            0x009f => "Field", 0x00a3 => "Subreport", 0x00a5 => "Text",
-            0x00aa => "Line", 0x00ac => "Box", 0x00af or 0x00b1 => "Picture",
-            CrystalChartRecords.OpeningTag => "Chart", CrystalChartRecords.MapOpening => "Map",
-            CrystalCrossTabRecords.OpeningTag => "CrossTab",
+        CrystalObjectKind? kind = tag switch {
+            0x009f => CrystalObjectKind.Field, 0x00a3 => CrystalObjectKind.Subreport, 0x00a5 => CrystalObjectKind.Text,
+            0x00aa => CrystalObjectKind.Line, 0x00ac => CrystalObjectKind.Box, 0x00af or 0x00b1 => CrystalObjectKind.Picture,
+            CrystalChartRecords.OpeningTag => CrystalObjectKind.Chart, CrystalChartRecords.MapOpening => CrystalObjectKind.Map,
+            CrystalCrossTabRecords.OpeningTag => CrystalObjectKind.CrossTab,
             _ => null
         };
-        if (kind is not null) {
+        if (kind is { } opened) {
             if (_item is not null) {
                 Unknown(_objectOffset);
                 EndItem();
             }
             HasSubreports |= tag == 0x00a3;
-            StartItem(kind, tag, record, offset, records);
+            StartItem(opened, tag, record, offset, records);
             return true;
         }
         if (_item is null) return false;
         // A text paragraph only owns field formats between the embedded reference
         // and its terminator. An empty format after a literal or field is still unbound.
-        if (_item.Kind == "Text" && _runEnd != 0x00c5 &&
+        if (_item.Kind == CrystalObjectKind.Text && _runEnd != 0x00c5 &&
             tag is 0x00ea or 0x00eb or 0x00ef or 0x00f1 or 0x00f3 or 0x00f5 or 0x00f7 or 0x00f9 or 0x00fb) return false;
         if (_fieldStyle?.Track(tag, offset, record) == true) return true;
-        if (_item.Kind is "Line" or "Box") return ReadDrawingPart(_item, record, tag, offset);
+        if (_item.Kind is CrystalObjectKind.Line or CrystalObjectKind.Box) return ReadDrawingPart(_item, record, tag, offset);
         if (_fieldFormatEnded && _expectedHighlights > 0 && tag != 0x00bf) Unknown(offset);
         // A data-only placement can retain empty display properties, including child font slots.
         if (record.Remaining == 0 && tag is 0x00be or 0x00fd or 0x0101 or 0x0008) return false;
@@ -199,7 +200,7 @@ internal sealed partial class CrystalDefinitionReader {
             case 0x00fd:
                 ReadFormat(_item, record, offset);
                 return true;
-            case 0x00c0 when _item.Kind == "Text" && (_item.ParagraphAlignment is null || _paragraphEnded && _paragraphs > 0):
+            case 0x00c0 when _item.Kind == CrystalObjectKind.Text && (_item.ParagraphAlignment is null || _paragraphEnded && _paragraphs > 0):
                 // A line break separates the runs of two paragraphs.
                 if (_paragraphEnded) {
                     budget.Claim();
@@ -213,7 +214,7 @@ internal sealed partial class CrystalDefinitionReader {
                 else _item.ParagraphAlignment = align;
                 _paragraphRuns = paragraph.Runs;
                 return true;
-            case 0x00c1 when _item.Kind == "Text":
+            case 0x00c1 when _item.Kind == CrystalObjectKind.Text:
                 if (_paragraphEnded || _paragraphRuns != 0 || _runEnd != 0) return false;
                 _paragraphEnded = true;
                 return record.Remaining == 0;
@@ -230,7 +231,7 @@ internal sealed partial class CrystalDefinitionReader {
                 if (!record.TryReadEmbeddedFieldReference(budget.Limits.MaxTextCharacters, ref budget.Characters, out var field)) return false;
                 Run(null, field.Name);
                 _run!.Binding = (field.Pool, field.Index);
-                if (_cellType is null && _item.Kind == "Text") {
+                if (_cellType is null && _item.Kind == CrystalObjectKind.Text) {
                     _fieldStyle = new FieldStyle(_item, offset, _run);
                     _fieldStyles.Add(_fieldStyle);
                 }
@@ -267,7 +268,17 @@ internal sealed partial class CrystalDefinitionReader {
         }
     }
 
-    private void StartItem(string kind, ushort tag, CrystalRecordReader record, int offset, CrystalRecordReader records) {
+    private static CrystalSectionKind SectionKind(ReportBandKind band) => band switch {
+        ReportBandKind.ReportHeader => CrystalSectionKind.ReportHeader,
+        ReportBandKind.ReportFooter => CrystalSectionKind.ReportFooter,
+        ReportBandKind.PageHeader => CrystalSectionKind.PageHeader,
+        ReportBandKind.PageFooter => CrystalSectionKind.PageFooter,
+        ReportBandKind.GroupHeader => CrystalSectionKind.GroupHeader,
+        ReportBandKind.GroupFooter => CrystalSectionKind.GroupFooter,
+        _ => CrystalSectionKind.Detail
+    };
+
+    private void StartItem(CrystalObjectKind kind, ushort tag, CrystalRecordReader record, int offset, CrystalRecordReader records) {
         budget.Claim();
         _item = new CrystalReportObject(kind);
         _objectOffset = offset;
@@ -328,7 +339,7 @@ internal sealed partial class CrystalDefinitionReader {
 
     private void ReadGeometry(CrystalReportObject item, CrystalRecordReader geometry) {
         item.WidthTwips = geometry.ReadInt32();
-        item.HeightTwips = item.Kind == "Line" ? geometry.ReadSignedInt32() : geometry.ReadInt32();
+        item.HeightTwips = item.Kind == CrystalObjectKind.Line ? geometry.ReadSignedInt32() : geometry.ReadInt32();
         bool extended = false;
         for (int i = 0; i < 4; i++) extended |= geometry.ReadWideNarrow() != 0;
         if (geometry.Remaining == 0) {
@@ -351,15 +362,15 @@ internal sealed partial class CrystalDefinitionReader {
     private void ReadFormat(CrystalReportObject item, CrystalRecordReader record, int offset) {
         var format = record.ReadRecord(0x00fc, Schema);
         item.Suppressed = !Flag(format);
-        item.Alignment = format.ReadNarrow() switch {
+        item.BaseAlignment = format.ReadNarrow() switch {
             0 => "Default", 1 => "Left", 2 => "Center", 3 => "Right", _ => null
         };
         int secondary = format.ReadNarrow();
         int sizing = format.ReadUInt16();
         int reserved = format.ReadUInt16();
         item.CanGrow = Flag(format);
-        bool inGrid = _cellType.HasValue || item.Kind == "CrossTab";
-        if (item.Alignment is null || secondary != 6 || (!inGrid && sizing != 1) || sizing > 1 || reserved != 0) Unknown(offset);
+        bool inGrid = _cellType.HasValue || item.Kind == CrystalObjectKind.CrossTab;
+        if (item.BaseAlignment is null || secondary != 6 || (!inGrid && sizing != 1) || sizing > 1 || reserved != 0) Unknown(offset);
         if (_drawing.HasValue && format.Remaining == 0) throw new NotSupportedException();
         if (format.Remaining > 0 && (budget.Text(format).Length != 0 || budget.Text(format).Length != 0 ||
             format.ReadUInt16() != 0 || budget.Text(format).Length != 0)) {
@@ -368,8 +379,8 @@ internal sealed partial class CrystalDefinitionReader {
             if (record.Remaining == 0) Unknown(offset);
             item.GridSizing = (sizing, CrystalLayoutReader.ReadObjectSizeOptions(format, box: true));
         } else if (_drawing.HasValue) {
-            if (format.Remaining != 0) _fitToBox = CrystalLayoutReader.ReadObjectSizeOptions(format, item.Kind == "Box");
-            else if (item.Kind == "Box" || item.WidthTwips == 0) Unknown(offset);
+            if (format.Remaining != 0) _fitToBox = CrystalLayoutReader.ReadObjectSizeOptions(format, item.Kind == CrystalObjectKind.Box);
+            else if (item.Kind == CrystalObjectKind.Box || item.WidthTwips == 0) Unknown(offset);
             if (record.Remaining == 0) Unknown(offset);
         } else if (format.Remaining != 0 && !CrystalLayoutReader.HasPlainObjectTail(format)) {
             Unknown(offset);
@@ -387,7 +398,7 @@ internal sealed partial class CrystalDefinitionReader {
                 ReadConditions(record, 11, _objectConditions, static _ => null);
                 return record.Remaining == 0;
             case 0x00ed when record.Remaining > 0:
-                var border = CrystalLayoutReader.ReadBorderProperties(record, item.Kind == "Chart");
+                var border = CrystalLayoutReader.ReadBorderProperties(record, item.Kind == CrystalObjectKind.Chart);
                 item.BackgroundRgb = border.Fill;
                 ReadConditions(record, 11, _objectConditions, static _ => null);
                 if (border.Frame || border.Top != 0 || border.Bottom != 0)
@@ -405,11 +416,11 @@ internal sealed partial class CrystalDefinitionReader {
             case 0x00ea:
                 _numericFormats = 0;
                 return record.Remaining == 0;
-            case 0x00eb when item.Kind == "Field":
+            case 0x00eb when item.Kind == CrystalObjectKind.Field:
                 if (_fieldFormatEnded) return false;
                 _fieldFormatEnded = true;
                 return record.Remaining == 0;
-            case 0x00bf when item.Kind == "Field" && _fieldFormatEnded && _highlights.Count < _expectedHighlights:
+            case 0x00bf when item.Kind == CrystalObjectKind.Field && _fieldFormatEnded && _highlights.Count < _expectedHighlights:
                 budget.Claim();
                 var rule = CrystalLayoutReader.ReadHighlightRule(record, value => budget.Text(value));
                 _highlights.Add((rule.AtMost ? "<=" : ">=", rule.Threshold, rule.TextRgb, rule.BackgroundRgb));
@@ -441,7 +452,7 @@ internal sealed partial class CrystalDefinitionReader {
                 item.TextInterpretation = interpretation switch { 0 => "Plain", 2 => "HTML", _ => null };
                 ReadConditions(record, 7, _objectConditions, static _ => null);
                 return (text.Remaining == 0 || text.Matches([0, 0])) && item.TextInterpretation is not null;
-            case 0x00ed when item.Kind == "CrossTab" || _cellType.HasValue:
+            case 0x00ed when item.Kind == CrystalObjectKind.CrossTab || _cellType.HasValue:
             case 0x00fb when _cellType == CrystalSavedFieldType.String:
                 return false;
             case 0x00ef when record.Remaining > 0:
@@ -461,7 +472,7 @@ internal sealed partial class CrystalDefinitionReader {
     };
 
     private void StartTextRun(ushort tag, int offset) {
-        if (_item?.Kind != "Text" || _paragraphEnded || _paragraphRuns <= 0 || _runEnd != 0) Unknown(offset);
+        if (_item?.Kind != CrystalObjectKind.Text || _paragraphEnded || _paragraphRuns <= 0 || _runEnd != 0) Unknown(offset);
         else --_paragraphRuns;
         _runEnd = tag + 1;
     }
@@ -486,12 +497,12 @@ internal sealed partial class CrystalDefinitionReader {
 
     private void EndItem() {
         if (_item is null) return;
-        if (_item.Kind == "Text" && (!_paragraphEnded || _paragraphs != 0 || _headingExpected || _item.ParagraphAlignment is null
+        if (_item.Kind == CrystalObjectKind.Text && (!_paragraphEnded || _paragraphs != 0 || _headingExpected || _item.ParagraphAlignment is null
             || _paragraphRuns != 0 || _runEnd != 0)) Unknown(_objectOffset);
         _headingExpected = _paragraphEnded = false;
         _paragraphs = _paragraphRuns = _runEnd = 0;
         if (_objectEnd == 0x00b0 && !_pictureBound) Unknown(_objectOffset);
-        if (_item.Kind is "Line" or "Box" && !_item.Drawing.HasValue) Unknown(_objectOffset);
+        if (_item.Kind is CrystalObjectKind.Line or CrystalObjectKind.Box && !_item.Drawing.HasValue) Unknown(_objectOffset);
         _drawing = null;
         _fitToBox = false;
         _pictureScale = null;

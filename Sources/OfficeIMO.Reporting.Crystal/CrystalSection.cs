@@ -30,15 +30,16 @@ internal sealed class CrystalConditions(List<CrystalCondition> conditions) {
 
 /// <summary>A report, page, group or detail section in the source definition.</summary>
 public sealed class CrystalSection {
-    internal CrystalSection(string kind, string name, int heightTwips) =>
+    internal CrystalSection(CrystalSectionKind kind, string name, int heightTwips) =>
         (Kind, Name, HeightTwips) = (kind, name, heightTwips);
 
     /// <summary>ReportHeader, ReportFooter, PageHeader, PageFooter, GroupHeader, GroupFooter or Detail.</summary>
-    public string Kind { get; }
+    public CrystalSectionKind Kind { get; }
     /// <summary>Authored section name, if present.</summary>
     public string Name { get; }
     /// <summary>Design height before growth or suppression.</summary>
-    public int HeightTwips { get; }
+    public OfficeLength Height => CrystalUnits.Length(HeightTwips);
+    internal int HeightTwips { get; }
     /// <summary>Whether the section is statically suppressed, before conditions.</summary>
     public bool? Suppressed { get; internal set; }
     /// <summary>Whether the section should stay on one page.</summary>
@@ -58,7 +59,8 @@ public sealed class CrystalSection {
     /// <summary>Whether the section must be positioned at the bottom of the page.</summary>
     public bool? PrintAtBottom { get; internal set; }
     /// <summary>Background RGB value before conditional formatting, when explicitly set.</summary>
-    public int? BackgroundRgb { get; internal set; }
+    public OfficeColor? BackgroundColor => CrystalUnits.Color(BackgroundRgb);
+    internal int? BackgroundRgb { get; set; }
     /// <summary>Whether this group header repeats at the top of a page.</summary>
     public bool? RepeatGroupHeader { get; internal set; }
     /// <summary>Whether this group header starts a group that should fit on one page when possible.</summary>
@@ -72,53 +74,65 @@ public sealed class CrystalSection {
 public sealed class CrystalReportObject {
     internal (int Pool, int Index)? Binding { get; set; }
 
-    internal CrystalReportObject(string kind) => Kind = kind;
+    internal CrystalReportObject(CrystalObjectKind kind) => Kind = kind;
 
     /// <summary>Field, Text, Line, Box, Picture, Subreport, Chart, Map or CrossTab.</summary>
-    public string Kind { get; }
+    public CrystalObjectKind Kind { get; }
     /// <summary>Authored name.</summary>
     public string? Name { get; internal set; }
     /// <summary>Referenced field, parameter or formula for a bound object.</summary>
     public string? Field { get; internal set; }
     /// <summary>Embedded image dimensions, scale factors (1 means original size) and SHA-256 of the stored image.</summary>
-    public (string Format, int WidthPixels, int HeightPixels, double ScaleX, double ScaleY, string Sha256)? EmbeddedPicture { get; internal set; }
+    internal (string Format, int WidthPixels, int HeightPixels, double ScaleX, double ScaleY, string Sha256)? EmbeddedPicture { get; set; }
     /// <summary>Line or box endpoint, width of the stroke, style (Solid, Dot or None), color and rounding.
     /// The right offset is measured from the left margin and the bottom offset from the top of the end section.
     /// The section number and measurements are the authored values, before pagination.</summary>
-    public (int EndSection, int RightTwips, int BottomTwips, int StrokeTwips, string StrokeStyle, int? StrokeRgb, int CornerRadiusTwips)?
-        Drawing { get; internal set; }
+    internal (int EndSection, int RightTwips, int BottomTwips, int StrokeTwips, string StrokeStyle, int? StrokeRgb, int CornerRadiusTwips)?
+        Drawing { get; set; }
     internal (bool HeaderRule, bool AlternateBox, bool FitToBox) DrawingPlacement { get; set; }
     /// <summary>Design width.</summary>
-    public int? WidthTwips { get; internal set; }
+    public OfficeLength? Width => CrystalUnits.Length(WidthTwips);
+    internal int? WidthTwips { get; set; }
     /// <summary>Design height. A line can have a signed vertical extent.</summary>
-    public int? HeightTwips { get; internal set; }
+    public OfficeLength? Height => CrystalUnits.Length(HeightTwips);
+    internal int? HeightTwips { get; set; }
     /// <summary>Horizontal offset in the section.</summary>
-    public int? LeftTwips { get; internal set; }
+    public OfficeLength? Left => CrystalUnits.Length(LeftTwips);
+    internal int? LeftTwips { get; set; }
     /// <summary>Vertical offset in the section.</summary>
-    public int? TopTwips { get; internal set; }
+    public OfficeLength? Top => CrystalUnits.Length(TopTwips);
+    internal int? TopTwips { get; set; }
     /// <summary>Whether the object is statically suppressed, before conditions.</summary>
     public bool? Suppressed { get; internal set; }
     /// <summary>Whether the object can grow vertically.</summary>
     public bool? CanGrow { get; internal set; }
-    /// <summary>Base alignment before paragraph and conditional overrides.</summary>
-    public string? Alignment { get; internal set; }
+    /// <summary>Horizontal alignment before conditional formatting, or null when the object uses the default for its value.</summary>
+    public OfficeAlignment? Alignment => (ParagraphAlignment ?? BaseAlignment) switch {
+        "Left" => OfficeAlignment.Left,
+        "Center" => OfficeAlignment.Center,
+        "Right" => OfficeAlignment.Right,
+        "Justify" => OfficeAlignment.Justify,
+        _ => null
+    };
+    internal string? BaseAlignment { get; set; }
     /// <summary>Alignment stored on the paragraph of a text object, before conditional formatting.</summary>
-    public string? ParagraphAlignment { get; internal set; }
+    internal string? ParagraphAlignment { get; set; }
     /// <summary>Field named by a text object that supplies a column heading.</summary>
     public string? HeadingFor { get; internal set; }
     /// <summary>Formula references that control the object.</summary>
     public IReadOnlyList<(string Property, string Formula)> Conditions => FormatConditions.Names;
     internal CrystalConditions FormatConditions { get; set; } = CrystalConditions.Empty;
     /// <summary>Numeric color rules in priority order. A null background retains the object's original fill.</summary>
-    public IReadOnlyList<(string Comparison, decimal Threshold, int TextRgb, int? BackgroundRgb)> Highlights { get; internal set; } = [];
+    internal IReadOnlyList<(string Comparison, decimal Threshold, int TextRgb, int? BackgroundRgb)> Highlights { get; set; } = [];
     /// <summary>The object's background, when set.</summary>
-    public int? BackgroundRgb { get; internal set; }
+    public OfficeColor? BackgroundColor => CrystalUnits.Color(BackgroundRgb);
+    internal int? BackgroundRgb { get; set; }
     /// <summary>Horizontal rules or a full frame, including shadow and line color, when present.</summary>
-    public (string Top, string Bottom, bool Frame, bool Shadow, int ColorRgb)? Border { get; internal set; }
+    internal (string Top, string Bottom, bool Frame, bool Shadow, int ColorRgb)? Border { get; set; }
     /// <summary>The declared text interpretation, when set.</summary>
-    public string? TextInterpretation { get; internal set; }
+    internal string? TextInterpretation { get; set; }
     /// <summary>The date pattern and whether to append a twelve-hour clock. The pattern "d" uses the run culture.</summary>
-    public (string Pattern, bool AppendTwelveHourClock)? DateTimeFormat { get; internal set; }
+    internal (string Pattern, bool AppendTwelveHourClock)? DateTimeFormat { get; set; }
     /// <summary>The equivalent .NET number format for a recognized numeric style.</summary>
     public string? NumberFormat { get; internal set; }
     /// <summary>The culture used by a numeric style that specifies its own separators.</summary>
@@ -128,11 +142,11 @@ public sealed class CrystalReportObject {
     /// <summary>Literal text and embedded references in source order, including their declared fonts.</summary>
     public IReadOnlyList<CrystalTextRun> Runs { get; internal set; } = [];
     /// <summary>Label width, height of the column headings and placement of totals for a recognized cross-tab.</summary>
-    public (int LabelWidthTwips, int HeadingHeightTwips, bool TotalsFirst)? CrossTabLayout { get; internal set; }
+    internal (int LabelWidthTwips, int HeadingHeightTwips, bool TotalsFirst)? CrossTabLayout { get; set; }
     /// <summary>Authored cell contents in source order. A heading has two null levels. For summaries,
     /// level zero denotes a grand total and positive levels identify groups from the outside in.
     /// Multiple measures in one cell share the same levels.</summary>
-    public IReadOnlyList<(int? RowLevel, int? ColumnLevel, CrystalReportObject Content)> CrossTabCells { get; internal set; } = [];
+    internal IReadOnlyList<(int? RowLevel, int? ColumnLevel, CrystalReportObject Content)> CrossTabCells { get; set; } = [];
     internal bool HasCrossTabAxes { get; set; }
     internal (int Mode, bool Fit)? GridSizing { get; set; }
     /// <summary>The grouping keys local to a chart or cross-tab, in declaration order.</summary>
@@ -152,7 +166,7 @@ public sealed class CrystalTextRun {
     /// <summary>Embedded field, formula or parameter, if this run is bound.</summary>
     public string? Field { get; }
     /// <summary>The date pattern, Gregorian calendar override and clock display for an embedded field.</summary>
-    public (string Pattern, bool GregorianDate, bool AppendTwelveHourClock)? DateTimeFormat { get; internal set; }
+    internal (string Pattern, bool GregorianDate, bool AppendTwelveHourClock)? DateTimeFormat { get; set; }
     /// <summary>Authored font family before substitution.</summary>
     public string? FontName { get; internal set; }
     /// <summary>Authored font size in points.</summary>
@@ -166,5 +180,6 @@ public sealed class CrystalTextRun {
     /// <summary>Whether the text is struck out.</summary>
     public bool? StrikeThrough { get; internal set; }
     /// <summary>Base text color as RGB before any conditional formatting.</summary>
-    public int? ColorRgb { get; internal set; }
+    public OfficeColor? Color => CrystalUnits.Color(ColorRgb);
+    internal int? ColorRgb { get; set; }
 }

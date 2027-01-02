@@ -16,9 +16,9 @@ public sealed partial class CrystalReportProgramTests {
         ]));
         var definition = CrystalReport.ReadDefinition(report);
         Assert.False(definition.IsComplete);
-        Assert.Equal(200, definition.PageSetup.ColumnWidthTwips);
-        Assert.Equal(40, definition.PageSetup.ColumnGapTwips);
-        Assert.Equal(50, definition.PageSetup.RowGapTwips);
+        Assert.Equal(OfficeLength.Points(10), definition.PageSetup.ColumnWidth);
+        Assert.Equal(OfficeLength.Points(2), definition.PageSetup.ColumnGap);
+        Assert.Equal(OfficeLength.Points(2.5), definition.PageSetup.RowGap);
         Assert.Contains(definition.Findings, issue => issue.Location == "Contents@0");
         Assert.Contains(definition.Findings, issue => issue.Location == "Contents@" + prefix.Length);
     }
@@ -63,14 +63,28 @@ public sealed partial class CrystalReportProgramTests {
 
         Assert.False(definition.IsComplete);
         Assert.Equal(new[] { "Code", "Amount" }, definition.Fields.Select(field => field.Name));
-        Assert.Equal("Currency", definition.Fields[1].DataType);
+        Assert.Equal(CrystalFieldType.Currency, definition.Fields[1].DataType);
         Assert.False(definition.Fields is IList<CrystalField>);
         Assert.Contains(definition.Findings, issue => issue.Code == "CRYSTAL_DEFINITION_PARTIAL"
             && issue.Location == "Contents@" + before.Length);
         Assert.Contains(definition.Findings, issue => issue.Location == "QESession" && issue.Code == "CRYSTAL_QESESSION_UNSUPPORTED");
         Assert.Contains(definition.Findings, issue => issue.Code == "CRYSTAL_SAVED_DATA_MISSING");
-        Assert.Null(definition.CopySavedRecords());
         Assert.True(report.CanRead);
+    }
+
+    [Fact]
+    public void ComparisonNotesADifferentQuerySessionWithoutInterpretingIt() {
+        static CrystalReportDefinition Read(byte last) {
+            using var report = new MemoryStream(OfficeCompoundFileWriter.Write([
+                new OfficeCompoundStream("Contents", DefinitionStream(Field("Code", CrystalSavedFieldType.Int32))),
+                new OfficeCompoundStream("QESession", [1, 2, last])
+            ]));
+            return CrystalReport.ReadDefinition(report);
+        }
+
+        var first = Read(3);
+        Assert.DoesNotContain(first.Compare(Read(3)), change => change.Property == "QuerySession");
+        Assert.Contains(first.Compare(Read(4)), change => change is { Kind: CrystalChangeKind.Unresolved, Property: "QuerySession" });
     }
 
     [Theory]
@@ -128,24 +142,24 @@ public sealed partial class CrystalReportProgramTests {
         using var monthly = MonthlyReport();
         var report = CrystalReport.ReadDefinition(monthly);
         var chart = Assert.Single(report.UnplacedObjects);
-        Assert.Equal("Chart", chart.Kind);
+        Assert.Equal(CrystalObjectKind.Chart, chart.Kind);
         var category = Assert.Single(chart.Groups);
-        Assert.Equal("Month", category.Interval);
+        Assert.Equal(CrystalGroupInterval.Month, category.Interval);
         Assert.Equal("Group #3 Name", category.Name);
         Assert.Equal("@Detail Value Grid #3 Order", category.OrderFormula);
         Assert.Equal("Accounts.Units", Assert.Single(chart.Measures).Field);
         var month = Assert.Single(report.Groups);
-        Assert.Equal("Month", month.Interval);
+        Assert.Equal(CrystalGroupInterval.Month, month.Interval);
         Assert.Equal("Group #1 Name", month.Name);
         Assert.Equal("@Group #1 Order", month.OrderFormula);
-        Assert.Equal("Sum", Assert.Single(report.Summaries).Operation);
+        Assert.Equal(CrystalTotalOperation.Sum, Assert.Single(report.Summaries).Operation);
         Assert.True(Assert.Single(report.Parameters).IsOptional);
 
         using var mapReport = MapGridReport(2);
         var mapDefinition = CrystalReport.ReadDefinition(mapReport);
         Assert.Empty(mapDefinition.Groups);
         var map = Assert.Single(mapDefinition.UnplacedObjects);
-        Assert.Equal("Map", map.Kind);
+        Assert.Equal(CrystalObjectKind.Map, map.Kind);
         Assert.Equal(2, map.Groups.Count);
         Assert.Equal("@Value", Assert.Single(map.Measures).Field);
 
@@ -156,8 +170,8 @@ public sealed partial class CrystalReportProgramTests {
         Assert.NotNull(child.Definition);
         Assert.Contains(child.Definition.Fields, field => field.Name == "Amount");
         Assert.DoesNotContain(root.Fields, field => field.Name == "Amount");
-        Assert.Contains(root.Formulas, formula => formula.Purpose == "RecordSelection" && formula.Expression == "{Items.Id} <= 10");
-        var placement = Assert.Single(root.Sections.SelectMany(section => section.Objects), item => item.Kind == "Subreport");
+        Assert.Contains(root.Formulas, formula => formula.Purpose == CrystalFormulaPurpose.RecordSelection && formula.Expression == "{Items.Id} <= 10");
+        var placement = Assert.Single(root.Sections.SelectMany(section => section.Objects), item => item.Kind == CrystalObjectKind.Subreport);
         Assert.Equal(child.ObjectName, placement.Name);
         Assert.Equal(2700, placement.LeftTwips);
         Assert.Equal(5500, placement.WidthTwips);
@@ -222,14 +236,12 @@ public sealed partial class CrystalReportProgramTests {
         var definition = CrystalReport.ReadDefinition(report);
         Assert.Equal(2, definition.DeclaredSavedRows);
         Assert.Equal(new[] { (0, "Orders.Amount"), (1, "Orders.OrderDate"), (2, "Orders.Id") }, definition.SavedFields);
-        Assert.Null(definition.CopySavedRecords());
         Assert.Equal(truncatedCache, definition.Findings.Any(d => d.Code == "CRYSTAL_SAVED_STREAM_LENGTH"
             && d.Location == "FormulaRecordsStream 4l"));
 
         report.Position = 0;
         var requested = CrystalReport.ReadDefinition(report, new CrystalReportLoadOptions { UseSavedData = true });
         Assert.Equal(definition.DeclaredSavedRows, requested.DeclaredSavedRows);
-        Assert.Null(requested.CopySavedRecords());
         Assert.Contains(requested.Findings, d => d.Code == (truncatedCache ? "CRYSTAL_SAVED_STREAM_LENGTH" : "CRYSTAL_FORMAT_KEY_REQUIRED"));
     }
 

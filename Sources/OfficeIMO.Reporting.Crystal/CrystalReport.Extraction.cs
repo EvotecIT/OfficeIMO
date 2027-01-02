@@ -6,7 +6,7 @@ namespace OfficeIMO.Reporting.Crystal;
 
 /// <summary>A formula stored in a report. The expression is untrusted report content and is never executed by reading it.</summary>
 public sealed class CrystalFormula {
-    internal CrystalFormula(string name, int kind, string expression, IReadOnlyList<string> dependencies, string syntax) {
+    internal CrystalFormula(string name, int kind, string expression, IReadOnlyList<string> dependencies, CrystalFormulaSyntax syntax) {
         Name = name;
         Kind = kind;
         Syntax = syntax;
@@ -27,12 +27,12 @@ public sealed class CrystalFormula {
     public IReadOnlyList<string> Dependencies { get; }
 
     /// <summary>The stored language, Crystal, Basic or Unknown.</summary>
-    public string Syntax { get; }
+    public CrystalFormulaSyntax Syntax { get; }
 
     /// <summary>What the expression controls, independent of its display name.</summary>
-    public string Purpose => Kind switch {
-        0 => "Calculation", 1 => "RecordSelection", 2 => "GroupSelection", 5 => "GroupOrder",
-        6 => "Formatting", 23 => "SavedDataSelection", _ => "Unknown"
+    public CrystalFormulaPurpose Purpose => Kind switch {
+        0 => CrystalFormulaPurpose.Calculation, 1 => CrystalFormulaPurpose.RecordSelection, 2 => CrystalFormulaPurpose.GroupSelection, 5 => CrystalFormulaPurpose.GroupOrder,
+        6 => CrystalFormulaPurpose.Formatting, 23 => CrystalFormulaPurpose.SavedDataSelection, _ => CrystalFormulaPurpose.Unknown
     };
 
     /// <summary>The stored slot kind. Calculated fields use zero.</summary>
@@ -44,7 +44,7 @@ public sealed class CrystalFormula {
 }
 
 public static partial class CrystalReport {
-    /// <summary>Reads the formulas of the main report without running it or reading saved rows.</summary>
+    /// <summary>Reads the formulas of the main report without running it or reading saved rows. Use <see cref="ReadDefinition(string, CrystalReportLoadOptions?, CancellationToken)"/> for formulas, parameters and layout in one call.</summary>
     public static IReadOnlyList<CrystalFormula> ReadFormulas(string path, CrystalReportLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
@@ -148,7 +148,7 @@ internal sealed partial class CrystalReportProgram {
                 ? !summary.Percentage && MatchesSummaryType(summary.Metadata, CrystalSavedFieldType.Int32, 4)
                 : MatchesSummaryType(summary.Metadata.Fork(), CrystalSavedFieldType.Number, 8)
                     || !summary.Percentage && MatchesSummaryType(summary.Metadata, CrystalSavedFieldType.Currency, 8));
-            return new CrystalTotal(null, summary.Field.Name, operation.ToString()) {
+            return new CrystalTotal(null, summary.Field.Name, PublicOperation(operation)) {
                 Binding = (summary.Field.Pool, summary.Field.Index),
                 GroupLevel = chart || crossTab.HasValue ? null : summary.Level, AsPercentage = summary.Percentage
             };
@@ -164,11 +164,22 @@ internal sealed partial class CrystalReportProgram {
             change = reference;
         }
         Require(wrapper.ReadUInt16() == 0 && wrapper.Remaining == 0, "Running total reset");
-        return new CrystalTotal(header.Name, header.Field.Name, SummaryOperation(header.Operation, major == 11, major == 14).ToString()) {
+        return new CrystalTotal(header.Name, header.Field.Name, PublicOperation(SummaryOperation(header.Operation, major == 11, major == 14))) {
             Binding = (header.Field.Pool, header.Field.Index),
             Change = change
         };
     }
+
+    private static CrystalTotalOperation PublicOperation(ReportSummaryOperation operation) => operation switch {
+        ReportSummaryOperation.Sum => CrystalTotalOperation.Sum,
+        ReportSummaryOperation.Average => CrystalTotalOperation.Average,
+        ReportSummaryOperation.SampleStandardDeviation => CrystalTotalOperation.SampleStandardDeviation,
+        ReportSummaryOperation.Maximum => CrystalTotalOperation.Maximum,
+        ReportSummaryOperation.Minimum => CrystalTotalOperation.Minimum,
+        ReportSummaryOperation.Count => CrystalTotalOperation.Count,
+        ReportSummaryOperation.DistinctCount => CrystalTotalOperation.DistinctCount,
+        _ => throw Unsupported("Summary operation")
+    };
 
     internal static CrystalFormula? ReadSourceFormula(CrystalRecordReader wrapper, LegacyImportLimits limits,
         ref int characters, ref int remaining, out bool complete) {
@@ -212,9 +223,9 @@ internal sealed partial class CrystalReportProgram {
             complete &= header.Kind is 1 or 2 or 23 && header.Dependencies.Length == 0;
             return null;
         }
-        string syntax = header.Formula.Remaining == 19
-            ? header.Formula.PeekByte(15) switch { 0 => "Crystal", 1 => "Basic", _ => "Unknown" }
-            : "Unknown";
+        var syntax = header.Formula.Remaining == 19
+            ? header.Formula.PeekByte(15) switch { 0 => CrystalFormulaSyntax.Crystal, 1 => CrystalFormulaSyntax.Basic, _ => CrystalFormulaSyntax.Unknown }
+            : CrystalFormulaSyntax.Unknown;
         return new CrystalFormula(header.Name, header.Kind, header.Source,
             new ReportReadOnlyList<string>(header.Dependencies.Select(reference => reference.Name)), syntax) {
                 ResultType = resultType, Operands = Array.AsReadOnly(header.Dependencies),

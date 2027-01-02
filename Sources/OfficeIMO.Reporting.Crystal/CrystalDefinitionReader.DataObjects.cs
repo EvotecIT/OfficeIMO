@@ -49,10 +49,10 @@ internal sealed partial class CrystalDefinitionReader {
         var measures = new List<CrystalTotal>();
         bool positioned = false;
         bool formatted = false;
-        CrystalChartRecords.Skip(records, token, readChild: ReadChild, map: item.Kind == "Map");
+        CrystalChartRecords.Skip(records, token, readChild: ReadChild, map: item.Kind == CrystalObjectKind.Map);
         item.Groups = new ReportReadOnlyList<CrystalOrder>(groups);
         item.Measures = new ReportReadOnlyList<CrystalTotal>(measures);
-        Note(item.Kind == "Map" ? "CRYSTAL_MAP_PARTIAL" : "CRYSTAL_CHART_PARTIAL", At(offset),
+        Note(item.Kind == CrystalObjectKind.Map ? "CRYSTAL_MAP_PARTIAL" : "CRYSTAL_CHART_PARTIAL", At(offset),
             "The object's presentation or data binding is not fully interpreted.");
 
         void ReadChild(ushort tag, ushort? schema, CrystalRecordReader child) {

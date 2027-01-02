@@ -14,7 +14,7 @@ public sealed partial class CrystalReportProgramTests {
         var original = Caption("ToText({Items.Code},0) & ' units'");
         Assert.Empty(original.Compare(Caption("ToText ( {Items.Code} ,0) & ' units' // comment")));
         var text = Assert.Single(original.Compare(Caption("ToText({Items.Code},0) & 'units'")));
-        Assert.Equal(("Changed", "Expression"), (text.Kind, text.Property));
+        Assert.Equal((CrystalChangeKind.Changed, "Expression"), (text.Kind, text.Property));
 
         using var root = SharedNumberReport();
         using var changed = SharedNumberReport("Scaled");
@@ -24,7 +24,7 @@ public sealed partial class CrystalReportProgramTests {
 
         using var unknown = BlankSectionReport(Record(0x0301, [1, 2, 3]));
         var incomplete = CrystalReport.ReadDefinition(unknown);
-        Assert.Equal("Unresolved", Assert.Single(incomplete.Compare(incomplete)).Kind);
+        Assert.Equal(CrystalChangeKind.Unresolved, Assert.Single(incomplete.Compare(incomplete)).Kind);
         Assert.ThrowsAny<OperationCanceledException>(() => original.Compare(incomplete, new CancellationToken(true)));
     }
 
@@ -44,7 +44,7 @@ public sealed partial class CrystalReportProgramTests {
 
         var rule = Read(NativeHorizontalRuleRecord(0, 120, 1600, 0x123456));
         Assert.True(rule.IsComplete);
-        var line = Assert.Single(rule.Sections.SelectMany(s => s.Objects), item => item.Kind == "Line");
+        var line = Assert.Single(rule.Sections.SelectMany(s => s.Objects), item => item.Kind == CrystalObjectKind.Line);
         Assert.Equal((0, 2000, 120, 20, "Solid", (int?)0x563412, 0), line.Drawing);
         Assert.Empty(rule.Compare(Read(NativeHorizontalRuleRecord(0, 120, 1600, unchecked((int)0xff123456)))));
         var dotted = Read(NativeHorizontalRuleRecord(0, 120, 1600, 0x123456, style: 4));
@@ -54,14 +54,14 @@ public sealed partial class CrystalReportProgramTests {
         using var malformed = Create(NativeHorizontalRuleRecord(0, 120, 1600, 0x123456, sizing: [127]));
         var incomplete = CrystalReport.ReadDefinition(malformed);
         Assert.False(incomplete.IsComplete);
-        Assert.Contains(rule.Compare(incomplete), change => change.Kind == "Unresolved");
+        Assert.Contains(rule.Compare(incomplete), change => change.Kind == CrystalChangeKind.Unresolved);
         malformed.Position = 0;
         var error = Assert.Throws<ReportException>(() => CrystalReport.Load(malformed).Compile(ReportOutputs.Pdf));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", error.Code);
 
         var filled = Read(PageHeaderBox(section: 0));
         Assert.True(filled.IsComplete);
-        var box = Assert.Single(filled.Sections.SelectMany(s => s.Objects), item => item.Kind == "Box");
+        var box = Assert.Single(filled.Sections.SelectMany(s => s.Objects), item => item.Kind == CrystalObjectKind.Box);
         Assert.Equal(0x785634, box.BackgroundRgb);
         Assert.Equal(100, box.Drawing?.CornerRadiusTwips);
         Assert.Null(box.Drawing?.StrokeRgb);
@@ -105,8 +105,8 @@ public sealed partial class CrystalReportProgramTests {
             return CrystalReport.ReadDefinition(report);
         }
 
-        var change = Assert.Single(Read(added: false).Compare(Read(added: true)), item => item.Kind != "Unresolved");
-        Assert.Equal(("Added", "Report/Fields[0]"), (change.Kind, change.Location));
+        var change = Assert.Single(Read(added: false).Compare(Read(added: true)), item => item.Kind != CrystalChangeKind.Unresolved);
+        Assert.Equal((CrystalChangeKind.Added, "Report/Fields[0]"), (change.Kind, change.Location));
     }
 
     [Fact]

@@ -120,7 +120,6 @@ public static partial class CrystalReport {
             }
 
             if (!InspectStreams(reader, input.Data, "", scopes)) return reader.PartialForSearch();
-            DataTable? rows = null;
             if (options.UseSavedData && reader.Directory.Diagnostic is null) {
                 try {
                     if (reader.Directory.Index is not { } catalog) throw MissingSnapshot();
@@ -129,15 +128,15 @@ public static partial class CrystalReport {
                     catalog.CheckCellCount(budget.Items);
                     if (!CrystalDefinitionPayload.HasFormatKey(key))
                         throw CrystalDefinitionPayload.FormatKeyRequired("SavedRecordsStream");
-                    rows = ReadIndex(compound, catalog, decoded, key, budget.Remaining(), token,
-                        countedFieldNames: reader.Declarations is not null);
+                    ReadIndex(compound, catalog, decoded, key, budget.Remaining(), token,
+                        countedFieldNames: reader.Declarations is not null).Dispose();
                 } catch (Exception error) when (IsUnsupportedPart(error)) {
                     var issue = error as ReportException;
                     reader.Note(issue?.Code ?? "CRYSTAL_SAVED_CATALOG_UNSUPPORTED", "DataSourceManager", "The requested saved records could not be read.");
                 }
             }
             token.ThrowIfCancellationRequested();
-            var definition = reader.Finish(rows);
+            var definition = reader.Finish();
             if (readiness is not null) {
                 ReportInventoryInspection inspection;
                 try {

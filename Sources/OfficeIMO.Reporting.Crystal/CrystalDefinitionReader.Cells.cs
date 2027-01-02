@@ -93,7 +93,7 @@ internal sealed partial class CrystalDefinitionReader {
                 }
                 if (nested._item is { } content) {
                     if (tag is 0x00a2 or 0x00a8) {
-                        FinishCell(child.Remaining == 0 && (content.Kind == "Field" ? tag == 0x00a2 : tag == 0x00a8));
+                        FinishCell(child.Remaining == 0 && (content.Kind == CrystalObjectKind.Field ? tag == 0x00a2 : tag == 0x00a8));
                         return;
                     }
                     // Recover a later property when a record is missing. Never consume a
@@ -164,7 +164,7 @@ internal sealed partial class CrystalDefinitionReader {
                         nested._cellType = !summary.HasValue ? CrystalSavedFieldType.String
                             : template.Grouped ? CrystalSavedFieldType.Currency : CrystalSavedFieldType.Number;
                         ushort inner = tag == 0x00a1 ? (ushort)0x009f : (ushort)0x00a5;
-                        nested.StartItem(tag == 0x00a1 ? "Field" : "Text", inner, child.ReadRecord(inner, Schema), position, records);
+                        nested.StartItem(tag == 0x00a1 ? CrystalObjectKind.Field : CrystalObjectKind.Text, inner, child.ReadRecord(inner, Schema), position, records);
                         if (child.Remaining != 0) Unknown(position);
                         return;
                     case 0x00d8 or 0x00df or 0x00e0 or 0x017f when child.Remaining == 0:
@@ -182,7 +182,7 @@ internal sealed partial class CrystalDefinitionReader {
         void FinishCell(bool closed) {
             var cell = nested._item!;
             if (!closed || next != expected.Length || summary.HasValue && cell.NumberFormat is null
-                || cell.Kind == "Field" && (!nested._fieldFormatEnded || nested._numericFormats != 2)
+                || cell.Kind == CrystalObjectKind.Field && (!nested._fieldFormatEnded || nested._numericFormats != 2)
                 || cell.GridSizing is null || cell.LeftTwips is null || cell.TopTwips is null)
                 Unknown(nested._objectOffset);
             nested.EndItem();
