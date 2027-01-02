@@ -279,6 +279,11 @@ internal sealed partial class CrystalLayoutReader {
             ReadUnsetReferences(wrapper, 14);
         } else {
             visibility = ReadPrintProperty(wrapper, CrystalPrintProperty.SectionVisibility);
+            if (visibility?.UsesRepeatedHeader == true) {
+                Require(groupHeader && _groupPagination.Count != 0 && _groupPagination[_groupPagination.Count - 1].RepeatHeader,
+                    "Repeated-header visibility outside a repeating group header");
+                _hasContinuationFormula = true;
+            }
             Require(visibility?.UsesFooterCount != true || (band == 0x0099 && !areaLevel), "Group count outside a group footer section");
             Require(visibility?.UsesGroupName != true || band is 0x0097 or 0x0099, "Group name outside a group section");
             ReadUnsetReferences(wrapper, 8);

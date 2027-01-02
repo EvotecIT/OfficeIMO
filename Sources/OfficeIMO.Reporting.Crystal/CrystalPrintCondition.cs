@@ -18,6 +18,7 @@ internal sealed record CrystalPrintCondition(string Name, CrystalPrintProperty P
     internal bool IsEmpty { get; init; }
     internal bool AllowsReportTotal { get; init; }
     internal bool AllowsPageNumber { get; init; }
+    internal bool UsesRepeatedHeader { get; init; }
     internal bool UsesFooterCount { get; init; }
     internal bool UsesGroupName { get; init; }
     internal bool UsesGroupSummary { get; init; }

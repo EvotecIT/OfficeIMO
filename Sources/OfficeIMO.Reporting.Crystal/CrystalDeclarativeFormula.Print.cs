@@ -35,8 +35,8 @@ internal sealed partial class CrystalDeclarativeFormula {
         internal Operand ReadPrintResult(CrystalPrintCondition condition, string? groupField) {
             var property = condition.Property;
             Operand result = property switch {
-                CrystalPrintProperty.ObjectVisibility => Compile(CrystalSavedFieldType.Boolean, declaresCurrentDate: false),
-                CrystalPrintProperty.SectionVisibility => ReadBoolean(),
+                CrystalPrintProperty.ObjectVisibility or CrystalPrintProperty.SectionVisibility =>
+                    Compile(CrystalSavedFieldType.Boolean, declaresCurrentDate: false),
                 CrystalPrintProperty.FontColor => ReadTextColor(groupField),
                 CrystalPrintProperty.SectionBackgroundColor when condition.UsesCalculatedBackgroundPredicate => ReadCalculatedSectionBackground(),
                 CrystalPrintProperty.SectionBackgroundColor => ReadSectionBackground(condition.UsesPrintCounter),
@@ -45,14 +45,16 @@ internal sealed partial class CrystalDeclarativeFormula {
             };
             // This wire profile allows a bound calculated dependency on CurrentDate, not direct use by the print formula.
             if (property == CrystalPrintProperty.SectionBackgroundColor) Take(TokenKind.Symbol, ";");
-            if (property is CrystalPrintProperty.DisplayString or CrystalPrintProperty.ObjectVisibility)
+            if (property is CrystalPrintProperty.DisplayString or CrystalPrintProperty.ObjectVisibility or CrystalPrintProperty.SectionVisibility)
                 Require(!RequiresFreshRows, "The print condition must be stable across layout passes.");
             if (property == CrystalPrintProperty.DisplayString) {
                 Require(!condition.DisplaysCurrentNumber || UsesCurrentField, "The display formula must read the current number.");
             }
             bool usesPageNumber = condition.AllowsPageNumber && result.PrintUsage == PrintFields.PageNumber;
             bool usesTotal = condition.AllowsReportTotal && result.PrintUsage == PrintFields.ReportSummary && !result.RequiresDetailRows;
-            Require(_current.Kind == TokenKind.End && !_usesCurrentDate && (result.PrintUsage == PrintFields.None || usesPageNumber || usesTotal),
+            bool usesRepeatedHeader = result.PrintUsage == PrintFields.RepeatedHeader;
+            Require(_current.Kind == TokenKind.End && !_usesCurrentDate && condition.UsesRepeatedHeader == usesRepeatedHeader
+                && (result.PrintUsage == PrintFields.None || usesPageNumber || usesTotal || usesRepeatedHeader),
                 "The condition contains unsupported syntax or print dependencies.");
             Require(result.Depth <= MaximumEvaluationDepth, "The condition exceeds the evaluation depth limit.");
             return result;

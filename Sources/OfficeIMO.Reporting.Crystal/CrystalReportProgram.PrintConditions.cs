@@ -26,7 +26,7 @@ internal sealed partial class CrystalReportProgram {
         // The language marker is independent of the field and summary flags.
         // Leave it in the strict attribute check for properties without a Basic evaluator.
         bool basic = attributes[14] == 1 &&
-            property is CrystalPrintProperty.DisplayString or CrystalPrintProperty.ObjectVisibility;
+            property is CrystalPrintProperty.DisplayString or CrystalPrintProperty.ObjectVisibility or CrystalPrintProperty.SectionVisibility;
         bool IsAttributes(params int[] allowed) => attributes.Select((value, index) =>
             value == (allowed.Contains(index) || basic && index == 14 ? 1 : 0)).All(match => match);
         var condition = new CrystalPrintCondition(name, property, source, references) { BasicSyntax = basic };
@@ -68,8 +68,8 @@ internal sealed partial class CrystalReportProgram {
                 _usesThumbnailVisibility |= recordVisibility;
                 bool allowsPageNumber = property == CrystalPrintProperty.SectionVisibility
                     && references.Length == 1 && references[0] is ("Page Number", 3, 17) && IsAttributes(5);
-                bool repeatedHeader = isVersionEleven && property == CrystalPrintProperty.SectionVisibility
-                    && references.Length == 0 && source.Trim() == "InRepeatedGroupHeader" && IsAttributes(5);
+                bool repeatedHeader = (isVersionEleven || isVersionFourteen) && property == CrystalPrintProperty.SectionVisibility
+                    && references.Length == 0 && IsAttributes(5);
                 bool groupName = isVersionFourteen && property == CrystalPrintProperty.SectionVisibility && IsAttributes(5, 9)
                     && references.Length == 2 && references[0] == ("Group #1 Name", 4, 0) && references[1].Pool == 5;
                 bool scopedVisibility = property == CrystalPrintProperty.SectionVisibility
@@ -81,6 +81,7 @@ internal sealed partial class CrystalReportProgram {
                             && references[0].Pool == 1)) && IsAttributes(1, 15)))),
                     "Conditional object visibility attributes");
                 condition = condition with {
+                    UsesRepeatedHeader = repeatedHeader,
                     AllowsPageNumber = allowsPageNumber, UsesGroupName = groupName, UsesFooterCount = scopedVisibility,
                     AllowsReportTotal = isVersionFourteen && property == CrystalPrintProperty.ObjectVisibility
                         && references.Length == 1 && references[0].Pool == 1 && IsAttributes(1, 3)
@@ -156,7 +157,7 @@ internal sealed partial class CrystalReportProgram {
 
     private CrystalPrintCondition BindPrintCondition(CrystalPrintCondition condition, IReadOnlyDictionary<int, ReportRecordSummary> summaries,
         CrystalCrossTabBinding? grid) {
-        if (!condition.BasicSyntax && !condition.GridDisplay && condition.References.Length == 0 &&
+        if (!condition.BasicSyntax && !condition.GridDisplay && !condition.UsesRepeatedHeader && condition.References.Length == 0 &&
             new CrystalFormulaTokens(condition.Source, condition.Name).Read().Kind == TokenKind.End)
             return condition with { IsEmpty = true };
         var references = new Dictionary<string, (string Name, int Pool, int Index)>(StringComparer.OrdinalIgnoreCase);

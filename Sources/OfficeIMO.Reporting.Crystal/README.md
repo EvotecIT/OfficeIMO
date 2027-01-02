@@ -76,7 +76,7 @@ On-demand subreports stay inactive by default. To include a supported child in s
 
 ## Print with the report layout
 
-The paginator keeps nested groups together when they fit and repeats the requested group headings on continuation pages. A running value in a group header reflects its first row. The footer reflects its last row. Mailing labels keep one record's detail sections in the same slot.
+The paginator keeps nested groups together when they fit and repeats the requested group headings on continuation pages. A section in a repeating header can use `InRepeatedGroupHeader` in Crystal or Basic to hide its caption on the first or following pages. A running value in a group header reflects its first row. The footer reflects its last row. Mailing labels keep one record's detail sections in the same slot.
 
 For fields with numeric highlighting, inspect `CrystalReportObject.Highlights` in priority order. Each rule has an inclusive threshold and a text color. A missing background keeps the original fill. The first matching rule sets both colors. Null values keep the base appearance.
 
