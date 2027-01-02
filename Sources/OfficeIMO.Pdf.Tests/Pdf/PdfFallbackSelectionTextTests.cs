@@ -116,4 +116,25 @@ public class PdfFallbackSelectionTextTests {
         Assert.Equal(0, diagnostic.Index);
         Assert.Contains("No single embedded font fallback candidate covers the text element", diagnostic.Message);
     }
+
+    // An emoji is usually typed with U+FE0F after it, as in a heart or a keycap, and fonts have no glyph for the selector.
+    [Fact]
+    public void PlanTextRuns_CharacterWithAVariationSelector_IsCoveredByTheFontOfTheCharacter() {
+        byte[] font = Font();
+        var fallbacks = new PdfEmbeddedFontFallbackSet(new[] {
+            Candidate("A", font, new OfficeFontUnicodeRange('A', 'A')),
+            Candidate("B", font, new OfficeFontUnicodeRange('B', 'B'))
+        });
+        const string text = "B\uFE0FA\uFE0E";
+
+        Assert.Equal(new[] { "B\uFE0F", "A\uFE0E" }, fallbacks.PlanText(text).Segments.Select(segment => segment.Text));
+        Assert.False(fallbacks.PlanText("C\uFE0F").IsFullyCovered);
+        Assert.False(fallbacks.PlanText("\uFE0F").IsFullyCovered);
+
+        var options = new PdfCreateOptions();
+        options.RegisterEmbeddedFontFallbacks(fallbacks);
+        byte[] pdf = PdfDocument.Create(document => document.Page(page => page.Content(content =>
+            content.Paragraph(paragraph => paragraph.AddRuns(fallbacks.PlanTextRuns(text))))), options).ToBytes();
+        Assert.Equal(text, PdfDocument.Load(pdf).ExtractText().Trim());
+    }
 }
