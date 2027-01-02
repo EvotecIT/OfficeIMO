@@ -114,7 +114,7 @@ internal sealed class ReportPositionedBandItem : ReportItem {
         }
         if (exceedsPageHeight) throw BandOverflow();
         if (HidesContent?.Evaluate(scope, token) is true) return ReportBand.Space(height);
-        int? rgb = Background?.Evaluate(scope, token) as int? ?? BackgroundRgb;
+        int? rgb = Background?.Evaluate(scope.WithCurrentFieldValue(null, defaultColorRgb: BackgroundRgb), token) as int? ?? BackgroundRgb;
         if (rgb is >= 0) {
             scope.SpendWork(1);
             items.Insert(0, new PlacedReportFilledBox(new ReportRectangle(0, 0, width, height), rgb.Value, 0) {

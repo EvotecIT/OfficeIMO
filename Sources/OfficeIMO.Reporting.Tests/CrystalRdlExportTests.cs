@@ -238,14 +238,14 @@ public sealed class CrystalRdlExportTests {
         var header = Band(new CrystalStaticExpression("Heading"));
         var footer = Band(new CrystalStaticExpression("Footer"));
         var detail = Band(new CrystalStaticExpression("Detail value", field), "N2", dataset.Name);
-        var highlights = new ReportCurrencyHighlights(new[] {
-            new ReportCurrencyHighlight(true, 1000.00000000000000000001m, 0xff0000, null),
-            new ReportCurrencyHighlight(false, 500m, 0x008000, 0xc0c0c0)
+        var highlights = new ReportNumericHighlights(new[] {
+            new ReportNumericHighlight(true, 1000.00000000000000000001m, 0xff0000, null),
+            new ReportNumericHighlight(false, 500m, 0x008000, 0xc0c0c0)
         });
         var subtotal = new ReportTextItem(new ReportRectangle(0, 0, 200, 15),
             new[] { Described("Subtotal", new ReportExpressionDefinition.Sum(field, InGroup: true)) },
             10, numberFormat: "N2", appearance: default(ReportTextAppearance) with { BackgroundRgb = 0xffffff },
-            currencyHighlights: highlights);
+            numericHighlights: highlights);
         var groupFooter = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 16), new[] { subtotal });
         using var output = new MemoryStream();
         ReportResultExports.SaveRdl(FromGroupHeading(new CrystalStaticExpression("Order amount")), output, OfficeLossPolicy.Report);

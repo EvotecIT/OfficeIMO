@@ -17,7 +17,13 @@ internal sealed class ReportBoundData(ReportData data) {
         var evaluated = inputs;
         if (inputs == ReportDocument.PresentationOutputs) {
             if ((output & ReportDocument.FlowOutputs) == 0) evaluated = ReportDocument.PaginatedOutputs;
-            else if ((output & ReportDocument.PaginatedOutputs) == 0) evaluated = ReportDocument.FlowOutputs;
+            else if ((output & ReportDocument.PaginatedOutputs) == 0) {
+                evaluated = ReportDocument.FlowOutputs;
+                // Word and RTF can still reflow a table that exceeds the printable area.
+                if ((output & ReportOutputs.HtmlResponsive) == 0 && Model.ReportSection.CanPrintReadingTables(report.Sections)) {
+                    evaluated &= ~ReportOutputs.HtmlResponsive;
+                }
+            }
         }
         lock (_gate) {
             token.ThrowIfCancellationRequested();

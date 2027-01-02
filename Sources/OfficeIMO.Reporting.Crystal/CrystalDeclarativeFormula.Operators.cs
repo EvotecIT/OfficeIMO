@@ -14,12 +14,20 @@ internal sealed partial class CrystalDeclarativeFormula {
                 var right = Next();
                 Require(result.Type == FieldType.Number && right.Type == FieldType.Number,
                     "Integer division and Mod require numbers.");
+                RowRemainder? projection = null;
+                if (modulo && _printProperty == CrystalPrintProperty.SectionBackgroundColor &&
+                    result.Definition is ReportExpressionDefinition.DetailRecordNumber &&
+                    right.Definition is ReportExpressionDefinition.IntegerLiteral constant) {
+                    Require(constant.Value > 0, "The section background divisor must be positive.");
+                    projection = new RowRemainder(constant.Value);
+                }
                 result = Call(FieldType.Number, [result, right], (values, _, _) => {
                     double left = Math.Round((double)values[0], MidpointRounding.ToEven);
                     double divisor = Math.Round((double)values[1], MidpointRounding.ToEven);
                     if (divisor == 0) throw new ReportException("CRYSTAL_FORMULA_DIVIDE_BY_ZERO", name, "The divisor rounds to zero.");
                     return (modulo ? left % divisor : Math.Truncate(left / divisor)) + 0d;
                 }, integer: true);
+                if (projection is not null) result = result with { Definition = projection };
             }
             return result;
 
@@ -44,9 +52,9 @@ internal sealed partial class CrystalDeclarativeFormula {
             }
             if (!negative) return value;
             Require(value.Type is FieldType.Number or FieldType.Currency, "Negation requires a numeric value.");
+            if (value.Type == FieldType.Number) return NumberFunction(value, ReportNumberFunction.Negate);
             string name = _name;
-            return Call(value.Type, [value], (args, _, _) => args[0] is decimal amount
-                ? (object)RequireCurrency(-amount, name) : -(double)args[0], value.IsInteger);
+            return Call(value.Type, [value], (args, _, _) => RequireCurrency(-(decimal)args[0], name), value.IsInteger);
         }
 
         private Operand CurrencyLiteral() {
@@ -59,7 +67,10 @@ internal sealed partial class CrystalDeclarativeFormula {
             Require(point < 0 || digits.Length - point <= 5, "A Currency literal has at most four fractional digits.");
             Require(decimal.TryParse(digits, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var value)
                 && ReportNumericSum.IsCurrency(negative ? -value : value), "Currency literal out of range.");
-            return Constant(FieldType.Currency, negative ? -value : value);
+            decimal amount = negative ? -value : value;
+            var literal = Constant(FieldType.Currency, amount);
+            return _printProperty == CrystalPrintProperty.ObjectVisibility
+                ? literal with { Definition = new ReportExpressionDefinition.CurrencyLiteral(amount) } : literal;
         }
 
         private Operand DateLiteral() {

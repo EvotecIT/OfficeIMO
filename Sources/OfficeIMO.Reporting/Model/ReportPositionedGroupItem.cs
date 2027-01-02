@@ -15,13 +15,15 @@ internal sealed class ReportPositionedGroupItem : ReportItem {
     internal IReadOnlyList<ReportPositionedBandItem> Details => _details;
     internal IReadOnlyList<ReportPositionedBandItem> Footers => _footers;
     internal ReportPageBreak BetweenGroups => _betweenGroups;
+    internal ReportExpression? BreakCondition { get; init; }
     // A nested layout has one header and footer per level, stored outermost first.
-    internal bool HasNestedBands { get; init; }
+    internal IReadOnlyList<(bool RepeatHeader, bool KeepTogether)> Pagination { get; init; } = [];
+    internal bool HasNestedBands => Pagination.Count > 1;
     internal double HierarchyIndent { get; init; }
     internal double? HierarchySeparatorContentBottom { get; init; }
     internal bool HeaderUsesFirstRecord { get; init; }
-    internal bool KeepTogether { get; init; }
-    internal bool RepeatHeadersOnNewPage { get; init; }
+    internal bool KeepTogether => Pagination.Count > 0 && Pagination[0].KeepTogether;
+    internal bool RepeatHeadersOnNewPage => Pagination.Any(level => level.RepeatHeader);
     internal bool HasContinuationFormula { get; init; }
 
     internal ReportPositionedGroupItem(string dataset, IReadOnlyList<ReportPositionedBandItem> headers,
@@ -90,29 +92,40 @@ internal sealed class ReportPositionedGroupItem : ReportItem {
         bool skipEmptySections = _details.Count > 1 || _details.Any(detail => detail.SuppressesIfBlank);
         foreach (var group in scope.RecordGroups(_dataset)) {
             cancellationToken.ThrowIfCancellationRequested();
-            yield return MeasureGroup(group, pageBreak, 0);
+            if (BreakCondition is { } condition) {
+                var first = scope.WithRecord(group.Rows.FirstOrDefault());
+                pageBreak = condition.Evaluate(first, cancellationToken) switch {
+                    true => _betweenGroups,
+                    false => ReportPageBreak.None,
+                    _ => throw new ReportException("REPORT_GROUP_BREAK", _dataset, "The page break needs a Boolean result.")
+                };
+            }
+            yield return MeasureGroup(group, pageBreak, 0, null);
             pageBreak = _betweenGroups;
         }
 
-        IEnumerable<ReportBand> MeasureGroup(ReportGroupResult group, ReportPageBreak pageBreak, int level) {
+        IEnumerable<ReportBand> MeasureGroup(ReportGroupResult group, ReportPageBreak pageBreak, int level,
+            IEnumerable<ReportBand>? ancestors) {
             cancellationToken.ThrowIfCancellationRequested();
             var groupScope = scope.ForGroup(group, ++groupNumber);
             var headerScope = HeaderUsesFirstRecord ? groupScope.WithRecord(group.Rows.FirstOrDefault()) : groupScope;
-            List<ReportBand>? repeatedHeaders = RepeatHeadersOnNewPage && _details.Count != 0 ? new() : null;
+            bool repeat = level < Pagination.Count && Pagination[level].RepeatHeader && (_details.Count != 0 || HasNestedBands);
+            List<ReportBand>? repeatedHeaders = repeat && !HasContinuationFormula ? new() : null;
             int endHeader = HasNestedBands ? level + 1 : _headers.Count;
+            bool started = false;
             foreach (var band in MeasureHeaders(headerScope)) {
-                if (!HasContinuationFormula) repeatedHeaders?.Add(band);
-                yield return band with {
-                    PageBreak = pageBreak != ReportPageBreak.None ? pageBreak : band.PageBreak,
-                    Record = group.Rows.FirstOrDefault()
-                };
-                pageBreak = ReportPageBreak.None;
+                repeatedHeaders?.Add(band);
+                yield return StartGroup(band with {
+                    Record = group.Rows.FirstOrDefault(), RepeatedGroupHeaders = ancestors
+                });
             }
             // Only evaluate the continuation variant when the paginator actually starts
             // another page. The flow projection has no repeated headers.
-            IEnumerable<ReportBand>? continuation = repeatedHeaders is null ? null
-                : HasContinuationFormula ? MeasureHeaders(headerScope.ForRepeatedHeader())
-                : repeatedHeaders.Count == 0 ? null : repeatedHeaders;
+            IEnumerable<ReportBand>? continuation = ancestors;
+            if (repeat) {
+                IEnumerable<ReportBand> current = HasContinuationFormula ? MeasureHeaders(headerScope.ForRepeatedHeader()) : repeatedHeaders!;
+                continuation = ancestors is null ? current : ancestors.Concat(current);
+            }
 
             IEnumerable<ReportBand> MeasureHeaders(ReportScope context) {
                 for (int i = level; i < endHeader; i++) {
@@ -127,7 +140,10 @@ internal sealed class ReportPositionedGroupItem : ReportItem {
             bool leaf = !HasNestedBands || level == _headers.Count - 1;
             if (!leaf) {
                 foreach (var child in group.Children) {
-                    foreach (var band in MeasureGroup(child, ReportPageBreak.None, level + 1)) yield return band;
+                    var measured = MeasureGroup(child, ReportPageBreak.None, level + 1, continuation);
+                    if (Pagination[level + 1].KeepTogether && !double.IsInfinity(availableBandHeight))
+                        measured = ReportBand.KeepGroup(measured, availableBandHeight, scope, cancellationToken, moveOversized: true);
+                    foreach (var band in measured) yield return StartGroup(band);
                 }
             }
             var detailRows = !leaf || _details.Count == 0 ? Array.Empty<DataRow>() : group.Rows;
@@ -136,11 +152,9 @@ internal sealed class ReportPositionedGroupItem : ReportItem {
                 foreach (var detail in _details) {
                     var band = detail.MeasureOnce(rowScope, availableWidth, availableBandHeight, cancellationToken);
                     if (skipEmptySections && band.Height == 0 && band.Items.Count == 0) continue;
-                    yield return band with {
-                        PageBreak = pageBreak, Record = row,
-                        RepeatedGroupHeaders = band.Height > 0 ? continuation : null
-                    };
-                    pageBreak = ReportPageBreak.None;
+                    yield return StartGroup(band with {
+                        Record = row, RepeatedGroupHeaders = band.Height > 0 ? continuation : null
+                    });
                 }
             }
             int endFooter = HasNestedBands ? level + 1 : _footers.Count;
@@ -148,11 +162,23 @@ internal sealed class ReportPositionedGroupItem : ReportItem {
                 var footer = _footers[i];
                 var band = footer.MeasureOnce(groupScope, availableWidth, availableBandHeight, cancellationToken);
                 if (skipEmptySections && band.Height == 0 && band.Items.Count == 0) continue;
-                yield return band with {
-                    PageBreak = pageBreak != ReportPageBreak.None ? pageBreak : band.PageBreak,
-                    Record = group.Rows.LastOrDefault()
+                yield return StartGroup(band with {
+                    Record = group.Rows.LastOrDefault(), RepeatedGroupHeaders = HasNestedBands && band.Height > 0 ? continuation : null
+                });
+            }
+
+            // A suppressed header and any hidden leading rows occupy no space. Moving the first
+            // visible band to a fresh page can repeat only the ancestors that have already started.
+            ReportBand StartGroup(ReportBand band) {
+                if (started || band.Height == 0) return band;
+                started = true;
+                if (pageBreak != ReportPageBreak.None) band = band with { PageBreak = pageBreak };
+                if (band.RepeatedGroupHeaders is null || ReferenceEquals(band.RepeatedGroupHeaders, ancestors)) return band;
+                return band with {
+                    RepeatedGroupHeaders = ancestors,
+                    Continuation = band.Continuation is { GroupHeaders: null } split
+                        ? split with { GroupHeaders = band.RepeatedGroupHeaders } : band.Continuation
                 };
-                pageBreak = ReportPageBreak.None;
             }
         }
     }

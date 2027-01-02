@@ -79,6 +79,8 @@ internal sealed class ReportScope {
 
     internal IReadOnlyList<DataRow> Rows { get; }
     internal object? CurrentFieldValue { get; private init; }
+    internal int? DefaultColorRgb { get; private init; }
+    internal ReportCrossTabCell? GridCell { get; private init; }
     internal int RemainingWork => _state.RemainingWork;
 
     internal string LinkedHeader => _state.ChildBands?.LinkedNumber?.Header ??
@@ -107,12 +109,13 @@ internal sealed class ReportScope {
 
     internal ReportScope WithFormulaLocals(IReadOnlyList<object?> values) =>
         new(_state, Rows, _name, _parent, _recordGroup, PageNumber, PageCount, HorizontalPageNumber, IsPageFooter) {
-            Position = Position, FormulaLocals = values, CurrentFieldValue = CurrentFieldValue
+            Position = Position, FormulaLocals = values, CurrentFieldValue = CurrentFieldValue, GridCell = GridCell,
+            DefaultColorRgb = DefaultColorRgb
         };
 
-    internal ReportScope WithCurrentFieldValue(object? value) =>
+    internal ReportScope WithCurrentFieldValue(object? value, ReportCrossTabCell? grid = null, int? defaultColorRgb = null) =>
         new(_state, Rows, _name, _parent, _recordGroup, PageNumber, PageCount, HorizontalPageNumber, IsPageFooter) {
-            Position = Position, CurrentFieldValue = value
+            Position = Position, CurrentFieldValue = value, GridCell = grid, DefaultColorRgb = defaultColorRgb
         };
 
     internal ReportScope ForPageFooter(DataRow? row) =>
@@ -141,7 +144,7 @@ internal sealed class ReportScope {
     internal void RegisterReadPassValues(DataTable table, ReportReadPassValues values) =>
         (_state.ReadPassValues ??= new Dictionary<DataTable, ReportReadPassValues>()).Add(table, values);
 
-    internal double? ReadPassValue(ReportReadPassNumber expression) {
+    internal object? ReadPassValue(ReportReadPassExpression expression) {
         if (Rows.Count == 0) return null;
         if (Rows.Count == 1 && _state.ReadPassValues?.TryGetValue(Rows[0].Table, out var values) == true &&
             CurrentRecordNumber() is int row && values.TryGetValue(expression, row - 1, out var value)) {

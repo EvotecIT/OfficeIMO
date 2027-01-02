@@ -6,7 +6,7 @@ namespace OfficeIMO.Reporting.Rdl;
 internal sealed partial class RdlWriter {
     private static bool NeedsBlankDetailCondition(ReportPositionedBandItem band) =>
         band.SuppressesIfBlank && band.Items.All(item => item is ReportTextItem text &&
-            (text.TextConditions is { SuppressedByDefault: true } or { Suppress: not null } or { SuppressIfZero: true } ||
+            (text.TextConditions is { SuppressedByDefault: true } or { Suppress: not null } ||
                 !PaintsWithoutData(text)));
 
     private static bool PaintsWithoutData(ReportTextItem text) =>

@@ -145,8 +145,11 @@ internal sealed partial class ReportExcelTextLayout {
                 if (text.StyledRuns is not { } styled) {
                     return baseFaceFits ? new AdjustmentFont(family, installedFace) : null;
                 }
-                if (baseFaceFits && styled.All(part => part.Bold == text.Bold || VerdanaFace(style ^ OfficeFontStyle.Bold)
-                    ?.HasGlyphs(WorksheetText(part.Text, text.UsesInlineTabs)) == true)) {
+                if (baseFaceFits && styled.All(part => {
+                    var face = (part.Bold ? OfficeFontStyle.Bold : OfficeFontStyle.Regular)
+                        | (part.Italic || text.Appearance.Italic ? OfficeFontStyle.Italic : OfficeFontStyle.Regular);
+                    return face == style || VerdanaFace(face)?.HasGlyphs(WorksheetText(part.Text, text.UsesInlineTabs)) == true;
+                })) {
                     return new AdjustmentFont(family, installedFace);
                 }
             }
@@ -179,7 +182,7 @@ internal sealed partial class ReportExcelTextLayout {
         int lineCount;
         if (text.StyledRuns is { } styled) {
             var runs = styled.Select(part => new OfficeRichTextRun(WorksheetText(part.Text, text.UsesInlineTabs), OfficeLength.Points(size),
-                OfficeColor.FromRgb(0, 0, 0), bold: part.Bold, italic: text.Appearance.Italic)).ToArray();
+                OfficeColor.FromRgb(0, 0, 0), bold: part.Bold, italic: text.Appearance.Italic || part.Italic)).ToArray();
             var layout = OfficeTextLayoutEngine.LayoutStyledRichTextBlock(runs, double.MaxValue, double.MaxValue, 1,
                 (part, _, _, partStyle) => MeasureWidth(part, partStyle), wrap: false, cancellationToken: _token);
             width = layout.Width;

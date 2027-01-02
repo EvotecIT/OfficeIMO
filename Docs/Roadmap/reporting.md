@@ -12,14 +12,14 @@ This area covers running RDL, RDLC and Crystal reports without a report server o
 
 - **Definition coverage**: Read query sessions without exposing credentials. Resolve remaining prompt, subreport, chart, cross-tab and formatting findings against controlled reports.
 - **Comparison with Crystal output**: Compare an original report, a controlled edit and a copy saved again in Crystal Designer with matching native PDF and XLSX files. Check values, placement, page breaks and refusal of unsupported features, and resolve the text spacing difference in the order summary.
-- **Formulas and data**: Qualify remaining group orders, saved catalogs, null modes, mixed fractional masks, grid functions, alerts and shared state across bands with native examples in both languages.
+- **Formulas and data**: Qualify remaining group orders, saved catalogs, null modes, mixed fractional masks, nested and calculated grid members, alerts, globals used by several formulas and shared state across bands with native examples in both languages.
 - **More reports without accepted losses**: Compile at least 140 of the 280 Crystal test reports to both PDF and tabular XLSX without accepting presentation losses or overriding the paper size.
-- **Page setup and layout**: Support more printer page setups, missing paper sizes, cross-tabs that continue sideways and chart layouts.
-- **Print-time details**: Match native output for section breaks, repeated headers, totals, barcodes, rich text and columns.
+- **Page setup and layout**: Support more printer page setups, missing paper sizes, cross-tab breaks inside a merged heading, repeated row labels and chart layouts.
+- **Print-time details**: Check static subreport expansion, section breaks, repeated group headers, totals, field visibility, text colors and section fills against native output. Extend barcodes, rich text and column layouts.
 
 ## Output and conversion
 
-- **Excel, flow and image output**: Bring laid-out XLSX, flowing documents and images closer to the report.
+- **Excel, flow and image output**: Preserve merged cross-tab headings in Word and RTF, retain printable pages for more responsive HTML layouts and improve laid-out XLSX and images.
 - **Conversion to RDL**: Translate growing text, visibility rules and filters to RDL. Compare the results in the target report viewer, including high-precision numbers shown as text.
 - **Exchange between report formats**: Convert linked child data between Crystal and RDL, and confirm this before the shared schema becomes stable.
 

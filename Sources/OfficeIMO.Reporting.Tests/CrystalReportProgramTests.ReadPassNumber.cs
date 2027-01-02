@@ -9,6 +9,58 @@ namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
     [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void GlobalTextUsesSourceOrDisplayOrderAndStartsFreshOnEveryRun(bool print, bool basic) {
+        using var source = GlobalTextReport(print, basic);
+        var report = CrystalReport.Load(source);
+        using var rows = report.CreateDataTable("Records");
+        AddTextRows(rows);
+        var data = new ReportData { Tables = { ["Records"] = rows } };
+        data.Parameters.Set("LanguageCode", 11d);
+        var prepared = report.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData, OfficeLossPolicy.Fail).Prepare(data);
+        string[] expected = print ? ["D", "DC", "DCA"] : ["ABCD", "ABC", "A"];
+        foreach (var run in new[] { prepared.Run(), prepared.Run() }) {
+            Assert.Equal(expected, run.Pages.SelectMany(page => page.Items).OfType<PlacedReportText>().Select(item => item.Value));
+            Assert.Equal(new[] { 4, 3, 1 }, Assert.Single(run.Tables).Rows.Cast<DataRow>().Select(row => (int)row[0]));
+        }
+
+        using var shortSource = GlobalTextReport(print, basic, textBytes: 4);
+        var shortPlan = CrystalReport.Load(shortSource).Compile(ReportOutputs.Pdf).Prepare(data);
+        Assert.Equal("CRYSTAL_FORMULA_RANGE", Assert.Throws<ReportException>(() => shortPlan.Run()).Code);
+    }
+
+    private static void AddTextRows(DataTable rows) {
+        rows.Rows.Add(1, "A");
+        rows.Rows.Add(2, "B");
+        rows.Rows.Add(3, "C");
+        rows.Rows.Add(4, "D");
+    }
+
+    private static MemoryStream GlobalTextReport(bool print, bool basic, int textBytes = 40) {
+        string when = print ? "WhilePrintingRecords" : "WhileReadingRecords";
+        string text = basic
+            ? when + "\nGlobal TrailText As String\nTrailText = TrailText & {Items.Label}\nFormula = TrailText"
+            : when + "; Global StringVar TrailText; TrailText := TrailText & {Items.Label}; TrailText";
+        byte[] formula = Calculated("SequenceText", text, CrystalSavedFieldType.String, false, true,
+            [Reference("Items.Label", 0, 1)], printCounter: print, fieldEvaluation: !print, recurringGlobal: !print,
+            basicSyntax: basic, textBytes: textBytes);
+        byte[] flags = new byte[19];
+        flags[2] = flags[10] = 1;
+        byte[] selection = Formula("Record Selection", 1, "{Items.Code} <> 2", dependency: Reference("Items.Code", 0, 0), flags: flags);
+        return BlankSectionReport([
+            .. Record(0x0064, Word(11), new byte[5], Name("Ordering")),
+            .. DeclarativeDefinition(codeType: CrystalSavedFieldType.Int32, extraFormulas: formula, textVariable: "TrailText",
+                recordSelection: selection, includeSavedDataSelection: false),
+            .. Sort("Items.Code", 0, 1),
+            .. RecordScopedPageLayout(includePageHeader: false, includeReportFooter: false,
+                displayedDetail: ("@SequenceText", 7, false, null), pageHeight: 1600)
+        ]);
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void NativeReadPassNumberRemainsWithItsRecordAfterSelectionAndSorting(bool basic) {

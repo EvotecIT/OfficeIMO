@@ -72,19 +72,19 @@ internal sealed partial class ReportRecordExecution {
     private readonly Dictionary<int, ReportRecordSummary[]>? _nestedSummaries;
     private readonly ReportRecordSummary[] _reportSummaries;
     private readonly ReportRecordSummary[] _summaryDefinitions;
-    private readonly ReportReadPassNumber[] _readPassNumbers;
+    private readonly ReportReadPassExpression[] _readPassPrograms;
     private readonly string[] _percentageFields;
 
     internal bool HasGroups => _group is not null;
     internal ReportRecordGroup? Group => _group;
     internal bool HasSelection => _include is not null;
-    internal int ReadPassNumberCount => _readPassNumbers.Length;
+    internal bool HasReadPass => _readPassPrograms.Length != 0;
     internal ReportRecordSelection? Selection { get; }
     internal IReadOnlyList<ReportRecordSort> Sorts { get; }
 
     internal ReportRecordExecution(Func<DataRow, ReportScope, CancellationToken, bool>? include,
         ReportRecordGroup? group, IReadOnlyList<ReportRecordSummary> summaries, ReportRecordSelection? selection = null,
-        IReadOnlyList<ReportRecordSort>? sorts = null, IReadOnlyList<ReportReadPassNumber>? readPassNumbers = null) {
+        IReadOnlyList<ReportRecordSort>? sorts = null, IReadOnlyList<ReportReadPassExpression>? readPassPrograms = null) {
         _include = include;
         _group = group;
         _summaryDefinitions = summaries.ToArray();
@@ -98,7 +98,7 @@ internal sealed partial class ReportRecordExecution {
             .Distinct(StringComparer.Ordinal).ToArray();
         Selection = selection;
         Sorts = sorts?.ToArray() ?? Array.Empty<ReportRecordSort>();
-        _readPassNumbers = readPassNumbers?.ToArray() ?? Array.Empty<ReportReadPassNumber>();
+        _readPassPrograms = readPassPrograms?.ToArray() ?? Array.Empty<ReportReadPassExpression>();
     }
 
     internal ReportEvaluatedRecords Evaluate(DataTable input, ReportScope scope, CancellationToken token,
@@ -108,9 +108,9 @@ internal sealed partial class ReportRecordExecution {
             List<int>? sourcePositions = null;
             ReportReadPassValues? sourceValues = null;
             ReportReadPassValues? readPassValues = null;
-            if (ReadPassNumberCount != 0) {
-                sourceValues = new ReportReadPassValues(_readPassNumbers.ToDictionary(number => number,
-                    number => number.EvaluateSourceRows(input, scope, token)));
+            if (HasReadPass) {
+                sourceValues = new ReportReadPassValues(_readPassPrograms.ToDictionary(program => program,
+                    program => program.EvaluateSourceRows(input, scope, token)));
                 sourcePositions = new List<int>();
                 readPassValues = sourceValues.InDisplayOrder(sourcePositions);
                 scope.RegisterReadPassValues(input, sourceValues);

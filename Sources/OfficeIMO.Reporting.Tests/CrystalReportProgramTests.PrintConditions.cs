@@ -51,7 +51,56 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains(reason, definition.PrintDiagnostic!.Message);
     }
 
-    private static ReportDocument GroupSubtotalWithConditionalFont(string groupField, int summaryOrdinal) {
+    [Fact]
+    public void BasicFontColorUsesTheUnroundedSubtotalAndItsOwnDefault() {
+        var rule = PrintCondition("Font_Color", 1,
+            "If CurrentFieldValue = 1000 Then\nFormula = RGB(33,34,35)\nElse\nFormula = DefaultAttribute\nEnd If", [], 14);
+        var report = GroupSubtotalWithConditionalFont(GroupField, 0, rule);
+        using var rows = report.CreateDataTable("Records");
+        rows.Rows.Add("A", 999.9999m);
+        rows.Rows.Add("B", 1000m);
+        rows.Rows.Add("C", 1000.0001m);
+        var result = report.Compile(ReportOutputs.Pdf).Prepare(new ReportData {
+            Tables = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US")
+        }).Run();
+        var values = result.Pages.SelectMany(page => page.Items).OfType<PlacedReportText>()
+            .Where(item => item.ScalarValue is decimal).ToArray();
+        Assert.Equal(new int?[] { 0, 0x212223, 0 }, values.Select(item => item.Appearance.TextRgb));
+        Assert.All(values, item => Assert.Equal("$1,000.00", item.Value));
+    }
+
+    [Theory]
+    [InlineData(false, "Local NumberVar n := CurrentFieldValue; If n < 0 Then n := -n Else n := n; If n > 1 Then crRed Else crGreen")]
+    [InlineData(true, "Dim n As Number\nn = CurrentFieldValue\nIf n < 0 Then\nn = -n\nElse\nn = n\nEnd If\nIf n > 1 Then\nFormula = crRed\nElse\nFormula = crGreen\nEnd If")]
+    [InlineData(true, "Dim cutoff As Number\nIf Abs(CurrentFieldValue) > cutoff Then\nFormula = crRed\nElse\nFormula = crGreen\nEnd If")]
+    [InlineData(true, "Dim n As Number\nDim shade As Number\nn = Abs(CurrentFieldValue)\nIf n > 1 Then\nshade = crRed\nElse\nshade = crGreen\nEnd If\nFormula = shade")]
+    public void EditableFontColorCapturesEachNumberBeforeItsNextAssignment(bool basic, string source) {
+        const CrystalSavedFieldType type = CrystalSavedFieldType.Number;
+        var rule = PrintCondition("Font_Color", 1, source, [], basic ? [14] : []);
+        var report = ReadNativeNumericField(type, NativeNumberFormat(type), fontColor: rule);
+        using var rows = report.CreateDataTable("Records");
+        rows.Rows.Add(-2d);
+        rows.Rows.Add(0d);
+        rows.Rows.Add(DBNull.Value);
+        rows.Rows.Add(3d);
+        var result = report.Compile(ReportOutputs.Pdf).Prepare(new ReportData {
+            Tables = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US")
+        }).Run();
+        var values = result.Pages.SelectMany(page => page.Items).OfType<PlacedReportText>();
+        Assert.Equal(new int?[] { 0xff0000, 0x008000, 0, 0xff0000 }, values.Select(item => item.Appearance.TextRgb));
+
+        using var output = new MemoryStream();
+        ReportResultExports.SaveRdl(report, output, OfficeLossPolicy.Report);
+        var document = XDocument.Load(output);
+        var colors = document.Descendants(document.Root!.Name.Namespace + "Color");
+        var expression = Assert.Single(colors, element => element.Value.StartsWith("=", StringComparison.Ordinal)).Value;
+        Assert.Single(expression.Split(["Fields!Items_Amount.Value"], StringSplitOptions.None).Skip(1));
+        Assert.Contains("#000000", expression);
+        Assert.Contains("#FF0000", expression);
+        Assert.Contains("#008000", expression);
+    }
+
+    private static ReportDocument GroupSubtotalWithConditionalFont(string groupField, int summaryOrdinal, byte[]? rule = null) {
         const string measure = "Accounts.Amount";
         const string summary = "Sum of " + measure;
         const int fontSlot = 6;
@@ -70,7 +119,7 @@ public sealed partial class CrystalReportProgramTests {
         return ReadGroupCaption(inHeader: true, footerObject: field, extraProgram: [
             .. Field("Amount", CrystalSavedFieldType.Currency),
             .. CurrencySummary(measure, 1, inGroup: true), .. CurrencySummary(measure, 1, inGroup: false),
-            .. PrintCondition("Font_Color", 1, $"If Sum ({{{measure}}}, {{{groupField}}}) < 1000 Then crRed Else crBlack",
+            .. rule ?? PrintCondition("Font_Color", 1, $"If Sum ({{{measure}}}, {{{groupField}}}) < 1000 Then crRed Else crBlack",
                 [Reference(summary, 2, summaryOrdinal)], 1, 3)
         ]);
     }

@@ -87,13 +87,14 @@ public static partial class CrystalReport {
     internal static (ReportDocument Definition, DataTable? SavedData) LoadReport(Stream source, byte[]? formatKey,
         bool useSavedData, int defaultPrintMarginTwips, LegacyImportLimits? limits = null,
         CancellationToken cancellationToken = default, bool usePortablePrinterFonts = false,
-        (int Width, int Height)? defaultPaperTwips = null) =>
+        (int Width, int Height)? defaultPaperTwips = null, bool expandOnDemandSubreports = false) =>
         ReadFromCompound(source, limits, "crystal-report-definition", cancellationToken, (compound, settings) => {
             var (data, inspectedRecords) = ReadRootDefinition(compound, formatKey, settings, cancellationToken);
             var (catalog, decodedBytes, _) = ReadSavedCatalog(compound, data, ref inspectedRecords, formatKey, settings, cancellationToken,
                 allowUnsupportedLayout: !useSavedData);
             var report = CompileReport(compound, data, catalog, decodedBytes, inspectedRecords, formatKey, useSavedData,
-                defaultPrintMarginTwips, settings, cancellationToken, usePortablePrinterFonts, defaultPaperTwips: defaultPaperTwips);
+                defaultPrintMarginTwips, settings, cancellationToken, usePortablePrinterFonts, defaultPaperTwips: defaultPaperTwips,
+                expandOnDemandSubreports: expandOnDemandSubreports);
             return (report.Definition, report.SavedData);
         });
 
@@ -122,7 +123,8 @@ public static partial class CrystalReport {
         CrystalSavedIndexCatalog? catalog, int decodedBytes, int inspectedRecords, byte[]? formatKey, bool useSavedData, int defaultPrintMarginTwips,
         LegacyImportLimits settings, CancellationToken cancellationToken, bool usePortablePrinterFonts,
         CrystalSubreportInvocation? invocation = null, ReportDataset? childInput = null, bool embeddedPlacement = false,
-        (int Width, int Height)? defaultPaperTwips = null, CrystalPrintResources.PixelBudget? pixels = null) {
+        (int Width, int Height)? defaultPaperTwips = null, CrystalPrintResources.PixelBudget? pixels = null,
+        bool expandOnDemandSubreports = false) {
         string prefix = invocation is null ? string.Empty : ChildStreamPrefix(invocation.Subdocument);
         // A report without saved records cannot be fixed by a key, so the missing data is reported first.
         if (catalog is null && useSavedData) {
@@ -134,6 +136,7 @@ public static partial class CrystalReport {
 
         IReadOnlyList<CrystalSubreportInvocation>? rootInvocations = null;
         ReportLinkedDataPlan? linkedData = null;
+        Func<ReportLinkedDataPlan>? expandLinks = null;
         var childDefinitions = new Dictionary<int, byte[]>();
         Func<IReadOnlyList<CrystalSubreportInvocation>>? loadRootInvocations = invocation is null ? ReadRootInvocations : null;
         IReadOnlyList<CrystalDatabaseField> fields = catalog is null
@@ -149,26 +152,22 @@ public static partial class CrystalReport {
             var bindings = BindChildInput(data, fields, childInput, settings, cancellationToken);
             compiled = compiled with { Dataset = compiled.Dataset with { Fields = bindings } };
         }
-        // Reapplying a scalar predicate to its saved snapshot is safe only while its
-        // original value is fixed. Optional/range selections still require fresh rows.
-        if (useSavedData && compiled.HasProcedureGroups) {
-            throw new ReportException("CRYSTAL_SAVED_PARAMETER_REFRESH_REQUIRED", "Contents",
-                "Supply application rows and parameters for this procedure report.");
-        }
-        // The saved catalog has no original host context or sample sequence.
-        // Rechecking a predicate cannot recover a row the producer excluded.
-        bool selectionRequiresRefresh = compiled.SelectionRequiresRefresh;
-        if (useSavedData && selectionRequiresRefresh) throw FreshSelectionRequired();
-        bool capturedSelection = useSavedData && compiled.RecordSelectionUsesParameters && invocation is null
+        // Inspection and saved execution must agree about computations that
+        // need the original input rows. A saved snapshot can omit filtered rows.
+        bool capturedSelection = compiled.RecordSelectionUsesParameters && invocation is null
             && compiled.Parameters.Count == 1 && compiled.Dataset.Execution?.Selection is ReportRecordSelection.NumberAtLeastParameter;
-        if (useSavedData && compiled.RecordSelectionUsesParameters && !capturedSelection) {
-            throw new ReportException("CRYSTAL_SAVED_PARAMETER_REFRESH_REQUIRED", "Record Selection",
-                "Supply fresh application rows when binding a Crystal record selection parameter.");
-        }
-        if (useSavedData && compiled.Dataset.Execution?.ReadPassNumberCount > 0) {
-            throw new ReportException("CRYSTAL_SAVED_READ_PASS_REFRESH_REQUIRED", "Contents",
-                "Supply fresh application rows in source order for a Crystal read-pass accumulator.");
-        }
+        ReportException? refresh = compiled.HasProcedureGroups
+            ? new ReportException("CRYSTAL_SAVED_PARAMETER_REFRESH_REQUIRED", "Contents",
+                "Supply application rows and parameters for this procedure report.")
+            : compiled.SelectionRequiresRefresh ? FreshSelectionRequired()
+            : compiled.RecordSelectionUsesParameters && !capturedSelection
+                ? new ReportException("CRYSTAL_SAVED_PARAMETER_REFRESH_REQUIRED", "Record Selection",
+                    "Supply fresh application rows when binding a Crystal record selection parameter.")
+            : compiled.Dataset.Execution?.HasReadPass == true
+                ? new ReportException("CRYSTAL_SAVED_READ_PASS_REFRESH_REQUIRED", "Contents",
+                    "Supply fresh application rows in source order for a Crystal read-pass accumulator.")
+            : null;
+        if (useSavedData && refresh is not null) throw refresh;
         // Display-only prompts can default to a stored pair. Keep caller binding available
         // when there is no such capture. Query inputs take the mandatory validation path.
         bool displayPair = useSavedData && invocation is null && rootInvocations is null
@@ -197,7 +196,15 @@ public static partial class CrystalReport {
             if (compiled.SharedNumber is { Role: SharedNumberRole.Update } && !embeddedPlacement) {
                 throw new ReportException("CRYSTAL_PRINT_UNSUPPORTED", "Contents", "The shared total requires its parent report.");
             }
-            if (rootInvocations?.FirstOrDefault(item => item.IsOnDemand || (item.Links.Count == 0 && (linkedData is not null
+            if (expandLinks is not null) {
+                try {
+                    linkedData = expandLinks();
+                } catch (ReportException error) when (error.Code != CrystalDefinitionPayload.FormatKeyRequiredCode) {
+                    throw new ReportException("CRYSTAL_PRINT_UNSUPPORTED", error.Location, error.Message, error);
+                }
+            }
+            if (rootInvocations?.FirstOrDefault(item => (item.IsOnDemand && !expandOnDemandSubreports)
+                || (item.Links.Count == 0 && (linkedData is not null
                 || item.Site.Band is not (ReportBandKind.ReportHeader or ReportBandKind.PageHeader or ReportBandKind.ReportFooter)))) is { } unlinked) {
                 string kind = unlinked.IsOnDemand ? "on-demand subreport" : "unlinked subreport";
                 throw new ReportException("CRYSTAL_PRINT_UNSUPPORTED", "Contents",
@@ -239,7 +246,7 @@ public static partial class CrystalReport {
                 ? ReadIndex(compound, catalog!, decodedBytes + resources.BytesRead + childPrintBytes, formatKey, settings, cancellationToken, prefix)
                 : null;
             return new CrystalReportCompilation(definition, saved, compiled.RecordSelectionUsesParameters, compiled.CommandUsesParameters,
-                propertyBytes + resources.BytesRead + childPrintBytes, compiled.SharedNumber, selectionRequiresRefresh);
+                propertyBytes + resources.BytesRead + childPrintBytes, compiled.SharedNumber, refresh);
         } catch {
             DisposeSavedChildren();
             throw;
@@ -262,14 +269,20 @@ public static partial class CrystalReport {
         IReadOnlyList<CrystalSubreportInvocation> ReadRootInvocations() {
             if (rootInvocations is not null) return rootInvocations;
             try {
-                linkedData = CrystalSubreportReader.ReadRootData(data, id => {
+                var compileLinks = CrystalSubreportReader.ReadRootData(data, id => {
                     if (!childDefinitions.TryGetValue(id, out byte[]? child)) {
                         child = ReadChildDefinition(compound, id, formatKey, settings,
                             ref inspectedRecords, ref decodedBytes, cancellationToken);
                         childDefinitions.Add(id, child);
                     }
                     return child;
-                }, settings, cancellationToken, out var invocations);
+                }, settings, cancellationToken, out var invocations, expandOnDemandSubreports);
+                // Keep mandatory link checks in the data reader. A bad optional
+                // child can block only presentation, even when expansion is on.
+                if (expandOnDemandSubreports && invocations.Any(item => item.IsOnDemand && item.Links.Count != 0))
+                    expandLinks = compileLinks;
+                else
+                    linkedData = compileLinks?.Invoke();
                 rootInvocations = invocations;
                 return invocations;
             } catch (ReportException exception) when (exception.Code != CrystalDefinitionPayload.FormatKeyRequiredCode) {
@@ -302,7 +315,7 @@ public static partial class CrystalReport {
                     childDecodedBytes, inspectedRecords, formatKey, childUsesSavedData,
                     defaultPrintMarginTwips, settings, cancellationToken, usePortablePrinterFonts, child, input,
                     embeddedPlacement: true, defaultPaperTwips: childPaper, pixels: resources.Pixels);
-                if (input is null) selectionRequiresRefresh |= result.SelectionRequiresRefresh;
+                if (input is null) refresh ??= result.RefreshRequired;
                 if (result.SavedData is { } rows) savedChildren.Add(child.Subdocument, rows);
                 childPrintBytes += childDecodedBytes - beforeChild + result.PrintResourceBytes + childSavedBytes;
                 // A child that cannot print blocks the parent's presentation; the parent keeps its tabular compile.
@@ -327,7 +340,7 @@ public static partial class CrystalReport {
 
     private readonly record struct CrystalReportCompilation(ReportDocument Definition, DataTable? SavedData,
         bool RecordSelectionUsesParameters, bool CommandUsesParameters, int PrintResourceBytes, CrystalSharedNumberExpression? SharedNumber,
-        bool SelectionRequiresRefresh);
+        ReportException? RefreshRequired);
 
     private static ReportException FreshSelectionRequired() => new("CRYSTAL_SAVED_PARAMETER_REFRESH_REQUIRED", "Record Selection",
         "Supply fresh application rows when the record selection depends on host values or random samples.");

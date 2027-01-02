@@ -48,9 +48,14 @@ internal sealed partial class RdlWriter {
                 "The Crystal report requires a single dataset and positioned section without drawings spanning the page body.");
         }
         var dataset = definition.Datasets[0];
-        if (section.Items.OfType<ReportCrossTabItem>().Any(item => item.Layout.KeepOnFirstPage)) {
+        if (pageBands.Header.Any(item => item is ReportPositionedBandItem { UnderlaysFollowing: true })) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_SECTION_UNDERLAY", location,
+                "A repeating page header cannot underlay detail rows in the editable report.");
+        }
+        if (section.Items.OfType<ReportCrossTabItem>().Any(item => item.FollowingPageHeader?.TrailingSpace is not null
+            && item.Definition.ColumnGrouping != ReportCrossTabGrouping.CalendarMonth)) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", location,
-                "This matrix requires a first-page grid followed by per-record detail spacing.");
+                "This matrix requires per-record detail spacing after the final group of rows.");
         }
         if (dataset.Execution?.Group?.ParentIdField is not null) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", location, "A recursive ID hierarchy requires a recursive tablix group.");
@@ -560,7 +565,7 @@ internal sealed partial class RdlWriter {
         if (scope is not (PositionedScope.PageFirstRecord or PositionedScope.PageLastRecord) ||
             entry is not ReportPositionedBandItem { SuppressesIfBlank: true, Items.Count: 1 } band ||
             band.Items[0] is not ReportTextItem { Runs.Count: 1, HasTextConditions: false, DisplayText: null,
-                HasOpaqueConditionalAppearance: false, CurrencyHighlights: null, SuppressZeroDisplay: false,
+                HasOpaqueConditionalAppearance: false, NumericHighlights: null, SuppressZeroDisplay: false,
                 Appearance: { Frame: false, BackgroundRgb: null } } text || text.Decoration != default || text.FormatForRun(0).Pattern is not null) {
             return null;
         }

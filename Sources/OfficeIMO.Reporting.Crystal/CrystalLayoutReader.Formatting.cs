@@ -1,4 +1,5 @@
 using System.Globalization;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Model;
 
 namespace OfficeIMO.Reporting.Crystal;
@@ -130,15 +131,17 @@ internal sealed partial class CrystalLayoutReader {
     private readonly record struct PrintFont(string Name, double Size, bool Bold, bool Underline, bool Italic, int Color,
         CrystalPrintCondition? ColorCondition);
 
-    private PrintFont ReadFont(CrystalRecordReader records, bool conditionalField = false, bool allowImpactTitle = false,
+    private readonly Dictionary<(int Slot, CrystalSavedFieldType? Type), CrystalPrintCondition> _fieldConditions = [];
+
+    private PrintFont ReadFont(CrystalRecordReader records, CrystalSavedFieldType? conditionalField = null, bool allowImpactTitle = false,
         bool allowCalibriDetail = false, bool allowLogicalSummaryFont = false) {
         var wrapper = records.ReadRecord(0x0101, Schema);
         var color = wrapper.ReadRecord(0x0100, Schema);
         int colorRef = color.ReadSignedInt32();
         int prefix = (int)((uint)colorRef >> 24);
         Require(prefix is 0 or 0xff && color.Remaining == 0, "Text color");
-        var condition = conditionalField ? ReadPrintProperty(wrapper, CrystalPrintProperty.FontColor) : null;
-        ReadUnsetReferences(wrapper, conditionalField ? 5 : 6);
+        var condition = conditionalField.HasValue ? ReadPrintProperty(wrapper, CrystalPrintProperty.FontColor, conditionalField) : null;
+        ReadUnsetReferences(wrapper, conditionalField.HasValue ? 5 : 6);
         Require(wrapper.Remaining == 0, "Extra conditional font properties");
         var font = records.ReadRecord(0x0008, Schema);
         string name = ReadString(font);
@@ -163,7 +166,8 @@ internal sealed partial class CrystalLayoutReader {
         return new PrintFont(name, Points(size), weight == 700, underline == 1, italic == 1, ToRgb(colorRef & 0x00ffffff), condition);
     }
 
-    private CrystalPrintCondition? ReadPrintProperty(CrystalRecordReader reader, CrystalPrintProperty property) {
+    private CrystalPrintCondition? ReadPrintProperty(CrystalRecordReader reader, CrystalPrintProperty property,
+        CrystalSavedFieldType? fieldType = null) {
         var reference = ReadFieldReference(reader);
         if (reference == (string.Empty, 0, 0xffff)) return null;
         if (reference.Pool != 1 || !_printConditions.TryGetValue(reference.Index, out var condition)
@@ -171,34 +175,68 @@ internal sealed partial class CrystalLayoutReader {
             throw Unsupported("Unqualified conditional print property attachment.");
         }
         if (condition.IsEmpty) return null;
-        if (condition.Formula is null && !condition.SuppressesZero && condition.ToolTip is null) {
+        if (condition.Inputs is not null) {
+            if (fieldType.HasValue) return BindFieldCondition(condition, fieldType);
+            // The field reference follows the object format. Resolve visibility
+            // once the reader knows whether this is a field or a text object.
+            if (property == CrystalPrintProperty.ObjectVisibility) return condition;
+        }
+        if (condition.Formula is null && condition.ToolTip is null) {
             throw Unsupported(condition.BindingError ?? "Unqualified conditional print property formula.");
         }
         return condition;
     }
 
+    private CrystalPrintCondition BindFieldCondition(CrystalPrintCondition condition, CrystalSavedFieldType? fieldType) {
+        if (condition.Inputs is not { } inputs) return condition;
+        var type = fieldType switch {
+            CrystalSavedFieldType.Int16 or CrystalSavedFieldType.Int32 => CrystalSavedFieldType.Number,
+            CrystalSavedFieldType.Memo => CrystalSavedFieldType.String,
+            _ => fieldType
+        };
+        var key = (inputs.Slot, type);
+        if (_fieldConditions.TryGetValue(key, out var bound)) return bound;
+        _token.ThrowIfCancellationRequested();
+        try {
+            bound = CrystalReportProgram.BindFieldCondition(condition, inputs, type);
+        } catch (ReportException error) when (error.Code == "CRYSTAL_DATA_UNSUPPORTED") {
+            string location = error.Location == "Contents" ? condition.Name : error.Location;
+            throw Unsupported($"{location}. {error.Message}");
+        }
+        _fieldConditions.Add(key, bound);
+        return bound;
+    }
+
     internal static int ToRgb(int colorRef) => (colorRef & 0x00ff00) | ((colorRef & 0xff) << 16) | (colorRef >> 16);
 
-    private ReportCurrencyHighlights ReadHighlights(CrystalRecordReader records, int count) {
-        Require(count is 1 or 2, "Currency highlight count");
-        var highlights = new ReportCurrencyHighlight[count];
-        for (int i = 0; i < count; i++) {
-            var rule = records.ReadRecord(0x00bf, Schema);
-            int comparison = rule.ReadNarrow();
-            Require(comparison is 3 or 5, "Currency highlight comparison");
-            string thresholdText = ReadString(rule);
-            Require(decimal.TryParse(thresholdText, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
-                CultureInfo.InvariantCulture, out decimal threshold) && ReadString(rule) == "0.00"
-                && rule.ReadNarrow() == 0, "Currency highlight thresholds");
-            int textRgb = rule.ReadInt32();
-            int fillValue = rule.ReadInt32();
-            int fillMode = fillValue >> 24;
-            Require(textRgb <= 0xffffff && fillMode is 0 or 2
-                && rule.ReadNarrow() == 0 && rule.Remaining == 0, "Currency highlight styling");
-            int? fill = fillMode == 0 ? ToRgb(fillValue) : null;
-            highlights[i] = new ReportCurrencyHighlight(comparison == 3, threshold, ToRgb(textRgb), fill);
+    private ReportNumericHighlights ReadHighlights(CrystalRecordReader records, int count) {
+        if (count > _remainingHighlightRules) {
+            throw OfficeInspectionLimit.Exceeded("crystal-report-layout", nameof(_limits.MaxItems), _limits.MaxItems);
         }
-        return new ReportCurrencyHighlights(highlights);
+        _remainingHighlightRules -= count;
+        var highlights = new ReportNumericHighlight[count];
+        for (int i = 0; i < count; i++) {
+            _token.ThrowIfCancellationRequested();
+            highlights[i] = ReadHighlightRule(records.ReadRecord(0x00bf, Schema), ReadString);
+        }
+        return new ReportNumericHighlights(highlights);
+    }
+
+    internal static ReportNumericHighlight ReadHighlightRule(CrystalRecordReader rule, Func<CrystalRecordReader, string> readString) {
+        int comparison = rule.ReadNarrow();
+        Require(comparison is 3 or 5, "Numeric highlight comparison");
+        string text = readString(rule);
+        // Decimal.TryParse may silently round values with too many fractional or significant digits.
+        Require(text.Length <= 64 && text.IndexOf('\0') < 0 && text.Count(c => c >= '0' && c <= '9') <= 28,
+            "Numeric highlight precision");
+        Require(decimal.TryParse(text, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
+            CultureInfo.InvariantCulture, out decimal threshold) && readString(rule) == "0.00"
+            && rule.ReadNarrow() == 0, "Numeric highlight thresholds");
+        int textRgb = rule.ReadInt32();
+        int fill = rule.ReadInt32();
+        Require(textRgb <= 0xffffff && (fill <= 0xffffff || fill == 0x02000000)
+            && rule.ReadNarrow() == 0 && rule.Remaining == 0, "Numeric highlight styling");
+        return new ReportNumericHighlight(comparison == 3, threshold, ToRgb(textRgb), fill <= 0xffffff ? ToRgb(fill) : null);
     }
 
     private readonly record struct FieldPrintFormat(string? Pattern, CultureInfo? Culture, bool GregorianDate,
@@ -206,6 +244,20 @@ internal sealed partial class CrystalLayoutReader {
 
     private enum EmbeddedFieldKind { None, SpecialField, Database, Calculated }
     private enum DataRefreshField { None, Date, Time }
+
+    internal static string ReadCurrencyProperties(CrystalRecordReader currency, Func<CrystalRecordReader, string> readString) {
+        var format = currency.ReadRecord(0x00f8, Schema);
+        Require(format.ReadUInt16() == 0 && format.ReadNarrow() == 3 && format.ReadUInt16() == 1
+            && format.ReadUInt16() == 1 && format.ReadUInt16() == 2 && format.ReadNarrow() == 9
+            && format.ReadNarrow() == 2 && format.ReadUInt16() == 0 && format.ReadNarrow() is 0 or 1,
+            "Unqualified currency formatting");
+        Require(readString(format) == "," && readString(format) == "." && readString(format) == "$",
+            "Unqualified currency separators or symbol");
+        Require(format.ReadUInt16() == 0 && format.ReadUInt16() == 0 && format.ReadUInt16() == 0
+            && readString(format) == "<Default Format>", "Unqualified currency signs or zero value");
+        Require(format.Remaining == 0, "Additional currency formatting");
+        return "$#,##0.00;($#,##0.00)";
+    }
 
     private FieldPrintFormat ReadFieldFormats(CrystalRecordReader records, CrystalSavedFieldType type, string? explicitFormat,
         EmbeddedFieldKind embedded = EmbeddedFieldKind.None, bool isPageNumber = false, DataRefreshField dataRefresh = DataRefreshField.None,
@@ -234,21 +286,14 @@ internal sealed partial class CrystalLayoutReader {
         string? numberFormat = null;
         CultureInfo? numberCulture = null;
         if (type == CrystalSavedFieldType.Currency) {
-            var format = currency.ReadRecord(0x00f8, Schema);
-            Require(format.ReadUInt16() == 0 && format.ReadNarrow() == 3 && format.ReadUInt16() == 1
-                && format.ReadUInt16() == 1 && format.ReadUInt16() == 2 && format.ReadNarrow() == 9
-                && format.ReadNarrow() == 2 && format.ReadUInt16() == 0 && format.ReadNarrow() is 0 or 1,
-                "Unqualified currency formatting");
-            Require(ReadString(format) == "," && ReadString(format) == "." && ReadString(format) == "$",
-                "Unqualified currency separators or symbol");
-            Require(format.ReadUInt16() == 0 && format.ReadUInt16() == 0 && format.ReadUInt16() == 0
-                && ReadString(format) == "<Default Format>", "Unqualified currency signs or zero value");
+            numberFormat = ReadCurrencyProperties(currency, ReadString);
             ReadUnsetReferences(currency, 14);
-            numberFormat = "$#,##0.00;($#,##0.00)";
+            Require(currency.Remaining == 0, "Additional currency conditions");
         } else if (explicitFormat == GroupPercentageFormat) {
             ReadGroupPercentageFormat(numeric);
             numberCulture = CultureInfo.GetCultureInfo("en-US");
-        } else if (type is CrystalSavedFieldType.Number or CrystalSavedFieldType.Int32) {
+        } else if (type is CrystalSavedFieldType.Number or CrystalSavedFieldType.Int32
+            || (type == CrystalSavedFieldType.Int16 && numeric.Remaining != 0)) {
             (numberFormat, numberCulture, suppressZero, clipOverflow) = ReadNumberFormat(numeric, type, isPageNumber,
                 embedded == EmbeddedFieldKind.Calculated, allowLegacyClipping, out requiresNonNegativeInteger);
         }
@@ -387,12 +432,15 @@ internal sealed partial class CrystalLayoutReader {
         return interpretation;
     }
 
+    private static bool HasDefaultNumericOptions(CrystalRecordReader format, bool allowEmpty = false) =>
+        (allowEmpty && format.Remaining == 0) || format.Matches([0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]);
+
     private void ReadGroupPercentageFormat(CrystalRecordReader wrapper) {
         var format = wrapper.ReadRecord(0x00f8, Schema);
         Require(format.Consume([0, 0, 1, 0, 1, 0, 1, 0, 2, 9, 2, 0, 0, 3])
             && ReadString(format) == "," && ReadString(format) == "." && ReadString(format) == "%"
             && format.Consume(new byte[6]) && ReadString(format) == "<Default Format>"
-            && format.Matches([0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]), "Group percentage display format");
+            && HasDefaultNumericOptions(format), "Group percentage display format");
         ReadUnsetReferences(wrapper, 14);
         Require(wrapper.Remaining == 0, "Additional group percentage formatting");
     }
@@ -428,7 +476,7 @@ internal sealed partial class CrystalLayoutReader {
             && !suppressZero && negativeStyle == 1 && leadingZero == 0 && (grouping, decimals, rounding) is (0, 1, 10) or (1, 2, 9)) {
             Require(format.Consume(new byte[4]) && readString(format).Length == 0 && readString(format).Length == 0
                 && readString(format).Length == 0 && format.Consume(new byte[6]) && readString(format).Length == 0
-                && format.Matches([0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]), "Group number separators or display options");
+                && HasDefaultNumericOptions(format), "Group number separators or display options");
             readUnset(wrapper, 14);
             Require(wrapper.Remaining == 0, "Group number conditions");
             return (grouping == 0 ? "#.0" : "#,###.00", null, false, false);
@@ -455,8 +503,8 @@ internal sealed partial class CrystalLayoutReader {
             && readString(format) == "<Default Format>", "Clipped, signed, or custom zero values");
         readUnset(wrapper, 14);
         Require(!integral || inactiveSymbol == "$", "Integral field currency symbol");
-        Require(!(clipOverflow || isPageNumber || integral || digitsOnly) || (wrapper.Remaining == 0
-            && format.Matches([0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0])), "Additional integral field formatting");
+        Require(wrapper.Remaining == 0 && HasDefaultNumericOptions(format,
+            allowEmpty: !(clipOverflow || isPageNumber || integral || digitsOnly)), "Additional numeric formatting");
         // A separate negative format section controls display while the bound value remains signed.
         string pattern = (digitsOnly, bracketed, grouping) switch {
             (true, _, 1) => "#,##0;#,##0",

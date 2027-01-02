@@ -531,7 +531,9 @@ internal static partial class PdfWriter {
             double size = prepared.FontSize;
             double leading = prepared.Leading;
             PdfStandardFont baseFont = prepared.BaseFont;
-            var blockText = new RichParagraphBlock(runs, style.Alignment, style.TextColor);
+            var blockText = new RichParagraphBlock(runs, style.Alignment, style.TextColor) {
+                PreserveTabStops = prepared.Lines.Count == 1 && !style.TruncateWrappedLines
+            };
             if (prepared.Lines.Count > 0) {
                 double textContentHeight = prepared.ContentHeight;
                 double verticalOffset = GetCanvasTextBoxVerticalOffset(style, textHeight, textContentHeight, prepared.TextTopInset);

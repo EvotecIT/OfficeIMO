@@ -83,9 +83,7 @@ public sealed partial class CrystalReportProgramTests {
         using var pdf = new MemoryStream();
         output.SaveAsPdf(pdf);
         using var rendered = PdfDocument.Load(pdf.ToArray());
-        var text = rendered.ExtractText();
-        Assert.Contains("Totals for Alpha:", text);
-        Assert.Contains("Totals for Zulu:", text);
+        Assert.Equal(captions.Select(caption => caption.Value), rendered.ExtractText().Replace("\r\n", "\n").Split('\n'));
 
         using var rdl = new MemoryStream();
         var conversion = ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
@@ -250,7 +248,9 @@ public sealed partial class CrystalReportProgramTests {
         (int Index, byte[] Header, byte[] Footer, byte[] Definition)[]? nestedBands = null, byte[]? headerObject = null, bool integerGroup = false,
         byte[]? groupSelection = null, byte[]? pageRecords = null, byte[]? pageHeaderObject = null,
         int? hierarchyIndent = null, byte[][]? hierarchyHeader = null, LegacyImportLimits? limits = null,
-        (string Prompt, byte[] Detail, byte[] Extra)? procedure = null) {
+        (string Prompt, byte[] Detail, byte[] Extra)? procedure = null,
+        (bool Repeat, bool Keep)[]? pagination = null, byte[]? headerVisibility = null,
+        byte[]? breakCondition = null) {
         byte[] font = [
             .. Record(0x0101, Record(0x0100, Dword(0x00800000)), UnsetTextReferences(6)),
             .. Record(0x0008, Name("Arial"), new byte[11], Word(700), Dword(280)), .. Record(0x0102)
@@ -277,7 +277,8 @@ public sealed partial class CrystalReportProgramTests {
         ];
         if (nestedBands is not null) {
             groupLayout = nestedBands.SelectMany(level => new byte[][] {
-                Record(0x0088, Word(0), Word(0), [0, 0, 0, 0, 57, 81, 7, 0], groupAreaExtension),
+                Record(0x0088, Word(pagination?[level.Index].Repeat == true ? 1 : 0),
+                    Word(pagination?[level.Index].Keep == true ? 1 : 0), [0, 0, 0, 0, 57, 81, 7, 0], groupAreaExtension),
                 Record(0x009b, [3], Word(level.Index)), Area(true, [level.Header]), Area(false, [level.Footer]),
                 level.Definition, Record(0x0089)
             }.SelectMany(data => data)).ToArray();
@@ -316,7 +317,7 @@ public sealed partial class CrystalReportProgramTests {
                 reportFooterObjects: reportFooterObjects,
                 detailObject: procedure?.Detail ?? (printGroupDetails ? null : inDetail ? caption : []), pageHeight: printGroupDetails ? 2500 : 4500,
                 displayedDetail: printGroupDetails ? ("@Title", 0, false, null) : null, detailHeight: detailHeight),
-            .. program, .. visibility, .. footerPredicate ?? [], .. extraProgram ?? []];
+            .. program, .. visibility, .. breakCondition ?? [], .. headerVisibility ?? [], .. footerPredicate ?? [], .. extraProgram ?? []];
         OfficeCompoundStream[] prompts = !hasPrompts ? [] : [new("PromptManager", new byte[16])];
         using var native = new MemoryStream(OfficeCompoundFileWriter.Write([new OfficeCompoundStream("Contents", DefinitionStream(contents)), .. prompts]));
         return CrystalReport.LoadReport(native, [], useSavedData: false, 360, limits).Definition;
@@ -336,7 +337,9 @@ public sealed partial class CrystalReportProgramTests {
                 Word(groupAreaBreak && header && !section ? 1 : 0), Word(0),
                 Word(section ? 1 : 0), new byte[8], Dword(-1),
                 [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, .. new byte[compactGroupBands ? 7 : 14]]),
-            (header ? visibilityKey is not null : footerPredicate is not null) && section
+            header && !section && breakCondition is not null
+                ? [.. UnsetTextReferences(2), .. Reference("@New_Page_Before", 1, 6), .. UnsetTextReferences(compactGroupBands ? 9 : 11)]
+                : (header ? visibilityKey is not null || headerVisibility is not null : footerPredicate is not null) && section
                 ? [.. Reference("@Section_Visibility", 1, 6), .. UnsetTextReferences(13)]
                 : UnsetTextReferences(compactGroupBands ? 12 : 14));
     }

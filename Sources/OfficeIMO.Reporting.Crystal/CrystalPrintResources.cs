@@ -22,6 +22,7 @@ internal sealed class CrystalPrintResources {
     }
     internal PictureAllowance Allowance { get; }
     private CrystalReportProperties? _summary;
+    private Dictionary<string, string?>? _paths;
 
     // A parent report passes its pixel budget to embedded children, so decoded pictures share one limit.
     internal CrystalPrintResources(OfficeCompoundFileReader.ReadSession compound, LegacyImportLimits limits,
@@ -58,9 +59,12 @@ internal sealed class CrystalPrintResources {
     internal static ReportException MissingProperty(string name) =>
         Missing(OfficeOlePropertySetWriter.SummaryInformationStreamName, $"The report {name} {(name == "comments" ? "are" : "is")} missing from the summary information.");
 
+    internal static string PicturePath(int ordinal) =>
+        "Embedding " + ordinal.ToString(CultureInfo.InvariantCulture) + "/CONTENTS";
+
     internal (byte[] Bytes, OfficeImageInfo Info) ReadPicture(int ordinal) {
         if (_images.TryGetValue(ordinal, out var image)) return image;
-        string path = "Embedding " + ordinal.ToString(CultureInfo.InvariantCulture) + "/CONTENTS";
+        string path = PicturePath(ordinal);
         byte[] bytes = ReadBytes(path);
         if (!OfficeImageReader.TryIdentifyByContent(bytes, null, _token, out var info)
             || info.Format != OfficeImageFormat.Bmp || info.Width < 1 || info.Height < 1) {
@@ -88,10 +92,17 @@ internal sealed class CrystalPrintResources {
     private byte[] ReadBytes(string path) {
         _token.ThrowIfCancellationRequested();
         path = _streamPrefix + path;
-        var matches = _compound.Entries.Where(entry => entry.IsStream && !entry.IsFallback
-            && string.Equals(entry.Path, path, StringComparison.OrdinalIgnoreCase)).Take(2).ToArray();
-        if (matches.Length != 1) throw Missing(path, "The referenced print resource is absent or ambiguous.");
-        using Stream source = _compound.OpenStream(matches[0].Path);
+        if (_paths is null) {
+            _paths = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+            foreach (var entry in _compound.Entries) {
+                _token.ThrowIfCancellationRequested();
+                if (entry.IsStream && !entry.IsFallback && entry.Path.StartsWith(_streamPrefix, StringComparison.OrdinalIgnoreCase))
+                    _paths[entry.Path] = _paths.ContainsKey(entry.Path) ? null : entry.Path;
+            }
+        }
+        if (!_paths.TryGetValue(path, out string? exact) || exact is null)
+            throw Missing(path, "The referenced print resource is absent or ambiguous.");
+        using Stream source = _compound.OpenStream(exact);
         if (source.Length > Allowance.Bytes) {
             throw OfficeInspectionLimit.Exceeded("crystal-print-resources", nameof(_limits.MaxResourceBytes), _limits.MaxResourceBytes);
         }

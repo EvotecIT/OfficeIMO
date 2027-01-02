@@ -10,7 +10,8 @@ internal sealed partial class CrystalDeclarativeFormula {
     private sealed partial class Parser {
         private enum Control { Continue, Null, ExitFor, ExitWhile, ExitDo }
         private sealed record Assignment(Variable Target, Operand Source, bool Ordinal);
-        private sealed record Statement(Func<Invocation, Control> Run, FieldType? Type = null, Assignment? Projection = null, bool Declaration = false);
+        private sealed record Statement(Func<Invocation, Control> Run, FieldType? Type = null, Assignment? Projection = null,
+            bool Declaration = false, ReportExpressionDefinition? Result = null);
 
         // A compiled program may be shared by rows and by runs. Only this invocation
         // owns the mutable slots. Nested formulas get their own slots and the same work allowance.
@@ -75,6 +76,7 @@ internal sealed partial class CrystalDeclarativeFormula {
             }
             bool early = Take(TokenKind.Word, "BeforeReadingRecords");
             bool reading = early || Take(TokenKind.Word, "WhileReadingRecords");
+            Require(!reading || _printProperty is null, "Display properties need the current printed value.");
             Require(!reading || OrderedGlobals is null || IsReadPass && !early, "A formula can have only one evaluation time.");
             bool printing = OrderedGlobals is null && !reading && Take(TokenKind.Word, "WhilePrintingRecords");
             if (printing) _programPrint |= PrintFields.ExplicitPrint;
@@ -106,7 +108,8 @@ internal sealed partial class CrystalDeclarativeFormula {
             string name = _name;
             int slots = _nextSlot, limit = _loopLimit;
             var output = _formula;
-            var globals = _variables.Values.Where(variable => variable.Global).Select(variable => variable.Slot).ToArray();
+            int? textCapacity = OrderedTextCapacity;
+            var globals = _variables.Values.Where(variable => variable.Global).ToArray();
             bool ordinal = SharedRole is null && !IsReadPass && body.Projection is { Ordinal: true } increment && (output is null || increment.Target == output);
             if (OrderedGlobals is not null) {
                 // Print programs can run with or without a column. The producer's
@@ -120,15 +123,16 @@ internal sealed partial class CrystalDeclarativeFormula {
                 }
                 Ordered = new OrderedProgram(globals.Length, Run);
             }
-            var definition = predecessors.Count > 0 || printing ? null : ordinal ? new ReportExpressionDefinition.DetailRecordNumber()
+            var definition = predecessors.Count > 0 || printing || textCapacity is not null ? null : ordinal ? new ReportExpressionDefinition.DetailRecordNumber()
+                : _printProperty == CrystalPrintProperty.FontColor && body.Result is { } color ? color
                 : output is null && type == FieldType.Number && _textBinding is not null
                     ? CrystalCharacterCountExport.Match(_lookahead, _textBinding)
                     : body.Projection is { } result && result.Target == output ? result.Source.Definition : null;
 
-            return new Operand(type, _requiresRows, (scope, token) => Run(scope, Array.Empty<double>(), token),
+            return new Operand(type, _requiresRows, (scope, token) => Run(scope, Array.Empty<object?>(), token),
                 _programDepth + 1, _programPrint, Definition: definition);
 
-            object? Run(ReportScope scope, double[] state, CancellationToken token) {
+            object? Run(ReportScope scope, object?[] state, CancellationToken token) {
                 foreach (var predecessor in predecessors) {
                     token.ThrowIfCancellationRequested();
                     scope.SpendWork(1);
@@ -136,10 +140,23 @@ internal sealed partial class CrystalDeclarativeFormula {
                 }
                 var frame = new Invocation(name, scope, token, slots, limit);
                 if (output is not null) frame.Values[output.Slot] = InitialValue(output);
-                for (int i = 0; i < globals.Length; i++) frame.Values[globals[i]] = state[i];
+                for (int i = 0; i < globals.Length; i++) {
+                    var global = globals[i];
+                    frame.Values[global.Slot] = state[i] ?? InitialValue(global);
+                }
+                // A null operand ends the invocation without committing a partial update.
                 if (frame.Execute(body) == Control.Null) return null;
-                for (int i = 0; i < globals.Length; i++) state[i] = (double)frame.Values[globals[i]]!;
                 object? value = output is null ? frame.Result : frame.Values[output.Slot];
+                if (textCapacity is int maximum && value is string resultText) {
+                    if (resultText.Length > maximum)
+                        throw new ReportException("CRYSTAL_FORMULA_RANGE", name, "The result exceeds the declared text capacity.");
+                    scope.SpendWork(resultText.Length);
+                }
+                for (int i = 0; i < globals.Length; i++) {
+                    object? next = frame.Values[globals[i].Slot];
+                    if (next is string text) scope.SpendWork(text.Length);
+                    state[i] = next;
+                }
                 if (ordinal && value is double position) return checked((int)position);
                 return value;
             }
@@ -203,7 +220,39 @@ internal sealed partial class CrystalDeclarativeFormula {
                     if (control != Control.Continue) return control;
                 }
                 return Control.Continue;
-            }, statements[statements.Count - 1].Type, projection);
+            }, statements[statements.Count - 1].Type, projection, Result: depth == 0 && _printProperty == CrystalPrintProperty.FontColor
+                ? BindColorLocals(statements) : null);
+        }
+
+        // A straight-line local program is an ordered list of assignments
+        // followed by a result. Keep even unused assignments: their value
+        // may be null or their evaluation may fail. Never inline local reads,
+        // which would repeat work and could duplicate a tree exponentially.
+        private ReportExpressionDefinition? BindColorLocals(List<Statement> statements) {
+            var last = statements[statements.Count - 1];
+            var result = _basicSyntax
+                ? last.Projection is { } assignment && assignment.Target == _formula ? assignment.Source.Definition : null
+                : last.Result;
+            int end = statements.Count - 1;
+            if (result is null || end > MaximumVariables) return null;
+            // A final local read may just name the immediately preceding
+            // assignment. Consume only that chain, in reverse order. A write
+            // to a different variable cannot be skipped, even if never read.
+            while (result is ReportExpressionDefinition.LocalNumber local && end > 0) {
+                if (statements[end - 1].Projection is not { } previous || previous.Target.Slot != local.Slot
+                    || previous.Target.Global || previous.Source.Definition is not { } source) return null;
+                end--;
+                result = source;
+            }
+            if (end == 0) return result;
+            if (result is not ReportExpressionDefinition.ConditionalNumber) return null;
+            var bindings = new (int, ReportExpressionDefinition)[end];
+            for (int i = 0; i < bindings.Length; i++) {
+                if (statements[i].Projection is not { } store || store.Target.Load.Definition is not ReportExpressionDefinition.LocalNumber slot
+                    || store.Source.Definition is not { } value) return null;
+                bindings[i] = (slot.Slot, value);
+            }
+            return new ReportExpressionDefinition.NumberBindings(bindings, result);
         }
 
         private bool IsBlockEnd() => _basicSyntax
@@ -233,9 +282,9 @@ internal sealed partial class CrystalDeclarativeFormula {
                 return block;
             }
             if (IsAssignment()) return ReadAssignment(depth);
-            var expression = Track(ReadValue(depth));
+            var expression = Track(ReadArgumentValue(depth));
             return new Statement(frame =>
-                (frame.Result = expression.Value(frame.Scope, frame.Token)) is null ? Control.Null : Control.Continue, expression.Type);
+                (frame.Result = expression.Value(frame.Scope, frame.Token)) is null ? Control.Null : Control.Continue, expression.Type, Result: expression.Definition);
         }
     }
 }

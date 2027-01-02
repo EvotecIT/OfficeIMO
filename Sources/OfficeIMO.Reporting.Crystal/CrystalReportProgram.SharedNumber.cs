@@ -58,13 +58,37 @@ internal sealed partial class CrystalReportProgram {
             && wrapper.Matches([0, 0, 0, writes]);
     }
 
-    private void ValidateSharedNumber(Dictionary<int, CrystalSubreportInvocation>? invocations) {
+    private void ValidateDetailLinks(Dictionary<int, CrystalSubreportInvocation>? invocations, bool versionFourteen) {
         bool selectionLink = _parameterLinks?.Values.Any(link => link.SelectionField.HasValue) == true
-            || invocations?.Values.Any(child => !child.IsOnDemand && child.Links.Any(link => link.SelectionField.HasValue)) == true;
-        if (SharedNumberName is null && !selectionLink) return;
+            || invocations?.Values.Any(child => child.Links.Any(link => link.SelectionField.HasValue)) == true;
+        if (SharedNumberName is null) {
+            if (!selectionLink) {
+                // No child consumes the predicate in a standalone report. A placement must
+                // still prove its selection link and source, even with no shared variables.
+                Require(_integerSelectionField is null || invocations is null && !_isChild, "Integer selection without a qualified link");
+                return;
+            }
+            // The same declared equality links active and expanded children.
+            // Neither needs a shared variable to consume a parent field.
+            if (_isChild) {
+                Require(_childBand == ReportBandKind.Detail && _parameterLinks is { Count: 1 }
+                    && _parameters.Count == 1 && _selection is ReportRecordSelection.LinkedIntegerEquals,
+                    "Linked detail selection");
+            } else {
+                Require(versionFourteen && _integerSelectionField is not null && _parameters.Count == 0 && _group is null
+                    && invocations is { Count: 1 } && invocations.Values.Single() is
+                        { Site.Band: ReportBandKind.Detail, Links.Count: 1 } detail
+                    && detail.Links[0] is { SourceKind: CrystalLinkSourceKind.Field, SourceType: CrystalSavedFieldType.Int32, SelectionField: not null }
+                    && _selection is ReportRecordSelection.RowPredicate predicate
+                    && predicate.Field == _integerSelectionField && _integerSelectionField == detail.Links[0].SourceReference,
+                    "Integer detail link scope");
+            }
+            return;
+        }
         const string feature = "Shared number detail link";
-        Require(SharedNumberName is not null && selectionLink && _group is null && _sums.Count == 0 && _runningSumSources.Count == 0
-            && _readPassNumbers.Count == 0 && _crossTabAxes.Count == 0 && _chartGrids.Count == 0 && _printConditions.Count == 0, feature);
+        Require(!_onDemandChild && invocations?.Values.Any(child => child.IsOnDemand) != true
+            && selectionLink && _group is null && _sums.Count == 0 && _runningSumSources.Count == 0
+            && _readPassPrograms.Count == 0 && _crossTabAxes.Count == 0 && _chartGrids.Count == 0 && _printConditions.Count == 0, feature);
         if (_isChild) {
             Require(_childBand == ReportBandKind.Detail && _sharedProgram is { Role: SharedNumberRole.Update } && _parameters.Count == 1
                 && _selection is ReportRecordSelection.LinkedIntegerEquals && _computedFields.Count == 1, feature);
@@ -83,7 +107,7 @@ internal sealed partial class CrystalReportProgram {
 internal enum SharedNumberRole { Reset, Update, Total }
 
 internal sealed class CrystalSharedNumberExpression(string source, string name, string symbol, SharedNumberRole role,
-    Func<ReportScope, double[], CancellationToken, object?> execute) : ReportExpression(source) {
+    Func<ReportScope, object?[], CancellationToken, object?> execute) : ReportExpression(source) {
     internal SharedNumberRole Role => role;
     internal string Symbol => symbol;
 
@@ -97,16 +121,16 @@ internal sealed class CrystalSharedNumberExpression(string source, string name, 
     }
 
     internal (double State, string Display) Initialize(ReportScope scope, CancellationToken token) {
-        double[] state = [0d];
+        object?[] state = [0d];
         if (execute(scope, state, token) is not string display || display.Length > 1) throw InvalidResult();
-        return (CrystalDeclarativeFormula.Finite(state[0], name), display);
+        return (CrystalDeclarativeFormula.Finite((double)state[0]!, name), display);
     }
 
     internal (double State, double Display) Advance(ReportScope scope, double previous, CancellationToken token) {
-        double[] state = [previous];
+        object?[] state = [previous];
         try {
             if (execute(scope, state, token) is not double display) throw InvalidResult();
-            return (CrystalDeclarativeFormula.Finite(state[0], name), CrystalDeclarativeFormula.Finite(display, name));
+            return (CrystalDeclarativeFormula.Finite((double)state[0]!, name), CrystalDeclarativeFormula.Finite(display, name));
         } catch (ReportException error) when (error.Code == "CRYSTAL_FORMULA_RANGE") {
             throw InvalidResult(error);
         }

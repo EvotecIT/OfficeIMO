@@ -161,7 +161,8 @@ public static partial class ReportExcelExtensions {
         if (text.StyledRuns is { } styled) {
             cell.RichText(styled.Where(part => part.Text.Length != 0).Select(part => new ExcelRichTextRun(
                 ReportExcelTextLayout.WorksheetText(part.Text, text.UsesInlineTabs)) {
-                Bold = part.Bold, Italic = text.Appearance.Italic, Underline = text.Decoration.Underline,
+                Bold = part.Bold, Italic = text.Appearance.Italic || part.Italic,
+                Underline = text.Decoration.Underline || part.Underline,
                 FontFamily = fit.Family, FontSize = OfficeLength.Points(fit.FontSize),
                 Color = part.TextRgb is int rgb ? Rgb(rgb) : null
             }));

@@ -20,7 +20,7 @@ public sealed partial class CrystalReportProgramTests {
         var child = Assert.Single(plan.Children);
         var language = Assert.Single(child.Links, link => link.ChildParameter == "Language").Formula!;
         var text = new ReportTextItem(new ReportRectangle(0, 0, 120, 12), [language], 10,
-            conditions: new ReportTextConditions(child.SuppressCondition, null, false, false));
+            conditions: new ReportTextConditions(child.SuppressCondition, null));
         var band = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 16), [text], dataset.Name);
         var section = new ReportSection(200, 150, 5, 5, 5, 5, 16, [band], new ReportPageBands([], [], []));
         var report = new ReportDocument(ReportDocument.CrystalPositionedProfile, [dataset], [section],

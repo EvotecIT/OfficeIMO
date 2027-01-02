@@ -54,7 +54,7 @@ internal sealed partial class CrystalReportProgram {
         // This profile uses two nested groups on the same text column. The
         // procedure is inert. The caller supplies both its arguments and its rows.
         Require(versionFourteen && !_isChild && !hasChildren && !tabularOnly && _sorts.Count == 0
-            && _selection is null && _include is null && _groupSelection is null && _readPassNumbers.Count == 0
+            && _selection is null && _include is null && _groupSelection is null && _readPassPrograms.Count == 0
             && _declarativeFormulas.Count == 0 && _calculatedSummaries.Count == 0 && _chartGrids.Count == 0
             && _crossTabAxes.Count == 0 && _fields.Count == 3 && _fields[0].Type == CrystalSavedFieldType.String
             && _fields[1].Type == CrystalSavedFieldType.Memo && _fields[2].Type == CrystalSavedFieldType.Number
@@ -84,7 +84,9 @@ internal sealed partial class CrystalReportProgram {
         Require(_group is { IsCalendarMonth: false, NamedCurrency: null } && _numericGroupSource is null
             && _topGroupCount == 0 && _compactRootGroup == isVersionEleven && _deferredReportGroupName == isVersionEleven
             && !_isChild && !hasChildren && _groupNameOrdinal == count + 1
-            && _runningSumSources.Count == 0 && _sums.All(sum => !sum.AsPercentageOfReport)
+            && (_runningSumSources.Count == 0 || (!isVersionEleven && !procedureGroups && !tabularOnly
+                && _runningSumSources.All(item => item.Type == CrystalSavedFieldType.Number && item.Value.Pool == 0)))
+            && _sums.All(sum => !sum.AsPercentageOfReport)
             && _calculatedSummaries.All(item => item.Summary.SumCalculatedCurrency && !item.Summary.AsPercentageOfReport)
             && !_declarativeFormulas.Values.Any(formula => formula.UsesScopedSummaries || formula.RequiresReportSummary || formula.ReportSumInput is not null),
             "Nested report group operations");

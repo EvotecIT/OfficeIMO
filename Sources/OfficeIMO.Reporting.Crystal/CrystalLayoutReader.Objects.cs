@@ -46,12 +46,12 @@ internal sealed partial class CrystalLayoutReader {
         bool isFixedRightAlignedTitle = false;
         int flowRunCount = 0;
         string? flowLabel = null;
-        ReportCurrencyHighlights? highlights = null;
+        ReportNumericHighlights? highlights = null;
         ReportTextConditions? conditions = null;
         bool usesInlineTabs = false;
         bool reportDates = false;
         if (tag == 0x00a5) {
-            conditions = BindTextConditions(visibility, null, CrystalSavedFieldType.String, bandType);
+            conditions = BindTextConditions(visibility, null, null, bandType);
             int heading = ReadTextHeader(source);
             var (paragraphAlignment, runCount) = ReadParagraph(records.ReadRecord(0x00c0, Schema));
             Require(visibility.FixedFooterParagraph ? paragraphAlignment == 4 : paragraphAlignment is 1 or 2 or 3,
@@ -106,18 +106,25 @@ internal sealed partial class CrystalLayoutReader {
                 out int highlightCount),
                 "Conflicting field references or unsupported field overrides");
             var (expression, fieldType, explicitFormat) = field.Pool == 1 && _orderedFields.Contains(field.Index)
-                ? (BindDetailPrintCounter(field, bandType, visibility), CrystalSavedFieldType.Number, null)
+                ? (BindDetailPrintProgram(field, bandType, visibility), _computedFields[field.Index].Type, null)
                 : ResolvePrintField(field, bandType);
             var dataRefresh = GetDataRefreshField(field);
             Require(!canGrow || (fieldType == CrystalSavedFieldType.String && !expression.DependsOnPage), "Growing field object");
             if (bandType == 0x0095) flowLabel = field.Name;
-            font = ReadFont(records, conditionalField: true,
+            // The producer can use Number formatting for a calculated Currency sum.
+            // Conditions still receive the exact unformatted amount.
+            var conditionType = field.Pool == 2 && _sums.TryGetValue(field.Index, out var sum) && sum.SumCalculatedCurrency
+                ? CrystalSavedFieldType.Currency : fieldType;
+            font = ReadFont(records, conditionalField: conditionType,
                 allowCalibriDetail: _isVersionEleven && !_subreport && bandType == 0x0095 && fieldType == CrystalSavedFieldType.String,
                 allowLogicalSummaryFont: _isVersionFourteen && !_subreport && bandType is 0x008f or 0x0099 && field.Pool == 2);
             _usesCalibriDetails |= font.Name == "Calibri" && visibility is not { Suppressed: true, Condition: null };
             _usesLogicalSummaryFont |= font.Name == "MS Shell Dlg" && visibility is not { Suppressed: true, Condition: null };
-            conditions = BindTextConditions(visibility, font.ColorCondition, fieldType, bandType);
-            Require(conditions?.SuppressionUsesCurrentField != true || !expression.DependsOnPage, "Current-field suppression on a page counter");
+            conditions = BindTextConditions(visibility, font.ColorCondition, conditionType, bandType);
+            bool usesCurrent = conditions?.SuppressionUsesCurrentField == true || conditions?.TextColor?.DependsOnCurrentField == true;
+            Require(!usesCurrent || !expression.DependsOnPage, "Current-field condition on a page counter");
+            Require((visibility.DisplayString is null && !usesCurrent)
+                || expression is not CrystalDeclarativeFormula { UsesRandom: true }, "Unstable calculated field in a print condition");
             if (visibility.AlternateAlignment) {
                 Require(!canGrow && !visibility.Suppressed && conditions is null && border == default
                     && fieldType == CrystalSavedFieldType.Number && expression is CrystalDeclarativeFormula { UsesGroupSummary: true },
@@ -134,9 +141,9 @@ internal sealed partial class CrystalLayoutReader {
             if (visibility.DisplayString is { } display) {
                 bool summary = bandType == 0x008f && field.Pool == 2 && display.DisplaysCurrentNumber
                     && _sums.TryGetValue(field.Index, out var aggregate) && aggregate.Operation == ReportSummaryOperation.Sum;
-                Require(display.DisplayFieldType == fieldType && ((bandType == 0x0095 && field.Pool is 0 or 1) || summary)
+                Require(!display.GridDisplay && display.DisplayFieldType == fieldType && ((bandType == 0x0095 && field.Pool is 0 or 1) || summary)
                     && !(field.Pool == 1 && _orderedFields.Contains(field.Index)) && !expression.DependsOnPage
-                    && !formatting.SuppressZero && (conditions?.SuppressIfZero != true || display.DisplaysCurrentNumber),
+                    && !formatting.SuppressZero,
                     "Conditional display string field");
                 // The aggregate is the current value. Other database references in its display
                 // expression use the last selected record in the report footer.
@@ -176,8 +183,9 @@ internal sealed partial class CrystalLayoutReader {
                 alignment = ReportTextAlignment.NumericRight;
             }
             if (highlightCount != 0) {
-                Require(fieldType == CrystalSavedFieldType.Currency, "Highlights on a non-currency field");
-                Require(font.ColorCondition is null, "Combined conditional font and currency highlights");
+                Require(fieldType is CrystalSavedFieldType.Int16 or CrystalSavedFieldType.Int32
+                    or CrystalSavedFieldType.Currency or CrystalSavedFieldType.Number, "Highlights on a non-numeric field");
+                Require(font.ColorCondition is null, "Combined conditional font color and numeric highlights");
                 highlights = ReadHighlights(records, highlightCount);
             }
             Require(records.ReadRecord(0x00a0, Schema).Remaining == 0, "Field object boundary");
@@ -191,7 +199,7 @@ internal sealed partial class CrystalLayoutReader {
             isFieldHeading, new ReportTextAppearance(font.Italic, font.Color, border.Fill, border.Frame, border.Shadow) {
                 FontFamily = font.Name,
                 BorderRgb = border.Rgb
-            }, clipOverflow: clipOverflow, flowRunCount: flowRunCount, flowLabel: flowLabel, currencyHighlights: highlights,
+            }, clipOverflow: clipOverflow, flowRunCount: flowRunCount, flowLabel: flowLabel, numericHighlights: highlights,
             conditions: conditions, runFormats: runFormats) {
                 DeferToDetailPage = detailPageText,
                 NumberCulture = formatting.Culture,
@@ -214,19 +222,15 @@ internal sealed partial class CrystalLayoutReader {
     }
 
     private ReportTextConditions? BindTextConditions(ObjectVisibility visibility, CrystalPrintCondition? color,
-        CrystalSavedFieldType fieldType, ushort bandType) {
-        var suppress = visibility.Condition;
+        CrystalSavedFieldType? fieldType, ushort bandType) {
+        var suppress = visibility.Condition is { } condition ? BindFieldCondition(condition, fieldType) : null;
+        Require(suppress?.UsesRecordNumber != true || bandType == 0x0095, "Record number visibility outside detail");
         if (suppress is null && color is null && !visibility.Suppressed) return null;
-        bool suppressIfZero = suppress?.SuppressesZero == true;
-        Require(!suppressIfZero || fieldType is CrystalSavedFieldType.Currency or CrystalSavedFieldType.Number
-            or CrystalSavedFieldType.Int16 or CrystalSavedFieldType.Int32, "Current-field suppression on a non-numeric field");
-        Require(suppress?.Formula?.DependsOnCurrentField != true || fieldType == CrystalSavedFieldType.Number,
-            "Conditional current-field visibility requires a Number field");
         Require(color?.UsesGroupSummary != true || (_groupAreaCount == 0 && bandType is 0x0097 or 0x0099),
             "Conditional font group scope");
         Require((suppress?.Formula?.RequiresDetailRows != true && color?.Formula?.RequiresDetailRows != true) || BindRecordScope(bandType),
             "Conditional formatting record scope");
-        return new ReportTextConditions(suppress?.Formula, color?.Formula, visibility.Suppressed, suppressIfZero);
+        return new ReportTextConditions(suppress?.Formula, color?.Formula, visibility.Suppressed);
     }
 
     internal static int ReadTextHeader(CrystalRecordReader source) {
@@ -423,6 +427,28 @@ internal sealed partial class CrystalLayoutReader {
         string.Format(scope.Culture, "Page {0} of {1}", scope.PageNumber,
             scope.PageCount ?? throw new ReportException("REPORT_PAGE_TOTAL_MISSING", "Page N of M", "The page count is not available."));
 
+    internal static void ReadPictureBorder(CrystalRecordReader wrapper) {
+        var border = wrapper.ReadRecord(0x00ec, Schema);
+        Require(border.Matches([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 255,
+            0, 0, 0, 20, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), "Embedded picture border");
+    }
+
+    internal static (int X, int Y) ReadPictureScale(CrystalRecordReader scale) {
+        Require(scale.Remaining == 32 && scale.Consume(new byte[8]), "Embedded picture scaling or crop");
+        int x = scale.ReadSignedInt32();
+        int y = scale.ReadSignedInt32();
+        Require(x > 0 && y > 0 && scale.Matches(new byte[16]), "Embedded picture scaling or crop");
+        return (x, y);
+    }
+
+    internal static (int Ordinal, bool Classic) ReadPictureReference(CrystalRecordReader embedding) {
+        int ordinal = embedding.ReadInt32();
+        Require(ordinal > 0 && embedding.Consume([0, 0, 0, 0, 0, 1]), "Embedded picture reference");
+        bool classic = embedding.Remaining == 0;
+        Require(classic || embedding.Matches([0, 0]), "Embedded picture reference");
+        return (ordinal, classic);
+    }
+
     private ReportItem ReadPicture(CrystalRecordReader records, CrystalRecordReader source, ushort bandType, bool fromRecord) {
         var picture = source.ReadRecord(0x00ae, Schema);
         var geometry = picture.ReadRecord(0x009e, Schema);
@@ -440,16 +466,10 @@ internal sealed partial class CrystalLayoutReader {
             repositorySnapshot: repositorySnapshot, expectedTail: fromRecord ? FitToBoxObjectFormatTail : null) == 0
             && !canGrow, "Embedded picture alignment");
         var wrapper = records.ReadRecord(0x00ed, Schema);
-        var border = wrapper.ReadRecord(0x00ec, Schema);
-        Require(border.Matches([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 255,
-            0, 0, 0, 20, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), "Embedded picture border");
+        ReadPictureBorder(wrapper);
         ReadUnsetReferences(wrapper, 11);
         Require(wrapper.Remaining == 0, "Embedded picture conditions");
-        var scale = records.ReadRecord(0x0009, Schema);
-        Require(scale.Remaining == 32 && scale.Consume(new byte[8]), "Embedded picture scaling or crop");
-        int scaleX = scale.ReadSignedInt32();
-        int scaleY = scale.ReadSignedInt32();
-        Require(scaleX > 0 && scaleY > 0 && scale.Matches(new byte[16]), "Embedded picture scaling or crop");
+        var (scaleX, scaleY) = ReadPictureScale(records.ReadRecord(0x0009, Schema));
         if (fromRecord) {
             Require(_isVersionFourteen && !_subreport && bandType == 0x0097 && !repositorySnapshot
                 && _currentGroup?.ParentIdField is not null && BindRecordScope(bandType)
@@ -461,12 +481,8 @@ internal sealed partial class CrystalLayoutReader {
             return new CrystalRecordPicture(new ReportRectangle(left, top, width, height), binding.Name,
                 binding.Width, binding.Height, _resources.Allowance);
         }
-        var embedding = records.ReadRecord(0x00bd, Schema);
-        int ordinal = embedding.ReadInt32();
-        Require(ordinal > 0 && embedding.Consume([0, 0, 0, 0, 0, 1]), "Embedded picture reference");
-        bool classicReference = embedding.Remaining == 0;
-        Require((classicReference || embedding.Matches([0, 0]))
-            && records.ReadRecord(0x00b0, Schema).Remaining == 0, "Embedded picture reference");
+        var (ordinal, classicReference) = ReadPictureReference(records.ReadRecord(0x00bd, Schema));
+        Require(records.ReadRecord(0x00b0, Schema).Remaining == 0, "Embedded picture reference");
 
         var (bytes, image) = _resources.ReadPicture(ordinal);
         if (repositorySnapshot || !classicReference || scaleX != 1000 || scaleY != 1000) {
@@ -660,9 +676,13 @@ internal sealed partial class CrystalLayoutReader {
                 }
                 return (GroupKeyExpression(field.Name), CrystalSavedFieldType.String, null);
             case 9:
-                Require(field.Index < _runningSums.Count && BindRecordScope(bandType), "Unresolved running sum scope");
+                Require((uint)field.Index < (uint)_runningSums.Count, "Unresolved running sum scope");
                 var runningSum = _runningSums[field.Index];
                 Require(field.Name == runningSum.Expression.Source, "Conflicting running sum name");
+                if (bandType is 0x0097 or 0x0099 && _currentGroup is not null) {
+                    return (new ReportRunningSum.GroupValue(runningSum.Expression, bandType == 0x0097), runningSum.Type, null);
+                }
+                Require(BindRecordScope(bandType), "Unresolved running sum scope");
                 return (runningSum.Expression, runningSum.Type, null);
             case 10 when bandType == 0x0095 && _sqlDayDifferences.TryGetValue(field.Index, out var difference):
                 Require(field.Name == difference.Source && BindRecordScope(bandType), "Unresolved date difference");
@@ -724,11 +744,11 @@ internal sealed partial class CrystalLayoutReader {
         scope.PrintDate ?? throw new ReportException("REPORT_PRINT_DATE_MISSING", "Print Date",
             "Supply the print date in the report run options.");
 
-    private ReportExpression BindDetailPrintCounter((string Name, int Pool, int Index) field, ushort bandType, ObjectVisibility visibility) {
+    private ReportExpression BindDetailPrintProgram((string Name, int Pool, int Index) field, ushort bandType, ObjectVisibility visibility) {
         Require(_placedPrintCounter is null && bandType == 0x0095 && !visibility.Suppressed && visibility.Condition is null
             && field.Name == "@" + _computedFields[field.Index].Name, "Print-time counter field placement");
         _placedPrintCounter = field.Index;
-        return _computedFields[field.Index].OrderedNumber!;
+        return _computedFields[field.Index].PrintProgram!;
     }
 
     private static DataRefreshField GetDataRefreshField((string Name, int Pool, int Index) field) => field switch {

@@ -7,6 +7,7 @@ namespace OfficeIMO.Reporting.Crystal;
 /// <summary>One allowance for the tree, including declarations, their references and diagnostic locations.</summary>
 internal sealed class CrystalDefinitionBudget(LegacyImportLimits limits) {
     internal LegacyImportLimits Limits { get; } = limits;
+    internal CrystalPrintResources.PixelBudget Pixels { get; } = new(limits.MaxImagePixels);
     internal int Items = limits.MaxItems;
     internal int Characters = limits.MaxTextCharacters;
 
@@ -246,9 +247,9 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
         }
         if (!key.Descending.HasValue || (interval != 0 && key.Interval is null)
             || reference.Pool is not (0 or 1) && (group || reference.Pool != 2)
-            || !unbound && (reference.Name.Length == 0 || reference.Index == 0xffff
-                || reference.Pool == 0 && (_missingField || reference.Index >= _fields.Count))) Unknown(offset);
+            || !unbound && (reference.Name.Length == 0 || reference.Index == 0xffff)) Unknown(offset);
         if (!group || record.Remaining == 0) {
+            if (!unbound && reference.Pool == 0) _orderFields.Add((offset, reference));
             if (record.Remaining != 0) Unknown(offset);
             return;
         }

@@ -34,7 +34,8 @@ public static partial class CrystalReport {
         options.Validate();
         try {
             var (definition, rows) = LoadReport(stream, options.FormatKey, options.UseSavedData, options.MarginTwips,
-                options.EffectiveLimits(), cancellationToken, options.SubstitutePrinterFonts, options.PaperTwips);
+                options.EffectiveLimits(), cancellationToken, options.SubstitutePrinterFonts, options.PaperTwips,
+                options.ExpandOnDemandSubreports);
             return rows is null ? definition : definition.WithSavedRows(rows);
         } catch (ReportException error) when (error.GetBaseException() is ReportException { Code: "CRYSTAL_SUBREPORT_MISSING" } missing) {
             // A report that refers to a subreport the file does not contain is damaged, not unsupported.
@@ -60,7 +61,10 @@ public static partial class CrystalReport {
     /// <inheritdoc cref="Load(string, CrystalReportLoadOptions, CancellationToken)" path="/exception"/>
     public static async Task<ReportDocument> LoadAsync(Stream stream, CrystalReportLoadOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
-        var limits = (options ?? new CrystalReportLoadOptions()).EffectiveLimits();
+        cancellationToken.ThrowIfCancellationRequested();
+        options = options?.Clone() ?? new CrystalReportLoadOptions();
+        options.Validate();
+        var limits = options.EffectiveLimits();
         byte[] bytes = await OfficeInvalidFile.ReadAsync(Owner, () => ReadBoundedAsync(stream, limits.InputByteBudget(), cancellationToken)).ConfigureAwait(false);
         using var buffer = new MemoryStream(bytes, writable: false);
         return Load(buffer, options, cancellationToken);

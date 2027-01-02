@@ -18,18 +18,13 @@ internal sealed partial class CrystalDeclarativeFormula {
                         args[0] is double number ? number != 0 : RequireCurrency(args[0], name) != 0);
                 case "CCUR":
                     Require(input.Type is FieldType.Number or FieldType.Currency or FieldType.String, "CCur requires money, a number or text.");
+                    if (input.Type == FieldType.Number) return ConvertNumberToCurrency(input);
                     return Call(FieldType.Currency, inputs, (args, scope, _) => {
                         if (args[0] is decimal money) return RequireCurrency(money, name);
-                        if (args[0] is double numeric) {
-                            if (numeric < (double)long.MinValue / 10000d || numeric > (double)long.MaxValue / 10000d)
-                                throw OutOfRange(name);
-                            if (!TryExactDecimal(numeric, out money)) throw OutOfRange(name);
-                        } else {
-                            var text = (string)args[0];
-                            scope.SpendWork(text.Length);
-                            if (text.IndexOf('\0') >= 0 || !decimal.TryParse(text, NumberStyles.Currency, scope.Culture, out money))
-                                throw OutOfRange(name);
-                        }
+                        var text = (string)args[0];
+                        scope.SpendWork(text.Length);
+                        if (text.IndexOf('\0') >= 0 || !decimal.TryParse(text, NumberStyles.Currency, scope.Culture, out money))
+                            throw OutOfRange(name);
                         return RequireCurrency(decimal.Round(money, 4, MidpointRounding.ToEven), name);
                     });
                 case "VAL":

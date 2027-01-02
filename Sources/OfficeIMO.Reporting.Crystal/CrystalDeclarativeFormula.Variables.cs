@@ -13,7 +13,7 @@ internal sealed partial class CrystalDeclarativeFormula {
             "End", "ElseIf", "Is", "Let", "Rem", "Const", "Function", "Sub", "Return", "With", "Set", "Wend", "Loop"
         };
 
-        private sealed class Variable(string name, int slot, FieldType type, Shape shape, bool global) {
+        private sealed class Variable(string name, int slot, FieldType type, Shape shape, bool global, bool projectNumber) {
             internal bool Global => global;
             internal int Slot => slot;
             internal FieldType Type => type;
@@ -24,7 +24,7 @@ internal sealed partial class CrystalDeclarativeFormula {
                 if (ReferenceEquals(value, CompletedCounter))
                     throw new ReportException("CRYSTAL_PRINT_UNSUPPORTED", name, "The value of a completed loop counter is unqualified.");
                 return value;
-            });
+            }, Definition: projectNumber ? new ReportExpressionDefinition.LocalNumber(slot) : null);
         }
 
         private static ReportException UninitializedArray(string name) =>
@@ -35,7 +35,9 @@ internal sealed partial class CrystalDeclarativeFormula {
         private Variable Declare(string name, FieldType type, Shape shape, bool global = false) {
             Require(_nextSlot < MaximumVariables && !_variables.ContainsKey(name),
                 "A variable was declared twice or the formula has too many variables.");
-            var variable = new Variable(_name, _nextSlot++, type, shape, global);
+            bool project = _printProperty == CrystalPrintProperty.FontColor && !global && type == FieldType.Number
+                && shape == Shape.Scalar && (!_basicSyntax || _formula is not null);
+            var variable = new Variable(_name, _nextSlot++, type, shape, global, project);
             _variables.Add(name, variable);
             return variable;
         }
@@ -76,9 +78,14 @@ internal sealed partial class CrystalDeclarativeFormula {
                 || localNumber && CrystalFormulaTokens.IsFinancialFunction(name))
                 && (!_basicSyntax || !BasicReservedNames.Contains(name)), "The local requires a distinct variable name.");
             if (global) {
-                Require(OrderedGlobals is not null && depth == 0 && type == FieldType.Number && shape == Shape.Scalar,
-                    "A global requires a top-level Number declaration.");
-                OrderedGlobals!.Add(name);
+                Require(OrderedGlobals is not null && depth == 0 && shape == Shape.Scalar &&
+                    (type == FieldType.Number || SharedRole is null && type == FieldType.String),
+                    "A global requires a top-level Number or String declaration.");
+                if (OrderedGlobals!.TryGetValue(name, out var previous)) {
+                    Require(previous == type, "Global declarations disagree on the variable type.");
+                } else {
+                    OrderedGlobals.Add(name, type);
+                }
             }
             // A recurring assignment may read the previous value. A local initializer
             // cannot refer to a slot before it has been assigned.
@@ -166,6 +173,8 @@ internal sealed partial class CrystalDeclarativeFormula {
                 _ when type == FieldType.Boolean => ReadBoolean(depth),
                 _ => ReadValue(depth)
             };
+            if (shape == Shape.Scalar && type == FieldType.Currency && input.Type == FieldType.Number)
+                input = ConvertNumberToCurrency(input);
             Require(input.Type == type, "The expression and its destination have different types.");
             return Track(input);
         }

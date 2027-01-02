@@ -9,10 +9,11 @@ internal sealed partial class CrystalDeclarativeFormula {
         // These are host values for one evaluation. They can participate in a filter
         // before pagination or in a formula whose authored phase is the print pass.
         internal bool PrintContext { get; init; }
-        internal bool RequiresFreshRows { get; private set; }
+        private bool _usesHostContext;
+        internal bool RequiresFreshRows => _usesHostContext || _usesRandom;
 
         private PrintFields UseHostContext() {
-            RequiresFreshRows = true;
+            _usesHostContext = true;
             return PrintContext ? PrintFields.ExplicitPrint : PrintFields.None;
         }
 

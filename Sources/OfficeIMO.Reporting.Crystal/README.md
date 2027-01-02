@@ -72,7 +72,31 @@ For a page header linked only to report parameters, there is one request per pla
 
 A version 14 detail link can pass an integer parent key to a numeric child parameter. For the supported shared total, the report header resets a shared number to zero. Each child selects matching rows and adds one numeric field per row. The parent footer prints the final value. Return finite, non-null amounts for matching rows. A child with no matches leaves the total unchanged. A document from `WithData` keeps the same child rows for every save.
 
-An on-demand child stays inactive. For the supported version 14 integer detail link, save the parent as Excel data or CSV to export its selected rows. A request to print the drill-down link returns `CRYSTAL_PRINT_UNSUPPORTED`.
+On-demand subreports stay inactive by default. To include a supported child in static page output, set `CrystalReportLoadOptions.ExpandOnDemandSubreports` before loading the report. A detail can pass values to declared child parameters. A link that also identifies a child field uses the parent key to select matching rows. Supply the child data through the same resolver. A parent-only data export never requests the child. Editable RDL cannot preserve the interactive link and refuses the expansion.
+
+## Print with the report layout
+
+The paginator keeps nested groups together when they fit and repeats the requested group headings on continuation pages. A section in a repeating header can use `InRepeatedGroupHeader` in Crystal or Basic to hide its caption on the first or following pages. A running value in a group header reflects its first row. The footer reflects its last row. Mailing labels keep one record's detail sections in the same slot.
+
+In single-line captions with built-in PDF fonts, a tab moves the following text to its stop. OfficeIMO also preserves the tab in the PDF’s logical text. Other readers can turn it into a space or trim it from the end of the line.
+
+A running label can use a global string in Crystal or Basic syntax. For example, with source rows A, B and C, filtering out B and sorting in reverse gives two different results. A `WhileReadingRecords` formula that appends each label prints ABC and A. A `WhilePrintingRecords` formula in a visible detail section prints C and CA. Each run starts with an empty string. The result must fit the text capacity declared for the formula.
+
+A single-level group header can start a page based on the first row in that group. For example, `Not OnFirstRecord` starts each group after the first on a new page. Crystal and Basic formulas can also check `OnLastRecord`. If the last group has several rows, its first row is still before the last record.
+
+A detail section can calculate its fill in Crystal or Basic. For example, `If RecordNumber Mod 2 = 0 Then Color(32,64,96) Else DefaultAttribute` colors every second record in the selected, sorted output. A page break preserves the count. `crNoColor` removes the fill. `DefaultAttribute` keeps the section's own color.
+
+Visibility and font formulas read the field before formatting. A visibility test such as `CurrentFieldValue < CCur(0.0002)` can distinguish two amounts that both print as zero. For example, `If CurrentFieldValue < 0 Then crRed Else DefaultAttribute` prints negative values in red and keeps the original font color for the rest. A rounded Currency subtotal still compares at its stored precision.
+
+For fields with numeric highlighting, inspect `CrystalReportObject.Highlights` in priority order. Each rule has an inclusive threshold and a text color. A missing background keeps the original fill. The first matching rule sets both colors. Null values keep the base appearance.
+
+Crystal and Basic display formulas can use local variables and loops to format fields, footer sums and cross-tab cells. Basic assigns text to `Formula`. The current value stays numeric in the dataset.
+
+A cross-tab display formula can use the full matrix on every page. For example, `GridValueAt(CurrentRowIndex, GetColumnPathIndexOf(), CurrentSummaryIndex)` reads the row total. A display formula must also use `CurrentFieldValue`. Formatting changes the caption and leaves the numeric sum intact. See the [function index](FORMULAS.md) for the supported groups and labels.
+
+A grouped XI cross-tab can print a Currency sum and average under two row headings and year and quarter columns. With blank surrounding bands, the grid keeps each parent heading with its children on the page. Responsive HTML shows that grid as one table with merged headings and includes the positioned pages for printing. A heading that crosses a page boundary or a value that would need clipping stops strict printing. The report still exposes its rows.
+
+A supported chart uses the declared group summary and the shared chart renderer. Its presentation differs from the native plot. Strict output rejects this difference. Check the [support matrix](../OfficeIMO.Reporting/SUPPORT.md) before choosing an export policy.
 
 ## Inspect the definition
 
@@ -92,6 +116,8 @@ foreach (var finding in definition.Findings) {
 ```
 
 Check `IsComplete` before treating an empty list as evidence that the file has no such data. A partial definition still includes the declarations and objects the reader could identify. A chart or cross-tab has its own groups and measures. A linked subreport has a separate definition and a list of parameter links. Formulas retain their source, purpose, syntax and declared dependencies.
+
+For a supported embedded bitmap, `CrystalReportObject.EmbeddedPicture` includes the dimensions in pixels, scale factors and a SHA-256 fingerprint. The object rectangle remains in twips. A recognized picture can still be too large for its page. The reader shares the byte and pixel limits across the report and its children.
 
 Set `UseSavedData` to request the main report's stored rows. `CopySavedRecords()` returns an independent copy, or null when no rows were requested or the snapshot was unavailable. Check the findings for missing data. These rows may include records hidden by the report. Treat all report content as untrusted and potentially sensitive.
 

@@ -12,11 +12,11 @@ internal sealed record ReportCrossTabLayout(double LabelWidth, double ColumnWidt
     ReportCrossTabCellStyle RowLabel, ReportCrossTabCellStyle ColumnLabel, ReportCrossTabCellStyle Value,
     string TotalLabel, bool RepeatRowLabels, bool ShowRowTotals = true, bool ShowColumnTotals = true,
     bool AllowHorizontalContinuation = true, double CellPadding = 0) {
-    internal bool KeepOnFirstPage { get; init; }
     internal bool RowTotalsFirst { get; init; }
     internal bool ColumnTotalsFirst { get; init; }
     internal double? RowTotalWidth { get; init; }
     internal ReportCrossTabHierarchyLayout? Hierarchy { get; init; }
+    internal IReadOnlyDictionary<(bool AllRows, bool AllColumns), ReportExpression>? Displays { get; init; }
 }
 
 internal readonly record struct ReportCrossTabColumns(int Start, int Count, bool IncludeRowLabel);
@@ -29,6 +29,7 @@ internal sealed record ReportCrossTabPageHeader(IReadOnlyList<ReportItem> Items,
 
 /// <summary>Produces a logical table and placed page fragments from the same evaluated cross-tab.</summary>
 internal sealed partial class ReportCrossTabItem : ReportItem {
+    private static readonly char[] HeadingBreaks = ['\r', '\n', '\t', '\u0085', '\u2028', '\u2029'];
     private readonly ReportCrossTab _definition;
     private readonly ReportCrossTabLayout _layout;
 
@@ -64,7 +65,7 @@ internal sealed partial class ReportCrossTabItem : ReportItem {
 
     internal ReportCrossTabValues Evaluate(ReportScope scope, CancellationToken token) => scope.CrossTab(_definition, token);
 
-    internal IEnumerable<ReportCrossTabColumns> PageColumns(ReportCrossTabValues values, double width) {
+    internal IEnumerable<ReportCrossTabColumns> PageColumns(ReportCrossTabValues values, double width, CancellationToken token) {
         int remaining = ColumnCount(values);
         int start = 0;
         do {
@@ -73,6 +74,7 @@ internal sealed partial class ReportCrossTabItem : ReportItem {
             double widthBudget = usable + 0.001;
             int columns = 0;
             while (columns < remaining) {
+                token.ThrowIfCancellationRequested();
                 double columnWidth = ColumnWidthAt(start + columns, values.Columns.Count);
                 if (columnWidth > widthBudget) break;
                 widthBudget -= columnWidth;
@@ -144,25 +146,43 @@ internal sealed partial class ReportCrossTabItem : ReportItem {
             object? value = header
                 ? (dataColumn == values.Columns.Count ? _layout.TotalLabel : values.Columns[dataColumn].Value)
                 : values.Value(dataRow, dataColumn);
-            Add(value, header ? _layout.ColumnLabel : _layout.Value, ColumnWidthAt(column, values.Columns.Count));
+            string? caption = null;
+            if (!header && _layout.Displays is { } displays &&
+                displays.TryGetValue((dataRow == values.Rows.Count, dataColumn == values.Columns.Count), out var display)) {
+                var cellScope = scope.WithCurrentFieldValue(value, new ReportCrossTabCell(values, _layout, row, column));
+                caption = (string?)display.Evaluate(cellScope, token) ?? string.Empty;
+            }
+            Add(value, header ? _layout.ColumnLabel : _layout.Value, ColumnWidthAt(column, values.Columns.Count), caption);
         }
         return new ReportBand(height, items);
 
-        void Add(object? value, ReportCrossTabCellStyle style, double width) {
+        void Add(object? value, ReportCrossTabCellStyle style, double width, string? caption = null) {
             var rectangle = new ReportRectangle(left, 0, width, height);
             var cell = CellText(value, style, rectangle, scope, header, _layout.CellPadding);
-            // Cutting even one digit can make distinct signed keys indistinguishable.
-            if (value is int && style.NumberFormat is null) {
-                var fontStyle = cell.Bold ? OfficeFontStyle.Bold : OfficeFontStyle.Regular;
-                if (!forFlow && ReportStandardTextMetrics.PortableWidth1000(cell.Value, cell.FontSize, fontStyle)
-                    * cell.FontSize / 1000 > width - 2 * cell.ContentPadding - .05) {
-                    throw new ReportException("REPORT_CROSS_TAB_KEY_WIDTH", Name,
-                        "An integer cross-tab key cannot fit in its fixed cell without losing digits.");
-                }
+            if (caption is not null) {
+                scope.SpendWork(caption.Length);
+                cell = cell with { Value = caption, HasDisplayOverride = true };
+            }
+            // The same key must survive on every tile. A fixed heading has one
+            // line, while data and the logical table retain the original value.
+            if (caption is not null || value is int or string && style.NumberFormat is null) {
+                if (!forFlow) RequireSingleLine(cell);
                 cell = cell with { ClipOverflow = false };
             }
             items.Add(cell);
             left += width;
+        }
+    }
+
+    private void RequireSingleLine(PlacedReportText cell) {
+        var fontStyle = cell.Bold ? OfficeFontStyle.Bold : OfficeFontStyle.Regular;
+        double padding = 2 * cell.ContentPadding;
+        if (cell.Value.Length != 0 && (cell.Value.IndexOfAny(HeadingBreaks) >= 0
+            || cell.FontSize > cell.Rectangle.Height - padding
+            || ReportStandardTextMetrics.PortableWidth1000(cell.Value, cell.FontSize, fontStyle)
+                * cell.FontSize / 1000 > cell.Rectangle.Width - padding - .05)) {
+            throw new ReportException("REPORT_CROSS_TAB_KEY_WIDTH", Name,
+                "A cross-tab label cannot fit on one line in its fixed cell.");
         }
     }
 
@@ -188,7 +208,7 @@ internal sealed partial class ReportCrossTabItem : ReportItem {
             ? _layout.RowTotalWidth ?? _layout.ColumnWidth
             : _layout.ColumnWidth;
 
-    private static int DataIndex(int position, int detailCount, bool totalsFirst) =>
+    internal static int DataIndex(int position, int detailCount, bool totalsFirst) =>
         totalsFirst ? position == 0 ? detailCount : position - 1 : position;
 
     private static bool IsDimension(double value) => value > 1 && !double.IsInfinity(value);

@@ -9,11 +9,12 @@ namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void LinkedDetailSubreportUsesTheEvaluatedRowAndRunsOncePerPreparedPlacement(bool horizontalRules) {
-        using var source = PositionedDetailReport(horizontalRules);
-        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void LinkedDetailSubreportUsesTheEvaluatedRowAndRunsOncePerPreparedPlacement(bool horizontalRules, bool onDemand) {
+        using var source = PositionedDetailReport(horizontalRules, onDemand);
+        var definition = CrystalReport.Load(source, new CrystalReportLoadOptions { ExpandOnDemandSubreports = onDemand });
         using var parent = new DataTable();
         parent.Columns.Add("Items.Code", typeof(int));
         parent.Columns.Add("Items.Label", typeof(string));
@@ -33,6 +34,15 @@ public sealed partial class CrystalReportProgramTests {
             requests.Add((request.DetailRowIndex, language));
             return language == 9d ? firstChild : secondChild;
         };
+        if (onDemand) {
+            source.Position = 0;
+            var inactive = CrystalReport.Load(source);
+            var refusal = Assert.Throws<ReportException>(() => inactive.Compile(ReportOutputs.Pdf));
+            Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", refusal.Code);
+            var parents = definition.Compile(ReportOutputs.ExcelData).Prepare(options).Run();
+            Assert.Equal(3, Assert.Single(parents.Tables).Rows.Count);
+            Assert.Empty(requests);
+        }
         var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.HtmlResponsive | ReportOutputs.ExcelData);
         var prepared = plan.Prepare(options);
         Assert.Equal(new[] { ((int?)0, 11d), ((int?)1, 9d) }, requests);
@@ -82,24 +92,58 @@ public sealed partial class CrystalReportProgramTests {
         static IEnumerable<string> Text(ReportPage page) => page.Items.OfType<PlacedReportText>().Select(item => item.Value);
     }
 
-    private static MemoryStream PositionedDetailReport(bool horizontalRules) {
+    [Theory]
+    [InlineData(2, 1)]
+    [InlineData(8, 3)]
+    public void DirectDetailSectionsPlaceWholeChildRowsWithoutAddingAParentCaption(int count, int pages) {
+        using var source = PositionedDetailReport(horizontalRules: false, direct: true);
+        var report = CrystalReport.Load(source);
+        using var parent = report.CreateDataTable("Records");
+        parent.Rows.Add(1, "Parent", 9, "Use");
+        string[] labels = Enumerable.Range(1, count).Select(i => "Child " + i).ToArray();
+        using var child = DetailChildRows(labels);
+        var data = new ReportData {
+            Tables = { ["Records"] = parent },
+            SubreportResolver = (request, _) => {
+                Assert.Equal(0, request.DetailRowIndex);
+                Assert.Equal(9d, request.Parameters["LanguageCode"]);
+                return child;
+            }
+        };
+        data.Parameters.Set("LanguageCode", 9d);
+
+        var result = report.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData, OfficeLossPolicy.Fail).Prepare(data).Run();
+        Assert.Equal(pages, result.Pages.Count);
+        for (int i = 0; i < pages; i++) {
+            var captions = result.Pages[i].Items.OfType<PlacedReportText>().ToArray();
+            Assert.Equal(labels.Skip(i * 3).Take(3), captions.Select(item => item.Value));
+            Assert.Equal(i == 0 ? 13 : 10, captions[0].Rectangle.Top);
+        }
+        Assert.Equal("Parent", Assert.Single(result.Tables).Rows[0]["Items.Label"]);
+    }
+
+    private static MemoryStream PositionedDetailReport(bool horizontalRules, bool onDemand = false, bool direct = false) {
         byte[] flags = new byte[19];
         flags[2] = flags[10] = 1;
         byte[] selection = Formula("Record Selection", 1, "{Items.Filter} = \"Use\"",
             dependency: Reference("Items.Filter", 0, 3), flags: flags);
         byte[] childSection = [
             .. Record(0x0095, Record(0x008c, Dword(400), Word(0), Word(1), Name("DetailSerials"))),
-            .. Record(0x009d), .. LinkedDetailSectionFormat(),
+            .. (direct ? [] : Record(0x009d)), .. LinkedDetailSectionFormat(),
             .. LinkedObject("Serials", 1, 0, Reference("Lines.LineNum", 0, 2), detail: true, placement: (5500, 0),
-                horizontalRules: horizontalRules),
+                horizontalRules: horizontalRules, onDemand: onDemand),
             .. Record(0x0096)
         ];
+        byte[] layout = direct ? [
+            .. Record(0x0066, new byte[3], Dword(200), Dword(200), Dword(200), Dword(200)),
+            .. Record(0x018e, Dword(9000), Dword(2200), FooterUnsetReferences(4), Word(1)),
+            .. Record(0x0086), .. LinkedDetailAreaFormat(), .. childSection, .. Record(0x0087)
+        ] : RecordScopedPageLayout(includeReportFooter: false, includePageHeader: false, pageHeight: 2200,
+            linkedDetail: (LinkedDetailAreaFormat(), childSection));
         byte[] parent = [.. DeclarativeDefinition(codeType: CrystalSavedFieldType.Int32,
                 extraFields: [.. Field("LineNum", CrystalSavedFieldType.Int32), .. Field("Filter", CrystalSavedFieldType.String)],
                 extraFormulas: FooterVisibilityFormula("Code", 0, "Items"), recordSelection: selection),
-            .. Sort("Items.Code", 0, direction: 1),
-            .. RecordScopedPageLayout(includeReportFooter: false, includePageHeader: false, pageHeight: 2200,
-                linkedDetail: (LinkedDetailAreaFormat(), childSection))];
+            .. Sort("Items.Code", 0, direction: 1), .. layout];
         byte[] child = [.. Record(0x0064, Word(12), new byte[5], Name("Serial detail")),
             .. DeclarativeDefinition(codeType: CrystalSavedFieldType.Int32),
             .. RecordScopedPageLayout(includeReportFooter: false, includePageHeader: false)];

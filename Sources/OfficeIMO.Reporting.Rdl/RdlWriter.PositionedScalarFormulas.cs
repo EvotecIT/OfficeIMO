@@ -12,6 +12,7 @@ internal sealed partial class RdlWriter {
         int remaining = MaxPositionedScalarNodes;
         int nextVariable = 0;
         bool readsPageRecord = false;
+        Dictionary<int, string>? locals = null;
         var sharedText = FindSharedPositionedText(expression);
         var textVariables = new Dictionary<ReportExpressionDefinition, string>(OfficeReferenceEqualityComparer<ReportExpressionDefinition>.Instance);
         var textDeclarations = new List<(string Name, string Value)>();
@@ -63,6 +64,8 @@ internal sealed partial class RdlWriter {
                     WriteImmediateConditional(conditional.Test, conditional.WhenTrue, conditional.WhenFalse, WriteText, "String"),
                 ReportExpressionDefinition.ConditionalText conditional => WithValue(WriteCondition(conditional.Test), "String",
                     predicate => $"If(CBool({predicate}), {WriteText(conditional.WhenTrue)}, {WriteText(conditional.WhenFalse)})"),
+                ReportExpressionDefinition.NumberBindings block when colorFallbackExpression is { } fallback && locals is null =>
+                    WriteBindings(block, fallback),
                 ReportExpressionDefinition.ConditionalColor color when colorFallbackExpression is { } fallback =>
                     WithValue(WriteCondition(color.Condition), "String",
                         predicate => $"If(CBool({predicate}), {ColorValue(color.TrueRgb, fallback)}, {ColorValue(color.FalseRgb, fallback)})",
@@ -119,9 +122,31 @@ internal sealed partial class RdlWriter {
                 $"CDbl({value}).ToString(\"0\", System.Globalization.CultureInfo.CurrentCulture)");
         }
 
+        string WriteBindings(ReportExpressionDefinition.NumberBindings block, string fallback) {
+            locals = new Dictionary<int, string>();
+            try {
+                return Bind(0);
+            } finally {
+                locals = null;
+            }
+
+            string Bind(int index) {
+                if (index == block.Assignments.Count) return WriteText(block.Body);
+                SpendNode();
+                var (slot, value) = block.Assignments[index];
+                // Resolve the initializer before changing the binding. Nested
+                // lambdas then capture exactly the value visible at each read.
+                return WithValue(WriteNumber(value), "String", variable => {
+                    locals![slot] = variable;
+                    return Bind(index + 1);
+                }, fallback);
+            }
+        }
+
         string WriteNumber(ReportExpressionDefinition value) {
             SpendNode();
             return value switch {
+                ReportExpressionDefinition.LocalNumber slot when locals is not null && locals.TryGetValue(slot.Slot, out string? name) => name,
                 ReportExpressionDefinition.IntegerLiteral number => number.Value.ToString(CultureInfo.InvariantCulture) + "R",
                 ReportExpressionDefinition.NumberLiteral number => RdlNumber(number.Value) + "R",
                 ReportExpressionDefinition.NumberParameter parameter => ParameterValue(binding, parameter.Name),
@@ -155,6 +180,7 @@ internal sealed partial class RdlWriter {
             _positionedCalculatesNumbers = true;
             return WithValue(WriteNumber(function.Input), "Object", value => function.Function switch {
                 ReportNumberFunction.Absolute => $"CObj(System.Math.Abs(CDbl({value})))",
+                ReportNumberFunction.Negate => $"CObj(-CDbl({value}))",
                 ReportNumberFunction.Truncate => $"CObj(System.Math.Truncate(CDbl({value})) + 0R)",
                 _ => throw Unsupported()
             });
@@ -344,6 +370,14 @@ internal sealed partial class RdlWriter {
             if (kind == ReportComparisonKind.Boolean) return WriteCondition(operand);
             if (kind == ReportComparisonKind.Number) return WriteNumber(operand);
             SpendNode();
+            if (kind == ReportComparisonKind.Decimal) {
+                return operand switch {
+                    ReportExpressionDefinition.CurrentCurrency when currentValue is not null => "currentFieldValue",
+                    ReportExpressionDefinition.CurrencyLiteral literal =>
+                        literal.Value.ToString(CultureInfo.InvariantCulture) + "D",
+                    _ => throw Unsupported()
+                };
+            }
             return kind == ReportComparisonKind.Date ? operand switch {
                 ReportExpressionDefinition.FormulaField { CalendarDay: true } field =>
                     WithValue(ReadField(field.Name, typeof(DateTime)), "Object", value => $"CObj(CDate({value}).Date)"),

@@ -160,8 +160,8 @@ internal sealed partial class ReportRtfWriter {
         var run = destination.AddText(Text(part.Text, location));
         run.FontSize = OfficeLength.Points(source.FontSize);
         run.Bold = part.Bold || source.IsFieldHeading;
-        run.Italic = source.Appearance.Italic;
-        run.Underline = source.Decoration.Underline;
+        run.Italic = source.Appearance.Italic || part.Italic;
+        run.Underline = source.Decoration.Underline || part.Underline;
         run.Color = Color(part.TextRgb);
         run.HighlightColor = Color(source.Appearance.BackgroundRgb);
         if (source.Appearance.FontFamily is { Length: > 0 } family) {

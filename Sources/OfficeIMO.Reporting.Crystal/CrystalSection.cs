@@ -33,6 +33,8 @@ public sealed class CrystalSection {
     public int? BackgroundRgb { get; internal set; }
     /// <summary>Whether this group header repeats at the top of a page.</summary>
     public bool? RepeatGroupHeader { get; internal set; }
+    /// <summary>Whether this group header starts a group that should fit on one page when possible.</summary>
+    public bool? KeepGroupTogether { get; internal set; }
     /// <summary>Formula references that control the section or its enclosing area.</summary>
     public IReadOnlyList<(string Property, string Formula)> Conditions { get; internal set; } = [];
 }
@@ -47,6 +49,8 @@ public sealed class CrystalReportObject {
     public string? Name { get; internal set; }
     /// <summary>Referenced field, parameter or formula for a bound object.</summary>
     public string? Field { get; internal set; }
+    /// <summary>Embedded image dimensions, scale factors (1 means original size) and SHA-256 of the stored image.</summary>
+    public (string Format, int WidthPixels, int HeightPixels, double ScaleX, double ScaleY, string Sha256)? EmbeddedPicture { get; internal set; }
     /// <summary>Design width.</summary>
     public int? WidthTwips { get; internal set; }
     /// <summary>Design height. A line can have a signed vertical extent.</summary>
@@ -67,6 +71,8 @@ public sealed class CrystalReportObject {
     public string? HeadingFor { get; internal set; }
     /// <summary>Formula references that control the object.</summary>
     public IReadOnlyList<(string Property, string Formula)> Conditions { get; internal set; } = [];
+    /// <summary>Numeric color rules in priority order. A null background retains the object's original fill.</summary>
+    public IReadOnlyList<(string Comparison, decimal Threshold, int TextRgb, int? BackgroundRgb)> Highlights { get; internal set; } = [];
     /// <summary>The object's background, when set.</summary>
     public int? BackgroundRgb { get; internal set; }
     /// <summary>Horizontal rules or a full frame, including shadow and line color, when present.</summary>

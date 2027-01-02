@@ -18,6 +18,22 @@ internal sealed class ReportGroupedChartItem(ReportRectangle rectangle, string d
     internal bool IsShape => ChartType is OfficeChartType.Funnel or OfficeChartType.Pie or OfficeChartType.Doughnut;
     internal double? SquareMarkerSize => ChartType is OfficeChartType.Line or OfficeChartType.Area ? 4 : null;
 
+    // A series points to a group summary. The chart shape determines how the result
+    // is drawn, never the source field type or the aggregation to apply.
+    internal static bool SupportsSummary(ReportRecordSummary summary, Type? type) {
+        if (summary is not { InGroup: true, GroupLevel: 1, AsPercentageOfReport: false, Calculation: null }
+            || summary.CurrencyAggregate || summary.SumCalculatedCurrency) return false;
+        if (summary.SumIntegerAsNumber) return summary.Operation == ReportSummaryOperation.Sum && type == typeof(int);
+        return summary.Operation switch {
+            ReportSummaryOperation.Count => type == typeof(int) || type == typeof(string) || type == typeof(double),
+            ReportSummaryOperation.DistinctCount => type == typeof(int),
+            ReportSummaryOperation.Sum => type == typeof(decimal) || type == typeof(double),
+            ReportSummaryOperation.Average or ReportSummaryOperation.SampleStandardDeviation
+                or ReportSummaryOperation.Minimum or ReportSummaryOperation.Maximum => type == typeof(double),
+            _ => false
+        };
+    }
+
     protected override (OfficeChartData Data, bool HasData) ReadData(ReportScope scope, CancellationToken token) {
         var groups = scope.RecordGroups(Dataset);
         scope.SpendWork(groups.Count + 1L);
@@ -26,13 +42,18 @@ internal sealed class ReportGroupedChartItem(ReportRectangle rectangle, string d
         foreach (var category in groups) {
             token.ThrowIfCancellationRequested();
             category.Summaries.TryGetValue(Summary.Index, out var value);
-            double amount = (ChartType, value) switch {
-                (OfficeChartType.ColumnClustered, decimal sum) => (double)sum,
-                (OfficeChartType.Line or OfficeChartType.Funnel or OfficeChartType.Pie or OfficeChartType.Doughnut, int count) => count,
-                (OfficeChartType.Area, double sum) => sum,
+            double amount = (Summary.Operation, value) switch {
+                (ReportSummaryOperation.Count or ReportSummaryOperation.DistinctCount, int count) => count,
+                (ReportSummaryOperation.Sum, decimal sum) => (double)sum,
+                (ReportSummaryOperation.Sum or ReportSummaryOperation.Average or ReportSummaryOperation.SampleStandardDeviation
+                    or ReportSummaryOperation.Minimum or ReportSummaryOperation.Maximum, double number) => number,
                 _ => throw new ReportException("REPORT_SUMMARY_MISSING", Summary.Field,
                     "The chart requires an evaluated summary of the authored type for each group.")
             };
+            if (double.IsNaN(amount) || double.IsInfinity(amount) || (IsShape && amount < 0)) {
+                throw new ReportException("REPORT_CHART_VALUE", Summary.Field,
+                    "A chart requires finite values and a share of the total cannot be negative.");
+            }
             scope.SpendWork(category.Key.Length);
             labels.Add(category.Key);
             values.Add(amount);

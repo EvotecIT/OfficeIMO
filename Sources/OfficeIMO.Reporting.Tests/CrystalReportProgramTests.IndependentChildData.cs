@@ -152,12 +152,78 @@ public sealed partial class CrystalReportProgramTests {
         var invocation = Assert.Single(xml.Descendants(ns + "Subreport"));
         var footer = invocation.Ancestors(ns + "Rectangle").First();
         Assert.Equal("Start", (string?)footer.Element(ns + "PageBreak")?.Element(ns + "BreakLocation"));
+    }
 
-        static DataTable ShortRows(params short[] values) {
-            var rows = new DataTable();
-            rows.Columns.Add("Items.Code", typeof(short));
-            foreach (short value in values) rows.Rows.Add(value);
-            return rows;
+    private static DataTable ShortRows(params short[] values) {
+        var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(short));
+        foreach (short value in values) rows.Rows.Add(value);
+        return rows;
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    public async Task StaticChildrenUseOnlyTheApprovedPlacementAndRows(bool linked, bool onDemand) {
+        using var source = linked ? SharedNumberReport(onDemand ? "StaticDetail" : "DirectDetail")
+            : IndependentChildContainer(true, false, out _, positioned: true, definitionsOnly: true);
+        var settings = new CrystalReportLoadOptions { ExpandOnDemandSubreports = onDemand };
+        var invocation = Assert.Single(CrystalReport.ReadDefinition(source, settings).Subreports);
+        Assert.Equal(onDemand, invocation.OnDemand);
+        Assert.Equal(linked ? 1 : 0, invocation.Links.Count);
+        if (onDemand) {
+            source.Position = 0;
+            var normal = CrystalReport.Load(source);
+            Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", Assert.Throws<ReportException>(() => normal.Compile(ReportOutputs.Pdf)).Code);
+        }
+
+        source.Position = 0;
+        var definition = await CrystalReport.LoadAsync(source, settings);
+        using var parent = definition.CreateDataTable("Records");
+        using var child = linked ? new DataTable() : ShortRows(31, 42);
+        if (linked) {
+            parent.Rows.Add(11, "Omitted", "B");
+            parent.Rows.Add(10, "Live", "A");
+            child.Columns.Add("Amount", typeof(double));
+            child.Columns.Add("Parent", typeof(int));
+            child.Rows.Add(10.25d, 10);
+            child.Rows.Add(1500d, 11);
+            child.Rows.Add(-2d, 10);
+        } else {
+            parent.Rows.Add((short)19);
+            parent.Rows.Add((short)-20);
+        }
+        int requests = 0;
+        var options = new ReportData {
+            Culture = CultureInfo.InvariantCulture,
+            Tables = { ["Records"] = parent },
+            SubreportResolver = (request, token) => {
+                token.ThrowIfCancellationRequested();
+                requests++;
+                if (linked) {
+                    Assert.Equal(0, request.DetailRowIndex);
+                    Assert.Equal(10d, Assert.Single(request.Parameters).Value);
+                } else {
+                    Assert.Null(request.DetailRowIndex);
+                    Assert.Empty(request.Parameters);
+                }
+                return child;
+            }
+        };
+        var table = definition.Compile(ReportOutputs.ExcelData).Prepare(options).Run();
+        Assert.Equal(linked ? 1 : 2, Assert.Single(table.Tables).Rows.Count);
+        Assert.Equal(0, requests);
+        var prepared = definition.Compile(ReportOutputs.Pdf).Prepare(options);
+        child.Clear();
+        foreach (var run in new[] { prepared.Run(), prepared.Run() }) {
+            var values = run.Pages.SelectMany(page => page.Items.OfType<PlacedReportText>()).Select(text => text.Value);
+            Assert.Equal(linked ? new[] { "Live", "10.25", "-2.00" } : new[] { "19.00", "-20.00", "42.00", "31.00" }, values);
+        }
+        Assert.Equal(1, requests);
+        if (onDemand) {
+            var failure = Assert.Throws<OfficeConversionException>(() => RdlWriter.BuildPackage(definition, OfficeLossPolicy.Report, default));
+            Assert.Contains(failure.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_ON_DEMAND");
         }
     }
 
@@ -466,7 +532,7 @@ public sealed partial class CrystalReportProgramTests {
         bool firstPageOnlyParentTitle = false, int childDetailSpacer = 0, string? firstPageChildCondition = null,
         int? underlaidHeaderLeft = null, byte[]? parentParameter = null, int? legacyChildMinor = null,
         bool pageHeaderPlacement = false, bool suppressPageHeaderForFirstRecord = false, bool emptyChildPageHeader = false,
-        bool childDefaultPrinterForm = false) {
+        bool childDefaultPrinterForm = false, bool definitionsOnly = false) {
         ushort section = onDemand ? (ushort)0x008d : (ushort)0x008f;
         byte[] program = [
             .. Field("Code", CrystalSavedFieldType.Int16), .. Sort("Items.Code", 0, direction: 1),
@@ -493,15 +559,15 @@ public sealed partial class CrystalReportProgramTests {
         byte[] parent = positioned ? [.. (legacyPageHeader ? Record(0x0064, Word(10), Word(2), new byte[3], Name("Legacy parent")) : []),
             .. parentProgram, .. (pageHeaderPlacement
             ? PrintLayout(pageHeader: LinkedObject("ChildPlacement", 1, 0, [], detail: false, placement: (5400, 0), independent: true,
-                legacyFramed: legacyPageHeader))
+                legacyFramed: legacyPageHeader, onDemand: onDemand))
             : underlaidHeaderLeft is int left
-            ? PrintLayout(header: LinkedObject("ChildPlacement", 1, 0, [], detail: false, placement: (9000, 0), independent: true, left: left))
+            ? PrintLayout(header: LinkedObject("ChildPlacement", 1, 0, [], detail: false, placement: (9000, 0), independent: true, left: left, onDemand: onDemand))
             : PrintLayout(footer: [
             .. Record(0x008f, Record(0x008c, Dword(500), Word(0), Word(1), Name("ChildSection"))),
             .. Record(0x009d), .. Record(0x00ff,
                 Record(0x00fe, [2, 0, 0, 0, 0, 0, 1, 0, 1, .. new byte[14], 255, 255, 255, 255,
                     .. new byte[8], .. Name(string.Empty), .. new byte[11]]), FooterUnsetReferences(14)),
-            .. LinkedObject("ChildPlacement", 1, 0, [], detail: false, placement: (5400, 0), independent: true),
+            .. LinkedObject("ChildPlacement", 1, 0, [], detail: false, placement: (5400, 0), independent: true, onDemand: onDemand),
             .. Record(0x0090)
         ]))] : [
             .. parentProgram, .. Record(section, Record(0x008c, Dword(240), Word(0), Word(includeUnrelatedPlacement ? 2 : 1), Name("ChildSection"))),
@@ -521,6 +587,12 @@ public sealed partial class CrystalReportProgramTests {
                     [Reference("Items.CoDe", 0, 1)])] : Array.Empty<byte>()),
             .. (positioned ? PrintLayout(childPageRecords: childDefaultPrinterForm ? DefaultPrinterFormPage() : null) : [])];
         definitionBytes = parent.Length + child.Length;
+        if (definitionsOnly) {
+            return new MemoryStream(OfficeCompoundFileWriter.Write([
+                new OfficeCompoundStream("Contents", DefinitionStream(parent)),
+                new OfficeCompoundStream("Subdocument 1/Contents", DefinitionStream(child))
+            ]));
+        }
         byte[] container = OfficeCompoundFileWriter.Write([
             new OfficeCompoundStream("Contents", DefinitionStream(parent)),
             .. (parentParameter is null ? [] : new[] { new OfficeCompoundStream("PromptManager", new byte[16]) }),

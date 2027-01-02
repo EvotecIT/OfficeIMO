@@ -17,9 +17,10 @@ internal sealed partial class CrystalLayoutReader {
         var literals = new Dictionary<ReportRectangle, (string Text, ReportCrossTabCellStyle Style)>();
         var cells = new Dictionary<(int Row, int Column), (int X, int Y, int Width, int Height)>();
         var measureStyles = new ReportCrossTabCellStyle?[2];
-        int rowRole = 0, columnRole = 0;
+        var prototypes = new CrossTabPrototypes(binding.Rows.Count, binding.Columns.Count);
         CrystalCrossTabRecords.ReadBody(records, _token, (tag, schema, record) => {
             Require(schema == Schema, "Grouped cross-tab print record schema");
+            if (prototypes.Read(tag, record, ReadString)) return;
             switch (tag) {
                 case 0x00a1:
                     var (field, style, bounds) = ReadCrossTabField(records, record, CrystalSavedFieldType.String);
@@ -36,16 +37,10 @@ internal sealed partial class CrystalLayoutReader {
                 case 0x00d7:
                     ReadSummaryCell(record);
                     break;
-                case 0x00ce:
-                    ReadGroupedCrossTabAxis(record, binding.Columns, columnRole++, row: false);
-                    break;
-                case 0x00d2:
-                    ReadGroupedCrossTabAxis(record, binding.Rows, rowRole++, row: true);
-                    break;
                 case 0x00e5:
                     // The program already bound this axis to its separately qualified group formula.
                     break;
-                case 0x00cf: case 0x00d3: case 0x00d8: case 0x00df: case 0x00e0: case 0x00e6: case 0x017f:
+                case 0x00d8: case 0x00df: case 0x00e0: case 0x00e6: case 0x017f:
                     Require(record.Remaining == 0, "Grouped cross-tab print boundary");
                     break;
                 case 0x017e:
@@ -55,7 +50,8 @@ internal sealed partial class CrystalLayoutReader {
                     throw Unsupported($"Grouped cross-tab print record {tag:x4} is outside the positioned layout profile.");
             }
         });
-        Require(labels.Count == 4 && literals.Count == 12 && cells.Count == 9 && rowRole == 3 && columnRole == 3,
+        prototypes.Validate(required: true, (rows, index) => (rows ? binding.Rows : binding.Columns)[index].Field.Name);
+        Require(labels.Count == 4 && literals.Count == 12 && cells.Count == 9,
             "Incomplete grouped cross-tab grid prototype");
         int rowHeight = cells[(0, 0)].Height;
         int totalWidth = cells[(0, 0)].Width;
@@ -153,19 +149,5 @@ internal sealed partial class CrystalLayoutReader {
             }
             Require(records.ReadRecord(0x00dc, Schema).Remaining == 0, "Grouped cross-tab summary cell boundary");
         }
-    }
-
-    private void ReadGroupedCrossTabAxis(CrystalRecordReader wrapper, IReadOnlyList<CrystalCrossTabAxisBinding> axes, int role, bool row) {
-        Require(role < 3, "Duplicate grouped cross-tab axis prototype");
-        var definition = wrapper.ReadRecord(row ? (ushort)0x00cd : (ushort)0x00cc, Schema);
-        var layout = definition.ReadRecord(0x00cb, Schema);
-        Require(wrapper.ReadUInt16() == (row ? 2 : 0) && wrapper.Remaining == 0 && definition.Remaining == 0
-            && layout.ReadSignedInt32() == -1, "Grouped cross-tab axis prototype framing");
-        layout.Skip(16); // Cached prototype geometry. Placed objects supply the dimensions of the grid.
-        Require(layout.Consume([0, 1, role == 2 ? (byte)1 : (byte)0, 0, role == 0 ? (byte)0 : (byte)1, 0, 1]),
-            "Grouped cross-tab axis prototype options");
-        string? expectedName = role == 0 ? string.Empty : axes[role - 1].Field.Name;
-        if (!row && role == 2) expectedName += "1"; // The same declared date field supplies both intervals.
-        Require(ReadString(layout) == expectedName && layout.Remaining == 0, "Grouped cross-tab axis prototype field");
     }
 }

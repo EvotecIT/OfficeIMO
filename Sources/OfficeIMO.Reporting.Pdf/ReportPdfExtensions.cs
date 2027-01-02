@@ -185,7 +185,7 @@ public static partial class ReportPdfExtensions {
                             if (run.Text.Length == 0) continue;
                             var runs = item.StyledRuns is { } styled
                                 ? styled.Where(part => part.Text.Length != 0)
-                                    .Select(part => TextRun(part.Text, part.Bold, item, part.TextRgb))
+                                    .Select(part => TextRun(part.Text, part.Bold, item, part.TextRgb, part.Italic, part.Underline))
                                 : new[] { run };
                             canvas.TextBox(runs,
                                 OfficeLength.Points(bounds.Left), OfficeLength.Points(bounds.Top),
@@ -201,8 +201,9 @@ public static partial class ReportPdfExtensions {
         }, options);
     }
 
-    private static PdfTextRun TextRun(string text, bool bold, PlacedReportText item, int? rgb = null) =>
-        new(text, bold: bold, italic: item.Appearance.Italic, underline: item.Decoration.Underline,
+    private static PdfTextRun TextRun(string text, bool bold, PlacedReportText item, int? rgb = null,
+        bool italic = false, bool underline = false) =>
+        new(text, bold: bold, italic: item.Appearance.Italic || italic, underline: item.Decoration.Underline || underline,
             color: Color(rgb), linkUri: item.Hyperlink,
             linkContents: item.Hyperlink is not null ? item.ToolTip : null);
 

@@ -31,7 +31,7 @@ internal sealed partial class ReportTextItem : ReportItem {
         ReportTextAlignment alignment = ReportTextAlignment.Left, bool bold = false, string? numberFormat = null,
         ReportTextDecoration decoration = default, bool isFieldHeading = false, ReportTextAppearance appearance = default,
         Func<object?, ReportTextAppearance, ReportTextAppearance>? applyAppearance = null, bool clipOverflow = false,
-        string? name = null, int flowRunCount = 0, string? flowLabel = null, ReportCurrencyHighlights? currencyHighlights = null,
+        string? name = null, int flowRunCount = 0, string? flowLabel = null, ReportNumericHighlights? numericHighlights = null,
         ReportTextConditions? conditions = null, IReadOnlyList<ReportTextRunFormat>? runFormats = null)
         : base(rectangle) {
         _runs = runs.ToArray();
@@ -48,7 +48,7 @@ internal sealed partial class ReportTextItem : ReportItem {
         _appearance = appearance;
         _applyAppearance = applyAppearance;
         _conditions = conditions;
-        CurrencyHighlights = currencyHighlights;
+        NumericHighlights = numericHighlights;
         _clipOverflow = clipOverflow;
         _dependsOnPage = _runs.Any(run => run.DependsOnPage);
         _flowRunCount = flowRunCount;
@@ -86,10 +86,10 @@ internal sealed partial class ReportTextItem : ReportItem {
         || _conditions?.TextColor?.DependsOnPage == true || DisplayText?.DependsOnPage == true;
     internal bool UsesPageCount => _runs.Any(run => run.DependsOnPageCount) || _conditions?.Suppress?.DependsOnPageCount == true
         || _conditions?.TextColor?.DependsOnPageCount == true || DisplayText?.DependsOnPageCount == true;
-    internal ReportCurrencyHighlights? CurrencyHighlights { get; }
+    internal ReportNumericHighlights? NumericHighlights { get; }
     internal bool HasExtendedFormatting => _bold || _numberFormat is not null || _runFormats is not null || GregorianDate || SuppressZeroDisplay || _decoration != default
         || _isFieldHeading || _appearance != default || HasOpaqueConditionalAppearance || HasTextConditions
-        || CurrencyHighlights is not null || _clipOverflow || TruncateWrappedLines || DisplayText is not null || ToolTip is not null
+        || NumericHighlights is not null || _clipOverflow || TruncateWrappedLines || DisplayText is not null || ToolTip is not null
         || Hyperlink is not null || IsRepositorySnapshot || InterpretInlineHtml;
 
     internal ReportTextRunFormat FormatForRun(int index) =>
@@ -108,10 +108,7 @@ internal sealed partial class ReportTextItem : ReportItem {
         if (readsCurrentField) {
             scope.SpendWork(1);
             firstValue = _runs[0].Evaluate(scope, cancellationToken);
-            bool suppressed = _conditions!.SuppressIfZero
-                ? IsZero(firstValue) ?? _conditions.SuppressedByDefault
-                : IsSuppressed(scope.WithCurrentFieldValue(firstValue), cancellationToken);
-            if (suppressed) yield break;
+            if (IsSuppressed(scope.WithCurrentFieldValue(firstValue), cancellationToken)) yield break;
         }
         if (Rectangle.Height > availableBandHeight + 0.001) {
             throw new ReportException("REPORT_BAND_OVERFLOW", "Textbox", "A textbox exceeds the available band height.");
@@ -127,8 +124,11 @@ internal sealed partial class ReportTextItem : ReportItem {
             if (_runs.Count == 1) scalarValue = item;
             if (i == 0) {
                 if (_applyAppearance is not null) appearance = _applyAppearance(item, appearance);
-                if (CurrencyHighlights is not null) appearance = CurrencyHighlights.Apply(item, appearance);
-                if (_conditions?.TextColor?.Evaluate(scope, cancellationToken) is int color) appearance = appearance with { TextRgb = color };
+                if (NumericHighlights is not null) appearance = NumericHighlights.Apply(item, appearance, scope, cancellationToken);
+                if (_conditions?.TextColor is { } formula) {
+                    var colorScope = scope.WithCurrentFieldValue(item, defaultColorRgb: _appearance.TextRgb ?? 0);
+                    if (formula.Evaluate(colorScope, cancellationToken) is int color) appearance = appearance with { TextRgb = color };
+                }
             }
             scalarDisplaySuppressed = _runs.Count == 1 && SuppressZeroDisplay && IsZero(item) == true;
             var runFormat = FormatForRun(i);

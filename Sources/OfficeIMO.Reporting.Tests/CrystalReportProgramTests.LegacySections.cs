@@ -36,9 +36,11 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData(12, false, false, "CRYSTAL_PRINT_INVALID", "payload bounds")]
     [InlineData(11, true, false, "CRYSTAL_PRINT_UNSUPPORTED", "Legacy band properties")]
     [InlineData(11, false, true, "CRYSTAL_PRINT_UNSUPPORTED", "condition")]
+    [InlineData(11, false, false, "CRYSTAL_PRINT_UNSUPPORTED", "section flags", 0x4000, 0)]
+    [InlineData(11, false, false, "CRYSTAL_PRINT_UNSUPPORTED", "section properties", 0, 2)]
     public void NativeUnknownShortSectionSettingsKeepTheTabularProfile(int version, bool unfamiliarTail,
-        bool conditionalSection, string diagnostic, string reason) {
-        using var native = LegacyShortSectionReport(version, unfamiliarTail, conditionalSection);
+        bool conditionalSection, string diagnostic, string reason, int detailFlags = 0, int detailKeep = 0) {
+        using var native = LegacyShortSectionReport(version, unfamiliarTail, conditionalSection, detailProperties: (detailFlags, detailKeep));
         var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 200);
         var failure = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
         Assert.Equal(diagnostic, failure.Code);
@@ -89,7 +91,7 @@ public sealed partial class CrystalReportProgramTests {
     ];
 
     private static MemoryStream LegacyShortSectionReport(int version, bool unfamiliarTail = false, bool conditionalSection = false,
-        byte[]? pageRecords = null) {
+        byte[]? pageRecords = null, (int Flags, int Keep) detailProperties = default) {
         byte[] heading = Calculated("Labels", "'Labels'", CrystalSavedFieldType.String, false, false, [], textBytes: 14);
         byte[] tail = [0, 1, .. new byte[6], .. Name(string.Empty), .. new byte[5], unfamiliarTail ? (byte)1 : (byte)0];
         byte[]? references = conditionalSection ? [
@@ -99,6 +101,7 @@ public sealed partial class CrystalReportProgramTests {
         return BlankSectionReport([.. Record(0x0064, Word(version), new byte[5], Name("Legacy labels")),
             .. DeclarativeDefinition(extraFormulas: heading, includeSavedDataSelection: version != 11),
             .. RecordScopedPageLayout(headerName: "@Labels", headerIndex: 7, conditionalPageHeader: false,
-                includeReportFooter: false, legacySectionData: (tail, references), pageRecords: pageRecords)]);
+                includeReportFooter: false, legacySectionData: (tail, references), pageRecords: pageRecords,
+                detailProperties: detailProperties)]);
     }
 }

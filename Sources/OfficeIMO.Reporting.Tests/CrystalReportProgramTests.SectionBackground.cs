@@ -91,6 +91,28 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(18, Assert.Single(pages[1].Items.OfType<PlacedReportFilledBox>()).Rectangle.Top);
     }
 
+    [Theory]
+    [InlineData("Local NumberVar n := RecordNumber; Color(n, n * 20, 255 - n)", false)]
+    [InlineData("Dim n As Number\nn = RecordNumber\nFormula = RGB(n, n * 20, 255 - n)", true)]
+    public void SectionColorProgramsCreateRgbFillsWithoutReplacingTheRawDate(string source, bool basic) {
+        using var native = NativeSectionBackground(null, -1, false, compactFlags: true, source: source, basic: basic);
+        var report = CrystalReport.Load(native);
+        using var rows = report.CreateDataTable("Records");
+        var first = new DateTime(2026, 12, 4);
+        rows.Rows.Add((short)7, "Use", 0d, first.AddDays(1));
+        rows.Rows.Add((short)3, "Use", 0d, first);
+        var data = new ReportData { Tables = { ["Records"] = rows } };
+        data.Parameters.Set("LanguageCode", 11d);
+        var page = Assert.Single(report.Compile(ReportOutputs.Pdf, OfficeLossPolicy.Fail).Prepare(data).Run().Pages);
+        Assert.Equal(new int?[] { 0x0114fe, 0x0228fd }, page.Items.OfType<PlacedReportFilledBox>().Select(x => x.FillRgb));
+        Assert.Equal(new[] { first, first.AddDays(1) },
+            page.Items.OfType<PlacedReportText>().Select(x => Assert.IsType<DateTime>(x.ScalarValue)));
+
+        using var rdl = new MemoryStream();
+        var error = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(report, rdl, OfficeLossPolicy.Report));
+        Assert.Contains(error.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_LAYOUT");
+    }
+
     [Fact]
     public void CrystalXiSectionBackgroundRejectsAnUnverifiedRecordNumberOrdinal() {
         using var native = NativeSectionBackground("DefaultAttribute", -1, versionEleven: true, ordinal: 13);
@@ -155,12 +177,14 @@ public sealed partial class CrystalReportProgramTests {
             .. Sort("Items.DueDate", 2), .. layout]);
     }
 
-    private static MemoryStream NativeSectionBackground(string? oddColor, int authoredColor, bool versionEleven, int? ordinal = null, bool compactFlags = false) {
+    private static MemoryStream NativeSectionBackground(string? oddColor, int authoredColor, bool versionEleven, int? ordinal = null,
+        bool compactFlags = false, string? source = null, bool basic = false) {
         string evenColor = versionEleven ? "crSilver" : "Color(32,64,96)";
-        byte[] condition = oddColor is null
+        byte[] condition = source is null && oddColor is null
             ? PrintCondition("Section_Back_Color", 2, "// leave the authored color in place", [])
-            : PrintCondition("Section_Back_Color", 2, $"If (RecordNumber Mod 2 = 0) Then {evenColor} Else {oddColor}",
-                [Reference("Record Number", 3, ordinal ?? (versionEleven ? 8 : 13))], versionEleven || compactFlags ? [5] : [5, 15]);
+            : PrintCondition("Section_Back_Color", 2, source ?? $"If (RecordNumber Mod 2 = 0) Then {evenColor} Else {oddColor}",
+                [Reference("Record Number", 3, ordinal ?? (versionEleven ? 8 : 13))],
+                basic ? [5, 14] : versionEleven || compactFlags ? [5] : [5, 15]);
         byte[] flags = new byte[19];
         flags[2] = flags[10] = 1;
         byte[] selection = Formula("Record Selection", 1, "{Items.Label} = \"Use\"",

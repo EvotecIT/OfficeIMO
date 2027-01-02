@@ -68,7 +68,8 @@ internal sealed partial class CrystalLayoutReader {
         int verticalBorders = border.ReadUInt16();
         int topBorder = border.ReadNarrow();
         int bottomBorder = border.ReadNarrow();
-        bool frame = (legacyPageHeader || (_sharedNumber && band == ReportBandKind.Detail)) && verticalBorders == 0x0101 && topBorder == 1 && bottomBorder == 1;
+        bool detailFrame = band == ReportBandKind.Detail && invocation.Links.Count == 1 && invocation.Links[0].SelectionField.HasValue;
+        bool frame = (legacyPageHeader || detailFrame) && verticalBorders == 0x0101 && topBorder == 1 && bottomBorder == 1;
         Require((frame || verticalBorders == 0) && topBorder is 0 or 1 && bottomBorder is 0 or 1 && border.Consume(new byte[6]),
             "Linked object border and fill");
         int color = border.ReadInt32();
@@ -85,6 +86,7 @@ internal sealed partial class CrystalLayoutReader {
         records.Skip(remaining);
         if (!validateFormat) BindRecordScope(bandType);
         return new ReportSubreportItem(new ReportRectangle(left, top, width, height), invocation.Site) {
+            ExpandedFromOnDemand = invocation.IsOnDemand,
             Frame = frame ? new ReportBoxStroke(ToRgb(color), 1) : null,
             TopRuleRgb = !frame && topBorder == 1 ? ToRgb(color) : null,
             BottomRuleRgb = !frame && bottomBorder == 1 ? ToRgb(color) : null

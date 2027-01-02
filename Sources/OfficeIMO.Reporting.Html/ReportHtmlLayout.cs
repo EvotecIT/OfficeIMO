@@ -8,6 +8,9 @@ public enum ReportHtmlLayout {
     /// </summary>
     Pages,
 
-    /// <summary>Reflows the content and tables for reading on any screen. Page positions and page breaks are dropped.</summary>
+    /// <summary>
+    /// Reflows content and tables for reading. A grouped matrix with intact headings and blank surrounding
+    /// bands also keeps its positioned pages for printing. Other layouts report any loss of page positions and breaks.
+    /// </summary>
     Responsive
 }

@@ -206,15 +206,53 @@ public sealed partial class CrystalReportProgramTests {
         return CrystalReport.LoadReport(native, [], useSavedData: false, 360).Definition;
     }
 
-    [Fact]
-    public void NestedBandsPrintChildTotalsBeforeParentTotalsAndRestartAtEachParent() {
-        var definition = NestedGroups(print: true);
-        using var rows = definition.CreateDataTable("Records");
+    private static DataTable NestedPrintRows(ReportDocument definition) {
+        var rows = definition.CreateDataTable("Records");
         rows.Rows.Add("West", "Alpha", "C", 41d);
         rows.Rows.Add("East", "Beta", "A", 31d);
         rows.Rows.Add("East", "Alpha", "B", 21d);
         rows.Rows.Add("East", "Alpha", "A", 11d);
         rows.Rows.Add("East", "Alpha", "A", 12d);
+        return rows;
+    }
+
+    [Fact]
+    public void KeptLeafMovesWithOnlyItsAncestorsRepeatedAndNoDuplicateTotal() {
+        var definition = NestedGroups(print: true, pagination: [(true, false), (true, false), (true, true)],
+            pageRecords: [.. Record(0x0066, new byte[3], Dword(360), Dword(360), Dword(360), Dword(360)),
+                .. Record(0x018e, Dword(9000), Dword(4500), UnsetTextReferences(4), Word(1))]);
+        using var rows = NestedPrintRows(definition);
+        var options = new ReportData { Culture = System.Globalization.CultureInfo.InvariantCulture };
+        options.Tables["Records"] = rows;
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData).Prepare(options).Run();
+
+        // B's header would fit on page one. Its detail and subtotal must move with it.
+        Assert.Equal(new[] {
+            "East Alpha A 23.00",
+            "East Alpha B 21.00 44.00 Beta",
+            "East Beta A 31.00 31.00 75.00 West Alpha",
+            "West Alpha C 41.00 41.00 41.00"
+        }, result.Pages.Select(page => string.Join(" ", page.Items.OfType<PlacedReportText>().Select(text => text.Value))));
+    }
+
+    [Fact]
+    public void NestedBandsReadOneRunningBalanceAtTheFirstAndLastMemberOfEachGroup() {
+        var definition = NestedGroups(print: true, runningBalance: true);
+        using var rows = NestedPrintRows(definition);
+        var data = new ReportData {
+            Tables = { ["Records"] = rows }, Culture = System.Globalization.CultureInfo.InvariantCulture
+        };
+        var result = definition.Compile(ReportOutputs.Pdf).Prepare(data).Run();
+        Assert.Equal(new double[] {
+            11, 11, 11, 23, 44, 44, 44, 75, 75, 75, 75, 75, 116, 116, 116, 116, 116, 116
+        }, result.Pages.SelectMany(page => page.Items).OfType<PlacedReportText>()
+            .Select(text => Assert.IsType<double>(text.ScalarValue)));
+    }
+
+    [Fact]
+    public void NestedBandsPrintChildTotalsBeforeParentTotalsAndRestartAtEachParent() {
+        var definition = NestedGroups(print: true);
+        using var rows = NestedPrintRows(definition);
         var options = new ReportData { Culture = System.Globalization.CultureInfo.InvariantCulture };
         options.Tables["Records"] = rows;
         var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData).Prepare(options).Run();
@@ -300,7 +338,8 @@ public sealed partial class CrystalReportProgramTests {
 
     private static ReportDocument NestedGroups(int orderOrdinal = 3, int summaryLevel = 3, int labelOrdinal = 2,
         string team = "Accounts.Team", bool print = false, bool badIndex = false, bool badSummary = false,
-        int? colorHeader = null, byte? weeklyInterval = null) {
+        int? colorHeader = null, byte? weeklyInterval = null,
+        (bool Repeat, bool Keep)[]? pagination = null, byte[]? pageRecords = null, bool runningBalance = false) {
         string[] fields = weeklyInterval.HasValue ? [GroupField, team] : [GroupField, team, "Accounts.Agent"];
         var orders = fields.SelectMany((field, i) => Formula($"Group #{i + 1} Order", 5,
             "if IsNull ({" + field + "})\r\nthen 2\r\nelse 2", [6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8],
@@ -319,16 +358,22 @@ public sealed partial class CrystalReportProgramTests {
             .. PrintCondition("Font_Color", 1, "If Sum ({Accounts.Price}, {" + GroupField + "}) < 1000 Then crRed Else crBlack",
                 [Reference("Sum of Accounts.Price", 2, 4)], 1, 3)
         ];
+        byte[] balance = runningBalance ? Record(0x0080, Record(0x007e,
+            Record(0x0071, Name("Balance"), [6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]), new byte[4],
+            Reference("Accounts.Amount", 0, fields.Length), Reference(string.Empty, 0, 0xffff), new byte[4]), Word(0), Word(0)) : [];
         var bands = fields.Select((field, i) => (badIndex && i == 1 ? 0 : i,
-            i == 1 ? StandaloneGroupName("Group #2 Name", 4, i, colorSlot: colorHeader == i ? 8 : null)
+            runningBalance ? StandaloneGroupName("#Balance", 9, 0, number)
+                : i == 1 ? StandaloneGroupName("Group #2 Name", 4, i, colorSlot: colorHeader == i ? 8 : null)
                 : StandaloneGroupName(field, 0, i, colorSlot: colorHeader == i ? 8 : null),
-            StandaloneGroupName("Sum of Accounts.Amount", 2, badSummary && i == 1 ? 0 : fields.Length - 1 - i, number),
+            runningBalance ? StandaloneGroupName("#Balance", 9, 0, number)
+                : StandaloneGroupName("Sum of Accounts.Amount", 2, badSummary && i == 1 ? 0 : fields.Length - 1 - i, number),
             definitions[i])).ToArray();
         return ReadGroupCaption(inHeader: true, producerMajor: 14, groupOrder: orders, groupName: labels,
             groupRecords: definitions.SelectMany(data => data).ToArray(), nestedBands: print ? bands : null,
+            pagination: pagination, pageRecords: pageRecords,
             extraProgram: [.. Field(team.Substring("Accounts.".Length),
                 weeklyInterval.HasValue ? CrystalSavedFieldType.DateTime : CrystalSavedFieldType.String), .. weeklyInterval.HasValue ? Array.Empty<byte>() : Field("Agent", CrystalSavedFieldType.String),
-                .. Field("Amount", CrystalSavedFieldType.Number),
+                .. Field("Amount", CrystalSavedFieldType.Number), .. balance,
                 .. new[] { summaryLevel, 2, 1, 0 }.Skip(3 - fields.Length).SelectMany(level => NativeRecordSummary(0, "Accounts.Amount", fields.Length, 6, 8, level)), .. color]);
     }
 }

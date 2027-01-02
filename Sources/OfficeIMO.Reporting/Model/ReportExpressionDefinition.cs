@@ -11,6 +11,8 @@ internal abstract record ReportExpressionDefinition {
     internal sealed record NumberParameter(string Name) : ReportExpressionDefinition;
     internal sealed record TextParameter(string Name) : ReportExpressionDefinition;
     internal sealed record CurrentNumber : ReportExpressionDefinition;
+    internal sealed record CurrentCurrency : ReportExpressionDefinition;
+    internal sealed record CurrencyLiteral(decimal Value) : ReportExpressionDefinition;
     internal sealed record CurrentText : ReportExpressionDefinition;
     internal sealed record CalendarDate(DateTime Value) : ReportExpressionDefinition;
     internal sealed record CurrentDate : ReportExpressionDefinition;
@@ -52,6 +54,11 @@ internal abstract record ReportExpressionDefinition {
     internal sealed record SelectArm(IReadOnlyList<SelectMatch> Matches, ReportExpressionDefinition Value);
     internal sealed record SelectMatch(ReportExpressionDefinition Value, ReportComparisonOperator Operator,
         ReportExpressionDefinition? UpperBound);
+    // Bind scalar assignments once, in source order. The same slot may be
+    // assigned repeatedly. A null initializer stops the entire expression.
+    internal sealed record LocalNumber(int Slot) : ReportExpressionDefinition;
+    internal sealed record NumberBindings(IReadOnlyList<(int Slot, ReportExpressionDefinition Value)> Assignments,
+        ReportExpressionDefinition Body) : ReportExpressionDefinition;
     internal sealed record ConditionalColor(ReportExpressionDefinition Condition, int? TrueRgb, int? FalseRgb) : ReportExpressionDefinition;
     internal sealed record ColorLiteral(int? Rgb) : ReportExpressionDefinition;
     internal sealed record RecordNumberColor(int Divisor, int Remainder, bool Negate, int? TrueRgb, int? FalseRgb)
@@ -71,9 +78,10 @@ internal abstract record ReportExpressionDefinition {
     internal sealed record PageCounter(bool Total) : ReportExpressionDefinition;
     internal sealed record PrintDate(bool AsText) : ReportExpressionDefinition;
     internal sealed record DataRefresh(bool AsTime) : ReportExpressionDefinition;
+    internal sealed record FirstRecord : ReportExpressionDefinition;
     internal sealed record DetailRecordNumber : ReportExpressionDefinition;
 }
 
 internal enum ReportComparisonOperator { Equal, NotEqual, LessThan, LessThanOrEqual, GreaterThan, GreaterThanOrEqual }
 internal enum ReportComparisonKind { Date, OrdinalText, Number, Boolean, Decimal }
-internal enum ReportNumberFunction { Absolute, Truncate }
+internal enum ReportNumberFunction { Absolute, Truncate, Negate }
