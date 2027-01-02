@@ -82,7 +82,7 @@ For fields with numeric highlighting, inspect `CrystalReportObject.Highlights` i
 
 A cross-tab display formula can use the full matrix on every page. For example, `GridValueAt(CurrentRowIndex, GetColumnPathIndexOf(), CurrentSummaryIndex)` reads the row total. A display formula must also use `CurrentFieldValue`. Formatting changes the caption and leaves the numeric sum intact. See the [function index](FORMULAS.md) for the supported groups and labels.
 
-A grouped XI cross-tab can print a Currency sum and average under two row headings and year and quarter columns. With blank surrounding bands, the grid keeps each parent heading with its children on the page. A heading that crosses a page boundary or a value that would need clipping stops the run. The report still exposes its rows.
+A grouped XI cross-tab can print a Currency sum and average under two row headings and year and quarter columns. With blank surrounding bands, the grid keeps each parent heading with its children on the page. Responsive HTML shows that grid as one table with merged headings and includes the positioned pages for printing. A heading that crosses a page boundary or a value that would need clipping stops strict printing. The report still exposes its rows.
 
 A supported chart uses the declared group summary and the shared chart renderer. Its presentation differs from the native plot. Strict output rejects this difference. Check the [support matrix](../OfficeIMO.Reporting/SUPPORT.md) before choosing an export policy.
 

@@ -7,6 +7,7 @@ namespace OfficeIMO.Reporting;
 /// <summary>A run prepared with independent application data and an explicit culture.</summary>
 internal sealed class PreparedReport {
     private readonly ReportOutputs _outputs;
+    private readonly OfficeLossPolicy _lossPolicy;
     private readonly IReadOnlyList<ReportSection> _sections;
     private readonly IReadOnlyList<ReportDataset> _datasets;
     private readonly IReadOnlyDictionary<string, DataTable> _tables;
@@ -27,8 +28,9 @@ internal sealed class PreparedReport {
         IReadOnlyDictionary<string, DataTable> tables, IReadOnlyDictionary<string, object> parameters,
         CultureInfo culture, DateTime? printDate, DateTimeOffset? dataRefreshedAt, ReportData options,
         ReportPositionedSubreports? subreports, (long Rows, long Cells) footprint, IReadOnlyList<ReportAcceptedLoss> acceptedLosses,
-        CancellationToken token) {
+        OfficeLossPolicy lossPolicy, CancellationToken token) {
         _outputs = outputs;
+        _lossPolicy = lossPolicy;
         _sections = sections;
         _datasets = datasets;
         _tables = tables;
@@ -65,20 +67,33 @@ internal sealed class PreparedReport {
         try {
             IReadOnlyList<ReportPage> pages = Array.Empty<ReportPage>();
             var flow = (outputs & ReportDocument.FlowOutputs) != 0 ? new List<ReportFlowSection>() : null;
-            bool paginate = (outputs & ReportDocument.PaginatedOutputs) != 0;
-            if (paginate || flow is not null) {
-                var scope = CreateScope(evaluated, captureFlow: flow is not null, omitPageFields: !paginate);
-                if (paginate) {
-                    pages = ReportPaginator.Paginate(_sections, scope, _maxPages, cancellationToken, flow);
-                } else {
+            bool pagesRequired = (outputs & ReportDocument.PaginatedOutputs) != 0;
+            bool printable = (outputs & ReportOutputs.HtmlResponsive) != 0 && ReportSection.CanPrintReadingTables(_sections);
+            var losses = _acceptedLosses;
+            if (pagesRequired || flow is not null) {
+                var scope = CreateScope(evaluated, captureFlow: flow is not null, omitPageFields: !pagesRequired && !printable);
+                if (pagesRequired || printable) {
+                    try {
+                        pages = ReportPaginator.Paginate(_sections, scope, _maxPages, cancellationToken, flow);
+                    } catch (ReportException ex) when (printable && !pagesRequired && _lossPolicy == OfficeLossPolicy.Report
+                        && ex.Code is "REPORT_CROSS_TAB_SPLIT_GROUP" or "REPORT_CROSS_TAB_KEY_WIDTH" or "REPORT_BAND_OVERFLOW" or "REPORT_WIDTH_OVERFLOW") {
+                        // A reading-only save can still report the original flattening loss. Reuse
+                        // the evaluation and remaining work budget. Never retry a limit or cancellation.
+                        flow!.Clear();
+                        printable = false;
+                        losses = [.. losses, new ReportAcceptedLoss(ReportFlowSection.HierarchyLoss, ReportOutputs.HtmlResponsive)];
+                    }
+                }
+                if (!pagesRequired && !printable) {
                     foreach (var section in _sections) flow!.Add(ReportFlowSection.Measure(section, scope.ForSection(section), cancellationToken));
                 }
             }
             return new ReportResult(outputs, pages, evaluated.Tables, evaluated.Records) {
                 Culture = _culture,
                 WorkLimit = _maxWork,
-                Diagnostics = Array.AsReadOnly(_acceptedLosses.Select(loss => loss.Diagnostic).ToArray()),
-                AcceptedLosses = _acceptedLosses,
+                Diagnostics = Array.AsReadOnly(losses.Select(loss => loss.Diagnostic).ToArray()),
+                AcceptedLosses = losses,
+                HasPrintableTables = printable,
                 FlowSections = flow?.ToArray() ?? Array.Empty<ReportFlowSection>()
             };
         } catch {

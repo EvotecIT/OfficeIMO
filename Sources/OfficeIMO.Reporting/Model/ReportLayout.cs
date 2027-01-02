@@ -19,6 +19,20 @@ internal sealed record ReportSection(double Width, double Height, double LeftMar
     /// <summary>Body content that grows past its designed bottom consumes the trailing body whitespace (RDL).</summary>
     internal bool ConsumeContainerWhitespace { get; init; }
     internal bool HasAnchoredDrawings => SpanningBoxes is { Count: > 0 } || PageVerticalLines is { Count: > 0 };
+    // A logical grid can travel with its complete paginated rendering only when it is
+    // the whole reading view. Other sections still need their own flow projections.
+    internal static bool CanPrintReadingTables(IReadOnlyList<ReportSection> sections) =>
+        sections.Count > 0 && sections.All(section => section.IsPrintableTable);
+
+    private bool IsPrintableTable => !HasAnchoredDrawings && PaginationDiagnostic is null && Items.Count == 1
+        && Items[0] is ReportCrossTabItem {
+            Layout: { Hierarchy: not null, Displays: null }, FollowingPageHeader: { TrailingSpace: not null } after
+        } && Blank(after.Items)
+        && (PageBands is null || Blank(PageBands.FirstPageHeader) && Blank(PageBands.Header) && Blank(PageBands.Footer));
+
+    private static bool Blank(IReadOnlyList<ReportItem> bands) => bands.All(band =>
+        band is ReportPositionedBandItem { Items.Count: 0, Background: null, BackgroundRgb: null, UnderlaysFollowing: false });
+
     internal bool HasDetailColumns => Items.Any(item => item is ReportPositionedDetails { Columns: not null });
     internal IReadOnlyList<OfficeDiagnostic> PresentationDiagnostics { get; init; } = Array.Empty<OfficeDiagnostic>();
     internal OfficeDiagnostic? PaginationDiagnostic { get; init; }

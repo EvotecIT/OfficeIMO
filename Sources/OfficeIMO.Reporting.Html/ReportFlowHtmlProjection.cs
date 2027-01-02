@@ -86,7 +86,7 @@ internal sealed class ReportFlowHtmlProjection {
         }
     }
 
-    private static void ValidateText(string text, string location) {
+    internal static void ValidateText(string text, string location) {
         try {
             XmlConvert.VerifyXmlChars(text);
         } catch (XmlException ex) {

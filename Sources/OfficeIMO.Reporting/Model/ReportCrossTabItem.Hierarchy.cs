@@ -166,11 +166,20 @@ internal sealed partial class ReportCrossTabItem {
         widths[1] = hierarchy.DetailRowWidth;
         widths[2] = MeasureLabelWidth(hierarchy);
         for (int c = 0; c < columnCount; c++) widths[c + 3] = ColumnWidthAt(c, values.Columns.Count);
-        // The flow formats keep readable paths and values in an editable table.
-        // Physical spans and page continuation are represented by the placed view.
+        // Preserve the plain column paths for editable formats. For intact groups,
+        // take spans from the parent nodes, including each leading subtotal. Labels
+        // alone cannot distinguish null members or equal text under different parents.
+        var groups = FollowingPageHeader?.TrailingSpace is null ? null : new List<ReportFlowColumnGroup>();
         var headings = new IReadOnlyList<ReportBand>[widths.Length];
         for (int c = 0; c < headings.Length; c++) {
             token.ThrowIfCancellationRequested();
+            if (groups is not null && c >= 4) {
+                var member = values.Columns[c - 4];
+                if (ReferenceEquals(member.Parent, values.ColumnRoot)) {
+                    var heading = Cell(member.Value, _layout.ColumnLabel, c, hierarchy.ParentHeaderHeight, header: true);
+                    groups.Add(new ReportFlowColumnGroup(heading, member.ChildCount + 1));
+                }
+            }
             object? label = c switch {
                 < 3 => null,
                 3 => _layout.TotalLabel,
@@ -178,7 +187,7 @@ internal sealed partial class ReportCrossTabItem {
             };
             headings[c] = [Cell(label, _layout.ColumnLabel, c, HeaderHeight, header: true)];
         }
-        yield return Row(headings, HeaderHeight);
+        yield return Row(headings, HeaderHeight, columns: groups);
         for (int row = 0; row < RowCount(values); row++) {
             token.ThrowIfCancellationRequested();
             int dataRow = DataIndex(row, values.Rows.Count, totalsFirst: true);
@@ -196,7 +205,8 @@ internal sealed partial class ReportCrossTabItem {
                 cells[c + 3] = [Cell(values.Value(dataRow, dataColumn), hierarchy.Measures[0].Value, c + 3, RowHeight / 2),
                     Cell(values.Value(dataRow, dataColumn, 1), hierarchy.Measures[1].Value, c + 3, RowHeight / 2)];
             }
-            yield return Row(cells, RowHeight);
+            int span = member is null ? 1 : ReferenceEquals(member, parent) ? member.ChildCount + 1 : 0;
+            yield return Row(cells, RowHeight, span);
         }
 
         object? FlowColumnLabel(ReportCrossTabMember member) {
@@ -210,8 +220,11 @@ internal sealed partial class ReportCrossTabItem {
             return new ReportBand(height, [CellText(value, style, new ReportRectangle(0, 0, widths[column], height), scope, header, 0)]);
         }
 
-        ReportBand Row(IReadOnlyList<IReadOnlyList<ReportBand>> cells, double height) =>
-            new(height, Array.Empty<PlacedReportItem>()) { FlowRow = new ReportFlowTableRow(Name, widths, cells) };
+        ReportBand Row(IReadOnlyList<IReadOnlyList<ReportBand>> cells, double height, int span = 0,
+            IReadOnlyList<ReportFlowColumnGroup>? columns = null) =>
+            new(height, Array.Empty<PlacedReportItem>()) {
+                FlowRow = new ReportFlowTableRow(Name, widths, cells) { GroupRows = span, ColumnGroups = columns }
+            };
     }
 
     private double MeasureLabelWidth(ReportCrossTabHierarchyLayout hierarchy) =>

@@ -19,7 +19,7 @@ This area covers running RDL, RDLC and Crystal reports without a report server o
 
 ## Output and conversion
 
-- **Excel, flow and image output**: Bring laid-out XLSX, flowing documents and images closer to the report.
+- **Excel, flow and image output**: Preserve merged cross-tab headings in Word and RTF, retain printable pages for more responsive HTML layouts and improve laid-out XLSX and images.
 - **Conversion to RDL**: Translate growing text, visibility rules and filters to RDL. Compare the results in the target report viewer, including high-precision numbers shown as text.
 - **Exchange between report formats**: Convert linked child data between Crystal and RDL, and confirm this before the shared schema becomes stable.
 

@@ -105,6 +105,7 @@ internal sealed class ReportCrossTabMember(ReportCrossTabMember? parent, object?
     private int _index;
     internal ReportCrossTabMember? Parent { get; } = parent;
     internal object? Value { get; } = value;
+    internal int ChildCount => _children?.Count ?? 0;
 
     // The full path dictionary is already required for aggregation. Reuse it for
     // display formulas instead of searching the entire axis for every cell.

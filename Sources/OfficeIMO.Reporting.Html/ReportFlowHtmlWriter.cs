@@ -5,7 +5,7 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Html;
 
 internal sealed class ReportFlowHtmlWriter {
-    private const string Styles = """
+    internal const string Styles = """
         :root{font:1rem/1.5 system-ui,sans-serif;color:#172131;background:#fff}
         body{max-width:72rem;margin:auto;padding:clamp(.75rem,4vw,2rem);overflow-wrap:anywhere}
         .report-band{display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem 1.25rem}
@@ -35,39 +35,48 @@ internal sealed class ReportFlowHtmlWriter {
 
     internal static ReportWritten Write(ReportResult source, Stream destination, CancellationToken token) {
         token.ThrowIfCancellationRequested();
-        var projection = new ReportFlowHtmlProjection(source.FlowSections, token);
+        ReportFlowHtmlProjection? projection = source.HasPrintableTables ? null : new ReportFlowHtmlProjection(source.FlowSections, token);
         string language = source.Culture.Name.Length == 0 ? "en" : source.Culture.Name;
         using (var writer = XmlWriter.Create(destination, new XmlWriterSettings {
             Encoding = ReportDataValue.Utf8,
             OmitXmlDeclaration = true,
             CloseOutput = false
         })) {
-            new ReportFlowHtmlWriter(writer, projection, token).WriteDocument(source.FlowSections, language);
+            if (source.HasPrintableTables) {
+                var pages = new ReportFixedHtmlWriter(writer, source.Pages, token);
+                new ReportMatrixHtmlWriter(writer, token).Write(source.FlowSections, pages, language);
+            } else {
+                new ReportFlowHtmlWriter(writer, projection!, token).WriteDocument(source.FlowSections, language);
+            }
         }
-        return new ReportWritten(source.FlowSections.Count, projection.Diagnostics);
+        return new ReportWritten(source.FlowSections.Count, projection?.Diagnostics);
+    }
+
+    internal static void StartDocument(XmlWriter writer, string language, string styles) {
+        writer.WriteDocType("html", null, null, null);
+        writer.WriteStartElement("html");
+        writer.WriteAttributeString("lang", language);
+        writer.WriteStartElement("head");
+        writer.WriteStartElement("meta");
+        writer.WriteAttributeString("charset", "utf-8");
+        writer.WriteEndElement();
+        writer.WriteStartElement("meta");
+        writer.WriteAttributeString("name", "viewport");
+        writer.WriteAttributeString("content", "width=device-width, initial-scale=1");
+        writer.WriteEndElement();
+        writer.WriteElementString("title", "Report");
+        // A style sheet is raw text in HTML; escaping would turn the child combinator into "&gt;".
+        writer.WriteStartElement("style");
+        writer.WriteRaw(styles);
+        writer.WriteFullEndElement();
+        writer.WriteFullEndElement();
+        writer.WriteStartElement("body");
+        writer.WriteStartElement("main");
+        writer.WriteAttributeString("aria-label", "Report");
     }
 
     private void WriteDocument(IReadOnlyList<ReportFlowSection> sections, string language) {
-        _writer.WriteDocType("html", null, null, null);
-        _writer.WriteStartElement("html");
-        _writer.WriteAttributeString("lang", language);
-        _writer.WriteStartElement("head");
-        _writer.WriteStartElement("meta");
-        _writer.WriteAttributeString("charset", "utf-8");
-        _writer.WriteEndElement();
-        _writer.WriteStartElement("meta");
-        _writer.WriteAttributeString("name", "viewport");
-        _writer.WriteAttributeString("content", "width=device-width, initial-scale=1");
-        _writer.WriteEndElement();
-        _writer.WriteElementString("title", "Report");
-        // A style sheet is raw text in HTML; escaping would turn the child combinator into "&gt;".
-        _writer.WriteStartElement("style");
-        _writer.WriteRaw(Styles);
-        _writer.WriteFullEndElement();
-        _writer.WriteFullEndElement();
-        _writer.WriteStartElement("body");
-        _writer.WriteStartElement("main");
-        _writer.WriteAttributeString("aria-label", "Report");
+        StartDocument(_writer, language, Styles);
         foreach (var section in sections) {
             _token.ThrowIfCancellationRequested();
             _writer.WriteStartElement("section");
@@ -139,7 +148,7 @@ internal sealed class ReportFlowHtmlWriter {
             switch (item) {
                 case PlacedReportText text when IsVisible(text):
                     if (text.FlowLabel is { } label) WriteField(label, text);
-                    else WriteText("p", text);
+                    else WriteText(_writer, "p", text);
                     break;
                 case PlacedReportImage image:
                     WriteImage(image);
@@ -155,45 +164,45 @@ internal sealed class ReportFlowHtmlWriter {
         _writer.WriteStartElement("dl");
         _writer.WriteAttributeString("class", "report-field");
         _writer.WriteElementString("dt", label);
-        WriteText("dd", text);
+        WriteText(_writer, "dd", text);
         _writer.WriteFullEndElement();
     }
 
-    private void WriteText(string tag, PlacedReportText text) {
-        _writer.WriteStartElement(tag);
-        if (text.ToolTip is { } toolTip) _writer.WriteAttributeString("title", toolTip);
+    internal static void WriteText(XmlWriter writer, string tag, PlacedReportText text) {
+        writer.WriteStartElement(tag);
+        if (text.ToolTip is { } toolTip) writer.WriteAttributeString("title", toolTip);
         bool justified = text.Alignment == ReportTextAlignment.Justify;
         if (justified || text.Appearance.TextRgb.HasValue || text.Appearance.BackgroundRgb.HasValue || text.Decoration.Underline) {
             string style = CssColor("color", text.Appearance.TextRgb) + CssColor("background-color", text.Appearance.BackgroundRgb)
                 + (text.Decoration.Underline ? "text-decoration:underline;" : string.Empty)
                 + (justified ? FormattableString.Invariant($"max-width:{text.Rectangle.Width:R}pt;text-align:justify;") : string.Empty);
-            _writer.WriteAttributeString("style", style);
+            writer.WriteAttributeString("style", style);
         }
         if (text.Hyperlink is { } target) {
-            _writer.WriteStartElement("a");
-            _writer.WriteAttributeString("href", target);
-            _writer.WriteAttributeString("style", "color:inherit;text-decoration:inherit");
+            writer.WriteStartElement("a");
+            writer.WriteAttributeString("href", target);
+            writer.WriteAttributeString("style", "color:inherit;text-decoration:inherit");
         }
-        if (text.Appearance.Italic) _writer.WriteStartElement("em");
+        if (text.Appearance.Italic) writer.WriteStartElement("em");
         foreach (var run in text.ReadingRuns) {
             bool changedInk = run.TextRgb != text.Appearance.TextRgb;
             if (changedInk) {
-                _writer.WriteStartElement("span");
-                _writer.WriteAttributeString("style", CssColor("color", run.TextRgb));
+                writer.WriteStartElement("span");
+                writer.WriteAttributeString("style", CssColor("color", run.TextRgb));
             }
             bool bold = run.Bold || text.IsFieldHeading;
-            if (run.Italic && !text.Appearance.Italic) _writer.WriteStartElement("em");
-            if (run.Underline && !text.Decoration.Underline) _writer.WriteStartElement("u");
-            if (bold) _writer.WriteStartElement("strong");
-            _writer.WriteString(run.Text);
-            if (bold) _writer.WriteFullEndElement();
-            if (run.Underline && !text.Decoration.Underline) _writer.WriteFullEndElement();
-            if (run.Italic && !text.Appearance.Italic) _writer.WriteFullEndElement();
-            if (changedInk) _writer.WriteFullEndElement();
+            if (run.Italic && !text.Appearance.Italic) writer.WriteStartElement("em");
+            if (run.Underline && !text.Decoration.Underline) writer.WriteStartElement("u");
+            if (bold) writer.WriteStartElement("strong");
+            writer.WriteString(run.Text);
+            if (bold) writer.WriteFullEndElement();
+            if (run.Underline && !text.Decoration.Underline) writer.WriteFullEndElement();
+            if (run.Italic && !text.Appearance.Italic) writer.WriteFullEndElement();
+            if (changedInk) writer.WriteFullEndElement();
         }
-        if (text.Appearance.Italic) _writer.WriteFullEndElement();
-        if (text.Hyperlink is not null) _writer.WriteFullEndElement();
-        _writer.WriteFullEndElement();
+        if (text.Appearance.Italic) writer.WriteFullEndElement();
+        if (text.Hyperlink is not null) writer.WriteFullEndElement();
+        writer.WriteFullEndElement();
     }
 
     private static string CssColor(string property, int? color) => color is int rgb

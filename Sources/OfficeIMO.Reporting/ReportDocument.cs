@@ -119,7 +119,7 @@ public sealed partial class ReportDocument {
             throw new ReportException(diagnostic.Code, diagnostic.Location ?? "Report", diagnostic.Message);
         }
         return new ReportPlan(outputs, _datasets, _sections, _defaultCulture, Parameters,
-            presentation ? PositionedSubreports : null, Array.AsReadOnly(diagnostics));
+            presentation ? PositionedSubreports : null, Array.AsReadOnly(diagnostics), lossPolicy);
     }
 
     /// <summary>Describes the presentation losses for the requested outputs and records which outputs each one affects.</summary>
@@ -154,14 +154,17 @@ public sealed partial class ReportDocument {
                     lossKind: OfficeConversionLossKind.Omission);
             }
         }
-        const ReportOutputs renderedPages = ReportOutputs.Pdf | ReportOutputs.Images | ReportOutputs.HtmlPages;
+        var renderedPages = ReportOutputs.Pdf | ReportOutputs.Images | ReportOutputs.HtmlPages;
+        var flow = outputs & FlowOutputs;
+        if ((flow & ReportOutputs.HtmlResponsive) != 0 && ReportSection.CanPrintReadingTables(_sections)) {
+            renderedPages |= ReportOutputs.HtmlResponsive;
+            flow &= ~ReportOutputs.HtmlResponsive;
+        }
         if ((outputs & renderedPages) != 0 && PageFontDiagnostic is { } font) yield return font;
         if ((outputs & FlowOutputs) != 0 && _sections.Any(section => section.HasDetailColumns)) yield return ReportFlowSection.ColumnLayoutLoss;
-        if ((outputs & FlowOutputs) != 0 && _sections.SelectMany(section => section.Items).OfType<ReportCrossTabItem>()
+        if (flow != 0 && _sections.SelectMany(section => section.Items).OfType<ReportCrossTabItem>()
             .Any(matrix => matrix.Layout.Hierarchy is not null)) {
-            yield return new OfficeDiagnostic("REPORT_CROSS_TAB_FLOW_HIERARCHY", OfficeDiagnosticSeverity.Information,
-                "The flowing table repeats parent labels and retains both measures. Merged headings and physical continuation are omitted.",
-                "Cross-tab", lossKind: OfficeConversionLossKind.Approximation);
+            yield return ReportFlowSection.HierarchyLoss;
         }
     }
 

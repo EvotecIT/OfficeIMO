@@ -23,29 +23,34 @@ internal sealed class ReportFixedHtmlWriter {
         + "@media print{body{background:#fff}.report-page{margin:0;break-after:page}.report-page:last-child{break-after:auto}}";
 
     private readonly XmlWriter _writer;
+    private readonly IReadOnlyList<ReportPage> _pages;
+    private readonly Dictionary<(double Width, double Height), int> _pageSizes = new();
     private readonly Dictionary<byte[], string> _imageTypes;
     private readonly CancellationToken _token;
     private double _pageWidth;
     private double _pageHeight;
     private bool _drawingOpen;
 
-    private ReportFixedHtmlWriter(XmlWriter writer, Dictionary<byte[], string> imageTypes, CancellationToken token) {
+    internal ReportFixedHtmlWriter(XmlWriter writer, IReadOnlyList<ReportPage> pages, CancellationToken token) {
         _writer = writer;
-        _imageTypes = imageTypes;
+        _pages = pages;
         _token = token;
+        // Validate every page before starting either document.
+        _imageTypes = Validate(pages, token);
+        PageStyles = BuildStyles();
     }
+
+    internal string PageStyles { get; }
 
     internal static ReportWritten Write(ReportResult report, Stream destination, CancellationToken token) {
         token.ThrowIfCancellationRequested();
-        // Validate every page first, so a caller-owned stream receives nothing when the report cannot be represented.
-        var imageTypes = Validate(report.Pages, token);
         string language = report.Culture.Name.Length == 0 ? "en" : report.Culture.Name;
         using var writer = XmlWriter.Create(destination, new XmlWriterSettings {
             Encoding = ReportDataValue.Utf8,
             OmitXmlDeclaration = true,
             CloseOutput = false
         });
-        new ReportFixedHtmlWriter(writer, imageTypes, token).WriteDocument(report.Pages, language);
+        new ReportFixedHtmlWriter(writer, report.Pages, token).WriteDocument(language);
         return new ReportWritten(report.PageCount);
     }
 
@@ -115,18 +120,22 @@ internal sealed class ReportFixedHtmlWriter {
         }
     }
 
-    private void WriteDocument(IReadOnlyList<ReportPage> pages, string language) {
-        var pageSizes = new Dictionary<(double Width, double Height), int>();
+    private string BuildStyles() {
         var css = new StringBuilder(Styles);
-        foreach (var page in pages) {
+        foreach (var page in _pages) {
+            _token.ThrowIfCancellationRequested();
             var size = (page.Width, page.Height);
-            if (pageSizes.ContainsKey(size)) continue;
-            int index = pageSizes.Count + 1;
-            pageSizes.Add(size, index);
+            if (_pageSizes.ContainsKey(size)) continue;
+            int index = _pageSizes.Count + 1;
+            _pageSizes.Add(size, index);
             css.Append(FormattableString.Invariant(
                 $"@page report-{index}{{size:{size.Width:R}pt {size.Height:R}pt;margin:0}}.report-size-{index}{{page:report-{index};width:{size.Width:R}pt;height:{size.Height:R}pt}}"));
         }
 
+        return css.ToString();
+    }
+
+    private void WriteDocument(string language) {
         _writer.WriteDocType("html", null, null, null);
         _writer.WriteStartElement("html");
         _writer.WriteAttributeString("lang", language);
@@ -137,19 +146,26 @@ internal sealed class ReportFixedHtmlWriter {
         _writer.WriteElementString("title", "Report");
         // A style sheet is raw text in HTML; escaping would turn the child combinator into "&gt;".
         _writer.WriteStartElement("style");
-        _writer.WriteRaw(css.ToString());
+        _writer.WriteRaw(PageStyles);
         _writer.WriteFullEndElement();
         _writer.WriteFullEndElement();
         _writer.WriteStartElement("body");
         _writer.WriteStartElement("main");
         _writer.WriteAttributeString("aria-label", "Paginated report");
-        for (int index = 0; index < pages.Count; index++) {
+        WritePages();
+        _writer.WriteFullEndElement();
+        _writer.WriteFullEndElement();
+        _writer.WriteFullEndElement();
+    }
+
+    internal void WritePages() {
+        for (int index = 0; index < _pages.Count; index++) {
             _token.ThrowIfCancellationRequested();
-            var page = pages[index];
+            var page = _pages[index];
             _pageWidth = page.Width;
             _pageHeight = page.Height;
             _writer.WriteStartElement("section");
-            _writer.WriteAttributeString("class", "report-page report-size-" + pageSizes[(page.Width, page.Height)].ToString(CultureInfo.InvariantCulture));
+            _writer.WriteAttributeString("class", "report-page report-size-" + _pageSizes[(page.Width, page.Height)].ToString(CultureInfo.InvariantCulture));
             _writer.WriteAttributeString("aria-label", "Page " + (index + 1).ToString(CultureInfo.InvariantCulture));
             foreach (var item in page.Items) {
                 _token.ThrowIfCancellationRequested();
@@ -173,9 +189,6 @@ internal sealed class ReportFixedHtmlWriter {
             CloseDrawing();
             _writer.WriteFullEndElement();
         }
-        _writer.WriteFullEndElement();
-        _writer.WriteFullEndElement();
-        _writer.WriteFullEndElement();
     }
 
     // Consecutive drawing items share one page-sized SVG layer, which keeps the authored paint order.
@@ -285,6 +298,13 @@ internal sealed class ReportFixedHtmlWriter {
         if (image.Hyperlink is not null) _writer.WriteFullEndElement();
     }
 
+    internal static string Alignment(ReportTextAlignment alignment) => alignment switch {
+        ReportTextAlignment.Center => "text-align:center;",
+        ReportTextAlignment.Right => "text-align:right;",
+        ReportTextAlignment.Justify => "text-align:justify;",
+        _ => string.Empty
+    };
+
     private void WriteText(PlacedReportText item, bool standardFontMetrics) {
         string value = item.WrappedText ?? item.Value;
         if (item.ClipOverflow) {
@@ -306,12 +326,7 @@ internal sealed class ReportFixedHtmlWriter {
         if (item.Appearance.FontFamily is { Length: > 0 } family && !standardFontMetrics) {
             style.Append("font-family:\"").Append(CssString(family)).Append("\",").Append(StandardFonts).Append(';');
         }
-        style.Append(item.Alignment switch {
-            ReportTextAlignment.Center => "text-align:center;",
-            ReportTextAlignment.Right => "text-align:right;",
-            ReportTextAlignment.Justify => "text-align:justify;",
-            _ => string.Empty
-        });
+        style.Append(Alignment(item.Alignment));
         if (item.Bold && item.StyledRuns is null) style.Append("font-weight:bold;");
         if (item.Appearance.Italic) style.Append("font-style:italic;");
         if (item.Decoration.Underline) style.Append("text-decoration:underline;");
