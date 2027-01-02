@@ -202,7 +202,7 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     private static byte[] Reference(string name, byte pool, int ordinal) => [.. Name(name), pool, .. Word(ordinal)];
-    private static byte[] Name(string value) => [.. Dword(value.Length + 1), .. Encoding.ASCII.GetBytes(value), 0];
+    private static byte[] Name(string value) => [.. Dword(Encoding.UTF8.GetByteCount(value) + 1), .. Encoding.UTF8.GetBytes(value), 0];
     private static byte[] Word(int value) => [(byte)(value >> 8), (byte)value];
     private static byte[] Dword(int value) => [.. Word(value >> 16), .. Word(value)];
 }

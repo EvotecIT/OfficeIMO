@@ -83,7 +83,7 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
             int offset = records.Position;
             var record = records.ReadRecord(out ushort tag, out ushort? schema);
             try {
-                if (schema == Schema || (schema == 0x0701 && tag is 0x0029 or 0x007a)) {
+                if (schema == Schema || (schema == 0x0701 && tag is 0x0029 or 0x0043 or 0x0044 or 0x0061 or 0x0062 or 0x007a)) {
                     ReadDeclaration(record, tag, schema.Value, offset, records);
                 } else {
                     if (tag is CrystalChartRecords.OpeningTag or CrystalChartRecords.MapOpening)
@@ -104,7 +104,6 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
         CheckConditionReferences();
         if (_variableCount is not null) Unknown(_variableOffset);
         bool calendarWeek = BindGroupNames();
-        ReadCalendarStyles(calendarWeek);
         AttachMeasures();
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var links = placement is { Links.Count: > 0 } ? placement.Links.ToDictionary(link => link.ParameterIdentifier) : null;
@@ -123,6 +122,7 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
                 Note("CRYSTAL_PARAMETER_UNSUPPORTED", At(offset), "A parameter declaration could not be fully read.");
             }
         }
+        ReadFieldStyles(calendarWeek);
     }
 
     private void ReadDeclaration(CrystalRecordReader record, ushort tag, ushort schema, int offset, CrystalRecordReader records) {
@@ -206,8 +206,8 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
                     out bool sourceComplete) is { } formula) {
                     formula.Slot = formulaIndex;
                     _formulas.Add(formula);
-                    if (formula.Kind == 0 && formula.ResultType is CrystalSavedFieldType.Date or CrystalSavedFieldType.DateTime)
-                        _calendarFormulas.Add(formulaIndex, formula);
+                    if (formula.Kind == 0)
+                        _fieldFormulas.Add(formulaIndex, formula);
                     if (formula.Kind == 5) _orderFormulas.Add(formulaIndex, formula);
                     if (formula.Kind == 6) _propertyFormulas.Add(formulaIndex, formula);
                     if (formula.Syntax == "Unknown" || formula.Purpose == "Unknown") sourceComplete = false;
@@ -231,6 +231,7 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
                 int ordinal = tag == 0x007f ? _summaryCount++ : -1;
                 var total = CrystalReportProgram.ReadSourceTotal(record, tag == 0x0080, budget.Limits, ref budget.Characters, _major,
                     out var matrix, out bool understood);
+                if (ordinal >= 0) _totalTypes.Add(ordinal, total);
                 if (!understood) Unknown(offset);
                 else if (total.Change is { } trigger) _fieldBindings.Add((offset, trigger));
                 if (matrix is int id) {
@@ -260,13 +261,13 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
                     for (int i = 0; i < 4; i++) {
                         if (Reference(record) != (string.Empty, 0, 0xffff)) throw new NotSupportedException();
                     }
-                    if (record.ReadUInt16() != 1 || record.Remaining is not (0 or 2 or 4)) throw new NotSupportedException();
+                    if (record.Remaining != 0 && record.ReadUInt16() != 1 || record.Remaining is not (0 or 2 or 4)) throw new NotSupportedException();
                     if (record.Remaining != 0) _paperExtension = (offset, record.Remaining);
                     if (!record.Matches(new byte[record.Remaining])) Unknown(offset);
                 }
                 break;
             default:
-                if (!ReadStructure(record, tag, offset) && !ReadLayout(record, tag, offset, records)) Unknown(offset);
+                if (!ReadMetadata(record, tag, schema, offset) && !ReadStructure(record, tag, offset) && !ReadLayout(record, tag, offset, records)) Unknown(offset);
                 break;
         }
     }

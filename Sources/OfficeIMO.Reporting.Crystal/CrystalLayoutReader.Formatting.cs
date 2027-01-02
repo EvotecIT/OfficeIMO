@@ -60,7 +60,7 @@ internal sealed partial class CrystalLayoutReader {
             visibility = default;
             return alignment;
         }
-        if (horizontalLine && format.Remaining > 0) ReadObjectSizeOptions(format, box: false);
+        if (horizontalLine && format.Remaining > 0) ReadObjectSizeOptions(format, box: true);
         bool fixedFooterParagraph = false;
         if (canGrow && validateGrowthOptions) {
             fixedFooterParagraph = repositorySnapshot && visible == 1 && alignment == 1
@@ -236,28 +236,44 @@ internal sealed partial class CrystalLayoutReader {
             && rule.ReadNarrow() == 0, "Numeric highlight thresholds");
         int textRgb = rule.ReadInt32();
         int fill = rule.ReadInt32();
-        Require(textRgb <= 0xffffff && (fill <= 0xffffff || fill == 0x02000000)
+        Require(textRgb <= 0xffffff && (fill >> 24 is 0 or 2)
             && rule.ReadNarrow() == 0 && rule.Remaining == 0, "Numeric highlight styling");
         return new ReportNumericHighlight(comparison == 3, threshold, ToRgb(textRgb), fill <= 0xffffff ? ToRgb(fill) : null);
     }
 
     private readonly record struct FieldPrintFormat(string? Pattern, CultureInfo? Culture, bool GregorianDate,
-        bool RequiresNonNegativeInteger, bool SuppressZero, bool AppendTwelveHourClock = false, bool ClipOverflow = false, bool InlineHtml = false);
+        bool RequiresNonNegativeInteger, bool SuppressZero, bool AppendTwelveHourClock = false, bool ClipOverflow = false, bool InlineHtml = false,
+        int BooleanStyle = 0);
 
     private enum EmbeddedFieldKind { None, SpecialField, Database, Calculated }
 
-    internal static string ReadCurrencyProperties(CrystalRecordReader currency, Func<CrystalRecordReader, string> readString) {
+    internal static (string Format, CultureInfo? Culture) ReadCurrencyProperties(CrystalRecordReader currency,
+        Func<CrystalRecordReader, string> readString) {
         var format = currency.ReadRecord(0x00f8, Schema);
-        Require(format.ReadUInt16() == 0 && format.ReadNarrow() == 3 && format.ReadUInt16() == 1
-            && format.ReadUInt16() == 1 && format.ReadUInt16() == 2 && format.ReadNarrow() == 9
-            && format.ReadNarrow() == 2 && format.ReadUInt16() == 0 && format.ReadNarrow() is 0 or 1,
+        Require(format.ReadUInt16() == 0, "Unqualified currency formatting");
+        int negative = format.ReadNarrow();
+        Require(format.ReadUInt16() == 1 && format.ReadUInt16() == 1 && format.ReadUInt16() == 2 && format.ReadNarrow() == 9,
             "Unqualified currency formatting");
-        Require(readString(format) == "," && readString(format) == "." && readString(format) == "$",
-            "Unqualified currency separators or symbol");
+        int placement = format.ReadNarrow();
+        Require(format.ReadUInt16() == 0, "One currency symbol on each page");
+        int position = format.ReadNarrow();
+        // Dollars precede the amount inside the brackets. Most European locales write the symbol last, after a leading minus.
+        bool plain = placement == 0 && negative == 1 && position == 0;
+        bool trailing = position == 3 && negative == 1 && placement is 1 or 2;
+        Require(plain || trailing || negative == 3 && placement == 2 && position is 0 or 1, "Unqualified currency formatting");
+        string group = readString(format);
+        string point = readString(format);
+        string symbol = readString(format);
+        bool decimalComma = (plain || trailing) && group == "." && point == ",";
+        Require((decimalComma || group == "," && point == ".") && (plain || trailing
+            ? (plain || symbol.Length > 0) && symbol.Length <= 8 && symbol.IndexOf('\'') < 0 : symbol == "$"), "Unqualified currency separators or symbol");
         Require(format.ReadUInt16() == 0 && format.ReadUInt16() == 0 && format.ReadUInt16() == 0
             && readString(format) == "<Default Format>", "Unqualified currency signs or zero value");
-        Require(format.Remaining == 0, "Additional currency formatting");
-        return "$#,##0.00;($#,##0.00)";
+        Require(HasDefaultNumericOptions(format, allowEmpty: true), "Additional currency formatting");
+        // The stored symbol stays unused when the field is set to show none.
+        if (plain) return ("#,##0.00;-#,##0.00", CultureInfo.GetCultureInfo(decimalComma ? "de-DE" : "en-US"));
+        return trailing ? ($"#,##0.00'{symbol}';-#,##0.00'{symbol}'", CultureInfo.GetCultureInfo(decimalComma ? "de-DE" : "en-US"))
+            : ("$#,##0.00;($#,##0.00)", null);
     }
 
     private FieldPrintFormat ReadFieldFormats(CrystalRecordReader records, CrystalSavedFieldType type, string? explicitFormat,
@@ -287,7 +303,7 @@ internal sealed partial class CrystalLayoutReader {
         string? numberFormat = null;
         CultureInfo? numberCulture = null;
         if (type == CrystalSavedFieldType.Currency) {
-            numberFormat = ReadCurrencyProperties(currency, ReadString);
+            (numberFormat, numberCulture) = ReadCurrencyProperties(currency, ReadString);
             ReadUnsetReferences(currency, 14);
             Require(currency.Remaining == 0, "Additional currency conditions");
         } else if (explicitFormat == GroupPercentageFormat) {
@@ -298,7 +314,14 @@ internal sealed partial class CrystalLayoutReader {
             (numberFormat, numberCulture, suppressZero, clipOverflow) = ReadNumberFormat(numeric, type, isPageNumber,
                 embedded == EmbeddedFieldKind.Calculated, allowLegacyClipping, out requiresNonNegativeInteger);
         }
-        records.ReadRecord(0x00ef, Schema);
+        var boolean = records.ReadRecord(0x00ef, Schema);
+        int booleanStyle = 0;
+        if (type == CrystalSavedFieldType.Boolean) {
+            var option = boolean.ReadRecord(0x00ee, Schema);
+            booleanStyle = option.ReadNarrow();
+            ReadUnsetReferences(boolean, 1);
+            Require(option.Remaining == 0 && boolean.Remaining == 0, "Yes or no display options");
+        }
         var date = records.ReadRecord(0x00f3, Schema);
         var time = records.ReadRecord(0x00f7, Schema);
         var dateTime = records.ReadRecord(0x00f5, Schema);
@@ -325,7 +348,7 @@ internal sealed partial class CrystalLayoutReader {
         var end = records.ReadRecord(0x00eb, Schema);
         Require(!(strictEmbedded || inlineHtml || calendarField is CalendarField.DataDate or CalendarField.DataTime) || end.Remaining == 0, "Field format boundary");
         return new FieldPrintFormat(explicitFormat ?? numberFormat, numberCulture, gregorianDate, requiresNonNegativeInteger,
-            suppressZero, appendTwelveHourClock, clipOverflow, inlineHtml);
+            suppressZero, appendTwelveHourClock, clipOverflow, inlineHtml, booleanStyle);
     }
 
     internal static int ReadTextInterpretation(CrystalRecordReader wrapper, out CrystalRecordReader format) {

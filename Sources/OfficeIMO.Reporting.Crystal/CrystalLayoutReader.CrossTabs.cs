@@ -107,6 +107,7 @@ internal sealed partial class CrystalLayoutReader {
                     throw Unsupported($"Cross-tab print record {tag:x4} is outside the positioned layout profile.");
             }
         });
+        _unassessedCrossTabOption |= prototypes.HasUnknownOption;
         prototypes.Validate(usesAliases, (rows, index) => (rows ? binding.Rows : binding.Columns)[index].Field.Name);
         if (rowLabel is null || columnLabel is null || value is null || text is null || cellPositions.Count != 4 || totalBounds.Count != 4) {
             throw Unsupported("The cross-tab is missing its authored grid styles or totals.");
@@ -163,6 +164,7 @@ internal sealed partial class CrystalLayoutReader {
         private readonly List<string> _rows = [];
         private readonly List<string> _columns = [];
         private ushort _end;
+        internal bool HasUnknownOption { get; private set; }
         internal bool HasNames => _rows.Count != 0 || _columns.Count != 0;
 
         internal bool Read(ushort tag, CrystalRecordReader wrapper, Func<CrystalRecordReader, string> readString) {
@@ -180,10 +182,15 @@ internal sealed partial class CrystalLayoutReader {
             Require(role <= depth, "Duplicate cross-tab axis prototype");
             var definition = wrapper.ReadRecord(row ? (ushort)0x00cd : (ushort)0x00cc, Schema);
             var layout = definition.ReadRecord(0x00cb, Schema);
-            Require(wrapper.ReadUInt16() == (row ? 2 : 0) && wrapper.Remaining == 0 && definition.Remaining == 0
+            int style = wrapper.ReadUInt16();
+            HasUnknownOption |= row && style == 0;
+            Require((style == 0 || row && style == 2) && wrapper.Remaining == 0 && definition.Remaining == 0
                 && layout.ReadSignedInt32() == -1, "Cross-tab axis prototype framing");
             layout.Skip(16); // Cached prototype geometry. Placed objects supply the dimensions of the grid.
-            Require(layout.Consume([0, 1, role == depth ? (byte)1 : (byte)0, 0, role == 0 ? (byte)0 : (byte)1, 0, 1]),
+            // Rows usually store a style, and the innermost level a flag. The effect of leaving them out is unknown.
+            int option = layout.PeekByte(2);
+            HasUnknownOption |= role == depth && option == 0;
+            Require(layout.Consume([0, 1, role == depth && option == 1 ? (byte)1 : (byte)0, 0, role == 0 ? (byte)0 : (byte)1, 0, 1]),
                 "Cross-tab axis prototype options");
             string name = readString(layout);
             Require(layout.Remaining == 0 && (role != 0 || name.Length == 0), "Cross-tab axis prototype field");

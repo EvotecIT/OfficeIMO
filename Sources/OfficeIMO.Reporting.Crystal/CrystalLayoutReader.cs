@@ -44,6 +44,7 @@ internal sealed partial class CrystalLayoutReader {
     private bool _usesLogicalSummaryFont;
     private bool _usesNumericClipping;
     private bool _usesAlternateAlignment;
+    private bool _unassessedCrossTabOption;
     private bool _requiresPrintDate;
     private bool _requiresDataRefresh;
     private int? _placedPrintCounter;
@@ -132,7 +133,6 @@ internal sealed partial class CrystalLayoutReader {
         bool hasPaperRectangle = false;
         bool printerDirectory = false;
         bool standalonePaperExtension = false;
-        bool standaloneA4Extension = false;
         bool standardPageSetup = false;
         bool explicitHalfInchMargins = false;
         bool explicitLetterPaper = false;
@@ -189,10 +189,9 @@ internal sealed partial class CrystalLayoutReader {
                     paperHeight = value.ReadInt32();
                     hasPaperRectangle = true;
                     ReadUnsetReferences(value, 4);
-                    Require(value.ReadUInt16() == 1, "Paper options");
+                    Require(value.Remaining == 0 || value.ReadUInt16() == 1, "Paper options");
                     if (value.Remaining != 0 && printer is null && !_subreport) {
-                        standaloneA4Extension = value.Remaining == 4;
-                        Require(_isVersionFourteen && !printerDirectory && value.Matches(standaloneA4Extension ? [0, 0, 0, 0] : [0, 0]),
+                        Require(_isVersionFourteen && !printerDirectory && value.Remaining is 2 or 4 && value.Matches(new byte[value.Remaining]),
                             "Paper options");
                         standalonePaperExtension = true;
                     } else if (value.Remaining != 0) {
@@ -204,15 +203,15 @@ internal sealed partial class CrystalLayoutReader {
                     if (ReadDetailColumns(value) is { } columns) detailColumns = columns;
                     break;
                 case 0x0082:
-                    Require(value.Remaining == 0, "Area pair settings");
+                    Require(CrystalSectionProperties.IsPairBoundary(value), "Area pair settings");
                     ReadAreaPair(reader, 0x0083, 0x008d, 0x008f, areaKind: 2);
                     break;
                 case 0x0084:
-                    Require(value.Remaining == 0, "Area pair settings");
+                    Require(CrystalSectionProperties.IsPairBoundary(value), "Area pair settings");
                     ReadAreaPair(reader, 0x0085, 0x0091, 0x0093, areaKind: 1);
                     break;
                 case 0x0086:
-                    Require(value.Remaining == 0, "Area pair settings");
+                    Require(CrystalSectionProperties.IsPairBoundary(value), "Area pair settings");
                     ReadDetailArea(reader, pageSetupCount == 1 && paperRectangleCount == 1);
                     break;
                 case 0x0088:
@@ -311,6 +310,7 @@ internal sealed partial class CrystalLayoutReader {
                 && paperWidth == 12240 && paperHeight == 15840 && _crossTabs.Count == 1),
             "Letter page-rectangle setup");
         bool unassessedPrinterOption = false;
+        bool unassessedPageSetup = false;
         if (printer is { } recordedPrinter) {
             Require(pageSetupCount == 1, "Multiple or missing printer page setups");
             // These exact group profiles share the alternate portrait A4 record. The stored rectangle still owns the page size.
@@ -331,7 +331,6 @@ internal sealed partial class CrystalLayoutReader {
         // The default printer may round the paper rectangle inward from the authored content edge.
         bool standaloneA4 = _isVersionFourteen && !_subreport && !printerDirectory && standardPageSetup
             && pageSetupCount == 1 && paperRectangleCount == 1 && CrystalPrinterSettings.MatchesPortraitA4(paperWidth, paperHeight);
-        Require(!standaloneA4Extension || (standaloneA4 && pageSetup.Length == 103 && pageSetup.Is(CrystalPaperStyle.Compact)), "Paper options");
         bool roundedDefaultForm = standaloneA4 && !standalonePaperExtension
             && pageSetup.Is(CrystalPaperStyle.DefaultForm);
         int allowance = roundedDefaultForm ? CrystalPrinterSettings.RoundingToleranceTwips : printer?.RightMarginOverlapTwips ?? 0;
@@ -342,10 +341,12 @@ internal sealed partial class CrystalLayoutReader {
             // A standalone sheet has no driver to validate its option block.
             // Check every nonempty block even when the rectangle has no extension.
             Require(pageSetupCount == 1 && paperRectangleCount <= 1, "Multiple paper rectangles or page setups");
-            Require(pageSetup.Style == CrystalPaperStyle.Absent || explicitLetterPaper || mailingLabelSetup
+            bool knownSetup = pageSetup.Style == CrystalPaperStyle.Absent || explicitLetterPaper || mailingLabelSetup
                 || matrixDefaultPaper || letterPageRectangleSetup || legacySetup || roundedDefaultForm
-                || standaloneA4 && pageSetup.Length == 103 && pageSetup.Is(CrystalPaperStyle.Compact),
-                "Paper options");
+                || standaloneA4 && pageSetup.Length == 103 && pageSetup.Is(CrystalPaperStyle.Compact);
+            // The stored rectangle and margins define the sheet. Options without a known meaning are only reported.
+            unassessedPageSetup = !knownSetup;
+            Require(knownSetup || hasPaperRectangle, "Paper options");
         }
         var reportHeaders = Bands(0x008d);
         ValidateSpanningReportHeaderBoxes(reportHeaders, measurementWidth);
@@ -467,7 +468,7 @@ internal sealed partial class CrystalLayoutReader {
             SpanningBoxes: _spanningBoxes.Count == 0 ? null : _spanningBoxes.ToArray()) {
             PageVerticalLines = _pageVerticalLines.Count == 0 ? null : _pageVerticalLines.ToArray(),
             RightMarginOverlap = rightMarginOverlap,
-            PresentationDiagnostics = DescribePresentation(unassessedPrinterOption),
+            PresentationDiagnostics = DescribePresentation(unassessedPrinterOption, unassessedPageSetup),
             PaginationDiagnostic = _usesNumericClipping ? new OfficeDiagnostic("CRYSTAL_PRINT_NUMERIC_CLIPPING",
                 OfficeDiagnosticSeverity.Warning, "Fixed numeric fields use the output renderer's text metrics and clipping behavior.",
                 "Report", lossKind: OfficeConversionLossKind.Approximation) : null
@@ -479,12 +480,22 @@ internal sealed partial class CrystalLayoutReader {
         };
     }
 
-    private IReadOnlyList<OfficeDiagnostic> DescribePresentation(bool unassessedPrinterOption) {
-        if (!_usesAlternateAlignment && !unassessedPrinterOption) return Array.Empty<OfficeDiagnostic>();
+    private IReadOnlyList<OfficeDiagnostic> DescribePresentation(bool unassessedPrinterOption, bool unassessedPageSetup) {
+        if (!_usesAlternateAlignment && !_unassessedCrossTabOption && !unassessedPrinterOption && !unassessedPageSetup) return Array.Empty<OfficeDiagnostic>();
         var diagnostics = new List<OfficeDiagnostic>();
         if (unassessedPrinterOption) {
             diagnostics.Add(new OfficeDiagnostic("CRYSTAL_PRINT_PRINTER_OPTION", OfficeDiagnosticSeverity.Warning,
                 "The layout uses the stored A4 rectangle and margins. The effect of one non-default printer setup field is unknown.",
+                "Page setup", lossKind: OfficeConversionLossKind.Unassessed));
+        }
+        if (_unassessedCrossTabOption) {
+            diagnostics.Add(new OfficeDiagnostic("CRYSTAL_PRINT_CROSSTAB_OPTION", OfficeDiagnosticSeverity.Warning,
+                "The cross-tab uses the stored fields, sizes and styles. The meaning of one option of its rows or columns is unknown.",
+                "Cross-tab", lossKind: OfficeConversionLossKind.Unassessed));
+        }
+        if (unassessedPageSetup) {
+            diagnostics.Add(new OfficeDiagnostic("CRYSTAL_PRINT_PAGE_SETUP", OfficeDiagnosticSeverity.Warning,
+                "The layout uses the stored paper size and margins. The meaning of other stored page setup options is unknown.",
                 "Page setup", lossKind: OfficeConversionLossKind.Unassessed));
         }
         if (_usesAlternateAlignment) {

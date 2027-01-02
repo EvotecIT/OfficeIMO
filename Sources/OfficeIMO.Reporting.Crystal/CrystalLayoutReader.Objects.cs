@@ -52,7 +52,7 @@ internal sealed partial class CrystalLayoutReader {
         bool reportDates = false;
         if (tag == 0x00a5) {
             conditions = BindTextConditions(visibility, null, null, bandType);
-            int heading = ReadTextHeader(source);
+            var (heading, paragraphs) = ReadTextHeader(source);
             var (paragraphAlignment, runCount) = ReadParagraph(records.ReadRecord(0x00c0, Schema));
             Require(visibility.FixedFooterParagraph ? paragraphAlignment == 4 : paragraphAlignment is 1 or 2 or 3,
                 "Styled text paragraph");
@@ -95,6 +95,20 @@ internal sealed partial class CrystalLayoutReader {
                 }
             }
             records.ReadRecord(0x00c1, Schema);
+            if (paragraphs > 1) {
+                Require(heading == 0 && runCount == 1 && runTag == 0x00c2 && !repositorySnapshot && !visibility.FixedFooterParagraph,
+                    "Several paragraphs with fields or mixed styling");
+                var lines = new System.Text.StringBuilder(expressions[0].Source);
+                for (int i = 1; i < paragraphs; i++) {
+                    _token.ThrowIfCancellationRequested();
+                    var next = ReadParagraph(records.ReadRecord(0x00c0, Schema));
+                    Require(next == (paragraphAlignment, 1), "Several paragraphs with different alignment");
+                    lines.Append('\n').Append(ReadLiteralRun(records, out var nextFont).Source);
+                    Require(nextFont == font, "Several paragraphs with different fonts");
+                    records.ReadRecord(0x00c1, Schema);
+                }
+                expressions[0] = new CrystalStaticExpression(lines.ToString());
+            }
             if (heading == 1) {
                 var headingTarget = records.ReadRecord(0x0166, Schema);
                 Require(ReadString(headingTarget).Length != 0 && headingTarget.Remaining == 0, "Field heading reference");
@@ -136,6 +150,7 @@ internal sealed partial class CrystalLayoutReader {
             formatting = ReadFieldFormats(records, fieldType, explicitFormat, isPageNumber: isPageNumber, calendarField: calendarField,
                 allowHtmlHeader: field.Pool == 1 && bandType == 0x0091,
                 allowLegacyClipping: xiFooterNumber || (UsesLegacyPositionedLayout && (fieldType == CrystalSavedFieldType.Number || isPageNumber)));
+            if (fieldType == CrystalSavedFieldType.Boolean) expression = DisplayBoolean(expression, formatting.BooleanStyle);
             clipOverflow = formatting.ClipOverflow;
             _usesNumericClipping |= clipOverflow && visibility is not { Suppressed: true, Condition: null };
             if (visibility.DisplayString is { } display) {
@@ -233,13 +248,14 @@ internal sealed partial class CrystalLayoutReader {
         return new ReportTextConditions(suppress?.Formula, color?.Formula, visibility.Suppressed);
     }
 
-    internal static int ReadTextHeader(CrystalRecordReader source) {
+    internal static (int Heading, int Paragraphs) ReadTextHeader(CrystalRecordReader source) {
         Require(source.Consume(new byte[8]), "Text object prefix");
-        Require(source.ReadUInt16() == 1, "Multiple text paragraphs");
+        int paragraphs = source.ReadUInt16();
+        Require(paragraphs > 0, "Empty text object");
         Require(source.ReadInt32() == 0, "Text object options");
         int heading = source.ReadUInt16();
         Require(heading is 0 or 1 && source.Remaining == 0, "Text heading options");
-        return heading;
+        return (heading, paragraphs);
     }
 
     internal static (int Alignment, int Runs) ReadParagraph(CrystalRecordReader paragraph) {
@@ -538,6 +554,11 @@ internal sealed partial class CrystalLayoutReader {
 
     private static readonly byte[] AnchoredObjectFormatTail = [0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0];
 
+    // Text and field objects end with the options of a picture, which do not apply to them.
+    internal static bool HasPlainObjectTail(CrystalRecordReader format) =>
+        format.Remaining == FitToBoxObjectFormatTail.Length ? format.Matches(FitToBoxObjectFormatTail)
+            : format.Consume(AnchoredObjectFormatTail) && (format.Remaining == 0 || format.Matches([0, 0]));
+
     private (double Width, double Height) ReadDrawingSize(CrystalRecordReader geometry, bool allowLegacyShortGeometry) =>
         ReadDrawingSize(geometry, allowLegacyShortGeometry, out _);
 
@@ -690,9 +711,41 @@ internal sealed partial class CrystalLayoutReader {
             case 10 when bandType == 0x0095 && _sqlDayDifferences.TryGetValue(field.Index, out var difference):
                 Require(field.Name == difference.Source && BindRecordScope(bandType), "Unresolved date difference");
                 return (difference, CrystalSavedFieldType.Int32, null);
+            case 5:
+                return (BindParameterValue(field, out var parameterType), parameterType, null);
             default:
                 throw Unsupported("Unqualified print field or scope");
         }
+    }
+
+    private ReportExpression BindParameterValue((string Name, int Pool, int Index) field, out CrystalSavedFieldType type) {
+        Require((uint)field.Index < (uint)_parameters.Count, "Unresolved report parameter");
+        var parameter = _parameters[field.Index];
+        Require(field.Name == "?" + parameter.Name, "Conflicting report parameter name");
+        Require(!parameter.AllowsRange && !parameter.AllowsMultipleValues, "Displayed list or range parameter");
+        type = parameter.ValueType == typeof(string) ? CrystalSavedFieldType.String
+            : parameter.ValueType == typeof(bool) ? CrystalSavedFieldType.Boolean
+            : parameter.ValueType == typeof(double) ? CrystalSavedFieldType.Number
+            : throw Unsupported("Displayed date parameter");
+        return new CrystalStaticExpression(field.Name, scope => scope.ParameterValue(parameter.Name),
+            definition: type == CrystalSavedFieldType.String ? new ReportExpressionDefinition.TextParameter(parameter.Name) : null);
+    }
+
+    // The stored code selects one of five fixed pairs of words.
+    private static CrystalStaticExpression DisplayBoolean(ReportExpression value, int style) {
+        var (shownTrue, shownFalse) = style switch {
+            0 => ("True", "False"),
+            1 => ("T", "F"),
+            2 => ("Yes", "No"),
+            3 => ("Y", "N"),
+            4 => ("1", "0"),
+            _ => throw Unsupported("Yes or no display format")
+        };
+        return new CrystalStaticExpression(value.Source, scope => value.Evaluate(scope, CancellationToken.None) switch {
+            true => shownTrue,
+            false => shownFalse,
+            _ => null
+        });
     }
 
     private (ReportExpression Expression, CrystalSavedFieldType Type, string? Format) ReadSummaryField(

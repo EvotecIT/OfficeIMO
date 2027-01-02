@@ -76,7 +76,7 @@ internal sealed partial class CrystalDefinitionReader {
         item.Groups = new ReportReadOnlyList<CrystalOrder>(groups);
         item.CrossTabCells = new ReportReadOnlyList<(int?, int?, CrystalReportObject)>(cells);
         item.HasCrossTabAxes = template.Axes.HasNames;
-        template.Valid = _findings.Count == start && positioned && formatted && border && line == 21 && !endGroup
+        template.Valid = _findings.Count == start && !template.Axes.HasUnknownOption && positioned && formatted && border && line == 21 && !endGroup
             && axes == 2 + 2 * depth && !summary.HasValue && template.Positions.Count == (depth + 1) * (depth + 1);
 
         void ReadChild(ushort tag, ushort? schema, CrystalRecordReader child) {

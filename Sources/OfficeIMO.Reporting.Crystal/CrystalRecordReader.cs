@@ -45,6 +45,14 @@ internal sealed class CrystalRecordReader {
         return result;
     }
 
+    // Saved reports leave empty marker records where later versions keep optional settings.
+    internal bool SkipEmptyRecord(ushort expectedType) {
+        if (!CrystalRecordFrame.TryRead(_bytes, _position, Remaining, _mask, out var frame)
+            || frame.Type != expectedType || frame.Schema != 0x0700 || frame.PayloadLength != 0) return false;
+        _position += frame.HeaderLength;
+        return true;
+    }
+
     internal void Skip(int count) {
         EnsureAvailable(count);
         _position += count;
@@ -168,17 +176,12 @@ internal sealed class CrystalRecordReader {
             throw OfficeInspectionLimit.Exceeded("crystal-saved-data", nameof(LegacyImportLimits.MaxTextCharacters), characterLimit);
         }
         remainingCharacters -= count - 1;
-        if (utf8Text) return ReadUtf8Text(count - 1);
-        var name = new StringBuilder(count - 1);
-        for (int i = 1; i < count; i++) {
-            int character = _bytes[_position++] ^ _mask;
-            if ((character < 0x20 || character > 0x7e) && !(allowTab && character == '\t')) {
-                throw new NotSupportedException("The Crystal field name is outside the qualified ASCII name profile.");
-            }
-            name.Append((char)character);
+        string text = ReadUtf8Text(count - 1);
+        // Names and references are single-line values in any language. Literal text can also carry line breaks.
+        if (!utf8Text && text.Any(character => char.IsControl(character) && !(allowTab && character == '\t'))) {
+            throw new NotSupportedException("The Crystal field name contains a control character.");
         }
-        if (ReadUnsigned(1) != 0) throw new InvalidDataException("A Crystal field name is missing its terminator.");
-        return name.ToString();
+        return text;
     }
 
     private string ReadUtf8Text(int byteCount) {

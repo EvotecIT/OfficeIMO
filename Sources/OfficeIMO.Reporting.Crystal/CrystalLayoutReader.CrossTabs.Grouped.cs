@@ -50,6 +50,7 @@ internal sealed partial class CrystalLayoutReader {
                     throw Unsupported($"Grouped cross-tab print record {tag:x4} is outside the positioned layout profile.");
             }
         });
+        Require(!prototypes.HasUnknownOption, "Cross-tab axis prototype options");
         prototypes.Validate(required: true, (rows, index) => (rows ? binding.Rows : binding.Columns)[index].Field.Name);
         Require(labels.Count == 4 && literals.Count == 12 && cells.Count == 9,
             "Incomplete grouped cross-tab grid prototype");

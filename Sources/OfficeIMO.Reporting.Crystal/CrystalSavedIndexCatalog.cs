@@ -69,7 +69,7 @@ internal sealed partial class CrystalSavedIndexCatalog {
                 // only when it validates the complete empty-directory profile.
                 if (type == 1 && offset == 0) opening = offset;
                 else if (type == 2 && reader.Remaining == 0) closing = offset;
-                else unknown?.Invoke(offset);
+                else if (!IsManagerMetadata(type, schema, record.Remaining)) unknown?.Invoke(offset);
                 continue;
             }
             if (schema != CatalogSchema) throw new NotSupportedException("The Crystal saved-data catalog schema is unsupported.");
@@ -90,8 +90,6 @@ internal sealed partial class CrystalSavedIndexCatalog {
         }
 
         if (fields.Count == 0 && IsEmptyManager(catalog, structure, cancellationToken)) return null;
-        if (opening >= 0) unknown?.Invoke(opening);
-        if (closing >= 0) unknown?.Invoke(closing);
         if (structure == null || fields.Count == 0) {
             throw new InvalidDataException("The Crystal saved-data index has no directory or inline fields.");
         }
@@ -140,6 +138,12 @@ internal sealed partial class CrystalSavedIndexCatalog {
         return false;
     }
 
+    // The same descriptors surround the directory of a report with rows. It also names the source tables
+    // and can hold several parameter scopes and a longer map of the cached columns.
+    private static bool IsManagerMetadata(ushort tag, ushort? schema, int size) =>
+        IsEmptyManagerMetadata(tag, schema, size, afterDirectory: false) || IsEmptyManagerMetadata(tag, schema, size, afterDirectory: true)
+        || (tag, schema, size) is (0x0023, CatalogSchema, > 5) or (0x0030, CatalogSchema, 20) or (0x005f, 0x0801, > 26);
+
     // Only the known source, column and prompt descriptors may surround a zero-row
     // directory. In particular a batch, a second opening, or an unknown schema is not metadata.
     private static bool IsEmptyManagerMetadata(ushort tag, ushort? schema, int size, bool afterDirectory) {
@@ -186,11 +190,16 @@ internal sealed partial class CrystalSavedIndexCatalog {
         int pool = reference.ReadNarrow();
         int index = reference.ReadUInt16();
         int inlineOrdinal = reference.ReadUInt16();
-        if (reference.Remaining != 0) unknown?.Invoke(reference.Position);
-        if (header.ReadUInt16() != 0) unknown?.Invoke(header.Position - 2);
+        // The reference and the header repeat the position of the field.
+        if (reference.Remaining != 0) {
+            int repeated = reference.Position;
+            if (reference.Remaining != 5 || reference.ReadInt32() != index || reference.ReadNarrow() != pool) unknown?.Invoke(repeated);
+        }
+        int position = header.ReadUInt16();
+        if (position != 0 && position != inlineOrdinal) unknown?.Invoke(header.Position - 2);
         int offset = header.ReadUInt16();
-        if (header.Remaining != 0) unknown?.Invoke(header.Position);
-        if (record.Remaining != 0) unknown?.Invoke(record.Position);
+        if (header.Remaining != 0 && !header.Matches([0, 0])) unknown?.Invoke(header.Position);
+        if (record.Remaining != 0 && !record.Matches([0, 0])) unknown?.Invoke(record.Position);
         return (name, pool, index, inlineOrdinal, offset);
     }
 
@@ -388,7 +397,8 @@ internal sealed partial class CrystalSavedIndexCatalog {
     private static (int StreamId, int Length, int Count, FormulaCacheDirectory? Formula, MemoDirectory? Memo) ReadBatchDirectory(
         CrystalRecordReader structure, int formulaWidth, int memoFields, int rowBatches, Action<int>? unknown) {
         int options = structure.Position;
-        if (structure.ReadBytes(12).Any(value => value != 0)) unknown?.Invoke(options);
+        byte[] flags = structure.ReadBytes(12);
+        if (flags.Any(value => value != 0) && !flags.SequenceEqual(new byte[] { 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0 })) unknown?.Invoke(options);
         int descriptors = structure.Position;
         int streamId = structure.ReadInt32();
         int primaryType = structure.ReadUInt16();
@@ -556,7 +566,8 @@ internal sealed partial class CrystalSavedIndexCatalog {
     private static int[]? ReadSparseStringDirectory(CrystalRecordReader record, List<Field> fields, int width,
         int packedWidth, int storedColumnCount, int columnCount) {
         int metadataBytes = storedColumnCount * sizeof(int);
-        if (storedColumnCount == 0 || storedColumnCount >= columnCount || storedColumnCount % 3 != 0
+        // An empty directory means that every string kept its full declared width.
+        if (storedColumnCount >= columnCount || storedColumnCount % 3 != 0
             || record.Remaining != metadataBytes + 10
             || fields.Any(field => field.Type == CrystalSavedFieldType.String && field.FixedStringWidth == 0)) {
             record.Skip(metadataBytes);
