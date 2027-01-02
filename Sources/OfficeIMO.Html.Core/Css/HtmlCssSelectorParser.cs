@@ -13,9 +13,14 @@ public static class HtmlCssSelectorParser {
         return new HtmlCssSelectorParseResult(outcome.Status, prepared.Source, outcome.Selector, outcome.Reason);
     }
 
-    internal static HtmlCssSelectorParseResult ParseHybrid(string selector, HtmlCssSelectorOptions? options = null, CancellationToken cancellationToken = default) {
+    /// <summary>
+    /// Parses one complex selector, keeping the pseudo-classes outside the public subset. Those that take selectors are
+    /// matched here, so that their cost is counted; the rest are left to the provider one at a time.
+    /// </summary>
+    internal static HtmlCssSelectorParseResult ParseHybrid(string selector, HtmlCssSelectorOptions? options = null, CancellationToken cancellationToken = default,
+        bool retainPseudoElements = false) {
         Prepared prepared = Prepare(selector, options, cancellationToken);
-        var parser = new Parser(prepared.Source, prepared.Tokens, prepared.Options, cancellationToken, retainProviderPseudoClasses: true);
+        var parser = new Parser(prepared.Source, prepared.Tokens, prepared.Options, cancellationToken, retainProviderPseudoClasses: true, retainPseudoElements);
         ParseOutcome outcome = parser.ParseSingle();
         return new HtmlCssSelectorParseResult(outcome.Status, prepared.Source, outcome.Selector, outcome.Reason);
     }
@@ -60,15 +65,17 @@ public static class HtmlCssSelectorParser {
         private readonly HtmlCssSelectorOptions _options;
         private readonly CancellationToken _cancellation;
         private readonly bool _retainProviderPseudoClasses;
+        private readonly bool _retainPseudoElements;
         private int _position;
         private int _simpleSelectors;
         private int _selectorCount;
         private int _nestingDepth;
 
         internal Parser(string source, IReadOnlyList<HtmlCssToken> tokens, HtmlCssSelectorOptions options, CancellationToken cancellation,
-            bool retainProviderPseudoClasses) {
+            bool retainProviderPseudoClasses, bool retainPseudoElements = false) {
             _source = source; _tokens = tokens; _options = options; _cancellation = cancellation;
             _retainProviderPseudoClasses = retainProviderPseudoClasses;
+            _retainPseudoElements = retainPseudoElements;
         }
 
         internal ParseOutcome ParseSingle() {
@@ -90,7 +97,8 @@ public static class HtmlCssSelectorParser {
         private ListOutcome ParseListUntil(
             HtmlCssTokenKind terminator,
             bool forgiving,
-            bool suppressDefaultNamespaceOnSubject) {
+            bool suppressDefaultNamespaceOnSubject,
+            List<HtmlCssCombinator>? leadingCombinators = null) {
             SkipTrivia();
             if (Current.Kind == terminator) return ListOutcome.Invalid("empty-selector-list");
             var selectors = new List<HtmlCssSelector>();
@@ -98,9 +106,12 @@ public static class HtmlCssSelectorParser {
             string? invalidReason = null;
             while (true) {
                 _cancellation.ThrowIfCancellationRequested();
+                HtmlCssCombinator leading = leadingCombinators == null ? HtmlCssCombinator.Descendant : ReadLeadingCombinator();
                 ParseOutcome outcome = ParseComplexSelector(suppressDefaultNamespaceOnSubject);
-                if (outcome.Status == HtmlCssSelectorParseStatus.Parsed) selectors.Add(outcome.Selector!);
-                else {
+                if (outcome.Status == HtmlCssSelectorParseStatus.Parsed) {
+                    selectors.Add(outcome.Selector!);
+                    leadingCombinators?.Add(leading);
+                } else {
                     bool balanced = SkipToListBoundary(terminator);
                     if (!balanced) invalidReason ??= "unclosed-selector-list-item";
                     else if (outcome.Status == HtmlCssSelectorParseStatus.Unsupported) unsupportedReason ??= outcome.Reason;
@@ -125,6 +136,26 @@ public static class HtmlCssSelectorParser {
             if (unsupportedReason != null) return new ListOutcome(HtmlCssSelectorParseStatus.Unsupported, null, unsupportedReason);
             if (selectors.Count == 0) return ListOutcome.Invalid("empty-selector-list");
             return new ListOutcome(HtmlCssSelectorParseStatus.Parsed, selectors, null);
+        }
+
+        private HtmlCssCombinator ReadLeadingCombinator() {
+            SkipTrivia();
+            // The provider writes the anchor out, as in ":scope>img".
+            if (Current.Kind == HtmlCssTokenKind.Colon && Peek(1).Kind == HtmlCssTokenKind.Identifier
+                && string.Equals(Peek(1).Value, "scope", StringComparison.OrdinalIgnoreCase)) {
+                HtmlCssToken next = Peek(2);
+                if (next.Kind == HtmlCssTokenKind.Whitespace
+                    || next.Kind == HtmlCssTokenKind.Delimiter && next.Value is ">" or "+" or "~") {
+                    _position += 2;
+                    SkipTrivia();
+                }
+            }
+            if (!IsDelimiter(">") && !IsDelimiter("+") && !IsDelimiter("~")) return HtmlCssCombinator.Descendant;
+            HtmlCssCombinator combinator = Current.Value == ">" ? HtmlCssCombinator.Child
+                : Current.Value == "+" ? HtmlCssCombinator.NextSibling : HtmlCssCombinator.SubsequentSibling;
+            _position++;
+            SkipTrivia();
+            return combinator;
         }
 
         private bool SkipToListBoundary(HtmlCssTokenKind terminator) {
@@ -178,8 +209,7 @@ public static class HtmlCssSelectorParser {
                 compounds[compounds.Count - 1].HasImplicitDefaultNamespace = false;
             }
             int endOffset = PreviousSignificantEnd(startOffset);
-            string source = endOffset <= startOffset ? string.Empty : _source.Substring(startOffset, endOffset - startOffset).Trim();
-            return ParseOutcome.Parsed(new HtmlCssSelector(source, new ReadOnlyCollection<HtmlCssSelectorCompound>(compounds), new ReadOnlyCollection<HtmlCssCombinator>(combinators), specificity));
+            return ParseOutcome.Parsed(new HtmlCssSelector(_source, startOffset, Math.Max(0, endOffset - startOffset), new ReadOnlyCollection<HtmlCssSelectorCompound>(compounds), new ReadOnlyCollection<HtmlCssCombinator>(combinators), specificity));
         }
 
         private ParseState ParseCompound(out HtmlCssSelectorCompound? compound, out HtmlCssSelectorSpecificity specificity, out string? reason) {
@@ -333,7 +363,15 @@ public static class HtmlCssSelectorParser {
         private ParseState ParsePseudoClass(out HtmlCssPseudoClassSelector? selector, out HtmlCssSelectorSpecificity specificity, out string? reason) {
             int pseudoStart = Current.Offset;
             selector = null; reason = null; specificity = new HtmlCssSelectorSpecificity(0, 1, 0); _position++;
-            if (Current.Kind == HtmlCssTokenKind.Colon) { reason = "pseudo-element"; return ParseState.Unsupported; }
+            if (Current.Kind == HtmlCssTokenKind.Colon) {
+                if (!_retainPseudoElements) { reason = "pseudo-element"; return ParseState.Unsupported; }
+                _position++;
+                if (Current.Kind == HtmlCssTokenKind.Function) return RetainFunction(pseudoStart, out selector, out reason);
+                if (Current.Kind != HtmlCssTokenKind.Identifier) { reason = "invalid-pseudo-element"; return ParseState.Invalid; }
+                _position++;
+                selector = CreateProviderSelector(pseudoStart, _position - 1);
+                return ParseState.Success;
+            }
             if (Current.Kind == HtmlCssTokenKind.Identifier) {
                 string name = (Current.Value ?? string.Empty).ToLowerInvariant(); _position++;
                 HtmlCssPseudoClassKind? kind = name switch {
@@ -344,9 +382,7 @@ public static class HtmlCssSelectorParser {
                 };
                 if (!kind.HasValue) {
                     if (_retainProviderPseudoClasses) {
-                        int end = _tokens[_position - 1].Offset + _tokens[_position - 1].Length;
-                        selector = new HtmlCssPseudoClassSelector(HtmlCssPseudoClassKind.Provider,
-                            providerSource: _source.Substring(pseudoStart, end - pseudoStart));
+                        selector = CreateProviderSelector(pseudoStart, _position - 1);
                         return ParseState.Success;
                     }
                     reason = "unsupported-pseudo-class"; return ParseState.Unsupported;
@@ -356,18 +392,22 @@ public static class HtmlCssSelectorParser {
             if (Current.Kind != HtmlCssTokenKind.Function) { reason = "invalid-pseudo-class"; return ParseState.Invalid; }
             string function = (Current.Value ?? string.Empty).ToLowerInvariant();
             if (function == "lang") {
+                int functionPosition = _position;
                 _position++;
                 SkipTrivia();
                 if (Current.Kind != HtmlCssTokenKind.Identifier) {
+                    if (_retainProviderPseudoClasses) { _position = functionPosition; return RetainFunction(pseudoStart, out selector, out reason); }
                     reason = "unsupported-lang-range"; return ParseState.Unsupported;
                 }
                 string range = Current.Value ?? string.Empty;
                 if (!IsSupportedBasicLanguageRange(range)) {
+                    if (_retainProviderPseudoClasses) { _position = functionPosition; return RetainFunction(pseudoStart, out selector, out reason); }
                     reason = "unsupported-lang-range"; return ParseState.Unsupported;
                 }
                 _position++;
                 SkipTrivia();
                 if (Current.Kind != HtmlCssTokenKind.CloseParenthesis) {
+                    if (_retainProviderPseudoClasses) { _position = functionPosition; return RetainFunction(pseudoStart, out selector, out reason); }
                     reason = Current.Kind == HtmlCssTokenKind.Comma ? "lang-range-list" : "invalid-lang-range";
                     return Current.Kind == HtmlCssTokenKind.Comma ? ParseState.Unsupported : ParseState.Invalid;
                 }
@@ -391,21 +431,22 @@ public static class HtmlCssSelectorParser {
                 selector = new HtmlCssPseudoClassSelector(kind, selectors: new ReadOnlyCollection<HtmlCssSelector>(nested.Selectors!));
                 return ParseState.Success;
             }
+            if (function == "has" && _retainProviderPseudoClasses) {
+                _position++;
+                var leadingCombinators = new List<HtmlCssCombinator>();
+                ParseState state = ParseSelectorArguments(out List<HtmlCssSelector>? relative, out reason, leadingCombinators);
+                if (state != ParseState.Success) return state;
+                specificity = MaxSpecificity(relative!);
+                selector = new HtmlCssPseudoClassSelector(HtmlCssPseudoClassKind.Has,
+                    selectors: new ReadOnlyCollection<HtmlCssSelector>(relative!)) { LeadingCombinators = leadingCombinators };
+                return ParseState.Success;
+            }
             HtmlCssPseudoClassKind? nthKind = function switch {
                 "nth-child" => HtmlCssPseudoClassKind.NthChild, "nth-last-child" => HtmlCssPseudoClassKind.NthLastChild,
                 "nth-of-type" => HtmlCssPseudoClassKind.NthOfType, "nth-last-of-type" => HtmlCssPseudoClassKind.NthLastOfType, _ => null
             };
             if (!nthKind.HasValue) {
-                if (_retainProviderPseudoClasses) {
-                    _position++;
-                    int providerClose = FindFunctionClose();
-                    if (providerClose < 0) { reason = "unclosed-pseudo-class"; return ParseState.Invalid; }
-                    int end = _tokens[providerClose].Offset + _tokens[providerClose].Length;
-                    selector = new HtmlCssPseudoClassSelector(HtmlCssPseudoClassKind.Provider,
-                        providerSource: _source.Substring(pseudoStart, end - pseudoStart));
-                    _position = providerClose + 1;
-                    return ParseState.Success;
-                }
+                if (_retainProviderPseudoClasses) return RetainFunction(pseudoStart, out selector, out reason);
                 reason = "unsupported-pseudo-class"; return ParseState.Unsupported;
             }
             _position++;
@@ -413,6 +454,15 @@ public static class HtmlCssSelectorParser {
             if (close < 0) { reason = "unclosed-pseudo-class"; return ParseState.Invalid; }
             for (int index = _position; index < close; index++) {
                 if (_tokens[index].Kind == HtmlCssTokenKind.Identifier && string.Equals(_tokens[index].Value, "of", StringComparison.OrdinalIgnoreCase)) {
+                    if (_retainProviderPseudoClasses && nthKind is HtmlCssPseudoClassKind.NthChild or HtmlCssPseudoClassKind.NthLastChild
+                        && HtmlCssAnPlusBParser.TryParse(_source, _tokens, _position, index, out HtmlCssAnPlusB filteredFormula)) {
+                        _position = index + 1;
+                        ParseState state = ParseSelectorArguments(out List<HtmlCssSelector>? filter, out reason);
+                        if (state != ParseState.Success) return state;
+                        specificity = HtmlCssSelectorSpecificity.Add(specificity, MaxSpecificity(filter!));
+                        selector = new HtmlCssPseudoClassSelector(nthKind.Value, filteredFormula, new ReadOnlyCollection<HtmlCssSelector>(filter!));
+                        return ParseState.Success;
+                    }
                     _position = close + 1; reason = "nth-selector-list"; return ParseState.Unsupported;
                 }
                 if (_tokens[index].Kind == HtmlCssTokenKind.Function || _tokens[index].Kind == HtmlCssTokenKind.OpenParenthesis) { reason = "invalid-nth-expression"; return ParseState.Invalid; }
@@ -422,6 +472,35 @@ public static class HtmlCssSelectorParser {
             }
             _position = close + 1;
             selector = new HtmlCssPseudoClassSelector(nthKind.Value, formula); return ParseState.Success;
+        }
+
+        private ParseState ParseSelectorArguments(out List<HtmlCssSelector>? selectors, out string? reason,
+            List<HtmlCssCombinator>? leadingCombinators = null) {
+            if (++_nestingDepth > _options.MaxNestingDepth) throw HtmlCssSelectorLimit.Exceeded(nameof(HtmlCssSelectorOptions.MaxNestingDepth), _nestingDepth, _options.MaxNestingDepth);
+            ListOutcome nested = ParseListUntil(HtmlCssTokenKind.CloseParenthesis, forgiving: false,
+                suppressDefaultNamespaceOnSubject: true, leadingCombinators);
+            _nestingDepth--;
+            selectors = nested.Selectors;
+            reason = nested.Reason;
+            if (nested.Status != HtmlCssSelectorParseStatus.Parsed) return nested.Status == HtmlCssSelectorParseStatus.Unsupported ? ParseState.Unsupported : ParseState.Invalid;
+            if (Current.Kind != HtmlCssTokenKind.CloseParenthesis) { reason = "unclosed-pseudo-class"; return ParseState.Invalid; }
+            _position++;
+            return ParseState.Success;
+        }
+
+        private ParseState RetainFunction(int pseudoStart, out HtmlCssPseudoClassSelector? selector, out string? reason) {
+            selector = null; reason = null;
+            _position++;
+            int close = FindFunctionClose();
+            if (close < 0) { reason = "unclosed-pseudo-class"; return ParseState.Invalid; }
+            selector = CreateProviderSelector(pseudoStart, close);
+            _position = close + 1;
+            return ParseState.Success;
+        }
+
+        private HtmlCssPseudoClassSelector CreateProviderSelector(int pseudoStart, int lastToken) {
+            int end = _tokens[lastToken].Offset + _tokens[lastToken].Length;
+            return new HtmlCssPseudoClassSelector(HtmlCssPseudoClassKind.Provider, providerSource: _source.Substring(pseudoStart, end - pseudoStart));
         }
 
         private int FindFunctionClose() {

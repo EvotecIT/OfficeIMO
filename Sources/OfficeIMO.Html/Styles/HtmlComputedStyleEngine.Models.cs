@@ -214,14 +214,14 @@ public static partial class HtmlComputedStyleEngine {
             string ownedSource = isPseudoElement ? hostSelector : selector;
             OfficeIMO.Html.Css.HtmlCssSelector? ownedSelector = null;
             try {
-                var selectorOptions = new OfficeIMO.Html.Css.HtmlCssSelectorOptions { Namespaces = namespaceContext };
+                OfficeIMO.Html.Css.HtmlCssSelectorOptions selectorOptions = CreateSelectorOptions(namespaceContext);
                 ownedSelector = OfficeIMO.Html.Css.HtmlCssSelectorParser.Parse(ownedSource, selectorOptions).Selector;
                 if (ownedSelector == null) {
-                    ownedSelector = OfficeIMO.Html.Css.HtmlCssSelectorParser.ParseHybrid(ownedSource, selectorOptions).Selector;
+                    ownedSelector = OfficeIMO.Html.Css.HtmlCssSelectorParser.ParseHybrid(ownedSource, selectorOptions, retainPseudoElements: true).Selector;
                 }
             } catch (HtmlLimitExceededException exception) when (exception.Owner == HtmlLimitOwners.CssSelector) {
                 // The conversion stylesheet budget remains authoritative. Selectors outside the
-                // standalone parser budget stay on the retained provider path.
+                // parser budget stay on the retained provider path, which counts their worst case.
             }
             OwnedSelector = ownedSelector;
             ProviderSelector = ownedSelector == null || ownedSelector.RequiresProviderMatching ? providerSelector : null;

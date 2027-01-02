@@ -22,6 +22,7 @@ public static partial class HtmlComputedStyleEngine {
         private readonly IElement _element;
         private readonly AngleSharpSelectorElementCache _cache;
         private IReadOnlyList<OfficeIMO.Html.Css.HtmlCssSelectorAttributeValue>? _attributes;
+        private IReadOnlyList<OfficeIMO.Html.Css.IHtmlCssSelectorElement>? _children;
         private AngleSharpSelectorElement? _parent;
         private bool _parentResolved;
         internal AngleSharpSelectorElement(IElement element, AngleSharpSelectorElementCache cache) { _element = element; _cache = cache; }
@@ -42,10 +43,17 @@ public static partial class HtmlComputedStyleEngine {
         public object? SiblingParentIdentity => _element.Parent;
         public IReadOnlyList<OfficeIMO.Html.Css.IHtmlCssSelectorElement> GetSiblingElements(
             Action? recordEvaluation,
+            CancellationToken cancellationToken) => GetElements(_element.Parent, recordEvaluation, cancellationToken);
+        public IReadOnlyList<OfficeIMO.Html.Css.IHtmlCssSelectorElement> GetChildElements(
+            Action? recordEvaluation,
+            CancellationToken cancellationToken) => _children ??= GetElements(_element, recordEvaluation, cancellationToken);
+        private IReadOnlyList<OfficeIMO.Html.Css.IHtmlCssSelectorElement> GetElements(
+            INode? parent,
+            Action? recordEvaluation,
             CancellationToken cancellationToken) {
             var children = new List<OfficeIMO.Html.Css.IHtmlCssSelectorElement>();
-            if (_element.Parent == null) return children;
-            foreach (INode child in _element.Parent.ChildNodes) {
+            if (parent == null) return children;
+            foreach (INode child in parent.ChildNodes) {
                 cancellationToken.ThrowIfCancellationRequested();
                 recordEvaluation?.Invoke();
                 if (child is IElement element) children.Add(_cache.Get(element));

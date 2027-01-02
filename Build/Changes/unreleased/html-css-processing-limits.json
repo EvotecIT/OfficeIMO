@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Html", "OfficeIMO.Html.Pdf"],
+  "description": "Resource discovery and rendering now read each CSS variable once and count selector matching against MaxSelectorEvaluations and CSS nesting against the nesting limit, so a style sheet that needs more work than the limits allow is refused with a limit error."
+}

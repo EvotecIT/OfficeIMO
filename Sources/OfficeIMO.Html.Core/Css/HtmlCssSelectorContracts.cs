@@ -63,25 +63,35 @@ public sealed class HtmlCssSelector {
     private readonly IReadOnlyList<HtmlCssSelectorCompound> _compounds;
     private readonly IReadOnlyList<HtmlCssCombinator> _combinators;
 
+    private readonly string _text;
+    private readonly int _start;
+    private readonly int _length;
+    private string? _source;
+    private string? _identity;
+    private string? _compatibilityIdentity;
+
+    // Nested selectors repeat the text of the ones inside them, so each part keeps a range and builds its text on first use.
     internal HtmlCssSelector(
-        string source,
+        string text,
+        int start,
+        int length,
         IReadOnlyList<HtmlCssSelectorCompound> compounds,
         IReadOnlyList<HtmlCssCombinator> combinators,
         HtmlCssSelectorSpecificity specificity) {
-        Source = source;
+        _text = text;
+        _start = start;
+        _length = length;
         _compounds = compounds;
         _combinators = combinators;
         Specificity = specificity;
-        Identity = BuildIdentity(compounds, combinators);
-        CompatibilityIdentity = BuildIdentity(compounds, combinators, ignoreAttributeModifiers: true);
     }
 
     /// <summary>The trimmed selector source.</summary>
-    public string Source { get; }
+    public string Source => _source ??= _text.Substring(_start, _length).Trim();
     /// <summary>The selector specificity computed from the parsed selector model.</summary>
     public HtmlCssSelectorSpecificity Specificity { get; }
-    internal string Identity { get; }
-    internal string CompatibilityIdentity { get; }
+    internal string Identity => _identity ??= BuildIdentity(_compounds, _combinators);
+    internal string CompatibilityIdentity => _compatibilityIdentity ??= BuildIdentity(_compounds, _combinators, ignoreAttributeModifiers: true);
     internal bool RequiresProviderMatching => _compounds.Any(compound => compound.RequiresProviderMatching);
     /// <summary>Number of compound selectors in the complex selector.</summary>
     public int CompoundCount => _compounds.Count;
@@ -118,6 +128,7 @@ public sealed class HtmlCssSelector {
         if (context.TryGetMatchResult(this, state, out bool retained)) return retained;
         context.RecordEvaluation();
         bool result;
+        int steps = 0;
         if (!_compounds[compoundIndex].Matches(element, context)) result = false;
         else if (compoundIndex == 0) result = true;
         else {
@@ -131,18 +142,47 @@ public sealed class HtmlCssSelector {
                 break;
             case HtmlCssCombinator.SubsequentSibling:
                 result = false;
-                for (IHtmlCssSelectorElement? sibling = context.GetPreviousElementSibling(element); sibling != null; sibling = context.GetPreviousElementSibling(sibling))
+                for (IHtmlCssSelectorElement? sibling = context.GetPreviousElementSibling(element); sibling != null; sibling = context.GetPreviousElementSibling(sibling)) {
+                    RecordStep(ref steps, context);
                     if (MatchAt(compoundIndex - 1, sibling, context)) { result = true; break; }
+                }
                 break;
             default:
                 result = false;
-                for (IHtmlCssSelectorElement? ancestor = element.ParentElement; ancestor != null; ancestor = ancestor.ParentElement)
+                for (IHtmlCssSelectorElement? ancestor = element.ParentElement; ancestor != null; ancestor = ancestor.ParentElement) {
+                    RecordStep(ref steps, context);
                     if (MatchAt(compoundIndex - 1, ancestor, context)) { result = true; break; }
+                }
                 break;
         }
         }
         context.SetMatchResult(this, state, result);
         return result;
+    }
+
+    // A retained result is not counted as an evaluation, so a long walk over retained results counts its own steps.
+    private static void RecordStep(ref int steps, HtmlCssSelectorMatchContext context) {
+        if ((++steps & 15) == 0) context.RecordEvaluation();
+    }
+
+    /// <summary>
+    /// Matches this selector relative to an anchor, as :has() does. Each compound is matched against the whole set of
+    /// elements the previous one reached, so no element is tried twice for the same compound.
+    /// </summary>
+    internal bool MatchesRelative(HtmlCssCombinator leading, IHtmlCssSelectorElement anchor, HtmlCssSelectorMatchContext context) {
+        var origins = new List<IHtmlCssSelectorElement> { anchor };
+        for (int index = 0; index < _compounds.Count; index++) {
+            bool isSubject = index == _compounds.Count - 1;
+            var matched = new List<IHtmlCssSelectorElement>();
+            foreach (IHtmlCssSelectorElement candidate in context.GetRelated(origins, index == 0 ? leading : _combinators[index - 1])) {
+                if (!_compounds[index].Matches(candidate, context)) continue;
+                if (isSubject) return true;
+                matched.Add(candidate);
+            }
+            if (matched.Count == 0) return false;
+            origins = matched;
+        }
+        return false;
     }
 
     internal readonly struct MatchState : IEquatable<MatchState> {
@@ -292,6 +332,9 @@ internal sealed class HtmlCssSelectorMatchContext {
         new Dictionary<object, SiblingSet>(ReferenceIdentityComparer.Instance);
     private readonly Dictionary<CachedMatchState, bool> _matchResults = new Dictionary<CachedMatchState, bool>();
     private int _retainedMatchStates;
+    private readonly Dictionary<PseudoClassState, bool> _relativeResults = new();
+    private readonly Dictionary<PseudoClassState, Dictionary<object, int>> _filteredSiblings = new();
+    private int _retainedFilteredSiblings;
 
     internal HtmlCssSelectorMatchContext(Action? recordEvaluation, CancellationToken cancellationToken,
         Func<IHtmlCssSelectorElement, string, bool>? providerMatcher = null) {
@@ -320,6 +363,89 @@ internal sealed class HtmlCssSelectorMatchContext {
             _matchResults.Add(key, result);
             _retainedMatchStates++;
         }
+    }
+
+    /// <summary>Matches :has(), once for each element.</summary>
+    internal bool MatchesRelative(HtmlCssPseudoClassSelector pseudoClass, IHtmlCssSelectorElement element) {
+        var state = new PseudoClassState(pseudoClass, element.Identity);
+        if (_relativeResults.TryGetValue(state, out bool result)) return result;
+        for (int index = 0; index < pseudoClass.Selectors.Count && !result; index++) {
+            result = pseudoClass.Selectors[index].MatchesRelative(pseudoClass.LeadingCombinators[index], element, this);
+        }
+        if (_relativeResults.Count >= MaximumRetainedMatchStates) _relativeResults.Clear();
+        _relativeResults[state] = result;
+        return result;
+    }
+
+    /// <summary>The position of an element among the siblings that match the selectors of :nth-child(… of …).</summary>
+    internal bool TryGetFilteredPosition(HtmlCssPseudoClassSelector pseudoClass, IHtmlCssSelectorElement element, out int index, out int count) {
+        object? parent = element.SiblingParentIdentity;
+        if (parent == null) {
+            index = count = 1;
+            return MatchesAny(pseudoClass.Selectors, element);
+        }
+        var state = new PseudoClassState(pseudoClass, parent);
+        if (!_filteredSiblings.TryGetValue(state, out Dictionary<object, int>? positions)) {
+            positions = new Dictionary<object, int>(ReferenceIdentityComparer.Instance);
+            if (GetPosition(element) is SiblingPosition position) {
+                foreach (IHtmlCssSelectorElement sibling in position.Set.Elements) {
+                    ThrowIfCancellationRequested();
+                    RecordEvaluation();
+                    if (MatchesAny(pseudoClass.Selectors, sibling)) positions.Add(sibling.Identity, positions.Count + 1);
+                }
+            }
+            if (_retainedFilteredSiblings >= MaximumRetainedMatchStates) {
+                _filteredSiblings.Clear();
+                _retainedFilteredSiblings = 0;
+            }
+            _filteredSiblings[state] = positions;
+            _retainedFilteredSiblings += positions.Count + 1;
+        }
+        count = positions.Count;
+        return positions.TryGetValue(element.Identity, out index);
+    }
+
+    private bool MatchesAny(IReadOnlyList<HtmlCssSelector> selectors, IHtmlCssSelectorElement element) {
+        foreach (HtmlCssSelector selector in selectors) if (selector.Matches(element, this)) return true;
+        return false;
+    }
+
+    /// <summary>Every element that a combinator reaches from the origins, each of them once.</summary>
+    internal IEnumerable<IHtmlCssSelectorElement> GetRelated(IReadOnlyList<IHtmlCssSelectorElement> origins, HtmlCssCombinator combinator) {
+        var seen = new HashSet<object>(ReferenceIdentityComparer.Instance);
+        var pending = new Stack<IHtmlCssSelectorElement>();
+        foreach (IHtmlCssSelectorElement origin in origins) {
+            if (combinator is HtmlCssCombinator.NextSibling or HtmlCssCombinator.SubsequentSibling) {
+                IHtmlCssSelectorElement? sibling = GetNextElementSibling(origin);
+                while (sibling != null && seen.Add(sibling.Identity)) {
+                    RecordEvaluation();
+                    yield return sibling;
+                    sibling = combinator == HtmlCssCombinator.NextSibling ? null : GetNextElementSibling(sibling);
+                }
+                continue;
+            }
+            pending.Push(origin);
+            while (pending.Count != 0) {
+                IReadOnlyList<IHtmlCssSelectorElement> children = pending.Pop().GetChildElements(_recordEvaluation, _cancellationToken);
+                foreach (IHtmlCssSelectorElement child in children) {
+                    ThrowIfCancellationRequested();
+                    if (!seen.Add(child.Identity)) continue;
+                    RecordEvaluation();
+                    yield return child;
+                    if (combinator == HtmlCssCombinator.Descendant) pending.Push(child);
+                }
+            }
+        }
+    }
+
+    private readonly struct PseudoClassState : IEquatable<PseudoClassState> {
+        private readonly HtmlCssPseudoClassSelector _selector;
+        private readonly object _identity;
+
+        internal PseudoClassState(HtmlCssPseudoClassSelector selector, object identity) { _selector = selector; _identity = identity; }
+        public bool Equals(PseudoClassState other) => ReferenceEquals(_selector, other._selector) && ReferenceEquals(_identity, other._identity);
+        public override bool Equals(object? obj) => obj is PseudoClassState other && Equals(other);
+        public override int GetHashCode() => unchecked((RuntimeHelpers.GetHashCode(_selector) * 397) ^ RuntimeHelpers.GetHashCode(_identity));
     }
 
     private readonly struct CachedMatchState : IEquatable<CachedMatchState> {
@@ -445,6 +571,7 @@ internal interface IHtmlCssSelectorElement {
     IHtmlCssSelectorElement? ParentElement { get; }
     object? SiblingParentIdentity { get; }
     IReadOnlyList<IHtmlCssSelectorElement> GetSiblingElements(Action? recordEvaluation, CancellationToken cancellationToken);
+    IReadOnlyList<IHtmlCssSelectorElement> GetChildElements(Action? recordEvaluation, CancellationToken cancellationToken);
     bool IsDocumentElement { get; }
     bool HasElementOrTextChild(Action? recordEvaluation, CancellationToken cancellationToken);
     bool HasClass(string name);
@@ -471,10 +598,14 @@ internal sealed class OwnedSelectorElement : IHtmlCssSelectorElement {
     public bool IsQuirksMode => _element.Document.Mode == HtmlDocumentMode.Quirks;
     public IHtmlCssSelectorElement? ParentElement => _element.ParentElement == null ? null : new OwnedSelectorElement(_element.ParentElement);
     public object? SiblingParentIdentity => _element.Parent;
-    public IReadOnlyList<IHtmlCssSelectorElement> GetSiblingElements(Action? recordEvaluation, CancellationToken cancellationToken) {
+    public IReadOnlyList<IHtmlCssSelectorElement> GetSiblingElements(Action? recordEvaluation, CancellationToken cancellationToken) =>
+        GetElements(_element.Parent, recordEvaluation, cancellationToken);
+    public IReadOnlyList<IHtmlCssSelectorElement> GetChildElements(Action? recordEvaluation, CancellationToken cancellationToken) =>
+        GetElements(_element, recordEvaluation, cancellationToken);
+    private static IReadOnlyList<IHtmlCssSelectorElement> GetElements(HtmlNode? parent, Action? recordEvaluation, CancellationToken cancellationToken) {
         var children = new List<IHtmlCssSelectorElement>();
-        if (_element.Parent == null) return children;
-        foreach (HtmlNode child in _element.Parent.ChildNodes) {
+        if (parent == null) return children;
+        foreach (HtmlNode child in parent.ChildNodes) {
             cancellationToken.ThrowIfCancellationRequested();
             recordEvaluation?.Invoke();
             if (child is HtmlElement element) children.Add(new OwnedSelectorElement(element));

@@ -5,7 +5,7 @@ namespace OfficeIMO.Html;
 
 public static partial class HtmlResourcePipeline {
     private static void AddElementResources(HtmlResourceManifest manifest, IElement element, Uri? baseUri,
-        HtmlResourcePipelineOptions options, int srcDocDepth, Dictionary<IDocument, string?> preferredSets) {
+        HtmlResourcePipelineOptions options, int srcDocDepth, Dictionary<IDocument, string?> preferredSets, HtmlCssProcessingBudget cssBudget) {
         string name = element.LocalName.ToLowerInvariant();
         if (SupportsLegacyBackground(name)) AddLegacyBackground(manifest, element, baseUri, options);
 
@@ -86,7 +86,7 @@ public static partial class HtmlResourcePipeline {
                     AddAttribute(manifest, HtmlResourceKind.Other, element, "src", baseUri, options);
                 }
 
-                AddSrcDocResources(manifest, element, baseUri, options, srcDocDepth, preferredSets);
+                AddSrcDocResources(manifest, element, baseUri, options, srcDocDepth, preferredSets, cssBudget);
                 break;
         }
     }
@@ -583,7 +583,7 @@ public static partial class HtmlResourcePipeline {
     }
 
     private static void AddSrcDocResources(HtmlResourceManifest manifest, IElement element, Uri? baseUri,
-        HtmlResourcePipelineOptions options, int srcDocDepth, Dictionary<IDocument, string?> preferredSets) {
+        HtmlResourcePipelineOptions options, int srcDocDepth, Dictionary<IDocument, string?> preferredSets, HtmlCssProcessingBudget cssBudget) {
         string? srcdoc = element.GetAttribute("srcdoc");
         if (string.IsNullOrWhiteSpace(srcdoc)) {
             return;
@@ -596,10 +596,10 @@ public static partial class HtmlResourcePipeline {
         IHtmlDocument nested = HtmlDocumentParser.ParseDocument(srcdoc!);
         Uri? nestedBaseUri = HtmlDocumentParser.ResolveEffectiveBaseUri(nested, baseUri);
         foreach (IElement nestedElement in nested.QuerySelectorAll(ResourceSelector)) {
-            AddElementResources(manifest, nestedElement, nestedBaseUri, options, srcDocDepth + 1, preferredSets);
+            AddElementResources(manifest, nestedElement, nestedBaseUri, options, srcDocDepth + 1, preferredSets, cssBudget);
         }
 
-        AddCssResources(manifest, nested, nestedBaseUri, options);
+        AddCssResources(manifest, nested, nestedBaseUri, options, cssBudget);
     }
 
 }
