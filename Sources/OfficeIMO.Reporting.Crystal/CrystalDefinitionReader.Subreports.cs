@@ -13,7 +13,9 @@ internal sealed partial class CrystalDefinitionReader {
         bool legacy = _major == 10 && _sectionEnd == 0x0092;
         bool placed = geometry.Remaining != 0;
         bool direct = _detail == DetailPart.SectionEnd;
-        if (direct && (placed || item.WidthTwips != 0 || item.HeightTwips != 0)) Unknown(offset);
+        if (direct && (placed
+            ? item.WidthTwips <= 0 || item.HeightTwips <= 0 || !_page.Options.HasValue || !_page.WidthTwips.HasValue
+            : item.WidthTwips != 0 || item.HeightTwips != 0)) Unknown(offset);
         if (placed && !CrystalSubreportReader.MatchesChildBounds(geometry, legacy)) Unknown(offset);
         int id = record.ReadInt32();
         if (id == 0 || !CrystalSubreportReader.ReadInvocationSettings(record, out bool onDemand))
@@ -51,7 +53,7 @@ internal sealed partial class CrystalDefinitionReader {
         if (cursor.ReadRecord(0x0101, Schema).Remaining != 0 || cursor.ReadRecord(0x0008, Schema).Remaining != 0
             || cursor.ReadRecord(0x0102, Schema).Remaining != 0) throw new NotSupportedException();
         int count = CrystalSubreportReader.ReadLinkCount(cursor);
-        if (direct && (count == 0 || onDemand || _objectConditions.Count != 0)) Unknown(offset);
+        if (direct && (count == 0 || (onDemand && !placed) || _objectConditions.Count != 0)) Unknown(offset);
         for (int i = 0; i < count; ++i) {
             token.ThrowIfCancellationRequested();
             cursor.ReadRecord(0x0106, Schema);

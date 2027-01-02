@@ -13,7 +13,7 @@ internal sealed partial class CrystalDefinitionReader {
     private bool? _repeatHeader;
     private bool? _keepGroup;
 
-    // Some data-only detail areas place their section list directly between
+    // Some linked detail areas place their section list directly between
     // the opening and closing records. Counted areas keep their own boundaries.
     private enum DetailPart { None, PossibleArea, FirstSection, Style, Child, SectionEnd, NextSection }
     private DetailPart _detail;
