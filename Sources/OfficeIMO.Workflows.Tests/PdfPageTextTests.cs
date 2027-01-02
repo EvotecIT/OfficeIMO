@@ -1,4 +1,5 @@
 using OfficeIMO.Pdf;
+using OfficeIMO.TestAssets;
 using OfficeIMO.Workflows;
 using Xunit;
 
@@ -37,6 +38,20 @@ public sealed class PdfPageTextTests {
     public void PageNumbersOnSeveralLinesAreRefused() {
         var options = new PdfPageNumberOptions { Text = "Page\n{n}" };
         Assert.Contains("one line", Assert.Throws<ArgumentException>(options.Validate).Message);
+    }
+
+    [Theory]
+    [InlineData(true, "Emoji")]
+    [InlineData(false, "Symbols")]
+    public void StampFontsPreferTheWholeSequenceButKeepTheBaseCharacterAsFallback(bool hasEmoji, string expected) {
+        PdfEmbeddedFontFamily? Find(string name) => name switch {
+            "Segoe UI Symbol" => new("Symbols", ManagedTextShapingTestAssets.CreateFont(0x2764)),
+            "Segoe UI Emoji" when hasEmoji => new("Emoji", ManagedTextShapingTestAssets.CreateFont(0x2764, 0xFE0F)),
+            _ => null
+        };
+
+        PdfCreateOptions options = PdfPageText.Fonts("\u2764\uFE0F", Find)!;
+        Assert.Equal(expected, Assert.Single(options.EmbeddedFontFallbacks!.Candidates).FontName);
     }
 
     private static PdfEmbeddedFontFamily Font(string file) =>
