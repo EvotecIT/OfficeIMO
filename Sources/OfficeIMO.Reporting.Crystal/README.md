@@ -80,6 +80,8 @@ The paginator keeps nested groups together when they fit and repeats the request
 
 In single-line captions with built-in PDF fonts, a tab moves the following text to its stop. OfficeIMO also preserves the tab in the PDF’s logical text. Other readers can turn it into a space or trim it from the end of the line.
 
+A running label can use a global string in Crystal or Basic syntax. For example, with source rows A, B and C, filtering out B and sorting in reverse gives two different results. A `WhileReadingRecords` formula that appends each label prints ABC and A. A `WhilePrintingRecords` formula in a visible detail section prints C and CA. Each run starts with an empty string. The result must fit the text capacity declared for the formula.
+
 A single-level group header can start a page based on the first row in that group. For example, `Not OnFirstRecord` starts each group after the first on a new page. Crystal and Basic formulas can also check `OnLastRecord`. If the last group has several rows, its first row is still before the last record.
 
 A detail section can calculate its fill in Crystal or Basic. For example, `If RecordNumber Mod 2 = 0 Then Color(32,64,96) Else DefaultAttribute` colors every second record in the selected, sorted output. A page break preserves the count. `crNoColor` removes the fill. `DefaultAttribute` keeps the section's own color.

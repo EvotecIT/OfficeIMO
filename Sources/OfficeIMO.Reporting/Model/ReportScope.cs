@@ -144,7 +144,7 @@ internal sealed class ReportScope {
     internal void RegisterReadPassValues(DataTable table, ReportReadPassValues values) =>
         (_state.ReadPassValues ??= new Dictionary<DataTable, ReportReadPassValues>()).Add(table, values);
 
-    internal double? ReadPassValue(ReportReadPassNumber expression) {
+    internal object? ReadPassValue(ReportReadPassExpression expression) {
         if (Rows.Count == 0) return null;
         if (Rows.Count == 1 && _state.ReadPassValues?.TryGetValue(Rows[0].Table, out var values) == true &&
             CurrentRecordNumber() is int row && values.TryGetValue(expression, row - 1, out var value)) {

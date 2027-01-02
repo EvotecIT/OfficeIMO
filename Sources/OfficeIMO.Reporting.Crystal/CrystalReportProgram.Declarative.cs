@@ -9,13 +9,13 @@ internal sealed partial class CrystalReportProgram {
         (string Name, int Pool, int Index)[] References, string? UnlistedDatabaseAlias, bool UsesPrintPhase, bool UsesCurrentDate,
         string? ReportSumInput = null, bool CapturesPrintNumber = false, bool IsBasicSyntax = false,
         bool RequiresDatabaseField = false, bool UsesScopedSummaries = false, bool RequiresReportSummary = false, bool DetachedSwitch = false, bool RequiresMissingColumn = false,
-        bool UsesStatistics = false);
+        bool UsesStatistics = false, int? TextCapacity = null);
 
     private string? _recordSelectionText;
     private string? _groupSelectionText;
     private readonly Dictionary<int, DeclarativeSource> _declarativeFormulas = new();
     private readonly Dictionary<int, Dictionary<string, CrystalSavedFieldType>> _readPassVariables = new();
-    private readonly List<ReportReadPassNumber> _readPassNumbers = new();
+    private readonly List<ReportReadPassExpression> _readPassPrograms = new();
     private readonly HashSet<string> _printNumberTemporaries = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<int> _orderedPrograms = [];
     private readonly Dictionary<string, CrystalSavedFieldType> _printVariables = new(StringComparer.OrdinalIgnoreCase);
@@ -46,7 +46,7 @@ internal sealed partial class CrystalReportProgram {
             return true;
         }
         if (IsWord(first, "Global") || IsWord(first, "WhileReadingRecords") && formula.Remaining == 19 && formula.PeekByte(12) == 1) {
-            ReadRecurringNumber(ordinal, name, originalSource, references, ReadDeclarativeType(metadata), formula, basicSyntax: false);
+            ReadRecurringProgram(ordinal, name, originalSource, references, ReadDeclarativeResult(metadata), formula, basicSyntax: false);
             return true;
         }
         bool declarativeValue = first.Kind == TokenKind.Word &&
@@ -148,31 +148,33 @@ internal sealed partial class CrystalReportProgram {
         }
 
         if (IsWord(first, "WhilePrintingRecords")) {
-            ReadOrderedNumber(ordinal, name, originalSource, ReadDeclarativeType(metadata), references, formula, basicSyntax: false);
+            ReadPrintProgram(ordinal, name, originalSource, references, ReadDeclarativeResult(metadata), formula, basicSyntax: false);
             return true;
         }
 
         return false;
     }
 
-    private void ReadOrderedNumber(int ordinal, string name, string source, CrystalSavedFieldType type,
-        (string Name, int Pool, int Index)[] references, CrystalRecordReader attributes, bool basicSyntax) {
+    private void ReadPrintProgram(int ordinal, string name, string source, (string Name, int Pool, int Index)[] references,
+        (CrystalSavedFieldType Type, int? TextCapacity) result, CrystalRecordReader attributes, bool basicSyntax) {
         bool readsRows = references.Any(reference => reference.Pool == 0);
-        Require(_declaredVariables is null && type == CrystalSavedFieldType.Number && (references.Length == 0 || readsRows)
+        Require(_declaredVariables is null && result.Type is CrystalSavedFieldType.Number or CrystalSavedFieldType.String
+            && (references.Length == 0 || readsRows)
             && attributes.Matches([0, 0, readsRows ? (byte)1 : (byte)0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0,
                 basicSyntax ? (byte)1 : (byte)0, 0, 0, 0]), "Print-time counter attributes");
         // A print program can precede its parameters in the definition.
         // Resolve its inputs with the other expressions once all slots are known.
         _orderedPrograms.Add(ordinal);
-        _declarativeFormulas.Add(ordinal, new DeclarativeSource(name, source, type, references, null, true, false,
-            IsBasicSyntax: basicSyntax, RequiresDatabaseField: readsRows));
+        _declarativeFormulas.Add(ordinal, new DeclarativeSource(name, source, result.Type, references, null, true, false,
+            IsBasicSyntax: basicSyntax, RequiresDatabaseField: readsRows, TextCapacity: result.TextCapacity));
     }
 
-    private CrystalComputedField BindOrderedNumber(DeclarativeSource pending) {
+    private CrystalComputedField BindPrintProgram(DeclarativeSource pending) {
         CrystalDeclarativeFormula program;
         try {
             var inputs = BindRowInputs(pending.References, "print variable dependency", allowParameters: true);
-            program = CrystalDeclarativeFormula.CompileOrderedNumber(pending.Name, pending.Source, pending.IsBasicSyntax, _printVariables, inputs.Read);
+            program = CrystalDeclarativeFormula.CompileOrdered(pending.Name, pending.Source, pending.IsBasicSyntax,
+                reading: false, pending.Type, pending.TextCapacity, _printVariables, inputs.Read);
             inputs.CheckUsage();
             Require(program.RequiresDetailRows == pending.RequiresDatabaseField, "Print-time row dependency");
         } catch (ReportException error) when (error.Code == "CRYSTAL_DATA_UNSUPPORTED") {
@@ -182,18 +184,19 @@ internal sealed partial class CrystalReportProgram {
         return new CrystalComputedField(pending.Name, pending.Type, null,
             program.Definition is ReportExpressionDefinition.DetailRecordNumber
                 ? "The formula requires a global counter evaluated while printing records."
-                : "The formula requires a global variable evaluated while printing records.") { OrderedNumber = program };
+                : "The formula requires a global variable evaluated while printing records.") { PrintProgram = program };
     }
 
     private void ReadBasicCalculatedField(int ordinal, string name, string source,
         (string Name, int Pool, int Index)[] references, CrystalRecordReader metadata, CrystalRecordReader formula) {
-        var type = ReadDeclarativeType(metadata);
+        var result = ReadDeclarativeResult(metadata);
+        var type = result.Type;
         if (formula.PeekByte(6) == 1 && formula.PeekByte(12) == 1) {
-            ReadOrderedNumber(ordinal, name, source, type, references, formula, basicSyntax: true);
+            ReadPrintProgram(ordinal, name, source, references, result, formula, basicSyntax: true);
             return;
         }
         if (formula.PeekByte(12) == 1) {
-            ReadRecurringNumber(ordinal, name, source, references, type, formula, basicSyntax: true);
+            ReadRecurringProgram(ordinal, name, source, references, result, formula, basicSyntax: true);
             return;
         }
         bool usesRunningSum = references.Any(reference => reference.Pool == 9);
@@ -234,18 +237,22 @@ internal sealed partial class CrystalReportProgram {
             && (!alias || dependency == 0) && formula.Matches([0, 0]);
     }
 
-    private void ReadRecurringNumber(int ordinal, string name, string source,
-        (string Name, int Pool, int Index)[] references, CrystalSavedFieldType type, CrystalRecordReader formula, bool basicSyntax) {
+    private void ReadRecurringProgram(int ordinal, string name, string source, (string Name, int Pool, int Index)[] references,
+        (CrystalSavedFieldType Type, int? TextCapacity) result, CrystalRecordReader formula, bool basicSyntax) {
         Require(_declaredVariables is null && references.Length > 0 && references.All(reference => reference.Pool is 0 or 1)
-            && type == CrystalSavedFieldType.Number && formula.Matches(
+            && result.Type is CrystalSavedFieldType.Number or CrystalSavedFieldType.String && formula.Matches(
                 [0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, basicSyntax ? (byte)1 : (byte)0, 1, 0, 0]),
             "Read-pass accumulator attributes");
         _readPassVariables.Add(ordinal, new Dictionary<string, CrystalSavedFieldType>(StringComparer.OrdinalIgnoreCase));
-        _declarativeFormulas.Add(ordinal, new DeclarativeSource(name, source, type, references,
-            null, false, false, IsBasicSyntax: basicSyntax));
+        _declarativeFormulas.Add(ordinal, new DeclarativeSource(name, source, result.Type, references,
+            null, false, false, IsBasicSyntax: basicSyntax, TextCapacity: result.TextCapacity));
     }
 
-    private static CrystalSavedFieldType ReadDeclarativeType(CrystalRecordReader metadata, int? stringLength = null) {
+    private static CrystalSavedFieldType ReadDeclarativeType(CrystalRecordReader metadata, int? stringLength = null) =>
+        ReadDeclarativeResult(metadata, stringLength).Type;
+
+    private static (CrystalSavedFieldType Type, int? TextCapacity) ReadDeclarativeResult(CrystalRecordReader metadata,
+        int? stringLength = null) {
         var type = (CrystalSavedFieldType)metadata.ReadNarrow();
         int width = metadata.ReadUInt16();
         Require(metadata.ReadInt32() == 1 && metadata.ReadNarrow() == 0, "Declarative formula value metadata");
@@ -257,7 +264,7 @@ internal sealed partial class CrystalReportProgram {
             CrystalSavedFieldType.Number or CrystalSavedFieldType.Currency or CrystalSavedFieldType.DateTime => width == 8 && bytes == 8,
             _ => false
         }), "Declarative formula value width");
-        return type;
+        return (type, type == CrystalSavedFieldType.String ? bytes / 2 - 1 : null);
     }
 
     private static bool IsTextFormulaWidth(int width, int bytes, int? literalWidth) {
@@ -372,7 +379,7 @@ internal sealed partial class CrystalReportProgram {
         }
 
         CrystalComputedField BindFormula(int ordinal, DeclarativeSource pending) {
-            if (_orderedPrograms.Contains(ordinal)) return Remember(ordinal, BindOrderedNumber(pending));
+            if (_orderedPrograms.Contains(ordinal)) return Remember(ordinal, BindPrintProgram(pending));
             if (pending.UsesScopedSummaries) {
                 var scopedFormula = BindScopedSummaryFormula(pending);
                 summaryDependencies.Add(ordinal);
@@ -389,7 +396,8 @@ internal sealed partial class CrystalReportProgram {
                     inputs.Add(reference.Name, operand);
                 }
                 var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                var number = CrystalDeclarativeFormula.CompileReadNumber(pending.Name, pending.Source, pending.IsBasicSyntax, variables,
+                var program = CrystalDeclarativeFormula.CompileOrdered(pending.Name, pending.Source, pending.IsBasicSyntax,
+                    reading: true, pending.Type, pending.TextCapacity, variables,
                     (symbol, kind) => {
                         token.ThrowIfCancellationRequested();
                         if (kind != CrystalDeclarativeFormula.ReferenceKind.Field || !inputs.TryGetValue(symbol, out var value))
@@ -398,9 +406,10 @@ internal sealed partial class CrystalReportProgram {
                         return value;
                     });
                 Require(inputs.Count == used.Count, "Unused read-pass formula dependency");
-                _readPassNumbers.Add(number);
+                var reading = program.AsReadPass(pending.Name);
+                _readPassPrograms.Add(reading);
                 readPassDependencies.Add(ordinal);
-                return Remember(ordinal, new CrystalComputedField(pending.Name, pending.Type, number));
+                return Remember(ordinal, new CrystalComputedField(pending.Name, pending.Type, reading));
             }
             if (pending.ReportSumInput is { } source) {
                 Require(formulas.TryGetValue(source.Substring(1), out int inputOrdinal), "Unresolved report sum formula name");

@@ -88,7 +88,7 @@ internal sealed partial class CrystalReportProgram {
         const string feature = "Shared number detail link";
         Require(!_onDemandChild && invocations?.Values.Any(child => child.IsOnDemand) != true
             && selectionLink && _group is null && _sums.Count == 0 && _runningSumSources.Count == 0
-            && _readPassNumbers.Count == 0 && _crossTabAxes.Count == 0 && _chartGrids.Count == 0 && _printConditions.Count == 0, feature);
+            && _readPassPrograms.Count == 0 && _crossTabAxes.Count == 0 && _chartGrids.Count == 0 && _printConditions.Count == 0, feature);
         if (_isChild) {
             Require(_childBand == ReportBandKind.Detail && _sharedProgram is { Role: SharedNumberRole.Update } && _parameters.Count == 1
                 && _selection is ReportRecordSelection.LinkedIntegerEquals && _computedFields.Count == 1, feature);

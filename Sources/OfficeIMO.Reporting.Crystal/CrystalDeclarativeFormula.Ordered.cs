@@ -7,22 +7,18 @@ internal sealed partial class CrystalDeclarativeFormula {
     private sealed record OrderedProgram(int Slots, Func<ReportScope, object?[], CancellationToken, object?> Advance);
     private OrderedProgram? _ordered { get; init; }
 
-    internal static CrystalDeclarativeFormula CompileOrderedNumber(string name, string source, bool basicSyntax,
-        IDictionary<string, CrystalSavedFieldType> globals,
+    internal static CrystalDeclarativeFormula CompileOrdered(string name, string source, bool basicSyntax, bool reading,
+        CrystalSavedFieldType type, int? textCapacity, IDictionary<string, CrystalSavedFieldType> globals,
         Func<string, ReferenceKind, Operand> resolve) {
-        var parser = new Parser(name, source, resolve, basicSyntax: basicSyntax) { OrderedGlobals = globals };
-        var operand = parser.Compile(CrystalSavedFieldType.Number, declaresCurrentDate: false);
+        var parser = new Parser(name, source, resolve, basicSyntax: basicSyntax) {
+            OrderedGlobals = globals, IsReadPass = reading, OrderedTextCapacity = textCapacity
+        };
+        var operand = parser.Compile(type, declaresCurrentDate: false);
         return new CrystalDeclarativeFormula(source, operand) { _ordered = parser.Ordered };
     }
 
-    internal static ReportReadPassNumber CompileReadNumber(string name, string source, bool basicSyntax,
-        IDictionary<string, CrystalSavedFieldType> globals,
-        Func<string, ReferenceKind, Operand> resolve) {
-        var parser = new Parser(name, source, resolve, basicSyntax: basicSyntax) { OrderedGlobals = globals, IsReadPass = true };
-        parser.Compile(CrystalSavedFieldType.Number, declaresCurrentDate: false);
-        var program = parser.Ordered!;
-        return new ReportReadPassNumber(name, program.Slots, program.Advance);
-    }
+    internal ReportReadPassExpression AsReadPass(string name) =>
+        new(name, _ordered!.Slots, _ordered.Advance);
 
     internal static CrystalSharedNumberExpression CompileSharedNumber(string name, string source, bool basicSyntax,
         SharedNumberRole role, Func<string, ReferenceKind, Operand> resolve) {
@@ -52,6 +48,7 @@ internal sealed partial class CrystalDeclarativeFormula {
         internal SharedNumberRole? SharedRole { get; init; }
         private bool _writesGlobal;
         internal bool IsReadPass { get; init; }
+        internal int? OrderedTextCapacity { get; init; }
         internal IDictionary<string, CrystalSavedFieldType>? OrderedGlobals { get; init; }
         internal OrderedProgram? Ordered { get; private set; }
     }

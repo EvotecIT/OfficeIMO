@@ -108,6 +108,7 @@ internal sealed partial class CrystalDeclarativeFormula {
             string name = _name;
             int slots = _nextSlot, limit = _loopLimit;
             var output = _formula;
+            int? textCapacity = OrderedTextCapacity;
             var globals = _variables.Values.Where(variable => variable.Global).ToArray();
             bool ordinal = SharedRole is null && !IsReadPass && body.Projection is { Ordinal: true } increment && (output is null || increment.Target == output);
             if (OrderedGlobals is not null) {
@@ -122,7 +123,7 @@ internal sealed partial class CrystalDeclarativeFormula {
                 }
                 Ordered = new OrderedProgram(globals.Length, Run);
             }
-            var definition = predecessors.Count > 0 || printing ? null : ordinal ? new ReportExpressionDefinition.DetailRecordNumber()
+            var definition = predecessors.Count > 0 || printing || textCapacity is not null ? null : ordinal ? new ReportExpressionDefinition.DetailRecordNumber()
                 : _printProperty == CrystalPrintProperty.FontColor && body.Result is { } color ? color
                 : output is null && type == FieldType.Number && _textBinding is not null
                     ? CrystalCharacterCountExport.Match(_lookahead, _textBinding)
@@ -145,12 +146,17 @@ internal sealed partial class CrystalDeclarativeFormula {
                 }
                 // A null operand ends the invocation without committing a partial update.
                 if (frame.Execute(body) == Control.Null) return null;
+                object? value = output is null ? frame.Result : frame.Values[output.Slot];
+                if (textCapacity is int maximum && value is string resultText) {
+                    if (resultText.Length > maximum)
+                        throw new ReportException("CRYSTAL_FORMULA_RANGE", name, "The result exceeds the declared text capacity.");
+                    scope.SpendWork(resultText.Length);
+                }
                 for (int i = 0; i < globals.Length; i++) {
                     object? next = frame.Values[globals[i].Slot];
                     if (next is string text) scope.SpendWork(text.Length);
                     state[i] = next;
                 }
-                object? value = output is null ? frame.Result : frame.Values[output.Slot];
                 if (ordinal && value is double position) return checked((int)position);
                 return value;
             }

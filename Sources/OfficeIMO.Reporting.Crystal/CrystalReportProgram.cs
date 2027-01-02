@@ -283,7 +283,7 @@ internal sealed partial class CrystalReportProgram {
         else BindCurrencySelection(xiSelectionOptions);
         Require(!tabularOnlyOptions || (((_include is null && _selection is null) || (_compactSelectionGroup && _selection is ReportRecordSelection.TextSet))
             && _topGroupCount == 0
-            && _readPassNumbers.Count == 0 && rootInvocations is null), "Unqualified record operations with tabular-only options");
+            && _readPassPrograms.Count == 0 && rootInvocations is null), "Unqualified record operations with tabular-only options");
         Require(thumbnail || !_sums.Any(item => item.GroupLevel > 1
             && item.Operation is ReportSummaryOperation.Average or ReportSummaryOperation.Count),
             "Thumbnail report summaries");
@@ -297,7 +297,7 @@ internal sealed partial class CrystalReportProgram {
         }
         if (_group?.ParentIdField is not null) {
             Require(!_isChild && rootInvocations is null && _group.Child is null && _sorts.Count == 0
-                && _parameters.Count == 0 && _include is null && _readPassNumbers.Count == 0 && _runningSumSources.Count == 0
+                && _parameters.Count == 0 && _include is null && _readPassPrograms.Count == 0 && _runningSumSources.Count == 0
                 && _calculatedSummaries.Count == 0 && _sums.All(item => !item.InGroup && item.Operation == ReportSummaryOperation.Count
                     && item.Field == _group.Field) && _chartGrids.Count == 0 && _crossTabAxes.Count == 0 && !tabularOnlyOptions,
                 "Hierarchy record operations");
@@ -308,7 +308,7 @@ internal sealed partial class CrystalReportProgram {
         BindPrintConditions(token, crossTabs);
         var fields = _fields.ToDictionary(field => field.Name, field => field.Name, StringComparer.Ordinal);
         var types = _fields.ToDictionary(field => field.Name, field => field.ClrType, StringComparer.Ordinal);
-        var execution = new ReportRecordExecution(_include, _group, _sums, _selection, _sorts, _readPassNumbers);
+        var execution = new ReportRecordExecution(_include, _group, _sums, _selection, _sorts, _readPassPrograms);
         bool integerMatrix = isVersionFourteen && !monthOptions && _monthGridLabels.Count == 0 && _mapAxes.Count == 0
             && _group is null && crossTabs.Count == 1 && crossTabs[0].IsIntegerRowSum;
         return new CrystalCompiledDefinition(new ReportDataset(CrystalLayoutReader.DatasetName, fields, types, execution),
@@ -581,7 +581,8 @@ internal sealed partial class CrystalReportProgram {
         if (kind == 1 && isVersionEleven && !_isChild && references is 1 or 2 && dependencies.All(item => item.Pool == 0)
             && Resolve(dependencies[0]).Type == CrystalSavedFieldType.String && TryReadTextSet(source, dependencies)) return;
         if (kind == 1) {
-            ReadFieldSelection(source, dependencies, isVersionFourteen, integerSelection, dateSelection && selectionFlag == 0);
+            ReadFieldSelection(source, dependencies, isVersionFourteen, isVersionEleven && !_isChild,
+                integerSelection, dateSelection && selectionFlag == 0);
             return;
         }
 

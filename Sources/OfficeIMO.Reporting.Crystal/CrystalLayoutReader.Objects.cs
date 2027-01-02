@@ -106,7 +106,7 @@ internal sealed partial class CrystalLayoutReader {
                 out int highlightCount),
                 "Conflicting field references or unsupported field overrides");
             var (expression, fieldType, explicitFormat) = field.Pool == 1 && _orderedFields.Contains(field.Index)
-                ? (BindDetailPrintCounter(field, bandType, visibility), CrystalSavedFieldType.Number, null)
+                ? (BindDetailPrintProgram(field, bandType, visibility), _computedFields[field.Index].Type, null)
                 : ResolvePrintField(field, bandType);
             var dataRefresh = GetDataRefreshField(field);
             Require(!canGrow || (fieldType == CrystalSavedFieldType.String && !expression.DependsOnPage), "Growing field object");
@@ -744,11 +744,11 @@ internal sealed partial class CrystalLayoutReader {
         scope.PrintDate ?? throw new ReportException("REPORT_PRINT_DATE_MISSING", "Print Date",
             "Supply the print date in the report run options.");
 
-    private ReportExpression BindDetailPrintCounter((string Name, int Pool, int Index) field, ushort bandType, ObjectVisibility visibility) {
+    private ReportExpression BindDetailPrintProgram((string Name, int Pool, int Index) field, ushort bandType, ObjectVisibility visibility) {
         Require(_placedPrintCounter is null && bandType == 0x0095 && !visibility.Suppressed && visibility.Condition is null
             && field.Name == "@" + _computedFields[field.Index].Name, "Print-time counter field placement");
         _placedPrintCounter = field.Index;
-        return _computedFields[field.Index].OrderedNumber!;
+        return _computedFields[field.Index].PrintProgram!;
     }
 
     private static DataRefreshField GetDataRefreshField((string Name, int Pool, int Index) field) => field switch {

@@ -13,7 +13,7 @@ internal sealed partial class CrystalReportProgram {
         var summary = _sums.SingleOrDefault(item => item.Index == selection.Index);
         Require(_group is { Child: not null, TopGroups: null, NumericKey: null }
             && !_compactSelectionGroup && _mapAxes.Count == 0 && _parameters.Count == 0
-            && _calculatedSummaries.Count == 0 && _readPassNumbers.Count == 0 && _runningSumSources.Count == 0
+            && _calculatedSummaries.Count == 0 && _readPassPrograms.Count == 0 && _runningSumSources.Count == 0
             && _nestedGroups.All(item => !item.Group.IsCalendarWeek)
             && (_selection is null or ReportRecordSelection.RowPredicate)
             && summary is { Operation: ReportSummaryOperation.DistinctCount, GroupLevel: >= 2, Calculation: null }
@@ -138,7 +138,7 @@ internal sealed partial class CrystalReportProgram {
     }
 
     private void ReadFieldSelection(string source, IReadOnlyList<(string Name, int Pool, int Index)> references,
-        bool modern, bool integerSelection, bool requiresDateGuard) {
+        bool modern, bool xiRoot, bool integerSelection, bool requiresDateGuard) {
         Require(_include is null && references.Count > 0, "Record selection dependencies");
         if (!modern && references.Count >= 2) {
             Require(references.Count == 2 && references.Count(item => item.Pool == 5) == 1, "Unresolved selection parameter");
@@ -160,7 +160,13 @@ internal sealed partial class CrystalReportProgram {
         Require(!predicate.RequiresPrintPass && predicate.RequiresDetailRows, "Record selection evaluation scope");
         var projection = ProjectSelection(first, predicate.Definition);
         Require(!requiresDateGuard || projection is ReportRecordSelection.NotNull, "Date selection attributes");
-        Require(modern || integerSelection || projection is ReportRecordSelection.TextEquals or ReportRecordSelection.TextEqualsParameter
+        // A root XI predicate can carry the active flag on a single numeric field.
+        // Check the field directory and the complete expression before admitting it.
+        bool numericPredicate = xiRoot && references.Count == 1
+            && _fields[first].Type is CrystalSavedFieldType.Int16 or CrystalSavedFieldType.Int32 or CrystalSavedFieldType.Number
+            && projection is ReportRecordSelection.RowPredicate or ReportRecordSelection.RuntimePredicate
+            && projection.Field == _fields[first].Name;
+        Require(modern || numericPredicate || projection is ReportRecordSelection.TextEquals or ReportRecordSelection.TextEqualsParameter
             or ReportRecordSelection.NumberAtLeastParameter or ReportRecordSelection.TextContainsPatternParameter
             or ReportRecordSelection.LinkedIntegerEquals, "Record selection producer");
         if (modern && integerSelection) {

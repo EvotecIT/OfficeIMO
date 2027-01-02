@@ -79,7 +79,7 @@ internal sealed partial class CrystalLayoutReader {
         _parameters = compiled.Parameters;
         _computedFields = compiled.ComputedFields;
         _sqlDayDifferences = compiled.SqlDayDifferences;
-        _orderedFields = new HashSet<int>(_computedFields.Where(pair => pair.Value.OrderedNumber is not null).Select(pair => pair.Key));
+        _orderedFields = new HashSet<int>(_computedFields.Where(pair => pair.Value.PrintProgram is not null).Select(pair => pair.Key));
         _printConditions = compiled.PrintConditions;
         _sums = compiled.Summaries.ToDictionary(summary => summary.Index);
         _crossTabs = compiled.CrossTabs;
