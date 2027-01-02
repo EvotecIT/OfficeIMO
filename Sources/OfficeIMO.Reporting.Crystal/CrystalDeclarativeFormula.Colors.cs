@@ -17,10 +17,11 @@ internal sealed partial class CrystalDeclarativeFormula {
             Require(!condition.UsesCalculatedBackgroundPredicate || value.RequiresDetailRows,
                 "The section color requires a row-dependent condition.");
             string name = _name;
+            int minimum = condition.Property == CrystalPrintProperty.FontColor ? 0 : -1;
             return value with {
                 Value = (scope, token) => value.Value(scope, token) is { } number
-                    ? ToRgb(Integer(number, -1, 0xffffff, name)) : null,
-                Definition = DescribeColor(value.Definition)
+                    ? ToRgb(Integer(number, minimum, 0xffffff, name)) : null,
+                Definition = DescribeColor(value.Definition, minimum)
             };
         }
 
@@ -48,8 +49,12 @@ internal sealed partial class CrystalDeclarativeFormula {
                         Integer(values[2], 0, 255, name) << 16), integer: true);
             }
             if (Take(TokenKind.Word, "DefaultAttribute"))
-                return new Operand(FieldType.Number, false, (_, _) => null, Definition: new ReportExpressionDefinition.ColorLiteral(null));
-            if (Take(TokenKind.Word, "crNoColor")) return IntegerConstant(-1);
+                return new Operand(FieldType.Number, false, (scope, _) => (double)ToRgb(scope.DefaultColorRgb ?? -1),
+                    Definition: new ReportExpressionDefinition.ColorLiteral(null));
+            if (Take(TokenKind.Word, "crNoColor")) {
+                Require(_printProperty == CrystalPrintProperty.SectionBackgroundColor, "Transparent field text");
+                return IntegerConstant(-1);
+            }
             if (!_current.Text.StartsWith("cr", StringComparison.OrdinalIgnoreCase)) return null;
             OfficeColor? shade = _current.Text.ToUpperInvariant() switch {
                 "CRBLACK" => OfficeColor.Black,
@@ -81,7 +86,7 @@ internal sealed partial class CrystalDeclarativeFormula {
         // arithmetic and conditional operators perform all runtime evaluation.
         private sealed record RowRemainder(int Divisor) : ReportExpressionDefinition;
 
-        private ReportExpressionDefinition? DescribeColor(ReportExpressionDefinition? expression) {
+        private ReportExpressionDefinition? DescribeColor(ReportExpressionDefinition? expression, int minimum) {
             if (expression is not ReportExpressionDefinition.ConditionalNumber branch) return Color(expression);
             if (Color(branch.WhenTrue) is not { } yes || Color(branch.WhenFalse) is not { } no) return null;
             if (branch.Test is ReportExpressionDefinition.Comparison {
@@ -99,7 +104,7 @@ internal sealed partial class CrystalDeclarativeFormula {
 
             ReportExpressionDefinition.ColorLiteral? Color(ReportExpressionDefinition? item) {
                 if (NumericLiteral(item) is not double number) return item as ReportExpressionDefinition.ColorLiteral;
-                Require(number is >= -1 and <= 0xffffff && number == Math.Truncate(number), "Invalid Crystal color value.");
+                Require(number >= minimum && number <= 0xffffff && number == Math.Truncate(number), "Invalid Crystal color value.");
                 return new ReportExpressionDefinition.ColorLiteral(ToRgb((int)number));
             }
         }

@@ -191,18 +191,35 @@ internal sealed partial class RdlWriter {
         return $"System.Object.Equals({value}, {boxedZero})";
     }
 
-    private string? PositionedConditionalColor(ReportTextItem text, string? foreground, PositionedBinding binding,
-        PositionedScope scope, string location) {
+    private string? PositionedConditionalColor(ReportTextItem text, XElement[] values, string? foreground,
+        PositionedBinding binding, PositionedScope scope, string location) {
         if (text.TextConditions?.TextColor is not { } expression) return foreground;
-        if (text.NumericHighlights is not null || expression.Definition is not ReportExpressionDefinition.ConditionalColor color
-            || color.TrueRgb is not int positive || color.FalseRgb is not int negative || positive < 0 || negative < 0) {
-            throw UnsupportedTextCondition(location);
-        }
+        if (text.NumericHighlights is not null || expression.DependsOnPage) throw UnsupportedTextCondition(location);
         string fallback = foreground ?? "#000000";
-        return "=" + (color.Condition is ReportExpressionDefinition.Comparison comparison && !RequiresScalarCondition(comparison, location)
-            ? WritePositionedComparison(comparison, binding, scope, location,
-                VbString(fallback), VbString(Color(positive)), VbString(Color(negative)))
-            : WritePositionedScalarFormula(color, binding, scope, location, colorFallbackExpression: VbString(fallback)));
+        if (expression.Definition is ReportExpressionDefinition.ColorLiteral literal) return Attribute(literal.Rgb);
+        if (expression.Definition is not ReportExpressionDefinition.ConditionalColor color) throw UnsupportedTextCondition(location);
+        string positive = Attribute(color.TrueRgb);
+        string negative = Attribute(color.FalseRgb);
+        string? current = null;
+        if (expression.DependsOnCurrentField) {
+            if (scope is not (PositionedScope.Detail or PositionedScope.ReportLastRecord) || values.Length != 1 ||
+                !values[0].Value.StartsWith("=", StringComparison.Ordinal)) throw UnsupportedTextCondition(location);
+            current = values[0].Value.Substring(1);
+        }
+        if (current is null && color.Condition is ReportExpressionDefinition.Comparison comparison &&
+            comparison.Kind is not (ReportComparisonKind.Number or ReportComparisonKind.Boolean) &&
+            !RequiresScalarCondition(comparison, location)) {
+            return "=" + WritePositionedComparison(comparison, binding, scope, location,
+                VbString(fallback), VbString(positive), VbString(negative));
+        }
+        return "=" + WritePositionedScalarFormula(color, binding, scope, location,
+            currentValue: current, colorFallbackExpression: VbString(fallback));
+
+        string Attribute(int? value) => value switch {
+            null => fallback,
+            >= 0 and <= 0xffffff => Color(value.Value),
+            _ => throw UnsupportedTextCondition(location)
+        };
     }
 
     private string WritePositionedComparison(ReportExpressionDefinition.Comparison comparison, PositionedBinding binding,

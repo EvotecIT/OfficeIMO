@@ -128,7 +128,10 @@ internal sealed partial class ReportTextItem : ReportItem {
             if (i == 0) {
                 if (_applyAppearance is not null) appearance = _applyAppearance(item, appearance);
                 if (NumericHighlights is not null) appearance = NumericHighlights.Apply(item, appearance, scope, cancellationToken);
-                if (_conditions?.TextColor?.Evaluate(scope, cancellationToken) is int color) appearance = appearance with { TextRgb = color };
+                if (_conditions?.TextColor is { } formula) {
+                    var colorScope = scope.WithCurrentFieldValue(item, defaultColorRgb: _appearance.TextRgb ?? 0);
+                    if (formula.Evaluate(colorScope, cancellationToken) is int color) appearance = appearance with { TextRgb = color };
+                }
             }
             scalarDisplaySuppressed = _runs.Count == 1 && SuppressZeroDisplay && IsZero(item) == true;
             var runFormat = FormatForRun(i);

@@ -82,6 +82,8 @@ A single-level group header can start a page based on the first row in that grou
 
 A detail section can calculate its fill in Crystal or Basic. For example, `If RecordNumber Mod 2 = 0 Then Color(32,64,96) Else DefaultAttribute` colors every second record in the selected, sorted output. A page break preserves the count. `crNoColor` removes the fill. `DefaultAttribute` keeps the section's own color.
 
+A font formula reads the field before formatting. For example, `If CurrentFieldValue < 0 Then crRed Else DefaultAttribute` prints negative values in red and keeps the original font color for the rest. A rounded Currency subtotal still compares at its stored precision.
+
 For fields with numeric highlighting, inspect `CrystalReportObject.Highlights` in priority order. Each rule has an inclusive threshold and a text color. A missing background keeps the original fill. The first matching rule sets both colors. Null values keep the base appearance.
 
 Crystal and Basic display formulas can use local variables and loops to format fields, footer sums and cross-tab cells. Basic assigns text to `Formula`. The current value stays numeric in the dataset.

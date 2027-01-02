@@ -125,7 +125,7 @@ internal sealed partial class RdlWriter {
             zeroDisplayFormat = $"=If({isZero}, \"0;0;''\", {VbString(numberFormat)})";
         }
         var (foreground, background) = PositionedColors(text, rawValues, binding, scope, name);
-        foreground = PositionedConditionalColor(text, foreground, binding, scope, name);
+        foreground = PositionedConditionalColor(text, rawValues, foreground, binding, scope, name);
         if (blankObjects is not null) {
             blankObjects.Add(WriteBlankTextCondition(text, values, visibility, isZero, background, name));
         }

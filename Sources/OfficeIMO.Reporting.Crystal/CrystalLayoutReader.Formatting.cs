@@ -131,15 +131,17 @@ internal sealed partial class CrystalLayoutReader {
     private readonly record struct PrintFont(string Name, double Size, bool Bold, bool Underline, bool Italic, int Color,
         CrystalPrintCondition? ColorCondition);
 
-    private PrintFont ReadFont(CrystalRecordReader records, bool conditionalField = false, bool allowImpactTitle = false,
+    private readonly Dictionary<(int Slot, CrystalSavedFieldType Type), CrystalPrintCondition> _fontColors = [];
+
+    private PrintFont ReadFont(CrystalRecordReader records, CrystalSavedFieldType? conditionalField = null, bool allowImpactTitle = false,
         bool allowCalibriDetail = false, bool allowLogicalSummaryFont = false) {
         var wrapper = records.ReadRecord(0x0101, Schema);
         var color = wrapper.ReadRecord(0x0100, Schema);
         int colorRef = color.ReadSignedInt32();
         int prefix = (int)((uint)colorRef >> 24);
         Require(prefix is 0 or 0xff && color.Remaining == 0, "Text color");
-        var condition = conditionalField ? ReadPrintProperty(wrapper, CrystalPrintProperty.FontColor) : null;
-        ReadUnsetReferences(wrapper, conditionalField ? 5 : 6);
+        var condition = conditionalField.HasValue ? ReadPrintProperty(wrapper, CrystalPrintProperty.FontColor, conditionalField) : null;
+        ReadUnsetReferences(wrapper, conditionalField.HasValue ? 5 : 6);
         Require(wrapper.Remaining == 0, "Extra conditional font properties");
         var font = records.ReadRecord(0x0008, Schema);
         string name = ReadString(font);
@@ -164,7 +166,8 @@ internal sealed partial class CrystalLayoutReader {
         return new PrintFont(name, Points(size), weight == 700, underline == 1, italic == 1, ToRgb(colorRef & 0x00ffffff), condition);
     }
 
-    private CrystalPrintCondition? ReadPrintProperty(CrystalRecordReader reader, CrystalPrintProperty property) {
+    private CrystalPrintCondition? ReadPrintProperty(CrystalRecordReader reader, CrystalPrintProperty property,
+        CrystalSavedFieldType? fieldType = null) {
         var reference = ReadFieldReference(reader);
         if (reference == (string.Empty, 0, 0xffff)) return null;
         if (reference.Pool != 1 || !_printConditions.TryGetValue(reference.Index, out var condition)
@@ -172,6 +175,24 @@ internal sealed partial class CrystalLayoutReader {
             throw Unsupported("Unqualified conditional print property attachment.");
         }
         if (condition.IsEmpty) return null;
+        if (condition.Font is { } inputs && fieldType.HasValue) {
+            var type = fieldType.Value switch {
+                CrystalSavedFieldType.Int16 or CrystalSavedFieldType.Int32 => CrystalSavedFieldType.Number,
+                CrystalSavedFieldType.Memo => CrystalSavedFieldType.String,
+                _ => fieldType.Value
+            };
+            var key = (reference.Index, type);
+            if (_fontColors.TryGetValue(key, out var bound)) return bound;
+            _token.ThrowIfCancellationRequested();
+            try {
+                bound = CrystalReportProgram.BindFontColor(condition, inputs, type);
+            } catch (ReportException error) when (error.Code == "CRYSTAL_DATA_UNSUPPORTED") {
+                string location = error.Location == "Contents" ? condition.Name : error.Location;
+                throw Unsupported($"{location}. {error.Message}");
+            }
+            _fontColors.Add(key, bound);
+            return bound;
+        }
         if (condition.Formula is null && condition.ToolTip is null) {
             throw Unsupported(condition.BindingError ?? "Unqualified conditional print property formula.");
         }

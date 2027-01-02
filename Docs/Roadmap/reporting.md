@@ -15,7 +15,7 @@ This area covers running RDL, RDLC and Crystal reports without a report server o
 - **Formulas and data**: Qualify remaining group orders, saved catalogs, null modes, mixed fractional masks, nested and calculated grid members, alerts and shared state across bands with native examples in both languages.
 - **More reports without accepted losses**: Compile at least 140 of the 280 Crystal test reports to both PDF and tabular XLSX without accepting presentation losses or overriding the paper size.
 - **Page setup and layout**: Support more printer page setups, missing paper sizes, cross-tab breaks inside a merged heading, repeated row labels and chart layouts.
-- **Print-time details**: Check static subreport expansion, section breaks, repeated group headers, totals and conditional colors against native output. Extend barcodes, rich text and column layouts.
+- **Print-time details**: Check static subreport expansion, section breaks, repeated group headers, totals, text colors and section fills against native output. Extend barcodes, rich text and column layouts.
 
 ## Output and conversion
 

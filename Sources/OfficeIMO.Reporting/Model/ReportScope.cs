@@ -79,6 +79,7 @@ internal sealed class ReportScope {
 
     internal IReadOnlyList<DataRow> Rows { get; }
     internal object? CurrentFieldValue { get; private init; }
+    internal int? DefaultColorRgb { get; private init; }
     internal ReportCrossTabCell? GridCell { get; private init; }
     internal int RemainingWork => _state.RemainingWork;
 
@@ -108,12 +109,13 @@ internal sealed class ReportScope {
 
     internal ReportScope WithFormulaLocals(IReadOnlyList<object?> values) =>
         new(_state, Rows, _name, _parent, _recordGroup, PageNumber, PageCount, HorizontalPageNumber, IsPageFooter) {
-            Position = Position, FormulaLocals = values, CurrentFieldValue = CurrentFieldValue, GridCell = GridCell
+            Position = Position, FormulaLocals = values, CurrentFieldValue = CurrentFieldValue, GridCell = GridCell,
+            DefaultColorRgb = DefaultColorRgb
         };
 
-    internal ReportScope WithCurrentFieldValue(object? value, ReportCrossTabCell? grid = null) =>
+    internal ReportScope WithCurrentFieldValue(object? value, ReportCrossTabCell? grid = null, int? defaultColorRgb = null) =>
         new(_state, Rows, _name, _parent, _recordGroup, PageNumber, PageCount, HorizontalPageNumber, IsPageFooter) {
-            Position = Position, CurrentFieldValue = value, GridCell = grid
+            Position = Position, CurrentFieldValue = value, GridCell = grid, DefaultColorRgb = defaultColorRgb
         };
 
     internal ReportScope ForPageFooter(DataRow? row) =>

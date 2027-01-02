@@ -132,7 +132,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                 value = type == CrystalSavedFieldType.Boolean ? ReadBoolean() : ReadValue(0);
             }
             if (_expectsNumber && value.Type == CrystalSavedFieldType.Currency) value = CurrencyNumber(value);
-            if (!_basicSyntax && (_printProperty == CrystalPrintProperty.SectionBackgroundColor ||
+            if (!_basicSyntax && (_printProperty is CrystalPrintProperty.FontColor or CrystalPrintProperty.SectionBackgroundColor ||
                 _printProperty is null && TokenAt(0).Text.Equals("ToText", StringComparison.OrdinalIgnoreCase)))
                 Take(TokenKind.Symbol, ";");
             Require(value.Type == type && _current.Kind == TokenKind.End, "The formula result or trailing syntax is unsupported.");
@@ -238,7 +238,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             if (_printProperty is null or CrystalPrintProperty.SectionVisibility && Take(TokenKind.Word, "InRepeatedGroupHeader"))
                 return new Operand(CrystalSavedFieldType.Boolean, false, (scope, _) => scope.RepeatedHeader,
                     PrintUsage: PrintFields.RepeatedHeader);
-            if (_printProperty == CrystalPrintProperty.SectionBackgroundColor && _current.Kind == TokenKind.Word &&
+            if (_printProperty is CrystalPrintProperty.FontColor or CrystalPrintProperty.SectionBackgroundColor && _current.Kind == TokenKind.Word &&
                 ReadColorValue(depth) is { } color) return color;
             if (_printProperty is null or CrystalPrintProperty.ObjectVisibility or CrystalPrintProperty.SectionBackgroundColor
                 && Take(TokenKind.Word, "RecordNumber"))
@@ -299,10 +299,13 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                 return new Operand(currentType, false, (scope, _) => CheckedScalar(scope.CurrentFieldValue switch {
                     short value => (double)value,
                     int value => (double)value,
+                    DateTime date when currentType == CrystalSavedFieldType.Date => date.Date,
                     var other => other
-                }, name),
-                    Definition: currentType == CrystalSavedFieldType.Number
-                        ? new ReportExpressionDefinition.CurrentNumber() : new ReportExpressionDefinition.CurrentText());
+                }, name), Definition: currentType switch {
+                    CrystalSavedFieldType.Number => new ReportExpressionDefinition.CurrentNumber(),
+                    CrystalSavedFieldType.String => new ReportExpressionDefinition.CurrentText(),
+                    _ => null
+                });
             }
             if (_printProperty == CrystalPrintProperty.ObjectVisibility && Take(TokenKind.Word, "Sum")) return ReadPrintSummary();
             if (_resolveSummary is not null && _current.Kind == TokenKind.Word) {
@@ -618,7 +621,8 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             if (operand.Type == CrystalSavedFieldType.Currency) {
                 string name = _name;
                 return operand with {
-                    Definition = null,
+                    Definition = _printProperty == CrystalPrintProperty.FontColor &&
+                        operand.Definition is ReportExpressionDefinition.Sum { InGroup: true } ? operand.Definition : null,
                     Value = (scope, token) => operand.Value(scope, token) is { } amount ? RequireCurrency(amount, name) : null
                 };
             }
@@ -632,7 +636,9 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                 if (value is double number && number is >= -922337203685477d and <= 922337203685477d
                     && Math.Truncate(number) == number) return (decimal)number;
                 throw new ReportException("CRYSTAL_FORMULA_RANGE", location, "The whole number exceeds the Currency comparison range.");
-            }, operand.Depth + 1, operand.PrintUsage);
+            }, operand.Depth + 1, operand.PrintUsage,
+                Definition: _printProperty == CrystalPrintProperty.FontColor
+                    ? operand.Definition as ReportExpressionDefinition.IntegerLiteral : null);
         }
 
         private ReportComparisonOperator ComparisonOperator(CrystalSavedFieldType type, string operation) {
@@ -657,6 +663,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             CrystalSavedFieldType.String => ReportComparisonKind.OrdinalText,
             CrystalSavedFieldType.Number => ReportComparisonKind.Number,
             CrystalSavedFieldType.Boolean => ReportComparisonKind.Boolean,
+            CrystalSavedFieldType.Currency => ReportComparisonKind.Decimal,
             _ => ReportComparisonKind.Date
         };
 

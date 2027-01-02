@@ -14,6 +14,10 @@ internal enum CrystalPrintProperty {
 /// <summary>Source text and wire identity for a formula attached to a print property.</summary>
 internal sealed record CrystalPrintCondition(string Name, CrystalPrintProperty Property, string Source,
     (string Name, int Pool, int Index)[] References) {
+    // A font formula can be attached to fields of different types. Capture its
+    // declared inputs here and bind CurrentFieldValue at each distinct field type.
+    internal sealed record FontInputs(IReadOnlyDictionary<string, CrystalDeclarativeFormula.Operand> Fields, string? Group);
+    internal FontInputs? Font { get; init; }
     internal CrystalDeclarativeFormula? Formula { get; init; }
     internal bool IsEmpty { get; init; }
     internal bool AllowsReportTotal { get; init; }
