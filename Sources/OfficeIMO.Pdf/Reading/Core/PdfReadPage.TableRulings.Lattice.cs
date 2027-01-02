@@ -294,17 +294,28 @@ public sealed partial class PdfReadPage {
 
         // Printer drivers paint every dot of a dotted border as a box of its own.
         private void AddDot(double left, double top, double right, double bottom, double order, int phase, OfficeColor color, double alpha) {
-            if (_dots is { } row && row.Color.Equals(color) && row.Alpha == alpha) {
+            if (_dots is { } row && row.Color.Equals(color) && row.Alpha == alpha && !IsCovered(row)) {
                 bool across = !row.Down && Math.Abs(top - row.Top) <= ClipTolerance && Math.Abs(bottom - row.Bottom) <= ClipTolerance && left > row.Left && left - row.Right <= MaximumDashGap;
                 bool down = !row.Across && Math.Abs(left - row.Left) <= ClipTolerance && Math.Abs(right - row.Right) <= ClipTolerance && top > row.Top && top - row.Bottom <= MaximumDashGap;
                 if (across || down) {
-                    _dots = row with { Right = right, Bottom = bottom, Order = order, Count = row.Count + 1, Drawn = row.Drawn + (across ? right - left : bottom - top),
+                    _dots = row with { Right = right, Bottom = bottom, Order = order, Count = row.Count + 1, Fills = _fills.Count, Drawn = row.Drawn + (across ? right - left : bottom - top),
                         Across = across, Down = down };
                     return;
                 }
             }
             AddDotRow();
-            _dots = new DotRow(left, top, right, bottom, order, phase, color, alpha, 1, Math.Max(right - left, bottom - top), Across: false, Down: false);
+            _dots = new DotRow(left, top, right, bottom, order, phase, color, alpha, 1, _fills.Count, Math.Max(right - left, bottom - top), Across: false, Down: false);
+        }
+
+        // Whether a box painted after the last dot hides some of them, so that the next one starts a row of its own.
+        private bool IsCovered(DotRow row) {
+            if (row.Fills == _fills.Count) return false;
+            (double X, double Y) a = _toReadingPoint(row.Left, row.Top), b = _toReadingPoint(row.Right, row.Bottom);
+            for (int index = row.Fills; index < _fills.Count; index++) {
+                Fill fill = _fills[index];
+                if (fill.Opaque && fill.Left < Math.Max(a.X, b.X) && fill.Right > Math.Min(a.X, b.X) && fill.Bottom < Math.Max(a.Y, b.Y) && fill.Top > Math.Min(a.Y, b.Y)) return true;
+            }
+            return false;
         }
 
         private void AddDotRow() {
@@ -709,7 +720,7 @@ public sealed partial class PdfReadPage {
 
         [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Auto)]
         private readonly record struct DotRow(double Left, double Top, double Right, double Bottom, double Order, int Phase, OfficeColor Color, double Alpha,
-            int Count, double Drawn, bool Across, bool Down);
+            int Count, int Fills, double Drawn, bool Across, bool Down);
 
         [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Auto)]
         private readonly record struct Fill(double Left, double Bottom, double Right, double Top, double Order, int Phase, OfficeColor? Color, double Alpha) {

@@ -20,12 +20,23 @@ internal static partial class PdfDocumentSemanticEnricher {
         }
         if (stacked is null) return grid;
 
-        var result = new List<TaggedGridRow>(grid.Count + stacked.Sum(static split => split.Lines));
+        // Header rows that come again on a later page keep the number of the first ones, so the rows added before one follow
+        // from its number and not from its place.
+        stacked.Sort(static (one, other) => one.Row.GridIndex.CompareTo(other.Row.GridIndex));
+        int[] indexes = stacked.ConvertAll(static split => split.Row.GridIndex).ToArray();
+        var added = new int[indexes.Length + 1];
+        var linesOf = new Dictionary<TaggedGridRow, int>(indexes.Length);
+        for (int index = 0; index < indexes.Length; index++) {
+            workBudget.Consume();
+            added[index + 1] = added[index] + stacked[index].Lines - 1;
+            linesOf[stacked[index].Row] = stacked[index].Lines;
+        }
+        var result = new List<TaggedGridRow>(grid.Count + added[indexes.Length]);
         foreach (TaggedGridRow row in grid) {
-            workBudget.Consume(stacked.Count);
-            int added = stacked.Sum(split => split.Row.GridIndex < row.GridIndex ? split.Lines - 1 : 0);
-            int lines = stacked.Find(split => ReferenceEquals(split.Row, row)).Lines;
-            row.GridIndex += added;
+            workBudget.Consume();
+            int before = Array.BinarySearch(indexes, row.GridIndex);
+            row.GridIndex += added[before < 0 ? ~before : before];
+            int lines = linesOf.TryGetValue(row, out int count) ? count : 0;
             if (lines == 0) result.Add(row);
             else for (int line = 0; line < lines; line++) result.Add(TakeLine(row, line, workBudget));
         }

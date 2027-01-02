@@ -55,7 +55,7 @@ internal static partial class TableDetector {
                 }
 
                 if (next.lines.Count == 1 && RepeatsNames((headerLines ?? bandSplits[start].lines)[0], next.lines[0]) && previous is { Count: > 0 } &&
-                    MaximumBaseline(current.lines) - next.lines[0].Y > (MaximumBaseline(previous) - MaximumBaseline(current.lines)) * 1.3D) {
+                    current.lines.Min(static line => line.Y) - next.lines[0].Y > (previous.Min(static line => line.Y) - MaximumBaseline(current.lines)) * 1.3D) {
                     break;
                 }
 

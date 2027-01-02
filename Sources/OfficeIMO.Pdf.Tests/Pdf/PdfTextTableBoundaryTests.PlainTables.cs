@@ -327,6 +327,26 @@ public sealed partial class PdfTextTableBoundaryTests {
     }
 
     [Fact]
+    public void CaptionOverTwoGroupHeadingsIsNoPartOfThem() {
+        string[][] rows = {
+            new[] { "", "North", "", "South", "" }, new[] { "Age group", "Guests", "Share", "Guests", "Share" },
+            new[] { "Under 10", "120", "1.25", "134", "1.31" }, new[] { "10 to 19", "215", "2.40", "220", "2.52" }, new[] { "20 to 39", "342", "3.15", "351", "3.28" }, new[] { "40 and over", "405", "4.02", "412", "4.11" }
+        };
+        var content = new StringBuilder(NarrowSpaces);
+        Text(content, 170, 711, "Guests of both gardens");
+        for (int row = 0; row < rows.Length; row++) {
+            if (rows[row][0].Length > 0) Text(content, 72, 700 - row * 13, rows[row][0]);
+            for (int cell = 1; cell < 5; cell++) {
+                string text = rows[row][cell];
+                double right = 130 + cell * 52;
+                if (text.Length > 0) Text(content, row == 0 ? right + 10 - text.Length * 2.7 : right - text.Length * 5.4, 700 - row * 13, text);
+            }
+        }
+
+        Assert.Equal(rows, Rows(content));
+    }
+
+    [Fact]
     public void RuleAboveAHeadingTellsItsColumns() {
         string[][] rows = {
             new[] { "", "", "", "2025/24", "" }, new[] { "", "2025", "2024", "Amount", "Percent" },

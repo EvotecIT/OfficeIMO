@@ -332,7 +332,7 @@ internal static partial class TableDetector {
                 while (column + 1 < table.Columns.Count && span.X >= table.Columns[column].To) column++;
                 double end = span.X + Math.Max(0D, span.Advance);
                 // Measured advances overshoot slightly; only a clear crossing (a paragraph line) is a straddle.
-                if (column + 1 < table.Columns.Count && end > table.Columns[column + 1].From + Math.Max(12D, span.FontSize * 1.5D)) return null;
+                if (column + 1 < table.Columns.Count && end > table.Columns[column + 1].From + Math.Max(12D, span.FontSize * 1.5D) && !string.IsNullOrWhiteSpace(span.Text)) return null;
                 spanColumns[spanIndex] = column;
             }
             var cells = new string[table.Columns.Count];

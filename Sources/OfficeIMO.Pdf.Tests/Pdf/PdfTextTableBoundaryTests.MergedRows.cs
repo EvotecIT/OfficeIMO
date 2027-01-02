@@ -174,15 +174,30 @@ public sealed partial class PdfTextTableBoundaryTests {
     [InlineData("Roses|Herbs|Ferns", "12.50", "14.00", 2)]
     [InlineData("Roses|Herbs|Ferns", "red and|white or|yellow", "12.50|8.20|6.10", 2)]
     public void TaggedRowWithAColumnOfValuesInEachCellIsSeveralRows(string labels, string first, string second, int expected) {
+        PdfLogicalTable table = ReadTagged(new[] { "Plant", "Spring", "Autumn" }, new[] { labels, first, second });
+
+        Assert.Equal(expected, table.Rows.Count);
+        if (expected > 2) Assert.Equal(new[] { labels.Split('|')[1], first.Split('|')[1], second.Split('|')[1] }, table.Rows[2]);
+    }
+
+    [Fact]
+    public void RowsAfterSeveralSplitTaggedRowsKeepTheirPlaces() {
+        PdfLogicalTable table = ReadTagged(new[] { "Plant", "Spring", "Autumn" }, new[] { "Roses|Herbs|Ferns", "12.50|8.20|6.10", "14.00|9.10|7.30" },
+            new[] { "Maples|Lilies|Tulips", "4.00|3.70|2.20", "5.60|4.90|2.80" }, new[] { "All plants", "36.70", "43.70" });
+
+        Assert.Equal(new[] { "Plant", "Roses", "Herbs", "Ferns", "Maples", "Lilies", "Tulips", "All plants" }, table.Rows.Select(static row => row[0]));
+        Assert.DoesNotContain(table.Cells, static cell => cell.RowSpan > 1 || cell.ColumnSpan > 1 || cell.IsCoveredBySpan);
+    }
+
+    private static PdfLogicalTable ReadTagged(params string[][] rows) {
         using var created = PdfDocument.Create(new PdfCreateOptions { CompressContentStreams = false }.EnableTaggedPdfCatalogMarkers());
-        string[][] rows = { new[] { "Plant", "Spring", "Autumn" }, new[] { labels.Replace('|', '\n'), first.Replace('|', '\n'), second.Replace('|', '\n') } };
         created.Canvas(canvas => canvas.Structure(PdfCanvasStructureRole.Table, table => {
             for (int row = 0; row < rows.Length; row++) {
                 string[] cells = rows[row];
-                double y = 80 + row * 20;
+                double y = 80 + row * 50;
                 table.Structure(PdfCanvasStructureRole.TableRow, line => {
                     for (int cell = 0; cell < cells.Length; cell++) {
-                        string text = cells[cell];
+                        string text = cells[cell].Replace('|', '\n');
                         double x = 40 + cell * 120;
                         line.Structure(PdfCanvasStructureRole.TableCell, place => place.Text(text, OfficeLength.Points(x), OfficeLength.Points(y), OfficeLength.Points(110), OfficeLength.Points(60)));
                     }
@@ -190,10 +205,24 @@ public sealed partial class PdfTextTableBoundaryTests {
             }
         }));
 
-        PdfLogicalTable table = Assert.Single(ReadTables(created.ToBytes()));
+        return Assert.Single(ReadTables(created.ToBytes()));
+    }
 
-        Assert.Equal(expected, table.Rows.Count);
-        if (expected > 2) Assert.Equal(new[] { labels.Split('|')[1], first.Split('|')[1], second.Split('|')[1] }, table.Rows[2]);
+    [Fact]
+    public void LabelsOverTwoColumnsKeepTheirWidthInEveryRow() {
+        string[][] rows = { new[] { "Garden", "Visitors", "Share" }, new[] { "Roses", "750", "20.5" }, new[] { "Herbs", "660", "21.5" }, new[] { "Ferns", "570", "22.5" }, new[] { "Maples", "480", "23.5" } };
+        double[] x = { 72, 112, 172, 232, 292 };
+        var content = new StringBuilder();
+        for (int line = 0; line <= rows.Length; line++) Line(content, line is 0 or 1 or 5 ? 72 : 172, 712 - line * 12, 292, 712 - line * 12);
+        Line(content, 112, 712, 112, 700);
+        foreach (double divider in new[] { 72D, 172, 232, 292 }) Line(content, divider, 712, divider, 652);
+        Text(content, 76, 702, "No.");
+        for (int row = 0; row < rows.Length; row++) for (int cell = 0; cell < 3; cell++) Text(content, (row == 0 || cell > 0 ? x[cell + 1] : x[0]) + 4, 702 - row * 12, rows[row][cell]);
+
+        PdfLogicalTable table = Assert.Single(Assert.Single(Read(content.ToString())).Tables);
+
+        Assert.Equal(new[] { "Roses", "Herbs", "Ferns", "Maples" }, table.Rows.Skip(1).Select(static row => row[0]));
+        Assert.Equal(4, table.Cells.Count(static cell => cell.ColumnIndex == 0 && cell.ColumnSpan == 2 && cell.RowSpan == 1));
     }
 
     // Three columns with the given height of rows; the function says which pieces of the row rules are drawn.

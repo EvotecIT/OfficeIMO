@@ -83,7 +83,10 @@ internal static partial class TableDetector {
             // A heading of two lines goes on below.
             bool goesOn = labels.Count == 0 && level.Rows > 0 && line.Y - table.YTop + (ruled ? line.FontSize : 0D) <= line.FontSize * 1.4D && (places is null || columns <= level.Width);
             if (goesOn) {
-                places = headings.ConvertAll(heading => level.Headings.FindIndex(below => heading.From < below.To && heading.To > below.From)).ToArray();
+                places = headings.ConvertAll(heading => {
+                    List<NumberPiece> under = level.Headings.FindAll(below => heading.From < below.To && heading.To > below.From);
+                    return under.Count == 1 ? level.Headings.IndexOf(under[0]) : -1;
+                }).ToArray();
                 if (places.Distinct().Count() < places.Length || Array.Exists(places, static place => place < 0)) return false;
                 places = Array.ConvertAll(places, place => level.Places[place]);
             } else if (places is null || columns <= level.Width) {

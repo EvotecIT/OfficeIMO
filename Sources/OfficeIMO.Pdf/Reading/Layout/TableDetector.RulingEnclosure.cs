@@ -53,7 +53,7 @@ internal static partial class TableDetector {
     /// side by side in the columns of the other rows, or one below another on the lines of the rows beside them, are cells
     /// whose divider the producer left out.
     /// </summary>
-    private static void JoinMergedCells(int[] regions, List<PdfTextSpan>?[] cells, double[] x,
+    private static void JoinMergedCells(int[] regions, bool[] closed, List<PdfTextSpan>?[] cells, double[] x,
         Dictionary<PdfTextSpan, PdfTextSpan> fragments, PdfUnderstandingPageContext context) {
         int columnCount = x.Length - 1;
         var merged = new Dictionary<int, MergedCell>();
@@ -91,7 +91,11 @@ internal static partial class TableDetector {
         // Rows that were found in a merged cell are cells of their own.
         for (int cell = 0; cell < regions.Length; cell++) {
             context.ConsumeWork();
-            if (merged.TryGetValue(regions[cell], out MergedCell? region) && region.Stacked) regions[cell] = cell / columnCount * columnCount + regions[cell] % columnCount;
+            if (merged.TryGetValue(regions[cell], out MergedCell? region) && region.Stacked) {
+                int first = cell / columnCount * columnCount + regions[cell] % columnCount;
+                closed[first] = closed[regions[cell]];
+                regions[cell] = first;
+            }
         }
 
         // Finds the column boundaries the text of a merged cell runs over, and those with a gap in some line of it.

@@ -750,7 +750,7 @@ internal static partial class TableDetector {
         int[]? regions = FindEnclosedCells(x, y, verticals, horizontals, cells, inSeries, context, out bool separateBoxes, out bool[] closed);
         if (separateBoxes) return null;
         bool enclosed = regions is not null;
-        if (regions is not null) JoinMergedCells(regions, cells, x, fragments, context);
+        if (regions is not null) JoinMergedCells(regions, closed, cells, x, fragments, context);
         else {
             JoinTextAcrossUndrawnDividers(cells, x, rowCount, verticals, fragments, context);
             MergeVerticalSpans(cells, x, y, horizontals, context);
