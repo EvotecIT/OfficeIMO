@@ -204,6 +204,7 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
                 int formulaIndex = _formulaCount++;
                 if (CrystalReportProgram.ReadSourceFormula(record, budget.Limits, ref budget.Characters, ref budget.Items,
                     out bool sourceComplete) is { } formula) {
+                    formula.Slot = formulaIndex;
                     _formulas.Add(formula);
                     if (formula.Kind == 0 && formula.ResultType is CrystalSavedFieldType.Date or CrystalSavedFieldType.DateTime)
                         _calendarFormulas.Add(formulaIndex, formula);

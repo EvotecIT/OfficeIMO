@@ -14,6 +14,9 @@ public sealed class CrystalFormula {
         Dependencies = dependencies;
     }
 
+    /// <summary>The position that references in the file use for this formula.</summary>
+    internal int Slot { get; set; }
+
     /// <summary>Gets the formula name. Record and group selection are listed under their own names.</summary>
     public string Name { get; }
 

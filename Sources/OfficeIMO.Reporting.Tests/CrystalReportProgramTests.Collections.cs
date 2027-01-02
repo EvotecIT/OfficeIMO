@@ -92,6 +92,24 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Fact]
+    public void ComparisonReportsOnlyAnAddedFieldWhenLaterPositionsMove() {
+        static CrystalReportDefinition Read(bool added) {
+            using var report = BlankSectionReport([
+                .. Record(0x64, Word(14), new byte[3]),
+                .. added ? Field("New.Id", CrystalSavedFieldType.Int32) : [],
+                .. Record(0x0080, Record(0x007e, Record(0x0071, Name("Balance"), [7, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]),
+                    new byte[4], Reference("Accounts.Amount", 0, added ? 1 : 0), Reference(string.Empty, 0, 0xffff), new byte[4]),
+                    Word(1), Reference("Jobs.Group.Id", 0, added ? 2 : 1), Word(0)),
+                .. Field("Amount", CrystalSavedFieldType.Currency), .. Field("Group.Id", CrystalSavedFieldType.Int32)
+            ]);
+            return CrystalReport.ReadDefinition(report);
+        }
+
+        var change = Assert.Single(Read(added: false).Compare(Read(added: true)), item => item.Kind != "Unresolved");
+        Assert.Equal(("Added", "Report/Fields[0]"), (change.Kind, change.Location));
+    }
+
+    [Fact]
     public void PageComparisonRetainsTheStoredSetupEvenWhenEveryMarginUsesThePrinterDefault() {
         static CrystalReportDefinition Read(byte[] setup) {
             var data = DefinitionStream([.. Record(0x64, Word(11), new byte[3]), .. setup]);
