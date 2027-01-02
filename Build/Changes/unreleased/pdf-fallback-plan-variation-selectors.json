@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 5362,
+  "packages": ["OfficeIMO.Pdf"],
+  "description": "`PdfEmbeddedFontFallbackSet.PlanText` and `PlanTextRuns` accept characters followed by a variation selector, such as a red heart or keycap emoji, when a font has the character. They reported them as missing, although paragraphs write them."
+}

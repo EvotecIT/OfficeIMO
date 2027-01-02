@@ -1,4 +1,5 @@
 using System.Globalization;
+using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 
 namespace OfficeIMO.Workflows;
@@ -46,13 +47,27 @@ internal static class PdfPageText {
             + PdfCreateOptions.DefaultDocumentMultilingualFontFamilyFallback + ", " + OtherScripts + ", "
             + PdfCreateOptions.DefaultDocumentSymbolAndEmojiFontFamilyFallback;
         var chosen = new List<PdfEmbeddedFontFallbackCandidate>();
+        var baseFonts = new Dictionary<string, PdfEmbeddedFontFallbackCandidate>(StringComparer.Ordinal);
         foreach (string name in Families.Split(',').Select(static name => name.Trim()).Distinct(StringComparer.OrdinalIgnoreCase)) {
             if (find(name) is not { } family) continue;
             var candidate = new PdfEmbeddedFontFallbackCandidate(family);
-            var font = new PdfEmbeddedFontFallbackSet([candidate]);
-            if (missing.RemoveAll(character => font.PlanText(character).IsFullyCovered) == 0) continue;
+            PdfEmbeddedFontFallbackCandidate[] familyFonts = [candidate];
+            if (missing.RemoveAll(character => {
+                if (PdfTextDiagnostics.PlanEmbeddedFontFallbackText(character, familyFonts, string.Empty,
+                        PdfTextShapingMode.UnicodeScalar, requireVariationSelectors: true).IsFullyCovered) return true;
+
+                // Keep the first base glyph in reserve while looking for a font that covers the whole sequence.
+                if (!baseFonts.ContainsKey(character) && OfficeTextElements.ContainsVariationSelector(character)
+                    && PdfTextDiagnostics.PlanEmbeddedFontFallbackText(character, familyFonts).IsFullyCovered) {
+                    baseFonts.Add(character, candidate);
+                }
+                return false;
+            }) == 0) continue;
             chosen.Add(candidate);
             if (missing.Count == 0) break;
+        }
+        foreach (string character in missing) {
+            if (baseFonts.TryGetValue(character, out var candidate) && !chosen.Contains(candidate)) chosen.Add(candidate);
         }
         // Without the font's own shaping, Indic letters would stand apart instead of joining.
         var options = new PdfCreateOptions { TextShapingMode = PdfTextShapingMode.OpenTypeLigatures };

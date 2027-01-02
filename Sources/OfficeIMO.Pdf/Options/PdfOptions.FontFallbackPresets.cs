@@ -402,7 +402,9 @@ public sealed partial class PdfCreateOptions {
             PdfTextFallbackPlan plan = PdfTextDiagnostics.PlanEmbeddedFontFallbackText(
                 requiredText,
                 candidates,
-                "generated text fallback selection");
+                "generated text fallback selection",
+                PdfTextShapingMode.UnicodeScalar,
+                requireVariationSelectors: true);
             int nextCoveredLength = plan.Segments.Sum(segment => CountRequiredFallbackTextLength(segment.Text));
             if (nextCoveredLength > coveredLength) {
                 coveredLength = nextCoveredLength;

@@ -736,7 +736,11 @@ internal static partial class PdfTextDiagnostics {
         PlanEmbeddedFontFallbackText(text, candidates, source, PdfTextShapingMode.UnicodeScalar);
 
     /// <summary>Plans embedded-font fallback text with an explicit text shaping mode.</summary>
-    public static PdfTextFallbackPlan PlanEmbeddedFontFallbackText(string text, IEnumerable<PdfEmbeddedFontFallbackCandidate> candidates, string source = "", PdfTextShapingMode shapingMode = PdfTextShapingMode.UnicodeScalar) {
+    public static PdfTextFallbackPlan PlanEmbeddedFontFallbackText(string text, IEnumerable<PdfEmbeddedFontFallbackCandidate> candidates, string source = "", PdfTextShapingMode shapingMode = PdfTextShapingMode.UnicodeScalar) =>
+        PlanEmbeddedFontFallbackText(text, candidates, source, shapingMode, requireVariationSelectors: false);
+
+    /// <summary>Plans fallback text, leaving a character uncovered when <paramref name="requireVariationSelectors"/> is set and no font has the selector after it.</summary>
+    internal static PdfTextFallbackPlan PlanEmbeddedFontFallbackText(string text, IEnumerable<PdfEmbeddedFontFallbackCandidate> candidates, string source, PdfTextShapingMode shapingMode, bool requireVariationSelectors) {
         Guard.NotNull(text, nameof(text));
         Guard.NotNull(candidates, nameof(candidates));
 
@@ -790,7 +794,8 @@ internal static partial class PdfTextDiagnostics {
                 scalarStart,
                 shapingMode,
                 out int coveredLength,
-                segmentFontIndex);
+                segmentFontIndex,
+                allowCharacterWithoutSelector: !requireVariationSelectors);
             if (fontIndex < 0) {
                 FlushSegment(scalarStart);
                 int uncoveredElementEnd = scalarStart + Math.Max(coveredLength, index - scalarStart);
@@ -1188,7 +1193,8 @@ internal static partial class PdfTextDiagnostics {
         int textIndex,
         PdfTextShapingMode shapingMode,
         out int coveredLength,
-        int contextualFontIndex = -1) {
+        int contextualFontIndex = -1,
+        bool allowCharacterWithoutSelector = false) {
         coveredLength = 0;
         if (shapingMode == PdfTextShapingMode.LatinLigatures &&
             OfficeTextLigatures.TryGetLatinPresentationForm(text, textIndex, out int ligatureScalar, out int ligatureLength)) {
@@ -1231,7 +1237,12 @@ internal static partial class PdfTextDiagnostics {
             }
         }
 
-        return -1;
+        // The writer draws the character alone where no font has the variation selector after it.
+        if (!allowCharacterWithoutSelector) return -1;
+        string character = OfficeTextElements.RemoveVariationSelectors(textElement);
+        return character.Length == 0 || character.Length == elementLength
+            ? -1
+            : FindCoveringFont(fonts, character, 0, shapingMode, out _);
     }
 
     private static bool CoversTextElement(
