@@ -199,6 +199,8 @@ invoice.SaveAsExcel("Invoice.xlsx");
 
 On-demand child data stays outside the page plan until the host sets `CrystalReportLoadOptions.ExpandOnDemandSubreports`. This expands supported placements for static output. Parameter links pass their values without adding a filter. Selection links identify a child field as well as a target parameter. Data-only runs do not call the resolver for these children. Export to editable RDL fails if it would replace an interactive link with an active child report.
 
+A single borderless child in a detail or report footer can continue across pages. The paginator uses measured child bands and retains the parent row while moving to a new page. Content that crosses a cut, repeating child groups and uncertain borders prevent that split.
+
 A subreport without saved child data takes its rows from `ReportData.SubreportResolver`. It is called once per placement with a `ReportSubreportRequest` that carries the child identity, the invoking object, the typed link values in `Parameters`, the expected `Columns` and, for detail invocations, the parent row index. The returned table is copied; returning `null` fails with `REPORT_SUBREPORT_DATA_MISSING`.
 
 ~~~csharp

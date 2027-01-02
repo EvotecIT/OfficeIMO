@@ -223,6 +223,10 @@ internal sealed class ReportPositionedSubreports {
                 token.ThrowIfCancellationRequested();
                 scope.SpendWork(1);
                 rules?.Record(band, height);
+                // An inline continuation can split only between independent bands.
+                // Repeated child headers and bands that share space need their own paginator.
+                if (band.RepeatedGroupHeaders is not null || band.KeepHeight > band.Height || band.UnderlayBottom > 0)
+                    cuts = null;
                 if (isBody && band.Height > 0) {
                     // Keep the entire one-time heading with the first printable body band.
                     if (hasBodyContent) cuts?.Add(new ReportBandCut(height, items.Count));

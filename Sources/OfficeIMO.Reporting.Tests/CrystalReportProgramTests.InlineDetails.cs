@@ -92,13 +92,16 @@ public sealed partial class CrystalReportProgramTests {
         static IEnumerable<string> Text(ReportPage page) => page.Items.OfType<PlacedReportText>().Select(item => item.Value);
     }
 
-    [Fact]
-    public void DirectDetailSectionsUseTheirOwnPlacementWithoutAddingAParentCaption() {
+    [Theory]
+    [InlineData(2, 1)]
+    [InlineData(8, 3)]
+    public void DirectDetailSectionsPlaceWholeChildRowsWithoutAddingAParentCaption(int count, int pages) {
         using var source = PositionedDetailReport(horizontalRules: false, direct: true);
         var report = CrystalReport.Load(source);
         using var parent = report.CreateDataTable("Records");
         parent.Rows.Add(1, "Parent", 9, "Use");
-        using var child = DetailChildRows("One", "Two");
+        string[] labels = Enumerable.Range(1, count).Select(i => "Child " + i).ToArray();
+        using var child = DetailChildRows(labels);
         var data = new ReportData {
             Tables = { ["Records"] = parent },
             SubreportResolver = (request, _) => {
@@ -110,8 +113,12 @@ public sealed partial class CrystalReportProgramTests {
         data.Parameters.Set("LanguageCode", 9d);
 
         var result = report.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData, OfficeLossPolicy.Fail).Prepare(data).Run();
-        var page = Assert.Single(result.Pages);
-        Assert.Equal(new[] { "One", "Two" }, page.Items.OfType<PlacedReportText>().Select(item => item.Value));
+        Assert.Equal(pages, result.Pages.Count);
+        for (int i = 0; i < pages; i++) {
+            var captions = result.Pages[i].Items.OfType<PlacedReportText>().ToArray();
+            Assert.Equal(labels.Skip(i * 3).Take(3), captions.Select(item => item.Value));
+            Assert.Equal(i == 0 ? 13 : 10, captions[0].Rectangle.Top);
+        }
         Assert.Equal("Parent", Assert.Single(result.Tables).Rows[0]["Items.Label"]);
     }
 
