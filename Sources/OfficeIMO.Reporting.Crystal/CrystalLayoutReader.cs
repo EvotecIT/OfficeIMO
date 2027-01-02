@@ -132,7 +132,6 @@ internal sealed partial class CrystalLayoutReader {
         bool hasPaperRectangle = false;
         bool printerDirectory = false;
         bool standalonePaperExtension = false;
-        bool standaloneA4Extension = false;
         bool standardPageSetup = false;
         bool explicitHalfInchMargins = false;
         bool explicitLetterPaper = false;
@@ -191,8 +190,7 @@ internal sealed partial class CrystalLayoutReader {
                     ReadUnsetReferences(value, 4);
                     Require(value.ReadUInt16() == 1, "Paper options");
                     if (value.Remaining != 0 && printer is null && !_subreport) {
-                        standaloneA4Extension = value.Remaining == 4;
-                        Require(_isVersionFourteen && !printerDirectory && value.Matches(standaloneA4Extension ? [0, 0, 0, 0] : [0, 0]),
+                        Require(_isVersionFourteen && !printerDirectory && value.Remaining is 2 or 4 && value.Matches(new byte[value.Remaining]),
                             "Paper options");
                         standalonePaperExtension = true;
                     } else if (value.Remaining != 0) {
@@ -332,7 +330,6 @@ internal sealed partial class CrystalLayoutReader {
         // The default printer may round the paper rectangle inward from the authored content edge.
         bool standaloneA4 = _isVersionFourteen && !_subreport && !printerDirectory && standardPageSetup
             && pageSetupCount == 1 && paperRectangleCount == 1 && CrystalPrinterSettings.MatchesPortraitA4(paperWidth, paperHeight);
-        Require(!standaloneA4Extension || (standaloneA4 && pageSetup.Length == 103 && pageSetup.Is(CrystalPaperStyle.Compact)), "Paper options");
         bool roundedDefaultForm = standaloneA4 && !standalonePaperExtension
             && pageSetup.Is(CrystalPaperStyle.DefaultForm);
         int allowance = roundedDefaultForm ? CrystalPrinterSettings.RoundingToleranceTwips : printer?.RightMarginOverlapTwips ?? 0;
@@ -493,7 +490,7 @@ internal sealed partial class CrystalLayoutReader {
         if (unassessedPageSetup) {
             diagnostics.Add(new OfficeDiagnostic("CRYSTAL_PRINT_PAGE_SETUP", OfficeDiagnosticSeverity.Warning,
                 "The layout uses the stored paper size and margins. The meaning of other stored page setup options is unknown.",
-                "Page setup"));
+                "Page setup", lossKind: OfficeConversionLossKind.Unassessed));
         }
         if (_usesAlternateAlignment) {
             diagnostics.Add(new OfficeDiagnostic("CRYSTAL_PRINT_GROUP_ALIGNMENT", OfficeDiagnosticSeverity.Warning,

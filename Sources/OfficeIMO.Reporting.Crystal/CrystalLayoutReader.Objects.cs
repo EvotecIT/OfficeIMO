@@ -136,6 +136,7 @@ internal sealed partial class CrystalLayoutReader {
             formatting = ReadFieldFormats(records, fieldType, explicitFormat, isPageNumber: isPageNumber, calendarField: calendarField,
                 allowHtmlHeader: field.Pool == 1 && bandType == 0x0091,
                 allowLegacyClipping: xiFooterNumber || (UsesLegacyPositionedLayout && (fieldType == CrystalSavedFieldType.Number || isPageNumber)));
+            if (fieldType == CrystalSavedFieldType.Boolean) expression = DisplayBoolean(expression, formatting.BooleanStyle);
             clipOverflow = formatting.ClipOverflow;
             _usesNumericClipping |= clipOverflow && visibility is not { Suppressed: true, Condition: null };
             if (visibility.DisplayString is { } display) {
@@ -690,9 +691,41 @@ internal sealed partial class CrystalLayoutReader {
             case 10 when bandType == 0x0095 && _sqlDayDifferences.TryGetValue(field.Index, out var difference):
                 Require(field.Name == difference.Source && BindRecordScope(bandType), "Unresolved date difference");
                 return (difference, CrystalSavedFieldType.Int32, null);
+            case 5:
+                return (BindParameterValue(field, out var parameterType), parameterType, null);
             default:
                 throw Unsupported("Unqualified print field or scope");
         }
+    }
+
+    private ReportExpression BindParameterValue((string Name, int Pool, int Index) field, out CrystalSavedFieldType type) {
+        Require((uint)field.Index < (uint)_parameters.Count, "Unresolved report parameter");
+        var parameter = _parameters[field.Index];
+        Require(field.Name == "?" + parameter.Name, "Conflicting report parameter name");
+        Require(!parameter.AllowsRange && !parameter.AllowsMultipleValues, "Displayed list or range parameter");
+        type = parameter.ValueType == typeof(string) ? CrystalSavedFieldType.String
+            : parameter.ValueType == typeof(bool) ? CrystalSavedFieldType.Boolean
+            : parameter.ValueType == typeof(double) ? CrystalSavedFieldType.Number
+            : throw Unsupported("Displayed date parameter");
+        return new CrystalStaticExpression(field.Name, scope => scope.ParameterValue(parameter.Name),
+            definition: type == CrystalSavedFieldType.String ? new ReportExpressionDefinition.TextParameter(parameter.Name) : null);
+    }
+
+    // The stored code selects one of five fixed pairs of words.
+    private static CrystalStaticExpression DisplayBoolean(ReportExpression value, int style) {
+        var (shownTrue, shownFalse) = style switch {
+            0 => ("True", "False"),
+            1 => ("T", "F"),
+            2 => ("Yes", "No"),
+            3 => ("Y", "N"),
+            4 => ("1", "0"),
+            _ => throw Unsupported("Yes or no display format")
+        };
+        return new CrystalStaticExpression(value.Source, scope => value.Evaluate(scope, CancellationToken.None) switch {
+            true => shownTrue,
+            false => shownFalse,
+            _ => null
+        });
     }
 
     private (ReportExpression Expression, CrystalSavedFieldType Type, string? Format) ReadSummaryField(

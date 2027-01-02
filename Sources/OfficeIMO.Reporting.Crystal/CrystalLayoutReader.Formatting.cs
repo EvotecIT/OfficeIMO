@@ -242,7 +242,8 @@ internal sealed partial class CrystalLayoutReader {
     }
 
     private readonly record struct FieldPrintFormat(string? Pattern, CultureInfo? Culture, bool GregorianDate,
-        bool RequiresNonNegativeInteger, bool SuppressZero, bool AppendTwelveHourClock = false, bool ClipOverflow = false, bool InlineHtml = false);
+        bool RequiresNonNegativeInteger, bool SuppressZero, bool AppendTwelveHourClock = false, bool ClipOverflow = false, bool InlineHtml = false,
+        int BooleanStyle = 0);
 
     private enum EmbeddedFieldKind { None, SpecialField, Database, Calculated }
 
@@ -310,7 +311,14 @@ internal sealed partial class CrystalLayoutReader {
             (numberFormat, numberCulture, suppressZero, clipOverflow) = ReadNumberFormat(numeric, type, isPageNumber,
                 embedded == EmbeddedFieldKind.Calculated, allowLegacyClipping, out requiresNonNegativeInteger);
         }
-        records.ReadRecord(0x00ef, Schema);
+        var boolean = records.ReadRecord(0x00ef, Schema);
+        int booleanStyle = 0;
+        if (type == CrystalSavedFieldType.Boolean) {
+            var option = boolean.ReadRecord(0x00ee, Schema);
+            booleanStyle = option.ReadNarrow();
+            ReadUnsetReferences(boolean, 1);
+            Require(option.Remaining == 0 && boolean.Remaining == 0, "Yes or no display options");
+        }
         var date = records.ReadRecord(0x00f3, Schema);
         var time = records.ReadRecord(0x00f7, Schema);
         var dateTime = records.ReadRecord(0x00f5, Schema);
@@ -337,7 +345,7 @@ internal sealed partial class CrystalLayoutReader {
         var end = records.ReadRecord(0x00eb, Schema);
         Require(!(strictEmbedded || inlineHtml || calendarField is CalendarField.DataDate or CalendarField.DataTime) || end.Remaining == 0, "Field format boundary");
         return new FieldPrintFormat(explicitFormat ?? numberFormat, numberCulture, gregorianDate, requiresNonNegativeInteger,
-            suppressZero, appendTwelveHourClock, clipOverflow, inlineHtml);
+            suppressZero, appendTwelveHourClock, clipOverflow, inlineHtml, booleanStyle);
     }
 
     internal static int ReadTextInterpretation(CrystalRecordReader wrapper, out CrystalRecordReader format) {
