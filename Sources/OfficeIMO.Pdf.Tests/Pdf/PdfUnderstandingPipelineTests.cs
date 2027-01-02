@@ -2033,6 +2033,25 @@ public partial class PdfUnderstandingPipelineTests {
     }
 
     [Fact]
+    public void StructuredRead_WorkOnTaggedTablesGrowsWithThePagesOnly() {
+        const int pages = 60;
+        PdfDocument document = PdfDocument.Create(new PdfCreateOptions().EnableTaggedPdfCatalogMarkers());
+        for (int page = 0; page < pages; page++) {
+            if (page > 0) document.PageBreak();
+            document.Table(new[] { new[] { "Plant", "Spring", "Autumn" }, new[] { "Roses", "12.50", "14.00" }, new[] { "Herbs", "8.20", "9.10" }, new[] { "Ferns", "6.10", "7.30" } });
+            document.Paragraph(paragraph => paragraph.AddText("The hours of the week."));
+            // A single row only lays out the page, so its tables are also read from where the text stands.
+            document.Table(new[] { new[] { "Open", "Closed" } });
+            for (int line = 0; line < 12; line++) document.Paragraph(paragraph => paragraph.AddText("The garden opens early in summer."));
+        }
+        byte[] pdf = document.ToBytes();
+
+        PdfDocumentReadResult result = Read(pdf, new PdfUnderstandingPipelineOptions { MaxDocumentWorkUnits = pages * 1_500 });
+
+        Assert.Equal(pages, result.Tables.Count(static table => table.Rows.Count == 4));
+    }
+
+    [Fact]
     public void StructuredRead_ChargesTaggedStructureIndexAgainstDocumentBudget() {
         PdfReadDocument document = PdfReadDocument.Open(CreateEmptyTaggedStructurePdf());
         Assert.Single(document.TaggedContent!.StructureElements);

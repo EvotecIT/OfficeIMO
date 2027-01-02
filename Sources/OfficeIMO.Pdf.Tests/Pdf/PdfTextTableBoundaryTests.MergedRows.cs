@@ -27,6 +27,42 @@ public sealed partial class PdfTextTableBoundaryTests {
     }
 
     [Fact]
+    public void FiguresInPartsBesideAWrappedLabelAreOneRow() {
+        string[][] rows = {
+            new[] { "Item", "Spring", "Summer", "Autumn" }, new[] { "Old|end|of|all|the|big|beds", "13,1|24,3|35,5|46,7|57,9|68,1|79,3|1", "39,3|40,5|51,7|62,9|73,1|84,3|95,5|3", "55,5|66,7|77,9|88,1|99,3|00,5|11,7|5" }, new[] { "New|end|of|all|the|big|beds", "39,3|40,5|51,7|62,9|73,1|84,3|95,5|3", "55,5|66,7|77,9|88,1|99,3|00,5|11,7|5", "71,7|82,9|93,1|04,3|15,5|26,7|37,9|7" }
+        };
+        double[] x = { 72, 122, 162, 202, 242 };
+        var content = new StringBuilder();
+        double top = 712;
+        Line(content, x[0], top, x[4], top);
+        foreach (string[] row in rows) {
+            int height = row[0].Split('|').Length;
+            for (int cell = 0; cell < 4; cell++) {
+                // The cells are centred, so the parts of the figures stand between the lines of the label.
+                string[] lines = row[cell].Split('|');
+                for (int line = 0; line < lines.Length; line++) Text(content, x[cell] + 3, top - 10 - (height - lines.Length) * 5 - line * 10 - 5, lines[line]);
+            }
+            top -= height * 10 + 14;
+            Line(content, x[0], top, x[4], top);
+        }
+        foreach (double divider in x) Line(content, divider, 712, divider, top);
+
+        Assert.Equal(3, Rows(content).Length);
+    }
+
+    [Fact]
+    public void RowsOfDotsWithoutAnyLineAcrossThemDrawNoCells() {
+        string[][] rows = { new[] { "Garden", "2024", "2025" }, new[] { "Roses", "$12 a day", "$14 a day" }, new[] { "Herbs", "On request", "On request" }, new[] { "Trees", "", "" }, new[] { "Ferns", "$6 a day", "$7 a day" }, new[] { "Maples", "On request", "On request" }, new[] { "Lilies", "$3 a day", "$4 a day" } };
+        var content = new StringBuilder();
+        for (int row = 0; row < rows.Length; row++) {
+            for (int cell = 0; cell < 3; cell++) if (rows[row][cell].Length > 0) Text(content, 76 + cell * 90, 702 - row * 14, rows[row][cell]);
+        }
+        foreach (double y in new[] { 712D, 698, 684, 670, 642, 628, 614 }) for (double dot = 72; dot < 340; dot += 1.44) Fill(content, dot, y, 0.72, 0.72);
+
+        Assert.Equal(rows, Rows(content));
+    }
+
+    [Fact]
     public void BordersDrawnInSlantedStripsDivideTheRows() {
         string[][] rows = { new[] { "Setting", "Meaning" }, new[] { "WATER", "Opens the tap|for the roses" }, new[] { "LIGHT", "Turns the lamp|on at night" }, new[] { "HEAT", "Warms the house|in winter" } };
         var content = new StringBuilder();

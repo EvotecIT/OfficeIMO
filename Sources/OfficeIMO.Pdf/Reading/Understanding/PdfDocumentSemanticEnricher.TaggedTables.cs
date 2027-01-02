@@ -320,6 +320,7 @@ internal static partial class PdfDocumentSemanticEnricher {
             }
         }
 
+        Dictionary<int, List<MarkedContentKey>>? figureContent = null;
         for (int pageIndex = 0; pageIndex < additionsByPage.Length; pageIndex++) {
             workBudget.Consume();
             List<PdfUnderstandingTableCandidate>? additions = additionsByPage[pageIndex];
@@ -336,7 +337,9 @@ internal static partial class PdfDocumentSemanticEnricher {
                 if (additions.Count == 0) continue;
                 TaggedPageContentIndex index = contentIndexes[pageIndex] ??=
                     new TaggedPageContentIndex(readPage, pages[pageIndex], workBudget);
-                HashSet<PdfTextSpan> figureRuns = CollectTaggedFigureRuns(document, graph, pageNumber, index, workBudget);
+                // The figures are looked up once: the tags of a long document are many more than those of a page.
+                figureContent ??= CollectTaggedFigureContent(document, graph, workBudget);
+                HashSet<PdfTextSpan> figureRuns = ResolveTaggedFigureRuns(figureContent.TryGetValue(pageNumber, out List<MarkedContentKey>? figures) ? figures : null, index, workBudget);
                 existing = RemoveFullyAccountedGeometricTables(
                     existing,
                     additions,
@@ -1272,13 +1275,9 @@ internal static partial class PdfDocumentSemanticEnricher {
         return true;
     }
 
-    private static HashSet<PdfTextSpan> CollectTaggedFigureRuns(
-        PdfReadDocument document,
-        TaggedStructureGraph graph,
-        int pageNumber,
-        TaggedPageContentIndex contentIndex,
-        PdfUnderstandingWorkBudget workBudget) {
-        var result = new HashSet<PdfTextSpan>();
+    /// <summary>The marked content of the tagged figures, without their captions, by page.</summary>
+    private static Dictionary<int, List<MarkedContentKey>> CollectTaggedFigureContent(PdfReadDocument document, TaggedStructureGraph graph, PdfUnderstandingWorkBudget workBudget) {
+        var result = new Dictionary<int, List<MarkedContentKey>>();
         foreach (PdfStructureElementInfo figure in graph.Tagged.StructureElements) {
             workBudget.Consume();
             if (!graph.ReachableObjectNumbers.Contains(figure.ObjectNumber) ||
@@ -1291,16 +1290,23 @@ internal static partial class PdfDocumentSemanticEnricher {
                     workBudget,
                     out PageMarkedContent[] content)) continue;
 
-            for (int contentIndexValue = 0; contentIndexValue < content.Length; contentIndexValue++) {
+            foreach (PageMarkedContent item in content) {
                 workBudget.Consume();
-                PageMarkedContent item = content[contentIndexValue];
-                if (item.PageNumber != pageNumber ||
-                    !contentIndex.MarkedRuns.TryResolve(item.Key, workBudget, out IReadOnlyList<PdfTextSpan> runs)) continue;
-                for (int runIndex = 0; runIndex < runs.Count; runIndex++) {
-                    workBudget.Consume();
-                    result.Add(runs[runIndex]);
-                }
+                if (!result.TryGetValue(item.PageNumber, out List<MarkedContentKey>? keys)) result.Add(item.PageNumber, keys = new List<MarkedContentKey>());
+                keys.Add(item.Key);
             }
+        }
+        return result;
+    }
+
+    private static HashSet<PdfTextSpan> ResolveTaggedFigureRuns(List<MarkedContentKey>? content, TaggedPageContentIndex contentIndex, PdfUnderstandingWorkBudget workBudget) {
+        var result = new HashSet<PdfTextSpan>();
+        if (content is null) return result;
+        foreach (MarkedContentKey key in content) {
+            workBudget.Consume();
+            if (!contentIndex.MarkedRuns.TryResolve(key, workBudget, out IReadOnlyList<PdfTextSpan> runs)) continue;
+            workBudget.Consume(runs.Count + 1L);
+            result.UnionWith(runs);
         }
         return result;
     }

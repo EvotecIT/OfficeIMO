@@ -39,6 +39,7 @@ public sealed partial class PdfReadPage {
         private readonly Func<double, double, (double X, double Y)> _toReadingPoint;
         private readonly PdfChunkedList<Rule> _rules = new();
         private readonly List<Fill> _fills = new();
+        private readonly List<DotRow> _dotRows = new();
         private DotRow? _dots;
         private bool _overflow;
         private bool _tooMany;
@@ -308,12 +309,37 @@ public sealed partial class PdfReadPage {
 
         private void AddDotRow() {
             if (_dots is { Count: >= MinimumDots } row) {
-                double width = row.Right - row.Left, height = row.Bottom - row.Top, alpha = row.Alpha * Math.Min(1D, row.Drawn / Math.Max(width, height));
-                // The gap before the next dot is where the row meets a border.
-                if (row.Across) AddRule(row.Left - MaximumDashGap, row.Top + height / 2D, row.Right + MaximumDashGap, row.Top + height / 2D, height, row.Order, row.Phase, row.Color, alpha);
-                else AddRule(row.Left + width / 2D, row.Top - MaximumDashGap, row.Left + width / 2D, row.Bottom + MaximumDashGap, width, row.Order, row.Phase, row.Color, alpha);
+                if (_dotRows.Count < MaximumRules) _dotRows.Add(row);
+                else _overflow = _tooMany = true;
             }
             _dots = null;
+        }
+
+        // Dots that meet a line in the other direction draw the cells of a table. Alone they part its sections or lead from a
+        // name to its value.
+        private void AddDottedRules(PdfUnderstandingPageContext context) {
+            var dotted = new List<Rule>();
+            foreach (DotRow row in _dotRows) {
+                double width = row.Right - row.Left, height = row.Bottom - row.Top, alpha = row.Alpha * Math.Min(1D, row.Drawn / Math.Max(width, height));
+                // The gap before the next dot is where the row meets a border.
+                Rule? rule = row.Across
+                    ? CreateRule(row.Left - MaximumDashGap, row.Top + height / 2D, row.Right + MaximumDashGap, row.Top + height / 2D, height, row.Order, row.Phase, row.Color, alpha)
+                    : CreateRule(row.Left + width / 2D, row.Top - MaximumDashGap, row.Left + width / 2D, row.Bottom + MaximumDashGap, width, row.Order, row.Phase, row.Color, alpha);
+                if (rule is { } line) dotted.Add(line);
+            }
+            foreach (Rule rule in dotted.FindAll(dots => Meets(dots, _rules) || Meets(dots, dotted))) {
+                if (_rules.Count >= MaximumRules) { _overflow = _tooMany = true; return; }
+                _rules.Add(rule);
+            }
+
+            bool Meets(Rule dots, IReadOnlyList<Rule> rules) {
+                foreach (Rule rule in rules) {
+                    context.ConsumeWork();
+                    if (rule.Horizontal != dots.Horizontal && rule.Position >= dots.Lo - MaximumDashGap && rule.Position <= dots.Hi + MaximumDashGap &&
+                        dots.Position >= rule.Lo - MaximumDashGap && dots.Position <= rule.Hi + MaximumDashGap) return true;
+                }
+                return false;
+            }
         }
 
         private void AddStroke(PdfPageVisualPrimitive primitive, PdfVisualBounds clip, double order, PdfUnderstandingPageContext context) {
@@ -410,22 +436,30 @@ public sealed partial class PdfReadPage {
 
         private void AddRule(double x1, double y1, double x2, double y2, double thickness, double order, int phase, OfficeColor color, double alpha) {
             if (_rules.Count >= MaximumRules) { _overflow = _tooMany = true; return; }
+            if (CreateRule(x1, y1, x2, y2, thickness, order, phase, color, alpha) is { } rule) _rules.Add(rule);
+        }
+
+        private Rule? CreateRule(double x1, double y1, double x2, double y2, double thickness, double order, int phase, OfficeColor color, double alpha) {
             (double X, double Y) a = _toReadingPoint(x1, y1), b = _toReadingPoint(x2, y2);
-            if (!IsFinite(a.X) || !IsFinite(a.Y) || !IsFinite(b.X) || !IsFinite(b.Y)) return;
+            if (!IsFinite(a.X) || !IsFinite(a.Y) || !IsFinite(b.X) || !IsFinite(b.Y)) return null;
             bool horizontal = Math.Abs(a.Y - b.Y) <= Math.Abs(a.X - b.X);
             double lo = horizontal ? Math.Min(a.X, b.X) : Math.Min(a.Y, b.Y);
             double hi = horizontal ? Math.Max(a.X, b.X) : Math.Max(a.Y, b.Y);
-            if (hi - lo < MinimumRuleLength) return;
+            if (hi - lo < MinimumRuleLength) return null;
             double position = horizontal ? (a.Y + b.Y) / 2D : (a.X + b.X) / 2D;
-            _rules.Add(new Rule(horizontal, position, lo, hi, thickness / 2D, order, phase, color, alpha));
+            return new Rule(horizontal, position, lo, hi, thickness / 2D, order, phase, color, alpha);
         }
 
         internal IReadOnlyList<PdfTableRuling> Build(PdfUnderstandingPageContext context) {
             AddDotRow();
             if (_tooMany) context.SkippedTableBorders = true;
-            if (_overflow || _rules.Count < 2) return Array.Empty<PdfTableRuling>();
+            if (_overflow || _rules.Count + _dotRows.Count < 2) return Array.Empty<PdfTableRuling>();
             try {
-                using (context.UseBorderBudget()) return BuildVisible(context);
+                using (context.UseBorderBudget()) {
+                    AddDottedRules(context);
+                    if (_tooMany) context.SkippedTableBorders = true;
+                    return _overflow || _rules.Count < 2 ? Array.Empty<PdfTableRuling>() : BuildVisible(context);
+                }
             } catch (OfficeLimitExceededException) when (context.IsBorderBudgetExhausted) {
                 context.SkippedTableBorders = true;
                 return Array.Empty<PdfTableRuling>();

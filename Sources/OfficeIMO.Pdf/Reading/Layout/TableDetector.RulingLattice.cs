@@ -467,16 +467,18 @@ internal static partial class TableDetector {
         var labels = new List<double>();
         foreach ((double y, int column) in baselines) if (column == key) labels.Add(y);
         var others = new List<double>();
-        foreach ((double y, int column) in figures) if (column != first) others.Add(y);
+        var own = new List<double>();
+        foreach ((double y, int column) in figures) (column == first ? own : others).Add(y);
         labels.Sort();
         others.Sort();
+        own.Sort();
         bool single = others.Count == 0;
         double fontSize = runs.Max(static run => run.FontSize);
         foreach ((double y, int column) in figures) {
             context.ConsumeWork();
             if (column != first || !single && !HasLineAt(others, y)) continue;
             shared++;
-            if (HasLineAt(labels, y) || !single && FindLinesAround(labels, y, fontSize) is not null) labelled++;
+            if (HasLineAt(labels, y) || !single && FindLinesAround(labels, own, y, fontSize) is not null) labelled++;
         }
         // One column of figures says less than several, so each of its lines needs its label and each label its figure.
         if (single) return shared >= 5 && labelled == shared && labels.Count == shared;
@@ -489,13 +491,23 @@ internal static partial class TableDetector {
         return index < sorted.Count && sorted[index] <= y + LatticeBaselineTolerance;
     }
 
-    /// <summary>The two lines of a wrapped label whose figures are set half way between them, or null.</summary>
-    private static (double Above, double Below)? FindLinesAround(List<double> sorted, double y, double fontSize) {
+    /// <summary>
+    /// The two lines of a wrapped label whose figures are set half way between them, or null. Its row is two lines high, so the
+    /// figures of the next one are further away than these lines are. Closer ones are the parts of a wrapped figure.
+    /// </summary>
+    private static (double Above, double Below)? FindLinesAround(List<double> sorted, List<double> figures, double y, double fontSize) {
         int index = sorted.BinarySearch(y);
         if (index < 0) index = ~index;
         if (index == 0 || index >= sorted.Count) return null;
         double below = sorted[index - 1], above = sorted[index];
-        return above - below <= fontSize * MaximumParagraphLeading && Math.Abs(above + below - 2D * y) <= LatticeBaselineTolerance ? (above, below) : null;
+        if (above - below > fontSize * MaximumParagraphLeading || Math.Abs(above + below - 2D * y) > LatticeBaselineTolerance) return null;
+        double reach = (above - below) * 1.2D;
+        int next = figures.BinarySearch(y - reach);
+        if (next < 0) next = ~next;
+        for (; next < figures.Count && figures[next] < y + reach; next++) {
+            if (Math.Abs(figures[next] - y) > LatticeBaselineTolerance) return null;
+        }
+        return (above, below);
     }
 
     /// <summary>Whether a cell's lines are figures, or the dashes that stand for a missing one.</summary>
@@ -529,10 +541,11 @@ internal static partial class TableDetector {
         double[] ys = baselines.Select(static line => line.Y).OrderByDescending(static y => y).ToArray();
         int key = baselines.Min(static line => line.Column);
         List<double> labels = baselines.Where(line => line.Column == key).Select(static line => line.Y).OrderBy(static y => y).ToList();
+        List<double> values = figures.Select(static line => line.Y).OrderBy(static y => y).ToList();
         var wrapped = new List<(double Above, double Below)>();
         foreach ((double y, _) in figures) {
             context.ConsumeWork(wrapped.Count + 1L);
-            if (!HasLineAt(labels, y) && FindLinesAround(labels, y, fontSize) is { } label && !wrapped.Contains(label)) wrapped.Add(label);
+            if (!HasLineAt(labels, y) && FindLinesAround(labels, values, y, fontSize) is { } label && !wrapped.Contains(label)) wrapped.Add(label);
         }
         for (int index = 1; index < ys.Length; index++) {
             context.ConsumeWork(wrapped.Count + 1L);
