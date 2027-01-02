@@ -220,6 +220,14 @@ public sealed class ReaderCompleteTextTests {
         Assert.Equal(result.Blocks[0].Location.SourceBlockIndex, Assert.Single(result.Links).Location.SourceBlockIndex);
     }
 
+    [Fact]
+    public void Html_LabelsOfAnInlineSvg_StayApart() {
+        OfficeDocumentReadResult result = Read(
+            "<p>Sales <svg><text>Mon</text><text>T<tspan>u</tspan>e</text><g><text>Wed</text></g></svg></p>", "chart.html");
+
+        Assert.Equal("Sales Mon Tue Wed", result.GetText());
+    }
+
     [Theory]
     [InlineData("a;b\n1,5;2,5\n3,25;4\n", "1,5", "2,5")]
     [InlineData("sep=;\na;b\n1,x;2\n", "1,x", "2")]
