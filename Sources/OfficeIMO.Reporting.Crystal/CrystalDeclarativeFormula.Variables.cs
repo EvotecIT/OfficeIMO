@@ -168,6 +168,8 @@ internal sealed partial class CrystalDeclarativeFormula {
                 _ when type == FieldType.Boolean => ReadBoolean(depth),
                 _ => ReadValue(depth)
             };
+            if (shape == Shape.Scalar && type == FieldType.Currency && input.Type == FieldType.Number)
+                input = ConvertNumberToCurrency(input);
             Require(input.Type == type, "The expression and its destination have different types.");
             return Track(input);
         }

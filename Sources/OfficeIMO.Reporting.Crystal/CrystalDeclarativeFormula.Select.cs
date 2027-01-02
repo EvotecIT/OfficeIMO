@@ -8,7 +8,8 @@ internal sealed partial class CrystalDeclarativeFormula {
         private Operand ReadCrystalSelect(int depth) {
             Require(depth < 16, "The Select expression exceeds the conditional nesting limit.");
             var selector = ReadValue(depth + 1);
-            Require(selector.Type is CrystalSavedFieldType.Number or CrystalSavedFieldType.String,
+            if (selector.Type == CrystalSavedFieldType.Currency) selector = CurrencyOperand(selector);
+            Require(selector.Type is CrystalSavedFieldType.Number or CrystalSavedFieldType.Currency or CrystalSavedFieldType.String,
                 "The Select condition requires a text or numeric value.");
             var cases = new List<CaseArm>();
             Expect(TokenKind.Word, "Case");
@@ -43,12 +44,12 @@ internal sealed partial class CrystalDeclarativeFormula {
                     comparison = ">=";
                     upper = ReadValue(depth);
                 }
-                Require(value.Type == selectorType && (upper is null || upper.Type == selectorType),
-                    "The Select Case comparison operands have different types.");
                 if (selectorType == CrystalSavedFieldType.Currency) {
                     value = CurrencyOperand(value);
                     if (upper is not null) upper = CurrencyOperand(upper);
                 }
+                Require(value.Type == selectorType && (upper is null || upper.Type == selectorType),
+                    "The Select Case comparison operands have different types.");
                 alternatives.Add(new CaseMatch(value, ComparisonOperator(selectorType, comparison), upper));
             } while (Take(TokenKind.Symbol, ","));
             return alternatives;

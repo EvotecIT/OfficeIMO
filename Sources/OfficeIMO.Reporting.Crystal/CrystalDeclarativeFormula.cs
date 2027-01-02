@@ -168,24 +168,37 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             do {
                 terms.Add((ReadIntegerProduct(depth, modulo: true), subtract));
             } while (TakeAdditiveOperator(out subtract));
-            if (first.Type == CrystalSavedFieldType.Currency) {
-                Require(terms.All(item => item.Value.Type == CrystalSavedFieldType.Currency), "Currency sums require Currency operands.");
+            int money = terms.FindIndex(term => term.Value.Type == CrystalSavedFieldType.Currency);
+            if (money >= 0) {
+                Require(terms.All(term => term.Value.Type is CrystalSavedFieldType.Currency or CrystalSavedFieldType.Number),
+                    "Currency sums require Currency or Number operands.");
+                // Evaluate the Number prefix first. After the first Currency term, every
+                // addition or subtraction converts its Number operand to four places.
+                if (money > 1) terms = [(AddNumbers(terms.GetRange(0, money)), false), .. terms.Skip(money)];
+                for (int i = 0; i < terms.Count; i++) {
+                    if (terms[i].Value.Type == CrystalSavedFieldType.Number)
+                        terms[i] = (ConvertNumberToCurrency(terms[i].Value), terms[i].Subtract);
+                }
                 return CurrencyArithmetic(terms, product: false);
             }
             Require(first.Type == CrystalSavedFieldType.Number || text, "Addition and subtraction require Number operands or text concatenation.");
             Require(terms.All(term => term.Value.Type == first.Type && (!text || !term.Subtract)),
                 "Addition requires matching scalar operands and subtraction requires Number operands.");
-            if (text) return Concatenated(terms.Select(term => term.Value).ToList());
+            return text ? Concatenated(terms.Select(term => term.Value).ToList()) : AddNumbers(terms);
+        }
+
+        private Operand AddNumbers(List<(Operand Value, bool Subtract)> terms) {
+            var first = terms[0].Value;
             string name = _name;
             var definition = terms.All(term => term.Value.Definition is not null)
                 ? new ReportExpressionDefinition.NumberArithmetic(terms.Select(term => (term.Value.Definition!, term.Subtract)).ToArray()) : null;
-            return new Operand(first.Type, terms.Any(term => term.Value.RequiresDetailRows), AddNumbers,
+            return new Operand(first.Type, terms.Any(term => term.Value.RequiresDetailRows), Evaluate,
                 1 + terms.Max(term => term.Value.Depth), terms.Aggregate(PrintFields.None, (usage, term) => usage | term.Value.PrintUsage),
                 Definition: definition, IncrementedSlot: terms.Count == 2 && !terms[1].Subtract
                     && terms[1].Value.Definition is ReportExpressionDefinition.IntegerLiteral { Value: 1 }
                     ? _variables.Values.FirstOrDefault(variable => variable.Global && ReferenceEquals(variable.Load, first))?.Slot : null);
 
-            object? AddNumbers(ReportScope scope, CancellationToken token) {
+            object? Evaluate(ReportScope scope, CancellationToken token) {
                 if (first.Value(scope, token) is not double result) return null;
                 for (int i = 1; i < terms.Count; i++) {
                     token.ThrowIfCancellationRequested();
@@ -632,22 +645,14 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                 };
             }
             bool wholeLiteral = NumericLiteral(operand.Definition) is double literal && Math.Truncate(literal) == literal;
-            Require(operand.Type == CrystalSavedFieldType.Number && (operand.IsInteger || wholeLiteral),
-                "Currency comparisons require a Currency amount or whole number.");
-            string location = _name;
-            return new Operand(CrystalSavedFieldType.Currency, operand.RequiresDetailRows, (scope, token) => {
-                scope.SpendWork(1);
-                var value = operand.Value(scope, token);
-                if (value is null) return null;
-                if (value is double number && number is >= -922337203685477d and <= 922337203685477d
-                    && Math.Truncate(number) == number) return (decimal)number;
-                throw new ReportException("CRYSTAL_FORMULA_RANGE", location, "The whole number exceeds the Currency comparison range.");
-            }, operand.Depth + 1, operand.PrintUsage,
-                Definition: _printProperty switch {
+            Require(operand.Type == CrystalSavedFieldType.Number, "Currency comparisons require a Currency or Number operand.");
+            return ConvertNumberToCurrency(operand) with {
+                Definition = _printProperty switch {
                     CrystalPrintProperty.FontColor => operand.Definition as ReportExpressionDefinition.IntegerLiteral,
                     CrystalPrintProperty.ObjectVisibility when wholeLiteral => operand.Definition,
                     _ => null
-                });
+                }
+            };
         }
 
         private ReportComparisonOperator ComparisonOperator(CrystalSavedFieldType type, string operation) {

@@ -52,6 +52,24 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal("CRYSTAL_FORMULA_RANGE", Assert.Throws<ReportException>(() => Evaluate(922337203685477.5807m)).Code);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CurrencyRoundsEachAdditionFromTheFirstCurrencyOperand(bool basic) {
+        string prefix = basic ? "Dim charge As Currency\ncharge = {Items.Code}\nFormula = "
+            : "Local CurrencyVar charge := {Items.Code}; ";
+        var source = prefix + "ToText(0.00006 + 0.00006 + charge, 4) & \"/\" & ToText(charge + 0.00006 + 0.00006, 4)";
+        using var native = BasicCalculatedFieldReport(source, basic);
+        var report = CrystalReport.LoadReport(native, [], useSavedData: false, 200).Definition;
+        using var rows = report.CreateDataTable("Records");
+        rows.Rows.Add((short)1, "Sample");
+        var data = new ReportData(rows) { Culture = CultureInfo.InvariantCulture };
+        data.Parameters.Set("LanguageCode", 11d);
+        var result = report.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData, OfficeLossPolicy.Fail).Prepare(data).Run();
+        var text = Assert.Single(Assert.Single(result.Pages).Items.OfType<PlacedReportText>());
+        Assert.Equal("1.0001/1.0002!", text.Value);
+    }
+
     [Fact]
     public void CurrencyProductsAndSumsPreserveFourPlacesAndPropagateMissingRows() {
         var formula = Calculated("Subtotal", "{Items.Code} * {Items.Price} - {Items.Discount}",

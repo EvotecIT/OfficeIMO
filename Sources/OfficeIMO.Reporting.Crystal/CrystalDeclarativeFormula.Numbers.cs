@@ -45,6 +45,16 @@ internal sealed partial class CrystalDeclarativeFormula {
             }
         }
 
+        private Operand ConvertNumberToCurrency(Operand input) {
+            string name = _name;
+            return Call(CrystalSavedFieldType.Currency, [input], (args, _, _) => {
+                var number = (double)args[0];
+                if (number < (double)long.MinValue / 10000d || number > (double)long.MaxValue / 10000d ||
+                    !TryExactDecimal(number, out decimal amount)) throw OutOfRange(name);
+                return RequireCurrency(decimal.Round(amount, 4, MidpointRounding.ToEven), name);
+            });
+        }
+
         // The native double-to-decimal cast differs between runtimes. Use the same
         // portable representation as report text and require a lossless trip back.
         private static bool TryExactDecimal(double value, out decimal amount) =>
