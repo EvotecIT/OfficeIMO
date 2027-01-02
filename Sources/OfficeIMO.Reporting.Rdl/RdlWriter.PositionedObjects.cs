@@ -121,7 +121,7 @@ internal sealed partial class RdlWriter {
         string? zeroDisplayFormat = null;
         if (displayValue is null && text.SuppressZeroDisplay) {
             if (text.FormatForRun(0).Pattern is not { } numberFormat) throw UnsupportedTextCondition(name);
-            isZero = PositionedIsZero(text, values, binding, name);
+            isZero = PositionedIsZero(text, values, binding) ?? throw UnsupportedTextCondition(name);
             zeroDisplayFormat = $"=If({isZero}, \"0;0;''\", {VbString(numberFormat)})";
         }
         var (foreground, background) = PositionedColors(text, rawValues, binding, scope, name);

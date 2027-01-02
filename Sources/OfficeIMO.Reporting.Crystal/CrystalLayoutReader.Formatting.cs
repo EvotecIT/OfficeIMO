@@ -131,7 +131,7 @@ internal sealed partial class CrystalLayoutReader {
     private readonly record struct PrintFont(string Name, double Size, bool Bold, bool Underline, bool Italic, int Color,
         CrystalPrintCondition? ColorCondition);
 
-    private readonly Dictionary<(int Slot, CrystalSavedFieldType Type), CrystalPrintCondition> _fontColors = [];
+    private readonly Dictionary<(int Slot, CrystalSavedFieldType? Type), CrystalPrintCondition> _fieldConditions = [];
 
     private PrintFont ReadFont(CrystalRecordReader records, CrystalSavedFieldType? conditionalField = null, bool allowImpactTitle = false,
         bool allowCalibriDetail = false, bool allowLogicalSummaryFont = false) {
@@ -175,28 +175,36 @@ internal sealed partial class CrystalLayoutReader {
             throw Unsupported("Unqualified conditional print property attachment.");
         }
         if (condition.IsEmpty) return null;
-        if (condition.Font is { } inputs && fieldType.HasValue) {
-            var type = fieldType.Value switch {
-                CrystalSavedFieldType.Int16 or CrystalSavedFieldType.Int32 => CrystalSavedFieldType.Number,
-                CrystalSavedFieldType.Memo => CrystalSavedFieldType.String,
-                _ => fieldType.Value
-            };
-            var key = (reference.Index, type);
-            if (_fontColors.TryGetValue(key, out var bound)) return bound;
-            _token.ThrowIfCancellationRequested();
-            try {
-                bound = CrystalReportProgram.BindFontColor(condition, inputs, type);
-            } catch (ReportException error) when (error.Code == "CRYSTAL_DATA_UNSUPPORTED") {
-                string location = error.Location == "Contents" ? condition.Name : error.Location;
-                throw Unsupported($"{location}. {error.Message}");
-            }
-            _fontColors.Add(key, bound);
-            return bound;
+        if (condition.Inputs is not null) {
+            if (fieldType.HasValue) return BindFieldCondition(condition, fieldType);
+            // The field reference follows the object format. Resolve visibility
+            // once the reader knows whether this is a field or a text object.
+            if (property == CrystalPrintProperty.ObjectVisibility) return condition;
         }
         if (condition.Formula is null && condition.ToolTip is null) {
             throw Unsupported(condition.BindingError ?? "Unqualified conditional print property formula.");
         }
         return condition;
+    }
+
+    private CrystalPrintCondition BindFieldCondition(CrystalPrintCondition condition, CrystalSavedFieldType? fieldType) {
+        if (condition.Inputs is not { } inputs) return condition;
+        var type = fieldType switch {
+            CrystalSavedFieldType.Int16 or CrystalSavedFieldType.Int32 => CrystalSavedFieldType.Number,
+            CrystalSavedFieldType.Memo => CrystalSavedFieldType.String,
+            _ => fieldType
+        };
+        var key = (inputs.Slot, type);
+        if (_fieldConditions.TryGetValue(key, out var bound)) return bound;
+        _token.ThrowIfCancellationRequested();
+        try {
+            bound = CrystalReportProgram.BindFieldCondition(condition, inputs, type);
+        } catch (ReportException error) when (error.Code == "CRYSTAL_DATA_UNSUPPORTED") {
+            string location = error.Location == "Contents" ? condition.Name : error.Location;
+            throw Unsupported($"{location}. {error.Message}");
+        }
+        _fieldConditions.Add(key, bound);
+        return bound;
     }
 
     internal static int ToRgb(int colorRef) => (colorRef & 0x00ff00) | ((colorRef & 0xff) << 16) | (colorRef >> 16);

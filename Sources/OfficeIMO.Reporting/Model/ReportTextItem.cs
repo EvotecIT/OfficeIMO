@@ -108,10 +108,7 @@ internal sealed partial class ReportTextItem : ReportItem {
         if (readsCurrentField) {
             scope.SpendWork(1);
             firstValue = _runs[0].Evaluate(scope, cancellationToken);
-            bool suppressed = _conditions!.SuppressIfZero
-                ? IsZero(firstValue) ?? _conditions.SuppressedByDefault
-                : IsSuppressed(scope.WithCurrentFieldValue(firstValue), cancellationToken);
-            if (suppressed) yield break;
+            if (IsSuppressed(scope.WithCurrentFieldValue(firstValue), cancellationToken)) yield break;
         }
         if (Rectangle.Height > availableBandHeight + 0.001) {
             throw new ReportException("REPORT_BAND_OVERFLOW", "Textbox", "A textbox exceeds the available band height.");

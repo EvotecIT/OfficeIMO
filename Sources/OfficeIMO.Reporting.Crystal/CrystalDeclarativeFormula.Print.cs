@@ -6,10 +6,9 @@ namespace OfficeIMO.Reporting.Crystal;
 internal sealed partial class CrystalDeclarativeFormula {
     internal static CrystalDeclarativeFormula CompilePrint(CrystalPrintCondition condition, Func<string, ReferenceKind, Operand> resolve,
         Func<ReportSummaryOperation, string, string?, Operand>? resolveSummary = null,
-        CrystalCrossTabBinding? grid = null, CrystalSavedFieldType? fontField = null) {
+        CrystalCrossTabBinding? grid = null, CrystalSavedFieldType? fieldType = null) {
         CrystalSavedFieldType? currentField = condition.Property switch {
-            CrystalPrintProperty.FontColor => fontField,
-            CrystalPrintProperty.ObjectVisibility => CrystalSavedFieldType.Number,
+            CrystalPrintProperty.FontColor or CrystalPrintProperty.ObjectVisibility => fieldType,
             CrystalPrintProperty.DisplayString when condition.DisplaysCurrentNumber => CrystalSavedFieldType.Number,
             CrystalPrintProperty.DisplayString when condition.DisplayFieldType == CrystalSavedFieldType.String => CrystalSavedFieldType.String,
             _ => null

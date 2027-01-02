@@ -145,7 +145,7 @@ internal sealed partial class CrystalReportProgram {
                 grid = crossTabs[0];
             }
             try {
-                _printConditions[ordinal] = BindPrintCondition(condition, summaries, grid);
+                _printConditions[ordinal] = BindPrintCondition(ordinal, condition, summaries, grid);
             } catch (ReportException ex) when (ex.Code == "CRYSTAL_DATA_UNSUPPORTED") {
                 string location = ex.Location == "Contents" ? condition.Name : ex.Location;
                 _printConditions[ordinal] = condition with { BindingError = $"{location}. {ex.Message}" };
@@ -153,8 +153,8 @@ internal sealed partial class CrystalReportProgram {
         }
     }
 
-    private CrystalPrintCondition BindPrintCondition(CrystalPrintCondition condition, IReadOnlyDictionary<int, ReportRecordSummary> summaries,
-        CrystalCrossTabBinding? grid) {
+    private CrystalPrintCondition BindPrintCondition(int slot, CrystalPrintCondition condition,
+        IReadOnlyDictionary<int, ReportRecordSummary> summaries, CrystalCrossTabBinding? grid) {
         if (!condition.BasicSyntax && !condition.GridDisplay && !condition.UsesRepeatedHeader && condition.References.Length == 0 &&
             new CrystalFormulaTokens(condition.Source, condition.Name).Read().Kind == TokenKind.End)
             return condition with { IsEmpty = true };
@@ -185,10 +185,14 @@ internal sealed partial class CrystalReportProgram {
                 (scope, _) => scope.GroupSummary(reference.Index) is int count ? (double)count
                     : throw Unsupported("Missing group footer count"), IsInteger: true);
         }
-        if (condition.Property == CrystalPrintProperty.FontColor) {
-            var kind = condition.UsesGroupSummary ? CrystalDeclarativeFormula.ReferenceKind.ReportSummary : CrystalDeclarativeFormula.ReferenceKind.Field;
-            var inputs = references.Keys.ToDictionary(name => name, name => ResolveInput(name, kind), StringComparer.OrdinalIgnoreCase);
-            return condition with { Font = new CrystalPrintCondition.FontInputs(inputs, groupField) };
+        if (condition.Property is CrystalPrintProperty.FontColor or CrystalPrintProperty.ObjectVisibility) {
+            var inputs = references.Values.ToDictionary(reference => reference.Name, reference => {
+                var kind = condition.UsesGroupSummary || (condition.Property == CrystalPrintProperty.ObjectVisibility && reference.Pool == 2)
+                    ? CrystalDeclarativeFormula.ReferenceKind.ReportSummary
+                    : condition.UsesRecordNumber ? CrystalDeclarativeFormula.ReferenceKind.Counter : CrystalDeclarativeFormula.ReferenceKind.Field;
+                return (kind, ResolveInput(reference.Name, kind));
+            }, StringComparer.OrdinalIgnoreCase);
+            return condition with { Inputs = new CrystalPrintCondition.FieldInputs(slot, inputs, groupField) };
         }
         var formula = CrystalDeclarativeFormula.CompilePrint(condition, ResolveInput, condition.UsesFooterCount ? ResolveFooterCount : null, grid);
         Require(used.Count == references.Count, "Unused print condition dependency");
@@ -264,20 +268,19 @@ internal sealed partial class CrystalReportProgram {
         }
     }
 
-    internal static CrystalPrintCondition BindFontColor(CrystalPrintCondition condition,
-        CrystalPrintCondition.FontInputs inputs, CrystalSavedFieldType type) {
+    internal static CrystalPrintCondition BindFieldCondition(CrystalPrintCondition condition,
+        CrystalPrintCondition.FieldInputs inputs, CrystalSavedFieldType? type) {
         var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var formula = CrystalDeclarativeFormula.CompilePrint(condition, ReadField,
-            condition.UsesGroupSummary ? ReadSum : null, fontField: type);
-        Require(used.Count == inputs.Fields.Count, "Unused print condition dependency");
-        return condition with { Font = null, Formula = formula };
+            condition.UsesGroupSummary ? ReadSum : null, fieldType: type);
+        Require(used.Count == inputs.Arguments.Count, "Unused print condition dependency");
+        return condition with { Inputs = null, Formula = formula };
 
         CrystalDeclarativeFormula.Operand ReadField(string symbol, CrystalDeclarativeFormula.ReferenceKind kind) {
-            var expected = condition.UsesGroupSummary ? CrystalDeclarativeFormula.ReferenceKind.ReportSummary : CrystalDeclarativeFormula.ReferenceKind.Field;
-            if (kind != expected || !inputs.Fields.TryGetValue(symbol, out var input))
+            if (!inputs.Arguments.TryGetValue(symbol, out var input) || kind != input.Kind)
                 throw Unsupported("Undeclared or unqualified print condition dependency");
             used.Add(symbol);
-            return input;
+            return input.Value;
         }
 
         CrystalDeclarativeFormula.Operand ReadSum(ReportSummaryOperation operation, string field, string? group) {

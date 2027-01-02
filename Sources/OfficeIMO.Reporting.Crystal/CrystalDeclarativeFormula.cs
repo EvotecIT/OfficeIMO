@@ -303,6 +303,8 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                     var other => other
                 }, name), Definition: currentType switch {
                     CrystalSavedFieldType.Number => new ReportExpressionDefinition.CurrentNumber(),
+                    CrystalSavedFieldType.Currency when _printProperty == CrystalPrintProperty.ObjectVisibility =>
+                        new ReportExpressionDefinition.CurrentCurrency(),
                     CrystalSavedFieldType.String => new ReportExpressionDefinition.CurrentText(),
                     _ => null
                 });
@@ -619,6 +621,9 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
 
         private Operand CurrencyOperand(Operand operand) {
             if (operand.Type == CrystalSavedFieldType.Currency) {
+                // A visibility test compares the actual Decimal from the host.
+                // Arithmetic and conversions still validate the four-place Currency range.
+                if (operand.Definition is ReportExpressionDefinition.CurrentCurrency) return operand;
                 string name = _name;
                 return operand with {
                     Definition = _printProperty == CrystalPrintProperty.FontColor &&
@@ -626,7 +631,8 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                     Value = (scope, token) => operand.Value(scope, token) is { } amount ? RequireCurrency(amount, name) : null
                 };
             }
-            Require(operand.Type == CrystalSavedFieldType.Number && operand.IsInteger,
+            bool wholeLiteral = NumericLiteral(operand.Definition) is double literal && Math.Truncate(literal) == literal;
+            Require(operand.Type == CrystalSavedFieldType.Number && (operand.IsInteger || wholeLiteral),
                 "Currency comparisons require a Currency amount or whole number.");
             string location = _name;
             return new Operand(CrystalSavedFieldType.Currency, operand.RequiresDetailRows, (scope, token) => {
@@ -637,8 +643,11 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                     && Math.Truncate(number) == number) return (decimal)number;
                 throw new ReportException("CRYSTAL_FORMULA_RANGE", location, "The whole number exceeds the Currency comparison range.");
             }, operand.Depth + 1, operand.PrintUsage,
-                Definition: _printProperty == CrystalPrintProperty.FontColor
-                    ? operand.Definition as ReportExpressionDefinition.IntegerLiteral : null);
+                Definition: _printProperty switch {
+                    CrystalPrintProperty.FontColor => operand.Definition as ReportExpressionDefinition.IntegerLiteral,
+                    CrystalPrintProperty.ObjectVisibility when wholeLiteral => operand.Definition,
+                    _ => null
+                });
         }
 
         private ReportComparisonOperator ComparisonOperator(CrystalSavedFieldType type, string operation) {

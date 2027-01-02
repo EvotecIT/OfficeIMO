@@ -80,6 +80,26 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(4, Assert.Single(result.Tables).Rows.Count);
     }
 
+    [Theory]
+    [InlineData("CurrentFieldValue < CCur(0.0002)", false)]
+    [InlineData("Dim amount As Currency\namount = CurrentFieldValue\nFormula = amount < CCur(0.0002)", true)]
+    public void VisibilityUsesTheCurrencyAmountBeforeDisplayRounding(string expression, bool basic) {
+        var report = ReadNativeZeroSuppression(CrystalSavedFieldType.Currency, hiddenByDefault: true,
+            expression: expression, basic: basic);
+        using var rows = report.CreateDataTable("Records");
+        rows.Rows.Add(0.0001m);
+        rows.Rows.Add(0.0002m);
+        rows.Rows.Add(DBNull.Value);
+
+        var result = report.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData, OfficeLossPolicy.Fail)
+            .Prepare(new ReportData(rows)).Run();
+        var visible = Assert.Single(Assert.Single(result.Pages).Items.OfType<PlacedReportText>());
+        Assert.Equal(0.0002m, Assert.IsType<decimal>(visible.ScalarValue));
+        var stored = Assert.Single(result.Tables).Rows;
+        Assert.Equal(3, stored.Count);
+        Assert.Equal(0.0001m, Assert.IsType<decimal>(stored[0][0]));
+    }
+
     [Fact]
     public void NativeNumericFormatBlanksOnlyExactZeroAndKeepsTheTypedCellAndFrame() {
         var definition = ReadNativeZeroSuppression(CrystalSavedFieldType.Number, false, formatZero: true);
