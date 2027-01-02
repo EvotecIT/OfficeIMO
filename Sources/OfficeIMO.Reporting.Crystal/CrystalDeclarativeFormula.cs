@@ -25,9 +25,10 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
     internal sealed record Operand(CrystalSavedFieldType Type, bool RequiresDetailRows,
         Func<ReportScope, CancellationToken, object?> Value, int Depth = 1, PrintFields PrintUsage = PrintFields.None,
         bool IsInteger = false, ReportExpressionDefinition? Definition = null, bool IsDatabaseField = false,
-        bool IsUnboundDatabaseField = false, int? IncrementedSlot = null, ReportParameter? Parameter = null);
+        bool IsUnboundDatabaseField = false, int? IncrementedSlot = null, ReportParameter? Parameter = null, bool UsesRandom = false);
 
     internal bool RequiresFreshRows { get; private init; }
+    internal bool UsesRandom => result.UsesRandom;
     internal bool RequiresDetailRows => result.RequiresDetailRows;
     internal int Depth => result.Depth;
     internal bool IsInteger => result.IsInteger;
@@ -98,6 +99,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
         private readonly List<Token> _lookahead = new();
         private int _tokenIndex;
         private bool _expectsNumber;
+        private bool _usesRandom;
         private Token _current;
 
         internal Parser(string name, string source, Func<string, ReferenceKind, Operand> resolve, CrystalPrintProperty? printProperty = null,
@@ -106,7 +108,12 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             _allowVersionFourteenFunctions = allowVersionFourteenFunctions;
             _name = name;
             _tokens = new CrystalFormulaTokens(source, name, basicSyntax);
-            _resolve = resolve;
+            // Track the whole program, including dependencies inside branches and local assignments.
+            _resolve = (symbol, kind) => {
+                var operand = resolve(symbol, kind);
+                _usesRandom |= operand.UsesRandom;
+                return operand;
+            };
             _printProperty = printProperty;
             _currentFieldType = currentFieldType;
             _bindNumberCapture = bindNumberCapture;
@@ -130,7 +137,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             Require(value.Type == type && _current.Kind == TokenKind.End, "The formula result or trailing syntax is unsupported.");
             Require(declaresCurrentDate == _usesCurrentDate, "The CurrentDate operand differs from the native formula attributes.");
             Require(value.Depth <= MaximumEvaluationDepth, "The formula exceeds the evaluation depth limit.");
-            return value;
+            return _usesRandom ? value with { UsesRandom = true } : value;
         }
 
         private Operand ReadValue(int depth) {

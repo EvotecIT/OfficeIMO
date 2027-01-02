@@ -118,6 +118,8 @@ internal sealed partial class CrystalLayoutReader {
             _usesLogicalSummaryFont |= font.Name == "MS Shell Dlg" && visibility is not { Suppressed: true, Condition: null };
             conditions = BindTextConditions(visibility, font.ColorCondition, fieldType, bandType);
             Require(conditions?.SuppressionUsesCurrentField != true || !expression.DependsOnPage, "Current-field suppression on a page counter");
+            Require((visibility.DisplayString is null && conditions?.SuppressionUsesCurrentField != true)
+                || expression is not CrystalDeclarativeFormula { UsesRandom: true }, "Unstable calculated field in a print condition");
             if (visibility.AlternateAlignment) {
                 Require(!canGrow && !visibility.Suppressed && conditions is null && border == default
                     && fieldType == CrystalSavedFieldType.Number && expression is CrystalDeclarativeFormula { UsesGroupSummary: true },

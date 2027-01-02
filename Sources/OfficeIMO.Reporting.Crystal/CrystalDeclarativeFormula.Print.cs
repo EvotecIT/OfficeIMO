@@ -45,8 +45,7 @@ internal sealed partial class CrystalDeclarativeFormula {
             };
             // This wire profile allows a bound calculated dependency on CurrentDate, not direct use by the print formula.
             if (property == CrystalPrintProperty.SectionBackgroundColor) Take(TokenKind.Symbol, ";");
-            if (property is CrystalPrintProperty.DisplayString or CrystalPrintProperty.ObjectVisibility or CrystalPrintProperty.SectionVisibility)
-                Require(!RequiresFreshRows, "The print condition must be stable across layout passes.");
+            Require(!_usesRandom, "The print condition must be stable across layout passes.");
             if (property == CrystalPrintProperty.DisplayString) {
                 Require(!condition.DisplaysCurrentNumber || UsesCurrentField, "The display formula must read the current number.");
             }

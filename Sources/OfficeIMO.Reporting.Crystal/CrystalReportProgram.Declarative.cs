@@ -723,7 +723,8 @@ internal sealed partial class CrystalReportProgram {
                 int depth = formula is null ? 1 : 1 + formula.Depth;
                 return new CrystalDeclarativeFormula.Operand(calculated.Type, detail, calculated.Expression!.Evaluate, depth,
                     formula?.PrintUsage ?? CrystalDeclarativeFormula.PrintFields.None, IsInteger: formula?.IsInteger == true,
-                    Definition: formula?.Definition ?? calculated.Expression.Definition as ReportExpressionDefinition.Literal);
+                    Definition: formula?.Definition ?? calculated.Expression.Definition as ReportExpressionDefinition.Literal,
+                    UsesRandom: formula?.UsesRandom == true);
             case 3 when reference is ("Record Number", 3, 13 or 8):
                 return new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Number, true,
                     (scope, _) => (double)(scope.CurrentRecordNumber() ?? throw new ReportException("REPORT_ADJACENT_RECORD_SCOPE",
