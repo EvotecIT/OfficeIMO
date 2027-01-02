@@ -522,6 +522,7 @@ internal static partial class PdfDocumentSemanticEnricher {
                 "Row " + (shiftedRow + 1).ToString(System.Globalization.CultureInfo.InvariantCulture) +
                 " has fewer cells than the table has columns, names no spans, and its cells stand under other columns than the tags give them.");
         }
+        grid = SplitStackedRows(grid, workBudget);
         JoinBrokenWords(grid, workBudget);
 
         // Drop rows and columns that hold no text anywhere in the selected rows: spreadsheet exports
@@ -1718,7 +1719,7 @@ internal static partial class PdfDocumentSemanticEnricher {
             GridIndex = gridIndex;
         }
         internal bool IsHeader { get; set; }
-        internal int GridIndex { get; }
+        internal int GridIndex { get; set; }
         internal int PageNumber { get; set; }
         internal List<TaggedGridCell> Cells { get; } = new();
 

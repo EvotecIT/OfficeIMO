@@ -391,7 +391,7 @@ internal static partial class TableDetector {
     }
 
     // Digits with at most a unit, sign or mark beside them.
-    private static bool IsFigure(string text) {
+    internal static bool IsFigure(string text) {
         PdfUnicodeScalarAnalysis.CountCharacters(text, out int letters, out int digits, out _);
         return digits > 0 && letters <= digits;
     }
