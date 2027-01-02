@@ -62,7 +62,7 @@ internal static partial class OfficeDrawingRasterRenderer {
         if (fillRadialGradient != null || fillGradient != null)
             FillShapeGradientContours(canvas, drawingShape.Shape, drawingShape.X, drawingShape.Y, scale,
                 new[] { (IReadOnlyList<OfficePoint>)points }, fillGradient, fillRadialGradient, drawingShape.Shape.FillRule);
-        else if (fill.HasValue) canvas.FillPolygon(SnapRectangleContour(canvas, points, drawingShape.Shape.CrispEdges), fill.Value);
+        else if (fill.HasValue) FillPathContours(canvas, new[] { SnapRectangleContour(canvas, points, drawingShape.Shape.CrispEdges) }, fill.Value, drawingShape.Shape.FillRule);
         StrokeTransformedPathContours(canvas, drawingShape, new[] { new OfficeFlattenedPathContour(contour, true) }, scale, stroke, strokeGradient, strokeRadialGradient);
     }
 
@@ -220,7 +220,7 @@ internal static partial class OfficeDrawingRasterRenderer {
         if (fillRadialGradient != null || fillGradient != null)
             FillShapeGradientContours(canvas, shape, x / scale, y / scale, scale,
                 new[] { (IReadOnlyList<OfficePoint>)points }, fillGradient, fillRadialGradient, shape.FillRule);
-        else if (fill.HasValue) canvas.FillPolygon(points, fill.Value);
+        else if (fill.HasValue) FillPathContours(canvas, new[] { points }, fill.Value, shape.FillRule);
         DrawGradientOrSolidPolyline(canvas, points, stroke, strokeGradient, strokeRadialGradient, strokeWidth, shape, close: true);
     }
 

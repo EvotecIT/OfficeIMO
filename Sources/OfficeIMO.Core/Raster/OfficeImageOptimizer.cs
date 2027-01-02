@@ -236,10 +236,10 @@ public static class OfficeImageOptimizer {
             KeepSourceColors = true,
             DeepSamples = new OfficeDeepSamples()
         };
-        if (!OfficeRasterImageDecoder.TryDecode(picture, decodeOptions, out OfficeRasterImage? decoded, out _) && removesMetadata && !appendedDataRemoved &&
+        if (!OfficeRasterImageDecoder.TryDecode(picture, decodeOptions, out OfficeRasterImage? decoded, out OfficeRasterDecodeInfo decodeInfo) && removesMetadata && !appendedDataRemoved &&
             OfficeImageMetadataInspector.TryRemoveAppendedData(encodedBytes, original.Format, cancellationToken, out picture)) {
             decodeOptions.RetainedManagedBytes = encodedBytes.LongLength;
-            appendedDataRemoved = OfficeRasterImageDecoder.TryDecode(picture, decodeOptions, out decoded, out _);
+            appendedDataRemoved = OfficeRasterImageDecoder.TryDecode(picture, decodeOptions, out decoded, out decodeInfo);
         }
         if (decoded == null) {
             OfficeImageMetadataSnapshot failedMetadata = InspectMetadata(encodedBytes, encodedBytes, original.Format, 0L, request, cancellationToken);
@@ -304,7 +304,9 @@ public static class OfficeImageOptimizer {
         bool dropsProfile = (metadata.Kinds & ~preservedMetadata & OfficeImageMetadataKinds.Icc) != 0;
         byte[]? droppedProfile = dropsProfile || original.Format is OfficeImageFormat.Png or OfficeImageFormat.Bmp
             ? metadata.Icc ?? ReadColorProfile(picture, original.Format, cancellationToken) : null;
-        if ((dropsProfile || droppedProfile != null) &&
+        // Decoding already converted inks through their profile.
+        bool convertedInks = decodeInfo.ColorNote == null && OfficeIccPixelConverter.HasColorSpace(droppedProfile, "CMYK");
+        if ((dropsProfile || droppedProfile != null) && !convertedInks &&
             OfficeIccPixelConverter.Apply(decoded, null, droppedProfile,
                 encodedBytes.LongLength, cancellationToken) != null) {
             notes.Add(new OfficeDiagnostic("IMAGE_COLOR_PROFILE_NOT_APPLIED", OfficeDiagnosticSeverity.Warning,

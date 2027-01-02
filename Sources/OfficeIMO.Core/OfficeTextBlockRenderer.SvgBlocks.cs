@@ -198,7 +198,6 @@ internal static partial class OfficeTextBlockRenderer {
             return builder;
         }
 
-        string textAnchor = GetSvgTextAnchor(horizontalAlignment);
         OfficeTextDecorationStyle resolvedUnderlineStyle = underlineStyle != OfficeTextDecorationStyle.None
             ? underlineStyle : underline ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None;
         OfficeTextDecorationStyle resolvedStrikethroughStyle = strikethroughStyle != OfficeTextDecorationStyle.None
@@ -219,13 +218,15 @@ internal static partial class OfficeTextBlockRenderer {
                 ? -(layout.FontSize * 0.30D)
                 : baseline == OfficeTextBaseline.Subscript ? layout.FontSize * 0.15D : 0D);
             bool justifyLine = ShouldJustifyLine(line, i, layout.Lines.Count, lineWidth, horizontalAlignment);
+            bool rightToLeft = OfficeTextElements.ResolveBaseDirection(line.Text) == OfficeTextDirection.RightToLeft;
             builder.Append("<text")
                 .AppendNumberAttribute("x", anchorX)
                 .AppendNumberAttribute("y", renderedBaseline)
                 .AppendPaintAttribute("fill", color)
                 .AppendAttribute("font-family", string.IsNullOrWhiteSpace(fontFamily) ? "Arial, sans-serif" : fontFamily)
                 .AppendNumberAttribute("font-size", renderedFontSize)
-                .AppendAttribute("text-anchor", textAnchor);
+                .AppendAttribute("text-anchor", rightToLeft ? GetSvgRightToLeftTextAnchor(horizontalAlignment) : GetSvgTextAnchor(horizontalAlignment));
+            if (rightToLeft) builder.AppendAttribute("direction", "rtl");
             if (justifyLine) {
                 builder.AppendNumberAttribute("textLength", lineWidth)
                     .AppendAttribute("lengthAdjust", "spacing");
@@ -263,5 +264,12 @@ internal static partial class OfficeTextBlockRenderer {
 
         return builder;
     }
+
+    /// <summary>The anchor of a right-to-left line that is placed at its physical left, center or right edge, where start means the right side.</summary>
+    private static string GetSvgRightToLeftTextAnchor(OfficeAlignment alignment) => OfficeAlignmentResolver.ToPhysical(alignment) switch {
+        OfficeAlignment.Right => "start",
+        OfficeAlignment.Center => "middle",
+        _ => "end"
+    };
 
 }

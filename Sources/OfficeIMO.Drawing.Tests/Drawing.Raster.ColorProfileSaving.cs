@@ -118,6 +118,24 @@ public sealed class DrawingColorProfileSavingTests {
     }
 
     [Fact]
+    public void LoadedCmykPictureHasTheColorsOfItsProfileAndIsSavedWithoutIt() {
+        byte[] plain = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestAssets", "JpegArithmeticColor", "b12-c0-p0-s0-a0-q90.jpg"));
+        byte[] file = OfficeImageMetadata.Apply(plain, new OfficeImageMetadata { IccProfile = Profile("littlecms-cmyk-lut.icc") });
+        Assert.NotEqual(Shown(plain).PixelBuffer, Shown(file).PixelBuffer);
+
+        OfficeRasterImage loaded = OfficeRasterImage.Load(file);
+        byte[] saved = loaded.ToBytes(OfficeImageExportFormat.Tiff, new OfficeRasterEncodingOptions { Metadata = OfficeImageMetadata.Read(file) });
+        OfficeImageOptimizationResult optimized = OfficeImageOptimizer.Optimize(file, new OfficeImageOptimizationRequest(loaded.Width, loaded.Height) { OutputFormat = OfficeImageFormat.Png });
+
+        Assert.Equal(Shown(file).PixelBuffer, loaded.PixelBuffer);
+        Assert.Null(loaded.Metadata!.IccProfile);
+        Assert.Null(OfficeImageMetadata.Read(saved).IccProfile);
+        Assert.Equal(loaded.PixelBuffer, Shown(saved).PixelBuffer);
+        Assert.Equal(loaded.PixelBuffer, Shown(optimized.Bytes).PixelBuffer);
+        Assert.DoesNotContain(optimized.Metadata.Diagnostics, note => note.Code == "IMAGE_COLOR_PROFILE_NOT_APPLIED");
+    }
+
+    [Fact]
     public void RgbProfileOfAGrayFileIsLeftOut() {
         byte[] file = OfficeImageMetadata.Apply(OfficePngWriter.EncodeScanlines(4, 1, 8, 0, new byte[] { 0, 10, 80, 160, 240 }), new OfficeImageMetadata { IccProfile = Profile(Rgb) });
 

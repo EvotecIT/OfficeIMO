@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Core"
+  ],
+  "description": "Polygons whose sides cross each other now follow OfficeShape.FillRule in both SVG and raster output. SVG filled such a polygon completely under the default even-odd rule, and raster output left out its overlaps under the non-zero rule."
+}

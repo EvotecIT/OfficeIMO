@@ -170,7 +170,7 @@ internal static class OfficeJpeg2000Header {
                 bitsPerComponent = bytes[start + 10];
                 if ((bitsPerComponent != 255 && (bitsPerComponent & 0x7F) > 37) ||
                     bytes[start + 11] != 7 || // Compression type is always JPEG 2000.
-                    bytes[start + 12] != 0 || // The accepted opaque subset requires a known colourspace.
+                    bytes[start + 12] > (allowProfile ? 1 : 0) || // Pass-through needs a known colourspace. macOS and OpenJPEG also flag ordinary pictures as unknown.
                     bytes[start + 13] != 0) return false; // Intellectual-property metadata is outside this opaque subset.
                 if (!TryBoundDimensions(Read32(bytes, start + 4), Read32(bytes, start), out width, out height)) return false;
             } else if (allowProfile && type == 0x636F6C72 && boxEnd - start > 3 && bytes[start] is 2 or 3) { // colr: embedded ICC profile

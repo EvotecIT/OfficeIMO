@@ -42,6 +42,27 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficeColor.White, image.GetPixel(48, 84));
         }
 
+        [Theory]
+        [InlineData(OfficeFillRule.EvenOdd, false)]
+        [InlineData(OfficeFillRule.EvenOdd, true)]
+        [InlineData(OfficeFillRule.NonZero, false)]
+        [InlineData(OfficeFillRule.NonZero, true)]
+        public void SelfCrossingPolygonIsFilledByItsRuleInRasterAndSvg(OfficeFillRule rule, bool turned) {
+            OfficeShape star = OfficeShape.Polygon(new OfficePoint(50, 0), new OfficePoint(80, 90), new OfficePoint(0, 35), new OfficePoint(100, 35), new OfficePoint(20, 90));
+            star.FillColor = OfficeColor.Red;
+            star.FillRule = rule;
+            if (turned) star.Transform = OfficeTransform.RotateDegrees(5D, 50D, 50D);
+            OfficeDrawing drawing = new OfficeDrawing(100D, 100D).AddShape(star, 0D, 0D);
+            OfficeColor center = rule == OfficeFillRule.NonZero ? OfficeColor.Red : OfficeColor.White;
+
+            OfficeRasterImage raster = drawing.ToRasterImage(new OfficeImageExportOptions { BackgroundColor = OfficeColor.White });
+            string svg = OfficeDrawingSvgExporter.ToSvg(drawing);
+
+            Assert.Equal(center, raster.GetPixel(50, 50));
+            Assert.Equal(OfficeColor.Red, raster.GetPixel(50, 20));
+            Assert.Equal(rule == OfficeFillRule.EvenOdd, svg.Contains("fill-rule=\"evenodd\"", StringComparison.Ordinal));
+        }
+
         private static OfficeRasterImage RenderSvg(string content) {
             string source = "<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96'>" + content + "</svg>";
             Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(source), null, out OfficeDrawing? drawing, out int unsupported));

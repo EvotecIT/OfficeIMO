@@ -448,7 +448,7 @@ internal static partial class OfficeDrawingSvgExporter {
         }
 
         List<OfficePoint> points = OffsetPoints(shape.Points, originX, originY);
-        sb.AppendPolygonElement(points, paint + transform);
+        sb.AppendPolygonElement(points, paint + BuildFillRuleAttribute(shape.FillRule) + transform);
     }
 
     private static void AppendPath(StringBuilder sb, OfficeDrawingShape drawingShape, string paint, string transform, double originX, double originY, string? strokeGradientId) {

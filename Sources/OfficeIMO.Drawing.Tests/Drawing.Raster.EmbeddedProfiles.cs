@@ -149,6 +149,21 @@ public sealed class DrawingEmbeddedProfileTests {
         Assert.Equal(rgb, OfficeRasterImage.Load(tagged).Metadata!.IccProfile);
     }
 
+    [Fact]
+    public void Jpeg2000ProfileOfAColorspaceFlaggedAsUnknownIsApplied() {
+        // macOS and OpenJPEG write this flag.
+        byte[] profile = Profile("icc-dci-p3-matrix.icc");
+        byte[] plain = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestAssets", "red-rgb.jp2"));
+        OfficeRasterImage stored = OfficeRasterImage.Load(plain);
+        byte[] tagged = Jp2(plain.Skip(Tag(plain, "jp2c") + 4).ToArray(), stored.Width, stored.Height, 3, profile);
+        tagged[Tag(tagged, "ihdr") + 4 + 12] = 1;
+
+        Assert.True(OfficeRasterImageDecoder.TryDecode(tagged, null, out OfficeRasterImage? shown, out OfficeRasterDecodeInfo info));
+
+        Assert.Null(info.ColorNote);
+        AssertClose(Converted(stored, profile), shown!, 1);
+    }
+
     private static byte[] Jp2(byte[] codestream, int width, int height, int channels, byte[] profile) =>
         Box("jP  ", new byte[] { 13, 10, 0x87, 10 }).Concat(Box("ftyp", Encoding.ASCII.GetBytes("jp2 \0\0\0\0jp2 ")))
             .Concat(Box("jp2h", Box("ihdr", Number(height).Concat(Number(width)).Concat(new byte[] { 0, (byte)channels, 7, 7, 0, 0 }).ToArray())
@@ -289,9 +304,12 @@ public sealed class DrawingEmbeddedProfileTests {
     private static byte[] Number(int value) => new[] { (byte)(value >> 24), (byte)(value >> 16), (byte)(value >> 8), (byte)value };
     private static int Tag(byte[] bytes, string type) => Encoding.ASCII.GetString(bytes).IndexOf(type, StringComparison.Ordinal);
 
-    private static byte[] Encode(OfficeImageExportFormat format, byte[] profile) => Picture().ToBytes(format, new OfficeRasterEncodingOptions {
-        Metadata = new OfficeImageMetadata { IccProfile = profile }
-    });
+    private static byte[] Encode(OfficeImageExportFormat format, byte[] profile) {
+        var metadata = new OfficeImageMetadata { IccProfile = profile };
+        // Saving leaves out a CMYK profile, so a file with the wrong one is tagged afterwards.
+        return OfficeIccPixelConverter.HasColorSpace(profile, "CMYK") ? OfficeImageMetadata.Apply(Picture().ToBytes(format), metadata)
+            : Picture().ToBytes(format, new OfficeRasterEncodingOptions { Metadata = metadata });
+    }
 
     private static OfficeRasterImage Picture() {
         var picture = new OfficeRasterImage(Width, Height, OfficeColor.White);
