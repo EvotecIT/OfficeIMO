@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Word.Html"
+  ],
+  "description": "Word to HTML shows the stored entries of a table of contents that lists TC fields or other styles instead of headings, rather than an empty list."
+}

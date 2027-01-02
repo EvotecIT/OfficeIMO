@@ -1499,8 +1499,18 @@ namespace OfficeIMO.Pdf.Word {
                 paragraph.AddCheckBox(isChecked, alias, field.Name);
             } else if (field.IsChoiceField && field.HasOptions) {
                 var items = field.Options.Select(static option => option.DisplayText).Where(static text => !string.IsNullOrEmpty(text)).Distinct().ToArray();
-                if (items.Length > 0) {
-                    paragraph.AddDropDownList(items, alias, field.Name);
+                string[] selected = (field.HasSelectedOptions ? field.SelectedOptions.Select(static option => option.DisplayText) : field.Values)
+                    .Where(static text => !string.IsNullOrEmpty(text)).ToArray();
+                if (selected.Length > 1) {
+                    // A Word list holds one choice, so a field with several keeps them as text.
+                    paragraph.AddStructuredDocumentTag(ToWordText(string.Join(", ", selected)), ToWordText(alias), ToWordText(field.Name));
+                } else if (selected.Length == 1 && !items.Contains(selected[0])) {
+                    // A value typed into an editable list.
+                    string typed = ToWordText(selected[0]);
+                    paragraph.AddComboBox(items.Concat(new[] { typed }), alias, field.Name, typed);
+                } else if (items.Length > 0) {
+                    WordDropDownList list = paragraph.AddDropDownList(items, alias, field.Name);
+                    if (selected.Length == 1) list.SelectedValue = selected[0];
                 } else {
                     paragraph.AddStructuredDocumentTag(ToWordText(GetFormFieldText(field)), ToWordText(alias), ToWordText(field.Name));
                 }

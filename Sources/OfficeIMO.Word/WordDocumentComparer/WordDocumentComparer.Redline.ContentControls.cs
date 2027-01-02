@@ -22,7 +22,8 @@ namespace OfficeIMO.Word {
             var appendedControls = new SortedDictionary<int, OfficeXmlNode>();
             HashSet<OfficeXmlNode> insertedTables = GetInsertedRedlineTables(GetRedlineTableEntries(targetDocument), result);
 
-            foreach (WordComparisonFinding finding in result.Findings) {
+            // Changed controls come first: one that brings its own blocks back also restores the removed controls in them.
+            foreach (WordComparisonFinding finding in result.Findings.OrderBy(finding => finding.ChangeKind == WordComparisonChangeKind.Modified ? 0 : 1)) {
                 if (TryApplyDeletedContentControlFinding(finding, options, sourceControls, targetControls, deletedSourceIndexes, targetDocument, copiedControls, targetForSourceParagraph, rowControls, appendedControls)) {
                     continue;
                 }
@@ -50,9 +51,18 @@ namespace OfficeIMO.Word {
 
                 switch (finding.ChangeKind) {
                     case WordComparisonChangeKind.Modified:
+                        SdtKind kind = GetSdtKind(entry.ContentControl);
                         OfficeXmlNode sourceContent = finding.SourceIndex is { } sourceIndex && sourceIndex >= 0 && sourceIndex < sourceControls.Count &&
-                            GetSdtKind(entry.ContentControl) == SdtKind.Run && GetSdtKind(sourceControls[sourceIndex].ContentControl) == SdtKind.Run
+                            kind is SdtKind.Run or SdtKind.Block && GetSdtKind(sourceControls[sourceIndex].ContentControl) == kind
                             ? sourceControls[sourceIndex].ContentControl.Child(W, "sdtContent") : default;
+                        if (kind == SdtKind.Block) {
+                            if (TryTrackControlBlocks(sourceContent, entry.ContentControl.Child(W, "sdtContent"), targetDocument, options)) {
+                                RedlineStories.Active?.RevisedControls.Add(entry.ContentControl);
+                                rewrittenControls.Add(targetIndex);
+                                break;
+                            }
+                            sourceContent = default;
+                        }
                         if (sourceContent.Exists) {
                             sourceText = TextWithItsSpaces(sourceContent, sourceText);
                             targetText = TextWithItsSpaces(entry.ContentControl.Child(W, "sdtContent"), targetText);
@@ -144,6 +154,7 @@ namespace OfficeIMO.Word {
 
             // Moving the paragraph or its enclosing table already restores the whole control.
             if (RedlineStories.Active?.Boxes.Restores(sourceControls[sourceIndex].ContentControl) == true) return true;
+            if (RedlineStories.Active?.IsInReplacedControl(sourceControls[sourceIndex].ContentControl) == true) return true;
             if (HasAncestorContentControlRedlineFinding(sourceControls[sourceIndex].ContentControl, sourceControls, deletedSourceIndexes)) {
                 return true;
             }

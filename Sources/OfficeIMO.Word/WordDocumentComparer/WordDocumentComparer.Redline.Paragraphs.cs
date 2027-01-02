@@ -243,6 +243,11 @@ namespace OfficeIMO.Word {
                                 }
                             } else if (movedTo.TryGetValue(insertedIndex, out string? moveName)) {
                                 TrackMovedToParagraph(insertedParagraph, moveName, options);
+                            } else if (KeepsOriginalShape(BodyOf(sourceDocument.Main), insertedParagraph)) {
+                                // The paragraph held the shape alone before, so only the text beside the shape is new.
+                                RedlineStories.SplitPictureRuns(insertedParagraph);
+                                WrapUntrackedRuns(insertedParagraph, "ins", options, options.RevisionDate ?? DateTimeOffset.UtcNow,
+                                    run => AncestorW(run, "p") == insertedParagraph && !HoldsDrawing(run));
                             } else {
                                 TrackInsertedParagraph(insertedParagraph, finding.TargetText, options);
                             }
@@ -1633,6 +1638,25 @@ namespace OfficeIMO.Word {
                 entries.Add(new RedlineParagraphEntry(partKey, container, paragraph, localIndex));
                 localIndex++;
             }
+        }
+
+        /// <summary>
+        /// Whether a body paragraph with text holds the one shape that a paragraph without text of the original held, between
+        /// the same neighbours. Such an original paragraph takes no part in the text comparison, so its counterpart reads as new.
+        /// </summary>
+        private static bool KeepsOriginalShape(OfficeXmlNode sourceBody, OfficeXmlNode paragraph) {
+            if (!IsBodySibling(paragraph) || GetRedlineShapes(paragraph) is not { Count: 1 } shapes) return false;
+            string shape = Describe(shapes[0]);
+            List<OfficeXmlNode> originals = Matches(sourceBody);
+            return originals.Count == 1 && Matches(paragraph.Parent).Count == 1 && GetParagraphText(originals[0]).Length == 0 &&
+                (Text(originals[0].PreviousSibling) == Text(paragraph.PreviousSibling) || Text(originals[0].NextSibling) == Text(paragraph.NextSibling));
+
+            List<OfficeXmlNode> Matches(OfficeXmlNode body) => body.Children(W, "p").ToList()
+                .Where(candidate => GetRedlineShapes(candidate) is { Count: 1 } held && Describe(held[0]) == shape).ToList();
+
+            static string Describe(OfficeXmlNode content) => GetShapeSignature(content) + "\n" + string.Concat(ShapeOf(content).DescendantElements(W, "t").Select(text => text.InnerText));
+
+            static string Text(OfficeXmlNode neighbour) => neighbour.Is(W, "p") ? GetParagraphText(neighbour) : string.Empty;
         }
 
         // A new paragraph holding content controls, outside any control: it is tracked as inserted as a whole, controls included.

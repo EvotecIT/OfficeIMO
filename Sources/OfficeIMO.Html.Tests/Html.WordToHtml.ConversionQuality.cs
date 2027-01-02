@@ -32,6 +32,21 @@ namespace OfficeIMO.Tests {
             Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "toc-regenerated-from-headings");
         }
 
+        [Fact]
+        public void Test_WordToHtml_TableOfContentsWithoutHeadingsKeepsItsStoredEntries() {
+            string path = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "Word", "PremiumGaps", "FieldEvaluation", "word-generated-tc-toc.docx");
+            using WordDocument document = WordDocument.Load(path);
+
+            var result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions());
+
+            var nav = Assert.Single(new HtmlParser().ParseDocument(result.RequireValue()).QuerySelectorAll("nav.toc"));
+            Assert.Contains("Word-generated TC root", nav.TextContent);
+            Assert.Contains("Word-generated TC child", nav.TextContent);
+            Assert.Contains("Word-generated TC appendix", nav.TextContent);
+            Assert.DoesNotContain("PAGEREF", nav.TextContent);
+            Assert.DoesNotContain(result.Report.Diagnostics, diagnostic => diagnostic.Code == "toc-regenerated-from-headings");
+        }
+
         [Theory]
         [InlineData(false)]
         [InlineData(true)]

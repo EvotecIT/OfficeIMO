@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Word"
+  ],
+  "description": "Comparing Word documents with tracked changes keeps the paragraphs, fields and tables of a changed block content control, such as a table of contents. Accepting gives the edited document and rejecting the original, where the control's content used to become one line of text."
+}

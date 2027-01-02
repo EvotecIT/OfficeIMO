@@ -36,6 +36,31 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareRedlineKeepsATextBoxWhenTextIsAddedBesideIt() {
+            string prefix = Path.Combine(_directoryWithFiles, "Redline.TextBesideBox");
+            string source = prefix + ".Source.docx", target = prefix + ".Target.docx", output = prefix + ".Output.docx";
+            foreach ((string path, bool edited) in new[] { (source, false), (target, true) }) {
+                using WordDocument document = WordDocument.Create(path);
+                document.AddParagraph("Opening line");
+                WordParagraph paragraph = document.AddParagraph();
+                paragraph.AddTextBox("Box text");
+                if (edited) paragraph.AddText("Added beside");
+                document.AddParagraph("Closing line");
+                document.Save();
+            }
+
+            WordDocumentComparer.Compare(source, target, output, StoryRedlineOptions);
+
+            Assert.Equal(TextOf(source), TextOf(ResolveRedline(output, prefix, accept: false)));
+            Assert.Equal(TextOf(target), TextOf(ResolveRedline(output, prefix, accept: true)));
+
+            static string[] TextOf(string path) {
+                using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(path, false);
+                return package.MainDocumentPart!.Document.Body!.Elements<Paragraph>().Select(paragraph => paragraph.InnerText).ToArray();
+            }
+        }
+
+        [Fact]
         public void CreateRedlineDocument_TracksShapesWithoutAddingText() {
             string sourcePath = Path.Combine(_directoryWithFiles, "Redline.Shape.Source.docx");
             string targetPath = Path.Combine(_directoryWithFiles, "Redline.Shape.Target.docx");
