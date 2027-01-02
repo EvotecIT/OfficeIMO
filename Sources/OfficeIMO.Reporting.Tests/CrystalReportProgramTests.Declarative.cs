@@ -226,7 +226,7 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Fact]
-    public void IntegerToTextValidatesNumbersBeforeFormatting() {
+    public void IntegerToTextRoundsFractionalNumbersWithoutLosingTheirSign() {
         var formula = Calculated("Document number", "ToText({Items.Code},'#')", CrystalSavedFieldType.String, false, true,
             [Reference("Items.Code", 0, 0)]);
         var program = Compile(DeclarativeDefinition(extraFormulas: formula, codeType: CrystalSavedFieldType.Number), promptLength: 16);
@@ -236,15 +236,24 @@ public sealed partial class CrystalReportProgramTests {
         object? Evaluate(object value) => program.ComputedFields[7].Expression!.Evaluate(scope.WithRecord(rows.Rows.Add(value)), default);
         Assert.Equal("-1024", Evaluate(-1024d));
         Assert.Null(Evaluate(DBNull.Value));
-        Assert.Equal("CRYSTAL_FORMULA_RANGE", Assert.Throws<ReportException>(() => Evaluate(12.75d)).Code);
+        Assert.Equal("13", Evaluate(12.75d));
+        Assert.Equal("-13", Evaluate(-12.5d));
     }
 
     [Fact]
     public void IntegerToTextRejectsUnknownMasks() {
         var formula = Calculated("Document number", "ToText({Items.Code},'0.00')", CrystalSavedFieldType.String, false, true,
             [Reference("Items.Code", 0, 0)]);
+        var compiled = Compile(DeclarativeDefinition(extraFormulas: formula, codeType: CrystalSavedFieldType.Int32), promptLength: 16);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(int));
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 1000);
+        Assert.Equal("15.00", compiled.ComputedFields[7].Expression!.Evaluate(scope.WithRecord(rows.Rows.Add(15)), default));
+
+        var invalid = Calculated("Document number", "ToText({Items.Code},'0.0.0')", CrystalSavedFieldType.String, false, true,
+            [Reference("Items.Code", 0, 0)]);
         var error = Assert.Throws<ReportException>(() => Compile(
-            DeclarativeDefinition(extraFormulas: formula, codeType: CrystalSavedFieldType.Int32), promptLength: 16));
+            DeclarativeDefinition(extraFormulas: invalid, codeType: CrystalSavedFieldType.Int32), promptLength: 16));
 
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
         Assert.Contains("'#'", error.Message);
@@ -493,12 +502,36 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal("00:00", Evaluate((short)0));
         Assert.Equal("12:34", Evaluate((short)12345));
         Assert.Null(Evaluate(DBNull.Value));
+        const string alternate = "StringVar valueText := ToText({Items.Code},0); " +
+            "While Length(valueText) < 4 Do (valueText := 'x' + valueText; valueText := valueText + 'y'); StrReverse(valueText)";
+        var text = Compile(Input(alternate, "ValueText"), promptLength: 16).ComputedFields[7].Expression!;
+        Assert.Equal("yy1xx", text.Evaluate(parent.Child(null, [rows.Rows.Add((short)1)]), default));
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", Assert.Throws<ReportException>(() =>
             Compile(Input(expression, "Other"), promptLength: 16)).Code);
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", Assert.Throws<ReportException>(() =>
             Compile(Input(expression.Replace("digits", "DateTime"), "DateTime"), promptLength: 16)).Code);
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", Assert.Throws<ReportException>(() =>
             Compile(Input(expression.Replace("'0' + digits", "digits"), "Digits"), promptLength: 16)).Code);
+    }
+
+    [Fact]
+    public void ParameterLabelsAreGuardedAndExplicitDependenciesCannotBeSkipped() {
+        var label = Calculated("Choice", "If HasValue({?LanguageCode}) Then GetValueDescriptions({?LanguageCode}) Else 'unset'",
+            CrystalSavedFieldType.String, false, false, [Reference("?LanguageCode", 5, 0)]);
+        var prior = Calculated("Earlier", "1 / {Items.Code}", CrystalSavedFieldType.Number, false, true, [Reference("Items.Code", 0, 0)]);
+        var later = Calculated("Later", "EvaluateAfter({@Earlier}); {@Choice}", CrystalSavedFieldType.String, true, false,
+            [Reference("@Earlier", 1, 8), Reference("@Choice", 1, 7)]);
+        var program = Compile(DeclarativeDefinition(extraFormulas: [.. label, .. prior, .. later]), promptLength: 16);
+        var absent = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 1000);
+        Assert.Equal("unset", program.ComputedFields[7].Expression!.Evaluate(absent, default));
+        var filled = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 1000,
+            parameters: new Dictionary<string, object> { ["LanguageCode"] = 9d });
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(short));
+        var after = program.ComputedFields[9].Expression!;
+        Assert.Equal("German", after.Evaluate(filled.WithRecord(rows.Rows.Add((short)2)), default));
+        Assert.Equal("CRYSTAL_FORMULA_DIVIDE_BY_ZERO", Assert.Throws<ReportException>(() =>
+            after.Evaluate(filled.WithRecord(rows.Rows.Add((short)0)), default)).Code);
     }
 
     private static byte[] DeclarativeDefinition(bool includeDependencies = true, int languageOrdinal = 1,

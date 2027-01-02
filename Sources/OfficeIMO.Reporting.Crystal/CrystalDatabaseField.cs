@@ -10,6 +10,8 @@ internal class CrystalDatabaseField {
         (Name, Type, FixedStringWidth, RequiresSavedStringBoundary) = (name, type, fixedStringWidth, requiresSavedStringBoundary);
 
     internal string Name { get; }
+    internal bool MatchesQualifiedName(string name) =>
+        Name.Length > 0 && name.Length > Name.Length + 1 && name.EndsWith("." + Name, StringComparison.Ordinal);
     internal CrystalSavedFieldType Type { get; }
     internal int FixedStringWidth { get; }
     internal bool RequiresSavedStringBoundary { get; }
@@ -233,8 +235,7 @@ internal class CrystalDatabaseField {
 
         void Bind(string name, int pool, int index) {
             if (pool != 0) return;
-            if ((uint)index >= (uint)declared.Count || declared[index].Name.Length == 0
-                || !name.EndsWith("." + declared[index].Name, StringComparison.Ordinal)
+            if ((uint)index >= (uint)declared.Count || !declared[index].MatchesQualifiedName(name)
                 || (names[index] is { } known && known != name)) throw FieldBindingUnsupported();
             names[index] = name;
         }

@@ -11,11 +11,12 @@ public sealed partial class CrystalReportProgramTests {
     private const string ScopeClaims = "Accounts.Claims";
 
     [Theory]
-    [InlineData(typeof(int))]
-    [InlineData(typeof(double))]
-    [InlineData(typeof(string))]
-    public void NativeSummaryFormulasUseSelectedGroupAndReportCountsInTheSameFooter(Type identifierType) {
-        var report = ReadScopedSummaryReport(identifierType: identifierType == typeof(int) ? CrystalSavedFieldType.Int32
+    [InlineData(typeof(int), false)]
+    [InlineData(typeof(double), false)]
+    [InlineData(typeof(string), false)]
+    [InlineData(typeof(int), true)]
+    public void NativeSummaryFormulasUseSelectedGroupAndReportCountsInTheSameFooter(Type identifierType, bool percentFunction) {
+        var report = ReadScopedSummaryReport(percentFunction: percentFunction, identifierType: identifierType == typeof(int) ? CrystalSavedFieldType.Int32
             : identifierType == typeof(double) ? CrystalSavedFieldType.Number : CrystalSavedFieldType.String);
         using var rows = ScopeSummaryRows();
         rows.Columns[SummaryIdentifier]!.DataType = identifierType;
@@ -204,11 +205,14 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     private static ReportDocument ReadScopedSummaryReport(bool wrongGroup = false, bool repeatedOrdinal = false,
-        bool eagerDivision = false, bool mixed = false, CrystalSavedFieldType identifierType = CrystalSavedFieldType.Int32) {
+        bool eagerDivision = false, bool mixed = false, CrystalSavedFieldType identifierType = CrystalSavedFieldType.Int32,
+        bool percentFunction = false) {
         const string countName = "Count of " + SummaryIdentifier;
         string identifier = "{" + SummaryIdentifier + "}";
         string grouping = "{" + (wrongGroup ? SummaryStatus : GroupField) + "}";
-        string share = $"ToText(100 * Count({identifier}, {grouping}) / Count({identifier}), 1) & \"%\"";
+        string ratio = percentFunction ? $"PercentOfCount({identifier}, {grouping})"
+            : $"100 * Count({identifier}, {grouping}) / Count({identifier})";
+        string share = $"ToText({ratio}, 1) & \"%\"";
         string claims = $"Sum({{{ScopeClaims}}}, {{{GroupField}}})";
         string note = eagerDivision
             ? $"IIf({claims} >= 100, \"High claims\", ToText(1 / ({claims} - 100), 1))"

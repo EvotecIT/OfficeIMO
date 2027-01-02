@@ -3,6 +3,14 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalReportProgram {
+    private void ReadStatisticSource(int ordinal, string name, string source, (string Name, int Pool, int Index)[] references,
+        CrystalRecordReader metadata, CrystalRecordReader attributes, bool basic) {
+        Require(ReadDeclarativeType(metadata) == CrystalSavedFieldType.Number
+            && attributes.Matches([0, 0, 1, 0, 1, .. new byte[10], basic ? (byte)1 : (byte)0, 0, 0, 0]), "Report statistic attributes");
+        _declarativeFormulas.Add(ordinal, new DeclarativeSource(name, source, CrystalSavedFieldType.Number, references,
+            null, true, false, IsBasicSyntax: basic, RequiresReportSummary: true, UsesStatistics: true));
+    }
+
     private bool TryReadReportTotal(int ordinal, string name, string source, (string Name, int Pool, int Index)[] references,
         CrystalRecordReader metadata, CrystalRecordReader attributes, CrystalFormulaTokens.Token first) {
         if (attributes.Remaining != 19 || attributes.PeekByte(4) != 1) return false;
@@ -15,13 +23,22 @@ internal sealed partial class CrystalReportProgram {
             if (tokens.Read() is not { Kind: CrystalFormulaTokens.TokenKind.Symbol, Text: "(" } || tokens.Read() is not { Kind: CrystalFormulaTokens.TokenKind.Field } input) return false;
             bool calculated = input.Text.StartsWith("@", StringComparison.Ordinal);
             if (!declared && calculated) return false;
-            Require((declared ? calculated : IsSimpleQualifiedField(input.Text))
+            if (!declared) {
+                ReadStatisticSource(ordinal, name, source, references, metadata, attributes, basic: false);
+                return true;
+            }
+            Require(calculated
                 && tokens.Read() is { Kind: CrystalFormulaTokens.TokenKind.Symbol, Text: ")" }
                 && tokens.Read().Kind == CrystalFormulaTokens.TokenKind.End
                 && ReadDeclarativeType(metadata) == CrystalSavedFieldType.Number
                 && attributes.Matches([0, 0, 1, 0, 1, .. new byte[14]]), "Unqualified report sum");
             _declarativeFormulas.Add(ordinal, new DeclarativeSource(name, source, CrystalSavedFieldType.Number, references,
-                declared ? null : input.Text, true, false, declared ? input.Text : null, RequiresReportSummary: true));
+                null, true, false, input.Text, RequiresReportSummary: true));
+            return true;
+        }
+
+        if (references.Length == 0 && first.Kind == CrystalFormulaTokens.TokenKind.Word && CrystalDeclarativeFormula.Statistic(first.Text).HasValue) {
+            ReadStatisticSource(ordinal, name, source, references, metadata, attributes, basic: false);
             return true;
         }
 
@@ -37,6 +54,30 @@ internal sealed partial class CrystalReportProgram {
         return true;
     }
 
+    internal static string SummaryName(ReportRecordSummary summary) {
+        string prefix = summary.Operation switch {
+            ReportSummaryOperation.Sum => summary.AsPercentageOfReport ? "Percentage of Sum of " : "Sum of ",
+            ReportSummaryOperation.Average => "Avg of ",
+            ReportSummaryOperation.SampleStandardDeviation => "StdDev of ",
+            ReportSummaryOperation.Maximum => "Max of ",
+            ReportSummaryOperation.Minimum => "Min of ",
+            ReportSummaryOperation.Count => "Count of ",
+            ReportSummaryOperation.DistinctCount => "DistinctCount of ",
+            _ => throw Unsupported("Summary field operation")
+        };
+        return prefix + summary.Field;
+    }
+
+    private void ReadScopedFormula(int ordinal, string name, string originalSource,
+        (string Name, int Pool, int Index)[] references, CrystalRecordReader metadata, CrystalRecordReader formula, bool basic) {
+        bool mixed = references.Any(reference => reference.Pool == 0);
+        Require(references.All(reference => reference.Pool is 0 or 2)
+            && formula.Matches([0, 0, 1, 0, 1, .. new byte[5], mixed ? (byte)1 : (byte)0,
+                .. new byte[4], basic ? (byte)1 : (byte)0, 0, 0, 0]), "Scoped summary formula attributes");
+        _declarativeFormulas.Add(ordinal, new DeclarativeSource(name, originalSource, ReadDeclarativeType(metadata),
+            references, null, true, false, IsBasicSyntax: basic, UsesScopedSummaries: true));
+    }
+
     private CrystalDeclarativeFormula BindScopedSummaryFormula(DeclarativeSource source) {
         var bound = new Dictionary<(ReportSummaryOperation Operation, string Field, bool InGroup), ReportRecordSummary>();
         var fields = new Dictionary<string, CrystalDeclarativeFormula.Operand>(StringComparer.OrdinalIgnoreCase);
@@ -47,13 +88,12 @@ internal sealed partial class CrystalReportProgram {
                 continue;
             }
             var summary = _sums.Find(item => item.Index == reference.Index);
-            Require(summary is { AsPercentageOfReport: false, Operation: ReportSummaryOperation.Sum or ReportSummaryOperation.Count },
-                "Unresolved scoped formula summary");
+            Require(summary is { AsPercentageOfReport: false }, "Unresolved scoped formula summary");
             var field = _fields.FirstOrDefault(item => item.Name == summary!.Field);
-            bool count = summary!.Operation == ReportSummaryOperation.Count;
-            Require(reference.Name == (count ? "Count of " : "Sum of ") + summary.Field &&
-                (count || field?.Type == CrystalSavedFieldType.Number || summary.SumIntegerAsNumber),
-                "Conflicting scoped formula summary operand");
+            bool count = summary!.Operation is ReportSummaryOperation.Count or ReportSummaryOperation.DistinctCount;
+            Require(reference.Name == SummaryName(summary)
+                && (count || field?.Type is CrystalSavedFieldType.Number or CrystalSavedFieldType.Currency
+                    || summary.SumIntegerAsNumber), "Conflicting scoped formula summary operand");
             var key = SummaryKey(summary.Operation, summary.Field, summary.InGroup);
             Require(!bound.ContainsKey(key), "Ambiguous scoped formula summary");
             bound.Add(key, summary);
@@ -72,7 +112,7 @@ internal sealed partial class CrystalReportProgram {
                 throw Unsupported("Scoped formula operands must name declared fields or summaries");
             usedFields.Add(symbol);
             return operand;
-        }, resolveSummary: Resolve);
+        }, basicSyntax: source.IsBasicSyntax, resolveSummary: Resolve);
         Require(usedFields.Count == fields.Count && used.Count == bound.Count && (expression.UsesGroupSummary || expression.UsesReportSummary),
             "Unused scoped formula summary");
         return expression;
@@ -86,14 +126,17 @@ internal sealed partial class CrystalReportProgram {
                 ? new ReportExpressionDefinition.Sum(summary.Field, inGroup)
                 : new ReportExpressionDefinition.RecordAggregate(operation, new ReportExpressionDefinition.Field(summary.Field),
                     inGroup, IsCalculated: false, SumIntegerAsNumber: summary.SumIntegerAsNumber);
-            return new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Number, false, Evaluate,
+            bool count = operation is ReportSummaryOperation.Count or ReportSummaryOperation.DistinctCount;
+            var type = !count && _fields.Any(item => item.Name == summary.Field && item.Type == CrystalSavedFieldType.Currency)
+                ? CrystalSavedFieldType.Currency : CrystalSavedFieldType.Number;
+            return new CrystalDeclarativeFormula.Operand(type, false, Evaluate,
                 PrintUsage: inGroup ? CrystalDeclarativeFormula.PrintFields.GroupSummary : CrystalDeclarativeFormula.PrintFields.ReportSummary,
-                IsInteger: operation == ReportSummaryOperation.Count, Definition: definition);
+                IsInteger: count, Definition: definition);
 
             object? Evaluate(ReportScope scope, CancellationToken token) {
                 token.ThrowIfCancellationRequested();
                 var value = inGroup ? scope.GroupSummary(summary.Index) : scope.RecordSummary(CrystalLayoutReader.DatasetName, summary.Index);
-                return value is int count ? (double)count : value;
+                return value is int number ? (double)number : value;
             }
         }
     }

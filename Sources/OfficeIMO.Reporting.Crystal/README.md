@@ -76,7 +76,7 @@ An on-demand child stays inactive. For the supported version 14 integer detail l
 
 ## Inspect the definition
 
-`ReadDefinition` and `ReadDefinitionAsync` accept a path or a stream. The reader starts at the current stream position and leaves the stream open. This example reads an unencrypted report.
+`ReadDefinition` and `ReadDefinitionAsync` accept a path or a stream. The reader starts at the current stream position and leaves the stream open. Use `definition.Properties` for the stored title, subject, author, keywords, comments and UTC timestamps. Each group can also identify its caption, order formula and parent field. Check the findings before relying on a missing reference. This example reads an unencrypted report.
 
 ```csharp
 using OfficeIMO.Reporting.Crystal;
@@ -96,6 +96,25 @@ Check `IsComplete` before treating an empty list as evidence that the file has n
 Set `UseSavedData` to request the main report's stored rows. `CopySavedRecords()` returns an independent copy, or null when no rows were requested or the snapshot was unavailable. Check the findings for missing data. These rows may include records hidden by the report. Treat all report content as untrusted and potentially sensitive.
 
 An encrypted root still requires the caller's format key. An unrecognized query session produces `CRYSTAL_QESESSION_UNSUPPORTED` and leaves the other declarations available. Inspection opens no database connection and executes no report code.
+
+## Evaluate formulas
+
+`ReadDefinition` returns the stored text without executing it. `Load` binds supported Crystal and Basic formulas. Supply the report culture, print instant and data refresh time on `ReportData` when the report uses them. The [function index](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Reporting.Crystal/FORMULAS.md) lists the available forms, differences and missing functions by family.
+
+For example, `If HasValue({?LanguageCode}) Then GetValueDescriptions({?LanguageCode}) Else 'unset'` can display the selected label without reading a missing optional value. Set the parameter to its typed value, such as a number, even when the displayed label is text. A formula can still require a record, a group or the final page count at its placement.
+
+A formula can display the source label, the locale used to select the data or details about the viewer. Set only the values the report may use. A path passed to `Load` stays private unless you also supply it as `FileName`. No account lookup occurs.
+
+```csharp
+var data = new ReportData(rows) {
+    FileName = "Orders.rpt",
+    SelectionLocale = "fr-CA",
+    EnterpriseUser = (Id: null, Name: "Sales", TimeZone: "UTC,0")
+};
+var bound = report.WithData(data);
+```
+
+A selection such as `{Orders.Amount} >= {?Minimum} and {Orders.Status} like 'Open*'` runs before grouping. Only rows that evaluate to true are included. A group footer can use `PercentOfSum({Orders.Amount}, {Orders.Region})` when the report declares both sums. The same parameter bindings and selected records feed the table and page outputs.
 
 ## Read parameters, formulas and stored rows
 

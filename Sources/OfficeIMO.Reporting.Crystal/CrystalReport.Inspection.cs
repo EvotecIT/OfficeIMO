@@ -31,6 +31,8 @@ public static partial class CrystalReport {
                 return result with {
                     Definition = report.Definition,
                     Fingerprint = Fingerprint(compound, result.DefinitionSha256, cancellationToken),
+                    SavedDataDiagnostic = savedDataDiagnostic ?? (catalog is not null && report.SelectionRequiresRefresh
+                        ? FreshSelectionRequired() : null),
                     RecordSelectionUsesParameters = report.RecordSelectionUsesParameters,
                     CommandUsesParameters = report.CommandUsesParameters
                 };

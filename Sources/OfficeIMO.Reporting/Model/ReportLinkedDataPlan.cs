@@ -158,7 +158,7 @@ internal sealed class ReportLinkedDataPlan {
         var parameters = options.Parameters.Snapshot(ParentParameters, token);
         using var snapshot = parentInput is null ? null : ParentDataset!.Snapshot(parentInput, token);
         var parent = ReportScope.Root(new Dictionary<string, DataTable>(), options.Culture ?? CultureInfo.InvariantCulture,
-            maxWork - (int)parentCost, parameters: parameters);
+            maxWork - (int)parentCost, parameters: parameters, context: new ReportFormulaContext(options));
         var requests = new List<(ReportSubreportRequest Request, ReportDataset Dataset)>();
         if (Band == ReportBandKind.ReportFooter) {
             DataRow? row = snapshot is not null && snapshot.Rows.Count > 0 ? snapshot.Rows[snapshot.Rows.Count - 1] : null;

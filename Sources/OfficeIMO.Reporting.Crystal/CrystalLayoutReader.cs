@@ -14,7 +14,7 @@ internal sealed partial class CrystalLayoutReader {
     private readonly IReadOnlyList<ReportParameter> _parameters;
     private readonly IReadOnlyDictionary<int, CrystalComputedField> _computedFields;
     private readonly IReadOnlyDictionary<int, CrystalStaticExpression> _sqlDayDifferences;
-    private readonly int? _printCounterOrdinal;
+    private readonly HashSet<int> _orderedFields;
     private readonly IReadOnlyDictionary<int, CrystalPrintCondition> _printConditions;
     private readonly IReadOnlyDictionary<int, ReportRecordSummary> _sums;
     private readonly IReadOnlyList<CrystalCrossTabBinding> _crossTabs;
@@ -45,8 +45,8 @@ internal sealed partial class CrystalLayoutReader {
     private bool _usesAlternateAlignment;
     private bool _requiresPrintDate;
     private bool _requiresDataRefresh;
-    private bool _placedPrintCounter;
-    private bool _usesPrintCounterColor;
+    private int? _placedPrintCounter;
+    private int? _printColorOrdinal;
     private bool _printCounterInSuppressedObjects;
     private bool _requiresPageHeaderRecord;
     private bool _requiresGroupHeaderRecord;
@@ -63,6 +63,7 @@ internal sealed partial class CrystalLayoutReader {
     private bool _compactGroupBands;
     private bool _keepGroupTogether;
     private bool _repeatGroupHeaders;
+    private bool _hasContinuationFormula;
     private ReportPageBreak _betweenGroups;
 
     private CrystalLayoutReader(IReadOnlyList<CrystalDatabaseField> fields, CrystalCompiledDefinition compiled,
@@ -75,7 +76,7 @@ internal sealed partial class CrystalLayoutReader {
         _parameters = compiled.Parameters;
         _computedFields = compiled.ComputedFields;
         _sqlDayDifferences = compiled.SqlDayDifferences;
-        _printCounterOrdinal = _computedFields.Where(pair => pair.Value.IsPrintCounter).Select(pair => (int?)pair.Key).SingleOrDefault();
+        _orderedFields = new HashSet<int>(_computedFields.Where(pair => pair.Value.OrderedNumber is not null).Select(pair => pair.Key));
         _printConditions = compiled.PrintConditions;
         _sums = compiled.Summaries.ToDictionary(summary => summary.Index);
         _crossTabs = compiled.CrossTabs;
@@ -399,8 +400,8 @@ internal sealed partial class CrystalLayoutReader {
             "Page totals with group numbering resets");
         Require(details.All(detail => detail.Rectangle.Height > 0) || (!_hasGroupBands && !hasPageSpanningFrame && _pageVerticalLines.Count == 0),
             "Zero-height detail section with grouped or anchored layout");
-        Require(!_usesPrintCounterColor || _placedPrintCounter, "Missing visible print-time counter field");
-        Require(!_placedPrintCounter || (!_printCounterInSuppressedObjects && !_hasGroupBands && HasOneAuthoredBand(0x0095) &&
+        Require(_printColorOrdinal is null || _printColorOrdinal == _placedPrintCounter, "Missing visible print-time counter field");
+        Require(_placedPrintCounter is null || (!_printCounterInSuppressedObjects && !_hasGroupBands && HasOneAuthoredBand(0x0095) &&
             !details[0].HasSectionSuppression && !details[0].SuppressesIfBlank), "Print-time counter detail execution");
         Require(_hasGroupBands == (_dataset.Execution?.HasGroups == true), "Unmatched group areas");
         Require(!_keepGroupTogether || !Bands(0x0097).Any(band => band.PageBreakBefore != ReportPageBreak.None),
@@ -434,7 +435,8 @@ internal sealed partial class CrystalLayoutReader {
             ? new ReportPositionedGroupItem(DatasetName, groupHeaders, details, Bands(0x0099), _betweenGroups) {
                 HeaderUsesFirstRecord = _requiresGroupHeaderRecord,
                 HierarchyIndent = hierarchyIndent, HierarchySeparatorContentBottom = separatorContentBottom,
-                KeepTogether = _keepGroupTogether, RepeatHeadersOnNewPage = _repeatGroupHeaders, HasNestedBands = HasNestedBands
+                KeepTogether = _keepGroupTogether, RepeatHeadersOnNewPage = _repeatGroupHeaders,
+                HasContinuationFormula = _hasContinuationFormula, HasNestedBands = HasNestedBands
             }
             : details.Count == 1 && detailColumns is null ? details[0]
             : new ReportPositionedDetails(DatasetName, details) { Columns = detailColumns };

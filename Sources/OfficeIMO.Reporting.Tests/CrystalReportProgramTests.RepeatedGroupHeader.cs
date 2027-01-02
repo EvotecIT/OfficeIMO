@@ -1,5 +1,6 @@
 using System.Data;
 using System.Xml.Linq;
+using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Html;
 using OfficeIMO.Reporting.Model;
 using OfficeIMO.Reporting.Rdl;
@@ -49,6 +50,23 @@ public sealed partial class CrystalReportProgramTests {
         var header = group.Element(ns + "TablixMembers")!.Elements().First();
         Assert.Equal("After", (string?)header.Element(ns + "KeepWithGroup"));
         Assert.Equal(repeat == 1 ? "true" : null, (string?)header.Element(ns + "RepeatOnNewPage"));
+    }
+
+    [Fact]
+    public void RepeatedHeaderEvaluatesTheCurrentGroupAndOnlyChangesOnContinuationPages() {
+        var report = ReadGroupCaption(inHeader: true, printGroupDetails: true, repeatGroupHeader: 1,
+            extraProgram: Calculated("Head", "ToText(GroupNumber,0) + (If InRepeatedGroupHeader Then '*' Else '')",
+                CrystalSavedFieldType.String, false, false, [], printPhase: true),
+            headerObject: StandaloneGroupName("@Head", 1, 6, width: 3600));
+        using var rows = new DataTable();
+        rows.Columns.Add(GroupField, typeof(string));
+        foreach (string key in new[] { "Beta", "Alpha", "Alpha", "Alpha", "Alpha" }) rows.Rows.Add(key);
+        var output = report.Compile(ReportOutputs.Pdf).Prepare(new ReportData { Tables = { ["Records"] = rows } }).Run();
+
+        const string detail = "Regional register";
+        Assert.Collection(output.Pages,
+            page => Assert.Equal(new[] { "1", detail, detail, detail }, page.Items.OfType<PlacedReportText>().Select(text => text.Value)),
+            page => Assert.Equal(new[] { "1*", detail, "2", detail }, page.Items.OfType<PlacedReportText>().Select(text => text.Value)));
     }
 
     [Fact]

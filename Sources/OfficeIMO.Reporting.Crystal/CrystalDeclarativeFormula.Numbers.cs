@@ -1,3 +1,4 @@
+using System.Globalization;
 using OfficeIMO.Reporting.Model;
 using TokenKind = OfficeIMO.Reporting.Crystal.CrystalFormulaTokens.TokenKind;
 
@@ -44,6 +45,16 @@ internal sealed partial class CrystalDeclarativeFormula {
             }
         }
 
+        // The native double-to-decimal cast differs between runtimes. Use the same
+        // portable representation as report text and require a lossless trip back.
+        private static bool TryExactDecimal(double value, out decimal amount) =>
+            decimal.TryParse(OfficeRoundTripNumberText.Format(value, CultureInfo.InvariantCulture), NumberStyles.Float,
+                CultureInfo.InvariantCulture, out amount) && TryNumberFromDecimal(amount, out double original) && original == value;
+
+        private static bool TryNumberFromDecimal(decimal value, out double result) =>
+            OfficeRoundTripNumberText.TryParse(value.ToString(CultureInfo.InvariantCulture), NumberStyles.Float,
+                CultureInfo.InvariantCulture, out result);
+
         private Operand CurrencyNumber(Operand value) {
             string name = _name;
             return new Operand(CrystalSavedFieldType.Number, value.RequiresDetailRows, Evaluate, value.Depth, value.PrintUsage);
@@ -53,9 +64,9 @@ internal sealed partial class CrystalDeclarativeFormula {
                 var result = value.Value(scope, token);
                 if (result is null) return null;
                 decimal money = RequireCurrency(result, name);
-                if ((decimal)(double)money != money)
+                if (!TryNumberFromDecimal(money, out double number) || !TryExactDecimal(number, out var roundTrip) || roundTrip != money)
                     throw new ReportException("CRYSTAL_FORMULA_RANGE", name, "The Number field cannot preserve the Currency result.");
-                return (double)money;
+                return number;
             }
         }
 
@@ -67,8 +78,7 @@ internal sealed partial class CrystalDeclarativeFormula {
             return input;
         }
 
-        private Operand ReadNumberFunction(int depth, ReportNumberFunction function) {
-            var input = ReadNumberArgument(depth);
+        private Operand NumberFunction(Operand input, ReportNumberFunction function) {
             return new Operand(CrystalSavedFieldType.Number, input.RequiresDetailRows, Evaluate, 1 + input.Depth, input.PrintUsage,
                 IsInteger: function == ReportNumberFunction.Truncate || input.IsInteger,
                 Definition: input.Definition is { } value ? new ReportExpressionDefinition.NumberFunction(function, value) : null);

@@ -14,6 +14,7 @@ internal sealed class ReportScope {
         ReportGroupResult? recordGroup = null, int? pageNumber = null, int? pageCount = null, int? horizontalPageNumber = null,
         bool isPageFooter = false) {
         _state = state;
+        Position = parent?.Position ?? default;
         Rows = rows;
         _name = name;
         _parent = parent;
@@ -27,11 +28,13 @@ internal sealed class ReportScope {
     internal static ReportScope Root(IReadOnlyDictionary<string, DataTable> datasets, CultureInfo culture,
         int maximumWork, IReadOnlyDictionary<string, ReportEvaluatedRecords>? evaluated = null, DateTime? printDate = null,
         IReadOnlyDictionary<string, object>? parameters = null, bool captureFlow = false, bool omitPageFields = false,
-        DateTimeOffset? dataRefreshedAt = null, ReportPreparedSubreports? childBands = null) =>
+        DateTimeOffset? dataRefreshedAt = null, ReportPreparedSubreports? childBands = null, TimeZoneInfo? printTimeZone = null,
+        SamplePosition samples = default, ReportFormulaContext context = default) =>
         new(new ExecutionState(datasets, culture, maximumWork, evaluated, printDate, parameters, captureFlow, omitPageFields,
-            dataRefreshedAt, childBands),
+            dataRefreshedAt, childBands, printTimeZone) { Samples = samples, Context = context },
             Array.Empty<DataRow>(), null, null);
 
+    internal ReportFormulaContext Context => _state.Context;
     internal CultureInfo Culture => _state.Culture;
     internal CultureInfo GregorianCulture => _state.GregorianCulture ??= CreateGregorianCulture();
     internal bool CaptureFlow => _state.CaptureFlow;
@@ -42,6 +45,15 @@ internal sealed class ReportScope {
     internal int? PageCount { get; }
     internal int HorizontalPageNumber { get; }
     internal bool IsPageFooter { get; }
+    internal TimeZoneInfo? PrintTimeZone => _state.PrintTimeZone;
+    private readonly record struct PrintPosition(bool? Landscape, int GroupNumber, bool RepeatedHeader);
+    private PrintPosition Position { get; init; }
+    internal bool? Landscape => Position.Landscape;
+    internal bool RepeatedHeader => Position.RepeatedHeader;
+    internal int GroupNumber => Position.GroupNumber > 0 ? Position.GroupNumber
+        : throw new ReportException("REPORT_SCOPE_MISSING", "Group", "The current group number requires a group.");
+    internal int? HierarchyDepth => _recordGroup?.HierarchyDepth;
+    internal int HierarchicalChildren => _recordGroup?.HierarchicalChildren ?? -1;
     internal string? GroupKey => _recordGroup?.Key;
     internal double? NumericGroupKey => _recordGroup?.NumericKey;
 
@@ -69,7 +81,10 @@ internal sealed class ReportScope {
     internal object? CurrentFieldValue { get; private init; }
     internal int RemainingWork => _state.RemainingWork;
 
-    internal double LinkedTotal => _state.ChildBands?.LinkedTotal ??
+    internal string LinkedHeader => _state.ChildBands?.LinkedNumber?.Header ??
+        throw new ReportException("REPORT_SUBREPORT_SCOPE", "Report", "The linked header was not prepared.");
+
+    internal double LinkedTotal => _state.ChildBands?.LinkedNumber?.Total ??
         throw new ReportException("REPORT_SUBREPORT_SCOPE", "Report", "The linked total was not prepared.");
 
     internal double LinkedRunningValue => Rows.Count == 1 && _state.LinkedValues?.TryGetValue(Rows[0], out double value) == true
@@ -88,16 +103,16 @@ internal sealed class ReportScope {
 
     internal ReportScope WithRecord(DataRow? row) => row is null ? this : Child(null, [row]);
 
-    internal IReadOnlyList<double>? FormulaNumbers { get; private init; }
+    internal IReadOnlyList<object?>? FormulaLocals { get; private init; }
 
-    internal ReportScope WithFormulaNumbers(IReadOnlyList<double> values) =>
+    internal ReportScope WithFormulaLocals(IReadOnlyList<object?> values) =>
         new(_state, Rows, _name, _parent, _recordGroup, PageNumber, PageCount, HorizontalPageNumber, IsPageFooter) {
-            FormulaNumbers = values, CurrentFieldValue = CurrentFieldValue
+            Position = Position, FormulaLocals = values, CurrentFieldValue = CurrentFieldValue
         };
 
     internal ReportScope WithCurrentFieldValue(object? value) =>
         new(_state, Rows, _name, _parent, _recordGroup, PageNumber, PageCount, HorizontalPageNumber, IsPageFooter) {
-            CurrentFieldValue = value
+            Position = Position, CurrentFieldValue = value
         };
 
     internal ReportScope ForPageFooter(DataRow? row) =>
@@ -135,10 +150,54 @@ internal sealed class ReportScope {
         throw new ReportException("REPORT_READ_PASS_SCOPE", expression.Source, "The detail record has no prepared value for the read-pass accumulator.");
     }
 
-    internal ReportScope ForGroup(ReportGroupResult group) => new(_state, group.Rows, null, this, group);
+    internal ReportScope ForGroup(ReportGroupResult group, int number) =>
+        new(_state, group.Rows, null, this, group) { Position = Position with { GroupNumber = number, RepeatedHeader = false } };
+
+    internal ReportScope ForRepeatedHeader() =>
+        new(_state, Rows, _name, _parent, _recordGroup, PageNumber, PageCount, HorizontalPageNumber, IsPageFooter) {
+            Position = Position with { RepeatedHeader = true }
+        };
+
+    internal ReportScope ForSection(ReportSection section) => WithOrientation(section.Width > section.Height);
+
+    internal ReportScope WithOrientation(bool? landscape) =>
+        new(_state, Rows, _name, _parent, _recordGroup, PageNumber, PageCount, HorizontalPageNumber, IsPageFooter) {
+            Position = Position with { Landscape = landscape }
+        };
 
     internal ReportScope ForPage(int number, int? count = null, int horizontal = 1) =>
-        new(_state, Rows, _name, _parent, _recordGroup, number, count, horizontal);
+        new(_state, Rows, _name, _parent, _recordGroup, number, count, horizontal) { Position = Position };
+
+    // A prepared evaluation can be replayed concurrently. Retain the position
+    // between phases without sharing a mutable generator between executions.
+    internal readonly record struct SamplePosition(int Seed, int Count, double Last);
+    internal SamplePosition Samples => _state.Samples;
+
+    internal double RandomSample(double seed, CancellationToken token) {
+        var position = _state.Samples;
+        if (seed == 0 && position.Count > 0) return position.Last;
+        if (seed < 0 || position.Count == 0) {
+            long bits = seed < 0 ? BitConverter.DoubleToInt64Bits(seed)
+                : PrintDate?.Ticks ?? throw new ReportException("REPORT_PRINT_DATE_MISSING", nameof(ReportData.PrintDate),
+                    "Supply a print instant for a formula that starts a random sequence without a negative seed.");
+            position = new SamplePosition(unchecked((int)(bits ^ (bits >> 32))), 0, 0);
+            _state.Sequence = new Random(position.Seed);
+        }
+        if (_state.Sequence is null) {
+            // Only replay if the next phase actually advances the sequence.
+            SpendWork(position.Count);
+            var sequence = new Random(position.Seed);
+            for (int i = 0; i < position.Count; ++i) {
+                token.ThrowIfCancellationRequested();
+                sequence.NextDouble();
+            }
+            _state.Sequence = sequence;
+        }
+        SpendWork(1);
+        double value = _state.Sequence.NextDouble();
+        _state.Samples = new SamplePosition(position.Seed, position.Count + 1, value);
+        return value;
+    }
 
     internal T Parameter<T>(string name) {
         if (ParameterValue(name) is T typed) return typed;
@@ -273,7 +332,7 @@ internal sealed class ReportScope {
         internal ExecutionState(IReadOnlyDictionary<string, DataTable> tables, CultureInfo culture, int maximumWork,
             IReadOnlyDictionary<string, ReportEvaluatedRecords>? evaluated, DateTime? printDate, IReadOnlyDictionary<string, object>? parameters,
             bool captureFlow, bool omitPageFields, DateTimeOffset? dataRefreshedAt,
-            ReportPreparedSubreports? childBands) {
+            ReportPreparedSubreports? childBands, TimeZoneInfo? printTimeZone) {
             Datasets = tables.ToDictionary(pair => pair.Key,
                 pair => (IReadOnlyList<DataRow>)pair.Value.Rows.Cast<DataRow>().ToArray(), StringComparer.Ordinal);
             Culture = culture;
@@ -291,6 +350,7 @@ internal sealed class ReportScope {
             }
             PrintDate = printDate;
             RefreshedAt = dataRefreshedAt;
+            PrintTimeZone = printTimeZone;
             Parameters = parameters;
             CaptureFlow = captureFlow;
             OmitPageFields = omitPageFields;
@@ -298,10 +358,12 @@ internal sealed class ReportScope {
         }
 
         internal IReadOnlyDictionary<string, IReadOnlyList<DataRow>> Datasets { get; }
+        internal ReportFormulaContext Context { get; init; }
         internal CultureInfo Culture { get; }
         internal CultureInfo? GregorianCulture { get; set; }
         internal DateTime? PrintDate { get; }
         internal DateTimeOffset? RefreshedAt { get; }
+        internal TimeZoneInfo? PrintTimeZone { get; }
         internal IReadOnlyDictionary<string, object>? Parameters { get; }
         internal bool CaptureFlow { get; }
         internal bool OmitPageFields { get; }
@@ -310,6 +372,8 @@ internal sealed class ReportScope {
         internal long PictureBytes { get; set; }
         internal long PicturePixels { get; set; }
         internal int RemainingWork { get; set; }
+        internal Random? Sequence { get; set; }
+        internal SamplePosition Samples { get; set; }
         internal IReadOnlyDictionary<string, ReportEvaluatedRecords>? Evaluated { get; }
         internal Dictionary<DataTable, ReportReadPassValues>? ReadPassValues { get; set; }
         internal ConditionalWeakTable<IReadOnlyList<DataRow>, Dictionary<ReportExpression, object?>> Aggregates { get; } = new();

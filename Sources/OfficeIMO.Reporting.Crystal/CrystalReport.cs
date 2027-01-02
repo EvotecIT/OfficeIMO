@@ -141,8 +141,10 @@ public static partial class CrystalReport {
             : catalog.Fields;
         string? promptPath = FindDefinitionStreamPath(compound, "PromptManager", prefix: prefix);
         using Stream? prompts = promptPath is null ? null : compound.OpenStream(promptPath);
+        CrystalReportProperties? properties = null;
+        int propertyBytes = 0;
         var compiled = CrystalReportProgram.Read(data, fields, prompts?.Length, settings, cancellationToken, invocation,
-            loadRootInvocations);
+            loadRootInvocations, ReadProperties);
         if (childInput is not null) {
             var bindings = BindChildInput(data, fields, childInput, settings, cancellationToken);
             compiled = compiled with { Dataset = compiled.Dataset with { Fields = bindings } };
@@ -153,6 +155,10 @@ public static partial class CrystalReport {
             throw new ReportException("CRYSTAL_SAVED_PARAMETER_REFRESH_REQUIRED", "Contents",
                 "Supply application rows and parameters for this procedure report.");
         }
+        // The saved catalog has no original host context or sample sequence.
+        // Rechecking a predicate cannot recover a row the producer excluded.
+        bool selectionRequiresRefresh = compiled.SelectionRequiresRefresh;
+        if (useSavedData && selectionRequiresRefresh) throw FreshSelectionRequired();
         bool capturedSelection = useSavedData && compiled.RecordSelectionUsesParameters && invocation is null
             && compiled.Parameters.Count == 1 && compiled.Dataset.Execution?.Selection is ReportRecordSelection.NumberAtLeastParameter;
         if (useSavedData && compiled.RecordSelectionUsesParameters && !capturedSelection) {
@@ -184,11 +190,11 @@ public static partial class CrystalReport {
         int savedReservation = hasChildren && useSavedData
             ? CrystalSavedIndex.ReserveDecodedBytes(catalog!, decodedBytes, settings.ResourceByteBudget(), cancellationToken) : 0;
         int bytesBeforePrint = decodedBytes + savedReservation;
-        var resources = new CrystalPrintResources(compound, settings, bytesBeforePrint, cancellationToken, prefix, pixels);
+        var resources = new CrystalPrintResources(compound, settings, bytesBeforePrint, cancellationToken, prefix, pixels, properties);
         var savedChildren = new Dictionary<int, DataTable>();
         int childPrintBytes = 0;
         try {
-            if (compiled.LinkedSumField is not null && !embeddedPlacement) {
+            if (compiled.SharedNumber is { Role: SharedNumberRole.Update } && !embeddedPlacement) {
                 throw new ReportException("CRYSTAL_PRINT_UNSUPPORTED", "Contents", "The shared total requires its parent report.");
             }
             if (rootInvocations?.FirstOrDefault(item => item.IsOnDemand || (item.Links.Count == 0 && (linkedData is not null
@@ -233,10 +239,19 @@ public static partial class CrystalReport {
                 ? ReadIndex(compound, catalog!, decodedBytes + resources.BytesRead + childPrintBytes, formatKey, settings, cancellationToken, prefix)
                 : null;
             return new CrystalReportCompilation(definition, saved, compiled.RecordSelectionUsesParameters, compiled.CommandUsesParameters,
-                resources.BytesRead + childPrintBytes, compiled.SharedNumber, compiled.LinkedSumField);
+                propertyBytes + resources.BytesRead + childPrintBytes, compiled.SharedNumber, selectionRequiresRefresh);
         } catch {
             DisposeSavedChildren();
             throw;
+        }
+
+        CrystalReportProperties ReadProperties() {
+            if (properties is not null) return properties;
+            var metadata = new CrystalPrintResources(compound, settings, decodedBytes, cancellationToken, prefix);
+            properties = metadata.ReadProperties();
+            propertyBytes = metadata.BytesRead;
+            decodedBytes += propertyBytes;
+            return properties;
         }
 
         void DisposeSavedChildren() {
@@ -264,7 +279,7 @@ public static partial class CrystalReport {
             }
         }
 
-        (ReportDocument Definition, string? SumField) CompilePositionedChild(CrystalSubreportInvocation child, ReportDataset? input, ReportSection parentSection) {
+        (ReportDocument Definition, ReportLinkedNumber? Number) CompilePositionedChild(CrystalSubreportInvocation child, ReportDataset? input, ReportSection parentSection) {
             int beforeChild = bytesBeforePrint + resources.BytesRead + childPrintBytes;
             bool childUsesSavedData = input is null && useSavedData;
             try {
@@ -287,16 +302,19 @@ public static partial class CrystalReport {
                     childDecodedBytes, inspectedRecords, formatKey, childUsesSavedData,
                     defaultPrintMarginTwips, settings, cancellationToken, usePortablePrinterFonts, child, input,
                     embeddedPlacement: true, defaultPaperTwips: childPaper, pixels: resources.Pixels);
+                if (input is null) selectionRequiresRefresh |= result.SelectionRequiresRefresh;
                 if (result.SavedData is { } rows) savedChildren.Add(child.Subdocument, rows);
                 childPrintBytes += childDecodedBytes - beforeChild + result.PrintResourceBytes + childSavedBytes;
                 // A child that cannot print blocks the parent's presentation; the parent keeps its tabular compile.
                 if (result.Definition.PrintDiagnostic is { } blocked) throw blocked;
-                if (!string.Equals(compiled.SharedNumber, result.SharedNumber, StringComparison.OrdinalIgnoreCase)
-                    || (compiled.SharedNumber is not null) != (result.LinkedSumField is not null)) {
+                if (compiled.SharedNumber is null && result.SharedNumber is null) return (result.Definition, null);
+                if (compiled.SharedNumber is not { Role: SharedNumberRole.Reset } reset
+                    || result.SharedNumber is not { Role: SharedNumberRole.Update } update
+                    || !string.Equals(reset.Symbol, update.Symbol, StringComparison.OrdinalIgnoreCase)) {
                     throw new ReportException("CRYSTAL_PRINT_UNSUPPORTED", child.Site.ObjectName,
                         "The child and parent must use the same shared number.");
                 }
-                return (result.Definition, result.LinkedSumField);
+                return (result.Definition, new ReportLinkedNumber(reset.Initialize, update.Advance));
             } catch (OfficeDecompressionSizeLimitException exception) {
                 throw OfficeInspectionLimit.Exceeded("crystal-subreport-definition",
                     nameof(settings.MaxResourceBytes), settings.ResourceByteBudget(), exception);
@@ -308,7 +326,11 @@ public static partial class CrystalReport {
     }
 
     private readonly record struct CrystalReportCompilation(ReportDocument Definition, DataTable? SavedData,
-        bool RecordSelectionUsesParameters, bool CommandUsesParameters, int PrintResourceBytes, string? SharedNumber, string? LinkedSumField);
+        bool RecordSelectionUsesParameters, bool CommandUsesParameters, int PrintResourceBytes, CrystalSharedNumberExpression? SharedNumber,
+        bool SelectionRequiresRefresh);
+
+    private static ReportException FreshSelectionRequired() => new("CRYSTAL_SAVED_PARAMETER_REFRESH_REQUIRED", "Record Selection",
+        "Supply fresh application rows when the record selection depends on host values or random samples.");
 
     private static (IReadOnlyList<ReportParameter> Parameters, int Length) ReadCapturedParameters(
         OfficeCompoundFileReader.ReadSession compound, CrystalCompiledDefinition compiled, byte[]? formatKey,

@@ -26,7 +26,7 @@ public sealed partial class CrystalReportProgramTests {
             grouping = grouping with { NumericKey = new CrystalStaticExpression("Scaled", scope =>
                 scope.CurrentRecordField(amount) is double value ? value / 2 : null,
                 definition: new ReportExpressionDefinition.ScaledNumber(amount, 1, 2)) };
-            var matches = CrystalLocalNumberFormula.Compile("Match count", """
+            var matches = CrystalLocalFormulaTests.Compile("Match count", """
                 Local NumberVar Position;
                 Local NumberVar matches := 0;
                 Local NumberVar limit := Length({Accounts.Region});

@@ -51,6 +51,68 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal("true", Assert.Single(filter.Descendants(ns + "FilterValue")).Value);
     }
 
+    [Fact]
+    public void NumericTextInANestedSelectionCannotChangeMembershipInRdl() {
+        using var source = NativeFieldSelectionReport(
+            "{Items.Other} > 0 And ToText({Items.Code} / {Items.Other}, 2) = '1.01'", false);
+        var report = CrystalReport.LoadReport(source, [], useSavedData: false, 360).Definition;
+        using var rows = report.CreateDataTable("Records");
+        rows.Rows.Add(201, "Included", 200, "Open");
+        rows.Rows.Add(200, "Excluded", 200, "Open");
+        var options = new ReportData {
+            Tables = { ["Records"] = rows },
+            Culture = System.Globalization.CultureInfo.GetCultureInfo("en-US")
+        };
+        options.Parameters.Set("LanguageCode", 9d);
+        var result = report.Compile(ReportOutputs.ExcelData).Prepare(options).Run();
+        Assert.Equal("Included", Assert.Single(Assert.Single(result.Tables).Rows.Cast<DataRow>())["Items.Label"]);
+        using var rdl = new MemoryStream();
+        var error = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(report, rdl, OfficeLossPolicy.Report));
+        Assert.Contains(error.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_FILTER"
+            && item.Location == "Record Selection" && item.LossKind == OfficeConversionLossKind.Failure);
+        Assert.Equal(0, rdl.Length);
+    }
+
+    [Fact]
+    public void ParameterizedRowFormulasFilterBeforeLayoutAndFailClosedOnAnUntranslatableFilter() {
+        const string expression = "If IsNull({Items.Other}) Then False Else "
+            + "Abs({Items.Code} - {?LanguageCode}) = 1 And {Items.Status} Like 'O*' And {Items.Other} > 0";
+        using var source = NativeFieldSelectionReport(expression, true, parameterized: true);
+        var report = CrystalReport.LoadReport(source, [], useSavedData: false, 360).Definition;
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(int));
+        rows.Columns.Add("Items.Label", typeof(string));
+        rows.Columns.Add("Items.Other", typeof(int));
+        rows.Columns.Add("Items.Status", typeof(string));
+        rows.Rows.Add(10, "Lower", 2, "Open");
+        rows.Rows.Add(12, "Upper", 1, "open");
+        rows.Rows.Add(11, "Same", 3, "Open");
+        rows.Rows.Add(12, "Missing", DBNull.Value, "Open");
+        rows.Rows.Add(12, "Other", 2, "Closed");
+        var plan = report.Compile(ReportOutputs.ExcelData | ReportOutputs.Pdf);
+        Check(11, ["Lower", "Upper"]);
+        Check(9, ["Lower"]);
+        Assert.Equal("REPORT_PARAMETER_RANGE", Assert.Throws<ReportException>(() => plan.Prepare(Options(12))).Code);
+
+        using var rdl = new MemoryStream();
+        var error = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(report, rdl, OfficeLossPolicy.Report));
+        Assert.Contains(error.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_TEXT_CONDITIONS"
+            && item.Location == "Record Selection" && item.LossKind == OfficeConversionLossKind.Failure);
+        Assert.Equal(0, rdl.Length);
+
+        ReportData Options(double parameter) {
+            var options = new ReportData { Tables = { ["Records"] = rows } };
+            options.Parameters.Set("LanguageCode", parameter);
+            return options;
+        }
+
+        void Check(double parameter, string[] expected) {
+            var result = plan.Prepare(Options(parameter)).Run();
+            Assert.Equal(expected, Assert.Single(result.Tables).Rows.Cast<DataRow>().Select(row => Assert.IsType<string>(row["Items.Label"])));
+            Assert.Equal(expected, result.Pages.SelectMany(page => page.Items).OfType<PlacedReportText>().Select(text => text.Value));
+        }
+    }
+
     [Theory]
     [InlineData("{Items.Code} = {Items.Missing}", false, 14, "Unlisted record selection field")]
     [InlineData("{Items.Code} = 7", false, 14, "Unused record selection field")]
@@ -62,8 +124,10 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains(reason, error.Message);
     }
 
-    private static MemoryStream NativeFieldSelectionReport(string predicate, bool withTextClause, int producer = 14) {
+    private static MemoryStream NativeFieldSelectionReport(string predicate, bool withTextClause, int producer = 14,
+        bool parameterized = false) {
         byte[][] references = [Reference("Items.Code", 0, 0), Reference("Items.Other", 0, 2),
+            .. (parameterized ? new[] { Reference("?LanguageCode", 5, 0) } : Array.Empty<byte[]>()),
             .. (withTextClause ? new[] { Reference("Items.Status", 0, 3) } : Array.Empty<byte[]>())];
         byte[] attributes = new byte[19];
         attributes[2] = 1;

@@ -33,6 +33,9 @@ OfficeIMO.Reporting.Crystal.CrystalOrder.Axis.get -> string?
 OfficeIMO.Reporting.Crystal.CrystalOrder.Descending.get -> bool?
 OfficeIMO.Reporting.Crystal.CrystalOrder.Field.get -> string!
 OfficeIMO.Reporting.Crystal.CrystalOrder.Interval.get -> string?
+OfficeIMO.Reporting.Crystal.CrystalOrder.Name.get -> string?
+OfficeIMO.Reporting.Crystal.CrystalOrder.OrderFormula.get -> string?
+OfficeIMO.Reporting.Crystal.CrystalOrder.ParentField.get -> string?
 OfficeIMO.Reporting.Crystal.CrystalOrder.TopCount.get -> int?
 OfficeIMO.Reporting.Crystal.CrystalPageSetup
 OfficeIMO.Reporting.Crystal.CrystalPageSetup.BottomTwips.get -> int?
@@ -56,6 +59,7 @@ OfficeIMO.Reporting.Crystal.CrystalReportDefinition.IsComplete.get -> bool
 OfficeIMO.Reporting.Crystal.CrystalReportDefinition.Name.get -> string?
 OfficeIMO.Reporting.Crystal.CrystalReportDefinition.PageSetup.get -> OfficeIMO.Reporting.Crystal.CrystalPageSetup!
 OfficeIMO.Reporting.Crystal.CrystalReportDefinition.Parameters.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reporting.ReportParameter!>!
+OfficeIMO.Reporting.Crystal.CrystalReportDefinition.Properties.get -> OfficeIMO.Reporting.Crystal.CrystalReportProperties?
 OfficeIMO.Reporting.Crystal.CrystalReportDefinition.RunningTotals.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reporting.Crystal.CrystalTotal!>!
 OfficeIMO.Reporting.Crystal.CrystalReportDefinition.SaveDataWithReport.get -> bool?
 OfficeIMO.Reporting.Crystal.CrystalReportDefinition.Sections.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reporting.Crystal.CrystalSection!>!
@@ -68,10 +72,12 @@ OfficeIMO.Reporting.Crystal.CrystalReportDefinition.Variables.get -> System.Coll
 OfficeIMO.Reporting.Crystal.CrystalReportObject
 OfficeIMO.Reporting.Crystal.CrystalReportObject.Alignment.get -> string?
 OfficeIMO.Reporting.Crystal.CrystalReportObject.BackgroundRgb.get -> int?
+OfficeIMO.Reporting.Crystal.CrystalReportObject.Border.get -> (string! Top, string! Bottom, bool Frame, bool Shadow, int ColorRgb)?
 OfficeIMO.Reporting.Crystal.CrystalReportObject.CanGrow.get -> bool?
 OfficeIMO.Reporting.Crystal.CrystalReportObject.Conditions.get -> System.Collections.Generic.IReadOnlyList<(string! Property, string! Formula)>!
 OfficeIMO.Reporting.Crystal.CrystalReportObject.Field.get -> string?
 OfficeIMO.Reporting.Crystal.CrystalReportObject.Groups.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reporting.Crystal.CrystalOrder!>!
+OfficeIMO.Reporting.Crystal.CrystalReportObject.HeadingFor.get -> string?
 OfficeIMO.Reporting.Crystal.CrystalReportObject.HeightTwips.get -> int?
 OfficeIMO.Reporting.Crystal.CrystalReportObject.Kind.get -> string!
 OfficeIMO.Reporting.Crystal.CrystalReportObject.LeftTwips.get -> int?
@@ -79,12 +85,21 @@ OfficeIMO.Reporting.Crystal.CrystalReportObject.Measures.get -> System.Collectio
 OfficeIMO.Reporting.Crystal.CrystalReportObject.Name.get -> string?
 OfficeIMO.Reporting.Crystal.CrystalReportObject.NumberCulture.get -> string?
 OfficeIMO.Reporting.Crystal.CrystalReportObject.NumberFormat.get -> string?
+OfficeIMO.Reporting.Crystal.CrystalReportObject.ParagraphAlignment.get -> string?
 OfficeIMO.Reporting.Crystal.CrystalReportObject.Runs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reporting.Crystal.CrystalTextRun!>!
 OfficeIMO.Reporting.Crystal.CrystalReportObject.SuppressZero.get -> bool?
 OfficeIMO.Reporting.Crystal.CrystalReportObject.Suppressed.get -> bool?
 OfficeIMO.Reporting.Crystal.CrystalReportObject.TextInterpretation.get -> string?
 OfficeIMO.Reporting.Crystal.CrystalReportObject.TopTwips.get -> int?
 OfficeIMO.Reporting.Crystal.CrystalReportObject.WidthTwips.get -> int?
+OfficeIMO.Reporting.Crystal.CrystalReportProperties
+OfficeIMO.Reporting.Crystal.CrystalReportProperties.Author.get -> string?
+OfficeIMO.Reporting.Crystal.CrystalReportProperties.Comments.get -> string?
+OfficeIMO.Reporting.Crystal.CrystalReportProperties.Created.get -> System.DateTime?
+OfficeIMO.Reporting.Crystal.CrystalReportProperties.Keywords.get -> string?
+OfficeIMO.Reporting.Crystal.CrystalReportProperties.Modified.get -> System.DateTime?
+OfficeIMO.Reporting.Crystal.CrystalReportProperties.Subject.get -> string?
+OfficeIMO.Reporting.Crystal.CrystalReportProperties.Title.get -> string?
 OfficeIMO.Reporting.Crystal.CrystalSection
 OfficeIMO.Reporting.Crystal.CrystalSection.BackgroundRgb.get -> int?
 OfficeIMO.Reporting.Crystal.CrystalSection.Conditions.get -> System.Collections.Generic.IReadOnlyList<(string! Property, string! Formula)>!

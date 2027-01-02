@@ -20,7 +20,7 @@ internal sealed partial class CrystalLayoutReader {
         double printableWidth) {
         Require(columns.Count(printableWidth) > 0, "Mailing label width");
         Require(!_hasGroupBands && _positionedSubreports is null && _spanningBoxes.Count == 0 && _pageVerticalLines.Count == 0
-            && !_placedPrintCounter && !_requiresPageHeaderRecord && !_requiresPageFooterRecord && !Bands(0x008d).Any(band => band.UnderlaysFollowing),
+            && _placedPrintCounter is null && !_requiresPageHeaderRecord && !_requiresPageFooterRecord && !Bands(0x008d).Any(band => band.UnderlaysFollowing),
             "Mailing label band placement");
         Require(HasOneAuthoredBand(0x0095) && details.Count == 1 && details[0] is {
             Rectangle.Height: > 0, PageBreakBefore: ReportPageBreak.None, HasSectionSuppression: false,

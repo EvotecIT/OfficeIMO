@@ -169,8 +169,21 @@ internal sealed partial class CrystalReportProgram {
         remaining -= 1 + header.Dependencies.Length;
         // Preserve the text even when the expression attributes are not understood. Empty
         // system slots are also checked, so an unfamiliar operand cannot silently disappear.
-        complete = header.Metadata.Remaining == 12 && header.Formula.Remaining == 19 && wrapper.Matches(new byte[4]);
+        complete = header.Metadata.Remaining == 12 && header.Formula.Remaining == 19;
         if (complete) {
+            // A shared write carries its own marker. Check the execution site, dependency
+            // shape and result type even when the ordinary all-zero marker was supplied.
+            try {
+                if (header.Kind == 0 && IsSharedProgram(header.Formula, header.Name, header.Source, out bool basic)) {
+                    var role = header.Dependencies.Length != 0 ? SharedNumberRole.Update
+                        : (CrystalSavedFieldType)header.Metadata.PeekByte(0) == CrystalSavedFieldType.String
+                            ? SharedNumberRole.Reset : SharedNumberRole.Total;
+                    complete = header.Dependencies.All(field => field.Pool == 0)
+                        && SharedAttributes(header.Metadata.Fork(), header.Formula.Fork(), wrapper, role, basic);
+                } else complete = wrapper.Matches(new byte[4]);
+            } catch (ReportException) {
+                complete = false;
+            }
             try {
                 ReadDeclarativeType(header.Metadata);
             } catch (Exception error) when (error is ReportException or InvalidDataException) {

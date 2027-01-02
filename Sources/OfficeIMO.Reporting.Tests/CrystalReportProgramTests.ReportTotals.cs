@@ -113,6 +113,43 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(visible ? new[] { "A", "B", "5.00" } : new[] { "A", "B" }, items.Select(item => item.Value));
     }
 
+    [Fact]
+    public void ReportStatisticsRankDuplicatesAndSkipOnlyIncompletePairs() {
+        byte[] FieldTotal(string name, string expression) =>
+            Formula(name, 0, expression, [6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8], flags: [0, 0, 1, 0, 1, .. new byte[14]]);
+        byte[] data = [.. Record(0x0064, Word(14), new byte[3]),
+            .. DeclarativeDefinition(codeType: CrystalSavedFieldType.Number, extraFields: Field("Weight", CrystalSavedFieldType.Number),
+                extraFormulas: [
+                    .. FieldTotal("Middle", "Median({Items.Code})"),
+                    .. FieldTotal("Frequent", "NthMostFrequent(2,{Items.Code})"),
+                    .. FieldTotal("Weighted", "WeightedAverage({Items.Code},{Items.Weight})"),
+                    .. FieldTotal("Deviation", "StdDev({Items.Code})"),
+                    .. Calculated("Weights", "{Items.Weight}", CrystalSavedFieldType.Number, false, true, [Reference("Items.Weight", 0, 2)])
+                ])];
+        var program = Compile(data, promptLength: 16);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(double));
+        rows.Columns.Add("Items.Weight", typeof(double));
+        rows.Rows.Add(8d, 3d);
+        rows.Rows.Add(2d, 1d);
+        rows.Rows.Add(4d, DBNull.Value);
+        rows.Rows.Add(2d, 1d);
+        rows.Rows.Add(DBNull.Value, 99d);
+        var datasets = new Dictionary<string, DataTable> { ["Records"] = rows };
+        var scope = ReportScope.Root(datasets, CultureInfo.InvariantCulture, 1000);
+        Assert.Equal(3d, program.ComputedFields[7].Expression!.Evaluate(scope, default));
+        Assert.Equal(4d, program.ComputedFields[8].Expression!.Evaluate(scope, default));
+        Assert.Equal(5.6d, program.ComputedFields[9].Expression!.Evaluate(scope, default));
+        Assert.Equal(Math.Sqrt(8), Assert.IsType<double>(program.ComputedFields[10].Expression!.Evaluate(scope, default)), 12);
+        Assert.Throws<OfficeLimitExceededException>(() => program.ComputedFields[7].Expression!.Evaluate(
+            ReportScope.Root(datasets, CultureInfo.InvariantCulture, 5), default));
+        using var unique = rows.Clone();
+        unique.Rows.Add(8d, 3d);
+        unique.Rows.Add(2d, 1d);
+        var distinct = ReportScope.Root(new Dictionary<string, DataTable> { ["Records"] = unique }, CultureInfo.InvariantCulture, 1000);
+        Assert.Equal(2d, program.ComputedFields[8].Expression!.Evaluate(distinct, default));
+    }
+
     private static CrystalCompiledDefinition ReadTotalSlots(byte[] formulas) {
         byte[] data = [.. Record(0x0064, Word(14), new byte[3]),
             .. DeclarativeDefinition(codeType: CrystalSavedFieldType.Number, extraFormulas: formulas)];

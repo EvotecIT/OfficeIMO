@@ -9,10 +9,11 @@ internal static partial class ReportPaginator {
         var deferredBands = new List<DeferredPageBands>();
         int logicalPages = 0;
         foreach (var section in sections) {
-            logicalPages = AddSection(section, scope, pages, deferredBands, logicalPages, maxPages, cancellationToken, flow);
+            logicalPages = AddSection(section, scope.ForSection(section), pages, deferredBands, logicalPages, maxPages, cancellationToken, flow);
         }
 
-        foreach (var deferred in deferredBands) PlaceDeferredPageBands(pages, deferred, scope, logicalPages, cancellationToken);
+        foreach (var deferred in deferredBands) PlaceDeferredPageBands(pages, deferred,
+            scope.ForSection(deferred.Section), logicalPages, cancellationToken);
         PlaceSectionBackgroundsBelowAnchoredDrawings(pages, scope, cancellationToken);
 
         return pages;
@@ -122,7 +123,7 @@ internal static partial class ReportPaginator {
         }
 
         void StartPage(int horizontal = 1, bool restartNumbering = false, DataRow? record = null,
-            IReadOnlyList<ReportBand>? repeatedGroupHeaders = null) {
+            IEnumerable<ReportBand>? repeatedGroupHeaders = null) {
             EndPage();
             RequirePageAvailable();
             horizontalPage = horizontal;

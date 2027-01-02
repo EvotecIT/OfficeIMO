@@ -11,6 +11,9 @@ public sealed class CrystalReportDefinition {
     /// <summary>The name stored in the report header, when present.</summary>
     public string? Name { get; internal init; }
 
+    /// <summary>Authored document properties, when the summary information is available.</summary>
+    public CrystalReportProperties? Properties { get; internal init; }
+
     /// <summary>Whether the reader accounted for the definition, including every referenced child and requested snapshot.</summary>
     public bool IsComplete => Findings.Count == 0;
 
@@ -118,6 +121,12 @@ public sealed class CrystalOrder {
     public string? Interval { get; }
     /// <summary>For a cross-tab axis, the row or column this key groups.</summary>
     public string? Axis { get; internal set; }
+    /// <summary>Referenced caption field for a group or grid axis.</summary>
+    public string? Name { get; internal set; }
+    /// <summary>Referenced sorting formula for a group or grid axis, including its leading @.</summary>
+    public string? OrderFormula { get; internal set; }
+    /// <summary>Parent identifier field when the group follows a hierarchy.</summary>
+    public string? ParentField { get; internal set; }
     /// <summary>The requested number of leading groups, when a group limit is present.</summary>
     public int? TopCount { get; internal set; }
 }

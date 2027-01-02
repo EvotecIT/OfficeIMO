@@ -581,6 +581,8 @@ internal sealed partial class CrystalSavedIndexCatalog {
 }
 
 internal enum CrystalSavedFieldType {
+    // Formula-only clock values have no inferred binary field identifier.
+    Time = -1,
     Int16 = 2,
     Int32 = 4,
     Number = 6,

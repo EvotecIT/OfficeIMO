@@ -26,6 +26,7 @@ internal abstract record ReportExpressionDefinition {
         : ReportExpressionDefinition;
     internal sealed record LogicalNegation(ReportExpressionDefinition Operand) : ReportExpressionDefinition;
     internal sealed record IsNull(ReportExpressionDefinition Operand) : ReportExpressionDefinition;
+    internal sealed record TextPattern(ReportExpressionDefinition Input, ReportExpressionDefinition Pattern) : ReportExpressionDefinition;
     internal sealed record ConditionalNumber(ReportExpressionDefinition Test, ReportExpressionDefinition WhenTrue,
         ReportExpressionDefinition WhenFalse, bool EvaluateBoth = false) : ReportExpressionDefinition;
     internal sealed record ConditionalBoolean(ReportExpressionDefinition Test, ReportExpressionDefinition WhenTrue,

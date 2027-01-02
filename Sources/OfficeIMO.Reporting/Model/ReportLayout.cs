@@ -118,7 +118,7 @@ internal sealed record ReportBand(double Height, IReadOnlyList<PlacedReportItem>
     internal ReportFlowTableRow? FlowRow { get; init; }
     internal DataRow? Record { get; init; }
     internal ReportBandContinuation? Continuation { get; init; }
-    internal IReadOnlyList<ReportBand>? RepeatedGroupHeaders { get; init; }
+    internal IEnumerable<ReportBand>? RepeatedGroupHeaders { get; init; }
     internal double UnderlayBottom { get; init; }
     internal bool RestartPageNumberAfter { get; init; }
     internal static ReportBand Space(double height) => new(height, Array.Empty<PlacedReportItem>());

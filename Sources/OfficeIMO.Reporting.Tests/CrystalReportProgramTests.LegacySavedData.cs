@@ -7,6 +7,24 @@ using OfficeIMO.Reporting.Crystal;
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
+    [Theory]
+    [InlineData("{Orders.Id} = CurrentCEUserID", true)]
+    [InlineData("{Orders.Id} = 7 and SelectionLocale = 'fr-CA'", true)]
+    [InlineData("{Orders.Id} > Rnd(0)", true)]
+    [InlineData("{Orders.Id} = 7 and 'Filename' = 'Filename'", false)]
+    public void SavedReadinessRequiresFreshRowsForASelectionThatCanChangeBetweenRuns(string expression, bool refresh) {
+        byte[] attributes = new byte[19];
+        attributes[2] = 1;
+        using var source = LegacySavedRowsReport(selection: Formula("Record Selection", 1, expression,
+            dependency: Reference("Orders.Id", 0, 2), flags: attributes)).Source;
+
+        var result = CrystalReport.InspectReport(source, null, 200);
+        Assert.Equal(2, result.DeclaredSavedRows);
+        Assert.NotNull(result.Definition);
+        Assert.Null(result.DataDiagnostic);
+        Assert.Equal(refresh ? "CRYSTAL_SAVED_PARAMETER_REFRESH_REQUIRED" : null, result.SavedDataDiagnostic?.Code);
+    }
+
     // Independent fixtures with a synthetic zero key. The primary rows contain Currency, Date and Int32.
     private const string LegacySavedRows = "eqJ64qo4ZTG8v997QVYRdrWZSQpFQDxxBdnb6l0Dg6rAKK33EeWZdEBjwDXgU6LhwUZE";
     private const string LegacyUnqualifiedCurrency = "eqJ64qo4ZTG8v997QVYRdpXqmzWN41O9+qEHlceX0M6Dja7zcG4YM+mNgosIIEfuivLe8w==";

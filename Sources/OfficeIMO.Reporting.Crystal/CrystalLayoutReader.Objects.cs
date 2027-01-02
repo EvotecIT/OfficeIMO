@@ -52,20 +52,11 @@ internal sealed partial class CrystalLayoutReader {
         bool reportDates = false;
         if (tag == 0x00a5) {
             conditions = BindTextConditions(visibility, null, CrystalSavedFieldType.String, bandType);
-            source.Skip(8);
-            Require(source.ReadUInt16() == 1, "Multiple text paragraphs");
-            Require(source.ReadInt32() == 0, "Text object options");
-            int heading = source.ReadUInt16();
-            Require(heading is 0 or 1 && source.Remaining == 0, "Text heading options");
-            var paragraph = records.ReadRecord(0x00c0, Schema);
-            Require(paragraph.ReadInt32() == 0 && paragraph.ReadInt32() == 0 && paragraph.ReadInt32() == 0, "Text paragraph indentation");
-            int paragraphAlignment = paragraph.ReadNarrow();
-            Require((visibility.FixedFooterParagraph ? paragraphAlignment == 4 : paragraphAlignment is 1 or 2 or 3)
-                && paragraph.ReadUInt16() == 0, "Styled text paragraph");
-            int runCount = paragraph.ReadUInt16();
-            // Each run consumes at least a four-byte record header with a schema. The definition has its own record limit.
-            Require(runCount > 0 && runCount <= records.Remaining / 4 && paragraph.ReadNarrow() == 0 && paragraph.ReadInt32() == 65536
-                && ((runCount == 1 && !visibility.FixedFooterParagraph) || paragraph.Matches([0])), "Styled text paragraph runs");
+            int heading = ReadTextHeader(source);
+            var (paragraphAlignment, runCount) = ReadParagraph(records.ReadRecord(0x00c0, Schema));
+            Require(visibility.FixedFooterParagraph ? paragraphAlignment == 4 : paragraphAlignment is 1 or 2 or 3,
+                "Styled text paragraph");
+            Require(runCount <= records.Remaining / 4, "Styled text paragraph runs");
             if (alignmentCode == 0) alignment = TextAlignment(paragraphAlignment);
             if (visibility.FixedFooterParagraph) {
                 Require(conditions is null, "Conditional fixed page footer paragraph");
@@ -114,7 +105,7 @@ internal sealed partial class CrystalLayoutReader {
             Require(source.TryReadFieldObjectReference(_limits.MaxTextCharacters, ref _remainingCharacters, out var field,
                 out int highlightCount),
                 "Conflicting field references or unsupported field overrides");
-            var (expression, fieldType, explicitFormat) = field.Pool == 1 && field.Index == _printCounterOrdinal
+            var (expression, fieldType, explicitFormat) = field.Pool == 1 && _orderedFields.Contains(field.Index)
                 ? (BindDetailPrintCounter(field, bandType, visibility), CrystalSavedFieldType.Number, null)
                 : ResolvePrintField(field, bandType);
             var dataRefresh = GetDataRefreshField(field);
@@ -144,7 +135,7 @@ internal sealed partial class CrystalLayoutReader {
                 bool summary = bandType == 0x008f && field.Pool == 2 && display.DisplaysCurrentNumber
                     && _sums.TryGetValue(field.Index, out var aggregate) && aggregate.Operation == ReportSummaryOperation.Sum;
                 Require(display.DisplayFieldType == fieldType && ((bandType == 0x0095 && field.Pool is 0 or 1) || summary)
-                    && !(field.Pool == 1 && field.Index == _printCounterOrdinal) && !expression.DependsOnPage
+                    && !(field.Pool == 1 && _orderedFields.Contains(field.Index)) && !expression.DependsOnPage
                     && !formatting.SuppressZero && (conditions?.SuppressIfZero != true || display.DisplaysCurrentNumber),
                     "Conditional display string field");
                 // The aggregate is the current value. Other database references in its display
@@ -236,6 +227,25 @@ internal sealed partial class CrystalLayoutReader {
         Require((suppress?.Formula?.RequiresDetailRows != true && color?.Formula?.RequiresDetailRows != true) || BindRecordScope(bandType),
             "Conditional formatting record scope");
         return new ReportTextConditions(suppress?.Formula, color?.Formula, visibility.Suppressed, suppressIfZero);
+    }
+
+    internal static int ReadTextHeader(CrystalRecordReader source) {
+        Require(source.Consume(new byte[8]), "Text object prefix");
+        Require(source.ReadUInt16() == 1, "Multiple text paragraphs");
+        Require(source.ReadInt32() == 0, "Text object options");
+        int heading = source.ReadUInt16();
+        Require(heading is 0 or 1 && source.Remaining == 0, "Text heading options");
+        return heading;
+    }
+
+    internal static (int Alignment, int Runs) ReadParagraph(CrystalRecordReader paragraph) {
+        Require(paragraph.ReadInt32() == 0 && paragraph.ReadInt32() == 0 && paragraph.ReadInt32() == 0, "Text paragraph indentation");
+        int alignment = paragraph.ReadNarrow();
+        Require(alignment is >= 1 and <= 4 && paragraph.ReadUInt16() == 0, "Styled text paragraph");
+        int runs = paragraph.ReadUInt16();
+        Require(runs > 0 && paragraph.ReadNarrow() == 0 && paragraph.ReadInt32() == 65536
+            && (runs == 1 && alignment != 4 && paragraph.Remaining == 0 || paragraph.Matches([0])), "Styled text paragraph runs");
+        return (alignment, runs);
     }
 
     private static ReportTextAlignment TextAlignment(int value) => value switch {
@@ -405,11 +415,13 @@ internal sealed partial class CrystalLayoutReader {
         _reportHeaderRequiresPageCount |= bandType == 0x008d;
         _headerRequiresPageCount |= bandType == 0x0091;
         _footerRequiresPageCount |= bandType == 0x0093;
-        return new CrystalStaticExpression("Page N of M", scope => string.Format(scope.Culture,
-            "Page {0} of {1}", scope.PageNumber,
-            scope.PageCount ?? throw new ReportException("REPORT_PAGE_TOTAL_MISSING", "Page N of M", "The page count is not available.")),
+        return new CrystalStaticExpression("Page N of M", PageLabel,
             dependsOnPage: true, definition: new ReportExpressionDefinition.PageNumber(IncludeTotal: true));
     }
+
+    internal static string PageLabel(ReportScope scope) =>
+        string.Format(scope.Culture, "Page {0} of {1}", scope.PageNumber,
+            scope.PageCount ?? throw new ReportException("REPORT_PAGE_TOTAL_MISSING", "Page N of M", "The page count is not available."));
 
     private ReportItem ReadPicture(CrystalRecordReader records, CrystalRecordReader source, ushort bandType, bool fromRecord) {
         var picture = source.ReadRecord(0x00ae, Schema);
@@ -577,6 +589,15 @@ internal sealed partial class CrystalLayoutReader {
                     expression is not CrystalDeclarativeFormula { RequiresDetailRows: false } && !BindRecordScope(bandType)) {
                     throw Unsupported("Unqualified calculated field or scope.");
                 }
+                if (expression is CrystalDeclarativeFormula bound) {
+                    Require((bound.PrintUsage & CrystalDeclarativeFormula.PrintFields.GroupContext) == 0
+                        || bandType is 0x0097 or 0x0099 or 0x0095 && _dataset.Execution?.Group is { Child: null },
+                        "Group position outside a single group");
+                    _hasContinuationFormula |= bandType == 0x0097
+                        && (bound.PrintUsage & CrystalDeclarativeFormula.PrintFields.RepeatedHeader) != 0;
+                    _requiresPrintDate |= (bound.PrintUsage & CrystalDeclarativeFormula.PrintFields.PrintDate) != 0;
+                    _requiresDataRefresh |= (bound.PrintUsage & CrystalDeclarativeFormula.PrintFields.DataRefresh) != 0;
+                }
                 if (expression is CrystalDeclarativeFormula { DependsOnPage: true } pageFormula) {
                     Require(bandType is 0x008d or 0x0091 or 0x0093
                         || (bandType == 0x0095 && !_subreport && !pageFormula.RequiresDetailRows
@@ -655,17 +676,7 @@ internal sealed partial class CrystalLayoutReader {
         (string Name, int Pool, int Index) field, ushort bandType) {
         Require(_sums.TryGetValue(field.Index, out var summary) && bandType != 0x0095, "Unresolved summary scope");
         Require(!summary!.InGroup || (bandType is 0x0097 or 0x0099 && summary.GroupLevel == _groupAreaCount + 1), "Unresolved group summary scope");
-        string prefix = summary.Operation switch {
-            ReportSummaryOperation.Sum => summary.AsPercentageOfReport ? "Percentage of Sum of " : "Sum of ",
-            ReportSummaryOperation.Average => "Avg of ",
-            ReportSummaryOperation.SampleStandardDeviation => "StdDev of ",
-            ReportSummaryOperation.Maximum => "Max of ",
-            ReportSummaryOperation.Minimum => "Min of ",
-            ReportSummaryOperation.Count => "Count of ",
-            ReportSummaryOperation.DistinctCount => "DistinctCount of ",
-            _ => throw Unsupported("Summary field operation")
-        };
-        Require(field.Name == prefix + summary.Field, "Conflicting summary field name");
+        Require(field.Name == CrystalReportProgram.SummaryName(summary), "Conflicting summary field name");
         if (summary.AsPercentageOfReport) {
             return (new CrystalStaticExpression(field.Name, scope => scope.GroupPercentageOfReport(summary.Field, field.Index),
                 definition: new ReportExpressionDefinition.GroupPercentageOfReport(summary.Field)),
@@ -709,19 +720,15 @@ internal sealed partial class CrystalLayoutReader {
     private bool IsXiPageFooterNumber((string Name, int Pool, int Index) field, ushort bandType) =>
         _isVersionEleven && !_subreport && bandType == 0x0093 && field is ("Page Number", 3, 9);
 
-    private static System.DateTime PrintDate(ReportScope scope) =>
+    internal static System.DateTime PrintDate(ReportScope scope) =>
         scope.PrintDate ?? throw new ReportException("REPORT_PRINT_DATE_MISSING", "Print Date",
             "Supply the print date in the report run options.");
 
     private ReportExpression BindDetailPrintCounter((string Name, int Pool, int Index) field, ushort bandType, ObjectVisibility visibility) {
-        Require(!_placedPrintCounter && bandType == 0x0095 && !visibility.Suppressed && visibility.Condition is null
+        Require(_placedPrintCounter is null && bandType == 0x0095 && !visibility.Suppressed && visibility.Condition is null
             && field.Name == "@" + _computedFields[field.Index].Name, "Print-time counter field placement");
-        _placedPrintCounter = true;
-        // A single visible increment in the report's one unsuppressed detail band runs once per prepared row.
-        // The ordinal is stable when pagination measures a row again.
-        return new CrystalStaticExpression(field.Name, scope => scope.CurrentRecordNumber()
-            ?? throw new ReportException("CRYSTAL_PRINT_COUNTER_SCOPE", field.Name, "The print-time counter requires a selected detail record."),
-            definition: new ReportExpressionDefinition.DetailRecordNumber());
+        _placedPrintCounter = field.Index;
+        return _computedFields[field.Index].OrderedNumber!;
     }
 
     private static DataRefreshField GetDataRefreshField((string Name, int Pool, int Index) field) => field switch {
@@ -730,9 +737,12 @@ internal sealed partial class CrystalLayoutReader {
         _ => DataRefreshField.None
     };
 
-    private static object ReadDataRefreshValue(ReportScope scope, bool timeOnly) {
-        var refresh = scope.RefreshedAt ?? throw new ReportException("REPORT_DATA_REFRESH_MISSING",
+    internal static DateTimeOffset DataRefresh(ReportScope scope) =>
+        scope.RefreshedAt ?? throw new ReportException("REPORT_DATA_REFRESH_MISSING",
             nameof(ReportData.RefreshedAt), "Supply the data retrieval time and local offset in the report run options.");
+
+    private static object ReadDataRefreshValue(ReportScope scope, bool timeOnly) {
+        var refresh = DataRefresh(scope);
         if (timeOnly) return refresh.TimeOfDay;
         return refresh.Date;
     }

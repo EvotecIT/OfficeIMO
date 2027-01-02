@@ -1,15 +1,12 @@
-using System.Globalization;
-using OfficeIMO.Reporting.Serialization;
 using OfficeIMO.Reporting.Model;
-using TokenKind = OfficeIMO.Reporting.Crystal.CrystalFormulaTokens.TokenKind;
+using OfficeIMO.Reporting.Serialization;
+using Expr = OfficeIMO.Reporting.Model.ReportExpressionDefinition;
 
 namespace OfficeIMO.Reporting.Crystal;
 
-/// <summary>Binds Crystal linked-row switch and suppression expressions to a typed parent row.</summary>
+/// <summary>Binds native and exchanged subreport expressions to the same parent row.</summary>
 internal static class CrystalLinkedRowExpression {
     internal static ReportExpression ReadExchange(string name, string source, ReportDataset dataset, ReportBandKind band, bool suppress) {
-        if (suppress && band == ReportBandKind.Detail && source == "False")
-            return new CrystalStaticExpression(source, _ => false);
         try {
             return Parse(name, source, field => dataset.FieldTypes is { } types && types.TryGetValue(field, out var type)
                 && (type == typeof(int) || (suppress && type == typeof(double))), band, suppress);
@@ -19,91 +16,43 @@ internal static class CrystalLinkedRowExpression {
     }
 
     internal static ReportExpression Parse(string name, string source, Func<string, bool> acceptsField, ReportBandKind band, bool suppress) {
-        var tokens = new CrystalFormulaTokens(source, name);
-        var current = tokens.Read();
+        var type = suppress ? CrystalSavedFieldType.Boolean : CrystalSavedFieldType.String;
+        var expression = CrystalDeclarativeFormula.Compile(name, source, type, Bind);
+        bool visible = suppress && band == ReportBandKind.Detail && expression.Definition is Expr.Comparison(
+            Expr.BooleanLiteral(false), Expr.BooleanLiteral(true), ReportComparisonOperator.Equal, ReportComparisonKind.Boolean);
+        if (expression.RequiresPrintPass || (!expression.RequiresDetailRows && !visible))
+            throw Invalid("The expression must depend only on the current parent record.");
 
-        string Take(TokenKind kind) {
-            if (current.Kind != kind) throw tokens.Unsupported(current.Offset, "The linked row formula contains an unsupported expression.");
-            string value = current.Text;
-            current = tokens.Read();
-            return value;
-        }
-        void Expect(TokenKind kind, string text) {
-            if (!string.Equals(Take(kind), text, StringComparison.OrdinalIgnoreCase)) {
-                throw tokens.Unsupported(current.Offset, "The linked row formula contains an unsupported expression.");
+        // Preserve the link directory's unambiguous integer lookup contract.
+        if (expression.Definition is Expr.TextSwitch choices) {
+            var keys = new HashSet<(string Field, int Value)>();
+            foreach (var item in choices.Cases) {
+                if (item.Test is Expr.Comparison(Expr.RequiredNumberField(var field, true), Expr.IntegerLiteral(var value),
+                    ReportComparisonOperator.Equal, ReportComparisonKind.Number) && !keys.Add((field, value)))
+                    throw Invalid("A linked switch case is repeated.");
             }
         }
-        int ReadTest(string field) {
-            if (!acceptsField(field)) throw tokens.Unsupported(current.Offset, "The formula references an unbound numeric field.");
-            Expect(TokenKind.Symbol, "=");
-            if (!int.TryParse(Take(TokenKind.Integer), NumberStyles.None, CultureInfo.InvariantCulture, out int value)) {
-                throw tokens.Unsupported(current.Offset, "The formula value exceeds the integer range.");
-            }
-            return value;
-        }
+        return expression;
 
-        if (suppress) {
-            string field = Take(TokenKind.Field);
-            int excluded = ReadTest(field);
-            if (band == ReportBandKind.Detail && current is { Kind: TokenKind.Word } &&
-                string.Equals(current.Text, "And", StringComparison.OrdinalIgnoreCase)) {
-                Take(TokenKind.Word);
-                string secondField = Take(TokenKind.Field);
-                int secondExcluded = ReadTest(secondField);
-                Take(TokenKind.End);
-                return new CrystalStaticExpression(source, scope => IsExcluded(scope, field, excluded) &&
-                    IsExcluded(scope, secondField, secondExcluded), definition: new ReportExpressionDefinition.LogicalCondition([
-                        DescribeTest(new ReportExpressionDefinition.RequiredNumberField(field, IntegerOnly: false), excluded),
-                        DescribeTest(new ReportExpressionDefinition.RequiredNumberField(secondField, IntegerOnly: false), secondExcluded)
-                    ], StopOn: false));
-            }
-            Take(TokenKind.End);
-            return new CrystalStaticExpression(source, scope => IsExcluded(scope, field, excluded),
-                definition: DescribeTest(new ReportExpressionDefinition.RequiredNumberField(field, IntegerOnly: false), excluded));
+        CrystalDeclarativeFormula.Operand Bind(string field, CrystalDeclarativeFormula.ReferenceKind kind) {
+            if (kind != CrystalDeclarativeFormula.ReferenceKind.Field || !acceptsField(field))
+                throw Invalid("The formula references an unbound numeric field.");
+            return new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Number, true, Read, IsInteger: !suppress,
+                Definition: new Expr.RequiredNumberField(field, IntegerOnly: !suppress), IsDatabaseField: true);
 
-            bool IsExcluded(ReportScope scope, string nameOfField, int excludedValue) {
+            object Read(ReportScope scope, CancellationToken token) {
+                token.ThrowIfCancellationRequested();
                 scope.SpendWork(1);
-                return scope.CurrentRecordField(nameOfField) switch {
-                    int integer => integer == excludedValue,
-                    double number when !double.IsNaN(number) && !double.IsInfinity(number) => number == excludedValue,
-                    _ => throw new ReportException("CRYSTAL_SUBREPORT_LINK_VALUE", name, "The linked suppression requires a finite numeric value.")
+                return scope.CurrentRecordField(field) switch {
+                    int value => (double)value,
+                    double value when suppress && !double.IsNaN(value) && !double.IsInfinity(value) => value,
+                    _ => throw new ReportException("CRYSTAL_SUBREPORT_LINK_VALUE", name, suppress
+                        ? "The linked suppression requires a finite numeric value."
+                        : "The linked detail expression requires a non-null integer.")
                 };
             }
         }
 
-        Expect(TokenKind.Word, "Switch");
-        Expect(TokenKind.Symbol, "(");
-        string input = Take(TokenKind.Field);
-        var cases = new Dictionary<int, string>();
-        while (true) {
-            int key = ReadTest(input);
-            Expect(TokenKind.Symbol, ",");
-            string label = Take(TokenKind.String);
-            if (cases.ContainsKey(key)) throw tokens.Unsupported(current.Offset, "A linked switch case is repeated.");
-            cases.Add(key, label);
-            Expect(TokenKind.Symbol, ",");
-            if (current.Kind == TokenKind.Word) break;
-            if (!string.Equals(Take(TokenKind.Field), input, StringComparison.Ordinal)) {
-                throw tokens.Unsupported(current.Offset, "A linked switch must read the same field in each case.");
-            }
-        }
-        Expect(TokenKind.Word, "True");
-        Expect(TokenKind.Symbol, ",");
-        string fallback = Take(TokenKind.String);
-        Expect(TokenKind.Symbol, ")");
-        Take(TokenKind.End);
-        var selector = new ReportExpressionDefinition.RequiredNumberField(input, IntegerOnly: true);
-        var branches = cases.Select(item => ((ReportExpressionDefinition)DescribeTest(selector, item.Key),
-            (ReportExpressionDefinition)new ReportExpressionDefinition.Literal(item.Value))).ToArray();
-        return new CrystalStaticExpression(source, scope => cases.TryGetValue(ReadField(scope, name, input), out var value)
-            ? value
-            : fallback, definition: new ReportExpressionDefinition.TextSwitch(branches, new ReportExpressionDefinition.Literal(fallback)));
+        ReportException Invalid(string message) => new("CRYSTAL_DATA_UNSUPPORTED", name, message);
     }
-
-    private static ReportExpressionDefinition.Comparison DescribeTest(ReportExpressionDefinition.RequiredNumberField field, int value) =>
-        new(field, new ReportExpressionDefinition.IntegerLiteral(value), ReportComparisonOperator.Equal, ReportComparisonKind.Number);
-
-    private static int ReadField(ReportScope scope, string name, string field) =>
-        ReportScope.Field(scope.Rows.SingleOrDefault(), field) is int value ? value
-            : throw new ReportException("CRYSTAL_SUBREPORT_LINK_VALUE", name, "The linked detail expression requires a non-null integer.");
 }

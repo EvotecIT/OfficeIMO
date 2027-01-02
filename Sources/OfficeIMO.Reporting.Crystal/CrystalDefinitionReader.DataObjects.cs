@@ -18,6 +18,7 @@ internal sealed partial class CrystalDefinitionReader {
 
     private void ReadDataObject(CrystalReportObject item, bool chart, CrystalRecordReader record,
         CrystalRecordReader records, int offset) {
+        int? matrixKey = chart ? null : 0;
         try {
             var header = chart ? CrystalChartRecords.ReadObject(record) : record.ReadRecord(CrystalCrossTabRecords.HeaderTag, Schema);
             if (header.Remaining > 0) ReadGeometry(item, header.ReadRecord(0x009e, Schema));
@@ -29,6 +30,7 @@ internal sealed partial class CrystalDefinitionReader {
                 int key = encoded >> 8;
                 if (key == 0 || (encoded & 0xff) != 0 || _matrices.ContainsKey(key)) throw new NotSupportedException();
                 _matrices.Add(key, item);
+                matrixKey = key;
             }
         } catch (NotSupportedException) {
             Unknown(offset);
@@ -64,7 +66,7 @@ internal sealed partial class CrystalDefinitionReader {
                         else if (child.Remaining != 0) Unknown(position);
                         break;
                     case 0x00e5:
-                        ReadOrder(child, true, position, groups, crossTab: !chart);
+                        ReadOrder(child, true, position, groups, matrixKey);
                         break;
                     case 0x007f when chart:
                         budget.Claim();

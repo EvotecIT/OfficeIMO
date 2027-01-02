@@ -85,6 +85,7 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
         FinishLayout();
         FinishStructure();
         if (_variableCount is not null) Unknown(_variableOffset);
+        BindGroupNames();
         AttachMeasures();
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var links = placement is { Links.Count: > 0 } ? placement.Links.ToDictionary(link => link.ParameterIdentifier) : null;
@@ -161,10 +162,18 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
                 _fields.Add(field);
                 if (!complete || !Enum.IsDefined(typeof(CrystalSavedFieldType), field.Type)) Unknown(offset);
                 break;
+            case 0x0079:
+                int labelIndex = _labelCount++;
+                var label = CrystalReportProgram.ReadGroupNameMetadata(record, _major == 14);
+                budget.Claim();
+                _labels.Add(labelIndex, (offset, label.Scope, label.Level, label.Length, label.Deferred));
+                break;
             case 0x0077:
+                int formulaIndex = _formulaCount++;
                 if (CrystalReportProgram.ReadSourceFormula(record, budget.Limits, ref budget.Characters, ref budget.Items,
                     out bool sourceComplete) is { } formula) {
                     _formulas.Add(formula);
+                    if (formula.Kind == 5) _orderFormulas.Add(formulaIndex, formula);
                     if (formula.Syntax == "Unknown" || formula.Purpose == "Unknown") sourceComplete = false;
                 }
                 if (!sourceComplete) Unknown(offset);
@@ -224,11 +233,11 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
     private (string Name, int Pool, int Index) Reference(CrystalRecordReader record) =>
         record.ReadReference(budget.Limits.MaxTextCharacters, ref budget.Characters);
 
-    private void ReadOrder(CrystalRecordReader record, bool group, int offset, List<CrystalOrder> keys, bool crossTab = false) {
+    private void ReadOrder(CrystalRecordReader record, bool group, int offset, List<CrystalOrder> keys, int? matrix = null) {
         var reference = Reference(record);
         int interval = group ? record.ReadNarrow() : 0;
         int direction = record.ReadNarrow();
-        bool unbound = crossTab && reference == (string.Empty, 0, 0xffff);
+        bool unbound = matrix.HasValue && reference == (string.Empty, 0, 0xffff);
         var key = new CrystalOrder(reference.Name, direction is 0 or 1 ? direction == 1 : null,
             interval switch { 1 => "Week", 4 => "Month", 5 => "Quarter", 7 => "Year", _ => null });
         if (!unbound) {
@@ -254,15 +263,32 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
         var label = Reference(record);
         var order = Reference(record);
         if (unbound && (label != reference || order != reference)) Unknown(offset);
-        if (crossTab && !unbound) {
+        if (matrix.HasValue && !unbound) {
             key.Axis = label.Name.StartsWith("Row #", StringComparison.Ordinal) ? "Row"
                 : label.Name.StartsWith("Column #", StringComparison.Ordinal) ? "Column" : null;
             if (key.Axis is null || label.Pool != 4) Unknown(offset);
         }
-        CrystalReportProgram.ReadGroupOptions(record, top, record.Remaining == 71, Reference);
+        if (unbound) {
+            CrystalReportProgram.ReadGroupOptions(record, top, record.Remaining == 71, Reference);
+            return;
+        }
+
+        // Labels, sort formulas and parent columns may be declared later in the stream.
+        // Defer resolution without changing their serialized slot numbers.
+        key.Name = label.Name;
+        key.OrderFormula = order.Name;
+        if (label.Pool != 4 || order.Pool != 1) Unknown(offset);
+        _groupBindings.Add(new GroupBinding(key, offset, reference, label.Index, order.Index, top, record,
+            matrix, ReferenceEquals(keys, _groups) ? keys.Count - 1 : null));
     }
 
-    internal void AddChild(CrystalSubreport child) {
+    internal void AddChild(CrystalSubreportInvocation invocation, CrystalReportDefinition? definition) {
+        var child = new CrystalSubreport(invocation, definition);
+        var (offset, length) = invocation.RecordSpan;
+        if (_embedded.TryGetValue(offset, out var item) && length == item.Length
+            && item.Id == invocation.Subdocument && item.Name == child.ObjectName
+            && item.Count == child.Links.Count && item.OnDemand == child.OnDemand)
+            _embedded.Remove(offset);
         budget.Claim();
         budget.Charge(child.Name);
         budget.Charge(child.ObjectName);
@@ -287,8 +313,14 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
             "Crystal", OfficeConversionLossKind.Unassessed));
     }
 
-    internal CrystalReportDefinition Finish(DataTable? snapshot = null) => new() {
+    internal CrystalReportDefinition Finish(DataTable? snapshot = null) {
+        foreach (var offset in _embedded.Keys) Unknown(offset);
+        return Snapshot(snapshot);
+    }
+
+    private CrystalReportDefinition Snapshot(DataTable? snapshot) => new() {
         Name = _name,
+        Properties = _properties,
         Findings = new ReportReadOnlyList<OfficeDiagnostic>(_findings),
         Fields = new ReportReadOnlyList<CrystalField>(_fields.Select(field =>
             new CrystalField(field.Name, Enum.GetName(typeof(CrystalSavedFieldType), field.Type) ?? "Unknown"))),

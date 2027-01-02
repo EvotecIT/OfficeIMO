@@ -91,7 +91,7 @@ public static partial class CrystalReport {
                         if (!definitions.TryGetValue(id, out child)) {
                             var childReader = new CrystalDefinitionReader(budget, token, prefix);
                             childReader.Read(Child(id), bindings.TryGetValue(id, out var linked) ? linked : invocation);
-                            childReader.CheckStreams(compound);
+                            childReader.CheckStreams(compound, ref decoded);
                             scopes.Add(prefix);
                             child = childReader.Finish();
                             definitions.Add(id, child);
@@ -105,11 +105,11 @@ public static partial class CrystalReport {
                         reader.Note((error as ReportException)?.Code ?? "CRYSTAL_SUBREPORT_UNSUPPORTED", prefix + "Contents",
                             "The embedded report could not be read.");
                     }
-                    reader.AddChild(new CrystalSubreport(invocation, child));
+                    reader.AddChild(invocation, child);
                 }
             }
 
-            reader.CheckStreams(compound, scopes, options.UseSavedData);
+            reader.CheckStreams(compound, ref decoded, scopes, options.UseSavedData);
             DataTable? rows = null;
             if (options.UseSavedData) {
                 try {

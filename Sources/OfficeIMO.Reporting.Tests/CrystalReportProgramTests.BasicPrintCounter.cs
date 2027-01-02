@@ -1,12 +1,15 @@
 using System.Data;
 using OfficeIMO.Reporting.Crystal;
+using OfficeIMO.Reporting.Model;
 
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
-    [Fact]
-    public void NativeBasicPrintCounterAllowsTypedDataAndReportsUnsupportedPrintEvaluation() {
-        using var native = BasicPrintCounterReport();
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void NativeBasicPrintCounterFollowsSortedRowsAndRestartsForEachRun(bool accumulate) {
+        using var native = BasicPrintCounterReport(accumulate: accumulate);
         var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 200);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
@@ -22,9 +25,13 @@ public sealed partial class CrystalReportProgramTests {
             row => { Assert.Equal((short)2, Assert.IsType<short>(row[0])); Assert.Equal("First", row[1]); },
             row => { Assert.Equal((short)8, Assert.IsType<short>(row[0])); Assert.Equal("Second", row[1]); });
 
-        var error = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
-        Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", error.Code);
-        Assert.Contains("Basic global counter", error.Message);
+        var prepared = definition.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData).Prepare(options);
+        for (int run = 0; run < 2; run++) {
+            var counters = prepared.Run().Pages.SelectMany(page => page.Items)
+                .OfType<PlacedReportText>().Select(item => item.ScalarValue);
+            if (accumulate) Assert.Equal(new[] { 13d, 32d }, counters.OfType<double>());
+            else Assert.Equal(new[] { 1, 2 }, counters.OfType<int>());
+        }
     }
 
     [Theory]
@@ -48,12 +55,14 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     private static MemoryStream BasicPrintCounterReport(bool wrongDeclaration = false, bool wrongResult = false,
-        bool useAsDataOperand = false) {
-        byte[] Counter(string name, string assignment, string result) => Calculated(name,
+        bool useAsDataOperand = false, bool accumulate = false) {
+        byte[] Counter(string name, string assignment, string result, bool readsCode = false) => Calculated(name,
             $"WhilePrintingRecords\r\nGlobal BatchPosition As Number\r\n{assignment}\r\nFormula = {result}",
-            CrystalSavedFieldType.Number, false, false, [], printCounter: true, basicSyntax: true);
+            CrystalSavedFieldType.Number, false, readsCode, readsCode ? [Reference("Items.Code", 0, 0), Reference("?LanguageCode", 5, 0)] : [],
+            printCounter: true, basicSyntax: true);
         byte[] counters = [
-            .. Counter("Item position", "BatchPosition = BatchPosition + 1", wrongResult ? "OtherPosition" : "BatchPosition"),
+            .. Counter("Item position", "BatchPosition = BatchPosition + " + (accumulate ? "{Items.Code} + {?LanguageCode}" : "1"),
+                wrongResult ? "OtherPosition" : "BatchPosition", accumulate),
             .. Counter("Clear position", "BatchPosition = 0", "batchposition"),
             .. useAsDataOperand ? Calculated("Derived amount", "{@Item position}", CrystalSavedFieldType.Number,
                 false, true, [Reference("@Item position", 1, 7)]) : []

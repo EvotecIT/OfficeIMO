@@ -4,6 +4,9 @@ namespace OfficeIMO.Reporting.Crystal;
 // style properties and the separate conditional formula references.
 internal readonly record struct CrystalSectionProperties(int Area, int Header, int Section, int Visible,
     int Show, int Before, int After, int Keep, int SuppressBlank, int Reset, int Bottom, int Underlay, int Background) {
+    internal static bool MatchesExtendedStyle(CrystalRecordReader format) =>
+        format.Matches([0, 1, .. new byte[9], 1, .. new byte[14]]);
+
     internal static CrystalSectionProperties Read(CrystalRecordReader record) => new(record.ReadNarrow(),
         record.ReadUInt16(), record.ReadUInt16(), record.ReadUInt16(), record.ReadUInt16(), record.ReadUInt16(),
         record.ReadUInt16(), record.ReadUInt16(), record.ReadUInt16(), record.ReadUInt16(), record.ReadUInt16(),
@@ -92,6 +95,8 @@ internal sealed partial class CrystalDefinitionReader {
         if (legacy) {
             if (!format.Consume([0, 1, 0, 0, 0, 0, 0, 0]) || budget.Text(format).Length != 0 ||
                 !format.Matches([0, 0, 0, 0, 0, 0])) Unknown(offset);
+        } else if (format.Remaining == 26) {
+            if (!CrystalSectionProperties.MatchesExtendedStyle(format)) Unknown(offset);
         } else if (format.Remaining > 0) {
             if (format.Remaining != 24 || !format.Consume(new byte[8]) || budget.Text(format).Length != 0 ||
                 !format.Matches(new byte[11])) Unknown(offset);

@@ -61,10 +61,16 @@ public sealed class CrystalReportObject {
     public bool? CanGrow { get; internal set; }
     /// <summary>Base alignment before paragraph and conditional overrides.</summary>
     public string? Alignment { get; internal set; }
+    /// <summary>Alignment stored on the paragraph of a text object, before conditional formatting.</summary>
+    public string? ParagraphAlignment { get; internal set; }
+    /// <summary>Field named by a text object that supplies a column heading.</summary>
+    public string? HeadingFor { get; internal set; }
     /// <summary>Formula references that control the object.</summary>
     public IReadOnlyList<(string Property, string Formula)> Conditions { get; internal set; } = [];
     /// <summary>The object's background, when set.</summary>
     public int? BackgroundRgb { get; internal set; }
+    /// <summary>Horizontal rules or a full frame, including shadow and line color, when present.</summary>
+    public (string Top, string Bottom, bool Frame, bool Shadow, int ColorRgb)? Border { get; internal set; }
     /// <summary>The declared text interpretation, when set.</summary>
     public string? TextInterpretation { get; internal set; }
     /// <summary>The equivalent .NET number format for a recognized numeric style.</summary>
