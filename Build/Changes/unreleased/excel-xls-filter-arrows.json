@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "The arrows that Excel shows for filters and pivot fields in .xls files are no longer loaded as drop-down form controls. Rows can be inserted and deleted in such workbooks again, and XLSX and XLSB files saved from them have no extra controls over the headers."
+}

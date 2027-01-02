@@ -32,6 +32,11 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Restricts input to a drop-down list read from a worksheet range; the current sheet when no sheet is named.</summary>
+        /// <remarks>
+        /// A plain range such as <c>A1:A20</c> becomes absolute, so every cell offers the same choices. A range that already has a
+        /// <c>$</c> and a formula such as <c>OFFSET(A1,0,0,3)</c> or <c>=A1:A20</c> stay as written. Excel moves their relative
+        /// references along with each cell.
+        /// </remarks>
         public ExcelRange ListRange(string sourceA1Range, string? sourceSheetName = null, bool allowBlank = true) {
             _range.Sheet.CreateDataValidationListRange(_range.Reference, sourceA1Range, sourceSheetName, allowBlank);
             return _range;

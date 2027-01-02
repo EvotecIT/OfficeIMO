@@ -37,6 +37,19 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void FilterArrowsAreNotFormControls() {
+            using ExcelDocument document = ExcelDocument.Load(Corpus("apache-poi-testdata", "templateExcelWithAutofilter.xls"));
+            ExcelSheet sheet = document.Sheets[0];
+            object? value = sheet.Cell(2, 1).GetValue().Value;
+
+            sheet.InsertRows(2, 1);
+
+            Assert.Equal(value, sheet.Cell(3, 1).GetValue().Value);
+            using var archive = new ZipArchive(new MemoryStream(document.ToBytes()));
+            Assert.DoesNotContain(archive.Entries, entry => entry.FullName.StartsWith("xl/ctrlProps/", StringComparison.Ordinal));
+        }
+
+        [Fact]
         public void EditingCellsLeavesTheRecordsOfFormControlsAsTheyAre() {
             using ExcelDocument document = ExcelDocument.Load(ControlSample("xls"));
             byte[] original = File.ReadAllBytes(ControlSample("xls"));

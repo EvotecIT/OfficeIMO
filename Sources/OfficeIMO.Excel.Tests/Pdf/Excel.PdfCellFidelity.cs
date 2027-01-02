@@ -29,6 +29,20 @@ public sealed class ExcelPdfCellFidelityTests {
     }
 
     [Fact]
+    public void SmallNumbersWithoutAFormatKeepTheirDigitsInAnExponent() {
+        using ExcelDocument document = ExcelDocument.Create(new ExcelCreateOptions { FirstSheetName = "Small" });
+        ExcelSheet sheet = document.Sheets[0];
+        sheet.ColumnWidth(1, ExcelColumnWidth.Characters(30));
+        double[] values = { 3.3087224502121107E-9, 0.0000123456789, 0.00012345678912, 0.00001 };
+        for (int row = 1; row <= values.Length; row++) sheet.Cell(row, 1).Value(values[row - 1]);
+
+        using PdfPigDocument pdf = PdfPigDocument.Open(new MemoryStream(document.ToPdf().ToBytes()));
+
+        Assert.Equal(new[] { "3.30872E-09", "1.23457E-05", "0.000123457", "0.00001" },
+            pdf.GetPage(1).GetWords().OrderByDescending(word => word.BoundingBox.Bottom).Select(word => word.Text));
+    }
+
+    [Fact]
     public void TheLineAfterAWrappedHeaderLineFollowsTheTextAboveIt() {
         using ExcelDocument document = ExcelDocument.Create(new ExcelCreateOptions { FirstSheetName = "Header" });
         ExcelSheet sheet = document.Sheets[0];

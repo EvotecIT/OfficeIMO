@@ -513,6 +513,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
     [InlineData("#,##0.00 [$zł-415];-#,##0.00 [$zł-415]")]
     [InlineData("$#,##0.00")]
     [InlineData("General;[Red]-General")]
+    [InlineData("@")]
     [InlineData("00000")]
     [InlineData("#,##0,")]
     [InlineData("0.0,,\"M\"")]

@@ -254,7 +254,7 @@ public sealed class ExcelDataValidationAlertTests {
         using ExcelDocument document = ExcelDocument.Create();
         document.AddSheet("Lists");
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Range("C3:D4").Validation().ListRange(range, "Lists");
+        sheet.Range("C3:D4").Validation().ListRange("=" + range, "Lists");
         sheet.Range("C3:D4").ConditionalFormat().Formula("COUNTIF(" + range + ",C3)>1", OfficeColor.Parse("FF0000"));
         document.SetNamedFormula("Mine", "Lists!" + fromA1, save: false);
 

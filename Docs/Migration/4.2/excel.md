@@ -17,6 +17,19 @@ sheet.Range("B2:B100").Validation().List("Office", "Remote");
 sheet.UpdateDataValidations("B2:B100", rule => rule.ShowErrorMessage = false);
 ```
 
+## List rules use one fixed range
+
+A plain source range without a `$`, such as `A1:A20`, is now stored as `$A$1:$A$20`, so every cell of the rule offers the same choices. Excel used to move it along with each cell. A source that already has a `$` and a formula stay as written. Write the range as a formula, with `=` in front, where the source should move with the cell. `GetDataValidations` returns the stored range.
+
+```csharp
+// Before
+sheet.Range("D1:D20").Validation().ListRange("A1:A20"); // D5 offered A5:A24
+
+// After
+sheet.Range("D1:D20").Validation().ListRange("A1:A20"); // every cell offers A1:A20
+sheet.Range("E1:E20").Validation().ListRange("=A1:C1"); // E5 offers A5:C5
+```
+
 ## A cell takes either a note or one thread
 
 Excel hides a thread on a cell that also has a note, shows only the first of several threads on a cell, and drops the hidden ones when it saves. Adding a thread to a cell with a note or a thread, or a note to a cell with a thread, now throws `InvalidOperationException`. Add to an existing thread with `ReplyToThreadedComment`. For a cell with a note, use another cell, or remove the note with `ClearComment` and add its text as the first message of the thread. `ClearComment`, `ClearComments` and `UpdateComments` leave the note behind a thread alone; remove a thread with `RemoveThreadedComment` or `RemoveThreadedCommentsAt`. Clearing the comments of a range removes its threads too.

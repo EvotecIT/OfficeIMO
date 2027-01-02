@@ -37,7 +37,7 @@ public static partial class ExcelOdsConverterExtensions {
         bool truncated = false;
         var dataStyles = new Dictionary<uint, string>();
         var textStyles = new Dictionary<uint, string?>();
-        var timeStyles = new Dictionary<uint, (bool TimeOnly, bool Elapsed)>();
+        var timeStyles = new Dictionary<uint, (bool TimeOnly, bool Elapsed, DateTime DayZero)>();
         var convertedCellsBySheet = new Dictionary<string, HashSet<(int Row, int Column)>>(StringComparer.Ordinal);
         int worksheetOrdinal = 0;
         foreach (ExcelWorksheetInfo worksheet in snapshot.Worksheets) {
@@ -93,7 +93,7 @@ public static partial class ExcelOdsConverterExtensions {
                 bool withoutResult = cell.Formula != null && !cell.HasStoredValue
                     && (cell.Value is null or "" || cell.Value is string shown && (shown == cell.Formula || shown == cell.StoredFormula));
                 if (withoutResult) formulasWithoutResult++;
-                else if (!SetOdsValue(converted, GetOdsValue(cell, timeStyles))) unsupportedStyles++;
+                else if (!SetOdsValue(converted, GetOdsValue(cell, source.DateSystem, timeStyles))) unsupportedStyles++;
                 if (cell.Hyperlink != null && !string.IsNullOrWhiteSpace(cell.Hyperlink.Target)) {
                     string? href = null;
                     if (cell.Hyperlink.IsExternal) {

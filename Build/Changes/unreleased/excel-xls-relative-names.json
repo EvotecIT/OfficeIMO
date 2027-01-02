@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Saving a loaded .xls workbook as .xls no longer changes names with relative references, so a later save as XLSX keeps the cells they refer to."
+}

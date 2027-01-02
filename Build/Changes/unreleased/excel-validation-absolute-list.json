@@ -1,0 +1,11 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.Excel.GoogleSheets"
+  ],
+  "description": "`ListRange(\"A1:A20\")` now offers the same choices in every cell of the rule. The range used to move down with each cell in Excel, so lower cells missed the first choices. A range that already has a `$`, and a formula such as `=A1:A20`, stay as written. Google Sheets also gets the choices of a list whose range on the same sheet has a `$`.",
+  "breaking": [
+    "excel/excel-validation-absolute-list"
+  ]
+}

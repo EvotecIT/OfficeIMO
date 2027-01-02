@@ -23,6 +23,20 @@
       }
     },
     {
+      "id": "excel-validation-absolute-list",
+      "title": "List rules use one fixed range",
+      "action": "behavior",
+      "old": [
+        "ExcelRangeDataValidationBuilder.ListRange"
+      ],
+      "replacement": "A plain source range without a `$`, such as `A1:A20`, is now stored as `$A$1:$A$20`, so every cell of the rule offers the same choices. Excel used to move it along with each cell. A source that already has a `$` and a formula stay as written. Write the range as a formula, with `=` in front, where the source should move with the cell. `GetDataValidations` returns the stored range.",
+      "example": {
+        "language": "csharp",
+        "before": "sheet.Range(\"D1:D20\").Validation().ListRange(\"A1:A20\"); // D5 offered A5:A24",
+        "after": "sheet.Range(\"D1:D20\").Validation().ListRange(\"A1:A20\"); // every cell offers A1:A20\nsheet.Range(\"E1:E20\").Validation().ListRange(\"=A1:C1\"); // E5 offers A5:C5"
+      }
+    },
+    {
       "id": "excel-note-or-thread",
       "title": "A cell takes either a note or one thread",
       "action": "behavior",
