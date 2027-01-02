@@ -108,7 +108,7 @@ internal sealed partial class CrystalDeclarativeFormula {
             string name = _name;
             int slots = _nextSlot, limit = _loopLimit;
             var output = _formula;
-            var globals = _variables.Values.Where(variable => variable.Global).Select(variable => variable.Slot).ToArray();
+            var globals = _variables.Values.Where(variable => variable.Global).ToArray();
             bool ordinal = SharedRole is null && !IsReadPass && body.Projection is { Ordinal: true } increment && (output is null || increment.Target == output);
             if (OrderedGlobals is not null) {
                 // Print programs can run with or without a column. The producer's
@@ -128,10 +128,10 @@ internal sealed partial class CrystalDeclarativeFormula {
                     ? CrystalCharacterCountExport.Match(_lookahead, _textBinding)
                     : body.Projection is { } result && result.Target == output ? result.Source.Definition : null;
 
-            return new Operand(type, _requiresRows, (scope, token) => Run(scope, Array.Empty<double>(), token),
+            return new Operand(type, _requiresRows, (scope, token) => Run(scope, Array.Empty<object?>(), token),
                 _programDepth + 1, _programPrint, Definition: definition);
 
-            object? Run(ReportScope scope, double[] state, CancellationToken token) {
+            object? Run(ReportScope scope, object?[] state, CancellationToken token) {
                 foreach (var predecessor in predecessors) {
                     token.ThrowIfCancellationRequested();
                     scope.SpendWork(1);
@@ -139,9 +139,17 @@ internal sealed partial class CrystalDeclarativeFormula {
                 }
                 var frame = new Invocation(name, scope, token, slots, limit);
                 if (output is not null) frame.Values[output.Slot] = InitialValue(output);
-                for (int i = 0; i < globals.Length; i++) frame.Values[globals[i]] = state[i];
+                for (int i = 0; i < globals.Length; i++) {
+                    var global = globals[i];
+                    frame.Values[global.Slot] = state[i] ?? InitialValue(global);
+                }
+                // A null operand ends the invocation without committing a partial update.
                 if (frame.Execute(body) == Control.Null) return null;
-                for (int i = 0; i < globals.Length; i++) state[i] = (double)frame.Values[globals[i]]!;
+                for (int i = 0; i < globals.Length; i++) {
+                    object? next = frame.Values[globals[i].Slot];
+                    if (next is string text) scope.SpendWork(text.Length);
+                    state[i] = next;
+                }
                 object? value = output is null ? frame.Result : frame.Values[output.Slot];
                 if (ordinal && value is double position) return checked((int)position);
                 return value;

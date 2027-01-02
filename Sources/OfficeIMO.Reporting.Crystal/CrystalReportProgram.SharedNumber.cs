@@ -107,7 +107,7 @@ internal sealed partial class CrystalReportProgram {
 internal enum SharedNumberRole { Reset, Update, Total }
 
 internal sealed class CrystalSharedNumberExpression(string source, string name, string symbol, SharedNumberRole role,
-    Func<ReportScope, double[], CancellationToken, object?> execute) : ReportExpression(source) {
+    Func<ReportScope, object?[], CancellationToken, object?> execute) : ReportExpression(source) {
     internal SharedNumberRole Role => role;
     internal string Symbol => symbol;
 
@@ -121,16 +121,16 @@ internal sealed class CrystalSharedNumberExpression(string source, string name, 
     }
 
     internal (double State, string Display) Initialize(ReportScope scope, CancellationToken token) {
-        double[] state = [0d];
+        object?[] state = [0d];
         if (execute(scope, state, token) is not string display || display.Length > 1) throw InvalidResult();
-        return (CrystalDeclarativeFormula.Finite(state[0], name), display);
+        return (CrystalDeclarativeFormula.Finite((double)state[0]!, name), display);
     }
 
     internal (double State, double Display) Advance(ReportScope scope, double previous, CancellationToken token) {
-        double[] state = [previous];
+        object?[] state = [previous];
         try {
             if (execute(scope, state, token) is not double display) throw InvalidResult();
-            return (CrystalDeclarativeFormula.Finite(state[0], name), CrystalDeclarativeFormula.Finite(display, name));
+            return (CrystalDeclarativeFormula.Finite((double)state[0]!, name), CrystalDeclarativeFormula.Finite(display, name));
         } catch (ReportException error) when (error.Code == "CRYSTAL_FORMULA_RANGE") {
             throw InvalidResult(error);
         }

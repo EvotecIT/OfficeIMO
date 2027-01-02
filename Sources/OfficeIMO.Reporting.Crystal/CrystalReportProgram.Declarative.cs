@@ -14,12 +14,12 @@ internal sealed partial class CrystalReportProgram {
     private string? _recordSelectionText;
     private string? _groupSelectionText;
     private readonly Dictionary<int, DeclarativeSource> _declarativeFormulas = new();
-    private readonly Dictionary<int, HashSet<string>> _readPassVariables = new();
+    private readonly Dictionary<int, Dictionary<string, CrystalSavedFieldType>> _readPassVariables = new();
     private readonly List<ReportReadPassNumber> _readPassNumbers = new();
     private readonly HashSet<string> _printNumberTemporaries = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<int> _orderedPrograms = [];
-    private readonly HashSet<string> _printVariables = new(StringComparer.OrdinalIgnoreCase);
-    private HashSet<string>? _declaredVariables;
+    private readonly Dictionary<string, CrystalSavedFieldType> _printVariables = new(StringComparer.OrdinalIgnoreCase);
+    private Dictionary<string, CrystalSavedFieldType>? _declaredVariables;
     private bool _hasPrintNumberCapture;
     private bool HasReportVariables => SharedNumberName is not null || _readPassVariables.Count != 0
         || _hasPrintNumberCapture || _orderedPrograms.Count != 0 || _textTemporaries.Count != 0;
@@ -240,42 +240,9 @@ internal sealed partial class CrystalReportProgram {
             && type == CrystalSavedFieldType.Number && formula.Matches(
                 [0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, basicSyntax ? (byte)1 : (byte)0, 1, 0, 0]),
             "Read-pass accumulator attributes");
-        _readPassVariables.Add(ordinal, new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+        _readPassVariables.Add(ordinal, new Dictionary<string, CrystalSavedFieldType>(StringComparer.OrdinalIgnoreCase));
         _declarativeFormulas.Add(ordinal, new DeclarativeSource(name, source, type, references,
             null, false, false, IsBasicSyntax: basicSyntax));
-    }
-
-    private void ReadVariableDirectory(CrystalRecordReader opening, CrystalRecordReader records, CancellationToken token) {
-        int count = opening.ReadUInt16();
-        Require(_declaredVariables is null && count > 0 && count <= _limits.MaxItems && opening.Remaining == 0,
-            "Report variable directory");
-        var declared = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        for (int i = 0; i < count; i++) {
-            token.ThrowIfCancellationRequested();
-            var variable = records.ReadRecord(0x0118, Schema);
-            string name = ReadString(variable);
-            byte type = _textTemporaries.Contains(name) ? (byte)7 : (byte)1;
-            Require(declared.Add(name) && variable.Matches([type, SharedNumberName is null ? (byte)1 : (byte)0]), VariableBindingDiagnostic);
-        }
-        Require(records.ReadRecord(0x0117, Schema).Remaining == 0, VariableBindingDiagnostic);
-        _declaredVariables = declared;
-    }
-
-    private string VariableBindingDiagnostic =>
-        _readPassVariables.Count == 0 && !_hasPrintNumberCapture && _printVariables.Count <= 1 && _textTemporaries.Count == 0
-            ? "Print-time counter binding" : "Report variable binding";
-
-    private void ValidateVariableDirectory() {
-        if (_declaredVariables is null) return;
-        var expected = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var names in _readPassVariables.Values) {
-            foreach (string variable in names) Require(expected.Add(variable), VariableBindingDiagnostic);
-        }
-        foreach (string temporary in _printNumberTemporaries) Require(expected.Add(temporary), VariableBindingDiagnostic);
-        foreach (string variable in _printVariables) Require(expected.Add(variable), VariableBindingDiagnostic);
-        foreach (string variable in _textTemporaries) Require(expected.Add(variable), VariableBindingDiagnostic);
-        if (SharedNumberName is not null) Require(expected.Count == 0 && expected.Add(SharedNumberName), VariableBindingDiagnostic);
-        Require(expected.SetEquals(_declaredVariables), VariableBindingDiagnostic);
     }
 
     private static CrystalSavedFieldType ReadDeclarativeType(CrystalRecordReader metadata, int? stringLength = null) {
@@ -605,7 +572,8 @@ internal sealed partial class CrystalReportProgram {
 
             void BindNumberCapture(CrystalDeclarativeFormula.PrintNumberCapture capture) {
                 Require(references.TryGetValue(capture.Reference, out var reference) && reference.Pool == 1 &&
-                    _readPassVariables.TryGetValue(reference.Index, out var names) && names.Count == 1 && names.Contains(capture.ResetVariable) &&
+                    _readPassVariables.TryGetValue(reference.Index, out var names) && names.Count == 1 &&
+                    names.TryGetValue(capture.ResetVariable, out var resetType) && resetType == CrystalSavedFieldType.Number &&
                     _printNumberTemporaries.Add(capture.Temporary), "Print number capture and reset binding");
                 boundCapture = true;
             }

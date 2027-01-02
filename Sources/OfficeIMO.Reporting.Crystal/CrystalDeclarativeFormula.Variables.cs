@@ -78,9 +78,14 @@ internal sealed partial class CrystalDeclarativeFormula {
                 || localNumber && CrystalFormulaTokens.IsFinancialFunction(name))
                 && (!_basicSyntax || !BasicReservedNames.Contains(name)), "The local requires a distinct variable name.");
             if (global) {
-                Require(OrderedGlobals is not null && depth == 0 && type == FieldType.Number && shape == Shape.Scalar,
-                    "A global requires a top-level Number declaration.");
-                OrderedGlobals!.Add(name);
+                Require(OrderedGlobals is not null && depth == 0 && shape == Shape.Scalar &&
+                    (type == FieldType.Number || SharedRole is null && type == FieldType.String),
+                    "A global requires a top-level Number or String declaration.");
+                if (OrderedGlobals!.TryGetValue(name, out var previous)) {
+                    Require(previous == type, "Global declarations disagree on the variable type.");
+                } else {
+                    OrderedGlobals.Add(name, type);
+                }
             }
             // A recurring assignment may read the previous value. A local initializer
             // cannot refer to a slot before it has been assigned.

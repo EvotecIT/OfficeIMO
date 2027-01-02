@@ -3,12 +3,12 @@ using System.Data;
 namespace OfficeIMO.Reporting.Model;
 
 /// <summary>Materializes a stateful numeric expression in the order received from the data source.</summary>
-internal sealed class ReportReadPassNumber(string name, int slots, Func<ReportScope, double[], CancellationToken, object?> advance)
+internal sealed class ReportReadPassNumber(string name, int slots, Func<ReportScope, object?[], CancellationToken, object?> advance)
     : ReportExpression(name) {
     internal double?[] EvaluateSourceRows(DataTable input, ReportScope scope, CancellationToken token) {
         scope.SpendWork((long)input.Rows.Count + slots);
         var values = new double?[input.Rows.Count];
-        var state = new double[slots];
+        var state = new object?[slots];
         int index = 0;
         foreach (DataRow row in input.Rows) {
             token.ThrowIfCancellationRequested();
